@@ -1,7 +1,6 @@
-using FishNet.Object;
+using SS3D.Core.Behaviours;
 using SS3D.Systems.Tile;
 using System.Collections.Generic;
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 namespace SS3D.Systems.Area
 {
     public sealed partial class AreaSubSystem
@@ -9,9 +8,9 @@ namespace SS3D.Systems.Area
         private AreaPaintingService _painting;
         public bool HasAuthoredAreas => _painting != null && _painting.HasAuthoredAreas;
 
-        [Server]
         public AreaRecord CreateAuthoredRoom(string name = null)
         {
+            if (this.RefuseOnClient()) return null;
             if (_painting == null) return null;
             AreaRecord room = new() { Id = _registry.AllocateId(), DisplayName = string.IsNullOrWhiteSpace(name) ? _painting.NextRoomName() : name.Trim(), ParentTag = "" };
             _registry.Register(room);
@@ -20,37 +19,48 @@ namespace SS3D.Systems.Area
             return room;
         }
 
-        [Server]
         public void RestoreCreatedRoom(AreaRecord room)
         {
+            if (this.RefuseOnClient()) return;
             _registry.Register(room);
             _painting.HasAuthoredAreas = true;
             _painting.NotifyChanged();
         }
 
-        [Server]
         public void UndoCreatedRoom(AreaRecord room, bool wasAuthored)
         {
+            if (this.RefuseOnClient()) return;
             if (!_registry.TryGet(room.Id, out AreaRecord current) || !ReferenceEquals(room, current)) return;
             _registry.Unregister(room.Id);
             _painting.HasAuthoredAreas = wasAuthored;
             _painting.NotifyChanged();
         }
 
-        [Server]
         public bool TryPaintArea(ushort target, IReadOnlyList<UnityEngine.Vector2Int> tiles,
             out AreaPaintingService.AreaPaintChange change, out string error)
         {
+            if (this.RefuseOnClient())
+            {
+                change = default;
+                error = default;
+                return false;
+            }
+
             change = null;
             error = "Area system is not ready.";
             return _painting != null && _painting.TryPaint(target, tiles, out change, out error);
         }
 
         /// <summary>Gives each cell its room (0 for none), as the map editor's range moves carry rooms with their cells.</summary>
-        [Server]
         public bool TryAssignRooms(IReadOnlyDictionary<UnityEngine.Vector2Int, ushort> rooms,
             out AreaPaintingService.AreaPaintChange change)
         {
+            if (this.RefuseOnClient())
+            {
+                change = default;
+                return false;
+            }
+
             change = null;
             return _painting != null && _painting.TryAssign(rooms, out change);
         }
@@ -62,9 +72,9 @@ namespace SS3D.Systems.Area
             NotifyAreaVisualsChanged();
         }
 
-        [Server]
         public void ResetForMapClear()
         {
+            if (this.RefuseOnClient()) return;
             _registeredApcs.Clear();
             _registry.Clear();
             _lightingStates.Clear();

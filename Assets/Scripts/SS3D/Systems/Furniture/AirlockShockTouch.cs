@@ -1,6 +1,6 @@
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 using System.Collections.Generic;
 using FishNet.Object;
+using SS3D.Core.Behaviours;
 using SS3D.Systems.Engineering;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Humanoid;
@@ -35,9 +35,9 @@ namespace SS3D.Systems.Furniture
         /// <paramref name="entity"/> is in the door's approach range this pass, <paramref name="touching"/> it or not.
         /// True when the door mustn't open for them: it's live and they haven't touched it with insulated gloves.
         /// </summary>
-        [Server]
         public bool Blocks(Entity entity, HumanInventory inventory, bool live, bool touching, NetworkObject door)
         {
+            if (PeerGuard.RefuseOnClient(this)) return false;
             if (!live)
             {
                 return false;

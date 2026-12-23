@@ -12,6 +12,12 @@ namespace SS3D.Rendering.URP
     /// </summary>
     public sealed class VisionRendererFeature : ScriptableRendererFeature
     {
+        /// <summary>Resources path of the meson picture's material.</summary>
+        public const string MesonMaterialPath = "Vision/VisionMeson";
+
+        /// <summary>Resources path of the T-ray picture's material.</summary>
+        public const string TRayMaterialPath = "Vision/VisionTRay";
+
         [SerializeField] private Shader _visionMaskShader;
         [SerializeField] private Shader _visionCompositeShader;
         [SerializeField] [Tooltip("Output the raw visibility mask to the screen and skip the composite (diagnostic).")] private bool _debugMask;
@@ -41,20 +47,12 @@ namespace SS3D.Rendering.URP
             if (_visionCompositeShader != null && _compositeMaterial == null)
                 _compositeMaterial = CoreUtils.CreateEngineMaterial(_visionCompositeShader);
 
-            // fov.md §6a-§6b: found by name, as they live under Resources beside the mask and composite.
-            Shader mesonShader = Shader.Find("Vision/VisionMeson");
-            Shader tRayShader = Shader.Find("Vision/VisionTRay");
-            if (mesonShader != null && _mesonMaterial == null)
-            {
-                _mesonMaterial = CoreUtils.CreateEngineMaterial(mesonShader);
-                _mesonMaterial.enableInstancing = true;
-            }
+            // fov.md §6a-§6b
+            if (_mesonMaterial == null)
+                _mesonMaterial = CopyInstancedMaterial(MesonMaterialPath);
 
-            if (tRayShader != null && _tRayMaterial == null)
-            {
-                _tRayMaterial = CoreUtils.CreateEngineMaterial(tRayShader);
-                _tRayMaterial.enableInstancing = true;
-            }
+            if (_tRayMaterial == null)
+                _tRayMaterial = CopyInstancedMaterial(TRayMaterialPath);
 
             _maskPass = new VisionMaskRenderPass(_maskMaterial);
             _compositePass = new VisionCompositeRenderPass(_compositeMaterial);
@@ -99,6 +97,16 @@ namespace SS3D.Rendering.URP
 
             _compositePass.Setup(this);
             renderer.EnqueuePass(_compositePass);
+        }
+
+        /// <summary>
+        /// A copy of a saved material with GPU instancing on. The passes draw instanced, and a player build keeps a shader's
+        /// instancing variants only for a saved material that asks for them, never for one made here from the shader.
+        /// </summary>
+        private static Material CopyInstancedMaterial(string path)
+        {
+            Material source = Resources.Load<Material>(path);
+            return source != null ? new Material(source) { hideFlags = HideFlags.HideAndDontSave } : null;
         }
 
         protected override void Dispose(bool disposing)

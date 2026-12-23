@@ -170,6 +170,7 @@ namespace SS3D.Tests
 
             Item welder = SubSystems.Get<ItemSubSystem>().SpawnItem(Items.Welder, Body.transform.position, Quaternion.identity);
             Assert.IsTrue(Body.GetComponent<Hands>().SelectedHand.Container.AddItem(welder));
+            LightIfWelder(welder);
             Teleport(Body, torn.transform.position + Vector3.back + (Vector3.up * Body.transform.position.y));
             yield return Hold(0.25f);
             string refusal = Body.GetComponent<InteractionController>().RunInteractionForTesting(

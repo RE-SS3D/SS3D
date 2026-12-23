@@ -447,7 +447,7 @@ namespace SS3D.Systems.Comms
                 _nextRerankTime = 0f; // Show the line at once, where the dots were.
             }
 
-            AudibilityTier heard = LocalSpeechListener.Settle(_listener.ComputeTier(_localViewer, speaker),
+            AudibilityTier heard = LocalSpeechListener.Settle(_listener.ComputeTier(_localViewer, speaker, speechEvent.Mode),
                 LocalSpeechListener.HearingCapOf(_localViewer));
             SpeechStacks.Push(_activeSpeeches, speaker, _config.MaxStackedMessagesPerSpeaker, new ActiveSpeech
             {
@@ -668,7 +668,8 @@ namespace SS3D.Systems.Comms
                     continue;
                 }
 
-                AudibilityTier tier = _listener.ComputeTier(_localViewer, speaker);
+                // One ray per speaker, as far as the furthest-reaching way of speaking; each line is then judged by its own.
+                bool inReach = _listener.TryMeasure(_localViewer, speaker, _config.MaxReach, out float distance, out bool blocked);
                 List<ActiveSpeech> stack = pair.Value;
 
                 bool shown = false;
@@ -692,6 +693,9 @@ namespace SS3D.Systems.Comms
                         continue;
                     }
 
+                    AudibilityTier tier = inReach
+                        ? LocalSpeechListener.Classify(distance, blocked, _config.RangeOf(entry.Mode))
+                        : AudibilityTier.Inaudible;
                     entry.CurrentTier = LocalSpeechListener.Settle(entry.HeardTier, tier);
                     stack[i] = entry;
                     if (entry.CurrentTier != AudibilityTier.Inaudible)

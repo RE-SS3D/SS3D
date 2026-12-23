@@ -5835,6 +5835,10 @@ MonoBehaviour:
     m_Key: items.clothing.headset_centcom.desc
     m_Metadata:
       m_Items: []
+  - m_Id: 312784384763461632
+    m_Key: action.welder_off
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

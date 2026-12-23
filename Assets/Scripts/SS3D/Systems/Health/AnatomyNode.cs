@@ -1,4 +1,5 @@
 using SS3D.Rendering.URP;
+using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Inventory.Items;
 using UnityEngine;
 
@@ -34,7 +35,8 @@ namespace SS3D.Systems.Health
             return GetComponent<Item>();
         }
 
-        public void ApplySeveredVisuals()
+        /// <summary>Hides the part and takes its colliders off <paramref name="physics"/>, the body's.</summary>
+        public void ApplySeveredVisuals(BodyPhysics physics)
         {
             _isSevered = true;
 
@@ -55,12 +57,7 @@ namespace SS3D.Systems.Health
             Collider[] colliders = GetComponentsInChildren<Collider>(true);
             for (int i = 0; i < colliders.Length; i++)
             {
-                colliders[i].enabled = false;
-            }
-
-            if (TryGetComponent(out Rigidbody rigidbody))
-            {
-                rigidbody.isKinematic = true;
+                physics.Sever(colliders[i]);
             }
         }
     }

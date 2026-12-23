@@ -1,4 +1,3 @@
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 using System;
 using FishNet.Connection;
 using FishNet.Object;
@@ -43,9 +42,9 @@ namespace SS3D.Systems.Comms
         public bool IsStuttering => Time.time < _stutterUntil;
 
         /// <summary>Server: stutter for at least <paramref name="seconds"/> from now; a longer stutter already running is kept.</summary>
-        [Server]
         public void ServerStutterFor(float seconds)
         {
+            if (this.RefuseOnClient()) return;
             _stutterUntil = Mathf.Max(_stutterUntil, Time.time + seconds);
         }
 

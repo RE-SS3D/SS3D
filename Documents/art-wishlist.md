@@ -85,7 +85,6 @@ Importing is developer work, not art work; it's listed here so nobody models the
 | `captainslasergun` | SS3D-Art | Captain: carry a self-defence weapon: flash in the bag, disabler in the locker (CAP9) |
 | `janitorialcart` | SS3D-Art | Janitor: janitorial cart: carries the bucket, mop, bag and signs; drag it around (JAN6) |
 | `Processed Uranium.fbx` | *old Google Drive* | Station Engineer: fuel a generator (load sheets; it runs dry) (ENG2) |
-| `rollerbed` | SS3D-Art | Medical Doctor: lay a patient on a medical bed to work on them (DOC6) |
 | `trashbag` | SS3D-Art | Janitor: trash bag: scoop up small loose items, empty the bag into a disposal chute (JAN4) |
 | `TRayScanner` | SS3D-Art | Station Engineer: see underfloor cable and pipe with a T-ray scanner (ENG15) |
 | `wetfloorsign` | SS3D-Art | Janitor: wet floor sign: put one down to warn people (JAN9) |

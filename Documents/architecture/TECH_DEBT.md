@@ -1,6 +1,6 @@
 # Technical debt tracker
 
-**Last updated:** 2026-12-20 (§1.43 resolved by typed interaction ids; earlier the same day, re-audit for bug classes and bloat: §1.42–§1.46 new; §1.5, §1.24, §1.29, §1.34, §1.39, §1.40 and §4 refreshed)
+**Last updated:** 2026-12-21 (§1.42: rule, guards and parity checks landed; 2026-12-20: §1.43 resolved by typed interaction ids; earlier the same day, re-audit for bug classes and bloat: §1.42–§1.46 new; §1.5, §1.24, §1.29, §1.34, §1.39, §1.40 and §4 refreshed)
 
 Re-audited against `f4f13891` (734 commits since `06316a98`, the ~180 bug fixes among them, and the open
 issues). §1.33–§1.39 are new from that audit; §1.9, §1.10, §1.14, §1.15, §1.19–§1.21, §1.24 and §1.31 were
@@ -44,7 +44,7 @@ Re-ranked 2026-12-20 by the bugs each item causes and the bloat it multiplies; t
 2. **Session scope and start order** ([§1.34](#134-no-session-scope-or-start-order-contract)): the most frequent bug class, still
    producing fixes every few days, Phase E.
 3. **Peers read the server's values** ([§1.42](#142-peers-compute-rules-from-their-own-inputs)) and the `[Server]` attribute ban, Phase L.
-4. **Single owners** ([§1.40](#140-state-with-no-single-owner)): the body's bone physics, Animator and lights first (Phase K), then
+4. **Single owners** ([§1.40](#140-state-with-no-single-owner)): the body's unowned movement and Animator first (Phase K; bone physics and lights have theirs), then
    knockdown, property blocks, focus and HUD (Phase I), and hand actions and pose ([§1.20](#120-hand-actions-and-upper-body-pose-have-no-single-owner), Phase F).
 5. **Merge gates and guardrails** ([§1.10](#110-play-mode--multiplayer-verification-is-optional-in-practice), [§1.35](#135-editor-passes-build-breaks), [§1.36](#136-guardrails-erode-instead-of-holding)): Phases A and B.
 6. **Bloat that multiplies:** content from data and one editor menu ([§1.44](#144-content-recipes-are-both-generator-and-source-of-truth), [§1.5](#15-one-off-editor-rebuild-menu-proliferation-data-codegen), Phase M),
@@ -686,7 +686,7 @@ Patterns that were copied instead of shared, each the template the next feature 
   where `AssemblyToolKind` has 1), `HeldItems.Holds`, three copies reading `e.Source` (`Nuke.cs:387`, `SyndicateBomb.cs:302`,
   `MaintenancePanel.cs:102`; they miss the HUD radial, the bug `AssemblyToolCheck` was written for), and inline asset-id
   compares. About 17 tool interactions (wrench ×5, pry ×5, cut and screw ×4) are each their own `DelayedInteraction` class
-  with its own delay, sound and narration. Fix: one `ToolKind` resolver and a data-driven "tool step on target" interaction, as
+  with its own delay, sound and narration; the four welder jobs share `WelderInteraction` (2026-12-22). Fix: one `ToolKind` resolver and a data-driven "tool step on target" interaction, as
   Assembly steps already are.
 - **Cloning a live object for display, five times,** each copy forgetting a different strip step (`MagazineDrop.cs:61`,
   `SupplyCrateContentsPreview`, `Item.cs:773`, `OfflineHumanoid`, `ConstructionGhostPresenter.cs:89`): `5b00b4d8`, `8154bbe5`,
@@ -724,8 +724,8 @@ direct writers, and the last one to write wins:
 | Item physics (`isKinematic`, colliders) | **Fixed in Phase D step 3:** named holds (`ItemHolds`: `WallMount`, `Bolted`, `NukeSlot`) combined in `ItemPhysics`, not per-frame re-asserts | `ca91e01dc` (a C4 charge floated after its wall broke) | `ItemPhysics` (D4) |
 | Item release and despawn | **Fixed in Phase D step 2:** every release and delete goes through `ItemLifecycle`, which tracks loose items on the map; SS3D0009 flags an Item despawn or a live-item `TryPlaceItem` elsewhere, tests included | `614056cd6`, `ca91e01dc` | `ItemLifecycle` (D2) |
 | `Renderer.enabled` | **Fixed in Phase D step 4:** FishNet owns `enabled` on a NetworkObject's renderers; SS3D hides them only through `RendererHiding` (new `Severed`, `Gibbed`, `StyleOff` reasons, later `EffectIdle` and `Staged`), and SS3D0009 lists who may write either property. `PlacedTileObject` no longer re-enables tile renderers: FishNet's cache keeps the ones it switched off | `417fafc1e` | `RendererHiding` (D-16, D-18) |
-| Body bone physics: `Collider.enabled`, `Rigidbody.isKinematic` (new 2026-12-20) | Colliders: `StowRegistry` `:143`, `:187` (snapshot and restore), `HumanAnatomyController` `:194` (severed zone), `AnatomyNode` `:58`, `HumanGibbing` `:186`, `GibRemains` `:154`, `OfflineHumanoid`. Kinematic: `Ragdoll.ToggleKinematic`, `RagdollMuscles` `:318`, `:363`, `AnatomyNode` `:63`, `HumanGibbing` `:194`, `OfflineHumanoid`; `RagdollMuscles` `:340` infers who owns a bone from its current value. *Verified:* `RagdollMuscles.Wake()` makes every bone non-kinematic with no stow check, and every push calls it, so a resting stowed body can get bones under physics with colliders off. A limb severed while stowed gets its colliders back on unstow | traced, not run | K1: `BodyPhysics` |
-| `Light.enabled` on a body's lights and held lights (new) | `StowRegistry` `:152`, `:195` turns them off on stow; *verified:* `HandheldLightVisuals.ShowLevel` `:216` writes `enabled` every frame gated only on `Item.IsShown`, so a lit flashlight held by a stowed body shines; `LightPower`, `GameplayLightGuard`, `ServerVisualsUtility` | — | K3 |
+| Body bone physics: `Collider.enabled`, `Rigidbody.isKinematic` (2026-12-20) | **Fixed in Phase K1 (2026-12-22):** `BodyPhysics` on each body combines NotSimulated, Resting, Stowed, Severed and Gibbed; the ragdoll, the stow, severing and gibbing state a reason, and SS3D0009 flags other body code. `OfflineHumanoid` keeps its own local copy | `Wake()` simulated a stowed body's bones; a limb severed while stowed got its colliders back; a body that died at rest was simulated and never rested again | `BodyPhysics` |
+| `Light.enabled` on a body's lights and held lights | **Fixed in Phase K3 (2026-12-22):** `BodyLight` on each lamp combines lit and stowed; the flashlight, helmet lamp and jetpack glow switch it, `StowRegistry` stows it. `LightPower`, `GameplayLightGuard` and `ServerVisualsUtility` write lights no body wears | a lamp switched while stowed shone, and stowing remembered and restored values | `BodyLight` |
 | `NetworkSystemsHub.prefab` components (new) | The full rebuild (`SessionWorldLifecycleEditorMenus.cs:135`), five append recipes (Admin, FloorLiquid, Napalm, Construction, ActionMessage) and the Substances recipe | §4 | M4: one idempotent hub recipe |
 | Body root transform, `CharacterController.enabled` | Standing and Downed bodies: only the server's movement step, which takes movement, wind, shoves, drag and `BodyMover.ServerTeleport` as requests ([body network](systems/body-network.md)). Left: the get-up writes the root on each peer that blends it (`Ragdoll.AlignToHips`, `TurnToHips`, `StandUpClearance.ClearRoot`, `RagdollPoseBlend`); the server's is the one that counts, and the owner takes it from the reconcile. **2026-12-20:** that holds for owned bodies only. A body nobody owns (disconnected, SSD) has three movers, `BodyDraggable.StepController` `:352`, `:566` (which also turns the root in `TurnAfterPull` `:627`), `Ragdoll.MoveUpright` (blast, wind) and `BodyMover`; about 10 classes write the humanoid root in all. `CharacterController.enabled` is computed twice with different rules (`HumanoidLivingController.ApplyCharacterControllerOwnership` `:169-186` checks knockdown, `Ragdoll.ToggleController` `:796` doesn't), and six more classes toggle it around a move and restore it | `16b9f5041`, `ce342326b` | K2: the get-up and unowned bodies as step requests; ghosts and silicons keep their own movers |
 | Keyboard focus | `InputArbiter`'s context stack and UI Toolkit's own focus and navigation; 14 views opt in to text capture one by one | `07f6990aa`, `43caeff0d` | I1 |
@@ -770,28 +770,17 @@ review blocker (November Decision 2), and once an owner lands, `[SingleWriter]` 
 
 ### 1.41 Creatures can't take a mind
 
-**Blast radius: medium (every system that reads `Entity` as "a person") — trend: stable until ghost roles are designed**
+**Blast radius: low — trend: shrinking (the mind part, gib and dust for every body, and the borg shipped 2026-12-21)**
 
-NPCs (`Systems/Npc/`, [npcs.md](systems/npcs.md)) are server-run and not `Entity`s: no `Mind`, no owner, no input. That
-was deliberate, as the full humanoid stack is too heavy for a rat, but ghost roles (`observer.md` §9: mice, drones,
-hostile mobs) will want a player in some of them. What is already ready, and what isn't:
+Any living body can hold a player now ([npcs.md](systems/npcs.md), [entities.md](systems/entities.md),
+[plan](../plans/entity-control.plan.md)), and code that means a person asks for `Human`. Every body dies, bursts and
+turns to ash through `Entity` (`Kill`, `TryServerGib`, `TryServerDust`), and the engineering borg is a body with
+health. What is left:
 
-- **Ready:** the brain's only output is an `NpcIntent` (goal, hurry, target, bite), which the mover and bite act on.
-  A player driver can fill the same struct on the server from input, so the mover, bite, health and corpse code stay.
-- **Not ready:** `Entity` stands for "a person" in about 55 files (interactions, comms, vision, health, gamemodes) and
-  `EntitySubSystem.SpawnedPlayers` in about a dozen (round end, gamemode win checks, `GhostJumpRoster`, airlock
-  proximity, `TileAoiVisibility`, `LockerDoor`). A creature that became an `Entity` would be counted as crew, open
-  airlocks, and get the humanoid HUD. Possession also needs: a mind swap into the creature and back out on death
-  (`SwapMinds`), a camera and FOV from its `ViewPoint`, a creature HUD, owner input sent to the server (the NPC mover
-  is server-run, so no prediction), bite-by-click, reconnect reclaim, and a creature that keeps its brain off while a
-  mind is in it.
+- **A player in a creature** has no HUD, can't speak and can't use anything.
+- **New readers of `Entity`** can still mean "a person" by mistake. Ask for `Human`, or `ListedAsPerson` in a list.
 
-**Fix, when ghost roles get a design:** keep `NpcActor` as the body, and add a small possession seam rather than the
-humanoid stack: a mind slot on the creature (an `Entity` split into "controllable body" and "crew member", or a separate
-`IControllable` the mind code accepts), and a server-side input-to-`NpcIntent` driver that replaces the brain while a
-player is in. Before that lands, the `SpawnedPlayers` and `Entity` readers that mean "crew" need an explicit crew
-query, so a possessed rat doesn't end the round or count as a survivor. Raised by the owner 2026-12-12; not building
-it now, as there is no ghost-role design to build to and the seam above keeps it cheap later.
+**Fix:** the HUD and speech wait for ghost roles (`observer.md` §9).
 
 ### 1.42 Peers compute rules from their own inputs
 
@@ -810,9 +799,10 @@ attributes, and the audit found an in-code guard after about 13. The code reads 
 `ca004bc2`). AGENTS.md states the rule; nothing enforces it.
 
 **Fix** ([contributor-scale debt](2026-12_contributor-scale-debt.md) Phase L): the rule "the server derives it, peers read it",
-stated once in the networking map and blocking in review; an analyzer error on `[Server]` and `[Client]` in SS3D code, with the
-sites converted to `IsServerInitialized` / `IsClientInitialized` guards folder by folder; a parity check in the PR's PlayMode
-set where a remote client reads the value the server computed.
+stated once in the networking map and blocking in review (*done*); an analyzer error on `[Server]` and `[Client]` in SS3D code, with the
+sites converted to in-code guards (*done*: `PeerGuard`, SS3D0012 with no grandfathered file); a parity check in the PR's PlayMode
+set where a remote client reads the value the server computed (*done* for the five cited: `mppm:peer-parity`,
+`mppm:wind-door-lag`). **Still open:** no check finds a new rule of this kind; review does.
 
 ### 1.43 Interactions are identified by name strings — resolved 2026-12-20
 

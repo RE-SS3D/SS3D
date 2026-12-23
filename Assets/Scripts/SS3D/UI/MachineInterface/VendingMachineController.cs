@@ -1,7 +1,7 @@
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 using FishNet.Connection;
 using FishNet.Object;
 using SS3D.Core;
+using SS3D.Core.Behaviours;
 using SS3D.Data.Generated;
 using SS3D.Systems.Audio;
 using SS3D.Systems.Combat;
@@ -165,9 +165,9 @@ namespace SS3D.UI.MachineInterface
         }
 
         /// <summary>The feed wire cut or pulsed: throws one item of stock at <paramref name="target"/> (/tg/ throw_item).</summary>
-        [Server]
         public bool ServerFlingAt(Vector3 target)
         {
+            if (this.RefuseOnClient()) return false;
             List<int> stocked = new();
             for (int i = 0; i < _productsToDispense.Length; i++)
             {
@@ -234,9 +234,9 @@ namespace SS3D.UI.MachineInterface
         protected override void OnViewerRemoved(NetworkConnection conn) => ForgetId(conn);
 
         /// <summary>Closes the screen for anyone who walked off or lost their body.</summary>
-        [Server]
         protected override void OnInterfaceTick()
         {
+            if (this.RefuseOnClient()) return;
             _viewerScratch.Clear();
             _viewerScratch.AddRange(Viewers);
             foreach (NetworkConnection conn in _viewerScratch)

@@ -21,7 +21,7 @@ using SS3D.Systems.Tile;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
-#pragma warning disable SS3D0012, SS3D0015 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2, E2)
+#pragma warning disable SS3D0015 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 namespace SS3D.Systems.Health
 {
     /// <summary>
@@ -288,8 +288,11 @@ namespace SS3D.Systems.Health
         }
 
         /// <summary>Where the hit about to land this frame comes from (the attacker's hand or muzzle): its reaction pushes away from it.</summary>
-        [Server]
-        public void ServerNoteHitFrom(Vector3 origin) => _notedHit.NoteFrom(origin);
+        public void ServerNoteHitFrom(Vector3 origin)
+        {
+            if (this.RefuseOnClient()) return;
+            _notedHit.NoteFrom(origin);
+        }
 
         private readonly NotedHit _notedHit = new();
 
@@ -299,9 +302,9 @@ namespace SS3D.Systems.Health
             _snapshot.OnChange += SyncSnapshot;
         }
 
-        [Server]
         public void ApplyDamage(BodyZone zone, MeleeDamagePacket packet)
         {
+            if (this.RefuseOnClient()) return;
             ApplyDamage(zone, packet.Brute, packet.Burn, packet.Side, packet.BruteType);
 
             if (packet.CanSever)
@@ -310,7 +313,6 @@ namespace SS3D.Systems.Health
             }
         }
 
-        [Server]
         public void ApplyDamage(
             BodyZone zone,
             float brute,
@@ -318,6 +320,7 @@ namespace SS3D.Systems.Health
             HitSide side = HitSide.Center,
             BruteType bruteType = BruteType.Blunt)
         {
+            if (this.RefuseOnClient()) return;
             if (EntityInvincibility.IsInvincible(this))
             {
                 return;
@@ -385,9 +388,9 @@ namespace SS3D.Systems.Health
         /// body, any other hit only flinches it, and a hit on a wounded leg trips a sprinting one (health.md §5).
         /// Ragdolled bodies don't react.
         /// </summary>
-        [Server]
         private void ApplyHitReaction(BodyZone zone, WoundSeverity before, float preArmor)
         {
+            if (this.RefuseOnClient()) return;
             if (_ragdoll == null)
             {
                 _ragdoll = GetComponent<Ragdoll>();
@@ -433,9 +436,9 @@ namespace SS3D.Systems.Health
         /// one's absorption reduces the running remainder before the next piece sees it. The hit also
         /// wears the seal of the outermost sealed piece covering the zone (armor.md §3).
         /// </summary>
-        [Server]
         private (float Brute, float Burn) ApplyArmorAbsorption(BodyZone zone, float brute, float burn, BruteType bruteType)
         {
+            if (this.RefuseOnClient()) return (brute, burn);
             if (_inventory == null)
             {
                 return (brute, burn);
@@ -467,9 +470,9 @@ namespace SS3D.Systems.Health
         }
 
         /// <summary>Whether an intact worn piece with <see cref="ArmorProfile.BlocksStun"/> covers this zone.</summary>
-        [Server]
         public bool ServerZoneBlocksStun(BodyZone zone)
         {
+            if (this.RefuseOnClient()) return false;
             if (_inventory == null)
             {
                 return false;
@@ -492,9 +495,9 @@ namespace SS3D.Systems.Health
             return false;
         }
 
-        [Server]
         public void ApplyTreatment(BodyZone zone, float bruteHeal = 0f, float burnHeal = 0f, bool stopBleeding = false, bool applySplint = false)
         {
+            if (this.RefuseOnClient()) return;
             int index = (int)zone;
             if (index < 0 || index >= _zones.Length)
             {
@@ -530,9 +533,9 @@ namespace SS3D.Systems.Health
         /// Another player pulled this body up (<see cref="Interactions.HelpUpInteraction"/>): shock drops under the stand
         /// line and the body is unsteady for a few seconds. Refused when the rules no longer allow it.
         /// </summary>
-        [Server]
         public bool ServerHelpUp()
         {
+            if (this.RefuseOnClient()) return false;
             if (!ShockSimulation.CanBeHelpedUp(_snapshot.Value))
             {
                 return false;
@@ -544,9 +547,9 @@ namespace SS3D.Systems.Health
             return true;
         }
 
-        [Server]
         public void ApplyBloodTransfusion(float bloodRestore = HealthConstants.TransfusionBloodRestore)
         {
+            if (this.RefuseOnClient()) return;
             _pools = HealthSimulation.ApplyBloodTransfusion(_pools, bloodRestore, HealthSimulation.BloodCapacity(_zones));
             PublishSnapshot();
         }
@@ -555,9 +558,9 @@ namespace SS3D.Systems.Health
         /// Sets one systemic pool outright (<see cref="HealthSimulation.WithPool"/>). Testing and admin tool: the <c>blood</c>
         /// console command, the admin inspector. Returns false, changing nothing, on an invincible body.
         /// </summary>
-        [Server]
         public bool SetPool(SystemicPool pool, float value)
         {
+            if (this.RefuseOnClient()) return false;
             if (EntityInvincibility.IsInvincible(this))
             {
                 return false;
@@ -568,9 +571,9 @@ namespace SS3D.Systems.Health
             return true;
         }
 
-        [Server]
         public void ApplyOxyRelief(float oxyRelief = HealthConstants.OxygenTankOxyRelief)
         {
+            if (this.RefuseOnClient()) return;
             _pools = HealthSimulation.ApplyOxyRelief(_pools, oxyRelief);
             PublishSnapshot();
         }
@@ -580,24 +583,24 @@ namespace SS3D.Systems.Health
         /// exactly one trigger, brain function reaching zero) instead of ghosting the entity
         /// directly. Used by admin tooling so it doesn't bypass health state.
         /// </summary>
-        [Server]
         public void ForceBrainDeath()
         {
+            if (this.RefuseOnClient()) return;
             OrganSimulation.SetOrganFunction(_organs, OrganType.Brain, 0f);
             PublishSnapshot();
             TriggerDeath();
         }
 
-        [Server]
         public void ApplyAntitoxin(float toxinReduction = HealthConstants.AntitoxinReduction)
         {
+            if (this.RefuseOnClient()) return;
             _pools = HealthSimulation.ApplyAntitoxin(_pools, toxinReduction);
             PublishSnapshot();
         }
 
-        [Server]
         public void ApplyCpr()
         {
+            if (this.RefuseOnClient()) return;
             _pools = HealthSimulation.ApplyOxyRelief(_pools, HealthConstants.CprOxyRelief);
             PublishSnapshot();
         }
@@ -606,26 +609,26 @@ namespace SS3D.Systems.Health
         /// Puts the body Downed through shock and keeps it there until <see cref="RestoreSystemicPools"/> (a full heal).
         /// Testing tool: the <c>down</c> console command.
         /// </summary>
-        [Server]
         public void ForceDowned()
         {
+            if (this.RefuseOnClient()) return;
             _heldDown = true;
             _shock.Shock = Mathf.Max(_shock.Shock, HealthConstants.ShockDownedThreshold);
             PublishSnapshot();
         }
 
-        [Server]
         public void RestoreSystemicPools()
         {
+            if (this.RefuseOnClient()) return;
             _heldDown = false;
             _pools = SystemicPools.Default;
             _shock = ShockState.None;
             PublishSnapshot();
         }
 
-        [Server]
         public void RestoreOrgans()
         {
+            if (this.RefuseOnClient()) return;
             for (int i = 0; i < _organs.Count; i++)
             {
                 OrganState organ = _organs[i];
@@ -637,9 +640,9 @@ namespace SS3D.Systems.Health
             PublishSnapshot();
         }
 
-        [Server]
         public DefibrillatorOutcome TryDefibrillate(BodyZone zone)
         {
+            if (this.RefuseOnClient()) return default;
             DefibrillatorOutcome outcome = HealthSimulation.ApplyDefibrillation(zone, _organs, _zones, out float burnApplied);
             if (burnApplied > 0f)
             {
@@ -653,9 +656,9 @@ namespace SS3D.Systems.Health
             return outcome;
         }
 
-        [Server]
         public bool TrySeverZone(BodyZone zone, bool force = false)
         {
+            if (this.RefuseOnClient()) return false;
             if (!force && EntityInvincibility.IsInvincible(this))
             {
                 return false;
@@ -723,9 +726,9 @@ namespace SS3D.Systems.Health
             return _ragdoll == null || !_ragdoll.Presentation.IsRagdolled();
         }
 
-        [Server]
         public void TickHealth(float atmosphereO2 = 1f, float toxinIntake = HealthConstants.BaseToxinIntake)
         {
+            if (this.RefuseOnClient()) return;
             OrganSimulation.TickOrganFunction(_pools, _organs);
             _pools = HealthSimulation.TickPools(_pools, _zones, _organs, atmosphereO2, toxinIntake, HealthSimulation.IsToxinRecoveryStopped(_modifiers));
 
@@ -762,7 +765,7 @@ namespace SS3D.Systems.Health
 
         private void HandleHealthTick()
         {
-            if (!IsServerInitialized || _deathTriggered)
+            if (!IsServerInitialized || _deathTriggered || StowRegistry.IsInStasis(gameObject)) // stasis bed, health.md §6
             {
                 return;
             }
@@ -770,7 +773,6 @@ namespace SS3D.Systems.Health
             TickHealthFromEnvironment();
         }
 
-        [Server]
         private void TickHealthFromEnvironment()
         {
             if (HealthEnvironmentSettings.AtmosphericDamageDisabled)
@@ -800,7 +802,6 @@ namespace SS3D.Systems.Health
         /// Suit and helmet seal together; a missing or breached piece breaks the whole seal, and a
         /// breached pair keeps most of its cold protection (armor.md §3).
         /// </summary>
-        [Server]
         private HealthEnvironmentState ApplyWornSeal(HealthEnvironmentState env)
         {
             SealedGearItemExtension suit = FindWornSeal(ContainerType.ExoSuit);
@@ -820,7 +821,6 @@ namespace SS3D.Systems.Health
         /// <summary>
         /// While internals are on, the breath comes from the tank and is drawn from it (armor.md §3).
         /// </summary>
-        [Server]
         private HealthEnvironmentState ApplyInternals(HealthEnvironmentState env)
         {
             GasTankItemExtension tank = _evaGear != null ? _evaGear.ServerBreathingTank() : null;
@@ -861,7 +861,6 @@ namespace SS3D.Systems.Health
             return null;
         }
 
-        [Server]
         private HealthEnvironmentState SampleEnvironmentAtBody()
         {
             if (!SubSystems.TryGet(out TileSubSystem tiles)
@@ -917,7 +916,6 @@ namespace SS3D.Systems.Health
             return HealthEnvironmentExposure.FromVacuumCell(info.Temperature, info.BurnIntensity);
         }
 
-        [Server]
         private void ApplyEnvironmentalExposure(HealthEnvironmentState env)
         {
             // Heat / cold / fire: surface burn across the whole body (slow per zone).
@@ -946,7 +944,6 @@ namespace SS3D.Systems.Health
             }
         }
 
-        [Server]
         private void ApplyEnvironmentalZoneBurn(BodyZone zone, float burn)
         {
             int index = (int)zone;
@@ -970,7 +967,6 @@ namespace SS3D.Systems.Health
             // damage here; pressure owns lung trauma via ApplyLungDamage.
         }
 
-        [Server]
         private void ApplyBreathExchange(HealthEnvironmentState env)
         {
             // Internals breathe from the tank and exhale nothing into the room, so atmos cells stay asleep.
@@ -999,9 +995,9 @@ namespace SS3D.Systems.Health
             HealthEnvironmentExposure.ExchangeBreath(atmos.LedgerSite, coord, request);
         }
 
-        [Server]
         private void TriggerDeath()
         {
+            if (this.RefuseOnClient()) return;
             if (_deathTriggered)
             {
                 return;
@@ -1017,16 +1013,16 @@ namespace SS3D.Systems.Health
             }
         }
 
-        [Server]
         private void PublishSnapshot()
         {
+            if (this.RefuseOnClient()) return;
             PublishSnapshot(armDropHit: null);
         }
 
         /// <param name="armDropHit">The hit just landed, if any: it may drop what that arm's hand holds.</param>
-        [Server]
         private void PublishSnapshot((BodyZone Zone, WoundSeverity Before, ZoneDamageState After)? armDropHit)
         {
+            if (this.RefuseOnClient()) return;
             HealthSnapshot snapshot = HealthSimulation.BuildSnapshot(_pools, _zones, _organs, _shock, _snapshot.Value.State);
             snapshot = HealthSimulation.ApplyUnsteady(snapshot, Time.time < _unsteadyUntil);
             snapshot.Environment = _environment;
@@ -1115,8 +1111,7 @@ namespace SS3D.Systems.Health
 
         private bool IsLocalOwnerMind()
         {
-            return _entity != null && _entity.Mind != null
-                && _entity.Mind != Mind.Empty && _entity.Mind.IsOwner;
+            return _entity != null && _entity.HasMind && _entity.Mind.IsOwner;
         }
 
         /// <summary>Server: a body that stood up from a timed knockdown goes straight back to what health says.</summary>
@@ -1142,7 +1137,6 @@ namespace SS3D.Systems.Health
             }
         }
 
-        [Client]
         private void HandleMindChangedForLocalFeedback(Mind mind)
         {
             if (mind == null || !mind.IsOwner)
@@ -1154,7 +1148,6 @@ namespace SS3D.Systems.Health
             ApplyScreenEffectsFromSnapshot(_snapshot.Value);
         }
 
-        [Client]
         private void InitialAssignLocalFeedback()
         {
             if (_entity.Mind != null && _entity.Mind.IsOwner)
@@ -1163,7 +1156,6 @@ namespace SS3D.Systems.Health
             }
         }
 
-        [Server]
         private void EnsureBuiltinOrgans()
         {
             AttachOrganIfMissing("HumanBrain", OrganType.Brain);
@@ -1173,7 +1165,6 @@ namespace SS3D.Systems.Health
             AttachOrganIfMissing("HumanLiver", OrganType.Liver);
         }
 
-        [Server]
         private void AttachOrganIfMissing(string objectName, OrganType type)
         {
             Transform[] transforms = GetComponentsInChildren<Transform>(true);

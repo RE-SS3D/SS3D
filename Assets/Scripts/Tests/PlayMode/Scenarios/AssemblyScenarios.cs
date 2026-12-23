@@ -956,6 +956,7 @@ namespace SS3D.Tests
             Hand hand = hands.SelectedHand;
             Item item = ItemSystem.SpawnItem(itemId, Body.transform.position, Quaternion.identity);
             Assert.IsTrue(hand.Container.AddItem(item), $"{item.name} fits in selected hand");
+            LightIfWelder(item);
             return hand;
         }
 

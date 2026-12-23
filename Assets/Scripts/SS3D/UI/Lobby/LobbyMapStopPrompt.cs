@@ -1,3 +1,4 @@
+using SS3D.Data.Persistence;
 using System;
 using SS3D.Systems.Inputs;
 using SS3D.Systems.Rounds;
@@ -79,7 +80,7 @@ namespace SS3D.UI.Lobby
             bool unnamed = string.IsNullOrEmpty(editingMap);
             _text.text = unnamed
                 ? "This new map has unsaved changes. Stopping the round unloads the station. Save and stop saves it under a new name first; Discard loses these edits."
-                : $"{editingMap} has unsaved changes. Stopping the round unloads the station. Save and stop overwrites {editingMap} first; Discard loses these edits.";
+                : $"{StationMaps.Title(editingMap)} has unsaved changes. Stopping the round unloads the station. Save and stop overwrites {StationMaps.Describe(editingMap)} first; Discard loses these edits.";
             _name.style.display = unnamed ? DisplayStyle.Flex : DisplayStyle.None;
             if (changed) _name.SetValueWithoutNotify(unnamed ? "" : editingMap);
             _error.text = error ?? "";

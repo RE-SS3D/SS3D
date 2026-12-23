@@ -649,6 +649,8 @@ namespace SS3D.Tests
         private void PlaceBody()
         {
             EmptyHands(Body);
+            // The body spawns as this machine's saved character: an Engineer's kit fills the pocket.
+            Pocket().Purge();
             Teleport(Body, new Vector3(Stand.x, Body.transform.position.y, Stand.z));
         }
 

@@ -60,7 +60,7 @@ Every pass-1 brief carries this section word for word, plus the `AGENTS.md` hard
 
 Each kind names what makes it **confirmed**. Anything less is **suspected**: a suspected blocker becomes a request to hand-check, with its **Confirm by** step, and doesn't count toward the gate.
 
-1. **Server authority or ownership broken.** Confirmed when the call path from the client input to the server state is traced.
+1. **Server authority or ownership broken.** Confirmed when the call path from the client input to the server state is traced. A value that decides an outcome but is computed on a client from the client's own inputs, instead of on the server and replicated, is one ([networking-session](../../../Documents/architecture/systems/networking-session.md) Extension points; TECH_DEBT §1.42); predicting it from replicated state is not. Confirmed when the client-side computation and the input it reads are quoted.
 2. **A milestone gate broken:** something the current milestone's **Done when** depends on, including a **Done when** line of a gate doc the focus names. Confirmed when the gate line and the breaking code are quoted.
 3. **An `AGENTS.md` hard rule broken.** Confirmed when the rule and the diff line are quoted. Its **Scope** and **Gameplay** sections don't count here: bundling is judged by item 6 and gameplay fit is never a blocker, so a design-doc deviation or an unrecorded departure from SS13 is a noted item.
 4. **A defect players or saves will hit.** Confirmed when traced from a concrete trigger to the failure, e.g. a gas leak through a door half, or an object dropped from the next save. A wire or save change without its `Protocol-Bump: yes` trailer or schema bump is one: old clients or saves break.

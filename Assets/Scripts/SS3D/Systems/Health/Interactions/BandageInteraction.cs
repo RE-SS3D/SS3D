@@ -27,27 +27,8 @@ namespace SS3D.Systems.Health.Interactions
             return Icon ? Icon : Assets.Get<Sprite>(AssetDatabases.InteractionIcons, InteractionIcons.Examine);
         }
 
-        public bool CanTarget(InteractionEvent originEvent, InteractionEvent targetEvent)
-        {
-            InteractionEvent combined = targetEvent.WithSource(originEvent.Source);
-            if (!CanInteract(combined))
-            {
-                return false;
-            }
-
-            HumanHealthController health = ResolveHealth(combined);
-            if (health == null)
-            {
-                return false;
-            }
-
-            if (!ZoneTargetResolver.TryResolveZone(combined.Point, health, out BodyZone zone))
-            {
-                return false;
-            }
-
-            return health.Snapshot.IsZoneBleeding(zone);
-        }
+        public bool CanTarget(InteractionEvent originEvent, InteractionEvent targetEvent) =>
+            CanInteract(targetEvent.WithSource(originEvent.Source));
 
         public bool CanInteract(InteractionEvent interactionEvent)
         {
@@ -57,7 +38,8 @@ namespace SS3D.Systems.Health.Interactions
             }
 
             HumanHealthController health = ResolveHealth(interactionEvent);
-            if (health == null || !health.Snapshot.IsBleeding)
+            if (health == null || !ZoneTargetResolver.TryResolveZone(interactionEvent.Point, health, out BodyZone zone)
+                || !health.Snapshot.IsZoneBleeding(zone))
             {
                 return false;
             }
@@ -73,7 +55,8 @@ namespace SS3D.Systems.Health.Interactions
                 return false;
             }
 
-            if (!ZoneTargetResolver.TryResolveZone(interactionEvent.Point, health, out BodyZone zone))
+            if (!ZoneTargetResolver.TryResolveZone(interactionEvent.Point, health, out BodyZone zone)
+                || !health.Snapshot.IsZoneBleeding(zone))
             {
                 return false;
             }

@@ -15,6 +15,7 @@ namespace EditorTests
             Assert.AreSame(MeleeAudio.BladeHit, MeleeAudio.HitClipsFor(MeleeWeaponProfile.Hatchet));
             Assert.AreSame(MeleeAudio.BladeHit, MeleeAudio.HitClipsFor(MeleeWeaponProfile.KitchenKnife));
             Assert.AreSame(MeleeAudio.StunHit, MeleeAudio.HitClipsFor(MeleeWeaponProfile.StunBaton));
+            Assert.AreSame(MeleeAudio.BurnHit, MeleeAudio.HitClipsFor(MeleeWeaponProfile.LitWelder));
         }
     }
 }

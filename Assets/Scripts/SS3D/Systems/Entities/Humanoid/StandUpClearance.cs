@@ -1,4 +1,6 @@
 #pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
+using System;
+using SS3D.Attributes;
 using SS3D.Utils;
 using UnityEngine;
 
@@ -16,7 +18,10 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>Gap left between the capsule and a wall.</summary>
         private const float Skin = 0.02f;
         private const int PushPasses = 4;
+
+        [RoundScoped]
         private static readonly Collider[] Overlaps = new Collider[16];
+
         private static int ResolvedMask = -1;
 
         /// <summary>What a standing body cannot stand inside: walls and props, not bodies, items or the ceiling's bounds.</summary>
@@ -91,6 +96,14 @@ namespace SS3D.Systems.Entities.Humanoid
             }
 
             return standAt;
+        }
+
+        /// <summary>Scratch of the last query, so what it holds is no leak: dropped here, or it keeps a round's objects alive.</summary>
+        [SessionReset(StateScope.Round)]
+        private static int ForgetRound()
+        {
+            Array.Clear(Overlaps, 0, Overlaps.Length);
+            return 0;
         }
     }
 }

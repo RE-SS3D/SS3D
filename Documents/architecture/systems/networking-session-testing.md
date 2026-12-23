@@ -48,6 +48,7 @@ exercises the `UNITY_SERVER` code paths. Graphical UI/session pilots have a sepa
 
 - **A runtime hook for scripted players:** `ClientSessionSubSystem.FallbackAppearanceSource` is a static the test automation sets (`AutomationCharacter`, only while a test script is active), so a scripted player with no saved character sends a styled one and MPPM bodies carry style meshes like real players. It lives in runtime code; a real client never sets it and sends no appearance without a saved character.
 - **Remote pilot clicks miss the client:** `os_*` inputs are real pointer events at screen coordinates. A maximized editor covers the client, and a client on default Borderless/native settings renders 1920×1080 inside a smaller window. Keep the editor windowed and give the client an isolated (`XDG_CONFIG_HOME`) windowed 1600×900 config; `Tools/ci/editor_session.sh` and `LobbyLifecyclePilot.LaunchClient` do this.
+- **A stalled editor used to fail the rest of a PlayMode run:** the host's own client lives in the same editor, so a stall longer than Boot's 60 s client timeout (a first CORTAO compute compile on a busy runner took 55–65 s) got it kicked, and every later scenario failed in SetUp with no player online. `PlayModeTest.WaitForLobbyLoaded` now turns the server's client timeout off, `ScenarioFixture` reboots the session when the host's player isn't online, and it waits for the login before readying the player (the lobby scene loads first). Signature in a log: `ServerPerf maxMs` near 60000, then `has timed out`.
 - **Round starts before a client loaded Game (MPPM):** the clone's client can finish connecting
   before it has loaded Game. Starting the round in that window makes FishNet drop the round's scene
   objects for it (`SceneId ... not found in SceneObjects`, then missing
@@ -133,6 +134,8 @@ Testing/ui/validate.sh --steps mppm:blast          # blast shoves, throws and re
 Testing/ui/validate.sh --steps mppm:breach-budget  # atmos tick cost and traffic on atmostest, logged
 Testing/ui/validate.sh --steps mppm:wind-door      # a client runs at an opening airlock, calm and into a draught: no snap
 Testing/ui/validate.sh --steps mppm:wind-door-lag  # the same at 75 ms each way
+Testing/ui/validate.sh --steps mppm:peer-parity    # at 75 ms each way, a client reads the server's gear, stance, fire rate and wading speed
+Testing/ui/validate.sh --steps mppm:creature-control # a remote player in a rat walks it and stops; its death leaves a ghost
 ```
 
 The main editor hosts and runs `Testing/multiplayer/mppm/<scenario>-host.txt`; Player 2 joins as a

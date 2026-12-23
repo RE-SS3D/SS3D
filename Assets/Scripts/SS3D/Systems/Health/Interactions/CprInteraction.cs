@@ -1,5 +1,4 @@
-﻿#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
-using FishNet.Object;
+﻿using SS3D.Core.Behaviours;
 using SS3D.Data;
 using SS3D.Data.Generated;
 using SS3D.Interactions;
@@ -65,9 +64,9 @@ namespace SS3D.Systems.Health.Interactions
             return InteractionExtensions.RangeCheck(interactionEvent);
         }
 
-        [Server]
         public override bool Start(InteractionEvent interactionEvent, InteractionReference reference)
         {
+            if (PeerGuard.RefuseOnClient(this)) return false;
             // Base start also subscribes cancel-on-damage.
             return base.Start(interactionEvent, reference);
         }

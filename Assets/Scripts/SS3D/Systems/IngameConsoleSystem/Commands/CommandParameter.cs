@@ -7,7 +7,7 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands
 {
     public enum ParameterKind
     {
-        /// <summary><c>me</c>, a ckey or <c>nearest</c>, resolved by <see cref="ICommandResolver"/>.</summary>
+        /// <summary><c>me</c>, a ckey, <c>nearest</c> or a creature's name, resolved by <see cref="ICommandResolver"/>.</summary>
         Target,
         Int,
         Float,
@@ -15,7 +15,7 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands
         Enum,
         /// <summary>One of a fixed list of words, case-insensitive. Parses to the canonical lowercase word.</summary>
         Choice,
-        /// <summary>An item asset id or name, resolved by <see cref="ICommandResolver"/>.</summary>
+        /// <summary>An item asset id or name, or a kind of body, resolved by <see cref="ICommandResolver"/>.</summary>
         Item,
         /// <summary>One free-form token (a ckey, a profile id, an access level).</summary>
         Text,
@@ -141,7 +141,7 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands
                     case ParameterKind.Choice when IsOptional && !string.IsNullOrEmpty(DefaultLabel):
                         return $"{Name}: {string.Join(", ", _choices)} (default {DefaultLabel})";
                     case ParameterKind.Target:
-                        return $"{Name}: me, a ckey, or nearest (closest body within {CommandResolver.NearestRange:0} m)";
+                        return $"{Name}: me, a ckey, nearest (closest person within {CommandResolver.NearestRange:0} m), or a creature like carp (closest within {CommandResolver.CreatureRange:0} m)";
                     case ParameterKind.Int:
                     case ParameterKind.Float:
                         return Min.HasValue && Max.HasValue

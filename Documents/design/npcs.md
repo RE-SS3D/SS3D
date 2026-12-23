@@ -2,7 +2,7 @@
 
 > Status: draft
 
-Sets the rules for creatures the server controls. A creature is not a crew member: no player plays it, and it has no job, mind or inventory. Bots, the simple robots such as the Cleanbot, are not creatures and follow their own rules ([bots.md](bots.md)). Some creatures hunt the crew; others only live on the station, like a pet or vermin (§8). The hostile ones exist to make the station more dangerous. Until now every threat in a round came from a player or from the station itself (a breach, a fire, a blast). Hostile fauna adds a third kind: something that hunts the crew on its own, so a quiet shift can still turn into a fight and a playtest has a reason to pick up a weapon. §3–§6 describe hostile creatures; §8 says what changes for pets and vermin. The first creature is SS13's **space carp** (/tg/ `code/modules/mob/living/basic/space_fauna/carp/carp.dm`). Other creatures (mice, pets, slimes, xenos) reuse these rules later.
+Sets the rules for creatures the server controls. A creature is not a crew member: it has no job and no inventory, and no player plays it unless an admin puts one in it (`observer.md` §5). Bots, the simple robots such as the Cleanbot, are not creatures and follow their own rules ([bots.md](bots.md)). Some creatures hunt the crew; others only live on the station, like a pet or vermin (§8). The hostile ones exist to make the station more dangerous. Until now every threat in a round came from a player or from the station itself (a breach, a fire, a blast). Hostile fauna adds a third kind: something that hunts the crew on its own, so a quiet shift can still turn into a fight and a playtest has a reason to pick up a weapon. §3–§6 describe hostile creatures; §8 says what changes for pets and vermin. The first creature is SS13's **space carp** (/tg/ `code/modules/mob/living/basic/space_fauna/carp/carp.dm`). Other creatures (mice, pets, slimes, xenos) reuse these rules later.
 
 ## 1. Design philosophy
 
@@ -50,10 +50,14 @@ Sets the rules for creatures the server controls. A creature is not a crew membe
 - A blast hurts it.
 - A taser or stun baton stuns it (§2) but doesn't kill it.
 - Fire, temperature and pressure don't hurt a carp (/tg/ `carp.dm`, survivable temperature 0–1500).
+- **Gibbed**, a creature bursts as a person does (`health.md` §4), scaled to its size: its blood stands in its shape and
+  falls, chunks and drops fly and blood pools on the floor, but a rat's burst is a few drops and a carp's about half a
+  person's. It has no organs or limbs to throw, and leaves no corpse (/tg/ `living/proc/gib`, generic gibs). **Dusted**,
+  it leaves a pile of ash. Only an admin does either for now (`admin-tools.md` §5).
 
 ## 7. Admin control
 
-Admins can spawn creatures in front of themselves, alive or as a ghost, and remove every creature at once (`admin-tools.md` §5, "spawn an item or creature"). Spawns are logged. A server caps how many living creatures exist at once.
+Admins can spawn creatures in front of themselves, alive or as a ghost, kill, gib or dust one, and remove every creature at once (`admin-tools.md` §5, "spawn an item or creature"). Spawns are logged. A server caps how many living creatures exist at once.
 
 **On the map.** A map maker can place a creature in the map editor (`creative-mode.md` §2), as /tg/ maps do. It is there when the round starts, and doesn't come back that round once it is dead. Deleting the marker removes the creature. While an admin has the round paused in the editor, creatures hold still, so they can't attack whoever is building. Sandbox players can't place them (`sandbox-server.md` §5).
 
@@ -87,7 +91,7 @@ Walking creatures that aren't there to hunt anyone. **Ian** is the station's cor
 
 - `combat.md`: creatures are a second kind of target for the same weapons; a hit resolves to whatever the swing or shot reaches first.
 - `health.md`: a bite is an ordinary brute hit on a person. A creature's own health is a pool and is not part of the health model.
-- `observer.md` §9: ghost roles may later let a player control a creature. The rules above describe a server-controlled one.
+- `observer.md` §5: an admin can put a player in a creature. They move at its speeds and bite with its bite, wind-up and damage, and it hunts, flees and wanders no more until they leave. A door that asks for no access opens for them, as /tg/ `bumpopen`; other creatures still wait for someone to open one. Ghost roles (§9 there) may later let a player choose one.
 - `round-config.md` §8: a random event that brings in carp ("carp migration", /tg/ `code/modules/events/carp_migration.dm`) is later; for now creatures come only from admins and the map.
 - `armor.md`: armour reduces a bite like any brute hit.
 

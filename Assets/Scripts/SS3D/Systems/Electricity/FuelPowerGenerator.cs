@@ -1,4 +1,3 @@
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using SS3D.Core;
@@ -98,7 +97,6 @@ namespace SS3D.Systems.Electricity
             HandlePowerGenerated(false);
         }
 
-        [Server]
         private void HandleGeneratorToggle(bool isEnabled)
         {
             _enabled.Value = isEnabled;
@@ -109,9 +107,8 @@ namespace SS3D.Systems.Electricity
         {
             if (asServer)
             {
-                // Playback is server-owned: the audio subsystem's play/stop entry points are
-                // [Server], so a client calling them only logs "server is not active" and
-                // returns. Broadcast from here instead.
+                // Playback is server-owned: the audio subsystem's play/stop entry points
+                // refuse a client. Broadcast from here instead.
                 RpcSyncRunningSound(newValue, TimeManager.Tick);
                 return;
             }

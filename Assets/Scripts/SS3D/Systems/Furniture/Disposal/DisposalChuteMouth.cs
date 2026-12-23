@@ -1,3 +1,4 @@
+using SS3D.Attributes;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Inventory.Items;
 using System.Collections.Generic;
@@ -31,6 +32,7 @@ namespace SS3D.Systems.Furniture.Disposal
         /// <summary>A hit slower than this is something set down or settling against it, m/s.</summary>
         private const float ThrownSpeed = 1.5f;
 
+        [RoundScoped]
         private static readonly Collider[] Hits = new Collider[64];
 
         /// <summary>Thrown things that hit it, taken in the next frame: an item can't enter a container from a physics callback.</summary>
@@ -148,5 +150,13 @@ namespace SS3D.Systems.Furniture.Disposal
 
         private static float HalfDepth(Bounds bounds, Vector3 front) =>
             (Mathf.Abs(front.x) * bounds.extents.x) + (Mathf.Abs(front.z) * bounds.extents.z);
+
+        /// <summary>Scratch of the last query, so what it holds is no leak: dropped here, or it keeps a round's objects alive.</summary>
+        [SessionReset(StateScope.Round)]
+        private static int ForgetRound()
+        {
+            System.Array.Clear(Hits, 0, Hits.Length);
+            return 0;
+        }
     }
 }

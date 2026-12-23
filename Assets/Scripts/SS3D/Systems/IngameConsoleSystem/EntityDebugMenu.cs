@@ -142,11 +142,14 @@ namespace SS3D.Systems.IngameConsoleSystem
                 _entries.Add((ragdoll.IsKnockedDown ? "Get up" : "Knock down", "ragdoll"));
             }
 
-            _entries.Add(("Dead", "kill"));
-            if (hasHealth)
+            _entries.Add(("Take control", "control"));
+            if (!target.IsGhost)
             {
+                // Any body, a person's, a creature's or a bot's (Entity.TryServerGib); a dead one can still be gibbed or dusted.
+                _entries.Add(("Dead", "kill"));
                 _entries.Add(("Gib", "gib"));
                 _entries.Add(("Explode", "explode"));
+                _entries.Add(("Dust", "dust"));
             }
 
             _target = target;

@@ -9,10 +9,11 @@ using UnityEngine;
 namespace SS3D.Systems.Entities.Humanoid.Body
 {
     /// <summary>
-    /// Which bodies are stowed (<see cref="IBodyStow"/>), on every peer. Entering one hides the body and takes it out of
-    /// reach: its renderers stop drawing, its colliders and lights go off and its ragdoll holds still. Leaving puts back
-    /// exactly what was switched off. The registry writes neither the root nor a walking body's controller: the movement
-    /// step reads the stow for both (body-network.md).
+    /// Which bodies are stowed (<see cref="IBodyStow"/>), on every peer. A stowed body's ragdoll holds still; unless it is
+    /// held in the open, entering also hides it and takes it out of reach: its renderers stop drawing and its colliders and
+    /// lights go off. Leaving takes back only the stow's own reason (<see cref="RendererHiding"/>, <see cref="BodyPhysics"/>,
+    /// <see cref="BodyLight"/>). The registry writes neither the root nor a walking body's controller: the movement step reads
+    /// the stow for both (body-network.md).
     /// </summary>
     public static class StowRegistry
     {
@@ -21,6 +22,10 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         public static bool IsStowed(GameObject body) => body != null && Bodies.ContainsKey(body);
 
         public static bool IsInPipe(GameObject body) => TryGet(body, out IBodyStow stow) && stow.InPipe;
+
+        public static bool IsInStasis(GameObject body) => TryGet(body, out IBodyStow stow) && stow.Stasis;
+
+        public static bool IsUnderCover(GameObject body) => TryGet(body, out IBodyStow stow) && stow.UnderCover;
 
         public static bool TryGet(GameObject body, out IBodyStow stow)
         {
@@ -43,8 +48,8 @@ namespace SS3D.Systems.Entities.Humanoid.Body
 
             Stowed stowed = new() { Stow = stow };
             Bodies.Add(body, stowed);
-            stowed.Hide(body);
-            RefreshRagdoll(body);
+            stowed.HideNewcomers(body);
+            BodyPhysics.Of(body).SetStowed(true, stow.InTheOpen);
             RefreshController(body);
         }
 
@@ -62,17 +67,18 @@ namespace SS3D.Systems.Entities.Humanoid.Body
 
         public static void Clear(GameObject body)
         {
-            // A destroyed body is still a key here; nothing of it is left to put back.
+            // A destroyed body is still a key here; what it held may outlive it.
             if (body is null || !Bodies.TryGetValue(body, out Stowed stowed))
             {
                 return;
             }
 
             Bodies.Remove(body);
+            stowed.Show();
             if (body != null)
             {
-                RefreshRagdoll(body);
-                stowed.Show();
+                BodyPhysics.Of(body).SetStowed(false);
+                WakeRagdoll(body);
                 RefreshController(body);
             }
         }
@@ -114,11 +120,12 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             }
         }
 
-        private static void RefreshRagdoll(GameObject body)
+        /// <summary>One that lay resting when it went in falls where it came out, and may rest again once still.</summary>
+        private static void WakeRagdoll(GameObject body)
         {
-            if (body.TryGetComponent(out Ragdoll ragdoll))
+            if (body.TryGetComponent(out Ragdoll ragdoll) && ragdoll.IsKnockedDown)
             {
-                ragdoll.RefreshStowed();
+                ragdoll.ServerWakeRagdoll();
             }
         }
 
@@ -134,39 +141,24 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         {
             public IBodyStow Stow;
             private readonly HashSet<Renderer> _renderers = new();
-            private readonly List<Renderer> _found = new();
+            private readonly HashSet<Light> _lights = new();
+            // Kept lists: HideNewcomers runs every frame.
+            private readonly List<Renderer> _foundRenderers = new();
+            private readonly List<Light> _foundLights = new();
             private readonly List<AttachedContainer> _containers = new();
-            private readonly List<Collider> _colliders = new();
-            private readonly List<Light> _lights = new();
 
-            public void Hide(GameObject body)
-            {
-                HideNewcomers(body);
-                bool walks = body.TryGetComponent(out HumanoidLivingController _);
-                foreach (Collider collider in body.GetComponentsInChildren<Collider>(true))
-                {
-                    if (collider.enabled && !(walks && collider is CharacterController))
-                    {
-                        collider.enabled = false;
-                        _colliders.Add(collider);
-                    }
-                }
-
-                foreach (Light light in body.GetComponentsInChildren<Light>(true))
-                {
-                    if (light.enabled)
-                    {
-                        light.enabled = false;
-                        _lights.Add(light);
-                    }
-                }
-            }
-
-            /// <summary>Stops drawing the body and what it holds; what is hidden already is left as it is.</summary>
+            /// <summary>
+            /// Stops the body and what it holds drawing and shining, unless it is held in the open; what is hidden already
+            /// is left as it is.
+            /// </summary>
             public void HideNewcomers(GameObject body)
             {
-                HideRenderers(body);
-                // Into a kept list: this runs every frame.
+                if (Stow.InTheOpen)
+                {
+                    return;
+                }
+
+                Hide(body);
                 body.GetComponentsInChildren(true, _containers);
                 foreach (AttachedContainer container in _containers)
                 {
@@ -174,7 +166,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
                     {
                         if (item != null && !item.transform.IsChildOf(body.transform))
                         {
-                            HideRenderers(item.gameObject);
+                            Hide(item.gameObject);
                         }
                     }
                 }
@@ -187,31 +179,32 @@ namespace SS3D.Systems.Entities.Humanoid.Body
                     RendererHiding.Set(renderer, RendererHiding.Reason.Stowed, false);
                 }
 
-                foreach (Collider collider in _colliders)
-                {
-                    if (collider != null)
-                    {
-                        collider.enabled = true;
-                    }
-                }
-
                 foreach (Light light in _lights)
                 {
                     if (light != null)
                     {
-                        light.enabled = true;
+                        BodyLight.Of(light).SetStowed(false);
                     }
                 }
             }
 
-            private void HideRenderers(GameObject root)
+            private void Hide(GameObject root)
             {
-                root.GetComponentsInChildren(true, _found);
-                foreach (Renderer renderer in _found)
+                root.GetComponentsInChildren(true, _foundRenderers);
+                foreach (Renderer renderer in _foundRenderers)
                 {
                     if (_renderers.Add(renderer))
                     {
                         RendererHiding.Set(renderer, RendererHiding.Reason.Stowed, true);
+                    }
+                }
+
+                root.GetComponentsInChildren(true, _foundLights);
+                foreach (Light light in _foundLights)
+                {
+                    if (_lights.Add(light))
+                    {
+                        BodyLight.Of(light).SetStowed(true);
                     }
                 }
             }

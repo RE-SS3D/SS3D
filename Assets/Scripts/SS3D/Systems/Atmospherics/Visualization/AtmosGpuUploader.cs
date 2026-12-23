@@ -167,6 +167,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
                 TemperatureData = _temperatureScratch,
                 MaskData = _maskScratch,
                 FireIntensity = _fireIntensity,
+                FireData = _fireScratch,
                 Mask = _mask,
                 AtlasBounds = new Vector4(_minTileX, _minTileZ, _atlasWidth, _atlasHeight),
                 MapId = _mapId,

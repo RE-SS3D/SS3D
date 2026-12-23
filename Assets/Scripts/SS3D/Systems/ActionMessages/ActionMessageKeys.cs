@@ -82,6 +82,10 @@ namespace SS3D.Systems.ActionMessages
         public const string DisposalSlid = "action.disposal_slid";
         public const string DisposalNoRoom = "action.disposal_no_room";
         public const string DisposalDispenserSet = "action.disposal_dispenser_set";
+        public const string StasisLieDown = "action.stasis_lie_down";
+        public const string StasisPutStart = "action.stasis_put_start";
+        public const string StasisPut = "action.stasis_put";
+        public const string StasisTookOff = "action.stasis_took_off";
         public const string DisposalPutStart = "action.disposal_put_start";
         public const string DisposalPut = "action.disposal_put";
         public const string DisposalShoved = "action.disposal_shoved";
@@ -91,6 +95,10 @@ namespace SS3D.Systems.ActionMessages
         public const string DisposalBusy = "action.disposal_busy";
         public const string DisposalNotWelded = "action.disposal_not_welded";
         public const string AssemblyBoltFrameFirst = "action.assembly_bolt_frame_first";
+        public const string WelderOff = "action.welder_off";
+        public const string WelderNoFuel = "action.welder_no_fuel";
+        public const string WelderRefuelled = "action.welder_refuelled";
+        public const string WelderRefuelledLit = "action.welder_refuelled_lit";
         public const string AssemblyPartsReplaced = "action.assembly_parts_replaced";
         public const string AssemblyPartsInstalled = "action.assembly_parts_installed";
         public const string AssemblyPartsListed = "action.assembly_parts_listed";
@@ -133,6 +141,10 @@ namespace SS3D.Systems.ActionMessages
         public const string PosterNotInLine = "action.poster_not_in_line";
         public const string PosterNotAWall = "action.poster_not_a_wall";
         public const string PosterNoRoom = "action.poster_no_room";
+        public const string BatonStun = "action.baton_stun";
+        public const string BatonNoCell = "action.baton_no_cell";
+        public const string BatonNoCharge = "action.baton_no_charge";
+        public const string BatonCharging = "action.baton_charging";
 
         private static readonly Dictionary<string, string> English = new()
         {
@@ -216,6 +228,10 @@ namespace SS3D.Systems.ActionMessages
             { DisposalSlid, "You slide past and are unable to keep your grip!" },
             { DisposalNoRoom, "There's not enough room for that here." },
             { DisposalDispenserSet, "The pipe dispenser is set to {0}." },
+            { StasisLieDown, "{0} lies down on the {1}." },
+            { StasisPutStart, "{0} starts putting {1} on the {2}." },
+            { StasisPut, "{0} puts {1} on the {2}." },
+            { StasisTookOff, "{0} helps {1} off the {2}." },
             { DisposalPutStart, "{0} starts putting {1} into the {2}!" },
             { DisposalPut, "{0} puts {1} into the {2}!" },
             { DisposalShoved, "{0} shoves {1} into the {2}!" },
@@ -225,6 +241,10 @@ namespace SS3D.Systems.ActionMessages
             { DisposalBusy, "It won't open while it pumps, holds pressure or flushes." },
             { DisposalNotWelded, "It isn't welded in place yet." },
             { AssemblyBoltFrameFirst, "Bolt the frame down with a wrench before that board goes in." },
+            { WelderOff, "The welder has to be on for that." },
+            { WelderNoFuel, "The {2} is out of fuel." },
+            { WelderRefuelled, "You refill the {2}." },
+            { WelderRefuelledLit, "{0} catastrophically fails at refilling the {2}!" },
             { AssemblyPartsReplaced, "The RPED swaps in {0} better parts." },
             { AssemblyPartsInstalled, "The RPED installs {0} parts." },
             { AssemblyPartsListed, "It contains {0}. Open its panel to swap parts." },
@@ -267,6 +287,11 @@ namespace SS3D.Systems.ActionMessages
             { PosterNotInLine, "Stand in line with the wall." },
             { PosterNotAWall, "A poster needs a finished wall." },
             { PosterNoRoom, "There's no room for a poster there." },
+            // The stun baton (combat.md §5, /tg/ baton.dm): the stun as onlookers see it, and why it wouldn't switch on.
+            { BatonStun, "{0} stuns {1} with the {2}!" },
+            { BatonNoCell, "The {2} has no power cell." },
+            { BatonNoCharge, "The {2} is out of charge." },
+            { BatonCharging, "The {2} is still charging." },
         };
 
         /// <summary>A creature petted (npcs.md §8, /tg/ <c>pet_bonus</c>): Ian by name, a corgi with "the".</summary>
@@ -296,7 +321,7 @@ namespace SS3D.Systems.ActionMessages
         public static bool NamesViewerAsYou(string key) => key == PointAtPerson;
 
         /// <summary>Lines aimed at the viewer that should outrank routine ones (action-messages.md §5).</summary>
-        public static bool IsHostile(string key) => key == TakeBlind || key == TakeOpen || key == PutOn;
+        public static bool IsHostile(string key) => key == TakeBlind || key == TakeOpen || key == PutOn || key == BatonStun;
 
         public static string EnglishFor(string key) => key != null && English.TryGetValue(key, out string text) ? text : null;
 

@@ -183,6 +183,6 @@ No new permanent chrome, same discipline as every doc in this project.
 - A separate SMES input terminal, as /tg/ has, so that generators feed only the SMES and the SMES feeds the station: §3 keeps one shared network
 - The rest of /tg/'s APC: the low-power alarm, lights dimming below 30%, EMP, emag, AI takeover and a remote power console
 - /tg/'s lighting extras: bulbs already broken at round start, burns from hot bulbs, night shift, red light on a fire alarm
-- Power in handheld tools and weapons — a small item-economy question, not grid-relevant. Cells and their charger exist (§4); nothing draws from one yet. /tg/'s weapon recharger, cyborg dock and rigged cells come with it
+- Power in handheld tools and weapons beyond the stun baton — a small item-economy question, not grid-relevant. Cells and their charger exist (§4), and the stun baton is the first item that runs on one (`combat.md` §5). /tg/'s weapon recharger, cyborg dock and rigged cells come with the rest
 - Editor tooling for authoring cable topology — see `creative-mode.md`
 

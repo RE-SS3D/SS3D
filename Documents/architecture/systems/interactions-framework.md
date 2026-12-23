@@ -38,7 +38,7 @@ RPCs identify interactions with `InteractionIdentifier` (`InteractionId` + `targ
 - `Assets/Scripts/SS3D/Interactions/Interfaces/ITargetedInteraction.cs` — armed-mode second-click targeting
 - `Assets/Scripts/SS3D/Interactions/Interfaces/IUseInteraction.cs` / `IUseTarget.cs` / `IToolInteraction.cs` — a verb that operates its target (a panel, a door or lid, a lock, a switch) and a component that offers one; work with the held tool or material. The game cursor's pressing finger and wrench, and their jab and twist ([interactions-runtime](interactions-runtime.md) Hover cursors). A delayed tool verb keeps `IInteraction` in its own list too, for `Priority`
 - `Assets/Scripts/SS3D/Interactions/Interfaces/IGrabInteraction.cs` / `IPlaceInteraction.cs` — a verb that takes something into a hand or onto a rope (pick up, take out of a container, drag) and one that puts the held item somewhere (drop, store, dispose). The game cursor's grab shake and placing press ([interactions-runtime](interactions-runtime.md) Hover cursors), so a verb opts in by what it is and not by its name
-- `Assets/Scripts/SS3D/Interactions/DelayedInteraction.cs` — timed interaction base class (`CancelOnDamage`, `DelayedCancelReason`)
+- `Assets/Scripts/SS3D/Interactions/DelayedInteraction.cs` — timed interaction base class (`CancelOnDamage`, `DelayedCancelReason`; `CanContinue` when work under way needs more than the offer did, like a lit welder)
 - `Assets/Scripts/SS3D/Interactions/Interfaces/IOutlineSourceExtension.cs` / `IHeldItemInteraction.cs` — tool-side outline probe and the held-item marker
 - `Assets/Scripts/SS3D/Interactions/InteractionIconLookup.cs` — resolves radial/menu sprites from `InteractionIcons` (`AddressablesAsync` DB; sync Get needs warmup — [data-codegen](data-codegen.md) pitfalls)
 
@@ -47,6 +47,7 @@ RPCs identify interactions with `InteractionIdentifier` (`InteractionId` + `targ
 - Implement `IInteraction` (or subclass `DelayedInteraction`) on a `NetworkBehaviour` for new interaction types.
 - Add `InteractionTargetBehaviour` (or `InteractionTargetNetworkBehaviour`) to world objects that should receive interactions.
 - **Gesture:** declare `IInteraction.Clip` (an `InteractionClip`); the default, `None`, plays nothing. A new gesture is a new `InteractionClip` value plus its take in `InteractionAnimation.ChooseClip`, the one place clips map to takes; never branch on the interaction's type or name there.
+- **A switch that needs to know who flipped it** (to refuse and tell them why, as the stun baton does without a cell): set `ToggleInteraction.ToggleCallback`. It gets the event, and the device's own `IToggleable.Toggle` isn't called.
 - Implement `IInteractionTierProvider` to control radial menu tier (instant vs armed targeted).
 - Implement `IRadialCategoryProvider` to group related verbs into nested radial menu categories without adding a dependency on `Systems/Interactions/UI`.
 - Use `Requirement` and `IInteractionRangeLimit` / `RangeLimit` for gating.

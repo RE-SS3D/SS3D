@@ -4,6 +4,7 @@ using Coimbra;
 using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Rendering.URP;
+using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Inventory.Items;
 using Unity.Profiling;
 using UnityEngine;
@@ -28,9 +29,10 @@ namespace SS3D.Systems.Health
         /// <summary>
         /// Bursts the body: hides it (its items aside), stands its blood in its place, and throws its chunks and drops from
         /// inside the box at <paramref name="centre"/>, <paramref name="extents"/> to each side. <paramref name="seed"/> makes the burst
-        /// the same on every machine, as far as physics lets it.
+        /// the same on every machine, as far as physics lets it. <paramref name="share"/> is how big the body was next to a
+        /// person's: fewer, smaller chunks and drops, and less spatter round it.
         /// </summary>
-        public static void Burst(GameObject body, Vector3 centre, Vector3 extents, int seed)
+        public static void Burst(GameObject body, Vector3 centre, Vector3 extents, int seed, float share = 1f)
         {
             using ProfilerMarker.AutoScope scope = GibProfiling.Burst.Auto();
             GibVfxCatalog catalog = GibVfxCatalog.Instance;
@@ -40,8 +42,8 @@ namespace SS3D.Systems.Health
             {
                 if (shown)
                 {
-                    float share = body.TryGetComponent(out HumanHealthController health) ? health.Snapshot.Pools.BloodVolumeRatio : 1f;
-                    BloodFall.Add(catalog, body, whole, share, Mathf.Repeat(seed * 0.137f, 61f));
+                    float blood = body.TryGetComponent(out HumanHealthController health) ? health.Snapshot.Pools.BloodVolumeRatio : 1f;
+                    BloodFall.Add(catalog, body, whole, blood, Mathf.Repeat(seed * 0.137f, 61f));
                 }
 
                 Hide(body);
@@ -66,10 +68,20 @@ namespace SS3D.Systems.Health
             GibRemains remains = root.AddComponent<GibRemains>();
             Lying.Add(remains);
             System.Random random = new(seed);
-            Throw(catalog, whole, random);
-            GibChunks.Burst(catalog, whole, random);
-            GibSpatter.Spray(centre, catalog, body);
+            float spread = Spread(share);
+            Throw(catalog, whole, random, spread);
+            GibChunks.Burst(catalog, whole, random, spread);
+            GibSpatter.Spray(centre, catalog, body, spread);
         }
+
+        /// <summary>
+        /// What a body's size makes of a person's burst: the square root of its <paramref name="share"/>, so a rat (about 2%
+        /// of a person) still throws a few pieces. 1 for a person.
+        /// </summary>
+        internal static float Spread(float share) => Mathf.Sqrt(Mathf.Clamp01(share));
+
+        /// <summary>How many of a person's <paramref name="count"/> pieces a body with this <paramref name="spread"/> throws: one at least.</summary>
+        internal static int Scaled(int count, float spread) => count <= 0 ? 0 : Mathf.Max(1, Mathf.CeilToInt(count * spread));
 
         /// <summary>Takes every gibbed body's remains away (a round's end).</summary>
         /// <summary>Removes every remain and the gib effects still running; returns how many remains there were.</summary>
@@ -118,10 +130,11 @@ namespace SS3D.Systems.Health
             return min + (float)random.NextDouble() * (max - min);
         }
 
-        private static void Throw(GibVfxCatalog catalog, Bounds inside, System.Random random)
+        private static void Throw(GibVfxCatalog catalog, Bounds inside, System.Random random, float spread)
         {
             // The spray: outwards from all over the body, thrown up so it rains down around it.
-            for (int i = 0; i < catalog.BurstDrops; i++)
+            int drops = Scaled(catalog.BurstDrops, spread);
+            for (int i = 0; i < drops; i++)
             {
                 Vector3 from = inside.center + Vector3.Scale(InsideSphere(random), inside.extents);
                 Vector3 outwards = OnSphere(random);
@@ -152,13 +165,7 @@ namespace SS3D.Systems.Health
                 }
             }
 
-            foreach (Collider collider in body.GetComponentsInChildren<Collider>())
-            {
-                if (collider.GetComponentInParent<Item>() == null)
-                {
-                    collider.enabled = false;
-                }
-            }
+            BodyPhysics.Of(body).Gib();
         }
 
         /// <summary>Play keeps no remains from the last session.</summary>

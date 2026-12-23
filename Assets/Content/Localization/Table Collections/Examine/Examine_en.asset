@@ -6012,6 +6012,10 @@ MonoBehaviour:
     m_Localized: A headset for listening to CentCom's and every department's comms.
     m_Metadata:
       m_Items: []
+  - m_Id: 312784384763461632
+    m_Localized: The welder has to be on for that.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

@@ -1,7 +1,7 @@
 using SS3D.Core;
-using SS3D.Rendering.URP;
 using SS3D.Systems.Audio;
 using SS3D.Systems.Entities.Humanoid;
+using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Inventory.Containers;
 using UnityEngine;
 using AudioType = SS3D.Systems.Audio.AudioType;
@@ -10,8 +10,8 @@ namespace SS3D.Systems.Inventory.Items.Generic
 {
     /// <summary>
     /// How a <see cref="HandheldLight"/> looks and sounds on this client. A switch clicks, presses the model once and
-    /// brings the light and lens glow up or down in a few hundredths of a second. A light stored out of sight, or held
-    /// by a body stowed in a locker or a pipe, shines nothing and stays switched on.
+    /// brings the light and lens glow up or down in a few hundredths of a second. A light stored out of sight shines nothing and
+    /// stays switched on; so does one held by a body stowed in a disposal unit or a pipe (<see cref="BodyLight"/>).
     /// </summary>
     /// <remarks>
     /// Runs late so a held light aims from where the body's animation put the item this frame. It watches the synced
@@ -42,8 +42,6 @@ namespace SS3D.Systems.Inventory.Items.Generic
         [SerializeField] private Transform _model;
         [Tooltip("The point in the item's space the press pivots on: where the hand holds it.")]
         [SerializeField] private Transform _grip;
-        [Tooltip("The body mesh; while a container hides it, the light shines nothing.")]
-        [SerializeField] private Renderer _body;
 
         [Header("Lens")]
         [SerializeField] private Renderer _lens;
@@ -85,6 +83,7 @@ namespace SS3D.Systems.Inventory.Items.Generic
         [SerializeField] private float _armedStiffness = 60f;
 
         private HandheldLight _state;
+        private BodyLight _lamp;
         private Item _item;
         private MaterialPropertyBlock _lensBlock;
         private Vector3 _modelPosition;
@@ -140,7 +139,8 @@ namespace SS3D.Systems.Inventory.Items.Generic
             _lightRotation = _light.transform.localRotation;
 
             // A copy that never spawns (the inventory icon's preview clone) must not shine.
-            _light.enabled = false;
+            _lamp = BodyLight.Of(_light);
+            _lamp.Switch(false);
         }
 
         private void LateUpdate()
@@ -168,20 +168,13 @@ namespace SS3D.Systems.Inventory.Items.Generic
             UpdatePress(age, on);
 
             float level = Level(age, on);
-            if (level > 0f && IsOutOfView(_item, _body))
+            if (level > 0f && _item != null && !_item.IsShown)
             {
                 level = 0f;
             }
 
             ShowLevel(level);
         }
-
-        /// <summary>
-        /// Whether a light shines nothing: its item is stored out of sight, or its body mesh is hidden with the stowed body
-        /// that holds it (a held item is not under the body, so the stow's own switch-off misses its light).
-        /// </summary>
-        internal static bool IsOutOfView(Item item, Renderer body) =>
-            (item != null && !item.IsShown) || RendererHiding.IsHidden(body, RendererHiding.Reason.Stowed);
 
         private void OnDisable()
         {
@@ -194,9 +187,9 @@ namespace SS3D.Systems.Inventory.Items.Generic
                 _model.localScale = _modelScale;
             }
 
-            if (_light != null)
+            if (_lamp != null)
             {
-                _light.enabled = false;
+                _lamp.Switch(false);
             }
         }
 
@@ -221,7 +214,7 @@ namespace SS3D.Systems.Inventory.Items.Generic
             }
 
             _shownDark = !lit;
-            _light.enabled = lit;
+            _lamp.Switch(lit);
             _light.intensity = _intensity * level;
             ShowLens(level, lit);
 

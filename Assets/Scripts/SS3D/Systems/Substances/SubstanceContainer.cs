@@ -1,11 +1,11 @@
-#pragma warning disable SS3D0012, SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2, E2)
+#pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using SS3D.Attributes;
 ﻿using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using SS3D.Core;
+using SS3D.Core.Behaviours;
 using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Logging;
@@ -263,9 +263,9 @@ namespace SS3D.Systems.Substances
             base.OnStopServer();
         }
 
-        [Server]
         public void Init(float capacityMl, bool locked)
         {
+            if (this.RefuseOnClient()) return;
             if (_initialised.Value)
             {
                 Log.Warning(this, "already initialised, returning");
@@ -286,24 +286,14 @@ namespace SS3D.Systems.Substances
             _stepIndex.Value = (byte)PourSteps.Clamp(_defaultStepIndex, Mathf.Min(TransferStepsMl.Count, byte.MaxValue));
         }
 
-        [Server]
-        public void SetLocked(bool locked) => _locked.Value = locked;
-
-        [Server]
-        public void ChangeCapacity(float newCapacityMl)
-        {
-            _capacityMl.Value = Mathf.Max(0f, newCapacityMl);
-            KeepTemperatureThroughChange();
-        }
-
         /// <summary>
         /// Server: adds some of a reagent from <paramref name="from"/> (a sink's tap from supply, a body's waste from
         /// metabolism) through the exchange ledger, at <paramref name="kelvin"/> or the air's around it; its heat mixes in with
         /// what is there. Returns the mL it took: no more than its room.
         /// </summary>
-        [Server]
         public float Add(MatterAccount from, ushort reagent, float volumeMl, float kelvin = float.NaN)
         {
+            if (this.RefuseOnClient()) return 0f;
             ReagentDefinition definition = Registry?.Get(reagent);
             MatterLedger ledger = Ledger;
             float room = Mathf.Min(volumeMl, RemainingVolumeMl);
@@ -318,9 +308,9 @@ namespace SS3D.Systems.Substances
         }
 
         /// <summary>Server: takes up to <paramref name="volumeMl"/> of a reagent out to <paramref name="to"/>, through the ledger. Returns the mL taken.</summary>
-        [Server]
         public float Remove(MatterAccount to, ushort reagent, float volumeMl)
         {
+            if (this.RefuseOnClient()) return 0f;
             ReagentDefinition definition = Registry?.Get(reagent);
             MatterLedger ledger = Ledger;
             if (!CanTransfer || volumeMl <= 0f || definition == null || ledger == null || LedgerSlot < 0)
@@ -336,9 +326,9 @@ namespace SS3D.Systems.Substances
         /// through the ledger, as one pour: <paramref name="other"/> judges its recipes on the whole of it (<see cref="BatchPut"/>).
         /// Frozen reagents stay. Returns the mL that went: no more than what pours or <paramref name="other"/>'s room.
         /// </summary>
-        [Server]
         public float TransferVolume(SubstanceContainer other, float volumeMl)
         {
+            if (this.RefuseOnClient()) return 0f;
             if (other == null || other == this || other.LedgerSlot < 0 || !other.CanTransfer)
             {
                 return 0f;
@@ -355,10 +345,10 @@ namespace SS3D.Systems.Substances
         /// reservoir's <paramref name="site"/> (a drink to a stomach), arriving at <paramref name="kelvin"/> with the difference
         /// in heat booked to <paramref name="remainder"/>. Returns the mL that went.
         /// </summary>
-        [Server]
         public float TransferToSite(MatterSite site, float volumeMl, float roomMl, float kelvin = 0f,
             MatterAccount remainder = MatterAccount.Structure)
         {
+            if (this.RefuseOnClient()) return 0f;
             MatterLedger ledger = Ledger;
             if (ledger == null || LedgerSlot < 0 || site.IsNone || !CanTransfer || volumeMl <= 0f)
             {
@@ -378,9 +368,9 @@ namespace SS3D.Systems.Substances
         }
 
         /// <summary>Server: opens it for good (a soda can's tab). Its contents may then boil off, as any open vessel's.</summary>
-        [Server]
         public void ServerOpen()
         {
+            if (this.RefuseOnClient()) return;
             if (!_isOpen.Value)
             {
                 _isOpen.Value = true;
@@ -392,9 +382,9 @@ namespace SS3D.Systems.Substances
         }
 
         /// <summary>Server: sets the step it pours (<see cref="PourSteps"/>), clamped to its list. Returns the mL it now pours.</summary>
-        [Server]
         public int ServerSetStep(int index)
         {
+            if (this.RefuseOnClient()) return 0;
             _stepIndex.Value = (byte)PourSteps.Clamp(index, Mathf.Min(TransferStepsMl.Count, byte.MaxValue));
             return TransferAmountMl;
         }
@@ -404,9 +394,9 @@ namespace SS3D.Systems.Substances
         /// report the change and react; then it does each once, on the whole of what arrived. A pour of several reagents is
         /// then judged as one mixture (chemistry §3–§4), whatever order the shares came in. Dispose it, with <c>using</c>.
         /// </summary>
-        [Server]
         public BatchScope BatchPut()
         {
+            if (this.RefuseOnClient()) return default;
             if (!_batch.IsOpen)
             {
                 SyncWorkingFromNetworked();
@@ -456,9 +446,9 @@ namespace SS3D.Systems.Substances
         }
 
         /// <summary>Server: <paramref name="volumeMl"/> of its mix, in its shares, out to <paramref name="to"/> through the ledger (a spill into space).</summary>
-        [Server]
         public void RemoveVolume(MatterAccount to, float volumeMl)
         {
+            if (this.RefuseOnClient()) return;
             MatterLedger ledger = Ledger;
             if (ledger != null && LedgerSlot >= 0 && !IsEmpty && volumeMl > 0f)
             {
@@ -467,9 +457,9 @@ namespace SS3D.Systems.Substances
         }
 
         /// <summary>Server: empties it to <paramref name="to"/> (a sink's drain to supply) through the ledger.</summary>
-        [Server]
         public void Empty(MatterAccount to)
         {
+            if (this.RefuseOnClient()) return;
             MatterLedger ledger = Ledger;
             if (ledger != null && LedgerSlot >= 0 && !IsEmpty)
             {
@@ -520,16 +510,19 @@ namespace SS3D.Systems.Substances
         }
 
         /// <summary>Server: a pour's reactions, with its bad mixes (chemistry §4, §6).</summary>
-        [Server]
-        private void ResolveReactionsAfterPour() => ResolveReactions(raiseHazards: true);
+        private void ResolveReactionsAfterPour()
+        {
+            if (this.RefuseOnClient()) return;
+            ResolveReactions(raiseHazards: true);
+        }
 
         /// <summary>
         /// Server: reacts the mix at its temperature. A pour raises a near miss or a bad pair as a hazard; a heat step only
         /// sets off a recipe that was waiting on temperature, so a mix sitting a little off a recipe isn't a hazard every tick.
         /// </summary>
-        [Server]
         private void ResolveReactions(bool raiseHazards)
         {
+            if (this.RefuseOnClient()) return;
             if (!SubSystems.TryGet(out SubstancesSubSystem substances) || substances.Resolver == null)
             {
                 return;
@@ -571,9 +564,9 @@ namespace SS3D.Systems.Substances
         /// <summary>Its hand verbs (<see cref="VesselVerbs"/>).</summary>
         public override IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent) => VesselVerbs.For(this);
 
-        [Server]
         private void MaybeIgniteFromFlash()
         {
+            if (this.RefuseOnClient()) return;
             ReagentRegistry registry = Registry;
             if (registry == null)
             {
@@ -691,9 +684,9 @@ namespace SS3D.Systems.Substances
         }
 
         /// <summary>Server: adds heat (negative takes it), never colder than <see cref="ContainerHeat.ColdestKelvin"/>.</summary>
-        [Server]
         private void AddHeat(float joules)
         {
+            if (this.RefuseOnClient()) return;
             _heatJoules = Mathf.Max(_heatJoules + joules, _heatCapacity * ContainerHeat.ColdestKelvin);
             PublishTemperature();
         }
@@ -719,10 +712,10 @@ namespace SS3D.Systems.Substances
         /// (chemistry §5's venting; Decision 67). Within <see cref="ContainerHeat.SleepKelvin"/> of the air it settles the rest
         /// at once and returns false, to sleep; with no air under it, it sleeps as it is.
         /// </summary>
-        [Server]
         [SingleWriter("SS3D.Systems.Substances.SubstancesSubSystem")]
         internal bool PostHeat(MatterLedger ledger, ICellAir air, float deltaTime)
         {
+            if (this.RefuseOnClient()) return false;
             Vector3 position = transform.position;
             if (ledger == null || LedgerSlot < 0 || air == null || !air.TryGetSite(position, out MatterSite cell)
                 || !air.TryGetAir(position, out float airKelvin, out float airCapacity) || airCapacity <= 0f)
@@ -744,7 +737,6 @@ namespace SS3D.Systems.Substances
         /// Server: what is above its boiling point boils off into <paramref name="air"/> as on a floor (Decision 71): at the
         /// floor's rate, at most what its heat above the boiling point turns to vapour. One with no gas form goes to the structure.
         /// </summary>
-        [Server]
         private void BoilOff(MatterLedger ledger, MatterSite air, float deltaTime)
         {
             ReagentRegistry registry = Registry;

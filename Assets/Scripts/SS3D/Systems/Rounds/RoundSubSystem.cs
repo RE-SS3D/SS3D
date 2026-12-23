@@ -1,8 +1,8 @@
 using System.Threading;
 using Cysharp.Threading.Tasks;
-using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using SS3D.Core;
+using SS3D.Core.Behaviours;
 using SS3D.Core.WorldReadiness;
 using SS3D.Logging;
 using SS3D.Systems.Comms;
@@ -12,7 +12,6 @@ using SS3D.Systems.Rounds.Messages;
 using SS3D.Systems.WorldReadiness;
 using System;
 using System.Linq;
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 namespace SS3D.Systems.Rounds
 {
     /// <summary>Round system base implementation for basic round functionality</summary>
@@ -40,7 +39,6 @@ namespace SS3D.Systems.Rounds
             base.OnStopServer();
         }
 
-        [Server]
         private void BeginRoundId()
         {
             _roundId.Value++;
@@ -48,7 +46,6 @@ namespace SS3D.Systems.Rounds
         }
 
         /// <summary>Round loop runner</summary>
-        [Server]
         protected override async UniTask ProcessChangeRoundState(ChangeRoundStateMessage m, CancellationToken cancellationToken)
         {
             if (!IsServerInitialized)
@@ -66,7 +63,6 @@ namespace SS3D.Systems.Rounds
             }
         }
 
-        [Server]
         private async UniTask StartRoundSequence(CancellationToken cancellationToken)
         {
             bool editMapAnyway = _editMapAnyway;
@@ -115,14 +111,14 @@ namespace SS3D.Systems.Rounds
                 {
                     if (!editMapAnyway)
                     {
-                        FailStationLoad(validation.Describe(settings.Map, settings.Mode, saved: false),
+                        FailStationLoad(validation.Describe(SS3D.Data.Persistence.StationMaps.Title(settings.Map), settings.Mode, saved: false),
                             StationLoadState.Unplayable);
                         return;
                     }
 
                     // creative-mode §8 blocks a round on a map that doesn't fit its mode; without this exception a
                     // saved map missing its spawns could never be opened in the Map Editor again to add them.
-                    FallBackToExtended($"{settings.Map} can't start a normal round, so this round is for fixing it: "
+                    FallBackToExtended($"{SS3D.Data.Persistence.StationMaps.Title(settings.Map)} can't start a normal round, so this round is for fixing it: "
                         + "it runs as Extended, and anyone without a spawn marker starts on the nearest deck.");
                 }
                 tiles.SyncFloorDecalsToClients();
@@ -145,7 +141,6 @@ namespace SS3D.Systems.Rounds
             await ProcessRoundTick(cancellationToken);
         }
 
-        [Server]
         private void FailStationLoad(string message, StationLoadState state = StationLoadState.Failed)
         {
             // Also log it: a dedicated server has no lobby UI to show the reason, and the round just drops to Stopped.
@@ -158,7 +153,6 @@ namespace SS3D.Systems.Rounds
             RoundSeconds = 0;
         }
 
-        [Server]
         private async UniTask StopRoundSequence(CancellationToken cancellationToken)
         {
             if (RoundState == RoundState.Stopped)
@@ -178,9 +172,9 @@ namespace SS3D.Systems.Rounds
         /// <summary>
         /// Prepares the round before starting — waits for world readiness, not a fixed delay.
         /// </summary>
-        [Server]
         protected override async UniTask PrepareRound(CancellationToken cancellationToken)
         {
+            if (this.RefuseOnClient()) return;
             Log.Information(this, "Preparing round", Logs.ServerOnly);
 
             RoundState = RoundState.Preparing;
@@ -198,9 +192,9 @@ namespace SS3D.Systems.Rounds
         /// <summary>
         /// Process the round tick until the round ends
         /// </summary>
-        [Server]
         protected override async UniTask ProcessRoundTick(CancellationToken cancellationToken)
         {
+            if (this.RefuseOnClient()) return;
             Log.Information(this, "Starting {seconds} seconds warmup tick", Logs.ServerOnly, _warmupSeconds.Value);
 
             RoundSeconds = _warmupSeconds.Value;
@@ -248,9 +242,9 @@ namespace SS3D.Systems.Rounds
         /// Ending: fixes the outcome (if no trigger did yet), shows the summary to everyone and runs the
         /// 30 s beat, which an admin can hold. The world keeps running; <see cref="StopRound"/> follows.
         /// </summary>
-        [Server]
         protected override async UniTask ProcessEndRound(CancellationToken cancellationToken)
         {
+            if (this.RefuseOnClient()) return;
             // A stop that bypassed RequestRoundEnd (test stubs) still gets a record, as an admin end.
             RoundOutcome outcome = _pendingOutcome ?? BuildOutcome(RoundEndRequest.Admin);
             _pendingOutcome = null;
@@ -268,7 +262,6 @@ namespace SS3D.Systems.Rounds
             await RunEndBeat(cancellationToken);
         }
 
-        [Server]
         private void AppendRoundHistory(RoundOutcome outcome)
         {
             if (!SubSystems.TryGet(out PersistenceSubSystem persistenceSubSystem))
@@ -294,9 +287,9 @@ namespace SS3D.Systems.Rounds
             });
         }
 
-        [Server]
         protected override async UniTask StopRound(CancellationToken cancellationToken)
         {
+            if (this.RefuseOnClient()) return;
             if (RoundState == RoundState.Stopped)
             {
                 return;
@@ -316,7 +309,6 @@ namespace SS3D.Systems.Rounds
         /// over an empty world instead of a frozen view of the old station. The next Start restores
         /// the selected template from disk anyway, so nothing a new round needs is lost.
         /// </summary>
-        [Server]
         private async UniTask UnloadStation(CancellationToken cancellationToken)
         {
             if (SubSystems.TryGet(out MapEditorStopFlow stopFlow))
@@ -336,9 +328,9 @@ namespace SS3D.Systems.Rounds
         /// bypassed by this method.
         /// </summary>
         /// <param name="m">The ChangeRoundStateMessage apparently broadcast</param>
-        [Server]
         public void ChangeRoundStateMessageStubBroadcast(ChangeRoundStateMessage m)
         {
+            if (this.RefuseOnClient()) return;
             RequestRoundStateChange(m);
         }
 
@@ -347,8 +339,11 @@ namespace SS3D.Systems.Rounds
         /// <see cref="RoundEndBeat.Seconds"/>, so tests that stop rounds for set-up don't pay 30 s per stop.
         /// Tests about the round end itself put it back. Lasts for this server session.
         /// </summary>
-        [Server]
-        public void SetEndBeatSecondsForTesting(int seconds) => _endBeatSeconds = Math.Max(1, seconds);
+        public void SetEndBeatSecondsForTesting(int seconds)
+        {
+            if (this.RefuseOnClient()) return;
+            _endBeatSeconds = Math.Max(1, seconds);
+        }
 #endif
     }
 }

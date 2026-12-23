@@ -1,4 +1,3 @@
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 using FishNet.Connection;
 using FishNet.Object;
 using SS3D.Attributes;
@@ -152,9 +151,9 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         }
 
         /// <summary>Draws this humanoid with the procedural body on every client, or back with the Animator alone.</summary>
-        [Server]
         public void ServerSetProceduralBody(bool on)
         {
+            if (this.RefuseOnClient()) return;
             ApplyProceduralBodyEvent(on);
             _timeline?.ServerProceduralBody(on);
         }
@@ -321,7 +320,6 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             }
         }
 
-        [Server]
         private void ServerSetAim(float aimYaw, float aimPitch)
         {
             _aimYaw = aimYaw;
@@ -590,9 +588,9 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         }
 
         /// <summary>Puts a body no one drives into a stance and an aim (the performance run's crowd).</summary>
-        [Server]
         public void ServerSetCombat(HumanoidCombatMode mode, float aimYaw, float aimPitch)
         {
+            if (this.RefuseOnClient()) return;
             _aimYaw = aimYaw;
             _aimPitch = Mathf.Clamp(aimPitch, -60f, 60f);
             _snapshot.CombatMode = mode;
@@ -623,6 +621,26 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             _snapshot.AttackWindup = windup;
             ApplyLocalSnapshot();
             BumpTrigger(trigger, variant, windup, HitDirectionCode.Unknown, ownerAction: true);
+        }
+
+        /// <summary>
+        /// Server: the body swings its held item lightly (<see cref="MeleeSwingAnimation.LightSwingVariant"/>), as a Help-intent
+        /// tap does (the stun baton's Help stun). Not predicted: every peer, the owner too, plays it when it arrives, with the
+        /// hit it shows.
+        /// </summary>
+        public void ServerPlayLightSwing()
+        {
+            if (!IsServerInitialized || !CanPerformAction())
+            {
+                return;
+            }
+
+            byte windup = MeleeSwingAnimation.QuantizeWindup(MeleeSwingAnimation.LightSwingWindupSeconds);
+            _snapshot.ActiveTrigger = AnimationTriggerId.AttackSwing;
+            _snapshot.AttackVariant = MeleeSwingAnimation.LightSwingVariant;
+            _snapshot.AttackWindup = windup;
+            ApplyLocalSnapshot();
+            BumpTrigger(AnimationTriggerId.AttackSwing, MeleeSwingAnimation.LightSwingVariant, windup, HitDirectionCode.Unknown);
         }
 
         [TargetRpc]
@@ -703,9 +721,9 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         [ServerRpc]
         private void CmdStandFromSeat() => ServerTryStand();
 
-        [Server]
         public void ApplyStagger(float duration = -1f, Vector3? hitFrom = null)
         {
+            if (this.RefuseOnClient()) return;
             _staggerTimer = duration > 0f ? duration : _staggerDuration;
             byte hitDirection = HitDirectionFrom(hitFrom);
             _snapshot.ActiveTrigger = AnimationTriggerId.Flinch;
@@ -730,9 +748,9 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         /// Server: the body jolts (additive Flinch) without leaving its state, so nothing it is doing is cancelled
         /// (combat.md §5). <paramref name="strength"/> 0–3 scales the jolt.
         /// </summary>
-        [Server]
         public void ApplyFlinch(byte strength, Vector3? hitFrom = null)
         {
+            if (this.RefuseOnClient()) return;
             byte hitDirection = HitDirectionFrom(hitFrom);
             byte variant = (byte)(strength & 0x3);
             _snapshot.ActiveTrigger = AnimationTriggerId.Flinch;
@@ -781,9 +799,9 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         }
 
         /// <summary>Server: shows the snapshot here and sends the packed state when it changed.</summary>
-        [Server]
         private void ApplyLocalSnapshot()
         {
+            if (this.RefuseOnClient()) return;
             ApplyOwnerSnapshot();
             uint packed = _snapshot.Pack();
             if (packed != _packedSnapshot)
@@ -848,9 +866,9 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         /// Server: the next one-shot with its hit direction, as one event on the body's timeline. Takes the
         /// trigger as given: <see cref="_snapshot"/> is rebuilt from the replicated state, so it may hold the previous one.
         /// </summary>
-        [Server]
         private void BumpTrigger(AnimationTriggerId trigger, byte variant, byte windup, byte hitDirection, bool ownerAction = false)
         {
+            if (this.RefuseOnClient()) return;
             _timeline?.ServerOneShot(TriggerCode.Encode(trigger, variant, windup), hitDirection, ownerAction);
         }
 

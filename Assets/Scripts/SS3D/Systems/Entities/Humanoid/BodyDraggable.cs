@@ -1,7 +1,7 @@
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 using System.Collections.Generic;
 using FishNet.Object;
 using SS3D.Core;
+using SS3D.Core.Behaviours;
 using SS3D.Interactions;
 using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
@@ -24,8 +24,12 @@ namespace SS3D.Systems.Entities.Humanoid
     /// server, which simulates every ragdoll (<see cref="Ragdoll.IsRagdollPhysicsAuthority"/>, body network state Phase 5),
     /// toward the tether it works out from where its step has the dragger; every client sees them in the pose.
     /// </summary>
-    public sealed class BodyDraggable : NetworkBehaviour, IDragTarget, IDragPlaceable, IInteractionTarget, IGameObjectProvider
+    public sealed class BodyDraggable : NetworkBehaviour, IDragTarget, IDragPlaceable, IInteractionTarget, IGameObjectProvider,
+        IOutOfReach
     {
+        /// <summary>Under a shut cover no one treats, searches or drags the body (<see cref="IBodyStow.UnderCover"/>).</summary>
+        public bool OutOfReach => StowRegistry.IsUnderCover(gameObject);
+
         /// <summary>The menu entries, built once: outline probes ask on every hover (interactions-framework Pitfalls).</summary>
         private IInteraction[] _dragInteractions;
 
@@ -247,9 +251,9 @@ namespace SS3D.Systems.Entities.Humanoid
             return Draggable.MayChangeDrag(true, dragger, current, BodyPosition);
         }
 
-        [Server]
         public void ServerSetDrag(bool drag, Transform dragger, HandSide hand = HandSide.Right)
         {
+            if (this.RefuseOnClient()) return;
             if (!drag)
             {
                 if (Dragged && (dragger == null || dragger == _dragger))
@@ -300,9 +304,9 @@ namespace SS3D.Systems.Entities.Humanoid
             _limbLift?.Release();
         }
 
-        [Server]
         private void ServerSendDrag(NetworkObject dragger, HandSide hand)
         {
+            if (this.RefuseOnClient()) return;
             if (_timeline == null)
             {
                 _timeline = GetComponent<BodyTimeline>();
@@ -311,9 +315,9 @@ namespace SS3D.Systems.Entities.Humanoid
             _timeline.ServerDrag(dragger, hand);
         }
 
-        [Server]
         private void ServerEnd(DragEndReason reason)
         {
+            if (this.RefuseOnClient()) return;
             Log.Information(this, "Drag of {body} ended: {reason}", Logs.ServerOnly, name, reason);
             _dragger = null;
             _placing.Stop();
@@ -496,16 +500,15 @@ namespace SS3D.Systems.Entities.Humanoid
         private void CmdBreakFree() => ServerRequestBreakFree();
 
         /// <summary>Server: the body's player moved; the next drag tick ends the drag if the body may break free.</summary>
-        [Server]
         public void ServerRequestBreakFree()
         {
+            if (this.RefuseOnClient()) return;
             if (Dragged)
             {
                 _breakFreeRequested = true;
             }
         }
 
-        [Server]
         private void ServerTick(float seconds)
         {
             Vector3 body = BodyPosition;

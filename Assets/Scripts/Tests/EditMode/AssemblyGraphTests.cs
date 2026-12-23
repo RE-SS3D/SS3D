@@ -546,6 +546,22 @@ namespace EditorTests
         }
 
         [Test]
+        public void WelderThatIsOff_OffersItsStep_OnlyToSayItHasToBeOn()
+        {
+            FakeHost frame = new() { Anchored = false };
+            AssemblyStepRule cut = StepNamed("ConstructionWeldMachineFrame");
+            AssemblyInputInfo off = new(AssemblyNames.WelderItem, 1, AssemblyToolKind.Welder, switchedOff: true);
+
+            Assert.IsFalse(AssemblyEngine.CanRun(frame, cut, off, out _));
+            Assert.AreEqual(ActionMessageKeys.WelderOff, AssemblyEngine.BlockedWarning(frame, cut, off));
+            Assert.IsTrue(AssemblyEngine.CanRun(frame, cut, off.SwitchedOn(), out _));
+            Assert.IsNull(AssemblyEngine.BlockedWarning(frame, cut, off.SwitchedOn()));
+
+            frame.Anchored = true;
+            Assert.IsNull(AssemblyEngine.BlockedWarning(frame, cut, off), "Bolted down, a lit welder couldn't cut it either");
+        }
+
+        [Test]
         public void EveryBoardHasItsItem_AndEveryBoardItemHasItsBoard()
         {
             CollectionAssert.AreEquivalent(

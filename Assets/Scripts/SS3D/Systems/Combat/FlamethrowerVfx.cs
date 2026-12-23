@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Coimbra;
 using SS3D.Attributes;
 using SS3D.Core;
+using SS3D.Rendering.URP;
 using SS3D.Systems.Audio;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -15,14 +16,18 @@ namespace SS3D.Systems.Combat
     /// expire, so release, disconnect, death and dropped weapons cannot leave a fire or audio loop running.
     /// Particles are in world space and never apply damage. The endpoint is the server's resolved contact.
     /// </summary>
+    [DefaultExecutionOrder(200)] // After every pose script has put the gun where it is drawn this frame.
     public sealed class FlamethrowerVfx : MonoBehaviour
     {
         private const int Capacity = 12;
         private const float HoldSeconds = 0.32f;
         private const float JetSpeed = 12f;
-        private const float EmissionRate = 560f;
+        private const float EmissionRate = 180f;
         /// <summary>One haze puff per this many flame particles.</summary>
-        private const int HazeEvery = 9;
+        private const int HazeEvery = 3;
+        /// <summary>The solid stream at the nozzle, before the fan opens: seconds it lasts and degrees it strays.</summary>
+        private const float CoreSeconds = 0.11f;
+        private const float CoreAngle = 3f;
         private static readonly List<FlamethrowerVfx> Active = new();
         private static Material FireMaterial;
         private static Material HeatMaterial;
@@ -61,9 +66,9 @@ namespace SS3D.Systems.Combat
             {
                 if (FireMaterial == null)
                 {
-                    FireMaterial = FlameParticleStyle.CreateMaterial(FlameParticleStyle.Kind.Jet, 2.6f, 0.2f);
+                    FireMaterial = FlameParticleStyle.CreateMaterial(FlameParticleStyle.Kind.Jet);
                     if (FireMaterial == null) return;
-                    HeatMaterial = FlameParticleStyle.CreateMaterial(FlameParticleStyle.Kind.Heat, 1f, 1f);
+                    HeatMaterial = FlameParticleStyle.CreateMaterial(FlameParticleStyle.Kind.Heat);
                 }
                 if (Active.Count >= Capacity)
                 {
@@ -87,9 +92,10 @@ namespace SS3D.Systems.Combat
 
         private ParticleSystem MakeParticles()
         {
-            // Camera-facing turbulent puffs that swell and cool along the stream, not velocity-stretched cards.
+            // Turbulent balls of fire that swell and cool along the stream, not velocity-stretched cards. Full from birth: at
+            // this speed one that fades in is a third of a metre out before it shows, and the jet hangs off the nozzle.
             ParticleSystem particles = FlameParticleStyle.Create(transform, "Flame", FireMaterial, 320, FlameParticleStyle.Kind.Jet,
-                FlameParticleStyle.Fade(Color.white, new Color(1f, 0.75f, 0.6f), 1f, 0.08f),
+                FlameParticleStyle.Fade(Color.white, new Color(1f, 0.75f, 0.6f), 1f, 0f, 0.1f),
                 AnimationCurve.Linear(0f, 0.2f, 1f, 1.3f), 0.45f);
             ParticleSystem.MainModule main = particles.main;
             main.gravityModifier = 0.12f;
@@ -176,6 +182,11 @@ namespace SS3D.Systems.Combat
                     float birthAge = Mathf.Min(dt * (1f - fraction), travelSeconds * 0.5f);
                     point += velocity * birthAge;
                     Emit(_fire, point, velocity, Random.Range(0.55f, 0.85f), travelSeconds - birthAge);
+                    // The fan alone is loose balls this close to the gun.
+                    Vector3 core = basis * Quaternion.Euler(Random.Range(-CoreAngle, CoreAngle), Random.Range(-CoreAngle, CoreAngle), 0f)
+                        * Vector3.forward * JetSpeed;
+                    float coreAge = Mathf.Min(birthAge, CoreSeconds * 0.5f);
+                    Emit(_fire, point + (core * coreAge) - (velocity * birthAge), core, Random.Range(0.4f, 0.55f), CoreSeconds - coreAge);
                     // Hot air trails the stream, rising and lingering after the fuel has passed.
                     if (++_hazeCounter % HazeEvery == 0)
                         Emit(_heat, point, velocity * 0.75f + Vector3.up * 0.6f, Random.Range(0.8f, 1.1f), travelSeconds * 1.6f);

@@ -4,9 +4,9 @@ using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using SS3D.Attributes;
 using SS3D.Core;
+using SS3D.Core.Behaviours;
 using SS3D.Systems.PlayerControl;
 using SS3D.Systems.Rounds.Messages;
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 namespace SS3D.Systems.Rounds
 {
     /// <summary>
@@ -40,7 +40,6 @@ namespace SS3D.Systems.Rounds
         /// <summary>Server: the configured mode runs Nuke Ops (Secret resolves to it, as in map validation).</summary>
         public bool ModeDrawsOperatives => Settings.Mode is "Secret" or "Nuclear Emergency" && !_roundFellBackToExtended;
 
-        [Server]
         private void SubscribeToSettings()
         {
             SettingsService.ServerChanged += HandleSettingsChanged;
@@ -77,9 +76,9 @@ namespace SS3D.Systems.Rounds
         /// <see cref="CmdRoundAdminAction"/>, or the <c>round</c> console command). False when the round
         /// isn't in a state the action applies to.
         /// </summary>
-        [Server]
         public bool ServerRoundAdminAction(RoundAdminAction action, NetworkConnection sender)
         {
+            if (this.RefuseOnClient()) return false;
             switch (action)
             {
                 case RoundAdminAction.Start when CurrentRoundState is RoundState.Stopped or RoundState.Ended:
@@ -125,9 +124,9 @@ namespace SS3D.Systems.Rounds
         }
 
         /// <summary>Also clears a station load the cancelled start left in progress, so the lobby can start again.</summary>
-        [Server]
         protected override void CancelCountdown()
         {
+            if (this.RefuseOnClient()) return;
             base.CancelCountdown();
             if (_stationLoadState.Value is StationLoadState.Loading or StationLoadState.Initializing)
             {
@@ -139,9 +138,9 @@ namespace SS3D.Systems.Rounds
         /// An admin's Stop. With unsaved map edits <see cref="MapEditorStopFlow"/> asks Save and stop / Discard /
         /// Cancel first, and ends the round itself once answered.
         /// </summary>
-        [Server]
         protected override void RequestPlayerRoundStop(NetworkConnection sender)
         {
+            if (this.RefuseOnClient()) return;
             if (IsOngoing && SubSystems.TryGet(out MapEditorStopFlow stopFlow) && stopFlow.TryPrompt(sender))
                 return;
             RequestRoundEnd(RoundEndRequest.Admin);

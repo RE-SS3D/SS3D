@@ -9,11 +9,9 @@ using SS3D.Systems.Combat;
 using SS3D.Systems.Inventory.Items;
 using FishNet.Object.Synchronizing;
 using System.Linq;
-using FishNet.Object;
 using SS3D.Logging;
 using UnityEditor;
 using SS3D.Systems.Entities.Dragging;
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 namespace SS3D.Systems.Inventory.Containers
 {
     /// <summary>
@@ -265,9 +263,9 @@ namespace SS3D.Systems.Inventory.Containers
             }
         }
 
-        [Server]
         public void InvokeContainerDisabled()
         {
+            if (this.RefuseOnClient()) return;
             OnAttachedContainerDisabled?.Invoke(this);
         }
 
@@ -502,7 +500,8 @@ namespace SS3D.Systems.Inventory.Containers
             {
                 Item existingStackItem = _storedItems[mergeIndex].Item;
                 existingStackItem.SetStackCount(existingStackItem.StackCount + newItem.Item.StackCount);
-                DespawnMergedItem(newItem.Item);
+                // Not through RemoveItem: the merged item was never in this container and may already have left its source.
+                if (!this.RefuseOnClient()) ItemLifecycle.ServerDelete(newItem.Item);
                 return true;
             }
 
@@ -539,14 +538,6 @@ namespace SS3D.Systems.Inventory.Containers
             return false;
         }
 
-        /// <summary>
-        /// Despawns an item that was merged into an existing stack rather than stored in its own slot.
-        /// Does not go through Item.Delete()/Container.RemoveItem — the item was never added to this
-        /// container's storage, and may already have been removed from its source (see TransferItemToOther).
-        /// </summary>
-        [Server]
-        private void DespawnMergedItem(Item item) => ItemLifecycle.ServerDelete(item);
-
 		/// <summary>
 		/// Correctly set a storeItem in the container at the given index. All replacing should use this method, never do it directly.
 		/// </summary>
@@ -581,16 +572,16 @@ namespace SS3D.Systems.Inventory.Containers
             !SuitBoundItem.IsBound(item) && !(bool)GetComponents<IStorageCondition>()?.Any(x => !x.CanRemove(this, item));
 
         /// <summary>Removes <paramref name="item"/> bypassing removal locks (deleting or retracting suit-bound gear).</summary>
-        [Server]
-        public bool ServerForceRemoveItem(Item item) => FindItem(item, out int index) && RemoveStoredItem(index, ignoreConditions: true);
+        public bool ServerForceRemoveItem(Item item) =>
+            !this.RefuseOnClient() && FindItem(item, out int index) && RemoveStoredItem(index, ignoreConditions: true);
 
         /// <summary>
         /// Server: takes the item out and lets it go where it is; <see cref="ItemLifecycle"/> poses and tracks it. False when
         /// a removal lock keeps it (or it isn't here).
         /// </summary>
-        [Server]
         internal bool ServerRelease(Item item, bool ignoreConditions)
         {
+            if (this.RefuseOnClient()) return false;
             return FindItem(item, out int index) && RemoveStoredItem(index, ignoreConditions);
         }
 
@@ -598,7 +589,7 @@ namespace SS3D.Systems.Inventory.Containers
         /// Server: forgets an item that <see cref="ItemLifecycle.ServerDelete"/> is despawning, without letting it go: its
         /// holder stays until the despawn, so no peer shows or frees it on the way out.
         /// </summary>
-        [Server]
+        // No RefuseOnClient: OnStopServer and scene teardown call this after the server side is gone.
         internal void ServerForgetDeleted(Item item)
         {
             if (FindItem(item, out int index))
@@ -669,9 +660,9 @@ namespace SS3D.Systems.Inventory.Containers
 		}
 
         /// <summary>Release contents before their owner is destroyed, bypassing access/removal locks.</summary>
-        [Server]
         public void ReleaseForDestruction()
         {
+            if (this.RefuseOnClient()) return;
             InvokeContainerDisabled();
             for (int i = _storedItems.Count - 1; i >= 0; i--)
             {

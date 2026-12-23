@@ -67,8 +67,9 @@ namespace SS3D.Systems.Liquids
     /// Heat and the liquid on the floor, on the server, after /tg/'s wet floors and fuel pools (liquids.md). It takes the
     /// air's temperature over time (<see cref="FloorLiquidTileHeat"/>), freezes below its freezing point, less in a wind and
     /// in thin air, and thaws again, boils away at its boiling point, and what dries up dries faster warm. What burns catches from a flame or spark at its flash point, or from air hot enough to be alight, burns
-    /// while there is oxygen over it, and after half a second sets the burnable liquid beside it alight. Where water or
-    /// anything else that doesn't burn is half the liquid or more, it goes out.
+    /// at its surface, low where oxygen is short, and after half a second sets the burnable liquid beside it alight. It goes out
+    /// some seconds after the oxygen has, at once in thin air, and where water or anything else that doesn't burn is half the
+    /// liquid or more.
     /// </summary>
     public sealed class FloorLiquidHeat : IFloorLiquidHeat
     {
@@ -84,6 +85,14 @@ namespace SS3D.Systems.Liquids
 
         /// <summary>Maximum vertical distance (m) from a pool's floor for a surface bullet impact to ignite it.</summary>
         public const float ProjectileFloorHeightMargin = 0.35f;
+
+        /// <summary>
+        /// Metres a small open flame (a welder's) may be over a pool's surface and still light it: one lying on the floor or
+        /// swung at it does, one held upright lights only liquid standing nearly that high.
+        /// </summary>
+        public const float FlameReach = 0.35f;
+
+        public static bool FlameReaches(float flameHeight, float surfaceHeight) => flameHeight - surfaceHeight <= FlameReach;
 
         // Share of a tile's liquid that freezes, or thaws, a second for each FreezeKelvin the air is past its freezing point,
         // from LeastFreeze to MostFreeze times that: a puddle freezes in about 10 s in still air 20 K under, and in 3 s in deep
@@ -108,16 +117,20 @@ namespace SS3D.Systems.Liquids
         private const float WarmFrom = 303.15f;
         private const float WarmShare = 0.1f;
 
-        // A fire needs this much oxygen over it (/tg/'s 0.5 mol for a burn), and what burns as at least this share of the
-        // liquid; air this hot sets it alight on its own.
+        // To catch it needs this much oxygen over it (/tg/'s 0.5 mol for a burn), and what burns as at least this share of the
+        // liquid; air this hot sets it alight on its own. With less than AmpleOxygen it burns lower and slower, on what air
+        // comes in, and under LeastOxygen it lasts SmoulderSeconds; in air thinner than SmoulderKpa it goes out at once.
         private const float LeastOxygen = 0.5f;
+        private const float AmpleOxygen = 5f;
+        private const float SmoulderSeconds = 10f;
+        private const float SmoulderKpa = 10f;
         private const float LeastFuelShare = 0.5f;
         private const float CatchingAir = 573.15f;
 
-        // Seconds alight before it sets the tiles beside it alight (/tg/'s ignite_others), and the litres of fuel it burns
-        // at its strongest over.
+        // Seconds alight before it sets the tiles beside it alight (/tg/'s ignite_others), and the litres of fuel under which
+        // its flames sink: only at the end of a pool.
         private const float SpreadAfter = 0.5f;
-        private const float FullFire = 1.5f;
+        private const float FullFire = 0.3f;
 
         private readonly FloorLiquidTiles _tiles;
         private readonly IReadOnlyList<FloorLiquidTraits> _kinds;
@@ -130,6 +143,7 @@ namespace SS3D.Systems.Liquids
         private struct Fire
         {
             public float Alight;
+            public float Starved;
             public byte Strength;
         }
 
@@ -238,7 +252,7 @@ namespace SS3D.Systems.Liquids
 
         /// <summary>
         /// <paramref name="seconds"/> of every fire: it burns its fuel and the air's oxygen, and sets what burns on the floor
-        /// beside it alight; or, with no fuel or air left, it goes out.
+        /// beside it alight; or, with no fuel left or too long without air, it goes out.
         /// </summary>
         public void Burn(float seconds)
         {
@@ -255,14 +269,12 @@ namespace SS3D.Systems.Liquids
                 Fire fire = _fires[coord];
                 float burnable = 0f;
                 float fuel = _tiles.TryGetPool(coord, out FloorLiquidPool pool) ? FuelIn(coord, pool, float.PositiveInfinity, out burnable) : 0f;
-                if (fuel <= 0f || _air.OxygenAt(coord) < LeastOxygen)
-                {
-                    _fires.Remove(coord);
-                    _tiles.Touch(coord);
-                    continue;
-                }
-
-                if (BurnFuel(coord, pool, burnable, fuel, seconds) <= 0f)
+                float oxygen = _air.OxygenAt(coord);
+                bool isStarved = oxygen < LeastOxygen;
+                fire.Starved = isStarved ? fire.Starved + seconds : 0f;
+                float air = Mathf.Clamp01(oxygen / AmpleOxygen);
+                if (fuel <= 0f || fire.Starved >= SmoulderSeconds || (isStarved && _air.PressureAt(coord) < SmoulderKpa)
+                    || (BurnFuel(coord, pool, burnable, fuel, seconds * air) <= 0f && !isStarved))
                 {
                     _fires.Remove(coord);
                     _tiles.Touch(coord);
@@ -270,7 +282,7 @@ namespace SS3D.Systems.Liquids
                 }
 
                 fire.Alight += seconds;
-                byte strength = (byte)Mathf.Clamp(Mathf.CeilToInt(fuel / FullFire * 255f), 1, 255);
+                byte strength = (byte)Mathf.Clamp(Mathf.CeilToInt(Mathf.Min(fuel / FullFire, 1f) * air * 255f), 1, 255);
                 if (strength != fire.Strength)
                 {
                     fire.Strength = strength;
@@ -305,7 +317,7 @@ namespace SS3D.Systems.Liquids
                 return _tiles.Losses.Burn(cell, pool.Mix, burnable, fuel, seconds);
             }
 
-            float burnt = FuelFire.Rate.Batches(fuel, 0f, seconds);
+            float burnt = FuelFire.Rate.Batches(Mathf.Min(fuel, FuelFire.SurfaceLitres), 0f, seconds);
             FloorLiquidMix left = pool.Mix;
             for (int slot = 0; slot < FloorLiquidMix.Slots; slot++)
             {

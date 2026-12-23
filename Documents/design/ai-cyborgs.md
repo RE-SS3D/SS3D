@@ -11,6 +11,8 @@
 - Viewing any camera at any distance is a heavy networking cost.
 - **Believable first pass:** the AI as a static core with a list of doors and APCs it controls, plus announcements; no camera viewing and no cyborgs.
 
+**What exists already (2026-12-21).** The engineering borg is a body an admin spawns and puts a player in (`observer.md` §5, `admin-tools.md` §5). It walks at a person's pace, opens every door as /tg/'s silicons do, and has one health pool, as a creature does, not §10's per-limb model. Killed or gibbed it breaks into its arms; dusted it leaves ash. It has no modules, laws, cell or repair, and doesn't stand dead to be fixed: all of that waits for this doc.
+
 Builds on more of this project's existing systems than any doc so far: Area's power/access/camera model (`area.md`) for what the AI actually controls, the hacking interface's three-tier device model (`hacking-interface.md`) for subversion, comms' existing announcement channel (`comms.md` §8) for how the AI speaks, the fabricator job-state pattern (`crafting.md` §3) for cyborg chassis and AI core fabrication, and the revival framework (`death-cloning-respawn.md` §5) for both AI and cyborg as mid-round paths back into a round. It also extends that last doc's permanent-death condition — see §7.
 
 ## 1. Design philosophy

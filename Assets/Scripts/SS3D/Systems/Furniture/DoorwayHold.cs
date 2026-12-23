@@ -1,6 +1,4 @@
-#pragma warning disable SS3D0015 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using System;
-using System.Collections.Generic;
 using FishNet.Object;
 using SS3D.Systems.Entities.Humanoid;
 using UnityEngine;
@@ -11,15 +9,13 @@ namespace SS3D.Systems.Furniture
     /// An opening doorway as a remote owner saw it (<see cref="BodyStepHolds"/>): a box over the doorway, solid for a body's
     /// step while the input's seen tick is before the door opened or less than its clear time after it. An airlock clears
     /// once its leaves have slid apart (<see cref="AirlockApproachLead.LeavesClearSeconds"/>); a firelock at once, as its
-    /// blocker drops. Built on every peer from the door's own colliders, so no prefab carries it. Registered from the open
-    /// until the close.
+    /// blocker drops. Built on every peer from the door's own colliders, so no prefab carries it, and kept by the door, so it
+    /// goes with it. Registered from the open until the close.
     /// </summary>
     public sealed class DoorwayHold : IBodyStepHold
     {
         /// <summary>How far from the door's centre a body's step looks at it (metres): a double door's half width and a run's tick.</summary>
         private const float Reach = 2.5f;
-
-        private static readonly Dictionary<NetworkBehaviour, DoorwayHold> ByDoor = new();
 
         private readonly NetworkBehaviour _door;
         private readonly BoxCollider _box;
@@ -35,16 +31,17 @@ namespace SS3D.Systems.Furniture
         }
 
         /// <summary>Every peer, as an airlock's open state changes: it holds from the open until the close.</summary>
-        public static void Note(AirLockOpener door, bool open) =>
-            Note(door, open, () => door.OpenedTick, AirlockApproachLead.LeavesClearSeconds, () => BuildUnderLintel(door));
+        public static void Note(ref DoorwayHold hold, AirLockOpener door, bool open) =>
+            Note(ref hold, door, open, () => door.OpenedTick, AirlockApproachLead.LeavesClearSeconds, () => BuildUnderLintel(door));
 
         /// <summary>
-        /// Every peer, as a door's open state changes. <paramref name="build"/> makes its disabled box on the first open, or
-        /// null for a door that has none to hold.
+        /// Every peer, as a door's open state changes. <paramref name="hold"/> is the door's own field;
+        /// <paramref name="build"/> makes its disabled box on the first open, or null for a door that has none to hold.
         /// </summary>
-        public static void Note(NetworkBehaviour door, bool open, Func<uint> openedTick, float clearSeconds, Func<BoxCollider> build)
+        public static void Note(ref DoorwayHold hold, NetworkBehaviour door, bool open, Func<uint> openedTick, float clearSeconds,
+            Func<BoxCollider> build)
         {
-            if (!ByDoor.TryGetValue(door, out DoorwayHold hold))
+            if (hold == null)
             {
                 if (!open)
                 {
@@ -52,7 +49,6 @@ namespace SS3D.Systems.Furniture
                 }
 
                 hold = new DoorwayHold(door, build(), openedTick, clearSeconds);
-                ByDoor[door] = hold;
             }
 
             if (open && hold._box != null)
@@ -70,7 +66,6 @@ namespace SS3D.Systems.Furniture
             if (_door == null || _box == null)
             {
                 BodyStepHolds.Unregister(this);
-                ByDoor.Remove(_door);
                 return false;
             }
 

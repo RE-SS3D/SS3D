@@ -50,6 +50,10 @@ Press **B** to open the map editor. Press **B** again to close it.
 Click the **Save** icon, type a name, then click **Save Map**. Afterwards the editor lists anything
 the map still needs, such as missing spawn points. Click an entry to jump to it.
 
+Saving an official station (Firststation, Classic MiniStation) saves **your copy** of it; the official map
+never changes. The Load list shows both. If your copy says "based on an older official version", the official
+map has changed since you started. Keep working: your changes can still be merged into it.
+
 To play on your map, choose it in the lobby's server settings and start a round. You can keep
 editing during the round. When the round ends, the map goes back to your last save, so round damage
 is never saved into it.
@@ -62,8 +66,9 @@ into Discord. It's small enough to upload even for large stations.
 To play someone else's map, open the **Load** menu, click **Open Maps Folder**, and drop their
 `.zip` (or `.json`) into that folder. Reopen the Load menu and the map shows up.
 
-All your maps are plain files in `Game/Data/StationTemplates/`. The Load list shows the official
-stations first, then your maps. Tick **Show dev maps** to see the test maps developers use too.
+All your maps are plain files in `Game/Data/StationTemplates/`; the official ones are in `Game/Data/Maps/Official/`,
+which every update replaces. The Load list shows the official stations first, then your maps. Tick **Show dev
+maps** to see the test maps developers use too.
 
 ## 5. Report a bug
 

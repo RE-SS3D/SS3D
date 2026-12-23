@@ -167,7 +167,7 @@ namespace SS3D.Systems.Comms
 
             return ShowsDots(speaker.Typing, speaker.Speaker == viewer, _vision == null || _vision.IsShown(speaker.Speaker),
                 Vector3.Distance(speaker.Speaker.ViewPoint.transform.position, viewer.ViewPoint.transform.position),
-                _config.InaudibleDistance);
+                _config.Speak.Reach);
         }
 
         private TypingChip ChipOf(Entity speaker)

@@ -1,3 +1,4 @@
+using SS3D.Data.Persistence;
 using UnityEngine.UIElements;
 
 namespace SS3D.Systems.Tile.MapEditor.UI
@@ -36,7 +37,7 @@ namespace SS3D.Systems.Tile.MapEditor.UI
             if (_chip == null)
                 return;
 
-            string name = string.IsNullOrEmpty(_vm.LastSavedName) ? "Untitled map" : _vm.LastSavedName;
+            string name = string.IsNullOrEmpty(_vm.LastSavedName) ? "Untitled map" : StationMaps.Title(_vm.LastSavedName);
             bool unsaved = _vm.UnsavedChanges;
             bool saved = !unsaved && _vm.LastSavedAt.HasValue;
 

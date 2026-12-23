@@ -73,6 +73,18 @@ namespace SS3D.Systems.Entities.Humanoid
             HumanBodyBones.RightShoulder, HumanBodyBones.RightUpperArm, HumanBodyBones.RightLowerArm,
         };
 
+        /// <summary>
+        /// A shock's clench at full, N·m per radian per kg of the limb: the arms snap up and the legs and spine lock straight,
+        /// against gravity, so a body lying down visibly jerks.
+        /// </summary>
+        private const float ShockSpringPerKg = 60f;
+
+        /// <summary>Kept low so a clench snaps rather than eases in.</summary>
+        private const float ShockDamperPerKg = 1f;
+
+        /// <summary>How far toward the clench the tremor's other beat holds (0 neutral, 1 the full clench).</summary>
+        private const float ShockFlutterShare = 0.55f;
+
         [Header("Soft limits")]
         [Tooltip("Spring past a joint's limit, N·m per radian per kg of the limb: slows it into the end of its range.")]
         [SerializeField]
@@ -141,13 +153,15 @@ namespace SS3D.Systems.Entities.Humanoid
         private bool _plank;
         private Quaternion[] _neutral = Array.Empty<Quaternion>();
         private Quaternion[][] _brace = Array.Empty<Quaternion[]>();
+        private Quaternion[] _shock = Array.Empty<Quaternion>();
+        private Quaternion[] _shockFlutter = Array.Empty<Quaternion>();
+        private float _shockClench;
         private Rigidbody[] _bodies = Array.Empty<Rigidbody>();
+        private BodyPhysics _physics;
         private float _tension;
         private float _braceLeft;
         private float _stillFor;
-        private bool _resting;
         private bool _built;
-        private GameObject _root;
 
         /// <summary>The swapped joints, for code that changes their limits for a while (a shock).</summary>
         public IReadOnlyList<ConfigurableJoint> Joints => _joints;
@@ -159,14 +173,14 @@ namespace SS3D.Systems.Entities.Humanoid
         public bool IsBracing => _braceLeft > 0f;
 
         /// <summary>The body has lain still and its bones are kinematic until <see cref="Wake"/>.</summary>
-        public bool IsResting => _resting;
+        public bool IsResting => _physics != null && _physics.IsResting;
 
         /// <summary>
         /// Swaps the character joints on <paramref name="parts"/> for configurable ones and aims their drives at the neutral
-        /// posture. Call once, while the bones are in the prefab's pose (Awake). <paramref name="root"/> is the body's root,
-        /// whose stow <see cref="Wake"/> respects.
+        /// posture. Call once, while the bones are in the prefab's pose (Awake). <paramref name="physics"/> holds the bones still
+        /// or hands them to physics from here on.
         /// </summary>
-        public void Build(GameObject root, Transform[] parts, Animator animator)
+        public void Build(BodyPhysics physics, Transform[] parts, Animator animator)
         {
             if (_built || parts == null)
             {
@@ -174,7 +188,7 @@ namespace SS3D.Systems.Entities.Humanoid
             }
 
             _built = true;
-            _root = root;
+            _physics = physics;
             HashSet<Transform> arms = BoneSet(animator, ArmBones);
             HashSet<Transform> trunk = BoneSet(animator, TrunkBones);
 
@@ -213,11 +227,23 @@ namespace SS3D.Systems.Entities.Humanoid
             _isArm = isArm.ToArray();
             _isTrunk = isTrunk.ToArray();
             _bodies = bodies.ToArray();
+            _physics.SetBones(_bodies);
             _neutral = ToJointSpace(PoseTargets(animator, _joints, rests, NeutralPosture, null), rests);
             _brace = new Quaternion[BracePoses.Length][];
             for (int pose = 0; pose < BracePoses.Length; pose++)
             {
                 _brace[pose] = ToJointSpace(PoseTargets(animator, _joints, rests, NeutralPosture, BracePoses[pose]), rests);
+            }
+
+            // A shock's clench: the arms thrown up and out as a forward brace throws them, the legs and spine locked straight
+            // (the prefab's rest), the rest as neutral.
+            _shock = new Quaternion[_joints.Length];
+            _shockFlutter = new Quaternion[_joints.Length];
+            Quaternion[] thrown = _brace[(int)BraceSide.Forward];
+            for (int i = 0; i < _joints.Length; i++)
+            {
+                _shock[i] = _isArm[i] ? thrown[i] : _isTrunk[i] ? Quaternion.identity : _neutral[i];
+                _shockFlutter[i] = Quaternion.Slerp(_neutral[i], _shock[i], ShockFlutterShare);
             }
 
             for (int i = 0; i < _joints.Length; i++)
@@ -239,8 +265,7 @@ namespace SS3D.Systems.Entities.Humanoid
         /// </summary>
         public void Activate(bool brace = false, BraceSide side = BraceSide.Forward, bool plank = false)
         {
-            _stillFor = 0f;
-            _resting = false;
+            Wake();
             _braceLeft = brace ? _braceSeconds : 0f;
             _plank = brace && plank;
             for (int i = 0; i < _joints.Length; i++)
@@ -255,6 +280,31 @@ namespace SS3D.Systems.Entities.Humanoid
             }
 
             SetTension(1f);
+        }
+
+        /// <summary>
+        /// A shock's pull this physics step, on the physics peer: 0 lets the limbs go, 1 clenches the body at
+        /// <see cref="ShockSpringPerKg"/> (arms up, legs and spine straight), and more clenches it harder.
+        /// <paramref name="flutter"/> aims at a half clench instead, the tremor's other beat.
+        /// </summary>
+        public void SetShockClench(float clench, bool flutter)
+        {
+            clench = Mathf.Max(0f, clench);
+            if (clench <= 0f && _shockClench <= 0f)
+            {
+                return;
+            }
+
+            for (int i = 0; i < _joints.Length; i++)
+            {
+                if (_joints[i] != null)
+                {
+                    _joints[i].targetRotation = clench > 0f ? (flutter ? _shockFlutter[i] : _shock[i]) : _neutral[i];
+                }
+            }
+
+            _shockClench = clench;
+            SetTension(_tension);
         }
 
         /// <summary>Which <see cref="BraceSide"/> a fall along <paramref name="fall"/> is, for a body facing <paramref name="bodyRotation"/>.</summary>
@@ -285,7 +335,7 @@ namespace SS3D.Systems.Entities.Humanoid
                     {
                         if (_joints[i] != null)
                         {
-                            _joints[i].targetRotation = _neutral[i];
+                            _joints[i].targetRotation = _shockClench > 0f ? _shock[i] : _neutral[i];
                         }
                     }
 
@@ -306,34 +356,21 @@ namespace SS3D.Systems.Entities.Humanoid
         }
 
         /// <summary>
-        /// A resting body's bones back under physics, still. False if it was not resting, or if the body is stowed: its bone
-        /// colliders are off there, so simulated bones would fall through the floor. It stays resting until it is woken out of
-        /// the stow. An interim guard; one owner of the bones' physics (contributor-scale debt K1) replaces it.
+        /// The body no longer rests: its bones go back under physics, still, unless something else holds them (a stow;
+        /// <see cref="BodyPhysics"/>).
         /// </summary>
-        public bool Wake()
+        public void Wake()
         {
-            if (!_resting || StowRegistry.IsStowed(_root))
-            {
-                return false;
-            }
-
-            _resting = false;
             _stillFor = 0f;
-            foreach (Rigidbody body in _bodies)
+            if (_physics != null)
             {
-                if (body != null)
-                {
-                    body.isKinematic = false;
-                    body.WakeUp();
-                }
+                _physics.SetResting(false);
             }
-
-            return true;
         }
 
         private void TickRest(float dt)
         {
-            if (_resting || _bodies.Length == 0)
+            if (IsResting || _bodies.Length == 0)
             {
                 return;
             }
@@ -361,16 +398,16 @@ namespace SS3D.Systems.Entities.Humanoid
                 return;
             }
 
-            _resting = true;
             foreach (Rigidbody body in _bodies)
             {
                 if (body != null)
                 {
                     body.linearVelocity = Vector3.zero;
                     body.angularVelocity = Vector3.zero;
-                    body.isKinematic = true;
                 }
             }
+
+            _physics.SetResting(true);
         }
 
         private void SetTension(float tension)
@@ -386,10 +423,18 @@ namespace SS3D.Systems.Entities.Humanoid
 
                 bool bracing = _braceLeft > 0f && _isArm[i];
                 bool planking = _braceLeft > 0f && _plank && _isTrunk[i];
+                float spring = bracing ? _braceSpringPerKg : planking ? _plankSpringPerKg : _driveSpringPerKg * strength;
+                float damper = bracing ? _braceDamperPerKg : planking ? _plankDamperPerKg : _driveDamperPerKg * strength;
+                if (_shockClench > 0f)
+                {
+                    spring = Mathf.Max(spring, ShockSpringPerKg * _shockClench);
+                    damper = Mathf.Max(damper, ShockDamperPerKg * _shockClench);
+                }
+
                 _joints[i].slerpDrive = new JointDrive
                 {
-                    positionSpring = (bracing ? _braceSpringPerKg : planking ? _plankSpringPerKg : _driveSpringPerKg * strength) * _masses[i],
-                    positionDamper = (bracing ? _braceDamperPerKg : planking ? _plankDamperPerKg : _driveDamperPerKg * strength) * _masses[i],
+                    positionSpring = spring * _masses[i],
+                    positionDamper = damper * _masses[i],
                     maximumForce = float.MaxValue,
                 };
             }

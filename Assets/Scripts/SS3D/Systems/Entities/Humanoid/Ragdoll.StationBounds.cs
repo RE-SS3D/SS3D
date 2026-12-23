@@ -1,8 +1,7 @@
 using System.Collections.Generic;
-using FishNet.Object;
+using SS3D.Core.Behaviours;
 using SS3D.Systems.Tile;
 using UnityEngine;
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 namespace SS3D.Systems.Entities.Humanoid
 {
     public partial class Ragdoll
@@ -18,9 +17,9 @@ namespace SS3D.Systems.Entities.Humanoid
         /// nearest floor. A standing body goes through <see cref="BodyMover"/>; the server moves a collapsed one's bones, which it
         /// simulates.
         /// </summary>
-        [Server]
         internal void ServerKeepInStation()
         {
+            if (this.RefuseOnClient()) return;
             bool collapsed = IsKnockedDown && _hips != null;
             Vector3 position = collapsed ? _hips.position : transform.position;
             if (this.IsStowed() || !StationBoundsRescue.IsOutOfBounds(position) // stowed: it is where its holder is

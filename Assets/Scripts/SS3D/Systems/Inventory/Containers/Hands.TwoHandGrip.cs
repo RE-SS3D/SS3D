@@ -1,6 +1,6 @@
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
+using SS3D.Core.Behaviours;
 using SS3D.Systems.Combat;
 using SS3D.Systems.Inventory.Items;
 
@@ -58,9 +58,9 @@ namespace SS3D.Systems.Inventory.Containers
         /// Server: puts the other hand on the gun, which ends up in the selected hand (moved there when that was the empty one), or
         /// lets go of it (the gun stays in its hand). False when there was nothing to do or the hands cannot.
         /// </summary>
-        [Server]
         public bool ServerSetTwoHandGrip(bool grip)
         {
+            if (this.RefuseOnClient()) return false;
             if (!grip)
             {
                 bool held = _twoHandGrip.Value;

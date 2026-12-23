@@ -159,6 +159,9 @@ namespace SS3D.Systems.Npc
             _band.Value = (byte)NpcHealthBands.For(_health, profile.MaxHealth);
         }
 
+        /// <summary>Server: an admin kills it, whatever its health.</summary>
+        public void ServerKill() => ServerApplyHit(new CreatureHit(Profile.MaxHealth, 0f, 0f, 0f, transform.position));
+
         /// <summary>Server: mends up to <paramref name="amount"/> (a welder on a bot). False if dead or unhurt.</summary>
         public bool ServerRepair(float amount)
         {

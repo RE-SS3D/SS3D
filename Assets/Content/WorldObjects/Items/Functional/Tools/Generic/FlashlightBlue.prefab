@@ -279,7 +279,6 @@ MonoBehaviour:
   _light: {fileID: 5674409998555339756}
   _model: {fileID: 8134316609563515120}
   _grip: {fileID: 2072336978259344535}
-  _body: {fileID: 2629937499837945015}
   _lens: {fileID: 6627802688542555937}
   _lensOff: {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
   _lensOn: {fileID: 2100000, guid: b35e5d5edbcc63442bf15e5482e4cfe4, type: 2}

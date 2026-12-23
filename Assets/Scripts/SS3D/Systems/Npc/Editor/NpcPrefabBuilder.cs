@@ -3,6 +3,7 @@ using FishNet.Object;
 using SS3D.Editor.PrefabKit;
 using SS3D.Systems.Examine;
 using SS3D.Systems.Furniture;
+using SS3D.Systems.Navigation;
 using SS3D.Systems.Selection;
 using SS3D.Systems.Vision;
 using System;
@@ -186,6 +187,7 @@ namespace SS3D.Systems.Npc.Editor
                 SimpleExaminable examinable = root.AddComponent<SimpleExaminable>();
                 SetField(examinable, "key", examine);
                 spec.Extend?.Invoke(root);
+                AddPlayerBody(root, profile);
 
                 GameObject saved = PrefabUtility.SaveAsPrefabAsset(root, spec.PrefabPath);
                 RebuildNetworkBehaviours(saved.GetComponent<NetworkObject>());
@@ -196,6 +198,15 @@ namespace SS3D.Systems.Npc.Editor
             {
                 Object.DestroyImmediate(root);
             }
+        }
+
+        /// <summary>A player can be put in any of them: its <see cref="CreatureBody"/>, and the eye they hear and look from.</summary>
+        private static void AddPlayerBody(GameObject root, NpcProfile profile)
+        {
+            GameObject eye = new("ViewPoint") { layer = root.layer };
+            eye.transform.SetParent(root.transform, false);
+            eye.transform.localPosition = Vector3.up * (profile.NavMode == NavMode.Walker ? NpcActor.WalkerEyeHeight : 0f);
+            root.AddComponent<CreatureBody>().ViewPoint = eye;
         }
 
         private static void AddCollider(NpcPrefabSpec spec, NpcProfile profile, GameObject root)

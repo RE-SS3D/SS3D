@@ -28,6 +28,22 @@ namespace EditorTests
             Assert.AreEqual("Turn off", toggle.GetName(interactionEvent));
         }
 
+        // The stun baton refuses without a cell and tells whoever tried, so its switch needs the event, not just Toggle().
+        [Test]
+        public void ToggleWithACallback_SwitchesThroughIt_AndIsStillNamedFromTheDevice()
+        {
+            Switch device = new();
+            InteractionEvent heard = null;
+            ToggleInteraction toggle = new() { Device = device, ToggleCallback = switching => heard = switching };
+            InteractionEvent interactionEvent = new(null, null);
+
+            Assert.AreEqual("Turn on", toggle.GetName(interactionEvent));
+            toggle.Start(interactionEvent, default);
+
+            Assert.AreSame(interactionEvent, heard);
+            Assert.IsFalse(device.On, "the callback decides; Toggle isn't called as well");
+        }
+
         [Test]
         public void ToggleWithoutADevice_HasNoNameWithoutAToggleableTarget()
         {

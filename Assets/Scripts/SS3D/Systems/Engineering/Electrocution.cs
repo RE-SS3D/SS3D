@@ -1,7 +1,7 @@
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 using System.Linq;
 using FishNet.Object;
 using SS3D.Core;
+using SS3D.Core.Behaviours;
 using SS3D.Data.Generated;
 using SS3D.Systems.ActionMessages;
 using SS3D.Systems.Audio;
@@ -62,9 +62,9 @@ namespace SS3D.Systems.Engineering
         /// Shocks whoever <paramref name="entity"/> is, through the hand on <paramref name="side"/>.
         /// <paramref name="source"/> is what shocked them (the machine), named in the line onlookers see.
         /// </summary>
-        [Server]
         public static ShockOutcome ServerShock(Entity entity, HandSide side, NetworkObject source)
         {
+            if (PeerGuard.RefuseOnClient(typeof(Electrocution))) return default;
             if (entity == null)
             {
                 return ShockOutcome.None;
@@ -100,9 +100,9 @@ namespace SS3D.Systems.Engineering
         /// <paramref name="burn"/> to the chest and a stutter. Arcs don't floor anyone (stun arcs are cut, plan
         /// decision 4) and don't pass to whoever is being dragged.
         /// </summary>
-        [Server]
         public static ShockOutcome ServerArcShock(Entity entity, float burn, NetworkObject source)
         {
+            if (PeerGuard.RefuseOnClient(typeof(Electrocution))) return default;
             if (entity == null)
             {
                 return ShockOutcome.None;
@@ -139,7 +139,6 @@ namespace SS3D.Systems.Engineering
         }
 
         /// <summary>What one body suffers from a shock that got through.</summary>
-        [Server]
         private static void Electrocute(Entity entity, BodyZone zone, float burn, NetworkObject source)
         {
             HumanHealthController health = entity.GetComponentInChildren<HumanHealthController>();
@@ -192,9 +191,9 @@ namespace SS3D.Systems.Engineering
         }
 
         /// <summary>A spark at a shocked body (<see cref="Sparks"/>): crackle at hand height, heat on its tile.</summary>
-        [Server]
         public static void PlaySparks(Vector3 position, Entity source = null)
         {
+            if (PeerGuard.RefuseOnClient(typeof(Electrocution))) return;
             Sparks.ServerEmit(position + (Vector3.up * 1.1f), source);
         }
 

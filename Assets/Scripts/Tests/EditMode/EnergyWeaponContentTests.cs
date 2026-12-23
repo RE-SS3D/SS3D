@@ -45,6 +45,20 @@ namespace SS3D.Tests.EditMode
             HeldItemPlacementTests.AssertBarrelFollowsTheGrip(DB.LoadAssetAtPath<GameObject>("Assets/Content/WorldObjects/Items/Weapons/" + name + ".prefab"));
 
         [Test]
+        public void FlamethrowerMuzzle_SitsOnTheNozzlesTip()
+        {
+            GameObject prefab = DB.LoadAssetAtPath<GameObject>("Assets/Content/WorldObjects/Items/Weapons/Flamethrower.prefab");
+            Vector3 muzzle = prefab.GetComponent<RangedWeaponItemExtension>().Muzzle.localPosition;
+            float nearest = float.MaxValue;
+            foreach (Vector3 vertex in prefab.GetComponent<MeshFilter>().sharedMesh.vertices)
+            {
+                nearest = Mathf.Min(nearest, Vector3.Distance(vertex, muzzle));
+            }
+
+            Assert.Less(nearest, 0.01f, "The fire starts at the muzzle: off the tip, it hangs in the air");
+        }
+
+        [Test]
         public void Taser_IsStaminaOnlyAndCannotDamageStructures()
         {
             RangedWeaponProfile profile = RangedWeaponProfile.Taser;
@@ -66,6 +80,8 @@ namespace SS3D.Tests.EditMode
             RangedWeaponProfile prefab = DB.LoadAssetAtPath<GameObject>("Assets/Content/WorldObjects/Items/Weapons/Taser.prefab")
                 .GetComponent<RangedWeaponItemExtension>().Profile;
             Assert.AreEqual(code.KnockdownSeconds, prefab.KnockdownSeconds);
+            Assert.IsTrue(prefab.ShocksOnStun, "its stun shocks (combat.md §5)");
+            Assert.IsFalse(RangedWeaponProfile.LaserRifle.ShocksOnStun);
             Assert.AreEqual(code.MagazineSize, prefab.MagazineSize);
             Assert.AreEqual(code.ReloadSeconds, prefab.ReloadSeconds);
             Assert.That(code.ReloadSeconds, Is.GreaterThan(RangedWeaponProfile.LaserRifle.ReloadSeconds), "The taser recharges slowly");

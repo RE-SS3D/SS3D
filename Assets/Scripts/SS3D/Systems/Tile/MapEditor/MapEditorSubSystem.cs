@@ -1,3 +1,4 @@
+using SS3D.Data.Persistence;
 using Coimbra.Services.Events;
 using Cysharp.Threading.Tasks;
 using Coimbra.Services.PlayerLoopEvents;
@@ -35,7 +36,7 @@ using UnityEngine.UIElements;
 using UserPermissionsChangedEvent = SS3D.Permissions.Events.UserPermissionsChangedEvent;
 using RoundStateUpdated = SS3D.Systems.Rounds.Events.RoundStateUpdated;
 using InputSubSystem = SS3D.Systems.Inputs.InputSubSystem;
-#pragma warning disable SS3D0012, SS3D0016 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2, E-23)
+#pragma warning disable SS3D0016 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E-23)
 namespace SS3D.Systems.Tile.MapEditor
 {
     /// <summary>
@@ -227,9 +228,9 @@ namespace SS3D.Systems.Tile.MapEditor
         /// Forgets the template identity and edit history once the station they belong to is gone
         /// (round stop unloads it), so the next round's map doesn't inherit stale unsaved changes.
         /// </summary>
-        [Server]
         public void ResetAuthoringState()
         {
+            if (this.RefuseOnClient()) return;
             EditingTemplateName = null;
             _commandService.ClearHistory();
             _inspectedRooms.Clear();
@@ -1213,7 +1214,7 @@ namespace SS3D.Systems.Tile.MapEditor
 
         private void OnExportRequested(string name)
         {
-            _viewModel.ShowToast($"Exporting {name}…");
+            _viewModel.ShowToast($"Exporting {StationMaps.Describe(name)}…");
             _toastTimer = 1.6f;
             RpcExportMap(name, LocalConnection);
         }
@@ -1228,8 +1229,8 @@ namespace SS3D.Systems.Tile.MapEditor
                 return;
             }
 
-            System.IO.Directory.CreateDirectory(SS3D.Data.Persistence.MapFileSharing.StationTemplatesFolder);
-            SS3D.Data.Persistence.MapFileSharing.Reveal(SS3D.Data.Persistence.MapFileSharing.StationTemplatesFolder);
+            System.IO.Directory.CreateDirectory(SS3D.Data.Persistence.MapFileSharing.UserMapsFolder);
+            SS3D.Data.Persistence.MapFileSharing.Reveal(SS3D.Data.Persistence.MapFileSharing.UserMapsFolder);
         }
 
         private void OnLoadMapRequested(string name)
@@ -1237,7 +1238,7 @@ namespace SS3D.Systems.Tile.MapEditor
             ClearAreaSelection();
             _selectTool?.Clear();
             // Immediate local feedback — TargetToast only runs if the ServerRpc auth path succeeds.
-            _viewModel.ShowToast($"Loading {name}…");
+            _viewModel.ShowToast($"Loading {StationMaps.Describe(name)}…");
             _toastTimer = 1.6f;
 
             if (IsServerInitialized)
@@ -1267,7 +1268,7 @@ namespace SS3D.Systems.Tile.MapEditor
             {
                 if (!await _templatePersistence.LoadStationTemplateAsync(mapName))
                 {
-                    TargetToast(conn, $"Could not load {mapName}. Your edits are still here.");
+                    TargetToast(conn, $"Could not load {StationMaps.Describe(mapName)}. Your edits are still here.");
                     return;
                 }
                 _tileSystem.SyncFloorDecalsToClients();
@@ -1275,17 +1276,17 @@ namespace SS3D.Systems.Tile.MapEditor
                 TargetSaveState(conn, mapName, false);
                 TargetSyncUndoState(conn, 0, 0, false);
                 SendMapValidation(conn, true);
-                string message = MapLoadSummary.DescribeLoad(mapName, MapLoadSummary.DescribeSkipped(_tileSystem.CurrentMap?.LastLoadSkipped),
+                string message = MapLoadSummary.DescribeLoad(StationMaps.Describe(mapName), MapLoadSummary.DescribeSkipped(_tileSystem.CurrentMap?.LastLoadSkipped),
                     _templatePersistence.LastLoadWasNewerVersion);
                 if (message == null)
-                    TargetToast(conn, $"Loaded {mapName}.");
+                    TargetToast(conn, $"Loaded {StationMaps.Describe(mapName)}.");
                 else
                     TargetToastFor(conn, message, 10f);
             }
             catch (Exception exception)
             {
                 Log.Error(this, "Map editor load failed: {error}", Logs.ServerOnly, exception.Message);
-                TargetToast(conn, $"Could not finish loading {mapName}. Reload a saved template before editing.");
+                TargetToast(conn, $"Could not finish loading {StationMaps.Describe(mapName)}. Reload a saved template before editing.");
             }
         }
 
@@ -1563,13 +1564,13 @@ namespace SS3D.Systems.Tile.MapEditor
                 return;
 
             // The export's own toast follows, so the save only marks the map saved.
-            if (!TrySaveFor(conn, mapName, true, out _, announce: false))
+            if (!TrySaveFor(conn, mapName, true, out string savedAs, announce: false))
                 return;
 
-            if (!SS3D.Data.Persistence.MapFileSharing.TryExport(mapName, out string zipPath, out string error))
+            if (!SS3D.Data.Persistence.MapFileSharing.TryExport(savedAs, out string zipPath, out string error))
             {
                 Log.Error(this, "Map export failed: {error}", Logs.ServerOnly, error);
-                TargetToast(conn, $"Saved {mapName}, but could not export it: {error}");
+                TargetToast(conn, $"Saved {StationMaps.Describe(savedAs)}, but could not export it: {error}");
                 return;
             }
 
@@ -1585,49 +1586,49 @@ namespace SS3D.Systems.Tile.MapEditor
             {
                 GUIUtility.systemCopyBuffer = zipPath;
                 SS3D.Data.Persistence.MapFileSharing.Reveal(zipPath);
-                _viewModel.ShowToast($"Exported {mapName}.zip. Drag it from the opened folder into Discord.");
+                _viewModel.ShowToast($"Exported {StationMaps.NameOf(mapName)}.zip. Drag it from the opened folder into Discord.");
                 _toastTimer = 5f;
             }
             else
             {
-                _viewModel.ShowToast($"Exported {mapName}.zip on the server (Data/Exports). Ask the host for it.");
+                _viewModel.ShowToast($"Exported {StationMaps.NameOf(mapName)}.zip on the server (Data/Exports). Ask the host for it.");
                 _toastTimer = 5f;
             }
         }
 
         /// <param name="announce">Tell the player it worked (the Save buttons do; Save &amp; Export has its own message).</param>
-        private bool TrySaveFor(NetworkConnection conn, string mapName, bool overwrite, out bool hasWarnings, bool announce = true)
+        /// <param name="savedAs">The map written: in a player build, saving an official map writes the user's copy of it.</param>
+        private bool TrySaveFor(NetworkConnection conn, string mapName, bool overwrite, out string savedAs, bool announce = true)
         {
-            hasWarnings = false;
-            if (_persistence.Exists(mapName) && !MapEditorPermissions.MayReplaceMapFile(conn, mapName))
+            string target = savedAs = StationMaps.Current().SaveTarget(mapName).Reference;
+            if (_persistence.Exists(target) && !MapEditorPermissions.MayReplaceMapFile(conn, target))
             {
-                TargetToastAs(conn, $"Not saved: {mapName} belongs to someone else on this server. Save under a new name.", 5f,
+                TargetToastAs(conn, $"Not saved: {StationMaps.Describe(target)} belongs to someone else on this server. Save under a new name.", 5f,
                     MapEditorToastKind.Error);
                 return false;
             }
 
             try
             {
-                if (!_persistence.Save(mapName, overwrite))
+                if (!_persistence.Save(mapName, overwrite, out savedAs))
                 {
-                    TargetToastAs(conn, $"Not saved: could not write {mapName}. Your edits are still unsaved.", 5f,
+                    TargetToastAs(conn, $"Not saved: could not write {StationMaps.Describe(target)}. Your edits are still unsaved.", 5f,
                         MapEditorToastKind.Error);
                     return false;
                 }
-                MapEditorPermissions.RecordSave(conn, mapName);
-                TargetRememberTemplate(conn, mapName);
+                MapEditorPermissions.RecordSave(conn, savedAs);
+                TargetRememberTemplate(conn, savedAs);
                 string mode = SubSystems.Get<SS3D.Systems.Rounds.ServerSettingsService>().Current.Mode;
                 Validation.MapValidationReport report = Validation.MapValidationService.Validate(_tileSystem, mode);
                 TargetMapValidation(conn, report.Issues.ToArray(), mode, false);
                 TargetRefreshMapList(conn);
-                hasWarnings = report.HasIssues;
-                TargetMapSaved(conn, mapName, hasWarnings, announce);
+                TargetMapSaved(conn, savedAs, report.HasIssues, announce);
                 return true;
             }
             catch (Exception exception)
             {
                 Log.Error(this, "Map editor save failed: {error}", Logs.ServerOnly, exception.Message);
-                TargetToastAs(conn, $"Not saved: could not write {mapName}. Your edits are still unsaved.", 5f,
+                TargetToastAs(conn, $"Not saved: could not write {StationMaps.Describe(target)}. Your edits are still unsaved.", 5f,
                     MapEditorToastKind.Error);
                 return false;
             }
@@ -1644,12 +1645,8 @@ namespace SS3D.Systems.Tile.MapEditor
             if (!announce)
                 return;
 
-            string time = DateTime.Now.ToString("HH:mm");
-            _viewModel.ShowToast(
-                hasWarnings
-                    ? $"Saved \"{mapName}\" at {time}. Map Check still lists warnings."
-                    : $"Saved \"{mapName}\" at {time}.",
-                MapEditorToastKind.Success);
+            string saved = $"Saved {StationMaps.Describe(mapName)} at {DateTime.Now:HH:mm}.";
+            _viewModel.ShowToast(hasWarnings ? saved + " Map Check still lists warnings." : saved, MapEditorToastKind.Success);
             _toastTimer = 3.5f;
         }
 
@@ -1681,7 +1678,6 @@ namespace SS3D.Systems.Tile.MapEditor
             SendMapValidation(conn);
         }
 
-        [Server]
         private void SendMapValidation(NetworkConnection conn, bool resetDismissed = false)
         {
             string mode = SubSystems.Get<ServerSettingsService>().Current.Mode;
@@ -1718,12 +1714,11 @@ namespace SS3D.Systems.Tile.MapEditor
 
             if (!MapEditorPermissions.MayReplaceMapFile(conn, mapName))
             {
-                TargetToast(conn, $"Only admins can delete {mapName} on this server.");
+                TargetToast(conn, $"Only admins can delete {StationMaps.Describe(mapName)} on this server.");
                 return;
             }
 
-            _persistence.Delete(mapName);
-            TargetToast(conn, $"Deleted {mapName}.");
+            TargetToast(conn, _persistence.Delete(mapName) ? $"Deleted {StationMaps.Describe(mapName)}." : $"Not deleted: {StationMaps.Describe(mapName)} is an official map.");
             TargetRefreshMapList(conn);
         }
 
@@ -1755,7 +1750,6 @@ namespace SS3D.Systems.Tile.MapEditor
         private void TargetRefreshMapList(NetworkConnection conn) => RefreshMapList();
 
         /// <summary>True (and the player told why) when map persistence is off on this server.</summary>
-        [Server]
         private bool RefusePersistence(NetworkConnection conn)
         {
             if (MapEditorPermissions.TryAllowPersistence(out string refusal))
@@ -1769,7 +1763,6 @@ namespace SS3D.Systems.Tile.MapEditor
         /// Drops what a sandbox player may not build (<see cref="MapEditorSandboxRules"/>) and tells them once.
         /// Admins and the host keep everything.
         /// </summary>
-        [Server]
         private MapEditorCommandDto[] FilterDeniedCommands(MapEditorCommandDto[] commands, NetworkConnection conn)
         {
             if (!MapEditorPermissions.IsSandboxPlayer(conn) || !commands.Any(MapEditorSandboxRules.IsDenied))

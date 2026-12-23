@@ -1,6 +1,5 @@
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
+using SS3D.Core.Behaviours;
 using SS3D.Data.Persistence;
-using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using System;
 using SS3D.Systems.Audio;
@@ -112,9 +111,9 @@ namespace SS3D.Systems.Atmospherics.Pipes
                 deltaTime));
         }
 
-        [Server]
         public void ServerSetTargetOutletPressureKpa(int targetKpa)
         {
+            if (this.RefuseOnClient()) return;
             _targetOutletPressureKpa.Value = Mathf.Clamp(targetKpa, 0, AtmosPortConstants.MaxTargetPressureKpa);
         }
 
@@ -155,9 +154,9 @@ namespace SS3D.Systems.Atmospherics.Pipes
             ServerSetTargetLitresPerSecond(pump.targetLitresPerSecond);
         }
 
-        [Server]
         public void ServerSetTargetLitresPerSecond(int litresPerSecond)
         {
+            if (this.RefuseOnClient()) return;
             _targetLitresPerSecond.Value = Mathf.Clamp(litresPerSecond, 0, AtmosPortConstants.VolumePumpMaxLitresPerSecond);
         }
 

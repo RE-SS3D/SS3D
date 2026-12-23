@@ -1,5 +1,4 @@
-﻿#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
-using Coimbra.Services.Events;
+﻿using Coimbra.Services.Events;
 using Coimbra.Services.PlayerLoopEvents;
 using FishNet.Connection;
 using FishNet.Object;
@@ -85,9 +84,9 @@ namespace SS3D.Systems.Inventory.Containers
         /// </summary>
         /// <param name="containerObject"> The container's game object belonging to this inventory.</param>
         /// <param name="state"> The state to set in the container, true is opened and false is closed.</param>
-        [Server]
         private void SetOpenState(GameObject containerObject, bool state)
         {
+            if (this.RefuseOnClient()) return;
             if (containerObject == null || !containerObject.TryGetComponent(out AttachedContainer container))
             {
                 return;
@@ -163,9 +162,9 @@ namespace SS3D.Systems.Inventory.Containers
         /// <summary>
         /// Make this inventory open an container.
         /// </summary>
-        [Server]
         public void ShowContainerUI(AttachedContainer attachedContainer)
         {
+            if (this.RefuseOnClient()) return;
             if (!_displayedContainers.Contains(attachedContainer))
             {
                 _displayedContainers.Add(attachedContainer);
@@ -179,7 +178,6 @@ namespace SS3D.Systems.Inventory.Containers
             }
         }
 
-        [Server]
         private bool CanOpen(AttachedContainer container)
         {
             if (!container.IsAccessibleBy(inventory != null ? inventory : GetComponent<HumanInventory>()))
@@ -203,9 +201,9 @@ namespace SS3D.Systems.Inventory.Containers
         }
 
         /// <summary>Closes every container this player has open, telling the owning client.</summary>
-        [Server]
         public void CloseAllContainerUI()
         {
+            if (this.RefuseOnClient()) return;
             for (int i = _displayedContainers.Count - 1; i >= 0; i--)
             {
                 AttachedContainer container = _displayedContainers[i];
@@ -222,9 +220,9 @@ namespace SS3D.Systems.Inventory.Containers
         /// <summary>
         /// Removes a container from the list of visible containers UI.
         /// </summary>
-        [Server]
         public void CloseContainerUI(AttachedContainer container)
         {
+            if (this.RefuseOnClient()) return;
             if (_displayedContainers.Remove(container))
             {
                 SetOpenState(container.gameObject, false);

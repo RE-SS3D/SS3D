@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using SS3D.Systems.Entities.Humanoid.Body;
 using UnityEngine;
 
 namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
@@ -40,6 +41,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         private float _ragdollCopyWeight;
         private int _floorSupportMask = -1;
         private readonly RagdollMuscles _muscles = new();
+        private BodyPhysics _physics;
 
         /// <summary>The twin has ragdoll parts to simulate.</summary>
         internal bool HasParts => _twinParts != null && _twinParts.Length > 0;
@@ -71,7 +73,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 partBones[i] = _twinParts[i].transform;
             }
 
-            _muscles.Build(null, partBones, _viewer.Twin.Animator);
+            _physics = BodyPhysics.Of(_viewer.Twin.Body);
+            _muscles.Build(_physics, partBones, _viewer.Twin.Animator);
             if (_viewer.TwinFloor.Hips == null)
             {
                 return;
@@ -116,9 +119,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 collider.enabled = on;
             }
 
+            _physics.SetSimulated(on);
             foreach (Rigidbody part in _twinParts)
             {
-                part.isKinematic = !on;
                 part.detectCollisions = on;
                 part.useGravity = true;
             }

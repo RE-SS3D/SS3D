@@ -1,4 +1,4 @@
-#pragma warning disable SS3D0012, SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2, E2)
+#pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using System;
 using System.Collections.Generic;
 using FishNet.Connection;
@@ -7,6 +7,7 @@ using FishNet.Object.Synchronizing;
 using FishNet.Transporting;
 using SS3D.Attributes;
 using SS3D.Core;
+using SS3D.Core.Behaviours;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
@@ -161,9 +162,9 @@ namespace SS3D.Systems.Paper
         /// Server: opens the page for <paramref name="hand"/>'s player. With a utensil they may edit until they
         /// confirm, cancel or walk off; without one the page opens to read.
         /// </summary>
-        [Server]
         public void ServerOpenEditor(Hand hand, WritingUtensil utensil)
         {
+            if (this.RefuseOnClient()) return;
             NetworkConnection conn = hand != null && hand.HandsController != null ? hand.HandsController.Owner : null;
             if (conn == null || !conn.IsValid)
             {
@@ -235,8 +236,16 @@ namespace SS3D.Systems.Paper
         public void CloseEditor() => CmdCloseEditor();
 
         /// <summary>Server: who set a flag (a stamp's name, e.g. "approved"), if anyone has.</summary>
-        [Server]
-        public bool ServerTryGetStamper(string flag, out string stamper) => _stampers.TryGetValue(flag, out stamper);
+        public bool ServerTryGetStamper(string flag, out string stamper)
+        {
+            if (this.RefuseOnClient())
+            {
+                stamper = default;
+                return false;
+            }
+
+            return _stampers.TryGetValue(flag, out stamper);
+        }
 
         /// <summary>Whether a stamp has set <paramref name="flag"/> (client and server).</summary>
         public bool HasFlag(string flag) => _flags.Contains(flag);
@@ -338,9 +347,9 @@ namespace SS3D.Systems.Paper
         /// Server: prints <paramref name="ops"/> onto a side as they are, with no utensil or writer (forms the game
         /// makes, such as a packing slip). Trusted input: callers keep it well inside the side's caps.
         /// </summary>
-        [Server]
         public void ServerPrint(int side, IReadOnlyList<CanvasOp> ops)
         {
+            if (this.RefuseOnClient()) return;
             if (side < 0 || side >= _sides.Count || ops == null || ops.Count == 0)
             {
                 return;
@@ -360,8 +369,11 @@ namespace SS3D.Systems.Paper
         /// Server: where a quick stamp lands on the front, in page units (a printed form's "stamp here" box). Without
         /// one, quick stamps land anywhere inside the page's margins.
         /// </summary>
-        [Server]
-        public void ServerSetStampArea(RectInt area) => _stampArea = area;
+        public void ServerSetStampArea(RectInt area)
+        {
+            if (this.RefuseOnClient()) return;
+            _stampArea = area;
+        }
 
         /// <summary>
         /// Server: stamps the front once, straight away, with no page window: somewhere in the stamp area (or anywhere
@@ -369,9 +381,14 @@ namespace SS3D.Systems.Paper
         /// Confirm from the window: the stamp's own mark, the per-player rate limit, the canvas's floor between edits,
         /// the side's caps, and the flag with the stamper's name.
         /// </summary>
-        [Server]
         public bool ServerQuickStamp(Hand hand, WritingUtensil stamp, out string refusal)
         {
+            if (this.RefuseOnClient())
+            {
+                refusal = default;
+                return false;
+            }
+
             refusal = null;
             if (hand == null || stamp == null || (stamp.Spec.Modes & WritingModes.Stamp) == 0 || _sides.Count == 0)
             {
@@ -427,8 +444,11 @@ namespace SS3D.Systems.Paper
         }
 
         /// <summary>Server: whether <paramref name="characterName"/> wrote or drew on this page (signing for a delivery, say).</summary>
-        [Server]
-        public bool ServerHasWriter(string characterName) => !string.IsNullOrWhiteSpace(characterName) && _writers.Contains(characterName.Trim());
+        public bool ServerHasWriter(string characterName)
+        {
+            if (this.RefuseOnClient()) return false;
+            return !string.IsNullOrWhiteSpace(characterName) && _writers.Contains(characterName.Trim());
+        }
 
         /// <summary>Server: remembers who put writing (not just a stamp) on the page.</summary>
         private void RecordWriter(IEnumerable<CanvasOp> added, Entity writer)

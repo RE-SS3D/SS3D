@@ -1,5 +1,4 @@
-﻿#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using Coimbra;
@@ -128,9 +127,9 @@ namespace SS3D.Systems.Inventory.Containers
             _headLookState.Value = default;
         }
 
-        [Server]
         public void ServerSelectHand(Hand hand)
         {
+            if (this.RefuseOnClient()) return;
             if (hand == null || !PlayerHands.Contains(hand))
             {
                 return;
@@ -161,7 +160,7 @@ namespace SS3D.Systems.Inventory.Containers
         public override void OnOwnershipClient(NetworkConnection prevOwner)
         {
             base.OnOwnershipClient(prevOwner);
-            if (!IsOwner)
+            if (this == null || !IsOwner) // this == null: a death destroyed it first (HumanoidController.OnOwnershipClient).
             {
                 return;
             }
@@ -207,9 +206,9 @@ namespace SS3D.Systems.Inventory.Containers
         /// Swap Hands (X): selects the next hand. <c>HumanoidCombatController</c> reads the key, since X twice is the other-hand
         /// gesture (<see cref="RequestToggleOtherHand"/>) and a single press may wait to see whether a second comes.
         /// </summary>
-        [Client]
         public void RequestSwapHands()
         {
+            if (this.RefuseOffClient()) return;
             // Swapping calls off a drop (and a point) at once, before the server has swapped.
             _drop?.Cancel();
             _pointAim?.Cancel();
@@ -278,7 +277,6 @@ namespace SS3D.Systems.Inventory.Containers
         [ServerRpc]
         public void CmdTurnAimedTool(bool flip) => AimedToolKey.ServerTurn(this, flip);
 
-        [Client]
         private void HandleDropPressed(InputAction.CallbackContext context)
         {
             // Drop on the hand holding a drag lets go of the drag instead of dropping an item (M15), and puts a carried machine down.
@@ -374,9 +372,9 @@ namespace SS3D.Systems.Inventory.Containers
             NextHand();
         }
 
-        [Server]
         private void NextHand()
         {
+            if (this.RefuseOnClient()) return;
             if (PlayerHands.Count == 0)
             {
                 return;
@@ -417,9 +415,9 @@ namespace SS3D.Systems.Inventory.Containers
         /// Server: adds a stack coming to this body to the matching one a hand of it holds, rather than it filling a second
         /// hand. False, with nothing done, when no hand holds its like with room for all of it.
         /// </summary>
-        [Server]
         public bool ServerGather(Item item)
         {
+            if (this.RefuseOnClient()) return false;
             Hand hand = GatheringHand(item);
             if (hand == null)
             {
@@ -460,9 +458,9 @@ namespace SS3D.Systems.Inventory.Containers
         /// Change selected hand if the selected hand is removed.
         /// </summary>
         /// <param name="hand"></param>
-        [Server]
         public void HandleHandRemoved(Hand hand)
         {
+            if (this.RefuseOnClient()) return;
             WatchHand(hand, false);
             if (!PlayerHands.Remove(hand))
             {
@@ -482,20 +480,6 @@ namespace SS3D.Systems.Inventory.Containers
                 NextHand();
             }
             
-        }
-
-        [Server]
-        public void AddHand(Hand hand)
-        {
-            PlayerHands.Add(hand);
-            hand.HandsController = this;
-            hand.OnHandDisabled += HandleHandRemoved;
-            WatchHand(hand, true);
-
-            if(PlayerHands.Count == 1)
-            {
-                _selectedHand.Value = hand;
-            }
         }
 
 

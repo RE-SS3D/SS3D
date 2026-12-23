@@ -1,3 +1,4 @@
+using SS3D.Rendering.URP;
 using SS3D.Systems.Entities.Data;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Health;
@@ -25,15 +26,6 @@ namespace SS3D.Systems.Entities.Humanoid
 
         /// <summary>No push read off the body's motion counts for more than this, m/s² (a shove, a snap correction).</summary>
         private const float MaxTrackedAcceleration = 10f;
-
-        /// <summary>Points around the flame cone, and rings along it.</summary>
-        private const int FlameSides = 14;
-        private const int FlameRings = 10;
-
-        /// <summary>One flame mesh and material for every jetpack, made on first use (an asset cache, not session state).</summary>
-        private static readonly FlameAssets Flame = new();
-        private static readonly int IntensityId = Shader.PropertyToID("_Intensity");
-        private static readonly int CoreId = Shader.PropertyToID("_Core");
 
         /// <summary>
         /// The right thruster's mouth in the rig's chest bone space (the left one mirrors it), measured off the hardsuit mesh:
@@ -267,7 +259,7 @@ namespace SS3D.Systems.Entities.Humanoid
             _glow.transform.localPosition = ((left + right) * 0.5f) + ((leftAxis + rightAxis).normalized * (_flameLength * BoneMetre()));
             _glow.color = _glowColor;
             _glow.intensity = _glowIntensity * Mathf.Lerp(0.15f, 1f, _burn) * flicker;
-            _glow.enabled = true;
+            BodyLight.Of(_glow).Switch(true);
         }
 
         /// <summary>Lights one of the four flame meshes on a thruster; <paramref name="core"/> 1 burns white at the heart.</summary>
@@ -286,7 +278,7 @@ namespace SS3D.Systems.Entities.Humanoid
 
             if (flame == null)
             {
-                flame = CreateFlame((index < 2 ? "JetpackFlame" : "JetpackHalo") + (side < 0 ? "Left" : "Right"));
+                flame = FlameCone.Create(_chest, (index < 2 ? "JetpackFlame" : "JetpackHalo") + (side < 0 ? "Left" : "Right"));
                 _flames[index] = flame;
             }
 
@@ -297,9 +289,7 @@ namespace SS3D.Systems.Entities.Humanoid
             flame.transform.SetLocalPositionAndRotation(mouth, Quaternion.LookRotation(axis, Vector3.forward));
             flame.transform.localScale = new Vector3(_flameRadius * width, _flameRadius * width, _flameLength * length) * metre;
             _flameBlock ??= new MaterialPropertyBlock();
-            _flameBlock.SetFloat(IntensityId, intensity);
-            _flameBlock.SetFloat(CoreId, core);
-            flame.SetPropertyBlock(_flameBlock);
+            FlameCone.Feed(flame, _flameBlock, intensity, core);
             flame.gameObject.SetActive(true);
         }
 
@@ -315,91 +305,8 @@ namespace SS3D.Systems.Entities.Humanoid
 
             if (_glow != null)
             {
-                _glow.enabled = false;
+                BodyLight.Of(_glow).Switch(false);
             }
         }
-
-        private MeshRenderer CreateFlame(string name)
-        {
-            GameObject go = new(name);
-            go.transform.SetParent(_chest, false);
-            go.AddComponent<MeshFilter>().sharedMesh = SharedFlameMesh();
-            MeshRenderer renderer = go.AddComponent<MeshRenderer>();
-            renderer.shadowCastingMode = ShadowCastingMode.Off;
-            renderer.receiveShadows = false;
-            renderer.lightProbeUsage = LightProbeUsage.Off;
-            renderer.reflectionProbeUsage = ReflectionProbeUsage.Off;
-            if (Flame.Material == null)
-            {
-                Shader shader = Resources.Load<Shader>("Jetpack/JetpackFlame");
-                if (shader != null)
-                {
-                    Flame.Material = new Material(shader) { name = "JetpackFlame" };
-                }
-            }
-
-            renderer.sharedMaterial = Flame.Material;
-            return renderer;
-        }
-
-        /// <summary>
-        /// A unit flame along +z: radius 1 at the mouth, swelling a little, then drawn out to a point at z = 1 (the reference
-        /// is a teardrop of thrust). uv.x runs around it, uv.y from mouth to tip; normals point out, for the shader's glow.
-        /// </summary>
-        private static Mesh SharedFlameMesh()
-        {
-            if (Flame.Mesh != null)
-            {
-                return Flame.Mesh;
-            }
-
-            int ring = FlameSides + 1;
-            Vector3[] vertices = new Vector3[ring * (FlameRings + 1)];
-            Vector3[] normals = new Vector3[vertices.Length];
-            Vector2[] uv = new Vector2[vertices.Length];
-            for (int r = 0; r <= FlameRings; r++)
-            {
-                float along = r / (float)FlameRings;
-                float swell = 1f + (0.45f * Mathf.Sin(Mathf.Clamp01(along / 0.25f) * Mathf.PI * 0.5f));
-                float radius = swell * Mathf.Pow(1f - along, 1.15f);
-                for (int s = 0; s <= FlameSides; s++)
-                {
-                    float angle = s / (float)FlameSides * Mathf.PI * 2f;
-                    Vector3 round = new(Mathf.Cos(angle), Mathf.Sin(angle), 0f);
-                    int i = (r * ring) + s;
-                    vertices[i] = (round * radius) + new Vector3(0f, 0f, along);
-                    normals[i] = round;
-                    uv[i] = new Vector2(s / (float)FlameSides, along);
-                }
-            }
-
-            int[] triangles = new int[FlameRings * FlameSides * 6];
-            int t = 0;
-            for (int r = 0; r < FlameRings; r++)
-            {
-                for (int s = 0; s < FlameSides; s++)
-                {
-                    int a = (r * ring) + s;
-                    int b = a + ring;
-                    triangles[t++] = a;
-                    triangles[t++] = b;
-                    triangles[t++] = a + 1;
-                    triangles[t++] = a + 1;
-                    triangles[t++] = b;
-                    triangles[t++] = b + 1;
-                }
-            }
-
-            Flame.Mesh = new Mesh { name = "JetpackFlame", vertices = vertices, normals = normals, uv = uv, triangles = triangles };
-            Flame.Mesh.bounds = new Bounds(new Vector3(0f, 0f, 0.5f), new Vector3(3f, 3f, 1.2f));
-            return Flame.Mesh;
-        }
-
-        private sealed class FlameAssets
-        {
-            public Material Material;
-            public Mesh Mesh;
-        }
-
     }
 }
