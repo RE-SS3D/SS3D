@@ -144,7 +144,7 @@ escape it: the run-time `MatterAudit` is the net under both rules.
 
 No FishNet `[Server]` or `[Client]` in SS3D code (game, editor and tests). `DISABLE_QOL_ATTRIBUTES` is defined for
 Standalone and Server builds, so they guard nothing there and the method only reads as guarded
-([TECH_DEBT §1.42](../TECH_DEBT.md#142-peers-compute-rules-from-their-own-inputs), contributor-scale debt L2). Guard in
+([TECH_DEBT §1.42](../TECH_DEBT.md#142-peers-compute-rules-from-their-own-inputs--resolved-2026-12-21), contributor-scale debt L2). Guard in
 code with `this.RefuseOnClient()`, `this.RefuseOffClient()` ([networking-session](networking-session.md#extension-points))
 or `IsOwner`. L2 converted every site on 2026-12-21, so no file is grandfathered.
 
