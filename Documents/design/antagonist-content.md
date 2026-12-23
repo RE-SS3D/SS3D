@@ -85,7 +85,7 @@ isn't eligible this round, the same way any gamemode can fail its own preconditi
 
 ## 3. Traitor
 
-**Later pass.** Traitor's tools come through the PDA form of the uplink (§4) (`pda.md`, deferred), so Traitor isn't a playable mode until the PDA exists. Nuclear Operatives (§6) is this doc's first pass.
+**Next after Nuclear Operatives (§6), which is this doc's first pass.** Traitor doesn't wait for the PDA (`pda.md`, deferred): until it exists, a traitor carries a disguised handheld uplink (§4; owner, 2026-12-23).
 
 **An ordinary crew member with a hidden objective set and an uplink.** No ID/access delta exists for
 this category — the same disclaimer `id-access.md` §5 already gave it by name. A traitor's job,
@@ -99,8 +99,8 @@ that actually assigns instances of the three that already exist.
 
 ## 4. The uplink
 
-The uplink is the hidden shop. It comes in two forms: a handheld device for operatives, which is the
-first pass, and a PDA tab for traitors, which waits for the PDA.
+The uplink is the hidden shop. It comes in two forms: a handheld device, which operatives carry openly
+and traitors carry in disguise, and a PDA tab, which replaces the traitor's device once the PDA exists.
 
 **Operatives carry a standalone uplink device** (owner, 2026-11-18), at least until the PDA
 exists. Each operative starts with their own device and their own telecrystals on it.
@@ -113,7 +113,14 @@ exists. Each operative starts with their own device and their own telecrystals o
   the entry shows as sold out for everyone.
 - **A refused purchase costs nothing.**
 
-**The traitor's uplink is a hidden PDA tab** (later pass, `pda.md`), gated identically to the
+**A traitor's uplink is the same device in disguise** until the PDA exists (owner, 2026-12-23). It looks
+like an ordinary item a crew member would carry, and to anyone else it is one: its name, look and
+examine text give nothing away. Only its traitor knows which item it is, from their briefing, and
+opens the shop on it. While the shop is open, whoever holds the device can use it, so a traitor caught
+mid-purchase loses the balance with it. This follows /tg/station, where the uplink hides in an item the
+traitor already has, and only they know how to unlock it.
+
+**Once the PDA exists, the traitor's uplink is a hidden PDA tab** (later pass, `pda.md`), gated identically to the
 objectives tab. Reuses `pda.md` §3's tab-bar pattern
 and `objectives.md` §8's exact hidden-tab precedent — present only while the PDA is being operated by
 a character holding this antagonist status, absent for everyone else, no empty state to stumble
@@ -272,7 +279,8 @@ No new permanent chrome.
 - The operative's uplink opens as a panel from the device in hand and closes with it.
 - The pinpointer shows a small HUD chip with an arrow and a distance band, only while the item is on
   and carried (owner, 2026-11-18). It's the one Nuclear Operatives readout on the HUD.
-- The traitor's uplink tab renders exactly like every other PDA tab (`pda.md` §7) — on-demand, momentary,
+- A traitor's disguised uplink opens the same panel from the item in hand (§4).
+- The traitor's uplink tab, once the PDA exists, renders exactly like every other PDA tab (`pda.md` §7) — on-demand, momentary,
   nothing added to any always-on layout.
 - Turret and overload-burst feedback render on the world objects themselves (a turret's aim/fire
   animation, sparks and fire at an overloaded APC) — no HUD overlay.
@@ -291,7 +299,7 @@ No new permanent chrome.
 | Step | What happens | State |
 |---|---|---|
 | 1 | Round config draws Traitor; a crew member who opted in is selected (§2) | Objectives assigned per `objectives.md` §4 |
-| 2 | They open their PDA's newly-visible uplink tab | Telecrystal balance and catalog shown, nobody else can see this tab |
+| 2 | They unlock the ordinary-looking item their briefing named | Telecrystal balance and catalog shown; to anyone else it's still an ordinary item |
 | 3 | They buy the portable forging tool | Purchase itemizes on the uplink's own ledger |
 | 4 | They use it on a restricted door's access requirement | Write succeeds; the door opens |
 | 5 | Security later audits the door's log | Sees an edit with no matching legitimate operator session — real evidence, per `id-access.md` §8 |
@@ -305,7 +313,7 @@ No new permanent chrome.
 | 3 | The AI deploys a turret in the Area they're approaching from | Combat resolves through the ordinary ranged model; the deployment itself logs |
 | 4 | Crew responds with access revocation | Same containment tool `ai-cyborgs.md` §4 already defines, unchanged by this doc |
 
-**C — A stolen PDA exposes an uplink:**
+**C — A stolen PDA exposes an uplink** (once the PDA exists)**:**
 
 | Step | What happens | State |
 |---|---|---|

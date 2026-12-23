@@ -21,6 +21,7 @@ Three rules fall out of that, extending the project's recurring threads:
 The physics in §2–§6 is the eventual goal, not the first pass. Moving a whole tilemap through space under real collision touches the station's fixed grids for air, power and networking all at once. So the first pass is the one SS13 itself uses:
 
 - **The evacuation shuttle moves on a scripted route.** It docks at the station, and when it departs it travels through a "transit" stretch to CentCom on a fixed path and schedule. Nobody steers it, it can't collide with anything, and it can't be hijacked.
+- **It starts even thinner** (owner, 2026-12-23). The very first shuttle doesn't have to be seen flying: it appears docked when the arrival countdown ends, people board, it leaves, and the round ends when it reaches CentCom. The call, both countdowns and the escape roster work in full from the start (`round-end.md` §3); the visible approach and transit follow.
 - **Its walls take damage like the station's** — per tile, through the same structural stages (`explosives-destruction.md` §3).
 - **Nothing ends a round by destroying the shuttle** in this pass; the round ends when it arrives (`round-end.md` §3).
 

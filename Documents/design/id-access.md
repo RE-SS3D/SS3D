@@ -61,7 +61,7 @@ Each job record (`lobby.md` §2) resolves to a starting access-level set the mom
 
 | Job | Access-level set |
 |---|---|
-| Captain | Every department level, plus Bridge, Captain's Office, Change ID, EVA, Armory |
+| Captain | Every department level, plus Bridge, Captain's Office, Change ID, EVA, Armory, Evidence Lockup, AI Upload |
 | Head of Personnel | Command, plus Change ID, EVA |
 | Head of Security | Security, Command, plus Armory, Evidence Lockup, Bridge |
 | Warden | Security, plus Armory, Evidence Lockup |

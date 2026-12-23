@@ -47,7 +47,7 @@ Hand crafting as it plays. **Use the item in your hand on another item**, or rig
 
 The Cleanbot is the one build that holds nothing: right-click the empty bucket and choose **Build Cleanbot** while its other parts are in a hand, carried or within 2 m. The menu verb is the only way in, so a plain click on the bucket never starts it, and a part out of reach hides the verb ([bots.md](bots.md) §4).
 
-**Exclusions:** stacking paper isn't a recipe, because sheets of paper stack by themselves and keep their writing. Reinforced steel (/tg/'s plasteel) needs plasma sheets and smelting, which SS3D doesn't have.
+**Exclusions:** stacking paper isn't a recipe, because sheets of paper stack by themselves and keep their writing (`paper.md` §5). Reinforced steel (/tg/'s plasteel) needs plasma sheets and smelting, which SS3D doesn't have.
 
 ## 3. Fabricators / machines
 

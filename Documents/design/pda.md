@@ -38,7 +38,7 @@ The screen is a simple tab bar. Confirmed and proposed tabs:
 - **Crew manifest** — a list of connected crew: name, job, and a coarse online/offline, alive/no-signal, or in-cryostorage status (`cryogenics.md` §3), pulled from the same ID/access and connection data. Deliberately **does not** include live location — see §5.
 - **Messages** — private, address-to-a-person text, distinct from comms' proximity/channel model. See §4 for why this exists and how it's built.
 - **Objectives** — a hidden tab, present only for characters holding at least one objective; a read-only mirror of the spawn briefing and the Notes panel, which are where objectives live (`objectives.md` §8). Non-antagonists never see this tab exist.
-- **Uplink** — a later pass (`antagonist-content.md` §3): a hidden tab, present only for characters holding Traitor antagonist status; telecrystal balance, catalog, and transaction ledger (`antagonist-content.md` §4). Same hidden-tab gating as Objectives, including the same stolen-PDA consequence.
+- **Uplink** — a later pass; until the PDA exists, traitors carry a disguised handheld uplink instead (`antagonist-content.md` §4). A hidden tab, present only for characters holding Traitor antagonist status; telecrystal balance, catalog, and transaction ledger (`antagonist-content.md` §4). Same hidden-tab gating as Objectives, including the same stolen-PDA consequence.
 
 **Mirrored, not owned here:**
 - **Ahelp** — admin help is a two-way channel in chat (`admin-tools.md` §3). A PDA tab only mirrors it.

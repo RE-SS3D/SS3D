@@ -28,7 +28,13 @@ Clamp is the one stage that's skippable by choice, not by accident — and skipp
 
 **Direct repair:** hemostat or cautery on the open zone. It reduces the zone's wound severity directly (per the tiers in `health.md` §5) or stops an internal bleed that a bandage can't reach. This is the surgical-grade version of what field treatment already does, for damage past what field treatment alone resolves.
 
-**Revival surgery** brings back a body whose brain has died, once the defibrillator's window has closed (`death-cloning-respawn.md` §5). It works on the brain, through the head zone, with the same open-and-close shell around it. What it takes beyond that is not designed yet.
+**Revival surgery** brings back a body whose brain has died, once the defibrillator's window has closed (`death-cloning-respawn.md` §5). It works on the brain, through the head zone, with the same open-and-close shell around it. It is one short step followed by the defibrillator (owner, 2026-12-23):
+
+1. **Repair the brain.** With the head zone open, a hemostat on the brain restores a little brain function: enough that the brain is no longer dead, not enough to make the patient well.
+2. **Close**, as in §4.
+3. **Shock the heart.** The defibrillator now works as it does inside its window (`death-cloning-respawn.md` §3).
+
+The repair wakes nobody by itself. Whatever killed the patient still has to be treated, or the heart stops again. It needs the brain in the body: a headless body can't be revived this way.
 
 ## 4. Close
 
@@ -63,7 +69,7 @@ No new permanent chrome.
 | Surgery element | Touches existing / needed system |
 |---|---|
 | Incise, Clamp, Repair, Close | Held tool on a zone, seven-zone system (`main-hud.md` §6) |
-| Revival surgery | `death-cloning-respawn.md` §5 |
+| Revival surgery | Brain function (`health.md` §4), then the defibrillator (`death-cloning-respawn.md` §3, §5) |
 | Open-site bleeding | Existing bleeding/blood-volume model (`health.md` §2, §5) |
 | Unclamped-close → internal bleeding | Same systemic blood volume pool, no new mechanic |
 | Interrupted steps | Freeform crafting's interruptible-timed-step pattern (`crafting.md` §2) |
@@ -97,6 +103,15 @@ No new permanent chrome.
 | 1 | Surgeon incises, then closes immediately under time pressure — no clamp | Bleeding was visibly still active at the moment of closing |
 | 2 | Externally, everything looks fine | Internal bleeding drains blood volume with no visible wound |
 | 3 | Patient's condition worsens without explanation | Site has to be reopened to find and fix the unclamped bleeder |
+
+**D — Too late for the defibrillator:**
+
+| Step | What happens | Surgical state |
+|---|---|---|
+| 1 | A body is brought in long after the heart stopped; the defibrillator shows no response | Brain function is at zero |
+| 2 | Surgeon incises the head zone, clamps, and repairs the brain | A little brain function is back; the heart is still stopped |
+| 3 | Close, and treat the wounds that killed the patient | Site is sealed |
+| 4 | The ghost accepts the prompt and the defibrillator is used | The heart restarts; the patient is alive and still needs care |
 
 ## 11. Out of scope
 

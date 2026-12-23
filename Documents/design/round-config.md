@@ -14,7 +14,7 @@ Decides which gamemode and which map a round runs, who gets to choose, and how m
 
 ## 2. What an admin configures
 
-A **Server Settings** screen, open to Administrators (`admin-tools.md` §2), holds the settings that shape a round. They persist across rounds as server meta (`persistence-save.md` §4).
+A **Server Settings** screen, open to Administrators (`admin-tools.md` §2), holds the settings that shape a round. They persist across rounds and server restarts as server meta (`persistence-save.md` §4): gamemode, map, player cap and latejoin included (owner, 2026-12-23).
 
 - **Gamemode** — one of:
   - **Secret** — the server picks among the enabled antagonist modes, and players are told only "Secret".

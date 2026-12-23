@@ -112,7 +112,7 @@ aboard at arrival** — the one rule `objectives.md` §7 resolves against. Anyon
 transit simply isn't alive at that check, the same as anywhere else death is checked
 (`health.md` §4).
 
-In the first pass the transit is scripted (`shuttles.md` §1): nobody can steer, hijack or crash the
+In the first pass the transit is scripted, and the first shuttle simply appears docked (`shuttles.md` §1): nobody can steer, hijack or crash the
 shuttle on the way. A hijacked evac run is a later pass (`shuttles.md` §9).
 
 ## 4. The reveal

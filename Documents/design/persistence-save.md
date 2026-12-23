@@ -53,7 +53,7 @@ Only what differs from an object's normal default is recorded, so an object nobo
 
 **Admin permissions** — who can do what in whatever admin tooling exists — persist here, migrating forward from whatever the current permission store already is rather than inventing a second one.
 
-**Round config's server settings** — gamemode, map, round length, player cap, latejoin (`round-config.md` §2) — are server meta, not a template and not round-tied: an admin edits them once, and they apply to every future draw until edited again.
+**Round config's server settings** — gamemode, map, round length, player cap, latejoin (`round-config.md` §2) — are server meta, not a template and not round-tied: an admin edits them once, and they apply to every future draw until edited again, through a server restart too.
 
 **Round history log.** Round config's own admin screen already specifies what this looks like: the last N rounds' mode, map, and whether the round fell back to Extended (`round-config.md` §5). That screen is the reader; this doc is the writer — one entry appended the moment a round actually ends, never summarized away or overwritten.
 

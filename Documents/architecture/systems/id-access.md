@@ -54,7 +54,7 @@ Server-side crew identity rail and shared access checks per `Documents/design/id
 ## Related docs
 
 - Design (read-only): [Documents/design/id-access.md](../../design/id-access.md)
-- **Design deviation:** `AccessPresets.Captain` and the access bits on `Assets/Content/Data/Roles/Captain.asset` (102399) lack `Armory`, which [id-access.md](../../design/id-access.md) §5 gives the Captain. A Captain can't open an armory locker today; it needs both changed.
+- **Design deviation:** `AccessPresets.Captain` and the access bits on `Assets/Content/Data/Roles/Captain.asset` (102399) lack `Armory`, and [id-access.md](../../design/id-access.md) §5 also gives the Captain Evidence Lockup and AI Upload (owner, 2026-12-23). A Captain can't open an armory locker today; the preset and the asset both need changing.
 - **Design deviation:** `AccessCredentialResolver` accepts a card in any container on the person. [id-access.md](../../design/id-access.md) §3 counts only the ID slot (bare or in a worn PDA) and the active hand.
 - **Design deviation:** every airlock carries an `AuthLogDeviceBehaviour` (`AirLockAccessGate` requires it), so ordinary doors log too, and nothing shows a log to a player yet. [id-access.md](../../design/id-access.md) §6 logs only secure doors and the ID console.
 - **Design deviation:** `AccessPresets.SecurityOfficer` (`IdAccessPermissionMapper.cs`) and `Security.asset` still include `Armory`, so an officer opens an armory. [id-access.md](../../design/id-access.md) §5 gives that level only to the Warden, the Head of Security and the Captain (station catalog Decision 7). No shipped map has an armory yet, and the owner is leaving the code as it is for now (2026-12-23).

@@ -42,7 +42,7 @@ flowchart TD
   summary --> ghosts
 ```
 
-- **Traitor** builds on the operatives' uplink. It needs a draw that hides who was picked, objectives and an uplink a crew member can carry ([antagonist-content.md](../design/antagonist-content.md) §2–§4, [objectives.md](../design/objectives.md)).
+- **Traitor** builds on the operatives' uplink. It needs a draw that hides who was picked, objectives and an uplink a crew member can carry: a disguised handheld one until the PDA exists ([antagonist-content.md](../design/antagonist-content.md) §2–§4, [objectives.md](../design/objectives.md)).
 - **Evacuation** starts thin: a call, a countdown, a shuttle that appears docked, people board, it leaves, and the round ends when it reaches CentCom ([round-end.md](../design/round-end.md) §3, [shuttles.md](../design/shuttles.md)). It doesn't need a flying shuttle.
 
 ## Slices

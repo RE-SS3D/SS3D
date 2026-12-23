@@ -9,12 +9,12 @@
 - Spoken "state your laws" queries can't be logged; only secure devices keep logs (`id-access.md` §6).
 - Malfunctioning AI (`antagonist-content.md` §5) waits on this doc.
 - Viewing any camera at any distance is a heavy networking cost.
-- Cloning is dropped (`death-cloning-respawn.md` §5), so cyborg conversion no longer sits beside it. Open: whether conversion needs the dead player's brain, as in /tg/, or nothing at all, as §7 has it.
+- Cloning is dropped (`death-cloning-respawn.md` §5), so cyborg conversion no longer sits beside it. Conversion needs the dead player's brain, as in /tg/ (§7; owner, 2026-12-23).
 - **Believable first pass:** the AI as a static core with a list of doors and APCs it controls, plus announcements; no camera viewing and no cyborgs.
 
 **The engineering borg as an admin's body (2026-12-21).** Outside the cyborg job designed below, an admin can spawn an engineering borg and put a player in it (`observer.md` §5, `admin-tools.md` §5). Empty, it stands switched off. With a player in it, it walks at a person's pace and opens every door, as /tg/'s silicons do. It has one health pool, as a creature does (`npcs.md` §2), not the per-limb model of §6. Killed or gibbed it breaks into its two arms; dusted it leaves ash. It has no modules, laws, cell or repair, and a destroyed one can't be fixed. Those belong to the cyborg job.
 
-Builds on more of this project's existing systems than any doc so far: Area's power/access/camera model (`area.md`) for what the AI actually controls, the hacking interface's three-tier device model (`hacking-interface.md`) for subversion, comms' existing announcement channel (`comms.md` §8) for how the AI speaks, the fabricator job-state pattern (`crafting.md` §3) for cyborg chassis and AI core fabrication, and the revival framework (`death-cloning-respawn.md` §5) for both AI and cyborg as mid-round paths back into a round. It also extends that last doc's permanent-death condition — see §7.
+Builds on more of this project's existing systems than any doc so far: Area's power/access/camera model (`area.md`) for what the AI actually controls, the hacking interface's three-tier device model (`hacking-interface.md`) for subversion, comms' existing announcement channel (`comms.md` §8) for how the AI speaks, the fabricator job-state pattern (`crafting.md` §3) for cyborg chassis and AI core fabrication, and the revival framework (`death-cloning-respawn.md` §5) for both AI and cyborg as mid-round paths back into a round. It keeps to that last doc's permanent-death condition — see §7.
 
 ## 1. Design philosophy
 
@@ -86,9 +86,9 @@ A cyborg has a full character rig and moves like a player, but its damage and su
 
 Both AI and cyborg are viable mid-round paths back into a round, extending `death-cloning-respawn.md` §5 rather than redesigning it. The ghost gets the reserved possession prompt `observer.md` §5 defines.
 
-**Cyborg conversion doesn't need a corpse.** Recommended distinction, since it's the natural mechanical payoff of "cyborgs have no biology to source from": a chassis is fabricated fresh from material stock, the same fabricator job-state pattern already established (`crafting.md` §3), and a waiting observer's consciousness attaches to the finished body. This means cyborg conversion works in exactly the case surgery can't: a body burned or destroyed past saving.
+**Cyborg conversion needs the dead player's brain, not their body** (owner, 2026-12-23), as in /tg/station. A chassis is fabricated fresh from material stock, the same fabricator job-state pattern already established (`crafting.md` §3), and the brain is put into it. Its player, waiting as a ghost, is asked, and wakes in the machine. The brain can come from a corpse, a severed head or a gibbed body's remains, so conversion works where surgery can't: a body too badly destroyed to bring back.
 
-**This goes further than `death-cloning-respawn.md` §6**, which calls a death permanent once the brain is gone. With conversion as written here, even that leaves a way back. Whichever way the open point at the top of this doc is settled, the two docs have to agree.
+**It doesn't go past permanent death.** `death-cloning-respawn.md` §6 calls a death permanent once the brain is gone, and conversion keeps to that: a body turned to ash leaves nothing to put in a chassis. So recovering a brain is worth the trouble, and destroying one is a real act.
 
 **Becoming the AI mid-round** requires an unclaimed, functional core — one with no current occupant and power available, per §2. A destroyed core isn't an empty slot waiting for a new occupant; it's a wreck that needs rebuilding (engineering/crafting task, same fabricator-adjacent pattern) before anyone can claim it. This gives AI continuity a real, physical cost on the way back in.
 
@@ -162,10 +162,10 @@ This is the piece built now specifically so a future non-human driver is an exte
 
 | Step | What happens | State |
 |---|---|---|
-| 1 | A crew member dies in a fire, body burned past saving | Revival surgery has nothing to work on (`surgery.md`) |
-| 2 | The ghost is offered cyborg conversion instead | No corpse required, per §7 here |
+| 1 | A crew member is gibbed in a blast | No body for revival surgery to work on (`surgery.md` §3), but the brain is in the remains |
+| 2 | Someone brings the brain to robotics | The brain is what conversion needs, per §7 here |
 | 3 | A robotics fabricator builds a fresh chassis | Same job-state pattern as any other fabricator print |
-| 4 | Observer accepts, wakes in the new chassis | A real revival path where the previous doc's permanent-death condition alone would have said none existed |
+| 4 | The brain goes in, the ghost accepts and wakes in the new chassis | Revived as a machine; had the brain been destroyed, the death would have been permanent |
 
 ## 12. Out of scope for this pass
 

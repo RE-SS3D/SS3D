@@ -200,7 +200,7 @@ This also doubles as the countermeasure for a hostile feed (§11A): pressurizing
   | The line is past its 9,000 kPa rating | The same | The pipe bursts where it is, an open end as above, and throws you |
 
   The pressure is read again on finishing, since the line can change in between. The throw grows with the pressure up to a pump's 4,500 kPa: about 3 m at 1,500 kPa. /tg/'s rule throws `pressure / 250` tiles, 18 tiles at a pump's outlet, so ours is capped. The safe way is to shut a valve and drain the line first.
-- **Only plain, painted and heat-exchange pipes.** New pipes come from the rapid pipe dispenser. Wrenching pumps, valves, filters, meters, ports, manifolds and the heat-exchange junction isn't covered here (owner, 2026-12-16).
+- **Only plain, painted and heat-exchange pipes.** New pipes come from the rapid pipe dispenser. **Later pass:** pumps, valves and filters come loose the same way, under the same pressure rules, and can be picked up and laid again (owner, 2026-12-23). Meters, ports, manifolds and the heat-exchange junction stay fixed.
 
 ## 9. What you see
 

@@ -20,7 +20,7 @@ Not redefined here — brain function reaching zero remains the sole trigger (`h
 
 ## 3. Defibrillation — field revival
 
-**The window:** unchanged from `health.md` §4 — cardiac arrest cuts brain oxygen and brain function starts dropping quickly, but doesn't reach zero instantly. Defib restarts the heart inside that window. Past it (brain function already at zero), defib does nothing — no exception, no partial effect, matching health's rule that there's exactly one death trigger and no backdoor around it.
+**The window:** unchanged from `health.md` §4 — cardiac arrest cuts brain oxygen and brain function starts dropping quickly, but doesn't reach zero instantly. Defib restarts the heart inside that window. Past it (brain function already at zero), defib does nothing until revival surgery has repaired the brain (`surgery.md` §3) — no exception, no partial effect, matching health's rule that there's exactly one death trigger and no backdoor around it.
 
 **Pad placement:** targets the chest zone specifically, reusing the existing seven-zone system (`main-hud.md` §6) rather than a bespoke hit-check.
 
@@ -44,7 +44,7 @@ What still holds is how crew records behave, because other docs build on it: the
 
 > **Superseded 2026-12-01.** Cloning is dropped, following SS13 as /tg/station plays it today, which removed it. After death, revival comes from the defibrillator (§3), and later from revival surgery (`surgery.md`) and cyborg conversion (`ai-cyborgs.md` §7). Other docs that mention cloning or the clone-ready prompt read as referring to those paths until they're next revised.
 
-**What the later paths have in common.** Both are for after the defibrillator's window has closed. Revival surgery brings back the same body; cyborg conversion puts the character in a machine. The player waiting as a ghost is asked before they are put back into a body: the possession prompt `observer.md` §5 defines.
+**What the later paths have in common.** Both are for after the defibrillator's window has closed. Revival surgery brings back the same body: a short repair of the brain, then the defibrillator (`surgery.md` §3). Cyborg conversion puts the character's brain in a machine. Both need that brain, so neither goes past §6 (owner, 2026-12-23). The player waiting as a ghost is asked before they are put back into a body: the possession prompt `observer.md` §5 defines.
 
 ## 6. Permanent death & respawn
 

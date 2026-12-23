@@ -51,7 +51,7 @@ Every order ships in a supply crate. As in /tg/station, a crate blocks movement 
 
 **The crate's label names the pack and who ordered it**, visible via examine without opening it (`examine.md` §5, §7) — "Medical Supplies, ordered by Hector Duarte." The contents aren't on the label: they can change once the crate is open, and they're on the slip.
 
-**The manifest is a packing slip taped to the crate** (the /tg/ manifest loop). Every crate ships with a printed sheet of paper: order, pack, cost, orderer, approver, a checklist of the contents, and a box to stamp. Anyone can tear it off with an empty hand, even while the crate is closed or locked, and stick it back on. The receiving tech checks the contents against it, stamps it APPROVED if they match or DENIED if they don't, and hands it back at the console (§4).
+**The manifest is a packing slip taped to the crate** (the /tg/ manifest loop). Every crate ships with a printed sheet of paper (`paper.md` §6): order, pack, cost, orderer, approver, a checklist of the contents, and a box to stamp. Anyone can tear it off with an empty hand, even while the crate is closed or locked, and stick it back on. The receiving tech checks the contents against it, stamps it APPROVED if they match or DENIED if they don't, and hands it back at the console (§4).
 
 **One slip in twenty is wrong**, as on /tg/: an item it lists was never packed (and really is missing from the crate), or it names a different pack or orderer than the crate's label. Catching a wrong slip earns a refund; approving one, or denying a correct one, costs (§4). Anyone can hand a slip in.
 

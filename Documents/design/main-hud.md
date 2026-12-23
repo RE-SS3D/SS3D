@@ -74,7 +74,7 @@ Direct world-space aiming: you point at the part of the body you mean, and that'
 
 **Zone set — trimmed from SS13's roughly eleven click-zones to seven:** head, chest, l_arm, r_arm, l_leg, r_leg, groin. Hand- and foot-specific effects (disarm, drop item, trip) move into the arm/leg zone's effect table instead of needing pixel-precise hits on a hand or foot — that precision made sense on a static 2D doll with generous click targets; it's punishing to demand in fast, camera-relative 3D combat.
 
-**Reticle behavior:** the crosshair shows a small zone-label chip when hovering a valid limb on a targetable character (e.g. "chest"), confirming the target before it's committed. That's the same "know what you're about to hit" value the old doll gave, just resolved in the world instead of a side panel. Applies uniformly to ranged and melee — melee reads the same hover-and-confirm at contact range.
+**Reticle behavior:** the crosshair shows a small zone-label chip when hovering a valid limb on a targetable character (e.g. "chest"), confirming the target before it's committed. That's the same "know what you're about to hit" value the old doll gave, just resolved in the world instead of a side panel. Applies uniformly to ranged and melee — melee reads the same hover-and-confirm at contact range. Harm shows the chip as well as Help (owner, 2026-12-23).
 
 **Zone selection works in every intent**, not just harm. Bandaging a leg, splinting an arm or injecting a shoulder is a help-intent action that needs a zone just as much as a punch does — SS13's body doll selects a zone whatever your intent is, and this keeps that.
 

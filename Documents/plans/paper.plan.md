@@ -43,8 +43,8 @@ isProject: false
 
 # Paper
 
-Eiko's design, 2026-11-29. There is no design doc in `Documents/design/` for paper; this plan carries the spec, and
-the owner may write a design doc from it later. The image model is Eiko's own; tg was checked for everything around
+Eiko's design, 2026-11-29. The design doc is [paper.md](../design/paper.md), written from this spec on 2026-12-23;
+it wins where the two differ. The image model is Eiko's own; tg was checked for everything around
 it (ideas only, tg is AGPL).
 
 ## The spec, as given
