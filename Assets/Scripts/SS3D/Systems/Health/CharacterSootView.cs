@@ -215,6 +215,21 @@ namespace SS3D.Systems.Health
             }
         }
 
+        /// <summary>Takes the bursts off the skin of both hands, up to the wrists.</summary>
+        public void WashHands()
+        {
+            _bloodied = false;
+            for (int i = 0; i < _blood.Length; i++)
+            {
+                if (Capsules[i / BurstsPerCapsule].Start is "hand_l" or "hand_r")
+                    _blood[i] = Vector4.zero;
+
+                _bloodied |= _blood[i].w > 0f;
+            }
+
+            _resend = true;
+        }
+
         // Writes the burst into the capsule's slots over the one that reached it least, if this one reaches it more.
         private bool Record(Vector4[] slots, int capsule, Vector4 burst, float strength)
         {

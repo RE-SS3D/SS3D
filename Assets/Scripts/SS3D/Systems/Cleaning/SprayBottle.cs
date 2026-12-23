@@ -23,8 +23,9 @@ using AudioType = SS3D.Systems.Audio.AudioType;
 namespace SS3D.Systems.Cleaning
 {
     /// <summary>
-    /// /tg/'s spray bottle (cleaning.md §3). Held, a click squeezes a puff toward what was clicked: space cleaner cleans each
-    /// floor tile the puff crosses, anything else lands on the last one. Used in the hand, the nozzle turns to a stream that
+    /// /tg/'s spray bottle (cleaning.md §3). Held, a click squeezes a puff toward what was clicked: space cleaner comes
+    /// down on each floor tile up to there, cleans it and washes who and what is on it (<see cref="SprayPuff"/>), anything
+    /// else lands on the last one. Used in the hand, the nozzle turns to a stream that
     /// reaches one tile. It is filled and emptied as any vessel is, so a click on one of those, or on a sink, doesn't spray.
     /// </summary>
     [RequireComponent(typeof(Item), typeof(SubstanceContainer))]
@@ -34,9 +35,8 @@ namespace SS3D.Systems.Cleaning
         // Over the pour amount's step, so the use key turns the nozzle, as /tg/'s attack_self does.
         private const int NozzlePriority = 50;
 
-        // How high the nozzle is from the sprayer's feet, and a puff's flight, seconds.
+        // How high the nozzle is from the sprayer's feet.
         private const float NozzleHeight = 1.1f;
-        private const float Flight = 0.3f;
 
         // Metres short of a tile's middle that something may stand and the puff still reach it: a shut door, not a wall.
         private const float OnTile = 0.15f;
@@ -120,10 +120,20 @@ namespace SS3D.Systems.Cleaning
             Vector3 nozzle = feet + (Vector3.up * NozzleHeight);
             bool cleans = _container.GetVolume(CoreReagents.SpaceCleaner) >= _container.CurrentVolumeMl * SprayBottleRules.CleanShare;
             Color colour = LiquidDrops.ColourOf(FloorLiquidKinds.Current, _container.Entries);
-            Vector3 end = ServerCross(liquids, nozzle, point, feet.y, cleans);
-            if (cleans || !liquids.Moves.PourOut(end, _container, millilitres))
+            Vector2 from = new(nozzle.x, nozzle.z);
+            bool blocked = Cross(nozzle, point, out Vector3 wall);
+
+            // It doesn't get on who squeezes it, unless they aim at the floor they stand on.
+            Entity spared = blocked || _tiles[0] != SprayBottleRules.TileOf(from) ? user : null;
+            Vector2Int[] tiles = cleans ? _tiles.ToArray() : new[] { _tiles[^1] };
+            if (cleans)
             {
-                _container.RemoveVolume(cleans ? MatterAccount.Structure : MatterAccount.Space, millilitres);
+                _container.RemoveVolume(MatterAccount.Structure, millilitres);
+                SprayPuff.ServerBegin(from, feet.y, tiles, spared);
+            }
+            else if (!liquids.Moves.PourOut(new Vector3(tiles[0].x, feet.y, tiles[0].y), _container, millilitres))
+            {
+                _container.RemoveVolume(MatterAccount.Space, millilitres);
             }
 
             if (SubSystems.TryGet(out AudioSubSystem audio))
@@ -132,8 +142,7 @@ namespace SS3D.Systems.Cleaning
                     Random.Range(1.6f, 1.8f), 1f, 10f);
             }
 
-            Vector3 velocity = ((end + (Vector3.up * 0.2f) - nozzle) / Flight) - (Physics.gravity * (0.5f * Flight));
-            ObserversSpray(nozzle, velocity, colour, millilitres * 0.001f);
+            ObserversSpray(nozzle, feet.y, tiles, blocked, wall, colour, cleans, spared != null ? spared.NetworkObject : null);
             return true;
         }
 
@@ -145,32 +154,35 @@ namespace SS3D.Systems.Cleaning
             sections.Add(new ExamineSection(line, ExamineBand.Close));
         }
 
-        // The tiles the puff crosses, up to a wall or a shut door, cleaned on the way; where it stopped.
-        private Vector3 ServerCross(FloorLiquidSubSystem liquids, Vector3 nozzle, Vector3 point, float floor, bool cleans)
+        // Fills the tiles the puff comes down on, up to a wall or a shut door. True where one stops it before the first: it runs
+        // down onto the sprayer's own tile, which cleans the walls beside that.
+        private bool Cross(Vector3 nozzle, Vector3 point, out Vector3 wall)
         {
-            SprayBottleRules.Tiles(new Vector2(nozzle.x, nozzle.z), new Vector2(point.x, point.z),
-                _stream.Value ? SprayBottleRules.StreamRange : SprayBottleRules.SprayRange, _tiles);
+            Vector2 from = new(nozzle.x, nozzle.z);
+            SprayBottleRules.Tiles(from, new Vector2(point.x, point.z), _stream.Value ? SprayBottleRules.StreamRange : SprayBottleRules.SprayRange, _tiles);
             LayerMask cover = LayerMask.GetMask("Default", "Walls");
-            Vector3 end = new(nozzle.x, floor, nozzle.z);
-            foreach (Vector2Int tile in _tiles)
+            wall = default;
+            for (int i = 0; i < _tiles.Count; i++)
             {
-                Vector3 at = new(tile.x, floor, tile.y);
-                Vector3 over = at + (Vector3.up * NozzleHeight);
-                if (!LineOfSight.HasLineOfSight(nozzle, over, cover, out RaycastHit hit, QueryTriggerInteraction.Ignore)
-                    && hit.distance < Vector3.Distance(nozzle, over) - OnTile)
+                Vector3 over = new(_tiles[i].x, nozzle.y, _tiles[i].y);
+                if (LineOfSight.HasLineOfSight(nozzle, over, cover, out RaycastHit hit, QueryTriggerInteraction.Ignore)
+                    || hit.distance >= Vector3.Distance(nozzle, over) - OnTile)
                 {
-                    break;
+                    continue;
                 }
 
-                end = at;
-                if (cleans)
+                _tiles.RemoveRange(i, _tiles.Count - i);
+                if (i > 0)
                 {
-                    FloorLitter.ServerClear(at);
-                    liquids.ServerMop(at, 0f, null, 0f);
+                    return false;
                 }
+
+                wall = hit.point;
+                _tiles.Add(SprayBottleRules.TileOf(from));
+                return true;
             }
 
-            return end;
+            return false;
         }
 
         // A sink or a vessel that is poured by hand: a click on it fills or pours, it doesn't spray.
@@ -194,8 +206,14 @@ namespace SS3D.Systems.Cleaning
         }
 
         [ObserversRpc]
-        private void ObserversSpray(Vector3 from, Vector3 velocity, Color colour, float litres) =>
-            LiquidDrops.Splash(from, velocity, 0.7f, colour, litres, Flight);
+        private void ObserversSpray(Vector3 nozzle, float floor, Vector2Int[] tiles, bool blocked, Vector3 wall, Color colour, bool cleans, NetworkObject spared)
+        {
+            // Out of the bottle as this client sees it held: the top of it.
+            Renderer look = GetComponentInChildren<Renderer>();
+            Vector3 from = look != null && look.enabled ? new Vector3(look.bounds.center.x, look.bounds.max.y - 0.02f, look.bounds.center.z) : nozzle;
+            SprayPuffView.Play(from, new Vector2(nozzle.x, nozzle.z), floor, tiles, blocked ? wall : null, colour, cleans,
+                spared != null ? spared.GetComponent<Entity>() : null);
+        }
 
         private sealed class SprayInteraction : IOpenSpaceInteraction
         {

@@ -18,6 +18,9 @@ namespace SS3D.Systems.Cleaning
         /// <summary>Millilitres a click at a water or fuel tank fills it by, whatever it sprays at: /tg/'s <c>try_spray</c>.</summary>
         public const float TankFillMl = 50f;
 
+        /// <summary>How long a squeeze lets drops out for, seconds.</summary>
+        public const float JetSeconds = 0.12f;
+
         /// <summary>At least this share of space cleaner in the bottle and what it sprays cleans.</summary>
         public const float CleanShare = 0.5f;
 
@@ -44,6 +47,12 @@ namespace SS3D.Systems.Cleaning
             }
         }
 
-        private static Vector2Int TileOf(Vector2 point) => new(Mathf.RoundToInt(point.x), Mathf.RoundToInt(point.y));
+        /// <summary>
+        /// Seconds after the squeeze that its drops come down on <paramref name="tile"/>, and clean it: a little later the further
+        /// it is, so the puff lands on all of them in one sweep, not one after another as /tg/'s travels.
+        /// </summary>
+        public static float LandsAfter(Vector2 nozzle, Vector2Int tile) => 0.36f + (0.05f * Vector2.Distance(nozzle, tile));
+
+        internal static Vector2Int TileOf(Vector2 point) => new(Mathf.RoundToInt(point.x), Mathf.RoundToInt(point.y));
     }
 }

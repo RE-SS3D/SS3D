@@ -26,6 +26,9 @@ namespace SS3D.Systems.Cleaning
         /// <summary>How long it takes to reach the next tile out.</summary>
         public const float SecondsPerTile = 0.2f;
 
+        /// <summary>Seconds between two washes of who and what stands in it, for who walks in later.</summary>
+        public const float WashSeconds = 0.5f;
+
         /// <summary>A body moving this fast (m/s) slips on it, as on a peel: walking is no protection.</summary>
         public const float SlipSpeed = 0.6f;
 

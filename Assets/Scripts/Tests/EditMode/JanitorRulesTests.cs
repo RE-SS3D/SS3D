@@ -151,6 +151,18 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
+        public void Spray_ComesDownOnAllItsTiles_NearestFirst_BeforeTheNextSqueeze()
+        {
+            List<Vector2Int> crossed = new();
+            SprayBottleRules.Tiles(Vector2.zero, new Vector2(9f, 0f), SprayBottleRules.SprayRange, crossed);
+            float[] lands = crossed.Select(tile => SprayBottleRules.LandsAfter(Vector2.zero, tile)).ToArray();
+
+            Assert.That(lands, Is.Ordered.Ascending);
+            Assert.Less(lands[^1] - lands[0], 0.3f, "nearly all at once");
+            Assert.Less(lands[^1], SprayBottleRules.Cooldown);
+        }
+
+        [Test]
         public void FoamHeaps_StandUpInsideTheWalls_AndAreGoneAtTheEnd()
         {
             // One tile, walls to +X and -X and open floor to the others.

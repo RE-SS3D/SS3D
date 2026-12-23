@@ -56,6 +56,9 @@ namespace SS3D.Systems.Health
         /// <summary>Client: washes every gib's blood off this person and the clothes that show on them.</summary>
         public void WashBlood() => _view?.WashBlood(_clothes);
 
+        /// <summary>Client: washes a gib's blood off the bare hands.</summary>
+        public void WashHands() => _view?.WashHands();
+
         private void Awake() => PlayerLoopHelper.AddAction(PlayerLoopTiming.PostLateUpdate, new SootDraw(this));
 
         private void Reset()

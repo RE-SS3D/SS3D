@@ -11,18 +11,19 @@ using UnityEngine;
 namespace SS3D.Systems.Cleaning
 {
     /// <summary>
-    /// Cleaner foam washing who and what stands in it (cleaning.md §3, /tg/ <c>foam/process</c> and <c>atom/wash</c>): people,
-    /// with the clothes that show on them and what they hold, and loose items on the floor. The server washes off what is
-    /// synced, a gib's blood is each client's own look, so each client washes that itself as its own foam gets there
-    /// (<see cref="CleanerFoamView"/>). What is worn under something, packed away or up on a table stays as it is.
+    /// Space cleaner washing who and what it gets on (cleaning.md §3, /tg/ <c>atom/wash</c>): foam and a spray everyone and
+    /// every loose item on a tile, a sink the hands or what they hold (<see cref="WashAtSinkInteraction"/>). A person is washed
+    /// with the clothes that show on them and what they hold. The server washes off what is synced; a gib's blood is each
+    /// client's own look, so each client washes that itself, as its own foam or spray gets there. What is worn under something
+    /// or packed away stays as it is.
     /// </summary>
-    internal static class FoamBath
+    internal static class CleanerWash
     {
-        /// <summary>Seconds between two washes of a tile, for who walks in later.</summary>
-        internal const float Every = 0.5f;
-
         /// <summary>Feet, or an item's underside, this far over or under the foam's floor (m) are not in it.</summary>
-        internal const float Depth = 0.6f;
+        internal const float FoamDepth = 0.6f;
+
+        /// <summary>How high over the floor a spray gets (m): what lies on a table too.</summary>
+        internal const float SprayHeight = 1.9f;
 
         [RoundScoped]
         private static readonly Collider[] Hits = new Collider[128];
@@ -30,25 +31,25 @@ namespace SS3D.Systems.Cleaning
         [RoundScoped]
         private static readonly HashSet<GameObject> Washed = new();
 
+        private static readonly ClothType[] Gloves = { ClothType.GloveLeft, ClothType.GloveRight };
+
         private static readonly int Layers = LayerMask.GetMask("Items", "Characters", "BodyParts");
 
-        /// <summary>Server: takes the dirt off the soles and the soot off the clothes of all that stand on <paramref name="tile"/>.</summary>
-        public static void ServerWash(Vector2Int tile, float floor) => Wash(tile, floor, true);
-
-        /// <summary>Client: takes a gib's blood off all that stand on <paramref name="tile"/>.</summary>
-        public static void ClientWash(Vector2Int tile, float floor) => Wash(tile, floor, false);
-
-        private static void Wash(Vector2Int tile, float floor, bool asServer)
+        /// <summary>
+        /// Washes all on <paramref name="tile"/> up to <paramref name="height"/> over its floor but <paramref name="spared"/>: on
+        /// the server the dirt off soles and the soot off clothes, on a client a gib's blood.
+        /// </summary>
+        public static void WashTile(Vector2Int tile, float floor, float height, bool asServer, Entity spared = null)
         {
-            int count = Physics.OverlapBoxNonAlloc(new Vector3(tile.x, floor + (Depth * 0.5f), tile.y),
-                new Vector3(0.5f, Depth * 0.5f, 0.5f), Hits, Quaternion.identity, Layers, QueryTriggerInteraction.Collide);
+            int count = Physics.OverlapBoxNonAlloc(new Vector3(tile.x, floor + (height * 0.5f), tile.y),
+                new Vector3(0.5f, height * 0.5f, 0.5f), Hits, Quaternion.identity, Layers, QueryTriggerInteraction.Collide);
             Washed.Clear();
             for (int i = 0; i < count; i++)
             {
                 Entity person = Hits[i].GetComponentInParent<Entity>();
                 if (person != null)
                 {
-                    if (Washed.Add(person.gameObject) && Mathf.Abs(person.transform.position.y - floor) < Depth)
+                    if (person != spared && Washed.Add(person.gameObject) && Mathf.Abs(person.transform.position.y - floor) < FoamDepth)
                     {
                         WashPerson(person, asServer);
                     }
@@ -57,13 +58,36 @@ namespace SS3D.Systems.Cleaning
                 }
 
                 Item item = Hits[i].GetComponentInParent<Item>();
-                if (item != null && item.Container == null && Washed.Add(item.gameObject) && Hits[i].bounds.min.y - floor < Depth)
+                if (item != null && item.Container == null && Washed.Add(item.gameObject) && Hits[i].bounds.min.y - floor < height)
                 {
                     WashItem(item, asServer);
                 }
             }
 
             Washed.Clear();
+        }
+
+        /// <summary>Washes a person's hands, or the gloves on them.</summary>
+        public static void WashHands(Entity person, bool asServer)
+        {
+            bool gloved = false;
+            if (person.TryGetComponent(out ClothesDisplayer clothes))
+            {
+                foreach (ClothType type in Gloves)
+                {
+                    Item glove = asServer ? clothes.ServerShownCloth(type) : clothes.TryGetShownCloth(type, out Item shown) ? shown : null;
+                    if (glove != null)
+                    {
+                        gloved = true;
+                        WashItem(glove, asServer);
+                    }
+                }
+            }
+
+            if (!gloved && !asServer && person.TryGetComponent(out CharacterSoot look))
+            {
+                look.WashHands();
+            }
         }
 
         private static void WashPerson(Entity person, bool asServer)
@@ -106,7 +130,7 @@ namespace SS3D.Systems.Cleaning
             }
         }
 
-        private static void WashItem(Item item, bool asServer)
+        public static void WashItem(Item item, bool asServer)
         {
             if (!asServer)
             {
