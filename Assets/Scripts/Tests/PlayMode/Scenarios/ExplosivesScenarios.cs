@@ -166,6 +166,28 @@ namespace SS3D.Tests
             }
         }
 
+        // Guards: a shove too weak to floor a body nobody owns still carries it as far as one with an owner, on its feet and with its controller off once it rests · Not cheaper because: the server's step of an unowned body needs the spawned dummy, FishNet's ticks and its CharacterController
+        [UnityTest]
+        public IEnumerator WeakBlast_ShovesUprightUnownedBody_OnItsFeet()
+        {
+            ChangesRoom = true;
+            Teleport(Body, new Vector3(5f, Body.transform.position.y, 1f));
+            Entity dummy = SubSystems.Get<EntitySubSystem>().ServerSpawnCombatDummy(new Vector3(-1f, 0f, -1f), Quaternion.identity);
+            yield return Hold(0.5f);
+            Ragdoll ragdoll = dummy.GetComponent<Ragdoll>();
+            Vector3 start = dummy.transform.position;
+            const float Speed = 4f;
+
+            ragdoll.ServerApplyBlast(Vector3.right * Speed, knockdown: false);
+            yield return Hold(1.2f);
+
+            Assert.AreEqual(BodyPresentationState.Locomotion, ragdoll.Presentation, "The shove leaves the dummy standing");
+            float expected = Speed / BodyPushStep.ShoveDecayRate;
+            Assert.That(dummy.transform.position.x - start.x, Is.EqualTo(expected).Within(0.2f), "The shove eases off over its distance");
+            Assert.That(dummy.transform.position.z, Is.EqualTo(start.z).Within(0.05f), "It goes straight");
+            Assert.IsFalse(dummy.GetComponent<CharacterController>().enabled, "An unowned body keeps its controller off between moves");
+        }
+
         // Guards: nobody owns a combat dummy, so the server must run its knockdown and launch itself · Not cheaper because: the unowned authority fallback needs live bones
         [UnityTest]
         public IEnumerator CloseBlast_ThrowsUnownedBody()

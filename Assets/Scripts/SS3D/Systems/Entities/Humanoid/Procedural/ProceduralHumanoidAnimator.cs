@@ -61,7 +61,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private string _previewPose;
         private string _rigError;
         private Animator _animator;
-        private bool _disabledAnimator;
+        /// <summary>The Animator this body stopped, until it gives it back.</summary>
+        private BodyAnimator _stoppedAnimator;
         private GroundProbe _probe;
         /// <summary>Time since the last full pose.</summary>
         private float _unposedSeconds;
@@ -243,12 +244,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         public void RunOverAnimator()
         {
             _frame.OverAnimator = true;
-            if (_disabledAnimator && _animator != null)
-            {
-                _animator.enabled = true;
-            }
-
-            _disabledAnimator = false;
+            ReleaseAnimator();
         }
 
         /// <summary>Advances the body by <paramref name="dt"/> seconds and poses it: LateUpdate calls it with the frame's time, tests step it.</summary>
@@ -331,15 +327,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _frame.Motion.Forget();
         }
 
-        private void OnDisable()
-        {
-            if (_disabledAnimator && _animator != null)
-            {
-                _animator.enabled = true;
-            }
-
-            _disabledAnimator = false;
-        }
+        private void OnDisable() => ReleaseAnimator();
 
         private void LateUpdate()
         {
@@ -415,9 +403,19 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
             if (_animator != null && _animator.enabled)
             {
-                _animator.enabled = false;
-                _disabledAnimator = true;
+                _stoppedAnimator = BodyAnimator.Of(_animator);
+                _stoppedAnimator.SuppressPosing(BodyAnimator.Suppression.DrawnProcedurally, true);
             }
+        }
+
+        private void ReleaseAnimator()
+        {
+            if (_stoppedAnimator != null && _animator != null)
+            {
+                _stoppedAnimator.SuppressPosing(BodyAnimator.Suppression.DrawnProcedurally, false);
+            }
+
+            _stoppedAnimator = null;
         }
 
         /// <summary>Writes the last full pose again, over whatever the Animator wrote this frame.</summary>

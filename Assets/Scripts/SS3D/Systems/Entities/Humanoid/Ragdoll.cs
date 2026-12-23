@@ -215,8 +215,7 @@ namespace SS3D.Systems.Entities.Humanoid
                     ServerRecover();
                 }
             }
-            TickWind(Time.deltaTime);
-            TickBlastShove(Time.deltaTime);
+            _wind.Ease(Time.deltaTime, Time.time); // the bones' and the passages'; a standing body's step eases its own
             switch (_currentState)
             {
                 case RagdollState.Ragdoll:
@@ -521,8 +520,8 @@ namespace SS3D.Systems.Entities.Humanoid
             _currentState = RagdollState.Ragdoll;
             _inDownedPose = false;
             ToggleController(false);
-            ToggleAnimator(false);
             DisableAnimationDrivers();
+            ToggleAnimator(false);
             // Clients stay kinematic while BodyTimeline writes the received pose: a dual write twitches.
             ToggleKinematic(!IsRagdollPhysicsAuthority());
             UpdateRagdollGravity();
@@ -634,7 +633,6 @@ namespace SS3D.Systems.Entities.Humanoid
         /// </summary>
         private void AlignToHips()
         {
-            Vector3 originalHipsPosition = _hips.position;
             Vector3 newPosition = _hips.position;
             Vector3 previousRootPosition = _character.position;
             if (HasFloorSupport() || HumanoidSpaceSupport.GetDeckAt(_hips.position) == HumanoidSupportState.Supported)
@@ -657,8 +655,7 @@ namespace SS3D.Systems.Entities.Humanoid
                 return;
             }
 
-            _character.position = newPosition;
-            _hips.position = originalHipsPosition;
+            BodyMover.SlipUnder(_character, _hips, newPosition, _character.rotation);
         }
 
         /// <summary>Turns the root about Y to face along the lying hips, for the get-up, keeping the bones where they are.</summary>
@@ -667,13 +664,11 @@ namespace SS3D.Systems.Entities.Humanoid
             Vector3 desiredDirection = _hips.up * (IsHipsFacingDown() ? 1 : -1);
             desiredDirection.y = 0;
             desiredDirection.Normalize();
-            Quaternion originalHipsRotation = _hips.rotation;
             Vector3 rotationDifference = Quaternion.FromToRotation(transform.forward, desiredDirection).eulerAngles;
             // Make sure that rotation is only around Y axis
             rotationDifference.x = 0;
             rotationDifference.z = 0;
-            transform.rotation *= Quaternion.Euler(rotationDifference);
-            _hips.rotation = originalHipsRotation;
+            BodyMover.SlipUnder(transform, _hips, transform.position, transform.rotation * Quaternion.Euler(rotationDifference));
         }
         /// <summary>Switch to BonesReset state and prepare for BonesResetBehavior</summary>
         /// <param name="intoDowned">Blend into the Downed clip's first frame and stay down, instead of standing up.</param>
@@ -696,7 +691,8 @@ namespace SS3D.Systems.Entities.Humanoid
             TurnToHips();
             _getUp = GetUpAnimation.For(IsHipsFacingDown());
             // Downed turns the root so the lying frame's head points where the body's head does: a roll, not a spin.
-            _poseBlend.Begin(_animator, _armatureRoot, _hips, _character,
+            ToggleAnimator(false); // a get-up asked for again mid-clip
+            _poseBlend.Begin(BodyAnimator.Of(_animator), _armatureRoot, _hips, _character,
                 intoDowned ? ChooseDownedTarget() : _getUp.StateName, intoDowned ? DownedAnimation.Layer : 0, turnToMatch: intoDowned);
             if (!intoDowned)
             {
@@ -729,8 +725,9 @@ namespace SS3D.Systems.Entities.Humanoid
             _currentState = RagdollState.StandingUp;
             ToggleAnimator(true);
             // Standing up out of Downed: the lying clip's override layer must not hold the body down.
-            SetDownedLayerWeight(0f);
-            _animator.Play(_getUp.StateName, 0, 0);
+            BodyAnimator body = BodyAnimator.Of(_animator);
+            body.ShowFullBody(BodyAnimator.FullBody.Lying, false);
+            body.Play(_getUp.StateName, 0);
             _standUpPlayFrame = Time.frameCount;
         }
         /// <summary>
@@ -757,6 +754,7 @@ namespace SS3D.Systems.Entities.Humanoid
         {
             _currentState = RagdollState.Walking;
             ToggleController(true);
+            BodyAnimator.Of(_animator).ShowAllLayers();
             EnableAnimationDrivers();
             // Over open space the ragdoll's drift becomes the coast (M15 R2); the owner gets it, and the root, by the reconcile.
             if (IsServerInitialized && _humanoidLivingController != null && _recoveryDrift != Vector3.zero)
@@ -780,12 +778,7 @@ namespace SS3D.Systems.Entities.Humanoid
                 _humanoidLivingController.enabled = enable;
             }
 
-            if (_characterController != null)
-            {
-                // Non-owners must keep CC off so the body's timeline can drive the server transform.
-                // Enabling CC on remotes leaves them stuck at spawn for proximity (doors, etc.).
-                _characterController.enabled = enable && IsOwner && !this.IsStowed();
-            }
+            CharacterControllerOwnership.Apply(ref _characterController, this, enable && IsOwner);
         }
         private void ToggleAnimator(bool enable)
         {
@@ -794,15 +787,9 @@ namespace SS3D.Systems.Entities.Humanoid
                 _animator = GetComponent<Animator>();
             }
 
-            // Speed=0 prevents animator from choosing Walking animations after enabling it
-            if (!enable && _animator != null)
-            {
-                _animator.SetFloat(Animations.Humanoid.MovementSpeed, 0);
-            }
-
             if (_animator != null)
             {
-                _animator.enabled = enable;
+                BodyAnimator.Of(_animator).SuppressPosing(BodyAnimator.Suppression.Fallen, !enable);
             }
         }
     }

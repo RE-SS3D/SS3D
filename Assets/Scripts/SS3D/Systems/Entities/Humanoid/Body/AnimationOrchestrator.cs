@@ -24,6 +24,7 @@ namespace SS3D.Systems.Entities.Humanoid
         [SerializeField] private HumanoidController _movementController;
         [SerializeField] private HumanoidBodyStateMachine _bodyStateMachine;
         [SerializeField] private Animator _animator;
+        private BodyAnimator _layers;
         /// <summary>
         /// Remote-only smoothing of the replicated Speed SyncVar (arrives in tick-sized steps).
         /// The owner's controller already ramps locomotion at M1m pace, so the owner applies it directly.
@@ -120,6 +121,9 @@ namespace SS3D.Systems.Entities.Humanoid
         private HumanoidCombatMode _lastAppliedCombatMode = HumanoidCombatMode.Peaceful;
 
         public Animator Animator => _animator;
+
+        /// <summary>Writes the layer weights and switches the Animator (F4); this class asks.</summary>
+        private BodyAnimator Layers => _layers != null ? _layers : _layers = BodyAnimator.Of(_animator);
 
         protected override void OnStart()
         {
@@ -319,7 +323,6 @@ namespace SS3D.Systems.Entities.Humanoid
                 _animator.SetFloat(Animations.Humanoid.MovementSpeed, 0f);
                 _animator.SetFloat(Animations.Humanoid.VelX, 0f);
                 _animator.SetFloat(Animations.Humanoid.VelZ, 0f);
-                _animator.enabled = false;
             }
         }
 
@@ -560,7 +563,7 @@ namespace SS3D.Systems.Entities.Humanoid
                 _upperBodyWeight,
                 fullBody ? 0f : oneshotUp ? 1f : _upperBodyWeightTarget,
                 Time.deltaTime * rate);
-            _animator.SetLayerWeight(1, _upperBodyWeight);
+            Layers.SetLayerWeight(1, _upperBodyWeight);
         }
 
         /// <summary>
@@ -586,14 +589,14 @@ namespace SS3D.Systems.Entities.Humanoid
             {
                 _offHandLeftWeight = Mathf.MoveTowards(
                     _offHandLeftWeight, IsFullBodyInteractionPlaying ? 0f : _offHandLeftTarget, step);
-                _animator.SetLayerWeight(_offHandLeftLayer, _offHandLeftWeight);
+                Layers.SetLayerWeight(_offHandLeftLayer, _offHandLeftWeight);
             }
 
             if (_offHandRightLayer >= 0)
             {
                 _offHandRightWeight = Mathf.MoveTowards(
                     _offHandRightWeight, IsFullBodyInteractionPlaying ? 0f : _offHandRightTarget, step);
-                _animator.SetLayerWeight(_offHandRightLayer, _offHandRightWeight);
+                Layers.SetLayerWeight(_offHandRightLayer, _offHandRightWeight);
             }
         }
 
@@ -604,7 +607,7 @@ namespace SS3D.Systems.Entities.Humanoid
                 return;
             }
 
-            _animator.SetLayerWeight(2, _additive.Tick(Time.deltaTime, _additiveWeightLerp, Time.time));
+            Layers.SetLayerWeight(2, _additive.Tick(Time.deltaTime, _additiveWeightLerp, Time.time));
         }
 
         public void ApplySnapshot(BodyAnimationSnapshot snapshot)
@@ -821,22 +824,12 @@ namespace SS3D.Systems.Entities.Humanoid
             }
         }
 
-        private void ApplyFullBodyOverride(BodyAnimationSnapshot snapshot)
-        {
-            if (_animator.layerCount <= 3)
-            {
-                return;
-            }
-
-            // Staggered uses Base + Additive Flinch — do not half-weight Full Body Override.
-            float overrideWeight = snapshot.State switch
-            {
-                BodyState.Seated => 1f,
-                BodyState.Crawling => 1f,
-                _ => 0f,
-            };
-            _animator.SetLayerWeight(3, overrideWeight);
-        }
+        /// <summary>
+        /// Staggered uses Base + Additive Flinch, so it doesn't half-weight the layer. A lying body is <see cref="Ragdoll"/>'s
+        /// to ask for: Crawling here is a copy that can come late.
+        /// </summary>
+        private void ApplyFullBodyOverride(BodyAnimationSnapshot snapshot) =>
+            Layers.ShowFullBody(BodyAnimator.FullBody.Seated, snapshot.State == BodyState.Seated);
 
         private void ConsumeTrigger(AnimationTriggerId trigger, byte attackVariant = 0, byte attackWindup = 0)
         {

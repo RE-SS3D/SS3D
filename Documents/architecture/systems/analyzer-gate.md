@@ -101,12 +101,12 @@ system's own plumbing; placing a new item from an asset, as the map editor does,
 altogether can't be seen statically: `ItemPlacementCheck` logs it at run time (`is loose but not on the map`).
 The body's and items' local state is frozen too (contributor-scale debt K4, 2026-12-20): `Rigidbody.isKinematic`,
 `Animator.enabled` and `Animator.SetLayerWeight`. The table can't see whether a component sits under a body or item root,
-so each entry lists every type that writes it; a body's bones have one, `BodyPhysics` (K1), and F4 shrinks the Animator's. `Animator.enabled` is
+so each entry lists every type that writes it; a body's bones have one, `BodyPhysics` (K1), and so has its Animator, `BodyAnimator` (F4). `Animator.enabled` is
 `Behaviour.enabled`, matched by the type it is reached through; a write through a variable typed `Behaviour` isn't seen.
 `Collider.enabled` and `Light.enabled` have no entry: most of their writers are furniture, effects and test automations, so a
 list would only grow (TECH_DEBT §1.33). The rule looks at where the write is instead: code in `Systems.Entities.Humanoid`,
 `Systems.Health` or a held item that shines (`HeldLights`: flashlight, welder, stun baton) switches a collider only through `BodyPhysics` and a light only through
-`BodyLight`. A `CharacterController` is left out: it belongs to the body's movement (K2). Body code that lives elsewhere isn't seen.
+`BodyLight`. It switches a `CharacterController` only through `CharacterControllerOwnership` (K2). Body code that lives elsewhere isn't seen.
 It allows no suppression.
 
 #### SS3D0010
