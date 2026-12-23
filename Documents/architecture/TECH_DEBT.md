@@ -529,7 +529,7 @@ See §6.
   `StoragePanelHost.cs:204-306`) and had drifted (StoragePanel didn't hide for the map editor until
   tech-debt P2.7 added the same subscription). One arbiter replaces both copies: [contributor-scale debt](2026-12_contributor-scale-debt.md) I3
 (the November P7.2, pulled forward).
-- Window drag exists four times (`StoragePanelView.cs:333`, `MachineWindow.cs:82`, `PanelDragManipulator`, and the admin
+- Window drag exists four times (`StoragePanelView.cs:333`, `MachineWindow.cs:82`, `PanelDragManipulator` (in `SS3D.UI.Shell`), and the admin
   inspector's head drag, `AdminInspectorView.cs:806`); the press-to-drag threshold has three values in five places (4 px in
   `OocColumnView`, `CharacterWindowView` and `LobbyView`, 5 px in `DragGesture`, 6 px in `StorageSlot`). Counted 2026-12-20.
 - The visual layer (tokens, buttons, frames) is §1.45.

@@ -58,7 +58,7 @@ namespace SS3D.Systems.Tile.MapEditor.UI
             _mapCheck.AddToClassList("map-check");
             _mapCheckHost.Add(_mapCheck);
             // The header is rebuilt on every refresh, so the drag lives on the host and matches the header by class.
-            _mapCheckHost.AddManipulator(new PanelDragManipulator(_mapCheckHost,
+            _mapCheckHost.AddManipulator(new SS3D.UI.Shell.PanelDragManipulator(_mapCheckHost,
                 pressed => pressed.ClassListContains("map-check__header"), default, offset =>
                 {
                     _popoverOffsets[CheckPopover] = offset;

@@ -194,13 +194,13 @@ namespace SS3D.UI.MachineInterface
         {
             return powerState switch
             {
-                SmesPowerState.Fault => "Both links down — unit in protective shutdown.",
-                SmesPowerState.Degraded => "Input link down — output still served from storage.",
-                SmesPowerState.Overload => "Distribution grid drawing more than input supplies.",
-                _ when inputActive && outputActive => "Grid link nominal — both connections healthy.",
-                _ when inputActive => "Input connected — output idle.",
-                _ when outputActive => "Output active — no upstream input detected.",
-                _ => "Standing by.",
+                SmesPowerState.Fault => "Shut down",
+                SmesPowerState.Degraded => "Input down",
+                SmesPowerState.Overload => "Draw > input",
+                _ when inputActive && outputActive => string.Empty,
+                _ when inputActive => "Output idle",
+                _ when outputActive => "No input",
+                _ => "Standing by",
             };
         }
 
