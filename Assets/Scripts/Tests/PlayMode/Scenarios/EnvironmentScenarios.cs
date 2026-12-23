@@ -333,6 +333,22 @@ namespace SS3D.Tests
             Assert.IsTrue(Body.GetComponent<HumanoidLivingController>().enabled, "The owner can move again");
         }
 
+        // Guards: a body its player lets fall lies there past the knockdown's own time and gets up only when asked.
+        // Not cheaper because: the hold runs on the live ragdoll's server timer.
+        [UnityTest]
+        public IEnumerator BodyFallingByChoice_StaysDownUntilAskedToGetUp()
+        {
+            Ragdoll ragdoll = Body.GetComponent<Ragdoll>();
+            FallDownAction fall = Body.GetComponent<FallDownAction>();
+            fall.ServerToggle();
+            Assert.IsTrue(ragdoll.IsKnockedDown, "The body falls at once");
+            yield return new WaitForSeconds(FallDownAction.MinSeconds + 1f);
+            Assert.IsTrue(ragdoll.IsKnockedDown, "The body lies there until its player gets it up");
+
+            fall.ServerToggle();
+            yield return WaitFor(() => !ragdoll.IsKnockedDown && !ragdoll.IsGettingUp, "the body gets up", 8f);
+        }
+
         // Guards: a hit while standing up knocks the body down again, as for anyone standing (combat §5, Decision 3).
         // Not cheaper because: needs the live get-up states and ragdoll physics authority.
         [UnityTest]

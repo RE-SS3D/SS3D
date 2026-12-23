@@ -89,6 +89,9 @@ namespace SS3D.Systems.Inputs
         /// <summary>Default key of <see cref="Metabolism"/>. The asset's Swap Minds had it, and is erased.</summary>
         public const string MetabolismKey = "<Keyboard>/m";
 
+        /// <summary>Default key of <see cref="FallDown"/> (owner, 2026-12-23). J, asked for first, is Ability 1's.</summary>
+        public const string FallDownKey = "<Keyboard>/k";
+
         /// <summary>
         /// Middle click: points the selected hand at the spot under the cursor. Bound in code and live in the Gameplay
         /// context only; it says whether pointing is allowed, and <c>PointAim</c> reads the button itself, because the
@@ -125,6 +128,12 @@ namespace SS3D.Systems.Inputs
         public InputAction Metabolism => _metabolism;
 
         /// <summary>
+        /// K: the body lets itself fall, and gets up on the next press. Bound in code, live in the Gameplay context only.
+        /// <c>FallDownAction</c> on the body asks the server.
+        /// </summary>
+        public InputAction FallDown => _fallDown;
+
+        /// <summary>
         /// Steps the pour amount of the vessel in the selected hand one up or one down (chemistry §11). Unbound by default and
         /// rebindable; live in the Gameplay context only. <c>InteractionController</c> runs them.
         /// </summary>
@@ -150,6 +159,7 @@ namespace SS3D.Systems.Inputs
         private InputAction _alternativeSnapLeft;
         private InputAction _alternativeSnapRight;
         private InputAction _metabolism;
+        private InputAction _fallDown;
         private InputAction _pourAmountUp;
         private InputAction _pourAmountDown;
 
@@ -281,6 +291,7 @@ namespace SS3D.Systems.Inputs
             // M opens a menu to pee or poop on the floor or into a container under the cursor (owner, 2026-12-11: out of the
             // ordinary, so no click or right-click menu ever offers it).
             _metabolism = _systemMap.AddAction("Metabolism", InputActionType.Button, MetabolismKey);
+            _fallDown = _systemMap.AddAction("FallDown", InputActionType.Button, FallDownKey);
             // No default key: the menu over the hand slot lists the amounts (owner, 2026-12-16).
             _pourAmountUp = _systemMap.AddAction("PourAmountUp", InputActionType.Button);
             _pourAmountUp.AddBinding("");
@@ -335,7 +346,7 @@ namespace SS3D.Systems.Inputs
                         consoleOpen, tileToggle, _detailedExamine, _toggleIntent, _shove,
                         _openLocalSpeechCompose, _toggleDebugMenu, _openBugReport, _toggleRoundSummary,
                         _showOocChat, _point, _toggleHoverHints, _run, _voiceType,
-                        _alternativeSnapLeft, _alternativeSnapRight, _metabolism, _pourAmountUp, _pourAmountDown,
+                        _alternativeSnapLeft, _alternativeSnapRight, _metabolism, _fallDown, _pourAmountUp, _pourAmountDown,
                     }),
 
                 // Build menu: keep looking around and placing; drop world interactions/hotkeys.
