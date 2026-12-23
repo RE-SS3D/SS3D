@@ -45,6 +45,8 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             new("LockerChemistry", "Chemistry Locker", AccessLevel.Medical),
             new("LockerClown", "Clown's Locker"),
             new("LockerCMO", "Chief Medical Officer's Locker", AccessLevel.Medical | AccessLevel.Command),
+            // /tg/ jcloset. Lockers.fbx has no body of its own for it, so it takes the purple wardrobe's.
+            new("LockerCustodial", "Custodial Closet", Body: "LockerWardrobePurple"),
             new("LockerEngineering", "Engineering Locker", AccessLevel.Engineering),
             new("LockerEngineeringElectrical", "Electrical Supplies Locker", AccessLevel.Engineering),
             new("LockerEngineeringWelding", "Welding Supplies Locker", AccessLevel.Engineering),

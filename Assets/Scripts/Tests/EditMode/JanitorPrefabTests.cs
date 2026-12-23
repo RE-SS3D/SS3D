@@ -27,6 +27,19 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
+        public void Mop_AndBucket_LastAsLongAsTgs()
+        {
+            Mop mop = Load(Items + "Functional/Tools/Custodial/Mop.prefab").GetComponent<Mop>();
+            float bucketMl = new SerializedObject(Load(Items + "Functional/Storage/Substances/Bucket.prefab").GetComponent<SubstanceContainer>())
+                .FindProperty("_defaultVolumeMl").floatValue;
+            float mopMl = new SerializedObject(mop.GetComponent<SubstanceContainer>()).FindProperty("_defaultVolumeMl").floatValue;
+
+            Assert.That(mopMl / mop.TileMl, Is.EqualTo(15f).Within(0.01f), "tiles a soaked mop does: max_reagent_volume");
+            Assert.That(Mop.TilesPerDip, Is.EqualTo(5), "tiles a dip is good for");
+            Assert.That(bucketMl / mop.TileMl, Is.EqualTo(70f).Within(2f), "tiles a full bucket does: its 70 units");
+        }
+
+        [Test]
         public void Bucket_WetsAMop_AndShowsWhatItHoldsOnceItHoldsSomething()
         {
             GameObject bucket = Load(Items + "Functional/Storage/Substances/Bucket.prefab");
@@ -61,6 +74,20 @@ namespace SS3D.Tests.EditMode
             Cloth cloth = galoshes.GetComponent<Cloth>();
             Assert.That(cloth.TryGetClothMesh(ClothType.ShoeLeft, out Mesh left) && left != null, Is.True);
             Assert.That(cloth.TryGetClothMesh(ClothType.ShoeRight, out Mesh right) && right != null, Is.True);
+        }
+
+        [Test]
+        public void SprayBottle_ComesFullOfSpaceCleaner_AndCanBeRefilled()
+        {
+            GameObject bottle = Load(Items + "Functional/Storage/Substances/SpaceCleaner.prefab");
+
+            Assert.That(bottle.TryGetComponent(out SprayBottle _), Is.True);
+            Assert.That(bottle.TryGetComponent(out Spillable _), Is.False, "a spray bottle has a lid on");
+            SubstanceContainer container = bottle.GetComponent<SubstanceContainer>();
+            Assert.That(container.PoursByHand, Is.True);
+            Assert.That(container.TransferStepsMl, Is.EqualTo(new[] { 2, 5 }));
+            Assert.That(bottle.GetComponent<ITankFilled>().TankFillMl, Is.EqualTo(50f), "not a squirt a click");
+            Assert.That(Reference(bottle.GetComponent<LiquidSurface>(), "_body"), Is.Not.Null, "its level shows");
         }
 
         [Test]

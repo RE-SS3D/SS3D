@@ -16,7 +16,7 @@ do end to end. Each goal is split into **slices**, the smaller pieces that have 
 | Goal | What you'll be able to do | Progress |
 |------|---------------------------|----------|
 | [Nuclear Operatives round](#nuclear-operatives-round) | Play a full Nuke Ops round from spawn to end screen | 13 of 17 done, 4 partial |
-| [Station round](#station-round) | Job by job: basics, then full shift | Basics: 18 of 33 things done · Full shift: 12 of 47 things done |
+| [Station round](#station-round) | Job by job: basics, then full shift | Basics: 18 of 33 things done · Full shift: 14 of 47 things done |
 | [Test server](#test-server) | Download a release, click join, play with others on a live server | 7 of 8 done, 1 partial |
 | [Map authoring](#map-authoring) | Build your own station in a release build and hand it in | 11 of 14 done, 3 partial |
 
@@ -63,7 +63,7 @@ Each square is one thing that job can do: ✅ works · 🟡 partly · ⬜ not ye
 | **Station Engineer**: get the power running, lay cable, seal breaches and rebuild | ✅✅✅🟡⬜ | ✅🟡🟡🟡🟡⬜⬜⬜⬜ |
 | **Medical Doctor**: scan, treat and revive the wounded | ✅✅✅✅ | ✅✅⬜ |
 | **Cargo Technician**: order supplies and deliver the crates | ✅✅✅🟡⬜ | ✅⬜⬜⬜ |
-| **Janitor**: mop up the blood a fight leaves behind | ✅✅⬜ | ✅✅✅🟡🟡🟡🟡⬜⬜⬜ |
+| **Janitor**: mop up the blood a fight leaves behind | ✅✅🟡 | ✅✅✅✅✅🟡🟡🟡🟡⬜ |
 | **Assistant**: join any time and roam maintenance | ✅✅ | ✅✅✅🟡🟡⬜ |
 | **Radio**: your headset decides which department channels you hear, and everyone shares a common channel | 🟡🟡🟡⬜ | 🟡⬜ |
 | **Station map**: a brig and a cargo bay | 🟡⬜ | 🟡⬜ |
@@ -159,7 +159,7 @@ What each job can do (click to expand):
 
 | | What you can do | Stage |
 |---|---|---|
-| ⬜ | Join as Janitor: Service + Maintenance access, janitor jumpsuit, galoshes, headset, a janitor closet on the map | Basics |
+| 🟡 | Join as Janitor: Service + Maintenance access, janitor jumpsuit, galoshes, headset, a janitor closet on the map | Basics |
 | ✅ | Mess persists and everyone sees the same mess: blood stays on the floor, on the server, until cleaned | Basics |
 | ✅ | Mop: wet it in a bucket of water, mop a dirty tile clean | Basics |
 | 🟡 | Trash bag: scoop up small loose items, empty the bag into a disposal chute | Full shift |
@@ -167,11 +167,11 @@ What each job can do (click to expand):
 | ⬜ | Janitorial cart: carries the bucket, mop, bag and signs; drag it around | Full shift |
 | 🟡 | Spills: pouring onto the floor or breaking a glass leaves a puddle | Full shift |
 | 🟡 | Wet floor: a mopped or spilled tile stays wet for a while; running onto it slips you | Full shift |
-| ⬜ | Wet floor sign: put one down to warn people | Full shift |
+| ✅ | Wet floor sign: put one down to warn people | Full shift |
 | ✅ | Galoshes: no slipping while worn | Full shift |
 | 🟡 | Glass shards: breaking a window or bulb drops shards; pick them up or bag them | Full shift |
 | ✅ | Footprints: walking through blood leaves bloody footprints that also need mopping | Full shift |
-| ⬜ | Light replacer: replace a broken light from the hand in one click, refilled with glass or spare bulbs | Full shift |
+| ✅ | Light replacer: replace a broken light from the hand in one click, refilled with glass or spare bulbs | Full shift |
 
 </details>
 

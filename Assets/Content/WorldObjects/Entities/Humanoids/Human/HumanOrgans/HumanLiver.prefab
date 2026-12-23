@@ -301,7 +301,7 @@ MonoBehaviour:
   _asset: {fileID: 11400000, guid: 6577fdc9764f17349899be7dc4671044, type: 2}
   _name: human liver
   _weight: 1
-  _sizeClass: 2
+  _sizeClass: 1
   _tooHeavyToLift: 0
   _maxStackSize: 1
   _initialStackCount: 1

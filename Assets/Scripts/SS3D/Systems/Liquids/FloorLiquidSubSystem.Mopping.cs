@@ -25,14 +25,15 @@ namespace SS3D.Systems.Liquids
         private const float FilmDry = 0.75f;
 
         /// <summary>
-        /// Client: a floor tile was mopped, its floor at a height; what a machine drew there on its own (a gib's splats) goes
+        /// Client: a floor tile was mopped, or the wall or doorway beside one, its floor at a height; what a machine drew there on its own (a gib's splats) goes
         /// with the rest.
         /// </summary>
         public static event Action<Vector2Int, float> Mopped;
 
         /// <summary>
         /// Server: mops the floor tile under <paramref name="point"/>, stroked along <paramref name="yaw"/>: its liquid soaks
-        /// away to the structure, and <paramref name="filmMl"/> of the mop's mix lies as a film. False where there is no floor.
+        /// away to the structure, and <paramref name="filmMl"/> of the mop's mix lies as a film. The walls and doorways beside it
+        /// come clean too (<see cref="MopEdges"/>). False where there is no floor.
         /// </summary>
         public bool ServerMop(Vector3 point, float yaw, SubstanceContainer mop, float filmMl)
         {
@@ -45,6 +46,12 @@ namespace SS3D.Systems.Liquids
             Vector3 middle = new(tile.Grid.x, point.y, tile.Grid.y);
             Moves.Film(middle, Mathf.Round(yaw / 90f) * 90f, mop, filmMl, FilmMetres, FilmStrength);
             ObserversMopped(tile, floorY);
+            foreach (TileCoord edge in MopEdges.Around(tile))
+            {
+                TryWipe(new Vector3(edge.Grid.x, floorY, edge.Grid.y), MatterAccount.Structure, out _, out _, out _, out _);
+                ObserversMopped(edge, floorY);
+            }
+
             return true;
         }
 
@@ -100,19 +107,9 @@ namespace SS3D.Systems.Liquids
             return mix.Total > 0f;
         }
 
-        [ReagentIdBoundary("the map editor names liquids by id, as its map files do")]
         public void ServerRestoreFloor(in MapEditorLiquidBall pool)
         {
-            if (pool.Liquids == null)
-            {
-                return;
-            }
-
-            foreach (MapEditorLiquidPortion portion in pool.Liquids)
-            {
-                Moves.Pour(pool.Position, MatterSite.External(MatterAccount.Admin), SubstancesSubSystem.IndexOf(portion.LiquidId), portion.Litres);
-            }
-
+            FloatingLiquids.PourFromMap(pool, Moves);
             SyncTilesNow();
         }
 

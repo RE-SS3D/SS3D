@@ -40,6 +40,7 @@ namespace SS3D.Tests.EditMode.Matter
             ("volatile_y", FloorLiquidDrying.DriesUp, 120f),
             ("toxin", FloorLiquidDrying.DriesUp, 120f),
             ("antitoxin", FloorLiquidDrying.DriesUp, 120f),
+            ("space_cleaner", FloorLiquidDrying.DriesUp, 120f),
         };
 
         private ReagentRegistry _registry;

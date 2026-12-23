@@ -5775,6 +5775,278 @@ MonoBehaviour:
     m_Key: action.welder_off
     m_Metadata:
       m_Items: []
+  - m_Id: 313193319995637760
+    m_Key: items.clothing.jumpsuit_janitor.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313193324189941760
+    m_Key: items.clothing.jumpsuit_janitor.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313194041885687808
+    m_Key: items.tools.wet_floor_sign.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313194042003128320
+    m_Key: items.tools.wet_floor_sign.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313194047866765312
+    m_Key: items.tools.push_broom.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313194047866765313
+    m_Key: items.tools.push_broom.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313194056360230912
+    m_Key: items.tools.light_replacer.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313194056360230913
+    m_Key: items.tools.light_replacer.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313194066950848512
+    m_Key: items.tools.cleaner_grenade.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313194066950848513
+    m_Key: items.tools.cleaner_grenade.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313194074001473536
+    m_Key: items.storage.light_box_bulbs.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313194074001473537
+    m_Key: items.storage.light_box_bulbs.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313194082113257472
+    m_Key: items.storage.light_box_tubes.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313194082113257473
+    m_Key: items.storage.light_box_tubes.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313194090392813568
+    m_Key: items.storage.light_box_mixed.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313194090392813569
+    m_Key: items.storage.light_box_mixed.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313194099993575424
+    m_Key: items.clothing.janibelt.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313194099993575425
+    m_Key: items.clothing.janibelt.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313195306145382400
+    m_Key: furniture.storage.lockers.lockercustodial.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313195306522869760
+    m_Key: furniture.storage.lockers.lockercustodial.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313198845634641920
+    m_Key: items.clothing.biosuit_janitor.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313198845739499520
+    m_Key: items.clothing.biosuit_janitor.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313198845739499521
+    m_Key: items.clothing.biosuit_janitor_hood.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313198845739499522
+    m_Key: items.clothing.biosuit_janitor_hood.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313198849560510464
+    m_Key: action.slipped_on_foam
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313198849560510465
+    m_Key: action.prime_grenade
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313198849560510466
+    m_Key: action.grenade_fuse_set
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313198849560510467
+    m_Key: action.light_already_installed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313198849560510468
+    m_Key: action.light_replacer_empty
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313198849560510469
+    m_Key: action.light_replacer_full
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313198849560510470
+    m_Key: action.light_replacer_nothing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313198849560510471
+    m_Key: action.light_replacer_status
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313198849564704768
+    m_Key: action.bot_locked
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313198849564704769
+    m_Key: action.stasis_lie_down
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313198849564704770
+    m_Key: action.stasis_put_start
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313198849564704771
+    m_Key: action.stasis_put
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313198849564704772
+    m_Key: action.stasis_took_off
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313198849564704773
+    m_Key: action.welder_no_fuel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313198849564704774
+    m_Key: action.welder_refuelled
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313198849564704775
+    m_Key: action.welder_refuelled_lit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313198849564704776
+    m_Key: action.assembly_parts_replaced
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313198849564704777
+    m_Key: action.assembly_parts_installed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313198849564704778
+    m_Key: action.assembly_parts_listed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313198849564704779
+    m_Key: action.assembly_no_better_parts
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313198849564704780
+    m_Key: action.assembly_no_parts_to_install
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313198849564704781
+    m_Key: action.poster_rip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313198849564704782
+    m_Key: action.poster_not_in_line
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313198849564704783
+    m_Key: action.poster_not_a_wall
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313198849564704784
+    m_Key: action.poster_no_room
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313198849564704785
+    m_Key: action.baton_stun
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313198849564704786
+    m_Key: action.baton_no_cell
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313198849564704787
+    m_Key: action.baton_no_charge
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313198849564704788
+    m_Key: action.baton_charging
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313198849564704789
+    m_Key: examine.device.light_replacer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313198849564704790
+    m_Key: examine.device.grenade_fuse
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313198849564704791
+    m_Key: examine.device.grenade_primed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313198849564704792
+    m_Key: examine.weapon.baton_on
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313198849564704793
+    m_Key: examine.weapon.baton_off
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313198849564704794
+    m_Key: examine.weapon.baton_charge
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313198849564704795
+    m_Key: examine.weapon.baton_no_cell
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313248449692532736
+    m_Key: items.tools.space_cleaner.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313248449860304896
+    m_Key: items.tools.space_cleaner.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313250417110515712
+    m_Key: action.spray_not_enough
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313250417131487232
+    m_Key: examine.device.spray_nozzle_spray
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313250417131487233
+    m_Key: examine.device.spray_nozzle_stream
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313250417131487234
+    m_Key: action.trash_bag_too_big
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313250417131487235
+    m_Key: action.trash_bag_cant_hold
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313250417131487236
+    m_Key: action.trash_bag_nothing
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

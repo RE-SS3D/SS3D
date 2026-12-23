@@ -486,6 +486,24 @@ MonoBehaviour:
     SearchTags:
     - item
     - misc
+  - AssetName: BiosuitJanitor
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
+  - AssetName: BiosuitJanitorHood
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
   - AssetName: Blender
     Mode: 0
     Subcategory: 105
@@ -889,6 +907,15 @@ MonoBehaviour:
     VariantLabel: Glass
     SearchTags:
     - doors
+  - AssetName: CleanerGrenade
+    Mode: 2
+    Subcategory: 300
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - tools
   - AssetName: CocktailShaker
     Mode: 2
     Subcategory: 307
@@ -1712,6 +1739,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - weapons
+  - AssetName: Janibelt
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
   - AssetName: JukeboxBlueGreen
     Mode: 0
     Subcategory: 104
@@ -1748,6 +1784,15 @@ MonoBehaviour:
     - item
     - clothing
   - AssetName: JumpsuitGrey
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
+  - AssetName: JumpsuitJanitor
     Mode: 2
     Subcategory: 302
     Heading: 
@@ -1842,6 +1887,33 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - subfloor
+  - AssetName: LightBoxBulbs
+    Mode: 2
+    Subcategory: 307
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - misc
+  - AssetName: LightBoxMixed
+    Mode: 2
+    Subcategory: 307
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - misc
+  - AssetName: LightBoxTubes
+    Mode: 2
+    Subcategory: 307
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - misc
   - AssetName: LightBulb
     Mode: 2
     Subcategory: 301
@@ -1868,6 +1940,15 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - wall mounts
+  - AssetName: LightReplacer
+    Mode: 2
+    Subcategory: 300
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - tools
   - AssetName: LightSwitch
     Mode: 0
     Subcategory: 103
@@ -2007,6 +2088,14 @@ MonoBehaviour:
     SearchTags:
     - furniture
   - AssetName: LockerClown
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerCustodial
     Mode: 0
     Subcategory: 104
     Heading: Lockers
@@ -3539,6 +3628,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - devices
+  - AssetName: PushBroom
+    Mode: 2
+    Subcategory: 300
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - tools
   - AssetName: QuadUltraHighPowerMicroLaser
     Mode: 2
     Subcategory: 301
@@ -3925,6 +4023,15 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - machines
+  - AssetName: SpaceCleaner
+    Mode: 2
+    Subcategory: 300
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - tools
   - AssetName: Stamp
     Mode: 2
     Subcategory: 307
@@ -4671,6 +4778,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - clothing
+  - AssetName: WetFloorSign
+    Mode: 2
+    Subcategory: 300
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - tools
   - AssetName: Wirecutters
     Mode: 2
     Subcategory: 300

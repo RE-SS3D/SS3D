@@ -12,7 +12,7 @@ namespace SS3D.Systems.Health
     /// <summary>
     /// Chunks of meat, and a few of brain, flung out of a burst body (<see cref="GibRemains"/>): each flies until it meets
     /// something solid, then sticks there, flattened against it, on a splat of its own (<see cref="BloodSplats"/>). One whose
-    /// wall goes, or whose door or crate moves, drops off and falls on. No objects, colliders or physics: a short ray a frame
+    /// wall goes, or whose door or crate moves, drops off and falls on; mopping a tile takes those over it, as it does the splats. No objects, colliders or physics: a short ray a frame
     /// for each one in the air, and one instanced draw a shape. One that has stuck costs only its place in that draw. The
     /// newest <see cref="MostChunks"/> are kept, a new one in the oldest one's place. Purely a look, kept on each machine.
     /// </summary>
@@ -412,6 +412,26 @@ namespace SS3D.Systems.Health
         }
 
         private static float Longest(Vector3 size) => Mathf.Max(size.x, Mathf.Max(size.y, size.z));
+
+        private static void Wipe(Vector2Int tile, float floorY)
+        {
+            for (int i = 0; i < MostChunks; i++)
+            {
+                if (Chunks[i].Phase == Phase.Stuck && BloodSplats.IsOver(tile, floorY, Chunks[i].At, Chunks[i].Normal))
+                {
+                    Chunks[i].Phase = Phase.None;
+                    Changed = true;
+                }
+            }
+        }
+
+        /// <summary>Setup, not a reset, as <see cref="BloodSplats"/>'s: Domain resets run only on the editor's Play Mode entry.</summary>
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterAssembliesLoaded)]
+        private static void Install()
+        {
+            FloorLiquidSubSystem.Mopped -= Wipe;
+            FloorLiquidSubSystem.Mopped += Wipe;
+        }
 
         /// <summary>Play keeps no chunks from the last session.</summary>
         [SessionReset(StateScope.Domain)]

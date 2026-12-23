@@ -26,7 +26,7 @@ namespace SS3D.Systems.Health
     /// capsules (<see cref="CharacterSoot.AddBlood"/>), drawn the way their soot is, so it stays on the side of each limb
     /// that faced it as they move.</item>
     /// </list>
-    /// A wall or table between the burst and a thing shields it. Body parts are left out, being bloody already. Only the
+    /// Mopping takes it off what stays put (<see cref="GibSpatterWash"/>). A wall or table between the burst and a thing shields it. Body parts are left out, being bloody already. Only the
     /// look: a player who joins later sees none of it.
     /// </summary>
     internal static class GibSpatter
@@ -172,6 +172,7 @@ namespace SS3D.Systems.Health
         private static void AddSpatter(Vector4 spatter)
         {
             Spatters[NextSpatter] = spatter;
+            GibSpatterWash.Begin(NextSpatter, spatter);
             NextSpatter = (NextSpatter + 1) % MostSpatters;
             SpatterCount = Mathf.Min(SpatterCount + 1, MostSpatters);
             Shader.SetGlobalVectorArray(SpatterId, Spatters);

@@ -4,12 +4,14 @@ using System.Reflection;
 using NUnit.Framework;
 using SS3D.Core;
 using SS3D.Interactions;
+using SS3D.Systems.ActionMessages;
 using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Electricity;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Furniture.Disposal;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Inventory.Interactions;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.StructuralDamage;
 using SS3D.Systems.Substances;
@@ -327,6 +329,122 @@ namespace SS3D.Tests
             yield return WaitFor(() => unit.Contents.ContainsItem(rubbish), "the bag empties in", 3f);
             Assert.AreSame(bag, Held);
             Assert.AreEqual(0, inside.ItemCount);
+        }
+
+        [UnityTest]
+        public IEnumerator TrashBag_GathersOnAFloorClick_AndIsNeverPutDown()
+        {
+            ChangesRoom = true;
+            Teleport(Body, new Vector3(1f, Body.transform.position.y, 0f));
+            yield return Hold(0.5f);
+            yield return Console.Expect("spawn TrashBag hand", "spawned in hand");
+            Item bag = Held;
+            AttachedContainer inside = bag.GetComponent<TrashBag>().Contents;
+            Vector3 feet = Body.transform.position;
+            Vector3 tile = new(Mathf.Round(feet.x) + 1f, 0f, Mathf.Round(feet.z));
+            Assert.IsTrue(Physics.Raycast(tile + Vector3.up, Vector3.down, out RaycastHit floor, 2f, ~LayerMask.GetMask("Items", "Characters", "BodyParts"),
+                QueryTriggerInteraction.Ignore));
+            GameObject ground = floor.collider.GetComponentInParent<PlacedTileObject>().gameObject;
+            InteractionController controller = Body.GetComponent<InteractionController>();
+
+            Assert.AreEqual("CollectInteraction", controller.ClickForTesting(ground, floor.point), "The floor click is the bag's, not Drop");
+            Assert.IsNull(controller.RunInteractionForTesting(ground, floor.point, "CollectInteraction", IntentType.Help));
+            yield return Hold(1.5f);
+            Assert.AreSame(bag, Held, "A click on bare floor leaves the bag in the hand");
+
+            ItemSubSystem items = SubSystems.Get<ItemSubSystem>();
+            Item near = items.SpawnItem(SS3D.Data.Generated.Items.Wrench, floor.point + new Vector3(0.2f, 0.1f, 0.2f), Quaternion.identity);
+            Item far = items.SpawnItem(SS3D.Data.Generated.Items.Wirecutters, floor.point + new Vector3(-0.2f, 0.1f, -0.2f), Quaternion.identity);
+            yield return Hold(0.7f);
+            Assert.IsNull(controller.RunInteractionForTesting(ground, floor.point, "CollectInteraction", IntentType.Help));
+            yield return WaitFor(() => inside.ContainsItem(near) && inside.ContainsItem(far), "the tile's items are in the bag", 4f);
+            Assert.AreSame(bag, Held);
+        }
+
+        [UnityTest]
+        public IEnumerator TrashBag_SaysWhyItTookNothing()
+        {
+            ChangesRoom = true;
+            Teleport(Body, new Vector3(1f, Body.transform.position.y, 0f));
+            yield return Hold(0.5f);
+            yield return Console.Expect("spawn TrashBag hand", "spawned in hand");
+            AttachedContainer inside = Held.GetComponent<TrashBag>().Contents;
+            Vector3 tile = new(2f, 0f, 0f);
+            Assert.IsTrue(Physics.Raycast(tile + Vector3.up, Vector3.down, out RaycastHit floor, 2f, ~LayerMask.GetMask("Items", "Characters", "BodyParts"),
+                QueryTriggerInteraction.Ignore));
+            GameObject ground = floor.collider.GetComponentInParent<PlacedTileObject>().gameObject;
+            InteractionController controller = Body.GetComponent<InteractionController>();
+            ItemSubSystem items = SubSystems.Get<ItemSubSystem>();
+            string warning = null;
+            void Record(string text) => warning = text;
+            ActionMessageSubSystem messages = SubSystems.Get<ActionMessageSubSystem>();
+            IEnumerator Expect(string words)
+            {
+                warning = null;
+                Assert.IsNull(controller.RunInteractionForTesting(ground, floor.point, "CollectInteraction", IntentType.Help));
+                yield return WaitFor(() => warning != null, $"it warns '{words}'", 4f);
+                StringAssert.Contains(words, warning);
+                yield return Hold(0.3f);
+            }
+
+            messages.ClientWarningReceived += Record;
+            try
+            {
+                yield return Expect("nothing there");
+
+                Item big = items.SpawnItem(SS3D.Data.Generated.Items.Mop, floor.point + new Vector3(0f, 0.1f, 0f), Quaternion.Euler(0f, 0f, 90f));
+                yield return Hold(0.8f);
+                yield return Expect("too big");
+                big.Delete();
+
+                while (inside.ItemCount < inside.Size.x * inside.Size.y)
+                {
+                    Assert.IsTrue(inside.AddItem(items.SpawnItem(SS3D.Data.Generated.Items.Wrench, Body.transform.position, Quaternion.identity)));
+                }
+
+                items.SpawnItem(SS3D.Data.Generated.Items.Wirecutters, floor.point + new Vector3(0f, 0.1f, 0f), Quaternion.identity);
+                yield return Hold(0.8f);
+                yield return Expect("no room");
+            }
+            finally
+            {
+                messages.ClientWarningReceived -= Record;
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator TrashBag_IsStoredFromTheMenu_ButNotByAClick()
+        {
+            ChangesRoom = true;
+            Teleport(Body, new Vector3(1f, Body.transform.position.y, 0f));
+            yield return Hold(0.5f);
+            Vector3 feet = Body.transform.position;
+            Item pack = SubSystems.Get<ItemSubSystem>().SpawnItem(SS3D.Data.Generated.Items.Backpack,
+                new Vector3(Mathf.Round(feet.x) + 1f, feet.y + 0.2f, Mathf.Round(feet.z)), Quaternion.identity);
+            yield return Hold(1f);
+            Assert.IsTrue(ItemStorage.TryGetStorageOn(pack, out AttachedContainer inside));
+            InteractionController controller = Body.GetComponent<InteractionController>();
+            string Click() => controller.ClickForTesting(pack.gameObject, pack.transform.position);
+
+            // An ordinary item still goes in with a click.
+            yield return Console.Expect("spawn Wrench hand", "spawned in hand");
+            StringAssert.StartsWith("Store:", Click());
+            Assert.IsTrue(ItemStorage.TryFindStoreTarget(Inventory, Held, pack, out _, out _), "On the HUD too");
+            Held.Delete();
+            yield return WaitFor(() => Held == null, "the hand is empty", 2f);
+
+            yield return Console.Expect("spawn TrashBag hand", "spawned in hand");
+            Item bag = Held;
+            StringAssert.StartsWith("View:", Click(), "A click opens the backpack instead");
+            Assert.IsFalse(ItemStorage.TryFindStoreTarget(Inventory, bag, pack, out _, out _), "Nor by a click on the HUD");
+
+            // The HUD's right-click menu acts for the hand.
+            InteractionEvent byHand = new(Inventory.Hands.SelectedHand, null, Inventory.Hands.SelectedHand.transform.position, Vector3.up);
+            Assert.IsTrue(InteractionDiscovery.InHandEntries(byHand, pack.gameObject, null, false, IntentType.Help)
+                .Any(entry => entry.Interaction is StoreInteraction), "The HUD's menu offers it");
+
+            Assert.IsNull(controller.RunInteractionForTesting(pack.gameObject, pack.transform.position, "StoreInteraction", IntentType.Help));
+            yield return WaitFor(() => inside.ContainsItem(bag), "the menu puts it in", 4f);
         }
 
         [UnityTest]

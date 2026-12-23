@@ -8,7 +8,7 @@ namespace SS3D.Systems.Substances
 {
     /// <summary>
     /// Fills the held vessel from the clicked one by the held vessel's amount (/tg/'s <c>_cup.dm</c>
-    /// <c>interact_with_atom_secondary</c>, <c>try_refill</c>): a mug at the water tank. The secondary verb, so it is picked
+    /// <c>interact_with_atom_secondary</c>, <c>try_drain</c>): a mug from a bucket. The secondary verb, so it is picked
     /// from the wheel or the item row, never a plain click. Offered while the clicked vessel is drainable, open and holds
     /// something that pours, and the held one is refillable, open and not full.
     /// </summary>
@@ -27,9 +27,9 @@ namespace SS3D.Systems.Substances
 
         public Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Fill;
 
-        // A dropper draws up by a plain click instead (DrawUpInteraction).
+        // A dropper draws up, and a tank fills, by a plain click instead (DrawUpInteraction, FillAtTankInteraction).
         public bool CanInteract(InteractionEvent interactionEvent) =>
-            CanFill(interactionEvent) && HeldVessel.TryGetSource(interactionEvent, out SubstanceContainer held) && !held.TryGetComponent(out Dropper _);
+            CanFill(interactionEvent) && !FillAtTankInteraction.IsAtTank(interactionEvent) && HeldVessel.TryGetSource(interactionEvent, out SubstanceContainer held) && !held.TryGetComponent(out Dropper _);
 
         /// <summary>The clicked vessel gives out and holds something that pours, the held one takes in and has room, in reach.</summary>
         internal static bool CanFill(InteractionEvent interactionEvent)
@@ -54,7 +54,7 @@ namespace SS3D.Systems.Substances
                 return false;
             }
 
-            _moved = from.TransferVolume(held, held.TransferAmountMl);
+            _moved = from.TransferVolume(held, from.Refillable ? held.TransferAmountMl : FillAtTankInteraction.AmountMl(held));
             _about = from;
             if (_moved > SubstanceConstants.VolumeEpsilonMl)
             {

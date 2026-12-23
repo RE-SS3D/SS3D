@@ -47,6 +47,8 @@ This is the health doc's systemic tier and lung function (`health.md` §3) being
 
 All three are heavy, so the wearer walks and runs slower, for as long as the suit is on: Engineering and Atmospherics at **0.8** of the pace and Medical at **0.9**. These are /tg/'s `slowdown` 1 and 0.5 on the scale that turns its magboots' 2 into SS3D's 0.6, and the two stack. The Syndicate hardsuit does not slow: /tg/'s does only in EVA mode, not in combat mode, and SS3D has the one suit for both.
 
+**The Janitor's bio suit** stops nothing, and slows its wearer to the same **0.9** as the Medical hardsuit: /tg/'s `bio_suit` has `slowdown` 0.5 (`code/modules/clothing/suits/bio.dm`).
+
 What else they do sets them apart:
 
 - **Engineering** keeps out radiation, suit and helmet together, and clicks near it.

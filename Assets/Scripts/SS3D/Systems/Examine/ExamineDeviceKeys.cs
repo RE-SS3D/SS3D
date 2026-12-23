@@ -19,12 +19,26 @@ namespace SS3D.Systems.Examine
         public const string CellChargerCharge = "examine.cellcharger.charge";
         public const string CellChargerChargeFallback = "Current charge: {0}%.";
 
+        public const string LightReplacer = "examine.device.light_replacer";
+        public const string LightReplacerFallback = "It has {0} lights remaining (plus {1}/{2} fragments).";
+        public const string SpraySpray = "examine.device.spray_nozzle_spray";
+        public const string SpraySprayFallback = "Its nozzle is set to spray.";
+        public const string SprayStream = "examine.device.spray_nozzle_stream";
+        public const string SprayStreamFallback = "Its nozzle is set to a stream.";
+        public const string GrenadeFuse = "examine.device.grenade_fuse";
+        public const string GrenadeFuseFallback = "Its fuse is set to {0} seconds.";
+        public const string GrenadePrimed = "examine.device.grenade_primed";
+        public const string GrenadePrimedFallback = "<k=warn>It's primed!</k>";
+
         public static readonly (string Key, string English)[] All =
         {
             (Powered, PoweredFallback), (Unpowered, UnpoweredFallback),
             (ApcCoverState, ApcCoverStateFallback),
             (PowerCellCharge, PowerCellChargeFallback),
             (CellChargerCharge, CellChargerChargeFallback),
+            (LightReplacer, LightReplacerFallback),
+            (GrenadeFuse, GrenadeFuseFallback), (GrenadePrimed, GrenadePrimedFallback),
+            (SpraySpray, SpraySprayFallback), (SprayStream, SprayStreamFallback),
         };
 
         /// <summary>The power line for a device with a power consumer.</summary>

@@ -190,7 +190,7 @@ MonoBehaviour:
   _asset: {fileID: 11400000, guid: 9af56738e13323d4896f47de26c1fbd7, type: 2}
   _name: human brain
   _weight: 1
-  _sizeClass: 2
+  _sizeClass: 1
   _tooHeavyToLift: 0
   _maxStackSize: 1
   _initialStackCount: 1

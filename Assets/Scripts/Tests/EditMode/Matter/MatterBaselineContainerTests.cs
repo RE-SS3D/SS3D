@@ -43,6 +43,8 @@ namespace SS3D.Tests.EditMode.Matter
             // Phase 3 added a toxin and an antitoxin for the body slice.
             ("toxin", 18f, 18f, 373.15f, 273.15f, float.PositiveInfinity),
             ("antitoxin", 18f, 18f, 373.15f, 273.15f, float.PositiveInfinity),
+            // The janitor's spray bottle (2026-12-22): water, as far as physics goes.
+            ("space_cleaner", 18f, 18f, 373.15f, 273.15f, float.PositiveInfinity),
         };
 
         private ReagentRegistry _registry;

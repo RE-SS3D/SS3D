@@ -1,6 +1,7 @@
 using System.Collections;
 using NUnit.Framework;
 using SS3D.Core;
+using SS3D.Data.Generated;
 using SS3D.Systems.Combat;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Humanoid.Body;
@@ -52,6 +53,24 @@ namespace SS3D.Tests
             Assert.Less(miss, 0.6f, "The wrench comes down on the aim point");
             Assert.IsFalse(Combat.ThrowModeActive, "Throwing ends throw mode");
             wrench.Delete();
+        }
+
+        // Several bodies jointed together: all of them must be thrown, or the rest hold the item back.
+        [UnityTest]
+        public IEnumerator JointedItem_FliesToTheAimPoint(
+            [Values(Items.HumanIntestineSmall, Items.HumanIntestineLarge, Items.HumanArmLeft)] string id)
+        {
+            Item item = GiveActiveHand(id, out Hand hand);
+            Vector3 target = Floor(Stand + new Vector3(3f, 0f, 0f));
+            yield return Hold(0.3f);
+
+            Assert.IsTrue(Combat.TryThrowAt(target), "It can be thrown");
+            yield return WaitFor(() => hand.ItemInHand != item, "it leaves the hand", 2f);
+            yield return Hold(1.5f);
+            float miss = Planar(item.transform.position - target);
+            Debug.Log($"[ThrowScenarios] {item.name} lies {miss:F2} m from the aim point, {Planar(item.transform.position - Stand):F2} m out");
+            Assert.Less(miss, 1f, "It lies about where it was aimed");
+            item.Delete();
         }
 
         [UnityTest]

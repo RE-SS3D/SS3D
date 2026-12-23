@@ -134,6 +134,9 @@ namespace SS3D.Systems.ActionMessages
         public const string DisposalTagShown = "action.disposal_tag_shown";
         public const string TrashBagGathered = "action.trash_bag_gathered";
         public const string TrashBagNoRoom = "action.trash_bag_no_room";
+        public const string TrashBagTooBig = "action.trash_bag_too_big";
+        public const string TrashBagCantHold = "action.trash_bag_cant_hold";
+        public const string TrashBagNothing = "action.trash_bag_nothing";
         public const string TrashBagModeAll = "action.trash_bag_mode_all";
         public const string TrashBagModeSame = "action.trash_bag_mode_same";
         public const string TrashBagModeOne = "action.trash_bag_mode_one";
@@ -145,6 +148,15 @@ namespace SS3D.Systems.ActionMessages
         public const string BatonNoCell = "action.baton_no_cell";
         public const string BatonNoCharge = "action.baton_no_charge";
         public const string BatonCharging = "action.baton_charging";
+        public const string SlippedOnFoam = "action.slipped_on_foam";
+        public const string PrimeGrenade = "action.prime_grenade";
+        public const string GrenadeFuseSet = "action.grenade_fuse_set";
+        public const string LightAlreadyInstalled = "action.light_already_installed";
+        public const string LightReplacerEmpty = "action.light_replacer_empty";
+        public const string LightReplacerFull = "action.light_replacer_full";
+        public const string LightReplacerNothing = "action.light_replacer_nothing";
+        public const string LightReplacerStatus = "action.light_replacer_status";
+        public const string SprayNotEnough = "action.spray_not_enough";
 
         private static readonly Dictionary<string, string> English = new()
         {
@@ -171,6 +183,15 @@ namespace SS3D.Systems.ActionMessages
             { ShockFelt, "You feel a powerful shock coursing through your body!" },
             { SlippedOn, "{0} slips on the {1}!" },
             { SlippedOnFloor, "{0} slips on the wet floor!" },
+            { SlippedOnFoam, "{0} slips on the foam!" },
+            { PrimeGrenade, "{0} primes the {2}!" },
+            { GrenadeFuseSet, "You set the fuse to {0} seconds." },
+            { LightAlreadyInstalled, "There is already a working light there." },
+            { LightReplacerEmpty, "Your light replacer is empty." },
+            { SprayNotEnough, "There isn't enough left in the bottle." },
+            { LightReplacerFull, "Your light replacer is already full." },
+            { LightReplacerNothing, "Your light replacer can use nothing in that." },
+            { LightReplacerStatus, "Your light replacer holds {0}." },
             { MopIsDry, "Your mop is dry." },
             { IsEmpty, "The {2} is empty." },
             { PourLines.PouredInto, "You pour {3} into the {2}." },
@@ -280,6 +301,9 @@ namespace SS3D.Systems.ActionMessages
             { DisposalTagShown, "*{0}*" },
             { TrashBagGathered, "You pick it up into the {2}." },
             { TrashBagNoRoom, "There's no room in the {2}." },
+            { TrashBagTooBig, "It's too big for the {2}." },
+            { TrashBagCantHold, "The {2} can't hold that." },
+            { TrashBagNothing, "There's nothing there to pick up." },
             { TrashBagModeAll, "The {2} will now pick up everything." },
             { TrashBagModeSame, "The {2} will now only pick up a single type." },
             { TrashBagModeOne, "The {2} will now pick up one at a time." },

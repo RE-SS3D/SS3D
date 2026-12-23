@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Tile;
 using UnityEngine;
@@ -19,6 +20,9 @@ namespace SS3D.Systems.Inventory.Items
         private const float SupportCheckInterval = 0.25f;
 
         private float _nextSupportCheckTime;
+
+        /// <summary>The item's bodies, gathered anew at each launch; null until its first.</summary>
+        private List<Rigidbody> _bodies;
 
         public ItemHolds Holds { get; private set; }
 
@@ -100,8 +104,19 @@ namespace SS3D.Systems.Inventory.Items
                 body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
             }
 
-            body.linearVelocity = velocity;
-            body.angularVelocity = spin;
+            // An item can be several bodies jointed together (a gut's links, a limb's bones). Sent off alone, its own would be
+            // held back by the weight of the rest, and a gut would hardly move: they all go, turning as one.
+            Vector3 middle = body.worldCenterOfMass;
+            item.GetComponentsInChildren(_bodies ??= new List<Rigidbody>());
+            foreach (Rigidbody part in _bodies)
+            {
+                if (!part.isKinematic)
+                {
+                    part.linearVelocity = velocity + Vector3.Cross(spin, part.worldCenterOfMass - middle);
+                    part.angularVelocity = spin;
+                }
+            }
+
             return true;
         }
 

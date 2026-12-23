@@ -12,8 +12,9 @@ using UnityEngine;
 namespace SS3D.Systems.Cleaning
 {
     /// <summary>
-    /// Wets the held mop: it soaks up what's in a bucket, or is rinsed and wetted at a sink (cleaning.md §3). An empty bucket
-    /// says so, as a dry mop does on a floor.
+    /// Wets the held mop, a dip's worth a click (<see cref="Mop.TilesPerDip"/>): it soaks up what's in a bucket, or takes water
+    /// at a sink, which rinses out anything else first (cleaning.md §3). An empty bucket says so, and so does a soaked mop: it
+    /// is still offered then, or Drop would put the mop down on the bucket.
     /// </summary>
     public sealed class WetMopInteraction : IInteraction, IInteractionTierProvider
     {
@@ -41,16 +42,25 @@ namespace SS3D.Systems.Cleaning
 
         public bool CanInteract(InteractionEvent interactionEvent)
         {
-            return _mop != null && !_mop.IsSoaked && InteractionExtensions.RangeCheck(interactionEvent) && IsWater(interactionEvent.Target);
+            return _mop != null && InteractionExtensions.RangeCheck(interactionEvent) && IsWater(interactionEvent.Target);
         }
 
         public bool Start(InteractionEvent interactionEvent, InteractionReference reference)
         {
             if (interactionEvent.Target is Sink sink)
             {
-                // Whatever it was soaked in goes down the drain.
-                _mop.Container.Empty(MatterAccount.Supply);
-                _mop.Container.Add(MatterAccount.Supply, CoreReagents.Water, _mop.Container.RemainingVolumeMl);
+                if (_mop.Container.CurrentVolumeMl - _mop.Container.GetVolume(CoreReagents.Water) > SubstanceConstants.VolumeEpsilonMl)
+                {
+                    _mop.Container.Empty(MatterAccount.Supply);
+                }
+
+                if (_mop.IsSoaked)
+                {
+                    Tell(interactionEvent, PourLines.IsFull, _mop.NetworkObject);
+                    return false;
+                }
+
+                _mop.Container.Add(MatterAccount.Supply, CoreReagents.Water, _mop.DipMl);
                 sink.ServerRun();
                 return false;
             }
@@ -60,20 +70,24 @@ namespace SS3D.Systems.Cleaning
                 return false;
             }
 
-            if (bucket.IsEmpty)
+            if (_mop.IsSoaked || bucket.IsEmpty)
             {
-                if (interactionEvent.Source.GetRootSource() is Hand hand && hand.GetComponentInParent<Entity>() is { } body
-                    && SubSystems.TryGet(out ActionMessageSubSystem messages))
-                {
-                    messages.Narrate(ActionMessageKeys.IsEmpty, null, body.NetworkObject, bucket.NetworkObject, ActionVisibility.TargetOnly);
-                }
-
+                Tell(interactionEvent, _mop.IsSoaked ? PourLines.IsFull : PourLines.IsEmpty, _mop.IsSoaked ? _mop.NetworkObject : bucket.NetworkObject);
                 return false;
             }
 
-            bucket.TransferVolume(_mop.Container, _mop.Container.RemainingVolumeMl);
+            bucket.TransferVolume(_mop.Container, _mop.DipMl);
             CleaningSounds.ServerPlay(CleaningSounds.Slosh, bucket.transform.position, bucket.NetworkObject, 0.5f);
             return false;
+        }
+
+        private static void Tell(InteractionEvent interactionEvent, string key, NetworkObject about)
+        {
+            if (interactionEvent.Source.GetRootSource() is Hand hand && hand.GetComponentInParent<Entity>() is { } body
+                && SubSystems.TryGet(out ActionMessageSubSystem messages))
+            {
+                messages.Narrate(key, null, body.NetworkObject, about, ActionVisibility.TargetOnly);
+            }
         }
     }
 }

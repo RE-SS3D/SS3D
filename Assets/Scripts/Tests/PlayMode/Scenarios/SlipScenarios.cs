@@ -1,10 +1,13 @@
 using System.Collections;
+using System.Linq;
 using NUnit.Framework;
 using SS3D.Core;
 using SS3D.Systems.Cleaning;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Liquids;
+using SS3D.Systems.Substances;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
@@ -13,7 +16,8 @@ using UnityEngine.TestTools;
 namespace SS3D.Tests
 {
     // Guards: the banana peel slip (cleaning.md §3): a body moving onto a peel on the floor goes down feet first and gets
-    // back up, and a stored peel lying on the floor in the path slips nobody · Not cheaper because: the slip reads the
+    // back up, a stored peel lying on the floor in the path slips nobody, and galoshes hold on a peel and on cleaner foam
+    // but not on lube · Not cheaper because: the slip reads the
     // server's step velocity, which only real movement input on a live host produces, and the launch acts on the ragdoll's
     // physics bones
     [Category(TestCategories.Scenarios)]
@@ -21,6 +25,9 @@ namespace SS3D.Tests
     {
         /// <summary>BananaPeel.prefab.</summary>
         private const string BananaPeel = "5f42939a572362841b8336638c4e3484";
+
+        /// <summary>ShoeGaloshes.prefab.</summary>
+        private const string Galoshes = "fe6ca9a708a379d4ebfbd117f2a40468";
 
         /// <summary>Backpack.prefab.</summary>
         private const string Backpack = "ddaa28fac1956b2428aff1dac1d89707";
@@ -131,6 +138,84 @@ namespace SS3D.Tests
                 InputSystem.settings.editorInputBehaviorInPlayMode = editor;
                 if (peel != null) peel.Delete();
                 if (bag != null) bag.Delete();
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Galoshes_HoldOnAPeelAndFoam_ButNotOnLube()
+        {
+            ChangesRoom = true;
+            EmptyHands(Body);
+            Ragdoll ragdoll = Body.GetComponent<Ragdoll>();
+            HumanoidLivingController living = Body.GetComponent<HumanoidLivingController>();
+            FloorLiquidSubSystem liquids = SubSystems.Get<FloorLiquidSubSystem>();
+            AttachedContainer feet = Body.GetComponent<HumanInventory>().Containers.Single(worn => worn.ContainerType == ContainerType.ShoeLeft);
+            foreach (Item worn in feet.Items.ToArray()) worn.Delete();
+            yield return Hold(0.2f);
+            Item galoshes = SubSystems.Get<ItemSubSystem>().SpawnItemInContainer(Galoshes, feet);
+            Assert.IsNotNull(galoshes, "The galoshes go on");
+
+            InputSettings.BackgroundBehavior background = InputSystem.settings.backgroundBehavior;
+            InputSettings.EditorInputBehaviorInPlayMode editor = InputSystem.settings.editorInputBehaviorInPlayMode;
+            InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            InputSystem.settings.editorInputBehaviorInPlayMode =
+                InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            Keyboard keyboard = InputSystem.AddDevice<Keyboard>("SlipScenarioKeyboard");
+            Item peel = null;
+            try
+            {
+                Vector3 start = new(Stand.x, Body.transform.position.y, Stand.z);
+                Teleport(Body, start);
+                Vector3 path = Vector3.zero;
+                yield return Press(keyboard, Key.W, 0.5f, () =>
+                {
+                    Vector3 step = living.StepVelocity;
+                    step.y = 0f;
+                    if (step.sqrMagnitude > path.sqrMagnitude) path = step;
+                });
+                path.Normalize();
+                Vector3 ahead = start + (path * 1.2f);
+
+                // A peel is squished, not slipped on.
+                Teleport(Body, start);
+                peel = SubSystems.Get<ItemSubSystem>().SpawnItem(BananaPeel, ahead + (Vector3.up * 0.15f), Quaternion.identity);
+                yield return Hold(0.8f);
+                bool crossed = false;
+                yield return Press(keyboard, Key.W, 1.5f, () => crossed |= Slippery.IsOver(Body.transform.position, peel.transform.position, 0.25f),
+                    () => ragdoll.IsKnockedDown);
+                Assert.IsTrue(crossed, "The body stepped on the peel");
+                Assert.IsFalse(ragdoll.IsKnockedDown, "Galoshes hold on a peel");
+                peel.Delete();
+                peel = null;
+
+                // Cleaner foam.
+                Teleport(Body, start);
+                Assert.IsTrue(CleanerFoam.ServerBurst(ahead, out _, out Vector2Int[] foamed, out byte[] steps, out _), "Foam spreads");
+                Vector3 last = new(foamed[^1].x, ahead.y, foamed[^1].y);
+                yield return Hold(1f);
+                crossed = false;
+                yield return Press(keyboard, Key.W, 1.5f, () => crossed |= CleanerFoam.Covers(Body.transform.position), () => ragdoll.IsKnockedDown);
+                Assert.IsTrue(crossed, "The body walked in the foam");
+                Assert.IsFalse(ragdoll.IsKnockedDown, "Galoshes hold on cleaner foam");
+                Teleport(Body, start);
+                yield return WaitFor(() => !CleanerFoam.Covers(ahead) && !CleanerFoam.Covers(start), "the foam is gone", CleanerFoamRules.LifeSeconds + 5f);
+                Assert.Greater(steps[^1], 2, "It ran further than that");
+                Assert.IsTrue(CleanerFoam.Covers(last), "It goes from the middle outward");
+                yield return WaitFor(() => !CleanerFoam.Covers(last), "the last of the foam is gone", (steps[^1] * CleanerFoamRules.SecondsPerTile) + 2f);
+
+                // Lube sends them flying all the same.
+                Assert.IsTrue(liquids.Moves.Pour(ahead, MatterSite.External(MatterAccount.Admin),
+                    SubstancesSubSystem.IndexOf("lube"), 1f), "The lube lands");
+                yield return Hold(0.5f);
+                yield return Press(keyboard, Key.W, 2f, null, () => ragdoll.IsKnockedDown);
+                Assert.IsTrue(ragdoll.IsKnockedDown, "Galoshes slip on lube");
+            }
+            finally
+            {
+                InputSystem.RemoveDevice(keyboard);
+                InputSystem.settings.backgroundBehavior = background;
+                InputSystem.settings.editorInputBehaviorInPlayMode = editor;
+                if (peel != null) peel.Delete();
             }
         }
 

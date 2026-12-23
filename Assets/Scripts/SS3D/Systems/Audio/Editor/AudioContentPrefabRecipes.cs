@@ -172,6 +172,15 @@ namespace SS3D.Systems.Audio.Editor
             { "Syringe", ItemCollisionMaterial.Plastic },
             { "CocktailShaker", ItemCollisionMaterial.Metal },
             { "Mop", ItemCollisionMaterial.Plastic },
+            // The janitor's other things.
+            { "PushBroom", ItemCollisionMaterial.Plastic },
+            { "SpaceCleaner", ItemCollisionMaterial.Plastic },
+            { "WetFloorSign", ItemCollisionMaterial.Plastic },
+            { "LightReplacer", ItemCollisionMaterial.Metal },
+            { "CleanerGrenade", ItemCollisionMaterial.Metal },
+            { "LightBoxBulbs", ItemCollisionMaterial.Plastic },
+            { "LightBoxTubes", ItemCollisionMaterial.Plastic },
+            { "LightBoxMixed", ItemCollisionMaterial.Plastic },
             { "Bucket", ItemCollisionMaterial.Metal },
             { "WaterJug", ItemCollisionMaterial.Glass },
             // Cleanbot parts (CleanbotRecipe): the arm is metal, the sensor a small plastic part.
@@ -218,8 +227,10 @@ namespace SS3D.Systems.Audio.Editor
             "Banana", "BananaPeel",
             // A dead rat (RatPrefabRecipe) is soft: it lands with no sound.
             "DeadRatGrey", "DeadRatBrown",
-            // Rubber (JanitorPrefabSetup).
+            // Rubber.
             "ShoeGaloshes",
+            // The janitor's clothes and belt.
+            "JumpsuitJanitor", "BiosuitJanitor", "BiosuitJanitorHood", "Janibelt",
         };
 
         private static readonly Dictionary<string, AmbientLoopKind> MachineLoops = new()

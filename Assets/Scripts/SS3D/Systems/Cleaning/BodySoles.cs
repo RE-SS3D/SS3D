@@ -216,6 +216,18 @@ namespace SS3D.Systems.Cleaning
             Vector3 velocity = _body.StepVelocity;
             velocity.y = 0f;
             float speed = velocity.magnitude;
+
+            // Cleaner foam slips as a peel does: walking is no protection, only galoshes are (cleaning.md §3).
+            if (speed >= CleanerFoamRules.SlipSpeed && CleanerFoam.Covers(feet) && !WearsGaloshes())
+            {
+                if (IsOnItsFeet() && SlipLaunch.ServerSlip(_ragdoll, velocity))
+                {
+                    Slipped(tile, feet, ActionMessageKeys.SlippedOnFoam);
+                }
+
+                return;
+            }
+
             FloorLiquidKinds kinds = FloorLiquidKinds.Current;
 
             // Too slow for the slipperiest there is: no need to look at the floor.
@@ -233,21 +245,28 @@ namespace SS3D.Systems.Cleaning
 
             float frozen = FloorLiquidHazards.Server != null ? FloorLiquidHazards.Server.FrozenShareAt(feet) : 0f;
             FloorLiquidSlip slip = WetFloor.SlipOf(kinds.Traits, wet, dryness, frozen);
-            if (!WetFloor.Slips(slip, speed, _body.WalkSpeed) || (slip == FloorLiquidSlip.Water && WearsGaloshes()) || !IsOnItsFeet() || !SlipLaunch.ServerSlip(_ragdoll, velocity, StyleOf(slip)))
+            if (!WetFloor.Slips(slip, speed, _body.WalkSpeed) || (Galoshes.HoldOn(slip) && WearsGaloshes())
+                || !IsOnItsFeet() || !SlipLaunch.ServerSlip(_ragdoll, velocity, StyleOf(slip)))
             {
                 return;
             }
 
+            Slipped(tile, feet, ActionMessageKeys.SlippedOnFloor);
+        }
+
+        /// <summary>The body went down on <paramref name="tile"/>: heard, and told to those near.</summary>
+        private void Slipped(Vector2Int tile, Vector3 feet, string line)
+        {
             _slippedOn = tile;
             Slippery.PlaySlip(feet, NetworkObject);
             if (SubSystems.TryGet(out ActionMessageSubSystem messages))
             {
-                messages.Narrate(ActionMessageKeys.SlippedOnFloor, NetworkObject, null, null, ActionVisibility.Public);
+                messages.Narrate(line, NetworkObject, null, null, ActionVisibility.Public);
             }
         }
 
-        /// <summary>Galoshes hold on water and what slips like it, not on lube (cleaning.md §3).</summary>
-        private bool WearsGaloshes()
+        /// <summary>Galoshes hold on water, foam and peels, not on lube or ice (cleaning.md §3).</summary>
+        internal bool WearsGaloshes()
         {
             ClothSoot shoe = ServerFootwear(true);
             return shoe != null && shoe.TryGetComponent(out Galoshes _);
