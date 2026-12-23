@@ -9,7 +9,16 @@
 #define CORTAO_PERSPECTIVE_PROJECTION 1
 #define CORTAO_RAY_COUNT 16
 #define CORTAO_OCCLUDER_LOOKUP_TABLE 1
+#include "Assets/Scripts/External/CORTAO/CORTAOBase.hlsl"
+
+// Swap the per-pixel hash for the 4x4 tile (see CortaoNoise.hlsl). The macros redirect the
+// call inside the vendored main pass, which stays unedited.
+#include "CortaoNoise.hlsl"
+#define cortao_seed(coords) (coords)
+#define cortao_hash(n) CortaoTileNoise(n)
 #include "Assets/Scripts/External/CORTAO/CORTAOMainPass.hlsl"
+#undef cortao_seed
+#undef cortao_hash
 #include "CortaoCommon.hlsl"
 
 // 24x24x16 occluder table for 16 rays (CortaoOccluderTable.cs), one uint per

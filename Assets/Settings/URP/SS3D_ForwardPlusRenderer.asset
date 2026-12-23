@@ -255,15 +255,15 @@ MonoBehaviour:
     Enabled: 1
     Samples: 1
     HalfResolution: 1
-    BlurRadius: 6
+    BlurRadius: 8
   - Level: High
     Enabled: 1
     Samples: 2
     HalfResolution: 1
-    BlurRadius: 6
+    BlurRadius: 8
   - Level: Ultra
     Enabled: 1
-    Samples: 2
+    Samples: 1
     HalfResolution: 0
     BlurRadius: 6
   _radius: 1

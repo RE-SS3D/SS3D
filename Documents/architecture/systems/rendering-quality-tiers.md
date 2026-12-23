@@ -24,15 +24,36 @@ The renderer is Forward+, so on every tier each pixel is lit by every fixture in
 | Tier | AO | Fixture shadows (atlas, per light, filter) | AO cost at 1440p |
 |---|---|---|---|
 | Low | off: binds white | off (pipeline) | 0 |
-| Medium | half resolution, 12 samples, 6 px blur | off (pipeline); atlas kept at 2048, 256 px, soft Low | 0.45 ms |
-| High | half resolution, 16 samples, 6 px blur (full until 2026-12-23) | off (pipeline); atlas kept at 4096, 512 px, soft High | 0.48 ms |
-| Ultra | full resolution, 16 samples, 6 px blur | off (pipeline); atlas kept at 4096, 512 px, soft High | 1.36 ms |
+| Medium | half resolution, 12 samples, 8 px blur | off (pipeline); atlas kept at 2048, 256 px, soft Low | 0.45 ms |
+| High | half resolution, 16 samples, 8 px blur (full until 2026-12-23) | off (pipeline); atlas kept at 4096, 512 px, soft High | 0.48 ms |
+| Ultra | full resolution, 12 samples (16 until 2026-12-23), 6 px blur | off (pipeline); atlas kept at 4096, 512 px, soft High | 1.36 ms |
 
 While a tier's flag is on, fixture spots ask for the **Medium** resolution tier and the **pipeline's** soft-shadow
 quality, so each URP asset decides both: `AdditionalLightsShadowResolutionTierMedium` and `SoftShadowQuality`. Each atlas holds 64
 slices at that tier's size, so the 23–26 shadowed fixtures in view on classic-ministation keep their resolution.
 Before 2026-11-18, High's 2048 atlas held only 16 slices at 512 px, so URP halved every fixture shadow to 256 px
 whenever more than 16 were in view (logged as "Reduced additional punctual light shadows resolution by 2").
+
+### Noise tile and blur (2026-12-23)
+
+CORTAO's per-pixel white noise left blotches the blur could not remove, worst at half resolution. The prepass and main
+pass now take their noise from a 4×4 tile (`CortaoNoise.hlsl`), and `CortaoBlur` weighs samples with a trapezoid that
+gives each tile position the same total, so the noise cancels on open surfaces. Noise is the RMS change of the AO when
+the image shifts under the screen-fixed pattern (primitives test scene, 720p); cost is the whole AO at 2160p, the camera
+with AO minus without (RTX 3070, D3D11).
+
+| Tier | Noise before → after | AO cost before → after |
+|---|---|---|
+| Medium | 0.0204 → 0.0125 | 0.77 → 0.52 ms |
+| High | 0.0185 → 0.0115 | 0.88 → 0.59 ms |
+| Ultra | 0.0105 → 0.0073 | 3.41 → 2.03 ms |
+
+`CortaoBlur` reads each 8×8 group's texels once into group-shared memory instead of per sample, and it and
+`CortaoUpsample` skip their depth and normal reads where nothing nearby is occluded. So the cost now follows how much
+of the view has AO in it, and a cluttered room saves less than the test scene. To check a change to either pass, render
+old and new back to back: images taken across a script reload differ slightly on their own (cause not found).
+
+The tables below, and the AO cost column above, predate this change.
 
 ### Measured cost
 
@@ -135,6 +156,7 @@ shadows, retune `StationShading`.
 
 - `Assets/Scripts/SS3D/Rendering/URP/CortaoAmbientOcclusionFeature.cs` — `QualityLevelSettings`, `DefaultQualityLevels()`, `ResolveLevel()`; the half-resolution path is `inputScale` in `RecordRenderGraph`
 - `Assets/Content/Resources/CORTAO/CortaoCommon.hlsl` — `_CortaoInputScale`: CORTAO pixel p reads screen pixel 2p at half resolution
+- `Assets/Content/Resources/CORTAO/CortaoNoise.hlsl` — the 4×4 noise tile; its period and the `CortaoBlur` weights belong together
 - `Assets/Content/Resources/CORTAO/CortaoUpsample.compute` — joint bilateral upsample (plane-distance and normal weights, as `CortaoBlur`)
 - `Assets/Settings/URP/SS3D_URPAsset_<Tier>.asset` — atlas size, tier pixel sizes, soft-shadow quality
 - `Assets/Settings/URP/SS3D_ForwardPlusRenderer.asset` — `m_RenderingMode: 2` (Forward+), shared by every tier
