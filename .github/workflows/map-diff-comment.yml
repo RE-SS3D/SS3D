@@ -26,10 +26,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
           set -euo pipefail
           pr=$(head -c 16 map-diff/pr | tr -d '[:space:]')
           [[ "$pr" =~ ^[0-9]+$ ]] || { echo "No PR number in the artifact"; exit 1; }
+          # The PR wrote that number, so check it names the PR this run was for; an older run's report is dropped too.
+          head=$(gh api "repos/$REPO/pulls/$pr" --jq .head.sha)
+          [[ "$head" == "$HEAD_SHA" ]] || { echo "PR $pr is not at $HEAD_SHA"; exit 0; }
           [[ -s map-diff/comment.md ]] || { echo "No report: the check failed before writing one"; exit 0; }
           marker="<!-- ss3d-map-diff -->"
           head -n 1 map-diff/comment.md | grep -qxF "$marker" || { echo "Report without the marker"; exit 1; }

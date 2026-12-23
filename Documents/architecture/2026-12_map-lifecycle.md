@@ -280,7 +280,7 @@ Phase 3 doesn't depend on Phase 2: it works on today's files, with inference as 
 - **SS3D > Maps > Update Map From Zip** (`MapZipWindow`) runs the tool with `--json` and shows the answer. It needs Python 3.10 or newer, like the merge drivers.
 - **Which official map.** The copy's lineage wins, then `--map`, then the file name; the window asks when none of them says. A copy of a retired map must come as a new map (`--new NAME`).
 - **A copy newer than the checkout.** If its lineage is only known on another branch, the tool asks the developer to update the checkout instead of guessing.
-- **Each spot both changed** can be settled with `--take c1=mapper|current`. An overlap can't; it is fixed in the editor.
+- **Each spot both changed** can be settled with `--take c1=mapper|current`. An overlap can't; it is fixed in the editor. A spot nobody settles keeps the official map's version, in the merged zip too, so the mapper's change there is the one to redo.
 - **The merged zip's** lineage is the current official file, so the map the mapper sends back merges cleanly. Its `map-conflicts` chunk lists the spots; no contributor reads it, so saves carry it (Phase 0), and Map Check shows each as a **Submission** warning with Locate (`SubmissionSpots`).
 - **An official file never carries a lineage or a spot list.** `applymap.py` drops both, and `test_applymap.py` checks every official map.
 - **Objects this version doesn't have** are left out and listed with their count.

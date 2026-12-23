@@ -89,6 +89,31 @@ class Codec(unittest.TestCase):
                                                list(station_map.elements), station_map.layout))
                 self.assertEqual(mapmodel.content_hash(station_map), mapmodel.content_hash(again))
 
+    def test_no_official_map_loses_a_field(self):
+        # The tilemap's chunk and location records are built by hand, so a field the codec doesn't know would vanish.
+        def content(text):
+            chunks = {chunk["contributorId"]: json.loads(chunk["payloadJson"]) for chunk in json.loads(text)["chunks"]}
+            payload = chunks[mapmodel.TILEMAP]
+            refs = {ref.pop("rid"): json.dumps(ref, sort_keys=True) for ref in payload.pop("references")["RefIds"]}
+            for chunk in payload["savedChunkList"]:
+                chunk["savedTiles"] = sorted(refs[saved["rid"]] for saved in chunk["savedTiles"])
+            payload["savedChunkList"] = [{k: v for k, v in chunk.items() if v != []} for chunk in payload["savedChunkList"]]
+            return chunks
+
+        for path in sorted(OFFICIAL.glob("*.json")):
+            if path.name == "maps.json":
+                continue
+            with self.subTest(path.name):
+                text = path.read_text(encoding="utf8")
+                station_map = mapmodel.decode_text(text)
+                again = mapmodel.encode(station_map.envelope, station_map.contributors, station_map.elements,
+                                        list(station_map.elements), station_map.layout)
+                before, after = content(text), content(again)
+                self.assertEqual(before.keys(), after.keys())
+                for contributor in before:
+                    # Not assertEqual: its diff of a whole station takes minutes.
+                    self.assertTrue(before[contributor] == after[contributor], f"{contributor} changed")
+
     def test_a_wall_mount_cell_keeps_each_side(self):
         text = station(tile("EmergencyBeacon", 2, 2, 0), tile("FireExtinguisherCabinet", 2, 2, 4))
         keys = [key for key in decode(text).elements if key[0] == "tile" and key[3] == "WallMountHigh"]

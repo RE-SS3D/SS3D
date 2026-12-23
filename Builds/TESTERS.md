@@ -88,9 +88,9 @@ If the game crashed and you can't press F8, report it the same way by hand: say 
 what you expected and what happened, and attach the log files from `Game/Logs/` (plus the exported
 map `.zip` for map problems).
 
-## 6. Share your map
+## 6. Get your map into the game
 
-To get your map into the game, post it in our Discord.
+Want your map, or your changes to an official one, in the game itself? Post it in our Discord.
 
 1. **Open the official map in the editor and build.** Saving creates *your copy*; the official map
    is never changed.

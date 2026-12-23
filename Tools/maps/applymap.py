@@ -230,7 +230,9 @@ def with_chunks(text, drop=(), add=None):
 
 
 def at_current_schema(text):
-    """Schemas only add optional fields, so a map with every object under today's id is a map of today's schema."""
+    """The text stamped with today's schema version. The game never loads by version: it recognises an older shape by its
+    content (ItemToFurnitureMigration for schema 5's crate) or loads it as it stands (schema 6's pipes), so an unconverted
+    record stays valid under the new number. A schema the loader must branch on would need a conversion here."""
     document = json.loads(text)
     document["schemaVersion"] = asset_ids.SCHEMA_VERSION
     return json.dumps(document, separators=(",", ":"), ensure_ascii=False)
