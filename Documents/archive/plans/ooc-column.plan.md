@@ -25,15 +25,15 @@ isProject: false
 
 # OOC column
 
-Implements `Documents/design/comms.md` §7 (out-of-character column), `Documents/design/main-hud.md` §4 (right-edge zone) and `Documents/design/round-config.md` §2 (OOC mute). Parallel to [2026-11_examine-and-action-feedback.md](../architecture/2026-11_examine-and-action-feedback.md); shares nothing with it but the visual brief ([examine-feedback-visual-brief.md](examine-feedback-visual-brief.md)).
+Implements `Documents/design/comms.md` §7 (out-of-character column), `Documents/design/main-hud.md` §4 (right-edge zone) and `Documents/design/round-config.md` §2 (OOC mute). Parallel to [2026-11_examine-and-action-feedback.md](../../architecture/2026-11_examine-and-action-feedback.md); shares nothing with it but the visual brief ([examine-feedback-visual-brief.md](../../plans/examine-feedback-visual-brief.md)).
 
 ## Starting state
 
-The server side is done ([chat-audio-screens](../architecture/systems/chat-audio-screens.md)): `CommsSubSystem.Ooc.cs` posts OOC to everyone, Admin to Administrators, LOOC within 10 m, rate-limited, with bounded history replayed on connect. The lobby/Escape Chat tab is the only UI. Admin help and admin PMs did not exist in code (`admin-tools.md` §3); a first pass came with this work (see Deviations).
+The server side is done ([chat-audio-screens](../../architecture/systems/chat-audio-screens.md)): `CommsSubSystem.Ooc.cs` posts OOC to everyone, Admin to Administrators, LOOC within 10 m, rate-limited, with bounded history replayed on connect. The lobby/Escape Chat tab is the only UI. Admin help and admin PMs did not exist in code (`admin-tools.md` §3); a first pass came with this work (see Deviations).
 
 ## Decisions
 
-- **New surface, not the feed.** The column is its own UITK view attached through [ui-shell](../architecture/systems/ui-shell.md), not a filter on the bottom-left feed, so the in-character feed and scrollback stay clean.
+- **New surface, not the feed.** The column is its own UITK view attached through [ui-shell](../../architecture/systems/ui-shell.md), not a filter on the bottom-left feed, so the in-character feed and scrollback stay clean.
 - **Idle-empty by default.** A line shows, then fades after a few seconds; only the small OOC tab stays (see Deviations). A recall key (default-unbound until the input scheme picks one) or hovering the column shows recent history. The "always visible" setting keeps it on.
 - **Persistent line type, with admin PMs.** The styled persistent line with dismiss and sound; admin help came with the column and uses it (see Deviations).
 - **Mute is server-enforced.** Refuse in `PostOocSystem` while muted, with a system notice to the sender; never a client-side hide.

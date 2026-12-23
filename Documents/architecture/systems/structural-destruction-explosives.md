@@ -102,4 +102,4 @@ Remote triggers, a proximity alert, other grenades and separate-client acceptanc
 ## Related docs
 
 - [Station structural damage plan](../../plans/station_structural_damage.plan.md)
-- [MVP1 combat core](../../milestones/mvp1-nuke-ops.md)
+- Milestone: [working-station.md](../../milestones/working-station.md) W12

@@ -39,8 +39,8 @@ todos:
 
 # Control any entity
 
-Design: [observer.md §5](../design/observer.md) (one possession event), [npcs.md](../design/npcs.md), [admin-tools.md §5](../design/admin-tools.md).
-Debt it closes: [TECH_DEBT §1.41](../architecture/TECH_DEBT.md#141-creatures-cant-take-a-mind).
+Design: [observer.md §5](../../design/observer.md) (one possession event), [npcs.md](../../design/npcs.md), [admin-tools.md §5](../../design/admin-tools.md).
+Debt it closes: [TECH_DEBT §1.41](../../architecture/TECH_DEBT.md#141-creatures-cant-take-a-mind).
 
 ## How /tg/ does it
 

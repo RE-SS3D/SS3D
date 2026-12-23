@@ -1,8 +1,8 @@
-> Implements: [cargo.md](../design/cargo.md) §2–§5 first pass (ordering console, approval gating, ledger, crates, cargo pad); MVP2 CGO slice (cargo minimum)
+> Implements: [cargo.md](../design/cargo.md) §2–§5 first pass (ordering console, approval gating, ledger, crates, cargo pad)
 > Touches systems: cargo (new), machine-interface, comms, id-access, inventory, examine, construction (crowbar check)
 > Status: in-progress
 
-**Progress:** ledger, catalog, console and its panel, supply crate, cargo pad, prefab recipes and tests built. EditMode and the `CargoScenarios` PlayMode scenarios pass. Open: no station map has a cargo bay to place the console and pad in, and multiplayer hasn't been hand-checked.
+**Progress:** ledger, catalog, console and its panel, supply crate, cargo pad, prefab recipes and tests built. EditMode and the `CargoScenarios` PlayMode scenarios pass. Open: only `Firststation` has a cargo bay, and multiplayer hasn't been hand-checked. Serves [crew-life.md](../milestones/crew-life.md) L4.
 
 # Cargo, first pass
 

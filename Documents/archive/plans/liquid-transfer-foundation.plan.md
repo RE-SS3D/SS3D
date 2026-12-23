@@ -67,7 +67,7 @@ todos:
     status: completed
   - id: plan-docs
     content: "blind — each PR: update-system-docs (substances, liquids, cleaning, machine-interface maps), catalog rows CHM1/BAR2/BAR3 status, archive this plan when PR3 merges."
-    status: pending
+    status: completed
 ---
 
 # Liquid transfer foundation
@@ -75,8 +75,8 @@ todos:
 ## Implements
 
 - Catalog rows (`expected-content-station.md`): **CHM1** (dispense into a beaker), **BAR2** (dispense into a glass), **BAR3**'s mechanics (pour drinks together; the drink recipes are the Bartender slice's content), and **BAR4**'s verb (drink; the drunk effect is the Bartender slice). All sit in MVP3, which has no slice file yet; this plan doesn't move any gate.
-- Design: [chemistry.md](../design/chemistry.md) §2 (frozen doesn't pour), §3 (containers and transfer, revised below), §7 (unknowns stay unnamed), §9 (ingestion), §10 (dispenser), §11 (examine). [main-hud.md](../design/main-hud.md) §8 (E and the item row). [inventory-storage.md](../design/inventory-storage.md) §6.
-- Builds on [matter model](../architecture/2026-12_matter-model.md) phases 2, 3 and 6: the ledger, container heat, `BodyReagents`, the recipe table.
+- Design: [chemistry.md](../../design/chemistry.md) §2 (frozen doesn't pour), §3 (containers and transfer, revised below), §7 (unknowns stay unnamed), §9 (ingestion), §10 (dispenser), §11 (examine). [main-hud.md](../../design/main-hud.md) §8 (E and the item row). [inventory-storage.md](../../design/inventory-storage.md) §6.
+- Builds on [matter model](../../architecture/2026-12_matter-model.md) phases 2, 3 and 6: the ledger, container heat, `BodyReagents`, the recipe table.
 - Deviations: none from a design doc. Two from /tg/, both adaptations: the dispenser draws APC power, not a cell (chemistry §10), and the sink keeps the bucket's full fill through the bucket's default step, since SS3D's bucket is 5 L, not /tg/'s 70u.
 
 ## Starting state
@@ -107,7 +107,7 @@ The owner agreed to every recommendation on 2026-12-16, and asked that the pour-
 
 ## Design changes
 
-All in [chemistry.md](../design/chemistry.md), on this branch:
+All in [chemistry.md](../../design/chemistry.md), on this branch:
 
 - §3: drop "drag one container onto another"; dragging moves an item (`inventory-storage.md` §6). Hold and use is /tg/'s `_cup.dm` `interact_with_atom`.
 - §3, new rules: pour into and fill from (/tg/ `_cup.dm` primary and secondary); a set amount per vessel, stepped by the player (/tg/ `reagent_containers.dm` `amount_per_transfer_from_this`, `possible_transfer_amounts`; `sink.dm`); open and sealed containers (/tg/ `__DEFINES/reagents.dm` flags, `soda.dm` `open_soda`); drinking from a held open container (/tg/ `_cup.dm` `try_drink`).

@@ -25,7 +25,7 @@ isProject: false
 
 # Gas canisters
 
-Adds the portable gas canister and the large gas tank: catalog row **ATM4**, `design/atmospherics.md` §6. This first delivery stops short of connector ports. Wrench anchoring and plugging a canister into a port stay in [engineering-tools](engineering-tools.plan.md) PR 5, which already plans them.
+Adds the portable gas canister and the large gas tank: catalog row **ATM4**, `design/atmospherics.md` §6. This first delivery stops short of connector ports. Wrench anchoring and plugging a canister into a port stay in [engineering-tools](../../plans/engineering-tools.plan.md) PR 5, which already plans them.
 
 ## What a player gets
 

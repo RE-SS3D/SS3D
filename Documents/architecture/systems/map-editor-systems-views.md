@@ -48,7 +48,7 @@ The Map Editor's **Atmos**, **Power** and **Patrol** views ([creative-mode.md](.
 - **Atmos and Power issue ids:** `open-end:<line>:<x>:<y>`, `pipe:<Vent|Scrubber|GasPump|Valve|ThreeWay|LineReader|LineFill>:<x>:<y>`, `no-source:<x>:<y>`, `no-sink:<x>:<y>`, `atmos-power:<area>` (category Atmos); `apc-cable:<x>:<y>`, `circuit-source:<x>:<y>`, `circuit-demand:<x>:<y>`, `no-apc:<area>`, `smes-circuit:<x>:<y>` (category Power). The rules (what counts as a source or sink, rated supply against rated demand) are in each analyzer's summary.
 - **Patrol issue ids:** `patrol:<code>:<x>:<y>` (category Patrol): no way there, next beacon missing, no next beacon, name used twice.
 - **An admin-only editor action:** gate it like `MayControlSimulation`, and list its ServerRpc as `AuthorityCheck.Admin` in `ServerRpcAuthorityAuditTests`.
-- **Open questions:** an admin toggle for the views in normal rounds, and in-world scanners, need design in `atmospherics.md` and `electricity.md` first ([map-authoring](../../milestones/map-authoring.md) **Explicitly deferred**). A gas meter's line choice ([#280](https://github.com/henkhooft/SS3D/issues/280)) asks the same "which line is this device on" question as the Atmos hover readout (`AtmosSystemsViewStyle`).
+- **Open questions:** an admin toggle for the views in normal rounds, and in-world scanners, need design in `atmospherics.md` and `electricity.md` first. A gas meter's line choice ([#280](https://github.com/henkhooft/SS3D/issues/280)) asks the same "which line is this device on" question as the Atmos hover readout (`AtmosSystemsViewStyle`).
 
 ## Pitfalls
 
@@ -76,4 +76,4 @@ The Map Editor's **Atmos**, **Power** and **Patrol** views ([creative-mode.md](.
 
 - Design (read-only): [creative-mode.md](../../design/creative-mode.md) §4, §12
 - History: [2026-11_map-editor-systems-views](../../archive/architecture/2026-11_map-editor-systems-views.md) (archived effort: the decisions Q1–Q13 that code comments still cite by number, MetaStation measurements, phase notes)
-- Milestone: [map-authoring](../../milestones/map-authoring.md) A10
+- Milestone: [playing-together.md](../../milestones/playing-together.md) T6

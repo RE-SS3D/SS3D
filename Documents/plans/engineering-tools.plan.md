@@ -28,7 +28,7 @@ isProject: false
 
 # Engineering tools
 
-Builds out the basic engineering tools: screwdriver, wrench, crowbar, wirecutters, welder and multitool. It follows `Documents/design/electricity.md` §3, §4, §6 and §7, `Documents/design/construction.md` §2 and §9, and `Documents/design/hacking-interface.md` (first pass: the wire panel). It serves the Engineer's "restores power" in [mvp1-nuke-ops](../milestones/mvp1-nuke-ops.md) and power in MVP2 S2. None of it is on the *Left for Playtest 1* list, so the owner decides which phases go in before Playtest 1.
+Builds out the basic engineering tools: screwdriver, wrench, crowbar, wirecutters, welder and multitool. It follows `Documents/design/electricity.md` §3, §4, §6 and §7, `Documents/design/construction.md` §2 and §9, and `Documents/design/hacking-interface.md` (first pass: the wire panel). It serves [working-station.md](../milestones/working-station.md) W3, W6 and W8.
 
 The order comes from a survey of /tg/ (below). The tool work that matters most there is panels, wires, cable and anchoring. Everything else is a long tail of one-off objects.
 

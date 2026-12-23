@@ -39,7 +39,7 @@ todos:
 ## Implements
 
 - **Milestone slice:** none. The user asked to leave milestones alone.
-- **Catalog:** AST10 (makeshift spear; listed `later`, MVP3). No row covers machine frames.
+- **Catalog:** AST10 (makeshift spear). No row covers machine frames.
 - **Design:** [construction.md](../design/construction.md) §3, §9, §9a (new), §14; [crafting.md](../design/crafting.md) §2a (new).
 - **Deviations:** none beyond the revisions under **Design changes**.
 

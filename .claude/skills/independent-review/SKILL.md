@@ -142,7 +142,7 @@ Collect **paths and short facts**; pass 1 does the reading.
   - a plan or effort matching the head branch, title or domain;
   - `Documents/…` paths the PR body links, extracted without reading the prose: `… --jq .body | grep -oE 'Documents/[A-Za-z0-9_./-]+\.md(#[A-Za-z0-9_-]+)?' | sort -u`;
   - the design sections their `Implements:` lines cite, and the domain's `Documents/design/<domain>.md`.
-- **Milestone:** `Documents/milestones/INDEX.md` § Current focus, the milestone's **Done when**, and the gate docs it names. For Playtest 1 these are `mvp1-nuke-ops.md` and `test-server.md`, whose slice **Done when** lines (such as T3) count too.
+- **Milestone:** `Documents/milestones/INDEX.md` § Current focus, the milestone's **Done when**, and the gate docs it names. A slice's own "done when" line (such as T4 in `playing-together.md`) counts too.
 - **Deliveries:** over the **whole** diff, the risk route's unread files included. Group the changed files into deliveries from `git diff --stat`, the file names and the spec, not from the PR body or commit messages.
   - A delivery is a change that could ship, and be reverted, on its own.
   - For each, record its files, counted lines, the systems (maps) it touches, the spec that covers it (plan, effort, milestone slice, or "none"), and whether the main delivery needs it (calls into it, or needs it to compile or pass its tests).

@@ -2,7 +2,7 @@
 > Touches systems: persistence, tile, map-editor-creative-hooks, atmospherics, inventory, interactions, furniture
 > Status: in-progress
 
-**Progress:** Slices 1 and 2 built in one PR; EditMode, MapEditor and Atmos scenarios pass; owner hand test pending. Advances [map-authoring.md](../milestones/map-authoring.md) A9.
+**Progress:** Slices 1 and 2 built in one PR; EditMode, MapEditor and Atmos scenarios pass; hand-tested by the owner 2026-11-16. Serves [playing-together.md](../milestones/playing-together.md) T6.
 
 # Object setup persistence (Nov 2026)
 
@@ -45,7 +45,7 @@ A mapper sets up an object in the Map Editor, for example opening a valve or fil
 | Q4 | A setup change made by someone with the editor open becomes an undo step owned by that user and marks the map unsaved. Changes made while playtesting aren't tracked, but a later save captures them, the same as moved items. |
 | Q5 | Dropper and copy carry setup and contents. Placing from the palette always gives the default object. |
 | Q6 | Contents are saved recursively, as deep as the storage rules allow ([inventory-storage.md](../design/inventory-storage.md) §7). |
-| Q7 | Editor users can lock and unlock a locker without an ID. Who has access stays whatever the prefab or room says; per-door access stays deferred ([map-authoring.md](../milestones/map-authoring.md)). |
+| Q7 | Editor users can lock and unlock a locker without an ID. Who has access stays whatever the prefab or room says; per-door access stays deferred. |
 | Q8 | Saved setup is exact. Randomised contents (SS13 loot spawners) is a separate later design. |
 | Q9 | The owner revises [persistence-save.md](../design/persistence-save.md) §3 to say templates hold each object's authored setup, and [inventory-storage.md](../design/inventory-storage.md) §14 to point at it. [creative-mode.md](../design/creative-mode.md) stays unchanged. |
 

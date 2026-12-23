@@ -126,7 +126,7 @@ Not a port: each needs its system or part of it. A screen is built from its card
 
 | Screen | What the game has | Built |
 |--------|-------------------|-------|
-| Out-of-character column | The column, with dead chat, admin help and the Mute OOC setting ([OOC column plan](ooc-column.plan.md)) | Built, and its look ported from the card (2026-12-02, the bigger version 2026-12-06); motion not yet |
+| Out-of-character column | The column, with dead chat, admin help and the Mute OOC setting ([OOC column plan](../archive/plans/ooc-column.plan.md)) | Built, and its look ported from the card (2026-12-02, the bigger version 2026-12-06); motion not yet |
 | Wire panel | Hatches and wires on airlocks and vending machines | Built (2026-12-04) |
 | Ability bar, ghost jump | The bar and the ghost's jump | Built (2026-12-07) |
 | Defibrillator readout | Chest-zone defibrillation | Can start now |

@@ -55,4 +55,4 @@ Hull repair/rebuilding remains the construction milestone's separate work. Damag
 ## Related docs
 
 - [Station structural damage plan](../../plans/station_structural_damage.plan.md)
-- [MVP1](../../milestones/mvp1-nuke-ops.md) M3/M8
+- Milestone: [working-station.md](../../milestones/working-station.md) W12

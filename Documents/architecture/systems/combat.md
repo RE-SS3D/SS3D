@@ -205,6 +205,6 @@ EditMode (`--steps compile,editmode`): `TwoHandGripTests` (any gun, pistols incl
 - Design: [Documents/design/combat.md](../../design/combat.md), [Documents/design/armor.md](../../design/armor.md)
 - Plan: [combat_implementation_plan.md](../../plans/combat_implementation_plan.md) (Phase 3, Phase 5 shipped)
 - Feel pass (M1p subset): Cursor plan `ranged_combat_feel` — muzzle/audio/anims/two-hand/holes/`rangedmarkers` shipped; aim IK was cancelled there, and rifle aim correction later shipped with M1m
-- EVA gear (seal/breach, internals, magboots): [eva-gear.plan.md](../../plans/eva-gear.plan.md)
+- EVA gear (seal/breach, internals, magboots): [eva-gear.plan.md](../../archive/plans/eva-gear.plan.md)
 - Clothing world form: [clothing_world_presentation.plan.md](../../archive/plans/clothing_world_presentation.plan.md), [inventory](inventory.md)
 - [entities](entities.md), [health](health.md), [inventory](inventory.md), [INDEX.md](../INDEX.md)

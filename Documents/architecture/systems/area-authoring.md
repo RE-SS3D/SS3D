@@ -46,7 +46,7 @@ Room controls and Layer View Mode both use `MapEditorView.SwitchRow` via `AddSwi
 ## Depends on / Used by
 
 - **Depends on:** [tile](tile.md), [persistence](persistence.md), [id-access](id-access.md), [area](area.md)
-- **Used by:** [map-authoring milestone](../../milestones/map-authoring.md) A2
+- **Used by:** [map editor slice](../../milestones/playing-together.md) T6
 
 ## Related docs
 

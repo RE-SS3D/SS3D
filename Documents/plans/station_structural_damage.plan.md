@@ -22,7 +22,7 @@ todos:
     status: in_progress
   - id: phase6-repair
     content: "Phase 6: Welder/sheets repair Damaged/Cracked → Intact — moved to Documents/architecture/2026-11_construction-mvp1.md S3"
-    status: pending
+    status: cancelled
   - id: docs-sync
     content: "On each phase ship: architecture effort, structural-destruction system map, INDEX + update-system-docs"
     status: completed

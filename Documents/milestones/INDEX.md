@@ -1,61 +1,46 @@
-# Playable milestones
+# Milestones
 
-Hub for **what to focus on next** and the **dependency trees** that unlock a playable gate.
-Conventions: [Documents/SKILL.md](../SKILL.md) (Milestones section). Domain coverage (designed
-vs built) stays in [architecture/INDEX.md](../architecture/INDEX.md); structural risk in
-[TECH_DEBT.md](../architecture/TECH_DEBT.md).
+What the game is growing towards, and **what to focus on next**. Conventions: [Documents/SKILL.md](../SKILL.md) (Milestones section). What is designed and built, system by system, is in [architecture/INDEX.md](../architecture/INDEX.md); structural risk is in [TECH_DEBT.md](../architecture/TECH_DEBT.md).
 
 ## North star
 
-A 3D Space Station 13. Every gate names the [vision](../design/vision.md) pillars it advances; enabler gates name the gameplay gate they serve.
+A 3D Space Station 13. Every gate names the [vision](../design/vision.md) pillars it advances; the enabler gate serves the others.
+
+## How the gates are cut
+
+A gate is **something a round offers its players**, not a job and not an event. Four gameplay gates cover the pillars, and work on them runs side by side: none waits for another, though single slices do. Jobs cut across all four, so they have no gates. How far each job is, is in the [roadmap's Jobs table](../../ROADMAP.md#jobs).
+
+Regular public playtests try out whatever the latest release holds. They are how we find out what to fix, not something a gate aims for ([playing-together.md](playing-together.md)).
 
 ## Current focus
 
-**Target: Playtest 1** — 8 players play about 3 Nuke Ops rounds on the 24/7 server, in a session announced on Discord ([mvp1-nuke-ops.md](mvp1-nuke-ops.md) M6). Two tracks serve it:
+- **[A working station](working-station.md)** is where most recent work went: gas, liquids, chemistry, fire, the engine, tools. The gap that hurts a round most is W3: cable can't be laid or cut, and a broken APC can't be repaired.
+- **[The story of a round](round-story.md)** is the largest hole. There is no hidden antagonist, nobody can be cuffed, and only a nuke, the operatives' death or the clock ends a round. R3 and R4 (traitor and arrest) come first and need each other, then R5 (evacuation).
+- **[Crew life](crew-life.md)**: L4 (a Cargo Technician who can join, and exports) and L5 (the Janitor) finish the first jobs.
+- **[Bodies and senses](bodies-and-senses.md)**: polish what's there (B4 magazines and a flash, B9 fog-of-war cost, B10 animation).
+- **[Playing together](playing-together.md)**: T4, smooth sessions for everyone.
 
-**Gameplay** — [mvp1-nuke-ops.md](mvp1-nuke-ops.md). Most of the round is built and owner-tested; what's left is short (full list with slice codes: [Left for Playtest 1](mvp1-nuke-ops.md#left-for-playtest-1)):
-
-1. **Test station** (M0): an engineering closet with sheets, glass and floor tiles
-2. **Weapons** (M1c): the stun baton hand test, physical magazines, an M4 armory
-3. **Playtest readiness** (M12): OOC chat during a round is built and in review ([#1585](https://github.com/RE-SS3D/SS3D/pull/1585), [ooc-column plan](../plans/ooc-column.plan.md)); crowbar prying is in
-4. **Fog of war** (M13): play the tile view in a round, and bring its cost on the Metastation under 0.5 ms
-5. **Playtest 1** itself (M6)
-
-Already shipped and owner-tested: movement (M1m), getting shot down (M1s), the nuke (M3), win/lose and the end screen (M4, M5), space and hull breaches (M8), power and lights (M9), repair and rebuild (M10), the lobby (M11), dragging and zero-g (M15, mechanics; drag animations are follow-up).
-
-**Enabler** — [test-server.md](test-server.md), serves Playtest 1:
-
-- **Session stability** (T3): the scheduled multiplayer smoke test is red and needs to go green; 8 clients through a breach gets its real check at Playtest 1. Doors for remote clients, force-end and disk teleport work
-- ~~**24/7 server** (T8)~~ — shipped: the Nuke Ops server is live. Announcing it publicly closes the gate (T5)
-
-**Maintenance** — [map-authoring.md](map-authoring.md): testers are building Nuke Ops maps (A6); triage their reports. A9 object setup shipped in [#277](https://github.com/henkhooft/SS3D/pull/277). A6 is off the critical path.
-
-After Playtest 1, a **feel pass** ordered by what testers report: [mvp1-nuke-ops.md](mvp1-nuke-ops.md) **Explicitly deferred**.
-
-Not focus: Area-id merge on breach, shuttles, PDA and Traitor, handcuffs, ranged stuns, cloning/respawn, full radio, server browser and accounts.
+When two candidates are equal, prefer the pillar recent work hasn't touched ([vision.md](../design/vision.md) §4). Today that is pillar 3, hidden antagonists.
 
 ## Gates
 
 | Gate | Status | Pillars | Depends on | Doc |
 |------|--------|---------|------------|-----|
-| Test server — hop-on/off playtest | in-progress | enabler for MVP1 | — (parallel; reuses MVP1 M5 loop) | [test-server.md](test-server.md) |
-| Map authoring — tester-built maps | in-progress | enabler for MVP1 (maintenance) | test-server T1 | [map-authoring.md](map-authoring.md) |
-| MVP1 — Nuclear Operatives round | in-progress | 2, 4, 6 (1 thin) | — | [mvp1-nuke-ops.md](mvp1-nuke-ops.md) |
-| MVP2 — Bare-bones station round | in-progress | 1, 3, 4, 5 | MVP1 | [mvp2-station-round.md](mvp2-station-round.md) |
-| MVP2b — Station round: full shift | planned | 1, 2, 3 | MVP2 | [mvp2-full-shift.md](mvp2-full-shift.md) |
+| A working station | in-progress | 2, 5 | — | [working-station.md](working-station.md) |
+| Bodies and senses | in-progress | 6, 5 | — | [bodies-and-senses.md](bodies-and-senses.md) |
+| Crew life | in-progress | 1 | — | [crew-life.md](crew-life.md) |
+| The story of a round | in-progress | 3, 4 | — | [round-story.md](round-story.md) |
+| Playing together | in-progress | enabler for the four above | — | [playing-together.md](playing-together.md) |
 
-### Beyond MVP2
+### Beyond these
 
-A sketch, so every gate above sits on a path to a recognizable SS13 shift. No docs or slices until MVP2 is in progress.
-
-- **MVP3 — Departments with depth**: chemistry, a cargo economy, robotics, construction
-- **MVP4 — The full ensemble**: AI and cyborgs, the antagonist roster and evacuation drama on a MetaStation-scale map with 30+ players
+No docs or slices yet: science and research, AI and cyborgs, virology, the full antagonist roster, shuttles that fly, and the full ensemble of jobs on a large map with 30 or more players.
 
 ## How to use
 
-1. Open this hub for current focus.
-2. Open the active gate doc for the dependency tree and slice status.
-3. Follow leaf links into design §§, architecture efforts, or plans for HOW — do not restate them here.
-4. Art: what the game still needs modelled, in order, is the generated [art wishlist](../art-wishlist.md).
-5. Picking work without an owner brief: take a row from [expected-content.md](expected-content.md) **Ready next**. That catalog lists the player interactions a Nuke Ops round should have, with /tg/station as the default gameplay spec, and holds the conflicts the owner still has to decide.
-6. On ship, run `update-system-docs` so slice status and this hub’s current focus stay accurate.
+1. Open this hub for the current focus, then the gate doc for its dependency tree and slices.
+2. Follow a slice's links into design, architecture efforts or plans for the HOW. It isn't restated here.
+3. Picking work without an owner brief: `python3 Tools/generate_roadmap.py --open` lists the open catalog rows by gate and slice, then those no slice names. Take a `must` row from a slice in focus.
+4. The catalogs say what players expect to be able to do, with /tg/station as the default gameplay spec, and hold the conflicts the owner still has to decide: [expected-content.md](expected-content.md) (every round, and Nuke Ops) and [expected-content-station.md](expected-content-station.md) (the jobs).
+5. Art: what the game still needs modelled, in order, is the generated [art wishlist](../art-wishlist.md).
+6. When work ships, run `update-system-docs`, so that rows, slices and this hub's focus stay accurate.

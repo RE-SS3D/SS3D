@@ -47,4 +47,4 @@ The machines that make and move reagents ([chemistry.md](../../design/chemistry.
 ## Related docs
 
 - [chemistry.md](../../design/chemistry.md) §3, §10
-- [liquid-transfer-foundation.plan.md](../../plans/liquid-transfer-foundation.plan.md) PR3, decisions 52–58
+- [liquid-transfer-foundation.plan.md](../../archive/plans/liquid-transfer-foundation.plan.md) PR3, decisions 52–58
