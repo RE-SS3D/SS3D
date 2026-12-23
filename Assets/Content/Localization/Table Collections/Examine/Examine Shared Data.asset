@@ -6047,6 +6047,14 @@ MonoBehaviour:
     m_Key: action.trash_bag_nothing
     m_Metadata:
       m_Items: []
+  - m_Id: 313451587649241088
+    m_Key: furniture.machines.vendors.vendor_jani_drobe.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313451587737321472
+    m_Key: furniture.machines.vendors.vendor_jani_drobe.desc
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

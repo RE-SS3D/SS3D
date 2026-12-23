@@ -6228,6 +6228,15 @@ MonoBehaviour:
     m_Localized: There's nothing there to pick up.
     m_Metadata:
       m_Items: []
+  - m_Id: 313451587649241088
+    m_Localized: JaniDrobe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313451587737321472
+    m_Localized: A self cleaning vending machine capable of dispensing clothing for
+      janitors.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

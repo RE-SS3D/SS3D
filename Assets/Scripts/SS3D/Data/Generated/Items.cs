@@ -22,8 +22,11 @@ namespace SS3D.Data.Generated
         public const string AtmosFilterR = "5e0b09c25d237e2ac9d24483a28a58d7";
         public const string AtmosFilterR2 = "dcc88642be56594528a53c74eb601601";
         public const string AtmosFreezer = "d207e9d10d9729ee395fe737351c569f";
+        public const string AtmosHardsuit = "8ffba0d8394f5e04a904f293d5be1c76";
+        public const string AtmosHardsuitHelmet = "a86f5855e3d277d47a7d0bcfac86596d";
         public const string AtmosHeater = "fb5036c3c7ed963f2bf89c8d637526a3";
         public const string AtmosInjector = "f71edbe17e151c82aad1ec265ffa9d23";
+        public const string AtmosMagboots = "206be6c492b962c41a4e9c60e115d1c4";
         public const string AtmosManifold3 = "0f9043fa6769666faaa893d26d564355";
         public const string AtmosManifold4 = "d4bb90462bc4749cdaa3796b227902b9";
         public const string AtmosMeter = "56a01152a193a795c8bd85889e556118";
@@ -152,10 +155,13 @@ namespace SS3D.Data.Generated
         public const string EmergencyBeacon = "c19bf573c82f40d338294dad7250c7f0";
         public const string EmergencyOxygenTank = "e220e4181141f914aa994d7672ed6ec5";
         public const string Emitter = "4e62116d95046bc97a92efb731e832b2";
+        public const string EngineerHardsuit = "fa4ddcd8f33006e4fbda5d3d7ee4436d";
+        public const string EngineerHardsuitHelmet = "8328ba8c24e102b4c8ffcb4de66ee796";
         public const string EngineeringAirlock = "896ec393918780a7fad3f8324a49e9c3";
         public const string EngineeringAirlockDouble = "2d476f22ee8d77e83b0e825c2ffdb56a";
         public const string EngineeringAirlockDoubleGlass = "b119e2cbc42e4779facd88f2d6056de8";
         public const string EngineeringAirlockGlass = "d020a8373bed0a51795a08585ccb70e3";
+        public const string EngineerMagboots = "132130024a8132d42b5c410e79c59b15";
         public const string EpinephrineMedipen = "7e255db3b61609145ab9c6c9d68ffd80";
         public const string ExternalAirlock = "1cacaf5444f18ce04bc8c1ccf53553f2";
         public const string FacewearGasMask = "bf177f8bab26bc84b87fd9a971004418";
@@ -320,6 +326,10 @@ namespace SS3D.Data.Generated
         public const string MedicalAirlockDouble = "f7b156a04486ec605830084c7a337837";
         public const string MedicalAirlockDoubleGlass = "0bbee4fa46e630f3f86855573917091d";
         public const string MedicalAirlockGlass = "0aa92b8443a89b7db9c67cc91ffe857e";
+        public const string MedicalBelt = "976b4c775f1c32343b3f6af0c1e4bb3b";
+        public const string MedicalHardsuit = "ddc0de131dc8d544e842d14e2416e295";
+        public const string MedicalHardsuitHelmet = "d4369521799f6b54caebb5e4f32ab7a2";
+        public const string MedicalMagboots = "9e9ceea8a8cbaee44a3c5d182c1680ca";
         public const string MedicalPatch = "2332a158259900e4f8a237fa8daff266";
         public const string Medkit = "1e64a1c37be1f7c44a5d242d6ec6da10";
         public const string Megacell = "557a8504c19a16746bebbcac71ffe5f5";
@@ -410,6 +420,7 @@ namespace SS3D.Data.Generated
         public const string PosterHonk = "c566eb6d03dd51cf982fc95c76a68b73";
         public const string PosterHonkMother = "2374c35794d95d2fafdfc70833442a4b";
         public const string PosterHorizontal = "fdaaabc96a55d824a86a3636906240c1";
+        public const string PosterHorizontalRipped = "f5d0c496c245987499ca7a77ed48455c";
         public const string PosterKC13DOESNOTEXIST = "9a9b55a8af9b53a49c0d1189530e41e3";
         public const string PosterLove = "d05e3af048c45dfda194c34da66ffcfb";
         public const string PosterMind = "a8e2d7fb4bb956339611ce3de7729f89";
@@ -442,6 +453,7 @@ namespace SS3D.Data.Generated
         public const string PosterTakeMeHome = "30081abefa235d95a01c0de16d3c2410";
         public const string PosterTheCaptainNeedsYou = "45affce16f7a5aefab9ca63298d53361";
         public const string PosterVertical = "0d6ab6288624c7348bdcbfb81d07088f";
+        public const string PosterVerticalRipped = "3382c7b7c2148bd4b8227a203923591c";
         public const string PowerCell = "de67200a4c96d444f800399a033ddfef";
         public const string PowerCellAdmin = "c69ed93dc225ea049bbf1a02662c48c0";
         public const string PowerCellBluespace = "6a6b0557f82291448952b41ac501eb9b";
@@ -449,6 +461,7 @@ namespace SS3D.Data.Generated
         public const string PowerCellHigh = "40a0ca892165fab4e8cabb2a6e8e7331";
         public const string PowerCellHyper = "e83030e95d3af9a478dc390e5e491123";
         public const string PowerCellSuper = "9c65c1ceb048acd4aaa7549f5a577922";
+        public const string ProximitySensor = "dddee44602ac805499bd8ca4ea901ccc";
         public const string PushBroom = "aa774753dff000b46affdc1c280a1122";
         public const string QuadraticCapacitor = "38dba02ec474eb24f91088dd84a7de58";
         public const string QuadUltraHighPowerMicroLaser = "e1609c0dca7c46c49aa37bd35305ffc4";
@@ -456,6 +469,7 @@ namespace SS3D.Data.Generated
         public const string RadiationSuit = "57c71315fda77c2fdbf84b0cc8989d34";
         public const string RapidPartExchangeDevice = "37be604e4ade5e345a807fcef4369ba1";
         public const string RapidPipeDispenser = "36d67562eac0bc74fb692a5feaf96aff";
+        public const string RobotArm = "cac7a2399ea5a074aa980e320d45effe";
         public const string ScanningModule = "7f383f0fce761424b8753b2c658c2766";
         public const string ScienceAirlock = "c3da5210125827b9a9dabc7443118c6d";
         public const string ScienceAirlockDouble = "326acc6e08196b9078728bd4a9c58b72";
@@ -537,13 +551,13 @@ namespace SS3D.Data.Generated
         public const string SurgeryAirlockDoubleGlass = "0b6018dcc4f397b78b6f9408d0a1ff22";
         public const string SurgeryAirlockGlass = "feea20a91ee07ca20931c4c3e4f152de";
         public const string SurvivalBox = "0a62e47a8ebe56147929293b02be7e27";
-        public const string Syringe = "14d1a8db745557b9bba24cce365b7bb3";
         public const string SyndicateBomb = "4f33f4e24e81db98f94f16cd4bfe04c1";
         public const string SyndicateBombBeacon = "3f4cb34ca7d313d9497131616ada230b";
         public const string SyndicateHardsuit = "e5e035169e67c766b8bc119007b84634";
         public const string SyndicateHardsuitHelmet = "9ae653f88306f6f55bc8000fcbfc2b67";
         public const string SyndicateMagboots = "2ba59995b958400888f44509d7530731";
         public const string SyndicateMiniBomb = "f811d1b8a792159e396e4b258540cd7e";
+        public const string Syringe = "14d1a8db745557b9bba24cce365b7bb3";
         public const string TableBoozeDispenser = "7b74e45100446b440b4b0a12cd6d05ef";
         public const string TableFrameSteel = "e9009aff81f29eb429148fd71961539f";
         public const string TableFrameWood = "672b544ba53de0144aab307a16b085cb";
@@ -566,10 +580,12 @@ namespace SS3D.Data.Generated
         public const string Toolbelt = "40d904629802fc942860ce878e78efef";
         public const string ToolboxBlue = "264ea51d92067c14ebc6633999afac78";
         public const string TrashBag = "1f837c6c402972246972ccf2613662b6";
+        public const string TRayScanner = "0c0ad4d6c46f53b4ca6672595da64fa5";
         public const string TriphasicScanningModule = "a8090cd142fa22243830a0fcec51aa4f";
         public const string TruckerCap = "1ef3c21a685ec2d4e9f0876719839d5f";
         public const string UltraHighPowerMicroLaser = "073b0e853979abb40b9aa2051e5d62c3";
         public const string VendorHotDrinks = "b7976a98a25be4543ba45f1d5e26c072";
+        public const string VendorJaniDrobe = "d73260e3971e49945900c8b468c5626e";
         public const string VendorRobustSoftdrinks = "93faf7e7a5c67b9478c57a0d03340256";
         public const string VendorSecTech = "6f2976f635940684da7f7f4ed7855a8d";
         public const string VendorYouTool = "cc1b7e8558e50594089a64af537ff781";

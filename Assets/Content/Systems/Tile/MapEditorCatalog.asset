@@ -4671,6 +4671,14 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - machines
+  - AssetName: VendorJaniDrobe
+    Mode: 0
+    Subcategory: 105
+    Heading: Vendors
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - machines
   - AssetName: VendorRobustSoftdrinks
     Mode: 0
     Subcategory: 105

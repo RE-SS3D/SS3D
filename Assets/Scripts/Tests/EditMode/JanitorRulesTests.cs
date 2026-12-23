@@ -8,6 +8,7 @@ using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Roles;
 using SS3D.Systems.Substances;
 using SS3D.Systems.Tile;
+using SS3D.UI.MachineInterface;
 using UnityEditor;
 using UnityEngine;
 
@@ -32,6 +33,32 @@ namespace SS3D.Tests.EditMode
             Assert.AreEqual("JumpsuitJanitor", janitor.Loadout.EquipmentAssets[ContainerType.Jumpsuit].name);
             Assert.IsNull(janitor.Loadout.HandLeftAsset);
             Assert.IsNull(janitor.Loadout.HandRightAsset);
+        }
+
+        /// <summary>/tg/'s wardrobes.dm, for the goods the game has. A vendor shows a lost item as "Unknown", with nothing logged.</summary>
+        [Test]
+        public void JaniDrobe_SellsTheJanitorsKitAtTgPrices_ForService()
+        {
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(
+                "Assets/Content/WorldObjects/Furniture/Machines/Vendors/VendorJaniDrobe.prefab");
+            using SerializedObject vendor = new(prefab.GetComponent<VendingMachineController>());
+            Assert.AreEqual((int)Department.Service, vendor.FindProperty("_department").intValue);
+            Assert.AreEqual(50, vendor.FindProperty("_price").intValue);
+            Assert.AreEqual(80, vendor.FindProperty("_premiumPrice").intValue);
+            Assert.AreEqual(0UL, vendor.FindProperty("_requiredAccessBits").ulongValue, "Anyone may buy, as on /tg/");
+
+            SerializedProperty stock = vendor.FindProperty("_productsToDispense");
+            string[] sold = Enumerable.Range(0, stock.arraySize).Select(stock.GetArrayElementAtIndex).Select(entry =>
+            {
+                Object item = entry.FindPropertyRelative("Product").objectReferenceValue;
+                return (item == null ? "Unknown" : item.name) + " x" + entry.FindPropertyRelative("Stock").intValue
+                    + " @" + entry.FindPropertyRelative("Price").intValue;
+            }).ToArray();
+            CollectionAssert.AreEqual(new[]
+            {
+                "JumpsuitJanitor x2 @0", "ShoeHiTop x2 @50", "ShoeGaloshes x2 @150", "Janibelt x2 @0", "FlashlightBlue x2 @50",
+                "PushBroom x2 @0", "WetFloorSign x6 @0", "LightReplacer x2 @0", "TrashBag x2 @0", "Headset x2 @0",
+            }, sold);
         }
 
         [TestCase(0f, 1f, 0, 1)]

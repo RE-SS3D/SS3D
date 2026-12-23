@@ -71,8 +71,9 @@ The ID a buyer reads at the screen (`id-access.md` §6) is the card that pays. T
 | Robust Softdrinks | 35 | 50 | Service |
 | YouTool | 50 | 150 | Engineering |
 | SecTech | 50 | 150 | Security |
+| JaniDrobe | 50 | 80 | Service |
 
-These are the vendors' prices on /tg/ (`code/modules/vending/`). An item with a price of its own there keeps it: a soda can is 45, so each Robust Softdrinks soda is 45 and its canned air, on the premium shelf, 95.
+These are the vendors' prices on /tg/ (`code/modules/vending/`). An item with a price of its own there keeps it: a soda can is 45, so each Robust Softdrinks soda is 45 and its canned air, on the premium shelf, 95. The JaniDrobe's galoshes are 150.
 
 - **Your own department's vendor is cheap.** Someone paid by the department a vendor earns for pays a fifth of the standard price, at least 1. Premium goods are never discounted. The Captain gets the discount at every vendor (`code/modules/vending/vendor/inventory.dm`).
 - **The money goes to that department's budget.**

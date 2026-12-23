@@ -2525,6 +2525,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: d73260e3971e49945900c8b468c5626e
+    m_Address: Assets/Content/WorldObjects/Furniture/Machines/Vendors/VendorJaniDrobe.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: d75ff9a3ac207a84487ec1ee73a676fc
     m_Address: Assets/Content/WorldObjects/Entities/Humanoids/Human/HumanOrgans/HumanLiver.prefab
     m_ReadOnly: 0
