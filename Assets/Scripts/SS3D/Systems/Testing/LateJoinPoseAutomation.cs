@@ -22,6 +22,9 @@ namespace SS3D.Systems.Testing
         /// <summary>How long a rejoined client gives the host's body to settle into its pose (seconds).</summary>
         private const float SettleSeconds = 6f;
 
+        /// <summary>How long the host holds the Downed pose once the client is back: it still has to load the station, then settle (seconds).</summary>
+        private const float LookSeconds = 12f;
+
         private const string Kneel = "kneel";
         private const string Downed = "downed";
 
@@ -69,7 +72,22 @@ namespace SS3D.Systems.Testing
             }
 
             TestSignal.Emit(entity, "LateJoinPoseSet", pose);
-            yield return Wait(() => RemoteClients() > 0, timeoutSeconds, "pose_for_late_join: the client to come back");
+            float backAt = -1f;
+            yield return Wait(() =>
+            {
+                // Shock wears off in about 7 s and the body stands up: hold it down until the client has had its look.
+                if (pose == Downed)
+                {
+                    DragAutomation.KeepDown(entity.GetComponent<HumanHealthController>());
+                }
+
+                if (backAt < 0f && RemoteClients() > 0)
+                {
+                    backAt = Time.time;
+                }
+
+                return backAt >= 0f && (pose != Downed || Time.time - backAt > LookSeconds);
+            }, timeoutSeconds, "pose_for_late_join: the client to come back");
         }
 
         /// <summary>

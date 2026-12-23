@@ -104,12 +104,12 @@ namespace SS3D.Systems.Testing
         }
 
         /// <summary>One-shot: where the root was shown when the first one-shot was applied.</summary>
-        public static Channel OneShot(IReadOnlyList<Frame> frames, float[] speeds) =>
-            AtFirst(frames, speeds, "oneshot", ShotDistance, i => frames[i].OneShotsApplied != frames[0].OneShotsApplied);
+        public static Channel OneShot(IReadOnlyList<Frame> frames) =>
+            AtFirst(frames, "oneshot", ShotDistance, i => frames[i].OneShotsApplied != frames[0].OneShotsApplied);
 
         /// <summary>Presentation: where the root was shown when the body first showed collapsed.</summary>
-        public static Channel Presentation(IReadOnlyList<Frame> frames, float[] speeds) =>
-            AtFirst(frames, speeds, "presentation", CollapseDistance, i => frames[i].Collapsed);
+        public static Channel Presentation(IReadOnlyList<Frame> frames) =>
+            AtFirst(frames, "presentation", CollapseDistance, i => frames[i].Collapsed);
 
         /// <summary>
         /// Gait: the walk-to-run change is a ramp in both the root's speed and the gait value. The time each crosses halfway
@@ -146,7 +146,24 @@ namespace SS3D.Systems.Testing
             return result;
         }
 
-        private static Channel AtFirst(IReadOnlyList<Frame> frames, float[] speeds, string name, float expected, Func<int, bool> changed)
+        /// <summary>
+        /// The root's speed over the window that ends just before frame <paramref name="i"/>: a collapse stops the root, and a
+        /// speed averaged across the stop read 15 ms as 103 ms (mppm:body-timeline, 2026-12-23).
+        /// </summary>
+        private static float SpeedBefore(IReadOnlyList<Frame> frames, int i)
+        {
+            int last = i - 1;
+            int from = last;
+            while (from > 0 && frames[last].Time - frames[from - 1].Time <= 2f * SpeedHalfWindow)
+            {
+                from--;
+            }
+
+            float span = frames[last].Time - frames[from].Time;
+            return span > 0f ? (frames[last].Distance - frames[from].Distance) / span : 0f;
+        }
+
+        private static Channel AtFirst(IReadOnlyList<Frame> frames, string name, float expected, Func<int, bool> changed)
         {
             Channel result = new() { Name = name };
             for (int i = 1; i < frames.Count; i++)
@@ -156,14 +173,15 @@ namespace SS3D.Systems.Testing
                     continue;
                 }
 
-                if (speeds[i] < 0.3f)
+                float speed = SpeedBefore(frames, i);
+                if (speed < 0.3f)
                 {
                     result.Note = $"shown at {frames[i].Distance:F2} m with the root nearly still";
                     return result;
                 }
 
                 double sum = 0;
-                Add(ref result, (expected - frames[i].Distance) / speeds[i], ref sum);
+                Add(ref result, (expected - frames[i].Distance) / speed, ref sum);
                 result = Finish(result, sum, null);
                 result.Note = $"shown at {frames[i].Distance:F2} m";
                 return result;

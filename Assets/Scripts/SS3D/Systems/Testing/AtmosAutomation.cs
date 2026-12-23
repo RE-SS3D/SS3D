@@ -410,6 +410,9 @@ namespace SS3D.Systems.Testing
         {
             for (float elapsed = 0f; elapsed < seconds; elapsed += AtmosConstants.TickInterval)
             {
+                // The server moves an owned body by the wind it broadcast wherever it has sent any, and this wind is in no
+                // patch: forget those, so its step takes what ServerApplyWind holds.
+                AtmosSentWind.Clear();
                 float direction = Mathf.Repeat(elapsed, 4f) < 2f ? 1f : -1f;
                 foreach (Entity body in SubSystems.Get<EntitySubSystem>().SpawnedPlayers)
                 {
@@ -461,8 +464,19 @@ namespace SS3D.Systems.Testing
         private static IEnumerator Wait(Func<bool> condition, float timeoutSeconds, string label)
         {
             float startTime = Time.time;
-            while (!condition())
+            while (true)
             {
+                // The body goes with the connection, and the condition would fail on it without naming the step.
+                if (!InstanceFinder.IsClientStarted && !InstanceFinder.IsServerStarted)
+                {
+                    throw new InvalidOperationException($"The connection ended while waiting for {label}");
+                }
+
+                if (condition())
+                {
+                    yield break;
+                }
+
                 if (Time.time - startTime > timeoutSeconds)
                 {
                     throw new TimeoutException($"Timed out after {timeoutSeconds}s waiting for {label}");

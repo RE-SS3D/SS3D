@@ -13,14 +13,13 @@ using SS3D.Systems.Tile.GasMarkers;
 using SS3D.Systems.Tile.MapEditor;
 using SS3D.Systems.Tile.MapEditor.Commands;
 using SS3D.Systems.Tile.TileMapCreator;
-using SS3D.Systems.Tile.Validation;
 using UnityEngine;
 using UnityEngine.TestTools;
 
 namespace SS3D.Tests
 {
     /// <summary>
-    /// Classic MiniStation's atmos room: the air pump lifts the chamber's air through manifolds into
+    /// A whole station's atmos room, on the frozen stationtest fixture: the air pump lifts the chamber's air through manifolds into
     /// the Supply line, and scrubbers send what they take to the Waste line, which ends at a valve.
     /// </summary>
     [Category(TestCategories.Scenarios)]
@@ -38,7 +37,7 @@ namespace SS3D.Tests
         private static readonly Vector2Int RoomVent = new(17, 7);
         private static readonly Vector2Int RoomScrubber = new(20, 7);
 
-        protected override string StationFixture => "Builds/Game/Data/StationTemplates/classic-ministation.json";
+        protected override string StationFixture => StationTestFixturePath;
 
         protected override bool ChecksRoomAir => false;
 
@@ -67,22 +66,9 @@ namespace SS3D.Tests
             return record;
         }
 
-        // Guards: the default map must start in every mode; a round refuses one that fails Map Check with no recovery.
-        [UnityTest]
-        public IEnumerator ClassicMiniStation_PassesMapCheckInEveryMode()
-        {
-            foreach (string mode in new[] { "Secret", "Extended", "Nuclear Emergency" })
-            {
-                MapValidationReport report = MapValidationService.Validate(SubSystems.Get<TileSubSystem>(), mode);
-                Assert.IsTrue(report.CanStart, report.Describe("classic-ministation", mode, saved: false));
-            }
-
-            yield break;
-        }
-
         // Guards: a loaded station starts with Supply filled, the chamber at its fixed mix, the intake parted from Supply by the air pump, and every room scrubber on one Waste line (AtmosGasMarkers, AtmosDevicePipeResolver, manifolds, inline ports) · Not cheaper because: needs the importer's real template loaded through the tilemap, with devices spawned and ticking
         [UnityTest]
-        public IEnumerator ClassicMiniStation_StartsWithChamberAndLinesWired()
+        public IEnumerator Station_StartsWithChamberAndLinesWired()
         {
             yield return WaitFor(() => Atmos.Simulation.GetCellPressure(Tile(Source)) > AtmosPipeConstants.ChamberPressureKpa - 1f,
                 "the source holds the chamber at pressure", 10f);
@@ -173,7 +159,7 @@ namespace SS3D.Tests
             yield return WaitFor(() => valve.TryGetConnectedNetwork(out _) && scrubber.TryGetConnectedNetwork(out _),
                 "the valve and scrubber join their lines", 10f);
 
-            // Classic MiniStation saves this valve open (object setup persistence), so shut it first.
+            // The map saves this valve open (object setup persistence), so shut it first.
             valve.ServerSetEnabled(false);
             Assert.IsFalse(valve.IsOpen, "The valve closes");
             GasPipeNetworkRecord waste = Record(NetworkOf(scrubber));

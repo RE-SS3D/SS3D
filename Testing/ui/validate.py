@@ -612,10 +612,13 @@ async def stop_play(editor):
 
 
 def mppm_station(scenario):
-    """The fixture map the host script loads with use_station, or None when it loads a shipped map or none."""
+    """The fixture map the host script loads with use_station, or None when it loads a shipped map."""
     script = (MPPM_SCRIPTS / f"{scenario}-host.txt").read_text(encoding="utf-8")
     station = re.search(r"^use_station (\S+)", script, re.MULTILINE)
-    return f"{station[1]}.json" if station and (STATION_FIXTURES / f"{station[1]}.json").exists() else None
+    if not station:
+        raise StepFailed(f"{scenario}-host.txt names no map: add 'use_station testroom Extended' (or atmostest, stationtest) "
+                         "before start_round, or the run depends on the shipped default map")
+    return f"{station[1]}.json" if (STATION_FIXTURES / f"{station[1]}.json").exists() else None
 
 
 async def step_mppm(editor, ctx, scenario):
@@ -623,6 +626,7 @@ async def step_mppm(editor, ctx, scenario):
     the script its smoke: tag names. The main editor hosts; Player2..4 join as clients. Each
     player writes its result under Temp/mppm-automation; any logged error fails the run."""
     await editor.wait_ready()
+    station = mppm_station(scenario)  # copied in for the run: rounds read Data/StationTemplates
     host, clients = f"{scenario}-host", MPPM_CLIENTS.get(scenario, [f"{scenario}-client"])
 
     # Start from stopped clones: a clone reads its smoke: tag at boot, so a reused clone would run
@@ -636,7 +640,6 @@ async def step_mppm(editor, ctx, scenario):
         raise StepFailed(f"MPPM prepare: {error}")
 
     expected = len(clients) + 1
-    station = mppm_station(scenario)  # copied in for the run: rounds read Data/StationTemplates
     if station:
         shutil.copy(STATION_FIXTURES / station, STATION_TEMPLATES / station)
     try:
