@@ -34,6 +34,10 @@ namespace SS3D.Systems.StructuralDamage
         public const float DefaultPlenumMaxIntegrity = 200f;
         /// <summary>Twice the furniture's, as /tg/'s disposal pipe (200) is to its table (100).</summary>
         public const float DefaultDisposalPipeMaxIntegrity = 32f;
+        /// <summary>Gas pipes, pumps, valves and cables go with the disposal pipe beside them. Provisional.</summary>
+        public const float DefaultPipeMaxIntegrity = DefaultDisposalPipeMaxIntegrity;
+        /// <summary>A light, alarm, switch or mirror: the APC's casing. Provisional.</summary>
+        public const float DefaultWallMountMaxIntegrity = 20f;
 
         /// <summary>Remaining fraction at or below which the tile becomes Damaged.</summary>
         public const float DamagedFraction = 0.7f;
@@ -114,6 +118,21 @@ namespace SS3D.Systems.StructuralDamage
         public static bool IsBlastFloor(TileObjectSo so) => so != null && !so.indestructible
             && (so.layer == TileLayer.Plenum || (so.layer == TileLayer.Turf && so.genericType == TileObjectGenericType.Floor));
 
+        /// <summary>
+        /// Pipes, cables and wall mounts: only a blast breaks these. Weapons find a mount by its <see cref="BreakableDevice"/>
+        /// and can't aim at the rest, so they are not <see cref="IsStructural(TileObjectSo)"/>.
+        /// </summary>
+        public static bool IsBlastFitting(TileObjectSo so) =>
+            so != null && !so.indestructible && (IsPipeOrCable(so.layer) || IsWallMount(so.layer));
+
+        public static bool IsWallMount(TileLayer layer) => layer is TileLayer.WallMountHigh or TileLayer.WallMountLow;
+
+        /// <summary>What the turf over it covers; a <see cref="TileLayer.PipeSurface"/> piece stands on the floor instead.</summary>
+        public static bool IsUnderfloor(TileLayer layer) => layer != TileLayer.PipeSurface && IsPipeOrCable(layer);
+
+        private static bool IsPipeOrCable(TileLayer layer) => layer is TileLayer.Wire or TileLayer.PipeSurface
+            or TileLayer.PipeMiddle or TileLayer.PipeLeft or TileLayer.PipeRight or TileLayer.PipeManifold;
+
         public static float ResolveMaxIntegrity(TileObjectSo tileObjectSo)
         {
             if (tileObjectSo == null)
@@ -126,6 +145,10 @@ namespace SS3D.Systems.StructuralDamage
                 return DefaultPlenumMaxIntegrity;
             if (tileObjectSo.layer == TileLayer.Disposal)
                 return DefaultDisposalPipeMaxIntegrity;
+            if (IsPipeOrCable(tileObjectSo.layer))
+                return DefaultPipeMaxIntegrity;
+            if (IsWallMount(tileObjectSo.layer))
+                return DefaultWallMountMaxIntegrity;
             if (tileObjectSo.layer == TileLayer.Turf && tileObjectSo.genericType == TileObjectGenericType.Floor)
                 return DefaultFloorMaxIntegrity;
 

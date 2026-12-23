@@ -279,7 +279,7 @@ namespace SS3D.Systems.StructuralDamage
 
         private void RemoveDestroyed(PlacedTileObject placed, TileCoord coord, StructuralDamageSource source, float force)
         {
-            if (FurnitureStacking.IsFurnitureLayer(placed.Layer))
+            if (FurnitureStacking.IsFurnitureLayer(placed.Layer) || StructuralIntegrityRules.IsWallMount(placed.Layer))
             {
                 foreach (var container in placed.GetComponentsInChildren<SS3D.Systems.Inventory.Containers.AttachedContainer>(true))
                 {
@@ -320,7 +320,9 @@ namespace SS3D.Systems.StructuralDamage
             if (clear.Success)
                 _salvage.SpawnDestroyed(so, dropPosition, dropYaw, source, force, HasSurvivingPlenum(coord));
 
-            if (clear.Success && SS3D.Core.SubSystems.TryGet(out TileSubSystem tiles) && tiles.IsServerInitialized)
+            // A cable or pipe under the floor goes unheard: a big blast takes hundreds, and the floor over each was told.
+            if (clear.Success && !StructuralIntegrityRules.IsUnderfloor(so.layer)
+                && SS3D.Core.SubSystems.TryGet(out TileSubSystem tiles) && tiles.IsServerInitialized)
                 tiles.ServerNotifyStructuralImpact(breakPoint, Vector3.zero, material, StructuralImpactCues.Break(source),
                     StructuralMaterials.HasMechanism(so));
         }
@@ -384,10 +386,9 @@ namespace SS3D.Systems.StructuralDamage
                 foreach (Direction facing in MountFacings)
                 {
                     if (_query.TryGetOccupant(coord, layer, facing, out ITileOccupant occupant)
-                        && occupant is PlacedTileObject mount
-                        && mount.TryGetComponent(out BreakableDevice device))
+                        && occupant is PlacedTileObject mount)
                     {
-                        device.ServerApplyDamage(force, StructuralDamageSource.Blast);
+                        DamageMount(mount, coord, force);
                     }
                 }
             }
@@ -398,14 +399,14 @@ namespace SS3D.Systems.StructuralDamage
                 && !DraggedFurniture.IsAway(_query, machine)
                 && machine.TryGetComponent(out BreakableDevice floorDevice))
             {
-                floorDevice.ServerApplyDamage(force, StructuralDamageSource.Blast);
+                DamageCasing(machine, floorDevice, coord, force);
             }
 
             CollectVisitors(coord);
             foreach (PlacedTileObject visitor in _visitors)
             {
                 if (visitor.TryGetComponent(out BreakableDevice visitingDevice))
-                    visitingDevice.ServerApplyDamage(force, StructuralDamageSource.Blast);
+                    DamageCasing(visitor, visitingDevice, DraggedFurniture.HomeTile(visitor), force);
             }
 
             DamageLooseDevices(coord, force);

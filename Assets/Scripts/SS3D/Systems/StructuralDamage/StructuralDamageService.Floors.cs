@@ -19,9 +19,13 @@ namespace SS3D.Systems.StructuralDamage
             if (_query == null || _construction == null || !float.IsFinite(force) || force <= 0f) return;
             // Damage Plenum before Turf so RemoveDestroyedFloor knows whether hull plating survives.
             if (!PlatingIsHeld(coord)) DamageFloorLayer(coord, TileLayer.Plenum, force);
+            bool openFloor = !_query.TryGetOccupant(coord, TileLayer.Turf, Direction.North, out ITileOccupant cover)
+                || (cover is PlacedTileObject { tileObjectSO: { genericType: TileObjectGenericType.Floor } });
+            bool barePlating = cover == null;
             float through = DamageFloorLayer(coord, TileLayer.Turf, force);
             if (through <= 0f) through = ForceThroughDestroyedTurf(coord, force);
             if (through > 0f) DamageUnderTurf(coord, force, through);
+            DamagePipesAndCables(coord, barePlating ? force : through, openFloor ? force : through);
         }
 
         /// <summary>Whether furniture on the tile keeps its hull whole (<see cref="TileObjectSo.holdsPlating"/>).</summary>
@@ -31,14 +35,14 @@ namespace SS3D.Systems.StructuralDamage
 
         /// <summary>
         /// What gets past an airlock, window or wall this blast destroyed and that is still waiting to come off the map.
-        /// 0 where something stays over the plating: the girder a wall strips to, or the frame of a window that lost its glass.
+        /// A girder is an open skeleton, so a wall stripped to one lets the rest through as well. 0 under a window that lost
+        /// only its glass: the frame took no more than it could hold.
         /// </summary>
         private float ForceThroughDestroyedTurf(TileCoord coord, float force)
         {
             if (!_query.TryGetOccupant(coord, TileLayer.Turf, Direction.North, out ITileOccupant occupant)
                 || occupant is not PlacedTileObject turf
-                || !_pendingByPlaced.TryGetValue(turf, out PendingDemolition queued) || queued.Kind != DemolitionKind.Structure
-                || StructuralSalvageRules.ShouldDowngradeWallToGirder(turf.tileObjectSO, queued.Source, queued.Force)) return 0f;
+                || !_pendingByPlaced.TryGetValue(turf, out PendingDemolition queued) || queued.Kind != DemolitionKind.Structure) return 0f;
             return Mathf.Max(0f, force - StructuralIntegrityRules.ResolveMaxIntegrity(turf.tileObjectSO));
         }
 

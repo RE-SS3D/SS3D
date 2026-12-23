@@ -16,26 +16,6 @@ namespace SS3D.Tests.AssetAudit
     /// </summary>
     public sealed class TileObjectDamageAuditTests
     {
-        /// <summary>
-        /// Ratchet: tile objects on layers structural damage does not reach yet (atmos pipes, cables, wall mounts other than
-        /// the APC). Delete an entry when its object becomes damageable; never add one; mark a new object indestructible or give it a damage path.
-        /// </summary>
-        private static readonly HashSet<string> KnownUndamageable = new()
-        {
-            // Wire
-            "Cables",
-            // PipeLeft / PipeMiddle / PipeRight / PipeManifold
-            "AtmosphericsPipesSupply", "AtmosphericsPipesMixed", "AtmosphericsPipesWaste", "AtmosManifold3", "AtmosManifold4",
-            // PipeSurface
-            "GasPump", "AtmosPumpVolume", "AtmosValveDigital", "AtmosValveManual",
-            "AtmosFilterL", "AtmosFilterR", "AtmosFilterL2", "AtmosFilterR2", "AtmosMixerL", "AtmosMixerR",
-            "AtmosphericsPipesSurface", "AtmosPipesSurfaceBlue", "AtmosPipesSurfaceCyan", "AtmosPipesSurfaceGreen",
-            "AtmosPipesSurfaceOrange", "AtmosPipesSurfacePurple", "AtmosPipesSurfaceRed", "AtmosPipesSurfaceYellow",
-            // WallMountHigh / WallMountLow without a BreakableDevice
-            "LightBulbFixture", "LightTubeFixture", "AirAlarm", "FireAlarm", "LightSwitch", "Mirror",
-            "PosterHorizontal", "PosterVertical", "PosterVerticalRipped", "PosterHorizontalRipped",
-        };
-
         private static GameObject PrefabOf(TileObjectSo so)
         {
             string path = so.PrefabAsset != null ? AssetDatabase.GUIDToAssetPath(so.PrefabAsset.Id) : null;
@@ -54,25 +34,18 @@ namespace SS3D.Tests.AssetAudit
             foreach (TileObjectSo so in all)
             {
                 GameObject prefab = PrefabOf(so);
-                // IsStructural and IsBlastFloor already answer false for indestructible assets; a BreakableDevice does not ask.
+                // IsStructural, IsBlastFloor and IsBlastFitting already answer false for indestructible assets; a BreakableDevice does not ask.
                 bool damageable = StructuralIntegrityRules.IsStructural(so) || StructuralIntegrityRules.IsBlastFloor(so)
-                    || HasBreakableDevice(prefab);
-                bool known = KnownUndamageable.Contains(so.name);
+                    || StructuralIntegrityRules.IsBlastFitting(so) || HasBreakableDevice(prefab);
                 string path = AssetDatabase.GetAssetPath(so);
 
                 if (so.indestructible && damageable)
                     problems.Add($"{path}: marked indestructible but its prefab has a BreakableDevice");
-                else if (so.indestructible && known)
-                    problems.Add($"{path}: marked indestructible; delete it from KnownUndamageable");
-                else if (!so.indestructible && !damageable && !known)
+                else if (!so.indestructible && !damageable)
                     problems.Add($"{path} ({so.layer}): no damage path. Run the structural damage recipes for furniture, "
                         + "or set indestructible on the asset if nothing should ever break it");
-                else if (damageable && known)
-                    problems.Add($"{path}: damageable now; delete it from KnownUndamageable");
             }
 
-            IEnumerable<string> stale = KnownUndamageable.Except(all.Select(so => so.name));
-            problems.AddRange(stale.Select(name => $"KnownUndamageable lists {name}, which no tile object is called"));
             Assert.IsEmpty(problems, string.Join("\n", problems));
         }
 

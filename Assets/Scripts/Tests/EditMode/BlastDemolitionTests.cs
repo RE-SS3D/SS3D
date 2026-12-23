@@ -236,7 +236,8 @@ namespace EditorTests
         [TestCase("TestDoor", TileObjectGenericType.Door, 130f, false, TestName = "Under a door that went, the pipe goes")]
         [TestCase("TestDoor", TileObjectGenericType.Door, 90f, true, TestName = "Little gets past the door, so the pipe stands")]
         [TestCase("TestDoor", TileObjectGenericType.Door, 60f, true, TestName = "Under a door that stands, the pipe stands")]
-        [TestCase("SteelWall", TileObjectGenericType.Wall, 140f, true, TestName = "Under the girder a wall leaves, the pipe stands")]
+        [TestCase("SteelWall", TileObjectGenericType.Wall, 110f, true, TestName = "Little gets past the wall, so the pipe stands")]
+        [TestCase("SteelWall", TileObjectGenericType.Wall, 140f, false, TestName = "A girder left standing doesn't shield the pipe")]
         [TestCase("SteelWall", TileObjectGenericType.Wall, 160f, false, TestName = "Under a wall that went with its girder, the pipe goes")]
         public void PipeUnderDestroyedTurf(string turfName, TileObjectGenericType type, float force, bool survives)
         {
