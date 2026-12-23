@@ -6,6 +6,7 @@ using SS3D.Systems.Comms.UI;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Events;
 using SS3D.Systems.Entities.Humanoid;
+using SS3D.Systems.Entities.Observing;
 using SS3D.Systems.IdAccess;
 using SS3D.Systems.Inputs;
 using SS3D.Systems.Inventory.Containers;
@@ -663,7 +664,7 @@ namespace SS3D.Systems.Comms
             foreach (KeyValuePair<Entity, List<ActiveSpeech>> pair in _activeSpeeches)
             {
                 Entity speaker = pair.Key;
-                if (speaker == null)
+                if (speaker == null || GhostHideAbility.IsHidden(speaker))
                 {
                     continue;
                 }
@@ -742,7 +743,7 @@ namespace SS3D.Systems.Comms
                 for (int i = 0; i < _shownSpeakers.Count; i++)
                 {
                     Entity speaker = _shownSpeakers[i];
-                    if (speaker == null || !_activeSpeeches.TryGetValue(speaker, out List<ActiveSpeech> stack)
+                    if (speaker == null || GhostHideAbility.IsHidden(speaker) || !_activeSpeeches.TryGetValue(speaker, out List<ActiveSpeech> stack)
                         || !LocalSpeechAnchor.TryGetHostPoint(camera, speaker, _layerHost, out Vector2 headPoint))
                     {
                         continue;
