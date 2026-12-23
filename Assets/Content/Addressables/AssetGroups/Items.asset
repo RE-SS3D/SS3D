@@ -1931,7 +1931,7 @@ MonoBehaviour:
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 6b58578bf5b943eeaef221371f344d05
-    m_Address: Assets/Content/WorldObjects/Items/Clothing/HeadsetCommand.prefab
+    m_Address: Assets/Content/WorldObjects/Items/Clothing/HeadsetCaptain.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1947,6 +1947,51 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 9f3789116928440283f9e1b7e504c5c6
     m_Address: Assets/Content/WorldObjects/Items/Clothing/HeadsetScience.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 9436a1262ad7446eb343b35c14329cc9
+    m_Address: Assets/Content/WorldObjects/Items/Clothing/HeadsetClown.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: ab03301f08d64cdea8deae55d8ab36c6
+    m_Address: Assets/Content/WorldObjects/Items/Clothing/HeadsetMime.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: dcbc3af0baaf4111ab52121d3b0cf4cb
+    m_Address: Assets/Content/WorldObjects/Items/Clothing/HeadsetHeadOfSecurity.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 04e520864afd40dc984c4fa4ad61556f
+    m_Address: Assets/Content/WorldObjects/Items/Clothing/HeadsetAtmospheric.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 8c0e7d95828940ed93a1ddfc642b4bc2
+    m_Address: Assets/Content/WorldObjects/Items/Clothing/HeadsetChiefEngineer.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 78d7c934e443488681d199b25ac27d8c
+    m_Address: Assets/Content/WorldObjects/Items/Clothing/HeadsetChiefMedicalOfficer.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 548ddcafdaba4b0fac0e1f9e2734f48f
+    m_Address: Assets/Content/WorldObjects/Items/Clothing/HeadsetResearchDirector.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 1230f118cd114eaf82c704c67b62278b
+    m_Address: Assets/Content/WorldObjects/Items/Clothing/HeadsetQuartermaster.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 0330255339d5467681cdc669f0cfbc8b
+    m_Address: Assets/Content/WorldObjects/Items/Clothing/HeadsetHeadOfPersonnel.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

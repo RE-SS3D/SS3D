@@ -34,7 +34,16 @@ namespace EditorTests
         [TestCase("HeadsetService", "Public", "Service")]
         [TestCase("HeadsetSupply", "Public", "Supply")]
         [TestCase("HeadsetSyndicate", "Syndicate")]
-        [TestCase("HeadsetCommand", "Public", "Engineering", "Medical", "Science", "Security", "Service", "Supply", "Command")]
+        [TestCase("HeadsetClown", "Public")]
+        [TestCase("HeadsetMime", "Public")]
+        [TestCase("HeadsetHeadOfSecurity", "Public", "Security", "Command")]
+        [TestCase("HeadsetAtmospheric", "Public", "Engineering")]
+        [TestCase("HeadsetChiefEngineer", "Public", "Engineering", "Command")]
+        [TestCase("HeadsetChiefMedicalOfficer", "Public", "Medical", "Command")]
+        [TestCase("HeadsetResearchDirector", "Public", "Science", "Command")]
+        [TestCase("HeadsetQuartermaster", "Public", "Supply", "Command")]
+        [TestCase("HeadsetHeadOfPersonnel", "Public", "Engineering", "Medical", "Science", "Security", "Service", "Supply", "Command")]
+        [TestCase("HeadsetCaptain", "Public", "Engineering", "Medical", "Science", "Security", "Service", "Supply", "Command")]
         [TestCase("HeadsetCentCom", "Public", "Engineering", "Medical", "Science", "Security", "Service", "Supply", "Command", "CentCom")]
         public void Headset_HasExactlyItsChannels(string headset, params string[] expected)
         {
@@ -125,7 +134,7 @@ namespace EditorTests
         [TestCase("Doctor", "HeadsetMedical")]
         [TestCase("Security", "HeadsetSecurity")]
         [TestCase("Engineer", "HeadsetEngineering")]
-        [TestCase("Captain", "HeadsetCommand")]
+        [TestCase("Captain", "HeadsetCaptain")]
         public void Job_SpawnsWithItsHeadset(string job, string headset)
         {
             RoleLoadout loadout = Load<RoleLoadout>(Loadouts + job + "Loadout.asset");

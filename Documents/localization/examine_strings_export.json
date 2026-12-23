@@ -433,14 +433,14 @@
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Clothing/Headset.asset",
             "NameKey": "items.clothing.headset.name",
             "DescriptionKey": "items.clothing.headset.desc",
-            "EnName": "Headset",
-            "EnDescription": "A headset for listenting to the station's comms."
+            "EnName": "Civilian Headset",
+            "EnDescription": "A headset for listening to the station's comms."
         },
         {
-            "AssetPath": "Assets/Content/Data/Examine/String/Items/Clothing/HeadsetCommand.asset",
-            "NameKey": "items.clothing.headset_command.name",
-            "DescriptionKey": "items.clothing.headset_command.desc",
-            "EnName": "Command Headset",
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Clothing/HeadsetCaptain.asset",
+            "NameKey": "items.clothing.headset_captain.name",
+            "DescriptionKey": "items.clothing.headset_captain.desc",
+            "EnName": "Captain Headset",
             "EnDescription": "A headset for listening to Command's and every department's comms."
         },
         {
@@ -493,11 +493,74 @@
             "EnDescription": "A headset for listening to CentCom's and every department's comms."
         },
         {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Clothing/HeadsetClown.asset",
+            "NameKey": "items.clothing.headset_clown.name",
+            "DescriptionKey": "items.clothing.headset_clown.desc",
+            "EnName": "Clown Headset",
+            "EnDescription": "A headset for listening to the station's comms."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Clothing/HeadsetMime.asset",
+            "NameKey": "items.clothing.headset_mime.name",
+            "DescriptionKey": "items.clothing.headset_mime.desc",
+            "EnName": "Mime Headset",
+            "EnDescription": "A headset for listening to the station's comms."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Clothing/HeadsetHeadOfSecurity.asset",
+            "NameKey": "items.clothing.headset_head_of_security.name",
+            "DescriptionKey": "items.clothing.headset_head_of_security.desc",
+            "EnName": "Head of Security Headset",
+            "EnDescription": "A headset for listening to Security's and Command's comms."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Clothing/HeadsetAtmospheric.asset",
+            "NameKey": "items.clothing.headset_atmospheric.name",
+            "DescriptionKey": "items.clothing.headset_atmospheric.desc",
+            "EnName": "Atmospheric Headset",
+            "EnDescription": "A headset for listening to Engineering's comms."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Clothing/HeadsetChiefEngineer.asset",
+            "NameKey": "items.clothing.headset_chief_engineer.name",
+            "DescriptionKey": "items.clothing.headset_chief_engineer.desc",
+            "EnName": "Chief Engineer Headset",
+            "EnDescription": "A headset for listening to Engineering's and Command's comms."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Clothing/HeadsetChiefMedicalOfficer.asset",
+            "NameKey": "items.clothing.headset_chief_medical_officer.name",
+            "DescriptionKey": "items.clothing.headset_chief_medical_officer.desc",
+            "EnName": "Chief Medical Officer Headset",
+            "EnDescription": "A headset for listening to Medical's and Command's comms."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Clothing/HeadsetResearchDirector.asset",
+            "NameKey": "items.clothing.headset_research_director.name",
+            "DescriptionKey": "items.clothing.headset_research_director.desc",
+            "EnName": "Research Director Headset",
+            "EnDescription": "A headset for listening to Science's and Command's comms."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Clothing/HeadsetQuartermaster.asset",
+            "NameKey": "items.clothing.headset_quartermaster.name",
+            "DescriptionKey": "items.clothing.headset_quartermaster.desc",
+            "EnName": "Quartermaster Headset",
+            "EnDescription": "A headset for listening to Supply's and Command's comms."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Clothing/HeadsetHeadOfPersonnel.asset",
+            "NameKey": "items.clothing.headset_head_of_personnel.name",
+            "DescriptionKey": "items.clothing.headset_head_of_personnel.desc",
+            "EnName": "Head of Personnel Headset",
+            "EnDescription": "A headset for listening to Command's and every department's comms."
+        },
+        {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Clothing/HeadsetSecurity.asset",
             "NameKey": "items.clothing.headset_security.name",
             "DescriptionKey": "items.clothing.headset_security.desc",
             "EnName": "Security Headset",
-            "EnDescription": "A headset for listenting to the security's comms."
+            "EnDescription": "A headset for listening to Security's comms."
         },
         {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Clothing/HelmetSecurity.asset",

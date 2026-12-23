@@ -14,7 +14,7 @@ PrefabInstance:
       objectReference: {fileID: 11400000, guid: d1e2029105684b30a781cf9eec7e844b, type: 2}
     - target: {fileID: 867287249480193492, guid: db15899bc1eb2794fb2b24129852a209, type: 3}
       propertyPath: _name
-      value: Headset Command
+      value: Headset Captain
       objectReference: {fileID: 0}
     - target: {fileID: 867287249480193492, guid: db15899bc1eb2794fb2b24129852a209, type: 3}
       propertyPath: _asset
@@ -58,7 +58,7 @@ PrefabInstance:
       objectReference: {fileID: 11400000, guid: 8aca7a9be707427d8db54b43da7e32d5, type: 2}
     - target: {fileID: 3346295071430447723, guid: db15899bc1eb2794fb2b24129852a209, type: 3}
       propertyPath: <AssetPathHash>k__BackingField
-      value: 11794522376222478613
+      value: 3683039873809410585
       objectReference: {fileID: 0}
     - target: {fileID: 7016257906270051300, guid: db15899bc1eb2794fb2b24129852a209, type: 3}
       propertyPath: m_RootOrder
@@ -106,7 +106,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8712940276313799639, guid: db15899bc1eb2794fb2b24129852a209, type: 3}
       propertyPath: m_Name
-      value: HeadsetCommand
+      value: HeadsetCaptain
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

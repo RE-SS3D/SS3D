@@ -10,7 +10,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 827764dff5251cd4ebdef8908d68f3dd, type: 3}
-  m_Name: HeadsetCommand
+  m_Name: HeadsetAtmospheric
   m_EditorClassIdentifier: 
-  PrefabAsset: {fileID: 11400000, guid: 613dc071b935445486262f414acdffcf, type: 2}
+  PrefabAsset: {fileID: 11400000, guid: 8d441cdff46e47fe82f40f0aeecaf1bf, type: 2}
   icon: {fileID: 0}

@@ -74,22 +74,36 @@ A bubble means "this is happening at this physical point" — radio isn't a phys
 
 **The headset is the radio** (issue #1913, as in /tg/station, where the headset's keys decide its channels). You hear and talk on a channel only while a headset that carries it is on your ear; one in a pocket, bag or hand does nothing. That goes for lines from station devices too, such as a cargo request.
 
-| Headset | Channels |
-|---|---|
-| Basic | General |
-| Security | General, Security |
-| Engineering | General, Engineering |
-| Medical | General, Medical |
-| Science | General, Science |
-| Service | General, Service |
-| Supply | General, Supply |
-| Command | General, every department, Command |
-| Syndicate | Syndicate |
-| CentCom | General, every department, Command, CentCom |
+| Headset | Worn by | Channels |
+|---|---|---|
+| Civilian | Assistant, Civilian, Janitor, Librarian, Chaplain | General |
+| Clown | Clown | General |
+| Mime | Mime | General |
+| Service | Chef, Bartender, Botanist | General, Service |
+| Security | Security Officer, Warden, Detective | General, Security |
+| Head of Security | Head of Security | General, Security, Command |
+| Engineering | Engineer | General, Engineering |
+| Atmospheric | Atmospheric Technician | General, Engineering |
+| Chief Engineer | Chief Engineer | General, Engineering, Command |
+| Medical | Doctor, Paramedic, Geneticist, Chemist | General, Medical |
+| Chief Medical Officer | Chief Medical Officer | General, Medical, Command |
+| Science | Scientist | General, Science |
+| Research Director | Research Director | General, Science, Command |
+| Supply | Cargo Technician, Miner | General, Supply |
+| Quartermaster | Quartermaster | General, Supply, Command |
+| Head of Personnel | Head of Personnel | General, every department, Command |
+| Captain | Captain | General, every department, Command |
+| CentCom | CentCom officials | General, every department, Command, CentCom |
+| Syndicate | Nuclear Operatives | Syndicate |
+
+Every headset is in the game. Most of these jobs aren't yet; each takes its headset from this table when it's added.
+
+- **A head of staff has their own department and Command.** Only the Head of Personnel and the Captain hear every department. In /tg/ the Head of Personnel has only Service and Command; here they oversee the whole crew.
+- **The Janitor wears the Civilian headset**, not the Service one they have in /tg/.
 
 - **General** is the channel everyone shares, /tg/'s Common. It is grey; each other channel has its own colour.
-- **Syndicate is the operatives' own.** They spawn with its headset, which has no General: they plan in private, but hear neither the crew nor station announcements. No other headset carries it, Command's included. /tg/ locks its operatives' headsets to the team channel the same way.
-- **CentCom** is for Central Command's visitors, and Command doesn't hear it, as in /tg/.
+- **Syndicate is the operatives' own.** They spawn with its headset, which has no General: they plan in private, but hear neither the crew nor station announcements. No other headset carries it, the Captain's included. /tg/ locks its operatives' headsets to the team channel the same way.
+- **CentCom** is for Central Command's visitors, and the heads of staff don't hear it, as in /tg/.
 - **Binary is for robots and the AI**, whose radio is part of them, so they need no headset. They also have General, every department and Command, but not Syndicate or CentCom. /tg/'s silicons share a binary channel and hear the station's too.
 - **Announcements** (§8) reach every headset but the Syndicate's, and robots.
 - **The compose box offers only the channels your headset carries.** A line for a channel it lacks, typed with a slash word or sent after the headset came off, isn't sent, and you're told why. It is never spoken aloud instead: that would give away a private message.

@@ -10,7 +10,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1dadffec94eb9a649b83c858cc4aa7d0, type: 3}
-  m_Name: HeadsetCommand
+  m_Name: HeadsetHeadOfSecurity
   m_EditorClassIdentifier: 
   Type: 0
   Name:
@@ -18,7 +18,7 @@ MonoBehaviour:
       m_TableCollectionName: Examine
     m_TableEntryReference:
       m_KeyId: 0
-      m_Key: items.clothing.headset_command.name
+      m_Key: items.clothing.headset_head_of_security.name
     m_FallbackState: 0
     m_WaitForCompletion: 0
     m_LocalVariables: []
@@ -27,7 +27,7 @@ MonoBehaviour:
       m_TableCollectionName: Examine
     m_TableEntryReference:
       m_KeyId: 0
-      m_Key: items.clothing.headset_command.desc
+      m_Key: items.clothing.headset_head_of_security.desc
     m_FallbackState: 0
     m_WaitForCompletion: 0
     m_LocalVariables: []

@@ -5780,11 +5780,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 312467792917790739
-    m_Key: items.clothing.headset_command.name
+    m_Key: items.clothing.headset_captain.name
     m_Metadata:
       m_Items: []
   - m_Id: 312467792917790740
-    m_Key: items.clothing.headset_command.desc
+    m_Key: items.clothing.headset_captain.desc
     m_Metadata:
       m_Items: []
   - m_Id: 312467792917790741
@@ -5833,6 +5833,78 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 312467792917790752
     m_Key: items.clothing.headset_centcom.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790753
+    m_Key: items.clothing.headset_clown.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790754
+    m_Key: items.clothing.headset_clown.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790755
+    m_Key: items.clothing.headset_mime.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790756
+    m_Key: items.clothing.headset_mime.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790757
+    m_Key: items.clothing.headset_head_of_security.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790758
+    m_Key: items.clothing.headset_head_of_security.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790759
+    m_Key: items.clothing.headset_atmospheric.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790760
+    m_Key: items.clothing.headset_atmospheric.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790761
+    m_Key: items.clothing.headset_chief_engineer.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790762
+    m_Key: items.clothing.headset_chief_engineer.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790763
+    m_Key: items.clothing.headset_chief_medical_officer.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790764
+    m_Key: items.clothing.headset_chief_medical_officer.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790765
+    m_Key: items.clothing.headset_research_director.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790766
+    m_Key: items.clothing.headset_research_director.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790767
+    m_Key: items.clothing.headset_quartermaster.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790768
+    m_Key: items.clothing.headset_quartermaster.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790769
+    m_Key: items.clothing.headset_head_of_personnel.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790770
+    m_Key: items.clothing.headset_head_of_personnel.desc
     m_Metadata:
       m_Items: []
   - m_Id: 312784384763461632

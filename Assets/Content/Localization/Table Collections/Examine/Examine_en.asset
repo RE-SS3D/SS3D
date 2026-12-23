@@ -399,11 +399,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 252934895022239837
-    m_Localized: Headset
+    m_Localized: Civilian Headset
     m_Metadata:
       m_Items: []
   - m_Id: 252934895022239838
-    m_Localized: A headset for listenting to the station's comms.
+    m_Localized: A headset for listening to the station's comms.
     m_Metadata:
       m_Items: []
   - m_Id: 252934895022239839
@@ -411,7 +411,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 252934895022239840
-    m_Localized: A headset for listenting to the security's comms.
+    m_Localized: A headset for listening to Security's comms.
     m_Metadata:
       m_Items: []
   - m_Id: 252934895022239841
@@ -5957,7 +5957,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 312467792917790739
-    m_Localized: Command Headset
+    m_Localized: Captain Headset
     m_Metadata:
       m_Items: []
   - m_Id: 312467792917790740
@@ -6010,6 +6010,78 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 312467792917790752
     m_Localized: A headset for listening to CentCom's and every department's comms.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790753
+    m_Localized: Clown Headset
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790754
+    m_Localized: A headset for listening to the station's comms.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790755
+    m_Localized: Mime Headset
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790756
+    m_Localized: A headset for listening to the station's comms.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790757
+    m_Localized: Head of Security Headset
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790758
+    m_Localized: A headset for listening to Security's and Command's comms.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790759
+    m_Localized: Atmospheric Headset
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790760
+    m_Localized: A headset for listening to Engineering's comms.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790761
+    m_Localized: Chief Engineer Headset
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790762
+    m_Localized: A headset for listening to Engineering's and Command's comms.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790763
+    m_Localized: Chief Medical Officer Headset
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790764
+    m_Localized: A headset for listening to Medical's and Command's comms.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790765
+    m_Localized: Research Director Headset
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790766
+    m_Localized: A headset for listening to Science's and Command's comms.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790767
+    m_Localized: Quartermaster Headset
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790768
+    m_Localized: A headset for listening to Supply's and Command's comms.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790769
+    m_Localized: Head of Personnel Headset
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790770
+    m_Localized: A headset for listening to Command's and every department's comms.
     m_Metadata:
       m_Items: []
   - m_Id: 312784384763461632

@@ -9,8 +9,8 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: d8ba336da0014235becfe02dce35b6ca, type: 3}
-  m_Name: HeadsetCommand
+  m_Script: {fileID: 11500000, guid: 827764dff5251cd4ebdef8908d68f3dd, type: 3}
+  m_Name: HeadsetResearchDirector
   m_EditorClassIdentifier: 
-  Id: 6b58578bf5b943eeaef221371f344d05
-  Database: c2644d7b34e956743a0bc485e7ca5e37
+  PrefabAsset: {fileID: 11400000, guid: af6dee99503f472bba18d48251764eee, type: 2}
+  icon: {fileID: 0}
