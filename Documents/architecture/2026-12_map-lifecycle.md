@@ -2,7 +2,7 @@
 > Touches systems: persistence, tile, map-editor-creative-hooks, rounds-lobby, networking-session (updaters), ci (develop-release), tools
 > Status: in-progress
 
-**Progress:** investigation done 2026-12-19 against `14d105d89`; owner decisions taken the same day (below). Phases 0 and 1 built 2026-12-19 (see [Phase 1 as built](#phase-1-as-built)); phases stack on this branch; Part 1 (phases 0 + 1) is PR #1902. Phase 2 built 2026-12-19 on top (see [Phase 2 as built](#phase-2-as-built)), rebased onto `develop` 2026-12-20 as PR 2; unplaytested. Phase 3 built 2026-12-19 on top of Phase 2, local until PR 2 merges (see [Phase 3 as built](#phase-3-as-built)). Phase 4 built 2026-12-21 on top of Phase 3, also local; the owner replaced its GitHub submission route the same day, because mappers share maps on Discord (see [Phase 4 as built](#phase-4-as-built)). Serves [map-authoring.md](../milestones/map-authoring.md) A6 (adopted maps ship in every release).
+**Progress:** Parts 1 (phases 0 + 1, #1902) and 2 (phase 2, #1924) are merged. Part 3 (phases 3 + 4) is built and is the last one; see the "as built" sections. Investigated 2026-12-19 against `14d105d89`, with the owner decisions below. Changed since: mappers share zips on Discord, so the GitHub submission route went (2026-12-21), and the nightly updater channel was dropped (2026-12-23). Serves [map-authoring.md](../milestones/map-authoring.md) A6 (adopted maps ship in every release).
 
 # Map lifecycle: ownership, distribution and collaboration (Dec 2026)
 
