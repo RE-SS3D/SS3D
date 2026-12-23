@@ -35,7 +35,7 @@ namespace SS3D.Systems.Construction
     /// (<see cref="IGameObjectProvider"/>): tools in hand (C4, welders, wrenches) find the wall through it.</para>
     /// <para>Registered by cell in <see cref="WallPanelSides"/>, through which the map editor edits it face by face.</para>
     /// </summary>
-    public sealed class WallPanels : NetworkActor, IInteractionTarget, IGameObjectProvider, IPersistentSetup, IAdjacencyViewListener,
+    public sealed class WallPanels : NetworkActor, IInteractionTarget, IGameObjectProvider, IGridSidedSetup, IAdjacencyViewListener,
         IWallPanelSides
     {
         /// <summary>Panels are modelled for the classic wall; RE:SS3D's are this much taller.</summary>
@@ -365,19 +365,23 @@ namespace SS3D.Systems.Construction
 
         private WallPanelKind Shown(int side) => WallPanelSides.KindOn(ShownSides, side);
 
-        public string CaptureSetup() => _sides.Value == 0 ? null : JsonUtility.ToJson(new Setup { sides = unchecked((int)_sides.Value) });
+        public string CaptureSetup() => JsonOf(_sides.Value);
 
         public void RestoreSetup(string json)
         {
-            Setup setup = new();
-            if (!string.IsNullOrEmpty(json))
-            {
-                JsonUtility.FromJsonOverwrite(json, setup);
-            }
-
-            _sides.Value = unchecked((uint)setup.sides);
+            _sides.Value = SidesOf(json);
             RefreshAround();
         }
+
+        public string TurnSetup(string json, int quarterTurns) => JsonOf(WallPanelSides.Turn(SidesOf(json), quarterTurns));
+
+        /// <summary>Two rooms sharing this wall each keep their own side's panels.</summary>
+        public string MergeSetup(string standing, string landing) => JsonOf(WallPanelSides.Merge(SidesOf(standing), SidesOf(landing)));
+
+        private static uint SidesOf(string json) =>
+            string.IsNullOrEmpty(json) ? 0 : unchecked((uint)JsonUtility.FromJson<Setup>(json).sides);
+
+        private static string JsonOf(uint sides) => sides == 0 ? null : JsonUtility.ToJson(new Setup { sides = unchecked((int)sides) });
 
         [System.Serializable]
         private sealed class Setup

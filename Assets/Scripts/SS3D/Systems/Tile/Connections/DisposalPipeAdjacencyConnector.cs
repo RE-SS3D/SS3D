@@ -33,7 +33,7 @@ namespace SS3D.Systems.Tile.Connections
     /// </summary>
     public class DisposalPipeAdjacencyConnector : InteractionTargetNetworkBehaviour, IAdjacencyConnector, ICustomAdjacencyRecompute,
         IEditableSetup, IExamineContentProvider, IExamineDescriptionProvider,
-        IStructuralBreak, IDrawnFacing
+        IStructuralBreak, IDrawnFacing, IGridSidedSetup
     {
         /// <summary>
         /// The height a piece wearing the bend up into a machine is drawn at, so it runs from the other pipes' level up to
@@ -421,6 +421,18 @@ namespace SS3D.Systems.Tile.Connections
             // Undo and redo restore a pipe already on the map; a load or placement shapes it afterwards.
             if (_published)
                 Reshape();
+        }
+
+        /// <summary>The ends are a bit per direction, two directions to a quarter turn.</summary>
+        string IGridSidedSetup.TurnSetup(string json, int quarterTurns)
+        {
+            if (string.IsNullOrEmpty(json))
+                return json;
+
+            PipeSetup setup = JsonUtility.FromJson<PipeSetup>(json);
+            int bits = (quarterTurns & 3) * 2;
+            setup.ends = ((setup.ends << bits) | (setup.ends >> (8 - bits))) & 0xFF;
+            return JsonUtility.ToJson(setup);
         }
 
         object IEditableSetup.DescribeSetup() => new PipeSetup

@@ -1,5 +1,6 @@
 using Coimbra;
 using SS3D.Systems.Tile.MapEditor.SystemsView;
+using SS3D.Systems.Tile.MapEditor.TileGroups;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -75,6 +76,16 @@ namespace SS3D.Systems.Tile.MapEditor
             Fill(_preview ??= NewLayer("Preview"), cells, fill, edge, curtain);
         }
 
+        /// <summary>A saved tile group where it would land, each cell in the colour of what it brings.</summary>
+        public void ShowGroup(IReadOnlyDictionary<Vector2Int, TileGroupCellKind> cells)
+        {
+            if (!EnsureRoot())
+                return;
+
+            Fill(_preview ??= NewLayer("Preview"), new HashSet<Vector2Int>(cells.Keys), cell => TileGroupColors.Of(cells[cell]),
+                new Color(0.65f, 1f, 0.68f, 1f), new Color(0.4f, 0.95f, 0.45f, 0.2f));
+        }
+
         public void ClearPreview() => Hide(_preview);
 
         public void ClearSelection() => Hide(_selection);
@@ -125,7 +136,10 @@ namespace SS3D.Systems.Tile.MapEditor
             return new Layer(go, filter);
         }
 
-        private void Fill(Layer layer, IReadOnlyCollection<Vector2Int> cells, Color fill, Color edge, Color curtain)
+        private void Fill(Layer layer, IReadOnlyCollection<Vector2Int> cells, Color fill, Color edge, Color curtain) =>
+            Fill(layer, cells, _ => fill, edge, curtain);
+
+        private void Fill(Layer layer, IReadOnlyCollection<Vector2Int> cells, Func<Vector2Int, Color> fill, Color edge, Color curtain)
         {
             if (cells == null || cells.Count == 0)
             {
@@ -138,7 +152,7 @@ namespace SS3D.Systems.Tile.MapEditor
             foreach (Vector2Int cell in set)
             {
                 Vector3 centre = new(cell.x, 0f, cell.y);
-                _builder.AddSquare(centre, 0.5f, fill);
+                _builder.AddSquare(centre, 0.5f, fill(cell));
                 foreach (Vector2Int neighbour in Neighbours)
                 {
                     if (set.Contains(cell + neighbour))

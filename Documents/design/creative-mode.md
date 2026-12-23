@@ -136,7 +136,10 @@ These are the same findings the map check reports (§8), as warnings with Locate
 - **Rectangle-fill** — for floors, walls and repeated objects. Drag a rectangle; every tile inside gets the selected entry, exactly as if placed one by one.
 - **Path draw** — for cables and pipes. Drag from a start tile to an end tile; the tool lays a straight or right-angled run between them. Nobody hand-clicks two hundred cable tiles.
 - **Room** — drag a rectangle to get a whole room: walls on its border, floor inside, and subfloor under both.
-- **Move a region** — with the Select tool, drag a box round part of the station and move it as one piece.
+- **Move a region** — with the Select tool, drag a box round part of the station and move it as one piece. It can be turned by quarter turns either way while it is dragged.
+- **Tile groups** (owner, 2026-12-23) — save a selection under a name and place it again anywhere, turned by quarter turns either way. Groups belong to no map: one saved on one station can be built on another.
+- **Shared walls** (owner, 2026-12-23) — when a moved or placed room's wall lands on a wall that is already there, the two become one. What the other room had on its side stays.
+- **Empty tiles** (owner, 2026-12-23) — the author chooses whether the empty tiles of a moved or placed selection clear what they land on or leave it.
 - **Copy-paste (stamp)** — select a built region (tiles, objects and areas together) and paste it elsewhere in the same session.
 
 **A bulk operation is one undo step**, not one per tile (§6).
