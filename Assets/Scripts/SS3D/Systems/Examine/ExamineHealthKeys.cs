@@ -19,6 +19,14 @@ namespace SS3D.Systems.Examine
         public const string ShockOther = "examine.health.shock.other";
         public const string PaleOther = "examine.health.pale.other";
 
+        // How drunk they look (chemistry.md §8a), by /tg/'s bands.
+        public const string FlushedSelf = "examine.health.flushed.self";
+        public const string FlushedOther = "examine.health.flushed.other";
+        public const string DrunkSelf = "examine.health.drunk.self";
+        public const string DrunkOther = "examine.health.drunk.other";
+        public const string WastedSelf = "examine.health.wasted.self";
+        public const string WastedOther = "examine.health.wasted.other";
+
         // Tier 0 appearance — shared shape, self vs other copy.
         public const string SelfHurtAndBleeding = "examine.health.self.hurt_and_bleeding";
         public const string SelfBleeding = "examine.health.self.bleeding";
@@ -62,6 +70,13 @@ namespace SS3D.Systems.Examine
         public const string ShockSelfFallback = "I am <k=warn>shaking</k> and feel faint.";
         public const string ShockOtherFallback = "He is <k=warn>pale and shaking</k>.";
         public const string PaleOtherFallback = "He looks <k=warn>pale</k>.";
+
+        public const string FlushedSelfFallback = "I feel warm and a little tipsy.";
+        public const string FlushedOtherFallback = "He is slightly flushed.";
+        public const string DrunkSelfFallback = "I am <k=warn>drunk</k>.";
+        public const string DrunkOtherFallback = "He is <k=warn>flushed</k>, and his breath smells of alcohol.";
+        public const string WastedSelfFallback = "I am <k=warn>very drunk</k>, and the room won't stay still.";
+        public const string WastedOtherFallback = "He looks like a <k=warn>drunken mess</k>.";
 
         public const string SelfHurtAndBleedingFallback = "I am <k=warn>hurt</k> and <k=danger>bleeding</k> from the {0}.";
         public const string SelfBleedingFallback = "I am <k=danger>bleeding</k> from the {0}.";

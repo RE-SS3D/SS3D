@@ -205,6 +205,7 @@ namespace SS3D.Systems.Examine
                 return;
             }
 
+            AppendDrunkLine(snapshot.Drunk, isSelf, sections);
             if (snapshot.Shock >= HealthConstants.ShockWarningThreshold)
             {
                 sections.Add(new ExamineSection(Localized(
@@ -220,6 +221,28 @@ namespace SS3D.Systems.Examine
                 sections.Add(new ExamineSection(Localized(
                     ExamineHealthKeys.PaleOther, null, ExamineHealthKeys.PaleOtherFallback)));
             }
+        }
+
+        private static void AppendDrunkLine(float drunk, bool isSelf, List<ExamineSection> sections)
+        {
+            if (drunk < Drunkenness.FlushedFrom)
+            {
+                return;
+            }
+
+            (string key, string fallback) = drunk switch
+            {
+                >= Drunkenness.StumblesFrom => isSelf
+                    ? (ExamineHealthKeys.WastedSelf, ExamineHealthKeys.WastedSelfFallback)
+                    : (ExamineHealthKeys.WastedOther, ExamineHealthKeys.WastedOtherFallback),
+                >= Drunkenness.VeryFlushedFrom => isSelf
+                    ? (ExamineHealthKeys.DrunkSelf, ExamineHealthKeys.DrunkSelfFallback)
+                    : (ExamineHealthKeys.DrunkOther, ExamineHealthKeys.DrunkOtherFallback),
+                _ => isSelf
+                    ? (ExamineHealthKeys.FlushedSelf, ExamineHealthKeys.FlushedSelfFallback)
+                    : (ExamineHealthKeys.FlushedOther, ExamineHealthKeys.FlushedOtherFallback),
+            };
+            sections.Add(new ExamineSection(Localized(key, null, fallback)));
         }
 
         private static string BuildAppearanceLine(

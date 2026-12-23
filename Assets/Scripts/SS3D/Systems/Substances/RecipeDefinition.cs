@@ -66,7 +66,6 @@ namespace SS3D.Systems.Substances
         [Tooltip("Joules one batch releases; negative for one that takes heat in. A container's temperature moves by this over "
                  + "its heat capacity, so the same reaction warms a vial more than a beaker.")]
         [SerializeField] private float _joulesPerBatch = float.NaN;
-        [SerializeField] private HazardKind _nearMissHazard = HazardKind.GasRelease;
 
         [Header("Rate mode")]
         [Tooltip("It burns where a flame has lit it, at any temperature.")]
@@ -87,7 +86,6 @@ namespace SS3D.Systems.Substances
         public RecipeComponent[] Results => _results;
         public string CatalystReagentId => _catalystReagentId;
         public float JoulesPerBatch => _joulesPerBatch;
-        public HazardKind NearMissHazard => _nearMissHazard;
 
         public bool RequiresCatalyst => !string.IsNullOrEmpty(_catalystReagentId);
 

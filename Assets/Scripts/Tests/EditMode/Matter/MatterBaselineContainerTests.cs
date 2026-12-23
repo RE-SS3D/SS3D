@@ -60,7 +60,11 @@ namespace SS3D.Tests.EditMode.Matter
             var byId = new Dictionary<string, ReagentDefinition>();
             foreach (ReagentDefinition reagent in _registry.Definitions)
             {
-                byId[reagent.Id] = reagent;
+                // The bar's drinks are checked by DrinkContentTests.
+                if (reagent.Category != ReagentCategory.Drink || System.Array.Exists(Reagents, r => r.Id == reagent.Id))
+                {
+                    byId[reagent.Id] = reagent;
+                }
             }
 
             Assert.That(byId.Keys, Is.EquivalentTo(System.Array.ConvertAll(Reagents, r => r.Id)), "a reagent was added or removed: pin it here");
@@ -89,7 +93,7 @@ namespace SS3D.Tests.EditMode.Matter
         }
 
         [Test]
-        public void HeatProduct_From100Ml_WarmsByWhatItDoesToday_AndReleasesGasBelowItsHeat()
+        public void HeatProduct_From100Ml_WarmsByWhatItDoesToday_AndWaitsBelowItsHeat()
         {
             var hot = new List<MixtureEntry> { Entry("heat_precursor", 50f), Entry("water", 50f) };
             var cold = new List<MixtureEntry> { Entry("heat_precursor", 50f), Entry("water", 50f) };
@@ -100,9 +104,9 @@ namespace SS3D.Tests.EditMode.Matter
             Assert.That(warmed.Outcome, Is.EqualTo(ReactionOutcome.Success));
             MatterPin.Within("recipe.heat_product.kelvin", KelvinOver(warmed, hot), 40f, 0.01f);
             MatterPin.Near("recipe.heat_product.ml", MixtureOperations.GetVolume(hot, _registry.IndexOf("heat_product")), 100f, 0.1f);
-            Assert.That(missed.Outcome, Is.EqualTo(ReactionOutcome.NearMiss));
-            Assert.That(missed.Hazard, Is.EqualTo(HazardKind.GasRelease));
-            Assert.That(MixtureOperations.TotalVolumeMl(cold), Is.EqualTo(100f).Within(1e-3f), "a near miss changes nothing");
+            Assert.That(missed.Outcome, Is.EqualTo(ReactionOutcome.Idle));
+            Assert.That(missed.AwaitsTemperature, Is.True);
+            Assert.That(MixtureOperations.TotalVolumeMl(cold), Is.EqualTo(100f).Within(1e-3f), "waiting changes nothing");
         }
 
         private ReactionResolver Resolver() => new(_registry, _registry.Recipes);

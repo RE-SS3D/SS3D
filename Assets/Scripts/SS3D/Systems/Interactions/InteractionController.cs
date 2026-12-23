@@ -618,7 +618,7 @@ namespace SS3D.Systems.Interactions
             _radialMenu.Open(viableInteractions, interactionEvent, RunPickedTargetInteraction);
         }
 
-        private void HandleUse(InputAction.CallbackContext callbackContext) => UseHeldItem();
+        private void HandleUse(InputAction.CallbackContext callbackContext) => UseKeyHold.Run(this, callbackContext.action).Forget();
 
         private void HandlePourAmountUp(InputAction.CallbackContext callbackContext) => TryStepHeldAmount(1);
 
@@ -762,7 +762,7 @@ namespace SS3D.Systems.Interactions
         }
 
         /// <summary>Runs one <see cref="InteractInHand"/> entry, a click's or a menu pick's, from its event's source; false when the owner can't start it now.</summary>
-        private bool RunInHandInteraction(InteractionEntry entry, InteractionEvent interactionEvent, GameObject target)
+        internal bool RunInHandInteraction(InteractionEntry entry, InteractionEvent interactionEvent, GameObject target)
         {
             interactionEvent.Target = entry.Target;
             if (!BeginOwnerInteraction(entry.Interaction, interactionEvent))

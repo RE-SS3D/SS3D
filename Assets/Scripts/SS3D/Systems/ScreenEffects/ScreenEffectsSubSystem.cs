@@ -7,6 +7,7 @@ using SS3D.Rendering.URP;
 using SS3D.Systems.Area;
 using SS3D.Systems.Atmospherics.Visualization;
 using SS3D.Systems.Entities.Events;
+using SS3D.Systems.Screens;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -392,6 +393,14 @@ namespace SS3D.Systems.ScreenEffects
             }
         }
 
+        private static void SwayCamera(float sway)
+        {
+            if (SceneRegistry<CameraFollow>.Count > 0)
+            {
+                SceneRegistry<CameraFollow>.All[0].Sway = sway;
+            }
+        }
+
         private void HandleUpdate(ref EventContext context, in UpdateEvent updateEvent)
         {
             float deltaTime = Time.deltaTime;
@@ -408,6 +417,7 @@ namespace SS3D.Systems.ScreenEffects
                 _chromaticAberration.active = false;
                 _colorAdjustments.active = false;
                 _roomSaturationCurrent = 0f;
+                SwayCamera(0f);
                 ApplyDepthOfField(0f);
                 UpdateParticles(_emberParticles, 0f, true);
                 UpdateParticles(_frostParticles, 0f, false);
@@ -577,6 +587,15 @@ namespace SS3D.Systems.ScreenEffects
             if (shockBuildUp > 0f)
             {
                 AddVignette(shockBuildUp * Mathf.Lerp(0.2f, 0.9f, Heartbeat(1.2f)), new Color(0.08f, 0.06f, 0.08f));
+            }
+
+            float drunk = _currentIntensity[ScreenEffectType.Drunk];
+            SwayCamera(drunk);
+            if (drunk > 0f)
+            {
+                // Swims in and out, and closes in fast near the end: the warning before passing out. Depth of field is too soft for it.
+                healthKawaseTarget = Mathf.Max(healthKawaseTarget, drunk * drunk * Mathf.Lerp(0.45f, 0.8f, Breathe(4.6f)));
+                chromaticAberration += drunk * drunk * 0.8f;
             }
 
             float enclosed = _currentIntensity[ScreenEffectType.Enclosed];

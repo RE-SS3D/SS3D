@@ -21,7 +21,7 @@ MonoBehaviour:
   _boilingPointKelvin: 373.15
   _freezingPointKelvin: 273.15
   _flashPointKelvin: Infinity
-  _metabolismRate: 0.05
+  _metabolismRate: 0.01
   _overdoseThresholdMl: 1000
   _bodyEffects: []
   _solidHeatCapacity: 38
