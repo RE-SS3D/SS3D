@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/Systems/Paper/, Assets/Content/WorldObjects/Items/Functional/Generic/Paper/ and /Stamps/, Assets/Art/Font/Fonts/Paper/, Assets/Art/Textures/Items/Paper/Stamps/
 > Entry points: NetworkedCanvas, Paper (Read / Write, Crumple, Fold, Put together), PaperForm, PaperStack, PaperEditorController, PaperPrefabSetup.SetupAll (editor recipe)
 > Status: partial
-> Verified: feature/paper — 2026-11-30
+> Verified: 10db04bb3 — 2026-12-23
 
 # Paper and networked canvases
 
@@ -12,8 +12,7 @@ now, a borg's built-in writer later) decides what you can do to it: type text in
 straight lines (all a borg gets) or stamp. Click paper with a pen, or use held paper while the other hand holds one,
 to open the **page window**; with nothing to write with, the same window opens read-only. Turn over flips the sheet
 (with a short turning animation). **Done** (or Escape) saves every side's edits in one commit and closes the window
-once the server takes them; a refusal keeps the window open with the reason and a Discard button. Plan and open phases: [paper plan](../../plans/paper.plan.md). There is no design doc; the plan
-carries the owner's spec.
+once the server takes them; a refusal keeps the window open with the reason and a Discard button. Plan and open phases: [paper plan](../../plans/paper.plan.md). Design: [paper.md](../../design/paper.md).
 
 **A page is edits, not pixels.** `NetworkedCanvas` holds each side as an ordered list of `CanvasOp`s (text box,
 stroke, line, stamp), packed into a versioned blob (`CanvasSerializer`) in one `SyncList<byte[]>` entry per side.

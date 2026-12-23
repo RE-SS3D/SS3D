@@ -225,11 +225,7 @@ namespace SS3D.Systems.Comms
                 return;
             }
 
-            // A shock leaves the speaker stuttering for a few seconds (/tg/ adjust_stutter).
-            if (emitter.IsStuttering)
-            {
-                text = SpeechStutter.Apply(text);
-            }
+            text = emitter.ServerImpair(text, MaxMessageLength);
 
             if (!Enum.IsDefined(typeof(SpeechMode), mode)
                 || mode is SpeechMode.Radio or SpeechMode.Announcement)
@@ -263,11 +259,7 @@ namespace SS3D.Systems.Comms
                 return;
             }
 
-            // A shock leaves the speaker stuttering for a few seconds (/tg/ adjust_stutter).
-            if (emitter.IsStuttering)
-            {
-                text = SpeechStutter.Apply(text);
-            }
+            text = emitter.ServerImpair(text, MaxMessageLength);
 
             if (!TryGetChannel(channelId, out CommsChannel channel)
                 || channel.Kind != CommsChannelKind.Radio

@@ -848,6 +848,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - materials & parts
+  - AssetName: CircuitBoardSodaDispenser
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
   - AssetName: CircuitBoardTeslaCoil
     Mode: 2
     Subcategory: 301
@@ -1623,6 +1632,14 @@ MonoBehaviour:
     SearchTags:
     - item
     - clothing
+  - AssetName: GravityGenerator
+    Mode: 0
+    Subcategory: 105
+    Heading: Engineering
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - machines
   - AssetName: GroundingRod
     Mode: 0
     Subcategory: 105
@@ -4542,6 +4559,14 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - furniture
+  - AssetName: TableSodaDispenser
+    Mode: 0
+    Subcategory: 105
+    Heading: Kitchen
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - machines
   - AssetName: TableSteel
     Mode: 0
     Subcategory: 104

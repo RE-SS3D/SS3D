@@ -2,7 +2,7 @@
 > Touches systems: examine, interactions-runtime, interactions-framework, chat-audio-screens, inventory, localization, main-hud
 > Status: in-progress
 
-**Progress:** Phases 1–4 built on `feature/gifted-maxwell-n1nemy` (2026-11-11), awaiting the owner's hand test. Phase 5 has the pipeline, chips, ranker tiers and both first consumers; sound lines and the Actions history are open. Phase 6 has two narrations; failure reasons are open. Decided in the 2026-11 examine grill. Phases 1–3 fix shipped content and serve [mvp1-nuke-ops.md](../milestones/mvp1-nuke-ops.md) M0 (identity at a glance) and M3 (examine shows the nuke state); phases 4–6 build action messages. The out-of-character column is a separate, parallel piece: [ooc-column.plan.md](../plans/ooc-column.plan.md). Visual brief for Claude Design: [examine-feedback-visual-brief.md](../plans/examine-feedback-visual-brief.md). Tests follow the [testing philosophy](2026-11_testing-philosophy.md).
+**Progress:** Phases 1–4 built, except organ condition, lock state and restrained lines. Phase 5 has the pipeline, chips, ranker tiers and both first consumers; sound lines and the Actions history are open. Phase 6: many interactions narrate now; failure reasons are open. Decided in the 2026-11 examine grill. Serves [bodies-and-senses.md](../milestones/bodies-and-senses.md) B7. Visual brief for Claude Design: [examine-feedback-visual-brief.md](../plans/examine-feedback-visual-brief.md). Tests follow the [testing philosophy](2026-11_testing-philosophy.md).
 
 # Examine and action feedback (Nov 2026)
 
@@ -28,8 +28,8 @@ Bring shipped examine up to the revised design, then build action messages on to
 2. **Range bands on the section.** `ExamineSection` gains `Band { Any, Close }`. Providers mark fine print `Close` per `examine.md` §2/§7. The overlay drops `Close` lines when the local player is beyond one tunable (`ExamineConfig.CloseRange`), which replaces `DetailedImageRange`. Client-side: the data is already on every client, so server enforcement buys nothing.
 3. **Live while held.** While the examine key is held, the one examined target's content rebuilds on a 0.1 s throttle, reusing the visibility-poll tick. The cache serves hover only. Rejected: provider `Changed` events (ten existing providers to retrofit, and a forgotten event goes stale silently).
 4. **Resolver fallback for bare items.** An `Item` with no `ExaminableBase` resolves to `Item.Name` plus the generic lines (size class from `Item._sizeClass`; stack count, close band, when `MaxStackSize > 1`). Prefabs add an examinable only for real flavour or a provider. Guarded by an EditMode test and an AssetAudit test (see Tests).
-5. **Self-examine paths.** Remove the no-target fallback. Holding examine on your own model already resolves to the character and shows the self readout (Tier 1 lines plus "You are presenting: [Name], [Job]" from the same identity resolver). Press-and-hold on the vitals cluster shows the same readout while held — momentary, per `examine.md` §4; no click-toggle.
-6. **Provider order** (MVP1-driven): generic size/stack lines → gun round count (close) → door/machine state (powered, bolted, panel open) → disposal tag fix → nuclear device armed/countdown, built with the M3 nuke slice → lock state, when crates and lockers have locks → organ condition (close) → restrained, when restraints exist. The crate manifest waits for cargo. Character Tier 0 already covers visible injuries, dead, unconscious and SSD; reword to the design's coarse phrasing and add keyword tags.
+5. **Self-examine paths.** Remove the no-target fallback. Holding examine on your own model already resolves to the character and shows the self readout (Tier 1 lines plus "You are presenting: [Name], [Job]" from the same identity resolver). Press-and-hold on the vitals cluster shows the same readout while held — momentary, per `examine.md` §4; no click-toggle. (Built differently, 2026-12-14: clicking the vitals column's body icon pins the readout; see Deviations.)
+6. **Provider order:** generic size/stack lines → gun round count (close) → door/machine state (powered, bolted, panel open) → disposal tag fix → nuclear device armed/countdown → lock state, when crates and lockers have locks → organ condition (close) → restrained, when restraints exist. The crate manifest waits for cargo. Character Tier 0 already covers visible injuries, dead, unconscious and SSD; reword to the design's coarse phrasing and add keyword tags.
 7. **Search: UI filtering plus server range.** While the target is conscious, pocket and suit-storage slots render as occupied or empty only; every slot reads plainly once they're dead, unconscious or restrained. The server rejects Search and Take beyond reach. This is presentation only while the SyncList leak stands: [TECH_DEBT.md](TECH_DEBT.md) §1.31 records it, and closing it is its own inventory/FishNet effort. Rejected: a filtered server snapshot for Search (pointless while the SyncList already leaks).
 8. **Action messages are declarative.** An optional `INarratedInteraction` on an interaction returns a narration key and a visibility level (`Public | Close | TargetOnly`, `action-messages.md` §4). The interaction runtime emits it on a successful server-side `Start`. `ActionMessageSubSystem.Narrate(...)` (server) is the escape hatch for non-interaction events: blasts, sound lines.
 9. **Recipients split by privacy.** Payload is a string key plus actor, target and item `NetworkObject` refs and the level — no formatted text on the wire. Public: the server sends to connections within sight-or-hearing range, and each client drops lines its own `VisionSubSystem.IsVisible` rejects (consistent with the screen; the map Pitfall rules out server `LineOfSight`). Close and TargetOnly are filtered on the server, because those are the lines that must not leak. Sound lines: hearing range from `comms.md` §3, sent with the source position so the client places them by direction.
@@ -53,15 +53,15 @@ Each phase is one PR off `develop`, run through `update-system-docs` before merg
 
 - [x] Throttled live rebuild while held; cache for hover only.
 - [x] Resolver fallback for bare `Item`s, with size class and stack count lines. It also covers examinables with no `ExamineData` (soda cans, mug), which showed nothing.
-- [x] Remove the no-target self fallback; "You are presenting…" line. Vitals-cluster press-and-hold waits: the cluster isn't built (see Deviations).
+- [x] Remove the no-target self fallback; "You are presenting…" line. The vitals column's body icon opens the same readout (see Deviations).
 - [x] Extract the identity resolver into a shared utility (Decision 10): `PresentedIdentity`.
 
 ### Phase 3 — Content lines
 
 - [x] Gun round count (close) on the gun item, mirrored to observers by `RangedWeaponRoundsReadout`; energy weapons show charges.
-- [x] Door/machine state provider: powered (both power consumer types). Bolts and maintenance panels don't exist yet.
-- [ ] Disposal tag: `DisposalTag` is its own provider now (`DisposalTagExaminable` deleted); syncing it is an owner decision (see Deviations).
-- [ ] Nuclear device provider, filed against the M3 nuke slice (not built ahead of the device).
+- [x] Door/machine state provider: powered (both power consumer types), airlocks (`AirLockOpener`) and maintenance panels (`MaintenancePanel`).
+- [x] Disposal tag: the destination is a synced field on `Parcel`, which shows it. `DisposalTag` is gone.
+- [x] Nuclear device provider (`Nuke`, `ExamineNukeKeys`).
 - [ ] Organ condition provider (close), via a tier-B recipe on organ prefabs.
 - [ ] Lock state and restrained: follow-ups when locks and restraints exist.
 
@@ -69,7 +69,7 @@ Each phase is one PR off `develop`, run through `update-system-docs` before merg
 
 - [x] Pocket and suit-storage slots occupied/empty only while the target is conscious.
 - [x] Server-side reach check on Search and Take: both already checked reach; the window now also closes when you walk away.
-- [x] Take from anyone in reach (`inventory-storage.md` §9): 1.5 s incapacitated, 3 s open, 4.5 s blind. A conscious victim is warned through `CommsSubSystem.SendPrivateFeed` (`TakeFromCharacterWarning`) until the TargetOnly action line in Phase 5.
+- [x] Take from anyone in reach (`inventory-storage.md` §9): 1.5 s incapacitated, 3 s open, 4.5 s blind. A conscious victim is warned by a TargetOnly action line (`TakeFromCharacterWarning`).
 
 ### Phase 5 — Action-message pipeline
 
@@ -82,7 +82,7 @@ Each phase is one PR off `develop`, run through `update-system-docs` before merg
 
 ### Phase 6 — Narration and failure reasons
 
-- [ ] `INarratedInteraction` on existing interactions that fail `action-messages.md` §2's test: light switch and breaching charge done; consoles, take from character, restrain/inject/bandage open.
+- [ ] `INarratedInteraction` on existing interactions that fail `action-messages.md` §2's test: done for the light switch, breaching charge, take from character, injecting, prying, disposal, the nuclear device and others; the current list is in [action-messages](systems/action-messages.md) and the code. Consoles, restraining and bandaging are open.
 - [ ] `IExplainsFailure` with the first common reasons. Needs a self-only delivery path: the recipient split never sends an actor their own line.
 
 ## Tests
@@ -95,10 +95,9 @@ Each phase is one PR off `develop`, run through `update-system-docs` before merg
 
 Recorded limit: Search's hidden slots are hidden in the UI only until [TECH_DEBT.md](TECH_DEBT.md) §1.31 is paid.
 
-Found while building phases 1–4, open for the owner:
+Found while building phases 1–4:
 
-- **No vitals cluster.** `main-hud.md` §5's cluster isn't built, so self-examine is only pointing at your own model. The press-and-hold readout lands with the cluster.
-- **Disposal tag doesn't replicate.** The tagger adds `DisposalTag` at runtime on the server, and FishNet can't sync a runtime-added component, so only the host sees the tag. Fix options: a synced label field on `Item` (grows a class at its size cap) or a `DisposalTag` NetworkBehaviour on every item prefab via a recipe.
+- **Vitals column, not a press-and-hold.** The column shipped 2026-12-14. Clicking its body icon pins the self readout, which replaces Decision 5's press-and-hold. Pointing at your own model still works.
 - **Department colours.** `<k=dept:…>` tags are written (ID card role, presented job) but render plain until the visual brief returns a palette (`ExamineKeywordFormatter.DepartmentColors`).
 - **Short look wording.** With no ID, a character reads "Unknown crew member in engineering jumpsuit" (outer suit, else jumpsuit, item name lower-cased); the design's article ("an … in an …") would need per-locale grammar.
 - **Organ condition** waits on extraction/surgery: organ items carry no condition yet.
@@ -108,5 +107,5 @@ Found while building phases 1–4, open for the owner:
 ## Related docs
 
 - Maps: [examine](systems/examine.md), [chat-audio-screens](systems/chat-audio-screens.md), [interactions-runtime](systems/interactions-runtime.md), [inventory](systems/inventory.md)
-- Parallel: [ooc-column.plan.md](../plans/ooc-column.plan.md); brief: [examine-feedback-visual-brief.md](../plans/examine-feedback-visual-brief.md)
+- Parallel: [ooc-column.plan.md](../archive/plans/ooc-column.plan.md); brief: [examine-feedback-visual-brief.md](../plans/examine-feedback-visual-brief.md)
 - Policy: [2026-07_agent-first-composition.md](2026-07_agent-first-composition.md)

@@ -1,0 +1,37 @@
+/*
+ * The Ward-Takahashi terminal's palette and type sizes (UI bible, gameplay "smes-wt"). UI Toolkit blends in linear
+ * space, so faint shades are written already mixed with the screen's near-black, not as see-through colours.
+ */
+:root {
+    --wt-phosphor: rgb(120, 255, 160); /* the one colour */
+    --wt-red: rgb(255, 92, 80); /* a fault */
+    --wt-back: rgb(3, 14, 8); /* the screen */
+    --wt-live: rgb(228, 255, 236); /* what the machine is doing now */
+    --wt-dim: rgb(82, 150, 106); /* what never changes */
+    --wt-line: rgb(62, 135, 84);
+    --wt-line-faint: rgb(33, 77, 48);
+    --wt-title: rgb(76, 163, 102);
+    --wt-button: rgb(8, 24, 14);
+    --wt-status: rgb(15, 38, 23);
+    --wt-status-fault: rgb(28, 22, 15);
+    --wt-unit: rgb(160, 183, 168);
+    --wt-unit-fault: rgb(179, 69, 58);
+    --wt-chip: rgba(255, 255, 255, 0.01);
+
+    --wt-type-tag: 9px;
+    --wt-type-small: 10px;
+    --wt-type-value: 13px;
+    --wt-type-status: 15px;
+    --wt-type-brand: 20px;
+    --wt-type-reading: 26px;
+}
+
+/* The parts drawn in code (WtPalette). customStyle only holds what is set on the element itself. */
+.wt-logo,
+.wt-bar,
+.wt-cells,
+.wt-flow__run {
+    --wt-phosphor: rgb(120, 255, 160);
+    --wt-red: rgb(255, 92, 80);
+    --wt-back: rgb(3, 14, 8);
+}

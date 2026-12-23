@@ -5,6 +5,7 @@ using SS3D.Systems.Audio;
 using SS3D.Systems.Combat.Interactions;
 using SS3D.Systems.Electricity;
 using SS3D.Systems.Entities.Humanoid;
+using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Health;
 using SS3D.Systems.Stamina;
 using SS3D.Systems.StructuralDamage;
@@ -86,6 +87,19 @@ namespace SS3D.Systems.Combat
     /// </summary>
     public static class RangedShotResolver
     {
+        /// <summary>Server: a floating shooter coasts back from its shot (<see cref="ZeroGravityRules.ShotRecoil"/>). False when it isn't floating.</summary>
+        private static bool ServerPushFloatingShooter(HumanHealthController shooter, Vector3 shot, bool shotgun)
+        {
+            HumanoidLivingController body = shooter != null ? shooter.GetComponentInParent<HumanoidLivingController>() : null;
+            if (body == null || !body.TryGetComponent(out HumanoidBodyStateMachine state) || !state.Snapshot.IsFloating)
+            {
+                return false;
+            }
+
+            body.ServerAddCoastImpulse(ZeroGravityRules.ShotRecoil(shot, shotgun));
+            return true;
+        }
+
         /// <summary>
         /// Server: raised when a damaging projectile (<see cref="RangedWeaponProfile.BruteDamage"/> or
         /// <see cref="RangedWeaponProfile.BurnDamage"/> &gt; 0) strikes a non-living, non-device surface.
@@ -115,8 +129,8 @@ namespace SS3D.Systems.Combat
                 aimDistance = aimHit.distance;
             }
 
-            float spread = (weapon.CurrentSpreadDegrees(shooter.HorizontalSpeed, aimDistance, shooter.ExertionPenalty)
-                * DownedFireRules.SpreadMultiplier(shooter.HealthState)) + extraSpreadDegrees;
+            float spread = DownedFireRules.Spread(weapon.CurrentSpreadDegrees(shooter.HorizontalSpeed, aimDistance, shooter.ExertionPenalty),
+                shooter.HealthState) + extraSpreadDegrees;
             var rng = new System.Random(unchecked(Environment.TickCount ^ shooter.Seed ^ weapon.RoundsRemaining));
 
             bool resolved = RangedHitscanResolver.TryResolveShot(
@@ -151,9 +165,10 @@ namespace SS3D.Systems.Combat
                 stop += 0.05f;
             }
 
-            // The debug double-barrel pushes its shooter back (ShotgunBlast); every other gun has none.
+            // Every shot pushes a floating shooter back (/tg/ fire_casing's newtonian_move); on the deck only the debug
+            // double-barrel does (ShotgunBlast).
             weapon.TryGetComponent(out ShotgunBlast blast);
-            if (blast != null)
+            if (!ServerPushFloatingShooter(shooter.Health, shotDirection, blast != null) && blast != null)
             {
                 blast.ServerPushShooter(shooter.Health, shotDirection);
             }

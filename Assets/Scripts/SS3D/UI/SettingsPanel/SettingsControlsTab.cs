@@ -145,7 +145,9 @@ namespace SS3D.UI.SettingsPanel
             line.name = "bind-" + row.Id;
             VisualElement left = Element(line, "settings-panel__fixed-label");
             left.Add(LockIcon());
-            Text(left, row.Label, "settings-panel__fixed-text");
+            VisualElement copy = Element(left, "settings-panel__fixed-copy");
+            Text(copy, row.Label, "settings-panel__fixed-text");
+            if (!string.IsNullOrEmpty(row.Hint)) Text(copy, row.Hint, "settings-panel__bind-hint");
             Text(line, row.FixedText ?? KeybindRules.DisplayName(row.Path, row.ModifierPath), "settings-panel__mono settings-panel__fixed-key");
         }
 

@@ -324,7 +324,13 @@ jobs:
         if: ${{ always() && needs.prepare.outputs.run_smoke == 'true' }}
         with:
           name: develop-release-smoke-logs
-          path: Testing/multiplayer/.runs
+          # Each run folder also holds the staged builds and the admin tokens: only the logs go up. The folder's
+          # name starts with a dot, which the action skips by default.
+          include-hidden-files: true
+          path: |
+            Testing/multiplayer/.runs/smoke-set-failed.txt
+            Testing/multiplayer/.runs/*/*/unity.log
+            Testing/multiplayer/.runs/*/*/Logs
           if-no-files-found: ignore
           retention-days: 7
       - name: Upload Linux player builds
@@ -632,11 +638,11 @@ jobs:
               (cd staging && zip -qq -r "../dist/SS3D-Linux-${kind}-${TAG}.zip" "SS3D-Linux-${kind}-${TAG}")
             }
             stage_linux Client build-linux/Game/StandaloneLinux64 Game SS3D-Client \
-              update_ss3d.sh play_ss3d_opengl.sh
+              update_ss3d.sh play_ss3d.sh play_ss3d_opengl.sh
             stage_linux Server build-linux/GameServer/StandaloneLinux64 GameServer SS3D-Server \
               start_ss3d_server.sh
             FILES="$(printf '%s\n%s\n%s' "$FILES" "dist/SS3D-Linux-Server-${TAG}.zip" "dist/SS3D-Linux-Client-${TAG}.zip")"
-            NOTES_LINUX="$(printf -- '- `%s` — unzip, run `Game/SS3D-Client` to open the main menu\n- `%s` — unzip, run `./start_ss3d_server.sh`' "SS3D-Linux-Client-${TAG}.zip" "SS3D-Linux-Server-${TAG}.zip")"
+            NOTES_LINUX="$(printf -- '- `%s` — unzip, run `./play_ss3d.sh` to open the main menu\n- `%s` — unzip, run `./start_ss3d_server.sh`' "SS3D-Linux-Client-${TAG}.zip" "SS3D-Linux-Server-${TAG}.zip")"
           fi
 
           ls -lh dist

@@ -13,10 +13,11 @@ The machines that make and move reagents ([chemistry.md](../../design/chemistry.
 
 **Verbs.** By hand only Put in / Swap vessel and Take out, as /tg/'s use-a-beaker-on-it; dispensing, the amount and the charge are the panel's (`ReagentDispenserInterfaceController`, [machine-interface](machine-interface.md); the UI bible's `#gameplay/chem-dispenser`), never the radial. Take out sits below the panel's Open, so an empty-handed click opens the panel. The panel's amount sets the *vessel's* pour step (`ServerSetStep`), the same setting E steps on the held vessel (decision 56).
 
-**Prefabs.** `DispenserPrefabSetup.SetupAll` wires `ChemicalDispenser` (water, precursor_a, precursor_b, heat_precursor; room temperature) and `TableBoozeDispenser` (water, space_cola; 274.5 K): the slot, the dispenser, an `ElectricDeviceAdjacencyConnector` and the power draw. Both already carry `MachineComponentParts` (the board's parts and cell, kept for teardown); the dispenser's store is separate from it.
+**Prefabs.** `DispenserPrefabSetup.SetupAll` wires `ChemicalDispenser` (water, precursor_a, precursor_b, heat_precursor; room temperature) `TableBoozeDispenser` and `TableSodaDispenser` (/tg/'s 25 taps each, `DrinkSeeds`; 274.5 K; the soda one wears the booze one's model until the art has its own): the slot, the dispenser, an `ElectricDeviceAdjacencyConnector` and the power draw. Both already carry `MachineComponentParts` (the board's parts and cell, kept for teardown); the dispenser's store is separate from it.
 
 ## Start here
 
+- `Editor/BarContentSetup.cs`: makes the soda dispenser, its board and the Bartender job (role, loadout, one slot)
 - `ReagentDispenser.cs`: the slot, taps (`[ReagentIdBoundary]` `ResolveTaps`, once per registry), `ServerPutIn`, `ServerTakeOut` (both through `SingleSlotOps`), `ServerDispense`, `ServerRecharge`
 - `DispenserRules.cs`: pure arithmetic (pour, affordable mL, recharge), tested offline
 - `DispenserInteractions.cs`: `DispenserVerbs.For`, Put in and Take out; the panel narrates with `action.dispense` and `action.dispenser_drained` (`DispenserLines`)
@@ -24,7 +25,7 @@ The machines that make and move reagents ([chemistry.md](../../design/chemistry.
 
 ## Extension points
 
-- **A new dispenser** (a soda fountain, a booze-only one): a prefab with `ReagentDispenser`, its taps and kelvin; add it to `DispenserPrefabSetup`. Taps are reagent ids; an unknown one logs and pours nothing.
+- **A new dispenser**: a prefab with `ReagentDispenser`, its taps and kelvin; add it to `DispenserPrefabSetup`. Taps are reagent ids; an unknown one logs and pours nothing.
 - **Grinder, pill press** ([chemistry.md](../../design/chemistry.md) §10) belong here, beside the dispenser.
 
 ## Pitfalls
@@ -37,7 +38,7 @@ The machines that make and move reagents ([chemistry.md](../../design/chemistry.
 
 - EditMode `ReagentDispenserTests` (Matter): pour from Supply with the census balanced, the room cap, unpowered, a press the store can't pay for, recharge and idle, refused vessels, an unknown tap, and each prefab's slot, taps and power.
 - EditMode `ReagentDispenserPanelTests` (Matter): the panel's snapshot round trip and every bible state (ready, poured, recharging, full, no vessel, drinks).
-- PlayMode `ReagentDispenserScenarios` (category Scenarios): a beaker put in the chem dispenser fills from the panel's taps, Precursor A and B react into Product C, the amount row sets its step, Take out hands it back; the drinks dispenser pours chilled cola into a glass that is drunk. Both on the room's APC through the real prefabs. Run the class alone (`run_tests` `group_names`), not the category.
+- PlayMode `ReagentDispenserScenarios` (category Scenarios): a beaker put in the chem dispenser fills from the panel's taps, Precursor A and B react into Product C, the amount row sets its step, Take out hands it back; the soda dispenser pours chilled cola into a glass that is drunk. Both on the room's APC through the real prefabs. Run the class alone (`run_tests` `group_names`), not the category.
 
 ## Depends on / Used by
 
@@ -47,4 +48,4 @@ The machines that make and move reagents ([chemistry.md](../../design/chemistry.
 ## Related docs
 
 - [chemistry.md](../../design/chemistry.md) §3, §10
-- [liquid-transfer-foundation.plan.md](../../plans/liquid-transfer-foundation.plan.md) PR3, decisions 52–58
+- [liquid-transfer-foundation.plan.md](../../archive/plans/liquid-transfer-foundation.plan.md) PR3, decisions 52–58

@@ -1,6 +1,6 @@
 > Implements: Documents/design/admin-tools.md §1 (every action logged), §2 (Administrator gate), §4 (omniscient examine), §5 (world intervention, the inspector)
 > Touches systems: ingame-console, permissions, inputs, selection, interactions-runtime, ui-shell, machine-interface, health, inventory, roles, furniture, tile, area, atmospherics, electricity, networking
-> Status: in progress
+> Status: in-progress
 
 **Progress:** Drawn and reviewed in the UI bible (`#gameplay/inspect`, 2026-12-11). Phases 1–6 and the bible pass are built, landed as three PRs: the server core (Phase 1, RE-SS3D/SS3D#1768), the client panel (Phase 2 and every row type's drawing, RE-SS3D/SS3D#1776), and the screens (Phases 3–6: Character, Container, Tile, Door). Left open: Freeze and Revive (Phase 3, their own steps) and the items under Later. Map [admin-inspector](systems/admin-inspector.md). Phase order and the three decisions below are the owner's (2026-12-11).
 
@@ -76,7 +76,7 @@ Built differently from the list above (2026-12-11):
 - **No tile quad and no tile chip** yet: tile targets resolve with the Tile kind (Phase 5), so both come with it.
 - **Search is not built.** No row type uses it until Container's Add item (Phase 4), so the search field and its item and tile sources come with their first user.
 - **The panel's parts are its own**, styled from the bible's compact parts (switch, segmented choice, value field, link chip), not the machine controls: the bible draws compact versions, and the machine controls bring the diegetic tokens. Long choices use the shell's `UiSelect`.
-- **The header drag is the panel's own** (left/top, kept on screen), not `PanelDragManipulator`, which moves by translate and has no reset for reopening at the mouse. It stays in the map editor.
+- **The header drag is the panel's own** (left/top, kept on screen), not `PanelDragManipulator`, which moves by translate and has no reset for reopening at the mouse. The map editor and the SMES terminal share that one, in `SS3D.UI.Shell`.
 - **Row undo.** A row carries `UndoId`, the log line its arrow reverses, so Overview and All fields can undo without the Log tab (a field on `InspectRow`; Protocol-Bump).
 - **Jump to** came in Phase 1 (server side); this phase draws it in the footer.
 - **A gone target keeps the panel open** on "X is no longer there", with back and close, instead of closing it.
@@ -187,7 +187,7 @@ Built differently from the bible:
 
 ### Later (not this effort)
 
-- Kinds for APCs, SMES and other machines; until then they get Generic plus All fields.
+- Kinds for APCs and other machines (the SMES has one, `SmesInspectorKind`); until then they get Generic plus All fields.
 - Several panels pinned at once; a world mark on things an admin changed (the bible card's open questions 3 and 4).
 - The admin log persisted across rounds and browsed in the admin panel (admin-tools §6–§7).
 

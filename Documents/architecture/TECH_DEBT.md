@@ -1,6 +1,6 @@
 # Technical debt tracker
 
-**Last updated:** 2026-12-21 (§1.42: rule, guards and parity checks landed; 2026-12-20: §1.43 resolved by typed interaction ids; earlier the same day, re-audit for bug classes and bloat: §1.42–§1.46 new; §1.5, §1.24, §1.29, §1.34, §1.39, §1.40 and §4 refreshed)
+**Last updated:** 2026-12-23 (checked against the code: §1.42 resolved; §1.5, §1.10, §1.19, §1.34, §1.36, §1.41, §1.46, §4 and the paydown order refreshed)
 
 Re-audited against `f4f13891` (734 commits since `06316a98`, the ~180 bug fixes among them, and the open
 issues). §1.33–§1.39 are new from that audit; §1.9, §1.10, §1.14, §1.15, §1.19–§1.21, §1.24 and §1.31 were
@@ -40,16 +40,16 @@ become a second copy of the maps.
 Re-ranked 2026-12-20 by the bugs each item causes and the bloat it multiplies; the phases are in
 [2026-12_contributor-scale-debt.md](2026-12_contributor-scale-debt.md):
 
-1. **Live bugs and dangerous tools** ([§4](#4-known-correctness-bugs-living-in-shipped-infrastructure)): small, Phase J.
-2. **Session scope and start order** ([§1.34](#134-no-session-scope-or-start-order-contract)): the most frequent bug class, still
-   producing fixes every few days, Phase E.
-3. **Peers read the server's values** ([§1.42](#142-peers-compute-rules-from-their-own-inputs)) and the `[Server]` attribute ban, Phase L.
-4. **Single owners** ([§1.40](#140-state-with-no-single-owner)): the body's unowned movement and Animator first (Phase K; bone physics and lights have theirs), then
+1. **Single owners** ([§1.40](#140-state-with-no-single-owner)): the body's unowned movement and Animator first (K2 and the rest of K4), then
    knockdown, property blocks, focus and HUD (Phase I), and hand actions and pose ([§1.20](#120-hand-actions-and-upper-body-pose-have-no-single-owner), Phase F).
-5. **Merge gates and guardrails** ([§1.10](#110-play-mode--multiplayer-verification-is-optional-in-practice), [§1.35](#135-editor-passes-build-breaks), [§1.36](#136-guardrails-erode-instead-of-holding)): Phases A and B.
-6. **Bloat that multiplies:** content from data and one editor menu ([§1.44](#144-content-recipes-are-both-generator-and-source-of-truth), [§1.5](#15-one-off-editor-rebuild-menu-proliferation-data-codegen), Phase M),
-   one tool resolver ([§1.39](#139-copied-shapes-in-new-features); typed interaction ids, §1.43, are done), central files ([§1.33](#133-features-extend-through-central-files), Phase C),
+2. **The client's memory growth** ([§4](#4-known-correctness-bugs-living-in-shipped-infrastructure)): the one live bug of Phase J without a known cause.
+3. **Bloat that multiplies:** content from data and one editor menu ([§1.44](#144-content-recipes-are-both-generator-and-source-of-truth), [§1.5](#15-one-off-editor-rebuild-menu-proliferation-data-codegen), Phase M),
+   one tool resolver ([§1.39](#139-copied-shapes-in-new-features)), central files ([§1.33](#133-features-extend-through-central-files), Phase C),
    and one UI design system ([§1.45](#145-the-ui-has-no-single-design-system), Phase N).
+4. **What the merge gates still miss** ([§1.10](#110-play-mode--multiplayer-verification-is-optional-in-practice), [§1.35](#135-editor-passes-build-breaks), [§1.36](#136-guardrails-erode-instead-of-holding)): Phases A and B.
+
+Closed since the 2026-12-20 ranking: the other live bugs (Phase J), session scope and start order ([§1.34](#134-no-session-scope-or-start-order-contract), Phase E),
+peers reading the server's values (§1.42, Phase L) and typed interaction ids (§1.43).
 
 Deliberately lower: class size and god classes (§1.9), the assembly split (§1.24, Phase G) and the legacy UI catalogs (§1.4)
 make code harder to read, not behaviour harder to predict, and an agent handles them well when they are scheduled. Hidden
@@ -123,11 +123,11 @@ pose editor, the icon baker, Import DMM), merge 24 into 5 (12 preview menus into
 rebuilds into the umbrella, 3 character-art imports into one), move 18 (13 per-domain "Run All" menus into one recipe
 registry, 3 `SS3D/Dev` toggles into the F1 menu, the ruleset sync into a test), delete 9. Causes:
 - The tier-B policy asks for one "Run All" menu per domain, which gave 13 submenus and no entry point that runs them all.
-- Recipes call each other through menu-path strings (`CleanbotRecipe` → "Reseed Supply Catalog"), so a renamed menu breaks a recipe silently.
 - About 8 recipes are on no menu and in no aggregator (`AdminInspectorHubRecipe`, `FloorLiquidHubRecipe`, `WallPanelRecipe`,
   `FireExtinguisherSetup`, `GasSensorSetup`, the `Disposal*` setups): finished one-shots or drifted out of "run all".
-- `NetworkSystemsHub.prefab` has 7 writers: the full rebuild, five append recipes and the Substances recipe.
-- [editor-tooling-tiers](2026-07_editor-tooling-tiers.md) still lists the hub rebuild as tier A (see §4).
+- `NetworkSystemsHub.prefab` has 8 writers: seven append recipes and the Substances recipe.
+
+Phase J deleted the hub rebuild, the supply catalog reseed, Apply Job Kits and the Examine migration menus afterwards, so the counts above are a little high.
 
 Target: about 16 human-facing items (Build ×3, one "Rebuild All Generated Content", one "Run All Content Recipes", a few
 windows, Perf) plus the Testing pilots. Validation stays in EditMode and AssetAudit tests, not menus. Scheduled as
@@ -213,15 +213,15 @@ develop. Such a type may only shrink, and no type may pass 900; growth needs the
 
 ### 1.10 Play Mode / multiplayer verification is optional in practice
 
-**Blast radius: high — trend: getting worse with more contributors**
+**Blast radius: high — trend: shrinking (PlayMode runs on PRs; multiplayer is still optional)**
 
-**2026-12-04:** none of the 88 PlayMode scenario files runs on a PR unless it carries the `test:multiplayer` label, and
-none runs on a fork PR. Two contributor PRs merged regressions that the existing scenarios catch: C4 on panelled
-walls and unlocked crates (`1baf72247`). The nightly was red 8 days running (henkhooft/SS3D#200). Scenarios also
-read machine state (the saved character and job, quality, Game-view size; `e8db13ca`, `dc2624cb1`) and
-batchmode-only traps (`WaitForEndOfFrame`, `e85ab7f05`), so they can land on develop already red. Local validation
-(`validate.sh`) needs Linux, the Unity MCP server and X11. Fix: [contributor-scale debt](2026-12_contributor-scale-debt.md)
-Phase B.
+PRs run the PlayMode fixtures that their **PlayMode:** line declares or that the rules plan from the diff
+(`Tools/ci/playmode_plan.py`). The result is judged against develop's last nightly, and known flaky fixtures are
+quarantined in `Tools/ci/flaky-playmode.txt` ([testing philosophy](2026-11_testing-philosophy.md) D13–D15). What is left:
+- The multiplayer smoke set runs nightly or on the `test:multiplayer` label, never by default on a PR.
+- Local validation (`validate.sh`) needs Linux, the Unity MCP server and X11.
+- `HullBreach_BlowsLooseItemIntoSpace_WhereItComesToRest` (`scenarios:Environment`) failed 3 of 10 runs on one commit and
+  0 of 6 on another. A passing run takes about 10.6 s against its 10 s wait, so it may be the timing; it isn't quarantined.
 
 **Current tooling:** [Tools/build_client_and_server.sh](../../Tools/build_client_and_server.sh)
 builds Linux client/server binaries via Unity batchmode (close the project's Editor first).
@@ -230,23 +230,13 @@ EditMode, PlayMode, stale client/server builds and the smoke set; `--weekly` dri
 visual, lifecycle and remote-client pilots (the sandbox pilot is on demand). Both paths require an
 installed Unity Editor; the scripts do not make runtime verification automatic at merge time.
 
-**CI configuration:** [editmodetestrunner.yml](../../.github/workflows/editmodetestrunner.yml)
-runs EditMode; [multiplayer-smoke-test.yml](../../.github/workflows/multiplayer-smoke-test.yml)
-runs PlayMode and then the smoke set (`late-join`, `reconnect`, `observer-sync`; `sandbox-reset`
-and `nukeops-round` nightly only) against real client/server builds on manual dispatch, labeled PRs
-(`test:multiplayer`) and a nightly schedule. PlayMode and the smoke set are nightly gates, not
-merge gates, and local full validation is not enforced before merge. The load/soak runner is local
-tooling, not a scheduled soak service
-([networking-session.md](systems/networking-session.md) §Tests).
+**CI configuration:** [editmodetestrunner.yml](../../.github/workflows/editmodetestrunner.yml) runs EditMode on
+GitHub-hosted runners; [multiplayer-smoke-test.yml](../../.github/workflows/multiplayer-smoke-test.yml) runs PlayMode and the
+smoke set against real client and server builds. The load/soak runner is local tooling, not a scheduled soak service
+([networking-session.md](systems/networking-session.md) §Tests). Headless smoke still cannot prove rendered selection and
+drop behavior, or a whole Nuke Ops round.
 
-**Last recorded CI observation (2026-10-31):** no smoke pass since 2026-10-01; 10-05/06 failed,
-10-07 through 10-19 waited for the runner and were cancelled. Checked 2026-11-01: there have been no
-runs since, because GitHub has the workflow `disabled_inactivity`; re-enable it
-(`gh workflow enable multiplayer-smoke-test.yml`) and confirm the self-hosted runner picks jobs up. Recheck runs and runner
-availability before claiming CI coverage is healthy. Headless smoke still cannot prove rendered
-selection/drop behavior or the Nuke Ops happy path.
-
-- Related: [networking-session.md](systems/networking-session.md), [Testing/ui/README.md](../../Testing/ui/README.md), [test-server.md](../milestones/test-server.md) T3
+- Related: [networking-session.md](systems/networking-session.md), [Testing/ui/README.md](../../Testing/ui/README.md), [playing-together.md](../milestones/playing-together.md) T4
 
 ### 1.11 StyleCop disabled repo-wide with no replacement gate
 
@@ -376,7 +366,7 @@ server past-map conclusions on `TileMapLoaded`, and keep sparse-client *conseque
 
 ### 1.18 Structural impact traffic unmeasured
 
-Every landed hit on a structure now sends `RpcStructuralImpact`, and any non-steel break sends one per destroyed tile. A shot on a structure drops its `RpcPlayAudioSource`, so gunfire traffic should fall, but nobody has measured the net change; the owner dropped that measurement from [ambience-and-impact-audio](../archive/architecture/2026-11_ambience-and-impact-audio.md). Measure it if [test-server.md](../milestones/test-server.md) T3 runs over budget during a firefight.
+Every landed hit on a structure now sends `RpcStructuralImpact`, and any non-steel break sends one per destroyed tile. A shot on a structure drops its `RpcPlayAudioSource`, so gunfire traffic should fall, but nobody has measured the net change; the owner dropped that measurement from [ambience-and-impact-audio](../archive/architecture/2026-11_ambience-and-impact-audio.md). Measure it if [playing-together.md](../milestones/playing-together.md) T4 runs over budget during a firefight.
 
 Same class, found at `06316a98`: one Map Editor edit re-sends whole-map state to every client.
 Each `SetFloorDecalCommand.Apply` calls `SyncFloorDecalsToClients` (`TileSubSystem.cs:264-285`, every
@@ -386,7 +376,7 @@ chunks batched per command group; keep one full snapshot for late joiners (M).
 
 ### 1.19 Server trusts client input in several ServerRpcs
 
-**Blast radius: high (public sandbox server) — trend: getting worse (each feature adds RPCs)**
+**Blast radius: high (public sandbox server) — trend: shrinking (every ServerRpc is gated; broadcasts and strict re-validation are left)**
 
 **ServerRpcs closed 2026-12-02:** all 48 of 84 ServerRpcs that skip ownership carry an `[AuthorityCheck]` with a real
 kind (analyzer SS3D0002), and G1's unchecked set is empty. What's left is the broadcast bullet and the opposite
@@ -539,7 +529,7 @@ See §6.
   `StoragePanelHost.cs:204-306`) and had drifted (StoragePanel didn't hide for the map editor until
   tech-debt P2.7 added the same subscription). One arbiter replaces both copies: [contributor-scale debt](2026-12_contributor-scale-debt.md) I3
 (the November P7.2, pulled forward).
-- Window drag exists four times (`StoragePanelView.cs:333`, `MachineWindow.cs:82`, `PanelDragManipulator`, and the admin
+- Window drag exists four times (`StoragePanelView.cs:333`, `MachineWindow.cs:82`, `PanelDragManipulator` (in `SS3D.UI.Shell`), and the admin
   inspector's head drag, `AdminInspectorView.cs:806`); the press-to-drag threshold has three values in five places (4 px in
   `OocColumnView`, `CharacterWindowView` and `LobbyView`, 5 px in `DragGesture`, 6 px in `StorageSlot`). Counted 2026-12-20.
 - The visual layer (tokens, buttons, frames) is §1.45.
@@ -595,7 +585,7 @@ Fix: [contributor-scale debt](2026-12_contributor-scale-debt.md) Phase C.
 
 ### 1.34 No session-scope or start-order contract
 
-**Blast radius: medium-high — trend: recurring (about 10 fixes since October)**
+**Blast radius: medium-high — trend: shrinking (Phase E merged 2026-12-21, #1935)**
 
 §1.16 and §1.25 settled the session state machine and the registry, but each static, DDOL host and subscription
 still invents its own reset (`sceneUnloaded`, `OnStopNetwork`, Unity-null checks), and they keep leaking into the
@@ -606,13 +596,12 @@ collection sites went 23 → 45. Start order is just as implicit: FishNet 4 star
 `TileSubSystem.Start` (`1cae3c1aa`), and appearance can arrive before the rig is built (`925b6a798`). Fix:
 [contributor-scale debt](2026-12_contributor-scale-debt.md) Phase E.
 
-**2026-12-20: the most frequent bug class, and Phase E hasn't started.** About 20 lifecycle-leak and 14 start-order fixes
+**Before Phase E** this was the most frequent bug class. About 20 lifecycle-leak and 14 start-order fixes
 since October; four landed 2026-12-16 to 12-19 (`347aa216`, `ac9c1867`, `8ffa7f2d` static bot claims, `c0e1d563`
-`RoundEndBeat.SkipNext`). Counted (*verified*): no `ISessionScoped`; 86 `SubsystemRegistration` resets, which run on a domain
+`RoundEndBeat.SkipNext`). Counted then: 86 `SubsystemRegistration` resets, which run on a domain
 reload and not on Leave or a new round; 39 `DontDestroyOnLoad` hosts; about 1,134 `+=` against 720 `-=` in runtime code.
-The static per-cell registries of §1.39 belong to the same fix.
 
-**2026-12-20: partially resolved by Phase E** (`feature/session-scope`, one PR). Every static, DDOL host and
+**Partially resolved by Phase E** (#1935). Every static, DDOL host and
 `SubsystemRegistration` hook now declares a lifetime, and `SessionScope` resets it on Play Mode, on session begin and
 end, and on round end ([core-subsystems](systems/core-subsystems.md)); `KeepAcrossScenes` is the only
 `DontDestroyOnLoad`; SS3D0013/0015/0016 and the Growth counters stop new undeclared state, and `SessionScopeScenarios`
@@ -631,8 +620,9 @@ throws on a GPU-less dedicated server and kicks the player (`43f096fad`). Found 
 
 ### 1.36 Guardrails erode instead of holding
 
-**Blast radius: medium — trend: getting worse**
+**Blast radius: medium — trend: shrinking (G3 is now a check against develop)**
 
+Found 2026-12-04:
 - `ClassSizeRatchetTests` (G3) entries were raised five times in three weeks: `MapEditorSubSystem` twice,
   `HumanoidLocomotionBlendSetup`, `Ragdoll`, `InteractionController`, `AttachedContainer`. Each raise absorbed 90–220
   lines that the 10 % slack had let through unquestioned, then added new slack on top. Only `AutomationSubSystem` was
@@ -646,7 +636,7 @@ throws on a GPU-less dedicated server and kicks the player (`43f096fad`). Found 
   references gives 55, including a hidden Combat↔Tile cycle (`TileMap.cs:534`, `:900`, `:952`).
 - UNT0008 (`?.` on Unity objects) is still hidden; the rough `?.` count grew 1,547 → 1,590 since the gate merged.
 
-**Partly paid 2026-12-04:** G3 has no slack, resets entries to exact sizes and sees partial files behind a helper type. G4 and UNT0008 remain: [contributor-scale debt](2026-12_contributor-scale-debt.md) A3–A4.
+**Since paid:** G3 became the Class size check, which measures a PR against develop and sees partial files behind a helper type, and a Growth check watches the other totals. G4 (still capped at 50) and UNT0008 (321 sites) remain: [contributor-scale debt](2026-12_contributor-scale-debt.md) A3–A4.
 
 ### 1.37 Bundled PRs pass review
 
@@ -700,6 +690,11 @@ Patterns that were copied instead of shared, each the template the next feature 
   their hand-written serializers; two access models (`AccessGatedMachineInterfaceBehaviour`'s shared SyncVar vs
   `VendingMachineController`'s per-connection state). About 19.5k lines over 20 devices. Fix with C2: a device declares each
   control once (id, range, step), and the server and the prediction both read that.
+- **Who may work a machine panel, five copies:** `DisposalUnitInterfaceController` and `ReagentDispenserInterfaceController`
+  (`TryGetOperator`) check reach, a usable hand and not being inside anything; `VendingMachineController`,
+  `WirePanelController` and develop's `StasisBedInterfaceController` (`InReach`) check reach alone, so someone knocked down
+  beside one can still press. Fix: move all five to `MachineInterfaceOperatorResolver.TryResolveOperator`, which the gravity
+  generator uses (review, 2026-12-22).
 - `ConstructionPlacementSubSystem` (`:486-571`) re-implements `DelayedInteraction` (pending action, cancel reasons,
   progress ring) because interactions need a target object and hull-hole cells have none.
 - `AtmosSystemsViewSource` and `PowerSystemsViewSource` (~885 lines each) share one shape with no base. Lower than it looks:
@@ -726,7 +721,7 @@ direct writers, and the last one to write wins:
 | `Renderer.enabled` | **Fixed in Phase D step 4:** FishNet owns `enabled` on a NetworkObject's renderers; SS3D hides them only through `RendererHiding` (new `Severed`, `Gibbed`, `StyleOff` reasons, later `EffectIdle` and `Staged`), and SS3D0009 lists who may write either property. `PlacedTileObject` no longer re-enables tile renderers: FishNet's cache keeps the ones it switched off | `417fafc1e` | `RendererHiding` (D-16, D-18) |
 | Body bone physics: `Collider.enabled`, `Rigidbody.isKinematic` (2026-12-20) | **Fixed in Phase K1 (2026-12-22):** `BodyPhysics` on each body combines NotSimulated, Resting, Stowed, Severed and Gibbed; the ragdoll, the stow, severing and gibbing state a reason, and SS3D0009 flags other body code. `OfflineHumanoid` keeps its own local copy | `Wake()` simulated a stowed body's bones; a limb severed while stowed got its colliders back; a body that died at rest was simulated and never rested again | `BodyPhysics` |
 | `Light.enabled` on a body's lights and held lights | **Fixed in Phase K3 (2026-12-22):** `BodyLight` on each lamp combines lit and stowed; the flashlight, helmet lamp and jetpack glow switch it, `StowRegistry` stows it. `LightPower`, `GameplayLightGuard` and `ServerVisualsUtility` write lights no body wears | a lamp switched while stowed shone, and stowing remembered and restored values | `BodyLight` |
-| `NetworkSystemsHub.prefab` components (new) | The full rebuild (`SessionWorldLifecycleEditorMenus.cs:135`), five append recipes (Admin, FloorLiquid, Napalm, Construction, ActionMessage) and the Substances recipe | §4 | M4: one idempotent hub recipe |
+| `NetworkSystemsHub.prefab` components (new) | Seven append recipes (Admin, FloorLiquid, Napalm, Construction, ActionMessage, Economy, Gravity) and the Substances recipe | §1.5 | M4: one idempotent hub recipe |
 | Body root transform, `CharacterController.enabled` | Standing and Downed bodies: only the server's movement step, which takes movement, wind, shoves, drag and `BodyMover.ServerTeleport` as requests ([body network](systems/body-network.md)). Left: the get-up writes the root on each peer that blends it (`Ragdoll.AlignToHips`, `TurnToHips`, `StandUpClearance.ClearRoot`, `RagdollPoseBlend`); the server's is the one that counts, and the owner takes it from the reconcile. **2026-12-20:** that holds for owned bodies only. A body nobody owns (disconnected, SSD) has three movers, `BodyDraggable.StepController` `:352`, `:566` (which also turns the root in `TurnAfterPull` `:627`), `Ragdoll.MoveUpright` (blast, wind) and `BodyMover`; about 10 classes write the humanoid root in all. `CharacterController.enabled` is computed twice with different rules (`HumanoidLivingController.ApplyCharacterControllerOwnership` `:169-186` checks knockdown, `Ragdoll.ToggleController` `:796` doesn't), and six more classes toggle it around a move and restore it | `16b9f5041`, `ce342326b` | K2: the get-up and unowned bodies as step requests; ghosts and silicons keep their own movers |
 | Keyboard focus | `InputArbiter`'s context stack and UI Toolkit's own focus and navigation; 14 views opt in to text capture one by one | `07f6990aa`, `43caeff0d` | I1 |
 | Hand actions and "can act" | §1.20 | §1.20 | F1 |
@@ -768,12 +763,12 @@ name an owner and a lock-in for state it leaves local, and K4 extends SS3D0009 t
 review blocker (November Decision 2), and once an owner lands, `[SingleWriter]` makes it a compile error
 ([contributor-scale debt](2026-12_contributor-scale-debt.md) A6).
 
-### 1.41 Creatures can't take a mind
+### 1.41 A player in a creature lacks a HUD, speech and use
 
 **Blast radius: low — trend: shrinking (the mind part, gib and dust for every body, and the borg shipped 2026-12-21)**
 
 Any living body can hold a player now ([npcs.md](systems/npcs.md), [entities.md](systems/entities.md),
-[plan](../plans/entity-control.plan.md)), and code that means a person asks for `Human`. Every body dies, bursts and
+[plan](../archive/plans/entity-control.plan.md)), and code that means a person asks for `Human`. Every body dies, bursts and
 turns to ash through `Entity` (`Kill`, `TryServerGib`, `TryServerDust`), and the engineering borg is a body with
 health. What is left:
 
@@ -782,27 +777,9 @@ health. What is left:
 
 **Fix:** the HUD and speech wait for ghost roles (`observer.md` §9).
 
-### 1.42 Peers compute rules from their own inputs
+### 1.42 Peers compute rules from their own inputs — resolved 2026-12-21
 
-**Blast radius: high (invisible in host play and EditMode) — trend: new as an item, about 22 fixes since October**
-
-A rule that decides gameplay is evaluated on each peer from what that peer has, instead of once on the server and read by
-the others: wading read the client's drawn liquid, which a dedicated server doesn't have (`e7108a90`); the server's wind sample
-differed from the owner's (`2fbbed7d`); auto-fire rate came out as cooldown plus ping (`898b4670`); stance was never sent
-(`99169db7`); inventory taken in `OnStartServer` was false on clients (`6db5f403`); also `1758fca4`, `0e7322f6`, `8e0b31b6`,
-`ad9c1fef`, `2850a27f`. FishNet 4's host-only behaviour adds about 8 more (`4ae1fc1a`, `1b207541`, `4c832d82`, `473c39ae`).
-§1.10 records that multiplayer verification is optional; this records the cause.
-
-The `[Server]` and `[Client]` attributes make it worse. `DISABLE_QOL_ATTRIBUTES` is defined for Server and Standalone
-(`ProjectSettings.asset:885`, `:887`), so they do nothing there (*verified*), yet runtime code carries 570 `[Server]`
-attributes, and the audit found an in-code guard after about 13. The code reads as guarded when it isn't (`5c7b0630`,
-`ca004bc2`). AGENTS.md states the rule; nothing enforces it.
-
-**Fix** ([contributor-scale debt](2026-12_contributor-scale-debt.md) Phase L): the rule "the server derives it, peers read it",
-stated once in the networking map and blocking in review (*done*); an analyzer error on `[Server]` and `[Client]` in SS3D code, with the
-sites converted to in-code guards (*done*: `PeerGuard`, SS3D0012 with no grandfathered file); a parity check in the PR's PlayMode
-set where a remote client reads the value the server computed (*done* for the five cited: `mppm:peer-parity`,
-`mppm:wind-door-lag`). **Still open:** no check finds a new rule of this kind; review does.
+See [§6 Resolved](#6-resolved). No check finds a new rule of this kind; review does.
 
 ### 1.43 Interactions are identified by name strings — resolved 2026-12-20
 
@@ -859,11 +836,11 @@ scoped skin; Button, CloseButton, WindowFrame, Tooltip, Toggle and StatusChip in
 **Blast radius: medium — trend: about 8 fixes since October, new as an item**
 
 Each query picks its own layers and trigger handling: 24 `GetMask("Default")` strings, and 32 of 71 queries leave trigger
-handling to the project default (`49f44f35`, `c0e1d563`, `4b44dcde`, `2fce27b1`, `6368814d`). *Verified* live bug:
-`CarryRules.IsWallBetween` (`CarryRules.cs:96`, added `a1c52052`) casts against the `Walls` layer, which no prefab, scene or
-code uses, so it is always false; `a2b5a87c` fixed the same mistake for the carp on 2026-12-11. **Fix:** named query profiles
-(walls, items, bodies, pointer) in one helper, and a test that every layer a profile names is used by some asset (J1, with the
-pointer service in §1.39).
+handling to the project default (`49f44f35`, `c0e1d563`, `4b44dcde`, `2fce27b1`, `6368814d`). An example:
+`CarryRules.IsWallBetween` cast against the `Walls` layer, which nothing uses, so it was always false; it asks the tile grid now
+(Phase J). `a2b5a87c` fixed the same mistake for the carp on 2026-12-11. **Fix:** named query profiles
+(walls, items, bodies, pointer) in one helper, and a test that every layer a profile names is used by some asset, together with the
+pointer service in §1.39. Neither exists yet.
 
 ---
 
@@ -916,7 +893,9 @@ develop: a 30 L flood over 5,041 tiles costs 22.7 / 31.9 ms a liquid step (p50 /
 `FloorLiquidHazards` (13.5 ms: `FloorLiquidFloating.Find` runs a `Physics.OverlapBoxNonAlloc` per deep tile every step,
 and it and `FloorLiquidHeat.Feel` walk every wet tile through `TileCoord` lookups) and `FloorLiquidSurge` (6.3 ms: a level
 flood never settles, so every tile stays awake and takes the extra passes). Benchmark: `Testing/performance/matter_perf.py`
-([runbook](../../Testing/performance/README.md#matter-budget)). Paydown is the matter model's phase 7 (Decision 59).
+([runbook](../../Testing/performance/README.md#matter-budget)). The matter model's phase 7 then made a level flood settle
+(`FloorLiquidStepJob.LevelShare`, after 26 s in the test room) and brought the step to 6.6 / 15.9 ms there and 2.5 / 6 ms on the station.
+That is still over the budget; the owner deferred the rest on 2026-12-16 until a real round needs it.
 
 **Body network follow-ups** ([body network](systems/body-network.md)): the motion sample is raw floats, not quantized
 (Decision 3 asks for quantized); `CmdMotion` takes every owner sample that arrives, with no rate guard (the server no longer relays them, so a flood costs only server CPU); a teleport bit in the
@@ -936,33 +915,18 @@ tables before starting any redesign that touches `Human.prefab` or a condemned s
 ## 4. Known correctness bugs living in shipped infrastructure
 
 - **Dedicated server vs. real client:** selection outline and drop interaction broke when a real
-  client connected to a dedicated server build; not root-caused. Tracked as [test-server.md](../milestones/test-server.md)
-  T3; origin in [2026-07_headless-dedicated-server.md](../archive/architecture/2026-07_headless-dedicated-server.md) § Known issues.
+  client connected to a dedicated server build; not root-caused. Tracked as [playing-together.md](../milestones/playing-together.md)
+  T4; origin in [2026-07_headless-dedicated-server.md](../archive/architecture/2026-07_headless-dedicated-server.md) § Known issues.
 - **Multiplayer harness gaps:** mouse/screen-space interaction and pocket/container round-trip are
   not covered by the automated harness yet, so regressions there ship silently.
   [Multiplayer testing](systems/networking-session-testing.md).
 
-Found 2026-12-20 (fix list: [contributor-scale debt](2026-12_contributor-scale-debt.md) Phase J):
-- **Carrying ignores walls:** `CarryRules.IsWallBetween` is always false (§1.46). *Verified.*
-- **Stowed bodies:** `RagdollMuscles.Wake()` ignores stow, a limb severed while stowed gets its colliders back, and a held
-  flashlight shines inside a locker (§1.40). The light and the missing check are *verified*; the fall through the floor is traced, not run.
-- **The hub rebuild wipes the hub's settings.** "SS3D/Bootstrap/Rebuild NetworkSystemsHub Prefab"
-  (`SessionWorldLifecycleEditorMenus.cs:135`) builds a new hub from its type list (complete today) and copies each component's
-  settings from `Game.unity`, which no longer contains those systems, so about 14 asset references reset to defaults (player,
-  mind and human prefabs, starting roles, the nuke gamemode, the reagent registry, sounds, comms styles). It also opens
-  `Game.unity` without asking. [editor-tooling-tiers](2026-07_editor-tooling-tiers.md), networking-session.md and
-  agent-first-composition.md still point to it.
-- **Cleanbot recipe resets cargo prices:** `CleanbotRecipe.cs:59` runs "Reseed Supply Catalog" by menu path, which rewrites
-  `SupplyCatalog.asset`. *Verified.*
-- **Reseeding tools that revert later edits:** "Apply Job Kits" (`JobKitSetup.cs:28`) and the Examine localization migration
-  (`ExamineLocalizationEditorMenu.cs:28`, `:44`, which rewrites the English table and every ExamineData asset).
-- **ID access is bypassed in every editor session:** `IdAccessDevSettings.AllowConsoleAccessEditing` defaults to `true` under
-  `UNITY_EDITOR || DEVELOPMENT_BUILD` and the server honours it (`IdAccessSubSystem.cs:226`), so access bugs can't show in editor
-  play. *Verified* default; whether release builds define `DEVELOPMENT_BUILD` is unchecked.
-- **A client grows about 250 MB a minute** (to 6.7 GB, recorded in `248fa0d1` on 2026-12-16). The commit adds a census
-  tripwire; the cause is unknown.
-- **Tests that pass with their fix removed** (`d516ebb3`, `1703666d`, `a57e454d`, `8cef03a2`, `2ca6110e`, `9f369ca0`) guard
-  nothing.
+- **A client grows about 250 MB a minute** (to 6.7 GB, recorded in `248fa0d1` on 2026-12-16). A tripwire and a heap census
+  are in (#1873); the cause is unknown ([contributor-scale debt](2026-12_contributor-scale-debt.md) J6).
+
+The other bugs found on 2026-12-20 are fixed: carrying through walls, stowed bodies waking up, the hub rebuild and the
+reseeding menus (deleted), and the ID access bypass in the editor, which is off by default now. The six "tests that guard
+nothing" turned out to be the rewrites that fixed such tests (#1922).
 
 ---
 
@@ -1161,3 +1125,15 @@ contributor reads its own payload type. No schema change.
   new interaction writes no name; `IInteraction.Clip` declares the gesture, and assembly step rules carry theirs.
   `InteractionIdUniquenessTests` checks the hashes and that a declared `Id` or `Clip` is the one the interface calls. The
   Growth check's interaction-names total is gone. `Protocol-Bump: yes`.
+
+### 1.42 Peers compute rules from their own inputs — 2026-12-21
+
+- **Was:** a rule that decides gameplay was evaluated on each peer from what that peer had, instead of once on the server:
+  wading read the client's drawn liquid (`e7108a90`), the server's wind sample differed from the owner's (`2fbbed7d`), auto-fire
+  came out as cooldown plus ping (`898b4670`). About 22 fixes since October. FishNet's `[Server]` and `[Client]` attributes hid it:
+  they do nothing in builds here (`DISABLE_QOL_ATTRIBUTES`), yet 570 sites read as guarded.
+- **Closed by:** [contributor-scale debt](2026-12_contributor-scale-debt.md) Phase L (#1949). The rule "the server derives it,
+  peers read it" is in the [networking map](systems/networking-session.md) and blocks in review; the attributes are gone, SS3D0012
+  keeps them out, and `PeerGuard` guards in code; `mppm:peer-parity` and `mppm:wind-door-lag` compare a remote client's value with
+  the server's.
+- **Not in this close:** a check that finds a new rule of this kind.

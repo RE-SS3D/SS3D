@@ -1020,6 +1020,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 505e43a6d836c98d79d5cc4b845030b9
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Parts/CircuitBoards/CircuitBoardSodaDispenser.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 50dd6be959d44844ab1abf8a3f2adb01
     m_Address: Assets/Content/WorldObjects/Structures/WallMounts/FireAlarm.prefab
     m_ReadOnly: 0
@@ -2260,6 +2265,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: ba4dfde6c3af8af499759d44096b34bd
+    m_Address: GravityGenerator
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: ba5145914abe61245a457292e0248110
     m_Address: Assets/Content/WorldObjects/Items/Functional/Parts/MachineParts/HighPowerMicroLaser.prefab
     m_ReadOnly: 0
@@ -2462,6 +2472,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: cf09ee87f99ad95488e7509a92e25cda
     m_Address: DisposalYJunction
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: cfea75270494b938598ea4cb96848030
+    m_Address: TableSodaDispenser
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

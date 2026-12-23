@@ -35,7 +35,7 @@ namespace SS3D.Tests
         private const string TRayScanner = "0c0ad4d6c46f53b4ca6672595da64fa5";
         private static readonly float[] Tilts = { 45f, 80f };
 
-        protected override string StationFixture => "Builds/Game/Data/StationTemplates/classic-ministation.json";
+        protected override string StationFixture => StationTestFixturePath;
 
         protected override bool ChecksRoomAir => false;
 

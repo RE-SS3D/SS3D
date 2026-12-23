@@ -244,11 +244,14 @@ namespace SS3D.Systems.Testing
         /// </summary>
         private static void KeepDown(BodyDraggable body)
         {
-            if (body == null || !body.TryGetComponent(out HumanHealthController health))
+            if (body != null && body.TryGetComponent(out HumanHealthController health))
             {
-                return;
+                KeepDown(health);
             }
+        }
 
+        internal static void KeepDown(HumanHealthController health)
+        {
             HealthSnapshot snapshot = health.Snapshot;
             if (snapshot.State == HealthState.Downed && snapshot.Shock + snapshot.IncomingPain < HealthConstants.ShockDownedThreshold - 2f)
             {

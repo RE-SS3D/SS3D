@@ -2,7 +2,7 @@
 > Touches systems: persistence, tile, map-editor-creative-hooks, rounds-lobby, networking-session (updaters), ci (develop-release), tools
 > Status: in-progress
 
-**Progress:** Parts 1 (phases 0 + 1, #1902) and 2 (phase 2, #1924) are merged. Part 3 (phases 3 + 4) is built and is the last one; see the "as built" sections. Investigated 2026-12-19 against `14d105d89`, with the owner decisions below. Changed since: mappers share zips on Discord, so the GitHub submission route went (2026-12-21), and the nightly updater channel was dropped (2026-12-23). Serves [map-authoring.md](../milestones/map-authoring.md) A6 (adopted maps ship in every release).
+**Progress:** Parts 1 (phases 0 + 1, #1902) and 2 (phase 2, #1924) are merged. Part 3 (phases 3 + 4) is built and is the last one; see the "as built" sections. Investigated 2026-12-19 against `14d105d89`, with the owner decisions below. Changed since: mappers share zips on Discord, so the GitHub submission route went (2026-12-21), and the nightly updater channel was dropped (2026-12-23). Serves [playing-together.md](../milestones/playing-together.md) T7.
 
 # Map lifecycle: ownership, distribution and collaboration (Dec 2026)
 

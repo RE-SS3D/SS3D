@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/Systems/Audio/
 > Entry points: AudioSubSystem, AmbienceSubSystem, PersonalAudioSubSystem
 > Status: partial
-> Verified: 7785df8dc — 2026-11-06
+> Verified: 10db04bb3 — 2026-12-23
 
 # Audio
 
@@ -54,6 +54,7 @@ sound *for a given listener*, which the server's "play clip X at position P" RPC
 
 ## Pitfalls
 
+- **Furniture muffles sounds (deviation from [audio.md](../../design/audio.md) §1):** `AudioSourceOcclusion` counts any solid collider on the Default layer, so a locker or a machine between you and a sound muffles it. The design wants walls and closed doors only, as speech does since 2026-12-21 (`SpeechBlockers`).
 - **A solid object muffled the sounds it makes itself:** the occlusion ray ends inside the emitter, so an airlock's own leaves and proximity trigger counted as a wall from 1.5 m out (v0.24, 2026-12-10). Occlusion asks `LineOfSight.HasLineOfSightInto`, which skips triggers and the colliders the sound lies in.
 - **Footsteps were silent from 2026-11-11 with no error.** `FootstepAudio` was added at runtime by `HumanoidPredictedMovement`, and deleting that script removed the only `AddComponent`; nothing referenced the component, so nothing failed. It is now on `Human.prefab` through a recipe, and `FootstepAudioTests.Human_HasFootstepAudio` fails if it goes. A component added from code that something else deletes leaves no trace: prefer the prefab recipe.
 - **`PrepareForPlayback` starts a sound clear and eases into the wall's muffle** over about a quarter second, so a footstep behind a wall played through it at full volume. Short one-shots on a kept source call `PrepareSettled`.
@@ -81,7 +82,7 @@ sound *for a given listener*, which the server's "play clip X at position P" RPC
   overwritten by the Ambience slider at boot. Balance levels in the settings defaults, not the snapshot.
 - **`MainMixer` Master defaults to 0 dB.** The inherited snapshot had Master at ≈−20 dB (~10% linear);
   pooled SFX/Music route through it, so that alone made every diegetic sound inaudibly quiet even with
-  clear LOS. Per-category slider balancing stays Phase 5 — don't re-bury Master as a stand-in for it.
+  clear LOS. Per-category balance is a tuning pass — don't re-bury Master as a stand-in for it.
 - **Do not call `LayerMask.GetMask` / `NameToLayer` from a MonoBehaviour field initializer or static
   ctor.** Unity throws `UnityException` during `AddComponent` type init (pool create path hit this on
   `AudioSourceOcclusion`). Resolve lazily or in `Awake` — same rule `VisionSubSystem` already documents.

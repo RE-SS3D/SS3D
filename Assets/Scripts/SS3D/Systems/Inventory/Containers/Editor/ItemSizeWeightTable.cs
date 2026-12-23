@@ -165,6 +165,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             new("Functional/Parts/CircuitBoards/CircuitBoardGibber", SizeClass.Small, 0.2f),
             new("Functional/Parts/CircuitBoards/CircuitBoardBlender", SizeClass.Small, 0.2f),
             new("Functional/Parts/CircuitBoards/CircuitBoardBoozeDispenser", SizeClass.Small, 0.2f),
+            new("Functional/Parts/CircuitBoards/CircuitBoardSodaDispenser", SizeClass.Small, 0.2f),
             new("Functional/Parts/CircuitBoards/CircuitBoardChemicalDispenser", SizeClass.Small, 0.2f),
             new("Functional/Parts/CircuitBoards/CircuitBoardCryotube", SizeClass.Small, 0.2f),
             new("Functional/Parts/CircuitBoards/CircuitBoardSleeper", SizeClass.Small, 0.2f),

@@ -3,6 +3,7 @@ using FishNet.Connection;
 using FishNet.Object;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
+using SS3D.Systems.Gravity;
 using SS3D.Systems.Substances;
 using SS3D.Systems.Tile;
 using SS3D.Systems.Tile.MapEditor.Liquids;
@@ -219,12 +220,11 @@ namespace SS3D.Systems.Liquids
 
             if (share == 0)
             {
-                using (FloorLiquidMarkers.Age.Auto())
-                {
-                    _tiles.Age(RecheckEvery * FloorLiquidTiles.StepSeconds);
-                }
+                using ProfilerMarker.AutoScope age = FloorLiquidMarkers.Age.Auto();
+                _tiles.Age(RecheckEvery * FloorLiquidTiles.StepSeconds);
             }
 
+            _tiles.Weightless = !StationGravity.IsOn; // puddles hold still, though the wind still drives them (zero-g-liquid.plan.md)
             _tiles.Step();
             using (FloorLiquidMarkers.Surge.Auto())
             {

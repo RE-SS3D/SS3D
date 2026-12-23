@@ -2,16 +2,11 @@
 
 > Status: active
 
-Formalizes a system four other docs have already been quietly assuming without anyone ever
-specifying it. `area.md` §5 gives every Area "an ambience track id" driving "ambient audio,
-crossfading at boundaries" without saying what that system actually is. `rendering-lighting.md` §6
-cites that same field as precedent for departmental light color, calling it "free audio wayfinding"
-— a claim about a system that was never itself designed. `main-hud.md` §5 and
-`death-cloning-respawn.md` §7 both assume "heartbeat audio" exists for critical/dying and defib.
-`stamina.md` §4 assumes "heavier breathing audio" for exertion. `virology.md` §5 assumes a "sound
-cue" for symptomatic disease stages. None of those docs invented a parallel audio model — they all
-pointed at one and moved on. This doc is what they were pointing at. `comms.md` §10 stays untouched:
-voice chat, if it ever exists, is that doc's own additive layer, not this one's.
+What a player hears that isn't speech: the ambience of each Area, sounds that come from things in the
+world, the sounds of the player's own body, music, and the cue for a new alert. Other docs name the
+sounds they need (`area.md` §5, `main-hud.md` §5, `stamina.md` §4, `virology.md` §5); this one says how
+those sounds behave. How speech carries is `comms.md` §3. Voice chat, if it ever exists, is that doc's
+own additive layer (`comms.md` §10), not this one's.
 
 ## 1. Design philosophy
 
@@ -35,12 +30,8 @@ them. The rule still bars any layer with nothing physical behind it.
 **Sound needs air.** Hearing follows the same physical model as everything else, so it thins out
 when the air does (§3). A hull breach is something you hear go quiet.
 
-**Occlusion is one more consumer of the shared raycast, not a parallel model.** Comms occlusion, the
-hacking interface's wireless scan, combat cover, light occlusion, shuttle obstacle detection, and the
-AI's camera line-of-sight already share one system rather than each maintaining its own
-(`ai-cyborgs.md` §3 counts camera line-of-sight as the sixth consumer of that chain). Diegetic sound
-occlusion is the seventh — a wall blocks a sound exactly the same way it already blocks a shot, a
-subtitle bubble, or a wireless scan.
+**Walls and closed doors muffle a sound,** as they muffle speech (`comms.md` §3). Furniture and machines
+don't: sound goes round them.
 
 **Music is diegetic-sourced or it doesn't play.** If music happens during a round, it comes from a
 real object in the world, with the same positional falloff and occlusion any other sound gets — not
@@ -91,8 +82,7 @@ air, heard by everyone near it, as /tg/station plays `space_wind.ogg` in
 `experience_pressure_difference`. It plays even when magboots or a buckle hold the body, at most
 once every two seconds per body.
 
-**Outside the station.** Space belongs to no Area (`area.md` §2). There you hear near-silence and
-your own breathing (§4). Well away from the hull, a very faint space bed plays, only so that the
+**Outside the station.** Space belongs to no Area (`area.md` §2). There you hear near-silence. Well away from the hull, a very faint space bed plays, only so that the
 silence doesn't read as broken audio. It's /tg/station's space ambience, `ambispace` and
 `ambispace2`: one track at a time, the next picked at random when it ends.
 
@@ -100,8 +90,7 @@ silence doesn't read as broken audio. It's /tg/station's space ambience, `ambisp
 
 Any sound tied to a specific object or event — footsteps, tool use, a door cycling, a weapon firing,
 an explosion, an alarm, a machine running — carries a real position and falls off with distance,
-occluded by walls and closed doors the same way light and comms already are (§1's seventh-consumer
-claim).
+muffled by walls and closed doors (§1).
 
 **No new trigger mechanism.** This doc doesn't invent new events to hang sound off of — a door
 already has an open/close event, a weapon already has a fire event, an explosion already has its own
@@ -112,7 +101,8 @@ those events already produce; the roster of exactly which object gets which soun
 bullet, a melee hit and a blast all draw on the same set. A bullet hitting a wooden table sounds like
 wood, not steel, and a bullet hitting a wall makes a plain impact with no ricochet whine. Living
 targets keep their own hit sounds: a fist, a blunt item, a blade and a stun baton each land with their
-own, a bullet pierces, a swing that finds nothing whooshes, and a body that falls over thuds. Every
+own, a bullet pierces, a swing that finds nothing whooshes, and a body that falls over thuds, with a few
+softer thuds nearby as its limbs settle. Every
 ballistic gun reloads with one shared set of magazine and slide sounds, and an empty magazine sounds
 lighter coming out than one with rounds left, so you can hear who just ran dry.
 
@@ -157,7 +147,8 @@ with no power is silent. A sold-out vendor buzzes or beeps, a deliberate departu
 vendor only speaks a line: here the refusal is heard.
 
 **Machines sound only when they're really running.** A powered machine has its hum and an unpowered
-one is silent. An alarm sounds only while it's alarming (`atmospherics.md` §4). Every light fixture
+one is silent. An alarm sounds only while it's alarming (`atmospherics.md` §4), and an air alarm is heard
+only inside its own Area, so it tells you which room is in trouble. Every light fixture
 stays silent, because the room's bed already implies that hum and a station has far too many of them
 to hear individually.
 
@@ -173,9 +164,21 @@ Formalizes what `main-hud.md` §5 and `stamina.md` §4 already assume piecemeal:
 critical/dying and resuming on a successful defib (`main-hud.md` §5, `death-cloning-respawn.md` §7),
 and heavier breathing as stamina depletes (`stamina.md` §4).
 
-
 **The heartbeat speeds up as things get worse.** A slow beat warns that pain is building toward a
-collapse; Critical brings a fast one, as /tg/'s soft and hard crit do.
+collapse; Critical brings a fast one, as /tg/'s soft and hard crit do. It stops when the heart stops, and
+resumes when a defib succeeds.
+
+**Breathing gets heavy from exertion or from harm.** Running out of stamina, low oxygen, badly damaged
+lungs and Critical all make it labored; the strongest reason sets how loud it is. Breathing that stays at
+one level fades to a quiet background after a while, and a clear turn for the worse brings it back, so it
+warns without nagging. An unconscious or dead body hears no breathing.
+
+**Internals click, they don't breathe.** Opening the valve plays one short sound that people nearby hear
+too. While the tank gives you air, your calm breathing is silent (owner, 2026-11-14).
+
+**Shock dulls hearing.** The world muffles as shock builds, so a badly hurt player hears that they are
+fading.
+
 **Heard only by the affected player, no position, no occlusion.** These represent an internal
 sensation, not a world event — the same distinction that keeps this tier deliberately separate from
 §3 rather than folded into it as a zero-distance special case.
@@ -190,24 +193,25 @@ the pattern once so it doesn't get reinvented per domain.
 playing something — using the identical positional-falloff-and-occlusion rule every other diegetic
 sound follows (§3). No global background score plays during a round.
 
-**Lobby and menu screens are the one exception, because they already are one.** `lobby.md` §1
+**Lobby and menu screens are the one exception, because they already are one.** Music starts at the main
+menu and carries on into the lobby, with its own volume setting. `lobby.md` §1
 already carves that screen out of the diegetic-vs-panel test entirely, on the grounds that there's no
 world yet to test against. A non-diegetic music bed there doesn't violate §1's in-round rule, because
 it isn't in-round.
 
 ## 6. Alerts — a sound accompanies a new chip
 
-The alert stack (`main-hud.md` §9) and PDA notification chips (`pda.md` §6) are visual-only today. A
-short, restrained cue accompanies a *new* alert appearing — not a continuous loop — the same
-"glanceable, only draws attention when something's actually wrong" restraint the visual chip already
-follows, just extended to hearing. This is personal audio (§4), not positional.
+A short, restrained cue accompanies a *new* chip in the alert stack (`main-hud.md` §9) and a new PDA
+notification (`pda.md` §6). It is not a continuous loop: it keeps the same "glanceable, only draws
+attention when something's actually wrong" restraint the visual chip already follows, just extended to
+hearing. This is personal audio (§4), not positional.
 
 ## 7. HUD & touchpoints
 
 No new permanent chrome — audio has no visual footprint of its own.
 
 - Ambience, SFX, personal audio, and music are each their own real, separately-adjustable volume
-  category — a plain settings concern, not a design decision (§10).
+  category, under one master volume — a plain settings concern, not a design decision (§10).
 - Nothing here adds a visual indicator; a player learns about audio the way they hear it, not by
   watching for it.
 
@@ -225,15 +229,16 @@ No new permanent chrome — audio has no visual footprint of its own.
 | Step | What happens | Audio state |
 |---|---|---|
 | 1 | A breaching charge detonates in an adjacent room | Real source position at the epicenter tile |
-| 2 | A crew member in the next room over, behind an intact wall | Hears a muffled, attenuated version — the same occlusion rule blocking a shot or a subtitle bubble |
+| 2 | A crew member in the next room over, behind an intact wall | Hears a muffled, attenuated version — the same walls and closed doors that muffle speech |
 
 **C — Critical state, heard only by the patient:**
 
 | Step | What happens | Audio state |
 |---|---|---|
-| 1 | A character's brain function starts dropping toward zero | Heartbeat audio begins, personal tier (§4) |
+| 1 | A character falls into Critical | A fast heartbeat, personal tier (§4) |
 | 2 | Nobody else standing next to them hears anything | Not positional, not a world event |
-| 3 | Defib succeeds | Heartbeat resumes; brain function reaching zero instead would have silenced it entirely |
+| 3 | Their heart stops | The heartbeat stops |
+| 4 | A defib succeeds | The heartbeat resumes |
 
 **D — A jukebox in the mess hall:**
 
@@ -249,7 +254,7 @@ No new permanent chrome — audio has no visual footprint of its own.
 | 1 | A breaching charge goes off against Engineering's outer wall | One dominant boom, then a short tail of nearby debris |
 | 2 | Air rushes toward the hole | Wind rises with the airflow where the player stands |
 | 3 | The room's pressure falls | Hum, wind and every other world sound muffle together toward silence |
-| 4 | The room is vacuum | The player hears their own breathing, plus whatever they're touching |
+| 4 | The room is vacuum | Near-silence: only what is within about a tile, and the player's own body (§4) |
 
 **F — The lights go out:**
 
@@ -270,18 +275,14 @@ No new permanent chrome — audio has no visual footprint of its own.
 | Staged structural sounds, blast as one event | `explosives-destruction.md` §2, §3 |
 | Alarm sound while alarming | `atmospherics.md` §4 |
 | Departmental wayfinding parallel | `rendering-lighting.md` §6 |
-| SFX occlusion | Shared raycast/occlusion system, seventh consumer (`ai-cyborgs.md` §3 names the chain through six) |
+| Muffling by walls and closed doors | `comms.md` §3, the same rule as speech |
 | Heartbeat audio | `main-hud.md` §5, `death-cloning-respawn.md` §7 |
-| Breathing audio | `stamina.md` §4 |
+| Breathing audio | `stamina.md` §4, `health.md` §2 |
 | Symptom sound cue | `virology.md` §5 |
 | Alert/notification cue | `main-hud.md` §9, `pda.md` §6 |
 | Music source | Diegetic objects (jukebox, radio) — no new object type |
 | Lobby/menu music exception | `lobby.md` §1's existing meta carve-out |
 | Voice chat | `comms.md` §10 — explicitly not extended here |
-
-**Companion edits needed:** `area.md` §5's Ambience/audio bullet, `main-hud.md` §5's heartbeat
-mention, `stamina.md` §4's breathing mention, `death-cloning-respawn.md` §7's heartbeat-resume
-mention, and `virology.md` §5's sound-cue mention should each cite this doc as the fuller spec.
 
 ## 10. Out of scope for this pass
 

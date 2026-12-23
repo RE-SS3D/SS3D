@@ -19,7 +19,7 @@ The test for any action: **could an onlooker tell from the animation and the wor
 - **Actions on another person** — always: treating, injecting, restraining, taking an item, attacking, examining them up close (`examine.md` §4).
 - **Actions on objects where the animation is ambiguous** — flicking a switch, using a console, prying a crate, tagging a package, arming a device.
 - **Not narrated** — actions the world already shows plainly: walking, picking an item off the floor in plain view, opening a door that visibly opens.
-- **Pointing** (`main-hud.md` §7, owner request 2026-12-05) — always, public: "Marcus Voss is pointing at Ana Ruiz", "… at the toolbox" (on the floor or in someone's hand), "… at themselves", or "… over there" for a spot with nothing named on it. An arm pointing across a room doesn't say what it means, which is the test above. SS13 draws an arrow over the target and a picture of it over the pointer; the line does that job here. Unlike other actions (§3), the pointer sees the line too. It renders as a gesture chip: the speech chip's look, led by a hand icon, smaller than speech.
+- **Pointing** (`main-hud.md` §7, owner request 2026-12-05) — always, public: "Marcus Voss is pointing at Ana Ruiz", "… at the toolbox" (on the floor or in someone's hand), "… at themselves", or "… over there" for a spot with nothing named on it. An arm pointing across a room doesn't say what it means, which is the test above. SS13 draws an arrow over the target and a picture of it over the pointer; the line does that job here. Unlike other actions (§3), the pointer sees the line too. It renders as a gesture chip: the speech chip's look, led by a hand icon, smaller than speech. A ghost's pointing is told to ghosts only (`observer.md` §3).
 
 Each action's own design doc decides whether it's narrated, by this test, and at which visibility level (§4).
 
@@ -33,6 +33,8 @@ Each action's own design doc decides whether it's narrated, by this test, and at
 
 - **Failures and reasons** — "It won't budge." "You need a free hand." "Your hands are full."
 - **Hidden results** — "The light doesn't come on." "Nothing happens."
+
+**A refusal you have to notice shows as a notice line at the top of your screen**, not as a chip over your own head, where it was missed (owner play, 2026-12-16).
 
 **Failure text is private.** Onlookers never get a line for someone else's failure. They get the world's own feedback — a door's denied buzz, a locker that stays shut. A line saying "X tries the door; it doesn't open" would reveal that X lacks access, which examine keeps private (`examine.md` §5).
 

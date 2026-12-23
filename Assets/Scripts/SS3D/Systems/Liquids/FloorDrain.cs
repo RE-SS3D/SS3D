@@ -1,7 +1,9 @@
+using System;
 using System.Collections.Generic;
 using FishNet.Object;
 using SS3D.Attributes;
 using SS3D.Core;
+using SS3D.Systems.Gravity;
 using SS3D.Systems.Tile;
 using UnityEngine;
 
@@ -29,8 +31,8 @@ namespace SS3D.Systems.Liquids
         private TileCoord _tile;
         private bool _isDraining;
 
-        /// <summary>Server: the tiles with a drain.</summary>
-        internal static IReadOnlyCollection<TileCoord> ServerTiles => Drains.Keys;
+        /// <summary>Server: the tiles with a drain that drains: none without gravity, when nothing runs down one.</summary>
+        internal static IReadOnlyCollection<TileCoord> ServerTiles => StationGravity.IsOn ? Drains.Keys : Array.Empty<TileCoord>();
 
         /// <summary>
         /// Server: the wind the drains round a tile pull its liquid with, in metres per second (x along +X, y along +Z): toward
@@ -39,7 +41,7 @@ namespace SS3D.Systems.Liquids
         internal static Vector2 PullAt(TileCoord tile, IFloorLiquidTerrain terrain)
         {
             Vector2 pull = Vector2.zero;
-            foreach (TileCoord drain in Drains.Keys)
+            foreach (TileCoord drain in ServerTiles)
             {
                 pull += PullFrom(drain, tile, terrain);
             }

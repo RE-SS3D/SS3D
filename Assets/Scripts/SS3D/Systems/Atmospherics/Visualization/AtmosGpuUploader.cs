@@ -47,6 +47,8 @@ namespace SS3D.Systems.Atmospherics.Visualization
         private float[] _fireScratch;
         private byte[] _maskScratch;
 
+        private readonly AtmosVisualActivity _activity = new(AtmosCellVisualEncoding.VapourHazeByte);
+
         private int _atlasWidth;
         private int _atlasHeight;
         private int _minTileX;
@@ -154,6 +156,22 @@ namespace SS3D.Systems.Atmospherics.Visualization
 
         public AtmosRenderContext.Snapshot BuildSnapshot(GasVisualProfileBuilder.GpuSet gasProfiles)
         {
+            _activity.Changed(new AtmosAtlasCells
+            {
+                Origin = new Vector2Int(_minTileX, _minTileZ),
+                Width = _atlasWidth,
+                Height = _atlasHeight,
+                Pressure = _pressureScratch,
+                Temperature = _temperatureScratch,
+                Composition = _compositionScratch,
+                Fire = _fireScratch,
+                Vapour = _vapourScratch,
+                Scatter = gasProfiles.Scatter,
+                Emission = gasProfiles.Emission,
+                Misc = gasProfiles.Misc,
+                IgnitionTemperature = AtmosFluxConstants.PlasmaIgnitionTemperature,
+            });
+
             return new AtmosRenderContext.Snapshot
             {
                 Pressure = _pressure,
@@ -172,7 +190,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
                 AtlasBounds = new Vector4(_minTileX, _minTileZ, _atlasWidth, _atlasHeight),
                 MapId = _mapId,
                 Valid = _valid,
-                Calm = AtmosVisualActivity.IsCalm(_temperatureScratch, _compositionScratch, _vapourScratch, _fireScratch, gasProfiles),
+                Activity = _activity,
                 IgnitionTemperature = AtmosFluxConstants.PlasmaIgnitionTemperature,
                 GasScatter = gasProfiles.Scatter,
                 GasEmission = gasProfiles.Emission,

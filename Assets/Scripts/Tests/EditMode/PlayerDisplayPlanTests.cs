@@ -17,6 +17,47 @@ namespace EditorTests
         }
 
         [Test]
+        public void PickingLowMovesUntouchedRowsToTheCheapDefaultsAndLeavingItMovesThemBack()
+        {
+            PlayerDisplaySettings display = new();
+
+            PlayerDisplayPlan.ChangeTier(display, PlayerQualityTier.Low);
+
+            Assert.That(display.Quality, Is.EqualTo(PlayerQualityTier.Low));
+            Assert.That((display.RenderScale, display.Upscaler, display.AntiAliasing),
+                Is.EqualTo((0.67f, PlayerUpscaler.Fsr1, PlayerAntiAliasing.Fxaa)));
+
+            PlayerDisplayPlan.ChangeTier(display, PlayerQualityTier.High);
+
+            PlayerDisplaySettings firstLaunch = new();
+            Assert.That((display.RenderScale, display.Upscaler, display.AntiAliasing),
+                Is.EqualTo((firstLaunch.RenderScale, firstLaunch.Upscaler, firstLaunch.AntiAliasing)));
+        }
+
+        [Test]
+        public void ChangingTheTierKeepsWhatThePlayerChose()
+        {
+            PlayerDisplaySettings display = new() { RenderScale = 0.5f, AntiAliasing = PlayerAntiAliasing.Off };
+
+            PlayerDisplayPlan.ChangeTier(display, PlayerQualityTier.Low);
+
+            Assert.That((display.RenderScale, display.Upscaler, display.AntiAliasing),
+                Is.EqualTo((0.5f, PlayerUpscaler.Fsr1, PlayerAntiAliasing.Off)));
+        }
+
+        [Test]
+        public void EveryTiersRenderScaleIsOneTheSettingsOffer([Values] PlayerQualityTier tier)
+        {
+            Assert.That(PlayerDisplaySettings.RenderScales, Does.Contain(PlayerDisplayPlan.DefaultsFor(tier).RenderScale));
+        }
+
+        [Test]
+        public void OnlyLowGoesWithoutBloom([Values] PlayerQualityTier tier)
+        {
+            Assert.That(PlayerDisplayPlan.HasBloom(tier), Is.EqualTo(tier != PlayerQualityTier.Low));
+        }
+
+        [Test]
         public void FullRenderScaleUsesNoUpscalerAndLeavesAntiAliasingFree()
         {
             PlayerDisplaySettings display = new() { RenderScale = 1f, Upscaler = PlayerUpscaler.Stp, AntiAliasing = PlayerAntiAliasing.Fxaa };

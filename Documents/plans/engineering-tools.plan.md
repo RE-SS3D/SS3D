@@ -3,8 +3,8 @@ name: Engineering tools
 overview: Make the six basic engineering tools do what an SS13 engineer expects, ordered by what the station needs, from a survey of /tg/'s tool interactions
 todos:
   - id: wire-panel
-    content: "PR 1: finish the wire panel on feature/engineering (airlock and vendor wires, maintenance panels, bolts, airlock weld, forced-open sound) and close its open items"
-    status: in_progress
+    content: "PR 1: finish the wire panel on feature/engineering (airlock and vendor wires, maintenance panels, bolts, airlock weld, forced-open sound)"
+    status: completed
   - id: tool-kinds
     content: "PR 2: one ToolKind on every tool item (screwdriver, wrench, crowbar, wirecutters, welder, multitool), a tool use sound each (welder fuel and lit state are done, in the welder flame PR)"
     status: pending
@@ -15,20 +15,20 @@ todos:
     content: "PR 4: APC maintenance panel, wires, breaker reset, and the rule that the cover and the wire panel are never open together (the cover and cell swap are in power-cells.plan.md)"
     status: pending
   - id: wrench
-    content: "PR 5: wrench to anchor and unanchor machines and lockers (done); connect canisters to ports (pending)"
-    status: in_progress
+    content: "PR 5: wrench to anchor and unanchor machines and lockers; connect canisters to ports"
+    status: completed
   - id: weld-repair
     content: "PR 6 (design gate): welder repairs doors and machines; welds vents, scrubbers, lockers and firelocks shut"
     status: pending
   - id: later
-    content: "Later (design gate): machine deconstruction, multitool linking, more wire sets"
+    content: "Later (design gate): multitool linking, more wire sets (machine deconstruction shipped, construction.md §9a)"
     status: pending
 isProject: false
 ---
 
 # Engineering tools
 
-Builds out the basic engineering tools: screwdriver, wrench, crowbar, wirecutters, welder and multitool. It follows `Documents/design/electricity.md` §3, §4, §6 and §7, `Documents/design/construction.md` §2 and §9, and `Documents/design/hacking-interface.md` (first pass: the wire panel). It serves the Engineer's "restores power" in [mvp1-nuke-ops](../milestones/mvp1-nuke-ops.md) and power in MVP2 S2. None of it is on the *Left for Playtest 1* list, so the owner decides which phases go in before Playtest 1.
+Builds out the basic engineering tools: screwdriver, wrench, crowbar, wirecutters, welder and multitool. It follows `Documents/design/electricity.md` §3, §4, §6 and §7, `Documents/design/construction.md` §2 and §9, and `Documents/design/hacking-interface.md` §8 and §9. It serves [working-station.md](../milestones/working-station.md) W3, W6 and W8.
 
 The order comes from a survey of /tg/ (below). The tool work that matters most there is panels, wires, cable and anchoring. Everything else is a long tail of one-off objects.
 
@@ -36,12 +36,12 @@ The order comes from a survey of /tg/ (below). The tool work that matters most t
 
 | Tool | SS3D today |
 |---|---|
-| Screwdriver | Opens and closes airlock and vendor maintenance panels (`MaintenancePanel`, on this branch), the nuke and the Syndicate bomb |
-| Wrench | Bolts machines and lockers to the floor and frees them (`FloorBolts`); the Syndicate bomb's bolts |
+| Screwdriver | Opens and closes airlock and vendor maintenance panels (`MaintenancePanel`) and machine panels, the nuke and the Syndicate bomb |
+| Wrench | Bolts machines and lockers to the floor and frees them (`FloorBolts`); connects canisters to ports (`CanisterPortFastener`); takes chairs and tables apart; the Syndicate bomb's bolts |
 | Crowbar | Pries an unpowered airlock (instant, /tg/'s forced sound); construction steps; crates; wall panels |
 | Wirecutters | Cuts and mends airlock and vendor wires (wire panel); the nuke; the Syndicate bomb |
 | Multitool | Pulses airlock and vendor wires |
-| Welder | Construction (seal, cut, repair walls, windows and plating); welds airlocks shut (this branch). Works only while lit, burns fuel and refills at a welding fuel tank (`WeldingTool`) |
+| Welder | Construction (seal, cut, repair walls, windows and plating); welds airlocks shut. Works only while lit, burns fuel and refills at a welding fuel tank (`WeldingTool`) |
 
 Cable exists as map-authored tile objects on `TileLayer.Wire` (`ElectricCableConnectivity`), but no player can lay or cut it. The `Cables` and `ElectricalCable` items exist but nothing uses them.
 
@@ -50,12 +50,12 @@ Cable exists as map-authored tile objects on `TileLayer.Wire` (`ElectricCableCon
 Some phases go beyond the current design docs. Each gated phase updates its design doc in its own PR, citing /tg/ (AGENTS.md), and the owner can say no in review:
 
 - **Wrench (PR 5):** passed for anchoring: the owner asked for it on 2026-12-10, and `construction.md` §2 now says so.
-- **Welder repair beyond structures (PR 6):** `construction.md` §14 rules out machine repair. Welding vents and lockers shut isn't designed anywhere.
-- **Machine deconstruction, multitool linking:** `construction.md` §14 (machine fabrication) and `hacking-interface.md` (deferred) rule them out.
+- **Welder repair beyond structures (PR 6):** `construction.md` §14 leaves out repairing broken machines. Welding vents and lockers shut isn't designed anywhere.
+- **Multitool linking:** not designed. Machine deconstruction was gated here too; it is now `construction.md` §9a, and built (`MachineTeardown`).
 
 PRs 2–4 are covered by the design. PR 1 went past it in two places, both the owner's calls, now written into the design docs:
 
-- **Wires you can trace:** `hacking-interface.md` (the note at the top; 2026-12-01).
+- **Wires you can trace:** `hacking-interface.md` §8 (2026-12-01).
 - **A full shock:** `electricity.md` §7, /tg/'s 8 s knockdown, 20 s of shaking, 4 s stutter and heart restart (2026-12-04).
 
 ## Decisions
@@ -80,7 +80,7 @@ PRs 2–4 are covered by the design. PR 1 went past it in two places, both the o
 - The crowbar cover and the cell swap are planned in [power-cells.plan.md](power-cells.plan.md). This PR adds the rule that the wire panel and the cover are never open together (/tg/ `apc_tool_act.dm` `crowbar_act` refuses while the panel is open).
 - Engineers know the APC wiring, as they do airlock wiring (/tg/ `TRAIT_KNOW_ENGI_WIRES`).
 
-**Wrench (PR 5).** The anchoring half is built (owner, 2026-12-10; `construction.md` §2, Securing furniture). Canisters are the rest: in /tg/ a wrench connects them to a port, and they are not anchored otherwise.
+**Wrench (PR 5).** The anchoring half is built (owner, 2026-12-10; `construction.md` §2, Securing furniture). Canisters are built too: a wrench connects them to a port (`atmospherics.md` §6), and they are not anchored otherwise.
 - Anchor and unanchor the portable generator, canisters and vending machines: a timed step with a ratchet sound.
 - An unanchored machine can be dragged and doesn't connect to the cable or pipe network. Generators only work when anchored; a canister vents wherever it stands.
 - In /tg/, nearly all wrench use (139 of 256) is anchoring, so this is the wrench's real job.
@@ -91,17 +91,16 @@ PRs 2–4 are covered by the design. PR 1 went past it in two places, both the o
 - Weld-shut (already built for airlocks) extends to vents, scrubbers, lockers and firelocks. That's /tg/'s full weld-shut list, minus the ones SS3D doesn't have.
 
 **Later (design gates).**
-- **Machine deconstruction:** screwdriver opens the panel, crowbar pulls the board, and the frame drops. It needs boards and a machine-frame recipe, which is the start of machine fabrication.
 - **Multitool linking:** /tg/'s buffer (56 of 141 multitool uses) links pads to consoles, turrets to controls and sensors to monitors. SS3D has few linked devices yet.
 - **More wire sets:** air alarm, emitter, autolathe and so on. /tg/ has 30. Each is a `WireSets.For` entry plus the machine's `IWiredMachine` effects, so they're cheap once a machine needs one.
 
 ## Open items carried from PR 1
 
-From the wire panel work on `feature/engineering`, not checked in game yet:
+From the wire panel work, not checked in game yet:
 - The weld mesh's position on the door.
 - The arc shows only after the server confirms.
 
-Done on the branch: door lights follow wire power; shocks spark (/tg/ sparks1–4); examine lines for an open hatch, dropped bolts and welds; the external airlock is now the owner's emergency airlock (`Tools/export_newairlocks.py`), with a blend-shape hatch and weld beads; the secure and secure maintenance airlocks were added.
+Done in PR 1: door lights follow wire power; shocks spark (/tg/ sparks1–4); examine lines for an open hatch, dropped bolts and welds; the external airlock is now the owner's emergency airlock (`Tools/export_newairlocks.py`), with a blend-shape hatch and weld beads; the secure and secure maintenance airlocks were added.
 
 ## Verification
 

@@ -2,7 +2,7 @@
 > Touches systems: atmospherics, rendering, networking-session
 > Status: in-progress
 
-**Progress:** Phase 1 shipped. Phase 3 (wire format) built on `feature/atmos-net-traffic`, unmeasured on a playtest. Next: Phase 2 (AOI and late-join bootstrap), then the optional Phase 4.
+**Progress:** Phase 1 shipped. Phase 3 (wire format) merged as #1919. Next: Phase 2 (AOI and late-join bootstrap), then the optional Phase 4.
 
 # Atmospherics Client Visualization Sync
 
@@ -33,11 +33,11 @@ Known Phase-1 limitation: a client that joins after gas state has stabilized onl
 - **Full-atlas broadcast is too heavy** — `AtmosGpuUploader` can cover the whole loaded map (six textures, power-of-two atlas). A 512×512 station slice is multiple MB per tick at 5 Hz.
 - **Uploader bounds all created chunks** — not just active or player-visible cells, which inflates payload if sent naively.
 
-Do **not** block on a generic VFX/particle system. Atmos visuals are simulation-backed grid rendering (design §10), not ephemeral one-shot effects.
+Do **not** block on a generic VFX/particle system. Atmos visuals are simulation-backed grid rendering (design §9), not ephemeral one-shot effects.
 
-## Traffic today
+## Traffic before Phase 3
 
-What a reader needs before changing the patch path. Numbers come from the server's `ServerNet` / `ClientNet` lines in `LogServer.json`:
+The baseline Phases 2 to 4 were planned against, measured on v0.26.3. Phase 3 changed the wire format: a send is now a delta or a compressed chunk, under a byte budget (`MaxPatchBytesPerTick`). See [as built](#phase-3-as-built). Every client still gets every chunk. Numbers come from the server's `ServerNet` / `ClientNet` lines in `LogServer.json`:
 `ServerNet.top` names the RPCs, and `ClientNet.out` is the bytes per second each client gets.
 
 - Atmos ticks at 5 Hz (`MatterTick.Seconds`). A chunk goes dirty when **any** of its cells has moved past an `AtmosDirtyChunkTracker` threshold since it last reported (0.5 kPa, 0.5 K, 0.02 fire or composition share, 0.04 flow, any step of the vapour byte).
@@ -54,7 +54,7 @@ What a reader needs before changing the patch path. Numbers come from the server
 | 0 | Effort doc + system-map gap noted (this doc) | done |
 | 1 | Dirty-chunk tracking on server; client bridge applies patches; visuals work in dedicated-server + client | done |
 | 2 | Each client gets only the chunks near it, and a chunk's current state when it comes into range (which is also the late-join bootstrap) | planned (partial: host-only skips patch broadcast; dirty scan = active cells only; patch buffer reuse; bandwidth cap and quantized patches shipped in [edge flow](2026-11_atmos-edge-flow.md#phase-3-results)) |
-| 3 | Smaller patches: send only the changed cells, and compress full chunks | built, see [as built](#phase-3-as-built) (host AOI atlas bounds shipped in [2026-07_metastation-scale-perf.md](../archive/architecture/2026-07_metastation-scale-perf.md)) |
+| 3 | Smaller patches: send only the changed cells, and compress full chunks | done (#1919), see [as built](#phase-3-as-built) (host AOI atlas bounds shipped in [2026-07_metastation-scale-perf.md](../archive/architecture/2026-07_metastation-scale-perf.md)) |
 | 4 | Optional: trim channels to what clients read; slower sends for far or slow chunks | planned |
 
 **Order: 3, then 2, then 4.** Phase 3 only changes the wire format and keeps the one `ObserversRpc` for everyone, so it ships alone and its gain is easy to measure. Phase 2 changes who receives what. Its "send on entering range" path sends full chunks, which Phase 3 makes cheap.

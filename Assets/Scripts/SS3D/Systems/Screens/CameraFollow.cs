@@ -64,6 +64,9 @@ namespace SS3D.Systems.Screens
         [Header("Zoom")]
         [Tooltip("The spring that eases the zoom to where the wheel put it. Damping 1: soft start, soft stop, no bounce.")]
         [SerializeField] private SpringShape _zoomSpring = new(2f, 1f, 0f);
+        // A drunk's view at its worst: a few degrees to each side, slow enough not to make the player as sick as the character.
+        private const float SwayDegrees = 3.5f;
+        private const float SwayRadiansPerSecond = 1.1f;
         // Previous button downs for left and right axis movement
         private float _prevHorizontalAxisPress;
         private float _prevHorizontalRotation;
@@ -309,7 +312,12 @@ namespace SS3D.Systems.Screens
             LookAt(_focus + ViewDirectionOverFloor(relativePosition) * _zoomLookAhead);
             ApplyShakeOffset();
             ApplyKickOffset();
+            if (Sway > 0f)
+            {
+                transform.Rotate(0f, 0f, Mathf.Sin(Time.time * SwayRadiansPerSecond) * SwayDegrees * Sway, Space.Self);
+            }
         }
+
         /// <summary>
         /// The direction the camera faces over the floor, from where it sits (<paramref name="relativePosition"/>, its
         /// offset from the target) toward the target.
@@ -379,6 +387,9 @@ namespace SS3D.Systems.Screens
             _follow.Restart();
             _glide.Reset(glides ? _focus - FollowedPoint() : Vector3.zero);
         }
+
+        /// <summary>0–1: how far the view rolls from side to side (a drunk's, set each frame by the screen effects).</summary>
+        public float Sway { get; set; }
 
         /// <summary>
         /// Short positional impulse (blast rumble). Stacks by taking the stronger amplitude/duration.

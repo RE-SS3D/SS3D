@@ -57,7 +57,6 @@ namespace SS3D.Systems.Comms.UI
         private VisualElement _body;
         private VisualElement _lines;
         private VisualElement _top;
-        private VisualElement _hint;
         private VisualElement _grip;
         private VisualElement _tab;
         private VisualElement _compose;
@@ -74,7 +73,6 @@ namespace SS3D.Systems.Comms.UI
         private bool _channelsSet;
         private bool _composing;
         private Label _empty;
-        private Label _writeKey;
         private bool _open;
         private bool _hovered;
         private Vector2 _tabPosition = PlayerDisplaySettings.DefaultOocColumnTabPosition;
@@ -183,7 +181,6 @@ namespace SS3D.Systems.Comms.UI
             _body = null;
             _lines = null;
             _top = null;
-            _hint = null;
             _grip = null;
             _tab = null;
             _compose = null;
@@ -194,7 +191,6 @@ namespace SS3D.Systems.Comms.UI
             _field = null;
             _channelsSet = false;
             _empty = null;
-            _writeKey = null;
             _rows.Clear();
             _order.Clear();
             _chips.Clear();
@@ -216,7 +212,7 @@ namespace SS3D.Systems.Comms.UI
             _composing = false;
         }
 
-        /// <summary>Open: the panel shows its history frame joined to the tab, the write key and channel filters on top.</summary>
+        /// <summary>Open: the panel shows its history frame joined to the tab, the channel filters on top.</summary>
         public void SetOpen(bool open)
         {
             if (_panel == null || _open == open) return;
@@ -226,19 +222,6 @@ namespace SS3D.Systems.Comms.UI
             _compose.style.display = open ? DisplayStyle.Flex : DisplayStyle.None;
             if (!open) CloseMenu();
             Place();
-        }
-
-        /// <summary>
-        /// The key that writes in OOC, as the top line names it (the rebindable "OOC Chat" action's own display string:
-        /// "F5" by default). Empty when the player has unbound it, which hides the hint.
-        /// </summary>
-        public void SetWriteKey(string key)
-        {
-            if (_writeKey == null) return;
-            key ??= string.Empty;
-            if (_writeKey.text == key) return;
-            _writeKey.text = key;
-            _hint.style.display = key.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
         /// <summary>The saved tab position (its centre, as a fraction of the screen); ignored mid-drag.</summary>
@@ -566,19 +549,11 @@ namespace SS3D.Systems.Comms.UI
             evt.StopPropagation();
         }
 
-        // The open panel's top line: the write key on the inner side, the channel chips on the outer side.
+        // The open panel's top line: the channel chips, on the outer side.
         private VisualElement BuildTop()
         {
             _top = new VisualElement { name = "ooc-column-top" };
             _top.AddToClassList("ooc-column__top");
-
-            _hint = new VisualElement { name = "ooc-column-hint", pickingMode = PickingMode.Ignore };
-            _hint.AddToClassList("ooc-column__hint");
-            _writeKey = Text(string.Empty, "ooc-column__key");
-            _hint.Add(_writeKey);
-            _hint.Add(Text("OOC", "ooc-column__hint-text"));
-            _hint.style.display = DisplayStyle.None;
-            _top.Add(_hint);
 
             VisualElement chips = new() { name = "ooc-column-options" };
             chips.AddToClassList("ooc-column__options");

@@ -49,7 +49,7 @@ namespace SS3D.Tests.EditMode.Matter
         public void Absorbing_StopsAtTheBloodsCapacity_AndKeepsTheRestInTheStomach()
         {
             var stomach = new List<MixtureEntry> { new(_toxin, 100f) };
-            var blood = new List<MixtureEntry> { new(_antitoxin, BodyChemistry.BloodReagentCapacityMl - 2f) };
+            var blood = new List<MixtureEntry> { new(_antitoxin, BodyChemistry.BloodReagentCapacityMl - BodyChemistry.BloodKeptForInjectionsMl - 2f) };
 
             BodyChemistry.Absorb(stomach, blood, 1f);
 

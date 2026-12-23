@@ -14,7 +14,7 @@ namespace SS3D.Systems.Liquids
         public static void Spread(FloorLiquidTiles tiles)
         {
             FloorLiquidCatalog catalog = FloorLiquidCatalog.Instance;
-            if (catalog == null || catalog.FastSpreadLitres <= 0f || tiles.IsSettled)
+            if (catalog == null || catalog.FastSpreadLitres <= 0f || tiles.IsSettled || tiles.Weightless)
             {
                 return;
             }

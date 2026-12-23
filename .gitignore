@@ -38,6 +38,8 @@ mono_crash.*
 /[Bb]uilds/Game/[Dd]ata/[Uu]ser[Mm]aps/
 # The map merge driver's conflict report (Tools/maps/mapmerge.py)
 /[Bb]uilds/Game/[Dd]ata/[Ss]tation[Tt]emplates/*.conflicts.txt
+# Tile groups saved in the map editor (PersistencePaths.TileGroups)
+/[Bb]uilds/Game/[Dd]ata/[Tt]ile[Gg]roups/
 
 
 /[Ll]ogs/

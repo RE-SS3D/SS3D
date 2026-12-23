@@ -23,8 +23,8 @@ namespace SS3D.Systems.Entities.Humanoid
         public static Vector3 Thrust(ref BodyMoveState move, Vector3 throttle, float topSpeed, float deltaTime) =>
             BodyPushStep.Thrust(ref move, throttle, topSpeed, ZeroGravityRules.JetpackThrust, deltaTime);
 
-        /// <summary>A body with no other facing (<see cref="BodyFacing.Movement"/>) turns to where it is thrusting.</summary>
-        public static void Face(ref BodyMoveState move, Transform body, BodyFacing facing, Vector3 throttle, MovementFeel feel, float deltaTime)
+        /// <summary>A floating body with no other facing (<see cref="BodyFacing.Movement"/>) turns to where it thrusts, or drifts.</summary>
+        public static void Face(ref BodyMoveState move, Transform body, BodyFacing facing, Vector3 heading, MovementFeel feel, float deltaTime)
         {
             if (facing != BodyFacing.Movement)
             {
@@ -32,7 +32,7 @@ namespace SS3D.Systems.Entities.Humanoid
             }
 
             move.Rotation = body.rotation;
-            BodyMoveStep.FaceHeading(ref move, throttle, feel, deltaTime);
+            BodyMoveStep.FaceHeading(ref move, heading, feel, deltaTime);
             body.rotation = move.Rotation;
         }
 

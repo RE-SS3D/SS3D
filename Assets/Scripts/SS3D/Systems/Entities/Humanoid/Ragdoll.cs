@@ -627,7 +627,8 @@ namespace SS3D.Systems.Entities.Humanoid
         }
 
         /// <summary>
-        /// Keeps the root under the ragdoll: its x and z are the hips', its y the floor's. It does not turn the root
+        /// Keeps the root under the ragdoll: its x and z are the hips', its y the floor's, gravity or not, so a body that gets up
+        /// from under the ceiling stands on the deck and not through the ceiling. It does not turn the root
         /// (<see cref="TurnToHips"/>): other peers interpolate the root and the bones apart, so a turn undone by the hips
         /// the same frame swings the whole body there.
         /// </summary>
@@ -635,9 +636,8 @@ namespace SS3D.Systems.Entities.Humanoid
         {
             Vector3 originalHipsPosition = _hips.position;
             Vector3 newPosition = _hips.position;
-            // Get the lowest position
             Vector3 previousRootPosition = _character.position;
-            if (HasFloorSupport())
+            if (HasFloorSupport() || HumanoidSpaceSupport.GetDeckAt(_hips.position) == HumanoidSupportState.Supported)
             {
                 if (HumanoidSpaceSupport.TryGetFloorBelow(_hips.position, out RaycastHit hitInfo))
                 {

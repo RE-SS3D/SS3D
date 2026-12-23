@@ -261,6 +261,102 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Assembly.MachineTeardown
   _machineAssetName: TableBoozeDispenser
+--- !u!114 &4141940190850160885
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1918783493706165866}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1bbc87ddd49b01f4098910ffdf858004, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Tile.Connections.ElectricDeviceAdjacencyConnector
+  _componentIndexCache: 4
+  _addedNetworkObject: {fileID: -5414623717715724467}
+  _networkObjectCache: {fileID: -5414623717715724467}
+--- !u!114 &5889950931305281790
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1918783493706165866}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ea15f8a26dac4e4193bb75335cb9e9cd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Electricity.MachinePowerConsumer
+  _componentIndexCache: 5
+  _addedNetworkObject: {fileID: -5414623717715724467}
+  _networkObjectCache: {fileID: -5414623717715724467}
+  _powerConsumptionIdle: 0.05
+  _powerConsumptionInUse: 0.35
+  isIdle: 1
+--- !u!114 &932433877491700976
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1918783493706165866}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 737c291c7ce30fc42b5a806b38fb5a5a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Chemistry.ReagentDispenser
+  _componentIndexCache: 6
+  _addedNetworkObject: {fileID: -5414623717715724467}
+  _networkObjectCache: {fileID: -5414623717715724467}
+  _vesselSlot: {fileID: 3655453349796786470}
+  _tapIds:
+  - absinthe
+  - ale
+  - applejack
+  - beer
+  - coconut_rum
+  - cognac
+  - creme_de_cacao
+  - creme_de_coconut
+  - creme_de_menthe
+  - curacao
+  - gin
+  - hard_cider
+  - kahlua
+  - malt_liquor
+  - navy_rum
+  - rice_beer
+  - rum
+  - sake
+  - tequila
+  - triple_sec
+  - vermouth
+  - vodka
+  - whiskey
+  - wine
+  - yuyake
+  _dispenseKelvin: 274.5
+  _storeJoules: 100000
+  _joulesPerMl: 100
+  _rechargeWatts: 300
+--- !u!114 &9178165455921788783
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1918783493706165866}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: df602007ed816a56bb2fb24cc981a385, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.UI.MachineInterface::SS3D.UI.MachineInterface.ReagentDispenserInterfaceController
+  _componentIndexCache: 7
+  _addedNetworkObject: {fileID: -5414623717715724467}
+  _networkObjectCache: {fileID: -5414623717715724467}
+  _drinks: 1
+  _drinksTitle: Booze dispenser
 --- !u!1 &2266423437352020777
 GameObject:
   m_ObjectHideFlags: 0
@@ -706,78 +802,6 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!114 &4141940190850160885
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1918783493706165866}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1bbc87ddd49b01f4098910ffdf858004, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Tile.Connections.ElectricDeviceAdjacencyConnector
-  _componentIndexCache: 4
-  _addedNetworkObject: {fileID: -5414623717715724467}
-  _networkObjectCache: {fileID: -5414623717715724467}
---- !u!114 &5889950931305281790
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1918783493706165866}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ea15f8a26dac4e4193bb75335cb9e9cd, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Electricity.MachinePowerConsumer
-  _componentIndexCache: 5
-  _addedNetworkObject: {fileID: -5414623717715724467}
-  _networkObjectCache: {fileID: -5414623717715724467}
-  _powerConsumptionIdle: 0.05
-  _powerConsumptionInUse: 0.35
-  isIdle: 1
---- !u!114 &932433877491700976
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1918783493706165866}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 737c291c7ce30fc42b5a806b38fb5a5a, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Chemistry.ReagentDispenser
-  _componentIndexCache: 6
-  _addedNetworkObject: {fileID: -5414623717715724467}
-  _networkObjectCache: {fileID: -5414623717715724467}
-  _vesselSlot: {fileID: 3655453349796786470}
-  _tapIds:
-  - water
-  - space_cola
-  _dispenseKelvin: 274.5
-  _storeJoules: 100000
-  _joulesPerMl: 100
-  _rechargeWatts: 300
---- !u!114 &9178165455921788783
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1918783493706165866}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: df602007ed816a56bb2fb24cc981a385, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: SS3D.UI.MachineInterface::SS3D.UI.MachineInterface.ReagentDispenserInterfaceController
-  _componentIndexCache: 7
-  _addedNetworkObject: {fileID: -5414623717715724467}
-  _networkObjectCache: {fileID: -5414623717715724467}
-  _drinks: 1
 --- !u!1 &7462768361271814412
 GameObject:
   m_ObjectHideFlags: 0
@@ -804,7 +828,7 @@ Transform:
   m_GameObject: {fileID: 7462768361271814412}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.03, y: 0.02, z: 0.22}
+  m_LocalPosition: {x: 0.03, y: 0.06, z: 0.22}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []

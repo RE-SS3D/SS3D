@@ -59,6 +59,9 @@ namespace SS3D.Systems.Liquids
 
         internal static int ChunkCount => FloorLiquidMeshes.Count;
 
+        /// <summary>Every wet tile as drawn now.</summary>
+        internal static Dictionary<TileCoord, Wet>.ValueCollection Wets => Tiles.Values;
+
         internal sealed class Wet
         {
             public TileCoord Tile;
@@ -304,7 +307,7 @@ namespace SS3D.Systems.Liquids
             FloorLiquidMeshes.Tick(catalog, deltaTime);
         }
 
-        internal static void Draw() => FloorLiquidMeshes.Draw();
+        internal static void Draw(float headroom) => FloorLiquidMeshes.Draw(null, headroom);
 
         internal static void Dispose()
         {

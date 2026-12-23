@@ -6088,6 +6088,55 @@ MonoBehaviour:
     m_Localized: The welder has to be on for that.
     m_Metadata:
       m_Items: []
+  - m_Id: 313222705833025536
+    m_Localized: Table Soda Dispenser
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313222705853997056
+    m_Localized: Pours soft drinks, juice and coffee, all of it cold.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313222714334879744
+    m_Localized: Soda dispenser circuit board
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313222714334879745
+    m_Localized: A machine circuit board for building a soda dispenser.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313222714603315200
+    m_Localized: I feel warm and a little tipsy.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313222714603315201
+    m_Localized: He is slightly flushed.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313222714603315202
+    m_Localized: I am <k=warn>drunk</k>.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313222714603315203
+    m_Localized: He is <k=warn>flushed</k>, and his breath smells of alcohol.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313222714603315204
+    m_Localized: I am <k=warn>very drunk</k>, and the room won't stay still.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313222714603315205
+    m_Localized: He looks like a <k=warn>drunken mess</k>.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312471596765794304
+    m_Localized: Gravity Generator
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312471596845486080
+    m_Localized: A device which produces a graviton field when set up. Its panel
+      shows the charge; give it room, the field is heavy up close.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

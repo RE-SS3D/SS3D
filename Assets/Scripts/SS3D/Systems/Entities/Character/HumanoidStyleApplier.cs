@@ -22,10 +22,6 @@ namespace SS3D.Systems.Entities.Character
         /// <summary>Corrects HumanHair FBX prefabs that point +Z instead of +Y on the head.</summary>
         private static readonly Quaternion StyleMeshCorrection = Quaternion.Euler(-90f, 0f, 0f);
 
-        // HumanHair.mat uses Simple Toon (_Color); _BaseColor covers URP/Lit style meshes.
-        private static readonly int ShaderColorId = Shader.PropertyToID("_Color");
-        private static readonly int ShaderBaseColorId = Shader.PropertyToID("_BaseColor");
-
         /// <param name="root">Root GameObject of the preview dummy.</param>
         /// <param name="hairPrefab">Head hair prefab, or null for none.</param>
         /// <param name="beardPrefab">Facial hair prefab, or null for none.</param>
@@ -54,17 +50,20 @@ namespace SS3D.Systems.Entities.Character
             SpawnStyle(hairPrefab, hairSocket);
             SpawnStyle(beardPrefab, facialSocket);
 
-            ApplyHairTint(hairSocket, hairColor);
-            ApplyHairTint(facialSocket, beardColor);
+            BodyTintMaterials tints = BodyTintMaterials.For(root);
+            ApplyHairTint(tints, hairSocket, hairColor);
+            ApplyHairTint(tints, facialSocket, beardColor);
         }
 
         /// <summary>Tint only skin/eye material slots; cut surfaces, clothing and shared assets stay intact.</summary>
         public static void ApplyFace(GameObject root, Color skin, Color eyes, GameObject eyebrows, Color browColor)
         {
             if (root == null) return;
+            BodyTintMaterials tints = BodyTintMaterials.For(root);
             foreach (Renderer renderer in root.GetComponentsInChildren<Renderer>(true))
             {
                 Material[] materials = renderer.sharedMaterials;
+                bool isTinted = false;
                 for (int i = 0; i < materials.Length; i++)
                 {
                     Material material = materials[i];
@@ -72,19 +71,18 @@ namespace SS3D.Systems.Entities.Character
                     bool isSkin = material.name == "HumanSkin";
                     bool isEye = material.name == "HumanEye";
                     if (!isSkin && !isEye) continue;
-                    MaterialPropertyBlock block = new();
-                    renderer.GetPropertyBlock(block, i);
-                    block.SetColor(ShaderColorId, isSkin ? skin : eyes);
-                    block.SetColor(ShaderBaseColorId, isSkin ? skin : eyes);
-                    renderer.SetPropertyBlock(block, i);
+                    materials[i] = tints.Tint(material, material.name, isSkin ? skin : eyes);
+                    isTinted = true;
                 }
+
+                if (isTinted) renderer.sharedMaterials = materials;
             }
             Transform socket = EnsureSocket(root, EyebrowSocketName);
             Transform group = FindDescendant(root.transform, HairGroupName);
             if (group != null) DisableRendererOn(FindDirectChild(group, "Eyebrows"), socket, null);
             ClearChildren(socket);
             SpawnStyle(eyebrows, socket);
-            ApplyHairTint(socket, browColor);
+            ApplyHairTint(tints, socket, browColor);
         }
 
         /// <summary>
@@ -194,20 +192,22 @@ namespace SS3D.Systems.Entities.Character
             Object.Instantiate(prefab, socket, false);
         }
 
-        private static void ApplyHairTint(Transform socket, Color color)
+        private static void ApplyHairTint(BodyTintMaterials tints, Transform socket, Color color)
         {
             if (socket == null)
             {
                 return;
             }
 
-            MaterialPropertyBlock mpb = new();
-            mpb.SetColor(ShaderColorId, color);
-            mpb.SetColor(ShaderBaseColorId, color);
-
             foreach (Renderer r in socket.GetComponentsInChildren<Renderer>(true))
             {
-                r.SetPropertyBlock(mpb);
+                Material[] materials = r.sharedMaterials;
+                for (int i = 0; i < materials.Length; i++)
+                {
+                    materials[i] = tints.Tint(materials[i], socket.name, color);
+                }
+
+                r.sharedMaterials = materials;
             }
         }
 

@@ -4060,8 +4060,8 @@
                 ['Connected systems', 'Rust left edge when on, green dot', 'An ok edge and dot when on, faint when off; names in Disket'],
                 ['Gated column', '#171a1e box with a raised border', 'A tint, so the gate and the unlocked list share one plate'],
             ] },
-        { id: 'smes', group: 'Power and wiring', name: 'SMES', layer: MI_DOC, status: 'redrawn',
-            files: { uxml: MI + 'Templates/SmesUnitInterface.uxml', uss: MI + 'Templates/SmesUnitInterface.uss', view: 'UI/MachineInterface/Bindings/SmesUnitBinder.cs' },
+        { id: 'smes', group: 'Power and wiring', name: 'SMES', layer: MI_DOC, status: 'not-porting',
+            reason: 'Not porting: the SMES opens the Ward-Takahashi terminal (`smes-wt`) instead. This one was built, then deleted when the terminal replaced it (PR #1879).',
             summary: 'Status banner, storage cells and power flow, input and output rates.',
             changed: [AS_SHELL,
                 ['Status banner', 'Tinted, bordered banner', 'Soft fill with a 3 px state edge; Disket headline'],
@@ -4069,6 +4069,9 @@
                 ['Power flow', 'Inset node boxes, glyph arrows', 'Near-black tiles; the core one tinted and outlined; arrows in state colour'],
                 ['Rate controls', 'Bar, stepper, rust toggle', 'The shared bar, stepper cells and switch'],
             ] },
+        { id: 'smes-wt', picker: 'wt', group: 'Power and wiring', name: 'SMES: Ward-Takahashi terminal', layer: MI_DOC, status: 'ported', since: '2026-12-22',
+            files: { uxml: MI + 'WardTakahashi/WtSmesInterface.uxml', uss: MI + 'WardTakahashi/WardTakahashi.uss', view: 'UI/MachineInterface/WardTakahashi/WtSmesScreen.cs' },
+            summary: 'The screen the SMES opens: the same readings and controls as an old phosphor operating system, inside the same frame.' },
         { id: 'air-alarm', group: 'Atmospherics', name: 'Air alarm', layer: MI_DOC, status: 'redrawn',
             files: { uxml: MI + 'Templates/AirAlarmInterface.uxml', uss: MI + 'Templates/AirAlarmInterface.uss', view: 'UI/MachineInterface/Bindings/AirAlarmInterfaceBinder.cs' },
             summary: 'ID reader, zone readings and gas bars, preset modes, connected devices with a detail panel.',
@@ -4545,6 +4548,11 @@
             summary: 'A console anyone can read: integrity, internal energy, arc power, absorbed moles, temperature against its limit and the waste multiplier, each opening into the factors that move it; the absorbed gas with what each gas does. Replaces the reactor drawn here before decision 13.',
             calls: ['Read-only and open to anyone: the emitters, the loop and the freezer are worked by hand in the room, not from this screen.',
                 'Rows open on a click and stay open independently; the drawing opens the one or two that matter in each state.'] },
+        { id: 'gravity', group: 'Power and wiring', name: 'Gravity generator', layer: MI_DOC, status: 'ported', since: '2026-12-20', fresh: true, design: 'gravity.md §3',
+            needs: 'A generator on a map: no station has one yet. The broken state waits on breaking and repair (gravity.md §6).',
+            summary: 'The breaker, the gravity charge as a number and a bar, which way it is moving and how long to full or empty, and the room’s power. Opens without power and without an ID, as /tg/’s.',
+            calls: ['/tg/’s three rows (Power, Gravity Charge, Charge Mode) are all here, and its bar colours: good from 70 %, average from 30 %.',
+                'Added: the time to full or empty (the charge moves 1 % a second) and the room’s power beside the breaker, so a tripped breaker reads apart from a dead APC.'] },
         { id: 'helm', group: 'Control and shared parts', name: 'Shuttle helm', layer: MI_DOC, status: 'drawn', fresh: true, design: 'shuttles.md §3–§5, §8 (later pass)',
             needs: 'Shuttles; manual flight and the helm are later passes of the shuttle plan.',
             summary: 'A sensor display of real objects with velocity lines, autopilot or manual, a docking guide, and warnings.',
@@ -4780,7 +4788,7 @@
         ['Foundations', 'var(--ui-cat-sweet)', { colour: 'drop', type: 'pencil', icons: 'cube' }],
         ['Components', 'var(--ui-cat-scripts)', { inventory: 'backpack', radial: 'pie', menu: 'sliders', states: 'click', kit: 'gears' }],
         ['Menus', 'var(--ui-tool-select)', { mainmenu: 'list', lobby: 'users', charwin: 'user', editor: 'wrench', settings: 'sliders', 'map-editor': 'wrench' }],
-        ['Power and wiring', 'var(--ui-cat-power)', { apc: 'bolt', smes: 'battery', reactor: 'reactor', 'wire-panel': 'cutters' }],
+        ['Power and wiring', 'var(--ui-cat-power)', { apc: 'bolt', smes: 'battery', 'smes-wt': 'battery', reactor: 'reactor', gravity: 'orbit', 'wire-panel': 'cutters' }],
         ['Atmospherics', 'var(--ui-cat-atmos)', { 'air-alarm': 'wind', scrubber: 'filter', vent: 'fan', filter: 'molecule', mixer: 'pipe', pump: 'valve', meter: 'gauge', canister: 'gas' }],
         ['Supply', 'var(--ui-cat-trade)', { vending: 'cart', 'cargo-console': 'crate', uplink: 'skull', fabricator: 'gears' }],
         ['Medical and chemistry', 'var(--ui-cat-medical)', { 'health-scanner': 'heartOrgan', 'chem-dispenser': 'beaker', grinder: 'mortar', 'pill-press': 'pills', 'cloning-pod': 'dna', defib: 'zap' }],
@@ -5305,8 +5313,9 @@
         const note = h('div', 'spec__notes gp-state-note');
         const beside = gpBeside(s);
         if (beside) panes.append(beside);
-        stage.append(bar, panes, ...(s.picker === 'bubble-font' ? [bubbleFontPicker(true)] : []), note);
+        stage.append(bar, panes, ...(s.picker === 'bubble-font' ? [bubbleFontPicker(true)] : s.picker === 'wt' ? window.WtLook.pickers() : []), note);
         stage.onRef = i => gpShowState(stage, s, states[i]);
+        if (s.picker === 'wt') stage.dataset.zoom = '1'; // bitmap faces are only sharp at 1:1
         return stage;
     }
 

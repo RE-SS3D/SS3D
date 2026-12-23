@@ -27,5 +27,12 @@ namespace SS3D.Systems.ScreenEffects
         Scorching,
         /// <summary>Shut inside a disposal unit (/tg/ <c>get_remote_view_fullscreens</c>): sight narrows to a tunnel.</summary>
         Enclosed,
+        /// <summary>Drunk (chemistry.md §8a): the view rolls slowly from side to side.</summary>
+        Drunk,
+        /// <summary>
+        /// Standing in a running gravity generator's heavy field (gravity.md §4): the view bulges and throbs with a fast
+        /// heartbeat, squeezes one way then the other, and greys and narrows at the edges, as a body under 6 g greys out.
+        /// </summary>
+        HeavyGravity,
     }
 }

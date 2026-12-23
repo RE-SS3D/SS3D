@@ -33,7 +33,8 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
         /// <summary>
         /// Move everything in <see cref="MapEditorCommandDto.Cells"/> by the step from
         /// <see cref="MapEditorCommandDto.PreviousPosition"/> to <see cref="MapEditorCommandDto.Position"/>, replacing
-        /// what stands on the destination (<see cref="MoveCellsCommand"/>).
+        /// what stands on the destination, and turning it around the first of those two cells as
+        /// <see cref="MapEditorCommandDto.Direction"/> says: East is a clockwise quarter turn (<see cref="MoveCellsCommand"/>).
         /// </summary>
         MoveCells,
 
@@ -70,6 +71,13 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
 
         /// <summary>Take <see cref="MapEditorCommandDto.Moles"/> away from the cloud over a tile (<see cref="Gases.ClearGasCloudCommand"/>).</summary>
         ClearGasCloud,
+
+        /// <summary>
+        /// Build the saved tile group called <see cref="MapEditorCommandDto.AssetName"/> with its pivot on
+        /// <see cref="MapEditorCommandDto.Position"/>, turned as <see cref="MapEditorCommandDto.Direction"/> says
+        /// (<see cref="PlaceTileGroupCommand"/>).
+        /// </summary>
+        PlaceTileGroup,
     }
 
     [Serializable]
@@ -106,6 +114,12 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
 
         /// <summary>Move cells: the grid cells (centres) to move.</summary>
         public Vector3[] Cells;
+
+        /// <summary>
+        /// Move cells and place tile group: leave what stands where an empty cell would land. Off, empty cells clear their
+        /// tiles like the rest.
+        /// </summary>
+        public bool KeepUnderEmpty;
 
         /// <summary>Build room: the floor (<see cref="AssetName"/> is the wall). Store items: the locker.</summary>
         public string SecondaryAssetName;

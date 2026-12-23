@@ -311,7 +311,8 @@ namespace FishNet.Object
                 _networkObjectCache.NetworkManager.LogWarning($"Reconcile not found for hash {hash.Value}. Remainder of packet may become corrupt.");
 
             #if !UNITY_SERVER
-            if (_networkTrafficStatistics != null)
+            // SS3D patch: a death destroys the body's movement controller with reconciles still on their way; its gameObject would throw and cut the tick short.
+            if (_networkTrafficStatistics != null && this != null)
                 _networkTrafficStatistics.AddInboundPacketIdData(PacketId.Reconcile, GetRpcName(PacketId.Reconcile, hash.Value), reader.Position - readerPositionAfterDebug + Managing.Transporting.TransportManager.PACKETID_LENGTH, gameObject, asServer: false);
             #endif
         }

@@ -373,13 +373,15 @@ namespace SS3D.Systems.Testing
             BodyTimelineSkew.Channel[] channels =
             {
                 BodyTimelineSkew.Aim(Frames, speeds),
-                BodyTimelineSkew.OneShot(Frames, speeds),
+                BodyTimelineSkew.OneShot(Frames),
                 BodyTimelineSkew.Gait(Frames, speeds),
-                BodyTimelineSkew.Presentation(Frames, speeds),
+                BodyTimelineSkew.Presentation(Frames),
             };
 
             WriteRecording(speeds);
-            string report = $"{Viewer} over {Frames.Count} frames: " + string.Join("; ", channels.Select(c => c.ToString()));
+            // A stalled viewer (a locked screen, a busy machine) measures its own frames: the longest one tells that from a skew.
+            float longest = Frames.Zip(Frames.Skip(1), (a, b) => b.Time - a.Time).DefaultIfEmpty(0f).Max();
+            string report = $"{Viewer} over {Frames.Count} frames (longest {longest * 1000f:F0} ms): " + string.Join("; ", channels.Select(c => c.ToString()));
             TestSignal.Emit(null, "BodyTimelineMeasured", report);
             List<string> failed = new();
             foreach (string name in args ?? Array.Empty<string>())

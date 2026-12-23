@@ -1,3 +1,4 @@
+using SS3D.Systems.Tile.MapEditor.TileGroups;
 using SS3D.Systems.Tile.GasMarkers;
 using SS3D.Systems.Tile.MapEditor.Gases;
 using SS3D.Systems.Tile.MapEditor.Liquids;
@@ -169,6 +170,9 @@ namespace SS3D.Systems.Tile.MapEditor.UI
 
         /// <summary>The select tool's grid selection, for its hint.</summary>
         public int SelectedTileCount { get; set; }
+
+        /// <summary>The saved tile groups, and the one held for placing.</summary>
+        public MapEditorTileGroups TileGroups { get; } = new();
 
         /// <summary>Edits since the last save, load or new map: what the save chip beside the save button shows.</summary>
         public bool UnsavedChanges { get; private set; }
@@ -681,8 +685,14 @@ namespace SS3D.Systems.Tile.MapEditor.UI
 
             if (CurrentTool == MapEditorTool.Select)
             {
+                if (TileGroups.Held is { } held)
+                {
+                    SelectedObjectHint = $"{held.Name} — click to place over what's there — R turns — right-click puts it away";
+                    return;
+                }
+
                 SelectedObjectHint = SelectedTileCount > 0
-                    ? $"{(SelectedTileCount == 1 ? "1 tile" : SelectedTileCount + " tiles")} — drag to move over what's there — Del empties — Shift adds — right-click lets go"
+                    ? $"{(SelectedTileCount == 1 ? "1 tile" : SelectedTileCount + " tiles")} — drag to move over what's there, R turns — Del empties — Shift adds — right-click lets go"
                     : "Drag a box to select — click to inspect";
                 return;
             }

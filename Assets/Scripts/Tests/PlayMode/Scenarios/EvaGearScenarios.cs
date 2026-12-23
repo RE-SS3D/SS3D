@@ -10,6 +10,7 @@ using SS3D.Systems.Combat;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Examine;
+using SS3D.Systems.Gravity;
 using SS3D.Systems.Health;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Containers;
@@ -204,6 +205,36 @@ namespace SS3D.Tests
             ItemLifecycle.ServerReleaseInPlace(boots);
             yield return WaitFor(() => !gear.MagbootsOn, "taking the pair off turns them off");
             Assert.IsFalse(gear.MagbootsAvailable);
+        }
+
+        // Guards: with the station's gravity off, magboots switched on by a body already floating over the deck put it back on its feet, and switched off let it float again (gravity.md §2; EvaGearController.MagbootsGrip into HumanoidSpaceSupport.GetSupportFor) · Not cheaper because: the rule passes in EditMode either way; which boots state the server's movement step hands it shows only on a live floating body
+        [UnityTest]
+        public IEnumerator Magboots_SwitchedOnWhileFloating_PutTheBodyBackOnTheDeck()
+        {
+            EvaGearController gear = Body.GetComponent<EvaGearController>();
+            HumanoidBodyStateMachine state = Body.GetComponent<HumanoidBodyStateMachine>();
+            GravitySubSystem gravity = SubSystems.Get<GravitySubSystem>();
+            Worn(ContainerType.ShoeLeft).Dump();
+            Item boots = Wear(Magboots, ContainerType.ShoeLeft);
+            yield return WaitFor(() => gear.MagbootsAvailable, "the pair offers magboots");
+            try
+            {
+                gravity.ServerSetGravity(false);
+                yield return WaitFor(() => state.Snapshot.IsFloating, "the body floats off the deck");
+
+                gear.ServerSetMagboots(true);
+                yield return WaitFor(() => !state.Snapshot.IsFloating && gear.MagbootsAnchored, "the boots catch the deck");
+
+                gear.ServerSetMagboots(false);
+                yield return WaitFor(() => state.Snapshot.IsFloating, "switched off, it floats again");
+            }
+            finally
+            {
+                gravity.ServerSetGravity(true);
+            }
+
+            yield return WaitFor(() => !state.Snapshot.IsFloating, "gravity puts it down");
+            ItemLifecycle.ServerReleaseInPlace(boots);
         }
 
         [UnityTest]

@@ -874,7 +874,7 @@ namespace SS3D.Systems.Health
             TileCoord coord = tiles.QueryService.WorldToTile(Transform.position, tiles.CurrentMap.MapId);
             AtmosSimulation simulation = atmos.Simulation;
 
-            HumanoidSupportState support = HumanoidSpaceSupport.GetSupportAt(Transform.position);
+            HumanoidSupportState support = HumanoidSpaceSupport.GetDeckAt(Transform.position);
             if (support == HumanoidSupportState.Unknown)
             {
                 // Map/AOI not ready — same spirit as missing Tile/Atmos above.
@@ -1024,7 +1024,7 @@ namespace SS3D.Systems.Health
         {
             if (this.RefuseOnClient()) return;
             HealthSnapshot snapshot = HealthSimulation.BuildSnapshot(_pools, _zones, _organs, _shock, _snapshot.Value.State);
-            snapshot = HealthSimulation.ApplyUnsteady(snapshot, Time.time < _unsteadyUntil);
+            snapshot = Drunkenness.Apply(HealthSimulation.ApplyUnsteady(snapshot, Time.time < _unsteadyUntil), _modifiers);
             snapshot.Environment = _environment;
             bool lostArmControl = _snapshot.Value.CanUseArms && !snapshot.CanUseArms;
             int dropArms = HealthSimulation.HeldItemDropMask(_snapshot.Value, snapshot, armDropHit);

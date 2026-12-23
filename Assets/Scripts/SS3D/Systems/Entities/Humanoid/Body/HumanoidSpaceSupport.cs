@@ -2,6 +2,7 @@
 using FishNet;
 using SS3D.Core;
 using SS3D.Core.WorldReadiness;
+using SS3D.Systems.Gravity;
 using SS3D.Systems.Tile;
 using SS3D.Systems.WorldReadiness;
 using UnityEngine;
@@ -27,7 +28,17 @@ namespace SS3D.Systems.Entities.Humanoid.Body
     /// </summary>
     public static class HumanoidSpaceSupport
     {
-        public static HumanoidSupportState GetSupportAt(Vector3 worldPosition)
+        /// <summary>
+        /// Whether something at <paramref name="worldPosition"/> is held down: deck under it and the station's gravity on
+        /// (gravity.md §2). With gravity off a body floats over the deck as it does in open space.
+        /// </summary>
+        public static HumanoidSupportState GetSupportAt(Vector3 worldPosition) => WithGravity(GetDeckAt(worldPosition), false, StationGravity.IsOn);
+
+        /// <summary>
+        /// Deck under <paramref name="worldPosition"/>, gravity aside: health's vacuum exposure reads this, so a station
+        /// that loses its gravity doesn't also lose its air.
+        /// </summary>
+        public static HumanoidSupportState GetDeckAt(Vector3 worldPosition)
         {
             if (!SubSystems.TryGet(out TileSubSystem tiles)
                 || tiles.CurrentMap == null
@@ -63,13 +74,31 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         }
 
         /// <summary>
-        /// Support for a specific entity: <see cref="EntityInvincibility"/> walkers are always supported
-        /// (no space float). Movement also skips gravity for them when no floor collider is underfoot.
+        /// Support for a specific entity, by <see cref="SupportFor"/>: an <see cref="EntityInvincibility"/> walker stands
+        /// on open space as on the deck (movement also skips gravity for it when no floor collider is underfoot), but
+        /// floats with everyone else when the station's gravity is off. Magboots that grip hold a body to the deck when
+        /// the station's gravity is off (/tg/ <c>negates_gravity</c>), one already floating over it included, but not over
+        /// open space: pass <c>EvaGearController.MagbootsGrip</c>, not whether they hold now. A body in a seat is held the same
+        /// way: /tg/'s <c>Process_Spacemove</c> lets a buckled mob stay put, and buckling stops its floating bob.
         /// </summary>
-        public static HumanoidSupportState GetSupportFor(Component entity, Vector3 worldPosition) =>
-            EntityInvincibility.IsInvincible(entity)
-                ? HumanoidSupportState.Supported
-                : GetSupportAt(worldPosition);
+        public static HumanoidSupportState GetSupportFor(Component entity, Vector3 worldPosition, bool magbootsGrip = false)
+        {
+            // An invincible walker stands anywhere, so its deck needn't be looked up.
+            bool invincible = EntityInvincibility.IsInvincible(entity);
+            HumanoidSupportState deck = invincible ? HumanoidSupportState.Supported : GetDeckAt(worldPosition);
+            bool held = magbootsGrip || SeatRegistry.TryGetSeatOf(entity.gameObject, out _);
+            return SupportFor(deck, invincible, held, StationGravity.IsOn);
+        }
+
+        /// <summary>
+        /// The rule behind <see cref="GetSupportFor"/>: invincible counts as deck underfoot wherever it is; then, with the
+        /// station's gravity off, a body over the deck floats unless something holds it, magboots or a seat (gravity.md §2).
+        /// </summary>
+        public static HumanoidSupportState SupportFor(HumanoidSupportState deck, bool invincible, bool held, bool gravityOn) =>
+            WithGravity(invincible ? HumanoidSupportState.Supported : deck, held, gravityOn);
+
+        private static HumanoidSupportState WithGravity(HumanoidSupportState deck, bool held, bool gravityOn) =>
+            deck == HumanoidSupportState.Supported && !held && !gravityOn ? HumanoidSupportState.Unsupported : deck;
 
         public static bool IsUnsupportedAt(Vector3 worldPosition) =>
             GetSupportAt(worldPosition) == HumanoidSupportState.Unsupported;

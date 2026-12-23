@@ -1,6 +1,6 @@
 # Examine and feedback — Claude Design brief
 
-> Generated 2026-11-09 from `Documents/design/examine.md`, `action-messages.md`, `comms.md` §7, `main-hud.md` §1/§4 and `Assets/Content/Systems/UI/Tokens/ss3d-tokens.uss`. Regenerate rather than edit once those move. Serves [2026-11_examine-and-action-feedback.md](../architecture/2026-11_examine-and-action-feedback.md) and [ooc-column.plan.md](ooc-column.plan.md).
+> Generated 2026-11-09 from `Documents/design/examine.md`, `action-messages.md`, `comms.md` §7, `main-hud.md` §1/§4 and `Assets/Content/Systems/UI/Tokens/ss3d-tokens.uss`. Regenerate rather than edit once those move. Out of date since 2026-12-14: the vitals sit in a column on the right edge, and clicking its body icon opens the self readout (surface 4), not press-and-hold. Serves [2026-11_examine-and-action-feedback.md](../architecture/2026-11_examine-and-action-feedback.md) and [ooc-column.plan.md](../archive/plans/ooc-column.plan.md).
 
 Paste everything under **Prompt** into Claude Design. Bring the result back as static mockups. The build turns them into UXML/USS against the tokens.
 

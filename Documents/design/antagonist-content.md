@@ -26,7 +26,7 @@ buys or does in this pass is a restricted-access grant into a system another doc
 combat's weapons, explosives' charges, chemistry's reagents, id/access's own flagged forging gap —
 not a parallel arsenal invented here. The one thing genuinely new is the shop itself (§4) and the
 Malf-AI ability set (§5), and even those are framed as extensions of existing authority (Area
-control) and existing delivery patterns (a PDA tab), not new mechanisms.
+control) and existing patterns (a handheld device, a PDA tab), not new mechanisms.
 
 **One deliberate, bounded exception to "everything maps to something physical."** Lobby, creative
 mode, and admin tools each earned a narrow carve-out from that rule because they're meta contexts,
@@ -85,7 +85,7 @@ isn't eligible this round, the same way any gamemode can fail its own preconditi
 
 ## 3. Traitor
 
-**Later pass.** Traitor's tools come through the uplink (§4), which lives on the PDA (`pda.md`, deferred), so Traitor isn't a playable mode until the PDA exists. Nuclear Operatives (§6) is this doc's first pass.
+**Next after Nuclear Operatives (§6), which is this doc's first pass.** Traitor doesn't wait for the PDA (`pda.md`, deferred): until it exists, a traitor carries a disguised handheld uplink (§4; owner, 2026-12-23).
 
 **An ordinary crew member with a hidden objective set and an uplink.** No ID/access delta exists for
 this category — the same disclaimer `id-access.md` §5 already gave it by name. A traitor's job,
@@ -99,9 +99,29 @@ that actually assigns instances of the three that already exist.
 
 ## 4. The uplink
 
-**Later pass**, with the PDA (`pda.md`, deferred).
+The uplink is the hidden shop. It comes in two forms: a handheld device, which operatives carry openly
+and traitors carry in disguise, and a PDA tab, which replaces the traitor's device once the PDA exists.
 
-**A hidden PDA tab, gated identically to the objectives tab.** Reuses `pda.md` §3's tab-bar pattern
+**Operatives carry a standalone uplink device** (owner, 2026-11-18), at least until the PDA
+exists. Each operative starts with their own device and their own telecrystals on it.
+
+- **Possession is the gate.** The balance lives on the device, and whoever holds it can spend it. A
+  crew member who takes one off an operative's body can use what's left.
+- **It has to be in the hand** to browse or buy, and it can't be used while downed.
+- **A purchase arrives in the free hand**, or at the buyer's feet if both hands are full.
+- **Some stock is limited for the whole squad**, such as the one Syndicate bomb. Once it's bought,
+  the entry shows as sold out for everyone.
+- **A refused purchase costs nothing.**
+
+**A traitor's uplink is the same device in disguise** until the PDA exists (owner, 2026-12-23). It looks
+like an ordinary item a crew member would carry, and to anyone else it is one: its name, look and
+examine text give nothing away. Only its traitor knows which item it is, from their briefing, and
+opens the shop on it. While the shop is open, whoever holds the device can use it, so a traitor caught
+mid-purchase loses the balance with it. This follows /tg/station, where the uplink hides in an item the
+traitor already has, and only they know how to unlock it.
+
+**Once the PDA exists, the traitor's uplink is a hidden PDA tab** (later pass, `pda.md`), gated identically to the
+objectives tab. Reuses `pda.md` §3's tab-bar pattern
 and `objectives.md` §8's exact hidden-tab precedent — present only while the PDA is being operated by
 a character holding this antagonist status, absent for everyone else, no empty state to stumble
 into. This means the same consequence the objectives tab already accepts applies here too: a stolen
@@ -110,7 +130,7 @@ holding the real ID, exactly as it would expose the objectives tab — a deliber
 "physical possession is the gate," not an oversight to patch.
 
 **Telecrystals are a real, logged currency**, spent at the uplink and nowhere else. Every purchase
-itemizes on the tab's own transaction list — the same "real, inspectable ledger" discipline
+itemizes on the uplink's own transaction list — the same "real, inspectable ledger" discipline
 `cargo.md` §4 already runs for its budget, just scoped to one antagonist's own private shop instead
 of the Cargo budget. Starting balance is a content/balancing number (§11).
 
@@ -179,19 +199,27 @@ What a Nuclear Operatives round is in this pass:
 
 - **Ops start geared, off the station, on a spawn pad.** Each operative spawns at an operative spawn
   point placed on the map (`creative-mode.md` §2) with a fixed kit: hardsuit (with its integrated
-  helmet deployed on, `armor.md` §3) and internals, a gun and spare magazines (`combat.md` §3), an ID
-  with the access an operative needs, and the tools to load and arm the device. No shopping, no
-  starting decisions beyond the plan.
+  helmet deployed on, `armor.md` §3) and internals, magboots, a sidearm and spare magazines
+  (`combat.md` §3), a Syndicate headset (`comms.md` §6), a toolbelt, and a pinpointer. It's enough to
+  leave the spawn and cross open space.
+- **The rest of the gear is bought.** Each operative has an uplink (§4) and picks their own weapons,
+  explosives, protection and medicine from it. How the squad splits its
+  telecrystals is the first decision of the round.
 - **A pinpointer finds the disk.** Every operative carries a pinpointer that points at the
-  authentication disk wherever it is — in the vault, in a crew member's pocket, on the floor. It works
-  from a hand, a pocket or the belt, as /tg/'s does without being held, but not from inside a bag. The
+  authentication disk wherever it is — in the vault, in a crew member's pocket, on the floor. It gives
+  a direction and a rough distance, not a position, and it has to be switched on. It works
+  from a hand, a pocket or the belt, as /tg/'s does without being held, but not from inside a bag (owner,
+  2026-12-20). The Captain has one too, to find a disk that's been taken. The
   crew know the ops can track it, so moving the disk is a real defensive play, not a way to make the
   round unwinnable.
 - **The authentication disk is a team steal-target.** Sited in the station's vault (access-gated the
   ordinary way, `id-access.md` §6), it's a possession check like `objectives.md` §5's Steal, with any
   operative — or the device itself once loaded — counting as a valid holder.
+- **The disk can't be destroyed or lost.** If something would destroy it, or it leaves the station, it
+  turns up at a random spot on the station's floor instead, as /tg/'s does. Neither side can end the
+  contest by throwing the disk into space.
 - **The device is an ordinary timed charge with one added precondition.** `explosives-destruction.md`
-  §6's timed charge — arm, visible countdown, defuse — applies unmodified once the disk has been
+  §6's timed charge — arm, visible countdown, defuse — applies once the disk has been
   physically loaded into the device. Loading the disk takes a short, interruptible action; nothing is
   lost if it's interrupted.
 - **The disk survives the device.** If the device is removed or destroyed with the disk loaded, the
@@ -201,9 +229,12 @@ What a Nuclear Operatives round is in this pass:
   everyone wearing a headset a nuclear device is armed, and where. The crew always get a fair chance
   to respond. This is a comms announcement (`comms.md` §8), not a HUD element, so someone without a
   headset misses it, and so do operatives: theirs doesn't carry announcements.
-- **Once armed, there is exactly one way to stop it.** The standard defuse interaction
-  (`explosives-destruction.md` §6) — a tool check against a visible countdown. Pulling the disk back
-  out after arming does not stop the clock.
+- **Once armed, there is exactly one way to stop it.** The defuse is two tool steps, each taking
+  time: a screwdriver opens the panel, then wirecutters cut the charge (owner, 2026-11-12). Anyone
+  with the tools can do it; no job or access is needed. Pulling the disk back out after arming does
+  not stop the clock.
+- **The countdown can be heard.** The device beeps, faster as time runs out, and an alarm sounds
+  across the station for the last seconds.
 - **Examining the device shows its state** — whether the disk is loaded, whether it's armed, and the
   time left (`examine.md` §5).
 
@@ -215,8 +246,12 @@ Every Nuclear Operatives round has a winner (`round-end.md` §2):
 |---|---|
 | The device detonates | **Operatives win.** The round ends at once. |
 | Every operative is dead or restrained | **Crew win.** The round ends at once. |
-| The round timer runs out with the disk still on the station | **Crew win.** |
-| The round timer runs out with the disk held by an operative | **Minor operative win.** They got the disk but not the bang. |
+| The round timer runs out with the disk held by a living operative, or loaded in the device | **Minor operative win.** They got the disk but not the bang. |
+| The round timer runs out with the disk anywhere else | **Crew win.** |
+
+**An admin ending the round counts as the timer running out**, so the round still gets a winner. An
+operative whose player has disconnected still counts as standing until their body is dead or
+restrained.
 
 **A defuse doesn't end the round by itself.** It removes the immediate threat, but the operatives
 can re-arm if they still have the disk. The crew finish the job by dealing with the operatives — or
@@ -226,8 +261,6 @@ by holding out with the disk until the timer runs out.
 
 - **An operative shuttle.** The squad starts on their own shuttle off-station and flies in, reusing
   the shuttle framework (`shuttles.md`), instead of starting on a spawn pad.
-- **The uplink and telecrystals.** Each operative gets an uplink (§4) and a starting balance to
-  choose their own gear, instead of a fixed kit.
 
 ## 7. Roster — what's here, what's growable
 
@@ -243,7 +276,11 @@ without inventing stubs for either.
 
 No new permanent chrome.
 
-- The uplink tab renders exactly like every other PDA tab (`pda.md` §7) — on-demand, momentary,
+- The operative's uplink opens as a panel from the device in hand and closes with it.
+- The pinpointer shows a small HUD chip with an arrow and a distance band, only while the item is on
+  and carried (owner, 2026-11-18). It's the one Nuclear Operatives readout on the HUD.
+- A traitor's disguised uplink opens the same panel from the item in hand (§4).
+- The traitor's uplink tab, once the PDA exists, renders exactly like every other PDA tab (`pda.md` §7) — on-demand, momentary,
   nothing added to any always-on layout.
 - Turret and overload-burst feedback render on the world objects themselves (a turret's aim/fire
   animation, sparks and fire at an overloaded APC) — no HUD overlay.
@@ -251,7 +288,7 @@ No new permanent chrome.
   (`ai-cyborgs.md` §8) — no special-cased UI.
 - The device's countdown and the disk's insertion state render on the object itself, same "let the
   world carry the information" rule every other timed charge already follows
-  (`explosives-destruction.md` §7) — no separate nuclear-specific HUD. Arming is announced
+  (`explosives-destruction.md` §7) — the device itself has no HUD. Arming is announced
   station-wide (§6), which is comms, not HUD.
 - Operatives have no friend-or-foe overlay; they recognise each other by their gear (`combat.md` §6).
 
@@ -262,7 +299,7 @@ No new permanent chrome.
 | Step | What happens | State |
 |---|---|---|
 | 1 | Round config draws Traitor; a crew member who opted in is selected (§2) | Objectives assigned per `objectives.md` §4 |
-| 2 | They open their PDA's newly-visible uplink tab | Telecrystal balance and catalog shown, nobody else can see this tab |
+| 2 | They unlock the ordinary-looking item their briefing named | Telecrystal balance and catalog shown; to anyone else it's still an ordinary item |
 | 3 | They buy the portable forging tool | Purchase itemizes on the uplink's own ledger |
 | 4 | They use it on a restricted door's access requirement | Write succeeds; the door opens |
 | 5 | Security later audits the door's log | Sees an edit with no matching legitimate operator session — real evidence, per `id-access.md` §8 |
@@ -276,7 +313,7 @@ No new permanent chrome.
 | 3 | The AI deploys a turret in the Area they're approaching from | Combat resolves through the ordinary ranged model; the deployment itself logs |
 | 4 | Crew responds with access revocation | Same containment tool `ai-cyborgs.md` §4 already defines, unchanged by this doc |
 
-**C — A stolen PDA exposes an uplink:**
+**C — A stolen PDA exposes an uplink** (once the PDA exists)**:**
 
 | Step | What happens | State |
 |---|---|---|
@@ -292,7 +329,7 @@ No new permanent chrome.
 | 2 | Following their pinpointers, the squad breaches into the vault (`explosives-destruction.md` §6) | Disk still on-station |
 | 3 | An operative takes the disk | Team objective's possession check now reads true for the squad |
 | 4 | They return to the device and load the disk in | Arming's precondition is met |
-| 5 | Arming completes | Countdown starts; a station-wide announcement goes out; only the standard defuse interaction can stop it now |
+| 5 | Arming completes | Countdown starts; a station-wide announcement goes out; only a defuse can stop it now |
 | 6 | Countdown reaches zero | Detonation fires `round-end.md` §2's gamemode-end-condition trigger; round ends |
 
 **E — Crew defuses in time:**
@@ -300,7 +337,7 @@ No new permanent chrome.
 | Step | What happens | Team objective state |
 |---|---|---|
 | 1 | Same as example D through arming | Countdown running |
-| 2 | An engineer reaches the device before it reaches zero | Applies the standard defuse interaction (`explosives-destruction.md` §6) |
+| 2 | An engineer reaches the device before it reaches zero | Opens the panel with a screwdriver, then cuts the charge with wirecutters (§6) |
 | 3 | Defuse succeeds | The immediate threat is gone; the round does not end, since the ops could re-arm |
 | 4 | Security corners and restrains the last operative | Every operative dead or restrained — crew win (§6), round ends |
 
@@ -311,7 +348,8 @@ No new permanent chrome.
 | Antagonist assignment and minimums | `round-config.md` §3, lobby's opt-in (`lobby.md` §4, §5) |
 | Objective assignment trigger | `objectives.md` §4 |
 | Traitor's (lack of) access delta | `id-access.md` §5 |
-| Uplink tab | `pda.md` §3, `objectives.md` §8's hidden-tab precedent |
+| Operative's uplink device | §4; opened from the hand like any held device |
+| Traitor's uplink tab | `pda.md` §3, `objectives.md` §8's hidden-tab precedent |
 | Portable forging tool | `id-access.md` §8, §12 |
 | Uplink weapon/explosive/reagent/channel items | `combat.md` §2, `explosives-destruction.md` §6, `chemistry.md` §2, `comms.md` §6 |
 | Uplink transaction ledger | Same discipline as `cargo.md` §4 |
@@ -324,7 +362,7 @@ No new permanent chrome.
 | Disk pinpointer, arm announcement | `comms.md` §8 (announcement) |
 | Crew win condition | `round-end.md` §2 |
 | Authentication disk | Team steal-target, generalized `objectives.md` §5; vault access (`id-access.md` §6) |
-| Nuclear device | `explosives-destruction.md` §6 (timed charge, unmodified) with a disk-loaded precondition; state on examine (`examine.md` §5) |
+| Nuclear device | `explosives-destruction.md` §6 (timed charge) with a disk-loaded precondition and a two-tool defuse; state on examine (`examine.md` §5) |
 | Detonation as round trigger | `round-end.md` §2's existing gamemode-end-condition bullet |
 
 
@@ -341,7 +379,7 @@ No new permanent chrome.
   appearance-change mechanic this pass doesn't invent.
 - **Nuclear Operative squad size, device timer duration, and disk/vault siting** — a
   balancing/map-authoring pass, not a design decision.
-- **The Nuclear Operative shuttle and uplink** — later passes (§6).
+- **The Nuclear Operative shuttle** — a later pass (§6).
 - **Ship-to-ship combat or a hostile response shuttle** — `shuttles.md` §12 already flags this as not
   a base mechanic; this pass doesn't add one for Nuclear Operatives specifically either.
 - **Malfunctioning AI as a playable mode** — designed in §5, but it needs the AI role, and

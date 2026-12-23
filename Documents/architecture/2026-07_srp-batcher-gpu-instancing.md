@@ -62,7 +62,7 @@ Cut Metastation `Render.Mesh` / `ApplyShader` cost by unlocking URP **SRP Batche
 
 - Chunk-/room-combined floor meshes (main remaining ST GPU-instancing wall).
 - TileWhite / overlay Lit → STDefault.
-- GPU Resident Drawer (stays off — Linux/OpenGL).
+- ~~GPU Resident Drawer~~ — on for every quality tier since 2026-12-08 ([rendering](systems/rendering.md)).
 - Narrowing `ConsumerPowerVisual` / fixture MPBs off shared Palette bodies (incremental only).
 
 ## Related docs

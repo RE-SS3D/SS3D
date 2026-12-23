@@ -9,7 +9,7 @@
 
 Obsolete recipe-crafting runtime, hand `Craft` extension, uGUI menu, recipe assets, and
 `CraftingSubSystem` hub registration were **purged** (TECH_DEBT 1.6). Do not reintroduce those
-types. Hand-assembled item-on-item recipes ([crafting.md](../../design/crafting.md) §2a, first pass: makeshift spear) now live in [assembly](assembly.md); fabricators and the rest of the deferred design remain unbuilt. Only leftover: the unused `InteractionIcons.Crafting`
+types. Hand-assembled item-on-item recipes ([crafting.md](../../design/crafting.md) §2a, first pass: makeshift spear) now live in [assembly](assembly.md); fabricators remain unbuilt. Only leftover: the unused `InteractionIcons.Crafting`
 codegen constant in `Assets/Scripts/SS3D/Data/Generated/InteractionIcons.cs`. Substances
 `RecipeDefinition` is chemistry reactions, not crafting.
 
@@ -20,7 +20,7 @@ codegen constant in `Assets/Scripts/SS3D/Data/Generated/InteractionIcons.cs`. Su
 
 ## Extension points
 
-None until a redesign effort lands. Prefer a new architecture effort + Phase 0 from design over
+None. Hand recipes are added in [assembly](assembly.md). For fabricators, prefer a new architecture effort + Phase 0 from design over
 reviving deleted recipe graphs or uGUI menus.
 
 ## Pitfalls
@@ -30,8 +30,7 @@ reviving deleted recipe graphs or uGUI menus.
 ## Depends on / Used by
 
 - **Depends on:** none (code removed)
-- **Used by:** no runtime consumers. Waiting on it: structural-damage repair
-  (Phase 6 of [station_structural_damage.plan.md](../../plans/station_structural_damage.plan.md))
+- **Used by:** no runtime consumers
 
 ## Related docs
 

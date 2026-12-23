@@ -43,7 +43,7 @@ todos:
     status: pending
   - id: update-docs
     content: "rig — update-system-docs: maps Verified, ENG15 and ENG19 done, plan todos, slice status"
-    status: pending
+    status: completed
 isProject: false
 ---
 
@@ -51,7 +51,7 @@ isProject: false
 
 ## Implements
 
-- Catalog rows **ENG19** (meson goggles, added by this plan, tier `expected` proposed) and **ENG15** (T-ray scanner, `expected`) in [expected-content-station.md](../milestones/expected-content-station.md#station-engineer), slice **ENG** of [mvp2-full-shift.md](../milestones/mvp2-full-shift.md).
+- Catalog rows **ENG19** (meson goggles, added by this plan, tier `expected` proposed) and **ENG15** (T-ray scanner, `expected`) in [expected-content-station.md](../milestones/expected-content-station.md#station-engineer), slice W7 of [working-station.md](../milestones/working-station.md).
 - [fov.md](../design/fov.md) §6a **Meson vision** and §6b **T-ray scanner** (new), the §1 rule 2 exception; [rendering-lighting.md](../design/rendering-lighting.md) §4 eyewear paragraph (new); [main-hud.md](../design/main-hud.md) §8a switches of worn and carried gear.
 - Deviates from /tg/ in two points, recorded in fov.md: a wall seen only through mesons stays out of sight for examine (§6a, owner 2026-12-19), and the T-ray picture stays up instead of pulsing (§6b).
 - Owner, 2026-12-19: "add the Meson Goggles/Advanced Meson Scanner functionality … through the abilities menu at the top … similar to tgstation yet still work with our 3D game and not perform terribly". Later the same day: "we already have the T-ray scanner model too, can't we add it in with its vision? And it's called 'Meson Goggles' in SS3D, it might be named incorrectly". So the work is the existing Meson Goggles plus the T-ray scanner. There is no third "advanced" item.
@@ -72,7 +72,7 @@ Answered by the owner on 2026-12-19:
 1. **The items:** no advanced meson item. SS3D's item is Meson Goggles, and the T-ray scanner comes in with its vision.
 2. **A switch on Meson Goggles:** none. "Always on it is then": on whenever worn, as in /tg/.
 3. **Examine through mesons:** "go with what you think is best". Not allowed: fov.md §6's one line of sight stays strict.
-4. **ENG19's tier:** the same answer, so `expected` (MVP2b, ENG slice), beside ENG15.
+4. **ENG19's tier:** the same answer, so `expected`, beside ENG15.
 5. **Smaller calls**, followed unless overridden:
    - the name stays "Meson Goggles" rather than /tg/'s "optical meson scanner" (`meson-goggles`);
    - the meson reach is 7 tiles, from /tg/'s 15 × 15 view (`structure-set`);
@@ -119,7 +119,7 @@ Answered by the owner on 2026-12-19:
 | 20 | Cut: engineering scanner goggles, night mesons, borg meson, welding eye cover, lens glow, examine through mesons, persistence of switches | owner + taste | owner 2026-12-19; scope |
 | 21 | ENG19 added, tier `expected`; ENG15 built here | owner | owner 2026-12-19 |
 | 22 | `MesonGoggles` is a plain marker; `TRayScanner` is a NetworkBehaviour with a SyncVar; other clients render nothing from it; Protocol-Bump | SS3D | AGENTS.md networking |
-| 23 | `CarriedAbilities` NetworkBehaviour on the Human root over hands, pockets, belt and clothing (not nested storage): per-frame ownership and lock poll, rebuild on container change, owner-only `CmdSetCarriedSwitch`, server bounds and checks; in `OfflineHumanoid.StripNetworking` | SS3D | abilities.md item seam and Pitfalls; `EvaGearController` ServerRpc shape |
+| 23 | `CarriedAbilities` NetworkBehaviour on the Human root over hands, pockets, belt and clothing (not nested storage): per-frame ownership and lock poll, rebuild on container change, owner-only `CmdSetCarriedSwitch` (built as `CmdToggle`), server bounds and checks; in `OfflineHumanoid.StripNetworking` | SS3D | abilities.md item seam and Pitfalls; `EvaGearController` ServerRpc shape |
 | 24 | `MesonStructureSet`: 15 × 15 tiles, Turf else Plenum, Wall types whole, `MesonFloorPart` floors; rebuilt on a tile step or change | tg + SS3D | `TileLayer.cs`; tile.md airlock floor halves |
 | 25 | `TRayRevealSet`: 7 × 7 tiles, underfloor layers read from MeshFilters, so neither FishNet's host hiding nor the cover hide needs to change | adaptation + SS3D | tile.md Pitfalls (`UnderfloorCoverCondition`, `forceRenderingOff`) |
 | 26 | `VisionMesonPass` into an R8 + D16 transient, blended by the composite; `VisionTRayPass` into camera colour before the composite, so sight still applies | adaptation + SS3D | systems/fov.md; rendering.md GPU Resident Drawer |
