@@ -140,7 +140,7 @@ A wheeled cart that holds the Janitor's kit in fixed places: the mop bucket, a m
 | Cleaning element | Touches existing / needed system |
 |---|---|
 | Blood source | Bleeding (`health.md` §5) |
-| Vomit source | Toxin in the blood (`health.md` §2) |
+| Vomit source | Toxin in the blood (`health.md` §2), or being very drunk (`chemistry.md` §8a) |
 | Puddle source | Container transfer (`chemistry.md` §3), unknown liquids read by colour (`chemistry.md` §7) |
 | Mop and bucket as containers, filled at a sink | Container transfer (`chemistry.md` §3) |
 | Shards from broken windows and bulbs | Structural damage (`explosives-destruction.md` §3) |

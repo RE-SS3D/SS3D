@@ -17,7 +17,7 @@ using UnityEngine.TestTools;
 namespace SS3D.Tests
 {
     // Guards: a beaker put in the chem dispenser fills from its panel's taps, Precursor A and B react in it, the amount row sets the
-    // beaker's step and Take out hands it back; the drinks dispenser pours chilled cola into a glass that is then drunk
+    // beaker's step and Take out hands it back; the soda dispenser pours chilled cola into a glass that is then drunk
     // (liquid-transfer-foundation PR3) · Not cheaper because: the dispensers are their real prefabs on the room's APC, the vessel
     // goes in through the server interaction pipeline, the panel's presses are its ServerRpcs, and the reaction is the substances tick
     [Category(TestCategories.Scenarios)]
@@ -69,7 +69,7 @@ namespace SS3D.Tests
         public IEnumerator TheDrinksDispenser_PoursChilledCola_ThatIsDrunk()
         {
             ChangesRoom = true;
-            ReagentDispenser dispenser = Place("TableBoozeDispenser");
+            ReagentDispenser dispenser = Place("TableSodaDispenser");
             yield return WaitFor(() => dispenser.IsPowered, "the room's APC powers it");
             SubstanceContainer glass = HoldVessel(Items.DrinkingGlass);
             yield return StandAt(dispenser);

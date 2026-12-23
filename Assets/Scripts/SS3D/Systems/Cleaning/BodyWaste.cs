@@ -213,8 +213,10 @@ namespace SS3D.Systems.Cleaning
             }
 
             HealthSnapshot health = _health.Snapshot;
-            if (health.IsConscious && health.State != HealthState.Dead
-                && health.Pools.ToxinConcentration >= NauseousToxin && Time.time >= _nextVomit && Random.value < dt / VomitEvery)
+            float vomitEvery = health.Pools.ToxinConcentration >= NauseousToxin ? VomitEvery
+                : health.Drunk >= Drunkenness.VomitsFrom ? Drunkenness.VomitEverySeconds
+                : float.PositiveInfinity;
+            if (health.IsConscious && health.State != HealthState.Dead && Time.time >= _nextVomit && Random.value < dt / vomitEvery)
             {
                 ServerVomit();
             }

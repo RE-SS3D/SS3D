@@ -27,6 +27,9 @@ namespace SS3D.UI.MachineInterface
         /// <summary>The drinks dispenser: the bar's model, colour and words.</summary>
         public bool Drinks;
 
+        /// <summary>Which of the bar's dispensers it is; empty for the chem one.</summary>
+        public string Title;
+
         public DispenserReagentRow[] Taps;
 
         /// <summary>Kelvin it pours at; 0 is the air's around it.</summary>

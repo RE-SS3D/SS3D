@@ -123,7 +123,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
         /// As <see cref="ImportedItemPrefab.Register"/>, with a tile object in place of an item's: the prefab goes into the
         /// Items database and gets a <see cref="TileObjectSo"/> copied from <paramref name="templateTile"/>.
         /// </summary>
-        internal static TileObjectSo RegisterTile(ObjectAssetReference reference, string path, string name, string templateTile,
+        public static TileObjectSo RegisterTile(ObjectAssetReference reference, string path, string name, string templateTile,
             string tilePath)
         {
             SS3D.Data.AssetDatabases.AssetDatabase items =

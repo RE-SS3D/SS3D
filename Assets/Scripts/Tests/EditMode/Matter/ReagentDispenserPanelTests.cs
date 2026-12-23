@@ -28,6 +28,7 @@ namespace SS3D.Tests.EditMode.Matter
             original.MachineObjectId = 42;
             original.PouredTap = 2;
             original.PouredMl = 10f;
+            original.Title = "Soda dispenser";
 
             PooledWriter writer = WriterPool.Retrieve();
             writer.WriteReagentDispenserInterfaceSnapshot(original);
@@ -38,6 +39,7 @@ namespace SS3D.Tests.EditMode.Matter
             Assert.AreEqual(original.InterfaceId, read.InterfaceId);
             Assert.AreEqual("Chemistry — Chem Dispenser", read.Subtitle);
             Assert.AreEqual(original.Drinks, read.Drinks);
+            Assert.AreEqual("Soda dispenser", read.Title);
             Assert.AreEqual(4, read.Taps.Length);
             Assert.AreEqual("Precursor B", read.Taps[2].Name);
             Assert.AreEqual(new Color32(77, 128, 230, 255), read.Taps[2].Color);

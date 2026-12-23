@@ -124,20 +124,33 @@ namespace SS3D.UI.MachineInterface
 
         /// <summary>
         /// Fills the scan's bloodstream list from a body's blood mix (<see cref="BodyReagents.Blood"/>): every reagent by its
-        /// display name, most first.
+        /// display name, most first. Drinks with alcohol count together as alcohol: the blood holds that, not a cocktail.
         /// </summary>
         public static void SetBloodstream(ref HealthScanSnapshot snapshot, IReadOnlyList<MixtureEntry> blood, ReagentRegistry registry)
         {
             var entries = new List<MixtureEntry>(blood ?? (IReadOnlyList<MixtureEntry>)System.Array.Empty<MixtureEntry>());
-            entries.Sort((a, b) => b.VolumeMl.CompareTo(a.VolumeMl));
-            snapshot.BloodReagentNames = new string[entries.Count];
-            snapshot.BloodReagentMl = new float[entries.Count];
-            for (int i = 0; i < entries.Count; i++)
+            var lines = new List<(string Name, float Ml)>();
+            float alcoholMl = 0f;
+            foreach (MixtureEntry entry in entries)
             {
-                ReagentDefinition reagent = registry != null ? registry.Get(entries[i].Reagent) : null;
-                snapshot.BloodReagentNames[i] = reagent != null ? reagent.DisplayName : "Unknown";
-                snapshot.BloodReagentMl[i] = entries[i].VolumeMl;
+                ReagentDefinition reagent = registry != null ? registry.Get(entry.Reagent) : null;
+                if (reagent != null && reagent.AlcoholStrength > 0f)
+                {
+                    alcoholMl += entry.VolumeMl;
+                    continue;
+                }
+
+                lines.Add((reagent != null ? reagent.DisplayName : "Unknown", entry.VolumeMl));
             }
+
+            if (alcoholMl > 0f)
+            {
+                lines.Add(("Alcohol", alcoholMl));
+            }
+
+            lines.Sort((a, b) => b.Ml.CompareTo(a.Ml));
+            snapshot.BloodReagentNames = lines.ConvertAll(line => line.Name).ToArray();
+            snapshot.BloodReagentMl = lines.ConvertAll(line => line.Ml).ToArray();
         }
     }
 }

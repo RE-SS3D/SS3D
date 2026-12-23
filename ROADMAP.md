@@ -202,7 +202,7 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 | 🟡 | **Medbay** | A medbay that knows who is hurt, fetches them and operates (treating the patients who reach it works) | 🟡⬜⬜⬜⬜⬜⬜⬜ |
 | 🟡 | **Cargo** | Order supplies, get them delivered and stamped, and sell goods to pay for more (no selling yet) | ✅✅✅✅🟡🟡🟡🟡⬜⬜⬜⬜⬜ |
 | 🟡 | **Cleaning and upkeep** | Mop, bag the trash and replace the lights (the Janitor can't be picked yet) | ✅✅⬜⬜⬜ |
-| 🟡 | **Food and drink** | Grow it, cook it, pour it, and get drunk (pouring and mixing drinks works) | 🟡🟡🟡🟡⬜⬜⬜⬜⬜⬜⬜⬜⬜ |
+| 🟡 | **Food and drink** | Grow it, cook it, pour it, and get drunk (only the drinks and getting drunk work) | ✅✅✅🟡🟡⬜⬜⬜⬜⬜⬜⬜⬜ |
 | ✅ | **Pay and vending** | Get a paycheck on your ID and spend it at vending machines | ✅✅ |
 | 🟡 | **Maintenance tunnels** | Scavenge the tunnels for odd gear (only posters so far) | 🟡⬜ |
 | 🟡 | **Animals and bots** | Pet Ian, chase rats, fight space carp and let a Cleanbot do the mopping | ✅🟡🟡 |
@@ -257,10 +257,10 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 | ✅ | Cleaning and upkeep | Replace broken lights: take out the broken bulb, put in a spare |
 | ⬜ | Cleaning and upkeep | Janitorial cart: carries the bucket, mop, bag and signs; drag it around |
 | ⬜ | Cleaning and upkeep | Light replacer: replace a broken light from the hand in one click, refilled with glass or spare bulbs |
-| ⬜ | Food and drink | Join as Bartender; a bar on the map |
-| 🟡 | Food and drink | Dispense drinks from a booze or soda dispenser into a glass |
-| 🟡 | Food and drink | Mix: pour drinks together into a cocktail |
-| 🟡 | Food and drink | Drink it, and alcohol has an effect (drunk) |
+| 🟡 | Food and drink | Join as Bartender; a bar on the map |
+| ✅ | Food and drink | Dispense drinks from a booze or soda dispenser into a glass |
+| ✅ | Food and drink | Mix: pour drinks together into a cocktail |
+| ✅ | Food and drink | Drink it, and alcohol has an effect (drunk) |
 | 🟡 | Food and drink | Keep order: the bar's double-barrel shotgun loaded with beanbags |
 | ⬜ | Food and drink | Join as Chef; a kitchen on the map |
 | ⬜ | Food and drink | Eat food; hunger builds over the shift and food relieves it |
@@ -397,7 +397,7 @@ job worth playing, **full shift** what an SS13 player expects of it.
 | Head of Personnel | 🟡⬜⬜⬜ | 🟡 |
 | Research Director | ⬜⬜ | — |
 | Scientist | 🟡⬜⬜ | — |
-| Bartender | 🟡🟡🟡⬜ | 🟡 |
+| Bartender | ✅✅✅🟡 | 🟡 |
 | Cook | ⬜⬜⬜⬜ | — |
 | Botanist | ⬜⬜⬜⬜ | — |
 

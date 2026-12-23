@@ -8,10 +8,10 @@ Resolves two deferred items: the "anesthesia/sedation/chemistry system" `surgery
 
 Same recurring test as everything else in this project: does a mechanic trace to something physically real, or is it a legacy simplification wearing a science coat? SS13's classic chemistry is a fixed-ratio lookup table — combine exact quantities, the database returns an exact result — legible, but disconnected from *why* a reaction happens. This doc keeps the legibility and fixes the disconnect:
 
-- **Reactions stay recipe-driven** — ratio-based, deterministic, no hidden roll. This is the same "visible property, not a hidden roll" rule the accuracy cone and armor absorption already established, just applied to a beaker instead of a weapon.
-- **Some recipes require a genuine physical condition beyond ratio** — heat or a catalyst reagent — so chemistry isn't purely a lookup table. A recipe that needs heat needs a heater in the world, actually running, the same way a fabricator recipe needs actual power. This is the hybrid approach chosen over pure fixed-ratio or full thermodynamic simulation — reactions now also carry a real thermal profile (exothermic/endothermic) that writes back into this same temperature check (§5), without escalating into a full simulation.
+- **Reactions stay recipe-driven** — named ingredients, deterministic, no hidden roll; the ratio poured decides how much reacts, not whether it does (§4). This is the same "visible property, not a hidden roll" rule the accuracy cone and armor absorption already established, just applied to a beaker instead of a weapon.
+- **Some recipes require a genuine physical condition beyond their ingredients** — heat or a catalyst reagent — so chemistry isn't purely a lookup table. A recipe that needs heat needs a heater in the world, actually running, the same way a fabricator recipe needs actual power. This is the hybrid approach chosen over pure fixed-ratio or full thermodynamic simulation — reactions now also carry a real thermal profile (exothermic/endothermic) that writes back into this same temperature check (§5), without escalating into a full simulation.
 - **Unknown reagents aren't free information.** Possessing a beaker of something doesn't mean knowing what it is — same discovery-tiers principle the hacking interface already established for unfamiliar hardware (§3–4 there): a raw hardware ID until fingerprinted, a reagent's visible properties until analyzed.
-- **Bad mixing is a real hazard, not a safe non-event.** An incompatible combination or a badly missed ratio produces a genuine world consequence — foam, gas, fire, a blast — not a silent "nothing happens." This is "physical causation over hidden RNG" again: getting it wrong should look and feel like getting it wrong.
+- **Bad mixing is a real hazard, not a safe non-event.** An incompatible combination or a runaway reaction produces a genuine world consequence — foam, gas, fire, a blast — not a silent "nothing happens." This is "physical causation over hidden RNG" again: getting it wrong should look and feel like getting it wrong.
 - **No parallel effect system.** A reagent doesn't carry its own bespoke "heals for X" stat sitting outside the health model. It's an input into the systemic pools (toxin, oxy, blood volume, organ function) `health.md` already defines — the same pools bandages, antitoxin, and CPR already read and write.
 
 ## 2. Reagents
@@ -29,7 +29,7 @@ Beakers, bottles, syringes, patches, and pill casings are the physical vessels r
 - **Pour into and fill from.** Using a held container on another pours from the held one into the target; the same pair also offers the reverse, filling the held one from the target. Something that can only be drawn from, such as a fuel or water tank, only fills. This is /tg/'s cup (`code/modules/reagents/reagent_containers/cups/_cup.dm` `interact_with_atom`, and its secondary for drawing).
 - **A container pours a set amount.** Each kind of vessel has a few amounts it pours at a time (a beaker 5 to 50 mL, a bucket a quarter litre up to all of it), and the player steps through them on the held vessel. A pour moves that amount, or less when the source runs out or the target fills, and says how much went. Pouring out onto the floor and scooping a puddle up go by the same amount, so a vessel fills, pours and empties in the same steps (owner, 2026-12-19). A vessel holds what the real one does: the large beaker is 250 mL where /tg/'s holds 100, because a 100 mL one stood too close in size to the 50 mL to tell apart (owner, 2026-12-19). /tg/'s `amount_per_transfer_from_this` and `possible_transfer_amounts` (`code/modules/reagents/reagent_containers.dm`); a sink fills by the same amount (`code/game/objects/structures/water_structures/sink.dm`).
 - **Open and sealed.** Only an open container pours in or out, or can be drunk from. A soda can starts sealed and is opened once; a tank's tap lets it be drawn from but not filled by hand. /tg/'s `REFILLABLE`, `DRAINABLE` and `OPENCONTAINER` flags (`code/__DEFINES/reagents.dm`) and its soda can's `open_soda`. A frozen reagent stays in its container (§2) while the rest pours.
-- **Drinking** from a held open container is a gulp into the stomach (§9), at the player's own risk when the contents are unknown (§7), picked from its menu; the use key drinks only from a container with a single amount, an opened can. /tg/'s cup `try_drink`.
+- **Drinking** from a held open container is a gulp into the stomach (§9), at the player's own risk when the contents are unknown (§7), picked from its menu; a press of the use key drinks only from a container with a single amount, an opened can; holding it drinks from either, a gulp every 1.25 seconds (/tg/'s `loop_drink`; owner, 2026-12-22). /tg/'s cup `try_drink`.
 - **Spilling and breaking.** An open vessel knocked over, thrown or walked into spills, as a bucket does; held, it pours out onto the floor, and only a bucket is thrown out. A drinking glass breaks on any hard hit, dropped from the hand, knocked off a table or thrown, and leaves all it held on the floor, and one time in three a glass shard (/tg/'s `prob(33)`); set down, it doesn't. /tg/ smashes drinking glasses only when thrown (`code/modules/reagents/reagent_containers/cups/drinks.dm` `smash`); here any hard impact does (owner, 2026-12-18). Beakers are lab glass and don't break, as in /tg/: a chemist's work shouldn't end with a dropped beaker (owner, 2026-12-19).
 - **Droppers and syringes** move small, exact amounts. A dropper holds 5 mL and moves 1 to 5 at a time; a syringe holds 15 mL and moves 5, 10 or 15. With either in hand, a plain click on a container draws up when it's empty and squirts or injects into it when it isn't; neither fills at a sink or pours on the floor, and neither is drunk from. /tg/'s `dropper.dm` and `syringes.dm`. /tg/ draws a syringe on right click; SS3D has none, so an empty syringe draws on a plain click as the dropper does, and its menu's Draw tops it up (2026-12-19).
 - **Liquid looks liquid.** An open container's liquid stays level as it tips and sloshes when it's moved, stopped or swung (owner, 2026-12-19); it's a cue that something is in there, not a simulation, and nothing spills from a slosh alone.
@@ -38,15 +38,23 @@ Beakers, bottles, syringes, patches, and pill casings are the physical vessels r
 
 ## 4. Reactions
 
-**Fixed-ratio recipes** define required reagents, their ratio, and a yield — deterministic given the inputs, same as a crafting recipe. Most reactions are this simple: right ingredients, right ratio, in they go.
+**A recipe** names its ingredients, the parts of each it uses, and what it makes. Once they share a container it runs until one of them is gone, whatever the ratio poured; what is left over stays in the mix, and so does anything else that was in there. So a glass can be mixed one pour at a time, a sloppy pour wastes reagent rather than ruining the batch, and one product can be the next recipe's ingredient. When two recipes fit, the one with more ingredients goes first. This is /tg/'s rule (`code/modules/reagents/chemistry/holder/reactions.dm`), for medicine and drinks alike. It replaces the exact ratio this doc asked for before, where a wrong ratio was a hazard and a bystander stopped the reaction (owner, 2026-12-22).
 
 **Condition-gated recipes** additionally require a real physical state at the moment of mixing — most commonly a temperature threshold (needs a heater actually running under the container) or the presence of a catalyst reagent that participates but isn't consumed. This is deliberately scoped narrow: not every recipe needs a condition, only the ones where "this actually requires heat" is a meaningful, teachable fact rather than busywork. A heater is a powered device drawing from its Area's APC exactly like a fabricator (`area.md` §5) — no separate power model for it. **A heat requirement doesn't care where the heat came from** — an external heater and the residual warmth left in a container by a prior exothermic reaction (§5) satisfy the identical check, since both are just the container's actual temperature at the moment of the pour.
 
-**Resolution order on a pour:** check whether the resulting mixture matches a known recipe's ratio (and condition, if the recipe has one) → if yes, react to the defined yield and apply its thermal profile (§5) → if the ratio is close to a real recipe but the condition isn't met, or two reagents are flagged incompatible regardless of ratio, resolve as a bad mix (§6) instead of silently doing nothing.
+**Resolution order on a pour:** two reagents flagged incompatible go first, as a bad mix (§6) → else the first recipe whose ingredients, catalyst and temperature are all there runs and applies its thermal profile (§5), then the mix is looked at again → a recipe that only lacks heat waits, and runs once the container is warm enough.
+
+### 4a. Drinks
+
+The bar mixes by the same rule with the same vessels; a cocktail is a recipe. The booze dispenser and the soda dispenser pour /tg/'s two lists (`code/modules/reagents/chemistry/machinery/chem_dispenser.dm` `drinks/beer` and `drinks`), chilled, and every /tg/ cocktail that can be made from those taps alone is in (`code/modules/food_and_drinks/recipes/drinks/`), those built on another cocktail included: rum and cola make a Rum and Coke, and lime turns that into a Cuba Libre. Mixes that need fruit, blood, plasma or a trader's bottle come with the systems that supply them (owner, 2026-12-22).
+
+- **Each drink has its own colour**, so a glass shows what is in it. Drinks that are clear in life (vodka, tonic, soda water) are clear here; /tg/ colours them for its sprites.
+- **Ice is an ingredient** that pours, as in /tg/, not frozen water (§2).
+- **Each drink has a strength**, /tg/'s `boozepwr`: beer 25, wine 35, vodka 65, whiskey 75. §8a says what it does.
 
 ## 5. Reaction thermodynamics
 
-Every reaction — fixed-ratio or condition-gated — carries a thermal profile: exothermic (releases heat) or endothermic (absorbs heat), with a magnitude. The magnitude is an amount of heat per amount reacted, not a fixed temperature change: the same reaction warms a small vial far more than a large beaker, because there's less liquid to share the heat. This is the mechanism that makes "needs heat" in §4 a real physical fact rather than a flavor label on a recipe.
+Every reaction — condition-gated or not — carries a thermal profile: exothermic (releases heat) or endothermic (absorbs heat), with a magnitude. The magnitude is an amount of heat per amount reacted, not a fixed temperature change: the same reaction warms a small vial far more than a large beaker, because there's less liquid to share the heat. This is the mechanism that makes "needs heat" in §4 a real physical fact rather than a flavor label on a recipe.
 
 **A container tracks its own temperature**, starting at ambient (whatever the local atmosphere already provides, per the same black-box treatment atmospherics gets everywhere else in this project) and shifting by a reaction's magnitude the moment that reaction fires. Left alone, it decays back toward ambient over time — a rate, not a design decision. This one real number is read by §4's condition gates, written by every reaction that fires, and read again by the consequences below — one shared value, several consumers, not a parallel heat system bolted on beside the recipe system.
 
@@ -60,20 +68,21 @@ Every reaction — fixed-ratio or condition-gated — carries a thermal profile:
 
 ## 6. Bad mixes — real consequences
 
-Three triggers produce a hazard event instead of an inert result:
+Two triggers produce a hazard event:
 
 - **Flagged-incompatible pairs** — reagents that are volatile together regardless of ratio (an oxidizer and a reducer, for instance).
-- **A near-miss on a real recipe** — right reagents, wrong ratio, or right ratio missing a required condition.
-- **A runaway exotherm** — a *correctly* fired reaction whose own heat output (§5) pushes the container past a flash threshold. Not a near-miss at all; the recipe worked exactly as intended and the danger showed up afterward.
+- **A runaway exotherm** — a *correctly* fired reaction whose own heat output (§5) pushes the container past a flash threshold. The recipe worked exactly as intended and the danger showed up afterward.
+
+A wrong ratio or a missing condition is not a hazard: the ratio decides how much reacts, and a mix that is too cold waits (§4). /tg/ has no hazard for either (owner, 2026-12-22).
 
 The consequence is chosen by what's actually in the container, not a random roll off a table:
 
 | Consequence | What causes it | Where it plugs in |
 |---|---|---|
 | Corrosive foam | Certain incompatible pairs | Local area-of-effect; damages exposed limbs on contact using the existing brute/burn model |
-| Gas release | Volatile pairs, or an overheated condition-gated attempt — **only for reagents with a gas form** (§2; the gas set is `atmospherics.md` §3) | Adds that gas to the tile's air (`atmospherics.md` §2), which reaches anyone breathing it the way any bad air does (`health.md` §2) |
+| Gas release | Volatile pairs — **only for reagents with a gas form** (§2; the gas set is `atmospherics.md` §3) | Adds that gas to the tile's air (`atmospherics.md` §2), which reaches anyone breathing it the way any bad air does (`health.md` §2) |
 | Ignition | Combustible reagents crossing their flash condition, including a correct exotherm's own container temperature crossing that same point (§5) | Burn damage on contact; if the air around can burn, it's fire's job from there (`atmospherics.md` §5) |
-| Flash-freeze | The cold mirror of ignition — an endothermic near-miss, or a flagged-incompatible cold pair, dropping container temperature hard enough to burst into frost | Local area-of-effect; a visible ice/frost burst, cold exposure on contact — cold exposure per `health.md` §2, not a new damage type |
+| Flash-freeze | The cold mirror of ignition — a flagged-incompatible cold pair, dropping container temperature hard enough to burst into frost | Local area-of-effect; a visible ice/frost burst, cold exposure on contact — cold exposure per `health.md` §2, not a new damage type |
 | Small blast | A narrow set of genuinely explosive combinations | A small blast at the container's tile, through the general blast model (`explosives-destruction.md` §2) with a small yield |
 
 No separate "chemistry accident chance" stat exists anywhere — the mixture and its actual temperature (§5) are the only inputs, so a player (or a wiki) could in principle predict every bad mix from first principles, the same "reason about it, don't guess" standard the hacking interface's real schematics already set.
@@ -96,6 +105,28 @@ This is the integration point the rest of the doc exists to set up. Once a reage
 - **Medicinal reagents** subtract directly from the brute, burn, or toxin pools `health.md` §2 already tracks — this is what antitoxin (already name-checked there, never defined) turns out to be: a reagent whose effect is "reduce toxin pool per tick while present," nothing more exotic.
 - **Overdose is not a separate exotic state.** Crossing a reagent's dose threshold routes into the same toxin pool everything else poisons through — "too much of a good thing" and "poison" are mechanically the same event, the "one shared mechanism" principle already used elsewhere in this project rather than a parallel overdose system.
 - **Sedation resolves surgery's deferred item.** A sedative reagent doesn't touch brain function (that's organ damage, and sedation isn't damage) — it pushes a separate, reversible consciousness-suppression value that gates against the same unconscious/critical threshold check `health.md` §4 already defines for brain function. Cross the threshold from either source and the character is unconscious; only the recoverability differs, and that difference is exactly correct — sedation wears off, brain damage doesn't. This is what makes surgery's "already unconscious or restrained" precondition (`surgery.md` §6) satisfiable through chemistry without inventing anything new there.
+
+### 8a. Alcohol
+
+Drink raises one level, how drunk the body is, on /tg/'s scale and with its thresholds (`code/datums/status_effects/debuffs/drunk.dm`, `alcohol_reagents.dm`). Stronger drinks and more of them raise it faster; it always wears off; water dilutes the drink and sobers, so a glass of it alongside about halves the effect. Drinking a full 250 mL glass at once peaks near 16 for beer, 22 for wine and 48 for whiskey, and the alcohol stays in the blood for minutes, so glasses add up (owner, 2026-12-22).
+
+| From | What happens |
+|---|---|
+| 11 | Others see they are flushed; shots spread wider, more with every step up |
+| 16 | Speech slurs, with hiccups and burps, on the radio too |
+| 25 | The path drifts off to either side while walking, the view sways a little, and sight starts to blur |
+| 41 | Their breath smells of alcohol |
+| 51 | Vomits now and then |
+| 61 | Stumbles now and then; looks a drunken mess |
+| 71 | Sight swims badly, in and out: the warning before passing out (/tg/ blurs only from here; owner, 2026-12-22) |
+| 81 | Alcohol poisoning: toxin builds up and doesn't recover |
+| 91 | Passes out, and comes to below 75; the poisoning doubles, and doubles again past 101 |
+
+- **The walk drifts instead of turning at random.** /tg/ sends some steps the wrong way, which on a grid reads as a stagger; in 3D it reads as the keys not working. Here the path curves off course and back, so a drunk can still get somewhere by correcting for it. The sway of the view is kept small on purpose, against motion sickness (owner, 2026-12-22).
+- **Poisoning uses the toxin pool** (§8), so antitoxin and rest treat it. /tg/ also harms the liver and the brain; that waits for a pass on long-term drinking.
+- **A health scanner reads every such drink as alcohol**, in one line. /tg/'s lists each drink by name (owner, 2026-12-22).
+- **Holding the use key drinks gulp after gulp** (§3), so nobody clicks a glass empty.
+- **The blood keeps room for an injection**, so a drunk can always be treated.
 
 ## 9. Delivery methods
 
@@ -140,8 +171,8 @@ No new permanent chrome — same discipline as every other doc in this project.
 
 | Step | What happens | Chemistry state |
 |---|---|---|
-| 1 | Player pours two reagents that need a heat step into an unheated beaker, ratio otherwise correct | Condition isn't met — resolves as a near-miss, not the intended recipe |
-| 2 | Mixture is also a flagged-volatile near-miss | Gas release triggers |
+| 1 | Player pours two reagents that need a heat step into an unheated beaker, ratio otherwise correct | Condition isn't met: the mix waits, and nothing is lost |
+| 2 | They add a third reagent that is volatile with one of them | Gas release triggers |
 | 3 | Released gas changes local atmosphere composition | Feeds into the existing atmospherics system, which raises toxin/oxy debt on anyone nearby exactly as a breached suit already would |
 
 **C — Sedation enabling field surgery:**

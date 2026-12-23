@@ -3,6 +3,7 @@ using SS3D.Editor.PrefabKit;
 using SS3D.Systems.Electricity;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Substances.Editor;
 using SS3D.Systems.Tile.Connections;
 using SS3D.UI.MachineInterface;
 using UnityEditor;
@@ -12,13 +13,15 @@ namespace SS3D.Systems.Chemistry.Editor
 {
     /// <summary>
     /// Makes the chem and drinks dispensers work (liquid-transfer-foundation PR3): a slot for one vessel where the model
-    /// holds it, the <see cref="ReagentDispenser"/> with its taps and its panel, and machine power on the Equipment channel. The starter
-    /// taps are the owner's answer h; the real lists are the chemistry and bar slices' content.
+    /// holds it, the <see cref="ReagentDispenser"/> with its taps and its panel, and machine power on the Equipment channel. The
+    /// bar's taps are /tg/'s (<see cref="DrinkSeeds"/>); the chem ones are still the owner's starter list.
     /// </summary>
     public static class DispenserPrefabSetup
     {
         public const string ChemPath = "Assets/Content/WorldObjects/Furniture/Machines/Medical/ChemicalDispenser.prefab";
         public const string DrinksPath = "Assets/Content/WorldObjects/Furniture/Machines/Kitchen/TableBoozeDispenser.prefab";
+
+        public const string SodaPath = "Assets/Content/WorldObjects/Furniture/Machines/Kitchen/TableSodaDispenser.prefab";
 
         public const string SlotName = "VesselSlot";
 
@@ -33,17 +36,26 @@ namespace SS3D.Systems.Chemistry.Editor
         private const float RechargingKw = 0.35f;
 
         public static readonly string[] ChemTaps = { "water", "precursor_a", "precursor_b", "heat_precursor" };
-        public static readonly string[] DrinksTaps = { "water", "space_cola" };
 
         // /tg/'s soda dispenser: 274.5 K, where ice doesn't melt and water doesn't freeze.
         public const float DrinksKelvin = 274.5f;
 
+        // On top of the drip tray, whose surface is 6 cm up.
+        private static readonly Vector3 DrinksSlot = new(0.03f, 0.06f, 0.22f);
+
         public static int SetupAll()
         {
             // On the drip tray in front of the reservoir, as a cup under a coffee machine's spout.
-            Setup(ChemPath, ChemTaps, 0f, new Vector3(-0.24f, 1.107f, 0.195f), drinks: false);
-            Setup(DrinksPath, DrinksTaps, DrinksKelvin, new Vector3(0.03f, 0.02f, 0.22f), drinks: true);
-            return 2;
+            Setup(ChemPath, ChemTaps, 0f, new Vector3(-0.24f, 1.107f, 0.195f), string.Empty);
+            SetupDrinks();
+            return 3;
+        }
+
+        /// <summary>The booze dispenser and the soda one, which wears its model until the art has its own.</summary>
+        public static void SetupDrinks()
+        {
+            Setup(DrinksPath, DrinkSeeds.BoozeTaps, DrinksKelvin, DrinksSlot, "Booze dispenser");
+            Setup(SodaPath, DrinkSeeds.SodaTaps, DrinksKelvin, DrinksSlot, "Soda dispenser");
         }
 
         /// <summary>BatchMode: <c>-executeMethod SS3D.Systems.Chemistry.Editor.DispenserPrefabSetup.RunBatch</c></summary>
@@ -57,7 +69,7 @@ namespace SS3D.Systems.Chemistry.Editor
             }
         }
 
-        private static void Setup(string path, string[] taps, float kelvin, Vector3 slotAt, bool drinks)
+        private static void Setup(string path, string[] taps, float kelvin, Vector3 slotAt, string drinksTitle)
         {
             GameObject root = PrefabUtility.LoadPrefabContents(path);
             try
@@ -93,7 +105,8 @@ namespace SS3D.Systems.Chemistry.Editor
                 }
 
                 SerializedObject panelSo = new(panel);
-                panelSo.FindProperty("_drinks").boolValue = drinks;
+                panelSo.FindProperty("_drinks").boolValue = drinksTitle.Length > 0;
+                panelSo.FindProperty("_drinksTitle").stringValue = drinksTitle;
                 panelSo.ApplyModifiedPropertiesWithoutUndo();
 
                 SerializedObject power = new(root.GetComponent<MachinePowerConsumer>());

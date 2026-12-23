@@ -68,7 +68,7 @@ namespace SS3D.UI.MainHud
             float spread = ((ICombatReadout)ranged).CurrentSpreadDegrees(horizontalSpeed, aimDistance, exertionPenalty);
             if (player != null && player.TryGetComponent(out HumanHealthController health))
             {
-                spread *= DownedFireRules.SpreadMultiplier(health.Snapshot);
+                spread = DownedFireRules.Spread(spread, health.Snapshot);
             }
 
             // Map current cone into 0–1 using a readable reference (~still + light move at mid range).

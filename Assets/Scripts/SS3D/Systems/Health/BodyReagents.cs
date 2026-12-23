@@ -2,6 +2,7 @@ using SS3D.Attributes;
 using System.Collections.Generic;
 using SS3D.Core;
 using SS3D.Systems.Entities;
+using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Substances;
 using UnityEngine;
 
@@ -32,6 +33,7 @@ namespace SS3D.Systems.Health
         private readonly List<MixtureEntry> _blood = new();
         private readonly List<MixtureEntry> _shed = new();
         private float _lastBloodRatio = 1f;
+        private HumanoidBodyStateMachine _stateMachine;
         private BodySite _stomachSite;
         private BodySite _bloodSite;
         private BodySite _shedSite;
@@ -46,6 +48,12 @@ namespace SS3D.Systems.Health
         /// <summary>Server: what the body has shed and not yet dripped: blood and the reagents it carried, mL by registry index.</summary>
         public IReadOnlyList<MixtureEntry> Shed => _shed;
 
+        /// <inheritdoc/>
+        public float Drunk { get; private set; }
+
+        /// <inheritdoc/>
+        public bool PassedOut { get; private set; }
+
         private static ReagentRegistry Registry => SubstancesSubSystem.CurrentRegistry;
 
         private float BloodPoolMl => _health != null
@@ -59,6 +67,7 @@ namespace SS3D.Systems.Health
                 _health = GetComponent<HumanHealthController>();
             }
 
+            _stateMachine = GetComponent<HumanoidBodyStateMachine>();
             _stomachSite = new BodySite(this, BodyPart.Stomach);
             _bloodSite = new BodySite(this, BodyPart.Blood);
             _shedSite = new BodySite(this, BodyPart.Shed);
@@ -147,6 +156,8 @@ namespace SS3D.Systems.Health
         /// <summary>Server: empties the stomach and blood mixes, and what was shed, to the admin account (an admin full heal).</summary>
         public void ServerClear()
         {
+            Drunk = 0f;
+            PassedOut = false;
             MatterLedger ledger = Ledger;
             if (ledger == null)
             {
@@ -181,7 +192,7 @@ namespace SS3D.Systems.Health
         }
 
         /// <inheritdoc/>
-        public bool StopsToxinRecovery => BodyChemistry.StopsToxinRecovery(_blood, Registry);
+        public bool StopsToxinRecovery => Drunk >= Drunkenness.PoisonedFrom || BodyChemistry.StopsToxinRecovery(_blood, Registry);
 
         /// <inheritdoc/>
         public void ApplyTick(ref SystemicPools pools, OrganState[] organs)
@@ -201,7 +212,12 @@ namespace SS3D.Systems.Health
             float seconds = HealthConstants.TickIntervalSeconds;
             BodyChemistry.Absorb(_stomach, _blood, seconds);
             float liver = HealthSimulation.GetOrganFunction(organs, OrganType.Liver, pools.BloodVolumeRatio) / 100f;
+            Drunk = Drunkenness.Step(Drunk, _blood, Registry, CoreReagents.Water, seconds);
+            PassedOut = Drunkenness.PassedOut(Drunk, PassedOut);
+            Stumble(seconds);
             SystemicPools moved = BodyChemistry.Metabolise(_blood, Registry, liver, seconds, pools);
+
+            moved = BodyChemistry.Move(moved, BodyPool.Toxin, Drunkenness.ToxinRate(Drunk) * seconds);
 
             // Invincibility stops the harm, not the metabolism.
             if (!EntityInvincibility.IsInvincible(this))
@@ -210,6 +226,16 @@ namespace SS3D.Systems.Health
             }
 
             _lastBloodRatio = pools.BloodVolumeRatio;
+        }
+
+        // Very drunk, a walking body loses its footing now and then.
+        private void Stumble(float seconds)
+        {
+            if (Drunk >= Drunkenness.StumblesFrom && _stateMachine != null && _stateMachine.Snapshot.State == BodyState.Locomotion
+                && _stateMachine.Snapshot.Locomotion is LocomotionMode.Walk or LocomotionMode.Run && Random.value < seconds / Drunkenness.StumbleEverySeconds)
+            {
+                _stateMachine.ApplyStagger(Drunkenness.StumbleSeconds);
+            }
         }
 
         private MatterLedger Ledger

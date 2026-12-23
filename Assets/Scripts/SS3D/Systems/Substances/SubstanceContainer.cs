@@ -517,8 +517,8 @@ namespace SS3D.Systems.Substances
         }
 
         /// <summary>
-        /// Server: reacts the mix at its temperature. A pour raises a near miss or a bad pair as a hazard; a heat step only
-        /// sets off a recipe that was waiting on temperature, so a mix sitting a little off a recipe isn't a hazard every tick.
+        /// Server: reacts the mix at its temperature. What one recipe makes may feed the next. A pour raises a bad pair as a
+        /// hazard; a heat step only sets off a recipe that was waiting on temperature, so a bad pair isn't a hazard every tick.
         /// </summary>
         private void ResolveReactions(bool raiseHazards)
         {
@@ -528,11 +528,21 @@ namespace SS3D.Systems.Substances
                 return;
             }
 
-            SyncWorkingFromNetworked();
-            ReactionResult result = substances.Resolver.Resolve(_working, TemperatureKelvin);
-            _awaitsTemperature = result.AwaitsTemperature;
-            if (result.Outcome == ReactionOutcome.Success)
+            for (int i = 0; i < SubstanceConstants.MaxChainedReactions; i++)
             {
+                SyncWorkingFromNetworked();
+                ReactionResult result = substances.Resolver.Resolve(_working, TemperatureKelvin);
+                _awaitsTemperature = result.AwaitsTemperature;
+                if (result.Outcome != ReactionOutcome.Success)
+                {
+                    if (raiseHazards && result.Outcome == ReactionOutcome.Incompatible)
+                    {
+                        ContainerHazards.Raise(this, result.Hazard);
+                    }
+
+                    return;
+                }
+
                 PushWorkingToNetworked();
                 RecalculateVolume();
                 // The products come out at the mix's temperature; then the reaction's energy moves it.
@@ -544,10 +554,6 @@ namespace SS3D.Systems.Substances
                 }
 
                 OnContentsChanged();
-            }
-            else if (raiseHazards && result.Outcome is ReactionOutcome.NearMiss or ReactionOutcome.Incompatible)
-            {
-                ContainerHazards.Raise(this, result.Hazard);
             }
         }
 

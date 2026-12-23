@@ -17,10 +17,7 @@ namespace SS3D.Systems.Substances
         /// <summary>Volumes below this are treated as empty for a reagent entry.</summary>
         public const float VolumeEpsilonMl = 0.001f;
 
-        /// <summary>Relative ratio tolerance for exact recipe match.</summary>
-        public const float RecipeRatioEpsilon = 0.05f;
-
-        /// <summary>Near-miss: same reagents present, ratio within this relative error of recipe.</summary>
-        public const float NearMissRatioEpsilon = 0.35f;
+        /// <summary>The most reactions one pour or heat step sets off in turn, each feeding the next.</summary>
+        public const int MaxChainedReactions = 16;
     }
 }

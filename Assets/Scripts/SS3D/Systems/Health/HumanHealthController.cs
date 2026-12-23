@@ -1024,7 +1024,7 @@ namespace SS3D.Systems.Health
         {
             if (this.RefuseOnClient()) return;
             HealthSnapshot snapshot = HealthSimulation.BuildSnapshot(_pools, _zones, _organs, _shock, _snapshot.Value.State);
-            snapshot = HealthSimulation.ApplyUnsteady(snapshot, Time.time < _unsteadyUntil);
+            snapshot = Drunkenness.Apply(HealthSimulation.ApplyUnsteady(snapshot, Time.time < _unsteadyUntil), _modifiers);
             snapshot.Environment = _environment;
             bool lostArmControl = _snapshot.Value.CanUseArms && !snapshot.CanUseArms;
             int dropArms = HealthSimulation.HeldItemDropMask(_snapshot.Value, snapshot, armDropHit);
