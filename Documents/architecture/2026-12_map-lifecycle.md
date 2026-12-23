@@ -185,10 +185,6 @@ A map made in an older build must keep working. Two places do this, by the same 
 
 Whoever renames or deletes a tile object keeps that working by adding a `RenamedTileObjects` entry when its id doesn't survive. `EveryObjectAnOfficialMapEverHeld_StillLoads` guards it: it fails when an object any official map ever held stops resolving.
 
-### Mappers on newer builds
-
-The updaters gain an opt-in channel: a `channel` key in a small `Game/Config/update.json`, values `stable` (default) or `nightly`. The nightly channel installs `develop-nightly` and treats its tag as newer than any stable release. That removes the current nightly → stable downgrade. A mapper on nightly starts from official maps at most a day behind `develop`, which shrinks merges to almost nothing. This needs no separate mapping branch.
-
 ### Updater rules (deterministic)
 
 For each file in the old install's map folders:
@@ -234,7 +230,6 @@ The phases are built in this order as commits on one branch, `docs/map-lifecycle
 | 2 | **Ownership split and lineage** | `Maps/Official/` + `official.json` (revision history generated from git at release). Copy-on-write saves in player builds. `lineage` chunk. Labels and the "based on an older official version" badge. Updater migration rules and tests in both updaters. [creative-mode.md](../design/creative-mode.md) §9 gains the copy-on-write rule. | Editing Firststation in a release and updating twice leaves exactly one user copy, the new official map, and no "(local copy)" files. An untouched retired map disappears. A scratch map survives. |
 | 3 | **Map diff, merge and PR check** | `Tools/maps/`: codec, keys, `mapdiff`, `mapmerge`, base inference, generated tables. `merge=ss3d-map` driver. PR sticky diff and stale-revert check. | Replaying `e3aaf812d`'s reconcile with the tool yields the same map, or lists its conflicts. Two feature branches that touch different rooms of Firststation merge with no hand edits. |
 | 4 | **Getting a map in** | `applymap.py` (zip → base → merge → updated file) and its Unity window ([Getting a map in](#getting-a-map-in)). Merged zip and message for the mapper, its spots listed in Map Check. A new map is added as `dev`. A test that maps from older versions still resolve ([Older maps](#older-maps)). The guide in `TESTERS.md`. | A zip exported from a week-old release updates the official map in one drop when nobody touched the same cells. |
-| 5 | **Mapper channel** | Updater `nightly` channel (downgrade fix included). | A mapper on the nightly channel starts from maps at most a day old, and is never moved back to stable. |
 
 ### Phase 1 as built
 
@@ -302,12 +297,13 @@ All phases stack on `docs/map-lifecycle`; no branch per phase. The work ships as
 |---|---|---|
 | 1 | 0 + 1 | Low risk, and every later phase builds on the manifest. Lands fast. |
 | 2 | 2 | The only phase that can delete a player's files (updater migration). It gets a focused review and a playtest before it ships. |
-| 3 | 3 + 4 + 5 | Python tooling, CI and the map update window, which build on each other. |
+| 3 | 3 + 4 | Python tooling, CI and the map update window, which build on each other. |
 
 One PR for everything would be too large to review and would hold the fast fixes behind the updater work. While a PR is open, the next phase's commits stay local (a push to the branch joins the open PR). After it merges, rebase the branch onto `develop` and carry on. If Phase 3 is wanted before Phase 2, build it straight after Phase 1 and ship it as the second PR.
 
 ## Deferred
 
+- **A nightly updater channel for mappers** (was Phase 5, dropped by the owner 2026-12-23). Mappers build in the latest release and post the zip on Discord, and the merge handles the gap to `develop`. Not worth the extra complexity in both updaters.
 - **In-game rebase.** This would update a user copy onto the newer official map inside the editor. It needs the merge engine in C#. It is worth building only once several mappers work concurrently; until then a developer merges with `applymap.py`.
 - **In-game "Submit map".** It needs accounts or tokens. Posting the zip on Discord covers it.
 - **Map pools, weights and polls** ([round-config.md](../design/round-config.md) §7). The manifest's `station` class is the natural input, but the pools stay in round config.
