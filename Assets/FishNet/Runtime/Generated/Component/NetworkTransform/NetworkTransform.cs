@@ -787,6 +787,11 @@ namespace FishNet.Component.Transforming
 
         private void TimeManager_OnUpdate()
         {
+            // SS3D patch: with nowhere to go, leave before the profiler scopes and the engine's clock (MoveToTarget returns
+            // on this first anyway). A station has some 800 of these, nearly all lying still.
+            if (_currentGoalData == null)
+                return;
+
             using (_pm_OnUpdate.Auto())
             {
                 float deltaTime = _useScaledTime ? Time.deltaTime : Time.unscaledDeltaTime;

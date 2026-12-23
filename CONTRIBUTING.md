@@ -121,7 +121,7 @@ block-scoped namespaces. Match the surrounding code.
 ## Playing and releases
 
 To play, download the latest [release](https://github.com/RE-SS3D/SS3D/releases/latest), unzip it and run
-`Game\SS3D.exe` (Linux: `Game/SS3D-Client`); the [testers' guide](Builds/TESTERS.md) covers map building and
+`Game\SS3D.exe` (Linux: `./play_ss3d.sh`); the [testers' guide](Builds/TESTERS.md) covers map building and
 bug reports. Maintainers publish numbered releases from `develop` with **Develop Release**
 ([release pipeline](Documents/architecture/2026-07_ci-develop-release-pipeline.md)).
 

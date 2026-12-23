@@ -193,15 +193,18 @@ namespace SS3D.Rendering.URP
 
             bool debugActive = _debugView != DebugView.Off;
             bool playerHaze = AtmosRenderContext.PlayerHeatHaze > 0.001f && _playerHazeStrength > 0f;
-            if (snapshot.Calm && !debugActive && !playerHaze)
-                return;
+            float fogScale = _fogPressureScale / Mathf.Max(_referencePressure, 1e-3f);
+            AtmosVisualPeaks peaks = snapshot.Activity == null || debugActive
+                ? AtmosVisualPeaks.Unknown
+                : snapshot.Activity.InView(request.SourceCamera, GasTop, _edgeWarp, _referencePressure);
 
-            bool scatterActive = debugActive || _scatterStrength > 0f || HasCompositionScatter(snapshot);
-            bool glowActive = !debugActive && _glowStrength > 0f
+            bool scatterActive = debugActive
+                || ((_scatterStrength > 0f || HasCompositionScatter(snapshot)) && peaks.Scatters(_scatterAmountStart, fogScale));
+            bool glowActive = !debugActive && _glowStrength > 0f && peaks.Glows
                 && snapshot.Temperature != null
                 && snapshot.Composition != null
                 && snapshot.FireIntensity != null;
-            bool distortionActive = !debugActive && (_distortionStrength > 0f || playerHaze)
+            bool distortionActive = !debugActive && ((_distortionStrength > 0f && peaks.Distorts(fogScale)) || playerHaze)
                 && snapshot.Temperature != null
                 && snapshot.FireIntensity != null;
 
@@ -306,6 +309,9 @@ namespace SS3D.Rendering.URP
                 }
             }
         }
+
+        // The highest the shaders draw gas (AtmosComputeSlabMarch).
+        float GasTop => _ceilingHeight > 0f ? _ceilingHeight : _volumeHeight * (1f + _fireHeightBoost);
 
         static bool HasCompositionScatter(AtmosRenderContext.Snapshot snapshot)
         {

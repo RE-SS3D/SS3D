@@ -66,7 +66,9 @@ The updater shares the Windows contract above: stable numbered releases only, ve
 downloads, preserved local data, refreshed unchanged bundled maps and runnable backups.
 It also restores executable permissions on the player and native helpers.
 `update_ss3d.py` updates itself like the PowerShell script; the `update_ss3d.sh` launcher stays.
-`play_ss3d_opengl.sh` (OpenGL launcher, no decals) is managed and replaced with the game.
+`play_ss3d.sh` (starts the client, with `RADV_PERFTEST=nosam` for an AMD card without Resizable BAR) and
+`play_ss3d_opengl.sh` (OpenGL launcher, no decals) are managed and replaced with the game. The restart after an update goes
+through `play_ss3d.sh` when it is there.
 
 Use `python3 -B Tools/updater/test_update_linux.py` for isolated regression tests. Fixtures
 and mocked downloads live in temporary directories; no real game runs. Both the PR updater
