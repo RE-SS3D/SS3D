@@ -18,11 +18,16 @@ namespace SS3D.Systems.StructuralDamage
         {
             if (_query == null || _construction == null || !float.IsFinite(force) || force <= 0f) return;
             // Damage Plenum before Turf so RemoveDestroyedFloor knows whether hull plating survives.
-            DamageFloorLayer(coord, TileLayer.Plenum, force);
+            if (!PlatingIsHeld(coord)) DamageFloorLayer(coord, TileLayer.Plenum, force);
             float through = DamageFloorLayer(coord, TileLayer.Turf, force);
             if (through <= 0f) through = ForceThroughDestroyedTurf(coord, force);
             if (through > 0f) DamageUnderTurf(coord, force, through);
         }
+
+        /// <summary>Whether furniture on the tile keeps its hull whole (<see cref="TileObjectSo.holdsPlating"/>).</summary>
+        private bool PlatingIsHeld(TileCoord coord) =>
+            _query.TryGetOccupant(coord, TileLayer.FurnitureBase, Direction.North, out ITileOccupant occupant)
+            && occupant is PlacedTileObject placed && placed.tileObjectSO != null && placed.tileObjectSO.holdsPlating;
 
         /// <summary>
         /// What gets past an airlock, window or wall this blast destroyed and that is still waiting to come off the map.

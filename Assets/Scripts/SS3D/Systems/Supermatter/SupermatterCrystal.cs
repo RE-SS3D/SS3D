@@ -218,11 +218,12 @@ namespace SS3D.Systems.Supermatter
             Delaminated?.Invoke(this);
             _radiation.IrradiateAround(coord, SupermatterDelamination.RadiationRange, RadiationSimulation.FullDose);
 
-            if (SubSystems.TryGet(out StructuralDamageSubSystem structural))
-                structural.ResolveBlast(coord, yield, SupermatterDelamination.BlastFalloff);
-
+            // The crystal goes before its blast: while it stands it would hold the plating at the centre of its own crater.
             if (this != null && _tileObject != null && SubSystems.TryGet(out TileSubSystem tiles) && tiles.CurrentMap != null)
                 tiles.CurrentMap.ClearTileObject(transform.position, _tileObject.Layer, _tileObject.Direction);
+
+            if (SubSystems.TryGet(out StructuralDamageSubSystem structural))
+                structural.ResolveBlast(coord, yield, SupermatterDelamination.BlastFalloff);
         }
 
         [ObserversRpc]

@@ -76,6 +76,15 @@ namespace SS3D.Tests.AssetAudit
             Assert.IsEmpty(problems, string.Join("\n", problems));
         }
 
+        [TestCase("NukeCart")]
+        [TestCase("SupermatterCrystal")]
+        public void RoundCriticalMachines_SurviveEveryBlast(string assetName)
+        {
+            TileObjectSo so = AssetAuditUtilities.AllTileObjectSo().Single(asset => asset.name == assetName);
+            Assert.IsTrue(so.indestructible, "takes no direct damage");
+            Assert.IsTrue(so.holdsPlating, "a hull hole under it would clear it");
+        }
+
         [Test]
         public void DamageableFurniturePrefabs_ShowTheirDamage()
         {
