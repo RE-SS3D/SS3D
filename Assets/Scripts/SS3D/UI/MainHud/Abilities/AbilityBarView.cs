@@ -172,10 +172,12 @@ namespace SS3D.UI.MainHud.Abilities
             slot.Q<Label>(className: "ability-slot__tipname").text = TipText(source);
         }
 
-        /// <summary>The hover name; a switch's says whether it is on.</summary>
+        /// <summary>The hover name; a switch's says whether it is on, a stepped ability's which step it is at.</summary>
         private static string TipText(IAbilitySource source)
         {
             string name = source.Definition != null ? source.Definition.DisplayName : string.Empty;
+            if (source is IAbilityStateLabel stepped)
+                return name + ": " + stepped.StateLabel;
             if (source is not IAbilitySwitch)
                 return name;
 

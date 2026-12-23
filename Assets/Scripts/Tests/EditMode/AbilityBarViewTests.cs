@@ -36,6 +36,29 @@ namespace EditorTests
             }
         }
 
+        private sealed class FakeStepped : IAbilityStateLabel
+        {
+            public FakeStepped(AbilityDefinition definition) => Definition = definition;
+
+            public event Action StateChanged;
+
+            public AbilityDefinition Definition { get; }
+
+            public bool IsActive => true;
+
+            public bool IsLocked => false;
+
+            public UnityEngine.InputSystem.InputAction Hotkey => null;
+
+            public string StateLabel { get; private set; } = "First";
+
+            public void Activate()
+            {
+                StateLabel = "Second";
+                StateChanged?.Invoke();
+            }
+        }
+
         private AbilityDefinition _definition;
         private AbilityBarView _view;
         private AbilitySlotModel _slots;
@@ -82,6 +105,20 @@ namespace EditorTests
             Assert.That(Slot(), Is.SameAs(before), "a state change must not rebuild the slot, or it loses its hover");
             Assert.That(before.ClassListContains("ability-slot--on"), Is.True);
             Assert.That(TipText(before), Is.EqualTo("Internals On"));
+        }
+
+        [Test]
+        public void SteppedAbilityNamesItsStep()
+        {
+            FakeStepped stepped = new(_definition);
+            _slots.Clear();
+            _slots.Add(stepped);
+            _view.Render(_slots, AbilitySlotModel.DefaultKeyLabel);
+            Assert.That(TipText(Slot()), Is.EqualTo("Internals: First"));
+
+            stepped.Activate();
+            _view.Render(_slots, AbilitySlotModel.DefaultKeyLabel);
+            Assert.That(TipText(Slot()), Is.EqualTo("Internals: Second"));
         }
 
         [Test]

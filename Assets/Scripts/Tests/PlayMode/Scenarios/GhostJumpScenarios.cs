@@ -114,6 +114,17 @@ namespace SS3D.Tests
             yield return WaitFor(() => GhostRosterClient.ReceivedCount > received, "the server answers");
             Assert.IsEmpty(jump.Roster, "Nobody else is in the round");
             jump.SetPickerOpen(false);
+
+            // Hide ghosts rides on this ghost: with no other ghost in the round, only the last step hides one, its own.
+            Assert.IsTrue(HostEntity.TryGetComponent(out GhostHideAbility hide), "Ghost.prefab has Hide ghosts");
+            Assert.IsTrue(abilities.Slots.Sources.Contains(hide), "…and its slot");
+            Assert.AreEqual(GhostsShown.All, hide.Shown, "a new ghost sees every ghost");
+            hide.Activate();
+            Assert.IsFalse(GhostHideAbility.IsHidden(HostEntity), "only yours: your own stays");
+            hide.Activate();
+            Assert.IsTrue(GhostHideAbility.IsHidden(HostEntity), "none: your own goes too");
+            hide.Activate();
+            Assert.IsFalse(GhostHideAbility.IsHidden(HostEntity), "back to all");
         }
 
         [UnityTest]

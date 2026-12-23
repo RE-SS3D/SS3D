@@ -1,4 +1,5 @@
 using NUnit.Framework;
+using SS3D.Rendering.URP;
 using SS3D.Systems.Entities.Observing;
 using UnityEditor;
 using UnityEngine;
@@ -6,7 +7,7 @@ using UnityEngine;
 namespace EditorTests
 {
     /// <summary>
-    /// The rules behind the ghost's follow, darkness toggle and machine viewing (observer.md §3), checked against /tg/'s
+    /// The rules behind the ghost's follow, darkness toggle, Hide ghosts and machine viewing (observer.md §3), checked against /tg/'s
     /// numbers: a 2 s orbit, the visible → medium → high → fullbright cycle starting at medium, and a view range of 15.
     /// </summary>
     public sealed class GhostFeatureRulesTests
@@ -37,6 +38,37 @@ namespace EditorTests
             Assert.Less(GhostLightingRules.AmbientFloor(GhostLightingLevel.Medium), GhostLightingRules.AmbientFloor(GhostLightingLevel.High));
             Assert.IsTrue(GhostLightingRules.IsFullbright(GhostLightingLevel.Fullbright));
             Assert.IsFalse(GhostLightingRules.IsFullbright(GhostLightingLevel.High));
+        }
+
+        [Test]
+        public void Hide_StepsFromAllToOnlyMineToNone_AndBack()
+        {
+            Assert.AreEqual(GhostsShown.All, GhostHideRules.Default);
+            Assert.AreEqual(GhostsShown.OnlyMine, GhostHideRules.Next(GhostsShown.All));
+            Assert.AreEqual(GhostsShown.None, GhostHideRules.Next(GhostsShown.OnlyMine));
+            Assert.AreEqual(GhostsShown.All, GhostHideRules.Next(GhostsShown.None));
+        }
+
+        [Test]
+        public void Hide_EachStepHidesTheRightGhosts_BodyAndChips()
+        {
+            GameObject mineObject = NewGhost(out GhostHideAbility mine);
+            GameObject otherObject = NewGhost(out GhostHideAbility other);
+            try
+            {
+                GhostHideAbility[] ghosts = { mine, other };
+                AssertHidden(ghosts, mine, GhostsShown.All, false, false);
+                AssertHidden(ghosts, mine, GhostsShown.OnlyMine, false, true);
+                AssertHidden(ghosts, mine, GhostsShown.None, true, true);
+
+                GhostHideAbility.Apply(ghosts, null);
+                Assert.IsFalse(IsHidden(mine) || IsHidden(other), "no ghost of the player's own: nothing stays hidden");
+            }
+            finally
+            {
+                Object.DestroyImmediate(mineObject);
+                Object.DestroyImmediate(otherObject);
+            }
         }
 
         [Test]
@@ -104,6 +136,34 @@ namespace EditorTests
             Assert.IsNotNull(ghost.GetComponent<GhostFollowAbility>()?.Definition, "the follow's slot");
             Assert.IsNotNull(ghost.GetComponent<GhostDarknessAbility>()?.Definition, "the darkness toggle's slot");
             Assert.IsNotNull(ghost.GetComponent<GhostAdminInteract>()?.Definition, "Admin Interact's slot");
+            Assert.IsNotNull(ghost.GetComponent<GhostHideAbility>()?.Definition, "Hide ghosts' slot");
+        }
+
+        private static GameObject NewGhost(out GhostHideAbility ability)
+        {
+            GameObject ghost = new("ghost");
+            GameObject body = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            body.transform.SetParent(ghost.transform);
+            ability = ghost.AddComponent<GhostHideAbility>();
+            return ghost;
+        }
+
+        private static void AssertHidden(GhostHideAbility[] ghosts, GhostHideAbility mine, GhostsShown shown, bool mineHidden, bool otherHidden)
+        {
+            mine.SetShown(shown);
+            GhostHideAbility.Apply(ghosts, mine);
+            Assert.AreEqual(mineHidden, IsHidden(mine), $"{shown}: my ghost");
+            Assert.AreEqual(otherHidden, IsHidden(ghosts[1]), $"{shown}: another's ghost");
+        }
+
+        /// <summary>The body isn't drawn, and the answer the chat bubbles read agrees.</summary>
+        private static bool IsHidden(GhostHideAbility ghost)
+        {
+            bool hidden = GhostHideAbility.IsHidden(ghost.transform);
+            Renderer renderer = ghost.GetComponentInChildren<Renderer>();
+            Assert.AreEqual(hidden, RendererHiding.IsHidden(renderer, RendererHiding.Reason.GhostHidden));
+            Assert.AreEqual(hidden, renderer.forceRenderingOff);
+            return hidden;
         }
     }
 }
