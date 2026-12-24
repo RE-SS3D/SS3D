@@ -1,5 +1,5 @@
 """Blender: run inside the wall kit (Scripting tab > Open > Run Script), or headless:
-blender -b <SteelWalsDualGrid.blend> --python Tools/split_wall_quarters.py [-- --save <out.blend>]
+blender -b <DualGridWalls.blend> --python Tools/split_wall_quarters.py [-- --save <out.blend>]
 
 Cuts the steel and glass wall kits, and their reinforced versions, into the quarter pieces a dual grid needs, and lays
 out a showcase built only from them, drawn the way the game draws it: maps of every kit alone and mixed, rows of run
@@ -50,6 +50,15 @@ quarters: the artist's pieces in 'NewGrille' (owner, 2026-12-04) have a post in 
 the I's, and quarters can't share one. It uses their double version in 'NewGrille Double' (two layers inside the
 0.327 m glass, one per face, on the owner's base). Each piece is kept whole, and the game picks one per tile from its
 side neighbours. It has no floor: alone, it stands on the plating.
+
+The shuttle kits (owner, 2026-12-24) are cut from whole one-grid pieces, 'Shuttle Wall *' and 'Shuttle Window *'. The
+walls are reinforced steel's shape in the hull's colours, without bolts. The window's frame and glass share one mesh,
+told apart by material, and the ordinary grille stands inside it as its own piece. It has no plinth or lip, so other
+walls cap themselves against it like against the glass panel, and its own cap is a flat face closing the post's open end
+(closed_end). A corner that meets a wall keeps the plain chamfered inside corner.
+
+A kit whose source pieces are no longer in the file is not cut: its meshes in the file stand as they are. Every kit
+but the shuttle's is like that since its sources were lost (2026-12-15), so edit those DG_ meshes directly.
 
 Wall panels (the 'Wall Panels' and 'Wall Panels_Window' collections) are an attachment, not part of the wall: per
 kit and panel style (Steel, Wood), each quarter gets a panel shell cut into the half that faces its north side and the
@@ -150,14 +159,53 @@ KITS = {
         'tiles': {'I': ('Embedded Double Grille I', 0.0), 'L': ('Embedded Double Grille L', -90.0),
                   'T': ('Embedded Double Grille T', 0.0), 'X': ('Embedded Double Grille X', 0.0)},
     },
+    # The corner's arms go north and east; Wall End closes a north side, so it is turned to close the east one.
+    'ShuttleWall': {
+        'outer': {'frame': ['Shuttle Wall L'], 'quadrant': (-1, -1)},
+        'edge': {'frame': ['Shuttle Wall I']},
+        'inner': {'frame': ['Shuttle Wall X'], 'quadrant': (1, 1)},
+        'cap': {'frame': [('Shuttle Wall End', -90.0)]},
+        'fill': 'Shuttle Wall I',
+    },
+    'ShuttleWindow': {
+        'clear': True,
+        'one_mesh': 'Palette05_Glass',
+        'pane_material': 'Palette05_Glass',
+        'outer': {'frame': ['Shuttle Window L'], 'quadrant': (-1, -1)},
+        'edge': {'frame': ['Shuttle Window I']},
+        # The west half of a tile, its post at the tile's west edge.
+        'post': {'frame': [('Shuttle Window Post', 180.0)]},
+        'inner': {'frame': ['Shuttle Window L'], 'quadrant': (1, 1)},
+        'closed_end': True,
+        'fill': 'Shuttle Window I',
+        'grille': 'Grille',
+    },
+}
+# The left side of the file, a block per kit: its title and its one-grid pieces (the objects standing on one tile
+# together), drawn on a row under the kit's quarters.
+BLOCKS = {
+    'Steel': ('STEEL', [['Wall I'], ['Wall L'], ['Wall T'], ['Wall X'], ['Wall End']]),
+    'Glass': ('GLASS', [['Wall I.007', 'Wall I.008'], ['Wall I.001', 'Wall I.002'], ['Wall L.002', 'Wall L.003']]),
+    'ReinforcedSteel': ('REINFORCED STEEL', [['Reinforced Wall ' + piece] for piece in ('I', 'L', 'T', 'X', 'End')]),
+    'ReinforcedGlass': ('REINFORCED GLASS', [['Reinforced Window ' + piece, f'Reinforced Window {piece} Pane']
+                                             for piece in ('I', 'Post', 'L')]),
+    'GlassPanel': ('GLASS PANEL', [['Glass Panel ' + piece, f'Glass Panel {piece} Grille', f'Glass Panel {piece} Floor']
+                                   for piece in ('I', 'L', 'T', 'X')]),
+    'ShuttleWall': ('SHUTTLE WALL', [['Shuttle Wall ' + piece] for piece in ('I', 'L', 'T', 'X', 'End')]),
+    'ShuttleWindow': ('SHUTTLE WINDOW', [
+        ['Shuttle Window I', 'Shuttle Window I Grille'],
+        ['Shuttle Window Post', 'Shuttle Window Post Half', 'Shuttle Window Post Grille'],
+        ['Shuttle Window L', 'Shuttle Window L Grille'],
+        ['Shuttle Window T', 'Shuttle Window T Grille'],
+        ['Shuttle Window X', 'Shuttle Window X Grille']]),
 }
 # See-through kits: every other wall caps itself where it meets one, like at an airlock (DualGridWallKit.CapsAgainst).
-CLEAR_KITS = {name for name, spec in KITS.items() if 'glass_of' in spec}
+CLEAR_KITS = {name for name, spec in KITS.items() if 'glass_of' in spec or spec.get('clear')}
 # The game draws a see-through kit this much lower (DualGridWallMeshes.ClearHeight), so a steel cap reaching into its
 # tile doesn't flicker against its top.
 CLEAR_HEIGHT = 0.9975
-# A glass panel cap's end face stands this far past the tile's edge (it closed over the first, generated grille, which
-# ran to the edge).
+# A glass panel's cap and a shuttle window's closed end stand this far past the tile's edge, clear of the grille, which
+# runs to the edge.
 GLASS_END_CLEARANCE = 0.005
 
 # The whole-tile pieces' arms as the game expects them before turning (DualGridTilePiece): the straight piece runs
@@ -189,8 +237,13 @@ WELD = 1e-4  # metres
 # Shading comes from sharp edges and smoothing. Wall I's custom normals only differ from that at its four
 # plinth corners, where they lean 25 degrees sideways, so they are dropped.
 KEEP_CUSTOM_NORMALS = False
-KIT_ORIGIN = Vector((0.0, 7.0, 0.0))
-KIT_SPACING = Vector((0.0, 2.0, 0.0))
+LABELS_COLLECTION = 'Dual Grid Kit Labels'
+# The kit blocks: tiles this far apart, quarters in rows of KIT_COLUMNS from KIT_SPLIT_START up, then the showcase.
+KIT_SPACING = 1.5
+KIT_COLUMNS = 4
+KIT_SPLIT_START = 2.0
+KIT_GAP = 2.0
+SHOWCASE_GAP = 6.0
 PREVIEW_SPACING = Vector((21.0, 0.0, 0.0))
 # Top tile row of each showcase band, south to north.
 CONNECTIONS_ROW = 26.0
@@ -199,6 +252,8 @@ ENDS_ROWS = [46.0, 51.0]
 AIRLOCK_ROW_TOP = 59.0
 PANEL_ROW_TOPS = [68.0, 77.0]
 GLASS_PANEL_ROW_TOP = 86.0
+SHUTTLE_ROW_TOP = 94.0
+SHUTTLE_MAPS_ROW = 108.0
 VIGNETTE_GAP = 2.5
 SIDES = 'NESW'
 SIDE_OFFSETS = {'N': (0, 1), 'E': (1, 0), 'S': (0, -1), 'W': (-1, 0)}
@@ -248,9 +303,11 @@ MIXED_MAP = [
 # the vignette's box), side letters ('NS'), or a function of (x, y, side); a face takes the last rule that names it.
 # Inside corners take the faces of the walls they join, as in the game.
 LEGEND = {'#': 'Steel', 'G': 'Glass', 'R': 'ReinforcedSteel', 'W': 'ReinforcedGlass', 'P': 'GlassPanel', 'D': DOOR,
-          '-': 'Steel', '=': 'Glass', '~': 'ReinforcedGlass', '+': 'GlassPanel'}
+          'S': 'ShuttleWall', 'V': 'ShuttleWindow',
+          '-': 'Steel', '=': 'Glass', '~': 'ReinforcedGlass', '+': 'GlassPanel', '_': 'ShuttleWall',
+          '^': 'ShuttleWindow'}
 # A lone wall runs along its facing: north-south by default, east-west for these.
-FACING_EAST = {'-', '=', '~', '+'}
+FACING_EAST = {'-', '=', '~', '+', '_', '^'}
 
 # How runs end and kinds meet (owner, 2026-12-03): caps only on a free end or an airlock side, never between walls;
 # glass pads its end with solid steel and stops at the tile's middle; glass against another kind stops at a post.
@@ -307,6 +364,20 @@ GLASS_PANEL_ROW = [
     ('Window T, panel stem', ['GGGGG', '..P..', '..P..'], []),
     ('Steel T, panel stem', ['#####', '..P..', '..P..'], []),
     ('Panel at an airlock', ['PPDPP'], []),
+]
+
+SHUTTLE_ROW = [
+    ('Hull with windows', ['SSVVVSS', 'S.....S', 'V.....V', 'V.....V', 'SSSDSSS'], []),
+    ('Window ends', ['VVVV'], []),
+    ('Lone: north, east', ['S._.V.^'], []),
+    ('One window in the hull', ['SSVSS'], []),
+    ('Window corners', ['SVV.VVV', 'V.V.V..', 'V.S.V..'], []),
+    ('Window T, hull stem', ['VVVVV', '..S..', '..S..'], []),
+    ('Hull T, window stem', ['SSSSS', '..V..', '..V..'], []),
+    ('Airlock in windows', ['VVDVV'], []),
+    ('Airlock in the hull', ['SSDSS'], []),
+    ('Hull beside the station', ['SSS###', '..S#..', 'SSSRRR'], []),
+    ('Windows beside the station', ['VV##', 'VVGG', 'VVPP'], []),
 ]
 
 PANEL_ROWS = [
@@ -521,6 +592,89 @@ def fill_quarter(source, materials):
     return bm
 
 
+def sill_quarter(source, materials):
+    """The window frame's sill over the whole quadrant: the frame's upward face nearest the tile's middle."""
+    data = source.data
+    ups = [p for p in data.polygons if p.normal.z > 0.99 and source.material_slots[p.material_index].name == FRAME_MATERIAL]
+    face = min(ups, key=lambda p: p.center.xy.length)
+    height = face.center.z
+    bm = bmesh.new()
+    quad = bm.faces.new([bm.verts.new((x, y, height)) for x, y in ((0.0, 0.0), (0.5, 0.0), (0.5, 0.5), (0.0, 0.5))])
+    quad.material_index = materials.index(bpy.data.materials[FRAME_MATERIAL])
+    quad.smooth = face.use_smooth
+    uv_layer = data.uv_layers.active
+    layer = bm.loops.layers.uv.new(uv_layer.name)
+    for loop in quad.loops:
+        loop[layer].uv = uv_layer.data[face.loop_indices[0]].uv
+    return bm
+
+
+def closed_end(post, side):
+    """A flat face over the open end of a post quarter (its frame bmesh) at the tile's 'E' or 'N' edge, as wide and as
+    tall as the frame, in the colour of the post's face. It stands GLASS_END_CLEARANCE out, since the grille's beams end
+    exactly at the tile's edge, with a rim back to the frame."""
+    across = 1 if side == 'E' else 0
+    width = max(v.co[across] for v in post.verts)
+    top = max(v.co.z for v in post.verts)
+    source = post.loops.layers.uv.active
+    face = max((f for f in post.faces if f.normal[across] > 0.99 and max(v.co[across] for v in f.verts) > width - WELD),
+               key=lambda f: f.calc_area())
+    colour = face.loops[0][source].uv.copy()
+    out = 0.5 + GLASS_END_CLEARANCE
+    # (along the run, across it, height), turned outwards for the east side.
+    rings = [[(out, 0.0, 0.0), (out, width, 0.0), (out, width, top), (out, 0.0, top)],
+             [(out, width, 0.0), (0.5, width, 0.0), (0.5, width, top), (out, width, top)],
+             [(out, 0.0, top), (out, width, top), (0.5, width, top), (0.5, 0.0, top)]]
+    bm = bmesh.new()
+    layer = bm.loops.layers.uv.new(source.name)
+    for ring in rings:
+        points = ring if side == 'E' else [(across_run, along, z) for along, across_run, z in reversed(ring)]
+        quad = bm.faces.new([bm.verts.new(point) for point in points])
+        quad.smooth = False
+        for loop in quad.loops:
+            loop[layer].uv = colour
+    return bm
+
+
+def source_names(spec):
+    """Every object a kit is cut from."""
+    names = set()
+    for piece in list(spec.values()) + list(spec.get('whole', {}).values()):
+        if isinstance(piece, dict):
+            for entry in list(piece.get('frame', ())) + list(piece.get('pane', ())):
+                names.add(entry if isinstance(entry, str) else entry[0])
+    if 'fill' in spec:
+        names.add(spec['fill'])
+    for style in spec.get('panels', {}).values():
+        names.update(style.values())
+    names.update(source for source, _ in spec.get('tiles', {}).values())
+    return names
+
+
+def standing_kits():
+    """{kit: {mesh name: mesh}} for the kits with a source piece missing: they can't be cut, so what the file holds
+    stands."""
+    standing = {}
+    for kit_name, spec in KITS.items():
+        missing = sorted(name for name in source_names(spec) if name not in bpy.data.objects)
+        if not missing:
+            continue
+        prefixes = [f'{PREFIX}{kit_name}_'] + ([f'{PREFIX}{spec["grille"]}_Tile_'] if 'tiles' in spec else [])
+        meshes = {m.name: m for m in bpy.data.meshes if any(m.name.startswith(p) for p in prefixes)
+                  and m.name.rpartition('.')[2].isdigit() is False}
+        if not meshes:
+            raise RuntimeError(f'{kit_name}: source pieces missing ({", ".join(missing)}) and no cut meshes to keep')
+        standing[kit_name] = meshes
+    return standing
+
+
+def quarters_of(kit_name, meshes):
+    """The quarters a kit has among `meshes`: a frame, a pane or both."""
+    start = f'{PREFIX}{kit_name}_'
+    names = {name[len(start):] for name in meshes if name.startswith(start + 'Q_')}
+    return {name[:-len('_Pane')] if name.endswith('_Pane') else name for name in names}
+
+
 def build_kit(spec, only=None):
     """{quarter name: (frame bmesh, pane bmesh or None)} and the frame and pane material lists, for the pieces the
     spec has; `only` cuts just the frame faces in that material (see merged)."""
@@ -528,6 +682,9 @@ def build_kit(spec, only=None):
     frame_materials = [frame_material] if frame_material else []
     pane_material = bpy.data.materials.get(spec.get('pane_material', ''))
     pane_materials = [pane_material] if pane_material else []
+    glass = spec.get('one_mesh')  # frame and pane in one mesh: the pane is the faces in this material
+    if glass:
+        only = FRAME_MATERIAL
 
     def frame_of(piece):
         return merged(piece['frame'], frame_materials, frame_material, only, spec.get('details'))
@@ -537,6 +694,8 @@ def build_kit(spec, only=None):
         pane = None
         if piece.get('pane'):
             pane = cut_quarter(merged(piece['pane'], pane_materials, pane_material), quadrant)
+        elif glass:
+            pane = cut_quarter(merged(piece['frame'], pane_materials, pane_material, glass), quadrant)
         return frame, pane
 
     def mitred(east, north):
@@ -568,8 +727,15 @@ def build_kit(spec, only=None):
             quarters['Q_Inner_PostE'] = mitred(quarter(post, (1, 1)), quarter(edge, (1, -1)))
             quarters['Q_Inner_PostN'] = mitred(quarter(edge, (1, 1)), quarter(post, (1, -1)))
             quarters['Q_Inner_PostNE'] = mitred(quarter(post, (1, 1)), quarter(post, (1, -1)))
+    if spec.get('closed_end'):
+        for side in 'EN':
+            quarters['Q_Cap' + side] = (closed_end(quarters['Q_Post' + side][0], side), None)
     if 'fill' in spec:
-        quarters['Q_Fill'] = (fill_quarter(bpy.data.objects[spec['fill']], frame_materials), None)
+        fill = bpy.data.objects[spec['fill']]
+        if glass:
+            quarters['Q_Fill'] = (sill_quarter(fill, frame_materials), fill_quarter(fill, pane_materials))
+        else:
+            quarters['Q_Fill'] = (fill_quarter(fill, frame_materials), None)
     return quarters, frame_materials, pane_materials
 
 
@@ -930,7 +1096,7 @@ def hand_edited(fresh):
 
 def clear_previous(keep):
     for name in (KIT_COLLECTION, PREVIEW_COLLECTION, PANES_COLLECTION, PANELS_COLLECTION, SHOWCASE_COLLECTION,
-                 PREVIEW_PANELS_COLLECTION):
+                 PREVIEW_PANELS_COLLECTION, LABELS_COLLECTION):
         coll = bpy.data.collections.get(name)
         if coll is None:
             continue
@@ -971,8 +1137,10 @@ def new_collection(name):
 
 
 def place(meshes, name, pane_name, label, location, turn, coll, pane_coll):
-    # An empty stands in for a frame the kit has no quarter of (the glass panel's quarters are glass only).
-    obj = bpy.data.objects.new(label, meshes.get(name))
+    # A quarter without a frame (the glass panel's are glass only) is its pane.
+    if name not in meshes:
+        name, pane_name, coll = pane_name, None, pane_coll
+    obj = bpy.data.objects.new(label, meshes[name])
     obj.location = location
     obj.rotation_euler = (0.0, 0.0, turn)
     coll.objects.link(obj)
@@ -1204,6 +1372,8 @@ def build_preview(label_text, rows, kits, meshes, origin, colls, rules=()):
             arms = {side for side, (dx, dy) in SIDE_OFFSETS.items() if (x + dx, y + dy) in walls}
             piece, turns = tile_frame(arms, (x, y) in facing_east)
             for part, height in ((f'{grille}_Tile_{piece}', 1.0), (f'{tile}_Floor', CLEAR_HEIGHT)):
+                if PREFIX + part not in meshes:
+                    continue
                 counts[part] = counts.get(part, 0) + 1
                 place(meshes, PREFIX + part, None, f'{label_text} {part} ({x},{y})', location,
                       -math.radians(90.0 * turns), coll, pane_coll).scale.z = height
@@ -1220,14 +1390,63 @@ def build_row(entries, top, kits, meshes, colls):
         x += max(max(len(r) for r in rows), 0.3 * len(title)) + VIGNETTE_GAP
 
 
+def layout_kits(kits, meshes, kit_coll, panel_coll):
+    """The left side: a block per kit, its one-grid pieces on a row at y 0 and its quarters in rows above them. Returns
+    the blocks' east edge."""
+    label_coll = new_collection(LABELS_COLLECTION)
+    x = 0.0
+    for kit_name, (title, pieces) in BLOCKS.items():
+        for i, names in enumerate(pieces):
+            objects = [bpy.data.objects[name] for name in names if name in bpy.data.objects]
+            if objects:
+                spot = Vector((x + (i + 0.5) * KIT_SPACING, 0.0, 0.0))
+                offset = spot - Vector((objects[0].location.x, objects[0].location.y, 0.0))
+                for obj in objects:
+                    obj.location += offset
+
+        def cell(index, whole_tile):
+            # A quarter fills its pivot's north-east half tile, a whole piece the tile around it: centred in the cell.
+            nudge = 0.0 if whole_tile else 0.25
+            return Vector((x + (index % KIT_COLUMNS + 0.5) * KIT_SPACING - nudge,
+                           KIT_SPLIT_START + index // KIT_COLUMNS * KIT_SPACING - nudge, 0.0))
+
+        quarters = [q for q in ORDER if q in kits[kit_name]]
+        for i, quarter in enumerate(quarters):
+            name = f'{PREFIX}{kit_name}_{quarter}'
+            # A pane without a frame goes in the kit collection too, where the export looks for pieces.
+            pane_coll = bpy.data.collections[PANES_COLLECTION] if name in meshes else kit_coll
+            obj = place(meshes, name, name + '_Pane', f'{kit_name} {quarter}', cell(i, False), 0.0, kit_coll, pane_coll)
+            # Every panel mesh rides along as a child of its quarter, so the export finds it.
+            for style in KITS[kit_name].get('panels', {}):
+                for part in ('N', 'E'):
+                    panel_mesh = panel_name(kit_name, style, quarter, part)
+                    if panel_mesh in meshes:
+                        panel = bpy.data.objects.new(f'{obj.name} Panel {style} {part}', meshes[panel_mesh])
+                        panel.parent = obj
+                        panel_coll.objects.link(panel)
+        # The glass panel's floor and the grille's whole-tile pieces follow its quarters.
+        extras = [f'{PREFIX}{kit_name}_Floor']
+        if 'tiles' in KITS[kit_name]:
+            extras += [f'{PREFIX}{KITS[kit_name]["grille"]}_Tile_{piece}' for piece in TILE_ARMS]
+        for i, name in enumerate((n for n in extras if n in meshes), len(quarters)):
+            place(meshes, name, None, name[len(PREFIX):].replace('_', ' ', 1), cell(i, True), 0.0, kit_coll, kit_coll)
+        label(title, Vector((x + 0.25, -1.6, 0.0)), 0.55, label_coll)
+        x += max(len(pieces), KIT_COLUMNS) * KIT_SPACING + KIT_GAP
+    return x - KIT_GAP
+
+
 def main():
     leave_edit_mode()
     for mesh in [m for m in bpy.data.meshes if m.name.startswith(TEMP)]:
         bpy.data.meshes.remove(mesh)
 
     fresh, kits = {}, {}
+    standing = standing_kits()
+    stood = {name: mesh for meshes in standing.values() for name, mesh in meshes.items()}
+    for kit_name in standing:
+        kits[kit_name] = quarters_of(kit_name, stood)
     for kit_name, spec in KITS.items():
-        if 'like' in spec or 'glass_of' in spec:
+        if 'like' in spec or 'glass_of' in spec or kit_name in standing:
             continue
         quarters, frame_materials, pane_materials = build_kit(spec)
         kits[kit_name] = set(quarters)
@@ -1245,12 +1464,12 @@ def main():
 
     # Kits made from another start from its quarters as they will be installed: your hand edits, else the fresh cut.
     def current(name):
-        return bpy.data.meshes[name] if name in kept else fresh.get(name)
+        return bpy.data.meshes[name] if name in kept else fresh.get(name, stood.get(name))
 
     derived = {}
     frame_material = bpy.data.materials.get(FRAME_MATERIAL)
     for kit_name, spec in KITS.items():
-        if 'like' not in spec:
+        if 'like' not in spec or kit_name in standing:
             continue
         like = spec['like']
         base = {q: (current(f'{PREFIX}{like}_{q}'), current(f'{PREFIX}{like}_{q}_Pane')) for q in kits[like]}
@@ -1276,7 +1495,7 @@ def main():
     # The glass panel: the steel quarters as installed, without their lip, over the artist's whole-tile grille.
     glass_panels = {}
     for kit_name, spec in KITS.items():
-        if 'glass_of' not in spec:
+        if 'glass_of' not in spec or kit_name in standing:
             continue
         base = {q: current(f'{PREFIX}{spec["glass_of"]}_{q}') for q in kits[spec['glass_of']]}
         pane_material = bpy.data.materials.get(spec.get('pane_material', ''))
@@ -1296,36 +1515,16 @@ def main():
     kept |= hand_edited(glass_panels)
     fresh.update(glass_panels)
 
-    clear_previous(kept)
+    clear_previous(kept | set(stood))
     meshes = install(fresh, kept)
+    meshes.update(stood)
 
     kit_coll = new_collection(KIT_COLLECTION)
     preview_coll = new_collection(PREVIEW_COLLECTION)
     pane_coll = new_collection(PANES_COLLECTION)
     panel_coll = new_collection(PANELS_COLLECTION)
-    for k, kit_name in enumerate(KITS):
-        for i, quarter in enumerate(q for q in ORDER if q in kits[kit_name]):
-            name = f'{PREFIX}{kit_name}_{quarter}'
-            obj = place(meshes, name, name + '_Pane', f'{kit_name} {quarter}',
-                        KIT_ORIGIN + k * KIT_SPACING + Vector((i * 1.5, 0.0, 0.0)), 0.0, kit_coll, pane_coll)
-            # Every panel mesh rides along as a child of its quarter, so the export finds it.
-            for style in KITS[kit_name].get('panels', {}):
-                for part in ('N', 'E'):
-                    panel_mesh = panel_name(kit_name, style, quarter, part)
-                    if panel_mesh in meshes:
-                        panel = bpy.data.objects.new(f'{obj.name} Panel {style} {part}', meshes[panel_mesh])
-                        panel.parent = obj
-                        panel_coll.objects.link(panel)
-        # The glass panel's floor and the grille's whole-tile pieces ride along after the quarters, so the export finds
-        # them too.
-        grille = KITS[kit_name].get('grille')
-        extras = [f'{PREFIX}{kit_name}_Floor']
-        if grille:
-            extras += [f'{PREFIX}{grille}_Tile_{piece}' for piece in TILE_ARMS]
-        for j, name in enumerate(n for n in extras if n in meshes):
-            place(meshes, name, None, name[len(PREFIX):].replace('_', ' ', 1),
-                  KIT_ORIGIN + k * KIT_SPACING + Vector(((len(kits[kit_name]) + j) * 1.5, 0.0, 0.0)), 0.0,
-                  kit_coll, pane_coll)
+    left_edge = layout_kits(kits, meshes, kit_coll, panel_coll)
+    blocks = set(bpy.data.objects)
 
     show_coll = new_collection(SHOWCASE_COLLECTION)
     preview_panel_coll = new_collection(PREVIEW_PANELS_COLLECTION)
@@ -1339,6 +1538,9 @@ def main():
         (REINFORCED_ROW, [('Reinforced steel shapes', swapped(PREVIEW_MAP, {'#': 'R'})),
                           ('Reinforced glass shapes', swapped(PREVIEW_MAP, {'#': 'W'})),
                           ('Reinforced steel and glass', swapped(MIXED_MAP, {'#': 'R', 'G': 'W'}))]),
+        (SHUTTLE_MAPS_ROW, [('Shuttle wall shapes', swapped(PREVIEW_MAP, {'#': 'S'})),
+                            ('Shuttle window shapes', swapped(PREVIEW_MAP, {'#': 'V'})),
+                            ('Shuttle wall and window', swapped(MIXED_MAP, {'#': 'S', 'G': 'V'}))]),
     ]
     for top, maps in bands:
         for m, (title, rows) in enumerate(maps):
@@ -1348,12 +1550,22 @@ def main():
         build_row(entries, ENDS_ROWS[row], kits, meshes, colls)
     build_row(AIRLOCK_ROW, AIRLOCK_ROW_TOP, kits, meshes, colls)
     build_row(GLASS_PANEL_ROW, GLASS_PANEL_ROW_TOP, kits, meshes, colls)
+    build_row(SHUTTLE_ROW, SHUTTLE_ROW_TOP, kits, meshes, colls)
     for row, entries in enumerate(PANEL_ROWS):
         build_row(entries, PANEL_ROW_TOPS[row], kits, meshes, colls)
     for title, top in (('CONNECTIONS', CONNECTIONS_ROW), ('REINFORCED', REINFORCED_ROW), ('RUN ENDS', ENDS_ROWS[0]),
                        ('AIRLOCKS', AIRLOCK_ROW_TOP), ('PANELS', PANEL_ROW_TOPS[0]),
-                       ('GLASS PANEL', GLASS_PANEL_ROW_TOP)):
+                       ('GLASS PANEL', GLASS_PANEL_ROW_TOP), ('SHUTTLE', SHUTTLE_MAPS_ROW)):
         label(title, Vector((-9.0, top - 0.5, 0.0)), 1.0, show_coll)
+
+    # The showcase stands to the right of the kit blocks, its lowest tile on their bottom row.
+    showcase = [obj for obj in bpy.data.objects if obj not in blocks and obj.parent is None]
+    shift = Vector((left_edge + SHOWCASE_GAP - min(obj.location.x for obj in showcase),
+                    -min(obj.location.y for obj in showcase if obj.type != 'FONT'), 0.0))
+    for obj in showcase:
+        obj.location += shift
+    if standing:
+        print('Not cut, source pieces missing (their meshes stand):', ', '.join(standing))
     if kept:
         print('Kept your hand-edited quarters (delete a mesh to have it cut again):', ', '.join(sorted(kept)))
 

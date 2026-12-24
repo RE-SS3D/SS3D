@@ -35,6 +35,7 @@ namespace SS3D.Systems.Construction.Editor
         public const string TileFolder = "Assets/Content/Data/TileMap/Resources/Structures/Walls/";
         public const string PaneChild = "Pane";
         public const string PanelChild = "PanelShell";
+        public const string CharacterBufferChild = "CharacterBuffer";
 
         private const string Palette = "Assets/Content/WorldObjects/World/Materials/Palette.mat";
         private const string PaletteGlass = "Assets/Content/WorldObjects/World/Materials/PaletteGlass.mat";
@@ -61,6 +62,14 @@ namespace SS3D.Systems.Construction.Editor
             // The map editor's glass + grille set: the glass over the grille, as one library entry and ghost. Placing
             // it places the two pieces (MapEditorCommandFactory).
             new(GlassPanelRules.Set, "GlassPanel_", "SteelWindow", true, false, true, "Grille_Tile_{0}"),
+
+            // The shuttle hull (owner, 2026-12-24): a wall, and a window that is a hull-coloured frame and its glass in
+            // one piece, standing over the grille like the glass panel. Both are reinforced like their sources, since
+            // neither comes apart yet. The window draws the glass panel's floor under its frame, for the same reason. It
+            // breaks whole: no empty frame, so no WindowFrameRules pair.
+            new("DualGridShuttleWall", "ShuttleWall_", "SteelWallReinforced", false, false),
+            new(GlassPanelRules.ShuttleWindow, "ShuttleWindow_", "SteelWindowReinforced", true, false, true, "GlassPanel_Floor"),
+            new(GlassPanelRules.ShuttleSet, "ShuttleWindow_", "SteelWindowReinforced", true, false, true, "Grille_Tile_{0}"),
 
             // The empty frames a dual-grid window leaves when its glass breaks (owner, 2026-12-05; WindowFrameRules):
             // the window's own kit with no pane, so a broken window in a run keeps its neighbours' shape. Air passes.
@@ -518,6 +527,9 @@ namespace SS3D.Systems.Construction.Editor
                 if (height <= 0f)
                     height = 2f;
 
+                if (!kind.Grille && !kind.EmptyFrame)
+                    changed |= EnsureDrawnSurface(root, height);
+
                 if (root.TryGetComponent(out BoxCollider box)
                     && (box.size != new Vector3(1f, height, 1f) || box.center != new Vector3(0f, height / 2f, 0f)))
                 {
@@ -554,6 +566,31 @@ namespace SS3D.Systems.Construction.Editor
             {
                 PrefabUtility.UnloadPrefabContents(root);
             }
+        }
+
+        /// <summary>
+        /// A solid or glazed wall collides as drawn: its box becomes a mesh collider the connector fills, and a box only
+        /// characters meet keeps them a tile's half-width off it (<c>DualGridWallColliderTests</c>).
+        /// </summary>
+        private static bool EnsureDrawnSurface(GameObject root, float height)
+        {
+            bool changed = Remove<BoxCollider>(root);
+            if (!root.TryGetComponent(out MeshCollider _))
+            {
+                root.AddComponent<MeshCollider>().sharedMesh = null;
+                changed = true;
+            }
+
+            if (root.transform.Find(CharacterBufferChild) != null)
+                return changed;
+
+            GameObject buffer = new(CharacterBufferChild) { layer = LayerMask.NameToLayer("Ignore Raycast") };
+            buffer.transform.SetParent(root.transform, false);
+            BoxCollider box = buffer.AddComponent<BoxCollider>();
+            box.size = new Vector3(1f, height, 1f);
+            box.center = new Vector3(0f, height / 2f, 0f);
+            box.excludeLayers = ~(1 << LayerMask.NameToLayer("Characters"));
+            return true;
         }
 
         /// <summary>
@@ -769,14 +806,14 @@ namespace SS3D.Systems.Construction.Editor
             public readonly bool HasPanels;
 
             /// <summary>
-            /// The glass panel (<see cref="DualGridWallKit.Clear"/>): its pane casts no shadow, its frame is the grille
-            /// inside it, and the kit sinks it under the walls around it.
+            /// See-through as a whole (<see cref="DualGridWallKit.Clear"/>), like the glass panel and the shuttle window: its
+            /// pane casts no shadow, other walls cap themselves against it, and the kit sinks it under them.
             /// </summary>
             public readonly bool Clear;
 
             /// <summary>
             /// The model's whole-tile frames, <c>{0}</c> standing for the piece's letter (I, L, T, X); a name without
-            /// <c>{0}</c> is one mesh for all four. Null for kinds drawn by quarters alone.
+            /// <c>{0}</c> is one mesh for all four. Drawn with the quarters' own frames; null for kinds with quarters alone.
             /// </summary>
             public readonly string TileFrames;
 

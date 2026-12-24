@@ -29,6 +29,7 @@ namespace SS3D.Systems.StructuralDamage
     public static class StructuralSalvageRules
     {
         private const string MachineFrameAssetName = "MachineFrame";
+        private const string ShuttleWall = "DualGridShuttleWall";
         private const int DefaultMachineFrameSteelSheets = 5;
 
         /// <summary>
@@ -124,7 +125,7 @@ namespace SS3D.Systems.StructuralDamage
                 return AppendFirelockDrops(assetName, results);
             }
 
-            string canonical = ExperimentalWallRules.ClassicFor(assetName);
+            string canonical = SalvagedAs(assetName);
             if (EntriesByAsset.TryGetValue(canonical, out SalvageEntry entry)
                 // A finished machine's entry doesn't say whether it stands on a table (FurnitureTop).
                 && (entry.Layer == tileObjectSo.layer
@@ -149,7 +150,7 @@ namespace SS3D.Systems.StructuralDamage
                 return false;
             }
 
-            string canonical = ExperimentalWallRules.ClassicFor(assetName);
+            string canonical = SalvagedAs(assetName);
             if (EntriesByAsset.TryGetValue(canonical, out SalvageEntry entry) && entry.Drops.Length > 0)
             {
                 AppendDrops(entry.Drops, results);
@@ -294,6 +295,19 @@ namespace SS3D.Systems.StructuralDamage
             return IsWallWithGirderCore(ResolveAssetName(tileObjectSo));
         }
 
+        /// <summary>
+        /// The name <paramref name="assetName"/> is looked up under: a dual-grid wall's classic one
+        /// (<see cref="ExperimentalWallRules.ClassicFor"/>). The shuttle walls have no classic one and break up like the
+        /// reinforced walls they are built as.
+        /// </summary>
+        private static string SalvagedAs(string assetName) =>
+            assetName switch
+            {
+                ShuttleWall => "SteelWallReinforced",
+                GlassPanelRules.ShuttleWindow => "SteelWindowReinforced",
+                _ => ExperimentalWallRules.ClassicFor(assetName),
+            };
+
         /// <summary>True when <paramref name="assetName"/> is a steel wall (classic or dual-grid) or plated girder.</summary>
         public static bool IsWallWithGirderCore(string assetName)
         {
@@ -302,7 +316,7 @@ namespace SS3D.Systems.StructuralDamage
                 return false;
             }
 
-            string canonical = ExperimentalWallRules.ClassicFor(assetName);
+            string canonical = SalvagedAs(assetName);
             return string.Equals(canonical, AssemblyNames.Wall, StringComparison.Ordinal)
                 || string.Equals(canonical, "SteelWallReinforced", StringComparison.Ordinal)
                 || string.Equals(canonical, AssemblyNames.GirderPlated, StringComparison.Ordinal);
@@ -376,7 +390,7 @@ namespace SS3D.Systems.StructuralDamage
                 return false;
             }
 
-            string canonical = ExperimentalWallRules.ClassicFor(assetName);
+            string canonical = SalvagedAs(assetName);
             if (string.Equals(canonical, AssemblyNames.Wall, StringComparison.Ordinal)
                 || string.Equals(canonical, AssemblyNames.GirderPlated, StringComparison.Ordinal))
             {

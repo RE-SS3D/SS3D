@@ -379,6 +379,7 @@ namespace SS3D.Tests.EditMode
             Mesh endFrame = null;
             Mesh endPane = null;
             Mesh cornerFrame = null;
+            Mesh framed = null;
             try
             {
                 foreach (DualGridQuarter quarter in new[]
@@ -405,6 +406,15 @@ namespace SS3D.Tests.EditMode
                 endPane = DualGridWallMeshes.Build(kit, end, true);
                 Assert.AreEqual(6 * glass.vertexCount, endPane.vertexCount);
 
+                // Quarters with frames draw them over the whole-tile piece, as the shuttle window does over its floor.
+                foreach (DualGridQuarter quarter in new[] { DualGridQuarter.Outer, DualGridQuarter.EdgeN, DualGridQuarter.CapN })
+                    kit.EditorSet(quarter, glass, glass);
+
+                framed = DualGridWallMeshes.Build(kit, end, false);
+                Assert.AreEqual(straight.vertexCount + endPane.vertexCount, framed.vertexCount);
+                foreach (DualGridQuarter quarter in new[] { DualGridQuarter.Outer, DualGridQuarter.EdgeN, DualGridQuarter.CapN })
+                    kit.EditorSet(quarter, null, glass);
+
                 // An L joining south and west: the corner piece turned half a turn.
                 cornerFrame = DualGridWallMeshes.Build(kit, DualGridWallMeshes.ShapeOf(kit, Bits(Direction.South, Direction.West), None, None), false);
                 Assert.That(Vector3.Distance(new Vector3(-0.3f, 0f, -0.3f), cornerFrame.vertices[0]), Is.LessThan(1e-5f));
@@ -412,7 +422,7 @@ namespace SS3D.Tests.EditMode
             finally
             {
                 Object.DestroyImmediate(kit);
-                foreach (Mesh mesh in new[] { glass, straight, corner, endFrame, endPane, cornerFrame })
+                foreach (Mesh mesh in new[] { glass, straight, corner, endFrame, endPane, cornerFrame, framed })
                 {
                     if (mesh != null)
                         Object.DestroyImmediate(mesh);

@@ -2510,6 +2510,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: bd7ad32b91d28fe40b10bd40d4c6ec77
+    m_Address: Assets/Content/WorldObjects/Structures/Walls/DualGridShuttleWall.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: bdeac5e9a27546348a584caa74f00ec7
     m_Address: Assets/Content/WorldObjects/Furniture/Machines/MachineFrame.prefab
     m_ReadOnly: 0
@@ -2990,6 +2995,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e2c74fe17cc5b10489f97dd3206d0f6b
+    m_Address: Assets/Content/WorldObjects/Structures/Walls/DualGridShuttleWindow.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: e3c05b5b07421f033bd9baa5e5032c0d
     m_Address: Assets/Content/WorldObjects/Structures/Doors/GeneticsAirlockDouble.prefab
     m_ReadOnly: 0
@@ -3082,6 +3092,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: e9009aff81f29eb429148fd71961539f
     m_Address: Assets/Content/WorldObjects/Furniture/Generic/Surfaces/Tables/TableFrameSteel.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e9d5345dcaec9dc41a4bb500501c482d
+    m_Address: Assets/Content/WorldObjects/Structures/Walls/DualGridShuttleWindowGrille.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

@@ -165,6 +165,9 @@ namespace SS3D.Data.Generated
         public const string DualGridGlassPanelGrille = "2e9ff944342c3694287104c9480b98a2";
         public const string DualGridGlassPanelWindow = "267e053defcc6c6458a3b3bdb88235aa";
         public const string DualGridGrille = "24b778f3fac2bb346b61bd0fa8058195";
+        public const string DualGridShuttleWall = "bd7ad32b91d28fe40b10bd40d4c6ec77";
+        public const string DualGridShuttleWindow = "e2c74fe17cc5b10489f97dd3206d0f6b";
+        public const string DualGridShuttleWindowGrille = "e9d5345dcaec9dc41a4bb500501c482d";
         public const string DualGridSteelWall = "f3526936ba85792448b61fb16d3c1986";
         public const string DualGridSteelWallReinforced = "07e8dac934d3a934b9f71f8a371b200f";
         public const string DualGridSteelWindow = "6cdd87b8b855f9e4caceea7498ab99e1";

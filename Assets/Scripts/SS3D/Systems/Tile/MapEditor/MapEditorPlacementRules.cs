@@ -315,7 +315,7 @@ namespace SS3D.Systems.Tile.MapEditor
         /// <summary>
         /// Whether placing <paramref name="tile"/> in <paramref name="cell"/> paints over the grille standing there
         /// (<see cref="GlassPanelRules"/>). The grille is a wall piece in the editor, so any wall placed on it takes
-        /// its place, as walls do each other. The glass panel stands on it instead, and other furniture still blocks a wall.
+        /// its place, as walls do each other. The glass panel and shuttle window stand on it instead, and other furniture still blocks a wall.
         /// </summary>
         public static bool PaintsOverGrille(TileMap map, TileObjectSo tile, Vector3 cell) =>
             KindOf(tile) == TurfKind.Wall && !tile.IsMultiTile && !GlassPanelRules.TakesGrille(tile.NameString)

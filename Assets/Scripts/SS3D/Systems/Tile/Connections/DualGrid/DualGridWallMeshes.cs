@@ -265,7 +265,8 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
 
         /// <summary>
         /// Merges the pieces of <paramref name="shape"/>; not cached (recipes bake the lone wall with it). A kit with
-        /// whole-tile frames draws its frame as one piece (<see cref="TileFrameOf"/>).
+        /// whole-tile frames draws the one its sides pick (<see cref="TileFrameOf"/>) with its quarters' frames, if it has any:
+        /// the shuttle window's floor under its frame, or the grille under it in its set.
         /// </summary>
         public static Mesh Build(DualGridWallKit kit, uint shape, bool pane)
         {
@@ -276,17 +277,15 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
                 DualGridTilePiece piece = TileFrameOf(shape, out int turns);
                 AddMesh(parts, kit.TileFrameOf(piece), sink * Matrix4x4.Rotate(Quaternion.Euler(0f, 90f * turns, 0f)));
             }
-            else
+
+            for (int corner = 0; corner < DualGridQuarterPicker.Corners; corner++)
             {
-                for (int corner = 0; corner < DualGridQuarterPicker.Corners; corner++)
-                {
-                    Matrix4x4 turn = sink * Matrix4x4.Rotate(Quaternion.Euler(0f, 90f * corner, 0f));
-                    Add(parts, kit, DualGridQuarterPicker.At(shape, corner), pane, turn);
-                    if (DualGridQuarterPicker.HasCapEast(shape, corner))
-                        Add(parts, kit, DualGridQuarter.CapE, pane, turn);
-                    if (DualGridQuarterPicker.HasCapNorth(shape, corner))
-                        Add(parts, kit, DualGridQuarter.CapN, pane, turn);
-                }
+                Matrix4x4 turn = sink * Matrix4x4.Rotate(Quaternion.Euler(0f, 90f * corner, 0f));
+                Add(parts, kit, DualGridQuarterPicker.At(shape, corner), pane, turn);
+                if (DualGridQuarterPicker.HasCapEast(shape, corner))
+                    Add(parts, kit, DualGridQuarter.CapE, pane, turn);
+                if (DualGridQuarterPicker.HasCapNorth(shape, corner))
+                    Add(parts, kit, DualGridQuarter.CapN, pane, turn);
             }
 
             if (parts.Count == 0)

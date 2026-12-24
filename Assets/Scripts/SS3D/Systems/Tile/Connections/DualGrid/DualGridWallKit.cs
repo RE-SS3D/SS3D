@@ -89,7 +89,7 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
 
         public Mesh PaneOf(DualGridQuarter quarter) => PieceOf(quarter).Pane;
 
-        /// <summary>The kit draws a whole-tile frame per tile instead of its quarters' frames (<see cref="DualGridTilePiece"/>).</summary>
+        /// <summary>The kit draws a whole-tile frame per tile, with any frames its quarters have (<see cref="DualGridTilePiece"/>).</summary>
         public bool HasTileFrames => TileFrameOf(DualGridTilePiece.Straight) != null;
 
         public Mesh TileFrameOf(DualGridTilePiece piece)

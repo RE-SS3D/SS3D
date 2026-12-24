@@ -173,7 +173,7 @@ namespace SS3D.Systems.Tile
             return !wallLocation.IsEmpty() && wallLocation.PlacedObject.GenericType == TileObjectGenericType.Wall;
         }
 
-        /// <summary>The one furniture a wall shares its cell with: the grille under the glass panel (<see cref="GlassPanelRules"/>).</summary>
+        /// <summary>The one furniture a wall shares its cell with: the grille under the glass panel or the shuttle window (<see cref="GlassPanelRules"/>).</summary>
         private static bool IsGrilleUnderGlass(TileLayer furnitureLayer, string furnitureName, string wallName) =>
             furnitureLayer == TileLayer.FurnitureBase && GlassPanelRules.IsGrille(furnitureName) && GlassPanelRules.TakesGrille(wallName);
 
