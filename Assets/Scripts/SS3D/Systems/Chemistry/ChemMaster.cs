@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using SS3D.Core;
+using SS3D.Data.AssetDatabases;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Substances;
@@ -15,21 +16,22 @@ namespace SS3D.Systems.Chemistry
     /// </summary>
     public sealed class ChemMaster : VesselMachine
     {
-        /// <summary>Apart, in metres, on the shelf its products come out on.</summary>
-        private const float BottleGap = 0.07f;
+        // Bottles come out in rows of four on its tray, this far apart in metres.
+        private const float BottleGap = 0.075f;
+        private const int BottlesInARow = 4;
 
         [SerializeField]
         [Tooltip("Where what it makes comes out.")]
         private Transform _output;
 
         [SerializeField]
-        private string _pillId = "Pill";
+        private ObjectAssetReference _pill;
 
         [SerializeField]
-        private string _pillBottleId = "PillBottle";
+        private ObjectAssetReference _pillBottle;
 
         [SerializeField]
-        private string _bottleId = "ReagentBottle";
+        private ObjectAssetReference _bottle;
 
         // Server: the reagents switched off; one that hasn't been seen yet is on.
         private readonly HashSet<ushort> _off = new();
@@ -182,11 +184,16 @@ namespace SS3D.Systems.Chemistry
             ushort reagent = MainReagent;
             if (!Bottles && _pills == null)
             {
-                _pills = items.SpawnItemAtRest(_pillBottleId, _output.position).GetComponentInChildren<AttachedContainer>();
+                _pills = items.SpawnItemAtRest(_pillBottle.Id, _output.position).GetComponentInChildren<AttachedContainer>();
             }
 
-            Vector3 at = _output.position + (Bottles ? _output.right * (BottleGap * Made) : Vector3.zero);
-            Item made = items.SpawnItemAtRest(Bottles ? _bottleId : _pillId, at, 0f, isLogged: false);
+            Vector3 at = _output.position;
+            if (Bottles)
+            {
+                at += ((_output.right * (Made % BottlesInARow)) + (_output.forward * (Made / BottlesInARow))) * BottleGap;
+            }
+
+            Item made = items.SpawnItemAtRest((Bottles ? _bottle : _pill).Id, at, 0f, isLogged: false);
             if (!made.TryGetComponent(out SubstanceContainer into) || !ChemMasterRules.ServerFill(Vessel, _off, EachMl, into))
             {
                 ItemLifecycle.ServerDelete(made);

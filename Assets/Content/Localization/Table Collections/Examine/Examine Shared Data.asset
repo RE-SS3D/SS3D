@@ -6267,6 +6267,102 @@ MonoBehaviour:
     m_Key: structures.floors.tiles.tile_light.desc
     m_Metadata:
       m_Items: []
+  - m_Id: 313939091387555840
+    m_Key: items.medical.pill.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313939091408527360
+    m_Key: items.medical.pill.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313939098119413760
+    m_Key: items.medical.pill_bottle.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313939098119413761
+    m_Key: items.medical.pill_bottle.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313939104448618496
+    m_Key: items.storage.reagent_bottle.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313939104448618497
+    m_Key: items.storage.reagent_bottle.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313939110882680832
+    m_Key: furniture.machines.medical.chemical_heater.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313939110882680833
+    m_Key: furniture.machines.medical.chemical_heater.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313939121699790848
+    m_Key: furniture.machines.medical.chem_master.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313939121699790849
+    m_Key: furniture.machines.medical.chem_master.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313939152968327168
+    m_Key: examine.substance.labelled
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313939152976715776
+    m_Key: action.drowsy_felt
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313939152976715777
+    m_Key: action.cart_already_has
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313939152976715778
+    m_Key: action.pill_trying
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313939152976715779
+    m_Key: action.pill_swallowed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313939152976715780
+    m_Key: action.pill_given
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313939152976715781
+    m_Key: action.pill_stomach_full
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313939152976715782
+    m_Key: action.pill_dissolved
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313939152976715783
+    m_Key: action.pill_no_room
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313939152976715784
+    m_Key: examine.device.janitorial_cart
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313939949558931456
+    m_Key: items.parts.circuit_boards.chemical_heater.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313939949575708672
+    m_Key: items.parts.circuit_boards.chemical_heater.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313939949575708673
+    m_Key: items.parts.circuit_boards.chem_master.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313939949575708674
+    m_Key: items.parts.circuit_boards.chem_master.desc
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

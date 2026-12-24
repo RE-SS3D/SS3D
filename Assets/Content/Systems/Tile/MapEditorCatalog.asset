@@ -700,7 +700,23 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - subfloor
+  - AssetName: ChemMaster
+    Mode: 0
+    Subcategory: 105
+    Heading: Medical
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - machines
   - AssetName: ChemicalDispenser
+    Mode: 0
+    Subcategory: 105
+    Heading: Medical
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - machines
+  - AssetName: ChemicalHeater
     Mode: 0
     Subcategory: 105
     Heading: Medical
@@ -776,7 +792,25 @@ MonoBehaviour:
     SearchTags:
     - item
     - materials & parts
+  - AssetName: CircuitBoardChemMaster
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
   - AssetName: CircuitBoardChemicalDispenser
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
+  - AssetName: CircuitBoardChemicalHeater
     Mode: 2
     Subcategory: 301
     Heading: 
@@ -3041,6 +3075,24 @@ MonoBehaviour:
     SearchTags:
     - item
     - materials & parts
+  - AssetName: Pill
+    Mode: 2
+    Subcategory: 303
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - medical
+  - AssetName: PillBottle
+    Mode: 2
+    Subcategory: 303
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - medical
   - AssetName: Pinpointer
     Mode: 2
     Subcategory: 300
@@ -3887,6 +3939,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - tools
+  - AssetName: ReagentBottle
+    Mode: 2
+    Subcategory: 307
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - misc
   - AssetName: RobotArm
     Mode: 2
     Subcategory: 301
