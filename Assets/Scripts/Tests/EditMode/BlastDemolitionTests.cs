@@ -200,6 +200,108 @@ namespace EditorTests
             Assert.That(reached, Has.No.Member(Tile(context, 2)), "The blast stops at the hole, as if the plenum were gone");
         }
 
+        [TestCase(true)]
+        [TestCase(false)]
+        public void DestroyedFirelock_LetsTheBlastThrough(bool deferred)
+        {
+            TileMapTestUtilities.MapContext context = Corridor(out StructuralDamageService service);
+            service.DefersBlastDemolition = deferred;
+            PlaceShutFirelock(context, 2);
+            var reached = new Dictionary<TileCoord, float>();
+
+            new BlastResolutionService(context.Query, service, applyFloorDamage: (tile, force) => reached.Add(tile, force))
+                .Resolve(Tile(context, 0), 600f, 30f);
+
+            Assert.That(reached.Keys, Has.Member(Tile(context, 4)), "What lies behind a blown firelock is in the blast");
+            Assert.That(reached[Tile(context, 4)], Is.GreaterThan(100f));
+            service.FlushDemolition();
+            Assert.False(context.Query.TryGetOccupant(Tile(context, 2), TileLayer.Firelock, Direction.North, out _));
+        }
+
+        [Test]
+        public void StandingFirelock_HoldsTheBlast()
+        {
+            TileMapTestUtilities.MapContext context = Corridor(out StructuralDamageService service);
+            PlaceShutFirelock(context, 2);
+            var reached = new HashSet<TileCoord>();
+
+            new BlastResolutionService(context.Query, service, applyFloorDamage: (tile, _) => reached.Add(tile))
+                .Resolve(Tile(context, 0), 60f, 5f);
+
+            Assert.That(reached, Has.Member(Tile(context, 1)));
+            Assert.That(reached, Has.No.Member(Tile(context, 3)));
+            Assert.True(context.Query.TryGetOccupant(Tile(context, 2), TileLayer.Firelock, Direction.North, out _));
+        }
+
+        [TestCase("TestDoor", TileObjectGenericType.Door, 130f, false, TestName = "Under a door that went, the pipe goes")]
+        [TestCase("TestDoor", TileObjectGenericType.Door, 90f, true, TestName = "Little gets past the door, so the pipe stands")]
+        [TestCase("TestDoor", TileObjectGenericType.Door, 60f, true, TestName = "Under a door that stands, the pipe stands")]
+        [TestCase("SteelWall", TileObjectGenericType.Wall, 110f, true, TestName = "Little gets past the wall, so the pipe stands")]
+        [TestCase("SteelWall", TileObjectGenericType.Wall, 140f, false, TestName = "A girder left standing doesn't shield the pipe")]
+        [TestCase("SteelWall", TileObjectGenericType.Wall, 160f, false, TestName = "Under a wall that went with its girder, the pipe goes")]
+        public void PipeUnderDestroyedTurf(string turfName, TileObjectGenericType type, float force, bool survives)
+        {
+            TileMapTestUtilities.MapContext context = Corridor(out StructuralDamageService service);
+            TileObjectSo turf = TileMapTestUtilities.CreateTileSo(TileLayer.Turf, turfName);
+            turf.genericType = type;
+            Vector3 position = new(2, 0, 0);
+            Assert.True(context.Map.PlaceTileObject(turf, position, Direction.North, true, false, false, out _));
+            context.Map.PlaceTileObject(TileMapTestUtilities.CreateTileSo(TileLayer.Disposal, "TestDisposalPipe"), position,
+                Direction.North, true, false, false, out _);
+
+            Hit(service, Tile(context, 2), force);
+
+            Assert.That(context.Query.TryGetOccupant(Tile(context, 2), TileLayer.Disposal, Direction.North, out _), Is.EqualTo(survives));
+        }
+
+        [TestCase(true, 90f, false)]
+        [TestCase(true, 50f, true)]
+        [TestCase(false, 90f, false)]
+        public void OpenFirelock_GoesWithTheTurfOverIt(bool floored, float force, bool survives)
+        {
+            TileMapTestUtilities.MapContext context = Corridor(out StructuralDamageService service);
+            if (floored)
+                context.Map.PlaceTileObject(TileMapTestUtilities.CreateTileSo(TileLayer.Turf, "TestFloor"), new Vector3(2, 0, 0),
+                    Direction.North, true, false, false, out _);
+            PlaceFirelock<OpenShutter>(context, 2);
+
+            Hit(service, Tile(context, 2), force);
+
+            Assert.That(context.Query.TryGetOccupant(Tile(context, 2), TileLayer.Firelock, Direction.North, out _), Is.EqualTo(survives));
+        }
+
+        /// <summary>What a blast does to one tile: its structures as the wave passes, then its floor.</summary>
+        private static void Hit(StructuralDamageService service, TileCoord tile, float force)
+        {
+            service.TryApplyStructuralDamage(tile, force, StructuralDamageSource.Blast);
+            service.ApplyBlastFloorDamage(tile, force);
+            service.FlushDemolition();
+        }
+
+        private void PlaceShutFirelock(TileMapTestUtilities.MapContext context, int x) => PlaceFirelock<ShutShutter>(context, x);
+
+        private void PlaceFirelock<TShutter>(TileMapTestUtilities.MapContext context, int x)
+            where TShutter : MonoBehaviour
+        {
+            GameObject prefab = new("BlastFirelock");
+            prefab.AddComponent<PlacedTileObject>();
+            prefab.AddComponent<TShutter>();
+            _objects.Add(prefab);
+            TileObjectSo so = TileMapTestUtilities.CreateTileSo(TileLayer.Firelock, "TestFirelock", prefab, "blast-firelock");
+            so.genericType = TileObjectGenericType.Door;
+            Assert.True(context.Map.PlaceTileObject(so, new Vector3(x, 0, 0), Direction.North, true, false, false, out _));
+        }
+
+        private sealed class ShutShutter : MonoBehaviour, IDynamicTileOccupant
+        {
+            public bool IsOpen => false;
+        }
+
+        private sealed class OpenShutter : MonoBehaviour, IDynamicTileOccupant
+        {
+            public bool IsOpen => true;
+        }
+
         /// <summary>Plenum from x 0 to 4 in a row, and a deferring service over it.</summary>
         private TileMapTestUtilities.MapContext Corridor(out StructuralDamageService service)
         {

@@ -254,7 +254,8 @@ namespace SS3D.Systems.StructuralDamage
                 damage.ResolveBlast(tile, BlastYield, BlastFalloff);
             }
 
-            GetComponent<Item>().Delete();
+            // Its own blast may have deleted it already.
+            ItemLifecycle.ServerDelete(GetComponent<Item>());
         }
 
         public void AppendSections(IExaminable examinable, List<ExamineSection> sections)

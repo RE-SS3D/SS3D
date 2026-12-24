@@ -115,6 +115,7 @@ namespace SS3D.Systems.Supermatter.Editor
                 // /tg/: the shard is immovable and indestructible to plain damage; its tile can't take a wall.
                 tile.blocksWalls = true;
                 tile.indestructible = true;
+                tile.holdsPlating = true;
                 tile.structuralDamageEnabled = false;
                 tile.airtight = false;
                 tile.blocksVision = false;

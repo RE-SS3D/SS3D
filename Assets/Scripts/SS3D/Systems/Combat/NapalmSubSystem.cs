@@ -25,7 +25,10 @@ namespace SS3D.Systems.Combat
         private sealed class BurningBody
         {
             public int Id;
+            /// <summary>The person burning; null for a creature.</summary>
             public HumanHealthController Health;
+            public ICreatureHealth Creature;
+            public NetworkObject Body;
             public Collider Limb;
             public BodyZone Zone;
             public float Remaining;
@@ -82,11 +85,30 @@ namespace SS3D.Systems.Combat
                 _dirty = true;
                 return;
             }
-            if (_burning.Count >= MaxBurningBodies) _burning.RemoveAt(0);
-            _burning.Add(new BurningBody
+            Add(new BurningBody { Health = health, Body = health.NetworkObject, Limb = limb, Zone = zone });
+        }
+
+        /// <summary>A creature catches fire as a person does (npcs.md §6): one coating, refreshed on contact.</summary>
+        public void Ignite(ICreatureHealth creature)
+        {
+            if (this.RefuseOnClient()) return;
+            if (creature == null || !creature.CanBurn || !creature.Root.TryGetComponent(out NetworkObject body)) return;
+            foreach (BurningBody burning in _burning)
             {
-                Id = --_nextBodyId, Health = health, Limb = limb, Zone = zone, Remaining = NapalmPatchSet.BurnSeconds,
-            });
+                if (burning.Creature != creature) continue;
+                burning.Remaining = NapalmPatchSet.BurnSeconds;
+                _dirty = true;
+                return;
+            }
+            Add(new BurningBody { Creature = creature, Body = body, Limb = body.GetComponentInChildren<Collider>(), Zone = BodyZone.Chest });
+        }
+
+        private void Add(BurningBody burning)
+        {
+            if (_burning.Count >= MaxBurningBodies) _burning.RemoveAt(0);
+            burning.Id = --_nextBodyId;
+            burning.Remaining = NapalmPatchSet.BurnSeconds;
+            _burning.Add(burning);
             _dirty = true;
         }
 
@@ -135,7 +157,7 @@ namespace SS3D.Systems.Combat
             }
             for (int i = _burning.Count - 1; i >= 0; i--)
             {
-                if (_burning[i].Health == null || !reached(_burning[i].Health.transform.position)) continue;
+                if (_burning[i].Body == null || !reached(_burning[i].Body.transform.position)) continue;
                 _burning.RemoveAt(i);
                 _dirty = true;
             }
@@ -172,22 +194,25 @@ namespace SS3D.Systems.Combat
                         if (touching) break;
                     }
                 }
+                IgniteCreaturesOnPatches();
             }
             for (int i = _burning.Count - 1; i >= 0; i--)
             {
                 BurningBody burning = _burning[i];
-                if (burning.Health == null || !burning.Health.IsServerInitialized || !burning.Health.gameObject.activeInHierarchy)
+                if (burning.Body == null || !burning.Body.IsServerInitialized || !burning.Body.gameObject.activeInHierarchy
+                    || burning.Creature is { CanBurn: false })
                 {
                     _burning.RemoveAt(i);
                     _dirty = true;
                     continue;
                 }
-                CharacterSoot.ServerExposeZone(burning.Health, burning.Zone, TickSeconds);
+                if (burning.Health != null) CharacterSoot.ServerExposeZone(burning.Health, burning.Zone, TickSeconds);
                 // Coalesce continuous exposure: flat armor absorption must not erase every 0.25-second micro-hit.
                 burning.DamageCredit += TickSeconds;
                 if (burning.DamageCredit >= 1f)
                 {
-                    burning.Health.ApplyDamage(burning.Zone, 0f, NapalmPatchSet.BurnPerSecond);
+                    if (burning.Creature != null) burning.Creature.ServerBurn(NapalmPatchSet.BurnPerSecond);
+                    else burning.Health.ApplyDamage(burning.Zone, 0f, NapalmPatchSet.BurnPerSecond);
                     burning.DamageCredit -= 1f;
                 }
                 burning.Remaining -= TickSeconds;
@@ -210,12 +235,29 @@ namespace SS3D.Systems.Combat
                 BurningBody burning = _burning[i];
                 snapshot[_fuel.Patches.Count + i] = new NapalmPatchSnapshot
                 {
-                    Id = burning.Id, IsBody = true, BodyObjectId = burning.Health.ObjectId, Zone = burning.Zone,
-                    Point = burning.Limb != null ? burning.Limb.bounds.center : burning.Health.transform.position + Vector3.up,
+                    Id = burning.Id, IsBody = true, BodyObjectId = burning.Body.ObjectId, Zone = burning.Zone,
+                    Point = burning.Limb != null ? burning.Limb.bounds.center : burning.Body.transform.position + Vector3.up,
                     Normal = Vector3.up, Remaining = burning.Remaining,
                 };
             }
             ObserversSyncPatches(snapshot);
+        }
+
+        private void IgniteCreaturesOnPatches()
+        {
+            IReadOnlyList<ICreatureHealth> creatures = SceneRegistry<ICreatureHealth>.All;
+            for (int i = creatures.Count - 1; i >= 0; i--)
+            {
+                ICreatureHealth creature = creatures[i];
+                if (!creature.CanBurn) continue;
+                Collider body = creature.Root.GetComponentInChildren<Collider>();
+                foreach (NapalmPatchSet.Patch patch in _fuel.Patches)
+                {
+                    if (patch.Remaining <= 0f || !NapalmSprayRules.Touches(patch.Point, patch.Normal, body)) continue;
+                    Ignite(creature);
+                    break;
+                }
+            }
         }
 
         /// <summary>A burning patch is an open flame on its tile: plasma there catches while it burns.</summary>

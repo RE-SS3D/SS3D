@@ -24,9 +24,10 @@ An explosive event is: an epicenter tile, a yield (starting force), and a fallof
 
 **What force does on arrival at a tile:**
 - A structural object present (wall, door, window) takes structural damage per §3.
-- The floor of that tile takes damage per §3 (Floors).
+- The floor of that tile takes damage per §3 (Floors). Force left over once the floor tile, or the door, window or wall standing in its place, is gone reaches the pipes and cables under it. A girder is too open to cover them; an empty window frame left standing does. Pumps, valves and pipes on top of the floor take the blast directly. An open firelock goes with the doorway: once the floor or door over it is destroyed it takes the blast as a shut one does.
 - Furniture and machines on that tile take damage per §3 (Furniture and machines).
 - A character present takes brute damage per §5.
+- Loose items on that tile are destroyed by a strong blast (§3, Loose items).
 - Nothing present: the hop simply continues outward until force runs out.
 
 **Cascading breaches happen for free, not as a special case.** If a door or thin wall crosses its own Destroyed threshold (§3) mid-resolution, that edge opens and the same in-progress traversal can continue through it — the blast punching a second hole doesn't need separate sequencing, it's the same pass reading updated state.
@@ -59,7 +60,9 @@ Damage accumulates **per structural tile**, not room-wide. This is a deliberate 
 
 A blast knocks floor tiles loose over a wider area than it breaches plating; only a strong blast, close to its epicenter, punches through the hull. Exposed plating shows its pipes and cables, which can be damaged on their own (`electricity.md` §6). Re-laying a floor tile is cosmetic. A hull hole is sealed by laying plating over it from metal sheets — a single placement (`construction.md` §4), not the construction ladder — after which the room can be repressurized (`atmospherics.md`).
 
-**Furniture and machines.** Furniture and machines take damage from blasts and heavy hits and break: a broken object stops working and leaves debris (a smashed table, a dead APC, a burst canister or ruptured liquid tank — whose contents then follow their own system's rules). Constructible furniture (tables, metal chairs, booths, lockers) drops degraded salvage derived from its construction materials — half the clean dismantling yield rounded down (minimum one), with glass sheets shattering into glass shards — unless a blast also breaches the hull plating beneath it; decorative plants and plastic chairs drop no salvage beyond any stored contents. Overpressurized handheld gas tanks (`atmospherics.md` §6) and ignited welding fuel tanks (`cleaning.md` §2) feed the same §2 blast resolution scaled by overpressure or remaining fuel quantity, and secondary detonations triggered inside a blast queue sequentially so chain reactions never recurse or duplicate. They don't get a wall's staged warnings; they hold no air, so there is no breach to warn about. A broken one is built again rather than repaired (`construction.md` §9a, §9b).
+**Furniture and machines.** Furniture and machines take damage from blasts and heavy hits and break: a broken object stops working and leaves debris (a smashed table, a dead APC, a burst canister or ruptured liquid tank — whose contents then follow their own system's rules). A blast about twice as strong as it takes to break a machine leaves no wreck at all, and lights, alarms and other wall fittings are blown off walls that stay standing (owner, 2026-12-23: everything not marked indestructible can be destroyed). Constructible furniture (tables, metal chairs, booths, lockers) drops degraded salvage derived from its construction materials — half the clean dismantling yield rounded down (minimum one), with glass sheets shattering into glass shards — unless a blast also breaches the hull plating beneath it; decorative plants and plastic chairs drop no salvage beyond any stored contents. Overpressurized handheld gas tanks (`atmospherics.md` §6) and ignited welding fuel tanks (`cleaning.md` §2) feed the same §2 blast resolution scaled by overpressure or remaining fuel quantity, and secondary detonations triggered inside a blast queue sequentially so chain reactions never recurse or duplicate. They don't get a wall's staged warnings; they hold no air, so there is no breach to warn about. A broken one is built again rather than repaired (`construction.md` §9a, §9b). The nuclear device and the supermatter crystal are exceptions: no blast destroys either, or the plating it stands on. A delaminating crystal still destroys itself, hull and all.
+
+**Loose items** (owner, 2026-12-23: scanners, medkits, tanks and toolboxes lay untouched after a Syndicate bomb). An item lying in the open where the force is 100 or more, /tg/'s heavy blast, is destroyed with everything in it; so is whatever a locker or machine held when such a blast destroyed it. Below that, items survive. Salvage, debris and what a burst body drops are left, as is a charge that is already armed and anything that must stay on the station: the nuke disk lies where it was after any blast.
 
 ## 4. Area & atmosphere consequences
 
@@ -74,6 +77,8 @@ What a breach *does* change is physical: air rushes through, people and loose it
 ## 5. Damage to crew
 
 Force reaching an occupied tile applies **brute damage through the existing per-limb model** (`health.md` §2) — a blast is a physical impact, not a new damage type. Severity scales with however much force is left when it reaches that character — the same falloff figure §2's traversal already computed, not a second calculation. Close to the epicenter it also knocks the character down (`combat.md` §5). Blast damage is a hit, so armor absorbs it (`armor.md` §2).
+
+Creatures take the same force as brute and burst at 100 or more (`npcs.md` §6).
 
 **Secondary effects aren't a bespoke explosion-only system** — they're this doc's event re-triggering other systems' existing hazard resolution. Atmosphere ignited by the blast is fire's job (`atmospherics.md` §5), not this doc's; a chemistry storage caught in the radius runs its own bad-mix resolution (`chemistry.md` §6) if the force crosses its container. Recursion, not duplication.
 

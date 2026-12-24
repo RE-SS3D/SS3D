@@ -77,6 +77,7 @@ namespace SS3D.Systems.Npc
         private Vector3 _hitFrom;
         private NpcAirExposure _air;
         private Func<bool> _airIsDangerous;
+        private Func<float> _fireDamage;
         private System.Random _soundRandom;
         private float _happyBarkReadyAt;
         private float _squeakReadyAt;
@@ -150,6 +151,7 @@ namespace SS3D.Systems.Npc
             _mind?.ServerStart(this);
             _air = new NpcAirExposure(_profile.AtmosDamagePerSecond);
             _airIsDangerous = IsAirDangerous;
+            _fireDamage = _health.CanBurn ? FireDamage : null;
             _soundRandom = new System.Random(seed * 17);
             _health.ServerHit += HandleServerHit;
             _health.ServerDied += HandleServerDied;
@@ -168,7 +170,7 @@ namespace SS3D.Systems.Npc
             _health.ServerTick(now, deltaTime);
             if (!IsDead)
             {
-                float airDamage = _air.Tick(now, _airIsDangerous);
+                float airDamage = _air.Tick(now, _airIsDangerous, _fireDamage);
                 if (airDamage > 0f)
                 {
                     _health.ServerApplyAirDamage(airDamage, now);
@@ -432,6 +434,16 @@ namespace SS3D.Systems.Npc
         {
             return SubSystems.TryGet(out AtmosSubSystem atmos)
                 && AirHazard.TileIsDangerous(atmos.Simulation, TileCoord.At(transform.position), withMargin: false);
+        }
+
+        // Only while its tile's gas is alight: hot, cold or thin air alone does nothing to a carp (npcs.md §6).
+        private float FireDamage()
+        {
+            return SubSystems.TryGet(out AtmosSubSystem atmos) && atmos.Simulation != null
+                && atmos.Simulation.TryGetCellDebugInfo(TileCoord.At(transform.position), out AtmosCellDebugInfo info)
+                && info.BurnIntensity > 0f
+                ? HealthEnvironmentExposure.EnvironmentalBurnDamage(info.Temperature, info.BurnIntensity, coldProtection: 1f)
+                : 0f;
         }
 
         /// <summary>

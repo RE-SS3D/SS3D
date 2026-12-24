@@ -17,6 +17,9 @@ namespace SS3D.Systems.Npc
     /// </summary>
     public sealed class NpcHealth : NetworkActor, ICreatureHealth, ICreatureTraits, IExamineContentProvider, IDragLock
     {
+        /// <summary>The blast force on its tile that bursts it, alive or dead: beside a C4, well into a Syndicate bomb.</summary>
+        public const float BlastGibForce = 100f;
+
         private const string CorpseLayerName = "Ignore Raycast";
 
         private readonly SyncVar<byte> _band = new();
@@ -97,7 +100,7 @@ namespace SS3D.Systems.Npc
                 return false;
             }
 
-            float now = SubSystems.TryGet(out NpcSubSystem npcs) ? npcs.Now : Time.time;
+            float now = Now();
             if (Profile.Stuns)
             {
                 _stun.ApplyHit(hit.StaminaDamage, hit.KnockdownSeconds, now);
@@ -121,8 +124,25 @@ namespace SS3D.Systems.Npc
             return true;
         }
 
+        public void ServerApplyBlast(float force, Vector3 from)
+        {
+            if (force >= BlastGibForce && TryGetComponent(out CreatureBody body) && CreatureGibbing.TryServerGib(body, out _))
+            {
+                return;
+            }
+
+            ServerApplyHit(new CreatureHit(force, 0f, 0f, 0f, from));
+        }
+
+        // A bot's shell doesn't catch fire.
+        public bool CanBurn => !IsDead && GetComponent<INpcMind>() == null;
+
+        public void ServerBurn(float amount) => ServerApplyAirDamage(amount, Now());
+
+        private static float Now() => SubSystems.TryGet(out NpcSubSystem npcs) ? npcs.Now : Time.time;
+
         /// <summary>
-        /// Server: what bad air took this second (<see cref="NpcAirExposure"/>). Not a hit: nothing to flinch at or run
+        /// Server: what bad air or fire took this second (<see cref="NpcAirExposure"/>). Not a hit: nothing to flinch at or run
         /// from, and no healing while it lasts.
         /// </summary>
         public void ServerApplyAirDamage(float amount, float now)

@@ -4,6 +4,7 @@ using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
 using SS3D.Core;
+using SS3D.Data.Generated;
 using SS3D.Interactions;
 using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Atmospherics.Pipes;
@@ -26,6 +27,10 @@ namespace SS3D.Tests
     public class ExplosivesScenarios : ScenarioFixture
     {
         private const string C4 = "d5222e435d7aa2d45b959a73ebc874c9";
+        private const string HealthScanner = "e9f99df80a74fd242aa46e53c7ec0376";
+        private const string PlasmaTank = "e3fb39f0a84acf541b6ee828550a1708";
+        private const string Toolbox = "264ea51d92067c14ebc6633999afac78";
+        private const string Medkit = "1e64a1c37be1f7c44a5d242d6ec6da10";
         private const float C4Yield = 180f;
         private const float C4Falloff = 45f;
 
@@ -85,6 +90,88 @@ namespace SS3D.Tests
             AtmosSimulation simulation = SubSystems.Get<AtmosSubSystem>().Simulation;
             yield return WaitFor(() => AtmosAreaSampler.TrySampleTile(Coord(diagonalOnly), simulation, out AtmosAreaSample corner)
                 && corner.AveragePressureKpa < AtmosConstants.StandardPressure - 5f, "the room vents through the hole", 10f);
+        }
+
+        // Guards: a close blast destroys loose items with what they hold, leaves those further off (BlastLooseItems, explosives-destruction §3) · Not cheaper because: needs the real prefabs' containers, the tank's burst and item despawns on a live host
+        [UnityTest]
+        public IEnumerator CloseBlast_DestroysLooseItems_WithWhatTheyHold()
+        {
+            ChangesRoom = true;
+            Teleport(Body, new Vector3(5f, Body.transform.position.y, 1f));
+            Assert.IsTrue(Tiles.QueryService.TryGetOccupant(Coord(WestWindow), TileLayer.Turf, Direction.North, out ITileOccupant window));
+            ((PlacedTileObject)window).ServerSetIntegrity(1000f, StructuralIntegrityStage.Intact);
+
+            ItemSubSystem items = SubSystems.Get<ItemSubSystem>();
+            Vector3 beside = Epicenter + Vector3.right + (Vector3.up * 0.2f);
+            var close = new List<Item>();
+            foreach (string id in new[] { HealthScanner, PlasmaTank, Toolbox, Medkit })
+            {
+                close.Add(items.SpawnItem(id, beside + (Vector3.forward * (0.2f * (close.Count - 1.5f))), Quaternion.identity));
+            }
+
+            Item spare = items.SpawnItem(C4, Epicenter + Vector3.up * 0.2f, Quaternion.identity);
+            Item far = items.SpawnItem(Toolbox, Epicenter + (Vector3.left * 2f) + (Vector3.up * 0.2f), Quaternion.identity);
+            yield return Hold(0.5f);
+            Item[] held = close.SelectMany(item => item.GetComponentsInChildren<AttachedContainer>(true))
+                .SelectMany(container => container.Items).ToArray();
+
+            SubSystems.Get<StructuralDamageSubSystem>().ResolveBlast(Coord(Epicenter), C4Yield, C4Falloff);
+
+            yield return WaitFor(() => close.Concat(held).All(item => item == null), "everything beside the charge is destroyed", 2f);
+            Assert.IsTrue(far != null, "A toolbox two tiles off, in the same open room, survives");
+            Assert.IsTrue(spare == null, "A charge nobody armed goes like any item");
+        }
+
+        // Guards: force 100 destroys a loose item and 99 doesn't, and the nuke disk and an armed charge outlast both (BlastLooseItems, explosives-destruction §3) · Not cheaper because: only spawned items are gathered and destroyed
+        [UnityTest]
+        public IEnumerator LooseItems_GoFromForce100_ExceptTheDiskAndALiveCharge()
+        {
+            ItemSubSystem items = SubSystems.Get<ItemSubSystem>();
+            Vector3 at = Epicenter + (Vector3.up * 0.2f);
+            Item toolbox = items.SpawnItem(Toolbox, at, Quaternion.identity);
+            Item disk = items.SpawnItem(Items.NuclearAuthenticationDisk, at + (Vector3.right * 0.2f), Quaternion.identity);
+            Item charge = items.SpawnItem(C4, at + (Vector3.left * 0.2f), Quaternion.identity);
+            try
+            {
+                yield return Hold(0.3f);
+                typeof(TimedCharge).GetMethod("Arm", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(charge.GetComponent<TimedCharge>(), new object[] { "test" });
+                Vector3 diskAt = disk.transform.position;
+
+                Blast(99f);
+                yield return Hold(0.1f);
+                Assert.IsTrue(toolbox != null, "Force 99 leaves it");
+
+                Blast(100f);
+                yield return Hold(0.1f);
+                Assert.IsTrue(toolbox == null, "Force 100 destroys it");
+                Assert.IsTrue(charge != null, "An armed charge goes off by itself");
+                Assert.IsTrue(disk != null, "The disk never leaves the station");
+                Assert.Less(Vector3.Distance(diskAt, disk.transform.position), 0.5f, "and stays where it lay");
+            }
+            finally
+            {
+                foreach (Item item in new[] { toolbox, disk, charge })
+                {
+                    if (item != null) ItemLifecycle.ServerDelete(item);
+                }
+            }
+
+            void Blast(float force)
+            {
+                var loose = new BlastLooseItems();
+                // As part of a stronger blast: one under 100 gathers nothing.
+                loose.Gather(Tiles.QueryService, Tiles.CurrentMap.MapId, C4Yield);
+                var forces = new Dictionary<TileCoord, float>();
+                for (int x = -1; x <= 1; x++)
+                {
+                    for (int z = -1; z <= 1; z++)
+                    {
+                        forces[Coord(Epicenter + new Vector3(x, 0f, z))] = force;
+                    }
+                }
+
+                loose.Destroy(forces);
+            }
         }
 
         // Guards: a blast throws a floored owner straight away from the epicenter through the physics authority · Not cheaper because: FishNet TargetRpc delivery and bone physics need a live body
