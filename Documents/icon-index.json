@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-15T01:02:33.771518+00:00",
+  "generated_at": "2026-12-24T08:32:36.224683+00:00",
   "purpose": "Agent reference for locating icon assets under Assets/Art/Icons/ (plus Phase 2 InteractionIcons scatter; see asset-file-structure-taxonomy).",
   "sources": [
     {
@@ -39,7 +39,7 @@
     },
     {
       "source": "lobby-icons",
-      "count": 72,
+      "count": 102,
       "root": "Assets/Art/Icons/Lobby"
     },
     {
@@ -49,7 +49,7 @@
     }
   ],
   "summary": {
-    "total_icons": 4877,
+    "total_icons": 4907,
     "source_count": 9,
     "pack_count": 37,
     "svg_count": 4229
@@ -56285,6 +56285,336 @@
       "path": "Assets/Art/Icons/Lobby/Jobs/Janitor.png",
       "tags": [
         "janitor"
+      ]
+    },
+    {
+      "name": "Assistant.png",
+      "stem": "Assistant",
+      "extension": "png",
+      "source": "lobby-icons",
+      "pack": "Job Symbols",
+      "path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/Assistant.png",
+      "tags": [
+        "assistant"
+      ]
+    },
+    {
+      "name": "Atmos_Technician.png",
+      "stem": "Atmos_Technician",
+      "extension": "png",
+      "source": "lobby-icons",
+      "pack": "Job Symbols",
+      "path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/Atmos_Technician.png",
+      "tags": [
+        "atmos_technician"
+      ]
+    },
+    {
+      "name": "Bartender.png",
+      "stem": "Bartender",
+      "extension": "png",
+      "source": "lobby-icons",
+      "pack": "Job Symbols",
+      "path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/Bartender.png",
+      "tags": [
+        "bartender"
+      ]
+    },
+    {
+      "name": "Botanist.png",
+      "stem": "Botanist",
+      "extension": "png",
+      "source": "lobby-icons",
+      "pack": "Job Symbols",
+      "path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/Botanist.png",
+      "tags": [
+        "botanist"
+      ]
+    },
+    {
+      "name": "Capitan.png",
+      "stem": "Capitan",
+      "extension": "png",
+      "source": "lobby-icons",
+      "pack": "Job Symbols",
+      "path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/Capitan.png",
+      "tags": [
+        "capitan"
+      ]
+    },
+    {
+      "name": "Cargo_Worker.png",
+      "stem": "Cargo_Worker",
+      "extension": "png",
+      "source": "lobby-icons",
+      "pack": "Job Symbols",
+      "path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/Cargo_Worker.png",
+      "tags": [
+        "cargo_worker"
+      ]
+    },
+    {
+      "name": "Chaplain.png",
+      "stem": "Chaplain",
+      "extension": "png",
+      "source": "lobby-icons",
+      "pack": "Job Symbols",
+      "path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/Chaplain.png",
+      "tags": [
+        "chaplain"
+      ]
+    },
+    {
+      "name": "Chef.png",
+      "stem": "Chef",
+      "extension": "png",
+      "source": "lobby-icons",
+      "pack": "Job Symbols",
+      "path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/Chef.png",
+      "tags": [
+        "chef"
+      ]
+    },
+    {
+      "name": "Chemist.png",
+      "stem": "Chemist",
+      "extension": "png",
+      "source": "lobby-icons",
+      "pack": "Job Symbols",
+      "path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/Chemist.png",
+      "tags": [
+        "chemist"
+      ]
+    },
+    {
+      "name": "Clown.png",
+      "stem": "Clown",
+      "extension": "png",
+      "source": "lobby-icons",
+      "pack": "Job Symbols",
+      "path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/Clown.png",
+      "tags": [
+        "clown"
+      ]
+    },
+    {
+      "name": "Detective.png",
+      "stem": "Detective",
+      "extension": "png",
+      "source": "lobby-icons",
+      "pack": "Job Symbols",
+      "path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/Detective.png",
+      "tags": [
+        "detective"
+      ]
+    },
+    {
+      "name": "Doctor.png",
+      "stem": "Doctor",
+      "extension": "png",
+      "source": "lobby-icons",
+      "pack": "Job Symbols",
+      "path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/Doctor.png",
+      "tags": [
+        "doctor"
+      ]
+    },
+    {
+      "name": "Engineer.png",
+      "stem": "Engineer",
+      "extension": "png",
+      "source": "lobby-icons",
+      "pack": "Job Symbols",
+      "path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/Engineer.png",
+      "tags": [
+        "engineer"
+      ]
+    },
+    {
+      "name": "Geneticist.png",
+      "stem": "Geneticist",
+      "extension": "png",
+      "source": "lobby-icons",
+      "pack": "Job Symbols",
+      "path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/Geneticist.png",
+      "tags": [
+        "geneticist"
+      ]
+    },
+    {
+      "name": "Head_Cargo.png",
+      "stem": "Head_Cargo",
+      "extension": "png",
+      "source": "lobby-icons",
+      "pack": "Job Symbols",
+      "path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/Head_Cargo.png",
+      "tags": [
+        "head_cargo"
+      ]
+    },
+    {
+      "name": "Head_Engineering.png",
+      "stem": "Head_Engineering",
+      "extension": "png",
+      "source": "lobby-icons",
+      "pack": "Job Symbols",
+      "path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/Head_Engineering.png",
+      "tags": [
+        "head_engineering"
+      ]
+    },
+    {
+      "name": "Head_Medicine.png",
+      "stem": "Head_Medicine",
+      "extension": "png",
+      "source": "lobby-icons",
+      "pack": "Job Symbols",
+      "path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/Head_Medicine.png",
+      "tags": [
+        "head_medicine"
+      ]
+    },
+    {
+      "name": "Head_Personnel.png",
+      "stem": "Head_Personnel",
+      "extension": "png",
+      "source": "lobby-icons",
+      "pack": "Job Symbols",
+      "path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/Head_Personnel.png",
+      "tags": [
+        "head_personnel"
+      ]
+    },
+    {
+      "name": "Head_Research.png",
+      "stem": "Head_Research",
+      "extension": "png",
+      "source": "lobby-icons",
+      "pack": "Job Symbols",
+      "path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/Head_Research.png",
+      "tags": [
+        "head_research"
+      ]
+    },
+    {
+      "name": "Head_Security.png",
+      "stem": "Head_Security",
+      "extension": "png",
+      "source": "lobby-icons",
+      "pack": "Job Symbols",
+      "path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/Head_Security.png",
+      "tags": [
+        "head_security"
+      ]
+    },
+    {
+      "name": "Janitor.png",
+      "stem": "Janitor",
+      "extension": "png",
+      "source": "lobby-icons",
+      "pack": "Job Symbols",
+      "path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/Janitor.png",
+      "tags": [
+        "janitor"
+      ]
+    },
+    {
+      "name": "Lawyer.png",
+      "stem": "Lawyer",
+      "extension": "png",
+      "source": "lobby-icons",
+      "pack": "Job Symbols",
+      "path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/Lawyer.png",
+      "tags": [
+        "lawyer"
+      ]
+    },
+    {
+      "name": "Librarian.png",
+      "stem": "Librarian",
+      "extension": "png",
+      "source": "lobby-icons",
+      "pack": "Job Symbols",
+      "path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/Librarian.png",
+      "tags": [
+        "librarian"
+      ]
+    },
+    {
+      "name": "Mime.png",
+      "stem": "Mime",
+      "extension": "png",
+      "source": "lobby-icons",
+      "pack": "Job Symbols",
+      "path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/Mime.png",
+      "tags": [
+        "mime"
+      ]
+    },
+    {
+      "name": "Miner.png",
+      "stem": "Miner",
+      "extension": "png",
+      "source": "lobby-icons",
+      "pack": "Job Symbols",
+      "path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/Miner.png",
+      "tags": [
+        "miner"
+      ]
+    },
+    {
+      "name": "Nurse.png",
+      "stem": "Nurse",
+      "extension": "png",
+      "source": "lobby-icons",
+      "pack": "Job Symbols",
+      "path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/Nurse.png",
+      "tags": [
+        "nurse"
+      ]
+    },
+    {
+      "name": "Roboticist.png",
+      "stem": "Roboticist",
+      "extension": "png",
+      "source": "lobby-icons",
+      "pack": "Job Symbols",
+      "path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/Roboticist.png",
+      "tags": [
+        "roboticist"
+      ]
+    },
+    {
+      "name": "Scientist.png",
+      "stem": "Scientist",
+      "extension": "png",
+      "source": "lobby-icons",
+      "pack": "Job Symbols",
+      "path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/Scientist.png",
+      "tags": [
+        "scientist"
+      ]
+    },
+    {
+      "name": "Security_Officer.png",
+      "stem": "Security_Officer",
+      "extension": "png",
+      "source": "lobby-icons",
+      "pack": "Job Symbols",
+      "path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/Security_Officer.png",
+      "tags": [
+        "security_officer"
+      ]
+    },
+    {
+      "name": "Warden.png",
+      "stem": "Warden",
+      "extension": "png",
+      "source": "lobby-icons",
+      "pack": "Job Symbols",
+      "path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/Warden.png",
+      "tags": [
+        "warden"
       ]
     },
     {
