@@ -82,7 +82,13 @@ namespace SS3D.Systems.Firefighting
         {
             base.OnAwake();
             _item = GetComponent<Item>();
-            _safetyOff.OnChange += (_, _, _) => TwoHandedWeaponRules.NotifyReservationChanged();
+            _safetyOff.OnChange += (_, next, _) =>
+            {
+                TwoHandedWeaponRules.NotifyReservationChanged();
+                // It hangs itself up and turns off once the safety is on.
+                if (next && _hose != null)
+                    _hose.enabled = true;
+            };
         }
 
         public override IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent) =>

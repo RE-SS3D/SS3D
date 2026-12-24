@@ -117,6 +117,7 @@ namespace SS3D.Systems.Electricity
             EnsureBaselineCached();
             SubscribeServerDrivers();
             RefreshVisuals();
+            SubSystems.WhenRegistered<AreaSubSystem>(this, SubscribeLate);
         }
 
         public override void OnStartClient()
@@ -125,6 +126,7 @@ namespace SS3D.Systems.Electricity
             EnsureBaselineCached();
             TrySubscribeLightProfiles();
             ApplyFixtureVisual(_fixtureVisual.Value);
+            SubSystems.WhenRegistered<AreaSubSystem>(this, SubscribeLate);
         }
 
         protected override void OnEnabled()
@@ -151,23 +153,13 @@ namespace SS3D.Systems.Electricity
             base.OnDestroyed();
         }
 
-        private void Update()
+        // The area subsystem may register after OnStartClient/OnStartServer. Does nothing for what is subscribed already.
+        private void SubscribeLate(AreaSubSystem areas)
         {
-            // SubSystems may register after OnStartClient/OnStartServer.
-            if (!_lightProfilesSubscribed && _followRoomLightProfile && (IsServerInitialized || IsClientInitialized))
+            TrySubscribeLightProfiles();
+            if (IsServerInitialized)
             {
-                TrySubscribeLightProfiles();
-            }
-
-            if (!IsServerInitialized)
-            {
-                return;
-            }
-
-            // SubSystems may register after OnStartServer.
-            if (!_areaLightingSubscribed)
-            {
-                SubscribeServerDrivers();
+                TrySubscribeAreaLighting();
             }
         }
 

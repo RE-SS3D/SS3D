@@ -1,3 +1,5 @@
+using System;
+
 namespace SS3D.Systems.Furniture
 {
     /// <summary>
@@ -6,6 +8,9 @@ namespace SS3D.Systems.Furniture
     /// </summary>
     public interface IBreakable
     {
+        /// <summary>Server and clients: raised when it breaks (true) or is put back.</summary>
+        event Action<bool> OnBrokenChanged;
+
         bool IsBroken { get; }
     }
 }

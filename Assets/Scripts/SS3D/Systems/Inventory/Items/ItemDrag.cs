@@ -43,8 +43,7 @@ namespace SS3D.Systems.Inventory.Items
         private bool? _hasOtherDragTarget;
 
         /// <summary>
-        /// Server: somebody took the item on a rope and it hasn't ended. A plain reference check: every loose item on the
-        /// station asks each frame.
+        /// Server: somebody took the item on a rope and it hasn't ended.
         /// </summary>
         public bool InProgress => !ReferenceEquals(_dragger, null);
 
