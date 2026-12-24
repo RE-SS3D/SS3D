@@ -88,6 +88,16 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
+        public void TheDonkPocketCrumblesInItsPastrysColour_NotItsWrappers()
+        {
+            EdibleItemExtension food = AssetDatabase.LoadAssetAtPath<GameObject>(Food + "Snacks/DonkPocket.prefab").GetComponent<EdibleItemExtension>();
+            foreach (Color32 crumb in food.CrumbColours)
+            {
+                Assert.Greater(crumb.r, crumb.b * 1.5f, $"{crumb} is tan");
+            }
+        }
+
+        [Test]
         public void TheHumanGetsHungry() =>
             Assert.IsNotNull(AssetDatabase.LoadAssetAtPath<GameObject>(Human).GetComponent<HungerController>());
 

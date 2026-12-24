@@ -272,7 +272,7 @@ namespace SS3D.UI.MainHud.Components
                 _borderTween = null;
                 _borderPulse = 0f;
                 // Drop inline overrides so USS colors apply again.
-                _glyph.style.unityBackgroundImageTintColor = StyleKeyword.Null;
+                _glyph.style.opacity = StyleKeyword.Null;
                 _box.style.borderTopColor = StyleKeyword.Null;
                 _box.style.borderRightColor = StyleKeyword.Null;
                 _box.style.borderBottomColor = StyleKeyword.Null;
@@ -283,7 +283,7 @@ namespace SS3D.UI.MainHud.Components
             {
                 if (Hazard == AlertHazard.Hunger)
                 {
-                    _glyph.style.unityBackgroundImageTintColor = color;
+                    _glyph.style.opacity = color.a;
                 }
 
                 _box.style.borderTopColor = color;

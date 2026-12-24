@@ -72,6 +72,8 @@ namespace SS3D.Tests
             yield return Eat(pocket);
             yield return WaitFor(() => Hunger.ServerValue == 7, "a bite takes five points");
             Assert.AreEqual(1, pocket.BitesLeft);
+            EatingCrumbs crumbs = Body.GetComponent<EatingCrumbs>();
+            yield return WaitFor(() => crumbs.Dropped > 0, "crumbs fall from the mouth");
             Assert.AreEqual(HungerStage.NotHungry, Hunger.Stage);
             yield return Eat(pocket);
             yield return WaitFor(() => Hand.ItemInHand == null, "the last bite uses it up");
@@ -91,9 +93,12 @@ namespace SS3D.Tests
             yield return WaitFor(() => Hunger.IsFull, "it eats until full");
             yield return null;
             Assert.AreEqual(AlertSeverity.Good, Alert, "the HUD shows it is full");
+            yield return Hold(2.6f);
+            int dropped = crumbs.Dropped;
             yield return Eat(pocket);
-            yield return Hold(0.3f);
+            yield return Hold(1f);
             Assert.AreEqual(1, pocket.BitesLeft, "a refused bite is kept");
+            Assert.AreEqual(dropped, crumbs.Dropped, "and drops no crumbs");
             Assert.AreEqual(HungerState.Full, Hunger.ServerValue);
             EmptyHands(Body);
         }

@@ -37,6 +37,8 @@ The speeds are starting values for playtests to tune.
 
 **You eat in bites.** Use the food in your hand to take a bite; hold the use key to keep eating, bite after bite, the same as drinking (`chemistry.md` §8a). Each bite takes effect at once. When the last one is gone, so is the food, along with anything it leaves behind: a banana leaves its peel (`cleaning.md` §3).
 
+**Crumbs fall from the mouth** while you eat, in the colours of the food, for everyone to see (owner, 2026-12-24). A refused bite drops none.
+
 **Bites let you stop.** A half-eaten meal keeps its remaining bites and can be put down, handed over or finished later. Examining it says that it has been bitten into.
 
 **You feed yourself only.** You eat what you hold, as with drinking.

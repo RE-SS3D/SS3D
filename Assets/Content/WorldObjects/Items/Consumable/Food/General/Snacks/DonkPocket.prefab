@@ -372,3 +372,10 @@ MonoBehaviour:
   _nutritionPerBite: 5
   _bites: 2
   _leftover: {fileID: 0}
+  _foodColours:
+  - serializedVersion: 2
+    rgba: 4284252869
+  - serializedVersion: 2
+    rgba: 4284252869
+  - serializedVersion: 2
+    rgba: 4281359770

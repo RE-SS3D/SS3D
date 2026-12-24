@@ -117,6 +117,7 @@ namespace SS3D.Systems.Entities.Humanoid
         {
             base.OnStartClient();
             ApplyCharacterControllerOwnership();
+            EatingCrumbs.AddTo(gameObject);
         }
 
         protected override void OnAwake()
@@ -240,15 +241,8 @@ namespace SS3D.Systems.Entities.Humanoid
         /// Combat walk/run clips share a cadence across melee and ranged; peaceful walk is unscaled. A body aiming a throw
         /// strafes, at the combat stance's speeds.
         /// </summary>
-        private float GaitSpeedFactor(bool facesAim, bool running)
-        {
-            if (facesAim)
-            {
-                return running ? _combatRunSpeedFactor : _combatWalkSpeedFactor;
-            }
-
-            return running ? _peacefulRunSpeedFactor : 1f;
-        }
+        private float GaitSpeedFactor(bool facesAim, bool running) => facesAim ? (running ? _combatRunSpeedFactor : _combatWalkSpeedFactor)
+            : running ? _peacefulRunSpeedFactor : 1f;
     }
 
 }

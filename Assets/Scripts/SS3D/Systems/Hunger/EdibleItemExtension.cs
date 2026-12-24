@@ -28,13 +28,22 @@ namespace SS3D.Systems.Hunger
         [Tooltip("What is left in the hand once it is eaten (a banana's peel). None for most food.")]
         private Item _leftover;
 
+        [SerializeField]
+        [Tooltip("The colours its crumbs come in. None takes them from its icon; set them for food in a wrapper, whose icon shows that.")]
+        private Color32[] _foodColours = System.Array.Empty<Color32>();
+
         private readonly SyncVar<byte> _bitesTaken = new();
+
+        private Color32[] _crumbColours;
 
         public int NutritionPerBite => _nutritionPerBite;
 
         public int Bites => _bites;
 
         public Item Leftover => _leftover;
+
+        /// <summary>The colours of its crumbs, never empty: those set on it, else its icon's, read the first time it is eaten.</summary>
+        public Color32[] CrumbColours => _crumbColours ??= _foodColours.Length > 0 ? _foodColours : Hunger.CrumbColours.Of(GetComponent<Item>().ItemSprite);
 
         public int BitesLeft => Mathf.Max(0, _bites - _bitesTaken.Value);
 

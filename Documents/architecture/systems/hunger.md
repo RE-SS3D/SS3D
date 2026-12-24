@@ -15,13 +15,14 @@ Humans get hungrier by a point a minute and walk slower for it in three steps; f
 - `Systems/Hunger/HungerController.cs` — on `Human.prefab`; an `IHealthEffectModifier`, the synced stage and full flag, the lines to its owner
 - `Systems/Hunger/EdibleItemExtension.cs` — makes an item food: nutrition a bite, bites, what it leaves in the hand
 - `Systems/Hunger/EatInteraction.cs` — the Eat verb, a repeating use-key verb like `DrinkInteraction`
+- `Systems/Entities/Humanoid/EatingCrumbs.cs` — crumbs from the mouth on every peer, off the gesture's `OnInteractionAnimationPlayed`; coloured by the food's `_foodColours`, or by `Systems/Hunger/CrumbColours.cs` from its icon when it has none
 - `Systems/Entities/Humanoid/HumanoidLivingController.cs` — `HungerSpeedFactor`, in the step's speed and in `LocomotionPlaybackRate`
 - `UI/MainHud/AlertStackPresenter.cs` — feeds the HUD's alert stack from health and hunger; the chip's colours are in `AlertIconStack.uss` (`alert-chip--hunger`), `AlertSeverity.Serious` and `Good` being hunger's own
 - `Systems/Entities/Editor/HungerPrefabSetup.cs` — puts the controller on the human (**Run All Human Prefab Recipes**)
 
 ## Extension points
 
-- **New food:** add `EdibleItemExtension` to the item's prefab in the Editor and set its bites and nutrition (one point is a minute). No recipe.
+- **New food:** add `EdibleItemExtension` to the item's prefab in the Editor and set its bites and nutrition (one point is a minute). Crumbs match its icon; set `_foodColours` when that mostly shows a wrapper, as the donk pocket does. No recipe.
 - **Retune:** the constants in `HungerState`; `SecondsPerPoint` is the pace.
 - **Another penalty:** read `HungerController.Stage`. The design wants the owner to agree each one first (hunger.md §9).
 - **Testing by hand:** the console's `hunger me 30`; `heal` and the inspector's Heal all bring it back to 0.
@@ -31,6 +32,8 @@ Humans get hungrier by a point a minute and walk slower for it in three steps; f
 - **Never use `SS3D.Systems.Entities` here:** Entities reads the speed factor, so it would add a folder cycle (`SystemsFolderCycleTests`).
 - **An alert that only follows the health snapshot never shows on a healthy body:** the snapshot doesn't change with hunger, so the HUD listens to `HungerController.Changed` too. `Changed` is raised by the server's own write, as FishNet may not call `OnChange` there.
 - **A line about the last bite can't name the food:** the narration is read after the item is deleted, so it has a line of its own.
+- **Crumbs take their colours as the gesture starts:** after the last bite the item is gone before its crumbs fall. In batchmode items have no icon, so tests see `CrumbColours.Plain`.
+- **The picture is graded, the HUD isn't:** an unlit crumb drawn in its icon's own colour comes out washed out, so `CrumbColours.BeforeGrading` undoes the gameplay profile's contrast and tint first. Retune it with the profile. A test camera shows this only with `renderPostProcessing` on.
 - **Bites taken aren't saved:** bitten food loads whole from a map save.
 
 ## Tests
