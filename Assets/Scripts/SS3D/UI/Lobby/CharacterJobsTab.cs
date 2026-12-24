@@ -143,12 +143,9 @@ namespace SS3D.UI.Lobby
             string dept = LobbyView.DepartmentClass(department);
             VisualElement box = LobbyUi.Box("charwin-jobs__dept");
             box.name = "charwin-dept-" + department.ToString().ToLowerInvariant();
-            // The department colour (--dept) reaches its edge, glyph, name and its jobs' High.
+            // The department colour (--dept) reaches its edge, name and its jobs' High.
             if (dept != null) box.AddToClassList(dept);
             VisualElement head = LobbyUi.Box("charwin-jobs__dept-head");
-            VisualElement icon = DepartmentIcon(department);
-            icon.AddToClassList("charwin-jobs__dept-icon");
-            head.Add(icon);
             head.Add(LobbyUi.Text(LobbyView.DepartmentName(department).ToLowerInvariant(), "charwin-jobs__dept-name"));
             box.Add(head);
             foreach (JobSlotInfo job in _jobs.Where(job => (Department)job.Department == department))
