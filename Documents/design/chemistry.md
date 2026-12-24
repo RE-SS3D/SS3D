@@ -46,7 +46,7 @@ Beakers, bottles, syringes, patches, and pill casings are the physical vessels r
 
 **Resolution order on a pour:** two reagents flagged incompatible go first, as a bad mix (§6) → else the first recipe whose ingredients, catalyst and temperature are all there runs and applies its thermal profile (§5), then the mix is looked at again → a recipe that only lacks heat waits, and runs once the container is warm enough.
 
-**Medicine follows /tg/'s recipes**, by the same names and parts (`code/modules/reagents/chemistry/recipes/medicine.dm`, `cat2_medicines.dm`, `others.dm`), without pH, purity or overheating. What a chemist can do badly is leave spare fuel in a beaker that is then heated (§5), leave the wrong leftovers in a dose, or give too much. Two things differ: a batch always makes as much as it used, since matter doesn't appear or vanish (§2), so morphine leaves water behind for the chemist to separate; and ash forms a little cooler than in /tg/, below the point where oil catches fire.
+**Medicine follows /tg/'s recipes**, by the same names and parts (`code/modules/reagents/chemistry/recipes/medicine.dm`, `cat2_medicines.dm`, `others.dm`), without pH, purity or overheating. What a chemist can do badly is leave spare fuel in a beaker that is then heated (§5), leave the wrong leftovers in a dose, or give too much. Three things differ: a batch always makes as much as it used, since matter doesn't appear or vanish (§2), so morphine leaves water behind for the chemist to separate; and ash forms a little cooler than in /tg/, below the point where oil catches fire; and ethanol boils at 247 °C instead of 78 °C, or it would leave the open beaker before morphine forms at 207 °C (no SS13 precedent: /tg/ reagents don't boil off).
 
 ### 4a. Drinks
 

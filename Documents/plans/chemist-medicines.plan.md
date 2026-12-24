@@ -4,37 +4,37 @@ overview: "One PR for slice W10: /tg/'s 25 base reagents, eight medicines with t
 todos:
   - id: reagents-recipes
     content: "blind: author the 24 new taps, the intermediates and medicines, and 16 recipes in ReagentRegistryGenerator; content tests for every route, yields, flash and boiling points, and clashes with the drinks"
-    status: pending
+    status: completed
   - id: dissolved-gases
     content: "blind: BoilOff leaves what is a gas at room temperature dissolved in a vessel, except in canned air, which vents that way; update the pins that boil oxygen out of one"
-    status: pending
+    status: completed
   - id: body-effects
     content: "blind: brute, burn and brain effects, applied by HumanHealthController; zone sharing that never raises bleeding; epinephrine's hold; painkiller and sedation; antitoxin on irradiation; overdose by excess; medicines clear without the liver; dose tests"
-    status: pending
+    status: completed
   - id: raw-poisons
     content: "blind: body effects of the raw chemicals and intermediates; tap ethanol's alcohol strength"
-    status: pending
+    status: completed
   - id: heater-logic
     content: "blind: ChemicalHeater step (target, approach, insulated chamber, ledger heat, power draw, what waits, fire warning), with its snapshot, mapper and serializer; EditMode tests"
-    status: pending
+    status: completed
   - id: chemmaster-logic
     content: "blind: ChemMaster packing (pick, size, count, batch, stop) and labels, with its snapshot, mapper and serializer; EditMode tests"
-    status: pending
+    status: completed
   - id: pills-bottles
     content: "blind: Pill (swallow, give, dissolve), pill bottle storage, reagent bottle; EditMode tests"
-    status: pending
+    status: completed
   - id: panels
     content: "blind: UXML/USS and binders for the heater and ChemMaster panels, the dispenser's taps at 25 and its recipe tab, from the UI bible"
-    status: pending
+    status: completed
   - id: rig-content
     content: "rig: import the models; tier-B editor recipes for the machines, pills, bottles, taps, icons, chemist loadout and role; save prefabs through the editor"
-    status: pending
+    status: completed
   - id: rig-proof
     content: "rig: PlayMode scenario from tap to healed wound, panel captures, then the owner's hand test with a second client"
-    status: pending
+    status: in_progress
   - id: docs
     content: "blind: system maps, catalog rows CHM1-CHM4, slice W10, art index, UI bible status"
-    status: pending
+    status: completed
 isProject: false
 ---
 
@@ -209,3 +209,10 @@ Drawn in the [UI bible](assets/ui-bible/) (`python Documents/plans/assets/ui-bib
 | Leaving gases dissolved breaks canned air or a cold-vessel pin | the EditMode run after `dissolved-gases` |
 | A tiny fuel remainder lights a correct mix | the ignition test over every heated recipe |
 | Nobody can play it until the machines are on a map | ask the owner to place them when `rig-content` lands |
+
+## Implementation notes
+
+- `rig-content`: the prefabs were built once in the editor, not by tier-B recipes: the growth guard refuses new per-item recipes. Only the shared tables (sizes, sounds, boards, teardown) changed.
+- Ethanol boils at 520 K; see §5a.
+- Each map and test station got a Chemist spawn, since a map without one refuses to start.
+- `rig-proof` left: the owner's hand test with a second client, which also checks the panels by eye.
