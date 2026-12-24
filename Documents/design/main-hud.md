@@ -179,7 +179,7 @@ Comms grew into its own system — local speech bubbles, distance/occlusion, cro
 | Zone targeting | Combat/medical damage application, character skeleton/rig |
 | Hands, gear strip | `inventory-storage.md` §3, §6 |
 | Intent module | Click-resolution logic (what a plain click and each modifier+click does) |
-| Alerts | Atmospherics, hunger/thirst, restraint state — existing trackers |
+| Alerts | Atmospherics, hunger (`hunger.md` §5), thirst, restraint state |
 | Comms | See `comms.md` for full integration notes |
 
 ## 12. Worked example — taking a hit and calling for help
