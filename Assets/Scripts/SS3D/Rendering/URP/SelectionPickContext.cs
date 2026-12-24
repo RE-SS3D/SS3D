@@ -115,12 +115,12 @@ namespace SS3D.Rendering.URP
         }
 
         static Request? CurrentRequest;
-        static readonly List<ISelectionPickSource> Sources = new();
+        static readonly ReferenceSet<ISelectionPickSource> Sources = new();
         [NotTileKeyed("4 m world cells for the cursor ray, whatever map a source is on")]
         static readonly Dictionary<Vector2Int, List<IndexedSource>> ByCell = new();
-        static readonly Dictionary<ISelectionPickSource, Vector2Int> SourceCells = new();
-        static readonly List<ISelectionPickSource> AlwaysScan = new();
-        static readonly List<ISelectionPickSource> Movable = new();
+        static readonly Dictionary<ISelectionPickSource, Vector2Int> SourceCells = new(ReferenceComparer<ISelectionPickSource>.Instance);
+        static readonly ReferenceSet<ISelectionPickSource> AlwaysScan = new();
+        static readonly ReferenceSet<ISelectionPickSource> Movable = new();
         [RoundScoped]
         static int NextReindexed;
         [NotTileKeyed("the same 4 m world cells as ByCell")]
@@ -200,10 +200,9 @@ namespace SS3D.Rendering.URP
 
         public static void RegisterSource(ISelectionPickSource source)
         {
-            if (source == null || Sources.Contains(source))
+            if (source == null || !Sources.Add(source))
                 return;
 
-            Sources.Add(source);
             Vector3 center = source.PickWorldCenter;
             if (!source.CanMove)
                 LowestSource = Mathf.Min(LowestSource, center.y);
@@ -228,7 +227,9 @@ namespace SS3D.Rendering.URP
             if (source == null)
                 return;
 
-            Sources.Remove(source);
+            if (!Sources.Remove(source))
+                return;
+
             AlwaysScan.Remove(source);
             Movable.Remove(source);
             if (SourceCells.TryGetValue(source, out Vector2Int cell))

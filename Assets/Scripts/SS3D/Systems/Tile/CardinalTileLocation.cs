@@ -154,6 +154,15 @@ namespace SS3D.Systems.Tile
             return (Direction) (i*2);
         }
 
+        public void AddPlacedObjectsTo(List<PlacedTileObject> into)
+        {
+            foreach (PlacedTileObject placed in _cardinalPlacedTileObject)
+            {
+                if (placed != null)
+                    into.Add(placed);
+            }
+        }
+
         public List<PlacedTileObject> GetAllPlacedObject()
         {
             return _cardinalPlacedTileObject.Where(x => x!= null).ToList();

@@ -90,26 +90,32 @@ namespace SS3D.Systems.Electricity
             HashSet<Vector2Int> networkTiles = CollectCableNetworkTiles(map, deviceTile.WorldOrigin);
             networkTiles.Add(deviceTile.WorldOrigin);
 
-            if (CacheDepth > 0 && RunByTile.ContainsKey(new TileCoord(map.MapId, deviceTile.WorldOrigin)))
+            return CollectGridDevices(map, networkTiles, deviceTile);
+        }
+
+        /// <summary>
+        /// The grid devices on the cable run under <paramref name="deviceTile"/>, itself included: one list, the same for
+        /// every device on that run, while a <see cref="BeginRebuildCache"/> scope is open. Null for a device that joins no
+        /// cable, or has none under it.
+        /// </summary>
+        public static List<PlacedTileObject> GetRunDevices(TileMap map, PlacedTileObject deviceTile)
+        {
+            if (map == null || !ParticipatesInCableGrid(deviceTile) || !HasCable(map, deviceTile.WorldOrigin))
             {
-                if (!GridDevicesByRun.TryGetValue(networkTiles, out List<PlacedTileObject> onRun))
-                {
-                    onRun = CollectGridDevices(map, networkTiles, null);
-                    GridDevicesByRun[networkTiles] = onRun;
-                }
-
-                foreach (PlacedTileObject device in onRun)
-                {
-                    if (device != deviceTile)
-                    {
-                        linked.Add(device);
-                    }
-                }
-
-                return linked;
+                return null;
             }
 
-            return CollectGridDevices(map, networkTiles, deviceTile);
+            HashSet<Vector2Int> run = CollectCableNetworkTiles(map, deviceTile.WorldOrigin);
+            if (!GridDevicesByRun.TryGetValue(run, out List<PlacedTileObject> devices))
+            {
+                devices = CollectGridDevices(map, run, null);
+                if (CacheDepth > 0)
+                {
+                    GridDevicesByRun[run] = devices;
+                }
+            }
+
+            return devices;
         }
 
         /// <summary>The grid devices on <paramref name="networkTiles"/>, each once, except <paramref name="exclude"/>.</summary>
