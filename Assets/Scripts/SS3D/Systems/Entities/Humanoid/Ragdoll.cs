@@ -522,6 +522,12 @@ namespace SS3D.Systems.Entities.Humanoid
             ToggleController(false);
             DisableAnimationDrivers();
             ToggleAnimator(false);
+            if (_animator != null)
+            {
+                // The server takes a falling body off its seat; the orchestrator, off until it stands, would miss that.
+                BodyAnimator.Of(_animator).ShowFullBody(BodyAnimator.FullBody.Seated, false);
+            }
+
             // Clients stay kinematic while BodyTimeline writes the received pose: a dual write twitches.
             ToggleKinematic(!IsRagdollPhysicsAuthority());
             UpdateRagdollGravity();

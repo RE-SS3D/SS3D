@@ -11,8 +11,8 @@ using UnityEngine;
 namespace SS3D.Systems.Entities.Humanoid
 {
     /// <summary>
-    /// Single writer to the Unity Animator for humanoids.
-    /// Maps body state snapshots to animator parameters and layer weights.
+    /// Maps a humanoid's body state snapshots to Animator parameters, one-shots and layer weights.
+    /// <see cref="BodyAnimator"/> writes the weights, and whether the Animator is on.
     /// </summary>
     [RequireComponent(typeof(Animator))]
     public class AnimationOrchestrator : Actor

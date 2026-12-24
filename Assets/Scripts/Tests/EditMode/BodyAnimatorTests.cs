@@ -64,5 +64,17 @@ namespace SS3D.Tests.EditMode
             _body.ShowAllLayers();
             Assert.AreEqual(0.5f, _animator.GetLayerWeight(UpperBody));
         }
+
+        [Test]
+        public void SeatLeftDuringAFall_DoesNotComeBackWithTheGetUp()
+        {
+            _body.ShowFullBody(BodyAnimator.FullBody.Seated, true);
+            _body.SuppressPosing(BodyAnimator.Suppression.Fallen, true);
+            _body.ShowFullBody(BodyAnimator.FullBody.Seated, false);
+            _body.SampleStart(GetUpAnimation.All[0].StateName, 0);
+            _body.SuppressPosing(BodyAnimator.Suppression.Fallen, false);
+            _body.ShowAllLayers();
+            Assert.AreEqual(0f, _animator.GetLayerWeight(DownedAnimation.Layer));
+        }
     }
 }
