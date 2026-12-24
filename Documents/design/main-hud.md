@@ -163,7 +163,7 @@ An ability is a verb the thing you control grants you: a ghost's jump to a playe
 
 Top-right icon stack, 20 px from the top like the HUD's other edges (owner, 2026-12-16; it was 48). Restyled only — same underlying set as SS13 (pressure, temperature, fire, radiation, hunger/thirst, pulling, restrained), plus the acute health alerts **Bleeding**, **Shock** and **Cardiac arrest** (`health.md` §7), **Knocked down** (`combat.md` §5), and two for a suited player: a **seal breach** and a **low tank** (`armor.md` §3). Icons are hidden, not grayed out, when inactive, so the stack is empty on a healthy, unencumbered character and only fills in with what's actually true.
 
-**Two severities.** An alert can be a **warning** (act soon — light bleeding, pressure dropping) or **critical** (act now — heavy bleeding, a stopped heart, vacuum). The colour says which, so the stack reads at a glance without opening anything.
+**Two severities.** An alert can be a **warning** (act soon — light bleeding, pressure dropping) or **critical** (act now — heavy bleeding, a stopped heart, vacuum). The colour says which, so the stack reads at a glance without opening anything. Hunger alone has an orange step between them, and a green one that is no danger and makes no sound: too full to eat (`hunger.md` §5).
 
 **A bite is the exception.** It is something that happened, not something still true: a red teeth chip pulses, fades out within a few seconds, and makes no alert sound (`npcs.md` §5). Hovering it says what bit you.
 

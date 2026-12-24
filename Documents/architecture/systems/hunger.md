@@ -7,16 +7,16 @@
 
 ## Overview
 
-Humans get hungrier by a point a minute and walk slower for it in three steps; food is eaten in bites to fix it ([hunger.md](../../design/hunger.md)). The server keeps the number and steps it on the health tick, so it stops for the dead and in stasis. Peers learn only the stage. Built: hunger, the donk pocket and the banana. Not built: cooking, thirst, any other penalty, an eating sound.
+Humans get hungrier by a point a minute and walk slower for it in three steps; food is eaten in bites to fix it ([hunger.md](../../design/hunger.md)). The server keeps the number and steps it on the health tick, so it stops for the dead and in stasis. Peers learn only the stage and whether the body is full. Built: hunger, the donk pocket and the banana. Not built: cooking, thirst, any other penalty, an eating sound.
 
 ## Start here
 
 - `Systems/Hunger/HungerState.cs` — every rule and number (scale, pace, stages, speeds, full), pure
-- `Systems/Hunger/HungerController.cs` — on `Human.prefab`; an `IHealthEffectModifier`, the synced stage, the lines to its owner
+- `Systems/Hunger/HungerController.cs` — on `Human.prefab`; an `IHealthEffectModifier`, the synced stage and full flag, the lines to its owner
 - `Systems/Hunger/EdibleItemExtension.cs` — makes an item food: nutrition a bite, bites, what it leaves in the hand
 - `Systems/Hunger/EatInteraction.cs` — the Eat verb, a repeating use-key verb like `DrinkInteraction`
 - `Systems/Entities/Humanoid/HumanoidLivingController.cs` — `HungerSpeedFactor`, in the step's speed and in `LocomotionPlaybackRate`
-- `UI/MainHud/AlertStackPresenter.cs` — feeds the HUD's alert stack from health and hunger
+- `UI/MainHud/AlertStackPresenter.cs` — feeds the HUD's alert stack from health and hunger; the chip's colours are in `AlertIconStack.uss` (`alert-chip--hunger`), `AlertSeverity.Serious` and `Good` being hunger's own
 - `Systems/Entities/Editor/HungerPrefabSetup.cs` — puts the controller on the human (**Run All Human Prefab Recipes**)
 
 ## Extension points

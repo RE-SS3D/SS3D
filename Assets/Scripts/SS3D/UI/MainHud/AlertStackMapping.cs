@@ -19,7 +19,8 @@ namespace SS3D.UI.MainHud
         public static AlertStackState ToAlertStackState(
             HealthAlertStackMapper.HealthAlertSignals health,
             AtmosAlertStackMapper.AtmosAlertSignals atmos,
-            HungerStage hunger)
+            HungerStage hunger,
+            bool isFull)
         {
             return new AlertStackState
             {
@@ -38,17 +39,18 @@ namespace SS3D.UI.MainHud
                 Invincible = EntityInvincibility.LocalPlayerInvincible ? AlertSeverity.Warning : AlertSeverity.None,
                 TankLow = ToAlertSeverity(atmos.TankLow),
                 Shock = ToAlertSeverity(health.Shock),
-                Hunger = ToAlertSeverity(hunger),
+                Hunger = isFull ? AlertSeverity.Good : ToAlertSeverity(hunger),
                 Radiation = BodyRadiation.LocalPlayerIrradiated ? AlertSeverity.Warning : AlertSeverity.None,
             };
         }
 
-        /// <summary>A warning until the last stage (hunger.md §5).</summary>
+        /// <summary>A step for each stage (hunger.md §5).</summary>
         internal static AlertSeverity ToAlertSeverity(HungerStage stage) => stage switch
         {
-            HungerStage.NotHungry => AlertSeverity.None,
+            HungerStage.Slightly => AlertSeverity.Warning,
+            HungerStage.Moderately => AlertSeverity.Serious,
             HungerStage.Very => AlertSeverity.Critical,
-            _ => AlertSeverity.Warning,
+            _ => AlertSeverity.None,
         };
 
         private static AlertSeverity ToAlertSeverity(HealthAlertStackMapper.Severity severity) => severity switch

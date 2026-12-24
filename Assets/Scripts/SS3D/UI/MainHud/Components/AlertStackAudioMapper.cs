@@ -6,7 +6,8 @@ namespace SS3D.UI.MainHud.Components
     /// Detects a newly-appearing hazard between two <see cref="AlertStackState"/> snapshots
     /// (audio.md §6). "New" means a hazard going from <see cref="AlertSeverity.None"/> to any other
     /// severity — an escalation already showing (Warning → Critical) is not a new alert, it's the
-    /// same chip getting worse, so it doesn't re-trigger the cue.
+    /// same chip getting worse, so it doesn't re-trigger the cue. <see cref="AlertSeverity.Good"/> is no hazard, so it
+    /// counts as none.
     /// </summary>
     public static class AlertStackAudioMapper
     {
@@ -16,7 +17,7 @@ namespace SS3D.UI.MainHud.Components
             {
                 // A status the player chose, not a danger, so it stays quiet.
                 if (hazard != AlertHazard.Invincible
-                    && previous[hazard] == AlertSeverity.None && current[hazard] != AlertSeverity.None)
+                    && !IsHazard(previous[hazard]) && IsHazard(current[hazard]))
                 {
                     return true;
                 }
@@ -24,5 +25,7 @@ namespace SS3D.UI.MainHud.Components
 
             return false;
         }
+
+        private static bool IsHazard(AlertSeverity severity) => severity is not (AlertSeverity.None or AlertSeverity.Good);
     }
 }

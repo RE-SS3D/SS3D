@@ -59,7 +59,7 @@ This keeps one player from clearing out the kitchen, and makes being full a fact
 
 ## 5. How the player knows
 
-- **The hunger alert** (`main-hud.md` §9) shows a warning while slightly or moderately hungry and turns critical when very hungry. It is hidden otherwise.
+- **The hunger alert** (`main-hud.md` §9) is yellow while slightly hungry, orange while moderately hungry, and flashes red, icon and box, when very hungry. It turns green on reaching -10 and stays until the character can eat again at 0; -9 shows nothing. It is hidden otherwise (owner, 2026-12-24).
 - **A line to yourself** as each stage begins, seen by nobody else (`action-messages.md`):
 
 | Reaching | Line |

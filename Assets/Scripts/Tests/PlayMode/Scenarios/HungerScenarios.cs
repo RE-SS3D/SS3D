@@ -52,6 +52,13 @@ namespace SS3D.Tests
             Assert.AreEqual(HungerState.VerySpeedFactor, movement.LocomotionPlaybackRate, 0.001f, "the gait slows with the body");
             Assert.AreEqual(AlertSeverity.Critical, Alert);
 
+            Hunger.ServerSet(20);
+            yield return null;
+            Assert.AreEqual(AlertSeverity.Serious, Alert);
+            Hunger.ServerSet(-9);
+            yield return null;
+            Assert.AreEqual(AlertSeverity.None, Alert, "nearly full shows nothing");
+
             yield return HealFully();
             Assert.AreEqual(HungerState.Neutral, Hunger.ServerValue, "a full heal feeds it");
         }
@@ -81,7 +88,9 @@ namespace SS3D.Tests
             Hunger.ServerSet(-8);
             pocket = HoldFood(Items.DonkPocket);
             yield return Eat(pocket);
-            yield return WaitFor(() => Hunger.ServerIsFull, "it eats until full");
+            yield return WaitFor(() => Hunger.IsFull, "it eats until full");
+            yield return null;
+            Assert.AreEqual(AlertSeverity.Good, Alert, "the HUD shows it is full");
             yield return Eat(pocket);
             yield return Hold(0.3f);
             Assert.AreEqual(1, pocket.BitesLeft, "a refused bite is kept");

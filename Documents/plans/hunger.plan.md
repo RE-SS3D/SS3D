@@ -6,7 +6,7 @@ todos:
     content: "blind — Systems/Hunger/HungerState.cs, pure: constants, the stage for a value, the speed factor for a stage, Tick, Eat and the full lock. HungerStateTests with it (Tests below)"
     status: completed
   - id: hunger-controller
-    content: "blind — Systems/Hunger/HungerController.cs, a NetworkActor and IHealthEffectModifier: server value, a SyncVar for the stage, Changed event, stage lines to the owner. ServerTryEat, ServerSet"
+    content: "blind — Systems/Hunger/HungerController.cs, a NetworkActor and IHealthEffectModifier: server value, SyncVars for the stage and the full flag, Changed event, stage lines to the owner. ServerTryEat, ServerSet"
     status: completed
   - id: speed-factor
     content: "blind — HumanoidLivingController.HungerSpeedFactor, multiplied into WorldSpeedPerGaitFor and LocomotionPlaybackRate; 1 while Downed"
@@ -74,7 +74,7 @@ EatInteraction ← EdibleItemExtension (food prefab)
 ## Controller
 
 - **The clock is the health tick.** `ApplyTick` runs once a second (`HealthConstants.TickIntervalSeconds`) and already stops for the dead and for a body in stasis (`HumanHealthController.HandleHealthTick`), which covers the pauses of §2 that exist today. It changes no pool.
-- **What syncs:** the stage (a byte enum), which changes a handful of times a round. Whether the body is full is checked on the server when it bites, so that and the number stay on the server; nobody is shown it.
+- **What syncs:** the stage (a byte enum) and `IsFull`, for the green alert, both of which change a handful of times a round. The number stays on the server; nobody is shown it.
 - **`Changed` is raised by hand on the server as well as from `OnChange`**: `HumanHealthController.PublishSnapshot` notes that FishNet may not invoke `OnChange` on a host. Guard against raising it twice.
 - **No `RequireComponent`** on the health controller, for the reason `BodyRadiation` gives (`OfflineHumanoid` strips preview bodies).
 - Stage lines go to the owner only, when the stage gets worse and when eating brings it back to not hungry. Eating from very to moderately hungry says nothing.

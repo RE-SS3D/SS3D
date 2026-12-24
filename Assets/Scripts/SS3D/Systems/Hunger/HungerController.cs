@@ -9,7 +9,7 @@ namespace SS3D.Systems.Hunger
 {
     /// <summary>
     /// A body's hunger (hunger.md). The server keeps the number (<see cref="HungerState"/>) and steps it on the health tick,
-    /// which already stops for the dead and for a body in stasis. Every peer learns the stage: the walk and its clips slow by
+    /// which already stops for the dead and for a body in stasis. Every peer learns the stage and whether it is full: the walk and its clips slow by
     /// <see cref="SpeedFactor"/>, and the owner's HUD shows the alert. On <c>Human.prefab</c> (<c>HungerPrefabSetup</c>).
     /// </summary>
     // No RequireComponent on the health controller, for the reason BodyRadiation gives. Nothing here may use
@@ -17,14 +17,18 @@ namespace SS3D.Systems.Hunger
     public sealed class HungerController : NetworkActor, IHealthEffectModifier
     {
         private readonly SyncVar<HungerStage> _stage = new();
+        private readonly SyncVar<bool> _isFull = new();
 
         private HumanHealthController _health;
         private HungerState _state;
 
-        /// <summary>This peer learned of a new stage.</summary>
+        /// <summary>This peer learned of a new stage, or that the body became full or can eat again.</summary>
         public event Action Changed;
 
         public HungerStage Stage => _stage.Value;
+
+        /// <summary>Ate to <see cref="HungerState.Full"/>, and can't eat until back at <see cref="HungerState.Neutral"/>.</summary>
+        public bool IsFull => _isFull.Value;
 
         /// <summary>World speed scale: hunger slows a body on its feet, not one that crawls (hunger.md §2).</summary>
         public float SpeedFactor => _health != null && _health.Snapshot.IsDowned ? 1f : HungerState.SpeedFactor(_stage.Value);
@@ -32,14 +36,12 @@ namespace SS3D.Systems.Hunger
         /// <summary>Server: the hunger itself, <see cref="HungerState.Full"/> to <see cref="HungerState.Max"/>.</summary>
         public int ServerValue => _state.Value;
 
-        /// <summary>Server: too full to eat.</summary>
-        public bool ServerIsFull => _state.IsFull;
-
         protected override void OnAwake()
         {
             base.OnAwake();
             _health = GetComponent<HumanHealthController>();
             _stage.OnChange += HandleStageChanged;
+            _isFull.OnChange += HandleFullChanged;
         }
 
         public override void OnStartServer()
@@ -59,13 +61,13 @@ namespace SS3D.Systems.Hunger
         {
             HungerStage before = _state.Stage;
             _state.Tick(HealthConstants.TickIntervalSeconds);
+            Publish();
             HungerStage now = _state.Stage;
             if (now == before)
             {
                 return;
             }
 
-            Publish();
             Tell(now switch
             {
                 HungerStage.Slightly => ActionMessageKeys.HungerSlight,
@@ -107,18 +109,23 @@ namespace SS3D.Systems.Hunger
 
         private void Publish()
         {
-            if (_stage.Value == _state.Stage)
+            if (_stage.Value == _state.Stage && _isFull.Value == _state.IsFull)
             {
                 return;
             }
 
             _stage.Value = _state.Stage;
+            _isFull.Value = _state.IsFull;
 
             // FishNet may not call OnChange on the server's own write (HumanHealthController.PublishSnapshot).
             Changed?.Invoke();
         }
 
-        private void HandleStageChanged(HungerStage previous, HungerStage next, bool asServer)
+        private void HandleStageChanged(HungerStage previous, HungerStage next, bool asServer) => RaiseOnClient();
+
+        private void HandleFullChanged(bool previous, bool next, bool asServer) => RaiseOnClient();
+
+        private void RaiseOnClient()
         {
             if (!IsServerInitialized)
             {
