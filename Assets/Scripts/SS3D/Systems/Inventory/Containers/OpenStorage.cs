@@ -1,3 +1,4 @@
+using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Inventory.Interactions;
 using SS3D.Systems.Inventory.Items;
@@ -60,13 +61,13 @@ namespace SS3D.Systems.Inventory.Containers
         /// (<paramref name="drag"/>, null when it can't be). An item in an open container also stands for the container: what
         /// the hand holds goes in with it, for a full locker shows little else to click.
         /// </summary>
-        public static IInteraction[] InteractionsOn(Item item, IInteraction drag)
+        public static IInteraction[] InteractionsOn(Item item, IInteraction drag, InteractionEvent interactionEvent)
         {
             IInteraction pickup = new PickupInteraction { Icon = null };
             IInteraction stack = new StackPickupInteraction();
             if (TryGet(item, out AttachedContainer container))
             {
-                return new[] { pickup, stack, new StoreInteraction(container) };
+                return new[] { pickup, stack, StoreInteraction.For(container, interactionEvent) };
             }
 
             return drag == null ? new[] { pickup, stack } : new[] { pickup, stack, drag };

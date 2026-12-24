@@ -23,7 +23,7 @@ Server-authoritative disposal pipes for items and bodies, playing as /tg/'s. Pip
 - `Disposal/DisposalTaggerMount.cs`, `DisposalTaggerSlot.cs` — the unit's hook: an open storage that takes only a tagger
 - A parcel's note is a `PaperMount` marked `OnParcel` ([paper](paper.md)), added by the parcel and furniture recipes
 - `Disposal/DisposalRide.cs` (`DisposalStow : IBodyStow`) with `Entities/Humanoid/Body/StowRegistry.cs` — what being inside does to a body; `Entities/Humanoid/StowedStep.cs` is the movement step's part ([body network](body-network.md))
-- `Disposal/DisposalStuffInteraction.cs`, `DisposalDropInInteraction.cs`, `DisposalMouth.cs` (thrown items), `TrashBag.cs`
+- `Disposal/DisposalStuffInteraction.cs`, `DisposalDropInInteraction.cs`, `DisposalMouth.cs` (thrown items), `TrashBag.cs` (its click gathers from an item or any floor point, over Drop)
 - `Disposal/DisposalUnitLampView.cs`, `DisposalEffects.cs` (sounds, tossing), `DisposalTileAir.cs` (room air, booked to `MatterAccount.Disposal`)
 - `Furniture/DisposalBin.cs` — the unit and chute prefabs' size ceiling, interactions and animation
 - `Disposal/DisposalConstruct.cs`, `DisposalPiece.cs`, `DisposalBuilding.cs` — the loose piece (wrench, turn, weld; also the broken stub), which kind it is, and what stops it going down

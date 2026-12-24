@@ -505,7 +505,7 @@ MonoBehaviour:
   _asset: {fileID: 11400000, guid: 75d0e1c8cf84f9e4cb3cc356dca5ecd0, type: 2}
   _name: human foot right
   _weight: 0
-  _sizeClass: 2
+  _sizeClass: 1
   _tooHeavyToLift: 0
   _maxStackSize: 1
   _initialStackCount: 1

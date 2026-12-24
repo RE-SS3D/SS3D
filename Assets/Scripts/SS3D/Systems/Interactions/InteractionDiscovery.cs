@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
+using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Selection;
 using UnityEngine;
@@ -170,7 +171,23 @@ namespace SS3D.Systems.Interactions
             }
 
             bool hasPoint = SelectionTargetUtility.TryResolveInteractionPoint(camera, current, out Vector3 point, out Vector3 normal);
+            if (TryToolAim(out Vector3 aimed))
+            {
+                point = aimed;
+                hasPoint = true;
+            }
+
             return GetViableInteractionsFromTarget(source, current.gameObject, hasPoint, point, normal, intent, out interactionEvent);
+        }
+
+        // A tool held aimed goes where a gun would: under the cursor, past one's own body and the tool held out before it. The
+        // highlight can lag the cursor, and the nearest point on what it was on last is short of where one aims.
+        private static bool TryToolAim(out Vector3 point)
+        {
+            point = default;
+            InteractionController local = InteractionController.Local;
+            return local != null && local.IsAimingTool
+                && local.TryGetComponent(out HumanoidController body) && body.TryGetCombatAimRay(out _, out point);
         }
 
         /// <summary>

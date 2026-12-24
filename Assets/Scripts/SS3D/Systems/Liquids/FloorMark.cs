@@ -44,8 +44,8 @@ namespace SS3D.Systems.Liquids
         public uint Kinds;
         public uint Shares;
 
-        /// <summary>Seconds it had lain when it was sent.</summary>
-        public ushort Age;
+        /// <summary>Seconds it had been drying when it was sent. Under 0, the coats laid over it have so long to go first.</summary>
+        public short Age;
 
         public readonly Vector3 Position => new(X / PerMetre, Y / PerMetre, Z / PerMetre);
 

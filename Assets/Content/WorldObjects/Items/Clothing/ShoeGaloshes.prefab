@@ -51,7 +51,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2653363475000095017}
-  m_Mesh: {fileID: 4300000, guid: 73c6e8f3601fc3c4583ecad1f9f2d9c1, type: 2}
+  m_Mesh: {fileID: -2566572464788616860, guid: f553c8289710b5e4dab99c3bcbbb802e, type: 3}
 --- !u!23 &2653363475000095016
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -260,6 +260,7 @@ MonoBehaviour:
   _rigidbody: {fileID: 4037173937583181211}
   AttachmentPoint: {fileID: 8951779009884257322}
   AttachmentPointAlt: {fileID: 8951779009884257322}
+  MirrorGripAcrossZ: 0
   _restRotation: {x: 0, y: 0, z: 0}
   _restsUpright: 1
   _overrideIconRotation: 0
@@ -285,7 +286,7 @@ MeshCollider:
   serializedVersion: 5
   m_Convex: 1
   m_CookingOptions: 30
-  m_Mesh: {fileID: 4300000, guid: 73c6e8f3601fc3c4583ecad1f9f2d9c1, type: 2}
+  m_Mesh: {fileID: -2566572464788616860, guid: f553c8289710b5e4dab99c3bcbbb802e, type: 3}
 --- !u!114 &5115188675067491857
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -301,12 +302,15 @@ MonoBehaviour:
   _clothMeshes:
     _list:
     - _key: 1
-      _value: {fileID: 4300000, guid: 73c6e8f3601fc3c4583ecad1f9f2d9c1, type: 2}
+      _value: {fileID: -2566572464788616860, guid: f553c8289710b5e4dab99c3bcbbb802e, type: 3}
     - _key: 0
-      _value: {fileID: 4300000, guid: 193b4c8382702a640a6d7ea513c6f554, type: 2}
+      _value: {fileID: 8091741972117517230, guid: f553c8289710b5e4dab99c3bcbbb802e, type: 3}
     _new: 0
   _wornMaterials: []
   _occludedBodyRenderers: []
+  _occludedClothTypes: 
+  _hidesFacialStyle: 0
+  _showsHair: 0
   _bodyMeshOverrides: []
 --- !u!114 &6346135518713412714
 MonoBehaviour:
@@ -385,7 +389,7 @@ Transform:
   m_GameObject: {fileID: 6774639687541203304}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: 0.7071068, w: 0.7071068}
-  m_LocalPosition: {x: -0.0000000037252903, y: 0.15572584, z: 0.000000022351742}
+  m_LocalPosition: {x: 0.00000008195639, y: 0.15572548, z: 0.000000055879354}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []

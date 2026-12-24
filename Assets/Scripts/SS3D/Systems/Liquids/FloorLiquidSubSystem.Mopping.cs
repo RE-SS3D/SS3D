@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using FishNet.Object;
 using SS3D.Systems.Substances;
 using SS3D.Systems.Tile;
@@ -16,35 +17,41 @@ namespace SS3D.Systems.Liquids
     public sealed partial class FloorLiquidSubSystem
     {
         // A little wider than the tile, so the ragged edges of mopped tiles side by side join up.
-        private const float FilmMetres = 1.1f;
+        internal const float FilmMetres = 1.1f;
 
         // How much of a film there is to see, against a drip.
-        private const float FilmStrength = 0.45f;
+        internal const float FilmStrength = 0.45f;
 
         // Dried this far, a film has nothing left to slip on.
         private const float FilmDry = 0.75f;
 
         /// <summary>
-        /// Client: a floor tile was mopped, its floor at a height; what a machine drew there on its own (a gib's splats) goes
+        /// Client: a floor tile was mopped, or the wall or doorway beside one, its floor at a height; what a machine drew there on its own (a gib's splats) goes
         /// with the rest.
         /// </summary>
         public static event Action<Vector2Int, float> Mopped;
 
         /// <summary>
         /// Server: mops the floor tile under <paramref name="point"/>, stroked along <paramref name="yaw"/>: its liquid soaks
-        /// away to the structure, and <paramref name="filmMl"/> of the mop's mix lies as a film. False where there is no floor.
+        /// away to the structure, and <paramref name="filmMl"/> of the mop's mix lies as a film. The walls and doorways beside it
+        /// come clean too (<see cref="MopEdges"/>). False where there is no floor.
         /// </summary>
         public bool ServerMop(Vector3 point, float yaw, SubstanceContainer mop, float filmMl)
         {
-            if (!TryWipe(point, MatterAccount.Structure, out TileCoord tile, out float floorY, out _, out _))
+            if (!TryWipe(point, MatterAccount.Structure, out TileCoord tile, out float floorY, out _, out _, FloorLiquidKinds.MainOf(mop)))
             {
                 return false;
             }
 
             // Along the tile, so the film fills it and stays off its neighbours.
-            Vector3 middle = new(tile.Grid.x, point.y, tile.Grid.y);
-            Moves.Film(middle, Mathf.Round(yaw / 90f) * 90f, mop, filmMl, FilmMetres, FilmStrength);
-            ObserversMopped(tile, floorY);
+            Moves.Film(new Vector3(tile.Grid.x, point.y, tile.Grid.y), Mathf.Round(yaw / 90f) * 90f, mop, filmMl, FilmMetres, FilmStrength);
+            List<TileCoord> clean = MopEdges.Around(tile); // Sent even when the server has nothing on them: a client drew its gib's splats itself.
+            foreach (TileCoord edge in clean)
+            {
+                TryWipe(new Vector3(edge.Grid.x, floorY, edge.Grid.y), MatterAccount.Structure, out _, out _, out _, out _);
+            }
+
+            ObserversMopped(clean.Append(tile).ToArray(), floorY);
             return true;
         }
 
@@ -69,7 +76,7 @@ namespace SS3D.Systems.Liquids
             }
 
             pool = FloatingLiquids.ToMap(new Vector3(tile.Grid.x, floorY, tile.Grid.y), mix, default);
-            ObserversMopped(tile, floorY);
+            ObserversMopped(new[] { tile }, floorY);
             SyncTilesNow();
             return wasWet;
         }
@@ -100,25 +107,15 @@ namespace SS3D.Systems.Liquids
             return mix.Total > 0f;
         }
 
-        [ReagentIdBoundary("the map editor names liquids by id, as its map files do")]
         public void ServerRestoreFloor(in MapEditorLiquidBall pool)
         {
-            if (pool.Liquids == null)
-            {
-                return;
-            }
-
-            foreach (MapEditorLiquidPortion portion in pool.Liquids)
-            {
-                Moves.Pour(pool.Position, MatterSite.External(MatterAccount.Admin), SubstancesSubSystem.IndexOf(portion.LiquidId), portion.Litres);
-            }
-
+            FloatingLiquids.PourFromMap(pool, Moves);
             SyncTilesNow();
         }
 
         // Takes the pool (to an account, through the ledger) and the marks off the floor tile under a point: what lay in the
         // pool, and whether anything was there. False where there is no floor.
-        private bool TryWipe(Vector3 point, MatterAccount to, out TileCoord tile, out float floorY, out FloorLiquidMix mix, out bool wasWet)
+        private bool TryWipe(Vector3 point, MatterAccount to, out TileCoord tile, out float floorY, out FloorLiquidMix mix, out bool wasWet, int wetWith = 0)
         {
             tile = default;
             floorY = 0f;
@@ -137,7 +134,7 @@ namespace SS3D.Systems.Liquids
 
             wasWet = tiles.LitresAt(tile) > 0f;
             mix = Moves.TakeAll(point, to);
-            wasWet |= _marks != null && _marks.Wipe(tile.Grid);
+            wasWet |= _marks != null && _marks.Wipe(tile.Grid, wetWith);
             return true;
         }
 
@@ -159,10 +156,13 @@ namespace SS3D.Systems.Liquids
         }
 
         [ObserversRpc]
-        private void ObserversMopped(TileCoord tile, float floorY)
+        private void ObserversMopped(TileCoord[] tiles, float floorY)
         {
-            FloorLiquidView.Wipe(tile);
-            Mopped?.Invoke(tile.Grid, floorY);
+            foreach (TileCoord tile in tiles)
+            {
+                FloorLiquidView.Wipe(tile);
+                Mopped?.Invoke(tile.Grid, floorY);
+            }
         }
     }
 }

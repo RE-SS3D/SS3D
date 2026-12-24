@@ -1455,7 +1455,7 @@ MonoBehaviour:
   _asset: {fileID: 11400000, guid: a2e3308047618af46829bdbc0856d60e, type: 2}
   _name: human head
   _weight: 0
-  _sizeClass: 2
+  _sizeClass: 3
   _tooHeavyToLift: 0
   _maxStackSize: 1
   _initialStackCount: 1

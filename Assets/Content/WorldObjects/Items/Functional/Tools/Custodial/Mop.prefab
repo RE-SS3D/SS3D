@@ -254,8 +254,14 @@ MonoBehaviour:
   _addedNetworkObject: {fileID: 7958861831329766982}
   _networkObjectCache: {fileID: 7958861831329766982}
   _initialMixture: []
-  _defaultVolumeMl: 500
+  _defaultVolumeMl: 1050
   _poursByHand: 0
+  _refillable: 1
+  _drainable: 1
+  _startsOpen: 1
+  _drinkGulpMl: 0
+  _transferStepsMl: 19000000
+  _defaultStepIndex: 0
 --- !u!54 &3483542684610536844
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -309,6 +315,7 @@ MonoBehaviour:
   _rigidbody: {fileID: 3483542684610536844}
   AttachmentPoint: {fileID: 5038702010793651556}
   AttachmentPointAlt: {fileID: 0}
+  MirrorGripAcrossZ: 0
   _restRotation: {x: 90, y: 0, z: 0}
   _restsUpright: 1
   _overrideIconRotation: 0
@@ -353,7 +360,7 @@ MonoBehaviour:
   _componentIndexCache: 255
   _addedNetworkObject: {fileID: 7958861831329766982}
   _networkObjectCache: {fileID: 0}
-  _tileMl: 100
+  _tileMl: 70
   _seconds: 1.5
   _visual: {fileID: 5402724107382154343}
   _head: {x: 0, y: -0.71111387, z: 0}
@@ -429,8 +436,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8148514774994111298}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.49485987, y: 0.5044698, z: 0.46838745, w: 0.53031796}
-  m_LocalPosition: {x: 0, y: 0.04, z: 0}
+  m_LocalRotation: {x: -0.51276636, y: 0.48807546, z: 0.48549286, w: 0.5129812}
+  m_LocalPosition: {x: 0.03643, y: 0.00404, z: -0.09921}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []

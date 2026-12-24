@@ -30,6 +30,8 @@ namespace SS3D.Systems.Substances
 
         public static ushort WeldingFuel => Resolve() ? Cached.WeldingFuel : ReagentRegistry.None;
 
+        public static ushort SpaceCleaner => Resolve() ? Cached.SpaceCleaner : ReagentRegistry.None;
+
         private static bool Resolve()
         {
             ReagentRegistry registry = SubstancesSubSystem.CurrentRegistry;
@@ -58,6 +60,7 @@ namespace SS3D.Systems.Substances
             public readonly ushort Plasma;
             public readonly ushort CarbonDioxide;
             public readonly ushort WeldingFuel;
+            public readonly ushort SpaceCleaner;
 
             public Indices(ReagentRegistry registry)
             {
@@ -70,6 +73,7 @@ namespace SS3D.Systems.Substances
                 Plasma = registry.IndexOf(ReagentIds.Plasma);
                 CarbonDioxide = registry.IndexOf(ReagentIds.CarbonDioxide);
                 WeldingFuel = registry.IndexOf(ReagentIds.WeldingFuel);
+                SpaceCleaner = registry.IndexOf(ReagentIds.SpaceCleaner);
             }
         }
     }

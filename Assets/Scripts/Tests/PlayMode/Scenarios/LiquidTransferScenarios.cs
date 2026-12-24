@@ -3,6 +3,7 @@ using NUnit.Framework;
 using SS3D.Core;
 using SS3D.Data.Generated;
 using SS3D.Interactions;
+using SS3D.Systems.Cleaning;
 using SS3D.Systems.Health;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Containers;
@@ -64,7 +65,7 @@ namespace SS3D.Tests
             Assert.IsNotNull(Controller.RunInteractionForTesting(tank, tank.transform.position + (Vector3.up * 0.5f), "PourIntoInteraction",
                 IntentType.Help), "A tank takes nothing in");
             float inTank = tankVessel.CurrentVolumeMl;
-            yield return Run(tank, tank.transform.position + (Vector3.up * 0.5f), "FillFromInteraction");
+            yield return Run(tank, tank.transform.position + (Vector3.up * 0.5f), "FillAtTankInteraction");
             yield return WaitFor(() => mug.CurrentVolumeMl > 1f, "it fills from the tank");
             yield return Hold(0.5f);
             Assert.AreEqual(100f, mug.GetVolume(CoreReagents.Water), 0.5f,
@@ -74,10 +75,60 @@ namespace SS3D.Tests
             yield return WaitFor(() => mug.TransferAmountMl == 300, "the use key steps a mug's amount, as a beaker's: 100 → 300 mL");
             Assert.AreEqual(100f, mug.CurrentVolumeMl, 0.5f, "and drinks nothing");
 
+            Vector3 tankTop = tank.transform.position + (Vector3.up * 0.5f);
+            yield return Run(tank, tankTop, "FillAtTankInteraction");
+            yield return WaitFor(() => mug.RemainingVolumeMl < 1f, "a click fills it to the brim");
+            Assert.AreEqual("FillAtTankInteraction", Controller.ClickForTesting(tank, tankTop), "a click with a full mug says so, and never puts it on the tank");
+            mug.RemoveVolume(MatterAccount.Supply, mug.CurrentVolumeMl - 100f);
+
             float stomach = StomachMl();
             yield return Run(mug.gameObject, mug.transform.position, "DrinkInteraction");
             yield return WaitFor(() => StomachMl() > stomach + 24f, "Drink from its menu takes a gulp");
             Assert.AreEqual(75f, mug.CurrentVolumeMl, 0.5f, "a gulp is 25 mL");
+        }
+
+        [UnityTest]
+        public IEnumerator AMop_TakesThreeDips_AndSaysWhenItIsSoaked()
+        {
+            ChangesRoom = true;
+            Teleport(Body, new Vector3(1f, Body.transform.position.y, 0f));
+            yield return Hold(0.5f);
+            SubstanceContainer mop = HoldVessel(Items.Mop);
+            float dip = Mop.TilesPerDip * mop.GetComponent<Mop>().TileMl;
+            Item bucketItem = SubSystems.Get<ItemSubSystem>().SpawnItem(Items.Bucket, Body.transform.position + new Vector3(0.9f, 0.1f, 0f),
+                Quaternion.identity);
+            SubstanceContainer bucket = bucketItem.GetComponent<SubstanceContainer>();
+            bucket.Add(MatterAccount.Supply, CoreReagents.Water, 2000f);
+            yield return Hold(0.5f);
+
+            for (int i = 1; i <= 3; i++)
+            {
+                float before = mop.CurrentVolumeMl;
+                yield return Run(bucketItem.gameObject, bucketItem.transform.position, "WetMopInteraction");
+                yield return WaitFor(() => mop.CurrentVolumeMl > before + 1f, $"dip {i} wets it");
+                yield return Hold(0.3f);
+                Assert.AreEqual(dip * i, mop.CurrentVolumeMl, 1f, $"dip {i} is good for five more tiles");
+            }
+
+            Assert.AreEqual("WetMopInteraction", Controller.ClickForTesting(bucketItem.gameObject, bucketItem.transform.position),
+                "a click with a soaked mop says so, and never puts it on the bucket");
+            yield return Hold(0.3f);
+            Assert.AreEqual(2000f - (dip * 3f), bucket.CurrentVolumeMl, 1f, "and takes no more");
+        }
+
+        [UnityTest]
+        public IEnumerator ASprayBottle_FillsFiftyAtATime_FromATank()
+        {
+            ChangesRoom = true;
+            SubstanceContainer bottle = HoldVessel(Items.SpaceCleaner);
+            bottle.Empty(MatterAccount.Supply);
+            GameObject tank = Place("WaterTank", TankCell, Direction.North).GetComponentInChildren<SubstanceContainer>().gameObject;
+            Teleport(Body, new Vector3(1f, Body.transform.position.y, 0f));
+            yield return Hold(0.5f);
+
+            yield return Run(tank, tank.transform.position + (Vector3.up * 0.5f), "FillAtTankInteraction");
+            yield return WaitFor(() => bottle.CurrentVolumeMl > 1f, "it fills from the tank");
+            Assert.AreEqual(50f, bottle.CurrentVolumeMl, 0.5f, "not the 2 mL it sprays");
         }
 
         [UnityTest]

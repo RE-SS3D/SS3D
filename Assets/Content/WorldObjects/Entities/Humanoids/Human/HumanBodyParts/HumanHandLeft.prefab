@@ -728,7 +728,7 @@ MonoBehaviour:
   _asset: {fileID: 11400000, guid: 2f63d1bb2710f984d8cfde0a9693d36b, type: 2}
   _name: human hand left
   _weight: 1
-  _sizeClass: 2
+  _sizeClass: 1
   _tooHeavyToLift: 0
   _maxStackSize: 1
   _initialStackCount: 1

@@ -7,7 +7,8 @@
 //
 // The cap: the far wall of the mesh shows through the cut as a back face. Each back face is moved onto the plane along the
 // view ray (and its depth with it), so the cap is a flat, lit surface at the right depth, and still correct against the glass
-// and whatever else is in front of it.
+// and whatever else is in front of it. Where that lands outside the mesh's box there is no liquid under it: a view from above
+// meets the plane beside the vessel before it meets the wall, and a leaning surface can stand over the mesh's top.
 Shader "SS3D/Station Liquid Fill"
 {
     Properties
@@ -18,6 +19,8 @@ Shader "SS3D/Station Liquid Fill"
         _Fill ("Fill (0 = the mesh's foot, 1 = its top)", Range(0, 1)) = 1
         _FillRange ("Mesh foot and top (its own y)", Vector) = (-0.35, 0.35, 0, 0)
         _FillNormal ("Surface normal (world; leans to slosh)", Vector) = (0, 1, 0, 0)
+        _FillCentre ("Middle of the mesh (its own space)", Vector) = (0, 0, 0, 0)
+        _FillExtents ("Half the mesh's size (its own space)", Vector) = (100, 100, 100, 0)
 
         [Header(Look)][Space(5)]
         _Underside ("Underside (of its light)", Range(0, 1)) = 0.7
@@ -64,6 +67,8 @@ Shader "SS3D/Station Liquid Fill"
                 float _Fill;
                 float4 _FillRange;
                 float4 _FillNormal;
+                float4 _FillCentre;
+                float4 _FillExtents;
                 float _Underside;
                 float _EdgeShade;
                 float _CapLift;
@@ -82,7 +87,7 @@ Shader "SS3D/Station Liquid Fill"
                 float4 positionCS : SV_POSITION;
                 float3 positionWS : TEXCOORD0;
                 float3 normalWS : TEXCOORD1;
-                // Where the surface passes through the vessel's axis.
+                // Where the surface passes through the middle of the mesh: it leans about that, wherever the mesh's own origin is.
                 float3 planePointWS : TEXCOORD2;
             };
 
@@ -98,9 +103,12 @@ Shader "SS3D/Station Liquid Fill"
                 output.positionWS = TransformObjectToWorld(input.positionOS.xyz);
                 output.positionCS = TransformWorldToHClip(output.positionWS);
                 output.normalWS = TransformObjectToWorldNormal(input.normalOS);
-                output.planePointWS = TransformObjectToWorld(float3(0.0, lerp(_FillRange.x, _FillRange.y, _Fill), 0.0));
+                output.planePointWS = TransformObjectToWorld(float3(_FillCentre.x, lerp(_FillRange.x, _FillRange.y, _Fill), _FillCentre.z));
                 return output;
             }
+
+            // Metres off the mesh's box that still count as on it.
+            static const float Fill_Edge = 0.002;
 
             // The depth buffer's value for a point in the world.
             float Fill_Depth(float3 positionWS)
@@ -134,6 +142,10 @@ Shader "SS3D/Station Liquid Fill"
                     half edge = _Waterline > 0.0 ? saturate(1.0 + above / _Waterline) : 0.0;
                     half facing = saturate(dot(normalWS, GetWorldSpaceNormalizeViewDir(positionWS)));
                     albedo = lerp(body, 1.0, edge * _WaterlineLight) * lit * lerp(1.0 - _EdgeShade, 1.0, facing);
+                    // The mesh's flat top, where a leaning surface stands over it, is the surface there.
+                    float3 normalOS = TransformWorldToObjectDir(normalWS);
+                    float below = _FillRange.y - TransformWorldToObject(positionWS).y;
+                    albedo = normalOS.y > 0.95 && below < Fill_Edge ? lerp(body, 1.0, _CapLift) : albedo;
                 }
                 else
                 {
@@ -143,6 +155,8 @@ Shader "SS3D/Station Liquid Fill"
                     // From under the surface there is nothing to see of it.
                     clip(facing - 1e-4);
                     positionWS += toCamera * (dot(input.planePointWS - positionWS, up) / facing);
+                    float3 outside = abs(TransformWorldToObject(positionWS) - _FillCentre.xyz) - _FillExtents.xyz;
+                    clip(Fill_Edge - max(outside.x, max(outside.y, outside.z)));
                     normalWS = up;
                     depth = Fill_Depth(positionWS);
                     albedo = lerp(body, 1.0, _CapLift);

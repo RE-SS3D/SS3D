@@ -5,10 +5,11 @@ using UnityEngine;
 namespace SS3D.Systems.Cleaning
 {
     /// <summary>
-    /// A body mopping, as every client sees it: it leans over the tile and pushes the mop from side to side, the head on the
-    /// floor and both hands on the shaft (one, if the other is full). Presentation only, put on the body when the server says
-    /// it starts (<see cref="Mop"/>). Runs after the holds (15) and the reach (20) and takes the arms over from them; only the
-    /// mop's mesh leaves the hand, and it goes back to it after.
+    /// A body mopping or sweeping, as every client sees it: it leans over the tile and pushes the tool (<see cref="IStrokedTool"/>)
+    /// from side to side, the head on the floor and both hands on the shaft (one, if the other is full). Presentation only, put
+    /// on the body when the server says it starts, or while it walks with a broom in both hands (<see cref="Follow{T}"/>). Runs
+    /// after the holds (15) and the reach (20) and takes the arms over from them; only the tool's mesh leaves the hand, and it
+    /// goes back to it after.
     /// </summary>
     [DefaultExecutionOrder(30)]
     public sealed class MopStroke : MonoBehaviour
@@ -17,6 +18,9 @@ namespace SS3D.Systems.Cleaning
         private const float InSeconds = 0.18f;
         private const float OutSeconds = 0.22f;
         private const float SweepSeconds = 0.75f;
+
+        // How long a walk's stroke outlasts the last frame that asked for it.
+        private const float FollowSeconds = 0.1f;
 
         // Metres the head goes to each side, and back and forth over a figure of eight.
         private const float SweepWidth = 0.28f;
@@ -46,7 +50,9 @@ namespace SS3D.Systems.Cleaning
         private Ragdoll _ragdoll;
         private Hands _hands;
 
-        private Mop _mop;
+        private IStrokedTool _tool;
+        private Transform _held;
+        private bool _follows;
         private bool _isLeft;
         private Vector3 _point;
         private float _start;
@@ -75,10 +81,26 @@ namespace SS3D.Systems.Cleaning
             }
         }
 
-        internal static void Begin(GameObject body, Mop mop, bool isLeft, Vector3 point)
+        internal static void Begin<T>(GameObject body, T tool, bool isLeft, Vector3 point)
+            where T : Component, IStrokedTool
         {
             MopStroke stroke = body.TryGetComponent(out MopStroke found) ? found : body.AddComponent<MopStroke>();
-            stroke.Take(mop, isLeft, point);
+            stroke.Take(tool, tool.transform, isLeft, point);
+            stroke._follows = false;
+        }
+
+        /// <summary>Every frame the body walks with it: the stroke goes on just ahead of the feet, and eases out once this stops.</summary>
+        internal static void Follow<T>(GameObject body, T tool, bool isLeft)
+            where T : Component, IStrokedTool
+        {
+            MopStroke stroke = body.TryGetComponent(out MopStroke found) ? found : body.AddComponent<MopStroke>();
+            if (!stroke.enabled || !stroke._follows || stroke._held != tool.transform)
+            {
+                stroke.Take(tool, tool.transform, isLeft, stroke.Ahead());
+                stroke._follows = true;
+            }
+
+            stroke._until = Time.time + FollowSeconds;
         }
 
         /// <summary>Stopped short: eases out from here.</summary>
@@ -96,13 +118,16 @@ namespace SS3D.Systems.Cleaning
 
         private void OnDisable() => PutBack();
 
-        private void Take(Mop mop, bool isLeft, Vector3 point)
+        private Vector3 Ahead() => transform.position + (transform.forward * PushBroomRules.Head);
+
+        private void Take(IStrokedTool tool, Transform held, bool isLeft, Vector3 point)
         {
-            if (_mop != mop)
+            if (_held != held)
             {
                 PutBack();
-                _mop = mop;
-                mop.Visual.GetLocalPositionAndRotation(out _restPosition, out _restRotation);
+                _tool = tool;
+                _held = held;
+                tool.Visual.GetLocalPositionAndRotation(out _restPosition, out _restRotation);
             }
 
             // One tile straight after another goes on from where it is.
@@ -110,18 +135,20 @@ namespace SS3D.Systems.Cleaning
             _isLeft = isLeft;
             _point = point;
             _start = goesOn ? Mathf.Min(_start, Time.time - InSeconds) : Time.time;
-            _until = Time.time + mop.Seconds;
+            _until = Time.time + tool.Seconds;
             enabled = true;
         }
 
         private void PutBack()
         {
-            if (_mop != null)
+            // The tool may be gone, and its mesh with it.
+            if (_held != null)
             {
-                _mop.Visual.SetLocalPositionAndRotation(_restPosition, _restRotation);
+                _tool.Visual.SetLocalPositionAndRotation(_restPosition, _restRotation);
             }
 
-            _mop = null;
+            _tool = null;
+            _held = null;
         }
 
         private void LateUpdate()
@@ -129,10 +156,15 @@ namespace SS3D.Systems.Cleaning
             float now = Time.time;
             float weight = Mathf.SmoothStep(0f, 1f, Mathf.Min((now - _start) / InSeconds, 1f - (now - _until) / OutSeconds));
             bool isDown = _ragdoll != null && (_ragdoll.IsKnockedDown || _ragdoll.IsDowned);
-            if (_mop == null || isDown || (weight <= 0f && now > _until) || !_mop.transform.IsChildOf(transform))
+            if (_held == null || isDown || (weight <= 0f && now > _until) || !_held.IsChildOf(transform))
             {
                 enabled = false;
                 return;
+            }
+
+            if (_follows)
+            {
+                _point = Ahead();
             }
 
             Vector3 feet = transform.position;
@@ -156,8 +188,8 @@ namespace SS3D.Systems.Cleaning
             head.y = _point.y;
             Vector3 upper = feet + forward * HandAhead + right * ((_isLeft ? -HandAside : HandAside) + side * HandSway)
                             + Vector3.up * HandHeight;
-            float scale = _mop.Visual.lossyScale.y;
-            float shaft = (_mop.Top - _mop.Head).magnitude * scale;
+            float scale = _tool.Visual.lossyScale.y;
+            float shaft = (_tool.Top - _tool.Head).magnitude * scale;
             Vector3 along = (upper - head).normalized;
             upper = head + along * Mathf.Min((upper - head).magnitude, shaft - 0.06f);
 
@@ -168,10 +200,10 @@ namespace SS3D.Systems.Cleaning
                 Pose(other, upper - along * DownShaft(other, upper, along), right * (_isLeft ? 1f : -1f), weight);
             }
 
-            Transform visual = _mop.Visual;
+            Transform visual = _tool.Visual;
             Quaternion turned = Quaternion.LookRotation(Vector3.Cross(right, along), along);
             visual.SetPositionAndRotation(
-                Vector3.Lerp(visual.parent.TransformPoint(_restPosition), head - turned * (_mop.Head * scale), weight),
+                Vector3.Lerp(visual.parent.TransformPoint(_restPosition), head - turned * (_tool.Head * scale), weight),
                 Quaternion.Slerp(visual.parent.rotation * _restRotation, turned, weight));
         }
 

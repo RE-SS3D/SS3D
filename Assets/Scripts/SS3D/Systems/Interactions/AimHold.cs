@@ -1,4 +1,7 @@
+using SS3D.Interactions;
+using SS3D.Interactions.Extensions;
 using SS3D.Systems.Combat;
+using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Inventory.Containers;
 
 namespace SS3D.Systems.Interactions
@@ -117,6 +120,14 @@ namespace SS3D.Systems.Interactions
             return (TwoHandedWeaponRules.TryGetWieldedRangedWeapon(hands, out Hand hand, out _) && hand.CanUseHand)
                 || TryGetTool(hands, out _);
         }
+
+        /// <summary>
+        /// Server: the holder of <paramref name="interactionEvent"/>'s source has what they hold raised, the stance their own aim
+        /// asked for, which only something held as a gun is given. The owner goes by its aim, which is ahead of it.
+        /// </summary>
+        public static bool IsRaised(InteractionEvent interactionEvent) =>
+            interactionEvent.Source.GetRootSource() is Hand hand
+            && hand.GetComponentInParent<HumanoidBodyStateMachine>() is { CombatMode: HumanoidCombatMode.Ranged };
 
         /// <summary>
         /// The wielded item held as a gun (<see cref="TwoHandedWeaponRules.TryGetWieldedRangedItem"/>) when it is a tool, not a

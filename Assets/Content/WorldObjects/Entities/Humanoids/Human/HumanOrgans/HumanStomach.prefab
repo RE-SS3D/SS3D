@@ -300,7 +300,7 @@ MonoBehaviour:
   _asset: {fileID: 11400000, guid: 6d4e37b5ee952264aadeec1edee7f15a, type: 2}
   _name: human stomach
   _weight: 1
-  _sizeClass: 2
+  _sizeClass: 1
   _tooHeavyToLift: 0
   _maxStackSize: 1
   _initialStackCount: 1

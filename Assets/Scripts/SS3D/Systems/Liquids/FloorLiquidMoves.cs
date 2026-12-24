@@ -160,7 +160,8 @@ namespace SS3D.Systems.Liquids
                 return false;
             }
 
-            float share = Mathf.Clamp01(volumeMl / mop.CurrentVolumeMl);
+            volumeMl = Mathf.Min(volumeMl, mop.CurrentVolumeMl);
+            float share = volumeMl / mop.CurrentVolumeMl;
             Stage();
             IReadOnlyList<MixtureEntry> entries = mop.Entries;
             for (int i = 0; i < entries.Count; i++)
@@ -175,7 +176,7 @@ namespace SS3D.Systems.Liquids
             }
 
             FloorLiquidMix mix = floor.CloseInbox(out _);
-            return mix.Total > 0f && _liquids.ServerMark(point, yaw, FloorMarkShape.Film, metres, strength, mix);
+            return mix.Total > 0f && _liquids.ServerMark(point, yaw, FloorMarkShape.Film, metres, strength, mix, volumeMl);
         }
 
         /// <summary>The floor's sites, bound to the server's ledger; null before the map and atmos are up.</summary>

@@ -218,10 +218,12 @@ MonoBehaviour:
   _tooHeavyToLift: 0
   _maxStackSize: 1
   _initialStackCount: 1
-  _startingTraits: []
+  _startingTraits:
+  - {fileID: 11400000, guid: 606b88d8fb1bd1046a327bda8a1545a5, type: 2}
   _rigidbody: {fileID: 8306720623195580296}
   AttachmentPoint: {fileID: 2072336978259344535}
   AttachmentPointAlt: {fileID: 2072336978259344535}
+  MirrorGripAcrossZ: 0
   _restRotation: {x: 0, y: 0, z: 0}
   _restsUpright: 0
   _overrideIconRotation: 1
@@ -340,6 +342,10 @@ MonoBehaviour:
   _handSway: 0.2
   _aimStiffness: 14
   _minimumReachAhead: 0.32
+  _lookMaxYaw: 100
+  _lookMaxDown: 80
+  _lookMaxUp: 60
+  _armedStiffness: 60
 --- !u!114 &8610008530629996698
 MonoBehaviour:
   m_ObjectHideFlags: 0

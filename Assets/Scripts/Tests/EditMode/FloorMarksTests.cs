@@ -160,6 +160,51 @@ namespace SS3D.Tests.EditMode
             Assert.That(_marks.Count, Is.EqualTo(0));
         }
 
+        // Water's film takes 30 s here: 5 mL more adds half of that, and any more 0.6 of it, up to fifteen films' time.
+        [TestCase(5f, 1, 15f)]
+        [TestCase(70f, 1, 18f)]
+        [TestCase(70f, 100, 420f)]
+        public void Add_CoatsOfAFilm_DryOneAfterAnother(float millilitres, int coats, float waits)
+        {
+            _marks.Add(Film(0, Water), 0f, millilitres);
+            for (int i = 0; i < coats; i++)
+            {
+                _marks.Add(Film(0, Water), 0f, millilitres);
+            }
+
+            Assert.That(_marks.Count, Is.EqualTo(1), "one film");
+            Assert.That(_marks.Snapshot(0f).Single().Age, Is.EqualTo(-waits));
+            Assert.That(_marks.TryGetFilm(Vector2Int.zero, waits, out _, out float dryness), Is.True);
+            Assert.That(dryness, Is.EqualTo(0f).Within(0.001f), "wet while a coat is left over the last");
+            _marks.Recheck(waits + 29f, _ => true);
+            Assert.That(_marks.Count, Is.EqualTo(1));
+            _marks.Recheck(waits + 31f, _ => true);
+            Assert.That(_marks.Count, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void Add_ACoatOverADryingFilm_IsNeverLessThanAFreshOne()
+        {
+            _marks.Add(Film(0, Water), 0f, 1f);
+            _marks.Add(Film(0, Water), 29f, 1f);
+
+            Assert.That(_marks.TryGetFilm(Vector2Int.zero, 29f, out _, out float dryness), Is.True);
+            Assert.That(dryness, Is.EqualTo(0f));
+            Assert.That(_marks.Snapshot(29f).Single().Age, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void Wipe_ByAMopWetWithTheSame_LeavesItsFilmForAnotherCoat()
+        {
+            _marks.Add(Print(0, Blood), 0f);
+            _marks.Add(Film(0, Water), 0f);
+
+            _marks.Wipe(Vector2Int.zero, Water);
+            Assert.That(_marks.Snapshot(0f).Single().IsFilm, Is.True, "the print goes, the film stays");
+            _marks.Wipe(Vector2Int.zero, Blood);
+            Assert.That(_marks.Count, Is.EqualTo(0));
+        }
+
         private static FloorMark Print(int x, byte kind) =>
             FloorMark.At(new Vector3(x, 0f, 0f), 0f, FloorMarkShape.ShoeRight, 0.3f, 1f, new FloorLiquidMix(kind, 1f));
 

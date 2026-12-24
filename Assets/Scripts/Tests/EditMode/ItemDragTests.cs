@@ -94,11 +94,11 @@ namespace EditorTests
             rope.Begin(target, dragger);
 
             Assert.That(rope.Advance(target, dragger, 0.02f), Is.EqualTo(DragEndReason.None));
-            Assert.That(target.position.x, Is.EqualTo(DragRules.FurnitureMaxRestDistance - (DragRules.ReelSpeed * 0.02f)).Within(1e-3f),
-                "picked up two metres off, it is taken to the rope's longest, which starts reeling in");
+            Assert.That(target.position.x, Is.EqualTo(2f - (DragRules.FurnitureCatchUpSpeed * 0.02f)).Within(1e-3f),
+                "picked up two metres off, it comes at the catch-up speed instead of jumping to the rope's end");
 
             float at = target.position.x;
-            dragger.position = new Vector3(0.5f, 0f, 0f);
+            dragger.position = new Vector3(1f, 0f, 0f);
             rope.Advance(target, dragger, 0.02f);
             Assert.That(target.position.x, Is.EqualTo(at).Within(1e-3f), "a slack rope never pushes the target");
         }

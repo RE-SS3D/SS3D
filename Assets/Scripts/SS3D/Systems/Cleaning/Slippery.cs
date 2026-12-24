@@ -5,6 +5,7 @@ using SS3D.Systems.ActionMessages;
 using SS3D.Systems.Audio;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Substances;
 using UnityEngine;
 using AudioType = SS3D.Systems.Audio.AudioType;
 
@@ -14,7 +15,8 @@ namespace SS3D.Systems.Cleaning
     /// A slippery item on the floor, the banana peel first (cleaning.md §3). The server watches the standing bodies: one
     /// that moves onto the item squishes it, and if it was moving at a walk or faster it slips (<see cref="SlipLaunch.ServerSlip"/>).
     /// As in /tg/'s <c>/datum/component/slippery</c>, a slip happens on stepping on, not on standing there, so a body must
-    /// step off before it can slip on the same item again, and walking is no protection. Held or stored, it does nothing,
+    /// step off before it can slip on the same item again, and walking is no protection; only
+    /// <see cref="Galoshes"/> are. Held or stored, it does nothing,
     /// and while it skids away from a slip it slips nobody: the skid would otherwise run it under people who never walked
     /// onto it.
     /// </summary>
@@ -182,7 +184,8 @@ namespace SS3D.Systems.Cleaning
             }
 
             Vector3 velocity = body.StepVelocity;
-            bool slipped = Slips(velocity, _minSlipSpeed, _slideTime >= 0f) && SlipLaunch.ServerSlip(ragdoll, velocity);
+            bool holds = body.TryGetComponent(out BodySoles soles) && soles.HoldsOn(FloorLiquidSlip.Water);
+            bool slipped = !holds && Slips(velocity, _minSlipSpeed, _slideTime >= 0f) && SlipLaunch.ServerSlip(ragdoll, velocity);
             RpcSquish(slipped);
             // /tg/'s slip for a slip, a soft squish for a careful step; never quite the same pitch twice.
             if (!slipped)

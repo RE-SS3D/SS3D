@@ -61,6 +61,22 @@ namespace SS3D.Systems.Cargo
             return FreeTile.TryFindNear(map, tile, point, dir, out Vector3 cell) ? Place(tile, cell, dir, yaw) : null;
         }
 
+        /// <summary>
+        /// Stands a pack's piece of furniture (a janitorial cart) on the free tile nearest <paramref name="crate"/>, lengthways to
+        /// it. False when <paramref name="piece"/> is an item, which goes in the crate, or nowhere is free.
+        /// </summary>
+        public static bool ServerStandBeside(ObjectAssetReference piece, Vector3 crate)
+        {
+            if (!TryResolve(piece, out TileMap map, out TileObjectSo tile) || !FreeTile.TryFindNear(map, tile, crate, Direction.North, out Vector3 cell))
+            {
+                return false;
+            }
+
+            Vector3 off = cell - crate;
+            Direction dir = FreeTile.Facing((Mathf.Atan2(off.x, off.z) * Mathf.Rad2Deg) + 90f, out float _);
+            return SubSystems.Get<TileSubSystem>().Construction.TryPlaceTile(tile, cell, dir, replaceExisting: false).Success;
+        }
+
         private static bool TryResolve(ObjectAssetReference crate, out TileMap map, out TileObjectSo tile)
         {
             map = null;

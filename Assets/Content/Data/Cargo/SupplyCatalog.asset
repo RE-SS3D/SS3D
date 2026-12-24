@@ -187,24 +187,51 @@ MonoBehaviour:
     _secure: 0
   - _id: supplies-lighting
     _category: Supplies
-    _name: Lighting replacements
-    _cost: 200
-    _description: Light tubes and bulbs.
+    _name: Replacement lights
+    _cost: 400
+    _description: 'Three boxes of replacement lights: forty-two tubes and twenty-one
+      bulbs.'
     _contents:
-    - {fileID: 11400000, guid: 4c5ca681c648d8ca98a8964fe8657ace, type: 2}
-    - {fileID: 11400000, guid: 4c5ca681c648d8ca98a8964fe8657ace, type: 2}
-    - {fileID: 11400000, guid: 4c5ca681c648d8ca98a8964fe8657ace, type: 2}
-    - {fileID: 11400000, guid: 4c5ca681c648d8ca98a8964fe8657ace, type: 2}
-    - {fileID: 11400000, guid: 4c5ca681c648d8ca98a8964fe8657ace, type: 2}
-    - {fileID: 11400000, guid: 4c5ca681c648d8ca98a8964fe8657ace, type: 2}
-    - {fileID: 11400000, guid: d89b3c33478c1ea45a5e48d376d6ac52, type: 2}
-    - {fileID: 11400000, guid: d89b3c33478c1ea45a5e48d376d6ac52, type: 2}
-    - {fileID: 11400000, guid: d89b3c33478c1ea45a5e48d376d6ac52, type: 2}
-    - {fileID: 11400000, guid: d89b3c33478c1ea45a5e48d376d6ac52, type: 2}
-    - {fileID: 11400000, guid: d89b3c33478c1ea45a5e48d376d6ac52, type: 2}
-    - {fileID: 11400000, guid: d89b3c33478c1ea45a5e48d376d6ac52, type: 2}
+    - {fileID: 11400000, guid: 52ab08f10ae3d944897187a0117b6e43, type: 2}
+    - {fileID: 11400000, guid: 52ab08f10ae3d944897187a0117b6e43, type: 2}
+    - {fileID: 11400000, guid: 52ab08f10ae3d944897187a0117b6e43, type: 2}
     _lockAccessBits: 0
     _crateStyle: 2
+    _secure: 0
+  - _id: supplies-janitorial
+    _category: Supplies
+    _name: Janitorial supplies
+    _cost: 400
+    _description: Three buckets, caution signs and cleaner grenades, with a mop,
+      a push broom, a trash bag and space cleaner.
+    _contents:
+    - {fileID: 11400000, guid: 4937e05dc2940524f978fe34350f86e6, type: 2}
+    - {fileID: 11400000, guid: 4937e05dc2940524f978fe34350f86e6, type: 2}
+    - {fileID: 11400000, guid: 4937e05dc2940524f978fe34350f86e6, type: 2}
+    - {fileID: 11400000, guid: a9718d3020c77524c86069935c25b9cf, type: 2}
+    - {fileID: 11400000, guid: 1b70cf8467129aa4a97f071e9357862c, type: 2}
+    - {fileID: 11400000, guid: 5d89b436980286944b47f002dff5113a, type: 2}
+    - {fileID: 11400000, guid: 5d89b436980286944b47f002dff5113a, type: 2}
+    - {fileID: 11400000, guid: 5d89b436980286944b47f002dff5113a, type: 2}
+    - {fileID: 11400000, guid: 109b0a2ed10e1954baf9df56450b7a98, type: 2}
+    - {fileID: 11400000, guid: 586405ef03dd7654aac8351bfa5e80d9, type: 2}
+    - {fileID: 11400000, guid: 5d84af2ef1671cf48ab2c9fd1ff3f2dd, type: 2}
+    - {fileID: 11400000, guid: 5d84af2ef1671cf48ab2c9fd1ff3f2dd, type: 2}
+    - {fileID: 11400000, guid: 5d84af2ef1671cf48ab2c9fd1ff3f2dd, type: 2}
+    _lockAccessBits: 0
+    _crateStyle: 0
+    _secure: 0
+  - _id: supplies-janitorial-cart
+    _category: Supplies
+    _name: Janitorial cart and galoshes
+    _cost: 800
+    _description: A cart for the Janitor's kit, with a pair of galoshes. The cart
+      is delivered beside its crate.
+    _contents:
+    - {fileID: 11400000, guid: c59558041816c1d40bdda92c5d334187, type: 2}
+    - {fileID: 11400000, guid: 7d828a1de714df549aa3a90cedb80fa9, type: 2}
+    _lockAccessBits: 0
+    _crateStyle: 0
     _secure: 0
   - _id: supplies-cleanbot
     _category: Supplies

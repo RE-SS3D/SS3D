@@ -1,5 +1,7 @@
 using SS3D.Attributes;
+using System;
 using System.Collections.Generic;
+using SS3D.Systems.Substances;
 using SS3D.Systems.Tile;
 using SS3D.Systems.Tile.MapEditor.Liquids;
 using Unity.Mathematics;
@@ -73,6 +75,16 @@ namespace SS3D.Systems.Liquids
             }
 
             return new MapEditorLiquidBall { Position = under, Liquids = portions.ToArray() };
+        }
+
+        /// <summary>Server: pours back on the floor what <see cref="ToMap"/> kept.</summary>
+        [ReagentIdBoundary("the map editor names liquids by id, as its map files do")]
+        public static void PourFromMap(in MapEditorLiquidBall pool, FloorLiquidMoves moves)
+        {
+            foreach (MapEditorLiquidPortion portion in pool.Liquids ?? Array.Empty<MapEditorLiquidPortion>())
+            {
+                moves.Pour(pool.Position, MatterSite.External(MatterAccount.Admin), SubstancesSubSystem.IndexOf(portion.LiquidId), portion.Litres);
+            }
         }
 
         public IReadOnlyCollection<Ball> All => _balls.Values;
