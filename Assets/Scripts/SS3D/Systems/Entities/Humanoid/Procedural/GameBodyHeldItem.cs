@@ -253,7 +253,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             // one-handed hold or else its aim grip's hand, whatever its aim placement is; lowered, by the hold it was aimed in.
             bool oneHand = _procedural.GunHold.GunInOneHand;
             HeldItemPose hold = oneHand && _hipPose != null ? _hipPose : _gripPose;
-            float weight = hold != null ? _procedural.CombatBlend * _procedural.CoverWeight : 0f;
+            float weight = hold != null ? _procedural.CombatBlend : 0f;
             float throwWeight = _hasThrowGrip || _hasThrowUnderGrip ? _procedural.ThrowWeight : 0f;
             float pointWeight = _hasPointGrip ? _handPoses.PointingWeight() : 0f;
             Transform item = _gripItem.transform;

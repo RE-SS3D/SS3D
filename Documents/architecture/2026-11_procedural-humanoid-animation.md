@@ -642,7 +642,7 @@ Decisions settled with the owner on 2026-11-29. Everything here runs behind a pe
   - **Actions:** `AnimationOrchestrator.OnOneShotStarted`, raised where the Animator starts a one-shot (the owner's prediction, else the replicated trigger), for swings with their windup, throws toward the game's throw yaw, the rifle reload, flinches and staggers, and the injured wave. `InteractionController.OnInteractionAnimationPlayed` gives an interaction clip and the point it acts on, and `HumanoidIkController.OnShotKick` gives every shot.
   - **Pickups and put-downs** play no clip: the game's `HumanoidReachIk` reaches over the procedural pose (decision 44).
 - **A hit's direction** (decision 51): `HitDirectionCode` packs where a flinch or stagger came from, relative to the body, into one byte (254 steps; 0 unknown), replicated as `HumanoidBodyStateMachine.HitDirection` ahead of the trigger sequence. Health takes the origin from `ServerNoteHitFrom`, which the shot (the muzzle), napalm and a melee connect (the striking hand) call just before the damage.
-- **Coverage:** the procedural body draws every state except floating, sitting, and the Animator states it has no clip for (the jump and quarter turns, the stab, downward and kick swings nothing calls, Sit and Stand Up, and the emote while not limping). There the Animator's pose shows: `AnimatorUnderlay` reads it before the procedural layers write and lays it back by the share not covered, fading over 0.2 s either way.
+- **Coverage:** the procedural body draws every state except floating, sitting, and the Animator states it has no clip for (the jump and quarter turns, the stab, downward and kick swings nothing calls, Sit and Stand Up, and the emote while not limping). There the Animator's pose showed, faded over 0.2 s. Since 2026-12-24 the procedural body draws everything, floating included, and that fade is gone (Phase 6).
 - **Floor states in the game:** `Ragdoll` moves the root itself (a fall's root motion, its bone blend's shift and turn) the same frame, so over the Animator the procedural body leaves the root alone and blends from where `Ragdoll` put it. A ragdoll is covered with the Animator off: the procedural body shows the bones as the physics leaves them (group 3 of Phase 4).
 - **Turn lean** (decision 45, the viewer too): the procedural animator runs `TurnLeanModel` after its pose, banking into turns and pitching into starts and stops, rotated about the feet. It replaces the body's own lean into acceleration and its own bank (Phase 1), and its lean with speed stays off, since the moving posture leans the walk and the run.
 - **Body height, found in the game:**
@@ -981,12 +981,17 @@ Checked by side pictures in a hosted session; no tests were run (the owner's ins
 
 ### Later phases (planned, not grilled)
 
-- **Phase 6 — remove the Animator path state by state,** after the owner's playtest of Phase 5 (decision 52). What still depends on the Animator (read from the code, 2026-11-30):
-  - **States with no procedural pose,** shown from the Animator (`ProceduralGameBody.IsCovered`, `UncoveredStates`): floating, sitting, the jump and quarter turns (not bound to input), the stab, downward and kick swings (nothing calls them), Sit and Stand Up, and the emote while not limping. Dragging is drawn procedurally, with `HumanoidDragHold`'s grip on top (2026-11-30).
-  - **Floor timing in `Ragdoll`:** the fall is picked from the Animator's Speed, travels by its root motion (`OnAnimatorMove`), and ends on its state's time; get-ups end on theirs, and `RagdollPoseBlend` switches the Animator off and on.
-  - **Game events:** `AnimationOrchestrator` drives the Animator's layers and triggers, and its one-shot events feed the procedural body.
-  - **Aim and state reads:** `HumanoidIkController` poses the look-at in `OnAnimatorIK` and reads upper-body states (reload, swings).
-  - **The "can I pose" signal:** the reach, the turn lean and the IK controller treat `Animator.enabled` as "the body is posed, not ragdolled".
+- **Phase 6 — remove the Animator path state by state** (decision 52; the owner's go-ahead 2026-12-24). In progress. Read from the code again on 2026-12-24.
+  - **Done: the states nothing plays.** `ProceduralGameBody` no longer reads the Animator's states to decide what to draw. Nothing triggers the jump, quarter turns, stab, downward and kick. The emote is only sent by a limping body, as the injured wave the procedural body plays itself; the check gave a seated or crawling body to the Animator for that clip.
+  - **Done: floating** (2026-12-24). The Animator's Floating state was only the hand-keyed idle, so a floating body now keeps its own stance, with the legs hanging in the stance's shape and no foot placed (`FloatPose`). Lifting off and landing cross the whole body over in 0.4 s; crossing only the legs over made the hands jump out of a run. `FloatBob` still adds the bob. A jetpack still holds the body 0.3 m higher.
+    - No pose comes from the Animator any more, so `AnimatorUnderlay`, `CoverWeight` and `Covered` are gone, and `JetpackVisuals` no longer slows the floating clip. The controller's Floating state and its `FloatRate` go with the component, below.
+    - Against the old clip, the floating pose differs by up to 9 cm (a foot) and 35° (a forearm): it matches the body's own standing pose instead. Measured on the bones, not watched in the game.
+  - What still depends on the Animator, in the order to do it:
+    1. **Aim and state reads:** `HumanoidIkController` poses the look-at in `OnAnimatorIK` and reads the Upper Body layer for a reload and a swing; the procedural body knows both (`ActionKind`).
+    2. **The "can I pose" signal:** the reach, the turn lean and the IK controller treat `Animator.enabled` as "posed, not ragdolled". `ProceduralPresentation` says it.
+    3. **Get-up timing in `Ragdoll`:** a get-up plays its Animator state and ends on that state's time, and `RagdollPoseBlend` blends to a pose sampled from the Animator. `FloorTimeline` has the same get-ups. This one is gameplay (when a body can act again), so it needs the multiplayer scenarios.
+    4. **Game events:** `AnimationOrchestrator` drives the Animator's layers and triggers, and its one-shot events feed the procedural body. Only the events stay.
+    5. **The component:** many classes find bones through `Animator.GetBoneTransform`, which needs only the avatar. The `Animator` can stay with no controller, or they move to `ProceduralRig`. The viewer's twin and the captures still need the controller.
 
 ## Out of scope
 

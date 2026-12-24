@@ -36,6 +36,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         }
 
         /// <summary>
+        /// Seconds a reach blends in over, eased: half as long again as its take's <paramref name="blendIn"/>, as an eased blend is
+        /// that much faster in its middle, and always over before the contact <paramref name="contactSeconds"/> in.
+        /// </summary>
+        public static float ReachBlendIn(float blendIn, float contactSeconds) => Mathf.Min(blendIn * 1.5f, contactSeconds * 0.9f);
+
+        /// <summary>
         /// The action time after <paramref name="deltaTime"/> real seconds from <paramref name="time"/>: at
         /// <paramref name="windupRate"/> until <paramref name="strikeTime"/>, at <paramref name="followRate"/> after (a frame
         /// that passes the strike is split there).

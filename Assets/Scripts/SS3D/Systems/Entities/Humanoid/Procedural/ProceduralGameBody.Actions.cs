@@ -116,7 +116,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                     _hitDirection = _state != null ? _state.HitDirection : HitDirectionCode.Unknown;
                     break;
                 case AnimationTriggerId.Emote:
-                    // Limping, the emote is the injured wave; otherwise the Animator's emote shows (not covered).
+                    // The emote is the injured wave: only a limping body sends one.
                     if (_state != null && _state.Snapshot.LimpSide != LimpSide.None)
                     {
                         _waveSequence++;

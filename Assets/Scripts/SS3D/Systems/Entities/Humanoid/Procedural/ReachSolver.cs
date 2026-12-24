@@ -251,23 +251,24 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         }
 
         /// <summary>
-        /// For a goal still out of reach (a whole-body action's, a punch's): moves the hips toward it by what is missing (up to
+        /// For a goal still out of reach (a whole-body action's): moves the hips toward it by what is missing (up to
         /// <paramref name="maxCrouch"/>) and bends the legs so the feet stay where they were.
         /// </summary>
-        internal static void CrouchToward(ProceduralFrame frame, TwoBoneChain arm, Vector3 goal, float armReach, float maxCrouch)
+        private static void CrouchToward(ProceduralFrame frame, TwoBoneChain arm, Vector3 goal, float armReach, float maxCrouch)
+        {
+            MoveHipsKeepingFeet(frame, MissingReach(arm, goal, armReach, maxCrouch));
+        }
+
+        /// <summary>The way from the shoulder to <paramref name="goal"/> that the arm cannot reach, at most <paramref name="most"/> metres.</summary>
+        internal static Vector3 MissingReach(TwoBoneChain arm, Vector3 goal, float armReach, float most)
         {
             Vector3 toGoal = goal - arm.Upper.position;
             float beyond = toGoal.magnitude - armReach;
-            if (beyond <= 0.002f || maxCrouch <= 0f)
-            {
-                return;
-            }
-
-            MoveHipsKeepingFeet(frame, Vector3.ClampMagnitude(toGoal.normalized * beyond, maxCrouch));
+            return beyond <= 0.002f || most <= 0f ? Vector3.zero : Vector3.ClampMagnitude(toGoal.normalized * beyond, most);
         }
 
         /// <summary>Moves the hips (and all above them) by <paramref name="move"/>, the legs bending so the feet stay where they were.</summary>
-        private static void MoveHipsKeepingFeet(ProceduralFrame frame, Vector3 move)
+        internal static void MoveHipsKeepingFeet(ProceduralFrame frame, Vector3 move)
         {
             if (move.sqrMagnitude < 1e-8f)
             {

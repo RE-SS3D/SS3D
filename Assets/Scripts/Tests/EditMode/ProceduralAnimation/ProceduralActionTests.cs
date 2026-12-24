@@ -186,6 +186,17 @@ namespace EditorTests
         }
 
         [Test]
+        public void ActionClock_AReachBlendsInLonger_ButIsDoneByItsContact()
+        {
+            Assert.That(ActionClock.ReachBlendIn(0.1f, 0.3f), Is.EqualTo(0.15f).Within(1e-5f), "The eased blend is not longer.");
+            foreach (int clip in new[] { InteractionAnimation.Reach, InteractionAnimation.Shove, InteractionAnimation.FloorPickup, InteractionAnimation.FloorPutDown })
+            {
+                float contact = InteractionAnimation.ContactSeconds(clip);
+                Assert.That(ActionClock.ReachBlendIn(InteractionAnimation.EntrySeconds, contact), Is.LessThan(contact), $"Clip {clip} is still blending in at contact.");
+            }
+        }
+
+        [Test]
         public void ActionClock_SplitsTheFrameThatPassesTheStrike()
         {
             // At twice the speed, 0.1 s of action is left before the strike: 0.05 s real, then 0.05 s at natural speed.

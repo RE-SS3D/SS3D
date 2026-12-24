@@ -11,11 +11,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private SecondOrderVector _torsoFollow;
         private Vector3 _torsoLag;
         private readonly UpperBodyTurn _upperTurn = new();
+        private TurnSide _leadSide;
 
         /// <summary>Settles the springs where the body is now (first frame, teleports).</summary>
         public void Reset(float rootYaw, Vector3 hips)
         {
             _upperTurn.Reset(rootYaw);
+            _leadSide.Reset();
             _torsoFollow.Reset(hips);
             _torsoLag = Vector3.zero;
         }
@@ -41,7 +43,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             float rootYaw = frame.Root.eulerAngles.y;
             Vector3 intended = new(frame.State.IntendedVelocity.x, 0f, frame.State.IntendedVelocity.z);
             float lead = frame.State.HasIntent && intended.sqrMagnitude > 0.04f
-                ? Mathf.DeltaAngle(rootYaw, Quaternion.LookRotation(intended).eulerAngles.y)
+                ? _leadSide.Keep(Mathf.DeltaAngle(rootYaw, Quaternion.LookRotation(intended).eulerAngles.y), frame.Motion.YawRate)
                 : frame.Motion.YawRate * frame.Body.TurnLeadSeconds;
             _upperTurn.Step(rootYaw, lead * (1f - combatBlend), frame.Body, dt);
         }
@@ -56,7 +58,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             // Counters the hips' stride turn, and takes back the share of the stance's twist the hips no longer hold.
             float counterYaw = (-pelvisYaw * body.ChestCounterYaw)
                 + ((frame.Measure.PelvisYaw - frame.Measure.ShoulderYaw) * frame.Blends.SquareUp);
-            float roll = body.PelvisRoll * (ProceduralMath.SwingArc(frame.Gait.Left) - ProceduralMath.SwingArc(frame.Gait.Right));
+            float roll = body.PelvisRoll * (frame.Gait.Left.StrideArc - frame.Gait.Right.StrideArc);
 
             float max = body.MaxTorsoFollow;
             float followPitch = Mathf.Clamp((_torsoLag.y * body.TorsoFlexPerMetre) + (_torsoLag.z * body.TorsoTiltPerMetre), -max, max);

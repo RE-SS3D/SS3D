@@ -268,9 +268,7 @@ namespace SS3D.Tests
                 Assert.IsTrue(state.Snapshot.IsFloating && state.Snapshot.IsHovering, "It floats, upright and in control");
                 Assert.AreEqual(0f, state.Snapshot.MovementSpeed, "No walking cycle: nothing publishes a walk");
                 Assert.IsNotNull(pose, "A human body poses procedurally");
-                Assert.IsTrue(pose.Covered, "The procedural body poses it, arms and aim as on the deck");
-                Animator animator = Body.GetComponent<Animator>();
-                Assert.That(animator.GetFloat(Animations.Humanoid.FloatRate), Is.LessThan(0.5f), "Its legs only steady themselves: the floating clip plays slowly");
+                Assert.IsTrue(pose.HidesAnimatorPose, "The procedural body poses it, arms and aim as on the deck");
                 JetpackVisuals visuals = Body.GetComponent<JetpackVisuals>();
                 Assert.That(visuals.FlameLength, Is.GreaterThan(0.05f), "The thrusters burn: a flame out of each");
 
@@ -291,7 +289,6 @@ namespace SS3D.Tests
                 gear.ServerSetJetpack(false);
                 yield return WaitFor(() => !controller.JetpackThrusts, "the jetpack goes off");
                 yield return WaitFor(() => state.Snapshot.IsFloating && !state.Snapshot.IsHovering, "off, it floats as any body does");
-                yield return WaitFor(() => Mathf.Approximately(animator.GetFloat(Animations.Humanoid.FloatRate), 1f), "off, the floating clip plays at its own pace again");
                 Assert.AreEqual(0f, visuals.FlameLength, "Off, the thrusters go out");
                 for (float elapsed = 0f; elapsed < 0.5f; elapsed += Time.deltaTime)
                 {

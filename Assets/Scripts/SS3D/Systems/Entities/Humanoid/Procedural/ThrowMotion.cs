@@ -353,14 +353,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             hand.x *= side;
             elbow.x *= side;
             Vector3 target = arm.Upper.position + (toward * (hand * (arm.Length * 0.98f)));
-            Quaternion upper = arm.Upper.localRotation;
-            Quaternion lower = arm.Lower.localRotation;
-            arm.Solve(target, toward * elbow);
-            if (Weight < 1f)
-            {
-                arm.Upper.localRotation = Quaternion.Slerp(upper, arm.Upper.localRotation, Weight);
-                arm.Lower.localRotation = Quaternion.Slerp(lower, arm.Lower.localRotation, Weight);
-            }
+            arm.Solve(target, toward * elbow, Weight);
         }
 
         /// <summary>The pose at <paramref name="time"/>: a smooth curve through the keys, each key's slope that of its neighbours.</summary>

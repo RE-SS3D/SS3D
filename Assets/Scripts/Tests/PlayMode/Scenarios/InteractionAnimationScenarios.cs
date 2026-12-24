@@ -103,7 +103,7 @@ namespace SS3D.Tests
             state.ServerSetProceduralBody(procedural);
             if (procedural)
             {
-                yield return WaitFor(() => Body.TryGetComponent(out ProceduralGameBody body) && body.Procedural != null && body.Procedural.CoverWeight >= 0.999f,
+                yield return WaitFor(() => Body.TryGetComponent(out ProceduralGameBody body) && body.HidesAnimatorPose,
                     "the procedural body draws the standing body", 3f);
             }
             else
