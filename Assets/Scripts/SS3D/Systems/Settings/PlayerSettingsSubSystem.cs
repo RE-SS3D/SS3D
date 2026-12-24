@@ -83,7 +83,7 @@ namespace SS3D.Systems.Settings
             UnityEngine.Application.focusChanged += HandleFocusChanged;
             AddHandle(UpdateEvent.AddListener(HandleUpdate));
             _display.Enable(transform);
-            _display.ApplyAll(Settings.Display);
+            _display.ApplyAtBoot(Settings.Display);
             ApplyWorld();
         }
 
