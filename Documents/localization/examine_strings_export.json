@@ -1,6 +1,6 @@
 {
     "Version": 1,
-    "ExportedAt": "2026-12-24T20:57:23.7350743Z",
+    "ExportedAt": "2026-12-24T23:13:49.0469315Z",
     "Entries": [
         {
             "AssetPath": "Assets/Content/Data/Examine/String/Entities/Fauna/Cleanbot.asset",
@@ -92,6 +92,13 @@
             "DescriptionKey": "furniture.drain.desc",
             "EnName": "Floor drain",
             "EnDescription": "A grate in the floor. Liquid runs to it and away."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Generic/JanitorialCart.asset",
+            "NameKey": "furniture.generic.janitorial_cart.name",
+            "DescriptionKey": "furniture.generic.janitorial_cart.desc",
+            "EnName": "Janitorial Cart",
+            "EnDescription": "This is the alpha and omega of sanitation."
         },
         {
             "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Generic/Jukebox.asset",
@@ -556,6 +563,13 @@
             "EnDescription": "Vends hot beverages."
         },
         {
+            "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Machines/Vendors/VendorJaniDrobe.asset",
+            "NameKey": "furniture.machines.vendors.vendor_jani_drobe.name",
+            "DescriptionKey": "furniture.machines.vendors.vendor_jani_drobe.desc",
+            "EnName": "JaniDrobe",
+            "EnDescription": "A self cleaning vending machine capable of dispensing clothing for janitors."
+        },
+        {
             "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Machines/Vendors/VendorRobustSoftDrinks.asset",
             "NameKey": "furniture.machines.vendors.vendor_robust_soft_drinks.name",
             "DescriptionKey": "furniture.machines.vendors.vendor_robust_soft_drinks.desc",
@@ -672,6 +686,13 @@
             "NameKey": "furniture.storage.lockers.lockerclown.name",
             "DescriptionKey": "furniture.storage.lockers.lockerclown.desc",
             "EnName": "Clown's Locker",
+            "EnDescription": "A cabinet for storing equipment."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Storage/Lockers/LockerCustodial.asset",
+            "NameKey": "furniture.storage.lockers.lockercustodial.name",
+            "DescriptionKey": "furniture.storage.lockers.lockercustodial.desc",
+            "EnName": "Custodial Closet",
             "EnDescription": "A cabinet for storing equipment."
         },
         {
@@ -990,6 +1011,20 @@
             "EnDescription": "A black backpack with red trim."
         },
         {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Clothing/BiosuitJanitor.asset",
+            "NameKey": "items.clothing.biosuit_janitor.name",
+            "DescriptionKey": "items.clothing.biosuit_janitor.desc",
+            "EnName": "Janitor's Bio Suit",
+            "EnDescription": "A grey and purple suit that keeps the muck of the job off whoever wears it."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Clothing/BiosuitJanitorHood.asset",
+            "NameKey": "items.clothing.biosuit_janitor_hood.name",
+            "DescriptionKey": "items.clothing.biosuit_janitor_hood.desc",
+            "EnName": "Janitor's Bio Hood",
+            "EnDescription": "A hood with a purple visor that keeps the muck off your face."
+        },
+        {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Clothing/CapCaptain.asset",
             "NameKey": "items.clothing.cap_captain.name",
             "DescriptionKey": "items.clothing.cap_captain.desc",
@@ -1207,6 +1242,13 @@
             "EnDescription": "A hard helmet marked POLICE."
         },
         {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Clothing/Janibelt.asset",
+            "NameKey": "items.clothing.janibelt.name",
+            "DescriptionKey": "items.clothing.janibelt.desc",
+            "EnName": "Janibelt",
+            "EnDescription": "A belt for a janitor's tools."
+        },
+        {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Clothing/JumpsuitBotany.asset",
             "NameKey": "items.clothing.jumpsuit_botany.name",
             "DescriptionKey": "items.clothing.jumpsuit_botany.desc",
@@ -1233,6 +1275,13 @@
             "DescriptionKey": "items.clothing.jumpsuit_grey.desc",
             "EnName": "Grey Jumpsuit",
             "EnDescription": "A regular issue jumpsuit from Nanotrasen, this one is grey."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Clothing/JumpsuitJanitor.asset",
+            "NameKey": "items.clothing.jumpsuit_janitor.name",
+            "DescriptionKey": "items.clothing.jumpsuit_janitor.desc",
+            "EnName": "Janitor's Jumpsuit",
+            "EnDescription": "A grey and purple jumpsuit for whoever keeps the station clean."
         },
         {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Clothing/JumpsuitMedical.asset",
@@ -2509,6 +2558,27 @@
             "EnDescription": "A skeletal limb wrapped in pseudomuscles, with a low-conductivity case."
         },
         {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Storage/Objects/LightBoxBulbs.asset",
+            "NameKey": "items.storage.light_box_bulbs.name",
+            "DescriptionKey": "items.storage.light_box_bulbs.desc",
+            "EnName": "Box of Light Bulbs",
+            "EnDescription": "A box of replacement light bulbs."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Storage/Objects/LightBoxMixed.asset",
+            "NameKey": "items.storage.light_box_mixed.name",
+            "DescriptionKey": "items.storage.light_box_mixed.desc",
+            "EnName": "Box of Replacement Lights",
+            "EnDescription": "A box of replacement light tubes and bulbs."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Storage/Objects/LightBoxTubes.asset",
+            "NameKey": "items.storage.light_box_tubes.name",
+            "DescriptionKey": "items.storage.light_box_tubes.desc",
+            "EnName": "Box of Light Tubes",
+            "EnDescription": "A box of replacement light tubes."
+        },
+        {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Storage/Objects/Medkit.asset",
             "NameKey": "items.storage.objects.medkit.name",
             "DescriptionKey": "items.storage.objects.medkit.desc",
@@ -2600,6 +2670,20 @@
             "EnDescription": "Whatever you do, don't put this in the nuclear device found in the vault!"
         },
         {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Tools/Custodial/CleanerGrenade.asset",
+            "NameKey": "items.tools.cleaner_grenade.name",
+            "DescriptionKey": "items.tools.cleaner_grenade.desc",
+            "EnName": "Cleaner Grenade",
+            "EnDescription": "A grenade of foaming space cleaner, for cleaning a wide area in a hurry."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Tools/Custodial/LightReplacer.asset",
+            "NameKey": "items.tools.light_replacer.name",
+            "DescriptionKey": "items.tools.light_replacer.desc",
+            "EnName": "Light Replacer",
+            "EnDescription": "A device that puts new lights in. Feed it light bulbs or tubes, whole or broken, or glass."
+        },
+        {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Tools/Custodial/Mop.asset",
             "NameKey": "items.tools.mop.name",
             "DescriptionKey": "items.tools.mop.desc",
@@ -2607,11 +2691,32 @@
             "EnDescription": "A mop. Wet it first; it leaves behind whatever it was wetted with."
         },
         {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Tools/Custodial/PushBroom.asset",
+            "NameKey": "items.tools.push_broom.name",
+            "DescriptionKey": "items.tools.push_broom.desc",
+            "EnName": "Push Broom",
+            "EnDescription": "A wide broom. Held in both hands, it sweeps what lies ahead of you along."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Tools/Custodial/SpaceCleaner.asset",
+            "NameKey": "items.tools.space_cleaner.name",
+            "DescriptionKey": "items.tools.space_cleaner.desc",
+            "EnName": "Space Cleaner",
+            "EnDescription": "BLAM!-brand non-foaming space cleaner!"
+        },
+        {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Tools/Custodial/TrashBag.asset",
             "NameKey": "items.tools.trash_bag.name",
             "DescriptionKey": "items.tools.trash_bag.desc",
             "EnName": "Trash Bag",
             "EnDescription": "It's the heavy-duty black polymer kind. Time to take out the trash!"
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Tools/Custodial/WetFloorSign.asset",
+            "NameKey": "items.tools.wet_floor_sign.name",
+            "DescriptionKey": "items.tools.wet_floor_sign.desc",
+            "EnName": "Wet Floor Sign",
+            "EnDescription": "A folding yellow sign. Caution: wet floor."
         },
         {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Tools/Engineering/Crowbar.asset",

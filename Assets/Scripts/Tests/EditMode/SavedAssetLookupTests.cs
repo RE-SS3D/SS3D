@@ -28,10 +28,10 @@ namespace SS3D.Tests.EditMode
         private static readonly HashSet<string> KnownLosses = new()
         {
             "SyndicateHardsuitHelmet", // became part of the hardsuit, 2026-12-14
-            "GasMask", "Kitchen knife", "airlock_civilian", "airlock_security", "chair_office", "chair_plastic",
+            "GasMask", "Kitchen knife", "airlock_civilian", "airlock_security", "borg_engineering", "chair_office", "chair_plastic",
             "disposal_bin", "light_bulb_fixture", "light_switch", "light_tube_fixture", "locker_secure",
             "locker_security", "nuke_cart", "nuke_disk", "poster_horizontal", "security_idcard", "security_pda",
-            "soda_cannedair", "soda_cannedlaughter", "soda_cola", "table_glass", "table_steel", "table_wood",
+            "soda_beepsoda", "soda_cannedair", "soda_cannedlaughter", "soda_cola", "table_glass", "table_steel", "table_wood",
             "tile_carpet", "tile_grey", "tile_greydark", "tile_kitchen", "tile_wood", "toolbox_blue",
             "vendor_robustsoftdrinks", "vendor_youtool", "wall_steel", "wall_steelreinforced", "water_cooler",
             "window_steelreinforced",

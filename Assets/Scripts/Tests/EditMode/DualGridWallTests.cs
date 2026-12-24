@@ -407,12 +407,12 @@ namespace SS3D.Tests.EditMode
                 Assert.AreEqual(6 * glass.vertexCount, endPane.vertexCount);
 
                 // Quarters with frames draw them over the whole-tile piece, as the shuttle window does over its floor.
-                foreach (DualGridQuarter quarter in new[] { DualGridQuarter.Outer, DualGridQuarter.EdgeN, DualGridQuarter.CapN })
+                foreach (DualGridQuarter quarter in new[] { DualGridQuarter.EdgeE, DualGridQuarter.EdgeN, DualGridQuarter.CapE, DualGridQuarter.CapN })
                     kit.EditorSet(quarter, glass, glass);
 
                 framed = DualGridWallMeshes.Build(kit, end, false);
                 Assert.AreEqual(straight.vertexCount + endPane.vertexCount, framed.vertexCount);
-                foreach (DualGridQuarter quarter in new[] { DualGridQuarter.Outer, DualGridQuarter.EdgeN, DualGridQuarter.CapN })
+                foreach (DualGridQuarter quarter in new[] { DualGridQuarter.EdgeE, DualGridQuarter.EdgeN, DualGridQuarter.CapE, DualGridQuarter.CapN })
                     kit.EditorSet(quarter, null, glass);
 
                 // An L joining south and west: the corner piece turned half a turn.
