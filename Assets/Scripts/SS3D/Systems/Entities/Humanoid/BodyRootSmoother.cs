@@ -1,3 +1,4 @@
+using SS3D.Systems.Shuttles;
 using UnityEngine;
 
 namespace SS3D.Systems.Entities.Humanoid
@@ -21,6 +22,14 @@ namespace SS3D.Systems.Entities.Humanoid
         private Quaternion _toRotation = Quaternion.identity;
         private Vector3 _drawnPosition;
         private Quaternion _drawnRotation = Quaternion.identity;
+
+        /// <summary>How long a jump taken over (<see cref="Absorb"/>) takes to fade (seconds).</summary>
+        private const float AbsorbSeconds = 0.5f;
+
+        /// <summary>What is left to fade of the jumps taken over, and since when.</summary>
+        private Vector3 _absorbed;
+        private float _absorbedFor;
+        private bool _restarted;
 
         /// <summary>The last tick stepped, so frames draw between its start and end.</summary>
         private bool _easing;
@@ -59,12 +68,29 @@ namespace SS3D.Systems.Entities.Humanoid
             _fromRotation = rotation;
         }
 
+        /// <summary>
+        /// Before the step: a reconcile moved the root for no fault of the owner's (it changed grids, which peers show at
+        /// different ticks). The step runs from where the server says, and the draw gets there over half a second.
+        /// </summary>
+        public void Absorb(Transform root)
+        {
+            if (!_restarted && _easing)
+            {
+                _absorbed = Offset + _fromPosition - root.position;
+                _absorbedFor = 0f;
+                _fromPosition = root.position;
+            }
+        }
+
+        private Vector3 Offset => _absorbed * (1f - Mathf.SmoothStep(0f, 1f, _absorbedFor / AbsorbSeconds));
+
         /// <summary>After the step: frames draw from the pose it started at to where it left the root.</summary>
         public void EndStep(Transform root)
         {
             _toPosition = root.position;
             _toRotation = root.rotation;
             _easing = true;
+            _restarted = false;
         }
 
         /// <summary>No step this tick (the body can't move, or isn't this peer's): the root is left alone.</summary>
@@ -79,6 +105,7 @@ namespace SS3D.Systems.Entities.Humanoid
 
             _easing = false;
             _drew = false;
+            _absorbed = Vector3.zero;
         }
 
         /// <summary>
@@ -90,10 +117,24 @@ namespace SS3D.Systems.Entities.Humanoid
             _fromPosition = root.position;
             _fromRotation = root.rotation;
             _drew = false;
+            _restarted = true;
+            _absorbed = Vector3.zero;
+        }
+
+        /// <summary>The grid the body is on moved the root: the step's poses move with it, so the easing goes on aboard.</summary>
+        public void Carry(in GridShift shift)
+        {
+            _fromPosition = shift.Point(_fromPosition);
+            _fromRotation = shift.Rotation(_fromRotation);
+            _toPosition = shift.Point(_toPosition);
+            _toRotation = shift.Rotation(_toRotation);
+            _drawnPosition = shift.Point(_drawnPosition);
+            _drawnRotation = shift.Rotation(_drawnRotation);
+            _absorbed = shift.Direction(_absorbed);
         }
 
         /// <summary>Each frame: draws the root <paramref name="share"/> (0–1) of the way through the last step.</summary>
-        public void Draw(Transform root, float share)
+        public void Draw(Transform root, float share, float seconds = 0f)
         {
             if (!_easing)
             {
@@ -117,7 +158,8 @@ namespace SS3D.Systems.Entities.Humanoid
             }
 
             share = Mathf.Clamp01(share);
-            Show(root, Vector3.Lerp(_fromPosition, _toPosition, share), Quaternion.Slerp(_fromRotation, _toRotation, share));
+            _absorbedFor += seconds;
+            Show(root, Offset + Vector3.Lerp(_fromPosition, _toPosition, share), Quaternion.Slerp(_fromRotation, _toRotation, share));
         }
 
         /// <summary>

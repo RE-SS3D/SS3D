@@ -52,6 +52,9 @@ namespace SS3D.Systems.Entities.Humanoid
         /// </summary>
         public uint SeenTick;
 
+        /// <summary>The moving grid <see cref="Intent"/> and <see cref="FacingYaw"/> are relative to (<see cref="BodyGridFrame"/>); 0 is the world.</summary>
+        public ushort Grid;
+
         private uint _tick;
 
         public readonly bool Has(BodyMoveFlags flag) => (Flags & flag) != 0;
@@ -114,6 +117,9 @@ namespace SS3D.Systems.Entities.Humanoid
         /// so until then it stands where the first such reconcile put it, not sliding along under the falling hips (P5.2).
         /// </summary>
         public bool Down;
+
+        /// <summary>The moving grid the pose and the vectors are relative to (<see cref="BodyGridFrame"/>); 0 is the world.</summary>
+        public ushort Grid;
         private uint _tick;
 
         /// <summary>

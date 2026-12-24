@@ -3,6 +3,7 @@ using FishNet;
 using SS3D.Core;
 using SS3D.Core.WorldReadiness;
 using SS3D.Systems.Gravity;
+using SS3D.Systems.Shuttles;
 using SS3D.Systems.Tile;
 using SS3D.Systems.WorldReadiness;
 using UnityEngine;
@@ -40,6 +41,11 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         /// </summary>
         public static HumanoidSupportState GetDeckAt(Vector3 worldPosition)
         {
+            if (ShuttleGrid.At(worldPosition) != null)
+            {
+                return HumanoidSupportState.Supported;
+            }
+
             if (!SubSystems.TryGet(out TileSubSystem tiles)
                 || tiles.CurrentMap == null
                 || tiles.QueryService == null)

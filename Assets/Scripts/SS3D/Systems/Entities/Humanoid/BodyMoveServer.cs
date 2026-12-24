@@ -1,4 +1,5 @@
 using SS3D.Systems.Entities.Humanoid.Body;
+using SS3D.Systems.Shuttles;
 using UnityEngine;
 
 namespace SS3D.Systems.Entities.Humanoid
@@ -100,7 +101,7 @@ namespace SS3D.Systems.Entities.Humanoid
         public static uint Stamp(uint motionTick, uint serverTick) =>
             serverTick > MaxLagTicks ? System.Math.Max(motionTick, serverTick - MaxLagTicks) : motionTick;
 
-        public bool TryCapture(Component body, BodyMotionBuffer ownerMotion, HumanoidBodyStateMachine state, uint serverTick,
+        public bool TryCapture(Component body, BodyMotionBuffer ownerMotion, HumanoidBodyStateMachine state, GridRider rider, uint serverTick,
             out BodyMotionSample sample)
         {
             sample = default;
@@ -122,9 +123,13 @@ namespace SS3D.Systems.Entities.Humanoid
                 sample = state.MotionNow(tick);
             }
 
+            // The owner may have made it on another grid than the server's step has the body on.
+            BodyGridFrame.ToWorld(ref sample);
+
             sample.Tick = tick;
             sample.RootPosition = _living.transform.position;
             sample.RootRotation = _living.transform.rotation;
+            BodyGridFrame.ToGrid(ref sample, rider);
             return true;
         }
 

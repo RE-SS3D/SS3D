@@ -40,6 +40,18 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             return (ushort)((speedSteps << 8) | (code & 0xFF));
         }
 
+        /// <summary><paramref name="code"/> with its heading turned by <paramref name="degrees"/>, for a body on a moving grid.</summary>
+        public static ushort Turn(ushort code, float degrees)
+        {
+            if (code == None || code == 0)
+            {
+                return code;
+            }
+
+            int direction = ((code & 0xFF) + Mathf.RoundToInt(degrees / 360f * 256f)) & 0xFF;
+            return (ushort)((code & 0xFF00) | direction);
+        }
+
         /// <summary>False for <see cref="None"/>; otherwise the intended planar world velocity, m/s.</summary>
         public static bool TryDecode(ushort code, out Vector3 velocity)
         {

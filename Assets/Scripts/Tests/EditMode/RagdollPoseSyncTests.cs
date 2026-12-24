@@ -65,7 +65,7 @@ namespace SS3D.Tests.EditMode
                 Assert.Less(Quaternion.Angle(sent.BoneRotations[i], received.BoneRotations[i]), 0.2f, $"bone {i}");
             }
 
-            Assert.LessOrEqual(length, 4 + 1 + 12 + 4 + 12 + 1 + Bones * 4, "rotations pack to 4 bytes");
+            Assert.LessOrEqual(length, 4 + 1 + 1 + 12 + 4 + 12 + 1 + Bones * 4, "rotations pack to 4 bytes, and no grid to 1");
         }
 
         [Test]

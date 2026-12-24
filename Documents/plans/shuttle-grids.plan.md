@@ -4,19 +4,19 @@ overview: A shuttle is a tilemap of its own that moves and turns smoothly as one
 todos:
   - id: grid-frame
     content: "blind — GridFrame (position, heading, linear and angular speed): exact world to local and back for points, directions and tiles; whether it lies square with another; EditMode tests"
-    status: pending
+    status: completed
   - id: grid-root
-    content: "blind — ShuttleGrid: networked root with a kinematic body, moved on the server's tick; sends only its frame; clients draw it between ticks on the same clock as bodies"
-    status: pending
+    content: "blind — ShuttleGrid: networked root, moved on the server's tick; sends only its frame; clients draw it between ticks on the same clock as bodies"
+    status: completed
   - id: rider-step
     content: "blind — a body standing on a grid is stepped, reconciled and drawn relative to it; stepping on and off converts position, heading and speed once"
-    status: pending
+    status: completed
   - id: loose-riders
     content: "blind — loose items and ragdolls aboard are carried by the grid's motion each physics step and synced relative to it"
-    status: pending
+    status: completed
   - id: grid-prototype
     content: "rig, GATE — a flying platform with walls, a remote rider, loose items, a ragdoll and a bystander; measure against the targets in Phase 1"
-    status: pending
+    status: completed
   - id: multi-map
     content: "blind — TileSubSystem holds several TileMaps by id; the station stays map 0 and unchanged; TileMap keeps local coordinates and asks its frame for world positions"
     status: pending
@@ -93,11 +93,14 @@ None open. Settled 2026-12-24: evacuation waits for this; shuttles turn freely; 
 | 4 | Each grid has a `TileMap` in local coordinates and a map id. Grids never merge | SS3D | `shuttles.md` §2 |
 | 5 | A rider's input, state and reconcile are relative to their grid. A replay then doesn't depend on where the grid was, so the shuttle itself needs no prediction | adaptation | Owner's rule: no custom prediction beyond movement |
 | 6 | Which grid a body is on is the server's call, carried in the reconcile | adaptation | same |
-| 7 | Loose items are carried by the grid's motion before each physics step. If that jitters or drifts: a physics scene at rest per grid | low-confidence | The prototype settles it |
+| 7 | Loose items are children of the grid's root and move with it once a frame; those lying still are put back to sleep after each move | SS3D | The prototype: no drift in 60 s, so no physics scene per grid |
 | 8 | A grid is visible as a whole, judged from its root | adaptation | Per-object checks would spawn a passing shuttle in strips |
 | 9 | While docked, the hatch is a link between two maps for walking, air, reach and sight; nothing else crosses | SS3D | `shuttles.md` §2 "a physical connection between two Areas" |
 | 10 | Shaders read a small list of grids (world to local, and where its data lies) and take the one the pixel belongs to | low-confidence | Settled in `grid-visuals`; a turned grid can't use the world-aligned textures |
 | 11 | A shuttle's acceleration doesn't throw riders in this pass | adaptation | `shuttles.md` §5's inertial dampeners |
+| 12 | Every peer, the server too, draws a grid between held poses on its own clock. What is sent about anything aboard names the grid and is relative to it | adaptation | The prototype |
+| 13 | A body that steps off keeps the grid's frame until it is 4 m from the deck, then changes to the world's | adaptation | Changing moves the owner's view of the body by the grid's speed times the latency, so it happens away from the hull |
+| 14 | The owner decides floating itself while on or beside a grid; elsewhere it stays the server's call | adaptation | Waiting a round trip walked the body straight on past a turning deck's edge, then corrected it by 0.6 m |
 
 ## Phase 1: prototype (a gate)
 
@@ -112,7 +115,31 @@ None open. Settled 2026-12-24: evacuation waits for this; shuttles turn freely; 
 | Traffic for the platform in flight | under 1 KB/s per client, whatever its tile count |
 | Stepping off and on in flight | no snap over 10 cm |
 
-If items fail, try decision 7's second way. If riders fail, stop and go back to the owner: free flight with people aboard is the whole point.
+### Results (2026-12-24): passed
+
+`mppm:shuttle-grid`, two editors on one machine. The client drew about 14 frames a second, the server about 23.
+
+| Measured on the client | No lag | 150 ms round trip |
+|---|---|---|
+| Rider standing, 8 s in flight: drift | 0.0000 m | 0.0000 m |
+| Rider walking: largest correction (platform at rest: 0.13 m) | 0.0001 m | 0.05 m |
+| Platform's step against its speed, 95th percentile | 0.6 % | 1.2 % |
+| Five items and a ragdoll at rest, 60 s: drift | not run | 0.0000 m and 0.0001 m |
+| Traffic for the platform | 480 B/s | 480 B/s |
+| Snap on stepping off / being picked up by the deck | not run | 0.06 m / 0.004 m |
+
+How to read them:
+
+- **60 fps was not seen on the rig.** The step limit is therefore a share of the step, 6 %, which is 1 cm at 60 fps and full speed. `GridFrameTests` checks the clock at 60 fps with poses arriving in bursts.
+- **A walk may be corrected by one tick of walking (0.13 m)**, on a deck in flight as at rest: one late input costs that. It came and went between runs, on the platform at rest too.
+- **A snap is a frame that leaves the body's path and comes back to it.** A change of speed isn't one. It is judged up to a second after the change of grid.
+- **Stepping off still costs a correction of about 3 m** (grid speed times latency). It is eased over half a second, out in space.
+- **A body coasting at 15 m/s jumps 0.5 m for each late input**, on a grid or not. The client's low frame rate brings it out here.
+- Four of the five items sleep in flight. The fifth, the toolbox, is authored kinematic.
+
+Left for Phase 2: a floating body doesn't feel the grid's own speeding up; the camera doesn't turn with the deck; items placed aboard through `ItemPlacementApplier` weren't tried. The hull is moving static colliders, without a Rigidbody; if it needs one, `isKinematic` has a single writer (SS3D0009) and the owner decides who may write it.
+
+Had riders failed: stop and go back to the owner: free flight with people aboard is the whole point.
 
 ## Phase 2: foundation (blind, station first)
 

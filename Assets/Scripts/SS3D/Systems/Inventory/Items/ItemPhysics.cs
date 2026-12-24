@@ -1,4 +1,5 @@
 using SS3D.Systems.Entities.Humanoid.Body;
+using SS3D.Systems.Shuttles;
 using SS3D.Systems.Tile;
 using UnityEngine;
 
@@ -96,10 +97,21 @@ namespace SS3D.Systems.Inventory.Items
             return true;
         }
 
-        /// <summary>For a physical item, a few times a second (<see cref="ItemSubSystem"/>): keep it in the station and follow floor support.</summary>
+        /// <summary>A few times a second (<see cref="ItemSubSystem"/>): keep a loose item on its grid, a physical one in the station, and have it follow floor support.</summary>
         public void ServerCheckSupport(Item item, Rigidbody body)
         {
-            if (body == null || body.isKinematic)
+            if (body == null)
+            {
+                return;
+            }
+
+            // One authored kinematic stays where it was put, but the deck it was put on may move.
+            if (item.Holder.Kind == HolderKind.None)
+            {
+                GridCargo.ServerFollow(item, body);
+            }
+
+            if (body.isKinematic)
             {
                 return;
             }
