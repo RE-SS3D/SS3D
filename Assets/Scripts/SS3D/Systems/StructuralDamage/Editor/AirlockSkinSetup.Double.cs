@@ -75,6 +75,8 @@ namespace SS3D.Systems.StructuralDamage.Editor
             // Panels at the leaves' outer edges, where the double model has its slots; notes stay mid-leaf.
             Shift(rightDoor.Find("RightPanel"), -0.5f);
             Shift(leftDoor.Find("LeftPanel"), 0.5f);
+            Shift(rightDoor.Find("RightWires"), -0.5f);
+            Shift(leftDoor.Find("LeftWires"), 0.5f);
             Shift(rightDoor.Find("NoteBack"), -0.25f);
             Shift(leftDoor.Find("NoteFront"), 0.25f);
 

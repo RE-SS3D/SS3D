@@ -100,6 +100,34 @@ namespace EditorTests
         }
 
         [Test]
+        public void EverySkin_HidesTheSharedWiresBehindItsHatchCovers()
+        {
+            Mesh shared = null;
+            foreach (TileObjectSo tile in FamilyTiles())
+            {
+                string name = tile.NameString;
+                GameObject prefab = PrefabOf(tile);
+                SerializedObject hatch = new(prefab.GetComponent<SS3D.Systems.Engineering.MaintenancePanel>());
+                SerializedProperty covers = hatch.FindProperty("_covers");
+                SerializedProperty insides = hatch.FindProperty("_insides");
+                Assert.That(covers.arraySize, Is.EqualTo(2), name);
+                Assert.That(insides.arraySize, Is.EqualTo(2), name);
+                for (int i = 0; i < insides.arraySize; i++)
+                {
+                    Transform cover = ((GameObject)covers.GetArrayElementAtIndex(i).objectReferenceValue).transform;
+                    GameObject wires = (GameObject)insides.GetArrayElementAtIndex(i).objectReferenceValue;
+                    Mesh mesh = wires.GetComponent<MeshFilter>().sharedMesh;
+                    shared = shared != null ? shared : mesh;
+                    Assert.That(mesh, Is.Not.Null.And.SameAs(shared), name + ": every door draws the one mesh");
+                    Assert.That(wires.activeSelf, Is.False, name + ": off while the hatch is shut");
+                    Assert.That(wires.transform.parent, Is.SameAs(cover.parent), name);
+                    Assert.That(Vector3.Distance(wires.transform.localPosition, cover.localPosition), Is.LessThan(0.001f), name + ": behind its cover");
+                    Assert.That(Quaternion.Angle(wires.transform.localRotation, cover.localRotation), Is.LessThan(0.1f), name);
+                }
+            }
+        }
+
+        [Test]
         public void EverySkin_IsOneFamilyOfSolidAndGlassSingleAndDoubleDoors()
         {
             foreach (IGrouping<string, string> family in FamilyTiles()

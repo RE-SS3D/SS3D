@@ -12,7 +12,8 @@ namespace SS3D.Editor
     /// Gives every airlock and vending machine prefab a maintenance panel and the wires behind it: a
     /// <see cref="MaintenancePanel"/> (screwdriver), <see cref="MachineWiring"/> and the <c>WirePanelController</c>
     /// window. The hatch covers the screwdriver takes off are a vending machine's <c>MaintPanel</c> mesh and the panel on
-    /// each airlock leaf (<c>AirlockPanel</c>). Airlocks also get the weld beads a welded door shows (<c>AirlockWeld</c>).
+    /// each airlock leaf (<c>AirlockPanel</c>). Behind each cover on a department door goes the one shared
+    /// <c>AirlockWires</c> mesh, off until the hatch opens. Airlocks also get the weld beads a welded door shows (<c>AirlockWeld</c>).
     /// Idempotent: rerunning only fills in what's missing and resets the covers and welds. Tier B recipe, no MenuItem: call <see cref="Run"/>, or
     /// <c>-executeMethod SS3D.Editor.WirePanelPrefabSetup.RunBatch</c>.
     /// </summary>
@@ -24,6 +25,7 @@ namespace SS3D.Editor
         private const string AirlockPanelMesh = "AirlockPanel";
         private const string AirlockFbx = "Assets/Art/Models/Structures/Doors/SS13Airlocks.fbx";
         private const string WeldMesh = "AirlockWeld";
+        private const string WiresMesh = "AirlockWires";
         private static readonly string[] WeldMarkNames = { "WeldFront", "WeldBack" };
 
         // By name: this editor assembly doesn't reference SS3D.Interactions, which the machine-interface controllers
@@ -92,6 +94,55 @@ namespace SS3D.Editor
         }
 
         /// <summary>
+        /// The board, wires and bolts behind each cover: the fbx's AirlockWires mesh beside the cover, in the cover's place
+        /// (they share an origin), drawn with the leaf's own body material. LeftPanel gets LeftWires, RightPanel RightWires.
+        /// Only leaves from the same fbx have the empty hatch for them.
+        /// </summary>
+        private static List<GameObject> SetUpInsides(List<GameObject> covers)
+        {
+            HashSet<string> leafMeshes = new();
+            Mesh wires = null;
+            foreach (UnityEngine.Object asset in AssetDatabase.LoadAllAssetsAtPath(AirlockFbx))
+            {
+                if (asset is Mesh mesh)
+                {
+                    leafMeshes.Add(mesh.name);
+                    wires = mesh.name == WiresMesh ? mesh : wires;
+                }
+            }
+
+            List<GameObject> insides = new();
+            foreach (GameObject cover in covers)
+            {
+                Transform leaf = cover.transform.parent;
+                if (wires == null || leaf == null || !leaf.TryGetComponent(out MeshFilter leafFilter) || leafFilter.sharedMesh == null
+                    || !leafMeshes.Contains(leafFilter.sharedMesh.name))
+                {
+                    continue;
+                }
+
+                string name = cover.name.Replace("Panel", "Wires");
+                Transform existing = leaf.Find(name);
+                GameObject inside = existing != null ? existing.gameObject : new GameObject(name);
+                inside.layer = leaf.gameObject.layer;
+                inside.transform.SetParent(leaf, false);
+                inside.transform.localPosition = cover.transform.localPosition;
+                inside.transform.localRotation = cover.transform.localRotation;
+                inside.transform.localScale = cover.transform.localScale;
+                GetOrAdd<MeshFilter>(inside).sharedMesh = wires;
+                MeshRenderer renderer = GetOrAdd<MeshRenderer>(inside);
+                renderer.sharedMaterial = leaf.GetComponent<MeshRenderer>().sharedMaterials[0];
+                // Station structures keep probes off (SrpBatcherInstancingTests).
+                renderer.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
+                renderer.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
+                inside.SetActive(false);
+                insides.Add(inside);
+            }
+
+            return insides;
+        }
+
+        /// <summary>
         /// The weld beads a welded door shows: the fbx's AirlockWeld strip down the seam between the leaves, once on each
         /// face, hidden until the door is welded. A door without the standard leaves (the external airlock) gets none.
         /// </summary>
@@ -124,7 +175,12 @@ namespace SS3D.Editor
                 mark.transform.localScale = Vector3.one;
                 GetOrAdd<MeshFilter>(mark).sharedMesh = mesh;
                 MeshRenderer markRenderer = GetOrAdd<MeshRenderer>(mark);
-                markRenderer.sharedMaterial = leafRenderer.sharedMaterials[0];
+                // The leaves draw a *Doorway copy, clipped to the doorway; a mark stays put and keeps the plain material it has.
+                if (markRenderer.sharedMaterial == null)
+                {
+                    markRenderer.sharedMaterial = leafRenderer.sharedMaterials[0];
+                }
+
                 // Station structures keep probes off (SrpBatcherInstancingTests).
                 markRenderer.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
                 markRenderer.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
@@ -202,6 +258,14 @@ namespace SS3D.Editor
                 for (int i = 0; i < covers.Count; i++)
                 {
                     coverList.GetArrayElementAtIndex(i).objectReferenceValue = covers[i];
+                }
+
+                List<GameObject> insides = kind == WireKind.Airlock ? SetUpInsides(covers) : new List<GameObject>();
+                SerializedProperty insideList = panelData.FindProperty("_insides");
+                insideList.arraySize = insides.Count;
+                for (int i = 0; i < insides.Count; i++)
+                {
+                    insideList.GetArrayElementAtIndex(i).objectReferenceValue = insides[i];
                 }
 
                 panelData.ApplyModifiedPropertiesWithoutUndo();
