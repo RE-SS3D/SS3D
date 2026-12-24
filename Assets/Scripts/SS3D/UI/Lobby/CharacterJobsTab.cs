@@ -288,7 +288,7 @@ namespace SS3D.UI.Lobby
         private void BuildFallback()
         {
             _fallbackBar.Clear();
-            _fallbackBar.Add(LobbyUi.Text("if none of my jobs is open", "charwin-jobs__fallback-label"));
+            _fallbackBar.Add(LobbyUi.Text("if none of my preferred jobs are available:", "charwin-jobs__fallback-label"));
             VisualElement choice = LobbyUi.Box("charwin__seg");
             choice.AddToClassList("charwin__seg--wide");
             choice.Add(Radio("charwin-fallback-assistant", JobFallback.Assistant, "become " + _fallbackJob.ToLowerInvariant(),
