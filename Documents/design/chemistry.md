@@ -150,6 +150,15 @@ Drink raises one level, how drunk the body is, on /tg/'s scale and with its thre
 - **Holding the use key drinks gulp after gulp** (§3), so nobody clicks a glass empty.
 - **The blood keeps room for an injection**, so a drunk can always be treated.
 
+### 8b. Hallucinogens
+
+LSD is /tg/'s mindbreaker toxin (`code/modules/reagents/chemistry/reagents/toxin_reagents.dm`, the drug in its `lsd` pill): one part each of silicon, hydrogen and antitoxin, no heat. It does no damage and has no overdose; more of it only lasts longer. A 10 mL pill creeps up over about half a minute and lasts a few minutes (owner, 2026-12-24: sights, sounds and lines).
+
+- **Sights.** Every colour turns slowly around the wheel and back, and the view breathes. Both are slow and smooth, against motion sickness, as with the drunk's sway (§8a). The HUD keeps its colours.
+- **Sounds that aren't there.** Every 20 to 80 seconds, twice as often at the height of it, the tripping player alone hears something nearby (a door, a shot, a distant blast, breaking glass) or reads a line such as "You feel a tiny prick!" The odds and the words are /tg/'s (`code/modules/hallucination/`).
+- **Nobody else notices anything**, and nothing false is ever said about another player's actions.
+- **Left out for now:** /tg/'s false people, items and fires, which need things in the world only one player sees, and a line for it on the health scanner.
+
 ## 9. Delivery methods
 
 - **Ingestion** (drinks, pills) — slowest onset; enters the bloodstream at a metabolism-gated rate rather than instantly, giving food/drink a real, if minor, timing cost.

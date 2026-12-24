@@ -80,6 +80,7 @@ namespace SS3D.Systems.Substances.Editor
             public bool HoldsCritical;
             public float PainkillerFromMl;
             public float SedationMl;
+            public float TripMl;
         }
 
         /// <summary>/tg/'s 25 base reagents, in its order.</summary>
@@ -134,6 +135,9 @@ namespace SS3D.Systems.Substances.Editor
             Medicine("saline_glucose", "Saline-Glucose", "#dcdcdc"),
             Medicine("mannitol", "Mannitol", "#a0a0ff"),
             Medicine("morphine", "Morphine", "#a9fbfb"),
+
+            // /tg/'s mindbreaker toxin, the drug in its "lsd" pill.
+            new("lsd", "LSD", ReagentCategory.Toxic, "#b31008", Matter.Liquid, 18f, MedicineBoils, 250f),
         };
 
         public static readonly Recipe[] Recipes =
@@ -161,6 +165,9 @@ namespace SS3D.Systems.Substances.Editor
 
             // A batch makes what it used (RecipeTable), so the rest of /tg/'s six parts comes out as water.
             new("morphine", 480f, new[] { ("carbon", 2f), ("hydrogen", 2f), ("ethanol", 1f), ("oxygen", 1f) }, ("morphine", 2f), ("water", 4f)),
+
+            // toxins.dm's mindbreaker, whose multiver is our antitoxin.
+            new("lsd", 0f, new[] { ("silicon", 1f), ("hydrogen", 1f), ("antitoxin", 1f) }, ("lsd", 3f)),
         };
 
         /// <summary>The dose of <paramref name="id"/>, or null for one that does nothing.</summary>
@@ -188,6 +195,9 @@ namespace SS3D.Systems.Substances.Editor
             "saline_glucose" => new Dose { Medicine = true, Rate = 0.02f, OverdoseMl = 60f, Effects = new[] { (BodyPool.Blood, 0.01f) } },
             "mannitol" => new Dose { Medicine = true, Rate = 0.03f, OverdoseMl = 15f, Effects = new[] { (BodyPool.Brain, -3f) } },
             "morphine" => new Dose { Medicine = true, Rate = 0.01f, OverdoseMl = 30f, PainkillerFromMl = 2f, SedationMl = 10f },
+
+            // No harm and no overdose, as /tg/'s: only the trip, about four minutes of it for 10 mL.
+            "lsd" => new Dose { Rate = 0.01f, TripMl = 10f },
 
             "sulfuric_acid" => Poison(0.04f),
             "fluorine" or "radium" => Poison(0.03f),

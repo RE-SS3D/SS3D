@@ -87,7 +87,7 @@ Meson goggles let an engineer read the station's layout through walls, as /tg/'s
 - **The rest of the screen.** While you wear mesons, the world takes a faint green tint (/tg/'s lens colour, `wearable_client_colour`). Rooms in sight are lifted a little out of the dark, as /tg/'s `LIGHTING_CUTOFF_REAL_LOW` does (`rendering-lighting.md` §4). The HUD is not tinted.
 - **Still out of sight.** A wall you see only through mesons is out of sight by §6: you can't examine it or point at it, and nothing that happens there gives you its public line. A departure from /tg/, where a turf you see with `SEE_TURFS` can be examined: the scanner picture is information about the station, not sight of it.
 - **Always on while worn.** Mesons work whenever they are worn over your eyes, with no switch, as /tg/'s are (their `clothing_traits` apply while worn; owner, 2026-12-19: "Always on it is then"). Take them off to stop. Only the wearer sees a difference.
-- **Not here:** /tg/'s supermatter madness immunity (SS3D has no hallucinations), night-vision mesons (a research item in /tg/), and /tg/'s engineering scanner goggles, which put mesons and a T-ray in one pair. The T-ray scanner (§6b) does the T-ray's job.
+- **Not here:** /tg/'s supermatter madness immunity (SS3D's supermatter causes no hallucinations), night-vision mesons (a research item in /tg/), and /tg/'s engineering scanner goggles, which put mesons and a T-ray in one pair. The T-ray scanner (§6b) does the T-ray's job.
 
 ## 6b. T-ray scanner
 

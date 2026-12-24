@@ -71,6 +71,9 @@ namespace SS3D.Systems.ScreenEffects
         /// <summary>The lens bulge at most, so a strong onset never folds the view.</summary>
         private const float MaxLensDistortion = 0.8f;
 
+        /// <summary>Seconds a full <see cref="ScreenEffectType.Trip"/> takes to turn every colour one way, back and the other way.</summary>
+        private const float TripHueSeconds = 24f;
+
         private readonly Dictionary<ScreenEffectType, float> _targetIntensity = new();
         private readonly Dictionary<ScreenEffectType, float> _currentIntensity = new();
 
@@ -646,6 +649,13 @@ namespace SS3D.Systems.ScreenEffects
                 saturation -= heavy * 35f;
             }
 
+            // Tripping: slow and smooth, against motion sickness. A dying body's red cue keeps its colour.
+            float trip = _currentIntensity[ScreenEffectType.Trip];
+            float hueShift = trip * (1f - dying) * 180f * Mathf.Sin(time * 2f * Mathf.PI / TripHueSeconds);
+            lens += trip * (0.1f + (0.1f * Breathe(6.5f)));
+            squeeze += trip * 0.15f * Mathf.Sin(time * 0.9f);
+            chromaticAberration += trip * 0.35f;
+            saturation += trip * 30f;
             ApplyLensDistortion(lens, squeeze, heavy);
 
             // Unconscious ends in a clean flat blackout (previous look) — do not pulse/tint it with dying.
@@ -702,7 +712,7 @@ namespace SS3D.Systems.ScreenEffects
             _chromaticAberration.intensity.value = Mathf.Clamp01(chromaticAberration);
 
             ApplyColorAdjustments(_colorAdjustments, saturation, contrast,
-                Mathf.Max(glare, Mathf.Max(whiteout * WhiteoutPeakExposure, blastFlash * BlastFlashPeakExposure)));
+                Mathf.Max(glare, Mathf.Max(whiteout * WhiteoutPeakExposure, blastFlash * BlastFlashPeakExposure)), hueShift);
 
             ApplyDepthOfField(blur);
 
@@ -847,14 +857,17 @@ namespace SS3D.Systems.ScreenEffects
         /// Overrides only the parameters this frame drives, so the gameplay grade's own contrast and colour filter
         /// show through whenever no cue pulls on them.
         /// </summary>
-        internal static void ApplyColorAdjustments(ColorAdjustments adjustments, float saturation, float contrast, float postExposure)
+        internal static void ApplyColorAdjustments(ColorAdjustments adjustments, float saturation, float contrast, float postExposure,
+            float hueShift = 0f)
         {
             // Either way: shock and dark rooms drain colour, a fire's heat pushes it up.
             adjustments.saturation.overrideState = Mathf.Abs(saturation) > 0.001f;
             adjustments.contrast.overrideState = contrast < -0.001f;
             adjustments.postExposure.overrideState = postExposure > 0.001f;
+            adjustments.hueShift.overrideState = Mathf.Abs(hueShift) > 0.001f;
             adjustments.active = adjustments.saturation.overrideState || adjustments.contrast.overrideState
-                || adjustments.postExposure.overrideState;
+                || adjustments.postExposure.overrideState || adjustments.hueShift.overrideState;
+            adjustments.hueShift.value = Mathf.Clamp(hueShift, -180f, 180f);
             adjustments.postExposure.value = postExposure;
             adjustments.saturation.value = Mathf.Clamp(saturation, -100f, 100f);
             adjustments.contrast.value = Mathf.Clamp(contrast, -100f, 100f);

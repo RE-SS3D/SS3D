@@ -44,7 +44,7 @@ Every substance in the game, gases included, as one `ReagentRegistry` ([matter m
 
 ## Extension points
 
-- A medicine: a dose, reagent and recipe in `Editor/MedicineSeeds.cs`, then run the generator. Pills are [chemistry](chemistry.md)'s.
+- A medicine or a drug: a dose (`TripMl` makes a hallucinogen), reagent and recipe in `Editor/MedicineSeeds.cs`, then run the generator. Pills are [chemistry](chemistry.md)'s.
 - Add reagents/recipes via `ReagentRegistryGenerator` / registry asset; the hub's `SubstancesSubSystem` and `AtmosSubSystem` both hold `CoreReagentRegistry`. Set **Floor** on the asset too, or it pools like water in its own colour; the generator writes the reagent fields and gas forms and leaves **Floor** alone.
 - A new gas: a reagent with its gas form enabled. It takes the next gas index after the core four; atmos's arrays, panels, scrubbers and map editor pick it up. Adding or reordering reagents changes the content hash, so old clients are refused.
 - Code that holds an id string (`ReagentIds`) resolves it once at a `[ReagentIdBoundary]` (SS3D0010) and keeps the `ushort`; gameplay uses `CoreReagents`.
@@ -55,7 +55,7 @@ Every substance in the game, gases included, as one `ReagentRegistry` ([matter m
 ## Pitfalls
 
 - **A syringe can't draw blood:** `CoreReagents.Blood` exists, but `MatterLedger` has no move from a body site to a container. Clothing and body zones don't gate injections yet either ([chemistry.md](../../design/chemistry.md) §9).
-- **Under 255 reagents:** the floor stores a liquid's kind in one byte ([liquids](liquids.md)). The registry holds 135; food and chemistry content will need that widened.
+- **Under 255 reagents:** the floor stores a liquid's kind in one byte ([liquids](liquids.md)). The registry holds 171; food and chemistry content will need that widened.
 - **GC on mixture views:** do not call `List.AsReadOnly()` per hot read — container caches the view; mutators use `_working` / `_entries` directly.
 - **Never seed `_initialMixture` from Unity `Start` on clients:** SyncVar/SyncList writes must be server-only (`OnStartServer`). Pure clients writing fail the smoke denylist.
 - **Never save a reagent index:** saves keep string ids, as an index moves when the registry is reordered. Gas marker fractions are saved by slot with the payload's `gasIds` beside them (`SavedGasMarkerChunkPayload.RecordsFor`).

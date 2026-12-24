@@ -185,6 +185,16 @@ namespace SS3D.Systems.ActionMessages
             { ResetFireAlarm, "{0} resets the fire alarm." },
             { ShockedBy, "{0} was shocked by the {1}!" },
             { DrowsyFelt, "You feel drowsy." },
+            { Tripping.ComesOnLine, "The colours seem brighter than they were." },
+
+            // Hallucinations (chemistry.md §8b), in /tg/'s words: HallucinationRules.Lines picks among them.
+            { "action.false_prick", "You feel a tiny prick!" },
+            { "action.false_ducts", "You hear something squeezing through the ducts..." },
+            { "action.false_itch_arm", "Your arm itches." },
+            { "action.false_itch_back", "Your back itches." },
+            { "action.false_cold", "You feel cold." },
+            { "action.false_wet", "You feel wet." },
+            { "action.false_faint", "You feel faint." },
             { ShockFelt, "You feel a powerful shock coursing through your body!" },
             { SlippedOn, "{0} slips on the {1}!" },
             { SlippedOnFloor, "{0} slips on the wet floor!" },

@@ -32,6 +32,7 @@ namespace SS3D.Systems.Health
             public float Shock;
             public float ShockBuildUp;
             public float Drunk;
+            public float Trip;
         }
 
         public static Intensities Compute(HealthSnapshot snapshot)
@@ -58,6 +59,7 @@ namespace SS3D.Systems.Health
                 Shock = snapshot.IsConscious && !snapshot.PainDulled ? ShockSimulation.FeelIntensity(snapshot.Shock) : 0f,
                 ShockBuildUp = !snapshot.PainDulled && ShockSimulation.IsGoingDown(snapshot) ? 1f : 0f,
                 Drunk = snapshot.IsConscious ? Drunkenness.Sway01(snapshot.Drunk) : 0f,
+                Trip = snapshot.IsConscious ? snapshot.Trip : 0f,
             };
         }
 
@@ -77,6 +79,7 @@ namespace SS3D.Systems.Health
             effects.SetEffect(ScreenEffectType.Shock, intensities.Shock);
             effects.SetEffect(ScreenEffectType.ShockBuildUp, intensities.ShockBuildUp);
             effects.SetEffect(ScreenEffectType.Drunk, intensities.Drunk);
+            effects.SetEffect(ScreenEffectType.Trip, intensities.Trip);
         }
 
         public static void Clear(ScreenEffectsSubSystem effects)
@@ -94,6 +97,7 @@ namespace SS3D.Systems.Health
             effects.SetEffect(ScreenEffectType.Shock, 0f);
             effects.SetEffect(ScreenEffectType.ShockBuildUp, 0f);
             effects.SetEffect(ScreenEffectType.Drunk, 0f);
+            effects.SetEffect(ScreenEffectType.Trip, 0f);
         }
 
         private static float ComputeDyingCritical(HealthSnapshot snapshot)

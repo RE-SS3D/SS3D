@@ -6363,6 +6363,38 @@ MonoBehaviour:
     m_Key: items.parts.circuit_boards.chem_master.desc
     m_Metadata:
       m_Items: []
+  - m_Id: 313954437544779776
+    m_Key: action.trip_felt
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313954437561556992
+    m_Key: action.false_prick
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313954437561556993
+    m_Key: action.false_ducts
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313954437561556994
+    m_Key: action.false_itch_arm
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313954437561556995
+    m_Key: action.false_itch_back
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313954437561556996
+    m_Key: action.false_cold
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313954437561556997
+    m_Key: action.false_wet
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313954437561556998
+    m_Key: action.false_faint
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

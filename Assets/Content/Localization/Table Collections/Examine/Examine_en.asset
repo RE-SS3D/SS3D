@@ -6547,6 +6547,38 @@ MonoBehaviour:
     m_Localized: A machine circuit board for building a ChemMaster.
     m_Metadata:
       m_Items: []
+  - m_Id: 313954437544779776
+    m_Localized: The colours seem brighter than they were.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313954437561556992
+    m_Localized: You feel a tiny prick!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313954437561556993
+    m_Localized: You hear something squeezing through the ducts...
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313954437561556994
+    m_Localized: Your arm itches.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313954437561556995
+    m_Localized: Your back itches.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313954437561556996
+    m_Localized: You feel cold.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313954437561556997
+    m_Localized: You feel wet.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313954437561556998
+    m_Localized: You feel faint.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

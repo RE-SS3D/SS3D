@@ -26,7 +26,7 @@ namespace SS3D.UI.MachineInterface
     }
 
     /// <summary>
-    /// The chem dispenser's recipe book (chemistry §10), read off the registry: every recipe that makes a medicine, and every one
+    /// The chem dispenser's recipe book (chemistry §10), read off the registry: every recipe that makes a medicine or a drug, and every one
     /// that makes a part of those.
     /// </summary>
     [ReagentIdBoundary("reads authored recipes to words for a panel")]
@@ -50,9 +50,11 @@ namespace SS3D.UI.MachineInterface
             foreach (RecipeDefinition recipe in mixes)
             {
                 ReagentDefinition made = registry.Get(recipe.Results[0].ReagentId);
-                if (made != null && made.ClearsWithoutLiver)
+                if (made != null && (made.ClearsWithoutLiver || made.TripMl > 0f))
                 {
                     medicines.Add(Row(registry, recipe, made));
+                    // One that goes into another (antitoxin into LSD) is listed once.
+                    seen.Add(made.Id);
                     Need(recipe, needed);
                 }
             }
@@ -107,6 +109,11 @@ namespace SS3D.UI.MachineInterface
             if (made.PainkillerFromMl > 0f)
             {
                 return "Dulls pain, then sleep";
+            }
+
+            if (made.TripMl > 0f)
+            {
+                return "Makes you hallucinate";
             }
 
             if (!made.ClearsWithoutLiver || made.BodyEffects.Count == 0)
