@@ -208,8 +208,9 @@ namespace SS3D.Tests
         private IEnumerator Refill(Mouse cursor)
         {
             Camera camera = SubSystems.Get<CameraSubSystem>().PlayerCamera.GetComponent<Camera>();
+            // Far enough out for the camera, behind and above, to see it over the body's head.
             LightReplacer replacer = SubSystems.Get<ItemSubSystem>().SpawnItem(Items.LightReplacer,
-                Body.transform.position + (Body.transform.forward * 0.8f) + (Vector3.up * 0.3f), Quaternion.identity).GetComponent<LightReplacer>();
+                Body.transform.position + (Body.transform.forward * 1.1f) + (Vector3.up * 0.3f), Quaternion.identity).GetComponent<LightReplacer>();
             Item box = PutInHand(Items.LightBoxMixed);
             AttachedContainer inside = box.GetComponentsInChildren<AttachedContainer>(true).First(container => container.HasUi);
             yield return Hold(1f);
