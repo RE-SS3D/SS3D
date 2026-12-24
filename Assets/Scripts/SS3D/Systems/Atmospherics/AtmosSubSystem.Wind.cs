@@ -14,13 +14,6 @@ namespace SS3D.Systems.Atmospherics
 
         private readonly AtmosBodyPassages _bodyPassages = new();
 
-        /// <summary>Client: the wind at a point aboard a shuttle, as last told by the server. False where none is known.</summary>
-        internal bool TrySampleGridWind(MapPoint at, out Vector3 wind)
-        {
-            wind = default;
-            return _clientVisualizationBridge != null && _clientVisualizationBridge.GridWind.TrySampleAt(at, out wind);
-        }
-
         private void TickWind()
         {
             foreach (Ragdoll body in Ragdoll.WindBodies)

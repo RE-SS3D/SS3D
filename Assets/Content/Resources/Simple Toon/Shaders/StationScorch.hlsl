@@ -6,12 +6,14 @@
 // in front of it, so soot climbs a wall on the burnt side only. Heavier char climbs higher. Only renderers that take
 // world decals (tile objects, PlacedTileObject) char: people and loose items keep their colours, as with blood.
 
+#include "Assets/Content/Resources/Simple Toon/Shaders/TileChart.hlsl"
+
 TEXTURE2D(_SS3DScorch);
 SAMPLER(sampler_SS3DScorch);
 // The flamethrower's scorch blot (Resources/Combat/NapalmScorch), stamped to give the char its shape.
 TEXTURE2D(_SS3DScorchMask);
 SAMPLER(sampler_SS3DScorchMask);
-// min x, min z, width, height in tiles; width 0 = nothing charred anywhere.
+// min x, min z, width, height in tiles of the chart (TileChart.hlsl); width 0 = nothing charred anywhere.
 float4 _SS3DScorchBounds;
 
 // Soot on people (CharacterSootView) and folded garments (ClothSoot), set per renderer: the number of capsules in use
@@ -87,6 +89,11 @@ float Station_Soot(float3 positionWS, float3 normalWS)
 {
     if (_SS3DScorchBounds.z <= 0.0 || (GetMeshRenderingLayer() & SS3D_SCORCH_RENDERING_LAYER) == 0u)
         return 0.0;
+
+    // The char belongs to the tiles: read, and shaped, where they lie on the chart, so a shuttle's flies along with it.
+    float2 heading;
+    positionWS.xz = TileChart_From(positionWS.xz, positionWS.xz - normalWS.xz * 0.1, heading);
+    normalWS.xz = TileChart_Turn(normalWS.xz, heading);
 
     // Step half a tile out along the surface's horizontal facing: floors stay put, walls read the room they face.
     float2 facing = normalWS.xz;

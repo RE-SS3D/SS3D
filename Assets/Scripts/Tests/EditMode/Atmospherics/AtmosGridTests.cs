@@ -169,24 +169,31 @@ namespace EditorTests.Atmospherics
         }
 
         [Test]
-        public void AClient_KeepsAShuttlesWind_AndReadsItTurned()
+        public void AClientsAtlas_HasAShuttlesAir_BesideTheStations()
         {
-            var stored = new AtmosGridWind();
-            AtmosChunkPatch aboard = Patch(ShuttleId, new Vector3(4f, 0f, 0f));
-            MapPoint at = MapPoint.On(_shuttle.Map, _root.TransformPoint(new Vector3(5.3f, 0f, 5f)));
+            BuildBothRooms();
+            using var atlas = new AtmosClientAtlas(_maps.Chart);
+            atlas.ApplyChunkPatch(Patch(TileMapRegistry.StationId, new Vector3(0f, 0f, 2f)));
+            atlas.ApplyChunkPatch(Patch(ShuttleId, new Vector3(4f, 0f, 0f)));
 
-            Assert.IsFalse(stored.Take(Patch(TileMapRegistry.StationId, Vector3.right)), "the station's goes to the atlas");
-            Assert.IsFalse(stored.TrySampleAt(at, out _));
-            Assert.IsTrue(stored.Take(aboard));
-            Assert.IsTrue(stored.TrySampleAt(at, out Vector3 wind));
-            AssertNear(_root.rotation * new Vector3(4f, 0f, 0f), wind, 0.1f);
+            AssertNear(new Vector3(0f, 0f, 2f), WindIn(atlas, TileMapRegistry.StationId), 0.1f);
+            AssertNear(new Vector3(4f, 0f, 0f), WindIn(atlas, ShuttleId), 0.1f);
 
             // A delta that carries no cell leaves them as they were.
             AtmosChunkPatch nothing = Patch(ShuttleId, Vector3.zero);
             nothing.Changed = new ulong[AtmosChunkPatch.ChangedWords];
-            Assert.IsTrue(stored.Take(nothing));
-            Assert.IsTrue(stored.TrySampleAt(at, out Vector3 after));
-            AssertNear(wind, after, 0.001f);
+            atlas.ApplyChunkPatch(nothing);
+            AssertNear(new Vector3(4f, 0f, 0f), WindIn(atlas, ShuttleId), 0.1f);
+
+            // The station grows, so the shuttle's place on the chart moves; its air goes along, and once it is gone it has none.
+            Assert.IsFalse(atlas.TryFollowChart());
+            TileMapTestUtilities.BuildWalledRoom(_station, 40, 0, RoomSize);
+            Assert.IsTrue(atlas.TryFollowChart());
+            AssertNear(new Vector3(4f, 0f, 0f), WindIn(atlas, ShuttleId), 0.1f);
+            Vector3 was = _maps.Chart.Place(ShuttleId, new Vector3(5f, 0f, 5f));
+            _maps.Remove(ShuttleId);
+            Assert.IsTrue(atlas.TryFollowChart());
+            Assert.IsFalse(TryWindAt(atlas, was, out _));
         }
 
         [Test]
@@ -226,13 +233,29 @@ namespace EditorTests.Atmospherics
         private static void AssertNear(Vector3 expected, Vector3 actual, float tolerance) =>
             Assert.Less(Vector3.Distance(expected, actual), tolerance, $"expected {expected}, got {actual}");
 
+        private Vector3 WindIn(AtmosClientAtlas atlas, int mapId)
+        {
+            Assert.IsTrue(TryWindAt(atlas, _maps.Chart.Place(mapId, new Vector3(5f, 0f, 5f)), out Vector3 wind));
+            return wind;
+        }
+
+        private static bool TryWindAt(AtmosClientAtlas atlas, Vector3 onChart, out Vector3 wind)
+        {
+            AtmosRenderContext.Snapshot air = atlas.BuildSnapshot(GasVisualProfileBuilder.CoreDefaults);
+            return AtmosAtlasWind.TrySampleAt(air.FlowData, air.MaskData, air.AtlasBounds, onChart, out wind);
+        }
+
         private static AtmosChunkPatch Patch(int mapId, Vector3 wind)
         {
             AtmosChunkPatch patch = new()
             {
                 MapId = mapId,
                 ChunkKey = Vector2Int.zero,
+                Pressure = new float[AtmosChunkPatch.CellCount],
+                Temperature = new float[AtmosChunkPatch.CellCount],
+                Composition = new Color32[AtmosChunkPatch.CellCount],
                 Flow = new float[AtmosChunkPatch.CellCount * 2],
+                FireIntensity = new float[AtmosChunkPatch.CellCount],
                 Mask = new byte[AtmosChunkPatch.CellCount],
             };
 

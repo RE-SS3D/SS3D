@@ -5,7 +5,7 @@ using UnityEngine;
 namespace SS3D.Systems.Atmospherics.Visualization
 {
     /// <summary>
-    /// Blends wind kept per tile (<see cref="AtmosSentWind"/>, <see cref="AtmosGridWind"/>) as <see cref="AtmosAtlasWind"/>
+    /// Blends wind kept per tile (<see cref="AtmosSentWind"/>) as <see cref="AtmosAtlasWind"/>
     /// blends the atlas: over the tile a place lies on and those around it.
     /// </summary>
     internal sealed class AtmosWindWindow

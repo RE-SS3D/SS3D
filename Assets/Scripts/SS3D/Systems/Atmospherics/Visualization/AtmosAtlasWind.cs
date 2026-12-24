@@ -1,4 +1,3 @@
-using SS3D.Core;
 using SS3D.Rendering.URP;
 using SS3D.Systems.Tile;
 using UnityEngine;
@@ -23,15 +22,14 @@ namespace SS3D.Systems.Atmospherics.Visualization
                 return false;
 
             MapPoint at = MapPoint.Under(world);
-            if (at.Tile.MapId != TileMapRegistry.StationId)
-                return SubSystems.TryGet(out AtmosSubSystem atmos) && atmos.TrySampleGridWind(at, out wind);
-
-            return AtmosRenderContext.TryGetSnapshot(out AtmosRenderContext.Snapshot snapshot)
-                && TrySampleAt(snapshot.FlowData, snapshot.MaskData, snapshot.AtlasBounds, world, out wind);
+            bool isKnown = AtmosRenderContext.TryGetSnapshot(out AtmosRenderContext.Snapshot snapshot)
+                && TrySampleAt(snapshot.FlowData, snapshot.MaskData, snapshot.AtlasBounds, at.Chart, out wind);
+            wind = at.ToWorld(wind);
+            return isKnown;
         }
 
-        /// <summary>Wind at <paramref name="world"/> from a packed flow atlas and its mask; false for a tile it holds no data for.</summary>
-        public static bool TrySampleAt(float[] flow, byte[] mask, Vector4 atlasBounds, Vector3 world, out Vector3 wind)
+        /// <summary>Wind at a place in a packed flow atlas (on the <see cref="TileChart"/>) from it and its mask; false for a tile it holds no data for.</summary>
+        public static bool TrySampleAt(float[] flow, byte[] mask, Vector4 atlasBounds, Vector3 position, out Vector3 wind)
         {
             wind = Vector3.zero;
             int width = (int)atlasBounds.z;
@@ -39,8 +37,8 @@ namespace SS3D.Systems.Atmospherics.Visualization
             if (flow == null || mask == null || flow.Length < width * height * 2 || mask.Length < width * height)
                 return false;
 
-            float localX = world.x - atlasBounds.x;
-            float localZ = world.z - atlasBounds.y;
+            float localX = position.x - atlasBounds.x;
+            float localZ = position.z - atlasBounds.y;
             int x = Mathf.RoundToInt(localX);
             int z = Mathf.RoundToInt(localZ);
             int cell = Texel(x, z, width, height);

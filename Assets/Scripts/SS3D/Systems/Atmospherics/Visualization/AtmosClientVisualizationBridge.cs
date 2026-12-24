@@ -1,5 +1,7 @@
+using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Rendering.URP;
+using SS3D.Systems.Tile;
 
 namespace SS3D.Systems.Atmospherics.Visualization
 {
@@ -14,13 +16,10 @@ namespace SS3D.Systems.Atmospherics.Visualization
         private AtmosSubSystem _atmos;
         private AtmosClientAtlas _atlas;
 
-        /// <summary>What the atlas can't hold: the wind aboard shuttles.</summary>
-        internal AtmosGridWind GridWind { get; } = new();
-
         protected override void OnStart()
         {
             _atmos = GetComponent<AtmosSubSystem>();
-            _atlas = new AtmosClientAtlas();
+            _atlas = new AtmosClientAtlas(SubSystems.TryGet(out TileSubSystem tiles) ? tiles.Maps.Chart : null);
         }
 
         protected override void OnDestroyed()
@@ -35,10 +34,18 @@ namespace SS3D.Systems.Atmospherics.Visualization
             if (AtmosRenderContext.IsDebugSnapshotOverrideEnabled() || _atlas == null)
                 return;
 
-            if (GridWind.Take(patch))
-                return;
-
             _atlas.ApplyChunkPatch(patch);
+            Publish();
+        }
+
+        private void Update()
+        {
+            if (_atlas != null && !AtmosRenderContext.IsDebugSnapshotOverrideEnabled() && _atlas.TryFollowChart())
+                Publish();
+        }
+
+        private void Publish()
+        {
             if (!_atlas.IsValid)
                 return;
 

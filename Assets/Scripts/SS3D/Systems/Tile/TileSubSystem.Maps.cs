@@ -36,5 +36,11 @@ namespace SS3D.Systems.Tile
             _maps.Remove(mapId);
             map.gameObject.Dispose(true);
         }
+
+        protected override void OnDestroyed()
+        {
+            base.OnDestroyed();
+            _maps.Chart.Unpublish();
+        }
     }
 }

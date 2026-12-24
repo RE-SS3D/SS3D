@@ -24,6 +24,10 @@ namespace SS3D.Systems.Tile
         /// <summary>Where it is in the map's own coordinates.</summary>
         public Vector3 Position { get; }
 
+        /// <summary>Where it is on this peer's <see cref="TileChart"/>, for what is read from a texture of tiles (the gas atlas).</summary>
+        public Vector3 Chart =>
+            SubSystems.TryGet(out TileSubSystem tiles) ? tiles.Maps.Chart.Place(Tile.MapId, Position) : Position;
+
         /// <summary>On the grid under <paramref name="world"/>, else on the station's map, as <see cref="TileMaps.TileUnder"/>.</summary>
         public static MapPoint Under(Vector3 world) =>
             SubSystems.TryGet(out TileSubSystem tiles) && tiles.Maps.TryGetUnder(world, out TileMap map)

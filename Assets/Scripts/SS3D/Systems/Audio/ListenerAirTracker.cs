@@ -36,12 +36,13 @@ namespace SS3D.Systems.Audio
             }
             else if (AtmosRenderContext.TryGetSnapshot(out AtmosRenderContext.Snapshot snapshot))
             {
+                Vector3 cell = MapPoint.Under(listener).Chart;
                 AtmosCellVisualEncoding.CellRead read = AtmosCellVisualEncoding.ReadCell(
-                    snapshot.PressureData, snapshot.MaskData, snapshot.AtlasBounds, listener.x, listener.z,
+                    snapshot.PressureData, snapshot.MaskData, snapshot.AtlasBounds, cell.x, cell.z,
                     out float pressureKpa);
                 targetAir = AudioAirState.ResolveAir(read, pressureKpa, Air, inOpenSpace);
                 targetWind = AtmosCellVisualEncoding.DecodeWindSpeed(AtmosCellVisualEncoding.SampleFlow(
-                    snapshot.FlowData, snapshot.AtlasBounds, listener.x, listener.z));
+                    snapshot.FlowData, snapshot.AtlasBounds, cell.x, cell.z));
             }
             else
             {

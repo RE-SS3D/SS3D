@@ -1,7 +1,9 @@
 using System.Collections.Generic;
 using Coimbra;
+using SS3D.Core;
 using SS3D.Rendering.URP;
 using SS3D.Systems.Atmospherics.Visualization;
+using SS3D.Systems.Tile;
 using UnityEngine;
 
 namespace SS3D.Systems.Atmospherics
@@ -48,14 +50,17 @@ namespace SS3D.Systems.Atmospherics
 
         private readonly struct Tile
         {
-            public readonly float X;
-            public readonly float Z;
+            /// <summary>On the <see cref="TileChart"/>, where the atlas has it.</summary>
+            public readonly Vector2Int Chart;
+            public readonly Vector3 World;
+            public readonly MapFrame Frame;
             public readonly float Strength;
 
-            public Tile(float x, float z, float strength)
+            public Tile(Vector2Int chart, Vector3 world, MapFrame frame, float strength)
             {
-                X = x;
-                Z = z;
+                Chart = chart;
+                World = world;
+                Frame = frame;
                 Strength = strength;
             }
         }
@@ -97,7 +102,7 @@ namespace SS3D.Systems.Atmospherics
             else if (_flames != null && _flames.TryRestart(focus, Time.deltaTime))
             {
                 foreach (Tile tile in _burning)
-                    _flames.Burn(new Vector3(tile.X, 0f, tile.Z), TileReach, Mathf.Lerp(0.35f, 1f, tile.Strength));
+                    _flames.Burn(tile.World, TileReach, Mathf.Lerp(0.35f, 1f, tile.Strength));
                 _flames.Show(wind * LeanMetres);
             }
 
@@ -114,24 +119,47 @@ namespace SS3D.Systems.Atmospherics
 
         private void FindFires(Vector3 focus, in AtmosRenderContext.Snapshot snapshot)
         {
-            int width = (int)snapshot.AtlasBounds.z;
-            int height = (int)snapshot.AtlasBounds.w;
-            int middleX = Mathf.RoundToInt(focus.x - snapshot.AtlasBounds.x);
-            int middleZ = Mathf.RoundToInt(focus.z - snapshot.AtlasBounds.y);
-            for (int z = Mathf.Max(0, middleZ - Reach); z <= Mathf.Min(height - 1, middleZ + Reach); z++)
+            RectInt station = AtlasTiles(snapshot);
+            if (!SubSystems.TryGet(out TileSubSystem tiles))
             {
-                for (int x = Mathf.Max(0, middleX - Reach); x <= Mathf.Min(width - 1, middleX + Reach); x++)
+                FindFires(focus, default, default, station, snapshot);
+                return;
+            }
+
+            TileChart chart = tiles.Maps.Chart;
+            station.xMax = Mathf.Min(station.xMax, chart.Edge);
+            FindFires(focus, default, default, station, snapshot);
+            foreach (TileChart.Block shuttle in chart.Blocks)
+                FindFires(focus, TileMaps.FrameOf(shuttle.MapId), shuttle.Offset, shuttle.Tiles, snapshot);
+        }
+
+        private static RectInt AtlasTiles(in AtmosRenderContext.Snapshot snapshot) =>
+            new(Mathf.RoundToInt(snapshot.AtlasBounds.x), Mathf.RoundToInt(snapshot.AtlasBounds.y), (int)snapshot.AtlasBounds.z, (int)snapshot.AtlasBounds.w);
+
+        /// <summary>One map's: the tiles <paramref name="within"/> its part of the chart that are near the focus.</summary>
+        private void FindFires(Vector3 focus, MapFrame frame, Vector2Int offset, RectInt within, in AtmosRenderContext.Snapshot snapshot)
+        {
+            RectInt atlas = AtlasTiles(snapshot);
+            Vector3 middle = frame.ToMap(focus);
+            int middleX = Mathf.RoundToInt(middle.x) + offset.x;
+            int middleZ = Mathf.RoundToInt(middle.z) + offset.y;
+            int lastX = Mathf.Min(Mathf.Min(atlas.xMax, within.xMax) - 1, middleX + Reach);
+            int lastZ = Mathf.Min(Mathf.Min(atlas.yMax, within.yMax) - 1, middleZ + Reach);
+            for (int z = Mathf.Max(Mathf.Max(atlas.yMin, within.yMin), middleZ - Reach); z <= lastZ; z++)
+            {
+                for (int x = Mathf.Max(Mathf.Max(atlas.xMin, within.xMin), middleX - Reach); x <= lastX; x++)
                 {
-                    float fire = snapshot.FireData[z * width + x];
+                    float fire = snapshot.FireData[((z - atlas.yMin) * atlas.width) + x - atlas.xMin];
                     if (fire <= LeastFire)
                         continue;
 
-                    Tile tile = new(snapshot.AtlasBounds.x + x, snapshot.AtlasBounds.y + z, Mathf.InverseLerp(LeastFire, FullFire, fire));
+                    Vector3 world = frame.ToWorld(new Vector3(x - offset.x, 0f, z - offset.y));
+                    Tile tile = new(new Vector2Int(x, z), world, frame, Mathf.InverseLerp(LeastFire, FullFire, fire));
                     _burning.Add(tile);
-                    Vector2Int block = new(Mathf.FloorToInt(tile.X / LightBlock), Mathf.FloorToInt(tile.Z / LightBlock));
+                    Vector2Int block = new(Mathf.FloorToInt((float)x / LightBlock), Mathf.FloorToInt((float)z / LightBlock));
                     _blocks.TryGetValue(block, out Vector4 sum);
                     float weight = tile.Strength + 0.05f;
-                    _blocks[block] = sum + new Vector4(tile.X * weight, tile.Z * weight, weight, 0f);
+                    _blocks[block] = sum + new Vector4(world.x * weight, world.z * weight, weight, 0f);
                 }
             }
         }
@@ -143,18 +171,19 @@ namespace SS3D.Systems.Atmospherics
             Vector2 sum = default;
             foreach (Tile tile in _burning)
             {
-                Vector2 flow = AtmosCellVisualEncoding.VisualFlow(
-                    AtmosCellVisualEncoding.SampleFlow(snapshot.FlowData, snapshot.AtlasBounds, tile.X, tile.Z));
-                sum += flow;
+                Vector2 sampled = AtmosCellVisualEncoding.VisualFlow(
+                    AtmosCellVisualEncoding.SampleFlow(snapshot.FlowData, snapshot.AtlasBounds, tile.Chart.x, tile.Chart.y));
+                Vector3 flow = tile.Frame.ToWorld(Quaternion.identity) * new Vector3(sampled.x, 0f, sampled.y);
+                sum += new Vector2(flow.x, flow.z);
                 if (Random.value < seconds * EmbersPerTile * tile.Strength)
-                    FlameParticleStyle.EmitEmber(_embers, Somewhere(tile), new Vector3(flow.x, 0f, flow.y) * WindMetresPerSecond);
+                    FlameParticleStyle.EmitEmber(_embers, Somewhere(tile), flow * WindMetresPerSecond);
             }
 
             return sum / _burning.Count;
         }
 
         private static Vector3 Somewhere(Tile tile) =>
-            new(tile.X + Random.Range(-0.5f, 0.5f), 0.35f, tile.Z + Random.Range(-0.5f, 0.5f));
+            tile.World + new Vector3(Random.Range(-0.5f, 0.5f), 0.35f, Random.Range(-0.5f, 0.5f));
 
         /// <summary>Fades each burning block's light toward its fire; false once every light is out.</summary>
         private bool Shine(float seconds)

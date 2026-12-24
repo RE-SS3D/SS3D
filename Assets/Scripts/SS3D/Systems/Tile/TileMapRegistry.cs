@@ -17,7 +17,15 @@ namespace SS3D.Systems.Tile
         private readonly List<PlacedTileObject> _pendingClientPlaced = new();
         private readonly List<ITileMutationObserver> _observers = new();
 
+        public TileMapRegistry()
+        {
+            Chart = new TileChart(this);
+        }
+
         public IEnumerable<TileMap> All => _maps.Values;
+
+        /// <summary>Where every map's tiles lie in the textures of tiles the shaders read.</summary>
+        public TileChart Chart { get; }
 
         /// <summary>Where a docked shuttle's map is joined to the station's.</summary>
         public TileSeams Seams { get; } = new();
@@ -136,6 +144,7 @@ namespace SS3D.Systems.Tile
                 throw new InvalidOperationException($"Map id {map.MapId} is taken by {there.name}.");
 
             _maps[map.MapId] = map;
+            Chart.Invalidate();
             foreach (ITileMutationObserver observer in _observers)
                 map.RegisterMutationObserver(observer);
         }
@@ -171,6 +180,8 @@ namespace SS3D.Systems.Tile
         {
             _maps.Remove(mapId);
             Seams.CutAll(mapId);
+            Chart.Invalidate();
+            Chart.Publish();
         }
 
         public void AddClientPlaced(PlacedTileObject placed)

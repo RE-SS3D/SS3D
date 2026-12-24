@@ -274,6 +274,11 @@ namespace SS3D.Systems.Shuttles
             {
                 Show(frame);
             }
+
+            if (SubSystems.TryGet(out TileSubSystem tiles))
+            {
+                tiles.Maps.Chart.Publish();
+            }
         }
 
         /// <summary>Draws the grid at <paramref name="frame"/> and takes everything aboard along.</summary>

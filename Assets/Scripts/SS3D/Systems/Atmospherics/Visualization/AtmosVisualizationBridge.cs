@@ -1,4 +1,5 @@
 using FishNet;
+using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Rendering.URP;
 using SS3D.Systems.Tile;
@@ -17,7 +18,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
         protected override void OnStart()
         {
             _atmos = GetComponent<AtmosSubSystem>();
-            _uploader = new AtmosGpuUploader();
+            _uploader = new AtmosGpuUploader(SubSystems.TryGet(out TileSubSystem tiles) ? tiles.Maps.Chart : null);
         }
 
         protected override void OnDestroyed()
