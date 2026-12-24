@@ -95,9 +95,7 @@ namespace SS3D.Systems.Tile
             if (IsClientInitialized) RefreshWreckage();
         }
 
-        private int _keepWreckageDepth;
-
-        internal bool KeepsWreckage => _keepWreckageDepth > 0;
+        internal int KeepWreckageDepth { get; set; }
 
         /// <summary>
         /// Construction placements inside this scope leave wreckage alone (D9). Construction never places on
@@ -105,21 +103,5 @@ namespace SS3D.Systems.Tile
         /// delete-on-place.
         /// </summary>
         public KeepWreckageScope KeepWreckage() => new(this);
-
-        public readonly struct KeepWreckageScope : System.IDisposable
-        {
-            private readonly TileSubSystem _owner;
-
-            public KeepWreckageScope(TileSubSystem owner)
-            {
-                _owner = owner;
-                if (_owner != null) _owner._keepWreckageDepth++;
-            }
-
-            public void Dispose()
-            {
-                if (_owner != null) _owner._keepWreckageDepth--;
-            }
-        }
     }
 }

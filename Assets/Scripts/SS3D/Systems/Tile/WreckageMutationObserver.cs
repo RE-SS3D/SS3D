@@ -9,7 +9,7 @@ namespace SS3D.Systems.Tile
 
         public void OnTilePlaced(ITileOccupant occupant, TileCoord coord)
         {
-            if (_owner.IsServerInitialized && !_owner.KeepsWreckage && occupant is PlacedTileObject placed)
+            if (_owner.IsServerInitialized && _owner.KeepWreckageDepth == 0 && occupant is PlacedTileObject placed)
                 _owner.RemoveWreckage(coord, placed.Layer);
         }
 
