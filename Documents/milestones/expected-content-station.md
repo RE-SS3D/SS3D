@@ -80,7 +80,7 @@ The roster comes in waves. The **first jobs** make a small station round and get
 | Central Command, ERT, CBURN, Death Squad | Spawned by admins, not picked in the lobby; belong to admin tools (/tg/: `code/modules/jobs/job_types/ert/`) |
 | Fun roles (cluwne, wizard gear, and so on) | Admin events |
 
-Virologist was removed from /tg/ (no job datum) and isn't in SS14's roster either, so it gets no row.
+Virologist was removed from /tg/ (no job datum) and isn't in SS14's roster either, so it gets no row. The lobby's `JobRoster` still lists it, locked, under Medical.
 
 ## First jobs
 
@@ -475,7 +475,7 @@ Most systems are there, but several jobs still have little to do between emergen
 
 **Not about one job:** the crew can't make a station-wide announcement (`/announce` is for admins), and hull holes delete cables for the rest of the round.
 
-`JobRoster` lacks the Warden and the Paramedic.
+`JobRoster` lacks the Paramedic.
 
 ## Where /tg/ differs
 
