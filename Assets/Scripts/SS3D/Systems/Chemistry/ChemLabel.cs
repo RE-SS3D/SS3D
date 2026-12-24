@@ -6,9 +6,10 @@ using SS3D.Core.Behaviours;
 using SS3D.Systems.Examine;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Substances;
 using UnityEngine;
 
-namespace SS3D.Systems.Substances
+namespace SS3D.Systems.Chemistry
 {
     /// <summary>
     /// The label a ChemMaster sticks on what it makes (chemistry §7): the main reagent and the size, in the item's name and on

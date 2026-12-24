@@ -1,9 +1,10 @@
 using System.Collections.Generic;
-using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
+using SS3D.Interactions;
+using SS3D.Systems.Substances;
 using UnityEngine;
 
-namespace SS3D.Systems.Substances
+namespace SS3D.Systems.Chemistry
 {
     /// <summary>
     /// A pill (/tg/'s <c>applicator/pill.dm</c>; chemistry §9): a dose in a <see cref="SubstanceContainer"/> no liquid pours in or

@@ -10,6 +10,12 @@ namespace SS3D.Systems.Health
     /// </summary>
     public static class Sedation
     {
+        /// <summary>What the patient alone reads as it sets in: a key in the Examine table's <c>action.</c> range.</summary>
+        public const string DrowsyLine = "action.drowsy_felt";
+
+        /// <summary><c>ActionVisibility.TargetOnly</c>, which this folder can't see.</summary>
+        public const byte OnlyThePatient = 2;
+
         /// <summary>The patient is told they feel drowsy from here, and one asleep wakes below it.</summary>
         public const float DrowsyFrom = 0.5f;
 

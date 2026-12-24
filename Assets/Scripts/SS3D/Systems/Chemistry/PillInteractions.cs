@@ -1,12 +1,13 @@
 using FishNet.Object;
 using SS3D.Data.Generated;
-using SS3D.Interactions;
 using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
+using SS3D.Interactions;
 using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Substances;
 using UnityEngine;
 
-namespace SS3D.Systems.Substances
+namespace SS3D.Systems.Chemistry
 {
     /// <summary>What a pill's verbs say. Keys in the Examine table's <c>action.</c> range, as <see cref="PourLines"/>'s.</summary>
     public static class PillLines

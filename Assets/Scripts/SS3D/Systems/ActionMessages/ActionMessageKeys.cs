@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using SS3D.Systems.Chemistry;
+using SS3D.Systems.Health;
 using SS3D.Systems.Substances;
 
 namespace SS3D.Systems.ActionMessages
@@ -32,7 +34,7 @@ namespace SS3D.Systems.ActionMessages
         public const string ResetFireAlarm = "action.reset_fire_alarm";
         public const string ShockedBy = "action.shocked_by";
         public const string ShockFelt = "action.shock_felt";
-        public const string DrowsyFelt = "action.drowsy_felt";
+        public const string DrowsyFelt = Sedation.DrowsyLine;
         public const string SlippedOn = "action.slipped_on";
         public const string SlippedOnFloor = "action.slipped_on_floor";
         public const string MopIsDry = "action.mop_is_dry";

@@ -1,7 +1,7 @@
 using SS3D.Attributes;
 using System.Collections.Generic;
 using SS3D.Core;
-using SS3D.Systems.ActionMessages;
+using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Substances;
@@ -269,10 +269,9 @@ namespace SS3D.Systems.Health
             float before = SedationLevel;
             SedationLevel = Sedation.Step(before, Sedation.Target(_blood, Registry), seconds);
             _asleep = Sedation.IsAsleep(SedationLevel, _asleep);
-            if (before < Sedation.DrowsyFrom && SedationLevel >= Sedation.DrowsyFrom && _health != null && _health.NetworkObject != null
-                && SubSystems.TryGet(out ActionMessageSubSystem messages))
+            if (before < Sedation.DrowsyFrom && SedationLevel >= Sedation.DrowsyFrom && _health != null && _health.NetworkObject != null)
             {
-                messages.Narrate(ActionMessageKeys.DrowsyFelt, null, _health.NetworkObject, null, ActionVisibility.TargetOnly);
+                InteractionNarration.Raise(new InteractionNarration(Sedation.DrowsyLine, Sedation.OnlyThePatient, null, _health.NetworkObject, null));
             }
         }
 
