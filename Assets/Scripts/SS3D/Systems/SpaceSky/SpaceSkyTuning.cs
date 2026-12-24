@@ -115,7 +115,7 @@ namespace SS3D.Systems.SpaceSky
 
         public float StarBrightness = 1f;
 
-        [Tooltip("Size of the stars' art pixels: at 1 they are 2 screen pixels wide at 1080p. Above about 1.5 the big sparkles can get cut off.")]
+        [Tooltip("Size of the stars: at 1 a dot is about 2 screen pixels wide at 1080p. Above about 1.5 the big sparkles can get cut off.")]
         public float StarSize = 1f;
 
         [Tooltip("How far a flickering star dims (0: no flicker, 1: goes out).")]
