@@ -104,7 +104,7 @@ namespace SS3D.Systems.Tile
 	        _currentMap = map;
 	        _maps.Add(map);
             WatchMapTags(map);
-            map.RegisterMutationObserver(new WreckageMutationObserver(this));
+            _maps.AddObserver(new WreckageMutationObserver(this)); // Every map: what is placed aboard a shuttle clears wreckage too.
             map.RegisterMutationObserver(new TileRemovalBroadcast(this));
             map.RegisterMutationObserver(new FloorPaintEraser(map, () => { if (IsServerInitialized) RequestFloorVisualsSync(); }));
 	        _queryService = new TileQueryService(map, _maps);

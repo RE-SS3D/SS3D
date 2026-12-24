@@ -31,7 +31,10 @@ namespace SS3D.Systems.Tile
                 return;
 
             if (IsSpawnedServer)
+            {
                 map.Clear();
+                RemoveWreckageOf(mapId);
+            }
 
             _maps.Remove(mapId);
             map.gameObject.Dispose(true);

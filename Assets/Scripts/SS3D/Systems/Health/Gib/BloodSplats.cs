@@ -187,15 +187,17 @@ namespace SS3D.Systems.Health
             }
 
             bounds.Expand(RemovedMargin * 2f);
-            Removed.Add((TileMapRegistry.StationId, bounds));
-            MapPoint middle = MapPoint.Near(bounds.center);
-            if (middle.Tile.MapId != TileMapRegistry.StationId)
+            MarkRemoved(TileMapRegistry.StationId, bounds);
+            int mapId = MapPoint.Near(bounds.center).Tile.MapId;
+            if (mapId != TileMapRegistry.StationId)
             {
-                Removed.Add((middle.Tile.MapId, TileMaps.FrameOf(middle.Tile.MapId).ToMap(bounds)));
+                MarkRemoved(mapId, TileMaps.FrameOf(mapId).ToMap(bounds));
             }
 
             RemovedTime = Time.time;
         }
+
+        private static void MarkRemoved(int mapId, Bounds onMap) => Removed.Add((mapId, onMap));
 
         // Each splat inside the removed bounds stays only while a ray back into its surface still finds one, the same
         // ray that laid it (FloorLiquidGround.RaycastSolid).

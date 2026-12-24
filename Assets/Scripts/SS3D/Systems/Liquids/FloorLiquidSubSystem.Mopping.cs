@@ -50,9 +50,7 @@ namespace SS3D.Systems.Liquids
             List<TileCoord> clean = MopEdges.Around(tile); // Sent even when the server has nothing on them: a client drew its gib's splats itself.
             foreach (TileCoord edge in clean)
             {
-                Vector3 at = TileMaps.CentreOf(edge);
-                at.y = floorY;
-                TryWipe(at, MatterAccount.Structure, out _, out _, out _, out _);
+                TryWipe(TileMaps.CentreOf(edge, floorY), MatterAccount.Structure, out _, out _, out _, out _);
             }
 
             ObserversMopped(clean.Append(tile).ToArray(), floorY);

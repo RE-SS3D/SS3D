@@ -34,9 +34,7 @@ namespace SS3D.Systems.Liquids
             dryness = 0f;
             FloorLiquidCatalog catalog = FloorLiquidCatalog.Instance;
             if (!IsServerInitialized || _tiles == null || _tiles.Count == 0 || catalog == null)
-            {
                 return false;
-            }
 
             MapPoint here = MapPoint.Under(point);
             TileCoord tile = here.Tile;
@@ -93,9 +91,7 @@ namespace SS3D.Systems.Liquids
         private void RecheckMarks()
         {
             if (_marks != null && _marks.Count > 0 && _tiles != null)
-            {
                 _marks.Recheck(Time.time, _tiles.HasFloor);
-            }
         }
 
         private void SendMarks()

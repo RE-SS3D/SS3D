@@ -86,7 +86,18 @@ namespace SS3D.Systems.Tile
             return removed;
         }
 
+        /// <summary>A map that goes takes its wreckage along: a later one may get its id.</summary>
+        private void RemoveWreckageOf(int mapId)
+        {
+            for (int i = _steelWreckage.Count - 1; i >= 0; i--)
+                if (_steelWreckage[i].Coord.MapId == mapId)
+                    _steelWreckage.RemoveAt(i);
+            if (IsClientInitialized) RefreshWreckage();
+        }
+
         private int _keepWreckageDepth;
+
+        internal bool KeepsWreckage => _keepWreckageDepth > 0;
 
         /// <summary>
         /// Construction placements inside this scope leave wreckage alone (D9). Construction never places on
@@ -109,20 +120,6 @@ namespace SS3D.Systems.Tile
             {
                 if (_owner != null) _owner._keepWreckageDepth--;
             }
-        }
-
-        private sealed class WreckageMutationObserver : ITileMutationObserver
-        {
-            private readonly TileSubSystem _owner;
-            public WreckageMutationObserver(TileSubSystem owner) => _owner = owner;
-            public void OnTilePlaced(ITileOccupant occupant, TileCoord coord)
-            {
-                if (_owner.IsServerInitialized && _owner._keepWreckageDepth == 0 && occupant is PlacedTileObject placed)
-                    _owner.RemoveWreckage(coord, placed.Layer);
-            }
-            public void OnTileCleared(ITileOccupant occupant, TileCoord coord, TileLayer layer) { }
-            public void OnChunkCreated(TileChunkRef chunk) { }
-            public void OnTileStateChanged(TileCoord coord) { }
         }
     }
 }

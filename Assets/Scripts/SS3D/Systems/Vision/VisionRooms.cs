@@ -46,7 +46,7 @@ namespace SS3D.Systems.Vision
         private readonly List<Vector2Int> _eyes = new();
         private byte[] _sight = Array.Empty<byte>();
 
-        // Doors to show the room behind, by grid index; those shown last time, by world tile.
+        // Doors to show the room behind, by grid index; those shown last time, by tile of the map.
         private readonly Queue<int> _openings = new();
         private readonly HashSet<int> _offered = new();
         private readonly HashSet<Vector2Int> _held = new();
@@ -63,6 +63,9 @@ namespace SS3D.Systems.Vision
         /// <summary>The state of a tile <see cref="Fill"/> wrote, without its wall bit.</summary>
         public static byte State(byte tile) => (byte)(tile & ~Wall);
 
+        /// <summary>The doors shown last time are not held on to: their tiles are another map's now.</summary>
+        public void Forget() => _held.Clear();
+
         /// <summary>
         /// Writes what each tile of the <paramref name="size"/> square is into <paramref name="tiles"/>, seen from
         /// <paramref name="eye"/> (a tile of the grid) standing <paramref name="offset"/> from that tile's centre.
@@ -70,7 +73,7 @@ namespace SS3D.Systems.Vision
         /// within <paramref name="spread"/> tiles of you, and the room behind each open door within
         /// <paramref name="doorRange"/> tiles shows whole; 0 looks through doors in a line instead. Glass is always looked
         /// through in a line, however far.
-        /// <paramref name="origin"/> is the world tile of entry 0, so a door once shown is known again.
+        /// <paramref name="origin"/> is the tile of entry 0 on the viewer's map, so a door once shown is known again.
         /// </summary>
         public void Fill(SightTileKind[] kinds, byte[] tiles, int size, Vector2Int eye, Vector2 offset, bool lineOfSight,
             float spread = 0f, float doorRange = 0f, Vector2Int origin = default)
@@ -127,20 +130,20 @@ namespace SS3D.Systems.Vision
         }
 
         /// <summary>
-        /// Whether <paramref name="worldPoint"/> is in sight, given the grid from <see cref="Fill"/> whose entry 0 is
-        /// the world tile <paramref name="origin"/>.
+        /// Whether <paramref name="point"/>, in the coordinates of the grid's map, is in sight, given the grid from <see cref="Fill"/> whose entry 0 is
+        /// the tile <paramref name="origin"/>.
         /// </summary>
-        public static bool IsVisible(byte[] tiles, int size, Vector2Int origin, float floorY, Vector3 worldPoint)
+        public static bool IsVisible(byte[] tiles, int size, Vector2Int origin, float floorY, Vector3 point)
         {
-            Vector2 point = new(worldPoint.x, worldPoint.z);
-            if (StateAt(tiles, size, origin, point) == Seen)
+            Vector2 ground = new(point.x, point.z);
+            if (StateAt(tiles, size, origin, ground) == Seen)
                 return true;
 
-            return worldPoint.y > floorY + VisionSubSystem.WallMinHeight
-                && (StateAt(tiles, size, origin, point + new Vector2(EdgeSlack, 0f)) == Seen
-                    || StateAt(tiles, size, origin, point - new Vector2(EdgeSlack, 0f)) == Seen
-                    || StateAt(tiles, size, origin, point + new Vector2(0f, EdgeSlack)) == Seen
-                    || StateAt(tiles, size, origin, point - new Vector2(0f, EdgeSlack)) == Seen);
+            return point.y > floorY + VisionSubSystem.WallMinHeight
+                && (StateAt(tiles, size, origin, ground + new Vector2(EdgeSlack, 0f)) == Seen
+                    || StateAt(tiles, size, origin, ground - new Vector2(EdgeSlack, 0f)) == Seen
+                    || StateAt(tiles, size, origin, ground + new Vector2(0f, EdgeSlack)) == Seen
+                    || StateAt(tiles, size, origin, ground - new Vector2(0f, EdgeSlack)) == Seen);
         }
 
         /// <summary>

@@ -31,6 +31,13 @@ namespace SS3D.Systems.Tile
             return FrameOf(tile.MapId).ToWorld(tile.Centre);
         }
 
+        /// <summary><see cref="CentreOf(TileCoord)"/> at the world height <paramref name="height"/>; decks are level.</summary>
+        public static Vector3 CentreOf(TileCoord tile, float height)
+        {
+            Vector3 centre = CentreOf(tile);
+            return new Vector3(centre.x, height, centre.z);
+        }
+
         /// <summary>Where the middle of <paramref name="placed"/>'s own tile is in the world now.</summary>
         public static Vector3 CentreOf(PlacedTileObject placed) => CentreOf(new TileCoord(placed.MapId, placed.WorldOrigin));
 

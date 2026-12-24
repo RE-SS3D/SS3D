@@ -10,7 +10,8 @@ TEXTURE2D(_VisionTiles);    // R8: one texel per tile around the player, set whe
 TEXTURE2D(_VisionHistory);  // RG8, the tile views' picture around the player (VisionHistory): r floor, g above it
 SAMPLER(sampler_VisionHistory);
 float4 _VisionMap_TexelSize; // z = bin count
-float4 _VisionTileOrigin;    // xy = world tile of texel (0,0), z = texture size
+float4 _VisionTileOrigin;    // xy = tile of texel (0,0), z = texture size
+float4x4 _VisionWorldToTiles; // the tile views: from the world to the map the player stands on, a shuttle's maybe
 
 float4x4 _PlayerCameraInvViewProj;
 float4 _PlayerPos;
@@ -107,7 +108,8 @@ bool VisionInSeenOccluderTile(float3 posWorld)
 // faded where it changes. Outside the grid is black.
 float VisionRoomBrightness(float3 posWorld)
 {
-    float2 uv = (posWorld.xz - (_VisionTileOrigin.xy - 0.5)) / _VisionTileOrigin.z;
+    float2 ground = mul(_VisionWorldToTiles, float4(posWorld, 1.0)).xz;
+    float2 uv = (ground - (_VisionTileOrigin.xy - 0.5)) / _VisionTileOrigin.z;
     if (any(uv < 0.0) || any(uv > 1.0))
         return 0.0;
 
