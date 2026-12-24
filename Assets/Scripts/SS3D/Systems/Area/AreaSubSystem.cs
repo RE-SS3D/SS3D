@@ -44,6 +44,7 @@ namespace SS3D.Systems.Area
         private Dictionary<Vector3, SavedAreaRecord> _pendingSavedByApcPosition;
 
         private TileMap _map;
+        private TileMapRegistry _maps;
         private ITileQueryService _query;
         private AreaFloodFillService _floodFill;
         private bool _electricityTickSubscribed;
@@ -94,7 +95,7 @@ namespace SS3D.Systems.Area
             FloorVisualCache.OnDirty -= HandleFloorVisualCacheDirty;
             if (_painting != null) _painting.Changed -= HandleAuthoredAreasChanged;
             UnsubscribeElectricityTicks();
-            SubSystems.GetOrNull<TileSubSystem>()?.UnregisterTileMutationObserver(this);
+            _maps?.RemoveObserver(this);
             base.OnDestroyed();
         }
 
@@ -115,12 +116,13 @@ namespace SS3D.Systems.Area
                 return;
 
             _map = tileSubSystem.CurrentMap;
+            _maps = tileSubSystem.Maps;
             _query = tileSubSystem.QueryService;
-            _floodFill = new AreaFloodFillService(_map, _query);
+            _floodFill = new AreaFloodFillService(_map, _query, _maps);
             _painting = new AreaPaintingService(_map, _query, _registry, _registeredApcs);
             _painting.Changed += HandleAuthoredAreasChanged;
 
-            tileSubSystem.RegisterTileMutationObserver(this);
+            _maps.AddObserver(this);
 
             _mapWired = true;
             GameplayLightGuard.DisableOrphanSceneLights();
@@ -209,10 +211,10 @@ namespace SS3D.Systems.Area
         public bool TryGetAreaForTile(TileCoord coord, out AreaRecord record)
         {
             record = null;
-            if (_map == null || !_map.TryGetAreaId(coord, out ushort areaId))
+            if (_query == null || !_query.TryGetAreaId(coord, out AreaId areaId))
                 return false;
 
-            return _registry.TryGet(new AreaId(areaId), out record);
+            return _registry.TryGet(areaId, out record);
         }
 
         public bool TryGetArea(AreaId areaId, out AreaRecord record)
@@ -263,7 +265,7 @@ namespace SS3D.Systems.Area
 
         private void EnsureDeviceAreaCacheCurrent()
         {
-            int version = _map != null ? _map.StructureVersion : -1;
+            int version = _maps?.StructureVersion ?? -1;
             if (version == _deviceAreaCacheStructureVersion)
             {
                 return;
@@ -417,11 +419,7 @@ namespace SS3D.Systems.Area
                         }
                     }
 
-                    if (HasAuthoredAreas)
-                    {
-                        // Membership is loaded; refreshed below, without geometric flood fill.
-                    }
-                    else if (anyLinked)
+                    if (anyLinked || HasAuthoredAreas)
                     {
                         RefloodAllAreaTilesPreservingMetadata();
                     }
@@ -483,7 +481,7 @@ namespace SS3D.Systems.Area
                 return;
             }
 
-            if (HasAuthoredAreas)
+            if (_painting.IsInPaintedRoom(apc))
             {
                 _painting.NotifyChanged();
                 return;
@@ -497,9 +495,7 @@ namespace SS3D.Systems.Area
 
             AreaId areaId = RegisterStartingArea(apc);
 
-            var claimedTiles = BuildClaimedTilesExcluding(areaId);
-            _floodFill.FloodFromApc(apc, areaId, claimedTiles);
-            _floodFill.AssignDoorTileAreas();
+            _floodFill.FloodRoom(apc, areaId, HasAuthoredAreas);
             UpdateOverlapWarnings();
             InvalidateAreaMembershipIndexes();
             NotifyAreaVisualsChanged();
@@ -511,7 +507,7 @@ namespace SS3D.Systems.Area
             if (apc == null || !_registeredApcs.Remove(apc))
                 return;
 
-            if (HasAuthoredAreas)
+            if (_painting != null && _painting.IsInPaintedRoom(apc))
             {
                 apc.SetMultipleApcsInArea(false);
                 _painting.NotifyChanged();
@@ -535,69 +531,42 @@ namespace SS3D.Systems.Area
         public void RebuildAllAreasFromApcs()
         {
             if (this.RefuseOnClient()) return;
-            if (HasAuthoredAreas) { _painting.NotifyChanged(); return; }
-            _map.ClearAllAreaIds();
-            _registry.Clear();
-            _overlapFlaggedApcs.Clear();
-            _lightingStates.Clear();
-            _equipmentPowered.Clear();
-            _lightingSwitchOn.Clear();
-
-            List<IAreaApcOrigin> apcs = _registeredApcs
-                .OrderBy(apc => apc.OriginTile.Grid.x)
-                .ThenBy(apc => apc.OriginTile.Grid.y)
-                .ToList();
-
-            var claimedTiles = new HashSet<TileCoord>();
-
-            foreach (IAreaApcOrigin apc in apcs)
+            if (_floodFill == null || _map == null) return;
+            // Painted rooms stay as they are; only a shuttle's are flooded then.
+            if (!HasAuthoredAreas)
             {
-                AreaId areaId = RegisterStartingArea(apc);
-                _floodFill.FloodFromApc(apc, areaId, claimedTiles);
+                _registry.Clear();
+                _lightingStates.Clear();
+                _equipmentPowered.Clear();
+                _lightingSwitchOn.Clear();
             }
 
-            _floodFill.AssignDoorTileAreas();
-            UpdateOverlapWarnings();
-            InvalidateAreaMembershipIndexes();
-            NotifyAreaVisualsChanged();
+            RefloodAllAreaTilesPreservingMetadata();
         }
 
         /// <summary>
-        /// Clears tile area ids and floods again from registered APCs, keeping existing AreaRecords.
+        /// Clears tile area ids and floods again from registered APCs, keeping existing AreaRecords. A painted station keeps its
+        /// tiles too. Tells everyone.
         /// </summary>
         public void RefloodAllAreaTilesPreservingMetadata()
         {
             if (this.RefuseOnClient()) return;
-            if (HasAuthoredAreas) { _painting.NotifyChanged(); return; }
             if (_floodFill == null || _map == null)
             {
                 return;
             }
 
-            _map.ClearAllAreaIds();
-            _overlapFlaggedApcs.Clear();
-
-            List<IAreaApcOrigin> apcs = _registeredApcs
-                .OrderBy(apc => apc.OriginTile.Grid.x)
-                .ThenBy(apc => apc.OriginTile.Grid.y)
-                .ToList();
-
-            var claimedTiles = new HashSet<TileCoord>();
-
-            foreach (IAreaApcOrigin apc in apcs)
+            // An APC registered during a deferred load can have no saved record: it starts a room.
+            _floodFill.FloodRooms(_registeredApcs, _registry, HasAuthoredAreas, RegisterStartingArea);
+            UpdateOverlapWarnings();
+            if (HasAuthoredAreas)
             {
-                if (!_registry.TryGetApcArea(apc, out AreaId areaId))
-                {
-                    // APC registered during deferred load without a saved record — allocate one.
-                    areaId = RegisterStartingArea(apc);
-                }
-
-                _floodFill.FloodFromApc(apc, areaId, claimedTiles);
+                _painting.NotifyChanged();
+                return;
             }
 
-            _floodFill.AssignDoorTileAreas();
-            UpdateOverlapWarnings();
             InvalidateAreaMembershipIndexes();
+            NotifyAreaVisualsChanged();
         }
 
         /// <summary>A flooded area gets a neutral name and no department: an APC's label says nothing about the room (area.md §3).</summary>
@@ -687,8 +656,7 @@ namespace SS3D.Systems.Area
         /// <summary>
         /// Resolves an area id for a world position on host (live registry via
         /// <see cref="TryGetAreaForWorldPosition"/>) or a pure client (<see cref="FloorVisualCache"/>
-        /// snapshot, same world-grid math <see cref="ITileQueryService.WorldToTile(Vector3, int)"/> uses since it
-        /// has no registry). Used for client-local presentation that tracks a moving world position
+        /// snapshot, since it has no registry). Used for client-local presentation that tracks a moving world position
         /// (e.g. ambience crossfade, audio.md §2) rather than a fixed device tile.
         /// </summary>
         public bool TryResolveAreaIdForWorldPosition(Vector3 worldPosition, out AreaId areaId)
@@ -699,8 +667,7 @@ namespace SS3D.Systems.Area
                 return true;
             }
 
-            Vector2Int worldGrid = new(Mathf.RoundToInt(worldPosition.x), Mathf.RoundToInt(worldPosition.z));
-            if (FloorVisualCache.TryGetAreaIdForWorldGrid(worldGrid, out ushort raw) && raw != AreaId.None)
+            if (FloorVisualCache.TryGetAreaId(TileMaps.TileUnder(worldPosition), out ushort raw) && raw != AreaId.None)
             {
                 areaId = new AreaId(raw);
                 return true;
@@ -770,9 +737,6 @@ namespace SS3D.Systems.Area
                 return;
 
             RefloodAllAreaTilesPreservingMetadata();
-            // Painted rooms aren't flooded, and have already told everyone.
-            if (!HasAuthoredAreas)
-                NotifyAreaVisualsChanged();
         }
 
         private static bool ShouldRecomputeForOccupant(ITileOccupant occupant)
@@ -825,7 +789,8 @@ namespace SS3D.Systems.Area
 
         private bool TryLinkApcDuringTemplateRestore(IAreaApcOrigin apc)
         {
-            if (_pendingSavedByApcPosition == null || _query == null)
+            // Saved rooms are the station's; a shuttle's APC could stand at the same spot of the world.
+            if (_pendingSavedByApcPosition == null || _query == null || _painting.IsAboard(apc))
             {
                 return false;
             }
@@ -890,39 +855,19 @@ namespace SS3D.Systems.Area
             foreach (AreaRecord room in _registry.GetAllAreas()) _lightingSwitchOn[room.Id] = room.LightingSwitchOn;
         }
 
-        private HashSet<TileCoord> BuildClaimedTilesExcluding(AreaId excludeAreaId)
-        {
-            var claimed = new HashSet<TileCoord>();
-
-            foreach (TileChunk chunk in _map.GetAllChunks())
-            {
-                for (int x = 0; x < TileChunk.ChunkSize; x++)
-                {
-                    for (int y = 0; y < TileChunk.ChunkSize; y++)
-                    {
-                        ushort areaId = chunk.GetAreaId(x, y);
-                        if (areaId == AreaId.None || areaId == excludeAreaId.Value)
-                            continue;
-
-                        claimed.Add(_query.WorldToTile(chunk.GetWorldPosition(x, y), _map.MapId));
-                    }
-                }
-            }
-
-            return claimed;
-        }
-
         private void UpdateOverlapWarnings()
         {
             var apcsByArea = new Dictionary<ushort, List<IAreaApcOrigin>>();
 
             foreach (IAreaApcOrigin apc in _registeredApcs)
             {
-                if (!_registry.TryGetApcArea(apc, out AreaId areaId))
+                if (_painting.IsInPaintedRoom(apc) || !_registry.TryGetApcArea(apc, out _))
                     continue;
 
-                if (!_map.TryGetAreaId(AreaDeviceTileResolver.GetApcRoomTile(apc, _query), out ushort originAreaId) || originAreaId == AreaId.None)
+                if (!_query.TryGetAreaId(AreaDeviceTileResolver.GetApcRoomTile(apc, _query), out AreaId room) || room.IsNone)
                     continue;
+
+                ushort originAreaId = room.Value;
 
                 if (!apcsByArea.TryGetValue(originAreaId, out List<IAreaApcOrigin> list))
                 {
@@ -944,8 +889,9 @@ namespace SS3D.Systems.Area
                     _overlapFlaggedApcs.Add(apc);
             }
 
+            // Painted rooms warn from their own links (AreaPaintingService.RefreshApcLinks).
             foreach (IAreaApcOrigin apc in _registeredApcs)
-                apc.SetMultipleApcsInArea(_overlapFlaggedApcs.Contains(apc));
+                if (!_painting.IsInPaintedRoom(apc)) apc.SetMultipleApcsInArea(_overlapFlaggedApcs.Contains(apc));
 
             if (IsServerInitialized)
             {
@@ -1175,7 +1121,7 @@ namespace SS3D.Systems.Area
                 return;
 
             SyncAreaNames();
-            AreaSentState.ReadFloors(_map, _registry.GetAllAreas(), out var tints, out var chunks);
+            AreaSentState.ReadFloors(_maps.All, _registry.GetAllAreas(), out var tints, out var chunks);
             FloorVisualCache.ReplaceAll(tints, chunks);
             OnAreaVisualsDirty?.Invoke();
             if (_sent.TakeFloors(tints, chunks))
@@ -1183,7 +1129,7 @@ namespace SS3D.Systems.Area
                 RpcSyncAreaFloorVisuals(
                     tints.Select(t => new SyncedAreaTint { areaId = t.areaId, hasTint = t.hasTint, tint = t.tint }).ToArray(),
                     chunks.Select(c => new SyncedChunkAreaIds
-                        { chunkKeyX = c.chunkKey.x, chunkKeyY = c.chunkKey.y, areaIds = c.areaIds }).ToArray());
+                        { mapId = c.chunkKey.MapId, chunkKeyX = c.chunkKey.Grid.x, chunkKeyY = c.chunkKey.Grid.y, areaIds = c.areaIds }).ToArray());
             }
 
             SyncAreaProfiles();
@@ -1224,7 +1170,7 @@ namespace SS3D.Systems.Area
         private void SyncAreaNames()
         {
             if (this.RefuseOnClient()) return;
-            HashSet<ushort> spatial = AreaBoundaryEvaluator.CollectWalkableAreaIds(_map, _query);
+            HashSet<ushort> spatial = AreaBoundaryEvaluator.CollectWalkableAreaIds(_maps.All, _query);
             var records = _registry.GetAllAreas().Where(room => spatial.Contains(room.Id.Value)).ToArray();
             ushort[] ids = new ushort[records.Length];
             string[] names = new string[records.Length];
@@ -1258,13 +1204,13 @@ namespace SS3D.Systems.Area
                     tintList.Add((tint.areaId, tint.hasTint, tint.tint));
             }
 
-            var chunkList = new List<(Vector2Int chunkKey, ushort[] areaIds)>();
+            var chunkList = new List<(TileCoord chunkKey, ushort[] areaIds)>();
             if (chunks != null)
             {
                 foreach (SyncedChunkAreaIds chunk in chunks)
                 {
                     chunkList.Add((
-                        new Vector2Int(chunk.chunkKeyX, chunk.chunkKeyY),
+                        new TileCoord(chunk.mapId, chunk.chunkKeyX, chunk.chunkKeyY),
                         chunk.areaIds));
                 }
             }
@@ -1283,6 +1229,7 @@ namespace SS3D.Systems.Area
         [Serializable]
         private struct SyncedChunkAreaIds
         {
+            public int mapId;
             public int chunkKeyX;
             public int chunkKeyY;
             public ushort[] areaIds;

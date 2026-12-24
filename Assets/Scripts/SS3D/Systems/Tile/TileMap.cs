@@ -962,7 +962,7 @@ namespace SS3D.Systems.Tile
                 itemSaveList.Add(item.Save());
             }
 
-            // Areas are the station's until each map has its own (shuttle-grids.plan.md, grid-areas-power).
+            // Only the station's rooms are painted and named; a shuttle's follow its APCs again at every load.
             Area.AreaSubSystem areas = MapId == TileMapRegistry.StationId ? SubSystems.GetOrNull<Area.AreaSubSystem>() : null;
             return new SavedTileMap
             {

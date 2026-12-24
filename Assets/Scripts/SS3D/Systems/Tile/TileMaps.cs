@@ -21,6 +21,14 @@ namespace SS3D.Systems.Tile
                 ? TileCoord.At(map.Frame.ToMap(part.position), map.MapId)
                 : TileCoord.At(part.position, TileMapRegistry.StationId);
 
+        /// <summary>Where the middle of <paramref name="tile"/> is in the world now; a shuttle's moves with it.</summary>
+        public static Vector3 CentreOf(TileCoord tile)
+        {
+            Vector3 position = new(tile.Grid.x, 0f, tile.Grid.y);
+            TileMap map = MapWithId(tile.MapId);
+            return map != null ? map.Frame.ToWorld(position) : position;
+        }
+
         /// <summary>The map <paramref name="placed"/> is registered on; the station for null or a ghost. Null when it isn't there.</summary>
         public static TileMap MapOf(PlacedTileObject placed) => MapWithId(placed != null ? placed.MapId : TileMapRegistry.StationId);
 

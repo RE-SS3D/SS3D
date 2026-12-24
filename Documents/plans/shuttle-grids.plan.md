@@ -30,8 +30,8 @@ todos:
     content: "blind — the one atmos simulation holds every grid's chunks, each open to space outside its hull; station numbers unchanged"
     status: completed
   - id: grid-areas-power
-    content: "blind — areas, electricity, structural damage and wall seams run per map id"
-    status: pending
+    content: "blind — areas, electricity and disposals run per map id"
+    status: completed
   - id: grid-docking
     content: "blind — dock ports, the draw-in to an exact fit, and the hatch link: walking, air, reach and sight pass through; undocking cuts it"
     status: pending
@@ -102,6 +102,7 @@ None open. Settled 2026-12-24: evacuation waits for this; shuttles turn freely; 
 | 13 | A body that steps off keeps the grid's frame until it is 4 m from the deck, then changes to the world's | adaptation | Changing moves the owner's view of the body by the grid's speed times the latency, so it happens away from the hull |
 | 14 | The owner decides floating itself while on or beside a grid; elsewhere it stays the server's call | adaptation | Waiting a round trip walked the body straight on past a turning deck's edge, then corrected it by 0.6 m |
 | 15 | One atmos simulation holds the chunks of every map, not one per grid | adaptation | Cells are found by map id and chunk, so grids share the tick, the ledger and the patches with no code of their own. Gas on a client is drawn for the station only until `grid-visuals`; wind aboard is kept apart from the atlas |
+| 16 | A room, a circuit and a disposal line never span two maps. Rooms aboard aren't painted or saved with the station; the APCs of a shuttle make them | adaptation | Maps never merge (decision 9 lets nothing but walking, air, reach and sight across) |
 
 ## Phase 1: prototype (a gate)
 
@@ -153,7 +154,7 @@ All of it is one branch and one PR, a commit per todo (owner, 2026-12-24: as few
 How code finds its map after `map-aware-callers`: a placed object asks `TileMaps.MapOf(placed)`, a loose thing `TileUnder(world)`, a built part without a placed object `TileOf(part)`. The Growth check counts the reads of the station's map per file (`station-map`), so they only fall. What still reads the station's map, on purpose:
 
 - For good: the map editor, map files, perf and test automation.
-- Until its todo: disposals, areas and electricity as systems (`grid-areas-power`); building, taking apart, assemblies and structural damage (`grid-picking-and-combat`); decals, vision, and a wall mount noticing that its wall changed (`grid-visuals`).
+- Until its todo: building, taking apart, assemblies, structural damage and wall seams (`grid-picking-and-combat`); decals, vision, and a wall mount noticing that its wall changed (`grid-visuals`).
 - Out of this plan: NPC navigation. NPCs stay on the station.
 
 ## Phase 3: rig

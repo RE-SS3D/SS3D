@@ -8,6 +8,7 @@ namespace SS3D.Systems.Area
     /// <summary>
     /// Client/host cache of area membership and departmental tints for floor stripe rendering.
     /// Host populates from live tilemap data; pure clients receive ObserversRpc snapshots.
+    /// Chunks are kept per map; members that take a bare grid position mean the station.
     /// </summary>
     public sealed class AreaFloorVisualCache
     {
@@ -28,7 +29,7 @@ namespace SS3D.Systems.Area
         }
 
         private readonly Dictionary<ushort, Color> _tints = new();
-        private readonly Dictionary<Vector2Int, ushort[]> _chunkAreaIds = new();
+        private readonly CellMap<ushort[]> _chunkAreaIds = new();
         private readonly Dictionary<ushort, string> _ambienceProfileIds = new();
         private readonly Dictionary<ushort, string> _lightProfileIds = new();
 
@@ -53,7 +54,11 @@ namespace SS3D.Systems.Area
                 _tints.Remove(areaId);
         }
 
-        public void SetChunkAreaIds(Vector2Int chunkKey, ushort[] areaIds)
+        public void SetChunkAreaIds(Vector2Int chunkKey, ushort[] areaIds) =>
+            SetChunkAreaIds(new TileCoord(TileMapRegistry.StationId, chunkKey), areaIds);
+
+        /// <param name="chunkKey">The map, and the chunk's <c>TileMap.GetKey</c> on it.</param>
+        public void SetChunkAreaIds(TileCoord chunkKey, ushort[] areaIds)
         {
             if (areaIds == null || areaIds.Length == 0)
             {
@@ -68,7 +73,7 @@ namespace SS3D.Systems.Area
 
         public void ReplaceAll(
             IReadOnlyList<(ushort areaId, bool hasTint, Color tint)> tints,
-            IReadOnlyList<(Vector2Int chunkKey, ushort[] areaIds)> chunks)
+            IReadOnlyList<(TileCoord chunkKey, ushort[] areaIds)> chunks)
         {
             _tints.Clear();
             _chunkAreaIds.Clear();
@@ -81,7 +86,7 @@ namespace SS3D.Systems.Area
 
             if (chunks != null)
             {
-                foreach ((Vector2Int chunkKey, ushort[] areaIds) in chunks)
+                foreach ((TileCoord chunkKey, ushort[] areaIds) in chunks)
                     SetChunkAreaIds(chunkKey, areaIds);
             }
 
@@ -138,7 +143,10 @@ namespace SS3D.Systems.Area
             OnDirty?.Invoke();
         }
 
-        public bool TryGetAreaId(Vector2Int chunkKey, int localX, int localY, out ushort areaId)
+        public bool TryGetAreaId(Vector2Int chunkKey, int localX, int localY, out ushort areaId) =>
+            TryGetAreaId(new TileCoord(TileMapRegistry.StationId, chunkKey), localX, localY, out areaId);
+
+        private bool TryGetAreaId(TileCoord chunkKey, int localX, int localY, out ushort areaId)
         {
             areaId = AreaId.None;
             if (!_chunkAreaIds.TryGetValue(chunkKey, out ushort[] ids))
@@ -153,23 +161,37 @@ namespace SS3D.Systems.Area
         }
 
         /// <summary>
-        /// Resolves a world-grid tile to its synced area id (chunk key math matches <c>TileMap.GetKey</c>).
+        /// Resolves a station tile to its synced area id.
         /// </summary>
-        public bool TryGetAreaIdForWorldGrid(Vector2Int worldGrid, out ushort areaId)
+        public bool TryGetAreaIdForWorldGrid(Vector2Int worldGrid, out ushort areaId) =>
+            TryGetAreaId(new TileCoord(TileMapRegistry.StationId, worldGrid), out areaId);
+
+        /// <summary>
+        /// Resolves any map's tile to its synced area id (chunk key math matches <c>TileMap.GetKey</c>).
+        /// </summary>
+        public bool TryGetAreaId(TileCoord tile, out ushort areaId)
         {
             areaId = AreaId.None;
             int size = TileConstants.ChunkSize;
-            int chunkX = (int)Math.Floor(worldGrid.x / (double)size);
-            int chunkY = (int)Math.Floor(worldGrid.y / (double)size);
-            int localX = worldGrid.x - chunkX * size;
-            int localY = worldGrid.y - chunkY * size;
+            int chunkX = (int)Math.Floor(tile.Grid.x / (double)size);
+            int chunkY = (int)Math.Floor(tile.Grid.y / (double)size);
+            int localX = tile.Grid.x - chunkX * size;
+            int localY = tile.Grid.y - chunkY * size;
 
-            if (!TryGetAreaId(new Vector2Int(chunkX, chunkY), localX, localY, out areaId))
+            if (!TryGetAreaId(new TileCoord(tile.MapId, chunkX, chunkY), localX, localY, out areaId))
                 return false;
 
             return areaId != AreaId.None;
         }
 
-        public IEnumerable<KeyValuePair<Vector2Int, ushort[]>> EnumerateChunks() => _chunkAreaIds;
+        /// <summary>The station's chunks.</summary>
+        public IEnumerable<KeyValuePair<Vector2Int, ushort[]>> EnumerateChunks()
+        {
+            foreach (KeyValuePair<TileCoord, ushort[]> chunk in _chunkAreaIds)
+            {
+                if (chunk.Key.MapId == TileMapRegistry.StationId)
+                    yield return new KeyValuePair<Vector2Int, ushort[]>(chunk.Key.Grid, chunk.Value);
+            }
+        }
     }
 }

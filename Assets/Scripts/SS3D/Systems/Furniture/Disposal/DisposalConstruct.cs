@@ -91,7 +91,7 @@ namespace SS3D.Systems.Furniture.Disposal
         /// Server: whether a unit, outlet or chute, loose or wrenched down, is already on <paramref name="cell"/>
         /// (/tg/ <c>can_place</c>).
         /// </summary>
-        internal static bool HasMachine(Vector2Int cell)
+        internal static bool HasMachine(TileCoord cell)
         {
             Vector3 centre = DisposalBuilding.World(cell) + (Vector3.up * 0.25f);
             foreach (Collider found in Physics.OverlapBox(centre, new Vector3(0.45f, 0.5f, 0.45f)))
@@ -287,12 +287,13 @@ namespace SS3D.Systems.Furniture.Disposal
             transform.rotation = Quaternion.Euler(0f, TileHelper.GetRotationAngle(facing), 0f);
         }
 
-        private void ServerAnchorAt(Vector2Int cell)
+        private void ServerAnchorAt(TileCoord cell)
         {
             // A pipe or a stub goes where a laid pipe is, under the floor (/tg/ <c>undertile</c>); a machine stands on it.
             // Their meshes are drawn that far down, so only a loose piece is lifted onto the floor.
             bool underfloor = DisposalPieces.IsPipe(Piece) || Piece == DisposalPiece.Broken;
-            transform.SetPositionAndRotation(new Vector3(cell.x, underfloor ? 0f : RestHeight(), cell.y),
+            Vector3 at = DisposalBuilding.World(cell);
+            transform.SetPositionAndRotation(new Vector3(at.x, underfloor ? 0f : RestHeight(), at.z),
                 Quaternion.Euler(0f, TileHelper.GetRotationAngle(Facing), 0f));
             Body.ServerSetHold(ItemHolds.Bolted, true);
             _solid.Value = DisposalPieces.IsMachine(Piece);
@@ -314,7 +315,7 @@ namespace SS3D.Systems.Furniture.Disposal
                 return;
             }
 
-            Vector2Int cell = DisposalBuilding.CellOf(transform.position);
+            TileCoord cell = DisposalBuilding.CellOf(transform.position);
             string obstacle = DisposalBuilding.Obstacle(Piece, cell);
 
             // /tg/: a crowbar in the other hand lifts the floor tile on the way.
@@ -350,7 +351,7 @@ namespace SS3D.Systems.Furniture.Disposal
             }
 
             NetworkObject actor = DisposalActor.Of(interactionEvent);
-            Vector2Int cell = DisposalBuilding.CellOf(transform.position);
+            TileCoord cell = DisposalBuilding.CellOf(transform.position);
             string obstacle = DisposalBuilding.Obstacle(Piece, cell);
             if (obstacle != null)
             {
@@ -427,7 +428,7 @@ namespace SS3D.Systems.Furniture.Disposal
         }
 
         /// <summary>/tg/: a pipe attached over a broken stub takes its place.</summary>
-        private void ClearStubs(Vector2Int cell)
+        private void ClearStubs(TileCoord cell)
         {
             if (!DisposalPieces.IsPipe(Piece))
             {

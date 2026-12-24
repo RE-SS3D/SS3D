@@ -79,7 +79,7 @@ namespace SS3D.Systems.Furniture.Disposal
         {
             coord = default;
             if (!SubSystems.TryGet(out atmos) || atmos.Simulation == null || atmos.LedgerSite == null
-                || !SubSystems.TryGet(out TileSubSystem tiles) || tiles.CurrentMap == null)
+                || !SubSystems.TryGet(out TileSubSystem tiles) || tiles.QueryService == null)
             {
                 return false;
             }

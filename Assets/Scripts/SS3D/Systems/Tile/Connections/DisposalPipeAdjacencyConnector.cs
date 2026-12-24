@@ -189,13 +189,13 @@ namespace SS3D.Systems.Tile.Connections
         /// <summary>Server: the welder takes it up as a piece still attached there; what was inside spills.</summary>
         private void ServerSlice(InteractionEvent interactionEvent)
         {
-            if (!IsServerInitialized || !SubSystems.TryGet(out TileSubSystem tiles))
+            if (!IsServerInitialized)
                 return;
 
             (DisposalPiece piece, Direction facing) = DisposalPieces.Of(_kind, Ends, PlacedDirection);
-            Vector3 world = DisposalBuilding.World(DisposalBuilding.CellOf(transform.position));
-            if (tiles.Construction.TryClearTile(world, TileLayer.Disposal, PlacedDirection).Success)
-                DisposalConstruct.ServerSpawn(piece, facing, world, anchored: true);
+            TileCoord cell = DisposalBuilding.CellOf(transform.position);
+            if (DisposalBuilding.TryClear(cell, TileLayer.Disposal, PlacedDirection))
+                DisposalConstruct.ServerSpawn(piece, facing, DisposalBuilding.World(cell), anchored: true);
         }
 
         /// <summary>A destroyed pipe leaves a broken stub toward each end (/tg/ <c>atom_deconstruct</c>).</summary>

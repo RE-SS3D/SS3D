@@ -19,6 +19,18 @@ namespace SS3D.Systems.Tile
 
         public IEnumerable<TileMap> All => _maps.Values;
 
+        /// <summary>Moves on with every map's <see cref="TileMap.StructureVersion"/>, for what is kept until a tile changes anywhere.</summary>
+        public int StructureVersion
+        {
+            get
+            {
+                int version = 0;
+                foreach (TileMap map in _maps.Values)
+                    version += map != null ? map.StructureVersion : 0;
+                return version;
+            }
+        }
+
         public bool TryGet(int mapId, out TileMap map) => _maps.TryGetValue(mapId, out map) && map != null;
 
         /// <summary>
