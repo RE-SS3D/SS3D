@@ -1451,6 +1451,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - materials & parts
+  - AssetName: FloorTileCarpetGrimy
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
   - AssetName: FloorTileGreyDark
     Mode: 2
     Subcategory: 301
@@ -1461,6 +1470,15 @@ MonoBehaviour:
     - item
     - materials & parts
   - AssetName: FloorTileKitchen
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
+  - AssetName: FloorTileLight
     Mode: 2
     Subcategory: 301
     Heading: 
@@ -4608,6 +4626,14 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - floors
+  - AssetName: TileCarpetGrimy
+    Mode: 0
+    Subcategory: 100
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - floors
   - AssetName: TileDirt1
     Mode: 0
     Subcategory: 100
@@ -4641,6 +4667,14 @@ MonoBehaviour:
     SearchTags:
     - floors
   - AssetName: TileKitchen
+    Mode: 0
+    Subcategory: 100
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - floors
+  - AssetName: TileLight
     Mode: 0
     Subcategory: 100
     Heading: 

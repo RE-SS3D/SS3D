@@ -15,7 +15,7 @@ namespace SS3D.Systems.Construction.Editor
     /// <summary>
     /// Tier-B recipe for one floor tile item per steel floor (D17 of 2026-11_construction-mvp1), from
     /// <see cref="ConstructionFloorTiles.Kinds"/>. Each non-grey kind is a copy of <c>FloorTile.prefab</c>
-    /// wearing its floor's material, with its own prefab id, reference, item asset, Addressables entry and
+    /// wearing its floor's material (the red carpet and the light floor their floor's mesh too), with its own prefab id, reference, item asset, Addressables entry and
     /// Items database row; the map editor catalog is regenerated. Idempotent.
     /// </summary>
     public static class FloorTileItemRecipe
@@ -66,8 +66,8 @@ namespace SS3D.Systems.Construction.Editor
                 }
 
                 ObjectAssetReference reference = Register(path, itemName, sourceItem, database);
-                Mesh carpetMesh = turf == "FancyCarpetRed" ? FloorMesh(turf) : null;
-                if (ApplyPrefab(path, itemName, displayName, reference, material, carpetMesh, wooden, created))
+                Mesh customMesh = turf is "FancyCarpetRed" or ConstructionFloorTiles.LightFloor ? FloorMesh(turf) : null;
+                if (ApplyPrefab(path, itemName, displayName, reference, material, customMesh, wooden, created))
                 {
                     changed++;
                 }
@@ -208,9 +208,10 @@ namespace SS3D.Systems.Construction.Editor
                         mr = visual.gameObject.AddComponent<MeshRenderer>();
                     }
 
-                    if (mr.sharedMaterial != material)
+                    // The floor's first material on every part: a loose light floor has no power, so its panel doesn't glow.
+                    if (mr.sharedMaterial != material || mr.sharedMaterials.Length != customMesh.subMeshCount)
                     {
-                        mr.sharedMaterials = new Material[] { material };
+                        mr.sharedMaterials = Fill(material, customMesh.subMeshCount);
                         changed = true;
                     }
                 }

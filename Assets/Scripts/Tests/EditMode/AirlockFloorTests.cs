@@ -28,6 +28,7 @@ namespace SS3D.Tests.EditMode
         [TestCase("Steel/TileGrey.prefab", "TileGrey")]
         [TestCase("Reinforced/TileReinforced.prefab", "TileReinforced")]
         [TestCase("TilePlating.prefab", "TilePlating")]
+        [TestCase("Grimy/TileCarpetGrimy.prefab", "TileCarpetGrimy")]
         public void TexturedFloor_LendsItsMaterialToTheHalfTile(string floorPrefab, string materialName)
         {
             AirlockHalfLook look = AirlockFloorSides.GetHalfLook(Load(Floors + floorPrefab), Visual().AtlasMaterials);
