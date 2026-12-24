@@ -20,6 +20,7 @@ GameObject:
   - component: {fileID: 2613450374221896848}
   - component: {fileID: 1806769482164563931}
   - component: {fileID: 8009962885625846851}
+  - component: {fileID: 4127750318866024391}
   m_Layer: 0
   m_Name: FancyCarpetRed
   m_TagString: Untagged
@@ -296,3 +297,16 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Examine.StructuralIntegrityExaminable
   key: {fileID: 11400000, guid: 277312b7bd0e28b4eb59fec06b6084dd, type: 2}
+--- !u!114 &4127750318866024391
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3591147544166670882}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 29fdc152037b469caab61c6b783bc5e4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Tile.Connections.FloorEdgeSwatch
+  _atlasUv: {x: 0.21875, y: 0.78125}

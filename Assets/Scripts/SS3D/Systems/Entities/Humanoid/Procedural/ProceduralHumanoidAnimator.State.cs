@@ -127,11 +127,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>Where the body is between standing and lying.</summary>
         public ProceduralFloorPhase FloorPhase => _floor.Timeline.Phase;
 
-        /// <summary>How much of the body the floor pose holds (1 from going down until the get-up hands back).</summary>
+        /// <summary>How much of the body the floor pose holds (1 from going down until the body stands again).</summary>
         public float FloorWeight => _floor.Timeline.Weight;
 
-        /// <summary>The playing get-up and its clock, seconds (null outside it).</summary>
-        public string FloorOneShotName => _floor.Timeline.OneShot?.Source.Name;
+        /// <summary>The running get-up and its clock, seconds (null outside it).</summary>
+        public string GetUpName => _floor.Timeline.GetUpName;
 
         public float FloorClock => _floor.Timeline.Clock;
 

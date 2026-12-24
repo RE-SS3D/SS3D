@@ -11,7 +11,7 @@ The spawnable `Flamethrower` uses its SS3D-Art model, rifle hold and `RangedVisu
 
 Actual non-living contacts deposit fuel for six seconds. Nearby contacts on the same collider/normal merge and refresh. Up to 64 deposits can burn, with 128 total records retaining cold black scorches after fuel burns out. Collider-local anchors follow moving surfaces; removed surfaces discard their marks. Cold records are evicted oldest first at the bound. `TileSubSystem.ClearMarkers` clears surface marks and body coatings on map reset; hub shutdown clears client views.
 
-A 4 Hz SimulationClock channel tests actual enabled limb colliders against the visible flame volume and shared LOS. Touching a pool, or taking a direct spray hit, coats the person for six seconds; leaving the pool does not remove the coating. Contact refreshes one timer per body, never stacking DPS across overlapping pools. Coatings deal 6 burn/s as one hit each second through ordinary health/armor/invincibility rules. The one-second packet avoids flat armor absorption erasing every tiny simulation-tick hit. Up to 64 bodies can be coated. Their visual flames attach to the hit-zone bone and follow it as the person moves.
+A 4 Hz SimulationClock channel tests actual enabled limb colliders against the visible flame volume and shared LOS. Touching a pool, or taking a direct spray hit, coats the person for six seconds; leaving the pool does not remove the coating. A creature that `CanBurn` ([npcs](npcs.md)) is coated the same way, whole-body, with its flames on its collider centre. Contact refreshes one timer per body, never stacking DPS across overlapping pools. Coatings deal 6 burn/s as one hit each second through ordinary health/armor/invincibility rules. The one-second packet avoids flat armor absorption erasing every tiny simulation-tick hit. Up to 64 bodies can be coated. Their visual flames attach to the hit-zone bone and follow it as the person moves.
 
 `NapalmSubSystem` sends capped buffered snapshots containing surface positions/normals, remaining fuel, cold scorches and body object ids/zones. Body ids are resolved only after that object is present in the observer's spawn table, avoiding unspawned references during join/AOI changes. Snapshots go out only on change (deposit, refresh, expiry, surface move, coating start or end); clients count remaining fuel down locally. Protocol 51 gates the extended snapshot contract. No client sends deposits or damage.
 
@@ -21,7 +21,7 @@ No atmos ignition, body-to-body contagion, automatic burning-object spread, remo
 
 ## Start here
 
-- `CombatInteractionNetwork.Napalm.cs` — server fan, deduplicated direct hits, real surface contacts
+- `NapalmSpray.cs` — server fan, deduplicated direct hits, real surface contacts; called from `CombatInteractionNetwork.Napalm.cs`
 - `NapalmSprayRules.cs` — fan dimensions, limb-volume contact and shared cover checks
 - `NapalmPatchSet.cs` — bounded burning/cold surface state, collider anchors and extended snapshot payload
 - `NapalmSubSystem.cs` — surface contact, body fuel timers, coalesced damage and buffered snapshots

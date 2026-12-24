@@ -3,7 +3,9 @@ using UnityEngine;
 namespace SS3D.Systems.Entities.Humanoid.Body
 {
     /// <summary>
-    /// Stand-up clips played after a knockdown ends. The editor rebuild imports and trims the clips from
+    /// The game's clock for standing up after a knockdown or Downed, and the clips the Animator keeps underneath. What shows
+    /// is the procedural get-up (<c>GetUpPoser</c>), which takes <see cref="Clip.ControlBackSeconds"/> and
+    /// <see cref="Clip.TotalSeconds"/> from here. The editor rebuild imports and trims the clips from
     /// this table and sets each Base Layer state's speed; <see cref="Ragdoll"/> blends the ragdoll into the
     /// clip's first frame, plays the state, and hands control back at <see cref="BlendOutStart"/>.
     /// </summary>
@@ -52,6 +54,10 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             public float LengthSeconds => (LastFrame - FirstFrame) / ClipFps;
             public float PlaybackRate => ComputePlaybackRate(LengthSeconds);
             public float DurationSeconds => LengthSeconds / PlaybackRate;
+            /// <summary>From recovery to control back: the blend in and the clip up to <see cref="BlendOutStart"/>.</summary>
+            public float ControlBackSeconds => BlendInSeconds + (BlendOutStart * DurationSeconds);
+            /// <summary>From recovery until the body stands in its stance.</summary>
+            public float TotalSeconds => BlendInSeconds + DurationSeconds;
             /// <summary>Wall-clock seconds from <see cref="BlendOutStart"/> to the clip's end.</summary>
             public float BlendOutSeconds => (1f - BlendOutStart) * DurationSeconds;
         }

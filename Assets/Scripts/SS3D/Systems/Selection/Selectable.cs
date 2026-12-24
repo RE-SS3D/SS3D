@@ -1,5 +1,4 @@
-﻿#pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Rendering.URP;
@@ -12,9 +11,6 @@ namespace SS3D.Systems.Selection
     [DisallowMultipleComponent]
     public class Selectable : Actor, SelectionPickContext.ISelectionPickSource
     {
-        static readonly int SelectionColorId = Shader.PropertyToID("_SelectionColor");
-        static MaterialPropertyBlock MaterialBlockScratch;
-
         Color32 _selectionColor;
         private bool _registered;
         readonly List<MeshFilter> _meshFilters = new();
@@ -152,7 +148,6 @@ namespace SS3D.Systems.Selection
                 int submeshCount = renderer.sharedMesh != null
                     ? Mathf.Min(renderer.sharedMesh.subMeshCount, Mathf.Max(1, materials.Length))
                     : Mathf.Max(1, materials.Length);
-                SyncSkinnedSelectionColor(renderer, _selectionColor, submeshCount);
                 for (int submesh = 0; submesh < submeshCount; submesh++)
                 {
                     // A secure airlock's leaves and frame share one skinned mesh: only the leaves' slots are clipped.
@@ -205,8 +200,6 @@ namespace SS3D.Systems.Selection
             if (skinned != null)
             {
                 _skinnedRenderers.Add(skinned);
-                // Skinned pick uses DrawRenderer, which reads the renderer's MPB — few characters.
-                ApplySkinnedSelectionColor(skinned, _selectionColor);
             }
             else
             {
@@ -216,62 +209,11 @@ namespace SS3D.Systems.Selection
                 {
                     _meshFilters.Add(filter);
                     _meshRenderers.Add(renderer);
-                    // Do not leave a permanent selection MPB — that breaks SRP Batcher / GPU Instancing.
-                    ClearSelectionColorFromBlock(renderer);
                 }
             }
 
             foreach (Transform child in go.transform)
                 CachePickRenderers(child.gameObject, initial);
-        }
-
-        static void ApplySkinnedSelectionColor(Renderer renderer, Color32 color)
-        {
-            MaterialPropertyBlock block = new MaterialPropertyBlock();
-            renderer.GetPropertyBlock(block);
-            block.SetColor(SelectionColorId, color);
-            renderer.SetPropertyBlock(block);
-        }
-
-        /// <summary>
-        /// A per-material property block replaces the renderer-wide one for its material, so a skinned mesh whose
-        /// material another system drives per material (power emission through <c>EmissiveMaterialSlots</c>) lost
-        /// the renderer-wide selection colour and drew black in the pick pass. Copies the colour into every
-        /// per-material block that exists; materials without one still read the renderer-wide block.
-        /// </summary>
-        public static void SyncSkinnedSelectionColor(Renderer renderer, Color32 color, int materialCount)
-        {
-            MaterialBlockScratch ??= new MaterialPropertyBlock();
-            Color wanted = color;
-            for (int i = 0; i < materialCount; i++)
-            {
-                renderer.GetPropertyBlock(MaterialBlockScratch, i);
-                if (MaterialBlockScratch.isEmpty
-                    || (MaterialBlockScratch.HasColor(SelectionColorId) && SameColor(MaterialBlockScratch.GetColor(SelectionColorId), color)))
-                    continue;
-
-                MaterialBlockScratch.SetColor(SelectionColorId, wanted);
-                renderer.SetPropertyBlock(MaterialBlockScratch, i);
-            }
-        }
-
-        // Picks match by exact Color32; a block hands the colour back as floats that need not round-trip exactly.
-        static bool SameColor(Color stored, Color32 wanted)
-        {
-            Color32 rounded = stored;
-            return rounded.r == wanted.r && rounded.g == wanted.g && rounded.b == wanted.b && rounded.a == wanted.a;
-        }
-
-        static void ClearSelectionColorFromBlock(Renderer renderer)
-        {
-            MaterialPropertyBlock block = new MaterialPropertyBlock();
-            renderer.GetPropertyBlock(block);
-            // Other systems own blocks too (hair/eyebrow tint): only drop one carrying a selection color.
-            if (block.isEmpty || !block.HasColor(SelectionColorId))
-                return;
-
-            // Drop leftover selection MPBs from older builds. Integrity re-applies when damaged.
-            renderer.SetPropertyBlock(null);
         }
 
         static bool IsExcludedFromPick(Renderer renderer)

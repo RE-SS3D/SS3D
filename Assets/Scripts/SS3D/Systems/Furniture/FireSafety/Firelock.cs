@@ -27,6 +27,7 @@ namespace SS3D.Systems.Furniture.FireSafety
     /// again behind them.
     /// </summary>
     [RequireComponent(typeof(Selectable))]
+    [DefaultExecutionOrder(-10)] // RestingSkin adds a renderer, and others on the door list its renderers in Awake.
     public sealed class Firelock : NetworkBehaviour, IDynamicTileOccupant, IInteractionTarget, IExamineContentProvider, IUseTarget
     {
         /// <summary>Atmos ticks between checks of the air beside it (0.4 s).</summary>
@@ -66,6 +67,7 @@ namespace SS3D.Systems.Furniture.FireSafety
         private readonly AirlockDoorway _doorway = new();
 
         private AirlockPanelMotion _motion;
+        private RestingSkin _skin;
         private DoorwayHold _doorwayHold;
         private IInteraction[] _interactions;
 
@@ -95,6 +97,7 @@ namespace SS3D.Systems.Furniture.FireSafety
         private void Awake()
         {
             _shut.OnChange += HandleShutChanged;
+            _skin = RestingSkin.For(GetComponentInChildren<SkinnedMeshRenderer>(true));
         }
 
         private void OnEnable() => SceneRegistry<Firelock>.Register(this);
@@ -308,12 +311,9 @@ namespace SS3D.Systems.Furniture.FireSafety
 
             if (_animator != null)
             {
-                if (!snap)
-                {
-                    _motion ??= new AirlockPanelMotion(this, _animator);
-                    _motion.Begin();
-                }
-
+                _skin?.Move();
+                _motion ??= new AirlockPanelMotion(this, _animator, () => _skin?.Rest(_shownShut == true ? 1 : 0));
+                _motion.Begin(moves: !snap);
                 _animator.Play(shut ? ShutState : OpenState, 0, snap ? 1f : 0f);
             }
 

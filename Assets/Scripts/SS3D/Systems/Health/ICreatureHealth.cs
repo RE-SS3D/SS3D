@@ -16,5 +16,14 @@ namespace SS3D.Systems.Health
 
         /// <summary>Server: one hit. Returns whether it landed (a corpse takes nothing).</summary>
         bool ServerApplyHit(in CreatureHit hit);
+
+        /// <summary>Server: a blast of <paramref name="force"/> on its tile. A strong one bursts it, a corpse too.</summary>
+        void ServerApplyBlast(float force, Vector3 from);
+
+        /// <summary>Whether it can catch fire: alive, and no machine.</summary>
+        bool CanBurn { get; }
+
+        /// <summary>Server: what the fire on it took this second. No hit: it doesn't flinch.</summary>
+        void ServerBurn(float amount);
     }
 }

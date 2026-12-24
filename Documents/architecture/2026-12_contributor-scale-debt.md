@@ -467,7 +467,7 @@ Each follows the pattern of the owners with a quiet bug history (doors, lights, 
   - Views declare "modal" or "holds text"; they never toggle input maps themselves (`07f6990aa`, `43caeff0d`).
   - Small and high-value; it can go first.
 - **I2 — `KnockdownLedger` on `Ragdoll`.**
-  - Each source adds an entry `(source, until or untimed, hit direction)`: health floors, combat stun, blast, wind, shock, sprint trip, admin.
+  - Each source adds an entry `(source, until or untimed, hit direction)`: health floors, combat stun, blast, wind, shock, sprint trip, admin, and the player's own hold (`FallDownAction`, untimed until they get up or health downs them).
   - Presentation is derived from the entries. This replaces the add / max / direct-write mix on `_knockdownTimer` and the `_healthOwnsFloor` latch.
   - Combat applies stun through one `ServerApplyStun(zone, seconds)`, which holds the armor rule once. Today armor blocks stun on ranged hits but not on melee. The owner says that's probably not intended (2026-12-04), but armor hasn't been tuned yet. So I2 keeps today's behaviour, moves both into the one function with the difference flagged there, and the rule itself is settled in the armor tuning pass.
 - **I3 — `HudArbiter`** (November P7.2, pulled forward).

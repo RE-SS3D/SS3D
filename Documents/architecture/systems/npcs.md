@@ -45,7 +45,8 @@ Creatures the server runs ([npcs.md](../../design/npcs.md)): the space carp, a h
 
 **Being hit:**
 - `NpcHealth` implements `Health/ICreatureHealth`, and `Health/ICreatureTraits` for the action lines and soft contact (kicked, proper name, solid). Weapons find it through `ZoneTargetResolver.TryResolveLivingTarget`, the nearest living thing on the ray, so a carp in front of a person takes the hit.
-- The blast finds it through `SceneRegistry<ICreatureHealth>`.
+- The blast finds it through `SceneRegistry<ICreatureHealth>`, corpses included: `ServerApplyBlast` gibs it at force `NpcHealth.BlastGibForce` (100) and does brute below that.
+- Fire: `NpcAirExposure` burns it once a second while its tile's gas is alight, even one that needs no air; `FloorFireIgnition` (burning floor liquid) and `NapalmSubSystem` set it alight through `Ignite(ICreatureHealth)`. `ICreatureHealth.CanBurn` is false for a corpse and for a machine (`INpcMind`).
 - `NpcStun` holds the stamina pool and the stun/immunity rules.
 - `NpcHealth.ServerTick` heals `RegenPerSecond` once `RegenDelay` has passed since the last brute or burn (/tg/ regenerator), and moves the band with it.
 - On death, `NpcHealth` moves every collider to Ignore Raycast with `excludeLayers` full, so a corpse blocks nothing, and `IDragLock` releases its `Draggable` ([dragging](dragging.md)). The collider stays on: `RopeDrag` sweeps it for walls.

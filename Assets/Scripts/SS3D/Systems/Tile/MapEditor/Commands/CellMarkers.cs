@@ -1,6 +1,7 @@
 using SS3D.Systems.Tile.GasMarkers;
 using SS3D.Systems.Tile.MapEditor.Gases;
 using SS3D.Systems.Tile.MapEditor.Liquids;
+using SS3D.Systems.Tile.MapEditor.TileGroups;
 using SS3D.Systems.Tile.SpawnPoints;
 using System.Collections.Generic;
 using UnityEngine;
@@ -10,7 +11,7 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
     /// <summary>
     /// The spawn points, gas markers, balls of liquid and clouds of gas on a set of grid cells, and how to take them off and put
     /// them back:
-    /// <see cref="MoveCellsCommand"/> carries them along with the cells they stand on.
+    /// <see cref="CellLanding"/> carries them along with the cells they stand on.
     /// </summary>
     internal static class CellMarkers
     {
@@ -65,14 +66,14 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
                 MapEditorLiquids.Current?.ServerRemoveBall(ball.Position, out _);
         }
 
-        /// <summary>Puts these balls on the map, shifted. One that moved has spilled nothing where it is now.</summary>
-        public static void PlaceLiquids(List<MapEditorLiquidBall> balls, Vector3 shift)
+        /// <summary>Puts these balls on the map, moved. One that moved has spilled nothing where it is now.</summary>
+        public static void PlaceLiquids(List<MapEditorLiquidBall> balls, GridTurn turn)
         {
             foreach (MapEditorLiquidBall ball in balls)
             {
                 MapEditorLiquidBall moved = ball;
-                moved.Position += shift;
-                if (shift != Vector3.zero)
+                moved.Position = turn.Position(ball.Position);
+                if (!turn.IsIdentity)
                 {
                     moved.Liquids = (MapEditorLiquidPortion[])ball.Liquids.Clone();
                     for (int i = 0; i < moved.Liquids.Length; i++)
@@ -104,14 +105,14 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
                 MapEditorGases.Current?.ServerRemoveCloud(cloud.Position, out _);
         }
 
-        /// <summary>Puts these clouds on the map, shifted. One that moved has let nothing go where it is now.</summary>
-        public static void PlaceGasClouds(List<MapEditorGasCloud> clouds, Vector3 shift)
+        /// <summary>Puts these clouds on the map, moved. One that moved has let nothing go where it is now.</summary>
+        public static void PlaceGasClouds(List<MapEditorGasCloud> clouds, GridTurn turn)
         {
             foreach (MapEditorGasCloud cloud in clouds)
             {
                 MapEditorGasCloud moved = cloud;
-                moved.Position += shift;
-                if (shift != Vector3.zero)
+                moved.Position = turn.Position(cloud.Position);
+                if (!turn.IsIdentity)
                 {
                     moved.Gases = (MapEditorGasPortion[])cloud.Gases.Clone();
                     for (int i = 0; i < moved.Gases.Length; i++)
@@ -132,22 +133,27 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
                 ctx.GasMarkers.TryClearAt(record.Position, out _);
         }
 
-        /// <summary>Puts these records on the map, each <paramref name="shift"/> away from where it was recorded.</summary>
-        public static void Place(MapEditorCommandContext ctx, List<SpawnPointRecord> spawnPoints, List<GasMarkerRecord> gasMarkers, Vector3 shift)
+        public static SpawnPointRecord Turned(SpawnPointRecord record, GridTurn turn)
+        {
+            record.Position = turn.Position(record.Position);
+            record.Direction = turn.Facing(record.Direction);
+            return record;
+        }
+
+        public static GasMarkerRecord Turned(GasMarkerRecord record, GridTurn turn)
+        {
+            record.Position = turn.Position(record.Position);
+            return record;
+        }
+
+        /// <summary>Puts these records on the map, each where <paramref name="turn"/> takes it from where it was recorded.</summary>
+        public static void Place(MapEditorCommandContext ctx, List<SpawnPointRecord> spawnPoints, List<GasMarkerRecord> gasMarkers, GridTurn turn)
         {
             foreach (SpawnPointRecord record in spawnPoints)
-            {
-                SpawnPointRecord moved = record;
-                moved.Position += shift;
-                ctx.SpawnPoints.TryPlace(moved);
-            }
+                ctx.SpawnPoints?.TryPlace(Turned(record, turn));
 
             foreach (GasMarkerRecord record in gasMarkers)
-            {
-                GasMarkerRecord moved = record;
-                moved.Position += shift;
-                ctx.GasMarkers.TryPlace(moved);
-            }
+                ctx.GasMarkers?.TryPlace(Turned(record, turn));
         }
     }
 }

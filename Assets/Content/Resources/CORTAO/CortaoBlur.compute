@@ -1,7 +1,12 @@
 // Separable bilateral blur over CORTAO occlusion, run twice (horizontal, then
-// vertical) after CORTAO's sparse filter. CORTAO leaves its noise for TAA to
-// resolve; the station look wants soft AO even without TAA (the player's AA
-// setting may be SMAA/FXAA/off, and the Scene view never has TAA).
+// vertical) after the main pass. CORTAO leaves its noise for TAA to resolve; the
+// station look wants soft AO even without TAA (the player's AA setting may be
+// SMAA/FXAA/off, and the Scene view never has TAA).
+//
+// The main pass's noise repeats every 4 pixels (CortaoTileNoise). The weights are a
+// trapezoid, a box of 4 blurred by a box of 2 * radius - 2: every position in the tile
+// gets the same total weight, so on an open surface the noise cancels exactly. A
+// Gaussian only fades it and leaves dots. Needs a radius of 2 or more.
 //
 // Edge-aware through the packed depth/normal buffer: samples off the centre
 // pixel's tangent plane (plane distance relative to depth) or with a different
@@ -25,26 +30,94 @@ int _CortaoBlurRadius;
 float _CortaoBlurDepthSensitivity;
 float _CortaoBlurNormalPower;
 
-float3 CortaoBlurViewPosition(int2 pixel, float linearDepth, float2 inverseResolution)
-{
-    float2 texCoords = (float2(pixel) + 0.5) * inverseResolution;
-    float2 direction = texCoords * _CortaoUnprojectParams.xy + _CortaoUnprojectParams.zw;
-    return float3(direction, -1.0) * linearDepth;
-}
+// Each 8x8 group reads its texels once, 8 rows (or columns) of 8 + 2 * radius, and its threads
+// blur from that copy instead of reading every sample from the textures again.
+#define CORTAO_BLUR_GROUP 8
+#define CORTAO_BLUR_MAX_RADIUS 16 // the range of QualityLevelSettings.BlurRadius
+#define CORTAO_BLUR_LINE (CORTAO_BLUR_GROUP + 2 * CORTAO_BLUR_MAX_RADIUS)
 
-[numthreads(8, 8, 1)]
-void CortaoBlur(uint3 dispatchId : SV_DispatchThreadID)
+groupshared float CortaoBlurOcclusion[CORTAO_BLUR_LINE * CORTAO_BLUR_GROUP];
+groupshared float4 CortaoBlurSurface[CORTAO_BLUR_LINE * CORTAO_BLUR_GROUP]; // normal, depth (0 = sky)
+groupshared uint CortaoBlurAnyOccluded;
+
+[numthreads(CORTAO_BLUR_GROUP, CORTAO_BLUR_GROUP, 1)]
+void CortaoBlur(uint3 groupId : SV_GroupID, uint3 localId : SV_GroupThreadID, uint localIndex : SV_GroupIndex)
 {
-    uint2 resolution = cortao_getResolution(_CortaoPackedResolution);
-    if (dispatchId.x >= resolution.x || dispatchId.y >= resolution.y)
+    int2 resolution = int2(cortao_getResolution(_CortaoPackedResolution));
+    int radius = clamp(_CortaoBlurRadius, 0, CORTAO_BLUR_MAX_RADIUS);
+    int2 direction = int2(_CortaoBlurDirection.xy);
+    int2 across = int2(1, 1) - direction;
+    int2 groupOrigin = int2(groupId.xy) * CORTAO_BLUR_GROUP;
+    int lineLength = CORTAO_BLUR_GROUP + 2 * radius;
+    int texelCount = lineLength * CORTAO_BLUR_GROUP;
+    int texel;
+
+    if (localIndex == 0u)
+    {
+        CortaoBlurAnyOccluded = 0u;
+    }
+
+    GroupMemoryBarrierWithGroupSync();
+
+    [loop]
+    for (texel = int(localIndex); texel < texelCount; texel += CORTAO_BLUR_GROUP * CORTAO_BLUR_GROUP)
+    {
+        int2 coords = groupOrigin + direction * (texel % lineLength - radius) + across * (texel / lineLength);
+        float occlusion = 1.0;
+        if (all(coords >= 0) && all(coords < resolution))
+        {
+            occlusion = _CortaoOcclusionInput.Load(int3(coords, 0));
+        }
+
+        CortaoBlurOcclusion[texel] = occlusion;
+        if (occlusion < 0.999)
+        {
+            InterlockedOr(CortaoBlurAnyOccluded, 1u);
+        }
+    }
+
+    GroupMemoryBarrierWithGroupSync();
+
+    // Most of a frame is open floor with nothing to blur: skip its surface reads and the blur.
+    bool occluded = CortaoBlurAnyOccluded != 0u;
+    if (occluded)
+    {
+        [loop]
+        for (texel = int(localIndex); texel < texelCount; texel += CORTAO_BLUR_GROUP * CORTAO_BLUR_GROUP)
+        {
+            int2 coords = groupOrigin + direction * (texel % lineLength - radius) + across * (texel / lineLength);
+            float4 surface = 0.0;
+            if (all(coords >= 0) && all(coords < resolution))
+            {
+                uint packed = asuint(_CortaoPackedData.Load(int3(coords, 0)));
+                if (packed != 0u)
+                {
+                    surface = float4(CortaoDecodeNormalSafe(packed), cortao_unpackDepth(packed));
+                }
+            }
+
+            CortaoBlurSurface[texel] = surface;
+        }
+    }
+
+    GroupMemoryBarrierWithGroupSync();
+
+    int2 center = groupOrigin + int2(localId.xy);
+    if (any(center >= resolution))
     {
         return;
     }
 
-    int2 center = int2(dispatchId.xy);
-    float centerOcclusion = _CortaoOcclusionInput.Load(int3(center, 0));
-    uint centerPacked = asuint(_CortaoPackedData.Load(int3(center, 0)));
-    if (centerPacked == 0u || _CortaoBlurRadius <= 0)
+    if (!occluded)
+    {
+        _CortaoOcclusionOutput[center] = 1.0;
+        return;
+    }
+
+    int centerTexel = dot(int2(localId.xy), across) * lineLength + dot(int2(localId.xy), direction) + radius;
+    float centerOcclusion = CortaoBlurOcclusion[centerTexel];
+    float4 centerSurface = CortaoBlurSurface[centerTexel];
+    if (centerSurface.w == 0.0 || radius == 0)
     {
         // Sky, or blur disabled.
         _CortaoOcclusionOutput[center] = centerOcclusion;
@@ -52,43 +125,35 @@ void CortaoBlur(uint3 dispatchId : SV_DispatchThreadID)
     }
 
     float2 inverseResolution = 1.0 / float2(resolution);
-    float centerDepth = cortao_unpackDepth(centerPacked);
-    float3 centerNormal = CortaoDecodeNormalSafe(centerPacked);
-    float3 centerPosition = CortaoBlurViewPosition(center, centerDepth, inverseResolution);
-    float inverseCenterDepth = 1.0 / centerDepth;
+    float3 centerNormal = centerSurface.xyz;
+    float inverseCenterDepth = 1.0 / centerSurface.w;
 
-    float sigma = max(float(_CortaoBlurRadius) * 0.5, 0.5);
-    float gaussianScale = -0.5 / (sigma * sigma);
-    int2 maxCoords = int2(resolution) - 1;
+    // A view ray dotted with the centre normal is linear in the pixel offset, so the plane
+    // distance needs no view position per sample.
+    float2 centerRay = (float2(center) + 0.5) * inverseResolution * _CortaoUnprojectParams.xy
+        + _CortaoUnprojectParams.zw;
+    float planeCenter = dot(float3(centerRay, -1.0), centerNormal);
+    float planeStep = dot(_CortaoBlurDirection.xy * inverseResolution * _CortaoUnprojectParams.xy, centerNormal.xy);
 
-    float occlusionSum = centerOcclusion;
-    float weightSum = 1.0;
+    float plateau = float(clamp(2 * radius - 2, 1, 4));
+    float occlusionSum = centerOcclusion * plateau;
+    float weightSum = plateau;
 
     [loop]
-    for (int offset = -_CortaoBlurRadius; offset <= _CortaoBlurRadius; offset++)
+    for (int offset = -radius; offset <= radius; offset++)
     {
-        if (offset == 0)
+        float4 surface = CortaoBlurSurface[centerTexel + offset];
+        if (offset == 0 || surface.w == 0.0)
         {
-            continue;
+            continue; // the centre is counted above; sky and off-screen texels have no surface
         }
 
-        int2 coords = clamp(center + int2(_CortaoBlurDirection.xy) * offset, int2(0, 0), maxCoords);
-        uint packed = asuint(_CortaoPackedData.Load(int3(coords, 0)));
-        if (packed == 0u)
-        {
-            continue;
-        }
+        float planeDistance = abs((planeCenter + planeStep * float(offset)) * surface.w * inverseCenterDepth - planeCenter);
+        float weight = min(plateau, float(radius + 1 - abs(offset)));
+        weight *= exp2(-planeDistance * _CortaoBlurDepthSensitivity
+            + log2(max(dot(surface.xyz, centerNormal), 1e-6)) * _CortaoBlurNormalPower);
 
-        float depth = cortao_unpackDepth(packed);
-        float3 normal = CortaoDecodeNormalSafe(packed);
-        float3 position = CortaoBlurViewPosition(coords, depth, inverseResolution);
-
-        float planeDistance = abs(dot(position - centerPosition, centerNormal)) * inverseCenterDepth;
-        float weight = exp(gaussianScale * float(offset * offset));
-        weight *= exp2(-planeDistance * _CortaoBlurDepthSensitivity);
-        weight *= pow(saturate(dot(normal, centerNormal)), _CortaoBlurNormalPower);
-
-        occlusionSum += _CortaoOcclusionInput.Load(int3(coords, 0)) * weight;
+        occlusionSum += CortaoBlurOcclusion[centerTexel + offset] * weight;
         weightSum += weight;
     }
 

@@ -20,6 +20,12 @@ namespace SS3D.Systems.Selection
     {
         [SerializeField] private Shader _shader;
 
+        /// <summary>
+        /// How long a pick stands while the cursor keeps still. Moving the cursor picks at once, so
+        /// aiming at something stays as quick as before; what walks or slides under a still cursor shows this much later.
+        /// </summary>
+        private const float RestSeconds = 0.1f;
+
         private Camera _camera;
         private Camera _playerCamera;
         private RenderTexture _renderTexture;
@@ -30,6 +36,8 @@ namespace SS3D.Systems.Selection
         private bool _readbackPending;
         private Color32 _latestPick = Color.black;
         private bool _debugMode;
+        private Vector2 _pickedScreen;
+        private float _pickedAt = float.NegativeInfinity;
 
         protected override void OnStart()
         {
@@ -101,9 +109,16 @@ namespace SS3D.Systems.Selection
                 return;
             }
 
-            EnsureRenderTextureSize();
-
             bool hasScreen = TryGetMouseScreenPosition(out Vector2 screenPosition);
+            if (!_debugMode && CanRest(screenPosition != _pickedScreen, Time.unscaledTime - _pickedAt))
+            {
+                SelectionPickContext.ClearRequest();
+                return;
+            }
+
+            _pickedScreen = screenPosition;
+            _pickedAt = Time.unscaledTime;
+            EnsureRenderTextureSize();
             SelectionPickContext.SetRequest(new SelectionPickContext.Request
             {
                 SourceCamera = _playerCamera,
@@ -113,6 +128,9 @@ namespace SS3D.Systems.Selection
                 HasScreenPosition = hasScreen,
             });
         }
+
+        /// <summary>Whether the last pick, <paramref name="age"/> seconds old, still stands, so this frame draws none.</summary>
+        public static bool CanRest(bool cursorMoved, float age) => !cursorMoved && age < RestSeconds;
 
         private void EnsureRenderTextureSize()
         {

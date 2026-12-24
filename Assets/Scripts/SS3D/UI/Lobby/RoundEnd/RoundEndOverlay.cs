@@ -1,4 +1,6 @@
 using System;
+using SS3D.Core;
+using SS3D.Systems.Inputs;
 using SS3D.Systems.Rounds;
 using SS3D.UI.Shell;
 using SS3D.UI.Shell.RoundEnd;
@@ -155,7 +157,7 @@ namespace SS3D.UI.Lobby
             paused.name = "round-end-paused";
             header.Add(paused);
             header.Add(Countdown(shortForm: false));
-            header.Add(Chevron("round-end-collapse", up: true, "Collapse (Tab)"));
+            header.Add(Chevron("round-end-collapse", up: true, $"Collapse ({SummaryKey()})"));
             panel.Add(header);
             panel.Add(Progress());
 
@@ -163,7 +165,7 @@ namespace SS3D.UI.Lobby
 
             VisualElement footer = new();
             footer.AddToClassList("round-end__footer");
-            footer.Add(RoundSummaryView.Arcade("TAB", "round-end__key"));
+            footer.Add(RoundSummaryView.Arcade(SummaryKey().ToUpperInvariant(), "round-end__key"));
             footer.Add(RoundSummaryView.Titling("Collapse · movement and combat stay active", "round-end__hint"));
             if (model.Outcome.ServerRestarts)
             {
@@ -202,13 +204,18 @@ namespace SS3D.UI.Lobby
             if (model.Outcome.ServerRestarts)
                 end.Add(RestartNotice());
             end.Add(Countdown(shortForm: true));
-            end.Add(Chevron("round-end-expand", up: false, "Expand (Tab)"));
+            end.Add(Chevron("round-end-expand", up: false, $"Expand ({SummaryKey()})"));
             row.Add(end);
 
             banner.Add(row);
             banner.Add(Progress());
             return banner;
         }
+
+        /// <summary>The key that collapses the summary, as the player has it bound.</summary>
+        private static string SummaryKey() => SubSystems.TryGet(out InputSubSystem input)
+            ? KeybindRules.DisplayName(input.ToggleRoundSummary.bindings[0].effectivePath, null)
+            : "Tab";
 
         private static VisualElement Spacer()
         {

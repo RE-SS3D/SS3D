@@ -14,7 +14,8 @@ namespace SS3D.Rendering.URP
     /// severed limb, a gibbed body, a baked hair mesh a style replaces, an item hidden in hand while it is worked into
     /// something, a short effect between showings (a petted pet's heart, a stream of liquid) and a body test automation
     /// keeps out of its pictures and one shut inside a disposal unit or riding its pipes, a crate or locker under parcel
-    /// paper, and a ghost another ghost's player chose not to see. A renderer renders when no reason holds.
+    /// paper, a ghost another ghost's player chose not to see, and whichever of a door part's two meshes, skinned or still,
+    /// is not the one to show. A renderer renders when no reason holds.
     /// <para>
     /// SS3D hides a NetworkObject's renderers only through here, never with <see cref="Renderer.enabled"/>: FishNet owns that
     /// on a host and writes it back when it shows an object again (contributor-scale debt D-16 and D-18).
@@ -39,12 +40,13 @@ namespace SS3D.Rendering.URP
             Stowed = 1 << 11,
             Wrapped = 1 << 12,
             GhostHidden = 1 << 13,
+            OtherMesh = 1 << 14,
         }
 
         /// <summary>The reasons that mean a body's mesh is gone, not just covered: blood and soot leave it out.</summary>
         public const Reason Gone = Reason.Severed | Reason.Gibbed | Reason.StyleOff;
 
-        private const int PruneAbove = 4096;
+        private const int PruneFrom = 4096;
 
         private static readonly Dictionary<Renderer, Reason> Hidden = new(ReferenceComparer<Renderer>.Instance);
         private static readonly List<Renderer> Dead = new();
@@ -65,7 +67,10 @@ namespace SS3D.Rendering.URP
                 Hidden[renderer] = next;
 
             renderer.forceRenderingOff = next != 0;
-            if (Hidden.Count > PruneAbove)
+
+            // Each time the table doubles, not on every call past a size: a big station hides more than that all round, and
+            // walking them all made each call cost 0.2 ms, 20 ms as a room's items came into sight.
+            if (current == 0 && Hidden.Count >= PruneFrom && Mathf.IsPowerOfTwo(Hidden.Count))
                 PruneDestroyed();
         }
 
@@ -87,7 +92,7 @@ namespace SS3D.Rendering.URP
         }
 
         /// <summary>A round's renderers are destroyed with their objects, and nothing tells this map; drop them with the round.</summary>
-        [SessionReset(StateScope.Round, ResetExpect.Clears, Reason = "renderers destroyed with their objects; the map only prunes itself past 4096 entries")]
+        [SessionReset(StateScope.Round, ResetExpect.Clears, Reason = "renderers destroyed with their objects; the map only prunes itself as it doubles past 4096 entries")]
         private static int PruneRound()
         {
             int before = Hidden.Count;

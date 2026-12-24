@@ -7,7 +7,7 @@ namespace SS3D.Systems.Inventory.Items
     /// How far a held item can be thrown and the launch that lands it on a point
     /// (Documents/architecture/2026-11_humanoid-animation-pass.md, Decision 8). Weights are the
     /// <c>ItemSizeWeightTable</c> scale (about kilograms): light items carry about 10 m, heavy ones
-    /// about 3 m, and above <see cref="MaxThrowableWeight"/> an item cannot be thrown.
+    /// about 3 m, the heaviest are heaved <see cref="HeaveRange"/>, and above <see cref="MaxThrowableWeight"/> an item cannot be thrown.
     /// </summary>
     public static class ThrowRules
     {
@@ -19,8 +19,12 @@ namespace SS3D.Systems.Inventory.Items
         public const float HeavyWeight = 5f;
         public const float HeavyRange = 3f;
 
-        /// <summary>Gas tanks (5) still throw; a hardsuit (6) is the heaviest thing that does.</summary>
-        public const float MaxThrowableWeight = 6f;
+        /// <summary>Up to this weight (a hardsuit) an item still flies <see cref="HeavyRange"/>; above it, it is heaved less and less far.</summary>
+        public const float HeaveWeight = 6f;
+
+        /// <summary>The weight limit (a water jug is 19), and how far something that heavy goes.</summary>
+        public const float MaxThrowableWeight = 20f;
+        public const float HeaveRange = 2f;
 
         /// <summary>Horizontal speed the flight time is sized from, and its bounds, in seconds.</summary>
         public const float FlightSpeed = 8f;
@@ -43,6 +47,11 @@ namespace SS3D.Systems.Inventory.Items
             if (!IsThrowableWeight(weight))
             {
                 return 0f;
+            }
+
+            if (weight > HeaveWeight)
+            {
+                return Mathf.Lerp(HeavyRange, HeaveRange, Mathf.InverseLerp(HeaveWeight, MaxThrowableWeight, weight));
             }
 
             float t = Mathf.InverseLerp(LightWeight, HeavyWeight, weight);

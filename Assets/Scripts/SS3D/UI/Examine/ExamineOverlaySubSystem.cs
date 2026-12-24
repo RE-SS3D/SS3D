@@ -789,14 +789,7 @@ namespace SS3D.UI.Examine
                 return true;
             }
 
-            Keyboard keyboard = Keyboard.current;
-            if (keyboard != null
-                && (keyboard.leftShiftKey.isPressed || keyboard.rightShiftKey.isPressed))
-            {
-                return true;
-            }
-
-            return _inputSystem != null && _inputSystem.DetailedExamine.IsPressed();
+            return _inputSystem != null && _inputSystem.DetailedExamine.enabled && HeldKey.IsDown(_inputSystem.DetailedExamine);
         }
 
         private bool EnsureViews()

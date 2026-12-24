@@ -7,9 +7,11 @@ import importlib.util
 import io
 import json
 import hashlib
+import os
 from pathlib import Path
 import shutil
 import stat
+import subprocess
 import tempfile
 import unittest
 from unittest import mock
@@ -34,10 +36,11 @@ class UpdaterTests(unittest.TestCase):
         self.new = self.base / "payload/SS3D-Linux-Client-v0.3.0"
         for name in ("Game/SS3D-Client", "Game/UnityPlayer.so", "Game/SS3D-Client_Data/globalgamemanagers",
                      "Game/Config/permissions.txt", "Game/Config/network.json", "README.txt", "TESTERS.md",
-                     "update_ss3d.py", "play_ss3d_opengl.sh",
+                     "update_ss3d.py", "play_ss3d.sh", "play_ss3d_opengl.sh",
                      "Game/Data/StationTemplates/ministation.json", "Game/Data/StationTemplates/edited.json"):
             self.write(self.new, name, "new release")
-        (self.new / "play_ss3d_opengl.sh").chmod(0o755)
+        for script in ("play_ss3d.sh", "play_ss3d_opengl.sh"):
+            (self.new / script).chmod(0o755)
         self.write(self.new, "Game/UnityCrashHandler64", "native helper")
         (self.new / "Game/UnityCrashHandler64").chmod(0o755)
         # The official folder: Firststation as shipped, and every revision the release knows of it and a retired map.
@@ -103,8 +106,9 @@ class UpdaterTests(unittest.TestCase):
                      "Game/Logs/player.log", "Game/Config/network.json"):
             self.assertEqual((self.root / name).read_text(), "local data", name)
         self.assertEqual(updater.metadata(self.root)["tag"], "v0.3.0")
-        self.assertEqual((self.root / "play_ss3d_opengl.sh").read_text(), "new release")
-        for name in ("Game/SS3D-Client", "Game/UnityCrashHandler64", "play_ss3d_opengl.sh"):
+        for script in ("play_ss3d.sh", "play_ss3d_opengl.sh"):
+            self.assertEqual((self.root / script).read_text(), "new release", script)
+        for name in ("Game/SS3D-Client", "Game/UnityCrashHandler64", "play_ss3d.sh", "play_ss3d_opengl.sh"):
             self.assertTrue((self.root / name).stat().st_mode & stat.S_IXUSR, name)
         for name in updater.RETIRED:
             self.assertFalse((self.root / name).exists(), name)
@@ -311,6 +315,14 @@ class UpdaterTests(unittest.TestCase):
         self.assertEqual(kwargs["cwd"], self.root.resolve() / "Game")
         self.assertTrue(kwargs["start_new_session"])
 
+    def test_restart_goes_through_the_launch_script_when_the_release_has_one(self):
+        self.write(self.root, "play_ss3d.sh", "script")
+        (self.root / "play_ss3d.sh").chmod(0o755)
+        with mock.patch.object(updater.subprocess, "Popen") as popen:
+            updater.restart(self.root)
+        popen.assert_called_once()
+        self.assertEqual(popen.call_args.args[0], [str(self.root / "play_ss3d.sh")])
+
     def test_without_restart_the_updater_never_launches_the_game(self):
         self.latest.side_effect = OSError("offline")
         with mock.patch.object(updater.subprocess, "Popen") as popen, \
@@ -319,6 +331,46 @@ class UpdaterTests(unittest.TestCase):
                 contextlib.redirect_stderr(io.StringIO()):
             self.assertEqual(updater.main(), 1)
         popen.assert_not_called()
+
+
+class LaunchScriptTests(unittest.TestCase):
+    SCRIPT = Path(__file__).resolve().parents[2] / "Builds/play_ss3d.sh"
+
+    def launch(self, vendor, visible, total, *args, perftest=None):
+        """What the client is started with on a machine with one card."""
+        with tempfile.TemporaryDirectory(prefix="ss3d launch-") as folder:
+            root = Path(folder)
+            (root / "Game").mkdir()
+            shutil.copy(self.SCRIPT, root / "play_ss3d.sh")
+            client = root / "Game/SS3D-Client"
+            client.write_text('#!/usr/bin/env bash\necho "${RADV_PERFTEST-unset}|$*"\n')
+            client.chmod(0o755)
+            card = root / "drm/card1/device"
+            card.mkdir(parents=True)
+            (root / "drm/card1-DP-1").mkdir()
+            (card / "vendor").write_text(vendor + "\n")
+            if visible is not None:
+                (card / "mem_info_vis_vram_total").write_text(f"{visible}\n")
+                (card / "mem_info_vram_total").write_text(f"{total}\n")
+            env = {k: v for k, v in os.environ.items() if k != "RADV_PERFTEST"}
+            env["SS3D_DRM_PATH"] = str(root / "drm")
+            if perftest is not None:
+                env["RADV_PERFTEST"] = perftest
+            return subprocess.run([str(root / "play_ss3d.sh"), *args], env=env, check=True, capture_output=True,
+                                  text=True).stdout.strip()
+
+    def test_only_an_amd_card_with_a_small_window_gets_nosam(self):
+        mib, gib = 1 << 20, 1 << 30
+        self.assertEqual(self.launch("0x1002", 256 * mib, 16 * gib), "nosam|-forceLauncher")
+        self.assertEqual(self.launch("0x1002", 16 * gib, 16 * gib), "unset|-forceLauncher", "Resizable BAR on")
+        self.assertEqual(self.launch("0x1002", 256 * mib, 256 * mib), "unset|-forceLauncher", "it shows all it has")
+        self.assertEqual(self.launch("0x10de", None, None), "unset|-forceLauncher", "another make")
+
+    def test_arguments_and_the_players_own_driver_setting_are_kept(self):
+        mib, gib = 1 << 20, 1 << 30
+        self.assertEqual(self.launch("0x1002", 256 * mib, 16 * gib, "-ip=a b", "-ckey=me", perftest="gpl"),
+                         "gpl,nosam|-ip=a b -ckey=me")
+        self.assertEqual(self.launch("0x1002", 256 * mib, 16 * gib, perftest="sam"), "sam|-forceLauncher")
 
 
 class ReleaseSelectionTests(unittest.TestCase):

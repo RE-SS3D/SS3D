@@ -117,13 +117,14 @@ namespace SS3D.Analyzers
 
         private static readonly ImmutableArray<string> BodyLights = ImmutableArray.Create("SS3D.Systems.Entities.Humanoid.Body.BodyLight");
 
-        /// <summary>Who switches a body's Animator on or off. <c>BodyAnimator</c> (F4), and the lobby's and the animation viewer's own bodies.</summary>
+        /// <summary>Who switches a body's Animator on or off. <c>BodyAnimator</c> (F4), and the lobby's and the animation viewer's own bodies. A door's Animator is no body's: its owner is <c>AirlockPanelMotion</c>.</summary>
         private static readonly ImmutableArray<string> AnimatorEnabled = ImmutableArray.Create(
             BodyAnimatorType,
             "SS3D.Systems.Entities.Character.OfflineHumanoid",
             "SS3D.Systems.Entities.Humanoid.Procedural.Viewer.ProceduralAnimationViewer",
             "SS3D.Systems.Entities.Humanoid.Procedural.Viewer.ViewerTwinFloor",
-            "SS3D.Systems.Inventory.Containers.Editor.HumanReferencePose");
+            "SS3D.Systems.Inventory.Containers.Editor.HumanReferencePose",
+            "SS3D.Systems.Furniture.AirlockPanelMotion");
 
         /// <summary>Who sets an Animator layer weight. <c>BodyAnimator</c> (F4), and the animation viewer on its twin.</summary>
         private static readonly ImmutableArray<string> LayerWeights = ImmutableArray.Create(

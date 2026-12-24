@@ -174,6 +174,7 @@ namespace SS3D.Tests
 
             Debug.Log($"[SupermatterScenarios] worst frame in the 3 s after the delamination: {worstFrame * 1000f:F0} ms");
             Assert.IsTrue(crystal == null, "no crystal is left");
+            Assert.IsFalse(HasFloor(at), "its own blast opens the hull it stood on");
         }
 
         // Guards: an item dropped on the crystal is consumed and feeds it, the nuke disk is moved away instead, and a body that walks into it turns to ash (SupermatterContact, SupermatterCrystal.ServerConsume, StationBound, HumanDusting with the AshPile prefab) · Not cheaper because: the contact shell sweeps live physics colliders and the dusting runs the real death, ghost and despawn

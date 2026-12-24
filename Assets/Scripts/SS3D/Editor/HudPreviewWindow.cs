@@ -310,7 +310,6 @@ namespace SS3D.Editor
             _ooc.SetShown(true);
             _ooc.SetTabPosition(PlayerDisplaySettings.DefaultOocColumnTabPosition);
             _ooc.SetOptions(OocColumnFilter.None, true);
-            _ooc.SetWriteKey("F5");
             RenderOoc();
         }
 

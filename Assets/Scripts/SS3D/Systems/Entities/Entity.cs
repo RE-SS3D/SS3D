@@ -20,7 +20,7 @@ namespace SS3D.Systems.Entities
     /// Base class for all things that can be controlled by a player.
     /// </summary>
     [Serializable]
-    public class Entity : NetworkActor
+    public class Entity : NetworkActor, IObserverPaced
     {
         /// <summary>
         /// A reference point to use for this Entities perspective
@@ -63,10 +63,8 @@ namespace SS3D.Systems.Entities
             return inventory != null;
         }
 
-        private const float ObserverGridCheckIntervalSeconds = 0.25f;
-
-        private Vector2Int? _lastObserverGridCell;
-        private float _nextObserverGridCheckTime;
+        /// <summary>Server: spreads what its client starts and stops observing as it walks.</summary>
+        public ObserverPacer ObserverPacer { get; } = new();
 
         protected override void OnAwake()
         {
@@ -90,18 +88,8 @@ namespace SS3D.Systems.Entities
             if (!owner.IsValid || owner.FirstObject != NetworkObject)
                 return;
 
-            float now = Time.unscaledTime;
-            if (now < _nextObserverGridCheckTime)
-                return;
-
-            _nextObserverGridCheckTime = now + ObserverGridCheckIntervalSeconds;
-
-            Vector2Int gridCell = TileObserverConstants.GetHashGridCell(transform.position);
-            if (_lastObserverGridCell == gridCell)
-                return;
-
-            _lastObserverGridCell = gridCell;
-            ServerManager.Objects.RebuildObservers(owner, timedOnly: false);
+            if (TimeManager.FrameTicked)
+                ObserverPacer.Tick(ServerManager.Objects, owner, transform.position);
         }
 
         public override void OnStartClient()

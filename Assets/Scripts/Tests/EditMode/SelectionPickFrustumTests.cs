@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using NUnit.Framework;
 using SS3D.Rendering.URP;
+using SS3D.Systems.Selection;
 using UnityEngine;
 
 namespace EditorTests
@@ -318,6 +319,40 @@ namespace EditorTests
                 Object.DestroyImmediate(cameraGo);
             }
         }
+
+        [Test]
+        public void CollectPickDraws_FixedSourceFarBelowTheRay_IsSkippedAndAMovableOneIsNot()
+        {
+            var cameraGo = new GameObject("PickFarBelowCamera");
+            try
+            {
+                Camera camera = PickCamera(cameraGo);
+
+                // In the ray's own cells, but the ray passes 10 m over them, as it does over the floor near the camera.
+                var floor = new StubPickSource(new Vector3(0f, -10f, 0f), Color.red);
+                var thrown = new StubPickSource(new Vector3(0f, -10f, 0f), Color.green, canMove: true);
+                var underCursor = new StubPickSource(new Vector3(0f, -3f, 0f), Color.blue);
+                SelectionPickContext.RegisterSource(floor);
+                SelectionPickContext.RegisterSource(thrown);
+                SelectionPickContext.RegisterSource(underCursor);
+
+                CollectAtScreenCenter(camera);
+
+                Assert.AreEqual(0, floor.CollectCalls, "too far from the ray to be under the cursor");
+                Assert.AreEqual(1, thrown.CollectCalls, "its place is only looked up in turns, so it is not judged by it");
+                Assert.AreEqual(1, underCursor.CollectCalls, "within a cell of the ray");
+            }
+            finally
+            {
+                Object.DestroyImmediate(cameraGo);
+            }
+        }
+
+        [TestCase(false, 0.05f, ExpectedResult = true)]
+        [TestCase(false, 0.2f, ExpectedResult = false)]
+        [TestCase(true, 0.05f, ExpectedResult = false)]
+        public bool APickOnlyRestsWhileTheCursorIsStill(bool cursorMoved, float age) =>
+            SelectionCamera.CanRest(cursorMoved, age);
 
         // Center screen ray travels near world origin along +Z.
         static Camera PickCamera(GameObject cameraGo)

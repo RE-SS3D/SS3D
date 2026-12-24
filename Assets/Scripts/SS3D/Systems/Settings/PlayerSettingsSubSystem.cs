@@ -82,8 +82,8 @@ namespace SS3D.Systems.Settings
             _focused = UnityEngine.Application.isFocused;
             UnityEngine.Application.focusChanged += HandleFocusChanged;
             AddHandle(UpdateEvent.AddListener(HandleUpdate));
-            _display.Enable();
-            _display.ApplyAll(Settings.Display);
+            _display.Enable(transform);
+            _display.ApplyAtBoot(Settings.Display);
             ApplyWorld();
         }
 
@@ -220,7 +220,7 @@ namespace SS3D.Systems.Settings
 
         public void SetFrameCap(int cap) => ChangeQuality(d => d.FrameCap = cap);
 
-        public void SetQuality(PlayerQualityTier tier) => ChangeQuality(d => d.Quality = tier);
+        public void SetQuality(PlayerQualityTier tier) => ChangeQuality(d => PlayerDisplayPlan.ChangeTier(d, tier));
 
         public void SetRenderScale(float scale) => ChangeQuality(d => d.RenderScale = scale);
 
@@ -248,6 +248,14 @@ namespace SS3D.Systems.Settings
         public void SetOocColumnAlwaysVisible(bool on)
         {
             Settings.Display.OocColumnAlwaysVisible = on;
+            ScheduleSave();
+            Changed?.Invoke();
+        }
+
+        /// <summary>The key hints under the chat box, on or off; LocalSpeechBubbleController reads it while composing.</summary>
+        public void SetShowChatHints(bool on)
+        {
+            Settings.Display.ShowChatHints = on;
             ScheduleSave();
             Changed?.Invoke();
         }

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections;
 using System.Linq;
+using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.Controls;
 using UnityEngine.InputSystem.Utilities;
@@ -15,7 +16,7 @@ namespace SS3D.Systems.Inputs
     /// </summary>
     public sealed partial class InputSubSystem
     {
-        /// <summary>Where a row's key lives: an action binding, or nothing for a chord-only row (Ctrl/Alt + click).</summary>
+        /// <summary>Where a row's key lives: an action binding, or nothing for a chord-only row (the inspector's click).</summary>
         private readonly struct RowTarget
         {
             public readonly InputAction Action;
@@ -39,10 +40,10 @@ namespace SS3D.Systems.Inputs
             List<KeybindRow> rows = new();
             HashSet<InputAction> shown = new();
 
-            void Part(string group, InputAction action, string part, string label, bool readOnly = false)
+            void Part(string group, InputAction action, string part, string label, string hint = null)
             {
                 int index = action.bindings.IndexOf(b => b.isPartOfComposite && b.name == part);
-                if (index >= 0) AddRow(rows, group, label, action, index, null, readOnly);
+                if (index >= 0) AddRow(rows, group, label, action, index, null, false, hint);
                 shown.Add(action);
             }
 
@@ -80,10 +81,11 @@ namespace SS3D.Systems.Inputs
             Plain("Camera", _alternativeSnapRight, "Snap Right (alt)", hint: "Alternative camera controls");
             Part("Camera", camera.VerticalRotation, "negative", "Follow Tighter");
             Part("Camera", camera.VerticalRotation, "positive", "Follow Looser");
-            AddFixedRow(rows, "Camera", "Mouse Rotation", "<Mouse>/middleButton", MaskOf(camera.MouseRotation), "Middle-drag");
-            shown.Add(camera.MouseRotation);
+            Part("Camera", camera.MouseRotation, "modifier", "Mouse Rotation", hint: "Hold and move the mouse");
             AddFixedRow(rows, "Camera", "Zoom", "<Mouse>/scroll", MaskOf(camera.Zoom), "Scroll wheel");
             shown.Add(camera.Zoom);
+            AddFixedRow(rows, "Camera", "Rotate (gamepad)", null, MaskOf(_cameraStick), "Right stick");
+            shown.Add(_cameraStick);
 
             Controls.HotkeysActions hotkeys = Inputs.Hotkeys;
             Plain("Hotkeys", hotkeys.SwapHands, "Swap Hands", hint: "Twice: both hands on a gun");
@@ -93,6 +95,7 @@ namespace SS3D.Systems.Inputs
             Plain("Hotkeys", hotkeys.ToggleMagboots, "Toggle Magboots");
             Plain("Hotkeys", hotkeys.ThrowMode, "Throw Mode");
             Plain("Hotkeys", _metabolism, "Metabolism", hint: "Pee or poop on what's under the cursor");
+            Plain("Hotkeys", _fallDown, "Fall Down", hint: "Again to get up");
             Plain("Hotkeys", _pourAmountUp, "Pour amount up", hint: "The vessel in your hand pours more");
             Plain("Hotkeys", _pourAmountDown, "Pour amount down", hint: "The vessel in your hand pours less");
 
@@ -104,21 +107,23 @@ namespace SS3D.Systems.Inputs
             Plain("Interactions", interactions.RunPrimary, "Interact", readOnly: true, fixedText: "Left click");
             Plain("Interactions", interactions.ViewInteractions, "Interaction Menu", readOnly: true, hint: "Hold to look at the cursor, or to aim a gun", fixedText: "Right click");
             Plain("Interactions", interactions.CancelInteraction, "Cancel Interaction");
-            Plain("Interactions", _point, "Point", readOnly: true, hint: "Moving lowers it", fixedText: "Middle click");
+            Plain("Interactions", _point, "Point", hint: "Moving lowers it");
+
+            Plain("Chat", _openLocalSpeechCompose, "Local Chat");
+            Plain("Chat", _voiceType, "Voice Typing", hint: "Hold");
+            Plain("Chat", _showOocChat, "Show OOC Chat", hint: "Hold");
+            // The compose box reads Tab itself, while no other action is live: no context, so these rows reserve nothing.
+            AddFixedRow(rows, "Chat", "Toggle IC Channels", "<Keyboard>/tab", 0, "Tab", "While chat is active");
+            AddFixedRow(rows, "Chat", "Toggle OOC Channels", "<Keyboard>/tab", 0, "Shift+Tab", "While chat is active");
 
             Plain("General", _toggleIntent, "Toggle Help/Harm intent");
             Plain("General", _shove, "Shove", hint: "What is under the cursor");
-            Plain("General", _openLocalSpeechCompose, "Local Chat");
-            Plain("General", _voiceType, "Voice Typing", hint: "Hold");
-            Plain("General", _talkOoc, "OOC Chat");
-            Plain("General", _showOocChat, "Show OOC Chat", hint: "Hold");
-            Plain("General", _detailedExamine, "Examine", readOnly: true, fixedText: "Hold Shift");
+            Plain("General", _detailedExamine, "Examine", hint: "Hold");
+            Plain("General", _dragModifier, "Drag", hint: "Hold and click; click again to let go");
             Plain("General", _toggleHoverHints, "Toggle Hints", hint: "Outline and name under the cursor");
-            int gameplay = MaskOf(_toggleIntent);
-            // Ctrl + click drags what is under the cursor, or lets go of what you drag (InteractionController reads Ctrl from
-            // the keyboard, as it does Shift). Disarm, once held back on Alt + click, is the shove on F (owner, 2026-12-12).
-            AddFixedRow(rows, "General", "Drag", "<Keyboard>/ctrl", gameplay, "Hold Ctrl + click");
-            AddFixedRow(rows, "General", "Inspect (admin)", "<Keyboard>/ctrl", gameplay, InspectClickInput.ChordText);
+            Plain("General", _toggleRoundSummary, "Round Summary");
+            // No path: an administrator's chord does not reserve Ctrl or Shift for everyone.
+            AddFixedRow(rows, "General", "Inspect (admin)", null, MaskOf(_toggleIntent), InspectClickInput.ChordText);
             Plain("General", Inputs.Other.ToggleMenu, "Menu", readOnly: true);
             Plain("General", _openBugReport, "Report a Bug");
             Plain("General", Inputs.Other.PrimaryClick, "Primary Click", readOnly: true, fixedText: "Left click");
@@ -151,7 +156,7 @@ namespace SS3D.Systems.Inputs
             {
                 if (!_rowTargets.TryGetValue(change.RowId, out RowTarget target) || target.Action == null) continue;
                 target.Action.ApplyBindingOverride(target.KeyIndex, change.Path);
-                // One key per action (Decision 11): extra plain bindings (right Shift beside left Shift) go unbound.
+                // One key per action (Decision 11): extra plain bindings (Square Drag's right Shift beside its left) go unbound.
                 foreach (int extra in target.ExtraIndices) target.Action.ApplyBindingOverride(extra, string.Empty);
             }
             return result;
@@ -161,13 +166,41 @@ namespace SS3D.Systems.Inputs
 
         public string SaveSystemBindingOverrides() => _systemMap.SaveBindingOverridesAsJson();
 
+        /// <summary>
+        /// Restores overrides on a map built in code, by action name. Its bindings get new ids at every launch, and
+        /// LoadBindingOverridesFromJson matches on ids only. Every rebindable action there has one binding.
+        /// </summary>
+        public static void RestoreOverridesByName(InputActionMap map, string json)
+        {
+            foreach (SavedOverride saved in JsonUtility.FromJson<SavedOverrides>(json)?.bindings ?? Array.Empty<SavedOverride>())
+            {
+                InputAction action = map.FindAction(saved.action.Substring(saved.action.LastIndexOf('/') + 1));
+                // The Input System writes "null" for a binding whose path is not overridden.
+                if (action != null && action.bindings.Count == 1 && saved.path != "null") action.ApplyBindingOverride(0, saved.path);
+            }
+        }
+
+        // The Input System's own save format, whose types are internal; the names are its JSON keys.
+        [Serializable]
+        private sealed class SavedOverrides
+        {
+            public SavedOverride[] bindings;
+        }
+
+        [Serializable]
+        private sealed class SavedOverride
+        {
+            public string action;
+            public string path;
+        }
+
         /// <summary>Restores saved overrides; overrides for actions that no longer exist are dropped (Decision 16).</summary>
         public void LoadBindingOverrides(string assetJson, string systemJson)
         {
             Inputs.asset.RemoveAllBindingOverrides();
             _systemMap.RemoveAllBindingOverrides();
             if (!string.IsNullOrEmpty(assetJson)) Inputs.asset.LoadBindingOverridesFromJson(assetJson);
-            if (!string.IsNullOrEmpty(systemJson)) _systemMap.LoadBindingOverridesFromJson(systemJson);
+            if (!string.IsNullOrEmpty(systemJson)) RestoreOverridesByName(_systemMap, systemJson);
         }
 
         public void ResetBindingOverrides() => LoadBindingOverrides(null, null);
@@ -240,8 +273,9 @@ namespace SS3D.Systems.Inputs
             rows.Add(new KeybindRow(id, label, group, binding.effectivePath, modifier, MaskOf(action), readOnly, binding.path, hint, fixedText));
         }
 
-        private static void AddFixedRow(List<KeybindRow> rows, string group, string label, string path, int mask, string fixedText) =>
-            rows.Add(new KeybindRow("fixed/" + label, label, group, path, null, mask, true, fixedText: fixedText));
+        private static void AddFixedRow(List<KeybindRow> rows, string group, string label, string path, int mask, string fixedText,
+            string hint = null) =>
+            rows.Add(new KeybindRow("fixed/" + label, label, group, path, null, mask, true, hint: hint, fixedText: fixedText));
 
         /// <summary>Bit per <see cref="InputContext"/> that enables the action: the arbiter's own notion of "active together".</summary>
         private int MaskOf(InputAction action)

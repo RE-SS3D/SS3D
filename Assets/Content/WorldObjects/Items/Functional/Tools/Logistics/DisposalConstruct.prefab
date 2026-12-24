@@ -422,6 +422,7 @@ MonoBehaviour:
   _rigidbody: {fileID: 2081909342595332650}
   AttachmentPoint: {fileID: 6311512130502363032}
   AttachmentPointAlt: {fileID: 6311512130502363032}
+  MirrorGripAcrossZ: 0
   _restRotation: {x: 0, y: 0, z: 0}
   _restsUpright: 1
   _overrideIconRotation: 0
@@ -920,8 +921,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8066562249021099569}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.52407265, y: -0.47519815, z: -0.524128, w: -0.4741566}
-  m_LocalPosition: {x: -0.00000017881393, y: -0.68489766, z: 0.000000059604645}
+  m_LocalRotation: {x: 0.19168729, y: -0.029370919, z: 0.6837913, w: 0.7034365}
+  m_LocalPosition: {x: -0.07491, y: -0.67112, z: -0.00264}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []

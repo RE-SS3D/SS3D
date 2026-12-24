@@ -1,6 +1,6 @@
-#pragma warning disable SS3D0015 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using System;
 using System.Collections.Generic;
+using Coimbra;
 using UnityEngine;
 
 namespace SS3D.Systems.Inventory.Containers
@@ -22,9 +22,6 @@ namespace SS3D.Systems.Inventory.Containers
 
         private const string Keyword = "_SWEEP_REVEAL";
 
-        /// <summary>The slot that stands for a renderer's whole property block, not one material's.</summary>
-        private const int WholeRenderer = -1;
-
         private const float FullTurn = Mathf.PI * 2f;
 
         /// <summary>The glowing band behind the edge, radians of the sweep.</summary>
@@ -44,9 +41,9 @@ namespace SS3D.Systems.Inventory.Containers
         private static readonly int BackId = Shader.PropertyToID("_SweepBack");
         private static readonly int GlowId = Shader.PropertyToID("_SweepGlow");
 
-        // One sweeping copy per worn material, shared by every body: the sweep itself is set per renderer.
-        private static readonly Dictionary<Material, Material> SweepCopies = new();
-        private static readonly Dictionary<Material, Material> Sources = new();
+        // This body's sweeping copy of each material a sweep has met, and the way back.
+        private readonly Dictionary<Material, Material> _copies = new();
+        private readonly Dictionary<Material, Material> _sources = new();
 
         private readonly Transform _root;
         private readonly Animator _animator;
@@ -125,6 +122,24 @@ namespace SS3D.Systems.Inventory.Containers
             _runs.Remove(run);
         }
 
+        /// <summary>Stops every sweep and destroys the copies, when the body goes.</summary>
+        public void End()
+        {
+            foreach (Run run in _runs)
+            {
+                Restore(run);
+            }
+
+            _runs.Clear();
+            foreach (Material copy in _sources.Keys)
+            {
+                copy.Dispose(true);
+            }
+
+            _copies.Clear();
+            _sources.Clear();
+        }
+
         /// <summary>Moves every sweep on; each one that ends goes into <paramref name="finished"/> with whether it put the cloth on.</summary>
         public void Tick(float deltaTime, List<(ClothType Type, bool Deployed)> finished)
         {
@@ -191,12 +206,6 @@ namespace SS3D.Systems.Inventory.Containers
                 }
 
                 // A negative edge width is the shader's way of keeping what the sweep has not reached.
-                if (!hidden.PerSlot)
-                {
-                    Write(hidden.Renderer, WholeRenderer, pivot, axis, back, swept, -EdgeWidth);
-                    continue;
-                }
-
                 for (int slot = 0; slot < hidden.Copies.Length; slot++)
                 {
                     Write(hidden.Renderer, slot, pivot, axis, back, swept, -EdgeWidth);
@@ -204,30 +213,15 @@ namespace SS3D.Systems.Inventory.Containers
             }
         }
 
-        // Read first: soot and blood write their own properties into a slot's block, the hair its tint into the whole renderer's.
+        // Read first: soot and blood write their own properties into a slot's block.
         private void Write(Renderer renderer, int slot, Vector3 pivot, Vector3 axis, Vector3 back, float swept, float edgeWidth)
         {
-            if (slot == WholeRenderer)
-            {
-                renderer.GetPropertyBlock(_block);
-            }
-            else
-            {
-                renderer.GetPropertyBlock(_block, slot);
-            }
-
+            renderer.GetPropertyBlock(_block, slot);
             _block.SetVector(PivotId, pivot);
             _block.SetVector(AxisId, new Vector4(axis.x, axis.y, axis.z, swept));
             _block.SetVector(BackId, new Vector4(back.x, back.y, back.z, edgeWidth));
             _block.SetVector(GlowId, new Vector4(GlowColor.r, GlowColor.g, GlowColor.b, Jag));
-            if (slot == WholeRenderer)
-            {
-                renderer.SetPropertyBlock(_block);
-            }
-            else
-            {
-                renderer.SetPropertyBlock(_block, slot);
-            }
+            renderer.SetPropertyBlock(_block, slot);
         }
 
         // Swaps what the cloth covers for sweeping copies of its materials; what has no sweep is left as it is.
@@ -244,17 +238,13 @@ namespace SS3D.Systems.Inventory.Containers
 
                 Material[] originals = SourcesOf(renderer.sharedMaterials);
                 Material[] copies = SweepingCopies(originals);
-                if (!Array.Exists(copies, copy => copy != null && Sources.ContainsKey(copy)))
+                if (!Array.Exists(copies, copy => copy != null && _sources.ContainsKey(copy)))
                 {
                     continue;
                 }
 
-                // The sweep goes where the renderer already keeps its own properties: the hair its tint in the whole
-                // renderer's block, worn clothing its blood and soot in its slots'. The two are never mixed on one renderer.
-                renderer.GetPropertyBlock(_block);
-                bool perSlot = _block.isEmpty;
                 renderer.sharedMaterials = copies;
-                run.Covered.Add(new Hidden { Renderer = renderer, Originals = originals, Copies = copies, PerSlot = perSlot });
+                run.Covered.Add(new Hidden { Renderer = renderer, Originals = originals, Copies = copies });
             }
         }
 
@@ -299,18 +289,18 @@ namespace SS3D.Systems.Inventory.Containers
             return true;
         }
 
-        private static Material[] SourcesOf(Material[] materials)
+        private Material[] SourcesOf(Material[] materials)
         {
             Material[] sources = new Material[materials.Length];
             for (int i = 0; i < materials.Length; i++)
             {
-                sources[i] = materials[i] != null && Sources.TryGetValue(materials[i], out Material source) ? source : materials[i];
+                sources[i] = materials[i] != null && _sources.TryGetValue(materials[i], out Material source) ? source : materials[i];
             }
 
             return sources;
         }
 
-        private static Material[] SweepingCopies(Material[] sources)
+        private Material[] SweepingCopies(Material[] sources)
         {
             Material[] copies = new Material[sources.Length];
             for (int i = 0; i < sources.Length; i++)
@@ -322,22 +312,27 @@ namespace SS3D.Systems.Inventory.Containers
         }
 
         // A material whose shader has no sweep keeps itself: it shows at once.
-        private static Material SweepingCopy(Material source)
+        private Material SweepingCopy(Material source)
         {
             if (source == null || !source.HasProperty(ToggleId))
             {
                 return source;
             }
 
-            if (!SweepCopies.TryGetValue(source, out Material copy) || copy == null)
+            if (!_copies.TryGetValue(source, out Material copy) || copy == null)
             {
                 copy = new Material(source) { name = source.name + " (sweep)" };
-                copy.EnableKeyword(Keyword);
-                copy.SetFloat(ToggleId, 1f);
-                SweepCopies[source] = copy;
-                Sources[copy] = source;
+                _copies[source] = copy;
+                _sources[copy] = source;
+            }
+            else
+            {
+                // The body's tinted hair (BodyTintMaterials) can have changed colour since the copy was made.
+                copy.CopyPropertiesFromMaterial(source);
             }
 
+            copy.EnableKeyword(Keyword);
+            copy.SetFloat(ToggleId, 1f);
             return copy;
         }
 
@@ -361,9 +356,6 @@ namespace SS3D.Systems.Inventory.Containers
             public Renderer Renderer;
             public Material[] Originals;
             public Material[] Copies;
-
-            /// <summary>The sweep is set in each slot's block (worn clothing), not the whole renderer's (hair).</summary>
-            public bool PerSlot;
         }
     }
 }

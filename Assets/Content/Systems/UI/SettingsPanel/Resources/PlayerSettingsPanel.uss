@@ -867,8 +867,13 @@
     flex-shrink: 1;
 }
 
-.settings-theme .settings-panel__fixed-text {
+.settings-panel__fixed-copy {
+    flex-shrink: 1;
+    min-width: 0;
     margin-left: 8px;
+}
+
+.settings-theme .settings-panel__fixed-text {
     color: rgba(255, 255, 255, 0.5);
 }
 

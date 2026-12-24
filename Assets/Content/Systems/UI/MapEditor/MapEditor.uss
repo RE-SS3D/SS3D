@@ -1159,6 +1159,79 @@
     color: var(--ui-tool-room);
 }
 
+/* The select tool's tile groups: the same panel in the tool's colour. */
+.map-editor-tile-group-panel {
+    border-color: var(--ui-tool-select);
+}
+
+.map-editor-tile-group-panel__title {
+    color: var(--ui-tool-select);
+}
+
+.map-editor-tile-group-panel__saved {
+    flex-shrink: 1;
+}
+
+.map-editor-tile-group-save {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    margin-top: 4px;
+    margin-bottom: 6px;
+}
+
+.map-editor-tile-group-save__name {
+    flex-grow: 1;
+    flex-basis: 0;
+    margin: 0;
+}
+
+.map-editor-tile-group-save > .map-editor-action-btn {
+    height: 30px;
+}
+
+.map-editor-tile-group-row {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    height: 42px;
+    margin-bottom: 3px;
+    padding: 3px 5px;
+    background-color: var(--ui-editor-field);
+    border-width: var(--ui-hairline);
+    border-color: transparent;
+}
+
+.map-editor-tile-group-row:hover {
+    border-color: var(--ui-line-frame-hover);
+}
+
+.map-editor-tile-group-row--held,
+.map-editor-tile-group-row--held:hover {
+    border-color: var(--ui-tool-select);
+}
+
+.map-editor-tile-group-row__picture {
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
+    margin-right: 8px;
+}
+
+.map-editor-area-form .map-editor-tile-group-row__name {
+    flex-grow: 1;
+    flex-shrink: 1;
+    margin: 0;
+    color: var(--ui-text);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.map-editor-area-form .map-editor-tile-group-row__size {
+    margin: 0 6px;
+}
+
 .map-editor-patrol-panel__rows {
     flex-shrink: 1;
 }
