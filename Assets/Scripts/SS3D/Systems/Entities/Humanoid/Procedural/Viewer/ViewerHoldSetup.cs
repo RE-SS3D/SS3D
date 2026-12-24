@@ -32,7 +32,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         private readonly ViewerHandPose _handPose = new();
         private readonly ViewerHoldHand[] _hands = { new(false), new(true) };
         private readonly HashSet<string> _reportedFailures = new();
-        private readonly ViewerHoldHistory _history = new();
+        private readonly ViewerUndo<ViewerHoldSnapshot> _history = new();
         private readonly ViewerHoldTarget _target = new();
 
         private ViewerHoldView _view;
@@ -614,48 +614,35 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
         // Undo and redo -----------------------------------------------------------------------------------------------------
 
-        internal ViewerHoldHistory History => _history;
+        internal ViewerUndo<ViewerHoldSnapshot> History => _history;
 
         /// <summary>There is an edit to undo.</summary>
-        public bool CanUndo => Tab == ViewerHoldTab.Objects ? Seats.CanUndo : _history.CanUndo;
+        public bool CanUndo => Tab == ViewerHoldTab.Objects ? Seats.History.CanUndo : _history.CanUndo;
 
         /// <summary>There is an undone edit to redo.</summary>
-        public bool CanRedo => Tab == ViewerHoldTab.Objects ? Seats.CanRedo : _history.CanRedo;
+        public bool CanRedo => Tab == ViewerHoldTab.Objects ? Seats.History.CanRedo : _history.CanRedo;
 
         /// <summary>Ctrl+Z: puts back the state before the last edit (switching to its item when it was on another).</summary>
-        public void Undo()
-        {
-            if (Tab == ViewerHoldTab.Objects)
-            {
-                Seats.Undo();
-            }
-            else if (_history.TryUndo(out ViewerHoldSnapshot restore, out string label))
-            {
-                Restore(restore);
-                Say($"Undid {label}.", ViewerStatusKind.Info);
-            }
-            else
-            {
-                Say("Nothing to undo.", ViewerStatusKind.Info);
-            }
-        }
+        public void Undo() => Step(true);
 
         /// <summary>Ctrl+Y or Ctrl+Shift+Z: does the last undone edit again.</summary>
-        public void Redo()
+        public void Redo() => Step(false);
+
+        private void Step(bool undo)
         {
-            if (Tab == ViewerHoldTab.Objects)
+            bool stepped = Tab == ViewerHoldTab.Objects ? Step(Seats.History, Seats.Restore, undo, out string label) : Step(_history, Restore, undo, out label);
+            Say(stepped ? $"{(undo ? "Undid" : "Redid")} {label}." : undo ? "Nothing to undo." : "Nothing to redo.", ViewerStatusKind.Info);
+        }
+
+        private static bool Step<T>(ViewerUndo<T> history, Action<T> restore, bool undo, out string label) where T : IViewerUndoState<T>
+        {
+            if (!(undo ? history.TryUndo(out T state, out label) : history.TryRedo(out state, out label)))
             {
-                Seats.Redo();
+                return false;
             }
-            else if (_history.TryRedo(out ViewerHoldSnapshot restore, out string label))
-            {
-                Restore(restore);
-                Say($"Redid {label}.", ViewerStatusKind.Info);
-            }
-            else
-            {
-                Say("Nothing to redo.", ViewerStatusKind.Info);
-            }
+
+            restore(state);
+            return true;
         }
 
         /// <summary>Copies what an edit can change: the item's grips and style and the held style's hand pose.</summary>

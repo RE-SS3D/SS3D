@@ -107,18 +107,18 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 if (hand.Pivot != null)
                 {
                     ItemGrip grip = saved ? edit.SavedGripOf(hand.Left) : edit.GripOf(hand.Left);
-                    float throwing = !saved && (edit.HasThrow || edit.HasThrowUnder) && hand.Left == target.WeaponLeft ? Mathf.Clamp01(_viewer.ProceduralAnimator.ThrowWeight) : 0f;
+                    float throwing = !saved && (edit.HasOwnGrip(ViewerHoldContext.Throw) || edit.HasOwnGrip(ViewerHoldContext.ThrowUnder)) && hand.Left == target.WeaponLeft ? Mathf.Clamp01(_viewer.ProceduralAnimator.ThrowWeight) : 0f;
                     if (throwing > 0f)
                     {
                         // The throwing hand takes the throw grip (from above, from below, or between) by the throw's weight, as the game does.
                         grip = Blend(grip, ThrowGripMix(hand.Left), throwing);
                     }
 
-                    float pointing = !saved && edit.HasPoint && point != null && hand.Left == (point.Side == HandSide.Left) ? Mathf.Clamp01(point.Weight) : 0f;
+                    float pointing = !saved && edit.HasOwnGrip(ViewerHoldContext.Point) && point != null && hand.Left == (point.Side == HandSide.Left) ? Mathf.Clamp01(point.Weight) : 0f;
                     if (pointing > 0f)
                     {
                         // The pointing hand takes the point grip by how far its arm is out, as the game does.
-                        grip = Blend(grip, edit.PointGripOf(hand.Left), pointing);
+                        grip = Blend(grip, edit.GripIn(ViewerHoldContext.Point, hand.Left), pointing);
                     }
 
                     ViewerHeldItem.PlaceByGrip(hand.Pivot.transform, hand.ItemRoot, grip.Position, grip.Rotation);
@@ -137,8 +137,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 return null;
             }
 
-            bool under = _setup.Stage.Mode == ViewerHoldMode.ThrowUnder;
-            return edit.HasThrow || (under && edit.HasThrowUnder) ? (under ? edit.ThrowUnderGripOf(left) : edit.ThrowGripOf(left)) : null;
+            ViewerHoldContext hold = _setup.Stage.Mode == ViewerHoldMode.ThrowUnder ? ViewerHoldContext.ThrowUnder : ViewerHoldContext.Throw;
+            return edit.HasOwnGrip(hold) || edit.HasOwnGrip(ViewerOwnGrips.FallbackOf(hold)) ? edit.GripIn(hold, left) : null;
         }
 
         /// <summary>
@@ -148,7 +148,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         internal void ApplyThrowGrip(Transform itemRoot, bool left, GameObject prefab)
         {
             ViewerHoldEdit edit = _setup.Edit;
-            if (!_setup.Active || edit == null || edit.Prefab != prefab || !(edit.HasThrow || edit.HasThrowUnder) || itemRoot == null || _viewer.ProceduralAnimator == null)
+            if (!_setup.Active || edit == null || edit.Prefab != prefab || !(edit.HasOwnGrip(ViewerHoldContext.Throw) || edit.HasOwnGrip(ViewerHoldContext.ThrowUnder)) || itemRoot == null || _viewer.ProceduralAnimator == null)
             {
                 return;
             }
@@ -171,7 +171,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         private ItemGrip ThrowGripMix(bool left)
         {
             float above = _viewer.ProceduralAnimator != null ? Mathf.Clamp01(_viewer.ProceduralAnimator.ThrowOverFraction) : 1f;
-            return Blend(_setup.Edit.ThrowUnderGripOf(left), _setup.Edit.ThrowGripOf(left), above);
+            return Blend(_setup.Edit.GripIn(ViewerHoldContext.ThrowUnder, left), _setup.Edit.GripIn(ViewerHoldContext.Throw, left), above);
         }
 
         /// <summary>A grip part of the way from one to another.</summary>

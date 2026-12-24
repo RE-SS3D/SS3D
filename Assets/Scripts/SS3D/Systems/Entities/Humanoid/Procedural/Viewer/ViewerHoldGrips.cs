@@ -74,21 +74,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             Vector3 localMove = toSocket * move;
             Quaternion localTurn = toSocket * turn * socket.rotation;
             bool left = target.EditLeft;
-            switch (target.Context)
-            {
-                case ViewerHoldContext.Throw:
-                    Edit.SetThrowGrip(left, Edit.ThrowGripOf(left).Shifted(Edit.Scale, localMove, localTurn));
-                    break;
-                case ViewerHoldContext.ThrowUnder:
-                    Edit.SetThrowUnderGrip(left, Edit.ThrowUnderGripOf(left).Shifted(Edit.Scale, localMove, localTurn));
-                    break;
-                case ViewerHoldContext.Point:
-                    Edit.SetPointGrip(left, Edit.PointGripOf(left).Shifted(Edit.Scale, localMove, localTurn));
-                    break;
-                default:
-                    Edit.SetGrip(left, Edit.GripOf(left).Shifted(Edit.Scale, localMove, localTurn));
-                    break;
-            }
+            Edit.SetGripIn(target.Context, left, Edit.GripIn(target.Context, left).Shifted(Edit.Scale, localMove, localTurn));
         }
 
         /// <summary>
@@ -259,16 +245,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         }
 
         /// <summary>The hand's grip stored for the hold edited out of a combat stance: the carry grip, a throw grip or the point grip.</summary>
-        private ItemGrip StoredGrip(bool left)
-        {
-            return _setup.Target.Context switch
-            {
-                ViewerHoldContext.Throw => Edit.ThrowGripOf(left),
-                ViewerHoldContext.ThrowUnder => Edit.ThrowUnderGripOf(left),
-                ViewerHoldContext.Point => Edit.PointGripOf(left),
-                _ => Edit.GripOf(left),
-            };
-        }
+        private ItemGrip StoredGrip(bool left) => Edit.GripIn(_setup.Target.Context, left);
 
         /// <summary>Sets the edited hand's grip in the hold being edited (a typed number); one undo step with its neighbours.</summary>
         internal void SetEditedGrip(ItemGrip grip)
@@ -318,15 +295,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             bool left = target.EditLeft;
             switch (target.Context)
             {
-                case ViewerHoldContext.Throw:
-                    Edit.SetThrowGrip(left, grip);
-                    break;
-                case ViewerHoldContext.ThrowUnder:
-                    Edit.SetThrowUnderGrip(left, grip);
-                    break;
-                case ViewerHoldContext.Point:
-                    Edit.SetPointGrip(left, grip);
-                    break;
                 case ViewerHoldContext.Combat:
                     HeldItemPose pose = Edit.CombatPose;
                     if (pose == null)
@@ -351,7 +319,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                     _setup.TouchCombat(pose);
                     break;
                 default:
-                    Edit.SetGrip(left, grip);
+                    Edit.SetGripIn(target.Context, left, grip);
                     break;
             }
         }
@@ -588,23 +556,24 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 return;
             }
 
-            switch (_setup.Target.Context)
+            ViewerHoldContext hold = _setup.Target.Context;
+            if (Edit.HasOwnGrip(hold))
             {
-                case ViewerHoldContext.Throw when Edit.HasThrow:
-                    _setup.Record("clear throw grip", Edit.ClearThrowGrip);
-                    break;
-                case ViewerHoldContext.ThrowUnder when Edit.HasThrowUnder:
-                    _setup.Record("clear underhand grip", Edit.ClearThrowUnderGrip);
-                    break;
-                case ViewerHoldContext.Point when Edit.HasPoint:
-                    _setup.Record("clear point grip", Edit.ClearPointGrip);
-                    break;
-                case ViewerHoldContext.Carry when Edit.LeftOwn:
-                    _setup.Record("share grip", Edit.JoinLeft);
-                    break;
-                case ViewerHoldContext.Carry:
-                    _setup.Record("split left", Edit.SplitLeft);
-                    break;
+                string name = hold switch
+                {
+                    ViewerHoldContext.Throw => "throw",
+                    ViewerHoldContext.ThrowUnder => "underhand",
+                    _ => "point",
+                };
+                _setup.Record($"clear {name} grip", () => Edit.ClearOwnGrip(hold));
+            }
+            else if (hold == ViewerHoldContext.Carry && Edit.LeftOwn)
+            {
+                _setup.Record("share grip", Edit.JoinLeft);
+            }
+            else if (hold == ViewerHoldContext.Carry)
+            {
+                _setup.Record("split left", Edit.SplitLeft);
             }
         }
 

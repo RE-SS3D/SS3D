@@ -78,4 +78,25 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             return true;
         }
     }
+
+    /// <summary>A copy of one pose id's seat pose at one moment: two of them around an edit are an undo step (<see cref="ViewerUndo{T}"/>).</summary>
+    internal sealed class ViewerSeatSnapshot : IViewerUndoState<ViewerSeatSnapshot>
+    {
+        private readonly ViewerSeatPose _pose;
+
+        internal ViewerSeatSnapshot(string poseId, ViewerSeatPose pose)
+        {
+            PoseId = poseId;
+            _pose = pose.Clone();
+        }
+
+        internal string PoseId { get; }
+
+        /// <summary>The pose as it was, to put back: a copy of its own, so editing it does not change the step.</summary>
+        internal ViewerSeatPose CopyPose() => _pose.Clone();
+
+        public bool Same(ViewerSeatSnapshot other) => SameSubject(other) && _pose.Same(other._pose);
+
+        public bool SameSubject(ViewerSeatSnapshot other) => PoseId == other.PoseId;
+    }
 }

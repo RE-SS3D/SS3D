@@ -29,7 +29,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         internal const string HipsBone = "hips";
 
         private const string ContentRoot = "Assets/Content";
-        private const float JoinSeconds = 0.6f;
         /// <summary>The Roll preview's longest step, seconds: a hitch doesn't throw the seat across the room.</summary>
         private const float LongestRollStep = 0.05f;
         private const float JointPickPixels = 14f;
@@ -41,11 +40,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         private readonly Dictionary<string, ViewerSeatPose> _drafts = new();
         private readonly Dictionary<string, ViewerSeatPose> _saved = new();
         private readonly Dictionary<string, ViewerSeatPose> _fresh = new();
-        private readonly List<Step> _undo = new();
-        private readonly List<Step> _redo = new();
+        private readonly ViewerUndo<ViewerSeatSnapshot> _history = new();
         private readonly ViewerGizmo _gizmo = new();
-        // Steps held as one (a number's scrub): the undo list's length when the hold began; -1, none.
-        private int _held = -1;
         private readonly ViewerGizmo.Frame _frame = new();
 
         private bool _scanned;
@@ -53,7 +49,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         private Seat _selected;
         private Transform _copy;
         private int _bone;
-        private ViewerSeatPose _dragBefore;
+        private ViewerSeatSnapshot _dragBefore;
         private bool _dragOpen;
 
         // The Roll preview: the loop, the flop on top, and where the body stood when it started.
@@ -86,9 +82,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// <summary>The selected seat's pose has edits not saved yet.</summary>
         internal bool CurrentDirty => _selected != null && IsDirty(_selected.PoseId);
 
-        internal bool CanUndo => _undo.Count > 0;
-
-        internal bool CanRedo => _redo.Count > 0;
+        /// <summary>The seat poses' own undo steps.</summary>
+        internal ViewerUndo<ViewerSeatSnapshot> History => _history;
 
         /// <summary>Turning a bone of an arm or a leg turns the other side's the same way, mirrored across the body.</summary>
         internal bool Mirror { get; set; }
@@ -543,14 +538,14 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
         private void Replace(string label, ViewerSeatPose with)
         {
-            ViewerSeatPose before = Current;
-            if (before == null)
+            if (Current == null)
             {
                 return;
             }
 
+            ViewerSeatSnapshot before = Capture();
             _drafts[_selected.PoseId] = with.Clone();
-            Push(label, _selected.PoseId, before.Clone(), with.Clone(), false);
+            _history.Push(label, before, Capture(), Time.unscaledTime, false);
         }
 
         /// <summary>The one way an edit is made: does <paramref name="change"/> on the pose shown and keeps it as an undo step.</summary>
@@ -562,69 +557,21 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 return;
             }
 
-            ViewerSeatPose before = pose.Clone();
+            ViewerSeatSnapshot before = Capture();
             change(pose);
-            Push(label, _selected.PoseId, before, pose.Clone(), join);
+            _history.Push(label, before, Capture(), Time.unscaledTime, join);
         }
 
-        private void Push(string label, string poseId, ViewerSeatPose before, ViewerSeatPose after, bool join)
+        private ViewerSeatSnapshot Capture() => new(_selected.PoseId, Current);
+
+        /// <summary>Puts an undo step's pose back, showing the seat it is of.</summary>
+        internal void Restore(ViewerSeatSnapshot snapshot)
         {
-            if (before.Same(after))
+            _drafts[snapshot.PoseId] = snapshot.CopyPose();
+            if (_selected == null || _selected.PoseId != snapshot.PoseId)
             {
-                return;
+                Select(_seats.Find(seat => seat.PoseId == snapshot.PoseId));
             }
-
-            float now = Time.unscaledTime;
-            Step last = _undo.Count > 0 ? _undo[^1] : null;
-            if ((_held >= 0 && _undo.Count > _held) || (join && _held < 0 && last != null && last.Label == label && last.PoseId == poseId && now - last.Time < JoinSeconds))
-            {
-                last.After = after;
-                last.Time = now;
-            }
-            else
-            {
-                _undo.Add(new Step { Label = label, PoseId = poseId, Before = before, After = after, Time = now });
-            }
-
-            _redo.Clear();
-        }
-
-        /// <summary>Every step from now until <see cref="ReleaseSteps"/> is one (a number's scrub), whatever its kind or pace.</summary>
-        internal void HoldSteps() => _held = _undo.Count;
-
-        /// <summary>The held steps are done: one step, dropped when it ends where it began (a scrub put back with Esc).</summary>
-        internal void ReleaseSteps()
-        {
-            if (_held >= 0 && _undo.Count > _held && _undo[^1].Before.Same(_undo[^1].After))
-            {
-                _undo.RemoveAt(_undo.Count - 1);
-            }
-
-            _held = -1;
-        }
-
-        internal void Undo() => Travel(_undo, _redo, true);
-
-        internal void Redo() => Travel(_redo, _undo, false);
-
-        private void Travel(List<Step> from, List<Step> to, bool undo)
-        {
-            if (from.Count == 0)
-            {
-                _setup.Say(undo ? "Nothing to undo." : "Nothing to redo.", ViewerStatusKind.Info);
-                return;
-            }
-
-            Step step = from[^1];
-            from.RemoveAt(from.Count - 1);
-            to.Add(step);
-            _drafts[step.PoseId] = (undo ? step.Before : step.After).Clone();
-            if (_selected == null || _selected.PoseId != step.PoseId)
-            {
-                Select(_seats.Find(seat => seat.PoseId == step.PoseId));
-            }
-
-            _setup.Say($"{(undo ? "Undid" : "Redid")} {step.Label}.", ViewerStatusKind.Info);
         }
 
         // Saving -----------------------------------------------------------------------------------------------------------------
@@ -690,7 +637,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             ViewerGizmo.Pointer pointer = ViewerHoldGizmos.ReadPointer();
             if (pointer.Down && !_gizmo.Dragging)
             {
-                _dragBefore = Current.Clone();
+                _dragBefore = Capture();
             }
 
             if (_gizmo.Tick(camera, _frame, pointer, out Vector3 move, out Quaternion turn))
@@ -707,7 +654,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 _dragOpen = false;
                 if (_dragBefore != null)
                 {
-                    Push("drag", _selected.PoseId, _dragBefore, Current.Clone(), false);
+                    _history.Push("drag", _dragBefore, Capture(), Time.unscaledTime, false);
                 }
             }
 
@@ -855,15 +802,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             internal Quaternion SpotYaw { get; }
 
             internal Vector3 HipsFromSpot { get; }
-        }
-
-        private sealed class Step
-        {
-            internal string Label;
-            internal string PoseId;
-            internal ViewerSeatPose Before;
-            internal ViewerSeatPose After;
-            internal float Time;
         }
     }
 }

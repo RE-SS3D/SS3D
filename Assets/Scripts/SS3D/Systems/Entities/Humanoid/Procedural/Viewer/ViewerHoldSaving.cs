@@ -69,7 +69,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         {
 #if UNITY_EDITOR
             bool prefab = edit.PrefabDirty;
-            bool library = edit.ThrowDirty || edit.ThrowUnderDirty || edit.PointDirty || edit.CombatDirty || edit.HandPosesDirty || edit.DualDirty || edit.PastedAll;
+            bool library = edit.OwnGripsDirty || edit.CombatDirty || edit.HandPosesDirty || edit.DualDirty || edit.PastedAll;
             if (!prefab && !library)
             {
                 _setup.Say($"{edit.Name} has nothing unsaved.", ViewerStatusKind.Info);
@@ -125,45 +125,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 return false;
             }
 
-            if (edit.ThrowDirty)
-            {
-                if (edit.HasThrow)
-                {
-                    ItemGrip grip = edit.ThrowGrip;
-                    library.SetThrowGrip(edit.Prefab, new HandGrip { Position = grip.Position, Rotation = grip.Rotation.eulerAngles });
-                }
-                else
-                {
-                    library.RemoveThrowGrip(edit.Prefab);
-                }
-            }
-
-            if (edit.ThrowUnderDirty)
-            {
-                if (edit.HasThrowUnder)
-                {
-                    ItemGrip grip = edit.ThrowUnderGrip;
-                    library.SetThrowUnderGrip(edit.Prefab, new HandGrip { Position = grip.Position, Rotation = grip.Rotation.eulerAngles });
-                }
-                else
-                {
-                    library.RemoveThrowUnderGrip(edit.Prefab);
-                }
-            }
-
-            if (edit.PointDirty)
-            {
-                if (edit.HasPoint)
-                {
-                    ItemGrip grip = edit.PointGrip;
-                    library.SetPointGrip(edit.Prefab, new HandGrip { Position = grip.Position, Rotation = grip.Rotation.eulerAngles });
-                }
-                else
-                {
-                    library.RemovePointGrip(edit.Prefab);
-                }
-            }
-
+            edit.WriteOwnGrips(library);
             if (edit.DualDirty)
             {
                 if (edit.DualIsDefault)

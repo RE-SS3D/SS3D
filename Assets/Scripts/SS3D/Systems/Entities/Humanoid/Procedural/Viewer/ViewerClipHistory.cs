@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 
 namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 {
@@ -18,7 +17,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
     }
 
     /// <summary>A clip state: the clip as JSON (null: none, the take plays) and the view with it.</summary>
-    internal readonly struct ViewerClipState
+    internal readonly struct ViewerClipState : IViewerUndoState<ViewerClipState>
     {
         internal readonly string Clip;
         internal readonly ViewerClipView View;
@@ -32,6 +31,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         }
 
         internal ViewerClipState Labelled(string label) => new(Clip, View, label);
+
+        /// <summary>The same clip, whatever the editor showed with it.</summary>
+        public bool Same(ViewerClipState other) => Clip == other.Clip;
+
+        /// <summary>Always: each action's clip has a history of its own.</summary>
+        public bool SameSubject(ViewerClipState other) => true;
     }
 
     /// <summary>
@@ -39,13 +44,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
     /// (<see cref="Begin"/>) and closes with the clip after it (<see cref="End"/>): a step only when the clip changed, and only then
     /// is redo dropped. <see cref="Cancel"/> gives the state to put back. Edits begun inside an open one join it. Nothing undoes
     /// or redoes while one is open. Keeps the clip as last saved, to tell whether it has changed since.
+    /// The steps themselves are a <see cref="ViewerUndo{T}"/>, as the other editors' are.
     /// </summary>
     internal sealed class ViewerClipHistory
     {
         internal const int MaxSteps = 64;
 
-        private readonly List<ViewerClipState> _undo = new();
-        private readonly List<ViewerClipState> _redo = new();
+        private readonly ViewerUndo<ViewerClipState> _steps = new(MaxSteps);
         private ViewerClipState _before;
         private int _depth;
 
@@ -60,13 +65,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// <summary>An edit is open (a drag held, a slider slid).</summary>
         internal bool Open => _depth > 0;
 
-        internal bool CanUndo => !Open && _undo.Count > 0;
+        internal bool CanUndo => !Open && _steps.CanUndo;
 
-        internal bool CanRedo => !Open && _redo.Count > 0;
+        internal bool CanRedo => !Open && _steps.CanRedo;
 
-        internal int UndoCount => _undo.Count;
+        internal int UndoCount => _steps.UndoCount;
 
-        internal int RedoCount => _redo.Count;
+        internal int RedoCount => _steps.RedoCount;
 
         /// <summary>An edit starts from <paramref name="before"/>, named <paramref name="label"/>; one begun inside an open edit joins it.</summary>
         internal void Begin(ViewerClipState before, string label)
@@ -80,13 +85,18 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// <summary>The edit is done, the clip now <paramref name="clip"/>'s (asked only when the outermost edit closes): true when that made a step.</summary>
         internal bool End(Func<string> clip)
         {
-            if (_depth == 0 || --_depth > 0 || clip() == _before.Clip)
+            if (_depth == 0 || --_depth > 0)
             {
                 return false;
             }
 
-            Push(_undo, _before);
-            _redo.Clear();
+            ViewerClipState after = new(clip(), _before.View);
+            if (_before.Same(after))
+            {
+                return false;
+            }
+
+            _steps.Push(_before.Label, _before, after, 0f, false);
             return true;
         }
 
@@ -98,36 +108,27 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         }
 
         /// <summary>The state before the last step, to put back; <paramref name="now"/> becomes the redo.</summary>
-        internal bool TryUndo(ViewerClipState now, out ViewerClipState restore) => Step(_undo, _redo, now, out restore);
+        internal bool TryUndo(ViewerClipState now, out ViewerClipState restore)
+        {
+            string label = null;
+            restore = default;
+            bool stepped = !Open && _steps.TryUndo(now, out restore, out label);
+            restore = restore.Labelled(label);
+            return stepped;
+        }
 
-        internal bool TryRedo(ViewerClipState now, out ViewerClipState restore) => Step(_redo, _undo, now, out restore);
+        /// <summary>The state after the last undone step, as the editor left it; <paramref name="now"/> becomes the undo.</summary>
+        internal bool TryRedo(ViewerClipState now, out ViewerClipState restore)
+        {
+            string label = null;
+            restore = default;
+            bool stepped = !Open && _steps.TryRedo(now, out restore, out label);
+            restore = restore.Labelled(label);
+            return stepped;
+        }
 
         internal void MarkSaved(string clip) => Saved = clip;
 
         internal bool IsSaved(string clip) => clip == Saved;
-
-        private bool Step(List<ViewerClipState> from, List<ViewerClipState> to, ViewerClipState now, out ViewerClipState restore)
-        {
-            if (Open || from.Count == 0)
-            {
-                restore = default;
-                return false;
-            }
-
-            restore = from[from.Count - 1];
-            from.RemoveAt(from.Count - 1);
-            // The step keeps its name both ways: undoing "move key" and redoing it.
-            Push(to, now.Labelled(restore.Label));
-            return true;
-        }
-
-        private static void Push(List<ViewerClipState> steps, ViewerClipState state)
-        {
-            steps.Add(state);
-            if (steps.Count > MaxSteps)
-            {
-                steps.RemoveAt(0);
-            }
-        }
     }
 }

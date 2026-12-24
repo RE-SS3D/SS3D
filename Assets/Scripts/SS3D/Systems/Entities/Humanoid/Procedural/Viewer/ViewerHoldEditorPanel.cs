@@ -390,19 +390,19 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 switch (_setup.Target.Context)
                 {
                     case ViewerHoldContext.Throw:
-                        bool has = edit != null && edit.HasThrow;
+                        bool has = edit != null && edit.HasOwnGrip(ViewerHoldContext.Throw);
                         text = has ? "OWN THROW GRIP, LEFT MIRRORED" : "NO THROW GRIP: THE CARRY GRIP IS USED UNTIL YOU MOVE IT";
                         button = has ? "USE CARRY" : string.Empty;
                         break;
                     case ViewerHoldContext.ThrowUnder:
-                        bool hasUnder = edit != null && edit.HasThrowUnder;
+                        bool hasUnder = edit != null && edit.HasOwnGrip(ViewerHoldContext.ThrowUnder);
                         text = hasUnder ? "OWN GRIP FROM BELOW, LEFT MIRRORED"
-                            : edit != null && edit.HasThrow ? "NO GRIP OF ITS OWN: THE THROW GRIP FROM ABOVE IS USED UNTIL YOU MOVE IT"
+                            : edit != null && edit.HasOwnGrip(ViewerHoldContext.Throw) ? "NO GRIP OF ITS OWN: THE THROW GRIP FROM ABOVE IS USED UNTIL YOU MOVE IT"
                             : "NO GRIP OF ITS OWN: THE CARRY GRIP IS USED UNTIL YOU MOVE IT";
                         button = hasUnder ? "USE ABOVE" : string.Empty;
                         break;
                     case ViewerHoldContext.Point:
-                        bool hasPoint = edit != null && edit.HasPoint;
+                        bool hasPoint = edit != null && edit.HasOwnGrip(ViewerHoldContext.Point);
                         text = hasPoint ? "OWN POINT GRIP, LEFT MIRRORED" : "NO POINT GRIP: THE CARRY GRIP IS USED UNTIL YOU MOVE IT";
                         button = hasPoint ? "USE CARRY" : string.Empty;
                         break;

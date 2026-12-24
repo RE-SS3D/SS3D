@@ -63,7 +63,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
                 return held;
             });
-            ViewerScrubEdit seats = ViewerScrubEdit.Steps(() => setup.Seats.HoldSteps(), () => setup.Seats.ReleaseSteps());
+            ViewerScrubEdit seats = ViewerScrubEdit.Steps(() => setup.Seats.History.Hold(), () => setup.Seats.History.Release());
             _ui.ScrubEdits = () => setup.Tab == ViewerHoldTab.Objects ? seats : setup.Mode == ViewerMode.ItemHolds ? holds : null;
             _editor = new ViewerHoldEditorPanel(setup, _ui);
             _actionPanels = new ViewerActionPanels(setup, _ui);
