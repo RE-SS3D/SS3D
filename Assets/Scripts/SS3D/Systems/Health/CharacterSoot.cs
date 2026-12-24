@@ -5,6 +5,7 @@ using SS3D.Systems.Combat;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using UnityEngine;
+using Cloth = SS3D.Systems.Inventory.Containers.Cloth;
 
 namespace SS3D.Systems.Health
 {
@@ -103,7 +104,7 @@ namespace SS3D.Systems.Health
             HealthDebugDetail wounds = _health.DebugDetail;
             bool isDead = _health.Snapshot.State == HealthState.Dead;
             BodyZoneMask suit = SuitCover();
-            BodyZoneMask bleeding = BleedingOut(wounds);
+            BodyZoneMask bleeding = TryGetComponent(out WoundVfx blood) ? blood.BleedingOut(wounds) : BodyZoneMask.None;
 
             _tickedItems.Clear();
             foreach ((ClothType type, Item item) in _clothes.ServerShownClothes())
@@ -133,20 +134,8 @@ namespace SS3D.Systems.Health
             if (suit == null)
                 return BodyZoneMask.None;
 
-            return ClothStainRules.SuitCover(suit.TryGetComponent(out ArmorItemExtension armor) ? armor.Profile.CoveredZones : BodyZoneMask.None);
-        }
-
-        /// <summary>The zones bleeding onto the clothes: an intact sealed suit keeps its zones' blood in.</summary>
-        private BodyZoneMask BleedingOut(in HealthDebugDetail wounds)
-        {
-            BodyZoneMask bleeding = BodyZoneMask.None;
-            for (int i = 0; i < HealthConstants.ZoneCount; i++)
-            {
-                if (wounds.GetZone((BodyZone)i).BleedingRate > 0f)
-                    bleeding |= (BodyZoneMask)(1 << i);
-            }
-
-            return bleeding != BodyZoneMask.None && TryGetComponent(out WoundVfx blood) ? bleeding & ~blood.ReadKeptInZones() : bleeding;
+            BodyZoneMask armored = suit.TryGetComponent(out ArmorItemExtension armor) ? armor.Profile.CoveredZones : BodyZoneMask.None;
+            return ClothStainRules.SuitCover(armored, suit.TryGetComponent(out Cloth cloth) && cloth.CoversLegs);
         }
 
         private void OnDestroy() => _view?.Clear();

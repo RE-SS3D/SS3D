@@ -18,8 +18,9 @@ namespace SS3D.Systems.Health
         private const BodyZoneMask Coat = BodyZoneMask.Chest | BodyZoneMask.Groin | Arms;
         private const BodyZoneMask Body = Coat | BodyZoneMask.LeftLeg | BodyZoneMask.RightLeg;
 
-        /// <summary>The zones an outer suit covers: what it armors, or for a plain coat all but the legs.</summary>
-        public static BodyZoneMask SuitCover(BodyZoneMask armored) => armored != BodyZoneMask.None ? armored : Coat;
+        /// <summary>The zones an outer suit covers: what it armors, or without armor the body, less the legs for a coat.</summary>
+        public static BodyZoneMask SuitCover(BodyZoneMask armored, bool coversLegs) =>
+            armored != BodyZoneMask.None ? armored : coversLegs ? Body : Coat;
 
         /// <summary>
         /// The zones whose blood gets on a garment worn as <paramref name="type"/>, under an outer suit that covers

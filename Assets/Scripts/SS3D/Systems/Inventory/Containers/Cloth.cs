@@ -70,6 +70,9 @@ namespace SS3D.Systems.Inventory.Containers
         /// <summary>Opaque equipment can conceal underlying body/clothing surfaces to prevent clipping.</summary>
         public string[] OccludedBodyRenderers => _occludedBodyRenderers;
 
+        /// <summary>Whether it covers the legs (a full suit), as a coat doesn't.</summary>
+        public bool CoversLegs => _occludedBodyRenderers != null && Array.IndexOf(_occludedBodyRenderers, "HumanLegLeft") >= 0;
+
         /// <summary>Other worn clothing slots concealed underneath this garment to prevent clipping.</summary>
         public ClothType[] OccludedClothTypes => _occludedClothTypes;
 

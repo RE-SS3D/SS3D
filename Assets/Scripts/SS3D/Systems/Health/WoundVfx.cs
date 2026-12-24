@@ -170,7 +170,7 @@ namespace SS3D.Systems.Health
         }
 
         /// <summary>Every zone some <see cref="IBloodCover"/> on the body or worn by it keeps in.</summary>
-        internal BodyZoneMask ReadKeptInZones()
+        private BodyZoneMask ReadKeptInZones()
         {
             BodyZoneMask keptIn = Combine(gameObject);
             if (_inventory == null)
@@ -226,6 +226,30 @@ namespace SS3D.Systems.Health
         /// <summary>The bleed rate others see: none on a kept-in zone, unless the limb is off and outside any cover.</summary>
         private float ShownBleedingRate(BodyZone zone) =>
             _keptIn.Contains(zone) && !_snapshot.IsZoneSevered(zone) ? 0f : _snapshot.GetZoneBleedingRate(zone);
+
+        /// <summary>
+        /// Server: the zones whose blood gets out onto the clothes: none in stasis, nor what a cover keeps in, unless the limb
+        /// is off.
+        /// </summary>
+        internal BodyZoneMask BleedingOut(in HealthDebugDetail wounds)
+        {
+            BodyZoneMask bleeding = BodyZoneMask.None;
+            BodyZoneMask severed = BodyZoneMask.None;
+            for (int i = 0; i < HealthConstants.ZoneCount; i++)
+            {
+                ZoneDamageState zone = wounds.GetZone((BodyZone)i);
+                if (zone.BleedingRate > 0f)
+                    bleeding |= (BodyZoneMask)(1 << i);
+                if (zone.IsSevered)
+                    severed |= (BodyZoneMask)(1 << i);
+            }
+
+            // The health tick stops in stasis, so the last bleeding rate stays on the zones.
+            if (bleeding == BodyZoneMask.None || StowRegistry.IsInStasis(gameObject))
+                return BodyZoneMask.None;
+
+            return bleeding & (~ReadKeptInZones() | severed);
+        }
 
         private float TotalShownBleedingRate()
         {
