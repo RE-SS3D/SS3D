@@ -87,8 +87,10 @@ namespace SS3D.Systems.Hunger
             }
 
             Publish();
+            MouthAudio.PlayEat(this);
             if (_state.IsFull)
             {
+                MouthAudio.PlayBurp(this);
                 Tell(ActionMessageKeys.HungerFull);
             }
             else if (before != HungerStage.NotHungry && _state.Stage == HungerStage.NotHungry)

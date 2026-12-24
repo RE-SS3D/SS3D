@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Linq;
 using NUnit.Framework;
 using SS3D.Core;
 using SS3D.Data.Generated;
@@ -9,6 +10,7 @@ using SS3D.Systems.Hunger;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Substances;
 using SS3D.UI.MainHud;
 using SS3D.UI.MainHud.Components;
 using UnityEngine;
@@ -16,7 +18,7 @@ using UnityEngine.TestTools;
 
 namespace SS3D.Tests
 {
-    // Guards: the health tick makes a body hungrier, a hungry body's gait slows and its HUD warns, food is eaten in bites from the hand and is gone after the last, a banana leaves its peel in the hand, and a full body is refused and keeps its food (hunger.md §2–§5) · Not cheaper because: crosses the health tick, the synced stage, the HUD, the server interaction pipeline, the food prefabs and item spawning into a live hand
+    // Guards: the health tick makes a body hungrier, a hungry body's gait slows and its HUD warns, food is eaten in bites from the hand and is gone after the last, a banana leaves its peel in the hand, and a full body is refused and keeps its food, and bites, gulps and fullness are heard (hunger.md §2–§5) · Not cheaper because: crosses the health tick, the synced stage, the HUD, the server interaction pipeline, the food prefabs and item spawning into a live hand
     [Category(TestCategories.Scenarios)]
     [Category(TestCategories.Hunger)]
     public class HungerScenarios : ScenarioFixture
@@ -74,6 +76,8 @@ namespace SS3D.Tests
             Assert.AreEqual(1, pocket.BitesLeft);
             EatingCrumbs crumbs = Body.GetComponent<EatingCrumbs>();
             yield return WaitFor(() => crumbs.Dropped > 0, "crumbs fall from the mouth");
+            yield return WaitFor(() => Heard("Eat"), "it is heard chewing");
+            Assert.IsFalse(Heard("Burp"), "only a full body burps");
             Assert.AreEqual(HungerStage.NotHungry, Hunger.Stage);
             yield return Eat(pocket);
             yield return WaitFor(() => Hand.ItemInHand == null, "the last bite uses it up");
@@ -93,14 +97,45 @@ namespace SS3D.Tests
             yield return WaitFor(() => Hunger.IsFull, "it eats until full");
             yield return null;
             Assert.AreEqual(AlertSeverity.Good, Alert, "the HUD shows it is full");
+            yield return WaitFor(() => Heard("Burp"), "a full body burps");
             yield return Hold(2.6f);
             int dropped = crumbs.Dropped;
+            Silence();
             yield return Eat(pocket);
             yield return Hold(1f);
             Assert.AreEqual(1, pocket.BitesLeft, "a refused bite is kept");
             Assert.AreEqual(dropped, crumbs.Dropped, "and drops no crumbs");
+            Assert.IsFalse(Heard("Eat"), "and makes no sound");
             Assert.AreEqual(HungerState.Full, Hunger.ServerValue);
             EmptyHands(Body);
+        }
+
+        [UnityTest]
+        public IEnumerator Drinking_IsHeard()
+        {
+            EmptyHands(Body);
+            Item can = SubSystems.Get<ItemSubSystem>().SpawnItem(Items.SodaCanCola, Body.transform.position, Quaternion.identity);
+            SubstanceContainer vessel = can.GetComponent<SubstanceContainer>();
+            yield return null;
+            vessel.ServerOpen();
+            Silence();
+            Assert.Greater(Body.GetComponentInChildren<IIngestor>().ServerIngestFrom(vessel, 25f), 0f);
+            yield return WaitFor(() => Heard("Drink"), "a gulp is heard");
+            can.Delete();
+        }
+
+        // A pooled source keeps its clip after it has played.
+        private static bool Heard(string clip) =>
+            Object.FindObjectsByType<AudioSource>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+                .Any(source => source.clip != null && source.clip.name.StartsWith(clip));
+
+        private static void Silence()
+        {
+            foreach (AudioSource source in Object.FindObjectsByType<AudioSource>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+                         .Where(source => source.clip != null && (source.clip.name.StartsWith("Eat") || source.clip.name.StartsWith("Drink"))))
+            {
+                source.clip = null;
+            }
         }
 
         private EdibleItemExtension HoldFood(string itemId)
