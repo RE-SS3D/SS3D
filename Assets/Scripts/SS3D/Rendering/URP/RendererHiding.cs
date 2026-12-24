@@ -44,7 +44,7 @@ namespace SS3D.Rendering.URP
         /// <summary>The reasons that mean a body's mesh is gone, not just covered: blood and soot leave it out.</summary>
         public const Reason Gone = Reason.Severed | Reason.Gibbed | Reason.StyleOff;
 
-        private const int PruneAbove = 4096;
+        private const int PruneFrom = 4096;
 
         private static readonly Dictionary<Renderer, Reason> Hidden = new(ReferenceComparer<Renderer>.Instance);
         private static readonly List<Renderer> Dead = new();
@@ -65,7 +65,10 @@ namespace SS3D.Rendering.URP
                 Hidden[renderer] = next;
 
             renderer.forceRenderingOff = next != 0;
-            if (Hidden.Count > PruneAbove)
+
+            // Each time the table doubles, not on every call past a size: a big station hides more than that all round, and
+            // walking them all made each call cost 0.2 ms, 20 ms as a room's items came into sight.
+            if (current == 0 && Hidden.Count >= PruneFrom && Mathf.IsPowerOfTwo(Hidden.Count))
                 PruneDestroyed();
         }
 
@@ -87,7 +90,7 @@ namespace SS3D.Rendering.URP
         }
 
         /// <summary>A round's renderers are destroyed with their objects, and nothing tells this map; drop them with the round.</summary>
-        [SessionReset(StateScope.Round, ResetExpect.Clears, Reason = "renderers destroyed with their objects; the map only prunes itself past 4096 entries")]
+        [SessionReset(StateScope.Round, ResetExpect.Clears, Reason = "renderers destroyed with their objects; the map only prunes itself as it doubles past 4096 entries")]
         private static int PruneRound()
         {
             int before = Hidden.Count;

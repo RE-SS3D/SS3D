@@ -53,7 +53,8 @@ namespace SS3D.Systems.Area
             out AreaId areaId)
         {
             areaId = default;
-            if (cache == null || tileObject == null)
+            // One that hasn't got its type from the server yet stands nowhere.
+            if (cache == null || tileObject == null || tileObject.tileObjectSO == null)
             {
                 return false;
             }

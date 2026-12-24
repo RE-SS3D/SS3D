@@ -35,6 +35,13 @@ namespace SS3D.Systems.IngameConsoleSystem
         protected override void OnStart()
         {
             _ = Registry;
+            SceneRegistry<CommandsController>.Register(this);
+        }
+
+        protected override void OnDestroyed()
+        {
+            base.OnDestroyed();
+            SceneRegistry<CommandsController>.Unregister(this);
         }
 
         /// <summary>

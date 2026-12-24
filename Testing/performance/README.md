@@ -340,3 +340,38 @@ not targets from a design.
 - Only the host. `mppm:delam-perf` has a client watching, in the Editor; a player client's frames aren't measured.
 - A plasma engine's 600-yield blast: the map runs N₂. Hold a plasma mix in the chamber to measure it.
 - GPU time is not separated: a frame's time includes it while the GPU is the slower side.
+
+## Busy round
+
+`busy_round.py` looks for stutters: single frames an average over a quiet station hides. A dedicated server and a drawing
+client play a scripted round on Firststation, with two more clients standing in it, and every frame of both is recorded.
+From the repository root:
+
+```
+python Testing/performance/busy_round.py build --release
+python Testing/performance/busy_round.py run --release
+python Testing/performance/busy_round.py report <results folder> <an earlier one to compare with>
+```
+
+- `build` makes the player in `../<repository folder>-perfbuild`, as above. Don't build while a run is going.
+- `run` takes about five minutes and writes `Logs/perf/busy/<time>/`: `report.md`, the players' logs, and for the client
+  and the server `*.frames.tsv` (every frame, with the player-loop phases of those over 20 ms) and `*.marks.tsv`.
+- `--offscreen` draws into a headless gamescope (Linux), so the desktop stays usable and vsync doesn't hide anything.
+
+### What it does
+
+One thing at a time, each under its own mark: joining, round start, embarking, standing, two walks across the station by key
+presses, lockers opened and shut, a person appearing, a gib, creatures, a spill, a bomb, a plasma fire, and round end. Most
+come twice (`/1` and `/2`): slow only the first time is loading or setup, slow both times is what the thing costs.
+
+### Reading it
+
+- The worst frame of a mark says more than its average. Over 33 ms shows as a stutter; over 100 ms the game logs a hitch.
+- A late client frame with its time in the network tick (`tick`) is work the server sent in one go: look at the server's
+  frame just before it.
+- One run's worst frame can be chance. Compare two runs of each build before believing a difference.
+
+### What it does not cover
+
+A real crowd's traffic, gunfights, building and the interface; other machines are on the same computer, so there is no real
+network delay.
