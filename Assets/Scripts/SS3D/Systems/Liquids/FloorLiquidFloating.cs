@@ -1,6 +1,7 @@
 #pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using System.Collections.Generic;
 using FishNet;
+using SS3D.Core;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Tile;
 using UnityEngine;
