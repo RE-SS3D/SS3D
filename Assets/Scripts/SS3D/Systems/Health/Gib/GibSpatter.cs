@@ -96,7 +96,9 @@ namespace SS3D.Systems.Health
             }
 
             Setup();
-            AddSpatter(new Vector4(centre.x, centre.y, centre.z, reach));
+            // On the chart of tiles, as the shader reads the floors and walls it lands on: it stays on a shuttle that moves.
+            Vector3 chart = MapPoint.Under(centre).Chart;
+            AddSpatter(new Vector4(chart.x, chart.y, chart.z, reach));
             Gather(centre, reach, body);
             Candidates.Sort(Nearest);
 

@@ -24,6 +24,8 @@ namespace SS3D.Systems.Tile
 
         public IEnumerable<TileMap> All => _maps.Values;
 
+        public int Count => _maps.Count;
+
         /// <summary>Where every map's tiles lie in the textures of tiles the shaders read.</summary>
         public TileChart Chart { get; }
 

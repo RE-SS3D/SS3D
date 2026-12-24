@@ -1,5 +1,6 @@
 #pragma warning disable SS3D0013, SS3D0015 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using System.Collections.Generic;
+using SS3D.Systems.Tile;
 using Unity.Burst;
 using Unity.Collections;
 using Unity.Jobs;
@@ -52,14 +53,15 @@ namespace SS3D.Systems.Liquids
         private static readonly List<(Vector3 At, Vector2 Velocity)> Pushes = new();
         private static FloorLiquidWaveField Field;
         private static Texture2D Texture;
-        private static Vector2Int Corner;
+        private static TileCoord Corner;
         private static float Owed;
         private static float SinceRead;
         private static float SinceStirred = float.PositiveInfinity;
         private static bool IsRunning;
 
         /// <summary>
-        /// A body at <paramref name="at"/> wades at <paramref name="velocity"/> (metres a second, along X and Z) this frame.
+        /// A body at <paramref name="at"/> wades at <paramref name="velocity"/> (metres a second, along its map's X and Z)
+        /// this frame.
         /// One standing still pushes nothing, so the waves settle round it and stop.
         /// </summary>
         public static void Push(Vector3 at, Vector2 velocity)
@@ -156,18 +158,19 @@ namespace SS3D.Systems.Liquids
                 };
             }
 
-            Vector2Int wanted = new(Mathf.RoundToInt(at.x) - Tiles / 2, Mathf.RoundToInt(at.z) - Tiles / 2);
-            Vector2 middle = new(Corner.x - 0.5f + Tiles * 0.5f, Corner.y - 0.5f + Tiles * 0.5f);
-            if (!IsRunning)
+            MapPoint here = MapPoint.Under(at);
+            TileCoord wanted = here.Tile.Offset(-Tiles / 2, -Tiles / 2);
+            Vector2 middle = new(Corner.Grid.x - 0.5f + Tiles * 0.5f, Corner.Grid.y - 0.5f + Tiles * 0.5f);
+            if (!IsRunning || wanted.MapId != Corner.MapId)
             {
                 Corner = wanted;
                 Field.Clear();
                 ReadTiles();
                 IsRunning = true;
             }
-            else if (Vector2.Distance(middle, new Vector2(at.x, at.z)) > Recentre)
+            else if (Vector2.Distance(middle, new Vector2(here.Position.x, here.Position.z)) > Recentre)
             {
-                Field.Shift(wanted.x - Corner.x, wanted.y - Corner.y);
+                Field.Shift(wanted.Grid.x - Corner.Grid.x, wanted.Grid.y - Corner.Grid.y);
                 Corner = wanted;
                 ReadTiles();
             }
@@ -196,23 +199,26 @@ namespace SS3D.Systems.Liquids
             {
                 for (int x = 0; x < Tiles; x++)
                 {
-                    int tileX = Corner.x + x;
-                    int tileZ = Corner.y + z;
-                    Vector3 middle = new(tileX, 0f, tileZ);
-                    bool isWet = catalog != null && FloorLiquidView.LevelAt(middle, catalog) >= WetLevel;
-                    Field.SetTile(x, z, isWet, isWet ? FloorLiquidView.OpenAt(FloorLiquidView.TileUnder(middle)) : (byte)0);
+                    TileCoord tile = Corner.Offset(x, z);
+                    bool isWet = catalog != null && FloorLiquidView.LevelAt(TileMaps.CentreOf(tile), catalog) >= WetLevel;
+                    Field.SetTile(x, z, isWet, isWet ? FloorLiquidView.OpenAt(tile) : (byte)0);
                 }
             }
         }
 
-        private static Vector2 Local(Vector3 at) => new(at.x - (Corner.x - 0.5f), at.z - (Corner.y - 0.5f));
+        private static Vector2 Local(Vector3 at)
+        {
+            at = TileMaps.FrameOf(Corner.MapId).ToMap(at);
+            return new Vector2(at.x - (Corner.Grid.x - 0.5f), at.z - (Corner.Grid.y - 0.5f));
+        }
 
         private static void Upload()
         {
             new ToHalfJob { From = Field.Heights, To = Texture.GetPixelData<half>(0) }.Run(Field.Heights.Length);
             Texture.Apply(false, false);
             Shader.SetGlobalTexture(WavesId, Texture);
-            Shader.SetGlobalVector(AreaId, new Vector4(Corner.x - 0.5f, Corner.y - 0.5f, 1f / Tiles, 1f));
+            Vector3 chart = TileMaps.OnChart(Corner.MapId, Corner.Centre);
+            Shader.SetGlobalVector(AreaId, new Vector4(chart.x - 0.5f, chart.z - 0.5f, 1f / Tiles, 1f));
         }
 
         [BurstCompile]

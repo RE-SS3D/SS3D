@@ -56,7 +56,7 @@ namespace SS3D.Systems.Tile
         {
             if (IsClientInitialized && _wreckageView != null) _wreckageView.BreakApart(record);
             if (IsClientInitialized && _structuralAudio != null)
-                _structuralAudio.OnSteelBreakup(record.Position + Vector3.up * Mathf.Min(record.Size.y * 0.5f, 1f), fromBlast);
+                _structuralAudio.OnSteelBreakup(TileMaps.FrameOf(record.Coord.MapId).ToWorld(record.Position) + Vector3.up * Mathf.Min(record.Size.y * 0.5f, 1f), fromBlast);
         }
 
         /// <summary>Replicated, so clients can show "Clear the wreckage first" on the ghost.</summary>

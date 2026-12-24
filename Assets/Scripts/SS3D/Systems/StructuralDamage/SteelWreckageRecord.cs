@@ -9,6 +9,7 @@ namespace SS3D.Systems.StructuralDamage
         public TileCoord Coord;
         public TileLayer Layer;
         public byte Kind; // 1 wall, 2 table
+        /// <summary>On its own map, as <see cref="Yaw"/>: a shuttle's flies with it.</summary>
         public Vector3 Position;
         public Vector3 Size;
         public float Yaw;
@@ -29,12 +30,13 @@ namespace SS3D.Systems.StructuralDamage
                 if (!found) { bounds = renderer.bounds; found = true; }
                 else bounds.Encapsulate(renderer.bounds);
             }
+            MapFrame frame = TileMaps.FrameOf(coord.MapId);
             return new SteelWreckageRecord
             {
                 Coord = coord, Layer = placed.Layer, Kind = (byte)(table ? 2 : 1),
-                Position = new Vector3(bounds.center.x, found ? bounds.min.y + 0.025f : placed.transform.position.y, bounds.center.z),
+                Position = frame.ToMap(new Vector3(bounds.center.x, found ? bounds.min.y + 0.025f : placed.transform.position.y, bounds.center.z)),
                 Size = found ? bounds.size : new Vector3(1f, table ? 0.8f : 2f, 1f),
-                Yaw = placed.transform.eulerAngles.y,
+                Yaw = frame.HeadingToMap(placed.transform.eulerAngles.y),
                 Seed = unchecked(coord.Grid.x * 73856093 ^ coord.Grid.y * 19349663 ^ coord.MapId * 83492791 ^ (table ? 7919 : 0))
             };
         }

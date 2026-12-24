@@ -38,6 +38,24 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
+        public void ABox_OnATurnedMap_IsWideEnoughBothWays()
+        {
+            GameObject root = new("Shuttle");
+            _created.Add(root);
+            root.transform.SetPositionAndRotation(new Vector3(10f, 0f, 5f), Quaternion.Euler(0f, 45f, 0f));
+            MapFrame frame = new(root.transform);
+            Bounds box = new(new Vector3(2f, 1f, 0f), new Vector3(4f, 2f, 1f));
+
+            Bounds world = frame.ToWorld(box);
+            Bounds back = frame.ToMap(world);
+
+            Assert.IsTrue(world.Contains(frame.ToWorld(new Vector3(3.99f, 1f, 0.49f))));
+            Assert.IsTrue(back.Contains(box.min) && back.Contains(box.max));
+            Assert.AreEqual(2f, world.size.y, 1e-4f, "a map only turns about the vertical");
+            Assert.AreEqual(box, default(MapFrame).ToWorld(box));
+        }
+
+        [Test]
         public void WithoutShuttles_TheChartIsTheStation()
         {
             Assert.AreEqual(int.MaxValue, _maps.Chart.Edge);

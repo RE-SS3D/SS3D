@@ -1,3 +1,4 @@
+using SS3D.Systems.Tile;
 using UnityEngine;
 
 namespace SS3D.Systems.Liquids
@@ -32,10 +33,13 @@ namespace SS3D.Systems.Liquids
         /// <summary>Centimetres long.</summary>
         public byte Size;
 
-        /// <summary>Which way it points, in 256ths of a turn from world +Z.</summary>
+        /// <summary>Which way it points, in 256ths of a turn from its map's +Z.</summary>
         public byte Turn;
 
-        /// <summary>Where it lies, in millimetres.</summary>
+        /// <summary>The map it lies on: the station or a shuttle.</summary>
+        public ushort MapId;
+
+        /// <summary>Where it lies on its map, in millimetres.</summary>
         public int X;
         public int Y;
         public int Z;
@@ -51,17 +55,20 @@ namespace SS3D.Systems.Liquids
 
         public readonly float Yaw => Turn * (360f / 256f);
 
-        public readonly Vector2Int Tile => FloorLiquidView.TileUnder(Position).Grid;
+        public readonly TileCoord Tile => TileCoord.At(Position, MapId);
 
         public readonly bool IsPrint => Shape < FloorMarkShape.Drip;
 
         public readonly bool IsFilm => Shape == FloorMarkShape.Film;
 
-        public static FloorMark At(Vector3 point, float yaw, FloorMarkShape shape, float metres, float strength, in FloorLiquidMix mix)
+        /// <param name="point">On the map, and <paramref name="yaw"/> is from its +Z.</param>
+        public static FloorMark At(Vector3 point, float yaw, FloorMarkShape shape, float metres, float strength, in FloorLiquidMix mix,
+            int mapId = TileMapRegistry.StationId)
         {
             FloorMark mark = new()
             {
                 Shape = shape,
+                MapId = (ushort)mapId,
                 Strength = (byte)Mathf.RoundToInt(Mathf.Clamp01(strength) * 255f),
                 Size = (byte)Mathf.Clamp(Mathf.RoundToInt(metres * 100f), 1, 255),
                 Turn = (byte)(Mathf.RoundToInt(Mathf.Repeat(yaw, 360f) * (256f / 360f)) & 255),

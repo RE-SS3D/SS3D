@@ -184,6 +184,9 @@ namespace SS3D.Systems.Area
             return areaId != AreaId.None;
         }
 
+        /// <summary>Every map's chunks, by map and chunk key.</summary>
+        public IEnumerable<KeyValuePair<TileCoord, ushort[]>> AllChunks => _chunkAreaIds;
+
         /// <summary>The station's chunks.</summary>
         public IEnumerable<KeyValuePair<Vector2Int, ushort[]>> EnumerateChunks()
         {

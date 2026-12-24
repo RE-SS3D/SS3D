@@ -3,6 +3,7 @@ using Coimbra;
 using SS3D.Core;
 using SS3D.Rendering.URP;
 using SS3D.Systems.Health;
+using SS3D.Systems.Tile;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
@@ -55,6 +56,7 @@ namespace SS3D.Systems.StructuralDamage
             instance.transform.SetPositionAndRotation(
                 hit.point + hit.normal * 0.02f,
                 BloodDecalSpawner.RotationOntoSurface(hit.normal, Random.Range(0f, 360f)));
+            TileMaps.FrameHolding(hit.transform).Adopt(instance.transform);
 
             if (instance.TryGetComponent(out DecalProjector projector))
             {

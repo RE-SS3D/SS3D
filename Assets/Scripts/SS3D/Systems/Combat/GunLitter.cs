@@ -1,6 +1,7 @@
 #pragma warning disable SS3D0015 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using Coimbra;
 using SS3D.Systems.Entities;
+using SS3D.Systems.Tile;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -10,7 +11,7 @@ namespace SS3D.Systems.Combat
     /// <summary>
     /// What a gun leaves on the floor, a spent casing or magazine: it falls, bounces off floors and walls, lies on its flattest
     /// side where it stops, falls again if what it lies on goes (a table broken from under it) and shrinks away at the end of its
-    /// life. Presentation only, one on each client. It has no collider or
+    /// life. Aboard a shuttle it hangs under the shuttle's root, so it flies, falls and lies there with the deck. Presentation only, one on each client. It has no collider or
     /// rigidbody on purpose: shots, the cursor aim and the stand-up checks raycast against every layer, so a solid piece would stop
     /// them. It sweeps its own path against the station (the Default layer, without the bodies on it) instead.
     /// </summary>
@@ -161,6 +162,9 @@ namespace SS3D.Systems.Combat
             _halfThickness = bounds.extents[thinnest] * transform.lossyScale[thinnest];
         }
 
+        /// <summary>Where the piece's middle is in the world now, carried along by a shuttle it is on.</summary>
+        private Vector3 Middle => transform.TransformPoint(_middle);
+
         /// <summary>Puts the piece's middle at <paramref name="middle"/>, wherever its pivot is.</summary>
         private void Place(Vector3 middle, Quaternion rotation)
         {
@@ -170,14 +174,14 @@ namespace SS3D.Systems.Combat
         private IEnumerator FlyAndLie(Vector3 velocity)
         {
             float shrinkAt = Time.time + _lifetimeSeconds - _shrinkSeconds;
-            Vector3 position = transform.TransformPoint(_middle);
+            transform.SetParent(MapPoint.Near(Middle).Root);
+            Vector3 position = Middle;
             float lowest = position.y - LostMetres;
             int surfaces = LayerMask.GetMask("Default");
             // The axis it tumbles about, times degrees per second.
             Vector3 spin = Random.onUnitSphere * Random.Range(_spin.x, _spin.y);
             // Uneven, so pieces that landed together do not all look on the same frame.
             WaitForSeconds nextLook = new(SupportCheckSeconds * Random.Range(0.8f, 1.2f));
-            Quaternion flat;
             do
             {
                 float dropped = Time.time;
@@ -187,6 +191,7 @@ namespace SS3D.Systems.Combat
                     yield return null;
                     float seconds = Mathf.Min(Time.deltaTime, MaxStepSeconds);
                     velocity += Physics.gravity * seconds;
+                    position = Middle;
                     Vector3 step = velocity * seconds;
                     float length = step.magnitude;
                     if (length > 0f && TryHitStation(position, step / length, length + _halfThickness, surfaces, out RaycastHit hit))
@@ -198,6 +203,7 @@ namespace SS3D.Systems.Combat
                         if (hit.normal.y > 0.7f && velocity.magnitude < RestSpeed)
                         {
                             floorNormal = hit.normal;
+                            transform.SetParent(TileMaps.FrameHolding(hit.transform).Root);
                             break;
                         }
                     }
@@ -221,17 +227,17 @@ namespace SS3D.Systems.Combat
                 }
 
                 Quaternion tumbled = transform.rotation;
-                flat = Quaternion.FromToRotation(flatSide, floorNormal) * tumbled;
+                Quaternion flat = Quaternion.FromToRotation(flatSide, floorNormal) * tumbled;
                 for (float t = 0f; t < SettleSeconds; t += Time.deltaTime)
                 {
-                    Place(position, Quaternion.Slerp(tumbled, flat, t / SettleSeconds));
+                    Place(Middle, Quaternion.Slerp(tumbled, flat, t / SettleSeconds));
                     yield return null;
                 }
 
-                Place(position, flat);
+                Place(Middle, flat);
 
                 // At rest it costs its draw and a ray now and then, until it goes or what holds it does.
-                while (Time.time < shrinkAt && TryHitStation(position, Vector3.down, _halfThickness + SupportSlack, surfaces, out _))
+                while (Time.time < shrinkAt && TryHitStation(Middle, Vector3.down, _halfThickness + SupportSlack, surfaces, out _))
                 {
                     yield return nextLook;
                 }
@@ -244,8 +250,9 @@ namespace SS3D.Systems.Combat
             Vector3 size = transform.localScale;
             for (float t = 0f; t < _shrinkSeconds; t += Time.deltaTime)
             {
+                Vector3 middle = Middle;
                 transform.localScale = size * (1f - (t / _shrinkSeconds));
-                Place(position, flat);
+                Place(middle, transform.rotation);
                 yield return null;
             }
 

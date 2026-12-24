@@ -258,7 +258,6 @@ namespace SS3D.Systems.Tile
             public ushort[] floorPaint;
         }
 
-
         [ObserversRpc(BufferLast = true)]
         private void RpcSyncFloorDecals(SyncedFloorDecalChunk[] chunks)
         {
@@ -302,22 +301,23 @@ namespace SS3D.Systems.Tile
         /// it reached (<see cref="BlastFlameTiles.Pack"/>); <paramref name="reach"/> how many tiles it reaches, which sets
         /// how far away it is felt. One-shot — do not BufferLast.
         /// </summary>
-        public void ServerNotifyBlastDetonated(Vector3 worldPosition, float yield, float reach, bool smallSound = false,
+        public void ServerNotifyBlastDetonated(TileCoord epicenter, float yield, float reach, bool smallSound = false,
             byte[] flameTiles = null)
         {
             if (this.RefuseOnClient()) return;
-            RpcBlastDetonated(worldPosition, yield, reach, smallSound, flameTiles ?? Array.Empty<byte>());
+            RpcBlastDetonated(epicenter, yield, reach, smallSound, flameTiles ?? Array.Empty<byte>());
         }
 
         [ObserversRpc(RunLocally = true)]
-        private void RpcBlastDetonated(Vector3 worldPosition, float yield, float reach, bool smallSound, byte[] flameTiles)
+        private void RpcBlastDetonated(TileCoord epicenter, float yield, float reach, bool smallSound, byte[] flameTiles)
         {
             // Client presentation only. RunLocally ran it on a dedicated server too, which built bursts, flame fronts
             // and scorch decals for nobody; the decals outlived the round reset (2026-12-10 playtest).
             if (!IsClientInitialized)
                 return;
 
-            BlastVfxPresenter.Play(worldPosition, yield, reach, flameTiles);
+            Vector3 worldPosition = TileMaps.CentreOf(epicenter);
+            BlastVfxPresenter.Play(worldPosition, yield, reach, flameTiles, TileMaps.FrameOf(epicenter.MapId));
             if (_structuralAudio != null)
                 _structuralAudio.OnBlast(worldPosition, yield, reach, smallSound);
         }

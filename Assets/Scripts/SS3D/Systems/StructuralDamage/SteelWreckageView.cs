@@ -26,6 +26,8 @@ namespace SS3D.Systems.StructuralDamage
         private readonly Dictionary<(Tile.TileCoord, Tile.TileLayer), Wreck> _wrecks = new();
         private readonly HashSet<(Tile.TileCoord, Tile.TileLayer)> _live = new();
         private readonly List<(Tile.TileCoord, Tile.TileLayer)> _remove = new();
+        /// <summary>Wreckage of a shuttle this peer doesn't have yet.</summary>
+        private readonly List<SteelWreckageRecord> _waiting = new();
         private Material _steel;
         private Material _dust;
         private Mesh _panel;
@@ -33,18 +35,21 @@ namespace SS3D.Systems.StructuralDamage
         public void Reconcile(IEnumerable<SteelWreckageRecord> records)
         {
             _live.Clear();
+            _waiting.Clear();
             foreach (var record in records)
             {
                 var key = (record.Coord, record.Layer);
                 _live.Add(key);
-                if (!_wrecks.ContainsKey(key)) _wrecks.Add(key, Build(record));
+                if (_wrecks.TryGetValue(key, out Wreck wreck) && wreck.Root != null) continue;
+                if (Tile.TileMaps.MapWithId(record.Coord.MapId) != null) _wrecks[key] = Build(record);
+                else _waiting.Add(record);
             }
             _remove.Clear();
             foreach (var pair in _wrecks)
                 if (!_live.Contains(pair.Key)) _remove.Add(pair.Key);
             foreach (var key in _remove)
             {
-                _wrecks[key].Root.Dispose(true);
+                if (_wrecks[key].Root != null) _wrecks[key].Root.Dispose(true);
                 _wrecks.Remove(key);
             }
         }
@@ -52,8 +57,9 @@ namespace SS3D.Systems.StructuralDamage
         public void BreakApart(SteelWreckageRecord record)
         {
             var key = (record.Coord, record.Layer);
-            if (!_wrecks.TryGetValue(key, out Wreck wreck))
-                _wrecks.Add(key, wreck = Build(record));
+            if (Tile.TileMaps.MapWithId(record.Coord.MapId) == null) return;
+            if (!_wrecks.TryGetValue(key, out Wreck wreck) || wreck.Root == null)
+                _wrecks[key] = wreck = Build(record);
             wreck.Age = 0f;
             foreach (Piece piece in wreck.Pieces)
             {
@@ -62,7 +68,7 @@ namespace SS3D.Systems.StructuralDamage
             }
             EmitDust(wreck, false);
             EmitDust(wreck, true);
-            Vector3 middle = record.Position + Vector3.up * Mathf.Min(record.Size.y * 0.5f, 1f);
+            Vector3 middle = wreck.Root.transform.position + Vector3.up * Mathf.Min(record.Size.y * 0.5f, 1f);
             SteelWallDamageVfx.PlayImpact(middle, Vector3.up, 0, chunks: false);
             bool table = record.Kind == 2;
             // Only walls and steel tables leave wreckage: plain steel.
@@ -134,8 +140,8 @@ namespace SS3D.Systems.StructuralDamage
             EnsureAssets();
             var wreck = new Wreck { Record = record, Root = new GameObject(record.Kind == 2 ? "Collapsed steel table" : "Steel wall rubble") };
             wreck.Root.transform.SetParent(transform, false);
-            wreck.Root.transform.position = record.Position;
-            // Size is a world-space AABB, so keep footprint axes in world space as well.
+            // Size is a box along the axes of the world as it broke; on a shuttle the footprint takes the deck's, near enough.
+            Tile.TileMaps.FrameOf(record.Coord.MapId).Place(wreck.Root.transform, record.Position, Quaternion.identity);
             var random = new System.Random(record.Seed);
             float Next(float min, float max) => min + (max - min) * (float)random.NextDouble();
             float width = Mathf.Clamp(record.Size.x, 0.5f, 1.9f);
@@ -179,9 +185,17 @@ namespace SS3D.Systems.StructuralDamage
 
         private void Update()
         {
+            for (int i = _waiting.Count - 1; i >= 0; i--)
+            {
+                SteelWreckageRecord record = _waiting[i];
+                if (Tile.TileMaps.MapWithId(record.Coord.MapId) == null) continue;
+                _waiting.RemoveAt(i);
+                _wrecks[(record.Coord, record.Layer)] = Build(record);
+            }
+
             foreach (Wreck wreck in _wrecks.Values)
             {
-                if (wreck.Age >= 1f) continue;
+                if (wreck.Age >= 1f || wreck.Root == null) continue;
                 wreck.Age += Time.deltaTime;
                 foreach (Piece piece in wreck.Pieces)
                 {

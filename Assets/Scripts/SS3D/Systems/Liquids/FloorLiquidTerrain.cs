@@ -68,7 +68,7 @@ namespace SS3D.Systems.Liquids
                 StopWatching();
                 if (map != null)
                 {
-                    map.RegisterMutationObserver(this);
+                    _tiles.Maps.AddObserver(this);
                 }
 
                 _watched = map;
@@ -113,12 +113,12 @@ namespace SS3D.Systems.Liquids
             _rememberingIn = null;
         }
 
-        /// <summary>Stops listening to the map and forgets every tile (the server stopped, or the map was replaced).</summary>
+        /// <summary>Stops listening to the maps and forgets every tile (the server stopped, or the map was replaced).</summary>
         public void StopWatching()
         {
             if (_watched != null)
             {
-                _watched.UnregisterMutationObserver(this);
+                _tiles.Maps.RemoveObserver(this);
             }
 
             _watched = null;

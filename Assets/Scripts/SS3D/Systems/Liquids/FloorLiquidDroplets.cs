@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using SS3D.Systems.Tile;
 using Unity.Collections;
 using Unity.Mathematics;
 using UnityEngine;
@@ -39,10 +41,12 @@ namespace SS3D.Systems.Liquids
             new(VertexAttribute.TexCoord3, VertexAttributeFormat.Float16, 4),
         };
 
+        // The drops of each map that has any, together, in its own coordinates.
+        private readonly List<Deck> _decks = new();
+
         private NativeArray<Vertex> _vertices;
         private Mesh _mesh;
         private Material _shadow;
-        private Bounds _bounds;
         private float _nextBuild;
         private int _count;
 
@@ -84,12 +88,22 @@ namespace SS3D.Systems.Liquids
         {
             RenderParams render = new(material)
             {
-                worldBounds = _bounds,
                 shadowCastingMode = ShadowCastingMode.Off,
                 receiveShadows = true,
                 layer = 0,
             };
-            Graphics.RenderMesh(render, _mesh, 0, Matrix4x4.identity);
+            for (int i = 0; i < _decks.Count; i++)
+            {
+                Deck deck = _decks[i];
+                if (deck.MapId != TileMapRegistry.StationId && TileMaps.MapWithId(deck.MapId) == null)
+                {
+                    continue;
+                }
+
+                MapFrame frame = TileMaps.FrameOf(deck.MapId);
+                render.worldBounds = frame.ToWorld(deck.Bounds);
+                Graphics.RenderMesh(render, _mesh, i, frame.Matrix);
+            }
         }
 
         private void Build(FloorLiquidCatalog catalog)
@@ -97,9 +111,28 @@ namespace SS3D.Systems.Liquids
             EnsureMesh();
             _count = 0;
             float mostHere = Mathf.Min(MostOnTile, Most / Mathf.Max(FloorLiquidView.WetTileCount, 1f));
+            _decks.Clear();
             foreach (FloorLiquidView.Wet wet in FloorLiquidView.Wets)
             {
-                AddTile(catalog, wet, mostHere);
+                if (!_decks.Exists(deck => deck.MapId == wet.Tile.MapId))
+                {
+                    _decks.Add(new Deck { MapId = wet.Tile.MapId });
+                }
+            }
+
+            for (int i = 0; i < _decks.Count; i++)
+            {
+                Deck deck = _decks[i];
+                deck.First = _count;
+                foreach (FloorLiquidView.Wet wet in FloorLiquidView.Wets)
+                {
+                    if (wet.Tile.MapId == deck.MapId)
+                    {
+                        AddTile(catalog, wet, mostHere, ref deck);
+                    }
+                }
+
+                _decks[i] = deck;
             }
 
             if (_count == 0)
@@ -110,10 +143,16 @@ namespace SS3D.Systems.Liquids
             const MeshUpdateFlags quick = MeshUpdateFlags.DontValidateIndices | MeshUpdateFlags.DontRecalculateBounds
                                           | MeshUpdateFlags.DontNotifyMeshUsers | MeshUpdateFlags.DontResetBoneBounds;
             _mesh.SetVertexBufferData(_vertices, 0, 0, _count * 4, 0, quick);
-            _mesh.SetSubMesh(0, new SubMeshDescriptor(0, _count * 6) { vertexCount = _count * 4 }, quick);
+            _mesh.subMeshCount = _decks.Count;
+            for (int i = 0; i < _decks.Count; i++)
+            {
+                int first = _decks[i].First;
+                int count = (i + 1 < _decks.Count ? _decks[i + 1].First : _count) - first;
+                _mesh.SetSubMesh(i, new SubMeshDescriptor(first * 6, count * 6) { firstVertex = first * 4, vertexCount = count * 4 }, quick);
+            }
         }
 
-        private void AddTile(FloorLiquidCatalog catalog, FloorLiquidView.Wet wet, float mostHere)
+        private void AddTile(FloorLiquidCatalog catalog, FloorLiquidView.Wet wet, float mostHere, ref Deck deck)
         {
             float loose = 1f - FloorLiquidLook.Held(wet.Look.Heat);
             float drops = Mathf.Min(FewestOnTile + (wet.Litres * DropsPerLitre), mostHere) * loose * Mathf.Clamp01(wet.Litres / 0.03f);
@@ -143,7 +182,7 @@ namespace SS3D.Systems.Liquids
 
                 // The last one grows and shrinks as the pool fills and dries, so none pops in or out.
                 float radius = math.lerp(Smallest, Biggest, size * size * size * size) * math.saturate(drops - i);
-                AddDrop(home, new float4(off, height, wet.Look.Surface.x), radius, seed, deep, thin);
+                AddDrop(ref deck, home, new float4(off, height, wet.Look.Surface.x), radius, seed, deep, thin);
             }
         }
 
@@ -157,7 +196,7 @@ namespace SS3D.Systems.Liquids
             return at;
         }
 
-        private void AddDrop(float3 home, float4 spot, float radius, float seed, half4 deep, half4 thin)
+        private void AddDrop(ref Deck deck, float3 home, float4 spot, float radius, float seed, half4 deep, half4 thin)
         {
             Vertex corner = new() { Home = home, Spot = spot, Deep = deep, Thin = thin };
             int first = _count * 4;
@@ -168,13 +207,13 @@ namespace SS3D.Systems.Liquids
             }
 
             Bounds drop = new((Vector3)home + (Vector3.up * (Highest * 0.5f)), new Vector3(4f, Highest + 0.6f, 4f));
-            if (_count == 0)
+            if (_count == deck.First)
             {
-                _bounds = drop;
+                deck.Bounds = drop;
             }
             else
             {
-                _bounds.Encapsulate(drop);
+                deck.Bounds.Encapsulate(drop);
             }
 
             _count++;
@@ -208,16 +247,27 @@ namespace SS3D.Systems.Liquids
             _mesh.SetIndexBufferData(indices, 0, 0, indices.Length);
         }
 
+        private struct Deck
+        {
+            public int MapId;
+
+            /// <summary>The first of its drops; they run to the next one's.</summary>
+            public int First;
+
+            /// <summary>The box round its drops, on the map.</summary>
+            public Bounds Bounds;
+        }
+
         [StructLayout(LayoutKind.Sequential)]
         private struct Vertex
         {
-            /// <summary>The middle of its pool, on the floor, in the world.</summary>
+            /// <summary>The middle of its pool, on the floor, on its map.</summary>
             public float3 Home;
 
             /// <summary>x, y: which corner of its quad, -1 or 1; z: its radius in metres; w: a number of its own, 0 to 1.</summary>
             public float4 Corner;
 
-            /// <summary>x, y: metres off its home along world X and Z it hangs; z: metres over the floor; w: its liquid's shine.</summary>
+            /// <summary>x, y: metres off its home along its map's X and Z it hangs; z: metres over the floor; w: its liquid's shine.</summary>
             public float4 Spot;
 
             public half4 Deep;

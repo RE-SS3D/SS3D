@@ -30,7 +30,7 @@ namespace SS3D.Systems.Liquids
 
             IReadOnlyList<FloorLiquidTraits> traits = kinds.Traits;
             FloorLiquidMix mix = tiles.MixAt(tile);
-            if (!FloorMess.Any(traits, mix) && (liquids.Marks == null || !liquids.Marks.HasMess(tile.Grid)))
+            if (!FloorMess.Any(traits, mix) && (liquids.Marks == null || !liquids.Marks.HasMess(tile)))
             {
                 return false;
             }

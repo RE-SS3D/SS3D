@@ -1,6 +1,7 @@
 #pragma warning disable SS3D0015 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using System.Collections.Generic;
 using SS3D.Attributes;
+using SS3D.Systems.Tile;
 using UnityEngine;
 
 namespace SS3D.Systems.Liquids
@@ -33,6 +34,11 @@ namespace SS3D.Systems.Liquids
         {
             public Transform Body;
             public Vector3 Last;
+
+            /// <summary>The map it stood on last and where on it: a shuttle carries its liquid along with the body.</summary>
+            public int MapId;
+            public Vector3 OnMap;
+
             public Vector2 Velocity;
             public float Away;
         }
@@ -45,7 +51,8 @@ namespace SS3D.Systems.Liquids
                 return;
             }
 
-            Stirrers.Add(new Stirrer { Body = body, Last = body.position });
+            MapPoint here = MapPoint.Under(body.position);
+            Stirrers.Add(new Stirrer { Body = body, Last = body.position, MapId = here.Tile.MapId, OnMap = here.Position });
         }
 
         public static void Remove(Transform body)
@@ -104,8 +111,9 @@ namespace SS3D.Systems.Liquids
                 }
 
                 Vector3 at = stirrer.Body.position;
-                Vector3 moved = at - stirrer.Last;
-                stirrer.Last = at;
+                MapPoint here = MapPoint.Under(at);
+                Vector3 moved = here.Tile.MapId == stirrer.MapId ? here.Position - stirrer.OnMap : Vector3.zero;
+                (stirrer.Last, stirrer.MapId, stirrer.OnMap) = (at, here.Tile.MapId, here.Position);
 
                 // Put somewhere else (a respawn, a teleport) it didn't wade there.
                 Vector2 flat = moved.sqrMagnitude < 1f ? new Vector2(moved.x, moved.z) / deltaTime : Vector2.zero;

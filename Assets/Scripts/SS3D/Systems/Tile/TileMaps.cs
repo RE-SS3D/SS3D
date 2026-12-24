@@ -21,6 +21,10 @@ namespace SS3D.Systems.Tile
                 ? TileCoord.At(map.Frame.ToMap(part.position), map.MapId)
                 : TileCoord.At(part.position, TileMapRegistry.StationId);
 
+        /// <summary>The frame of the grid <paramref name="part"/> hangs under; the world's for anything else.</summary>
+        public static MapFrame FrameHolding(Transform part) =>
+            SubSystems.TryGet(out TileSubSystem tiles) && tiles.Maps.TryGetHolding(part, out TileMap map) ? map.Frame : default;
+
         /// <summary>Where the middle of <paramref name="tile"/> is in the world now; a shuttle's moves with it.</summary>
         public static Vector3 CentreOf(TileCoord tile)
         {
@@ -61,6 +65,13 @@ namespace SS3D.Systems.Tile
             TileMap map = MapWithId(mapId);
             return map != null ? map.Frame : default;
         }
+
+        /// <summary>
+        /// Where a position in a map's own coordinates is on this peer's <see cref="TileChart"/>. It moves when the chart is laid
+        /// out again (<see cref="TileChart.Version"/>).
+        /// </summary>
+        public static Vector3 OnChart(int mapId, Vector3 position) =>
+            SubSystems.TryGet(out TileSubSystem tiles) ? tiles.Maps.Chart.Place(mapId, position) : position;
 
         /// <summary>Tells a tile's own map that its runtime state changed (a door opened or closed).</summary>
         public static void NotifyTileStateChanged(TileCoord tile)

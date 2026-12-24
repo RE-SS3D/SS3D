@@ -23,6 +23,15 @@ namespace SS3D.Systems.Tile
 
         public Vector3 ToWorld(Vector3 position) => IsWorld ? position : Root.position + (Root.rotation * position);
 
+        /// <summary>The map's place, for drawing what is in its coordinates.</summary>
+        public Matrix4x4 Matrix => IsWorld ? Matrix4x4.identity : Matrix4x4.TRS(Root.position, Root.rotation, Vector3.one);
+
+        /// <summary>The box round a box of the map: larger on a turned one.</summary>
+        public Bounds ToWorld(Bounds bounds) => IsWorld ? bounds : new Bounds(ToWorld(bounds.center), Turned(bounds.size));
+
+        /// <summary>The box, in the map, round a box of the world.</summary>
+        public Bounds ToMap(Bounds bounds) => IsWorld ? bounds : new Bounds(ToMap(bounds.center), Turned(bounds.size));
+
         public void ToWorld(List<Vector3> positions)
         {
             for (int i = 0; !IsWorld && i < positions.Count; i++)
@@ -42,6 +51,8 @@ namespace SS3D.Systems.Tile
         public float HeadingToMap(float yaw) => IsWorld ? yaw : yaw - Heading;
 
         public Quaternion ToWorld(Quaternion rotation) => IsWorld ? rotation : Root.rotation * rotation;
+
+        public Quaternion ToMap(Quaternion rotation) => IsWorld ? rotation : Quaternion.Inverse(Root.rotation) * rotation;
 
         /// <summary>
         /// Stands a built part at a pose of the map. On a map that moves it goes under the root first, for good: its spawn then
@@ -80,6 +91,15 @@ namespace SS3D.Systems.Tile
         {
             if (!IsWorld)
                 placed.SetParent(Root);
+        }
+
+        // The same either way round: a map only turns about the vertical.
+        private Vector3 Turned(Vector3 size)
+        {
+            float radians = Heading * Mathf.Deg2Rad;
+            float cos = Mathf.Abs(Mathf.Cos(radians));
+            float sin = Mathf.Abs(Mathf.Sin(radians));
+            return new Vector3((size.x * cos) + (size.z * sin), size.y, (size.x * sin) + (size.z * cos));
         }
     }
 }

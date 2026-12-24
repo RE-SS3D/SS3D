@@ -25,8 +25,7 @@ namespace SS3D.Systems.Tile
         public Vector3 Position { get; }
 
         /// <summary>Where it is on this peer's <see cref="TileChart"/>, for what is read from a texture of tiles (the gas atlas).</summary>
-        public Vector3 Chart =>
-            SubSystems.TryGet(out TileSubSystem tiles) ? tiles.Maps.Chart.Place(Tile.MapId, Position) : Position;
+        public Vector3 Chart => TileMaps.OnChart(Tile.MapId, Position);
 
         /// <summary>On the grid under <paramref name="world"/>, else on the station's map, as <see cref="TileMaps.TileUnder"/>.</summary>
         public static MapPoint Under(Vector3 world) =>
@@ -44,6 +43,9 @@ namespace SS3D.Systems.Tile
                 : new MapPoint(default, TileMapRegistry.StationId, world);
 
         public static MapPoint On(TileMap map, Vector3 world) => new(map.Frame, map.MapId, world);
+
+        /// <summary>What moves with its map (<see cref="MapFrame.Root"/>); null on the station's.</summary>
+        public Transform Root => _frame.Root;
 
         /// <summary>A direction of the map, in the world.</summary>
         public Vector3 ToWorld(Vector3 direction) => _frame.IsWorld ? direction : _frame.Root.rotation * direction;

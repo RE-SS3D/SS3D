@@ -23,6 +23,7 @@ namespace SS3D.Systems.Area
         private readonly Dictionary<Color, Material> _materialsByTint = new();
         private bool _subscribed;
         private Vector2Int? _lastAoiCell;
+        private int _drawnMaps;
 
         StateScope ISessionScoped.Scope => StateScope.Session;
 
@@ -71,6 +72,10 @@ namespace SS3D.Systems.Area
                 _lastAoiCell = cell;
                 Rebuild();
             }
+            else if (MapCount() != _drawnMaps)
+            {
+                Rebuild(); // a shuttle's rooms can arrive before the shuttle
+            }
         }
 
         private void OnDisable()
@@ -116,6 +121,7 @@ namespace SS3D.Systems.Area
         {
             ClearSpawned();
             EnsureRoot();
+            _drawnMaps = MapCount();
 
             if (_areaSubSystem == null)
                 return;
@@ -125,10 +131,13 @@ namespace SS3D.Systems.Area
             if (texture == null)
                 return;
 
-            foreach (KeyValuePair<Vector2Int, ushort[]> pair in cache.EnumerateChunks())
+            foreach (KeyValuePair<TileCoord, ushort[]> pair in cache.AllChunks)
             {
-                Vector2Int chunkKey = pair.Key;
-                if (!TileAoiVisibility.IsChunkInLocalAoi(chunkKey, TileAoiVisibility.OverlayChunkPad))
+                Vector2Int chunkKey = pair.Key.Grid;
+                TileMap map = TileMaps.MapWithId(pair.Key.MapId);
+                bool aboard = pair.Key.MapId != TileMapRegistry.StationId;
+                // A shuttle is small and comes and goes by itself, so its stripes are always there.
+                if (aboard ? map == null : !TileAoiVisibility.IsChunkInLocalAoi(chunkKey, TileAoiVisibility.OverlayChunkPad))
                     continue;
 
                 ushort[] ids = pair.Value;
@@ -143,17 +152,22 @@ namespace SS3D.Systems.Area
                             continue;
 
                         Material material = GetOrCreateMaterial(texture, tint);
-                        Vector3 world = origin + new Vector3(x, 0f, y);
+                        Vector3 place = origin + new Vector3(x, 0f, y);
                         GameObject stripe = FloorVisualMesh.CreateQuadObject(
                             $"Stripe_{areaId}_{x}_{y}",
                             _root,
-                            world,
+                            place,
                             material);
+                        if (aboard)
+                            map.Frame.Place(stripe.transform, stripe.transform.position, Quaternion.identity);
+
                         _spawned.Add(stripe);
                     }
                 }
             }
         }
+
+        private static int MapCount() => SubSystems.TryGet(out TileSubSystem tiles) ? tiles.Maps.Count : 0;
 
         private Material GetOrCreateMaterial(Texture2D texture, Color tint)
         {

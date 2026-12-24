@@ -3,6 +3,7 @@ using System;
 using System.Runtime.InteropServices;
 using SS3D.Attributes;
 using SS3D.Systems.Substances;
+using SS3D.Systems.Tile;
 using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -11,7 +12,7 @@ namespace SS3D.Systems.Liquids
 {
     /// <summary>
     /// Client: the footprints, drips and mopped films the server sends (<see cref="FloorMarks"/>). Each is a quad flat on the floor in one
-    /// mesh, its slot its place there, uploaded only where marks changed and drawn in one call with the runner's frame
+    /// mesh, its slot its place there, uploaded only where marks changed and drawn in one call a map with the runner's frame
     /// (<see cref="FloorLiquidRunner"/>). <c>SS3D/Station Floor Mark</c> draws the outline and dries each mark by its age, so
     /// one that lies there costs nothing more on the CPU.
     /// </summary>
@@ -40,12 +41,9 @@ namespace SS3D.Systems.Liquids
 
         private static readonly FloorMark[] Marks = new FloorMark[FloorMarks.Most];
 
-        private static MarkVertex[] Vertices;
-        private static Mesh MarkMesh;
+        private static MapQuads<MarkVertex> Quads;
         private static MaterialPropertyBlock Block;
         private static int Count;
-        private static int DirtyFrom = int.MaxValue;
-        private static int DirtyTo = -1;
 
         /// <summary>One corner of a mark's quad, as its shader reads it.</summary>
         [StructLayout(LayoutKind.Sequential)]
@@ -83,8 +81,6 @@ namespace SS3D.Systems.Liquids
                 Count += (mark.Strength > 0 ? 1 : 0) - (Marks[mark.Slot].Strength > 0 ? 1 : 0);
                 Marks[mark.Slot] = mark;
                 Write(mark, kinds);
-                DirtyFrom = Mathf.Min(DirtyFrom, mark.Slot);
-                DirtyTo = Mathf.Max(DirtyTo, mark.Slot);
             }
 
             FloorLiquidRunner.Ensure();
@@ -94,12 +90,7 @@ namespace SS3D.Systems.Liquids
         {
             Array.Clear(Marks, 0, Marks.Length);
             Count = 0;
-            if (Vertices != null)
-            {
-                Array.Clear(Vertices, 0, Vertices.Length);
-                DirtyFrom = 0;
-                DirtyTo = FloorMarks.Most - 1;
-            }
+            Quads?.Clear();
         }
 
         /// <summary>A round's floors go with its station; the next station's sync draws them again.</summary>
@@ -124,7 +115,7 @@ namespace SS3D.Systems.Liquids
                 return;
             }
 
-            Vector2Int tile = FloorLiquidView.TileUnder(point).Grid;
+            TileCoord tile = FloorLiquidView.TileUnder(point);
             foreach (FloorMark mark in Marks)
             {
                 if (mark.Strength == 0 || mark.Tile != tile)
@@ -145,21 +136,12 @@ namespace SS3D.Systems.Liquids
 
         internal static void Draw()
         {
-            if (MarkMesh == null)
+            if (Quads == null)
             {
                 return;
             }
 
-            if (DirtyTo >= DirtyFrom)
-            {
-                int first = DirtyFrom * 4;
-                int count = (DirtyTo - DirtyFrom + 1) * 4;
-                MarkMesh.SetVertexBufferData(Vertices, first, first, count, 0,
-                    MeshUpdateFlags.DontRecalculateBounds | MeshUpdateFlags.DontValidateIndices | MeshUpdateFlags.DontNotifyMeshUsers);
-                DirtyFrom = int.MaxValue;
-                DirtyTo = -1;
-            }
-
+            Quads.Upload();
             FloorLiquidCatalog catalog = FloorLiquidCatalog.Instance;
             if (Count == 0 || catalog == null || catalog.MarkMaterial == null)
             {
@@ -173,20 +155,15 @@ namespace SS3D.Systems.Liquids
                 shadowCastingMode = ShadowCastingMode.Off,
                 receiveShadows = true,
                 layer = 0,
-                worldBounds = MarkMesh.bounds,
                 matProps = Block,
             };
-            Graphics.RenderMesh(render, MarkMesh, 0, Matrix4x4.identity);
+            Quads.Draw(render);
         }
 
         internal static void Dispose()
         {
             Clear();
-            if (MarkMesh != null)
-            {
-                UnityEngine.Object.Destroy(MarkMesh);
-            }
-
+            Quads?.Dispose();
             ResetStatics();
         }
 
@@ -195,7 +172,7 @@ namespace SS3D.Systems.Liquids
             int v = mark.Slot * 4;
             if (mark.Strength == 0)
             {
-                Array.Clear(Vertices, v, 4);
+                Quads.Erase(mark.Slot);
                 return;
             }
 
@@ -241,8 +218,10 @@ namespace SS3D.Systems.Liquids
                 float y = i < 2 ? -1f : 1f;
                 corner.Position = middle + across * x + along * y;
                 corner.Shape = new float4(x * side, y, outline, strength);
-                Vertices[v + i] = corner;
+                Quads.Vertices[v + i] = corner;
             }
+
+            Quads.Written(mark.Slot, mark.MapId);
         }
 
         private static float Width(FloorMarkShape shape) => shape switch
@@ -276,7 +255,7 @@ namespace SS3D.Systems.Liquids
 
         private static bool EnsureMesh()
         {
-            if (MarkMesh != null)
+            if (Quads != null)
             {
                 return true;
             }
@@ -286,29 +265,7 @@ namespace SS3D.Systems.Liquids
                 return false;
             }
 
-            Vertices = new MarkVertex[FloorMarks.Most * 4];
-            ushort[] indices = new ushort[FloorMarks.Most * 6];
-            for (int mark = 0; mark < FloorMarks.Most; mark++)
-            {
-                ushort v = (ushort)(mark * 4);
-                int i = mark * 6;
-                indices[i] = v;
-                indices[i + 1] = (ushort)(v + 2);
-                indices[i + 2] = (ushort)(v + 3);
-                indices[i + 3] = v;
-                indices[i + 4] = (ushort)(v + 3);
-                indices[i + 5] = (ushort)(v + 1);
-            }
-
-            MarkMesh = new Mesh { name = "Floor Marks", hideFlags = HideFlags.HideAndDontSave };
-            MarkMesh.MarkDynamic();
-            MarkMesh.SetVertexBufferParams(Vertices.Length, Layout);
-            MarkMesh.SetVertexBufferData(Vertices, 0, 0, Vertices.Length);
-            MarkMesh.SetIndexBufferParams(indices.Length, IndexFormat.UInt16);
-            MarkMesh.SetIndexBufferData(indices, 0, 0, indices.Length, MeshUpdateFlags.DontValidateIndices);
-            MarkMesh.SetSubMesh(0, new SubMeshDescriptor(0, indices.Length), MeshUpdateFlags.DontRecalculateBounds);
-            // The marks lie anywhere on the station: never culled.
-            MarkMesh.bounds = new Bounds(Vector3.zero, Vector3.one * 100000f);
+            Quads = new MapQuads<MarkVertex>("Floor Marks", FloorMarks.Most, Layout);
             return true;
         }
 
@@ -317,11 +274,8 @@ namespace SS3D.Systems.Liquids
         private static int ResetStatics()
         {
             Array.Clear(Marks, 0, Marks.Length);
-            Vertices = null;
-            MarkMesh = null;
+            Quads = null;
             Count = 0;
-            DirtyFrom = int.MaxValue;
-            DirtyTo = -1;
             return 0;
         }
     }

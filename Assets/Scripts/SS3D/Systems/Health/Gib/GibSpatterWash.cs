@@ -1,5 +1,6 @@
 using System;
 using SS3D.Attributes;
+using SS3D.Systems.Tile;
 using UnityEngine;
 
 namespace SS3D.Systems.Health
@@ -44,11 +45,13 @@ namespace SS3D.Systems.Health
         }
 
         /// <summary>A tile was mopped (<see cref="BloodSplats"/> hears of it).</summary>
-        internal static void Wash(Vector2Int tile, float floorY)
+        internal static void Wash(TileCoord tile, float floorY)
         {
+            Vector3 chart = TileMaps.OnChart(tile.MapId, tile.Centre);
+            Vector2Int at = new(Mathf.RoundToInt(chart.x), Mathf.RoundToInt(chart.z));
             for (int burst = 0; burst < Washed.Length; burst++)
             {
-                Washed[burst] = With(Washed[burst], tile - Tiles[burst]);
+                Washed[burst] = With(Washed[burst], at - Tiles[burst]);
             }
 
             Shader.SetGlobalVectorArray(WashedId, Washed);
