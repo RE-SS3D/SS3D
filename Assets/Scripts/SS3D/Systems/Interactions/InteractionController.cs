@@ -176,7 +176,7 @@ namespace SS3D.Systems.Interactions
             GetCombatNetwork()?.ContinueRangedFirePrimary(
                 _controls.RunPrimary.enabled && _controls.RunPrimary.IsPressed()
                 && CurrentIntent == IntentType.Harm && _ownerIntent.IsAiming && !_armedSystem.IsArmed
-                && !SearchClickInput.IsModifierHeld(_inputSystem) && !DragClickInput.IsModifierHeld() && !InputInterface.IsPointerOverInterface());
+                && !SearchClickInput.IsModifierHeld(_inputSystem) && !DragClickInput.IsModifierHeld(_inputSystem) && !InputInterface.IsPointerOverInterface());
         }
 
         private void LateUpdate()
@@ -195,7 +195,7 @@ namespace SS3D.Systems.Interactions
 
             _outlineDriver.Refresh(_selectionSystem, _camera, CurrentIntent, GetActiveInteractionSource());
             HoverCursor.Refresh(this, _armedSystem != null && _armedSystem.IsArmed, _selectionSystem, _camera, CurrentIntent,
-                GetActiveInteractionSource(), DragClickInput.IsModifierHeld(), GetCombatNetwork());
+                GetActiveInteractionSource(), DragClickInput.IsModifierHeld(_inputSystem), GetCombatNetwork());
         }
 
         protected override void OnEnabled()
@@ -339,7 +339,7 @@ namespace SS3D.Systems.Interactions
             }
 
             // Ctrl+click drags (or lets go), in Help and Harm alike.
-            if (DragClickInput.TryHandle(this, HoverCursor, TryFindViableEntry, TryRunEntry))
+            if (DragClickInput.TryHandle(this, _inputSystem, HoverCursor, TryFindViableEntry, TryRunEntry))
             {
                 return;
             }

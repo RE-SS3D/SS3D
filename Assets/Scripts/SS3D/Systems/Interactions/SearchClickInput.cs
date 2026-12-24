@@ -6,7 +6,6 @@ using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Interactions;
 using SS3D.Systems.Selection;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 namespace SS3D.Systems.Interactions
 {
@@ -18,26 +17,13 @@ namespace SS3D.Systems.Interactions
     public static class SearchClickInput
     {
         /// <summary>
-        /// Shift (either side) is down. Read from the keyboard, because <see cref="InputSubSystem.DetailedExamine"/>'s
-        /// IsPressed can lag behind the device; the action counts too.
+        /// The examine key (<see cref="InputSubSystem.DetailedExamine"/>, Shift by default) is down.
         /// </summary>
         /// <param name="inputSystem">The input subsystem, or null before the controller has it.</param>
         /// <remarks>False while an admin holds the inspector's Ctrl+Shift (<see cref="InspectClickInput"/>).</remarks>
         public static bool IsModifierHeld(InputSubSystem inputSystem)
         {
-            if (InspectClickInput.IsClaimed())
-            {
-                return false;
-            }
-
-            Keyboard keyboard = Keyboard.current;
-            if (keyboard != null
-                && (keyboard.leftShiftKey.isPressed || keyboard.rightShiftKey.isPressed))
-            {
-                return true;
-            }
-
-            return inputSystem != null && inputSystem.DetailedExamine.IsPressed();
+            return inputSystem != null && inputSystem.DetailedExamine.enabled && HeldKey.IsDown(inputSystem.DetailedExamine) && !InspectClickInput.IsClaimed();
         }
 
         /// <summary>Runs Search if the selection under the cursor is another character, and returns whether it did.</summary>

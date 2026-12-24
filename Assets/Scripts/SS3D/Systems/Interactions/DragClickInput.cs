@@ -4,7 +4,6 @@ using SS3D.Systems.Entities.Dragging;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Inputs;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 namespace SS3D.Systems.Interactions
 {
@@ -20,27 +19,29 @@ namespace SS3D.Systems.Interactions
         public delegate bool EntryFinder(Type interactionType, out InteractionEntry entry, out InteractionEvent interactionEvent);
 
         /// <summary>
-        /// The drag modifier (Ctrl, either side) is down. Read from the keyboard, as Shift is: a modifier, not a rebindable
-        /// action. False while an admin holds the inspector's Ctrl+Shift (<see cref="InspectClickInput"/>).
+        /// The drag key (<see cref="InputSubSystem.DragModifier"/>, Ctrl by default) is down. False while an admin holds the
+        /// inspector's Ctrl+Shift (<see cref="InspectClickInput"/>).
         /// </summary>
-        public static bool IsModifierHeld()
+        /// <param name="inputSystem">The input subsystem, or null before the controller has it.</param>
+        public static bool IsModifierHeld(InputSubSystem inputSystem)
         {
-            Keyboard keyboard = Keyboard.current;
-            return keyboard != null && keyboard.ctrlKey.isPressed && !InspectClickInput.IsClaimed();
+            return inputSystem != null && inputSystem.DragModifier.enabled && HeldKey.IsDown(inputSystem.DragModifier) && !InspectClickInput.IsClaimed();
         }
 
         /// <summary>Handles a primary click if it is a drag click, and returns whether it was one.</summary>
         /// <param name="controller">The owner's interaction controller, under the body that drags.</param>
+        /// <param name="inputSystem">Holds the drag key.</param>
         /// <param name="cursor">The game cursor, which confirms a let-go.</param>
         /// <param name="findEntry">Finds the Drag entry under the cursor.</param>
         /// <param name="runEntry">Sends an entry to the server the way a click does.</param>
         public static bool TryHandle(
             Component controller,
+            InputSubSystem inputSystem,
             HoverCursorTracker cursor,
             EntryFinder findEntry,
             Func<InteractionEntry, InteractionEvent, bool> runEntry)
         {
-            bool modifierHeld = IsModifierHeld();
+            bool modifierHeld = IsModifierHeld(inputSystem);
             HumanoidLivingController body = controller.GetComponentInParent<HumanoidLivingController>();
             bool dragging = body != null && body.IsDragging;
             InteractionEntry entry = default;
