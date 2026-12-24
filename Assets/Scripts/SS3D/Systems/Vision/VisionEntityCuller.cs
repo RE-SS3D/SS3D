@@ -34,6 +34,12 @@ namespace SS3D.Systems.Vision
         private const int Turns = 2;
 
         /// <summary>
+        /// A loose item or wall mount out of the view's reach is left alone for this many frames: it stays hidden, and nothing
+        /// crosses into reach and gets noticed in that time. Most of a station's are out of reach.
+        /// </summary>
+        private const int FarInterval = 8;
+
+        /// <summary>
         /// Targets that are gone are looked for once in this many frames: it asks the engine about every one of them, and
         /// each is seen again within <see cref="Turns"/> while it is there.
         /// </summary>
@@ -60,6 +66,7 @@ namespace SS3D.Systems.Vision
             public Vector3 FacingFloor;
             public int SeenFrame;
             public float InSightAt;
+            public int NextTest;
         }
 
         private readonly Dictionary<Component, Target> _targets = new(ReferenceComparer<Component>.Instance);
@@ -121,8 +128,12 @@ namespace SS3D.Systems.Vision
                     continue;
 
                 Target target = Track(item);
+                if (_frame < target.NextTest)
+                    continue;
+
                 Vector3 position = target.Transform.position;
                 bool isNear = IsNear(position, eye, reach);
+                target.NextTest = isNear ? 0 : _frame + FarInterval;
                 RefreshIfDue(target, isNear);
                 if (!target.Held)
                     Apply(target, isNear && IsBodyVisible(vision, eye, position, target));
@@ -136,9 +147,14 @@ namespace SS3D.Systems.Vision
                     continue;
 
                 Target target = Track(mount);
+                if (_frame < target.NextTest)
+                    continue;
+
                 RefreshIfDue(target, IsNear(target.FacingFloor, eye, reach));
                 Vector3 floor = target.FacingFloor;
-                Apply(target, IsNear(floor, eye, reach) && vision.IsVisible(floor + (Vector3.up * FloorProbeHeight)));
+                bool isNear = IsNear(floor, eye, reach);
+                target.NextTest = isNear ? 0 : _frame + FarInterval;
+                Apply(target, isNear && vision.IsVisible(floor + (Vector3.up * FloorProbeHeight)));
             }
 
             if (_frame % ForgetInterval == 0)
