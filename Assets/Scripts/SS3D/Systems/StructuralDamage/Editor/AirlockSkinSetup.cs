@@ -25,6 +25,8 @@ namespace SS3D.Systems.StructuralDamage.Editor
     /// so a change to the Civilian door reaches every skin. Tier B recipe, no MenuItem:
     /// <c>-executeMethod SS3D.Systems.StructuralDamage.Editor.AirlockSkinSetup.RunBatch</c> or call <see cref="Run"/>.
     /// Every skin also gets a two-tile double door, solid and glass (<c>AirlockSkinSetup.Double.cs</c>).
+    /// The shuttle's hull airlock (<see cref="Shuttle"/>) is one more skin from its own FBX, single and solid only
+    /// (<c>AirlockSkinSetup.Shuttle.cs</c>).
     /// </summary>
     public static partial class AirlockSkinSetup
     {
@@ -46,8 +48,16 @@ namespace SS3D.Systems.StructuralDamage.Editor
             public readonly AccessLevel Access;
             public readonly string Staff;
 
-            public Skin(string mesh, string label, AccessLevel access, string staff)
+            /// <summary>The solid doors' examine text, instead of the one written from <see cref="Staff"/>.</summary>
+            public readonly string Description;
+
+            /// <summary>Whether the model has glass doors.</summary>
+            public readonly bool HasGlass;
+
+            public Skin(string mesh, string label, AccessLevel access, string staff, string description = null, bool hasGlass = true)
             {
+                Description = description;
+                HasGlass = hasGlass;
                 Mesh = mesh;
                 Label = label;
                 Access = access;
@@ -105,28 +115,41 @@ namespace SS3D.Systems.StructuralDamage.Editor
             }
 
             TileObjectSo baseTile = DB.LoadAssetAtPath<TileObjectSo>(Skins[1].FamilyFolder + Skins[1].TileName(false) + ".asset");
-            Dictionary<string, Mesh> meshes = LoadFbxMeshes();
+            Dictionary<string, Mesh> meshes = LoadFbxMeshes(Fbx);
             Material glassMaterial = DB.LoadAssetAtPath<Material>(GlassMaterial);
 
             foreach (Skin skin in Skins)
+                BuildSingles(skin, meshes, glassMaterial, baseTile);
+
+            RuntimeAnimatorController doubleController = EnsureDoubleController();
+            foreach (Skin skin in Skins)
+                BuildDoubles(skin, meshes, glassMaterial, baseTile, doubleController);
+
+            BuildShuttle(baseTile);
+            FinishPrefabs();
+        }
+
+        private static void BuildSingles(Skin skin, Dictionary<string, Mesh> meshes, Material glassMaterial, TileObjectSo baseTile)
+        {
+            foreach (bool glass in Glazings(skin))
             {
-                foreach (bool glass in new bool[] { false, true })
-                {
-                    if (IsHandBuilt(skin, glass))
-                        continue;
+                if (IsHandBuilt(skin, glass))
+                    continue;
 
-                    string name = PrefabName(skin, glass);
-                    string path = DoorFolder + name + ".prefab";
-                    ExamineData examine = WireExamine(skin, glass, name, wide: false);
-                    Mesh left = LeafMesh(meshes, skin.LeafMesh(glass, 'L'), glass, "AirlockEngineeringGlassL", name);
-                    Mesh right = LeafMesh(meshes, skin.LeafMesh(glass, 'R'), glass, "AirlockEngineeringGlassR", name);
-                    BuildPrefab(name, path, left, right, glass ? glassMaterial : null, skin.Access, examine);
-                    RegisterTile(skin, glass, name, path, baseTile);
-                }
+                string name = PrefabName(skin, glass);
+                string path = DoorFolder + name + ".prefab";
+                ExamineData examine = WireExamine(skin, glass, name, wide: false);
+                Mesh left = LeafMesh(meshes, skin.LeafMesh(glass, 'L'), glass, "AirlockEngineeringGlassL", name);
+                Mesh right = LeafMesh(meshes, skin.LeafMesh(glass, 'R'), glass, "AirlockEngineeringGlassR", name);
+                BuildPrefab(name, path, left, right, glass ? glassMaterial : null, skin.Access, examine);
+                RegisterTile(skin, glass, name, path, baseTile);
             }
+        }
 
-            BuildDoubles(meshes, glassMaterial, baseTile);
+        private static bool[] Glazings(Skin skin) => skin.HasGlass ? new bool[] { false, true } : new bool[] { false };
 
+        private static void FinishPrefabs()
+        {
             // The copies take the Civilian door's single-tile doorway box and plain glass: fit both again.
             SS3D.Systems.Furniture.Editor.AirlockDoorwayClipRecipe.SetupAll();
 
@@ -148,7 +171,7 @@ namespace SS3D.Systems.StructuralDamage.Editor
         private static Mesh LeafMesh(Dictionary<string, Mesh> meshes, string meshName, bool glass, string referenceName, string prefabName)
         {
             if (!meshes.TryGetValue(meshName, out Mesh mesh))
-                throw new System.InvalidOperationException($"{Fbx} has no mesh {meshName}.");
+                throw new System.InvalidOperationException($"The airlock model has no mesh {meshName}.");
 
             if (!glass || mesh.subMeshCount == 3)
                 return mesh;
@@ -309,6 +332,8 @@ namespace SS3D.Systems.StructuralDamage.Editor
             string description = $"A {kind} for {skin.Staff}.";
             if (skin.Staff == null)
                 description = skin.Mesh == "Civilian" ? $"A public {kind}, open to all crew." : $"A plain {kind} with no department markings.";
+            if (skin.Description != null)
+                description = skin.Description;
             if (glass)
                 description += wide ? " Its windows let you see through." : " Its window lets you see through.";
 
@@ -335,10 +360,10 @@ namespace SS3D.Systems.StructuralDamage.Editor
 
         private static string Snake(string name) => WordStart.Replace(name, "_").ToLowerInvariant();
 
-        private static Dictionary<string, Mesh> LoadFbxMeshes()
+        private static Dictionary<string, Mesh> LoadFbxMeshes(string fbx)
         {
             Dictionary<string, Mesh> meshes = new Dictionary<string, Mesh>();
-            foreach (Object asset in DB.LoadAllAssetsAtPath(Fbx))
+            foreach (Object asset in DB.LoadAllAssetsAtPath(fbx))
             {
                 if (asset is Mesh mesh)
                     meshes[mesh.name] = mesh;

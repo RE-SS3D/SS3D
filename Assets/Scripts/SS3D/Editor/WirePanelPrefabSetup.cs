@@ -96,11 +96,11 @@ namespace SS3D.Editor
         /// <summary>
         /// The board, wires and bolts behind each cover: the fbx's AirlockWires mesh beside the cover, in the cover's place
         /// (they share an origin), drawn with the leaf's own body material. LeftPanel gets LeftWires, RightPanel RightWires.
-        /// Only leaves from the same fbx have the empty hatch for them.
+        /// Only leaves from the same fbx and the shuttle's single door have the empty hatch for them.
         /// </summary>
         private static List<GameObject> SetUpInsides(List<GameObject> covers)
         {
-            HashSet<string> leafMeshes = new();
+            HashSet<string> leafMeshes = new() { "AirlockShuttleL", "AirlockShuttleR" };
             Mesh wires = null;
             foreach (UnityEngine.Object asset in AssetDatabase.LoadAllAssetsAtPath(AirlockFbx))
             {

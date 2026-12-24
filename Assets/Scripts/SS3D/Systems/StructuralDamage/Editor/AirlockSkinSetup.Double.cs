@@ -35,23 +35,19 @@ namespace SS3D.Systems.StructuralDamage.Editor
         private static string DoubleLeafMesh(Skin skin, bool glass, char side) =>
             "AirlockDouble" + skin.Mesh + (glass ? "Glass" : "") + side;
 
-        private static void BuildDoubles(Dictionary<string, Mesh> meshes, Material glassMaterial, TileObjectSo baseTile)
+        private static void BuildDoubles(Skin skin, Dictionary<string, Mesh> meshes, Material glassMaterial, TileObjectSo baseTile,
+            RuntimeAnimatorController controller)
         {
-            RuntimeAnimatorController controller = EnsureDoubleController();
-
-            foreach (Skin skin in Skins)
+            foreach (bool glass in Glazings(skin))
             {
-                foreach (bool glass in new bool[] { false, true })
-                {
-                    string name = DoublePrefabName(skin, glass);
-                    string path = DoorFolder + name + ".prefab";
-                    ExamineData examine = WireExamine(skin, glass, name, wide: true);
-                    Mesh left = LeafMesh(meshes, DoubleLeafMesh(skin, glass, 'L'), glass, "AirlockDoubleEngineeringGlassL", name);
-                    Mesh right = LeafMesh(meshes, DoubleLeafMesh(skin, glass, 'R'), glass, "AirlockDoubleEngineeringGlassR", name);
-                    BuildPrefab(name, path, left, right, glass ? glassMaterial : null, skin.Access, examine,
-                        root => Widen(root, controller));
-                    RegisterTile(skin, glass, name, path, baseTile, DoubleTileName(skin, glass), width: 2);
-                }
+                string name = DoublePrefabName(skin, glass);
+                string path = DoorFolder + name + ".prefab";
+                ExamineData examine = WireExamine(skin, glass, name, wide: true);
+                Mesh left = LeafMesh(meshes, DoubleLeafMesh(skin, glass, 'L'), glass, "AirlockDoubleEngineeringGlassL", name);
+                Mesh right = LeafMesh(meshes, DoubleLeafMesh(skin, glass, 'R'), glass, "AirlockDoubleEngineeringGlassR", name);
+                BuildPrefab(name, path, left, right, glass ? glassMaterial : null, skin.Access, examine,
+                    root => Widen(root, controller));
+                RegisterTile(skin, glass, name, path, baseTile, DoubleTileName(skin, glass), width: 2);
             }
         }
 

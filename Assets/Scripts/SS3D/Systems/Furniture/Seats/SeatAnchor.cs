@@ -49,6 +49,9 @@ namespace SS3D.Systems.Furniture
         [Tooltip("The seat turns under its sitter (a chair). Off, it holds still and so does the sitter (a booth, a bench).")]
         [SerializeField] private bool _spins = true;
 
+        [Tooltip("Shown only while someone sits here: a shuttle seat's belt across them. None on most seats.")]
+        [SerializeField] private GameObject _belt;
+
         private readonly SyncVar<NetworkObject> _occupant = new();
         private readonly SyncVar<SeatPhase> _phase = new();
 
@@ -251,6 +254,11 @@ namespace SS3D.Systems.Furniture
             if (previous != next)
             {
                 _phaseStartedAt = Time.time;
+            }
+
+            if (_belt != null)
+            {
+                _belt.SetActive(next == SeatPhase.Seated);
             }
 
             // The place the sitter left it may have arrived first, while the seat still followed them.
