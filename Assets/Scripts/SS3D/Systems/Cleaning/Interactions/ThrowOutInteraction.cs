@@ -7,7 +7,7 @@ using UnityEngine;
 namespace SS3D.Systems.Cleaning
 {
     /// <summary>
-    /// Flings everything in a held bucket at where the player clicked, a few metres off (cleaning.md §3): it splashes down
+    /// Flings everything in a held bucket or water jug at where the player clicked, a few metres off (cleaning.md §3): it splashes down
     /// along the way it was thrown or, aimed at a sink, goes down the drain. Pour out empties it at your feet instead.
     /// </summary>
     public sealed class ThrowOutInteraction : IInteraction
