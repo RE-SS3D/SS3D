@@ -115,6 +115,20 @@ namespace SS3D.Systems.SpaceSky
 
         public float StarBrightness = 1f;
 
+        [Tooltip("Size of the stars' art pixels: at 1 they are 2 screen pixels wide at 1080p. Above about 1.5 the big sparkles can get cut off.")]
+        public float StarSize = 1f;
+
+        [Tooltip("How far a flickering star dims (0: no flicker, 1: goes out).")]
+        [Range(0f, 1f)]
+        public float StarFlickerDepth = 0.75f;
+
+        [Tooltip("Flicker pace; at 1 a star dips every 1.5 to 4 seconds.")]
+        public float StarFlickerSpeed = 1f;
+
+        [Tooltip("Share of the stars that flicker.")]
+        [Range(0f, 1f)]
+        public float StarFlickerShare = 0.5f;
+
         [Header("Space light on the station (pre-rolloff, like fixture light)")]
         [Tooltip("The star's light on surfaces open to space (lattices, hull, airlock faces).")]
         public float StarlightStrength = 1.1f;

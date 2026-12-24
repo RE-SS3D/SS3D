@@ -33,6 +33,10 @@ MonoBehaviour:
     BodyLightIntensity: 1
     NebulaStrength: {x: 0.5, y: 0.5}
     StarBrightness: 1
+    StarSize: 1
+    StarFlickerDepth: 0.75
+    StarFlickerSpeed: 1
+    StarFlickerShare: 0.5
     StarlightStrength: 1
     PlanetshineStrength: 0.05
     AmbientStrength: 0

@@ -1,7 +1,7 @@
 // The space sky behind the station (rendering-lighting.md §9): a procedural starfield, nebula and galactic band, plus
 // the round's one big body (gas giant, star or rocky planet) and an optional moon. Everything is arithmetic on the view
-// direction, so it stays sharp at any resolution: stars are drawn a pixel or two wide from the screen-space derivative
-// of the direction, and bodies are exact spheres with an anti-aliased rim.
+// direction, so it stays sharp at any resolution: stars are little pixel-art dots and sparkles snapped to whole screen
+// pixels, as in SS13, and bodies are exact spheres with an anti-aliased rim.
 //
 // Every value is set per round by SpaceSkySubSystem from a SpaceSkyLook (SpaceSkyRecipe rolls it from the round's
 // seed); the defaults below draw a plain starfield. Colours are linear.
@@ -17,7 +17,8 @@ Shader "SS3D/Space Sky"
         _NebulaParams ("Nebula: strength, scale, warp, coverage", Vector) = (1, 2.2, 0.9, 0.45)
         _BandNormal ("Galactic band: normal xyz, half width", Vector) = (0.3, 0.8, 0.5, 0.3)
         _BandColor ("Galactic band glow", Vector) = (0.02, 0.02, 0.03, 0)
-        _StarParams ("Stars: density, brightness, size px, tint", Vector) = (1, 1, 1, 0.6)
+        _StarParams ("Stars: density, brightness, size, tint", Vector) = (1, 1, 1, 0.8)
+        _StarFlicker ("Stars: flicker depth (0-1), speed, share that flickers (0-1)", Vector) = (0.75, 1, 0.5, 0)
 
         _BodyKind ("Body: 0 none, 1 gas giant, 2 star, 3 rocky", Float) = 0
         _BodyDir ("Body: direction xyz, angular radius (rad)", Vector) = (0.5, -0.6, 0.6, 0.35)
@@ -77,6 +78,7 @@ Shader "SS3D/Space Sky"
                 float4 _BandNormal;
                 float4 _BandColor;
                 float4 _StarParams;
+                float4 _StarFlicker;
                 float _BodyKind;
                 float4 _BodyDir;
                 float4 _BodyAxisX;
@@ -148,10 +150,107 @@ Shader "SS3D/Space Sky"
                 return colour;
             }
 
+            // ---- Stars: pixel-art dots and sparkles, as in SS13 ----
+
+            // The screen's pixel grid, seen from this pixel. On the plane one unit in front of the camera a direction moves
+            // linearly with the pixel, so any star's exact pixel position follows from the plane point's derivatives,
+            // and every pixel of a star agrees on where its centre is.
+            struct SkyPixelGrid
+            {
+                float3 forward;
+                float3 planePoint;
+                float3 perPixelX; // dot with an offset on the plane: that offset in pixels
+                float3 perPixelY;
+                float2 pixel;
+                float artPixelSize; // whole screen pixels per art pixel: 2 at 1080p, 4 at 2160p
+            };
+
+            SkyPixelGrid SpaceSky_PixelGrid(float3 dir, float2 pixel)
+            {
+                SkyPixelGrid grid;
+                grid.forward = -UNITY_MATRIX_V[2].xyz;
+                grid.planePoint = dir / dot(dir, grid.forward);
+                float3 stepX = ddx(grid.planePoint);
+                float3 stepY = ddy(grid.planePoint);
+                grid.perPixelX = stepX / max(dot(stepX, stepX), 1e-12);
+                grid.perPixelY = stepY / max(dot(stepY, stepY), 1e-12);
+                grid.pixel = pixel;
+                grid.artPixelSize = max(1.0, round(_ScaledScreenParams.y / 540.0 * _StarParams.z));
+                return grid;
+            }
+
+            // Which art pixel of the star this fragment is: whole numbers from the star's centre, (0, 0) the centre one.
+            float2 SpaceSky_ArtPixel(SkyPixelGrid grid, float3 starDir)
+            {
+                float3 toStar = starDir / max(dot(starDir, grid.forward), 0.01) - grid.planePoint;
+                float2 centre = grid.pixel + float2(dot(toStar, grid.perPixelX), dot(toStar, grid.perPixelY));
+                // An art pixel of odd size is centred on a screen pixel, one of even size on a corner between them.
+                float halfPixel = 0.5 * fmod(grid.artPixelSize, 2.0);
+                centre = floor(centre) + halfPixel;
+                return floor(abs(grid.pixel - centre) / grid.artPixelSize + 0.5);
+            }
+
+            // Brightness of a sparkle's art pixel: x the core, y the arms.
+            float2 SpaceSky_SparkleShape(float2 artPixel, bool big)
+            {
+                float along = max(artPixel.x, artPixel.y);
+                float across = min(artPixel.x, artPixel.y);
+                if (along < 0.5)
+                {
+                    return float2(1.0, 0.0);
+                }
+
+                if (across > 0.5)
+                {
+                    return float2(0.0, big && along < 1.5 ? 0.3 : 0.0);
+                }
+
+                if (big)
+                {
+                    return float2(0.0, along < 1.5 ? 0.85 : (along < 2.5 ? 0.5 : (along < 3.5 ? 0.22 : (along < 4.5 ? 0.08 : 0.0))));
+                }
+
+                return float2(0.0, along < 1.5 ? 0.4 : (along < 2.5 ? 0.1 : 0.0));
+            }
+
+            // SS13's scatter of dot colours: white, teal, amber, rose and blue.
+            float3 SpaceSky_DotTint(float roll)
+            {
+                if (roll < 0.35)
+                {
+                    return float3(1.0, 1.0, 1.0);
+                }
+
+                if (roll < 0.62)
+                {
+                    return float3(0.25, 0.9, 0.9);
+                }
+
+                if (roll < 0.76)
+                {
+                    return float3(1.0, 0.7, 0.3);
+                }
+
+                return roll < 0.87 ? float3(1.0, 0.35, 0.4) : float3(0.4, 0.55, 1.0);
+            }
+
+            // A star's brightness now, 1 at rest: some stars dip and recover, each at its own pace.
+            float SpaceSky_Flicker(float phase, float pick)
+            {
+                if (pick > _StarFlicker.z)
+                {
+                    return 1.0;
+                }
+
+                float time = _Time.y * _StarFlicker.y * lerp(1.6, 4.2, frac(phase * 7.31)) + phase * 60.0;
+                float wave = 0.5 + 0.35 * sin(time) + 0.15 * sin(time * 2.7 + 1.3);
+                return 1.0 - _StarFlicker.x * wave * wave;
+            }
+
             // One layer of stars on a cube-face grid: at most one star per cell, kept a quarter of a cell inside it so no
-            // star is ever cut by a cell edge. Cells are big (10+ px at 1080p even in a face's corners), so that margin
-            // is wider than the star. A star is a gaussian dot about a pixel wide, whatever the resolution.
-            float3 SpaceSky_StarLayer(float3 dir, float pixelAngle, float cellsPerHalfFace, float probability, float sizePx,
+            // star is ever cut by a cell edge. The margin must be wider than the star even in a face's corners, where
+            // cells are smallest: a dot fits the finest layer, a sparkle needs the coarse one.
+            float3 SpaceSky_StarLayer(float3 dir, SkyPixelGrid grid, float cellsPerHalfFace, float probability, bool sparkle,
                 float brightness, float layerSeed, float bandBoost)
             {
                 float3 absDir = abs(dir);
@@ -200,21 +299,33 @@ Shader "SS3D/Space Sky"
                     return 0.0;
                 }
 
+                float2 artPixel = SpaceSky_ArtPixel(grid, starDir);
                 float magnitude = roll.y * roll.y * roll.y;
-                float radius = sizePx * _StarParams.z * lerp(0.75, 1.35, magnitude);
-                float distancePx = length(dir - starDir) / pixelAngle;
-                float core = exp(-distancePx * distancePx / (radius * radius));
+                float flicker = SpaceSky_Flicker(jitter.z, roll.x / chance);
 
-                float3 tint = lerp(float3(1.0, 0.8, 0.66), float3(0.7, 0.82, 1.0), roll.z);
-                tint = lerp(float3(1.0, 1.0, 1.0), tint, _StarParams.w);
-                return tint * (core * brightness * lerp(0.35, 1.6, magnitude));
+                if (!sparkle)
+                {
+                    float inside = max(artPixel.x, artPixel.y) < 0.5 ? 1.0 : 0.0;
+                    float3 dotTint = lerp(float3(1.0, 1.0, 1.0), SpaceSky_DotTint(roll.z), _StarParams.w);
+                    return dotTint * (inside * brightness * lerp(0.35, 1.6, magnitude) * flicker);
+                }
+
+                // Mostly small plus signs, some big sparkles. The arms fade further than the core, so a flickering
+                // sparkle draws its arms in and flares them out again.
+                float2 shape = SpaceSky_SparkleShape(artPixel, roll.y > 0.72);
+                float3 sparkleTint = lerp(float3(0.05, 0.75, 1.0), float3(0.45, 0.85, 1.0), roll.z);
+                sparkleTint = lerp(float3(1.0, 1.0, 1.0), sparkleTint, _StarParams.w);
+                float3 core = lerp(sparkleTint, float3(1.0, 1.0, 1.0), 0.6) * shape.x;
+                return (core * flicker + sparkleTint * (shape.y * flicker * flicker)) * brightness;
             }
 
-            float3 SpaceSky_Stars(float3 dir, float pixelAngle)
+            float3 SpaceSky_Stars(float3 dir, float2 pixel)
             {
-                float3 stars = SpaceSky_StarLayer(dir, pixelAngle, 44.0, 0.4, 0.7, 0.16, 3.1, 1.2);
-                stars += SpaceSky_StarLayer(dir, pixelAngle, 31.0, 0.28, 0.8, 0.4, 7.7, 0.8);
-                stars += SpaceSky_StarLayer(dir, pixelAngle, 14.0, 0.3, 1.0, 1.1, 13.3, 0.4);
+                SkyPixelGrid grid = SpaceSky_PixelGrid(dir, pixel);
+                float3 stars = SpaceSky_StarLayer(dir, grid, 44.0, 0.4, false, 0.5, 3.1, 1.2);
+                stars += SpaceSky_StarLayer(dir, grid, 31.0, 0.28, false, 1.3, 7.7, 0.8);
+                stars += SpaceSky_StarLayer(dir, grid, 14.0, 0.25, false, 3.2, 13.3, 0.4);
+                stars += SpaceSky_StarLayer(dir, grid, 7.0, 0.45, true, 4.5, 19.9, 0.4);
                 return stars * _StarParams.y;
             }
 
@@ -439,7 +550,7 @@ Shader "SS3D/Space Sky"
                 float starDim;
                 float band;
                 float3 colour = SpaceSky_Background(dir, starDim, band);
-                colour += SpaceSky_Stars(dir, pixelAngle) * starDim;
+                colour += SpaceSky_Stars(dir, input.positionCS.xy) * starDim;
 
                 UNITY_BRANCH
                 if (_BodyKind > 0.5 && _BodyKind < 1.5)
