@@ -149,6 +149,8 @@ namespace SS3D.Tests.EditMode
             Assert.AreEqual(CharacterJobsTab.NotInGameReason, chief.Q<Label>(className: "charwin-jobs__locked-text").text);
             Assert.IsNull(jobs.Q("charwin-job-Security Officer"), "The game's Security is the roster's Security Officer");
             Assert.IsNotNull(jobs.Q("charwin-dept-science"));
+            Assert.AreEqual("supply", jobs.Q("charwin-dept-cargo").Q<Label>(className: "charwin-jobs__dept-name").text);
+            Assert.IsTrue(jobs.Q("charwin-dept-cargo").Q("charwin-job-Miner").ClassListContains("charwin-jobs__row--locked"));
         }
 
         [Test]

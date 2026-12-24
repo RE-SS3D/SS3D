@@ -149,8 +149,7 @@ namespace SS3D.UI.Lobby
             VisualElement icon = DepartmentIcon(department);
             icon.AddToClassList("charwin-jobs__dept-icon");
             head.Add(icon);
-            head.Add(LobbyUi.Text(department == Department.None ? "other" : department.ToString().ToLowerInvariant(),
-                "charwin-jobs__dept-name"));
+            head.Add(LobbyUi.Text(LobbyView.DepartmentName(department).ToLowerInvariant(), "charwin-jobs__dept-name"));
             box.Add(head);
             foreach (JobSlotInfo job in _jobs.Where(job => (Department)job.Department == department))
             {

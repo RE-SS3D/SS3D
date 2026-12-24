@@ -436,7 +436,7 @@ Grows plants in hydroponics trays, keeps them watered and fed and free of pests 
 
 | Id | Interaction | Tier | SS3D | Art | /tg/ | Note |
 |---|---|---|---|---|---|---|
-| BOT1 | Join as Botanist; hydroponics on the map | must | missing | in game `JumpsuitBotany`, `TileGrass`, `TileDirt1` | `code/modules/jobs/job_types/botanist.dm` `/datum/outfit/job/botanist` | Botanist is missing from `JobRoster` (the lobby's roster list) entirely. /tg/ kit adds a plant analyzer and botanic gloves |
+| BOT1 | Join as Botanist; hydroponics on the map | must | missing | in game `JumpsuitBotany`, `TileGrass`, `TileDirt1` | `code/modules/jobs/job_types/botanist.dm` `/datum/outfit/job/botanist` | `JobRoster` lists the job with no role asset. /tg/ kit adds a plant analyzer and botanic gloves |
 | BOT2 | Plant a seed in a tray | must | missing | SS3D-Art `hydroponicstray`, `seedpacketold`, `dirtmound` | `code/modules/hydroponics/hydroponics.dm` `/obj/machinery/hydroponics/constructable`; `code/modules/hydroponics/seeds.dm` `/obj/item/seeds` |  |
 | BOT3 | Tend it: water and nutrients; it grows in stages and dies if neglected | must | missing | SS3D-Art plant models (`wheat`, `potatos`, `cabbage`, `carrots&parsnip`, `melons`, `bananas` and more); `spade`, `cultivator` | `hydroponics.dm` `/obj/machinery/hydroponics` (water, nutrients, pests, weeds) | /tg/ adds pests and weeds as the "neglected" pressure. Water reuses substance containers |
 | BOT4 | Harvest produce and hand it to the kitchen or bar | must | missing | in game `Banana` (no eating yet); SS3D-Art produce (`potatos`, `eggplant`, `watermelonv2`) | `code/modules/hydroponics/grown.dm` `/obj/item/food/grown` | Feeds CHF2–CHF3 and BAR2 |
@@ -475,7 +475,7 @@ Most systems are there, but several jobs still have little to do between emergen
 
 **Not about one job:** the crew can't make a station-wide announcement (`/announce` is for admins), and hull holes delete cables for the rest of the round.
 
-`JobRoster` lacks the Botanist, the Warden and the Paramedic.
+`JobRoster` lacks the Warden and the Paramedic.
 
 ## Where /tg/ differs
 
