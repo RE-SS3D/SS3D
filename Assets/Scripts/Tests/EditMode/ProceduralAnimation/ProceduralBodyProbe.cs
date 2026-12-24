@@ -57,6 +57,14 @@ namespace EditorTests
             public ProceduralCombatState Combat;
             /// <summary>The combat state at a time, when it changes over the run (an action started part way); else <see cref="Combat"/>.</summary>
             public Func<float, ProceduralCombatState> CombatAt;
+            /// <summary>Changes the run's own copy of the game's tunables; null keeps them.</summary>
+            public Action<ProceduralHumanoidAnimator> Configure;
+            /// <summary>Told where the root is, before each frame's <see cref="CombatAt"/>.</summary>
+            public Action<Vector3> Roots;
+            /// <summary>When the body floats; null keeps it on the deck.</summary>
+            public Func<float, bool> FloatsAt;
+            /// <summary>It floats on a jetpack.</summary>
+            public bool Hovers;
             /// <summary>Looks at the body after each frame's tick.</summary>
             public Action<float, ProceduralHumanoidAnimator> Observe;
         }
@@ -303,6 +311,7 @@ namespace EditorTests
             Func<float, (Vector3 position, float yaw, bool hasIntent, Vector3 intent)> replay = null)
         {
             ProceduralHumanoidAnimator body = CreateBody(scale);
+            script.Configure?.Invoke(body);
             configure?.Invoke(body);
             float dt = 1f / framesPerSecond;
             ViewerLocomotionDriver driver = new() { Position = Vector3.zero, Yaw = 0f };
@@ -340,7 +349,10 @@ namespace EditorTests
                     Presentation = ProceduralPresentation.Standing,
                     HasIntent = hasIntent,
                     IntendedVelocity = intent,
+                    Floating = script.FloatsAt != null && script.FloatsAt(time),
+                    Hovering = script.Hovers && script.FloatsAt != null && script.FloatsAt(time),
                 };
+                script.Roots?.Invoke(position);
                 body.Combat = script.CombatAt != null ? script.CombatAt(time) : script.Combat;
                 body.Tick(dt);
                 script.Observe?.Invoke(time, body);

@@ -12,7 +12,7 @@ namespace EditorTests
     /// <summary>
     /// The Item holds mode's three holds and their undo: which hold the Grip tab edits (<see cref="ViewerHoldModes.ContextFor"/>),
     /// the throw grip an item can have of its own (<see cref="ViewerHoldEdit"/>, <see cref="HeldItemPoseLibrary"/>), the combat
-    /// grips the edit copies and puts back, and the undo history (<see cref="ViewerHoldHistory"/>).
+    /// grips the edit copies and puts back, and the undo history (<see cref="ViewerUndo{T}"/>).
     /// </summary>
     public class ViewerHoldContextTests
     {
@@ -60,9 +60,9 @@ namespace EditorTests
         {
             ViewerHoldEdit edit = CreateEdit(new Vector3(0.1f, 0.2f, 0.3f));
 
-            Assert.IsFalse(edit.HasThrow);
-            Assert.IsTrue(edit.ThrowGripOf(false).Same(edit.GripOf(false)));
-            Assert.IsTrue(edit.ThrowGripOf(true).Same(edit.GripOf(true)));
+            Assert.IsFalse(edit.HasOwnGrip(ViewerHoldContext.Throw));
+            Assert.IsTrue(edit.GripIn(ViewerHoldContext.Throw, false).Same(edit.GripOf(false)));
+            Assert.IsTrue(edit.GripIn(ViewerHoldContext.Throw, true).Same(edit.GripOf(true)));
             Assert.IsFalse(edit.Dirty);
         }
 
@@ -73,12 +73,12 @@ namespace EditorTests
             ItemGrip carry = edit.GripOf(false);
             ItemGrip thrown = new(new Vector3(-0.05f, 0.4f, 0.02f), Quaternion.Euler(10f, 20f, 30f));
 
-            edit.SetThrowGrip(false, thrown);
+            edit.SetGripIn(ViewerHoldContext.Throw, false, thrown);
 
-            Assert.IsTrue(edit.HasThrow);
-            Assert.IsTrue(edit.ThrowGripOf(false).Same(thrown));
+            Assert.IsTrue(edit.HasOwnGrip(ViewerHoldContext.Throw));
+            Assert.IsTrue(edit.GripIn(ViewerHoldContext.Throw, false).Same(thrown));
             Assert.IsTrue(edit.GripOf(false).Same(carry), "the carry grip is not the throw grip");
-            Assert.IsTrue(edit.ThrowDirty);
+            Assert.IsTrue(edit.OwnGripDirty(ViewerHoldContext.Throw));
             Assert.IsFalse(edit.PrefabDirty, "a throw grip is saved in the poses asset, not the prefab");
             Assert.IsTrue(edit.Dirty);
         }
@@ -89,23 +89,23 @@ namespace EditorTests
             ViewerHoldEdit edit = CreateEdit();
             ItemGrip left = new(new Vector3(0.07f, 0.1f, -0.02f), Quaternion.Euler(0f, 40f, 90f));
 
-            edit.SetThrowGrip(true, left);
+            edit.SetGripIn(ViewerHoldContext.Throw, true, left);
 
-            Assert.IsTrue(edit.ThrowGripOf(true).Same(left));
-            Assert.IsTrue(edit.ThrowGripOf(false).Same(left.Mirrored()));
+            Assert.IsTrue(edit.GripIn(ViewerHoldContext.Throw, true).Same(left));
+            Assert.IsTrue(edit.GripIn(ViewerHoldContext.Throw, false).Same(left.Mirrored()));
         }
 
         [Test]
         public void ClearThrowGrip_ThrowsFromTheCarryGripAgain()
         {
             ViewerHoldEdit edit = CreateEdit(new Vector3(0.1f, 0f, 0f));
-            edit.SetThrowGrip(false, new ItemGrip(Vector3.up, Quaternion.identity));
+            edit.SetGripIn(ViewerHoldContext.Throw, false, new ItemGrip(Vector3.up, Quaternion.identity));
 
-            edit.ClearThrowGrip();
+            edit.ClearOwnGrip(ViewerHoldContext.Throw);
 
-            Assert.IsFalse(edit.HasThrow);
-            Assert.IsTrue(edit.ThrowGripOf(false).Same(edit.GripOf(false)));
-            Assert.IsFalse(edit.ThrowDirty, "it had none saved, so clearing it is no change");
+            Assert.IsFalse(edit.HasOwnGrip(ViewerHoldContext.Throw));
+            Assert.IsTrue(edit.GripIn(ViewerHoldContext.Throw, false).Same(edit.GripOf(false)));
+            Assert.IsFalse(edit.OwnGripDirty(ViewerHoldContext.Throw), "it had none saved, so clearing it is no change");
         }
 
         [Test]
@@ -113,21 +113,21 @@ namespace EditorTests
         {
             HeldItemPoseLibrary library = CreateLibrary();
             GameObject prefab = CreateItem(Vector3.zero);
-            library.SetThrowGrip(prefab, new HandGrip { Position = new Vector3(0.02f, 0.3f, 0f), Rotation = new Vector3(0f, 90f, 0f) });
+            library.SetGrip(prefab, HeldItemSituation.ThrowOver, new HandGrip { Position = new Vector3(0.02f, 0.3f, 0f), Rotation = new Vector3(0f, 90f, 0f) });
 
             ViewerHoldEdit edit = new(prefab, library);
 
-            Assert.IsTrue(edit.HasThrow);
-            Assert.AreEqual(0.3f, edit.ThrowGrip.Position.y, Tolerance);
-            Assert.IsFalse(edit.ThrowDirty);
-            Assert.IsNotNull(edit.SavedThrowGrip);
+            Assert.IsTrue(edit.HasOwnGrip(ViewerHoldContext.Throw));
+            Assert.AreEqual(0.3f, edit.GripIn(ViewerHoldContext.Throw, false).Position.y, Tolerance);
+            Assert.IsFalse(edit.OwnGripDirty(ViewerHoldContext.Throw));
+            Assert.IsNotNull(edit.SavedOwnGrip(ViewerHoldContext.Throw));
 
-            edit.SetThrowGrip(false, new ItemGrip(new Vector3(0.02f, 0.35f, 0f), Quaternion.Euler(0f, 90f, 0f)));
-            Assert.IsTrue(edit.ThrowDirty);
+            edit.SetGripIn(ViewerHoldContext.Throw, false, new ItemGrip(new Vector3(0.02f, 0.35f, 0f), Quaternion.Euler(0f, 90f, 0f)));
+            Assert.IsTrue(edit.OwnGripDirty(ViewerHoldContext.Throw));
 
             edit.Reload();
-            Assert.IsFalse(edit.ThrowDirty, "reloading drops the edit");
-            Assert.AreEqual(0.3f, edit.ThrowGrip.Position.y, Tolerance);
+            Assert.IsFalse(edit.OwnGripDirty(ViewerHoldContext.Throw), "reloading drops the edit");
+            Assert.AreEqual(0.3f, edit.GripIn(ViewerHoldContext.Throw, false).Position.y, Tolerance);
         }
 
         // The point grip
@@ -137,9 +137,9 @@ namespace EditorTests
         {
             ViewerHoldEdit edit = CreateEdit(new Vector3(0.1f, 0.2f, 0.3f));
 
-            Assert.IsFalse(edit.HasPoint);
-            Assert.IsTrue(edit.PointGripOf(false).Same(edit.GripOf(false)));
-            Assert.IsTrue(edit.PointGripOf(true).Same(edit.GripOf(true)));
+            Assert.IsFalse(edit.HasOwnGrip(ViewerHoldContext.Point));
+            Assert.IsTrue(edit.GripIn(ViewerHoldContext.Point, false).Same(edit.GripOf(false)));
+            Assert.IsTrue(edit.GripIn(ViewerHoldContext.Point, true).Same(edit.GripOf(true)));
             Assert.IsFalse(edit.Dirty);
         }
 
@@ -150,13 +150,13 @@ namespace EditorTests
             ItemGrip carry = edit.GripOf(false);
             ItemGrip pointed = new(new Vector3(-0.05f, 0.4f, 0.02f), Quaternion.Euler(10f, 20f, 30f));
 
-            edit.SetPointGrip(false, pointed);
+            edit.SetGripIn(ViewerHoldContext.Point, false, pointed);
 
-            Assert.IsTrue(edit.HasPoint);
-            Assert.IsTrue(edit.PointGripOf(false).Same(pointed));
+            Assert.IsTrue(edit.HasOwnGrip(ViewerHoldContext.Point));
+            Assert.IsTrue(edit.GripIn(ViewerHoldContext.Point, false).Same(pointed));
             Assert.IsTrue(edit.GripOf(false).Same(carry), "the carry grip is not the point grip");
-            Assert.IsFalse(edit.HasThrow, "nor is the throw grip");
-            Assert.IsTrue(edit.PointDirty);
+            Assert.IsFalse(edit.HasOwnGrip(ViewerHoldContext.Throw), "nor is the throw grip");
+            Assert.IsTrue(edit.OwnGripDirty(ViewerHoldContext.Point));
             Assert.IsFalse(edit.PrefabDirty, "a point grip is saved in the poses asset, not the prefab");
             Assert.IsTrue(edit.Dirty);
         }
@@ -167,16 +167,16 @@ namespace EditorTests
             ViewerHoldEdit edit = CreateEdit(new Vector3(0.1f, 0f, 0f));
             ItemGrip left = new(new Vector3(0.07f, 0.1f, -0.02f), Quaternion.Euler(0f, 40f, 90f));
 
-            edit.SetPointGrip(true, left);
+            edit.SetGripIn(ViewerHoldContext.Point, true, left);
 
-            Assert.IsTrue(edit.PointGripOf(true).Same(left));
-            Assert.IsTrue(edit.PointGripOf(false).Same(left.Mirrored()));
+            Assert.IsTrue(edit.GripIn(ViewerHoldContext.Point, true).Same(left));
+            Assert.IsTrue(edit.GripIn(ViewerHoldContext.Point, false).Same(left.Mirrored()));
 
-            edit.ClearPointGrip();
+            edit.ClearOwnGrip(ViewerHoldContext.Point);
 
-            Assert.IsFalse(edit.HasPoint);
-            Assert.IsTrue(edit.PointGripOf(false).Same(edit.GripOf(false)));
-            Assert.IsFalse(edit.PointDirty, "it had none saved, so clearing it is no change");
+            Assert.IsFalse(edit.HasOwnGrip(ViewerHoldContext.Point));
+            Assert.IsTrue(edit.GripIn(ViewerHoldContext.Point, false).Same(edit.GripOf(false)));
+            Assert.IsFalse(edit.OwnGripDirty(ViewerHoldContext.Point), "it had none saved, so clearing it is no change");
         }
 
         [Test]
@@ -184,21 +184,21 @@ namespace EditorTests
         {
             HeldItemPoseLibrary library = CreateLibrary();
             GameObject prefab = CreateItem(Vector3.zero);
-            library.SetPointGrip(prefab, new HandGrip { Position = new Vector3(0.02f, 0.3f, 0f), Rotation = new Vector3(0f, 90f, 0f) });
+            library.SetGrip(prefab, HeldItemSituation.Point, new HandGrip { Position = new Vector3(0.02f, 0.3f, 0f), Rotation = new Vector3(0f, 90f, 0f) });
 
             ViewerHoldEdit edit = new(prefab, library);
 
-            Assert.IsTrue(edit.HasPoint);
-            Assert.AreEqual(0.3f, edit.PointGrip.Position.y, Tolerance);
-            Assert.IsFalse(edit.PointDirty);
-            Assert.IsNotNull(edit.SavedPointGrip);
+            Assert.IsTrue(edit.HasOwnGrip(ViewerHoldContext.Point));
+            Assert.AreEqual(0.3f, edit.GripIn(ViewerHoldContext.Point, false).Position.y, Tolerance);
+            Assert.IsFalse(edit.OwnGripDirty(ViewerHoldContext.Point));
+            Assert.IsNotNull(edit.SavedOwnGrip(ViewerHoldContext.Point));
 
-            edit.SetPointGrip(false, new ItemGrip(new Vector3(0.02f, 0.35f, 0f), Quaternion.Euler(0f, 90f, 0f)));
-            Assert.IsTrue(edit.PointDirty);
+            edit.SetGripIn(ViewerHoldContext.Point, false, new ItemGrip(new Vector3(0.02f, 0.35f, 0f), Quaternion.Euler(0f, 90f, 0f)));
+            Assert.IsTrue(edit.OwnGripDirty(ViewerHoldContext.Point));
 
             edit.Reload();
-            Assert.IsFalse(edit.PointDirty, "reloading drops the edit");
-            Assert.AreEqual(0.3f, edit.PointGrip.Position.y, Tolerance);
+            Assert.IsFalse(edit.OwnGripDirty(ViewerHoldContext.Point), "reloading drops the edit");
+            Assert.AreEqual(0.3f, edit.GripIn(ViewerHoldContext.Point, false).Position.y, Tolerance);
         }
 
         [Test]
@@ -207,18 +207,51 @@ namespace EditorTests
             ViewerHoldEdit edit = CreateEdit();
             ViewerHoldState before = edit.Capture();
 
-            edit.SetPointGrip(false, new ItemGrip(Vector3.up, Quaternion.identity));
+            edit.SetGripIn(ViewerHoldContext.Point, false, new ItemGrip(Vector3.up, Quaternion.identity));
             ViewerHoldState after = edit.Capture();
             Assert.IsFalse(before.Same(after));
 
             edit.Restore(before);
 
-            Assert.IsFalse(edit.HasPoint);
+            Assert.IsFalse(edit.HasOwnGrip(ViewerHoldContext.Point));
             Assert.IsTrue(edit.Capture().Same(before));
 
             edit.Restore(after);
-            Assert.IsTrue(edit.HasPoint);
-            Assert.AreEqual(1f, edit.PointGrip.Position.y, Tolerance);
+            Assert.IsTrue(edit.HasOwnGrip(ViewerHoldContext.Point));
+            Assert.AreEqual(1f, edit.GripIn(ViewerHoldContext.Point, false).Position.y, Tolerance);
+        }
+
+        [Test]
+        public void OwnGrips_EveryHold_IsWrittenAndReadBack_AndGoesWhenCleared()
+        {
+            HeldItemPoseLibrary library = CreateLibrary();
+            GameObject prefab = CreateItem(new Vector3(0.1f, 0.2f, 0.3f));
+            ViewerHoldEdit edit = new(prefab, library);
+            for (int i = 0; i < ViewerOwnGrips.Holds.Count; i++)
+            {
+                edit.SetGripIn(ViewerOwnGrips.Holds[i], false, new ItemGrip(Vector3.up * (i + 1), Quaternion.Euler(0f, 90f, 0f)));
+            }
+
+            edit.WriteOwnGrips(library);
+            edit.Reload();
+
+            Assert.IsFalse(edit.OwnGripsDirty, "what was written is what is saved");
+            for (int i = 0; i < ViewerOwnGrips.Holds.Count; i++)
+            {
+                ViewerHoldContext hold = ViewerOwnGrips.Holds[i];
+                Assert.AreEqual(i + 1f, edit.GripIn(hold, false).Position.y, Tolerance, $"{hold} was mixed up with another hold.");
+                edit.ClearOwnGrip(hold);
+            }
+
+            Assert.IsTrue(edit.OwnGripsDirty);
+            edit.WriteOwnGrips(library);
+            edit.Reload();
+
+            foreach (ViewerHoldContext hold in ViewerOwnGrips.Holds)
+            {
+                Assert.IsFalse(edit.HasOwnGrip(hold));
+                Assert.IsTrue(edit.GripIn(hold, false).Same(edit.GripOf(false)), "a cleared grip is the carry grip again");
+            }
         }
 
         // Copy and paste
@@ -228,7 +261,7 @@ namespace EditorTests
         {
             ViewerHoldEdit source = CreateEdit(new Vector3(0.1f, 0.2f, 0.3f));
             source.OwnStyle = HoldStyle.Candle;
-            source.SetThrowGrip(false, new ItemGrip(Vector3.up, Quaternion.identity));
+            source.SetGripIn(ViewerHoldContext.Throw, false, new ItemGrip(Vector3.up, Quaternion.identity));
             ViewerHoldEdit target = CreateEdit(new Vector3(-0.5f, 0f, 0f));
 
             Assert.IsTrue(target.Paste(ViewerHoldContext.Carry, source.Capture()));
@@ -236,7 +269,7 @@ namespace EditorTests
             Assert.IsTrue(target.GripOf(false).Same(source.GripOf(false)));
             Assert.IsTrue(target.GripOf(true).Same(source.GripOf(true)));
             Assert.AreEqual(HoldStyle.Candle, target.OwnStyle);
-            Assert.IsFalse(target.HasThrow, "a carry paste leaves the other holds alone");
+            Assert.IsFalse(target.HasOwnGrip(ViewerHoldContext.Throw), "a carry paste leaves the other holds alone");
             Assert.IsTrue(target.PrefabDirty);
         }
 
@@ -244,22 +277,22 @@ namespace EditorTests
         public void Paste_ThrowAndPoint_TakeOnlyTheirOwnGrip_IncludingHavingNone()
         {
             ViewerHoldEdit source = CreateEdit();
-            source.SetThrowGrip(false, new ItemGrip(Vector3.up, Quaternion.identity));
-            source.SetPointGrip(false, new ItemGrip(Vector3.right, Quaternion.identity));
+            source.SetGripIn(ViewerHoldContext.Throw, false, new ItemGrip(Vector3.up, Quaternion.identity));
+            source.SetGripIn(ViewerHoldContext.Point, false, new ItemGrip(Vector3.right, Quaternion.identity));
             ViewerHoldEdit target = CreateEdit();
-            target.SetThrowGrip(false, new ItemGrip(Vector3.forward, Quaternion.identity));
-            target.SetPointGrip(false, new ItemGrip(Vector3.forward, Quaternion.identity));
+            target.SetGripIn(ViewerHoldContext.Throw, false, new ItemGrip(Vector3.forward, Quaternion.identity));
+            target.SetGripIn(ViewerHoldContext.Point, false, new ItemGrip(Vector3.forward, Quaternion.identity));
 
             Assert.IsTrue(target.Paste(ViewerHoldContext.Throw, source.Capture()));
-            Assert.AreEqual(1f, target.ThrowGrip.Position.y, Tolerance);
-            Assert.AreEqual(1f, target.PointGrip.Position.z, Tolerance, "the point grip is untouched by a throw paste");
+            Assert.AreEqual(1f, target.GripIn(ViewerHoldContext.Throw, false).Position.y, Tolerance);
+            Assert.AreEqual(1f, target.GripIn(ViewerHoldContext.Point, false).Position.z, Tolerance, "the point grip is untouched by a throw paste");
 
             Assert.IsTrue(target.Paste(ViewerHoldContext.Point, source.Capture()));
-            Assert.AreEqual(1f, target.PointGrip.Position.x, Tolerance);
+            Assert.AreEqual(1f, target.GripIn(ViewerHoldContext.Point, false).Position.x, Tolerance);
 
             ViewerHoldEdit plain = CreateEdit();
             Assert.IsTrue(target.Paste(ViewerHoldContext.Throw, plain.Capture()));
-            Assert.IsFalse(target.HasThrow, "pasting an item that is thrown from its carry grip does that too");
+            Assert.IsFalse(target.HasOwnGrip(ViewerHoldContext.Throw), "pasting an item that is thrown from its carry grip does that too");
         }
 
         [Test]
@@ -469,28 +502,28 @@ namespace EditorTests
         {
             ViewerHoldEdit edit = CreateEdit(new Vector3(0.1f, 0.2f, 0.3f));
 
-            Assert.IsFalse(edit.HasThrowUnder);
-            Assert.IsTrue(edit.ThrowUnderGripOf(false).Same(edit.GripOf(false)), "the carry grip when there is no throw grip either");
+            Assert.IsFalse(edit.HasOwnGrip(ViewerHoldContext.ThrowUnder));
+            Assert.IsTrue(edit.GripIn(ViewerHoldContext.ThrowUnder, false).Same(edit.GripOf(false)), "the carry grip when there is no throw grip either");
 
-            edit.SetThrowGrip(false, new ItemGrip(Vector3.up, Quaternion.identity));
-            Assert.IsTrue(edit.ThrowUnderGripOf(false).Same(edit.ThrowGripOf(false)), "the throw grip when there is one");
-            Assert.IsTrue(edit.ThrowUnderGripOf(true).Same(edit.ThrowGripOf(true)));
+            edit.SetGripIn(ViewerHoldContext.Throw, false, new ItemGrip(Vector3.up, Quaternion.identity));
+            Assert.IsTrue(edit.GripIn(ViewerHoldContext.ThrowUnder, false).Same(edit.GripIn(ViewerHoldContext.Throw, false)), "the throw grip when there is one");
+            Assert.IsTrue(edit.GripIn(ViewerHoldContext.ThrowUnder, true).Same(edit.GripIn(ViewerHoldContext.Throw, true)));
         }
 
         [Test]
         public void SetThrowUnderGrip_StartsWhereTheThrowGripWas_AndLeavesTheOtherGripsAlone()
         {
             ViewerHoldEdit edit = CreateEdit(new Vector3(0.1f, 0.2f, 0.3f));
-            edit.SetThrowGrip(false, new ItemGrip(Vector3.up, Quaternion.identity));
+            edit.SetGripIn(ViewerHoldContext.Throw, false, new ItemGrip(Vector3.up, Quaternion.identity));
             ItemGrip carry = edit.GripOf(false);
 
-            edit.SetThrowUnderGrip(false, new ItemGrip(Vector3.forward, Quaternion.identity));
+            edit.SetGripIn(ViewerHoldContext.ThrowUnder, false, new ItemGrip(Vector3.forward, Quaternion.identity));
 
-            Assert.IsTrue(edit.HasThrowUnder);
-            Assert.AreEqual(Vector3.forward, edit.ThrowUnderGrip.Position);
-            Assert.AreEqual(Vector3.up, edit.ThrowGrip.Position, "the grip from above did not move");
+            Assert.IsTrue(edit.HasOwnGrip(ViewerHoldContext.ThrowUnder));
+            Assert.AreEqual(Vector3.forward, edit.GripIn(ViewerHoldContext.ThrowUnder, false).Position);
+            Assert.AreEqual(Vector3.up, edit.GripIn(ViewerHoldContext.Throw, false).Position, "the grip from above did not move");
             Assert.IsTrue(edit.GripOf(false).Same(carry));
-            Assert.IsTrue(edit.ThrowUnderDirty);
+            Assert.IsTrue(edit.OwnGripDirty(ViewerHoldContext.ThrowUnder));
             Assert.IsTrue(edit.GripsDirty);
         }
 
@@ -500,14 +533,14 @@ namespace EditorTests
             ViewerHoldEdit edit = CreateEdit();
             ItemGrip left = new(new Vector3(0.1f, 0.2f, 0.3f), Quaternion.Euler(10f, 20f, 30f));
 
-            edit.SetThrowUnderGrip(true, left);
+            edit.SetGripIn(ViewerHoldContext.ThrowUnder, true, left);
 
-            Assert.IsTrue(edit.ThrowUnderGripOf(true).Same(left));
-            Assert.IsTrue(edit.ThrowUnderGrip.Same(left.Mirrored()));
+            Assert.IsTrue(edit.GripIn(ViewerHoldContext.ThrowUnder, true).Same(left));
+            Assert.IsTrue(edit.GripIn(ViewerHoldContext.ThrowUnder, false).Same(left.Mirrored()));
 
-            edit.ClearThrowUnderGrip();
-            Assert.IsFalse(edit.HasThrowUnder);
-            Assert.IsTrue(edit.ThrowUnderGripOf(false).Same(edit.ThrowGripOf(false)));
+            edit.ClearOwnGrip(ViewerHoldContext.ThrowUnder);
+            Assert.IsFalse(edit.HasOwnGrip(ViewerHoldContext.ThrowUnder));
+            Assert.IsTrue(edit.GripIn(ViewerHoldContext.ThrowUnder, false).Same(edit.GripIn(ViewerHoldContext.Throw, false)));
         }
 
         [Test]
@@ -515,39 +548,39 @@ namespace EditorTests
         {
             HeldItemPoseLibrary library = CreateLibrary();
             GameObject prefab = CreateItem(Vector3.zero);
-            library.SetThrowUnderGrip(prefab, new HandGrip { Position = new Vector3(0.02f, 0.3f, 0f), Rotation = new Vector3(0f, 90f, 0f) });
+            library.SetGrip(prefab, HeldItemSituation.ThrowUnder, new HandGrip { Position = new Vector3(0.02f, 0.3f, 0f), Rotation = new Vector3(0f, 90f, 0f) });
 
             ViewerHoldEdit edit = new(prefab, library);
 
-            Assert.IsTrue(edit.HasThrowUnder);
-            Assert.AreEqual(0.3f, edit.ThrowUnderGrip.Position.y, Tolerance);
-            Assert.IsFalse(edit.ThrowUnderDirty);
-            Assert.IsFalse(edit.HasThrow, "the grip from above is its own");
+            Assert.IsTrue(edit.HasOwnGrip(ViewerHoldContext.ThrowUnder));
+            Assert.AreEqual(0.3f, edit.GripIn(ViewerHoldContext.ThrowUnder, false).Position.y, Tolerance);
+            Assert.IsFalse(edit.OwnGripDirty(ViewerHoldContext.ThrowUnder));
+            Assert.IsFalse(edit.HasOwnGrip(ViewerHoldContext.Throw), "the grip from above is its own");
 
-            edit.SetThrowUnderGrip(false, new ItemGrip(new Vector3(0.02f, 0.35f, 0f), Quaternion.Euler(0f, 90f, 0f)));
-            Assert.IsTrue(edit.ThrowUnderDirty);
+            edit.SetGripIn(ViewerHoldContext.ThrowUnder, false, new ItemGrip(new Vector3(0.02f, 0.35f, 0f), Quaternion.Euler(0f, 90f, 0f)));
+            Assert.IsTrue(edit.OwnGripDirty(ViewerHoldContext.ThrowUnder));
 
             edit.Reload();
-            Assert.IsFalse(edit.ThrowUnderDirty, "reloading drops the edit");
-            Assert.AreEqual(0.3f, edit.ThrowUnderGrip.Position.y, Tolerance);
+            Assert.IsFalse(edit.OwnGripDirty(ViewerHoldContext.ThrowUnder), "reloading drops the edit");
+            Assert.AreEqual(0.3f, edit.GripIn(ViewerHoldContext.ThrowUnder, false).Position.y, Tolerance);
         }
 
         [Test]
         public void Paste_ThrowUnder_TakesOnlyItsOwnGrip_IncludingHavingNone()
         {
             ViewerHoldEdit source = CreateEdit();
-            source.SetThrowUnderGrip(false, new ItemGrip(Vector3.forward, Quaternion.identity));
+            source.SetGripIn(ViewerHoldContext.ThrowUnder, false, new ItemGrip(Vector3.forward, Quaternion.identity));
             ViewerHoldEdit target = CreateEdit();
-            target.SetThrowGrip(false, new ItemGrip(Vector3.up, Quaternion.identity));
+            target.SetGripIn(ViewerHoldContext.Throw, false, new ItemGrip(Vector3.up, Quaternion.identity));
 
             Assert.IsTrue(target.Paste(ViewerHoldContext.ThrowUnder, source.Capture()));
 
-            Assert.IsTrue(target.HasThrowUnder);
-            Assert.AreEqual(Vector3.forward, target.ThrowUnderGrip.Position);
-            Assert.AreEqual(Vector3.up, target.ThrowGrip.Position, "the grip from above stays");
+            Assert.IsTrue(target.HasOwnGrip(ViewerHoldContext.ThrowUnder));
+            Assert.AreEqual(Vector3.forward, target.GripIn(ViewerHoldContext.ThrowUnder, false).Position);
+            Assert.AreEqual(Vector3.up, target.GripIn(ViewerHoldContext.Throw, false).Position, "the grip from above stays");
 
             Assert.IsTrue(target.Paste(ViewerHoldContext.ThrowUnder, CreateEdit().Capture()));
-            Assert.IsFalse(target.HasThrowUnder, "a copy of an item with none pastes as none");
+            Assert.IsFalse(target.HasOwnGrip(ViewerHoldContext.ThrowUnder), "a copy of an item with none pastes as none");
         }
 
         // Which hold, which situation
@@ -798,7 +831,7 @@ namespace EditorTests
         public void History_UndoGivesTheStateBefore_RedoTheStateAfter()
         {
             ViewerHoldEdit edit = CreateEdit(new Vector3(0.1f, 0f, 0f));
-            ViewerHoldHistory history = new();
+            ViewerUndo<ViewerHoldSnapshot> history = new();
             ViewerHoldSnapshot before = Snap(edit);
 
             edit.SetGrip(false, new ItemGrip(new Vector3(0.5f, 0f, 0f), Quaternion.identity));
@@ -824,7 +857,7 @@ namespace EditorTests
         public void History_AStepThatChangedNothing_IsNotKept()
         {
             ViewerHoldEdit edit = CreateEdit();
-            ViewerHoldHistory history = new();
+            ViewerUndo<ViewerHoldSnapshot> history = new();
 
             history.Push("grip", Snap(edit), Snap(edit), 0f, false);
 
@@ -835,7 +868,7 @@ namespace EditorTests
         public void History_ANewEditDropsWhatCouldBeRedone()
         {
             ViewerHoldEdit edit = CreateEdit();
-            ViewerHoldHistory history = new();
+            ViewerUndo<ViewerHoldSnapshot> history = new();
             ViewerHoldSnapshot start = Snap(edit);
             edit.OwnStyle = HoldStyle.Soda;
             history.Push("hold style", start, Snap(edit), 0f, false);
@@ -854,7 +887,7 @@ namespace EditorTests
         public void History_StepsOfTheSameKindInAMoment_AreOneStep_ButNotAfterAPause()
         {
             ViewerHoldEdit edit = CreateEdit();
-            ViewerHoldHistory history = new();
+            ViewerUndo<ViewerHoldSnapshot> history = new();
             ViewerHoldSnapshot start = Snap(edit);
 
             for (int i = 1; i <= 5; i++)
@@ -873,7 +906,7 @@ namespace EditorTests
             history.Push("grip", late, Snap(edit), 0.5f, true);
             ViewerHoldSnapshot later = Snap(edit);
             edit.SetGrip(false, new ItemGrip(Vector3.zero, Quaternion.identity));
-            history.Push("grip", later, Snap(edit), 0.5f + ViewerHoldHistory.JoinSeconds + 1f, true);
+            history.Push("grip", later, Snap(edit), 0.5f + ViewerUndo<ViewerHoldSnapshot>.JoinSeconds + 1f, true);
 
             Assert.AreEqual(2, history.UndoCount, "a pause starts a new step");
         }
@@ -882,15 +915,15 @@ namespace EditorTests
         public void History_KeepsOnlyTheMostRecentSteps()
         {
             ViewerHoldEdit edit = CreateEdit();
-            ViewerHoldHistory history = new();
-            for (int i = 0; i < ViewerHoldHistory.Capacity + 25; i++)
+            ViewerUndo<ViewerHoldSnapshot> history = new();
+            for (int i = 0; i < ViewerUndo<ViewerHoldSnapshot>.DefaultCapacity + 25; i++)
             {
                 ViewerHoldSnapshot before = Snap(edit);
                 edit.SetGrip(false, new ItemGrip(new Vector3((i + 1) * 0.001f, 0f, 0f), Quaternion.identity));
                 history.Push("grip", before, Snap(edit), i * 10f, false);
             }
 
-            Assert.AreEqual(ViewerHoldHistory.Capacity, history.UndoCount);
+            Assert.AreEqual(ViewerUndo<ViewerHoldSnapshot>.DefaultCapacity, history.UndoCount);
         }
 
         [Test]
@@ -898,7 +931,7 @@ namespace EditorTests
         {
             ViewerHoldEdit first = CreateEdit(new Vector3(0.1f, 0f, 0f));
             ViewerHoldEdit second = CreateEdit(new Vector3(0.2f, 0f, 0f));
-            ViewerHoldHistory history = new();
+            ViewerUndo<ViewerHoldSnapshot> history = new();
 
             ViewerHoldSnapshot a = Snap(first);
             first.SetGrip(false, new ItemGrip(Vector3.one, Quaternion.identity));
@@ -920,14 +953,14 @@ namespace EditorTests
             ViewerHoldEdit edit = CreateEdit();
             ViewerHoldState before = edit.Capture();
 
-            edit.SetThrowGrip(false, new ItemGrip(Vector3.up, Quaternion.identity));
+            edit.SetGripIn(ViewerHoldContext.Throw, false, new ItemGrip(Vector3.up, Quaternion.identity));
             edit.OwnStyle = HoldStyle.Candle;
             ViewerHoldState after = edit.Capture();
             Assert.IsFalse(before.Same(after));
 
             edit.Restore(before);
 
-            Assert.IsFalse(edit.HasThrow);
+            Assert.IsFalse(edit.HasOwnGrip(ViewerHoldContext.Throw));
             Assert.AreEqual(HoldStyle.Auto, edit.OwnStyle);
             Assert.IsTrue(edit.Capture().Same(before));
         }

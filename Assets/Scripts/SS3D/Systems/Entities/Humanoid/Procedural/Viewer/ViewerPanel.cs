@@ -39,9 +39,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// <summary>H: shows or hides the panel (the Item holds mode has a panel of its own, which H hides instead).</summary>
         internal void Toggle()
         {
-            if (_viewer.HoldSetup.Active)
+            if (_viewer.Workbench.Active)
             {
-                _viewer.HoldSetup.TogglePanel();
+                _viewer.Workbench.TogglePanel();
                 return;
             }
 
@@ -57,9 +57,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// <summary>True when <paramref name="screen"/> (Input System pixels, origin bottom left) is over the panel.</summary>
         internal bool IsOver(Vector2 screen)
         {
-            if (_viewer.HoldSetup.Active)
+            if (_viewer.Workbench.Active)
             {
-                return _viewer.HoldSetup.IsOverPanel(screen);
+                return _viewer.Workbench.IsOverPanel(screen);
             }
 
             return _showPanel && _panelRect.Contains(new Vector2(screen.x, Screen.height - screen.y));
@@ -75,11 +75,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             // The mode changes between events, not in the middle of one: every event of a frame needs the same controls.
             if (_pendingMode.HasValue && Event.current.type == EventType.Layout)
             {
-                _viewer.HoldSetup.SetMode(_pendingMode.Value);
+                _viewer.Workbench.SetMode(_pendingMode.Value);
                 _pendingMode = null;
             }
 
-            if (_viewer.HoldSetup.Active)
+            if (_viewer.Workbench.Active)
             {
                 // The Item holds and Objects modes draw their own panel (UI Toolkit), not this window.
                 return;
@@ -99,7 +99,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             }
 
             ViewerGui.Section("Mode");
-            int mode = (int)_viewer.HoldSetup.Mode;
+            int mode = (int)_viewer.Workbench.Mode;
             int picked = GUILayout.Toolbar(mode, ModeNames);
             if (picked != mode)
             {

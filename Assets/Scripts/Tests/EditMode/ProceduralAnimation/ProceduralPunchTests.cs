@@ -211,6 +211,33 @@ namespace EditorTests
             Assert.That(nearest, Is.LessThan(0.04f), "The fist never reached what it struck.");
         }
 
+        /// <summary>The bow comes in over the windup: it once came whole in the frame before the strike.</summary>
+        [TestCase(0.15f, 0f, 0.55f, TestName = "Punch_BowsToTheFloorOverTheWindup")]
+        [TestCase(0.1f, 1.3f, 0.8f, TestName = "Punch_BowsToAChestOutOfReachOverTheWindup")]
+        public void Punch_BowsOverTheWindup(float x, float y, float z)
+        {
+            Vector3 target = new(x, y, z);
+            float largest = 0f;
+            Quaternion last = Quaternion.identity;
+            using (ProceduralBodyProbe probe = new())
+            {
+                probe.Run(new ProceduralBodyProbe.Script
+                {
+                    Name = "PunchBow",
+                    Seconds = 1.2f,
+                    CombatAt = time => Punching(time, true, target),
+                    Observe = (time, body) =>
+                    {
+                        Quaternion chest = body.Rig.Chest.rotation;
+                        largest = time >= PunchAt ? Mathf.Max(largest, Quaternion.Angle(last, chest)) : 0f;
+                        last = chest;
+                    },
+                });
+            }
+
+            Assert.That(largest, Is.LessThan(20f), "The torso bowed in one frame.");
+        }
+
         [Test]
         public void Punch_WithNothingToStrike_LeavesTheOtherArmStill()
         {
