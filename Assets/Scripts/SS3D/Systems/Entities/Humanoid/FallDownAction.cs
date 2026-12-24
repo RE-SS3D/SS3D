@@ -2,6 +2,7 @@ using FishNet.Connection;
 using FishNet.Object;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
+using SS3D.Systems.Health;
 using SS3D.Systems.Inputs;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -13,7 +14,7 @@ namespace SS3D.Systems.Entities.Humanoid
     /// The server decides: a standing body on a floor falls as in any timed knockdown, whose time this keeps from running out,
     /// so a stun, a hit or the wind still adds its own time and health still takes the body over.
     /// </summary>
-    /// <remarks>No RequireComponent: OfflineHumanoid strips a copy's networked parts in any order.</remarks>
+    [RequireComponent(typeof(Ragdoll))]
     public sealed class FallDownAction : NetworkBehaviour
     {
         /// <summary>The least time on the floor, seconds: a second press before it gets up only then.</summary>
@@ -30,12 +31,17 @@ namespace SS3D.Systems.Entities.Humanoid
         private readonly RequestLimiter _limiter = new(MaxRequestsPerSecond);
 
         private Ragdoll _ragdoll;
+        private HumanHealthController _health;
         private InputAction _key;
 
         /// <summary>Server: the body lies down because its player chose to, until they choose to get up.</summary>
         public bool StaysDown { get; private set; }
 
-        private void Awake() => _ragdoll = GetComponent<Ragdoll>();
+        private void Awake()
+        {
+            _ragdoll = GetComponent<Ragdoll>();
+            _health = GetComponent<HumanHealthController>();
+        }
 
         public override void OnStopServer()
         {
@@ -73,8 +79,9 @@ namespace SS3D.Systems.Entities.Humanoid
                 return;
             }
 
-            // Critical, Downed or death took the body over: getting up is no longer the player's choice.
-            if (!_ragdoll.IsKnockdownTimed)
+            // Critical or death took the body over. Downed waits for the knockdown to run out (HealthBodyPresentation), so
+            // the hold ends here for it: the body then lies Downed and crawls without another press.
+            if (!_ragdoll.IsKnockdownTimed || (_health != null && _health.Snapshot.State == HealthState.Downed))
             {
                 StaysDown = false;
                 return;

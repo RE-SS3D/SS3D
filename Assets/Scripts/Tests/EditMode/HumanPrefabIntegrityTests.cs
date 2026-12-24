@@ -138,5 +138,17 @@ namespace EditorTests
             Assert.AreSame(prefab.GetComponent<FishNet.Object.NetworkObject>(), drag.GetComponentInParent<FishNet.Object.NetworkObject>(true),
                 "BodyDraggable must sit on the root NetworkObject.");
         }
+
+        [Test]
+        public void HumanPrefab_CanFallByChoice_AndItsNetworkObjectListsTheAction()
+        {
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(HumanPrefabPath);
+            Assert.IsNotNull(prefab, $"Could not load prefab at {HumanPrefabPath}");
+
+            Assert.IsTrue(prefab.TryGetComponent(out SS3D.Systems.Entities.Humanoid.FallDownAction action),
+                "Human.prefab must have FallDownAction on its root (Run All Human Prefab Recipes).");
+            CollectionAssert.Contains(prefab.GetComponent<FishNet.Object.NetworkObject>().NetworkBehaviours, action,
+                "The root NetworkObject must list FallDownAction (FallDownActionPrefabSetup).");
+        }
     }
 }

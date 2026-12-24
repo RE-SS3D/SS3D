@@ -122,6 +122,31 @@ namespace SS3D.Tests
                 "After the stun the body lies in the crawl state");
         }
 
+        // Guards: a body lying there by its player's choice that is shot Downed lets go on its own and can crawl, with no second
+        // press (independent review of #1984: the hold kept the knockdown running, and Downed waits for that to end).
+        // Not cheaper because: the hold, the knockdown's end and health's Downed meet only on a live server body.
+        [UnityTest]
+        public IEnumerator BodyLyingByChoice_ShotDowned_CrawlsWithoutAnotherPress()
+        {
+            ChangesRoom = true; // The burst bleeds it, and the warm blood warms the room.
+            Entity dummy = SpawnDummy();
+            yield return Undress(dummy);
+            HumanHealthController health = dummy.GetComponentInChildren<HumanHealthController>();
+            Ragdoll ragdoll = dummy.GetComponent<Ragdoll>();
+            FallDownAction fall = dummy.GetComponent<FallDownAction>();
+
+            fall.ServerToggle();
+            yield return Hold(FallDownAction.MinSeconds + 0.5f);
+            Assert.IsTrue(fall.StaysDown && ragdoll.IsKnockedDown, "The body lies there by choice");
+
+            Burst(health, 7);
+            yield return WaitFor(() => health.Snapshot.State == HealthState.Downed, "seven M4 rounds put the dummy down", SettleSeconds);
+            yield return WaitFor(() => ragdoll.IsDowned && !ragdoll.IsFallingDowned, "the body lies Downed without another press",
+                RagdollFallSeconds + GetUpAnimation.BlendInSeconds);
+            Assert.IsFalse(fall.StaysDown, "Health has taken the body over");
+            Assert.IsTrue(dummy.GetComponent<HumanoidBodyStateMachine>().Capabilities.CanMove, "A Downed body can crawl");
+        }
+
         [UnityTest]
         public IEnumerator HardsuitDummy_TakesMoreRoundsToGoDown()
         {
