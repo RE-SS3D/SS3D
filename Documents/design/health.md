@@ -154,6 +154,9 @@ Organized by tier, and by how immediate the fix is — field treatment anyone ca
 - Antitoxin — chemically reduces toxin damage directly, doesn't require liver/kidney function to work
 - Blood transfusion / IV — restores blood volume directly, which also lowers the floor under shock (§4)
 - Painkillers — slow the buildup of shock for a while. The cost is that they also dull the pain you feel, so new wounds go less noticed: you can bleed out feeling fine. Too much is an overdose. This trade-off is the point: a painkiller is a choice, not a pure buff.
+- Medicine in the blood — a chemist's pills and injections heal wounds, burns, oxygen debt, blood loss and the brain over a minute or two, across the whole body (`chemistry.md` §8)
+- Epinephrine — keeps a critical patient from getting worse while it lasts: the heart and brain stop failing. It cures nothing and doesn't restart a heart. /tg/'s `epinephrine` (`code/modules/reagents/chemistry/reagents/medicine_reagents.dm`)
+- Sedation — enough morphine puts a patient to sleep; it wears off by itself and harms no organ (`chemistry.md` §8). Others see someone passed out, as with drink
 - Stimulants (adrenaline) — for a short time, shock can't put you Downed. When the stimulant wears off, the shock held back arrives as a crash. It's the "fight through it" button, and a natural part of an operative's kit as a medipen.
 
 ### Surgical treatment (medbay-grade)
@@ -238,6 +241,6 @@ A gunfight, where shock does the work:
 - A per-limb and organ readout on self-examine (§7: sentences only)
 - Genetic/DNA damage and radiation mutations
 - Nutrition/hunger specifics — already an existing alert, untouched here
-- Sedatives that put a patient to sleep, and drug interactions beyond the painkiller and stimulant in §6
+- Drug interactions beyond the painkiller, epinephrine, sedation and stimulant in §6
 - Medical machines that heal a patient over time, starting with the **cryo pod**: a chilled tank that heals whoever lies in it. A later medical machine, and not `cryogenics.md`'s cryostorage, which only pauses a character leaving the round
 

@@ -26,7 +26,7 @@ The machines that make and move reagents ([chemistry.md](../../design/chemistry.
 ## Extension points
 
 - **A new dispenser**: a prefab with `ReagentDispenser`, its taps and kelvin; add it to `DispenserPrefabSetup`. Taps are reagent ids; an unknown one logs and pours nothing.
-- **Grinder, pill press** ([chemistry.md](../../design/chemistry.md) §10) belong here, beside the dispenser.
+- **Grinder, heater, ChemMaster** ([chemistry.md](../../design/chemistry.md) §10) belong here, beside the dispenser.
 
 ## Pitfalls
 
