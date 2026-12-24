@@ -12,19 +12,22 @@ namespace SS3D.Systems.Gamemodes
         public readonly bool HasBody;
         /// <summary>The body is dead (<c>health.md</c> §4). In this codebase a ghost always means a dead body.</summary>
         public readonly bool Dead;
+        /// <summary>The body is handcuffed: alive, but out of the fight until somebody frees it.</summary>
+        public readonly bool Restrained;
         /// <summary>The player is connected. SSD bodies stay in the fight (Decision 16), so the rules ignore this.</summary>
         public readonly bool Connected;
 
-        public OperativeBody(string ckey, bool hasBody, bool dead, bool connected = true)
+        public OperativeBody(string ckey, bool hasBody, bool dead, bool connected = true, bool restrained = false)
         {
             Ckey = ckey;
             HasBody = hasBody;
             Dead = dead;
             Connected = connected;
+            Restrained = restrained;
         }
 
-        /// <summary>Still in the fight: a body that is not dead. Restraint is ignored until it exists (Decision 16).</summary>
-        public bool IsUp => HasBody && !Dead;
+        /// <summary>Still in the fight: a body neither dead nor handcuffed (antagonist-content.md §6).</summary>
+        public bool IsUp => HasBody && !Dead && !Restrained;
     }
 
     /// <summary>What the Nuke Ops rules read at a trigger: the squad and who carries the disk.</summary>
@@ -51,7 +54,7 @@ namespace SS3D.Systems.Gamemodes
     /// </summary>
     public static class NukeOpsRules
     {
-        public const string SquadOutReason = "Every operative is dead.";
+        public const string SquadOutReason = "Every operative is dead or in handcuffs.";
         public const string TimerDiskHeldReason = "Time ran out with the disk in operative hands.";
         public const string TimerDiskInDeviceReason = "Time ran out with the disk loaded in the device.";
         public const string TimerDiskSafeReason = "Time ran out with the disk still on the station.";

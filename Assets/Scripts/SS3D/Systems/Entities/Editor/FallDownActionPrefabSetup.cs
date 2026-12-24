@@ -40,8 +40,8 @@ namespace SS3D.Systems.Entities.Editor
             }
         }
 
-        /// <summary>Appends the action to the NetworkObject's serialized behaviours; false when it is listed already.</summary>
-        private static bool List(NetworkObject networkObject, FallDownAction action)
+        /// <summary>Appends a behaviour of the root to the NetworkObject's serialized behaviours; false when it is listed already.</summary>
+        internal static bool List(NetworkObject networkObject, NetworkBehaviour action)
         {
             SerializedObject owner = new(networkObject);
             SerializedProperty behaviours = owner.FindProperty("NetworkBehaviours");

@@ -12,6 +12,8 @@ using SS3D.Systems.Electricity;
 using SS3D.Systems.Entities.Observing;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Entities;
+using SS3D.Systems.Inventory.Restraints;
 using SS3D.Systems.Tile.MapEditor;
 using System.Collections.Generic;
 using UnityEngine;
@@ -181,11 +183,15 @@ namespace SS3D.UI.MachineInterface
         /// <summary>Server: the viewer is an admin ghost with Admin Interact on: the machine's lock does not stop them.</summary>
         protected bool ViewerBypassesLocks(NetworkConnection conn) => conn != null && _lockBypassViewers.Contains(conn);
 
+        /// <summary>Server: handcuffs went on the viewer after the screen was opened: they can read it, not work it.</summary>
+        private bool IsCuffedBody(NetworkConnection conn) => !IsGhostViewer(conn)
+            && SubSystems.TryGet(out EntitySubSystem entities) && entities.TryGetOwnedEntity(conn, out Entity entity) && BodyRestraint.Holds(entity);
+
         [AuthorityCheck(AuthorityKind.Viewer)]
         [ServerRpc(RequireOwnership = false)]
         public void CmdSetControl(byte controlId, bool value, NetworkConnection conn = null)
         {
-            if (conn == null || !conn.IsValid || !_viewers.Contains(conn) || _readOnlyViewers.Contains(conn) || !ScreenPowered)
+            if (conn == null || !conn.IsValid || !_viewers.Contains(conn) || _readOnlyViewers.Contains(conn) || IsCuffedBody(conn) || !ScreenPowered)
             {
                 return;
             }
@@ -203,7 +209,7 @@ namespace SS3D.UI.MachineInterface
         [ServerRpc(RequireOwnership = false)]
         public void CmdSetNumericControl(byte controlId, float delta, NetworkConnection conn = null)
         {
-            if (conn == null || !conn.IsValid || !_viewers.Contains(conn) || _readOnlyViewers.Contains(conn) || !RpcInput.IsFinite(delta) || !ScreenPowered)
+            if (conn == null || !conn.IsValid || !_viewers.Contains(conn) || _readOnlyViewers.Contains(conn) || IsCuffedBody(conn) || !RpcInput.IsFinite(delta) || !ScreenPowered)
             {
                 return;
             }
@@ -221,7 +227,7 @@ namespace SS3D.UI.MachineInterface
         [ServerRpc(RequireOwnership = false)]
         public void CmdSetActionControl(byte controlId, int value, NetworkConnection conn = null)
         {
-            if (conn == null || !conn.IsValid || !_viewers.Contains(conn) || _readOnlyViewers.Contains(conn) || !ScreenPowered)
+            if (conn == null || !conn.IsValid || !_viewers.Contains(conn) || _readOnlyViewers.Contains(conn) || IsCuffedBody(conn) || !ScreenPowered)
             {
                 return;
             }

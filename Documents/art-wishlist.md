@@ -74,8 +74,6 @@ Importing is developer work, not art work; it's listed here so nobody models the
 | Model | Where | What it's for |
 |---|---|---|
 | `consoles` | SS3D-Art | Captain: call, and recall, the evacuation shuttle (CAP6)<br>Captain: make a station announcement from the communications console (CAP5)<br>Captain: grant or revoke a crew member's access at the ID console (CAP8)<br>Medical Doctor: find the injured: crew monitor console reading suit sensors (DOC7)<br>Station Engineer: see which rooms lack power from a console (ENG13) |
-| `cablerestraints` | SS3D-Art | security: handcuff someone (C7)<br>Security Officer: handcuff a downed or stunned suspect (SEC3) |
-| `handcuffs` | SS3D-Art | security: handcuff someone (C7)<br>Security Officer: handcuff a downed or stunned suspect (SEC3) |
 | `bulldogshotgun` | SS3D-Art | uplink stock: firearms, ammo, explosives, melee, wearables, medicine (N14) |
 | `Cargo Cap.fbx` | *old Google Drive* | Cargo Technician: join as Cargo Technician: Cargo + Maintenance access, cargo jumpsuit, headset, spawn in the cargo bay (CGO1) |
 | `Cargo Technician Jumpsuit.fbx` | *old Google Drive* | Cargo Technician: join as Cargo Technician: Cargo + Maintenance access, cargo jumpsuit, headset, spawn in the cargo bay (CGO1) |

@@ -74,6 +74,7 @@ namespace SS3D.Systems.Audio.Editor
             { "SecurityPistol", ItemCollisionMaterial.Metal },
             { "Flamethrower", ItemCollisionMaterial.Metal },
             { "StunBaton", ItemCollisionMaterial.Metal },
+            { "Handcuffs", ItemCollisionMaterial.Metal },
             { "PortableDefibrillator", ItemCollisionMaterial.Plastic },
             { "Capacitor", ItemCollisionMaterial.Metal },
             { "MatterBin", ItemCollisionMaterial.Metal },

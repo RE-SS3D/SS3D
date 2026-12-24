@@ -255,9 +255,9 @@ namespace SS3D.Systems.Entities.Humanoid
             ProcessPlayerInput(publishSpeed: !floating);
             if (BodyStateMachine != null && BodyStateMachine.Snapshot.IsBeingDragged)
             {
-                if (BodyRagdoll != null && BodyRagdoll.IsDowned)
+                if (BodyDraggable.HoldsStill(this, BodyRagdoll))
                 {
-                    // A dragged Downed body holds still: the rope moves it (M15 Decision 14).
+                    // A dragged Downed or cuffed body holds still: the rope moves it (M15 Decision 14).
                     Input = Vector2.zero;
                 }
                 else if (Input.sqrMagnitude > 0.0001f && TryGetComponent(out BodyDraggable draggable))

@@ -18,6 +18,7 @@ using SS3D.Systems.Inputs;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Inventory.Restraints;
 using SS3D.Systems.Rounds;
 using SS3D.Systems.Rounds.Events;
 using SS3D.Systems.Stamina;
@@ -451,10 +452,7 @@ namespace SS3D.UI.MainHud
             RefreshAlerts();
         }
 
-        /// <summary>
-        /// Pushes the debug override when set; otherwise maps the bound player's health snapshot onto
-        /// health hazard fields (other hazards stay <see cref="AlertSeverity.None"/>).
-        /// </summary>
+        /// <summary>Pushes the debug override when set; otherwise the bound player's state (<see cref="AlertStackMapping"/>).</summary>
         private void RefreshAlerts()
         {
             if (_view == null)
@@ -607,6 +605,7 @@ namespace SS3D.UI.MainHud
             _inventory = _localPlayer.GetComponentInChildren<HumanInventory>();
             _hands = _localPlayer.GetComponentInChildren<Hands>();
             DragRegistry.Changed += RefreshHandMarks;
+            BodyRestraint.LocalChanged += RefreshAlerts;
             TwoHandedWeaponRules.ReservationChanged += RefreshHandMarks;
             if (_hands != null)
             {
@@ -677,6 +676,7 @@ namespace SS3D.UI.MainHud
             _stamina = null;
             _inventory = null;
             DragRegistry.Changed -= RefreshHandMarks;
+            BodyRestraint.LocalChanged -= RefreshAlerts;
             TwoHandedWeaponRules.ReservationChanged -= RefreshHandMarks;
             if (_hands != null)
             {

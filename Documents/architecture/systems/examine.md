@@ -59,7 +59,7 @@ Paths are under `Assets/Scripts/SS3D/Systems/` unless they start with `UI/` (`As
 - `SimpleExaminable` / `ImageExaminable` / multiple `IExamineContentProvider`s on one GameObject. An item needs no examinable: any component implementing the provider on the item root is read. Mark fine print `ExamineBand.Close`; tag state words `<k=good|warn|danger>`; add the key with its English to `AddExamineFeedbackKeys`. For a line on things that carry no component of yours, such as any floor tile, register one provider with `ExamineContentResolver.AddEverywhere` (the liquid on a tile, [liquids](liquids.md)).
 - Character health: extend `CharacterExamineHealthBuilder` (no Human prefab component).
 - `ExamineSubSystem.SetCursorLabelOverride(text)`: while non-null the hover badge shows that text and examines nothing (detailed examine off; empty hides the badge). The Map Editor uses it to name what Edit is about to place; it must pass null when it closes.
-- Follow-ups: obscured-slot filtering; restrained loot; StoragePanel foreign-loot; medical scanner (virology).
+- Follow-ups: obscured-slot filtering; StoragePanel foreign-loot; medical scanner (virology).
 
 ## Pitfalls
 

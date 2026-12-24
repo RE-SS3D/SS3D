@@ -10,6 +10,7 @@ using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Events;
 using SS3D.Systems.GameModes.Modes;
 using SS3D.Systems.GameModes.Events;
+using SS3D.Systems.Inventory.Restraints;
 using SS3D.Systems.Rounds;
 using SS3D.Systems.Rounds.Events;
 using UnityEngine;
@@ -113,10 +114,13 @@ namespace SS3D.Systems.Gamemodes
                 entities.ServerSpawnedPlayersChanged -= HandleSpawnedPlayersChanged;
                 entities.ServerSpawnedPlayersChanged += HandleSpawnedPlayersChanged;
             }
+
+            BodyRestraint.ServerCuffed -= HandleSpawnedPlayersChanged;
+            BodyRestraint.ServerCuffed += HandleSpawnedPlayersChanged;
         }
 
         /// <summary>
-        /// An entity changed (a death, a destroyed body, a join): checks the mode's end condition, e.g. the
+        /// An entity changed (a death, a destroyed body, a join, handcuffs): checks the mode's end condition, e.g. the
         /// Nuke Ops crew win (Decision 17). Only while the round is Ongoing.
         /// </summary>
         private void HandleSpawnedPlayersChanged()
@@ -212,6 +216,13 @@ namespace SS3D.Systems.Gamemodes
             return _gamemode.OutcomeObjectives();
         }
 
+        /// <summary>A session can end mid-round, with the gamemode never finalized.</summary>
+        protected override void OnDestroyed()
+        {
+            BodyRestraint.ServerCuffed -= HandleSpawnedPlayersChanged;
+            base.OnDestroyed();
+        }
+
         /// <summary>
         /// Finalizes the gamemode.
         /// </summary>
@@ -226,6 +237,8 @@ namespace SS3D.Systems.Gamemodes
             {
                 entities.ServerSpawnedPlayersChanged -= HandleSpawnedPlayersChanged;
             }
+
+            BodyRestraint.ServerCuffed -= HandleSpawnedPlayersChanged;
 
             _gamemode.OnInitialized -= HandleGamemodeInitialized;
             _gamemode.OnFinished -= HandleGamemodeFinalized;

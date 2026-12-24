@@ -1,0 +1,83 @@
+using FishNet.Object;
+using SS3D.Interactions;
+using SS3D.Interactions.Extensions;
+using SS3D.Interactions.Interfaces;
+using UnityEngine;
+
+namespace SS3D.Systems.Inventory.Restraints
+{
+    /// <summary>
+    /// The steps that put cuffs on someone and take them off again: they run under any intent, are told to those near, and
+    /// stop when either of the two moves (/tg/'s <c>do_after</c> on a target).
+    /// </summary>
+    public abstract class RestraintInteraction : DelayedInteraction, IInteraction, INarratedInteraction, IAnyIntentInteraction
+    {
+        /// <summary>The visibility levels (<c>ActionVisibility</c>).</summary>
+        protected const byte Public = 0;
+
+        private string _line;
+        private Transform _other;
+        private Vector3 _otherStart;
+
+        protected RestraintInteraction(float seconds)
+        {
+            Delay = seconds;
+            CheckInterval = 0.25f;
+        }
+
+        /// <summary>Above a held item's other verbs on a person, so the click that carries cuffs cuffs.</summary>
+        public virtual int Priority => 45;
+
+        public override Sprite GetIcon(InteractionEvent interactionEvent) =>
+            InteractionIconLookup.Get(SS3D.Data.Generated.InteractionIcons.Restrain);
+
+        public override bool Start(InteractionEvent interactionEvent, InteractionReference reference)
+        {
+            _other = Body(interactionEvent) is { } body && !IsOwn(interactionEvent, body) ? body.transform : null;
+            _otherStart = _other != null ? _other.position : Vector3.zero;
+            return base.Start(interactionEvent, reference);
+        }
+
+        public override void Cancel(InteractionEvent interactionEvent, InteractionReference reference)
+        {
+        }
+
+        public bool TryGetNarration(InteractionEvent interactionEvent, out InteractionNarration narration)
+        {
+            narration = default;
+            if (_line == null)
+            {
+                return false;
+            }
+
+            narration = new InteractionNarration(_line, Public, InteractionNarration.ActorOf(interactionEvent),
+                InteractionNarration.TargetOf(interactionEvent), null, float.NaN);
+            _line = null;
+            return true;
+        }
+
+        protected override DelayedCancelReason ResolveCannotInteractReason(InteractionEvent interactionEvent) =>
+            OtherMoved ? DelayedCancelReason.Moved : DelayedCancelReason.Interrupted;
+
+        protected bool OtherMoved =>
+            HasStarted && _other != null && !InteractionExtensions.CharacterMoveCheck(_otherStart, _other.position);
+
+        protected static BodyRestraint Body(InteractionEvent interactionEvent) => interactionEvent.Target as BodyRestraint;
+
+        protected static bool IsOwn(InteractionEvent interactionEvent, BodyRestraint body)
+        {
+            NetworkObject actor = InteractionNarration.ActorOf(interactionEvent);
+            return actor != null && actor == body.NetworkObject;
+        }
+
+        /// <summary>The line the runtime asks for once this step's start returns.</summary>
+        protected void Say(string key) => _line = key;
+
+        /// <summary>The line for the end of the step, told at once.</summary>
+        protected void SayNow(InteractionEvent interactionEvent, string key)
+        {
+            _line = key;
+            InteractionNarration.TryRaise(this, interactionEvent);
+        }
+    }
+}

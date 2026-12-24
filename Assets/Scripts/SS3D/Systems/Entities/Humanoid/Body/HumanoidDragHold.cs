@@ -2,6 +2,7 @@ using FishNet.Object;
 using SS3D.Systems.Entities.Dragging;
 using SS3D.Systems.Entities.Humanoid.Procedural;
 using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Inventory.Restraints;
 using UnityEngine;
 
 namespace SS3D.Systems.Entities.Humanoid
@@ -63,6 +64,7 @@ namespace SS3D.Systems.Entities.Humanoid
         private readonly DragObjectGrip _carriedGrip = new();
         private Figure _held;
         private Ragdoll _heldRagdoll;
+        private BodyRestraint _heldRestraint;
         private HandSide _side;
         private int _heldLimb = -1;
         private readonly float[] _distances = new float[HumanoidLimbs.Count];
@@ -152,6 +154,7 @@ namespace SS3D.Systems.Entities.Humanoid
             _target = null;
             _held = null;
             _heldRagdoll = null;
+            _heldRestraint = null;
         }
 
         private void Take(BodyDraggable target)
@@ -160,6 +163,7 @@ namespace SS3D.Systems.Entities.Humanoid
             _target = target;
             _held = Figure.Of(target.GetComponent<Animator>());
             _heldRagdoll = target.GetComponent<Ragdoll>();
+            _heldRestraint = target.GetComponent<BodyRestraint>();
             _heldLimb = -1;
             _hasHandPoint = false;
             _loose.Reset();
@@ -255,6 +259,12 @@ namespace SS3D.Systems.Entities.Humanoid
             {
                 // Physics has these bones: hands off.
                 return limbs.End(_heldLimb).position;
+            }
+
+            if (_heldRestraint != null && _heldRestraint.IsCuffed)
+            {
+                // The arms stay behind the back: the hand takes the prisoner by the elbow.
+                return limbs.Lower(_heldLimb).position;
             }
 
             _held.Begin();

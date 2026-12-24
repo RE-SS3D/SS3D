@@ -26,6 +26,7 @@ ITEMS = {
     'Stechkin': ('Items/Weapons/Ranged/Physical/Handguns/Stechkin', 'Stechkin', ['StechkinMagazine'], ['StechkinSlide']),
     'SecurityPistol': ('Items/Weapons/Ranged/Physical/Handguns/SecurityPistol', 'SecurityPistol', ['SecurityPistolMagazine'], []),
     'StunBaton': ('Items/Weapons/Melee/Blunt/StunBaton', 'StunBaton', [], []),
+    'Handcuffs': ('Items/Functional/Tools/Security/Handcuffs', 'handcuffs1', ['handcuffsSegmentL', 'HandcuffsSegmentR'], []),
     'Gauze': ('Items/Consumable/Chemical/Medications/Bandages', 'Gauze', [], []),
     'PortableDefibrillator': ('Items/Functional/Tools/Medical/PortableDefibrillator', 'PortableDefibrillator', [],
                               ['PortableDefibrillatorPaddle']),

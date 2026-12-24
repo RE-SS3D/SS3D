@@ -150,5 +150,22 @@ namespace EditorTests
             CollectionAssert.Contains(prefab.GetComponent<FishNet.Object.NetworkObject>().NetworkBehaviours, action,
                 "The root NetworkObject must list FallDownAction (FallDownActionPrefabSetup).");
         }
+
+        [Test]
+        public void HumanPrefab_CanBeHandcuffed_AndItsNetworkObjectListsTheRestraint()
+        {
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(HumanPrefabPath);
+            Assert.IsNotNull(prefab, $"Could not load prefab at {HumanPrefabPath}");
+
+            Assert.IsTrue(prefab.TryGetComponent(out SS3D.Systems.Inventory.Restraints.BodyRestraint restraint),
+                "Human.prefab must have BodyRestraint on its root (Run All Human Prefab Recipes).");
+            CollectionAssert.Contains(prefab.GetComponent<FishNet.Object.NetworkObject>().NetworkBehaviours, restraint,
+                "The root NetworkObject must list BodyRestraint (BodyRestraintPrefabSetup).");
+            SerializedObject look = new(restraint);
+            foreach (string field in new[] { "_leftCuff", "_rightCuff", "_cuffMaterial" })
+            {
+                Assert.IsNotNull(look.FindProperty(field).objectReferenceValue, $"BodyRestraint.{field}");
+            }
+        }
     }
 }

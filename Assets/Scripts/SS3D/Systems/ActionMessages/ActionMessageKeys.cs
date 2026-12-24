@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using SS3D.Systems.Inventory.Restraints;
 using SS3D.Systems.Substances;
 
 namespace SS3D.Systems.ActionMessages
@@ -318,6 +319,13 @@ namespace SS3D.Systems.ActionMessages
             { BatonNoCell, "The {2} has no power cell." },
             { BatonNoCharge, "The {2} is out of charge." },
             { BatonCharging, "The {2} is still charging." },
+            // Handcuffs (main-hud.md §7, /tg/ handcuffs.dm and carbon.dm).
+            { CuffInteraction.Trying, "{0} is trying to put handcuffs on {1}!" },
+            { CuffInteraction.Done, "{0} handcuffs {1}." },
+            { UncuffInteraction.Trying, "{0} is trying to take the handcuffs off {1}!" },
+            { UncuffInteraction.Done, "{0} takes the handcuffs off {1}." },
+            { StruggleInteraction.Trying, "{0} attempts to remove the handcuffs!" },
+            { StruggleInteraction.Done, "{0} manages to remove the handcuffs!" },
         };
 
         /// <summary>A creature petted (npcs.md §8, /tg/ <c>pet_bonus</c>): Ian by name, a corgi with "the".</summary>
@@ -344,10 +352,12 @@ namespace SS3D.Systems.ActionMessages
         public static bool IsGesture(string key) => key is PointAtPerson or PointAtThing or PointAtNothing or PointAtSelf;
 
         /// <summary>Lines where a target that is the viewer reads "you" instead of their name.</summary>
-        public static bool NamesViewerAsYou(string key) => key == PointAtPerson;
+        public static bool NamesViewerAsYou(string key) => key is PointAtPerson
+            or CuffInteraction.Trying or CuffInteraction.Done or UncuffInteraction.Trying or UncuffInteraction.Done;
 
         /// <summary>Lines aimed at the viewer that should outrank routine ones (action-messages.md §5).</summary>
-        public static bool IsHostile(string key) => key == TakeBlind || key == TakeOpen || key == PutOn || key == BatonStun;
+        public static bool IsHostile(string key) => key == TakeBlind || key == TakeOpen || key == PutOn || key == BatonStun
+            || key == CuffInteraction.Trying || key == CuffInteraction.Done;
 
         public static string EnglishFor(string key) => key != null && English.TryGetValue(key, out string text) ? text : null;
 

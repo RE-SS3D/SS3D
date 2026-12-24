@@ -1,6 +1,7 @@
 using System;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Health;
+using SS3D.Systems.Inventory.Restraints;
 using SS3D.UI.MainHud.Components;
 
 namespace SS3D.UI.MainHud
@@ -36,6 +37,7 @@ namespace SS3D.UI.MainHud
                 Invincible = EntityInvincibility.LocalPlayerInvincible ? AlertSeverity.Warning : AlertSeverity.None,
                 TankLow = ToAlertSeverity(atmos.TankLow),
                 Shock = ToAlertSeverity(health.Shock),
+                Restrained = BodyRestraint.IsLocalPlayerCuffed ? AlertSeverity.Warning : AlertSeverity.None,
                 Radiation = BodyRadiation.LocalPlayerIrradiated ? AlertSeverity.Warning : AlertSeverity.None,
             };
         }

@@ -7386,6 +7386,7 @@ GameObject:
   - component: {fileID: 2899402447174742125}
   - component: {fileID: 4718263559912047301}
   - component: {fileID: 2220222241937360486}
+  - component: {fileID: 705992978448343136}
   m_Layer: 11
   m_Name: Human
   m_TagString: Player
@@ -7500,6 +7501,7 @@ MonoBehaviour:
   - {fileID: 8818216694137164997}
   - {fileID: 2032574427462071784}
   - {fileID: 2220222241937360486}
+  - {fileID: 705992978448343136}
   InitializedParentNetworkBehaviour: {fileID: 0}
   InitializedNestedNetworkObjects:
   - {fileID: 4138789318277530234}
@@ -8258,6 +8260,24 @@ MonoBehaviour:
   _componentIndexCache: 38
   _addedNetworkObject: {fileID: 2930813178971533500}
   _networkObjectCache: {fileID: 2930813178971533500}
+--- !u!114 &705992978448343136
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6415765038646171405}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ccfee389cd5c291c88b66f2dc71f4264, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Inventory.Restraints.BodyRestraint
+  _componentIndexCache: 39
+  _addedNetworkObject: {fileID: 2930813178971533500}
+  _networkObjectCache: {fileID: 2930813178971533500}
+  _leftCuff: {fileID: 4300000, guid: 06cd0c0df1de89119852149f2c96cb2c, type: 2}
+  _rightCuff: {fileID: 4300000, guid: 6cb1e1d3ca546b1d2b84b526b357197c, type: 2}
+  _cuffMaterial: {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
 --- !u!1 &6418095482179841189
 GameObject:
   m_ObjectHideFlags: 0

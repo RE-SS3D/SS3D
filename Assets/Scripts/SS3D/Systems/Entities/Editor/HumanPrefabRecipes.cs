@@ -57,6 +57,7 @@ namespace SS3D.Systems.Entities.Editor
             bool jointLimitsSet = RagdollJointLimitsPrefabSetup.Wire();
             bool idHoldWired = IdHoldPrefabSetup.Wire();
             bool fallDownWired = FallDownActionPrefabSetup.Wire();
+            bool restraintWired = BodyRestraintPrefabSetup.Wire();
             HumanPrefabHygiene.ResyncNestedPrefabInstances();
 
             EditorUtility.DisplayDialog(
@@ -86,6 +87,7 @@ namespace SS3D.Systems.Entities.Editor
                 $"Ragdoll limb joint limits: {(jointLimitsSet ? "set" : "already set")}.\n" +
                 $"ID slot swing (IDHold): {(idHoldWired ? "added" : "already present")}.\n" +
                 $"Fall down by choice (FallDownAction): {(fallDownWired ? "wired" : "already wired")}.\n" +
+                $"Handcuffs (BodyRestraint): {(restraintWired ? "wired" : "already wired")}.\n" +
                 "Resynced Human.prefab against its body-part prefabs.",
                 "OK");
         }
@@ -121,6 +123,7 @@ namespace SS3D.Systems.Entities.Editor
             bool jointLimitsSet = RagdollJointLimitsPrefabSetup.Wire();
             bool idHoldWired = IdHoldPrefabSetup.Wire();
             bool fallDownWired = FallDownActionPrefabSetup.Wire();
+            bool restraintWired = BodyRestraintPrefabSetup.Wire();
             HumanPrefabHygiene.ResyncNestedPrefabInstances();
 
             UnityEngine.Debug.Log(
