@@ -15,8 +15,8 @@ namespace SS3D.Systems.Construction.Editor
     /// <summary>
     /// Tier-B recipe for one floor tile item per steel floor (D17 of 2026-11_construction-mvp1), from
     /// <see cref="ConstructionFloorTiles.Kinds"/>. Each non-grey kind is a copy of <c>FloorTile.prefab</c>
-    /// wearing its floor's material (the red carpet and the light floor their floor's mesh too), with its own prefab id, reference, item asset, Addressables entry and
-    /// Items database row; the map editor catalog is regenerated. Idempotent.
+    /// wearing its floor's material (and its floor's mesh, for <see cref="OwnMeshFloors"/>), with its own prefab id,
+    /// reference, item asset, Addressables entry and Items database row; the map editor catalog is regenerated. Idempotent.
     /// </summary>
     public static class FloorTileItemRecipe
     {
@@ -24,6 +24,9 @@ namespace SS3D.Systems.Construction.Editor
         public const string ItemFolder = "Assets/Content/WorldObjects/Items/Functional/Generic/";
         public const string ItemAssetFolder = "Assets/Content/Data/TileMap/Resources/Items/Functional/Materials/";
         public const string FloorFolder = "Assets/Content/WorldObjects/Structures/Floors/";
+
+        /// <summary>Floors whose loose tile wears the floor's own mesh. The rest are the plain tile in their colour.</summary>
+        private static readonly HashSet<string> OwnMeshFloors = new() { "FancyCarpetRed", "TileLight" };
 
         public static int SetupAll()
         {
@@ -66,7 +69,7 @@ namespace SS3D.Systems.Construction.Editor
                 }
 
                 ObjectAssetReference reference = Register(path, itemName, sourceItem, database);
-                Mesh customMesh = turf is "FancyCarpetRed" or ConstructionFloorTiles.LightFloor ? FloorMesh(turf) : null;
+                Mesh customMesh = OwnMeshFloors.Contains(turf) ? FloorMesh(turf) : null;
                 if (ApplyPrefab(path, itemName, displayName, reference, material, customMesh, wooden, created))
                 {
                     changed++;

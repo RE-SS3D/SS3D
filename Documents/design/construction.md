@@ -347,6 +347,7 @@ A paper engineering quick reference in the engineering closet is a possible late
 
 - **Doors.** Rebuilding or building a door needs electronics and access, which machine frames (§9a) don't cover. A destroyed door stays destroyed this pass
 - **Fabricators**: nothing prints boards or parts
+- **Making light floor tiles**, for later. They only come from prying up a light floor the map already has. /tg/ makes one from a glass sheet, five lengths of cable and an iron sheet (`code/datums/components/crafting/tiles.dm`)
 - **Repairing broken machines and furniture**: a broken one is built again (§9a, §9b)
 - **Eye damage from welding.** /tg/ hurts the eyes of anyone welding without protection (`tool_flash`). SS3D has no eye damage or blindness, so it waits for those, along with the welding mask and goggles that prevent it
 - **People doused in fuel**, whom /tg/'s lit welder sets alight. SS3D doesn't put fuel on people

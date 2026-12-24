@@ -46,9 +46,6 @@ namespace SS3D.Systems.Construction
             return false;
         }
 
-        /// <summary>The floor that lights its room (a <c>LightPower</c> fixture laid as a floor).</summary>
-        public const string LightFloor = "TileLight";
-
         /// <summary>
         /// Floor turf name, floor tile item name, item display name, and whether the item sounds like wood.
         /// The first row is the default. Items other than the first are built by <c>FloorTileItemRecipe</c>.
@@ -63,7 +60,7 @@ namespace SS3D.Systems.Construction
             ("TileWood", "FloorTileWood", "Wooden floor tile", true),
             ("FancyCarpetRed", "FloorTileCarpet", "Red carpet tile", true),
             ("TileCarpetGrimy", "FloorTileCarpetGrimy", "Grimy carpet tile", true),
-            (LightFloor, "FloorTileLight", "Light floor tile", false),
+            ("TileLight", "FloorTileLight", "Light floor tile", false),
         };
 
         /// <summary>Floors a crowbar refuses, with why. They stay put instead of vanishing.</summary>
