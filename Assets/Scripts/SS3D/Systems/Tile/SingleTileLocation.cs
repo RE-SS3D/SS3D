@@ -100,6 +100,12 @@ namespace SS3D.Systems.Tile
             PlacedObject = tileObject;
         }
 
+        public void AddPlacedObjectsTo(List<PlacedTileObject> into)
+        {
+            if (PlacedObject != null)
+                into.Add(PlacedObject);
+        }
+
         public List<PlacedTileObject> GetAllPlacedObject()
         {
             return PlacedObject != null ? 

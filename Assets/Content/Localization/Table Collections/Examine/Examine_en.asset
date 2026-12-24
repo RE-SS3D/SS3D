@@ -6435,6 +6435,22 @@ MonoBehaviour:
       shows the charge; give it room, the field is heavy up close.
     m_Metadata:
       m_Items: []
+  - m_Id: 313676337687633920
+    m_Localized: Grimy Carpet
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313676337746354176
+    m_Localized: Old green carpet, stained by years of boots.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313676342855016448
+    m_Localized: Light Floor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313676342855016449
+    m_Localized: A floor panel with a light under it, wired to the room's lighting.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

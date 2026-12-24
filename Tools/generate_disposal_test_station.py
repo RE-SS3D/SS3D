@@ -203,7 +203,7 @@ def build_shell(station):
             if x in (MIN_X - 1, MAX_X + 1) or z in (MIN_Z - 1, MAX_Z + 1) or cell in PILLARS:
                 if cell in pipes or cell in machines:
                     raise SystemExit(f"a wall stands on the disposals at {cell}")
-                station.place("SteelWall", cell)
+                station.place("DualGridSteelWall", cell)
             elif cell in machines or (cell not in pipes and cell not in BUILDING_AREA):
                 station.place("TileWhite", cell)
 
@@ -421,7 +421,8 @@ def envelope(station):
     return {"schemaVersion": SCHEMA_VERSION, "envelopeType": "station-template",
             "createdAt": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.0000000Z"),
             "gameVersion": "0.5.0",
-            "chunks": [chunk("tilemap", tilemap_payload(station)), chunk("areas", areas), chunk("spawn-points", spawns)]}
+            "chunks": [chunk("tilemap", tilemap_payload(station)), chunk("map-info", {"tags": ["experimental_walls"]}),
+                       chunk("areas", areas), chunk("spawn-points", spawns)]}
 
 
 def print_map(station):
@@ -430,7 +431,7 @@ def print_map(station):
     marks = (("DisposalBin", "U"), ("DisposalOutlet", "O"), ("DeliveryChute", "C"), ("DisposalPipeDispenser", "D"),
              ("SMES", "S"), ("APC", "A"), ("DisposalSorting", "F"), ("DisposalSortingFlipped", "F"),
              ("DisposalYJunction", "Y"), ("DisposalJunction", "J"), ("DisposalJunctionFlipped", "J"),
-             ("DisposalRotator", "R"), ("DisposalRotatorFlipped", "R"), ("DisposalPipes", "="), ("DisposalTrunk", "T"), ("SteelWall", "#"), ("TileWhite", "."), ("Plenum", ":"))
+             ("DisposalRotator", "R"), ("DisposalRotatorFlipped", "R"), ("DisposalPipes", "="), ("DisposalTrunk", "T"), ("DualGridSteelWall", "#"), ("TileWhite", "."), ("Plenum", ":"))
     names = {}
     for (_, x, z), placed in station.tiles.items():
         names.setdefault((x, z), set()).update(o["tileObjectSOName"] for o in placed)

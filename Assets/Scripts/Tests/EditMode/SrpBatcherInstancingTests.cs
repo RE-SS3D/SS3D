@@ -23,6 +23,7 @@ namespace EditorTests
                 "Assets/Content/WorldObjects/Structures/Floors/Tiles/Steel/TileBar.mat",
                 "Assets/Content/WorldObjects/Structures/Floors/Tiles/Steel/TileKitchen.mat",
                 "Assets/Content/WorldObjects/Structures/Floors/Tiles/Wood/TileWood.mat",
+                "Assets/Content/WorldObjects/Structures/Floors/Tiles/Grimy/TileCarpetGrimy.mat",
                 "Assets/Content/WorldObjects/Structures/Floors/Tiles/Reinforced/TileReinforced.mat",
                 "Assets/Content/WorldObjects/Structures/Floors/Tiles/TilePlating.mat",
             };

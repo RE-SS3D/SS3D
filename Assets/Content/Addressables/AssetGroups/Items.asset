@@ -70,6 +70,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 069cfbb4791883b44b9828ea263c9d8d
+    m_Address: Assets/Content/WorldObjects/Structures/Floors/Tiles/Grimy/TileCarpetGrimy.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 069d942f8bd2cb5aba39a1067bd87b18
     m_Address: Assets/Content/WorldObjects/Furniture/Storage/Lockers/LockerBiohazard.prefab
     m_ReadOnly: 0
@@ -1065,6 +1070,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 547ed798077752943bdf95b6b6bc6775
+    m_Address: Assets/Content/WorldObjects/Structures/Floors/Tiles/Light/TileLight.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 54b3efe03ab48ac4c82e6fabc8c46084
     m_Address: StampWarden
     m_ReadOnly: 0
@@ -1437,6 +1447,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 76276b8d33bd5a378c8a6f3de4c8bb22
     m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterEat.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 766d0be3a9516e441bf6ab03a5a35813
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Generic/FloorTileLight.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1982,6 +1997,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 63e569519b9247fcbde912cb9a9acb18
     m_Address: Assets/Content/WorldObjects/Items/Clothing/HeadsetEngineering.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: ada495a30a70ae142baa0fcde30bfde3
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Generic/FloorTileCarpetGrimy.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

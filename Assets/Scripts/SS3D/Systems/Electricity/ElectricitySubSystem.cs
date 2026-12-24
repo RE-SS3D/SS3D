@@ -59,6 +59,7 @@ namespace SS3D.Systems.Electricity
         private readonly List<IPowerConsumer> _areaActiveConsumersScratch = new();
         private readonly List<IPowerConsumer> _areaPoweredConsumersScratch = new();
         private readonly HashSet<IPowerConsumer> _areaPoweredSetScratch = new();
+        private readonly List<PlacedTileObject> _liveDeviceTiles = new();
         private ElectricGraph _electricityGraph;
         private CancellationTokenSource _readinessCts;
 
@@ -232,7 +233,6 @@ namespace SS3D.Systems.Electricity
 
             return true;
         }
-
 
         /// <summary>
         /// Drop all registered devices/circuits. Call after <see cref="TileMap.Clear"/> when despawn
@@ -564,11 +564,8 @@ namespace SS3D.Systems.Electricity
 
         private void RebuildElectricGraph()
         {
-            _electricityGraph.Clear();
             TileMap map = SubSystems.TryGet(out TileSubSystem tileSystem) ? tileSystem.CurrentMap : null;
 
-            // The map holds still for the whole rebuild, so each cable run is walked once for all its grid devices.
-            using ElectricCableConnectivity.RebuildCacheScope cache = ElectricCableConnectivity.BeginRebuildCache();
             for (int i = _registeredDevices.Count - 1; i >= 0; i--)
             {
                 IElectricDevice device = _registeredDevices[i];
@@ -581,8 +578,13 @@ namespace SS3D.Systems.Electricity
                     continue;
                 }
 
-                _electricityGraph.Add(tileObject);
+                _liveDeviceTiles.Add(tileObject);
             }
+
+            // The map holds still for the whole rebuild, so each cable run is walked once for all its grid devices.
+            using ElectricCableConnectivity.RebuildCacheScope cache = ElectricCableConnectivity.BeginRebuildCache();
+            _electricityGraph.Rebuild(map, _liveDeviceTiles);
+            _liveDeviceTiles.Clear();
         }
 
         /// <summary>

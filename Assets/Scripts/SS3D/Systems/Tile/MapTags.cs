@@ -6,7 +6,8 @@ namespace SS3D.Systems.Tile
     /// <summary>
     /// Free-form tags on a map (<see cref="TileMap.Tags"/>), such as <see cref="ExperimentalWallRules.MapTag"/>. Saved in
     /// the station template's <c>map-info</c> chunk. They belong to the map's content: <see cref="TileMap.Clear"/> drops
-    /// them, so New Map and every template load start untagged, and the chunk (restored after the tiles) sets them again.
+    /// them, so every template load starts untagged and the chunk (restored after the tiles) sets them again. A new map
+    /// gets the dual-grid walls' tag at once (<see cref="ExperimentalWallRules.UseDualGrid"/>).
     /// The server's map holds them; <see cref="TileSubSystem"/> syncs them into each client's map so the build preview
     /// agrees. Kept lower case, trimmed and without repeats.
     /// </summary>

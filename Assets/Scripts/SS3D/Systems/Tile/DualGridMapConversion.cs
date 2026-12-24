@@ -8,7 +8,8 @@ using UnityEngine;
 namespace SS3D.Systems.Tile
 {
     /// <summary>
-    /// Copies a station template onto the dual-grid walls (owner, 2026-12-03: "a copy of the map on the new system"):
+    /// Copies a station template onto the dual-grid walls (owner, 2026-12-03: "a copy of the map on the new system"), or
+    /// converts an old map as it loads (<see cref="ForLoading"/>; owner, 2026-12-24):
     /// every classic wall (<see cref="ExperimentalWallRules.ClassicWalls"/>) becomes a dual-grid one, and the copy is
     /// tagged <see cref="ExperimentalWallRules.MapTag"/>. Windows turn to glass and the rest to steel, each reinforced one
     /// to its reinforced kind (owner, 2026-12-03, once the kit had reinforced walls). The rest of the map is copied as it
@@ -86,6 +87,27 @@ namespace SS3D.Systems.Tile
             tilemap.payloadJson = JsonUtility.ToJson(map);
             Tag(copy, tilemapIndex);
             return copy;
+        }
+
+        /// <summary>
+        /// <paramref name="template"/> on the dual-grid walls: itself when it is tagged for them already or has no tile
+        /// map, else a converted copy, whose file changes only when the map is next saved. The walls carry no prefab id,
+        /// so they load by name.
+        /// </summary>
+        public static PersistenceEnvelope ForLoading(PersistenceEnvelope template, string mapName)
+        {
+            if (template?.chunks == null || IsTagged(template)
+                || !template.chunks.Exists(chunk => chunk.contributorId == TileMapPersistenceContributor.ContributorIdValue))
+                return template;
+
+            return Convert(template, mapName, null, out _);
+        }
+
+        private static bool IsTagged(PersistenceEnvelope template)
+        {
+            PersistenceChunk info = template.chunks.Find(chunk => chunk.contributorId == MapInfoPersistenceContributor.ContributorIdValue);
+            return !string.IsNullOrEmpty(info?.payloadJson)
+                && JsonUtility.FromJson<SavedMapInfoPayload>(info.payloadJson).tags?.Contains(ExperimentalWallRules.MapTag) == true;
         }
 
         private static SavedPlacedTileObject ConvertRecord(SavedPlacedTileObject record, IReadOnlyDictionary<string, string> ids,

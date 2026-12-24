@@ -158,9 +158,9 @@ namespace SS3D.Tests
         {
             InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.W));
             InputSystem.Update();
-            keyboard.MakeCurrent();
             for (float held = 0f; held < seconds && !done(); held += Time.deltaTime)
             {
+                keyboard.MakeCurrent(); // Again each frame: a key pressed on the real keyboard takes over.
                 yield return null;
             }
 

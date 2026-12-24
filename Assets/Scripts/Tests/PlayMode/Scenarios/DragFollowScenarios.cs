@@ -52,9 +52,9 @@ namespace SS3D.Tests
                 yield return Hold(0.3f);
                 InputSystem.QueueStateEvent(keyboard, new KeyboardState(key));
                 InputSystem.Update();
-                keyboard.MakeCurrent();
                 for (float until = Time.time + 0.9f; Time.time < until;)
                 {
+                    keyboard.MakeCurrent(); // Again each frame: a key pressed on the real keyboard takes over.
                     yield return null;
                     body.Add(_drawn.BodySpeed);
                     furniture.Add(_drawn.Speed);

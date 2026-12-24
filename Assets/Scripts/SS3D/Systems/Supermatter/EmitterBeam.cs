@@ -43,23 +43,24 @@ namespace SS3D.Systems.Supermatter
     {
         private static readonly RaycastHit[] Hits = new RaycastHit[64];
         private static readonly Comparer<RaycastHit> ByDistance = Comparer<RaycastHit>.Create((a, b) => a.distance.CompareTo(b.distance));
-        private static readonly int ItemsLayer = LayerMask.NameToLayer("Items");
 
-        // As RangedStructuralHitResolver: reach volumes, UI and sight-only occluders don't stop a shot.
-        private static readonly int Mask = StationBounds.WithoutCeiling(
+        // As RangedStructuralHitResolver: reach volumes, UI and sight-only occluders don't stop a shot. Asked for per shot:
+        // CodeWarmup sets up statics on its own thread, where a development player refuses to look layers up.
+        private static int Mask => StationBounds.WithoutCeiling(
             ~LayerMask.GetMask("Ignore Raycast", "UI", "TransparentFX", "Water", "VisionOccluder"));
 
         public static EmitterBeamHit Resolve(Vector3 origin, Vector3 direction, float range, Transform emitter)
         {
             var result = new EmitterBeamHit { Kind = EmitterBeamHitKind.None, Point = origin + direction * range, Normal = -direction };
             var ray = new Ray(origin, direction);
+            int itemsLayer = LayerMask.NameToLayer("Items");
             int count = Physics.RaycastNonAlloc(ray, Hits, range, Mask, QueryTriggerInteraction.Ignore);
             Array.Sort(Hits, 0, count, ByDistance);
             for (int i = 0; i < count; i++)
             {
                 RaycastHit hit = Hits[i];
                 Collider collider = hit.collider;
-                if (collider == null || (emitter != null && collider.transform.IsChildOf(emitter)) || collider.gameObject.layer == ItemsLayer)
+                if (collider == null || (emitter != null && collider.transform.IsChildOf(emitter)) || collider.gameObject.layer == itemsLayer)
                     continue;
 
                 IHitscanAbsorber absorber = collider.GetComponentInParent<IHitscanAbsorber>();

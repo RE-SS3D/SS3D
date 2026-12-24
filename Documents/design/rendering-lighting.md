@@ -74,6 +74,8 @@ A room's light is a **colour temperature**, not its department's colour: medbay 
 | Sodium | Maintenance | Deep orange, and greys the view (§8) |
 | Neutral | Hallways, and any room with no department | The fixtures' own white |
 
+**A light floor is a fixture too** (owner, 2026-12-24). It is a floor tile with a glowing panel, /tg/'s `/turf/open/floor/light`. Its panel and the small pool of light round it take the room's profile like any wall fixture, and it runs on the room's Lighting power. It has no battery of its own, so it is dark in Emergency. /tg/'s needs no power and is coloured with a multitool; ours follows the room so that every light in it agrees (§1).
+
 The profile only colours fixtures in Normal. Emergency keeps its red and Dark stays dark (§4). Exact colours and strengths are tuning (§12).
 
 ## 7. Shadows

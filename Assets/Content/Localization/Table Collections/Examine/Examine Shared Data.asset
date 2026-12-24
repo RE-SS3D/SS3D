@@ -6251,6 +6251,22 @@ MonoBehaviour:
     m_Key: furniture.machines.engineering.gravity_generator.desc
     m_Metadata:
       m_Items: []
+  - m_Id: 313676337687633920
+    m_Key: structures.floors.tiles.tile_carpet_grimy.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313676337746354176
+    m_Key: structures.floors.tiles.tile_carpet_grimy.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313676342855016448
+    m_Key: structures.floors.tiles.tile_light.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313676342855016449
+    m_Key: structures.floors.tiles.tile_light.desc
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

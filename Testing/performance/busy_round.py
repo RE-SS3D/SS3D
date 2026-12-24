@@ -25,8 +25,10 @@ import procedural_perf as shared  # noqa: E402  (the build and the player's path
 MAPS = shared.REPO / "Builds" / "Game" / "Data" / "StationTemplates"
 LATE_MS = 33.4      # over this a frame is seen as a stutter
 HITCH_MS = 100.0    # over this the game logs it as a hitch
+PARTS = ("walk", "ui", "build", "bodies", "fight", "crowd", "bombs", "fire", "again")
 QUIET = "-"         # frames between two things, left out of the tables
 CLIENT, SERVER = "client", "server"
+MAIN = "busyMain"   # the watched client's ckey
 
 
 def scenario(folder, args):
@@ -37,35 +39,59 @@ def scenario(folder, args):
     def console(label, seconds, line):
         return [f"busy_console {label} {seconds} {line}", *quiet(1)]
 
+    def ask(label, seconds, request):
+        return [f"busy_ask {label} {seconds} {request}", *quiet(1)]
+
     def round_start(turn):
-        return ["ready", f"busy_mark round-start/{turn}", "start_round", "wait_round Ongoing", "wait_seconds 2",
+        # The station appears in the warmup (5 s); the bodies and the HUD as it ends.
+        return ["ready", f"busy_mark round-start/{turn}", "start_round", "wait_round WarmingUp", "wait_seconds 4",
+                f"busy_mark round-begins/{turn}", "wait_round Ongoing", "wait_seconds 2",
                 f"busy_mark embark/{turn}", "embark", "assert_embarked", "wait_seconds 5"]
 
     def round_end(turn):
         return [f"busy_console round-end/{turn} 1 round end", "wait_round Stopped", "wait_seconds 5"]
 
-    lines = ["wait_timeout 240", f"busy_record {folder.as_posix()} {CLIENT}", "busy_mark join/1", "wait_connected",
+    walk = 5 if args.short else args.walk
+    parts = {name: [] for name in PARTS}
+    parts["walk"] = [f"busy_walk walk/1 {walk}", *quiet(2), f"busy_walk walk/2 {walk}", *quiet(2)]
+    for turn in (1, 2):
+        parts["ui"] += [f"busy_ask lockers-open/{turn} 3 lockers open", f"busy_ask lockers-shut/{turn} 2 lockers close", *quiet(1),
+                        f"busy_storage bags-open/{turn} 2 open", f"busy_storage bags-shut/{turn} 1 close", *quiet(1),
+                        f"busy_ask machine-panel/{turn} 3 panel", f"busy_key machine-panel-shut/{turn} 1 Escape", *quiet(1),
+                        f"busy_key menu/{turn} 2 Escape", f"busy_key menu-shut/{turn} 1 Escape", *quiet(1),
+                        f"busy_key map-editor/{turn} 3 B", f"busy_key map-editor-shut/{turn} 1 B", *quiet(1)]
+        parts["build"] += [*ask(f"walls-up/{turn}", 1, "build"), *ask(f"walls-down/{turn}", 1, "unbuild")]
+        parts["bodies"] += [*console(f"person-appears/{turn}", 3, "spawndummy"), *console(f"gib/{turn}", 4, "gib nearest"),
+                            *console(f"creatures/{turn}", 4, "spawnnpc carp 3"), *console("-", 1, "clearnpcs"),
+                            *console(f"spill/{turn}", 4, "spill water 10")]
+        parts["bombs"] += [*console(f"bomb/{turn}", 10, f"blast {args.blast} 30"), "busy_ask - 0 away", *quiet(4)]
+    parts["fight"] = ["busy_ask - 2 arm", f"busy_shoot gunfire/1 {args.fight}", *quiet(3), f"busy_shoot gunfire/2 {args.fight}", *quiet(3),
+                      "busy_ask - 1 disarm"]
+    parts["crowd"] = ["busy_order wander", *quiet(3), "busy_mark crowd-walks", f"wait_seconds {args.crowd}",
+                      f"busy_walk walk-in-crowd {walk}", *quiet(1),
+                      "busy_ask - 1 arm", "busy_ask - 1 fight-here", "busy_order fight", "busy_mark gunfight/arming", "wait_seconds 4",
+                      f"busy_shoot gunfight/1 {args.crowd}", f"busy_shoot gunfight/2 {args.crowd}",
+                      "busy_order stand", *quiet(4), "busy_ask - 1 disarm"]
+    parts["fire"] = ["busy_console - 1 atmos gas plasma 200", *console("fire", 10, "atmos heat 1500")]
+    # A second round. Its bomb goes off where bomb/1 did, in a process that has seen two: still slow means the place is.
+    parts["again"] = [*round_end(1), *round_start(2), *quiet(2), "busy_console - 0.5 invulnerable on",
+                      *console("bomb/3", 10, f"blast {args.blast} 30"), *round_end(2)]
+
+    lines = ["wait_timeout 240", f"busy_record {folder.as_posix()} {MAIN}", "busy_mark join/1", "wait_connected",
              "wait_seconds 5", *round_start(1), *quiet(2),
              "busy_console - 0.5 invulnerable on", "busy_console - 0.5 accesspreset me captain",
              "busy_mark standing", "wait_seconds 8"]
-    walk = 5 if args.short else args.walk
-    lines += [f"busy_walk walk/1 {walk}", *quiet(2), f"busy_walk walk/2 {walk}", *quiet(2)]
-    for turn in (1, 2):
-        lines += [f"busy_lockers lockers-open/{turn} 3 open", f"busy_lockers lockers-shut/{turn} 2 close", *quiet(1)]
-    for turn in (1, 2):
-        lines += console(f"person-appears/{turn}", 3, "spawndummy")
-        lines += console(f"gib/{turn}", 4, "gib nearest")
-    for turn in (1, 2):
-        lines += console(f"creatures/{turn}", 4, "spawnnpc carp 3")
-        lines += console("-", 1, "clearnpcs")
-    for turn in (1, 2):
-        lines += console(f"spill/{turn}", 4, "spill water 10")
-    for turn in (1, 2):
-        lines += console(f"bomb/{turn}", 10, f"blast {args.blast} 30")
-        lines += ["busy_away", *quiet(4)]
-    lines += ["busy_console - 1 atmos gas plasma 200",
-              *console("fire", 10, "atmos heat 1500")]
-    lines += [*round_end(1), *round_start(2), *quiet(2), *round_end(2), "busy_save"]
+    if "bombs" in args.parts and "walk" not in args.parts:
+        lines += ["busy_walk - 1", *quiet(1)]  # the bombs' "away" is along the last walk
+    for name in PARTS:
+        lines += parts[name] if name in args.parts else []
+    lines.append("busy_save")
+    for label in args.capture:
+        at = next((i for i, line in enumerate(lines) if label in line.split()[1:2]), None)
+        if at is None:
+            sys.exit(f"--capture {label}: this run has no such step")
+        end = next(i for i in range(at + 1, len(lines)) if lines[i].startswith("busy_mark"))
+        lines[at:end] = [f"busy_capture {label.replace('/', '-')}", *lines[at:end], "busy_capture off"]
     return "\n".join(lines) + "\n"
 
 
@@ -81,7 +107,8 @@ def stage(build, target):
     shutil.copytree(build, target, copy_function=link, ignore=lambda folder, _: own if Path(folder) == build else ())
     for name in own[:2]:
         if (build / name).exists():
-            shutil.copytree(build / name, target / name)
+            # Without what a server run from the build itself saved: its permissions would win over the run's own.
+            shutil.copytree(build / name, target / name, ignore=shutil.ignore_patterns("ServerMeta"))
 
 
 def free_port():
@@ -90,12 +117,16 @@ def free_port():
         return probe.getsockname()[1]
 
 
+def read(log):
+    return log.read_text(errors="replace") if log.exists() else ""  # none until its player is up
+
+
 def wait_for(log, signal, process, seconds, others=()):
     """Until the log has the signal; ends the run if this player's script or one of the others' (logs) failed."""
     deadline = time.time() + seconds
     while time.time() < deadline:
-        text = log.read_text(errors="replace") if log.exists() else ""
-        for name, found in ((log, text), *((other, other.read_text(errors="replace")) for other in others)):
+        text = read(log)
+        for name, found in ((log, text), *((other, read(other)) for other in others)):
             if "ScriptFailed" in found:
                 sys.exit(f"The script failed: {found[found.index('ScriptFailed'):][:300]}\nLog: {name}")
         if signal in text:
@@ -125,7 +156,7 @@ def run(args):
         sys.exit(f"{out} is not empty")
     out.mkdir(parents=True, exist_ok=True)
     players = out / "players"
-    names = ["busyMain", *[f"busyExtra{i}" for i in range(args.extra)]]
+    names = [MAIN, *[f"busyExtra{i}" for i in range(args.extra)]]
     processes = []
 
     def start(folder, script, name, *extra, environment=None, wrapper=()):
@@ -165,9 +196,10 @@ def run(args):
         wait_for(client_log, "EmbarkVerified", client, 240, [server_log])
         for name in names[1:]:
             stage(exe.parent, players / name)
-            start(players / name, "wait_timeout 240\nwait_connected\nembark\nassert_embarked\nwait_seconds 900\n", name, *join,
+            start(players / name, f"wait_timeout 240\nwait_connected\nembark\nassert_embarked\nbusy_crowd {out.as_posix()} {name} 30\n", name, *join,
                   f"-ckey={name}", f"-token=token-{name}", "-batchmode", "-nographics")
-        wait_for(client_log, "ScriptComplete", client, 900, [server_log])
+        crowd_logs = [out / f"{name}.log" for name in names[1:]]
+        wait_for(client_log, "ScriptComplete", client, 1200, [server_log, *crowd_logs])
         wait_for(server_log, "ScriptComplete", server, 60)
     finally:
         for process in processes:
@@ -272,9 +304,14 @@ def main():
     runner.add_argument("--exe", help="a player to run instead of the one the build step made")
     runner.add_argument("--out", help="results folder (default Logs/perf/busy/<time>)")
     runner.add_argument("--map", default="firststation")
-    runner.add_argument("--extra", type=int, default=2, help="more clients, without a picture, standing in the round")
+    runner.add_argument("--extra", type=int, default=8, help="more clients, without a picture: they walk about and fight when told to (~1 GB each)")
     runner.add_argument("--walk", type=float, default=40, help="the longest a walk may take (seconds)")
+    runner.add_argument("--fight", type=float, default=8, help="how long one shoots alone, each time (seconds)")
+    runner.add_argument("--crowd", type=float, default=15, help="how long the crowd is watched walking, and each half of the gunfight (seconds)")
     runner.add_argument("--blast", type=float, default=600, help="the bomb's yield")
+    runner.add_argument("--parts", type=lambda text: text.split(","), default=list(PARTS), help=f"only these, comma-separated: {','.join(PARTS)}")
+    runner.add_argument("--capture", type=lambda text: text.split(","), default=[],
+                        help="a Profiler capture of each of these steps, comma-separated (development player; skews its frames)")
     runner.add_argument("--short", action="store_true", help="walk 5 s at a time")
     runner.add_argument("--offscreen", action="store_true", help="draw into a headless gamescope instead of a window (Linux)")
     runner.add_argument("--width", type=int, default=1920)

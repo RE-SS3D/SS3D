@@ -87,6 +87,7 @@ namespace SS3D.Systems.Area
             if (_painting != null) _painting.HasAuthoredAreas = false;
             InvalidateAreaMembershipIndexes();
             FloorVisualCache.Clear();
+            _sent.Forget();
             RpcSyncAreaFloorVisuals(System.Array.Empty<SyncedAreaTint>(), System.Array.Empty<SyncedChunkAreaIds>());
             RpcSyncAreaNames(System.Array.Empty<ushort>(), System.Array.Empty<string>());
             RpcSyncAreaProfiles(System.Array.Empty<ushort>(), System.Array.Empty<string>(), System.Array.Empty<string>());

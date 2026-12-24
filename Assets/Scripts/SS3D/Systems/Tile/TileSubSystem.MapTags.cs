@@ -18,6 +18,14 @@ namespace SS3D.Systems.Tile
         /// <summary>Whether the loaded map carries <paramref name="tag"/> (server, or a client's synced copy).</summary>
         public bool HasMapTag(string tag) => _currentMap != null && _currentMap.Tags.Has(tag);
 
+        /// <summary>Server, the map editor's New Map: empties the loaded map and puts it on the dual-grid walls.</summary>
+        public void StartNewMap()
+        {
+            _currentMap.Clear();
+            ClearMarkers();
+            ExperimentalWallRules.UseDualGrid(_currentMap);
+        }
+
         // NetworkObject first: IsServerInitialized reads an unchecked cache.
         internal bool IsSpawnedServer => NetworkObject != null && NetworkObject.IsSpawned && IsServerInitialized;
 
