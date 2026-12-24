@@ -11,8 +11,8 @@ namespace SS3D.Systems.Tile.Connections
     /// </summary>
     public static class AirlockFloorSides
     {
-        private static readonly Dictionary<GameObject, Material> HalfMaterialByFloorPrefab = new();
-        private static readonly Dictionary<(Mesh, int), Mesh> HalfMeshes = new();
+        private static readonly Dictionary<GameObject, AirlockHalfLook> HalfLookByFloorPrefab = new();
+        private static readonly Dictionary<(Mesh, int, Vector2?), Mesh> HalfMeshes = new();
 
         /// <summary>North/south doors use the mesh whose halves lie north and south; east/west doors the other.</summary>
         public static bool UsesNorthSouthMesh(Direction doorDirection) =>
@@ -26,46 +26,50 @@ namespace SS3D.Systems.Tile.Connections
             side is Direction.North or Direction.East ? 0 : 1;
 
         /// <summary>
-        /// The material a half tile copies from a floor prefab, or null when the floor has none worth
-        /// copying: no single-material renderer, an adjacency-driven mesh (carpet), or a shared atlas
-        /// material such as Palette, whose UVs only make sense on the floor's own mesh.
+        /// What a half tile copies from a floor prefab: the floor's material, or for a floor with a
+        /// <see cref="FloorEdgeSwatch"/> (carpet) its plain border colour. Open when the floor has nothing
+        /// worth copying: no single-material renderer, or no swatch on an adjacency-driven mesh or a shared
+        /// atlas material such as Palette, whose UVs only make sense on the floor's own mesh.
         /// </summary>
-        public static Material GetHalfMaterial(GameObject floorPrefab, IReadOnlyList<Material> atlasMaterials)
+        public static AirlockHalfLook GetHalfLook(GameObject floorPrefab, IReadOnlyList<Material> atlasMaterials)
         {
             if (floorPrefab == null)
-                return null;
+                return default;
 
-            if (HalfMaterialByFloorPrefab.TryGetValue(floorPrefab, out Material cached))
+            if (HalfLookByFloorPrefab.TryGetValue(floorPrefab, out AirlockHalfLook cached))
                 return cached;
 
-            Material material = ResolveHalfMaterial(floorPrefab, atlasMaterials);
-            HalfMaterialByFloorPrefab[floorPrefab] = material;
-            return material;
+            AirlockHalfLook look = ResolveHalfLook(floorPrefab, atlasMaterials);
+            HalfLookByFloorPrefab[floorPrefab] = look;
+            return look;
         }
 
-        private static Material ResolveHalfMaterial(GameObject floorPrefab, IReadOnlyList<Material> atlasMaterials)
+        private static AirlockHalfLook ResolveHalfLook(GameObject floorPrefab, IReadOnlyList<Material> atlasMaterials)
         {
-            if (floorPrefab.GetComponent<IAdjacencyConnector>() != null)
-                return null;
-
             MeshRenderer renderer = floorPrefab.GetComponentInChildren<MeshRenderer>(true);
             if (renderer == null || renderer.sharedMaterials.Length != 1)
-                return null;
+                return default;
 
             Material material = renderer.sharedMaterial;
             if (material == null)
-                return null;
+                return default;
+
+            if (floorPrefab.TryGetComponent(out FloorEdgeSwatch swatch))
+                return new AirlockHalfLook(material, swatch.AtlasUv);
+
+            if (floorPrefab.GetComponent<IAdjacencyConnector>() != null)
+                return default;
 
             if (atlasMaterials != null)
             {
                 for (int i = 0; i < atlasMaterials.Count; i++)
                 {
                     if (atlasMaterials[i] == material)
-                        return null;
+                        return default;
                 }
             }
 
-            return material;
+            return new AirlockHalfLook(material);
         }
 
         /// <summary>
@@ -98,14 +102,15 @@ namespace SS3D.Systems.Tile.Connections
 
         /// <summary>
         /// One submesh of <paramref name="source"/> as its own mesh, so each half tile can be shown or
-        /// hidden alone. Cached per source mesh; the source must be CPU-readable in builds.
+        /// hidden alone. With <paramref name="flatUv"/>, every vertex takes that one atlas point, so the half
+        /// is a single plain colour. Cached per source mesh and colour; the source must be CPU-readable in builds.
         /// </summary>
-        public static Mesh GetHalfMesh(Mesh source, int submesh)
+        public static Mesh GetHalfMesh(Mesh source, int submesh, Vector2? flatUv = null)
         {
             if (source == null || submesh < 0 || submesh >= source.subMeshCount)
                 return null;
 
-            if (HalfMeshes.TryGetValue((source, submesh), out Mesh cached) && cached != null)
+            if (HalfMeshes.TryGetValue((source, submesh, flatUv), out Mesh cached) && cached != null)
                 return cached;
 
             Mesh half = new()
@@ -137,7 +142,9 @@ namespace SS3D.Systems.Tile.Connections
                         halfNormals.Add(normals[index]);
                     if (tangents.Length > 0)
                         halfTangents.Add(tangents[index]);
-                    if (uvs.Length > 0)
+                    if (flatUv.HasValue)
+                        halfUvs.Add(flatUv.Value);
+                    else if (uvs.Length > 0)
                         halfUvs.Add(uvs[index]);
                 }
 
@@ -152,7 +159,7 @@ namespace SS3D.Systems.Tile.Connections
             half.RecalculateBounds();
             half.UploadMeshData(markNoLongerReadable: false);
 
-            HalfMeshes[(source, submesh)] = half;
+            HalfMeshes[(source, submesh, flatUv)] = half;
             return half;
         }
 

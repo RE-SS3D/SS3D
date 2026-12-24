@@ -49,8 +49,8 @@ namespace SS3D.Rendering.URP
             public bool HalfResolution;
 
             [Tooltip("Bilateral blur radius in screen pixels (halved in CORTAO pixels at half resolution); 0 "
-                + "disables it. CORTAO's own noise is meant for TAA, which the player can turn off, and the "
-                + "station look wants soft AO.")]
+                + "disables it. It averages out CORTAO's 4x4 noise tile, which takes a radius of at least 2 "
+                + "CORTAO pixels (4 screen pixels at half resolution).")]
             [Range(0, 16)]
             public int BlurRadius;
 
@@ -113,14 +113,14 @@ namespace SS3D.Rendering.URP
 
         /// <summary>
         /// Low skips AO, Medium runs 12 samples at half resolution, High 16 at half resolution, and
-        /// Ultra runs the full-resolution 16-sample look.
+        /// Ultra runs 12 at full resolution (16 looked the same once the noise became a tile).
         /// </summary>
         public static QualityLevelSettings[] DefaultQualityLevels() => new[]
         {
             new QualityLevelSettings("Low", false, SampleQuality.Low, true, 6),
-            new QualityLevelSettings("Medium", true, SampleQuality.Medium, true, 6),
-            new QualityLevelSettings("High", true, SampleQuality.High, true, 6),
-            new QualityLevelSettings("Ultra", true, SampleQuality.High, false, 6),
+            new QualityLevelSettings("Medium", true, SampleQuality.Medium, true, 8),
+            new QualityLevelSettings("High", true, SampleQuality.High, true, 8),
+            new QualityLevelSettings("Ultra", true, SampleQuality.Medium, false, 6),
         };
 
         /// <summary>The entry for a <see cref="QualitySettings"/> level; past the end, the last entry.</summary>

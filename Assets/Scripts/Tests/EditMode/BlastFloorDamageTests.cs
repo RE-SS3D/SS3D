@@ -57,6 +57,21 @@ namespace EditorTests
             Assert.True(context.Query.TryGetOccupant(tile, TileLayer.Wire, Direction.North, out _));
         }
 
+        [TestCase(80f, true)]
+        [TestCase(100f, false)]
+        public void PipeUnderTheFloor_TakesWhatTheFloorDidNot(float force, bool survives)
+        {
+            TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_objects);
+            Floor(context, Vector3.zero);
+            context.Map.PlaceTileObject(TileMapTestUtilities.CreateTileSo(TileLayer.Disposal, "TestDisposalPipe"), Vector3.zero, Direction.North,
+                true, false, false, out _);
+            TileCoord tile = context.Query.WorldToTile(Vector3.zero);
+            new StructuralDamageService(context.Query, context.Construction).ApplyBlastFloorDamage(tile, force);
+            Assert.False(context.Query.TryGetOccupant(tile, TileLayer.Turf, Direction.North, out _));
+            Assert.True(context.Query.TryGetOccupant(tile, TileLayer.Plenum, Direction.North, out _));
+            Assert.That(context.Query.TryGetOccupant(tile, TileLayer.Disposal, Direction.North, out _), Is.EqualTo(survives));
+        }
+
         [Test]
         public void DestroyFloor_TakesTheTile_AndLeavesThePlating()
         {
@@ -87,6 +102,26 @@ namespace EditorTests
             foreach (TileLayer layer in new[] { TileLayer.Turf, TileLayer.Plenum, TileLayer.Wire, TileLayer.PipeMiddle, TileLayer.Disposal })
                 Assert.False(context.Query.TryGetOccupant(tile, layer, Direction.North, out _), layer.ToString());
             Assert.That(observer.ClearedCount, Is.EqualTo(5), "Every directly or indirectly removed layer notifies observers");
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void HugeBlast_LeavesFurnitureThatHoldsItsPlating(bool holdsPlating)
+        {
+            TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_objects);
+            for (int x = 0; x <= 1; x++) Floor(context, new Vector3(x, 0, 0));
+            TileObjectSo so = TileMapTestUtilities.CreateTileSo(TileLayer.FurnitureBase, "TestNuke");
+            so.indestructible = true;
+            so.holdsPlating = holdsPlating;
+            Assert.True(context.Map.PlaceTileObject(so, Vector3.zero, Direction.East, true, false, false, out _));
+            StructuralDamageService service = new(context.Query, context.Construction);
+            BlastResolutionService blast = new(context.Query, service, applyFloorDamage: service.ApplyBlastFloorDamage);
+            TileCoord tile = context.Query.WorldToTile(Vector3.zero);
+            for (int i = 0; i < 2; i++) blast.Resolve(tile, 600f, 30f);
+            Assert.That(context.Query.TryGetOccupant(tile, TileLayer.FurnitureBase, Direction.North, out _), Is.EqualTo(holdsPlating));
+            Assert.That(context.Query.TryGetOccupant(tile, TileLayer.Plenum, Direction.North, out _), Is.EqualTo(holdsPlating));
+            Assert.False(context.Query.TryGetOccupant(tile, TileLayer.Turf, Direction.North, out _), "the floor tile over the plating still goes");
+            Assert.False(context.Query.TryGetOccupant(context.Query.WorldToTile(new Vector3(1, 0, 0)), TileLayer.Plenum, Direction.North, out _), "only its own tile holds");
         }
 
         [Test]

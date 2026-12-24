@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using UnityEngine;
 
@@ -6,8 +7,8 @@ namespace SS3D.Systems.Furniture
     /// <summary>
     /// Keeps an airlock animating off-camera while its panels move, for <see cref="AirLockOpener"/>. The solid colliders
     /// ride on the animated panels, so a culled animator leaves an open door physically shut, and a dedicated server never
-    /// has a camera to un-cull it. Idle doors go back to the prefab's culling mode, because big maps hold too many of them
-    /// to animate all the time.
+    /// has a camera to un-cull it. A door that has settled puts its animator to sleep until the next <see cref="Begin"/>:
+    /// culled or not, every enabled animator costs each frame, and big maps hold hundreds in their doors.
     /// </summary>
     public sealed class AirlockPanelMotion
     {
@@ -17,25 +18,31 @@ namespace SS3D.Systems.Furniture
         /// </summary>
         public const float MinSeconds = 1.5f;
 
-        /// <summary>Margin past the longest clip before an off-camera door is culled again.</summary>
+        /// <summary>Margin past the longest clip before the door counts as settled.</summary>
         public const float Margin = 0.2f;
 
         private readonly MonoBehaviour _host;
         private readonly Animator _animator;
         private readonly AnimatorCullingMode _resting;
         private readonly float _seconds;
+        private readonly Action _settled;
         private Coroutine _timer;
+        private bool _moves;
 
-        public AirlockPanelMotion(MonoBehaviour host, Animator animator)
+        /// <param name="settled">Called each time the panels have come to rest.</param>
+        public AirlockPanelMotion(MonoBehaviour host, Animator animator, Action settled = null)
         {
+            _settled = settled;
             _host = host;
             _animator = animator;
             _resting = animator.cullingMode;
+            // Asleep, it must remember its state and parameters, or it wakes up in the default one.
+            animator.keepAnimatorStateOnDisable = true;
             _seconds = SecondsFor(animator.runtimeAnimatorController);
         }
 
-        /// <summary>True while the door animates regardless of camera visibility.</summary>
-        public bool InMotion => _timer != null;
+        /// <summary>True while the panels move, camera or no camera.</summary>
+        public bool InMotion => _timer != null && _moves;
 
         /// <summary>How long a state change animates off-camera: the longest clip plus <see cref="Margin"/>, at least <see cref="MinSeconds"/>.</summary>
         public static float SecondsFor(RuntimeAnimatorController controller)
@@ -56,9 +63,15 @@ namespace SS3D.Systems.Furniture
             return Mathf.Max(MinSeconds, longest + Margin);
         }
 
-        /// <summary>The panels started moving: animate whatever the camera sees, until they've settled.</summary>
-        public void Begin()
+        /// <summary>
+        /// The panels start moving: animate whatever the camera sees, until they've settled. Call it before setting the
+        /// animator's state, which may be asleep. A door just spawned that is already as it should be has
+        /// <paramref name="moves"/> false: its animator gets the same time to settle, but it isn't <see cref="InMotion"/>.
+        /// </summary>
+        public void Begin(bool moves = true)
         {
+            _moves = moves;
+            _animator.enabled = true;
             if (!_host.isActiveAndEnabled)
             {
                 return;
@@ -77,7 +90,9 @@ namespace SS3D.Systems.Furniture
         {
             yield return new WaitForSeconds(_seconds);
             _animator.cullingMode = _resting;
+            _animator.enabled = false;
             _timer = null;
+            _settled?.Invoke();
         }
     }
 }

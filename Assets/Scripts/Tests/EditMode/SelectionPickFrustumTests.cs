@@ -348,12 +348,11 @@ namespace EditorTests
             }
         }
 
-        [TestCase(true, false, 0.05f, ExpectedResult = true)]
-        [TestCase(true, false, 0.2f, ExpectedResult = false)]
-        [TestCase(true, true, 0.05f, ExpectedResult = false)]
-        [TestCase(false, false, 0.05f, ExpectedResult = false)]
-        public bool APickOnlyRestsOnLowWhileTheCursorIsStill(bool lowQuality, bool cursorMoved, float age) =>
-            SelectionCamera.CanRest(lowQuality, cursorMoved, age);
+        [TestCase(false, 0.05f, ExpectedResult = true)]
+        [TestCase(false, 0.2f, ExpectedResult = false)]
+        [TestCase(true, 0.05f, ExpectedResult = false)]
+        public bool APickOnlyRestsWhileTheCursorIsStill(bool cursorMoved, float age) =>
+            SelectionCamera.CanRest(cursorMoved, age);
 
         // Center screen ray travels near world origin along +Z.
         static Camera PickCamera(GameObject cameraGo)

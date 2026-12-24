@@ -21,6 +21,22 @@ namespace SS3D.Tests.EditMode
             "Testing/fixtures/stations",
         };
 
+        private const string SavedObjectsPath = "Testing/fixtures/maps/saved-objects.json";
+
+        // What today's build can't load from an older official map. The rest of the names are from the late 2023
+        // maps, before prefabs were renamed to PascalCase.
+        private static readonly HashSet<string> KnownLosses = new()
+        {
+            "SyndicateHardsuitHelmet", // became part of the hardsuit, 2026-12-14
+            "GasMask", "Kitchen knife", "airlock_civilian", "airlock_security", "chair_office", "chair_plastic",
+            "disposal_bin", "light_bulb_fixture", "light_switch", "light_tube_fixture", "locker_secure",
+            "locker_security", "nuke_cart", "nuke_disk", "poster_horizontal", "security_idcard", "security_pda",
+            "soda_cannedair", "soda_cannedlaughter", "soda_cola", "table_glass", "table_steel", "table_wood",
+            "tile_carpet", "tile_grey", "tile_greydark", "tile_kitchen", "tile_wood", "toolbox_blue",
+            "vendor_robustsoftdrinks", "vendor_youtool", "wall_steel", "wall_steelreinforced", "water_cooler",
+            "window_steelreinforced",
+        };
+
         private readonly List<Object> _created = new();
 
         [TearDown]
@@ -145,6 +161,21 @@ namespace SS3D.Tests.EditMode
             Assert.IsEmpty(problems, "run Tools/map_import/asset_ids.py on the listed maps");
         }
 
+        /// <summary>Mappers keep maps from older builds, so an object must not stop loading because its asset went.</summary>
+        [Test]
+        public void EveryObjectAnOfficialMapEverHeld_StillLoads()
+        {
+            GenericObjectSo[] assets = Resources.LoadAll<GenericObjectSo>("");
+            SavedObject[] saved = JsonUtility.FromJson<SavedObjects>(File.ReadAllText(SavedObjectsPath)).objects;
+            Assert.IsNotEmpty(saved);
+
+            string[] lost = saved.Where(entry => Resolve(assets, entry.id, entry.name) == null)
+                .Select(entry => entry.name).Distinct().Where(name => !KnownLosses.Contains(name)).ToArray();
+
+            Assert.IsEmpty(lost, "older maps lose these objects: map each to its replacement in RenamedTileObjects, "
+                + "or add it to KnownLosses when nothing replaces it");
+        }
+
         private TileObjectSo Create(string name, string id)
         {
             ObjectAssetReference prefab = ScriptableObject.CreateInstance<ObjectAssetReference>();
@@ -163,5 +194,18 @@ namespace SS3D.Tests.EditMode
             SavedAssetLookup.Resolve(id, savedName,
                 candidate => assets.FirstOrDefault(asset => SavedAssetLookup.IdOf(asset) == candidate),
                 name => assets.FirstOrDefault(asset => string.Equals(asset.NameString, name, System.StringComparison.OrdinalIgnoreCase)));
+
+        [System.Serializable]
+        private sealed class SavedObjects
+        {
+            public SavedObject[] objects;
+        }
+
+        [System.Serializable]
+        private sealed class SavedObject
+        {
+            public string id;
+            public string name;
+        }
     }
 }

@@ -423,6 +423,16 @@ namespace EditorTests
 
             public bool ServerApplyHit(in CreatureHit hit) => false;
 
+            public void ServerApplyBlast(float force, Vector3 from)
+            {
+            }
+
+            public bool CanBurn => false;
+
+            public void ServerBurn(float amount)
+            {
+            }
+
             public IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent) => System.Array.Empty<IInteraction>();
         }
 

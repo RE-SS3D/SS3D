@@ -87,6 +87,28 @@ namespace SS3D.Tests
                 "destroyed plasma tank releases its plasma into live atmos", 3f);
         }
 
+        // Guards: a blast strong enough to take a canister's wreck off the map still lets its gas into the room · Not cheaper because: the gas moves in OnStopServer, on a live despawn, through the live atmos ledger
+        [UnityTest]
+        public IEnumerator BlastedCanister_IsGone_ButItsGasIsNot()
+        {
+            ChangesRoom = true;
+            MakeCritical(Body);
+            Vector3 at = new(1f, 0f, 1f);
+            GameObject canister = Place("CanisterNitrogen", at, Direction.North);
+            yield return Hold(0.25f);
+            TileCoord tile = Tiles.QueryService.WorldToTile(at, Atmos.Simulation.MapId);
+            float before = Atmos.Simulation.GetMoles(tile, AtmosConstants.Nitrogen);
+
+            // Over twice the casing, under the hull.
+            SubSystems.Get<StructuralDamageSubSystem>().ResolveBlast(tile, 120f, 120f);
+            // Off the map before an atmos tick can let the gas out.
+            SubSystems.Get<StructuralDamageSubSystem>().FlushBlastDemolition();
+
+            yield return WaitFor(() => canister == null, "the wreck goes", 5f);
+            yield return WaitFor(() => Atmos.Simulation.GetMoles(tile, AtmosConstants.Nitrogen) > before * 2f,
+                "its gas is in the room", 2f);
+        }
+
         // Guards: damaged water tank leaks spreading floor puddles, wrench tap releases a trail while moved, and destruction splashes remaining water without duplication · Not cheaper because: requires live FloorLiquidSubSystem spreading, LiquidLeakRunner, Wrench interaction dispatch, and SubstanceContainer volume conservation
         [UnityTest]
         public IEnumerator WaterTank_WrenchTapTrail_PuncturePuddles_AndDestructionSplash()
@@ -312,17 +334,16 @@ namespace SS3D.Tests
             yield return Hold(0.25f);
             Physics.SyncTransforms();
             LeakableLiquidContainer tankLeak = fuelTank.GetComponentInChildren<LeakableLiquidContainer>(true);
-            SubstanceContainer tankContainer = fuelTank.GetComponentInChildren<SubstanceContainer>(true);
             Assert.IsFalse(tankLeak.IsRuptured, "fuel tank starts intact before being shot");
 
-            for (int shot = 0; shot < 3 && !tankLeak.IsRuptured; shot++)
+            for (int shot = 0; shot < 3 && fuelTank != null; shot++)
             {
                 yield return Fire(tankPos + Vector3.up * 0.45f);
                 yield return Hold(0.15f);
             }
 
-            Assert.IsTrue(tankLeak.IsRuptured && tankContainer.IsEmpty,
-                "shooting a fuel tank directly still detonates it cleanly");
+            // Only its own blast can take the tank off the map: bullets leave a wreck.
+            Assert.IsTrue(fuelTank == null, "shooting a fuel tank directly still detonates it, and the blast takes its wreck");
         }
 
         // Guards: a full canister standing in hot air warms through the live atmos tick, strains, wears its casing until it bursts into its tile, and a burst canister lets go of its connector port (GasCanister, CanisterStress, CanisterDamageLink, CanisterPortFastener) · Not cheaper because: the stress rides the registered turf device, the damage bridge and the fastener's server-start hook on spawned prefabs
