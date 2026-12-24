@@ -307,7 +307,9 @@ namespace SS3D.Tests.EditMode.Matter
                 return false;
             }
 
-            public TileCoord WorldToTile(Vector3 world, int mapId = 0) =>
+            public TileCoord WorldToTile(Vector3 world) => WorldToTile(world, 0);
+
+            public TileCoord WorldToTile(Vector3 world, int mapId) =>
                 new(mapId, Mathf.RoundToInt(world.x), Mathf.RoundToInt(world.z));
 
             public Vector3 TileToWorld(TileCoord coord) => new(coord.Grid.x, 0f, coord.Grid.y);

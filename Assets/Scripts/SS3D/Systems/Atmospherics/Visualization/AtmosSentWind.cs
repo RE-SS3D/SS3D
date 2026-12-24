@@ -100,7 +100,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
         /// </summary>
         public static bool TrySampleAt(uint seenTick, Vector3 world, out Vector3 wind)
         {
-            TileCoord under = TileCoord.At(world);
+            TileCoord under = TileCoord.At(world, TileMapRegistry.StationId);
             for (int dz = -1; dz <= 1; dz++)
             {
                 for (int dx = -1; dx <= 1; dx++)

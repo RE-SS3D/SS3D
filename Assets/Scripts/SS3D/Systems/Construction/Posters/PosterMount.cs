@@ -20,7 +20,7 @@ namespace SS3D.Systems.Construction.Posters
         {
             actor = InteractionActor.Of(interactionEvent);
             return actor != null && placed != null
-                && TileRelocation.CellAt(actor.transform.position) == PosterHangRules.FrontCell(placed.WorldOrigin, placed.Direction);
+                && TileRelocation.CellAt(TileSubSystem.MapOf(placed), actor.transform.position) == PosterHangRules.FrontCell(placed.WorldOrigin, placed.Direction);
         }
 
         /// <summary>Server: takes <paramref name="placed"/> off its wall; false when it was already gone.</summary>

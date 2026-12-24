@@ -1,4 +1,3 @@
-using SS3D.Core;
 using SS3D.Systems.Tile;
 using SS3D.Systems.Tile.Connections;
 using System.Collections.Generic;
@@ -29,13 +28,12 @@ namespace SS3D.Systems.Electricity
         {
             var linked = new List<PlacedTileObject>();
             if (deviceTile == null
-                || !ParticipatesInCableGrid(deviceTile)
-                || !SubSystems.TryGet(out TileSubSystem tileSubSystem))
+                || !ParticipatesInCableGrid(deviceTile))
             {
                 return linked;
             }
 
-            TileMap map = tileSubSystem.CurrentMap;
+            TileMap map = TileSubSystem.MapOf(deviceTile);
             if (map == null)
             {
                 return linked;

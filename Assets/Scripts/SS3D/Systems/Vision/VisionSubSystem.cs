@@ -465,7 +465,7 @@ namespace SS3D.Systems.Vision
             bool isMoved = !_hasCast || tileOrigin != _castTileOrigin;
             using (RoomsMarker.Auto())
             {
-                _sightTiles.Fill(_tileKinds, _tileSize, new TileCoord(TileCoord.At(body).MapId, tileOrigin));
+                _sightTiles.Fill(_tileKinds, _tileSize, new TileCoord(TileMapRegistry.StationId, tileOrigin));
                 _rooms.Fill(_tileKinds, _seenTiles, _tileSize, new Vector2Int(half, half),
                     new Vector2(body.x - tile.x, body.z - tile.y), _mode == VisionMode.TileSight, SightSpread, DoorRange,
                     tileOrigin);

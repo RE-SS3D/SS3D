@@ -178,7 +178,7 @@ namespace SS3D.Systems.Tile.Connections
         /// <summary>A trunk can't be cut from under its machine (/tg/ <c>can_be_deconstructed</c>).</summary>
         private bool MaySlice(InteractionEvent interactionEvent)
         {
-            TileMap map = SubSystems.GetOrNull<TileSubSystem>()?.CurrentMap;
+            TileMap map = TileSubSystem.MapOf(_placedObject);
             if (map == null || !_verticalConnection || !HasMachine(map))
                 return true;
 
@@ -214,7 +214,7 @@ namespace SS3D.Systems.Tile.Connections
 
         private void Reshape()
         {
-            TileMap map = SubSystems.GetOrNull<TileSubSystem>()?.CurrentMap;
+            TileMap map = TileSubSystem.MapOf(_placedObject);
             if (map == null)
                 return;
 
@@ -348,7 +348,7 @@ namespace SS3D.Systems.Tile.Connections
         {
             Setup();
 
-            TileMap map = SubSystems.Get<TileSubSystem>().CurrentMap;
+            TileMap map = TileSubSystem.MapOf(_placedObject);
             if (map == null)
                 return false;
 
@@ -368,7 +368,7 @@ namespace SS3D.Systems.Tile.Connections
         {
             Setup();
 
-            TileMap map = SubSystems.Get<TileSubSystem>().CurrentMap;
+            TileMap map = TileSubSystem.MapOf(_placedObject);
             if (map == null)
                 return;
 
@@ -381,7 +381,7 @@ namespace SS3D.Systems.Tile.Connections
             Setup();
 
             List<PlacedTileObject> neighbours = new();
-            TileMap map = SubSystems.Get<TileSubSystem>().CurrentMap;
+            TileMap map = TileSubSystem.MapOf(_placedObject);
             if (DisposalPipeConnectionRule.TryGetDisposalElementAbovePipe(map, _placedObject, out IDisposalElement disposalElement))
             {
                 PlacedTileObject placedDisposal = disposalElement.GameObject.GetComponent<PlacedTileObject>();
@@ -391,7 +391,7 @@ namespace SS3D.Systems.Tile.Connections
 
             if (map != null)
             {
-                neighbours.AddRange(map.GetNeighbourPlacedObjects(_placedObject.Layer, _placedObject.transform.position));
+                neighbours.AddRange(map.GetNeighbourPlacedObjects(_placedObject.Layer, TileFootprint.Position(map, _placedObject)));
                 neighbours.RemoveAll(x => x == null);
             }
 
@@ -567,7 +567,7 @@ namespace SS3D.Systems.Tile.Connections
         private bool TryGetNeighbour(TileMap map, Direction direction, out DisposalPipeAdjacencyConnector other)
         {
             other = null;
-            PlacedTileObject[] neighbours = map.GetNeighbourPlacedObjects(_placedObject.Layer, _placedObject.transform.position);
+            PlacedTileObject[] neighbours = map.GetNeighbourPlacedObjects(_placedObject.Layer, TileFootprint.Position(map, _placedObject));
             PlacedTileObject neighbour = neighbours[(int)direction];
             if (neighbour == null || !neighbour.TryGetComponent(out other))
                 return false;
@@ -578,7 +578,7 @@ namespace SS3D.Systems.Tile.Connections
 
         private void QueueCardinalDisposalNeighbours(TileMap map)
         {
-            PlacedTileObject[] neighbours = map.GetNeighbourPlacedObjects(_placedObject.Layer, _placedObject.transform.position);
+            PlacedTileObject[] neighbours = map.GetNeighbourPlacedObjects(_placedObject.Layer, TileFootprint.Position(map, _placedObject));
             foreach (Direction direction in TileHelper.CardinalDirections())
             {
                 PlacedTileObject neighbour = neighbours[(int)direction];

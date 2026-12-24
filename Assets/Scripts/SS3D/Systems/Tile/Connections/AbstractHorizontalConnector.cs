@@ -241,15 +241,15 @@ namespace SS3D.Systems.Tile.Connections
             if (_placedObject == null)
                 return new List<PlacedTileObject>();
 
-            TileSubSystem tileSystem = SubSystems.Get<TileSubSystem>();
-            if (tileSystem?.CurrentMap == null)
+            TileMap map = TileSubSystem.MapOf(_placedObject);
+            if (map == null)
                 return new List<PlacedTileObject>();
 
             if (_placedObject.tileObjectSO != null && _placedObject.tileObjectSO.IsMultiTile)
-                return TileFootprint.NeighbourObjects(tileSystem.CurrentMap, _placedObject);
+                return TileFootprint.NeighbourObjects(map, _placedObject);
 
-            var neighbours = tileSystem.CurrentMap
-                .GetNeighbourPlacedObjects(_placedObject.Layer, _placedObject.gameObject.transform.position)
+            var neighbours = map
+                .GetNeighbourPlacedObjects(_placedObject.Layer, TileFootprint.Position(map, _placedObject))
                 .ToList();
             neighbours.RemoveAll(x => x == null);
             return neighbours;

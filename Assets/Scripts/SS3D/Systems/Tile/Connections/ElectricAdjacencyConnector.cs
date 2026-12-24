@@ -87,7 +87,7 @@ namespace SS3D.Systems.Tile.Connections
         private static HashSet<PlacedTileObject> NearDevices(PlacedTileObject placedObject)
         {
             List<PlacedTileObject> near = new();
-            AddObjectsNear(SubSystems.TryGet(out TileSubSystem tileSystem) ? tileSystem.CurrentMap : null, placedObject, near);
+            AddObjectsNear(TileSubSystem.MapOf(placedObject), placedObject, near);
             return new HashSet<PlacedTileObject>(near.Where(x => x.TryGetComponent(out IElectricDevice _)));
         }
 

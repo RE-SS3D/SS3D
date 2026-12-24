@@ -250,7 +250,7 @@ namespace SS3D.Systems.StructuralDamage
             if (SubSystems.TryGet(out TileSubSystem tiles) && tiles.CurrentMap != null && tiles.QueryService != null
                 && SubSystems.TryGet(out StructuralDamageSubSystem damage))
             {
-                TileCoord tile = tiles.QueryService.WorldToTile(transform.position, tiles.CurrentMap.MapId);
+                TileCoord tile = tiles.QueryService.WorldToTile(transform.position);
                 damage.ResolveBlast(tile, BlastYield, BlastFalloff);
             }
 

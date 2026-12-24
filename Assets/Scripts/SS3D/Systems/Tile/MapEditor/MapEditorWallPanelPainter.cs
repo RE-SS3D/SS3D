@@ -1,4 +1,3 @@
-using SS3D.Core;
 using SS3D.Systems.Inputs;
 using SS3D.Systems.Tile.MapEditor.Commands;
 using System.Collections.Generic;
@@ -185,7 +184,7 @@ namespace SS3D.Systems.Tile.MapEditor
 
             Vector3 ground = TileHelper.GetPointedPosition(false, camera);
             Vector3 cell = TileHelper.GetClosestPosition(ground);
-            IWallPanelSides here = WallPanelSides.At(TileCoord.At(cell));
+            IWallPanelSides here = WallPanelSides.At(TileCoord.At(cell, TileMapRegistry.StationId));
             if (here != null)
             {
                 side = here.SideToward(ground);
@@ -196,7 +195,7 @@ namespace SS3D.Systems.Tile.MapEditor
             MapEditorPlacementRules.CardinalsByCloseness(ground - cell, _closest);
             foreach (Direction toward in _closest)
             {
-                IWallPanelSides beside = WallPanelSides.At(TileCoord.At(MapEditorPlacementRules.Step(cell, toward)));
+                IWallPanelSides beside = WallPanelSides.At(TileCoord.At(MapEditorPlacementRules.Step(cell, toward), TileMapRegistry.StationId));
                 int facing = (int)TileHelper.GetOpposite(toward) / 2;
                 if (beside != null && beside.IsOpen(facing))
                 {
@@ -223,7 +222,7 @@ namespace SS3D.Systems.Tile.MapEditor
             for (int i = from; i != to + step; i += step)
             {
                 Vector2Int cell = alongX ? new Vector2Int(i, start.y) : new Vector2Int(start.x, i);
-                IWallPanelSides wall = WallPanelSides.At(TileCoord.At(new Vector3(cell.x, 0f, cell.y)));
+                IWallPanelSides wall = WallPanelSides.At(TileCoord.At(new Vector3(cell.x, 0f, cell.y), TileMapRegistry.StationId));
                 if (wall != null && wall.IsOpen(side))
                     _stroke[wall] = 1 << side;
             }
@@ -241,7 +240,7 @@ namespace SS3D.Systems.Tile.MapEditor
             {
                 for (int y = min.y; y <= max.y; y++)
                 {
-                    IWallPanelSides wall = WallPanelSides.At(TileCoord.At(new Vector3(x, 0f, y)));
+                    IWallPanelSides wall = WallPanelSides.At(TileCoord.At(new Vector3(x, 0f, y), TileMapRegistry.StationId));
                     if (wall == null)
                         continue;
 

@@ -55,14 +55,13 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands
 
             // Standing-tile + one cardinal step ahead — not world-position + forward*distance,
             // which often rounds back onto the floor underfoot or overshoots past the wall.
-            int mapId = tiles.CurrentMap.MapId;
-            TileCoord standing = tiles.QueryService.WorldToTile(entity.transform.position, mapId);
+            TileCoord standing = tiles.QueryService.WorldToTile(entity.transform.position);
             Direction facing = CardinalFromForward(entity.transform.forward);
             TileCoord ahead = OffsetCardinal(standing, facing);
 
             if (!structural.TryApplyStructuralDamage(ahead, force, StructuralDamageSource.Console))
             {
-                return CommandResult.Error($"No structural turf ahead at {ahead.Grid.x},{ahead.Grid.y} map {mapId} (standing {standing.Grid.x},{standing.Grid.y} facing {facing})");
+                return CommandResult.Error($"No structural turf ahead at {ahead.Grid.x},{ahead.Grid.y} map {ahead.MapId} (standing {standing.Grid.x},{standing.Grid.y} facing {facing})");
             }
 
             if (!structural.TryGetIntegrity(ahead, out StructuralIntegrityStage stage, out float remaining, out float max))

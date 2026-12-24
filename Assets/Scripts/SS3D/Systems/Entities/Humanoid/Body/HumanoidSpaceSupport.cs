@@ -53,7 +53,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
                 return HumanoidSupportState.Unknown;
             }
 
-            TileCoord coord = tiles.QueryService.WorldToTile(worldPosition, tiles.CurrentMap.MapId);
+            TileCoord coord = tiles.QueryService.WorldToTile(worldPosition);
             if (!tiles.QueryService.TryGetOccupancy(coord, out TileOccupancy occupancy))
             {
                 // Empty chunk: only the server may treat this as open space, and only after the
@@ -127,7 +127,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
                 return 0f;
             }
 
-            TileCoord coord = tiles.QueryService.WorldToTile(worldPosition, tiles.CurrentMap.MapId);
+            TileCoord coord = tiles.QueryService.WorldToTile(worldPosition);
             float aboveDeck = worldPosition.y - tiles.QueryService.TileToWorld(coord).y;
             return aboveDeck > StrandedHeightAboveDeck ? Mathf.Min(maxDrop, aboveDeck) : 0f;
         }

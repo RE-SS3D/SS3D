@@ -19,10 +19,10 @@ todos:
     status: completed
   - id: multi-map
     content: "blind — TileSubSystem holds several TileMaps by id; the station stays map 0 and unchanged; TileMap keeps local coordinates and asks its frame for world positions"
-    status: pending
+    status: completed
   - id: map-aware-callers
-    content: "blind — code that turns a world position into a tile asks which grid it is on (one entry point); the fixed map-0 uses go through it; an analyzer rule or ratchet stops new ones"
-    status: pending
+    content: "blind — code that turns a world position into a tile asks which grid it is on (one entry point); the fixed map-0 uses go through it; the Growth check stops new ones"
+    status: completed
   - id: grid-visibility
     content: "blind — a client sees all of a grid or none of it, judged from the root and spread over frames before it is near"
     status: pending
@@ -143,9 +143,17 @@ Had riders failed: stop and go back to the owner: free flight with people aboard
 
 ## Phase 2: foundation (blind, station first)
 
-1. **`multi-map`, `map-aware-callers`** as their own PRs, with only the station existing: the whole test suite must stay green with no change in behaviour.
-2. **`grid-visibility`, `grid-atmos`, `grid-areas-power`**, each its own PR.
+All of it is one branch and one PR, a commit per todo (owner, 2026-12-24: as few stacked PRs as possible).
+
+1. **`multi-map`, `map-aware-callers`**: with only the station existing, the whole test suite must stay green with no change in behaviour.
+2. **`grid-visibility`, `grid-atmos`, `grid-areas-power`**.
 3. **`grid-docking`**, then **`grid-picking-and-combat`** and **`grid-visuals`**.
+
+How code finds its map after `map-aware-callers`: a placed object asks `TileSubSystem.MapOf(placed)`, a loose thing `TileUnder(world)`, a built part without a placed object `TileOf(part)`. The Growth check counts the reads of the station's map per file (`station-map`), so they only fall. What still reads the station's map, on purpose:
+
+- For good: the map editor, map files, perf and test automation.
+- Until its todo: atmos, disposals, areas and electricity as systems (`grid-atmos`, `grid-areas-power`); building, taking apart, assemblies and structural damage (`grid-picking-and-combat`); decals, vision, and a wall mount noticing that its wall changed (`grid-visuals`).
+- Out of this plan: NPC navigation. NPCs stay on the station.
 
 ## Phase 3: rig
 

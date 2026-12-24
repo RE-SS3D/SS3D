@@ -295,13 +295,12 @@ namespace SS3D.Systems.Atmospherics.Pipes
             map = null;
             registry = null;
             if (_tileObject == null
-                || !SubSystems.TryGet(out TileSubSystem tileSubSystem)
                 || !SubSystems.TryGet(out AtmosSubSystem atmosSubSystem))
             {
                 return false;
             }
 
-            map = tileSubSystem.CurrentMap;
+            map = TileSubSystem.MapOf(_tileObject);
             registry = atmosSubSystem.PipeRegistry;
             return map != null && registry != null;
         }

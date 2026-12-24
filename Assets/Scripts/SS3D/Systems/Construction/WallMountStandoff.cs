@@ -79,7 +79,7 @@ namespace SS3D.Systems.Construction
         private void Refresh()
         {
             Vector3 position = transform.position;
-            TileCoord cell = TileCoord.At(position);
+            TileCoord cell = TileSubSystem.TileOf(transform);
             if (!_registered || cell != _cell)
             {
                 Unregister();
@@ -95,8 +95,10 @@ namespace SS3D.Systems.Construction
             }
 
             ObserveCurrentMap();
-            Vector2Int facing = Facing();
-            DualGridWallKit dualGrid = DualGridKitAt(cell);
+            TileMap map = TileSubSystem.MapWithId(cell.MapId);
+            MapFrame frame = map != null ? map.Frame : default;
+            Vector2Int facing = Facing(frame);
+            DualGridWallKit dualGrid = DualGridKitAt(map, cell);
             float inset = dualGrid != null && dualGrid.FaceDepth > 0f ? ClassicFaceDepth - dualGrid.FaceDepth : 0f;
             Standoff = (WallPanels.IsPanelledAt(cell, Side(facing)) ? PanelDepth : 0f) - inset;
             if (TryGetComponent(out ClassicWallHeight height))
@@ -104,7 +106,8 @@ namespace SS3D.Systems.Construction
                 height.SetOnShortWall(dualGrid != null);
             }
 
-            Vector3 target = new(cell.Grid.x + (facing.x * Standoff), position.y, cell.Grid.y + (facing.y * Standoff));
+            Vector3 target = frame.ToWorld(new Vector3(
+                cell.Grid.x + (facing.x * Standoff), frame.ToMap(position).y, cell.Grid.y + (facing.y * Standoff)));
             if ((target - position).sqrMagnitude > 1e-8f)
             {
                 transform.position = target;
@@ -139,10 +142,9 @@ namespace SS3D.Systems.Construction
         }
 
         /// <summary>The kit of the dual-grid wall at <paramref name="cell"/>, or null when it isn't one.</summary>
-        private static DualGridWallKit DualGridKitAt(TileCoord cell)
+        private static DualGridWallKit DualGridKitAt(TileMap map, TileCoord cell)
         {
-            TileMap map = SubSystems.GetOrNull<TileSubSystem>()?.CurrentMap;
-            if (map == null || map.MapId != cell.MapId || !map.TryGetTileLocations(new Vector3(cell.Grid.x, 0f, cell.Grid.y), out ITileLocation[] locations)
+            if (map == null || !map.TryGetTileLocations(new Vector3(cell.Grid.x, 0f, cell.Grid.y), out ITileLocation[] locations)
                 || locations[(int)TileLayer.Turf] is not SingleTileLocation turf || turf.PlacedObject == null)
             {
                 return null;
@@ -151,10 +153,10 @@ namespace SS3D.Systems.Construction
             return turf.PlacedObject.TryGetComponent(out DualGridWallConnector connector) ? connector.Kit : null;
         }
 
-        /// <summary>The way the mount faces, snapped to a tile side (x east, y north).</summary>
-        private Vector2Int Facing()
+        /// <summary>The way the mount faces on its map, snapped to a tile side (x east, y north).</summary>
+        private Vector2Int Facing(MapFrame frame)
         {
-            Vector3 f = transform.forward;
+            Vector3 f = Quaternion.Inverse(frame.ToWorld(Quaternion.identity)) * transform.forward;
             return Mathf.Abs(f.x) > Mathf.Abs(f.z) ? new Vector2Int(f.x > 0f ? 1 : -1, 0) : new Vector2Int(0, f.z > 0f ? 1 : -1);
         }
 

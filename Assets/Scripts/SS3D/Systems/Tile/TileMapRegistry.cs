@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using UnityEngine;
 
 namespace SS3D.Systems.Tile
 {
@@ -16,6 +17,49 @@ namespace SS3D.Systems.Tile
         private readonly List<PlacedTileObject> _pendingClientPlaced = new();
 
         public bool TryGet(int mapId, out TileMap map) => _maps.TryGetValue(mapId, out map) && map != null;
+
+        /// <summary>
+        /// The map beside the station with floor (a plenum) under <paramref name="world"/>. Over a hole in a shuttle's hull,
+        /// and beside it, there is none: that is the station's space.
+        /// </summary>
+        public bool TryGetUnder(Vector3 world, out TileMap under)
+        {
+            foreach (TileMap map in _maps.Values)
+            {
+                if (map == null || map.Frame.IsWorld)
+                    continue;
+
+                Vector2Int cell = TileCoord.At(map.Frame.ToMap(world), map.MapId).Grid;
+                if (map.TryGetTileLocation(TileLayer.Plenum, new Vector3(cell.x, 0f, cell.y), out ITileLocation floor)
+                    && !floor.IsFullyEmpty())
+                {
+                    under = map;
+                    return true;
+                }
+            }
+
+            under = null;
+            return false;
+        }
+
+        /// <summary>
+        /// The map beside the station whose root <paramref name="part"/> hangs under. What is built on a shuttle does from its
+        /// spawn on, also on a client whose tiles there haven't all arrived.
+        /// </summary>
+        public bool TryGetHolding(Transform part, out TileMap holding)
+        {
+            foreach (TileMap map in _maps.Values)
+            {
+                if (map != null && !map.Frame.IsWorld && part.IsChildOf(map.Frame.Root))
+                {
+                    holding = map;
+                    return true;
+                }
+            }
+
+            holding = null;
+            return false;
+        }
 
         public void Add(TileMap map)
         {

@@ -1,7 +1,6 @@
 #pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using System.Collections.Generic;
 using FishNet;
-using SS3D.Core;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Tile;
 using UnityEngine;
@@ -289,7 +288,7 @@ namespace SS3D.Systems.Liquids
                 return;
             }
 
-            TileCoord coord = TileCoord.At(body.position);
+            TileCoord coord = TileSubSystem.TileUnder(body.position);
             if (!TryGetSurface(tiles, coord, catalog, out float floorY, out float level) || level < catalog.FloatFrom
                 || (heat != null && heat.FrozenShare(coord) >= 0.5f))
             {

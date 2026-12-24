@@ -51,7 +51,7 @@ namespace SS3D.Systems.StructuralDamage
                 return false;
             }
 
-            TileCoord epicenter = tiles.QueryService.WorldToTile(position, tiles.CurrentMap.MapId);
+            TileCoord epicenter = tiles.QueryService.WorldToTile(position);
             structural.ResolveBlast(epicenter, Yield, Falloff);
             return true;
         }

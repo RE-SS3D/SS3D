@@ -249,7 +249,7 @@ namespace SS3D.Systems.Audio
             }
 
             ITileQueryService query = tiles.QueryService;
-            TileCoord coord = query.WorldToTile(point, tiles.CurrentMap.MapId);
+            TileCoord coord = query.WorldToTile(point);
             if (TrySurface(query, coord, TileLayer.Turf, out FootstepSurface surface)
                 || TrySurface(query, coord, TileLayer.Plenum, out surface))
             {

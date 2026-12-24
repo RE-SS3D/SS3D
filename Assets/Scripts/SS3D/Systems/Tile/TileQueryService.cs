@@ -115,7 +115,15 @@ namespace SS3D.Systems.Tile
             return false;
         }
 
-        public TileCoord WorldToTile(Vector3 world, int mapId = 0)
+        public TileCoord WorldToTile(Vector3 world)
+        {
+            if (_maps != null && _maps.TryGetUnder(world, out TileMap map))
+                return WorldToTile(world, map.MapId);
+
+            return WorldToTile(world, _map != null ? _map.MapId : TileMapRegistry.StationId);
+        }
+
+        public TileCoord WorldToTile(Vector3 world, int mapId)
         {
             return TileCoord.At(TryGetMap(mapId, out TileMap map) ? map.Frame.ToMap(world) : world, mapId);
         }

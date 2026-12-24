@@ -22,7 +22,7 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
             if (self == null || map == null)
                 return false;
 
-            PlacedTileObject turf = map.GetNeighbourPlacedObjects(TileLayer.Turf, self.transform.position)[(int)direction];
+            PlacedTileObject turf = map.GetNeighbourPlacedObjects(TileLayer.Turf, TileFootprint.Position(map, self))[(int)direction];
             return turf != null && _walls.IsConnected(self, turf);
         }
     }

@@ -45,18 +45,19 @@ namespace SS3D.Systems.Tile.Observing
             if (!isHostConnection)
                 return true;
 
-            if (!SubSystems.TryGet(out TileSubSystem tiles) || tiles.CurrentMap == null)
+            TileMap map = TileSubSystem.MapOf(placed);
+            if (map == null)
                 return true;
 
-            Vector3 world = NetworkObject.transform.position;
+            Vector3 world = TileFootprint.MapPosition(map, NetworkObject.transform.position);
             world.y = 0f;
-            if (TileUnderfloorVisibility.ShouldHideUnderfloor(tiles.CurrentMap, world, placed.Layer, mapEditorAuthoring: false))
+            if (TileUnderfloorVisibility.ShouldHideUnderfloor(map, world, placed.Layer, mapEditorAuthoring: false))
                 return false;
 
             Vector2Int origin = placed.WorldOrigin;
             Vector3 synced = new Vector3(origin.x, 0f, origin.y);
             return !TileUnderfloorVisibility.ShouldHideUnderfloor(
-                tiles.CurrentMap, synced, placed.Layer, mapEditorAuthoring: false);
+                map, synced, placed.Layer, mapEditorAuthoring: false);
         }
 
         public override ObserverConditionType GetConditionType() => ObserverConditionType.Timed;

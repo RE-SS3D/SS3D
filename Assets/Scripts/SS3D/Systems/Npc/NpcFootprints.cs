@@ -1,6 +1,5 @@
 #pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using SS3D.Attributes;
-using SS3D.Core;
 using SS3D.Systems.Health;
 using SS3D.Systems.Tile;
 using System.Collections.Generic;
@@ -63,7 +62,7 @@ namespace SS3D.Systems.Npc
             // Tile middles sit on whole metres (TileQueryService.TileToWorld), so a tile is the square within half a metre.
             Vector3 min = Vector3.Min(bounds.min + new Vector3(Inset, 0f, Inset), bounds.center);
             Vector3 max = Vector3.Max(bounds.max - new Vector3(Inset, 0f, Inset), bounds.center);
-            int map = TileCoord.At(bounds.center).MapId;
+            int map = TileMapRegistry.StationId;
             int minX = Mathf.RoundToInt(min.x);
             int maxX = Mathf.RoundToInt(max.x);
             int minZ = Mathf.RoundToInt(min.z);

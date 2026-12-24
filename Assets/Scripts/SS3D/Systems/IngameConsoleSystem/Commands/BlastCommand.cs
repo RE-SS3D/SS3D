@@ -55,11 +55,10 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands
                 return CommandResult.Error("StructuralDamageSubSystem / blast not ready");
             }
 
-            int mapId = tiles.CurrentMap.MapId;
-            TileCoord epicenter = tiles.QueryService.WorldToTile(entity.transform.position, mapId);
+            TileCoord epicenter = tiles.QueryService.WorldToTile(entity.transform.position);
             structural.ResolveBlast(epicenter, yield, falloff);
 
-            return CommandResult.Success($"Blast at {epicenter.Grid.x},{epicenter.Grid.y} map {mapId}: yield {yield:0.#}, falloff {falloff:0.#}");
+            return CommandResult.Success($"Blast at {epicenter.Grid.x},{epicenter.Grid.y} map {epicenter.MapId}: yield {yield:0.#}, falloff {falloff:0.#}");
         }
     }
 }

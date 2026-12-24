@@ -129,7 +129,7 @@ namespace SS3D.Systems.Combat
                     continue;
                 }
 
-                coord = new TileCoord(tiles.CurrentMap.MapId, placed.WorldOrigin.x, placed.WorldOrigin.y);
+                coord = new TileCoord(placed.MapId, placed.WorldOrigin.x, placed.WorldOrigin.y);
                 contact = hit;
                 return true;
             }
@@ -149,12 +149,10 @@ namespace SS3D.Systems.Combat
             out TileCoord coord)
         {
             coord = default;
-            int mapId = tiles.CurrentMap.MapId;
-
             for (float distance = AimSampleStep; distance <= MaxAimRayDistance; distance += AimSampleStep)
             {
                 Vector3 point = aimRay.GetPoint(distance);
-                TileCoord candidate = tiles.QueryService.WorldToTile(point, mapId);
+                TileCoord candidate = tiles.QueryService.WorldToTile(point);
                 if (!TryGetStructuralAt(tiles, candidate, out _))
                 {
                     continue;
@@ -182,7 +180,7 @@ namespace SS3D.Systems.Combat
                 return false;
             }
 
-            TileCoord candidate = tiles.QueryService.WorldToTile(aimRay.GetPoint(distance), tiles.CurrentMap.MapId);
+            TileCoord candidate = tiles.QueryService.WorldToTile(aimRay.GetPoint(distance));
             if (tiles.QueryService.TryGetOccupant(candidate, TileLayer.Turf, Direction.North, out _)
                 || !tiles.QueryService.TryGetOccupant(candidate, TileLayer.Disposal, Direction.North, out ITileOccupant pipe)
                 || pipe is not PlacedTileObject placed || !StructuralIntegrityRules.IsStructural(placed)
@@ -204,8 +202,7 @@ namespace SS3D.Systems.Combat
             out TileCoord coord)
         {
             coord = default;
-            int mapId = tiles.CurrentMap.MapId;
-            TileCoord standing = tiles.QueryService.WorldToTile(attackerPosition, mapId);
+            TileCoord standing = tiles.QueryService.WorldToTile(attackerPosition);
 
             Vector3 flat = aimDirection;
             flat.y = 0f;

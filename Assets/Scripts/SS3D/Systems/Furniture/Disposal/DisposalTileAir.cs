@@ -84,7 +84,7 @@ namespace SS3D.Systems.Furniture.Disposal
                 return false;
             }
 
-            coord = tiles.QueryService.WorldToTile(position, tiles.CurrentMap.MapId);
+            coord = tiles.QueryService.WorldToTile(position);
             return true;
         }
     }

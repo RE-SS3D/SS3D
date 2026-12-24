@@ -61,7 +61,7 @@ namespace SS3D.Systems.Tile.Connections
             if (_map == null || self == null)
                 return false;
 
-            Vector3 position = self.transform.position;
+            Vector3 position = TileFootprint.Position(_map, self);
             for (Direction direction = Direction.North; direction <= Direction.NorthWest; direction++)
             {
                 PlacedTileObject neighbour = TileNeighbours.Of(_map, self.Layer, position, direction);

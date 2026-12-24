@@ -70,7 +70,7 @@ namespace SS3D.Systems.Audio
             }
 
             ITileQueryService query = tiles.QueryService;
-            TileCoord centre = query.WorldToTile(listener, tiles.CurrentMap.MapId);
+            TileCoord centre = query.WorldToTile(listener);
             for (int x = -HullReach; x <= HullReach; x += HullProbeStep)
             {
                 for (int z = -HullReach; z <= HullReach; z += HullProbeStep)

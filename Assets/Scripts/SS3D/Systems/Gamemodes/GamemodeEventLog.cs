@@ -38,7 +38,7 @@ namespace SS3D.Systems.Gamemodes
         {
             if (SubSystems.TryGet(out TileSubSystem tiles) && tiles.CurrentMap != null && tiles.QueryService != null
                 && SubSystems.TryGet(out AreaSubSystem areas)
-                && areas.TryGetAreaForTile(tiles.QueryService.WorldToTile(position, tiles.CurrentMap.MapId), out AreaRecord area)
+                && areas.TryGetAreaForTile(tiles.QueryService.WorldToTile(position), out AreaRecord area)
                 && !string.IsNullOrWhiteSpace(area.DisplayName))
             {
                 return area.DisplayName.Trim();

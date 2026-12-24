@@ -1,5 +1,4 @@
 using FishNet.Object.Synchronizing;
-using SS3D.Core;
 using SS3D.Data.Generated;
 using SS3D.Data.Persistence;
 using SS3D.Interactions;
@@ -34,7 +33,7 @@ namespace SS3D.Systems.Furniture
 
         public string SetupKey => "canisterPort";
 
-        private static TileMap Map => SubSystems.TryGet(out TileSubSystem tiles) ? tiles.CurrentMap : null;
+        private TileMap Map => TileSubSystem.MapOf(GetComponent<PlacedTileObject>());
 
         private CanisterContents Contents => GetComponent<GasCanister>().Contents;
 
@@ -48,9 +47,8 @@ namespace SS3D.Systems.Furniture
             if (map == null)
                 return false;
 
-            TileCoord coord = TileCoord.At(transform.position, map.MapId);
-            Vector3 world = new(coord.Grid.x, 0, coord.Grid.y);
-            return map.TryGetTileLocation(TileLayer.PipeSurface, world, out ITileLocation location)
+            Vector2Int cell = TileRelocation.CellAt(map, transform.position);
+            return map.TryGetTileLocation(TileLayer.PipeSurface, new Vector3(cell.x, 0f, cell.y), out ITileLocation location)
                 && location.TryGetPlacedObject(out PlacedTileObject placed)
                 && placed != null
                 && placed.TryGetComponent(out port)
@@ -155,7 +153,7 @@ namespace SS3D.Systems.Furniture
                 if (HasStarted && _fastening == _fastener.Fastened)
                     return false;
 
-                return _fastener.Fastened || (!_fastener.GetComponent<GasCanister>().IsBurst && _fastener.TryFindPort(Map, out _));
+                return _fastener.Fastened || (!_fastener.GetComponent<GasCanister>().IsBurst && _fastener.TryFindPort(_fastener.Map, out _));
             }
 
             public override bool Start(InteractionEvent interactionEvent, InteractionReference reference)
@@ -171,7 +169,7 @@ namespace SS3D.Systems.Furniture
 
             protected override void StartDelayed(InteractionEvent interactionEvent, InteractionReference reference)
             {
-                if (_fastener.ServerSetFastened(Map, _fastening))
+                if (_fastener.ServerSetFastened(_fastener.Map, _fastening))
                     ConstructionToolAudio.ServerPlaySecured(_fastener.transform.position);
             }
         }

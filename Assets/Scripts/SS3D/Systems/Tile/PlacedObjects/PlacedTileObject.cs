@@ -466,17 +466,18 @@ namespace SS3D.Systems.Tile
             if (IsMapEditorAuthoring())
                 return false;
 
-            if (!SubSystems.TryGet(out TileSubSystem tiles) || tiles.CurrentMap == null)
+            TileMap map = TileSubSystem.MapOf(this);
+            if (map == null)
                 return false;
 
             // Prefer live transform; WorldOrigin can lag SyncVar apply on pure clients.
-            Vector3 world = transform.position;
+            Vector3 world = TileFootprint.MapPosition(map, transform.position);
             world.y = 0f;
-            if (TileUnderfloorVisibility.ShouldHideUnderfloor(tiles.CurrentMap, world, Layer, mapEditorAuthoring: false))
+            if (TileUnderfloorVisibility.ShouldHideUnderfloor(map, world, Layer, mapEditorAuthoring: false))
                 return true;
 
             Vector3 synced = new Vector3(WorldOrigin.x, 0f, WorldOrigin.y);
-            return TileUnderfloorVisibility.ShouldHideUnderfloor(tiles.CurrentMap, synced, Layer, mapEditorAuthoring: false);
+            return TileUnderfloorVisibility.ShouldHideUnderfloor(map, synced, Layer, mapEditorAuthoring: false);
         }
 
         private void SetSelectableEnabled(bool enabled)

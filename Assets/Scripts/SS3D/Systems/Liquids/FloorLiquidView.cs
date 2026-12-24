@@ -188,7 +188,7 @@ namespace SS3D.Systems.Liquids
             return isWet;
         }
 
-        internal static TileCoord TileUnder(Vector3 point) => TileCoord.At(point);
+        internal static TileCoord TileUnder(Vector3 point) => TileSubSystem.TileUnder(point);
 
         /// <summary>Any floor tile is drawn wet.</summary>
         internal static bool HasAny => Tiles.Count > 0;

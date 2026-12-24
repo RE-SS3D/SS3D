@@ -126,7 +126,7 @@ namespace SS3D.Systems.Tile.Connections
 
         public override void SetAdjacencyConnections(byte horizontalConnections)
         {
-            TileMap map = SubSystems.GetOrNull<TileSubSystem>()?.CurrentMap;
+            TileMap map = TileSubSystem.MapOf(_placedObject);
 
             // Before the caps are applied; published after, as the side floors are.
             _pendingSelfCappedSides = SelfCappedSidesAround(map);
@@ -181,7 +181,7 @@ namespace SS3D.Systems.Tile.Connections
         public void KeepFloor(TileObjectSo floor)
         {
             _keptFloor = floor != null && !ResolveHalfLook(floor).IsOpen ? floor : null;
-            RefreshSideFloors(SubSystems.GetOrNull<TileSubSystem>()?.CurrentMap);
+            RefreshSideFloors(TileSubSystem.MapOf(_placedObject));
         }
 
         public string SetupKey => "airlockFloor";
@@ -198,7 +198,7 @@ namespace SS3D.Systems.Tile.Connections
                 _keptFloor = SubSystems.GetOrNull<TileSubSystem>()?.GetAsset(setup.floor) as TileObjectSo;
             }
 
-            RefreshSideFloors(SubSystems.GetOrNull<TileSubSystem>()?.CurrentMap);
+            RefreshSideFloors(TileSubSystem.MapOf(_placedObject));
         }
 
         [System.Serializable]
@@ -211,7 +211,7 @@ namespace SS3D.Systems.Tile.Connections
         private void RefreshUnderfloor(TileMap map)
         {
             for (int i = 0; i < Width; i++)
-                TileUnderfloorVisibility.RefreshUnderfloorAt(map, transform.TransformPoint(new Vector3(-i, 0f, 0f)));
+                TileUnderfloorVisibility.RefreshUnderfloorAt(map, TileFootprint.MapPosition(map, transform.TransformPoint(new Vector3(-i, 0f, 0f))));
         }
 
         /// <summary>
@@ -241,7 +241,7 @@ namespace SS3D.Systems.Tile.Connections
                 return TileAssetCatalog.InvalidAssetId;
 
             var offset = TileHelper.ToCardinalVector(side);
-            Vector3 cell = transform.position + new Vector3(offset.Item1, 0f, offset.Item2);
+            Vector3 cell = TileFootprint.MapPosition(map, transform.position) + new Vector3(offset.Item1, 0f, offset.Item2);
             if (!map.TryGetTileLocation(TileLayer.Turf, cell, out ITileLocation location)
                 || !location.TryGetPlacedObject(out PlacedTileObject turf)
                 || turf == null
@@ -287,7 +287,7 @@ namespace SS3D.Systems.Tile.Connections
                 return;
 
             ApplySideFloors();
-            TileMap map = SubSystems.GetOrNull<TileSubSystem>()?.CurrentMap;
+            TileMap map = TileSubSystem.MapOf(_placedObject);
             if (map != null)
                 RefreshUnderfloor(map);
         }

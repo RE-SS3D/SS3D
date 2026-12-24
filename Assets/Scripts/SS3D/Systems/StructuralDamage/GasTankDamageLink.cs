@@ -126,7 +126,7 @@ namespace SS3D.Systems.StructuralDamage
             if (!SubSystems.TryGet(out TileSubSystem tiles) || tiles.QueryService == null || tiles.CurrentMap == null)
                 return;
 
-            TileCoord myTile = tiles.QueryService.WorldToTile(_tank.ResolveWorldPosition(), tiles.CurrentMap.MapId);
+            TileCoord myTile = tiles.QueryService.WorldToTile(_tank.ResolveWorldPosition());
             if (myTile != coord)
                 return;
 
@@ -159,7 +159,7 @@ namespace SS3D.Systems.StructuralDamage
                 return;
             }
 
-            TileCoord coord = tiles.QueryService.WorldToTile(_tank.ResolveWorldPosition(), tiles.CurrentMap.MapId);
+            TileCoord coord = tiles.QueryService.WorldToTile(_tank.ResolveWorldPosition());
             structural.QueueBlast(coord, yield, falloff, smallSound);
         }
 

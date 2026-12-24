@@ -123,6 +123,40 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
+        public void WorldPosition_FindsTheGridUnderIt()
+        {
+            Place(_shuttle, Cell);
+            Vector3 onDeck = _root.TransformPoint(Cell + new Vector3(0.3f, 1f, -0.3f));
+            Vector3 besideDeck = _root.TransformPoint(Cell + new Vector3(2f, 0f, 0f));
+
+            Assert.AreEqual(ShuttleCell, _query.WorldToTile(onDeck));
+            Assert.AreEqual(TileCoord.At(besideDeck, TileMapRegistry.StationId), _query.WorldToTile(besideDeck),
+                "a tile the shuttle has no plating on is the station's");
+            Assert.AreEqual(StationCell, _query.WorldToTile(Cell), "the shuttle's coordinates aren't world positions");
+        }
+
+        [Test]
+        public void BuiltPart_IsOnTheMapItHangsUnder()
+        {
+            Transform mount = Track(new GameObject("Mount")).transform;
+            Assert.IsFalse(_maps.TryGetHolding(mount, out _));
+
+            mount.SetParent(_root);
+            Assert.IsTrue(_maps.TryGetHolding(mount, out TileMap holding), "no plating has arrived yet, but its parent says enough");
+            Assert.AreSame(_shuttle, holding);
+        }
+
+        [Test]
+        public void MapPosition_IsTheCellOnATurnedMap()
+        {
+            PlacedTileObject placed = Place(_shuttle, Cell);
+            var odd = new Vector3(12.34f, 0.5f, -6.78f);
+
+            Assert.AreEqual(Cell, TileFootprint.MapPosition(_shuttle, placed.transform.position));
+            Assert.IsTrue(TileFootprint.MapPosition(_station, odd).Equals(odd));
+        }
+
+        [Test]
         public void ShuttleItem_IsKeptInMapCoordinates()
         {
             // An item with no NetworkObject reports itself to the TileSubSystem, which isn't here either.

@@ -32,7 +32,7 @@ namespace SS3D.Systems.Cleaning
 
         /// <summary>Server: whether <paramref name="feet"/> stand in foam.</summary>
         public static bool Covers(Vector3 feet) =>
-            Slippery.TryGetValue(TileCoord.At(feet), out (float Until, float Floor) foam)
+            Slippery.TryGetValue(TileSubSystem.TileUnder(feet), out (float Until, float Floor) foam)
             && Time.time < foam.Until && Mathf.Abs(feet.y - foam.Floor) < Depth;
 
         /// <summary>

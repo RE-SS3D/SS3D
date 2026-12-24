@@ -43,7 +43,7 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands
                 return CommandResult.Error("Tile or area system not ready");
             }
 
-            TileCoord coord = tiles.QueryService.WorldToTile(entity.Transform.position, tiles.CurrentMap.MapId);
+            TileCoord coord = tiles.QueryService.WorldToTile(entity.Transform.position);
             if (!areas.TryGetAreaForTile(coord, out AreaRecord area))
             {
                 return CommandResult.Error($"No area at {coord.Grid.x},{coord.Grid.y}");

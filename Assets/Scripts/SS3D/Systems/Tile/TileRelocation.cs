@@ -9,7 +9,10 @@ namespace SS3D.Systems.Tile
     /// </summary>
     public static class TileRelocation
     {
-        public static Vector2Int CellAt(Vector3 position) => TileCoord.At(position).Grid;
+        /// <summary>The cell of <paramref name="map"/> (the station without one) a world position falls in.</summary>
+        public static Vector2Int CellAt(TileMap map, Vector3 position) => map != null
+            ? TileCoord.At(map.Frame.ToMap(position), map.MapId).Grid
+            : TileCoord.At(position, TileMapRegistry.StationId).Grid;
 
         /// <summary>Whether <paramref name="placed"/> may be registered on <paramref name="cell"/>: its own tile, or one it could be built on (its own tile too, once it is lifted).</summary>
         public static bool CanStandOn(TileMap map, PlacedTileObject placed, Vector2Int cell)
@@ -43,7 +46,7 @@ namespace SS3D.Systems.Tile
                 return true;
             }
 
-            Vector2Int here = CellAt(position);
+            Vector2Int here = CellAt(map, position);
             if (here == cell)
             {
                 return true;

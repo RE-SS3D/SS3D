@@ -2,7 +2,6 @@
 using System.Collections.Generic;
 using FishNet.Object.Synchronizing;
 using SS3D.Attributes;
-using SS3D.Core;
 using UnityEngine;
 
 namespace SS3D.Systems.Tile.Connections.DualGrid
@@ -51,7 +50,7 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
 
         public DualGridWallKit Kit => _kit;
 
-        public override IConnectionRule ConnectionRule => WallConnectionRule.For(SubSystems.GetOrNull<TileSubSystem>()?.CurrentMap, ref _rule);
+        public override IConnectionRule ConnectionRule => WallConnectionRule.For(TileSubSystem.MapOf(PlacedObject), ref _rule);
 
         protected override IMeshAndDirectionResolver AdjacencyResolver => _resolver;
 
@@ -235,11 +234,11 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
         private ushort NeighbourKindsAround(byte connections)
         {
             Setup();
-            TileMap map = SubSystems.GetOrNull<TileSubSystem>()?.CurrentMap;
+            TileMap map = TileSubSystem.MapOf(PlacedObject);
             if (map == null || PlacedObject == null)
                 return 0;
 
-            PlacedTileObject[] neighbours = map.GetNeighbourPlacedObjects(PlacedObject.Layer, PlacedObject.transform.position);
+            PlacedTileObject[] neighbours = map.GetNeighbourPlacedObjects(PlacedObject.Layer, TileFootprint.Position(map, PlacedObject));
             int otherKinds = 0;
             int capped = 0;
             for (Direction direction = Direction.North; direction <= Direction.NorthWest; direction += 2)

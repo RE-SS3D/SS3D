@@ -19,8 +19,11 @@ namespace SS3D.Systems.Tile
 
         public TileCoord(int mapId, int x, int y) : this(mapId, new Vector2Int(x, y)) { }
 
-        /// <summary>The tile a world position lies on.</summary>
-        public static TileCoord At(Vector3 world, int mapId = 0) => new(mapId, Mathf.RoundToInt(world.x), Mathf.RoundToInt(world.z));
+        /// <summary>
+        /// The tile of map <paramref name="mapId"/> that <paramref name="position"/>, in that map's own coordinates, lies on.
+        /// For a world position ask <see cref="ITileQueryService.WorldToTile(Vector3)"/>, which knows the grid under it.
+        /// </summary>
+        public static TileCoord At(Vector3 position, int mapId) => new(mapId, Mathf.RoundToInt(position.x), Mathf.RoundToInt(position.z));
 
         /// <summary>The tile <paramref name="dx"/> east and <paramref name="dy"/> north of this one, on the same map.</summary>
         public TileCoord Offset(int dx, int dy) => new(MapId, Grid.x + dx, Grid.y + dy);

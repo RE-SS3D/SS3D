@@ -204,7 +204,8 @@ in, so the **Growth** check (`Tools/ci/growth_check.py`, `.github/workflows/grow
 the sites per file on the PR's merge commit and fails when a file has more than on develop. As with the class-size check,
 develop is the baseline, not a stored list (contributor-scale debt Decision 3). It also counts, per file, USS colour
 literals, literal font sizes and custom-property definitions outside `Tokens/` (N1), and the item prefabs an editor
-recipe writes, so a new item adds no recipe and joins none (M); the changes to undeclared static readonly collections
+recipe writes, so a new item adds no recipe and joins none (M); the reads of `TileSubSystem.CurrentMap`
+(`station-map`), because what stands on a shuttle is on another map; the changes to undeclared static readonly collections
 (`static-collections`, SS3D0015, `Clear` left out so a reset never counts) and the assignments in a SubSystem's start
 (`start-writes`, SS3D0016); and in total the `[ProcessScoped]` declarations and `ResetExpect.Clears` resets
 (`process-scoped`, `clears-resets`), so a maintainer reads each new reason (E-16). Its total of `GetGenericName()`

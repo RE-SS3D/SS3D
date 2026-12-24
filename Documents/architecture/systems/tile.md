@@ -112,6 +112,10 @@ Steel wall/table wreckage is separate from tile occupancy, and no gameplay spawn
 
 ## Pitfalls
 
+- **A world position isn't a tile until you know the map.** `TileSubSystem.CurrentMap` is the station's. A placed object asks
+  `MapOf(placed)` with `TileFootprint.Position` for its own cell, a loose thing `TileUnder(world)` (the shuttle floor under it, else
+  the station), a built part without a placed object `TileOf(part)`, which goes by its parent, so it also holds on a client whose
+  floor there hasn't arrived. The Growth check stops new `CurrentMap` reads (`station-map`).
 - **A tile's `transform.position` is its cell on the station only.** Use `TileFootprint.Position(map, placed)` or `placed.WorldOrigin`; on a turned map a converted world position also lands a hair off the cell, enough to fall in the next chunk.
 - **"Can a person pass this tile" was written four times.** Carrying, bots, navigation and air hazards each spelled out `HasWall || (IsDoor && BlockedEdges != 0)`. Ask `TileOccupancy.IsBarrier` (and `IsShutDoor`) instead, through `ITileQueryService.TryGetOccupancy`; solid furniture is `BlocksWalker`, a separate question.
 - **The Build Menu deleted the supply crate as it placed it:** the menu places in replace mode, and `GetToBeClearedLocations` treated anything on `FurnitureTop` as resting on `FurnitureBase`. On a floor with nothing below, the crate went in the same frame, with no message or log in play (the destroy is deferred), and clearing any other object on its tile took it too. Solid (`blocksWalkers`) upper furniture now stands on the floor itself. Hit 2026-12-17.

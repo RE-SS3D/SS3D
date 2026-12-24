@@ -687,7 +687,7 @@ namespace SS3D.Systems.Area
         /// <summary>
         /// Resolves an area id for a world position on host (live registry via
         /// <see cref="TryGetAreaForWorldPosition"/>) or a pure client (<see cref="FloorVisualCache"/>
-        /// snapshot, same world-grid math <see cref="ITileQueryService.WorldToTile"/> uses since it
+        /// snapshot, same world-grid math <see cref="ITileQueryService.WorldToTile(Vector3, int)"/> uses since it
         /// has no registry). Used for client-local presentation that tracks a moving world position
         /// (e.g. ambience crossfade, audio.md §2) rather than a fixed device tile.
         /// </summary>

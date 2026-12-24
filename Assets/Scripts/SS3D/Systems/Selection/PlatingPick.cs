@@ -25,12 +25,10 @@ namespace SS3D.Systems.Selection
             }
 
             Vector3 pointed = TileHelper.GetPointedPosition(true, camera);
-            int x = Mathf.RoundToInt(pointed.x);
-            int z = Mathf.RoundToInt(pointed.z);
-            if ((x == Mathf.RoundToInt(seen.transform.position.x) && z == Mathf.RoundToInt(seen.transform.position.z))
+            TileCoord tile = TileSubSystem.TileUnder(pointed);
+            if (tile == new TileCoord(seen.MapId, seen.WorldOrigin)
                 || !SubSystems.TryGet(out TileSubSystem tiles) || tiles.CurrentMap == null
-                || !tiles.QueryService.TryGetOccupant(new TileCoord(tiles.CurrentMap.MapId, x, z), TileLayer.Plenum,
-                    Direction.North, out ITileOccupant occupant)
+                || !tiles.QueryService.TryGetOccupant(tile, TileLayer.Plenum, Direction.North, out ITileOccupant occupant)
                 || occupant is not PlacedTileObject under)
             {
                 return picked;
