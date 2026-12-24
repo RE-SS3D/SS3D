@@ -51,6 +51,7 @@ namespace SS3D.Systems.Vision
         private readonly HashSet<int> _offered = new();
         private readonly HashSet<Vector2Int> _held = new();
         private readonly List<int> _room = new();
+        private readonly List<int> _nearSide = new();
         private readonly HashSet<int> _inRoom = new();
         private readonly List<int> _compartment = new();
         // Each tile of the floor you're on, with the steps it takes to walk there.
@@ -267,7 +268,9 @@ namespace SS3D.Systems.Vision
 
         /// <summary>
         /// Shows the whole room behind every open door in sight and within <paramref name="range"/> tiles, as far as
-        /// <see cref="RevealRadius"/> from it, and behind those found in there that are within range too.
+        /// <see cref="RevealRadius"/> from it, and behind those found in there that are within range too. Where another way
+        /// round joins the room to yours, each tile belongs to the side of the door it is the shorter walk from, so opening
+        /// a door shows nothing more of your own side.
         /// </summary>
         private void RevealRooms(SightTileKind[] kinds, int size, Vector2Int from, float range, Vector2Int origin)
         {
@@ -286,6 +289,8 @@ namespace SS3D.Systems.Vision
                 Vector2Int opening = new(index % size, index / size);
                 _room.Clear();
                 _inRoom.Clear();
+                _nearSide.Clear();
+                bool joined = false;
                 foreach (Vector2Int direction in Cardinals)
                 {
                     Vector2Int next = opening + direction;
@@ -299,14 +304,28 @@ namespace SS3D.Systems.Vision
                         _sight[cell] = InLine;
                         Offer(kinds, size, cell, from, range, origin);
                     }
-                    else if (kinds[cell] == SightTileKind.Clear && IsFarSide(kinds, size, opening, direction) && _inRoom.Add(cell))
+                    else if (kinds[cell] == SightTileKind.Clear)
                     {
-                        _room.Add(cell);
+                        _inRoom.Add(cell);
+                        bool isFar = IsFarSide(kinds, size, opening, direction);
+                        (isFar ? _room : _nearSide).Add(cell);
+                        joined |= isFar && _yours.ContainsKey(cell);
                     }
                 }
 
-                for (int i = 0; i < _room.Count; i++)
-                    RevealTile(kinds, size, new Vector2Int(_room[i] % size, _room[i] / size), opening, from, range, origin);
+                // A step at a time from both sides, the far one first: whichever reaches a tile first has it. Most rooms
+                // are joined by nothing but the door, and need no near side.
+                if (!joined)
+                    _nearSide.Clear();
+                int far = 0;
+                int near = 0;
+                while (far < _room.Count)
+                {
+                    for (int end = _room.Count; far < end; far++)
+                        RevealTile(kinds, size, new Vector2Int(_room[far] % size, _room[far] / size), opening, from, range, origin);
+                    for (int end = _nearSide.Count; near < end; near++)
+                        Spread(kinds, size, new Vector2Int(_nearSide[near] % size, _nearSide[near] / size), opening, _nearSide);
+                }
             }
 
             _held.Clear();
@@ -383,12 +402,18 @@ namespace SS3D.Systems.Vision
                 }
             }
 
+            Spread(kinds, size, tile, opening, _room);
+        }
+
+        /// <summary>Adds the floor a tile leads on to, in reach of the door and not taken yet, to its side of the door.</summary>
+        private void Spread(SightTileKind[] kinds, int size, Vector2Int tile, Vector2Int opening, List<int> side)
+        {
             foreach (Vector2Int direction in Cardinals)
             {
                 Vector2Int next = tile + direction;
                 if (Inside(size, next) && (next - opening).sqrMagnitude <= RevealRadius * RevealRadius
                     && kinds[next.x + (next.y * size)] == SightTileKind.Clear && _inRoom.Add(next.x + (next.y * size)))
-                    _room.Add(next.x + (next.y * size));
+                    side.Add(next.x + (next.y * size));
             }
         }
 
