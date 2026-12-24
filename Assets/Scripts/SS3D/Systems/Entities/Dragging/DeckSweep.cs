@@ -39,7 +39,7 @@ namespace SS3D.Systems.Entities.Dragging
 
         /// <summary>
         /// The box turns with the object: a long piece on wheels, which swings its end toward the pull
-        /// (<see cref="DragRules.TurnToPull"/>), where there is room to (<see cref="Turn"/>).
+        /// (<see cref="DragSwing"/>), where there is room to (<see cref="Turn"/>).
         /// </summary>
         public bool Turns { get; private set; }
 
@@ -75,17 +75,16 @@ namespace SS3D.Systems.Entities.Dragging
         public float Reach(Transform target, Vector3 toward) =>
             HasBox ? DragRules.BoxReach(_centreOffset, _extents, Quaternion.Inverse(Facing(target)) * toward) : 0f;
 
-        /// <summary>Turns <paramref name="target"/> to <paramref name="facing"/>, off a wall it would swing into; it waits while there is no room.</summary>
-        public void Turn(Transform target, Quaternion facing)
+        /// <summary>Turns <paramref name="target"/> to <paramref name="facing"/>, off a wall it would swing into; it waits, and this is false, while there is no room.</summary>
+        public bool Turn(Transform target, Quaternion facing)
         {
             if (Squeezing)
             {
                 target.rotation = facing;
+                return true;
             }
-            else
-            {
-                _fit.Turn(target, facing);
-            }
+
+            return _fit.Turn(target, facing);
         }
 
         /// <summary>Squeezes a piece that turns past what holds it up (<see cref="Squeezing"/>), once it is <paramref name="late"/>.</summary>
@@ -93,13 +92,14 @@ namespace SS3D.Systems.Entities.Dragging
 
         /// <summary>
         /// Whether a dragger could walk straight from <paramref name="target"/> to <paramref name="point"/>: a box narrower than
-        /// they are gets there.
+        /// they are gets there. The box faces the way there, so the answer doesn't change as the piece turns.
         /// </summary>
         public bool IsOpen(Transform target, Vector3 point)
         {
             Vector3 delta = point - target.position;
             delta.y = 0f;
-            return !TryCast(target, target.position, delta, new Vector3(HalfWalker, _extents.y, HalfWalker), out _, out _);
+            return delta.sqrMagnitude < 1e-6f || !TryCast(target, target.position, Quaternion.LookRotation(delta), delta,
+                new Vector3(HalfWalker, _extents.y, 0.01f), out _, out _);
         }
 
         /// <summary>
@@ -116,7 +116,7 @@ namespace SS3D.Systems.Entities.Dragging
                 {
                     Vector3 aside = side * (off * way);
                     if (!TrySweep(target, aside, out _)
-                        && !TryCast(target, target.position + aside, along.normalized * SidestepAhead, CastExtents, out _, out _))
+                        && !TryCast(target, target.position + aside, Facing(target), along.normalized * SidestepAhead, CastExtents, out _, out _))
                     {
                         target.position += Vector3.ClampMagnitude(aside, most);
                         return true;
@@ -176,9 +176,10 @@ namespace SS3D.Systems.Entities.Dragging
 
         /// <summary><see cref="TrySweep(Transform, Vector3, out float)"/>, with the normal of the surface it hit first.</summary>
         public bool TrySweep(Transform target, Vector3 delta, out float hitDistance, out Vector3 hitNormal) =>
-            TryCast(target, target.position, delta, CastExtents, out hitDistance, out hitNormal);
+            TryCast(target, target.position, Facing(target), delta, CastExtents, out hitDistance, out hitNormal);
 
-        private bool TryCast(Transform target, Vector3 from, Vector3 delta, Vector3 half, out float hitDistance, out Vector3 hitNormal)
+        private bool TryCast(Transform target, Vector3 from, Quaternion facing, Vector3 delta, Vector3 half, out float hitDistance,
+            out Vector3 hitNormal)
         {
             hitDistance = 0f;
             hitNormal = Vector3.zero;
@@ -188,18 +189,16 @@ namespace SS3D.Systems.Entities.Dragging
                 return false;
             }
 
-            // From the transform, not the colliders' bounds: with auto sync transforms off, a collider only catches up
+            // The place from the transform, not the colliders' bounds: with auto sync transforms off, a collider only catches up
             // with this Update-rate move at the next physics step, so its bounds can already sit inside the wall, where a
             // cast has no distance to stop at (owner hand test 2026-11-20: a locker walked through a wall).
-            Quaternion facing = Facing(target);
-
             if (Mask == -1)
             {
                 Mask = LayerMask.GetMask("Default", "Walls");
             }
 
             Vector3 extents = Trimmed(half);
-            Vector3 centre = from + (facing * _centreOffset) + (Vector3.up * FloorClearance);
+            Vector3 centre = from + (Facing(target) * _centreOffset) + (Vector3.up * FloorClearance);
             int count = Physics.BoxCastNonAlloc(centre, extents, delta / distance, Hits, facing, distance,
                 Mask, QueryTriggerInteraction.Ignore);
 

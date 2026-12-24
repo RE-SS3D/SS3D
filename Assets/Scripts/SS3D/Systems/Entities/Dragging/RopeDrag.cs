@@ -23,6 +23,9 @@ namespace SS3D.Systems.Entities.Dragging
     /// </summary>
     public sealed class RopeDrag
     {
+        /// <summary>On a rope slacker than this, m, a long piece turns no further.</summary>
+        private const float SwingRoom = 0.2f;
+
         private readonly bool _onPhysics;
 
         /// <summary>Rope length, set when the drag starts (<see cref="DragRules.RestDistance"/>) and reeled in from there.</summary>
@@ -34,6 +37,9 @@ namespace SS3D.Systems.Entities.Dragging
 
         /// <summary>The way the dragger walked, which furniture follows round a corner.</summary>
         private readonly DragTrail _trail = new();
+
+        /// <summary>How a long piece on wheels comes round to the pull.</summary>
+        private readonly DragSwing _swing = new();
 
         /// <summary>For how long something has all but stopped the furniture.</summary>
         private float _heldSeconds;
@@ -79,6 +85,7 @@ namespace SS3D.Systems.Entities.Dragging
             {
                 _sweep.Capture(target, turns);
                 _heldSeconds = 0f;
+                _swing.Begin(target.eulerAngles.y, -apart);
                 _trail.Begin(target.position, dragger.position);
                 _open = point => _sweep.IsOpen(target, point);
             }
@@ -151,6 +158,7 @@ namespace SS3D.Systems.Entities.Dragging
                 }
 
                 _trail.Begin(target.position, dragger.position);
+                _swing.Begin(target.eulerAngles.y, dragger.position - target.position);
                 return DragEndReason.None;
             }
 
@@ -180,6 +188,13 @@ namespace SS3D.Systems.Entities.Dragging
             Vector3 delta = Vector3.ClampMagnitude(toward, Mathf.Min(late, DragRules.FurnitureCatchUpSpeed * seconds));
             if (late < 0.001f || delta.sqrMagnitude < 0.000001f)
             {
+                // Its end comes no nearer to a dragger who stepped back to it.
+                if (late < -SwingRoom)
+                {
+                    _swing.Settle(target.eulerAngles.y);
+                }
+
+                Swing(target, seconds);
                 return;
             }
 
@@ -196,7 +211,17 @@ namespace SS3D.Systems.Entities.Dragging
             if (_sweep.Turns)
             {
                 // Held up in a bend, it lines up with where the dragger is, so its end swings on into the way out.
-                _sweep.Turn(target, DragRules.TurnToPull(target.rotation, held ? dragger.position - target.position : toward, seconds));
+                _swing.Pull(target.eulerAngles.y, held ? dragger.position - target.position : toward);
+                Swing(target, seconds);
+            }
+        }
+
+        /// <summary>A long piece turns on, on a slack rope too, so it comes to rest instead of stopping dead.</summary>
+        private void Swing(Transform target, float seconds)
+        {
+            if (_sweep.Turns && !_sweep.Turn(target, Quaternion.Euler(0f, _swing.Step(target.eulerAngles.y, seconds), 0f)))
+            {
+                _swing.Stop();
             }
         }
 

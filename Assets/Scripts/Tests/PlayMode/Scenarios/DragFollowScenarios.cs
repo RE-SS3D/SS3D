@@ -14,8 +14,8 @@ using UnityEngine.TestTools;
 
 namespace SS3D.Tests
 {
-    // Guards: furniture on a rope moves in step with the walking body as it is drawn, and follows the way it walked round a
-    // hairpin without standing in a wall · Not cheaper because: the network tick, the body's drawn root and real tile
+    // Guards: furniture on a rope moves in step with the walking body as it is drawn, turns without shaking, and follows the way
+    // it walked round a hairpin without standing in a wall · Not cheaper because: the network tick, the body's drawn root and real tile
     // colliders only meet on spawned, networked objects
     [Category(TestCategories.Scenarios)]
     [Category(TestCategories.Drag)]
@@ -56,6 +56,34 @@ namespace SS3D.Tests
             Assert.IsTrue(_drag.Dragged, "It is still dragged");
             Assert.Greater(furniture.Max(), 0.5f, "It was pulled along");
             Assert.Less(Shake(furniture), Shake(body) + 0.15f, "It moves as evenly as the body that pulls it");
+        }
+
+        [UnityTest]
+        public IEnumerator LongPiece_TurnsWithoutShaking()
+        {
+            yield return Drag("JanitorialCart", new Vector3(1f, 0f, 1f), new Vector3(1f, 0f, -0.3f));
+
+            // There and back along a square, its corner by the walls, where the cart shook the most.
+            float turned = 0f, jumps = 0f, rateWas = 0f, yaw = _furniture.transform.eulerAngles.y;
+            foreach (Vector3 stop in new[] { new Vector3(1f, 0f, -2f), new Vector3(-1.5f, 0f, -2f), new Vector3(-1.5f, 0f, 0f), new Vector3(1f, 0f, 0f), new Vector3(1f, 0f, -2f) })
+            {
+                Vector3 from = Body.transform.position, to = new(stop.x, from.y, stop.z);
+                float length = Vector3.Distance(from, to);
+                for (float walked = 0f; walked < length; walked += 2f * Time.deltaTime)
+                {
+                    Teleport(Body, Vector3.Lerp(from, to, walked / length));
+                    yield return new WaitForEndOfFrame();
+                    float now = _furniture.transform.eulerAngles.y;
+                    float step = Mathf.DeltaAngle(yaw, now);
+                    turned += Mathf.Abs(step);
+                    jumps += Mathf.Abs((step / Time.deltaTime) - rateWas) * Time.deltaTime;
+                    (yaw, rateWas) = (now, step / Time.deltaTime);
+                }
+            }
+
+            Assert.IsTrue(_drag.Dragged, "It is still dragged");
+            Assert.Greater(turned, 150f, "It came round with whoever pulled it");
+            Assert.Less(jumps / turned, 0.35f, "It gathers and loses speed as it turns, it doesn't shake");
         }
 
         [UnityTest]

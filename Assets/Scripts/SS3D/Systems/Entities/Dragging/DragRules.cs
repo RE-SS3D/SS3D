@@ -186,27 +186,6 @@ namespace SS3D.Systems.Entities.Dragging
         /// <summary>... once it has been for this long, s: in a corner with room for it, it turns free sooner.</summary>
         public const float SqueezeSeconds = 0.25f;
 
-        /// <summary>Degrees a second a long piece on wheels swings toward the pull (<see cref="TurnToPull"/>).</summary>
-        public const float TurnDegreesPerSecond = 220f;
-
-        /// <summary>
-        /// The facing of a long piece on the rope a step on: whichever of its two ends is nearer comes round to
-        /// <paramref name="pull"/>, about the upright axis.
-        /// </summary>
-        public static Quaternion TurnToPull(Quaternion facing, Vector3 pull, float seconds)
-        {
-            pull.y = 0f;
-            if (pull.sqrMagnitude < 1e-6f)
-            {
-                return facing;
-            }
-
-            float yaw = facing.eulerAngles.y;
-            float off = Mathf.DeltaAngle(yaw, Mathf.Atan2(pull.x, pull.z) * Mathf.Rad2Deg);
-            off -= Mathf.Abs(off) > 90f ? 180f * Mathf.Sign(off) : 0f;
-            return Quaternion.Euler(0f, yaw + Mathf.Clamp(off, -TurnDegreesPerSecond * seconds, TurnDegreesPerSecond * seconds), 0f);
-        }
-
         /// <summary>
         /// How far a box reaches from its object's pivot toward <paramref name="toward"/> on the deck, m: its support distance
         /// that way (<paramref name="centreOffset"/> from the pivot, half-size <paramref name="extents"/>, world axes). A dragger
