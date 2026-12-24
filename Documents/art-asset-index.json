@@ -81769,6 +81769,17 @@
       "status": "in_game_only"
     },
     {
+      "name": "Ding.ogg",
+      "stem": "ding",
+      "extension": "ogg",
+      "category": "Sound/Furniture/Machines/TG",
+      "in_game_path": "Assets/Art/Sound/Furniture/Machines/TG/Ding.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
       "name": "Ping.ogg",
       "stem": "ping",
       "extension": "ogg",
@@ -82588,17 +82599,6 @@
       "extension": "ogg",
       "category": "Sound/Items/Tools/TG",
       "in_game_path": "Assets/Art/Sound/Items/Tools/TG/Deconstruct.ogg",
-      "ss3d_art_path": null,
-      "github_url": null,
-      "import_target_path": null,
-      "status": "in_game_only"
-    },
-    {
-      "name": "Pshoom.ogg",
-      "stem": "pshoom",
-      "extension": "ogg",
-      "category": "Sound/Items/Tools/TG",
-      "in_game_path": "Assets/Art/Sound/Items/Tools/TG/Pshoom.ogg",
       "ss3d_art_path": null,
       "github_url": null,
       "import_target_path": null,

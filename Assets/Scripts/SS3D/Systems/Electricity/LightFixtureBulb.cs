@@ -241,15 +241,12 @@ namespace SS3D.Systems.Electricity
             return true;
         }
 
-        /// <summary>The middle of the glass, there or not: where the light replacer's beam ends.</summary>
-        public Vector3 GlassPoint => SocketPosition();
-
         /// <summary>A point just out from the glass, over the floor the fitting lights: the tile it belongs to.</summary>
         public Vector3 FrontPoint => SocketPosition() + (transform.forward * FrontReach);
 
         /// <summary>
-        /// Server: a new light straight into the socket, whatever was broken in it gone (the light replacer). False when a
-        /// whole one is already there.
+        /// Server: a new light straight into the socket, whatever was broken in it gone (the light replacer, which makes its
+        /// own sound). False when a whole one is already there.
         /// </summary>
         public bool ServerFit()
         {
@@ -259,7 +256,6 @@ namespace SS3D.Systems.Electricity
             }
 
             SetState(LightBulbState.Intact);
-            PlaySocketClick();
             return true;
         }
 

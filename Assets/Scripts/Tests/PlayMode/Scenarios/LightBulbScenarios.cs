@@ -109,10 +109,10 @@ namespace SS3D.Tests
         }
 
         [UnityTest]
-        public IEnumerator LightReplacer_AimedFromAcrossTheRoom_ShootsALightIn()
+        public IEnumerator LightReplacer_UpClose_PutsALightIn()
         {
             ChangesRoom = true;
-            yield return WithMouse(AimAndShoot);
+            yield return WithMouse(ReplaceUpClose);
         }
 
         [UnityTest]
@@ -122,7 +122,7 @@ namespace SS3D.Tests
             yield return WithMouse(Refill);
         }
 
-        private IEnumerator AimAndShoot(Mouse cursor)
+        private IEnumerator ReplaceUpClose(Mouse cursor)
         {
             Camera camera = SubSystems.Get<CameraSubSystem>().PlayerCamera.GetComponent<Camera>();
             LightFixtureBulb bulb = Object.FindObjectsByType<LightFixtureBulb>(FindObjectsSortMode.None)
@@ -133,22 +133,37 @@ namespace SS3D.Tests
             Assert.IsTrue(bulb.ServerBreak());
             yield return Hold(0.5f);
 
-            // Not aimed, a click from here does nothing.
+            // Across the room, neither a click nor an aimed one does anything.
             yield return Point(cursor, camera, bulb, false);
             yield return Click(cursor, _cursorAt, false);
             yield return Hold(0.4f);
-            Assert.AreEqual(LightBulbState.Broken, bulb.State, "Not aimed, it reaches no further than a hand");
-
+            Assert.AreEqual(LightBulbState.Broken, bulb.State, "It reaches no further than a hand");
             yield return Point(cursor, camera, bulb, true);
             InteractionController controller = Body.GetComponent<InteractionController>();
             yield return WaitFor(() => controller.IsAimingTool, "holding the right button aims it", 3f);
+            yield return PointUntil(cursor, camera, bulb, InteractionOutlineView.OutlineState.AimRefused, "one out of reach shows red");
+            yield return Click(cursor, _cursorAt, true);
+            yield return Hold(0.4f);
+            Assert.AreEqual(LightBulbState.Broken, bulb.State, "nor aimed");
+            SendMouse(cursor, _cursorAt, false, false);
+
+            // Up close, a plain click does it.
+            stand = bulb.transform.position + (bulb.transform.forward * 0.9f) + (bulb.transform.right * 0.6f);
+            Teleport(Body, new Vector3(stand.x, Body.transform.position.y, stand.z));
+            yield return Hold(0.8f);
+            yield return Point(cursor, camera, bulb, false);
+            yield return Click(cursor, _cursorAt, false);
+            yield return WaitFor(() => bulb.IsIntact, "a click up close puts a light in", 3f);
+            Assert.AreEqual(1, replacer.Fragments, "the broken one goes in as a fragment");
+
+            Assert.IsTrue(bulb.ServerBreak());
+            yield return Point(cursor, camera, bulb, true);
             yield return PointUntil(cursor, camera, bulb, InteractionOutlineView.OutlineState.AimReady, "a broken light shows green");
             yield return Point(cursor, camera, bulb, true);
             int lights = replacer.Lights;
             yield return Click(cursor, _cursorAt, true);
-            yield return WaitFor(() => bulb.IsIntact, "a click shoots a light in", 3f);
+            yield return WaitFor(() => bulb.IsIntact, "an aimed click does too", 3f);
             Assert.AreEqual(lights - 1, replacer.Lights);
-            Assert.AreEqual(1, replacer.Fragments, "the broken one goes in as a fragment");
 
             yield return PointUntil(cursor, camera, bulb, InteractionOutlineView.OutlineState.AimRefused, "a whole light shows red");
             yield return Point(cursor, camera, bulb, true);
@@ -157,6 +172,16 @@ namespace SS3D.Tests
             Assert.AreEqual(lights - 1, replacer.Lights, "a whole light takes no other");
             SendMouse(cursor, _cursorAt, false, false);
             yield return WaitFor(() => OutlineOf(bulb) != InteractionOutlineView.OutlineState.AimRefused, "lowered, it marks nothing", 3f);
+
+            // Two broken ones are in it by now: two more make a light.
+            for (int broken = 0; broken < 2; broken++)
+            {
+                Assert.IsTrue(bulb.ServerBreak());
+                Assert.IsTrue(replacer.ServerReplace(bulb, null));
+            }
+
+            Assert.AreEqual(0, replacer.Fragments);
+            Assert.AreEqual(lights - 2, replacer.Lights, "three given, one made of the four broken");
         }
 
         private IEnumerator Refill(Mouse cursor)

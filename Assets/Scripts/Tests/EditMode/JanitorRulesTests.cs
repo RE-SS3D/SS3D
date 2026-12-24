@@ -103,13 +103,8 @@ namespace SS3D.Tests.EditMode
             Assert.AreEqual(LightReplacerRules.MaxLights,
                 LightReplacerRules.Add(LightReplacerRules.MaxLights - 1, LightReplacerRules.LightsPerSheet));
 
-        [TestCase(9.9f, true)]
-        [TestCase(10.1f, false)]
-        public void Replacer_ShootsOnlySoFar(float distance, bool reaches) =>
-            Assert.AreEqual(reaches, LightReplacerRules.InShotRange(Vector3.up, Vector3.up + (Vector3.forward * distance)));
-
         [Test]
-        public void Replacer_IsHeldAsAPistol_WithAMuzzleAndABeam()
+        public void Replacer_IsHeldAsAPistol()
         {
             GameObject tool = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Content/WorldObjects/Items/Functional/Tools/Custodial/LightReplacer.prefab");
             Assert.IsNotNull(tool.GetComponent<IAimedTool>());
@@ -117,7 +112,7 @@ namespace SS3D.Tests.EditMode
             Assert.IsNull(tool.GetComponent<RangedWeaponItemExtension>(), "it is no gun");
             Assert.AreEqual(WeaponHoldStyle.Pistol, ranged.HoldStyle);
             Assert.AreNotSame(tool.transform, ranged.Muzzle);
-            Assert.AreEqual(TracerShape.Wave, tool.GetComponent<ShotTracer>().Shape, "/tg/'s beam is a wave");
+            Assert.IsNull(tool.GetComponent<ShotTracer>(), "only /tg/'s bluespace one has a beam");
         }
 
         [Test]
