@@ -53,7 +53,8 @@ namespace SS3D.Systems.Vision
         private readonly List<int> _room = new();
         private readonly HashSet<int> _inRoom = new();
         private readonly List<int> _compartment = new();
-        private readonly HashSet<int> _yours = new();
+        // Each tile of the floor you're on, with the steps it takes to walk there.
+        private readonly Dictionary<int, int> _yours = new();
 
         // What the last Fill was asked and what it answered: most frames nothing changed, so it is not worked out again.
         private (Vector2Int Eye, Vector2Int From, bool LineOfSight, float Spread, float DoorRange, Vector2Int Origin) _asked;
@@ -298,7 +299,7 @@ namespace SS3D.Systems.Vision
                         _sight[cell] = InLine;
                         Offer(kinds, size, cell, from, range, origin);
                     }
-                    else if (kinds[cell] == SightTileKind.Clear && !_yours.Contains(cell) && _inRoom.Add(cell))
+                    else if (kinds[cell] == SightTileKind.Clear && IsFarSide(kinds, size, opening, direction) && _inRoom.Add(cell))
                     {
                         _room.Add(cell);
                     }
@@ -314,6 +315,26 @@ namespace SS3D.Systems.Vision
         }
 
         /// <summary>
+        /// Whether the floor next to an open door, in <paramref name="direction"/>, is behind it. Floor you can't walk to
+        /// without a door always is. When another way round joins both sides (a counter in a gap in the wall, a breach),
+        /// it is the side that is no shorter a walk than the other.
+        /// </summary>
+        private bool IsFarSide(SightTileKind[] kinds, int size, Vector2Int opening, Vector2Int direction)
+        {
+            Vector2Int side = opening + direction;
+            if (!_yours.TryGetValue(side.x + (side.y * size), out int steps))
+                return true;
+
+            // The other side, past a second door straight behind this one.
+            Vector2Int other = opening - direction;
+            while (Inside(size, other) && IsDoorway(kinds[other.x + (other.y * size)]))
+                other -= direction;
+
+            return Inside(size, other) && _yours.TryGetValue(other.x + (other.y * size), out int otherSteps)
+                && otherSteps <= steps;
+        }
+
+        /// <summary>
         /// The floor between you and any door or glass, which is what a door doesn't show: you see that by line. Nothing
         /// when you stand in a doorway, so both its sides show.
         /// </summary>
@@ -325,7 +346,7 @@ namespace SS3D.Systems.Vision
             if (kinds[start] != SightTileKind.Clear)
                 return;
 
-            _yours.Add(start);
+            _yours.Add(start, 0);
             _compartment.Add(start);
             for (int i = 0; i < _compartment.Count; i++)
             {
@@ -334,7 +355,7 @@ namespace SS3D.Systems.Vision
                 {
                     Vector2Int next = cell + direction;
                     int index = next.x + (next.y * size);
-                    if (Inside(size, next) && kinds[index] == SightTileKind.Clear && _yours.Add(index))
+                    if (Inside(size, next) && kinds[index] == SightTileKind.Clear && _yours.TryAdd(index, _yours[_compartment[i]] + 1))
                         _compartment.Add(index);
                 }
             }
