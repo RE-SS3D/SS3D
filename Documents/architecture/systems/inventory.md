@@ -77,7 +77,7 @@ Items, containers, hands, identification cards (`IDCard`, `PDA`), on-demand stor
 
 ## Start here
 
-- `Assets/Scripts/SS3D/Systems/Inventory/Items/ItemSubSystem.cs` — item subsystem entry point. It also runs every enabled item's per-frame work, `Item.Tick`, in one loop on every machine: after 16 gibs there are about 350, and Unity calling an `Update` on each cost more than the work
+- `Assets/Scripts/SS3D/Systems/Inventory/Items/ItemSubSystem.cs` — item subsystem entry point. It also calls `Item.Work` each frame on the items that have an interaction or a drag in progress, and no others; on the server it checks the support under every loose item once in 0.25 s, a few a frame
 - `Assets/Scripts/SS3D/Systems/Inventory/Items/ItemDrag.cs` — `Item` is an `IDragTarget` and forwards its drag to `ItemDrag`: a loose item (in no hand, slot or container) is dragged on a rope with Ctrl+click or the menu's Drag entry, dragged on physics (still a rigidbody; a taut rope pulls it along the floor by force, `RopeDrag.Pull`, and reels in to a hand's length so the arm reaches toward it, `IDragTarget.ReachedByHand`); one with its own `Draggable` (bomb, crates) keeps that. Pick up (priority 30) still wins the plain click. [dragging](dragging.md)
 - `Assets/Scripts/SS3D/Systems/Inventory/Items/Item.cs` — serialized Rest and Icon poses (`WorldRestRotation`, `IconRotation`, `RestsUpright`); `GenerateIcon` renders `IconRotation` under a fixed camera (`RuntimePreviewGenerator.CameraRotation`)
 - `Assets/Scripts/SS3D/Systems/Inventory/Items/ItemPlacement.cs` — `WorldRotation(item, yaw)` is the only floor-rotation helper (spawn, drop, place, throw, outlets, map editor, holograms); `YawAtRest` inverts it
@@ -168,7 +168,7 @@ Items, containers, hands, identification cards (`IDCard`, `PDA`), on-demand stor
 
 ## Pitfalls
 
-- **Don't give items an `Update`:** override `Item.Tick` and call `base.Tick()`, as `NukeCard` does. It runs its interactions in progress, its drag and, on the server, the zero-g and fell-out-of-the-station checks.
+- **Don't give items an `Update`:** a station holds hundreds. An item's interactions and drag put it in `ItemSubSystem`'s loop until they end (`Item.StartWork`). Anything else reacts to the change itself, as `NukeCard` does when its holder is set, or sleeps in between ([core-subsystems](core-subsystems.md), `SleepingUpdate`).
 - **A carrier's child search finds more than its own containers:** stored items are parented under their container, so `item.GetComponentsInChildren<AttachedContainer>()` on a backpack also returns the containers of a box inside it. Keep only those whose `GetComponentInParent<Item>()` is the item itself. For an item's weight use `ItemWeight.WithContents`, which does.
 - **`X(Clone) is a prefab` errors on quit or Play Mode exit:** the station hangs under a `DontDestroyOnLoad` hub, whose scene is gone before its objects' `OnDestroy`, so they read as in no scene. FishNet calls `OnStopServer` from there with the server still started and refuses a `Despawn` of such an object. `ItemLifecycle.ServerDelete` leaves it alone; a teardown callback that despawns anything else checks `gameObject.scene.IsValid()` first.
 - **`Cannot set the parent of the GameObject … while it is being destroyed` on quit or Play Mode exit:** the destroy runs `Item.OnStopNetwork`, and a display then moved the item off its grip. `ItemPlacementApplier.Forget` asks a presenter to release only while the item's scene is loaded. A player body's scene still reads as valid there, so `IsSceneInstance` is not enough.

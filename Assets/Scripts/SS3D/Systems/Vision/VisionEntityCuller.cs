@@ -33,17 +33,26 @@ namespace SS3D.Systems.Vision
         /// </summary>
         private const int Turns = 2;
 
+        /// <summary>The same for one that lies still while nothing changes what is in sight, which is nearly all of them.</summary>
+        private const int RestInterval = 4;
+
         /// <summary>
-        /// A loose item or wall mount out of the view's reach is left alone for this many frames: it stays hidden, and nothing
-        /// crosses into reach and gets noticed in that time. Most of a station's are out of reach.
+        /// A loose item or wall mount out of the view's reach is looked at once in this many frames: it stays hidden, and nothing
+        /// crosses into reach and gets noticed in that time. Most of a station's are out of reach, so only a share of them is
+        /// gone over each frame.
         /// </summary>
         private const int FarInterval = 8;
 
         /// <summary>
-        /// Targets that are gone are looked for once in this many frames: it asks the engine about every one of them, and
-        /// each is seen again within <see cref="Turns"/> while it is there.
+        /// Targets that are gone are looked for once in this many frames: it asks the engine about every one of them.
         /// </summary>
-        private const int ForgetInterval = 4;
+        private const int ForgetInterval = 8;
+
+        /// <summary>
+        /// A wall mount or item not looked at for this many frames is gone. Each has its turn within <see cref="FarInterval"/>,
+        /// later when others leaving the list moved it up past its turn.
+        /// </summary>
+        private const int ForgetAfter = 4 * FarInterval;
 
         private const float MinRadius = 0.1f;
         private const float MaxRadius = 0.6f;
@@ -54,6 +63,7 @@ namespace SS3D.Systems.Vision
         private sealed class Target
         {
             public Component Owner;
+            public Item Item;
             public Transform Transform;
             public Renderer[] Renderers = System.Array.Empty<Renderer>();
             public float Radius = MinRadius;
@@ -67,7 +77,16 @@ namespace SS3D.Systems.Vision
             public int SeenFrame;
             public float InSightAt;
             public int NextTest;
+            public bool IsNear;
+
+            // The last answer about its sight, which holds while neither it nor the sight changes.
+            public Vector3 TestedAt;
+            public int TestedSight;
+            public bool WasInSight;
         }
+
+        /// <summary>The loose items and wall mounts within the view's reach, held items included.</summary>
+        private readonly List<Target> _near = new();
 
         private readonly Dictionary<Component, Target> _targets = new(ReferenceComparer<Component>.Instance);
 
@@ -78,12 +97,22 @@ namespace SS3D.Systems.Vision
         private readonly List<Renderer> _ownersScratch = new();
         private int _frame;
 
+        // Counts up whenever a point's sight may have changed; the vision's own count, and which view it was in.
+        private int _sight;
+        private (int Changes, VisionMode Mode) _sightOf;
+
         // How long one that left sight stays shown.
         private float _linger;
 
         public void Cull(VisionSubSystem vision, Entity viewer)
         {
             _frame++;
+            if (_sightOf != (vision.SightChanges, vision.Mode))
+            {
+                _sightOf = (vision.SightChanges, vision.Mode);
+                _sight++;
+            }
+
             _linger = vision.Mode == VisionMode.LineOfSight ? 0f : vision.HideSeconds;
             Vector3 eye = vision.DetectionCenter;
             float reach = VisionSubSystem.ViewRange + MaxRadius;
@@ -119,46 +148,85 @@ namespace SS3D.Systems.Vision
                 Apply(target, (viewer != null && body.gameObject == viewer.gameObject) || (isNear && IsBodyVisible(vision, eye, position, target)));
             }
 
-            IReadOnlyList<Item> items = SceneRegistry<Item>.All;
-            for (int i = _frame % Turns; i < items.Count; i += Turns)
+            // Near ones in their turn, and a share of all the others to find who came near.
+            for (int i = _near.Count - 1; i >= 0; i--)
             {
-                Item item = items[i];
-                // Spawned only: inventory icon previews instantiate items that must keep drawing.
-                if (item == null || !item.IsSpawned)
+                Target target = _near[i];
+                if (target.TestedSight != _sight ? (i + _frame) % Turns != 0 : _frame < target.NextTest)
                     continue;
 
-                Target target = Track(item);
-                if (_frame < target.NextTest)
-                    continue;
+                if (target.IsNear && IsThere(target))
+                    Test(vision, target, eye, reach);
+                else
+                    target.IsNear = false;
 
-                Vector3 position = target.Transform.position;
-                bool isNear = IsNear(position, eye, reach);
-                target.NextTest = isNear ? 0 : _frame + FarInterval;
-                RefreshIfDue(target, isNear);
-                if (!target.Held)
-                    Apply(target, isNear && IsBodyVisible(vision, eye, position, target));
+                if (!target.IsNear)
+                {
+                    _near[i] = _near[^1];
+                    _near.RemoveAt(_near.Count - 1);
+                }
             }
 
-            IReadOnlyList<PlacedTileObject> mounts = ClientWallMounts.All;
-            for (int i = _frame % Turns; i < mounts.Count; i += Turns)
-            {
-                PlacedTileObject mount = mounts[i];
-                if (mount == null)
-                    continue;
-
-                Target target = Track(mount);
-                if (_frame < target.NextTest)
-                    continue;
-
-                RefreshIfDue(target, IsNear(target.FacingFloor, eye, reach));
-                Vector3 floor = target.FacingFloor;
-                bool isNear = IsNear(floor, eye, reach);
-                target.NextTest = isNear ? 0 : _frame + FarInterval;
-                Apply(target, isNear && vision.IsVisible(floor + (Vector3.up * FloorProbeHeight)));
-            }
+            LookForNear(vision, SceneRegistry<Item>.All, eye, reach);
+            LookForNear(vision, ClientWallMounts.All, eye, reach);
 
             if (_frame % ForgetInterval == 0)
                 ForgetGone();
+        }
+
+        private void LookForNear<T>(VisionSubSystem vision, IReadOnlyList<T> all, Vector3 eye, float reach)
+            where T : Component
+        {
+            // New ones join at the end: they don't wait for their turn, or one spawned out of sight would show for a moment.
+            for (int i = all.Count - 1; i >= 0 && !_targets.ContainsKey(all[i]); i--)
+                Look(vision, all[i], eye, reach);
+
+            for (int i = _frame % FarInterval; i < all.Count; i += FarInterval)
+                Look(vision, all[i], eye, reach);
+        }
+
+        private void Look(VisionSubSystem vision, Component owner, Vector3 eye, float reach)
+        {
+            // Spawned only: inventory icon previews instantiate items that must keep drawing.
+            if (owner == null || (owner is Item item && !item.IsSpawned))
+                return;
+
+            Target target = Track(owner);
+            if (target.IsNear)
+                return;
+
+            Test(vision, target, eye, reach);
+            if (target.IsNear)
+                _near.Add(target);
+        }
+
+        private static bool IsThere(Target target) =>
+            target.Item is not null ? target.Item.IsLive && target.Item.IsSpawned : target.Owner != null;
+
+        private void Test(VisionSubSystem vision, Target target, Vector3 eye, float reach)
+        {
+            target.SeenFrame = _frame;
+            bool isItem = target.Item is not null;
+            Vector3 position = isItem ? target.Transform.position : target.FacingFloor;
+            RefreshIfDue(target, IsNear(position, eye, reach));
+            if (!isItem)
+                position = target.FacingFloor;
+
+            target.IsNear = IsNear(position, eye, reach);
+            if (target.Held)
+            {
+                target.TestedSight = _sight;
+                target.NextTest = _frame + Turns;
+                return;
+            }
+
+            bool isStill = target.TestedSight == _sight && (!isItem || target.TestedAt == position);
+            bool isInSight = target.IsNear && (isItem
+                ? IsBodyVisible(vision, eye, position, target)
+                : IsPointVisible(vision, position + (Vector3.up * FloorProbeHeight), target));
+            Apply(target, isInSight);
+            // One that left sight stays shown for a while yet, and is watched until it goes.
+            target.NextTest = _frame + (isStill && target.Hidden != isInSight ? RestInterval : Turns);
         }
 
         /// <summary>Whether <paramref name="owner"/> is out of sight as of the last <see cref="Cull"/>.</summary>
@@ -172,6 +240,7 @@ namespace SS3D.Systems.Vision
 
             _targets.Clear();
             _owners.Clear();
+            _near.Clear();
         }
 
         private static bool IsNear(Vector3 position, Vector3 eye, float reach)
@@ -182,7 +251,32 @@ namespace SS3D.Systems.Vision
         }
 
         // For a target within reach of the eye.
-        private static bool IsBodyVisible(VisionSubSystem vision, Vector3 eye, Vector3 root, Target target)
+        private bool IsBodyVisible(VisionSubSystem vision, Vector3 eye, Vector3 root, Target target)
+        {
+            // Most things lie still, and most frames nothing changes what is in sight.
+            if (target.TestedSight != _sight || target.TestedAt != root)
+            {
+                target.WasInSight = TestBody(vision, eye, root, target);
+                target.TestedSight = _sight;
+                target.TestedAt = root;
+            }
+
+            return target.WasInSight;
+        }
+
+        private bool IsPointVisible(VisionSubSystem vision, Vector3 point, Target target)
+        {
+            if (target.TestedSight != _sight || target.TestedAt != point)
+            {
+                target.WasInSight = vision.IsVisible(point);
+                target.TestedSight = _sight;
+                target.TestedAt = point;
+            }
+
+            return target.WasInSight;
+        }
+
+        private static bool TestBody(VisionSubSystem vision, Vector3 eye, Vector3 root, Target target)
         {
             Vector3 centre = root + (Vector3.up * target.CentreHeight);
             Vector3 across = new(centre.z - eye.z, 0f, eye.x - centre.x);
@@ -202,7 +296,7 @@ namespace SS3D.Systems.Vision
         {
             if (!_targets.TryGetValue(owner, out Target target))
             {
-                target = new Target { Owner = owner, Transform = owner.transform, NextRefresh = _frame };
+                target = new Target { Owner = owner, Item = owner as Item, Transform = owner.transform, NextRefresh = _frame };
                 _targets.Add(owner, target);
             }
 
@@ -290,6 +384,7 @@ namespace SS3D.Systems.Vision
             {
                 target.Radius = Mathf.Clamp(Mathf.Max(bounds.extents.x, bounds.extents.z), MinRadius, MaxRadius);
                 target.CentreHeight = bounds.center.y - root.y;
+                target.TestedSight = 0;
             }
         }
 
@@ -363,14 +458,17 @@ namespace SS3D.Systems.Vision
             _gone.Clear();
             foreach (KeyValuePair<Component, Target> pair in _targets)
             {
-                // Items and mounts are seen every Turns frames, one turn later if the list moved up under them.
-                if (pair.Key == null || pair.Value.SeenFrame < _frame - (pair.Key is Item or PlacedTileObject ? 2 * Turns : 0))
+                Target target = pair.Value;
+                bool isPerson = target.Item is null && pair.Key is not PlacedTileObject;
+                if (pair.Key == null || (target.Item is not null && !target.Item.IsLive)
+                    || target.SeenFrame < _frame - (isPerson ? 0 : ForgetAfter))
                     _gone.Add(pair.Key);
             }
 
             foreach (Component owner in _gone)
             {
                 Target target = _targets[owner];
+                target.IsNear = false;
                 SetHidden(target, false);
                 foreach (Renderer renderer in target.Renderers)
                 {

@@ -132,7 +132,13 @@ namespace SS3D.Systems.Inventory.Containers
         /// <summary>A zone's level from <paramref name="packed"/>, 0..1.</summary>
         public static float Level(ulong packed, int zone) => ((packed >> (zone * 8)) & 0xFFUL) / 255f;
 
-        // Late in the frame so a thrown or carried garment's pattern stays on it; only while sooted.
+        private void Awake()
+        {
+            _packed.OnChange += (_, _, _) => enabled = true;
+            _soles.OnChange += (_, _, _) => enabled = true;
+        }
+
+        // Late in the frame so a thrown or carried garment's pattern stays on it; off while there is nothing on it.
         private void LateUpdate()
         {
             if (_soles.Value != 0UL)
@@ -143,6 +149,7 @@ namespace SS3D.Systems.Inventory.Containers
             {
                 if (_drawn)
                     DrawFolded(0f);
+                enabled = _soles.Value != 0UL;
                 return;
             }
 

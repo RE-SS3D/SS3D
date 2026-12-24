@@ -50,6 +50,7 @@ namespace SS3D.Systems.Furniture.FireSafety
             TryGetComponent(out _tileObject);
             TryGetComponent(out _casing);
             _running.OnChange += HandleRunningChanged;
+            enabled = false;
         }
 
         public override void OnStartServer()
@@ -78,9 +79,10 @@ namespace SS3D.Systems.Furniture.FireSafety
             AtmosSubSystem.Channel.Unsubscribe(ServerTick);
         }
 
+        // On only while it runs: a station's beacons hardly ever do.
         private void Update()
         {
-            if (_running.Value && _rotor != null)
+            if (_rotor != null)
                 _rotor.localRotation = Quaternion.Euler(0f, 0f, Mathf.Repeat(Time.time * DegreesPerSecond, 360f));
         }
 
@@ -124,6 +126,7 @@ namespace SS3D.Systems.Furniture.FireSafety
 
         private void HandleRunningChanged(bool previous, bool next, bool asServer)
         {
+            enabled = _running.Value;
             Show();
         }
 
