@@ -10,7 +10,6 @@ using SS3D.Systems.Inputs;
 using SS3D.Systems.Settings;
 using SS3D.UI.Shell;
 using UnityEngine;
-using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 
 namespace SS3D.Systems.Comms
@@ -35,8 +34,6 @@ namespace SS3D.Systems.Comms
         private CommsSubSystem _comms;
         private bool _attached;
         private float _lastHoveredAt = float.NegativeInfinity;
-        private string _writeKeyPath;
-        private string _writeKeyLabel = string.Empty;
 
         protected override void OnAwake()
         {
@@ -104,7 +101,6 @@ namespace SS3D.Systems.Comms
             _view.SetOpen(open);
             if (open)
             {
-                _view.SetWriteKey(WriteKeyLabel(hasInput ? input.TalkOoc : null));
                 // The field writes where the compose box can: a ghost in dead chat, the living in LOOC.
                 bool ghost = entities.TryGetSpawnedEntity(entities.LocalConnection, out Entity body)
                     && body.TryGetComponent(out HumanoidGhostController _);
@@ -115,22 +111,6 @@ namespace SS3D.Systems.Comms
 
             _model.Collect(Time.unscaledTime, recalled, _comms != null ? _comms.OocLog : null, _shown);
             _view.Render(_shown);
-        }
-
-        /// <summary>
-        /// The "OOC Chat" action's key as the hint names it: its own display string ("F5" by default, whatever the
-        /// player rebinds it to), empty when unbound. Rebuilt only when the binding's path changes, not every frame.
-        /// </summary>
-        private string WriteKeyLabel(InputAction action)
-        {
-            string path = action != null && action.bindings.Count > 0 ? action.bindings[0].effectivePath : null;
-            if (path != _writeKeyPath)
-            {
-                _writeKeyPath = path;
-                _writeKeyLabel = string.IsNullOrEmpty(path) ? string.Empty : action.GetBindingDisplayString();
-            }
-
-            return _writeKeyLabel;
         }
 
         private bool EnsureView()

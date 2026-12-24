@@ -63,8 +63,10 @@ namespace SS3D.Systems.Inputs
     /// <summary>
     /// Player rebinding rules (2026-10_player-settings Decisions 10–11), pure over a binding table. A chord is the
     /// fixed modifier plus the key; two rows conflict when they share a chord and some input context enables both.
-    /// A conflict swaps: every row holding the new chord takes the rebound row's old key. Read-only rows are never
-    /// moved, so taking their chord is refused.
+    /// A conflict swaps: every row holding the new chord takes the rebound row's old key, or goes unbound when a third
+    /// row still holds that one. Read-only rows are never moved, so taking their chord is refused. Rows that share a
+    /// default key (Point and Mouse Rotation, on the middle button) may share it again. Shift, Ctrl and Alt overlap
+    /// their left and right keys.
     /// </summary>
     public static class KeybindRules
     {
@@ -72,21 +74,30 @@ namespace SS3D.Systems.Inputs
         {
             KeybindRow target = rows.FirstOrDefault(r => r.Id == rowId);
             if (target == null || target.ReadOnly) return new KeybindResult();
+            // Pressing one Shift means the default "either Shift" to a row that has it.
+            if (Overlaps(target.DefaultPath, newPath)) newPath = target.DefaultPath;
             if (SamePath(target.Path, newPath)) return new KeybindResult { Accepted = true };
 
-            KeybindRow[] conflicts = rows.Where(r => r != target && (r.ContextMask & target.ContextMask) != 0
-                && SamePath(r.ModifierPath, target.ModifierPath) && SamePath(r.Path, newPath)).ToArray();
+            KeybindRow[] conflicts = rows.Where(r => r != target && Clash(r, target, newPath) && Overlaps(r.Path, newPath)).ToArray();
 
             KeybindRow reserved = conflicts.FirstOrDefault(r => r.ReadOnly);
             if (reserved != null)
                 return new KeybindResult { Notice = $"{DisplayName(newPath, target.ModifierPath)} is reserved for {reserved.Label}" };
 
             List<KeybindChange> changes = new() { new KeybindChange(target.Id, newPath) };
-            changes.AddRange(conflicts.Select(r => new KeybindChange(r.Id, target.Path)));
+            bool stillHeld = conflicts.Any(moved => rows.Any(r => r != target && !conflicts.Contains(r)
+                && Clash(r, moved, target.Path) && Overlaps(r.Path, target.Path)));
+            string freed = stillHeld ? string.Empty : target.Path;
+            changes.AddRange(conflicts.Select(r => new KeybindChange(r.Id, freed)));
             string notice = conflicts.Length == 0 ? null
-                : $"{JoinLabels(conflicts)} {(conflicts.Length == 1 ? "is" : "are")} now {DisplayName(target.Path, target.ModifierPath)}";
+                : $"{JoinLabels(conflicts)} {(conflicts.Length == 1 ? "is" : "are")} now {DisplayName(freed, string.IsNullOrEmpty(freed) ? null : target.ModifierPath)}";
             return new KeybindResult { Accepted = true, Changes = changes.ToArray(), Notice = notice };
         }
+
+        /// <summary>Both rows on <paramref name="path"/> would act on one press, and do not share it by default.</summary>
+        private static bool Clash(KeybindRow a, KeybindRow b, string path) =>
+            (a.ContextMask & b.ContextMask) != 0 && SamePath(a.ModifierPath, b.ModifierPath)
+            && !(Overlaps(a.DefaultPath, path) && Overlaps(b.DefaultPath, path));
 
         /// <summary>"Ctrl + Q", "Caps Lock", "Forward": the binding as the Controls tab shows it.</summary>
         public static string DisplayName(string path, string modifierPath)
@@ -105,6 +116,21 @@ namespace SS3D.Systems.Inputs
 
         private static bool SamePath(string a, string b) =>
             string.Equals(a ?? string.Empty, b ?? string.Empty, System.StringComparison.OrdinalIgnoreCase);
+
+        /// <summary>One press can be both: the same key, or a modifier and its left or right key.</summary>
+        private static bool Overlaps(string a, string b) =>
+            !string.IsNullOrEmpty(a) && !string.IsNullOrEmpty(b) && (SamePath(a, b) || IsSideOf(a, b) || IsSideOf(b, a));
+
+        private static bool IsSideOf(string side, string either)
+        {
+            const string keyboard = "<Keyboard>/";
+            foreach (string modifier in new[] { "shift", "ctrl", "alt" })
+            {
+                if (SamePath(either, keyboard + modifier))
+                    return SamePath(side, keyboard + "left" + modifier) || SamePath(side, keyboard + "right" + modifier);
+            }
+            return false;
+        }
 
         private static string JoinLabels(IReadOnlyList<KeybindRow> rows) => rows.Count == 1 ? rows[0].Label
             : string.Join(", ", rows.Take(rows.Count - 1).Select(r => r.Label)) + " and " + rows[rows.Count - 1].Label;

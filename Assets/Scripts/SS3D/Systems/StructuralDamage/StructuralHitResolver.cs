@@ -44,9 +44,7 @@ namespace SS3D.Systems.StructuralDamage
                 return;
 
             // A shut firelock stands around the doorway's airlock, so it takes the hit first. An open one is under the floor.
-            if (query.TryGetOccupant(coord, TileLayer.Firelock, Direction.North, out ITileOccupant shutter)
-                && shutter is PlacedTileObject firelock && firelock.TryGetComponent(out IDynamicTileOccupant state) && !state.IsOpen
-                && StructuralIntegrityRules.IsStructural(firelock))
+            if (TryGetFirelock(query, coord, open: false, out PlacedTileObject firelock))
                 into.Add(new StructuralHitTarget(firelock, StructuralPiece.Whole));
 
             if (query.TryGetOccupant(coord, TileLayer.Turf, Direction.North, out ITileOccupant turf)
@@ -71,11 +69,28 @@ namespace SS3D.Systems.StructuralDamage
                 && top is PlacedTileObject machine && StructuralIntegrityRules.IsStructural(machine))
                 into.Add(new StructuralHitTarget(machine, StructuralPiece.Whole));
 
-            // A disposal pipe is under the floor: it takes a hit only where the plating is bare and nothing stands on it.
-            if (into.Count == 0 && !query.TryGetOccupant(coord, TileLayer.Turf, Direction.North, out _)
-                && query.TryGetOccupant(coord, TileLayer.Disposal, Direction.North, out ITileOccupant below)
+            // An open firelock and a disposal pipe are under the floor: they take a hit only where the plating is bare and
+            // nothing stands on it.
+            if (into.Count > 0 || query.TryGetOccupant(coord, TileLayer.Turf, Direction.North, out _))
+                return;
+
+            if (TryGetFirelock(query, coord, open: true, out PlacedTileObject retracted))
+                into.Add(new StructuralHitTarget(retracted, StructuralPiece.Whole));
+
+            if (query.TryGetOccupant(coord, TileLayer.Disposal, Direction.North, out ITileOccupant below)
                 && below is PlacedTileObject pipe && StructuralIntegrityRules.IsStructural(pipe))
                 into.Add(new StructuralHitTarget(pipe, StructuralPiece.Whole));
+        }
+
+        /// <summary>The firelock of <paramref name="coord"/> that can be damaged, if it is open or shut as asked.</summary>
+        public static bool TryGetFirelock(ITileQueryService query, TileCoord coord, bool open, out PlacedTileObject firelock)
+        {
+            firelock = query.TryGetOccupant(coord, TileLayer.Firelock, Direction.North, out ITileOccupant occupant)
+                && occupant is PlacedTileObject placed && placed.TryGetComponent(out IDynamicTileOccupant state)
+                && state.IsOpen == open && StructuralIntegrityRules.IsStructural(placed)
+                    ? placed
+                    : null;
+            return firelock != null;
         }
 
         /// <summary>Whether <paramref name="placed"/> is a glazed window whose frame takes hits on its own.</summary>

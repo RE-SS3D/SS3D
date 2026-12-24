@@ -268,7 +268,7 @@ namespace SS3D.Systems.StructuralDamage
 
         /// <summary>
         /// A cell as the blast sees it: its occupancy, and whether its turf is destroyed but still standing. A destroyed
-        /// plenum still standing reads as gone (<see cref="ReadCell"/>).
+        /// plenum or firelock still standing reads as gone (<see cref="ReadCell"/>).
         /// </summary>
         private readonly struct BlastCell
         {
@@ -318,15 +318,27 @@ namespace SS3D.Systems.StructuralDamage
 
             bool wrecked = false;
             bool solid = false;
+            bool turfBlocks = false;
             if (occupancy.HasTurf && _query.TryGetOccupant(coord, TileLayer.Turf, Direction.North, out ITileOccupant occupant)
                 && occupant is PlacedTileObject turf)
             {
                 wrecked = turf.IntegrityStage == StructuralIntegrityStage.Destroyed;
                 solid = !wrecked && occupancy.HasWall && turf.tileObjectSO != null && turf.tileObjectSO.airtight;
+                turfBlocks = occupancy.HasWall
+                    || (turf.GenericType == TileObjectGenericType.Door && !(turf.TryGetComponent(out IDynamicTileOccupant door) && door.IsOpen));
             }
 
-            if (wrecked)
+            // Only a shut firelock reports door edges without a door: it counts for what the blast left of it.
+            PlacedTileObject shutter = occupancy.IsDoor ? ShutFirelock(coord) : null;
+            if (shutter == null)
+            {
+                if (wrecked)
+                    occupancy.BlockedEdges = 0;
+            }
+            else if (shutter.IntegrityStage == StructuralIntegrityStage.Destroyed && (wrecked || !turfBlocks))
+            {
                 occupancy.BlockedEdges = 0;
+            }
 
             // A blown-out plenum still waiting to go is no station volume, as if it were already off the map.
             if (occupancy.HasPlenum && _query.TryGetOccupant(coord, TileLayer.Plenum, Direction.North, out ITileOccupant under)
@@ -336,6 +348,13 @@ namespace SS3D.Systems.StructuralDamage
             cell = new BlastCell(occupancy, wrecked, solid);
             return true;
         }
+
+        /// <summary>The firelock down over <paramref name="coord"/>, standing or destroyed and still waiting to go.</summary>
+        private PlacedTileObject ShutFirelock(TileCoord coord) =>
+            _query.TryGetOccupant(coord, TileLayer.Firelock, Direction.North, out ITileOccupant occupant)
+            && occupant is PlacedTileObject firelock && firelock.TryGetComponent(out IDynamicTileOccupant state) && !state.IsOpen
+                ? firelock
+                : null;
 
         /// <summary>
         /// <see cref="CanHop"/>, with destroyed pieces still standing taken as gone: a wrecked cell is open, and a wall

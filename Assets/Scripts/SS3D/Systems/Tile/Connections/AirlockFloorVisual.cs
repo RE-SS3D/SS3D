@@ -6,8 +6,8 @@ namespace SS3D.Systems.Tile.Connections
 {
     /// <summary>
     /// The floor under an airlock: a track plus two half tiles, each wearing the floor of the cell on its
-    /// side, or hidden so the plenum shows. Lives on the AirlockTile prefab that
-    /// <see cref="DoorAdjacencyConnector"/> instantiates; the connector decides the materials.
+    /// side (or that floor's border colour), or hidden so the plenum shows. Lives on the AirlockTile prefab that
+    /// <see cref="DoorAdjacencyConnector"/> instantiates; the connector decides the looks.
     /// Stays world-aligned so directional textures (wood grain) never turn with the door.
     /// </summary>
     public sealed class AirlockFloorVisual : MonoBehaviour
@@ -29,7 +29,7 @@ namespace SS3D.Systems.Tile.Connections
         private GameObject eastWestTrack;
 
         [SerializeField]
-        [Tooltip("Shared atlas materials (Palette) a half tile must not copy: their UVs only fit the floor's own mesh.")]
+        [Tooltip("Shared atlas materials (Palette) a half tile must not copy unless the floor has a FloorEdgeSwatch: their UVs only fit the floor's own mesh.")]
         private Material[] atlasMaterials = new Material[0];
 
         private readonly MeshRenderer[] _halves = new MeshRenderer[2];
@@ -40,10 +40,10 @@ namespace SS3D.Systems.Tile.Connections
         public MeshRenderer GetHalf(int submesh) => _halves[submesh];
 
         /// <summary>
-        /// Shows the mesh and track for the door's axis and dresses each half. A null material hides
+        /// Shows the mesh and track for the door's axis and dresses each half. An open look hides
         /// that half.
         /// </summary>
-        public void Apply(bool northSouth, Material submesh0Material, Material submesh1Material)
+        public void Apply(bool northSouth, AirlockHalfLook submesh0Look, AirlockHalfLook submesh1Look)
         {
             transform.rotation = Quaternion.identity;
 
@@ -61,20 +61,20 @@ namespace SS3D.Systems.Tile.Connections
             if (source == null || !source.TryGetComponent(out MeshFilter sourceFilter))
                 return;
 
-            ApplyHalf(0, source, sourceFilter.sharedMesh, submesh0Material);
-            ApplyHalf(1, source, sourceFilter.sharedMesh, submesh1Material);
+            ApplyHalf(0, source, sourceFilter.sharedMesh, submesh0Look);
+            ApplyHalf(1, source, sourceFilter.sharedMesh, submesh1Look);
         }
 
-        private void ApplyHalf(int submesh, MeshRenderer source, Mesh sourceMesh, Material material)
+        private void ApplyHalf(int submesh, MeshRenderer source, Mesh sourceMesh, AirlockHalfLook look)
         {
             MeshRenderer half = GetOrCreateHalf(submesh);
-            half.GetComponent<MeshFilter>().sharedMesh = AirlockFloorSides.GetHalfMesh(sourceMesh, submesh);
+            half.GetComponent<MeshFilter>().sharedMesh = AirlockFloorSides.GetHalfMesh(sourceMesh, submesh, look.FlatUv);
             AirlockFloorSides.CopyRendererSettings(source, half);
             half.renderingLayerMask = DecalRenderingLayers.WithWorldDecals(half.renderingLayerMask);
-            if (material != null)
-                half.sharedMaterial = material;
+            if (!look.IsOpen)
+                half.sharedMaterial = look.Material;
 
-            half.gameObject.SetActive(material != null);
+            half.gameObject.SetActive(!look.IsOpen);
         }
 
         private MeshRenderer GetOrCreateHalf(int submesh)

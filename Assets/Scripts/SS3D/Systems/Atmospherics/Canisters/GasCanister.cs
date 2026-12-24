@@ -184,7 +184,13 @@ namespace SS3D.Systems.Atmospherics.Canisters
         {
             // FishNet clears IsServer before OnDestroy (machine-interface pitfall): unregister here.
             if (_registered && SubSystems.TryGet(out AtmosSubSystem atmos))
+            {
+                // A blast can take the wreck off the map before the atmos tick its burst dumps on.
+                if (_dumpPending && atmos.LedgerSite?.Simulation != null)
+                    DumpBurst(atmos.LedgerSite, Coord);
+
                 atmos.UnregisterTurfDevice(this);
+            }
 
             _contents?.Leave();
             _registered = false;
@@ -323,11 +329,7 @@ namespace SS3D.Systems.Atmospherics.Canisters
             {
                 // The burst dumps on the atmos tick, never in the middle of the hit that caused it.
                 if (_dumpPending)
-                {
-                    _dumpPending = false;
-                    Release(cells, coord, _contents.TotalMoles);
-                    turfSimulation.ActivateRegion(coord, 1);
-                }
+                    DumpBurst(cells, coord);
 
                 return;
             }
@@ -432,6 +434,13 @@ namespace SS3D.Systems.Atmospherics.Canisters
         }
 
         // Each gas by its share of the contents, from the canister's ledger site to the cell's.
+        private void DumpBurst(AtmosLedgerSite cells, TileCoord coord)
+        {
+            _dumpPending = false;
+            Release(cells, coord, _contents.TotalMoles);
+            cells.Simulation.ActivateRegion(coord, 1);
+        }
+
         private float Release(AtmosLedgerSite cells, TileCoord coord, float moles)
         {
             float total = _contents.TotalMoles;

@@ -136,7 +136,10 @@ These are the same findings the map check reports (§8), as warnings with Locate
 - **Rectangle-fill** — for floors, walls and repeated objects. Drag a rectangle; every tile inside gets the selected entry, exactly as if placed one by one.
 - **Path draw** — for cables and pipes. Drag from a start tile to an end tile; the tool lays a straight or right-angled run between them. Nobody hand-clicks two hundred cable tiles.
 - **Room** — drag a rectangle to get a whole room: walls on its border, floor inside, and subfloor under both.
-- **Move a region** — with the Select tool, drag a box round part of the station and move it as one piece.
+- **Move a region** — with the Select tool, drag a box round part of the station and move it as one piece. It can be turned by quarter turns either way while it is dragged.
+- **Tile groups** (owner, 2026-12-23) — save a selection under a name and place it again anywhere, turned by quarter turns either way. Groups belong to no map: one saved on one station can be built on another.
+- **Shared walls** (owner, 2026-12-23) — when a moved or placed room's wall lands on a wall that is already there, the two become one. What the other room had on its side stays.
+- **Empty tiles** (owner, 2026-12-23) — the author chooses whether the empty tiles of a moved or placed selection clear what they land on or leave it.
 - **Copy-paste (stamp)** — select a built region (tiles, objects and areas together) and paste it elsewhere in the same session.
 
 **A bulk operation is one undo step**, not one per tile (§6).
@@ -171,7 +174,7 @@ The check runs in two places:
 
 **The edit → playtest → edit loop.** Editing happens inside a running round: an admin with a body opens the editor on the live station, builds, closes it and plays what they built straight away. Ending the round unloads the station, so edits must be saved before then. An admin who presses Stop with unsaved edits is asked to **save and stop, discard and stop, or cancel**. A round that ends any other way (timer, gamemode) saves unsaved edits as a separate `<map>-autosave` file and never overwrites the original. A saved map can be picked for the next round (`round-config.md` §2). That loop is the whole point of the tool.
 
-**Promotion is a file handoff.** A map gets into everyone's game when its author hands the station file to the maintainers and it's added to the game itself. There's no in-game approval queue.
+**Promotion is a file handoff.** A map gets into everyone's game when its author exports it (**Save & Export**), posts the zip in the project's Discord, and a maintainer adds it to the game itself. If the official map changed meanwhile, the author's changes are merged onto it; where both changed the same spot, the official version stays until a maintainer or the author settles it. There's no in-game approval queue.
 
 **Official maps come from one list.** The game ships the maps on its official list and nothing else. Firststation and Classic MiniStation are the playable stations. Test and dev maps (the disposal test map, and RuntimeStation, a small Nuke Ops test station) ship too, but the map picker and the editor's Load list hide them until **Show dev maps** is ticked; that choice is each viewer's own and never stops a server loading a dev map. Retired maps (the old MiniStation and test station) stay on the list so their old copies can be recognised, but no longer ship. Everything else is a player's own map.
 

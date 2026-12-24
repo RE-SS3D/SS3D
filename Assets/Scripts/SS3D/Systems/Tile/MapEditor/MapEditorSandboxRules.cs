@@ -24,13 +24,13 @@ namespace SS3D.Systems.Tile.MapEditor
             && (MapEditorSpawnCatalog.IsSpawnKey(assetName) || DeniedAssets.Contains(assetName));
 
         /// <summary>
-        /// Every spawn-point command, and anything else that names a denied asset, itself or anywhere in the contents
+        /// Every spawn-point command, a saved tile group (it can hold either, and the panel doesn't offer them), and anything else that names a denied asset, itself or anywhere in the contents
         /// its copied setup carries: a crate holding the disk is refused whole (object-setup-persistence Q15).
         /// </summary>
         public static bool IsDenied(MapEditorCommandDto command)
         {
             if (command.Kind is MapEditorCommandKind.PlaceSpawnPoint or MapEditorCommandKind.ClearSpawnPoint
-                    or MapEditorCommandKind.SetPatrolBeacon
+                    or MapEditorCommandKind.SetPatrolBeacon or MapEditorCommandKind.PlaceTileGroup
                 || IsDeniedAsset(command.AssetName) || IsDeniedAsset(command.SecondaryAssetName))
                 return true;
 

@@ -168,6 +168,11 @@ namespace EditorTests.Npc
 
             Assert.AreEqual(32f, lost, 0.01f);
             Assert.AreEqual(0f, new NpcAirExposure(0f).Tick(5f, () => true), "a carp needs no air");
+
+            NpcAirExposure carp = new(0f);
+            Assert.AreEqual(0f, carp.Tick(0f, () => true, () => 2.5f), "the first read only sets the rhythm");
+            Assert.AreEqual(2.5f, carp.Tick(1f, () => true, () => 2.5f), 0.0001f, "but a gas fire burns it");
+            Assert.AreEqual(0f, carp.Tick(2f, () => true, () => 0f), "and bad air alone doesn't");
         }
 
         [Test]
@@ -211,6 +216,16 @@ namespace EditorTests.Npc
             public Transform Root => transform;
 
             public bool ServerApplyHit(in CreatureHit hit) => false;
+
+            public void ServerApplyBlast(float force, Vector3 from)
+            {
+            }
+
+            public bool CanBurn => false;
+
+            public void ServerBurn(float amount)
+            {
+            }
         }
 }
 }

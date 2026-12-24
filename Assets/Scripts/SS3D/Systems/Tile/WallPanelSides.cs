@@ -90,6 +90,25 @@ namespace SS3D.Systems.Tile
             return widened;
         }
 
+        /// <summary>The sides after <paramref name="quarterTurns"/> clockwise: a byte per side, so the bits turn by eight.</summary>
+        public static uint Turn(uint sides, int quarterTurns)
+        {
+            int bits = (quarterTurns & 3) * 8;
+            return bits == 0 ? sides : (sides << bits) | (sides >> (32 - bits));
+        }
+
+        /// <summary>The sides of a wall two rooms share: those of <paramref name="landing"/>, and what was there where it has none.</summary>
+        public static uint Merge(uint standing, uint landing)
+        {
+            for (int side = 0; side < 4; side++)
+            {
+                if (KindOn(landing, side) is var kind and not WallPanelKind.None)
+                    standing = With(standing, 1 << side, kind);
+            }
+
+            return standing;
+        }
+
         /// <summary><paramref name="sides"/> with every side in <paramref name="sideMask"/> (a bit per side) set to <paramref name="kind"/>.</summary>
         public static uint With(uint sides, int sideMask, WallPanelKind kind)
         {

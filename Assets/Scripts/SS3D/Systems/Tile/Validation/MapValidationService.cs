@@ -6,6 +6,7 @@ using SS3D.Systems.Atmospherics.Pipes;
 using SS3D.Systems.Electricity;
 using SS3D.Systems.Furniture;
 using SS3D.Systems.Inventory.Items.Generic;
+using SS3D.Systems.Persistence;
 using SS3D.Systems.Roles;
 using SS3D.Systems.Tile.GasMarkers;
 using SS3D.Systems.Tile.MapEditor;
@@ -59,6 +60,8 @@ namespace SS3D.Systems.Tile.Validation
             CheckRoomDevices(report, tiles, map, tileObjects);
             CheckTabletops(report, map, tileObjects);
             CheckGasMarkerRooms(report, tiles, map);
+            if (SubSystems.TryGet(out PersistenceSubSystem persistence))
+                SubmissionSpots.Add(report, persistence.CarriedTemplatePayload(SubmissionSpots.ContributorId));
             if (includeSystemsViews && SubSystems.TryGet(out MapEditorSubSystem editor))
             {
                 List<SystemsViewIssue> issues = new();

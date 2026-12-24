@@ -39,24 +39,29 @@ def _guid(meta_path):
     return re.search(r"^guid: (\w+)", meta_path.read_text(encoding="utf8"), re.M).group(1)
 
 
-def load_asset_ids():
-    """Lower-cased asset name -> prefab id, for every GenericObjectSo the tilemap loads."""
+def load_assets():
+    """Lower-cased asset name -> (name, prefab id), for every GenericObjectSo the tilemap loads."""
     references = {}
     for path in ASSET_REFERENCES.rglob("*.asset"):
         match = re.search(r"^  Id: (\w+)", path.read_text(encoding="utf8"), re.M)
         if match:
             references[_guid(path.with_name(path.name + ".meta"))] = (path.stem, match.group(1))
 
-    ids = {}
+    assets = {}
     for path in TILE_ASSETS.rglob("*.asset"):
         match = re.search(r"PrefabAsset: \{fileID: \d+, guid: (\w+)", path.read_text(encoding="utf8"))
         if not match or match.group(1) not in references:
             continue
         name, asset_id = references[match.group(1)]
-        if name.lower() in ids and ids[name.lower()] != asset_id:
+        if name.lower() in assets and assets[name.lower()][1] != asset_id:
             raise SystemExit(f"Two tile assets are named {name}")
-        ids[name.lower()] = asset_id
-    return ids
+        assets[name.lower()] = (name, asset_id)
+    return assets
+
+
+def load_asset_ids():
+    """Lower-cased asset name -> prefab id."""
+    return {name: asset_id for name, (_, asset_id) in load_assets().items()}
 
 
 def saved_entry(name_key, name, ids, **fields):

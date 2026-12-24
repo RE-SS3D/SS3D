@@ -111,7 +111,7 @@ namespace SS3D.Analyzers
 
         private static readonly ImmutableArray<string> BodyLights = ImmutableArray.Create("SS3D.Systems.Entities.Humanoid.Body.BodyLight");
 
-        /// <summary>Who switches a body's Animator on or off. Today's writers, frozen (K4); <c>AnimationOrchestrator</c> becomes the only one (F4).</summary>
+        /// <summary>Who switches a body's Animator on or off. Today's writers, frozen (K4); <c>AnimationOrchestrator</c> becomes the only one (F4). A door's Animator is no body's: its owner is <c>AirlockPanelMotion</c>.</summary>
         private static readonly ImmutableArray<string> AnimatorEnabled = ImmutableArray.Create(
             "SS3D.Systems.Entities.Humanoid.AnimationOrchestrator",
             "SS3D.Systems.Entities.Humanoid.Ragdoll",
@@ -120,7 +120,8 @@ namespace SS3D.Analyzers
             "SS3D.Systems.Entities.Character.OfflineHumanoid",
             "SS3D.Systems.Entities.Humanoid.Procedural.Viewer.ProceduralAnimationViewer",
             "SS3D.Systems.Entities.Humanoid.Procedural.Viewer.ViewerTwinFloor",
-            "SS3D.Systems.Inventory.Containers.Editor.HumanReferencePose");
+            "SS3D.Systems.Inventory.Containers.Editor.HumanReferencePose",
+            "SS3D.Systems.Furniture.AirlockPanelMotion");
 
         /// <summary>Who sets an Animator layer weight. Today's writers, frozen (K4); <c>AnimationOrchestrator</c> becomes the only one (F4).</summary>
         private static readonly ImmutableArray<string> LayerWeights = ImmutableArray.Create(

@@ -49,7 +49,7 @@ namespace SS3D.Systems.Persistence
         }
 
         /// <summary>The reagent id of each gas slot, by the station's registry (2026-12_matter-model.md: saves keep string ids).</summary>
-        private static List<string> CurrentGasIds()
+        public static List<string> CurrentGasIds()
         {
             ReagentRegistry registry = SubSystems.TryGet(out AtmosSubSystem atmos) ? atmos.Reagents : null;
             return registry != null ? registry.Gases.Select(gas => gas.Id).ToList() : null;

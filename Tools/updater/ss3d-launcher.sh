@@ -56,6 +56,8 @@ launch() {
         return 0
     fi
     cd "$(dirname "$exe")"
+    # Through the release's own launch script when it has one, for the driver setting some AMD cards need.
+    if [[ -x ../play_ss3d.sh ]]; then exe="$PWD/../play_ss3d.sh"; fi
     exec "$exe" -ip="$SERVER" -port="$PORT" -ckey="$CKEY" -skipintro "${EXTRA[@]}"
 }
 

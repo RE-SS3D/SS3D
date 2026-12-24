@@ -9,7 +9,7 @@ namespace EditorTests
 {
     /// <summary>
     /// Phase 4's ragdoll hand-off (decisions 29 and 38), on a procedural body stepped frame by frame over a floor: while ragdolled it
-    /// shows the bones as the ragdoll leaves them, and recovering blends from that pose into the get-up for the hips' facing and
+    /// shows the bones as the ragdoll leaves them, and recovering gets up from that pose and
     /// hands control back when the game does, or blends into lying while Downed.
     /// </summary>
     public class ProceduralRagdollTests
@@ -129,10 +129,10 @@ namespace EditorTests
             }
 
             Step(body, ProceduralPresentation.Standing, 1);
-            Assert.AreEqual(ProceduralFloorPhase.BlendingUp, body.FloorPhase);
+            Assert.AreEqual(ProceduralFloorPhase.GettingUp, body.FloorPhase);
             for (int i = 0; i < points.Length; i++)
             {
-                // The blend moves a thirtieth of the way on its first frame: no jump off the ragdoll's pose.
+                // It sets off from rest: no jump off the ragdoll's pose.
                 Assert.That(Vector3.Distance(points[i].position, before[i]), Is.LessThan(0.08f), $"{points[i].name} jumped off the ragdoll's pose.");
             }
 
@@ -142,16 +142,60 @@ namespace EditorTests
             {
                 Step(body, ProceduralPresentation.Standing, 1);
                 elapsed += Dt;
-                if (body.FloorPhase == ProceduralFloorPhase.GettingUp)
+                getUp = body.GetUpName ?? getUp;
+            }
+
+            // Lying on its belly: it gets up from the belly, and control comes back when the game gives it.
+            Assert.AreEqual(GetUpAnimation.FaceDown.StateName, getUp);
+            float expected = GetUpAnimation.FaceDown.ControlBackSeconds;
+            Assert.That(elapsed, Is.EqualTo(expected).Within(2.5f * Dt), "Control came back off the game's time.");
+        }
+
+        /// <summary>However the body landed, no joint snaps or flips on the way up, and nothing goes through the floor.</summary>
+        [TestCase(90f, 0f)]
+        [TestCase(80f, 25f)]
+        [TestCase(80f, 80f)]
+        [TestCase(-88f, 0f)]
+        [TestCase(-82f, -20f)]
+        public void GettingUp_MovesSmoothly_AndEndsInTheStance(float pitch, float roll)
+        {
+            ProceduralHumanoidAnimator body = CreateBody();
+            ProceduralRig rig = body.Rig;
+            Quaternion lying = body.transform.rotation * Quaternion.AngleAxis(pitch, Vector3.right) * Quaternion.AngleAxis(roll, Vector3.up);
+            for (int i = 0; i < 5; i++)
+            {
+                rig.Hips.SetPositionAndRotation(body.transform.position + (Vector3.up * 0.15f), lying);
+                Step(body, ProceduralPresentation.Collapsed, 1);
+            }
+
+            Transform[] points =
+            {
+                rig.Hips, rig.Head, rig.ArmLeft.Lower, rig.ArmRight.Lower, rig.ArmLeft.End, rig.ArmRight.End,
+                rig.LegLeft.Lower, rig.LegRight.Lower, rig.LegLeft.End, rig.LegRight.End,
+            };
+            Vector3[] last = System.Array.ConvertAll(points, point => point.position);
+            Quaternion[] lastTurn = System.Array.ConvertAll(points, point => point.rotation);
+            int frames = Mathf.CeilToInt(GetUpAnimation.For(pitch > 0f).TotalSeconds / Dt) + 1;
+            for (int f = 0; f < frames; f++)
+            {
+                Step(body, ProceduralPresentation.Standing, 1);
+                for (int i = 0; i < points.Length; i++)
                 {
-                    getUp = body.FloorOneShotName;
+                    string where = $"{points[i].name} at {f * Dt:F2} s";
+                    Assert.That(Vector3.Distance(points[i].position, last[i]) / Dt, Is.LessThan(5f), $"{where} snapped.");
+                    Assert.That(Quaternion.Angle(points[i].rotation, lastTurn[i]) / Dt, Is.LessThan(1000f), $"{where} flipped.");
+                    // Past the first moments: a pose the test lays down may start a little under it.
+                    if (f * Dt > GetUpAnimation.BlendInSeconds)
+                    {
+                        Assert.That(points[i].position.y, Is.GreaterThan(0f), $"{where} went through the floor.");
+                    }
+
+                    last[i] = points[i].position;
+                    lastTurn[i] = points[i].rotation;
                 }
             }
 
-            // Lying on its belly: the game picks the get-up from the stomach, and control comes back once it passes 80%.
-            Assert.AreEqual(GetUpAnimation.FaceDown.StateName, getUp);
-            float expected = GetUpAnimation.BlendInSeconds + (GetUpAnimation.BlendOutStart * GetUpAnimation.FaceDown.DurationSeconds);
-            Assert.That(elapsed, Is.EqualTo(expected).Within(2.5f * Dt), "Control came back off the game's time.");
+            Assert.AreEqual(ProceduralFloorPhase.None, body.FloorPhase);
         }
 
         [Test]

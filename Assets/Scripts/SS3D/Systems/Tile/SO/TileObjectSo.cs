@@ -43,6 +43,9 @@ namespace SS3D.Systems.Tile
         [Tooltip("Never takes structural damage, from any source (e.g. the nuke). Every other tile object must be damageable; AssetAudit TileObjectDamageAuditTests checks it.")]
         public bool indestructible;
 
+        [Tooltip("No blast breaks the hull plating under this furniture. A hull hole clears everything on its tile, indestructible or not, so what must survive every blast needs both (the nuke, the supermatter crystal).")]
+        public bool holdsPlating;
+
         [Tooltip("Max structural HP. 0 = use StructuralIntegrityRules defaults.")]
         public float structuralMaxIntegrity;
 

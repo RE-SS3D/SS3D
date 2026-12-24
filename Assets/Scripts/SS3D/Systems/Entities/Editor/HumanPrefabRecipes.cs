@@ -56,6 +56,7 @@ namespace SS3D.Systems.Entities.Editor
             bool radiationAdded = HumanRadiationPrefabSetup.Wire();
             bool jointLimitsSet = RagdollJointLimitsPrefabSetup.Wire();
             bool idHoldWired = IdHoldPrefabSetup.Wire();
+            bool fallDownWired = FallDownActionPrefabSetup.Wire();
             HumanPrefabHygiene.ResyncNestedPrefabInstances();
 
             EditorUtility.DisplayDialog(
@@ -84,6 +85,7 @@ namespace SS3D.Systems.Entities.Editor
                 $"BodyRadiation: {(radiationAdded ? "added" : "already present")}.\n" +
                 $"Ragdoll limb joint limits: {(jointLimitsSet ? "set" : "already set")}.\n" +
                 $"ID slot swing (IDHold): {(idHoldWired ? "added" : "already present")}.\n" +
+                $"Fall down by choice (FallDownAction): {(fallDownWired ? "wired" : "already wired")}.\n" +
                 "Resynced Human.prefab against its body-part prefabs.",
                 "OK");
         }
@@ -118,6 +120,7 @@ namespace SS3D.Systems.Entities.Editor
             bool radiationAdded = HumanRadiationPrefabSetup.Wire();
             bool jointLimitsSet = RagdollJointLimitsPrefabSetup.Wire();
             bool idHoldWired = IdHoldPrefabSetup.Wire();
+            bool fallDownWired = FallDownActionPrefabSetup.Wire();
             HumanPrefabHygiene.ResyncNestedPrefabInstances();
 
             UnityEngine.Debug.Log(
@@ -145,6 +148,7 @@ namespace SS3D.Systems.Entities.Editor
                 $"BodyRadiation {(radiationAdded ? "added" : "already present")}; " +
                 $"ragdoll limb joint limits {(jointLimitsSet ? "set" : "already set")}; " +
                 $"ID slot swing {(idHoldWired ? "added" : "already present")}; " +
+                $"fall down by choice {(fallDownWired ? "wired" : "already wired")}; " +
                 "resynced Human.prefab against its body-part prefabs.");
 
             if (UnityEngine.Application.isBatchMode)

@@ -787,6 +787,11 @@ namespace FishNet.Component.Transforming
 
         private void TimeManager_OnUpdate()
         {
+            // SS3D patch: with nowhere to go, leave before the profiler scopes and the engine's clock (MoveToTarget returns
+            // on this first anyway). A station has some 800 of these, nearly all lying still.
+            if (_currentGoalData == null)
+                return;
+
             using (_pm_OnUpdate.Auto())
             {
                 float deltaTime = _useScaledTime ? Time.deltaTime : Time.unscaledDeltaTime;
@@ -1656,6 +1661,11 @@ namespace FishNet.Component.Transforming
                 float rate;
                 Transform t = _cachedTransform;
 
+                // SS3D patch: where it stands before this step (see standsStill below).
+                Vector3 startPosition = t.localPosition;
+                Quaternion startRotation = t.localRotation;
+                Vector3 startScale = t.localScale;
+
                 //Snap any bits of the transform that should be.
                 SnapProperties(td);
 
@@ -1716,7 +1726,11 @@ namespace FishNet.Component.Transforming
                              * aligns. Generally the time remaining is enough
                              * but every once in awhile something goes funky
                              * and it's thrown off. */
-                            if (!HasChanged(td))
+                            // SS3D patch: or when this step moved nothing. An item put in a container is moved by its
+                            // parent, so its last goal is a place it never reaches, at a rate of zero; a station had some
+                            // 330 of those stepping every frame for good. New data starts it again.
+                            bool standsStill = t.localPosition.Equals(startPosition) && t.localRotation.Equals(startRotation) && t.localScale.Equals(startScale);
+                            if (standsStill || !HasChanged(td))
                                 _currentGoalData = null;
                             OnInterpolationComplete?.Invoke();
                             }

@@ -1,3 +1,4 @@
+using SS3D.Systems.Entities.Humanoid.Body;
 using UnityEngine;
 
 namespace SS3D.Systems.Entities.Humanoid.Procedural
@@ -12,6 +13,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private readonly PoseCarry _carry = new();
         private readonly LyingTurn _turn = new();
         private readonly CrawlStart _crawlStart = new();
+        private readonly GetUpPoser _getUp = new();
         private bool _stillAligned;
         private Quaternion _stillTurn = Quaternion.identity;
         private Vector3 _stillShift;
@@ -172,10 +174,17 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             return true;
         }
 
-        /// <summary>Takes a get-up's first frame as the blend's target.</summary>
-        internal void SampleGetUpTarget(ProceduralFrame frame, PreparedAction getUp, out Vector3 hips, out Quaternion hipsRotation)
+        /// <summary>
+        /// Starts a get-up from the pose the bones hold, which the body last showed, playing on the motion it had. The root
+        /// already stands where the body will.
+        /// </summary>
+        internal void BeginGetUp(ProceduralFrame frame, bool facingDown)
         {
-            SampleWhole(frame, getUp, 0f, _floorTo, out hips, out hipsRotation);
+            HoldPose(frame);
+            ProceduralRig rig = frame.Rig;
+            BlendFrom(rig.ToRootSpace(rig.Hips.position), rig.ToRootSpace(rig.Hips.rotation));
+            ResetTilt();
+            _getUp.Begin(frame, facingDown);
         }
 
         /// <summary>The bones as the ragdoll left them this frame, before anything of the body's writes them.</summary>
@@ -229,10 +238,21 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             // The pose the blend started from, played on by the motion it had (the mix array is free outside lying).
             Vector3 fromHips = _floorFromHips;
             Quaternion fromHipsRotation = _floorFromHipsRotation;
+            if (timeline.Phase == ProceduralFloorPhase.GettingUp)
+            {
+                _carry.PlayOn(_floorFrom, _floorMix, ref fromHips, ref fromHipsRotation);
+                if (timeline.FromRagdoll)
+                {
+                    EaseStretch(whole, GetUpCurve.Reach(0f, GetUpAnimation.BlendInSeconds, timeline.Clock));
+                }
+
+                _getUp.Pose(frame, timeline.Clock, _floorMix, fromHips, fromHipsRotation);
+                return;
+            }
+
             switch (timeline.Phase)
             {
                 case ProceduralFloorPhase.BlendingDown:
-                case ProceduralFloorPhase.BlendingUp:
                     // RagdollPoseBlend lerps every bone's local pose, linearly: this one eases in and out.
                     float blend = timeline.EasedBlend;
                     _carry.PlayOn(_floorFrom, _floorMix, ref fromHips, ref fromHipsRotation);
@@ -243,23 +263,15 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
                     if (timeline.FromRagdoll)
                     {
-                        // The layers under the floor pose put the bones at their rest positions this frame: ease out of the stretch.
-                        for (int b = 0; b < whole.Length; b++)
-                        {
-                            Transform bone = whole[b];
-                            bone.localPosition = Vector3.Lerp(_floorFromPositions[b], bone.localPosition, blend);
-                        }
+                        EaseStretch(whole, blend);
                     }
 
                     hips = Vector3.Lerp(fromHips, _floorToHips, blend);
                     hipsRotation = Quaternion.Lerp(fromHipsRotation, _floorToHipsRotation, blend);
                     break;
-                case ProceduralFloorPhase.Lying:
+                default:
                     SampleLying(frame, timeline, out hips, out hipsRotation);
                     _turn.TurnHips(ref hips, ref hipsRotation);
-                    break;
-                default:
-                    SampleWhole(frame, timeline.OneShot, timeline.Clock, _floorPose, out hips, out hipsRotation);
                     break;
             }
 
@@ -288,6 +300,16 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             }
 
             FollowFloor(frame, timeline.Follow, dt);
+        }
+
+        /// <summary>The layers under the floor pose put the bones at their rest positions this frame: eases out of the ragdoll's stretch.</summary>
+        private void EaseStretch(Transform[] whole, float eased)
+        {
+            for (int b = 0; b < whole.Length; b++)
+            {
+                Transform bone = whole[b];
+                bone.localPosition = Vector3.Lerp(_floorFromPositions[b], bone.localPosition, eased);
+            }
         }
 
         /// <summary>An action's whole-body pose at <paramref name="time"/> into <paramref name="pose"/> (bones it lacks keep theirs).</summary>

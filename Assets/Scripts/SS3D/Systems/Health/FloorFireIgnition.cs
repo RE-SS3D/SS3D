@@ -53,6 +53,16 @@ namespace SS3D.Systems.Health
             }
 
             Bodies.Clear();
+
+            // A carp hovers: it burns while the flames reach up to it.
+            IReadOnlyList<ICreatureHealth> creatures = SceneRegistry<ICreatureHealth>.All;
+            for (int i = creatures.Count - 1; i >= 0; i--)
+            {
+                if (creatures[i].CanBurn && FloorLiquidFlames.ServerIsInFire(creatures[i].Root.position + (Vector3.down * MostReach), out _))
+                {
+                    napalm.Ignite(creatures[i]);
+                }
+            }
         }
     }
 }

@@ -27,8 +27,17 @@ namespace SS3D.Systems.Inputs
         /// <summary>Escape while a modal UI (machine interface) is open. Bound in code, arbitrated.</summary>
         public InputAction UiCancel => _uiCancel;
 
-        /// <summary>Held while inspecting (Shift). Bound in code, arbitrated by the Gameplay context.</summary>
+        /// <summary>
+        /// Held to examine, and to search with a click (either Shift by default). Bound in code, live in Gameplay, TileMenu and MachineUI.
+        /// Ask <see cref="HeldKey.IsDown"/>, not IsPressed, which can lag behind the device.
+        /// </summary>
         public InputAction DetailedExamine => _detailedExamine;
+
+        /// <summary>Held to drag with a click (either Ctrl by default). Bound in code, live in Gameplay and MachineUI; read as <see cref="DetailedExamine"/> is.</summary>
+        public InputAction DragModifier => _dragModifier;
+
+        /// <summary>A gamepad's right stick, left to right (-1..1): turns the camera. Bound in code, live wherever the Camera map is.</summary>
+        public InputAction CameraStick => _cameraStick;
 
         /// <summary>Toggles Help/Harm intent (2). Bound in code, arbitrated by the Gameplay context.</summary>
         public InputAction ToggleIntent => _toggleIntent;
@@ -62,9 +71,6 @@ namespace SS3D.Systems.Inputs
             Inputs.Abilities.Ability7, Inputs.Abilities.Ability8, Inputs.Abilities.Ability9,
         };
 
-        /// <summary>Opens the compose box already on OOC (comms.md §7). Unbound by default.</summary>
-        public InputAction TalkOoc => _talkOoc;
-
         /// <summary>Held: the OOC column shows its recent lines (comms.md §7). Unbound by default; hovering the column does the same.</summary>
         public InputAction ShowOocChat => _showOocChat;
 
@@ -92,9 +98,12 @@ namespace SS3D.Systems.Inputs
         /// <summary>Default key of <see cref="Metabolism"/>. The asset's Swap Minds had it, and is erased.</summary>
         public const string MetabolismKey = "<Keyboard>/m";
 
+        /// <summary>Default key of <see cref="FallDown"/> (owner, 2026-12-23). J, asked for first, is Ability 1's.</summary>
+        public const string FallDownKey = "<Keyboard>/k";
+
         /// <summary>
         /// Middle click: points the selected hand at the spot under the cursor. Bound in code and live in the Gameplay
-        /// context only; it says whether pointing is allowed, and <c>PointAim</c> reads the button itself, because the
+        /// context only; it says whether pointing is allowed, and <c>PointAim</c> reads its button through <see cref="HeldKey"/>, because the
         /// camera's Mouse Rotation (middle press plus a sideways move) takes the press from a plain binding once the mouse moves.
         /// </summary>
         public InputAction Point => _point;
@@ -128,6 +137,12 @@ namespace SS3D.Systems.Inputs
         public InputAction Metabolism => _metabolism;
 
         /// <summary>
+        /// K: the body lets itself fall, and gets up on the next press. Bound in code, live in the Gameplay context only.
+        /// <c>FallDownAction</c> on the body asks the server.
+        /// </summary>
+        public InputAction FallDown => _fallDown;
+
+        /// <summary>
         /// Steps the pour amount of the vessel in the selected hand one up or one down (chemistry §11). Unbound by default and
         /// rebindable; live in the Gameplay context only. <c>InteractionController</c> runs them.
         /// </summary>
@@ -139,13 +154,14 @@ namespace SS3D.Systems.Inputs
         private InputActionMap _systemMap;
         private InputAction _uiCancel;
         private InputAction _detailedExamine;
+        private InputAction _dragModifier;
+        private InputAction _cameraStick;
         private InputAction _toggleIntent;
         private InputAction _shove;
         private InputAction _openLocalSpeechCompose;
         private InputAction _toggleDebugMenu;
         private InputAction _openBugReport;
         private InputAction _toggleRoundSummary;
-        private InputAction _talkOoc;
         private InputAction _showOocChat;
         private InputAction _point;
         private InputAction _toggleHoverHints;
@@ -154,6 +170,7 @@ namespace SS3D.Systems.Inputs
         private InputAction _alternativeSnapLeft;
         private InputAction _alternativeSnapRight;
         private InputAction _metabolism;
+        private InputAction _fallDown;
         private InputAction _pourAmountUp;
         private InputAction _pourAmountDown;
 
@@ -195,6 +212,8 @@ namespace SS3D.Systems.Inputs
             // Unused Other/Attack and Other/Show Owner both sat on F; F is Shove now.
             EraseAllBindings(inputs.Other.Attack);
             EraseAllBindings(inputs.Other.ShowOwner);
+            // Chat sends from its own text field; this held Enter for nothing.
+            EraseAllBindings(inputs.Other.SendChatMessage);
             // Debug tools run from the F1 debug window now, which frees their letters for players to rebind.
             EraseAllBindings(inputs.Other.SwapMinds);
             EraseAllBindings(inputs.Other.ToggleRuntimeEditor);
@@ -251,9 +270,8 @@ namespace SS3D.Systems.Inputs
             _systemMap = new InputActionMap("System");
             _uiCancel = _systemMap.AddAction("Cancel", InputActionType.Button, "<Keyboard>/escape");
             // Shift is examine-only (sprint is Space held, or Caps Lock on Movement/Toggle Run).
-            _detailedExamine = _systemMap.AddAction("DetailedExamine", InputActionType.Button);
-            _detailedExamine.AddBinding("<Keyboard>/leftShift");
-            _detailedExamine.AddBinding("<Keyboard>/rightShift");
+            _detailedExamine = _systemMap.AddAction("DetailedExamine", InputActionType.Button, "<Keyboard>/shift");
+            _dragModifier = _systemMap.AddAction("DragModifier", InputActionType.Button, "<Keyboard>/ctrl");
             // 2 changes the intent and F shoves (owner, 2026-12-12): Ability 2, which had 2, has no default key.
             _toggleIntent = _systemMap.AddAction("ToggleIntent", InputActionType.Button, ToggleIntentKey);
             _shove = _systemMap.AddAction("Shove", InputActionType.Button, ShoveKey);
@@ -264,11 +282,10 @@ namespace SS3D.Systems.Inputs
                 ? _systemMap.AddAction("ToggleDebugMenu", InputActionType.Button, "<Keyboard>/f1")
                 : _systemMap.AddAction("ToggleDebugMenu", InputActionType.Button);
             _openBugReport = _systemMap.AddAction("OpenBugReport", InputActionType.Button, "<Keyboard>/f8");
+            _cameraStick = _systemMap.AddAction("CameraStick", InputActionType.Value, "<Gamepad>/rightStick/x",
+                processors: "axisDeadzone", expectedControlLayout: "Axis"); // The stick's own deadzone doesn't cover its x alone.
             _toggleRoundSummary = _systemMap.AddAction("ToggleRoundSummary", InputActionType.Button, "<Keyboard>/tab");
-            // F5 opens compose already on OOC, from anywhere in the round (owner's pick, 2026-12-04; comms.md §7). Show OOC
-            // Chat stays unbound until the input scheme picks a key; the empty binding gives it a rebindable row.
-            _talkOoc = _systemMap.AddAction("TalkOoc", InputActionType.Button);
-            _talkOoc.AddBinding("<Keyboard>/f5");
+            // Unbound until the input scheme picks a key; the empty binding gives it a rebindable row.
             _showOocChat = _systemMap.AddAction("ShowOocChat", InputActionType.Button);
             _showOocChat.AddBinding("");
             // Middle click points the selected hand (owner, 2026-12-05). The camera's middle-drag stays: a click that travels is not a point.
@@ -288,6 +305,7 @@ namespace SS3D.Systems.Inputs
             // M opens a menu to pee or poop on the floor or into a container under the cursor (owner, 2026-12-11: out of the
             // ordinary, so no click or right-click menu ever offers it).
             _metabolism = _systemMap.AddAction("Metabolism", InputActionType.Button, MetabolismKey);
+            _fallDown = _systemMap.AddAction("FallDown", InputActionType.Button, FallDownKey);
             // No default key: the menu over the hand slot lists the amounts (owner, 2026-12-16).
             _pourAmountUp = _systemMap.AddAction("PourAmountUp", InputActionType.Button);
             _pourAmountUp.AddBinding("");
@@ -339,10 +357,10 @@ namespace SS3D.Systems.Inputs
                     new[] { movement, camera, interactions, hotkeys, abilities, other },
                     new[]
                     {
-                        consoleOpen, tileToggle, _detailedExamine, _toggleIntent, _shove,
+                        consoleOpen, tileToggle, _detailedExamine, _dragModifier, _cameraStick, _toggleIntent, _shove,
                         _openLocalSpeechCompose, _toggleDebugMenu, _openBugReport, _toggleRoundSummary,
-                        _talkOoc, _showOocChat, _point, _toggleHoverHints, _run, _voiceType,
-                        _alternativeSnapLeft, _alternativeSnapRight, _metabolism, _pourAmountUp, _pourAmountDown,
+                        _showOocChat, _point, _toggleHoverHints, _run, _voiceType,
+                        _alternativeSnapLeft, _alternativeSnapRight, _metabolism, _fallDown, _pourAmountUp, _pourAmountDown,
                     }),
 
                 // Build menu: keep looking around and placing; drop world interactions/hotkeys.
@@ -350,7 +368,7 @@ namespace SS3D.Systems.Inputs
                     new[] { movement, camera, tile, other },
                     new[]
                     {
-                        consoleOpen, _detailedExamine, _toggleHoverHints, _run, _alternativeSnapLeft, _alternativeSnapRight,
+                        consoleOpen, _detailedExamine, _cameraStick, _toggleHoverHints, _run, _alternativeSnapLeft, _alternativeSnapRight,
                         _toggleDebugMenu, _openBugReport, _toggleRoundSummary,
                     }),
 
@@ -362,9 +380,10 @@ namespace SS3D.Systems.Inputs
                     new[] { consoleOpen, _openBugReport, _toggleRoundSummary }),
 
                 // Machine panel captures movement/camera; Escape closes via UiCancel (Other masked).
+                // The world can still be clicked beside it, so the keys held with a click stay live.
                 [InputContext.MachineUI] = new InputContextDefinition(
                     new[] { hotkeys, interactions },
-                    new[] { _uiCancel, _openBugReport }),
+                    new[] { _uiCancel, _openBugReport, _detailedExamine, _dragModifier }),
 
                 // In-round lobby overlay: Other keeps Escape (ToggleMenu) live to close it.
                 [InputContext.Menu] = new InputContextDefinition(

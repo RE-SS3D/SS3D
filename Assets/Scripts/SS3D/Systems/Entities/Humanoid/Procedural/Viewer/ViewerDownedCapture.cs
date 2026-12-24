@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 {
-    /// <summary>Captures the lying and crawl loops and the get-ups from the twin into the action library.</summary>
+    /// <summary>Captures the lying and crawl loops from the twin into the action library.</summary>
     public sealed class ViewerDownedCapture
     {
         private readonly ProceduralAnimationViewer _viewer;
@@ -21,7 +21,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
         public bool IsCapturing => _downedCapture != null;
 
-        /// <summary>Starts capturing the lying and crawl loops and both get-ups from the twin.</summary>
+        /// <summary>Starts capturing the lying and crawl loops from the twin.</summary>
         public void CaptureDownedFromTwin()
         {
             if (_downedCapture != null || _viewer.ActionCapture.IsCapturing || _viewer.InjuryCapture.IsCapturing || _viewer.ActionLibrary == null || _viewer.Twin.Body == null
@@ -35,8 +35,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
         /// <summary>
         /// Standing in Peaceful: the belly-down still pose and the crawl at full crawl speed (the Crawl tree at Speed 0 and at the
-        /// walk value) as loops on Full Body Override, and both get-ups on the Base Layer as the controller plays them (2.5×), leaving at
-        /// 80% over the rest. Saves the action library.
+        /// walk value) as loops on Full Body Override. Saves the action library.
         /// </summary>
         private IEnumerator CaptureDowned()
         {
@@ -72,18 +71,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                     HumanoidAction action = _viewer.ClipCapture.CaptureAction(spec, hips, ViewerClipCapture.MiddleFingerEnd, out int keys, out float worst, out _);
                     _viewer.ActionLibrary.SetAction(action);
                     captured.Add($"{loopName} {length:F2} s, {keys} keys (worst {worst * 100f:F1} cm)");
-                    yield return null;
-                }
-
-                foreach (GetUpAnimation.Clip getUp in GetUpAnimation.All)
-                {
-                    PrepareTwinForFloorCapture(false, 0f);
-                    float length = getUp.DurationSeconds;
-                    ViewerCaptureSpec spec = ViewerCaptureSpec.Floor(getUp.StateName, getUp.StateName, length, ActionBodyPart.WholeBody, 0, GetUpAnimation.BlendInSeconds,
-                        GetUpAnimation.BlendOutStart * length, getUp.BlendOutSeconds);
-                    HumanoidAction action = _viewer.ClipCapture.CaptureAction(spec, hips, ViewerClipCapture.MiddleFingerEnd, out int keys, out float worst, out _);
-                    _viewer.ActionLibrary.SetAction(action);
-                    captured.Add($"{getUp.StateName} {length:F2} s, {keys} keys (worst {worst * 100f:F1} cm)");
                     yield return null;
                 }
 
@@ -128,7 +115,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         internal void DrawSection()
         {
             GUI.enabled = !_viewer.ActionCapture.IsCapturing && !_viewer.InjuryCapture.IsCapturing && !IsCapturing && !_viewer.TimingCheck.IsRunning && _viewer.ActionLibrary != null;
-            if (GUILayout.Button(IsCapturing ? "Capturing..." : "Capture lying, crawl and get-ups from the twin"))
+            if (GUILayout.Button(IsCapturing ? "Capturing..." : "Capture lying and crawl from the twin"))
             {
                 CaptureDownedFromTwin();
             }

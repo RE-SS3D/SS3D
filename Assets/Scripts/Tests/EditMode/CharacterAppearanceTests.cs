@@ -93,13 +93,16 @@ namespace EditorTests
                 MeshRenderer other = second.AddComponent<MeshRenderer>();
                 other.sharedMaterials = new Material[] { skin, eyes };
                 HumanoidStyleApplier.ApplyFace(first, Color.red, Color.blue, null, Color.black);
-                MaterialPropertyBlock block = new();
-                renderer.GetPropertyBlock(block, 0);
-                Assert.That(block.GetColor("_Color"), Is.EqualTo(Color.red));
-                renderer.GetPropertyBlock(block, 1);
-                Assert.That(block.GetColor("_Color"), Is.EqualTo(Color.blue));
-                other.GetPropertyBlock(block, 0);
-                Assert.That(block.isEmpty, Is.True);
+                Material[] tinted = renderer.sharedMaterials;
+                Assert.That(tinted[0].GetColor("_Color"), Is.EqualTo(Color.red));
+                Assert.That(tinted[1].GetColor("_Color"), Is.EqualTo(Color.blue));
+                Assert.That(tinted[0].name, Is.EqualTo("HumanSkin"), "slots are found by their material's name");
+                Assert.That(renderer.HasPropertyBlock(), Is.False, "a block takes every draw of the body out of the SRP Batcher");
+                Assert.That(other.sharedMaterials, Is.EqualTo(new[] { skin, eyes }), "another character keeps the shared materials");
+
+                HumanoidStyleApplier.ApplyFace(first, Color.green, Color.blue, null, Color.black);
+                Assert.That(renderer.sharedMaterials, Is.EqualTo(tinted), "a second look recolours the body's own copies, not copies of them");
+                Assert.That(tinted[0].GetColor("_Color"), Is.EqualTo(Color.green));
                 Assert.That(skin.GetColor("_Color"), Is.EqualTo(originalSkin));
                 Assert.That(eyes.GetColor("_Color"), Is.EqualTo(originalEyes));
             }
@@ -107,6 +110,38 @@ namespace EditorTests
             {
                 Object.DestroyImmediate(first);
                 Object.DestroyImmediate(second);
+            }
+        }
+
+        [Test]
+        public void HairBeardAndBrows_ShareAMaterialButKeepTheirOwnColours()
+        {
+            Material hair = new(Shader.Find("Universal Render Pipeline/Unlit")) { name = "HumanHair" };
+            GameObject style = new("Style");
+            GameObject body = new("Body");
+            try
+            {
+                style.AddComponent<MeshRenderer>().sharedMaterial = hair;
+                HumanoidStyleApplier.ApplyFace(body, Color.white, Color.white, style, Color.black);
+                HumanoidStyleApplier.Apply(body, style, style, Color.red, Color.blue);
+
+                Color TintIn(string socket)
+                {
+                    Renderer renderer = body.transform.Find(socket).GetComponentInChildren<Renderer>();
+                    Assert.That(renderer.HasPropertyBlock(), Is.False, socket);
+                    return renderer.sharedMaterial.GetColor("_BaseColor");
+                }
+
+                Assert.That(TintIn("HairSocket"), Is.EqualTo(Color.red));
+                Assert.That(TintIn("FacialHairSocket"), Is.EqualTo(Color.blue));
+                Assert.That(TintIn("EyebrowSocket"), Is.EqualTo(Color.black));
+                Assert.That(hair.GetColor("_BaseColor"), Is.EqualTo(Color.white), "the shared asset is untouched");
+            }
+            finally
+            {
+                Object.DestroyImmediate(body);
+                Object.DestroyImmediate(style);
+                Object.DestroyImmediate(hair);
             }
         }
 

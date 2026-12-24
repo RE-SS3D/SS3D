@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using Coimbra;
 using SS3D.UI.Shell;
 using SS3D.UI.Shell.Hud;
 using UnityEngine;
@@ -25,6 +26,8 @@ namespace SS3D.Systems.Settings
         private PlayerAntiAliasing _antiAliasing = PlayerAntiAliasing.Smaa;
         private float _uiScale = 1f;
         private float _screenFactor = 1f;
+        private Transform _owner;
+        private Volume _noBloom;
 #if UNITY_EDITOR
         private readonly Dictionary<UniversalRenderPipelineAsset, (float Scale, UpscalingFilterSelection Filter)> _assetOriginals = new();
         private readonly Dictionary<PanelSettings, float> _panelOriginals = new();
@@ -76,11 +79,17 @@ namespace SS3D.Systems.Settings
         public static Vector2Int CurrentResolution(PlayerDisplaySettings display) =>
             PlayerResolutions.Resolve(display.ResolutionWidth, display.ResolutionHeight, ResolutionChoices(), Native);
 
-        public void Enable() => RenderPipelineManager.beginCameraRendering += HandleBeginCameraRendering;
+        /// <param name="owner">Holds the objects this makes, so they live as long as the settings do.</param>
+        public void Enable(Transform owner)
+        {
+            _owner = owner;
+            RenderPipelineManager.beginCameraRendering += HandleBeginCameraRendering;
+        }
 
         public void Disable()
         {
             RenderPipelineManager.beginCameraRendering -= HandleBeginCameraRendering;
+            ApplyBloom(true);
 #if UNITY_EDITOR
             foreach (KeyValuePair<UniversalRenderPipelineAsset, (float Scale, UpscalingFilterSelection Filter)> pair in _assetOriginals)
             {
@@ -156,6 +165,7 @@ namespace SS3D.Systems.Settings
 
             RenderPlan plan = PlayerDisplayPlan.Resolve(display, StpSupported);
             _antiAliasing = plan.AntiAliasing;
+            ApplyBloom(PlayerDisplayPlan.HasBloom(display.Quality));
             if (GraphicsSettings.currentRenderPipeline is not UniversalRenderPipelineAsset asset) return;
 #if UNITY_EDITOR
             if (!_assetOriginals.ContainsKey(asset)) _assetOriginals[asset] = (asset.renderScale, asset.upscalingFilter);
@@ -168,6 +178,28 @@ namespace SS3D.Systems.Settings
                 PlayerUpscaler.Bilinear => UpscalingFilterSelection.Linear,
                 _ => UpscalingFilterSelection.Auto,
             };
+        }
+
+        /// <summary>
+        /// Without bloom, a global volume above every other one holds it at zero, so the lobby's and the round's profiles stay
+        /// as they are and URP skips the pass.
+        /// </summary>
+        private void ApplyBloom(bool on)
+        {
+            if (on == (_noBloom == null)) return;
+            if (on)
+            {
+                UnityEngine.Object.Destroy(_noBloom.profile);
+                _noBloom.gameObject.Dispose(true);
+                _noBloom = null;
+                return;
+            }
+
+            GameObject host = new("No Bloom Volume");
+            host.transform.SetParent(_owner, false);
+            _noBloom = host.AddComponent<Volume>();
+            _noBloom.priority = 1000f;
+            _noBloom.profile.Add<Bloom>().intensity.Override(0f);
         }
 
         public void RegisterPanel(PanelSettings panel)

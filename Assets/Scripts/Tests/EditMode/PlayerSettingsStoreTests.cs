@@ -72,6 +72,20 @@ namespace EditorTests
         }
 
         [Test]
+        public void ChatHints_AreOnForAnOlderFile_AndStayOffOnceTurnedOff()
+        {
+            Directory.CreateDirectory(_directory);
+            File.WriteAllText(SettingsPath, "{\"Version\": 1, \"Display\": {\"ShowPing\": true}}");
+            PlayerSettings settings = new PlayerSettingsStore(SettingsPath).Load();
+            Assert.That(settings.Display.ShowPing, Is.True);
+            Assert.That(settings.Display.ShowChatHints, Is.True);
+
+            settings.Display.ShowChatHints = false;
+            new PlayerSettingsStore(SettingsPath).Save(settings);
+            Assert.That(new PlayerSettingsStore(SettingsPath).Load().Display.ShowChatHints, Is.False);
+        }
+
+        [Test]
         public void SavedFileRecordsItsFormatVersion()
         {
             new PlayerSettingsStore(SettingsPath).Save(new PlayerSettings());
