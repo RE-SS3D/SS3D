@@ -131,7 +131,7 @@ The seated body reads the seat's world motion every frame, on every peer (it is 
 
 A third tab in the pose viewer panel, beside Item holds (H opens the panel):
 
-- A list of every prefab with a `SeatAnchor`, from the map editor's furniture category (as `ViewerHoldCatalog` lists items). Picking one spawns it in the viewer and sits the body in it.
+- A list of every prefab with a `SeatAnchor`, from the map editor's furniture category (as `ViewerItemCatalog` lists items). Picking one spawns it in the viewer and sits the body in it.
 - **Pose editing:** click a bone (or pick it from a list) and turn it with the rotation gizmo or typed angles; move the hips with a position gizmo relative to the seat; **Mirror** copies one side to the other; **Seed from clip** captures the twin playing the Animator's `Sit` state as a starting pose. Undo, the dirty mark on the tab and Save/Revert work as in Item holds (same `ViewerPoseStore` patterns). Changes show live on the body.
 - **Roll preview:** with a rolling seat picked, a toggle drives the chair round a loop with starts, stops and spins, so the flop can be tuned live against the settings asset.
 - Built on the hand-pose editor's bone gizmo (`ViewerHoldPoseEditor`, `ViewerHoldGizmos`) widened to every bone, in new `ViewerObject*` classes, not by growing the hold classes (several are near the 900-line class-size limit).

@@ -17,16 +17,14 @@ namespace EditorTests
         private const float Tolerance = 1e-5f;
 
         private readonly List<GameObject> _spawned = new();
-        private ViewerHoldSetup _setup;
+        private ViewerWorkbench _bench;
         private ViewerSeatEdit _seats;
 
         [SetUp]
         public void SetUp()
         {
-            _setup = new ViewerHoldSetup(Spawn("Viewer").AddComponent<ProceduralAnimationViewer>());
-            _seats = _setup.Seats;
-            // Set on the picks themselves: opening the tab wakes a body, and there is none here.
-            Field<ViewerHoldTarget>(_setup, "_target").Tab = ViewerHoldTab.Objects;
+            _bench = new ViewerWorkbench(Spawn("Viewer").AddComponent<ProceduralAnimationViewer>());
+            _seats = _bench.Seats;
             AddSeat("chair");
             AddSeat("booth");
             _seats.Select(_seats.Seats[0]);
@@ -47,21 +45,21 @@ namespace EditorTests
         public void Undo_PutsBackThePoseBefore_RedoTheEdit()
         {
             _seats.SetHipsPosition(Vector3.up);
-            Assert.IsTrue(_setup.CanUndo);
-            Assert.IsFalse(_setup.CanRedo);
+            Assert.IsTrue(_seats.CanUndo);
+            Assert.IsFalse(_seats.CanRedo);
 
-            _setup.Undo();
+            _seats.Undo();
             AssertHips(Vector3.zero);
-            Assert.IsFalse(_setup.CanUndo);
-            Assert.AreEqual("Undid hips position.", _setup.Status);
+            Assert.IsFalse(_seats.CanUndo);
+            Assert.AreEqual("Undid hips position.", _bench.Status);
 
-            _setup.Redo();
+            _seats.Redo();
             AssertHips(Vector3.up);
-            Assert.IsFalse(_setup.CanRedo);
-            Assert.AreEqual("Redid hips position.", _setup.Status);
+            Assert.IsFalse(_seats.CanRedo);
+            Assert.AreEqual("Redid hips position.", _bench.Status);
 
-            _setup.Redo();
-            Assert.AreEqual("Nothing to redo.", _setup.Status);
+            _seats.Redo();
+            Assert.AreEqual("Nothing to redo.", _bench.Status);
         }
 
         [Test]
@@ -71,27 +69,27 @@ namespace EditorTests
             _seats.SetHipsPosition(Vector3.up * 2f);
             _seats.SetRotation(Quaternion.Euler(0f, 30f, 0f));
 
-            _setup.Undo();
+            _seats.Undo();
             AssertHips(Vector3.up * 2f);
             Assert.AreEqual(0f, Quaternion.Angle(Quaternion.identity, _seats.Current.HipsRotation), 0.01f);
 
-            _setup.Undo();
+            _seats.Undo();
             AssertHips(Vector3.zero);
-            Assert.IsFalse(_setup.CanUndo);
+            Assert.IsFalse(_seats.CanUndo);
         }
 
         [Test]
         public void AnEditThatChangesNothing_MakesNoStep_AndKeepsRedo()
         {
             _seats.SetHipsPosition(Vector3.up);
-            _setup.Undo();
+            _seats.Undo();
 
             _seats.SetHipsPosition(Vector3.zero);
-            Assert.IsFalse(_setup.CanUndo);
-            Assert.IsTrue(_setup.CanRedo);
+            Assert.IsFalse(_seats.CanUndo);
+            Assert.IsTrue(_seats.CanRedo);
 
             _seats.SetHipsPosition(Vector3.right);
-            Assert.IsFalse(_setup.CanRedo, "A new edit kept what could be redone.");
+            Assert.IsFalse(_seats.CanRedo, "A new edit kept what could be redone.");
         }
 
         [Test]
@@ -103,7 +101,7 @@ namespace EditorTests
             _seats.SetHipsPosition(Vector3.up * 2f);
             _seats.SetRotation(Quaternion.Euler(0f, 30f, 0f));
             _seats.History.Release();
-            _setup.Undo();
+            _seats.Undo();
             AssertHips(Vector3.up);
             Assert.AreEqual(0f, Quaternion.Angle(Quaternion.identity, _seats.Current.HipsRotation), 0.01f);
 
@@ -111,9 +109,9 @@ namespace EditorTests
             _seats.SetHipsPosition(Vector3.up * 3f);
             _seats.SetHipsPosition(Vector3.up);
             _seats.History.Release();
-            _setup.Undo();
+            _seats.Undo();
             AssertHips(Vector3.zero);
-            Assert.IsFalse(_setup.CanUndo, "A scrub put back left a step.");
+            Assert.IsFalse(_seats.CanUndo, "A scrub put back left a step.");
         }
 
         [Test]
@@ -123,15 +121,15 @@ namespace EditorTests
             _seats.Select(_seats.Seats[1]);
             _seats.SetHipsPosition(Vector3.right);
 
-            _setup.Undo();
+            _seats.Undo();
             Assert.AreEqual("booth", _seats.Selected.PoseId);
             AssertHips(Vector3.zero);
 
-            _setup.Undo();
+            _seats.Undo();
             Assert.AreEqual("chair", _seats.Selected.PoseId, "Undo did not go back to the seat it changed.");
             AssertHips(Vector3.zero);
 
-            _setup.Redo();
+            _seats.Redo();
             AssertHips(Vector3.up);
         }
 
@@ -139,13 +137,13 @@ namespace EditorTests
         public void EditsAfterAnUndo_LeaveTheKeptStepsAlone()
         {
             _seats.SetHipsPosition(Vector3.up);
-            _setup.Undo();
-            _setup.Redo();
+            _seats.Undo();
+            _seats.Redo();
 
             // The pose put back is a copy: writing to it (as a gizmo drag does) must not change what the step holds.
             _seats.Current.HipsPosition = Vector3.forward;
-            _setup.Undo();
-            _setup.Redo();
+            _seats.Undo();
+            _seats.Redo();
             AssertHips(Vector3.up);
         }
 
