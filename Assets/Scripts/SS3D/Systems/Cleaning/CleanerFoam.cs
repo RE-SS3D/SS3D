@@ -21,6 +21,9 @@ namespace SS3D.Systems.Cleaning
         [RoundScoped]
         private static readonly CellMap<(float Until, float Floor)> Slippery = new();
 
+        [RoundScoped]
+        private static readonly List<CleanerFoam> Live = new();
+
         private List<(TileCoord Tile, int Step)> _tiles;
         private float _floor;
         private float _began;
@@ -85,6 +88,10 @@ namespace SS3D.Systems.Cleaning
             return FloorLiquidOccupancy.IsOpen(ownFound, own, nextFound, next, side);
         }
 
+        private void OnEnable() => Live.Add(this);
+
+        private void OnDisable() => Live.Remove(this);
+
         private void Update()
         {
             float age = Time.time - _began;
@@ -127,11 +134,26 @@ namespace SS3D.Systems.Cleaning
             }
         }
 
-        /// <summary>Foam doesn't outlive the round it was thrown in.</summary>
-        [SessionReset(StateScope.Round)]
-        private static int ForgetRound()
+        /// <summary>
+        /// Ends every foam (<see cref="Rounds.RoundMarks"/>): it would clean and trip people in the next round. Returns how
+        /// many tiles it lay on.
+        /// </summary>
+        public static int Clear()
         {
+            foreach (CleanerFoam foam in Live.ToArray())
+            {
+                if (foam != null)
+                {
+                    foam.enabled = false;
+                    foam.gameObject.Dispose(true);
+                }
+            }
+
+            Live.Clear();
             return Slippery.Clear();
         }
+
+        [SessionReset(StateScope.Round)]
+        private static int ForgetRound() => Clear();
     }
 }

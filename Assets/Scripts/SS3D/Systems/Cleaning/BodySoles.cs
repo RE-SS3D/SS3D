@@ -218,7 +218,7 @@ namespace SS3D.Systems.Cleaning
             float speed = velocity.magnitude;
 
             // Cleaner foam slips as a peel does: walking is no protection, only galoshes are (cleaning.md §3).
-            if (speed >= CleanerFoamRules.SlipSpeed && CleanerFoam.Covers(feet) && !WearsGaloshes())
+            if (speed >= CleanerFoamRules.SlipSpeed && CleanerFoam.Covers(feet) && !HoldsOn(FloorLiquidSlip.Water))
             {
                 if (IsOnItsFeet() && SlipLaunch.ServerSlip(_ragdoll, velocity))
                 {
@@ -245,7 +245,7 @@ namespace SS3D.Systems.Cleaning
 
             float frozen = FloorLiquidHazards.Server != null ? FloorLiquidHazards.Server.FrozenShareAt(feet) : 0f;
             FloorLiquidSlip slip = WetFloor.SlipOf(kinds.Traits, wet, dryness, frozen);
-            if (!WetFloor.Slips(slip, speed, _body.WalkSpeed) || (Galoshes.HoldOn(slip) && WearsGaloshes())
+            if (!WetFloor.Slips(slip, speed, _body.WalkSpeed) || HoldsOn(slip)
                 || !IsOnItsFeet() || !SlipLaunch.ServerSlip(_ragdoll, velocity, StyleOf(slip)))
             {
                 return;
@@ -288,10 +288,13 @@ namespace SS3D.Systems.Cleaning
             shoes.ServerPublishSoles(0UL);
         }
 
-        /// <summary>Galoshes hold on water, foam and peels, not on lube or ice (cleaning.md §3).</summary>
-        internal bool WearsGaloshes()
+        /// <summary>
+        /// Whether what the body wears on its feet holds on a floor that slips like <paramref name="slip"/>. Foam and a peel ask
+        /// as water: galoshes hold on those three, not on lube or ice (cleaning.md §3).
+        /// </summary>
+        internal bool HoldsOn(FloorLiquidSlip slip)
         {
-            ClothSoot shoe = ServerFootwear(true);
+            ClothSoot shoe = Galoshes.HoldOn(slip) ? ServerFootwear(true) : null;
             return shoe != null && shoe.TryGetComponent(out Galoshes _);
         }
 

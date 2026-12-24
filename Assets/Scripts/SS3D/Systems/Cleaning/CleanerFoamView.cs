@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using Coimbra;
+using SS3D.Attributes;
 using SS3D.Systems.Liquids;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -25,6 +27,9 @@ namespace SS3D.Systems.Cleaning
             LifeSeconds = CleanerFoamRules.LifeSeconds,
             FadeSeconds = 2f,
         };
+
+        [RoundScoped]
+        private static readonly List<CleanerFoamView> Live = new();
 
         private LiquidSheet _sheet;
         private CleanerFoamHeaps _heaps;
@@ -57,6 +62,10 @@ namespace SS3D.Systems.Cleaning
                 view._heaps = new CleanerFoamHeaps(catalog.FoamMaterial, view._sheet.Bounds, floor, tiles, steps, walled);
             }
         }
+
+        private void OnEnable() => Live.Add(this);
+
+        private void OnDisable() => Live.Remove(this);
 
         private void Update()
         {
@@ -94,5 +103,25 @@ namespace SS3D.Systems.Cleaning
             _heaps?.Dispose();
             _sheet?.Dispose();
         }
+
+        /// <summary>Takes every foam away, as <see cref="CleanerFoam.Clear"/> does on the server; returns how many there were.</summary>
+        public static int Clear()
+        {
+            int found = Live.Count;
+            foreach (CleanerFoamView view in Live.ToArray())
+            {
+                if (view != null)
+                {
+                    view.enabled = false;
+                    view.gameObject.Dispose(true);
+                }
+            }
+
+            Live.Clear();
+            return found;
+        }
+
+        [SessionReset(StateScope.Round)]
+        private static int ForgetRound() => Clear();
     }
 }

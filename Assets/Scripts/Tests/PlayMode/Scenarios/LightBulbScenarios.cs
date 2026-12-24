@@ -122,6 +122,27 @@ namespace SS3D.Tests
             yield return WithMouse(Refill);
         }
 
+        [UnityTest]
+        public IEnumerator LightReplacer_FedAStackOfGlass_TakesOneSheet()
+        {
+            ChangesRoom = true;
+            LightReplacer replacer = SubSystems.Get<ItemSubSystem>().SpawnItem(Items.LightReplacer,
+                Body.transform.position + (Body.transform.forward * 0.8f) + (Vector3.up * 0.3f), Quaternion.identity).GetComponent<LightReplacer>();
+            Item glass = PutInHand(Items.GlassSheet);
+            glass.SetStackCount(2);
+            yield return Hold(0.2f);
+
+            Assert.IsTrue(replacer.ServerLoad(glass, null));
+            Assert.AreEqual(LightReplacerRules.StartingLights + LightReplacerRules.LightsPerSheet, replacer.Lights, "One sheet makes five lights");
+            yield return Hold(0.3f);
+            Assert.IsTrue(glass != null && Body.GetComponent<Hands>().SelectedHand.ItemInHand == glass, "The rest of the stack stays in the hand");
+            Assert.AreEqual(1, glass.StackCount);
+
+            Assert.IsTrue(replacer.ServerLoad(glass, null));
+            Assert.AreEqual(LightReplacerRules.MaxLights, replacer.Lights);
+            yield return WaitFor(() => glass == null || !glass.IsSpawned, "the last sheet is used up", 3f);
+        }
+
         private IEnumerator ReplaceUpClose(Mouse cursor)
         {
             Camera camera = SubSystems.Get<CameraSubSystem>().PlayerCamera.GetComponent<Camera>();
@@ -246,7 +267,8 @@ namespace SS3D.Tests
                 }
             }
 
-            Assert.Fail($"The cursor never got on {target.name}: last at {_cursorAt}, over {(hovered != null ? hovered.name : "nothing")}");
+            Assert.Fail($"The cursor never got on {target.name}: last at {_cursorAt}, over {(hovered != null ? hovered.name : "nothing")}; it is at "
+                + $"{target.transform.position}, the body {Body.transform.position}, the camera {camera.transform.position} {camera.pixelRect}");
         }
 
         /// <summary>Keeps an aimed cursor on <paramref name="bulb"/>, as the camera moves with the aim, until its outline is <paramref name="state"/>.</summary>

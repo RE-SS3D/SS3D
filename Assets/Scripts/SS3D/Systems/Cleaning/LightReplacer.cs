@@ -25,7 +25,7 @@ namespace SS3D.Systems.Cleaning
     /// <summary>
     /// /tg/'s light replacer (cleaning.md §3). Used on a fixture, or on the floor under some, it puts a new light in each
     /// that has none, one of its own for each. A whole light fed to it is one more, four broken ones or shards of glass make
-    /// one, and a sheet of glass makes five; a box of these can be fed to it at once. The server holds the counts.
+    /// one, and a sheet of glass, one off a stack, makes five; a box of these can be fed to it at once. The server holds the counts.
     /// It reaches as far as a hand does. Held aimed (<see cref="IAimedTool"/>) as the pipe dispenser is, the light pointed at
     /// shows green where a click would work and red where not.
     /// </summary>
@@ -154,7 +154,7 @@ namespace SS3D.Systems.Cleaning
 
         /// <summary>
         /// Server: takes in <paramref name="item"/>, a light, a sheet or shard of glass, or a container of them. Whatever
-        /// is used up is gone. False when nothing was taken.
+        /// is used up is gone; the rest of a stack of glass stays. False when nothing was taken.
         /// </summary>
         public bool ServerLoad(Item item, NetworkObject actor)
         {
@@ -214,9 +214,17 @@ namespace SS3D.Systems.Cleaning
         {
             if (Is(item, _glassSheet))
             {
+                // One sheet off the stack, as /tg/'s use(LIGHTBULB_COST).
+                if (!item.TryConsume(1))
+                {
+                    return false;
+                }
+
                 _lights.Value = LightReplacerRules.Add(_lights.Value, LightReplacerRules.LightsPerSheet);
+                return true;
             }
-            else if (item.TryGetComponent(out LightBulbItem bulb) && !bulb.IsBroken)
+
+            if (item.TryGetComponent(out LightBulbItem bulb) && !bulb.IsBroken)
             {
                 _lights.Value = LightReplacerRules.Add(_lights.Value, 1);
             }

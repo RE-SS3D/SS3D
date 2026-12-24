@@ -25,37 +25,44 @@ namespace SS3D.Tests
 
         private GameObject _furniture;
         private Draggable _drag;
+        private Drawn _drawn;
 
         [UnityTest]
         public IEnumerator Furniture_FollowsAWalk_WithoutShaking()
         {
             yield return Drag("Locker", new Vector3(0f, 0f, 0.6f), new Vector3(0f, 0f, -0.4f));
-            Keyboard keyboard = InputSystem.AddDevice<Keyboard>("DragScenarioKeyboard");
             InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
             InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            Keyboard keyboard = InputSystem.AddDevice<Keyboard>("DragScenarioKeyboard");
             var body = new List<float>();
             var furniture = new List<float>();
+            yield return WalkAbout(keyboard, body, furniture);
+
+            Assert.IsTrue(_drag.Dragged, "It is still dragged");
+            Assert.Greater(body.Max(), 0.5f, "The body walked");
+            Assert.Greater(furniture.Max(), 0.5f, "It was pulled along");
+            Assert.Less(Shake(furniture), Shake(body) + 0.15f, "It moves as evenly as the body that pulls it");
+        }
+
+        private IEnumerator WalkAbout(Keyboard keyboard, List<float> body, List<float> furniture)
+        {
             foreach (Key key in new[] { Key.W, Key.S, Key.A, Key.D, Key.W, Key.S })
             {
                 Teleport(Body, new Vector3(0f, Body.transform.position.y, -1f));
                 yield return Hold(0.3f);
                 InputSystem.QueueStateEvent(keyboard, new KeyboardState(key));
-                Vector3 bodyWas = Body.transform.position, was = _furniture.transform.position;
+                InputSystem.Update();
+                keyboard.MakeCurrent();
                 for (float until = Time.time + 0.9f; Time.time < until;)
                 {
-                    yield return new WaitForEndOfFrame();
-                    body.Add((Body.transform.position - bodyWas).magnitude / Time.deltaTime);
-                    furniture.Add((_furniture.transform.position - was).magnitude / Time.deltaTime);
-                    bodyWas = Body.transform.position;
-                    was = _furniture.transform.position;
+                    yield return null;
+                    body.Add(_drawn.BodySpeed);
+                    furniture.Add(_drawn.Speed);
                 }
 
                 InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+                InputSystem.Update();
             }
-
-            Assert.IsTrue(_drag.Dragged, "It is still dragged");
-            Assert.Greater(furniture.Max(), 0.5f, "It was pulled along");
-            Assert.Less(Shake(furniture), Shake(body) + 0.15f, "It moves as evenly as the body that pulls it");
         }
 
         [UnityTest]
@@ -64,7 +71,7 @@ namespace SS3D.Tests
             yield return Drag("JanitorialCart", new Vector3(1f, 0f, 1f), new Vector3(1f, 0f, -0.3f));
 
             // There and back along a square, its corner by the walls, where the cart shook the most.
-            float turned = 0f, jumps = 0f, rateWas = 0f, yaw = _furniture.transform.eulerAngles.y;
+            float turned = 0f, jumps = 0f, rateWas = 0f;
             foreach (Vector3 stop in new[] { new Vector3(1f, 0f, -2f), new Vector3(-1.5f, 0f, -2f), new Vector3(-1.5f, 0f, 0f), new Vector3(1f, 0f, 0f), new Vector3(1f, 0f, -2f) })
             {
                 Vector3 from = Body.transform.position, to = new(stop.x, from.y, stop.z);
@@ -72,12 +79,10 @@ namespace SS3D.Tests
                 for (float walked = 0f; walked < length; walked += 2f * Time.deltaTime)
                 {
                     Teleport(Body, Vector3.Lerp(from, to, walked / length));
-                    yield return new WaitForEndOfFrame();
-                    float now = _furniture.transform.eulerAngles.y;
-                    float step = Mathf.DeltaAngle(yaw, now);
-                    turned += Mathf.Abs(step);
-                    jumps += Mathf.Abs((step / Time.deltaTime) - rateWas) * Time.deltaTime;
-                    (yaw, rateWas) = (now, step / Time.deltaTime);
+                    yield return null;
+                    turned += Mathf.Abs(_drawn.TurnRate) * _drawn.Seconds;
+                    jumps += Mathf.Abs(_drawn.TurnRate - rateWas) * _drawn.Seconds;
+                    rateWas = _drawn.TurnRate;
                 }
             }
 
@@ -103,7 +108,7 @@ namespace SS3D.Tests
                 for (float walked = 0f; walked < length; walked += 1.6f * Time.deltaTime)
                 {
                     Teleport(Body, Vector3.Lerp(from, to, walked / length));
-                    yield return new WaitForEndOfFrame();
+                    yield return null;
                     if (DepthInWalls() > 0.03f)
                         secondsInWalls += Time.deltaTime;
                 }
@@ -147,6 +152,10 @@ namespace SS3D.Tests
             Assert.IsNull(Body.GetComponent<InteractionController>().RunInteractionForTesting(_furniture, _furniture.transform.position, "DragInteraction",
                 IntentType.Help), "An empty hand drags it");
             yield return WaitFor(() => _drag.Dragged, "the drag starts");
+            _drawn = _furniture.AddComponent<Drawn>();
+            _drawn.Body = Body.transform;
+            yield return null;
+            yield return null;
         }
 
         private float DepthInWalls()
@@ -166,6 +175,37 @@ namespace SS3D.Tests
             }
 
             return deepest;
+        }
+
+        /// <summary>
+        /// How the body and the furniture moved in the last frame as drawn: both are put in place by LateUpdate, and batch mode
+        /// never reaches WaitForEndOfFrame, so a scenario that waits for it hangs there.
+        /// </summary>
+        [DefaultExecutionOrder(10000)]
+        private sealed class Drawn : MonoBehaviour
+        {
+            private Vector3 _bodyWas;
+            private Vector3 _was;
+            private float _yawWas;
+
+            public Transform Body { get; set; }
+
+            public float BodySpeed { get; private set; }
+
+            public float Speed { get; private set; }
+
+            public float TurnRate { get; private set; }
+
+            public float Seconds { get; private set; }
+
+            private void LateUpdate()
+            {
+                Seconds = Time.deltaTime;
+                BodySpeed = (Body.position - _bodyWas).magnitude / Seconds;
+                Speed = (transform.position - _was).magnitude / Seconds;
+                TurnRate = Mathf.DeltaAngle(_yawWas, transform.eulerAngles.y) / Seconds;
+                (_bodyWas, _was, _yawWas) = (Body.position, transform.position, transform.eulerAngles.y);
+            }
         }
     }
 }

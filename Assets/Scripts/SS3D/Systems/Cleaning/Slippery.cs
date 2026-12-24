@@ -5,6 +5,7 @@ using SS3D.Systems.ActionMessages;
 using SS3D.Systems.Audio;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Substances;
 using UnityEngine;
 using AudioType = SS3D.Systems.Audio.AudioType;
 
@@ -183,7 +184,7 @@ namespace SS3D.Systems.Cleaning
             }
 
             Vector3 velocity = body.StepVelocity;
-            bool holds = body.TryGetComponent(out BodySoles soles) && soles.WearsGaloshes();
+            bool holds = body.TryGetComponent(out BodySoles soles) && soles.HoldsOn(FloorLiquidSlip.Water);
             bool slipped = !holds && Slips(velocity, _minSlipSpeed, _slideTime >= 0f) && SlipLaunch.ServerSlip(ragdoll, velocity);
             RpcSquish(slipped);
             // /tg/'s slip for a slip, a soft squish for a careful step; never quite the same pitch twice.

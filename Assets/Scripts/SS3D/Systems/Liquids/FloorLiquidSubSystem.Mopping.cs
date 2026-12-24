@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using FishNet.Object;
 using SS3D.Systems.Substances;
 using SS3D.Systems.Tile;
@@ -43,15 +44,14 @@ namespace SS3D.Systems.Liquids
             }
 
             // Along the tile, so the film fills it and stays off its neighbours.
-            Vector3 middle = new(tile.Grid.x, point.y, tile.Grid.y);
-            Moves.Film(middle, Mathf.Round(yaw / 90f) * 90f, mop, filmMl, FilmMetres, FilmStrength);
-            ObserversMopped(tile, floorY);
-            foreach (TileCoord edge in MopEdges.Around(tile))
+            Moves.Film(new Vector3(tile.Grid.x, point.y, tile.Grid.y), Mathf.Round(yaw / 90f) * 90f, mop, filmMl, FilmMetres, FilmStrength);
+            List<TileCoord> clean = MopEdges.Around(tile); // Sent even when the server has nothing on them: a client drew its gib's splats itself.
+            foreach (TileCoord edge in clean)
             {
                 TryWipe(new Vector3(edge.Grid.x, floorY, edge.Grid.y), MatterAccount.Structure, out _, out _, out _, out _);
-                ObserversMopped(edge, floorY);
             }
 
+            ObserversMopped(clean.Append(tile).ToArray(), floorY);
             return true;
         }
 
@@ -76,7 +76,7 @@ namespace SS3D.Systems.Liquids
             }
 
             pool = FloatingLiquids.ToMap(new Vector3(tile.Grid.x, floorY, tile.Grid.y), mix, default);
-            ObserversMopped(tile, floorY);
+            ObserversMopped(new[] { tile }, floorY);
             SyncTilesNow();
             return wasWet;
         }
@@ -156,10 +156,13 @@ namespace SS3D.Systems.Liquids
         }
 
         [ObserversRpc]
-        private void ObserversMopped(TileCoord tile, float floorY)
+        private void ObserversMopped(TileCoord[] tiles, float floorY)
         {
-            FloorLiquidView.Wipe(tile);
-            Mopped?.Invoke(tile.Grid, floorY);
+            foreach (TileCoord tile in tiles)
+            {
+                FloorLiquidView.Wipe(tile);
+                Mopped?.Invoke(tile.Grid, floorY);
+            }
         }
     }
 }

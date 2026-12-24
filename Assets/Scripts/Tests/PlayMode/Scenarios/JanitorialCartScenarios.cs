@@ -24,7 +24,7 @@ using UnityEngine.TestTools;
 
 namespace SS3D.Tests
 {
-    // Guards: a click puts each of the Janitor's tools in its place on the cart and an empty hand takes the one it clicks, a mop clicked on the bucket is wetted instead, and cleaner foam takes the blood and dirt off people, what they hold and what lies in it · Not cheaper because: which of a tool's verbs a click runs, the hand-over and what shows on the cart come from the live prefabs on a server, and the foam finds who stands in it by their colliders
+    // Guards: a click puts each of the Janitor's tools in its place on the cart and an empty hand takes the one it clicks, a mop clicked on the bucket is wetted instead, cleaner foam takes the blood and dirt off people, what they hold and what lies in it, and a primed grenade bursts into it once · Not cheaper because: which of a tool's verbs a click runs, the hand-over and what shows on the cart come from the live prefabs on a server, and the foam finds who stands in it by their colliders
     [Category(TestCategories.Scenarios)]
     [Category(TestCategories.Reach)]
     public class JanitorialCartScenarios : ScenarioFixture
@@ -188,6 +188,35 @@ namespace SS3D.Tests
             yield return WaitFor(() => !IsBloody(held), "and what they hold");
             yield return WaitFor(() => !IsBloody(loose), "and what lies in it");
             yield return WaitFor(() => worn.Soles == 0UL, "and what they wear");
+        }
+
+        [UnityTest]
+        public IEnumerator CleanerGrenade_BurstsOnce_WhenItsFuseRunsOut()
+        {
+            ChangesRoom = true;
+            Vector3 here = Body.transform.position;
+            CleanerGrenade grenade = SubSystems.Get<ItemSubSystem>().SpawnItem(Items.CleanerGrenade, here + new Vector3(0.3f, 0.1f, 0.2f), Quaternion.identity)
+                .GetComponent<CleanerGrenade>();
+            yield return Hold(0.3f);
+            Assert.IsFalse(grenade.Primed, "It lies there unprimed");
+
+            float fuse = grenade.FuseSeconds;
+            grenade.ServerPrime(null);
+            yield return Hold(fuse * 0.5f);
+            Assert.IsTrue(grenade != null && grenade.Primed, "Halfway through its fuse it is still there");
+            Assert.IsFalse(CleanerFoam.Covers(here), "and nothing has burst");
+
+            // A second go at it doesn't set the fuse back.
+            grenade.ServerPrime(null);
+            yield return WaitFor(() => grenade == null || !grenade.IsSpawned, "it bursts and is gone", (fuse * 0.5f) + 1f);
+            yield return WaitFor(() => CleanerFoam.Covers(here), "foam lies where it was", 1f);
+            Assert.AreEqual(1, Object.FindObjectsByType<CleanerFoam>(FindObjectsSortMode.None).Length, "It bursts once");
+
+            // The foam goes with the round, or it would clean and trip people in the next.
+            yield return ReloadRoom();
+            Assert.IsFalse(CleanerFoam.Covers(here), "No floor of the new round has foam on it");
+            Assert.AreEqual(0, Object.FindObjectsByType<CleanerFoam>(FindObjectsSortMode.None).Length, "nor is any still spreading");
+            Assert.AreEqual(0, Object.FindObjectsByType<CleanerFoamView>(FindObjectsSortMode.None).Length, "or drawn");
         }
 
         private static void Bloody(Item item)

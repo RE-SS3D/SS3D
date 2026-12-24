@@ -138,6 +138,7 @@ Items, containers, hands, identification cards (`IDCard`, `PDA`), on-demand stor
 ## Extension points
 
 - **A container that comes packed:** add `ContainerStartingContents` with its item references and turn the container's `_saveContents` off, as the survival box does. Use it instead of writing another fill component.
+- **A tool a stray click must not put away** (a mop, a rapid dispenser): implement `INotStoredByClick` on it. Storing it is then only in the right-click menu, by a drag or by a click on an empty slot (Pitfalls, "Click on a bag with an item in hand").
 - **New item:** add a row to `ItemSizeWeightTable.Entries` (path under `Items/`, tier, weight) and run **Run Content Prefab Recipes**; `ItemSizeWeightTableTests` fails for an `Item` prefab with no row (variants inherit their base's row and must not override it). Pick the tier and weight from this rubric. Edit the table, not the prefab: the recipe reapplies it.
 
   | Tier | Reads as | Weight band | Examples |

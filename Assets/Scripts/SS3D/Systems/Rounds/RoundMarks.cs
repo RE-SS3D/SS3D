@@ -4,7 +4,7 @@ namespace SS3D.Systems.Rounds
 {
     /// <summary>
     /// The marks a round leaves that each machine keeps for itself, off the map: bullet holes, spent casings, gibbed
-    /// remains, blood splats, blast scorch and liquid drops in flight (blood on the floor is the floor liquid's, cleared on
+    /// remains, blood splats, blast scorch, cleaner foam and liquid drops in flight (blood on the floor is the floor liquid's, cleared on
     /// the server). Taken away when the round stops and when the whole station is cleared for another map
     /// (<see cref="Tile.TileSubSystem.NotifyStationClearing"/>), so none reach the next round.
     /// </summary>
@@ -18,6 +18,8 @@ namespace SS3D.Systems.Rounds
                 + Health.GibRemains.ClearAll()
                 + Health.BloodSplats.Clear()
                 + StructuralDamage.BlastScorchSpawner.Clear()
+                + Cleaning.CleanerFoam.Clear()
+                + Cleaning.CleanerFoamView.Clear()
                 + Liquids.LiquidDrops.Clear();
         }
 
