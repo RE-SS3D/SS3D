@@ -97,6 +97,7 @@ namespace SS3D.Tests
             foreach (AttachedContainer pocket in inventory.Containers.Where(worn => worn.ContainerType == ContainerType.Pocket))
                 pocket.Dump();
             Item tank = SubSystems.Get<ItemSubSystem>().SpawnItem(OxygenTank, Vector3.up, Quaternion.identity);
+            ClearSlot(ContainerType.ExoSuit); // Some jobs start in armor.
             Assert.IsFalse(storage.CanContainItem(tank), "Suit storage needs a worn suit");
 
             ClearSlot(ContainerType.Head);
@@ -145,7 +146,8 @@ namespace SS3D.Tests
             HumanHealthController health = Body.GetComponent<HumanHealthController>();
             yield return Console.Expect("spawn OxygenTank hand", "spawned in hand");
             GasTankItemExtension tank = Body.GetComponent<Hands>().SelectedHand.ItemInHand.GetComponent<GasTankItemExtension>();
-            while (health.Snapshot.Pools.OxyDebt < HealthConstants.TreatmentOxyDebtThreshold)
+            // Enough for two treatments: a breath of the room's air may come before a click reaches the server.
+            while (health.Snapshot.Pools.OxyDebt < HealthConstants.OxygenTankOxyRelief + (3f * HealthConstants.TreatmentOxyDebtThreshold))
             {
                 health.TickHealth(atmosphereO2: 0f);
             }
