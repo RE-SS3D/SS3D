@@ -61,17 +61,7 @@ namespace SS3D.Systems.Tile.Connections
             if (placedObject == null)
                 return new List<PlacedTileObject>();
 
-            HashSet<PlacedTileObject> neighbours = new HashSet<PlacedTileObject>();
-            foreach (PlacedTileObject neighbour in GetElectricDevicesOnSameTile(placedObject))
-            {
-                neighbours.Add(neighbour);
-            }
-
-            foreach (PlacedTileObject neighbour in GetNeighbourElectricDevicesOnSameLayer(placedObject))
-            {
-                neighbours.Add(neighbour);
-            }
-
+            HashSet<PlacedTileObject> neighbours = NearDevices(placedObject);
             foreach (PlacedTileObject neighbour in ElectricCableConnectivity.GetCableLinkedDevices(placedObject))
             {
                 neighbours.Add(neighbour);
@@ -88,64 +78,63 @@ namespace SS3D.Systems.Tile.Connections
             if (placedObject == null)
                 return new List<PlacedTileObject>();
 
-            HashSet<PlacedTileObject> neighbours = new(GetElectricDevicesOnSameTile(placedObject));
-            neighbours.UnionWith(GetNeighbourElectricDevicesOnSameLayer(placedObject));
+            HashSet<PlacedTileObject> neighbours = NearDevices(placedObject);
             neighbours.Remove(placedObject);
             neighbours.RemoveWhere(x => x == null || FloorAnchor.IsLoose(x));
             return neighbours.ToList();
         }
 
-        private static List<PlacedTileObject> GetElectricDevicesOnSameTile(PlacedTileObject placedObject)
+        private static HashSet<PlacedTileObject> NearDevices(PlacedTileObject placedObject)
         {
-            List<PlacedTileObject> devicesOnSameTile = new();
-            if (placedObject == null || !SubSystems.TryGet(out TileSubSystem tileSystem))
-                return devicesOnSameTile;
+            List<PlacedTileObject> near = new();
+            AddObjectsNear(placedObject, near);
+            return new HashSet<PlacedTileObject>(near.Where(x => x.TryGetComponent(out IElectricDevice _)));
+        }
 
-            TileMap map = tileSystem.CurrentMap;
-            if (map == null)
-                return devicesOnSameTile;
+        /// <summary>
+        /// Everything placed on <paramref name="placedObject"/>'s tile and, on its own layer, on the four tiles beside it,
+        /// electric or not and itself included. The one rule for which objects are near enough to join.
+        /// </summary>
+        public static void AddObjectsNear(PlacedTileObject placedObject, List<PlacedTileObject> into)
+        {
+            TileMap map = SubSystems.TryGet(out TileSubSystem tileSystem) ? tileSystem.CurrentMap : null;
+            if (map == null || placedObject == null)
+                return;
 
             // Prefer WorldOrigin — transform can lag; after TileMap.Clear the chunk dict is empty while
             // FishNet despawn is still pending, so GetChunk may return null (MetaStation import). Hit 2026-07-28.
-            Vector3 worldPosition = new(placedObject.WorldOrigin.x, 0f, placedObject.WorldOrigin.y);
-            TileChunk currentChunk = map.GetChunk(worldPosition);
-            if (currentChunk == null)
-                return devicesOnSameTile;
+            Vector3 position = new(placedObject.WorldOrigin.x, 0f, placedObject.WorldOrigin.y);
+            TileChunk chunk = map.GetChunk(position);
+            if (chunk == null)
+                return;
 
-            List<ITileLocation> deviceLocations = currentChunk.GetTileLocations(placedObject.Origin.x, placedObject.Origin.y);
+            Vector2Int local = chunk.GetXY(position);
+            foreach (TileLayer layer in TileHelper.GetTileLayers())
+                chunk.GetTileLocation(layer, local.x, local.y).AddPlacedObjectsTo(into);
 
-            foreach (ITileLocation location in deviceLocations)
+            // Both furniture layers count as one: a cell charger on a table still links to the machine beside it.
+            if (FurnitureStacking.IsFurnitureLayer(placedObject.Layer))
             {
-                foreach (PlacedTileObject tileObject in location.GetAllPlacedObject())
-                {
-                    if (tileObject != null && tileObject.gameObject.TryGetComponent(out IElectricDevice _))
-                        devicesOnSameTile.Add(tileObject);
-                }
+                foreach (TileLayer layer in FurnitureLayers)
+                    AddObjectsBeside(map, layer, position, into);
             }
-
-            devicesOnSameTile.Remove(placedObject);
-
-            return devicesOnSameTile;
+            else
+            {
+                AddObjectsBeside(map, placedObject.Layer, position, into);
+            }
         }
 
-        private static List<PlacedTileObject> GetNeighbourElectricDevicesOnSameLayer(PlacedTileObject placedObject)
+        private static void AddObjectsBeside(TileMap map, TileLayer layer, Vector3 position, List<PlacedTileObject> into)
         {
-            if (placedObject == null || !SubSystems.TryGet(out TileSubSystem tileSystem))
-                return new List<PlacedTileObject>();
+            AddObjectsAt(map, layer, position + Vector3.forward, into);
+            AddObjectsAt(map, layer, position + Vector3.right, into);
+            AddObjectsAt(map, layer, position + Vector3.back, into);
+            AddObjectsAt(map, layer, position + Vector3.left, into);
+        }
 
-            TileMap map = tileSystem.CurrentMap;
-            if (map == null)
-                return new List<PlacedTileObject>();
-
-            Vector3 worldPosition = new(placedObject.WorldOrigin.x, 0f, placedObject.WorldOrigin.y);
-            // Both furniture layers count as one: a cell charger on a table still links to the machine beside it.
-            TileLayer[] layers = FurnitureStacking.IsFurnitureLayer(placedObject.Layer)
-                ? FurnitureLayers : new[] { placedObject.Layer };
-            IEnumerable<PlacedTileObject> electricNeighbours = layers
-                .SelectMany(layer => map.GetCardinalNeighbourPlacedObjects(layer, worldPosition))
-                .Where(x => x != null && x.gameObject.TryGetComponent(out IElectricDevice _));
-
-            return electricNeighbours.ToList();
+        private static void AddObjectsAt(TileMap map, TileLayer layer, Vector3 position, List<PlacedTileObject> into)
+        {
+            map.GetChunk(position)?.GetTileObject(layer, position).AddPlacedObjectsTo(into);
         }
     }
 }

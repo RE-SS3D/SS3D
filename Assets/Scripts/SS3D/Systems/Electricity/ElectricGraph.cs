@@ -1,4 +1,5 @@
 using SS3D.Systems.Tile;
+using SS3D.Systems.Tile.Connections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -17,21 +18,66 @@ namespace SS3D.Systems.Electricity
         private readonly List<int> _parent = new();
         private readonly List<int> _size = new();
 
+        // The objects being joined, so the floors and pipes around a device are not each asked for their components.
+        private readonly HashSet<PlacedTileObject> _devices = new();
+        // The vertex each cable run was joined to: its other devices join that one, not each other.
+        private readonly Dictionary<List<PlacedTileObject>, int> _vertexByRun = new();
+        private readonly List<PlacedTileObject> _near = new();
+
         public void Clear()
         {
             _indexByKey.Clear();
             _keys.Clear();
             _parent.Clear();
             _size.Clear();
+            _devices.Clear();
+            _vertexByRun.Clear();
+            _near.Clear();
         }
 
-        /// <summary>Adds <paramref name="tileObject"/> and joins it to its connector's neighbours.</summary>
-        public void Add(PlacedTileObject tileObject)
+        /// <summary>
+        /// Starts over with <paramref name="devices"/>, every device on the grid, each joined to those near it and on its
+        /// cable run: the groups their connectors' <c>GetNeighbours</c> give, without building that list for each of a
+        /// station's 2000 devices.
+        /// </summary>
+        public void Rebuild(TileMap map, IReadOnlyList<PlacedTileObject> devices)
         {
-            if (tileObject == null)
+            Clear();
+            _devices.UnionWith(devices);
+            for (int i = 0; i < devices.Count; i++)
+                Add(map, devices[i]);
+        }
+
+        private void Add(TileMap map, PlacedTileObject tileObject)
+        {
+            int device = IndexOf(Key(tileObject));
+            if (tileObject.Connector is not (ElectricAdjacencyConnector or CablesAdjacencyConnector))
+            {
+                JoinConnectorNeighbours(device, tileObject);
+                return;
+            }
+
+            _near.Clear();
+            ElectricNeighbourLookup.AddObjectsNear(tileObject, _near);
+            JoinAll(device, _near);
+
+            List<PlacedTileObject> run = ElectricCableConnectivity.GetRunDevices(map, tileObject);
+            if (run == null)
                 return;
 
-            int device = IndexOf(Key(tileObject));
+            if (_vertexByRun.TryGetValue(run, out int joined))
+            {
+                Union(device, joined);
+                return;
+            }
+
+            _vertexByRun[run] = device;
+            JoinAll(device, run);
+        }
+
+        // A device with another connector (an airlock, a vent) joins what that one calls its neighbours, electric or not.
+        private void JoinConnectorNeighbours(int device, PlacedTileObject tileObject)
+        {
             List<PlacedTileObject> neighbours = tileObject.Connector?.GetNeighbours();
             if (neighbours == null)
                 return;
@@ -40,6 +86,15 @@ namespace SS3D.Systems.Electricity
             {
                 if (neighbour != null)
                     Union(device, IndexOf(Key(neighbour)));
+            }
+        }
+
+        private void JoinAll(int device, List<PlacedTileObject> others)
+        {
+            foreach (PlacedTileObject other in others)
+            {
+                if (_devices.Contains(other))
+                    Union(device, IndexOf(Key(other)));
             }
         }
 

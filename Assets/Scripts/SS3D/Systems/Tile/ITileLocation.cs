@@ -23,6 +23,9 @@ namespace SS3D.Systems.Tile
 
         public List<PlacedTileObject> GetAllPlacedObject();
 
+        /// <summary><see cref="GetAllPlacedObject"/> added to a caller's list, for callers that ask about many tiles.</summary>
+        public void AddPlacedObjectsTo(List<PlacedTileObject> into);
+
         /// <summary>
         /// Check if the tile is empty for a given direction.
         /// </summary>

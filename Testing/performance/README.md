@@ -344,7 +344,7 @@ not targets from a design.
 ## Busy round
 
 `busy_round.py` looks for stutters: single frames an average over a quiet station hides. A dedicated server and a drawing
-client play a scripted round on Firststation, with two more clients standing in it, and every frame of both is recorded.
+client play a scripted round on Firststation, with eight more clients in it (`--extra`), and every frame of both is recorded.
 From the repository root:
 
 ```
@@ -354,15 +354,21 @@ python Testing/performance/busy_round.py report <results folder> <an earlier one
 ```
 
 - `build` makes the player in `../<repository folder>-perfbuild`, as above. Don't build while a run is going.
-- `run` takes about five minutes and writes `Logs/perf/busy/<time>/`: `report.md`, the players' logs, and for the client
+- `run` takes five to ten minutes and writes `Logs/perf/busy/<time>/`: `report.md`, the players' logs, and for the client
   and the server `*.frames.tsv` (every frame, with the player-loop phases of those over 20 ms) and `*.marks.tsv`.
+- `--parts walk,bombs` runs only those parts, for a quick look: `walk`, `ui`, `build`, `bodies`, `fight`, `crowd`, `bombs`,
+  `fire` and `again` (a second round, with the bomb where the first one was).
+- `--capture bomb/1` adds a Profiler capture of that mark, `bomb-1.raw` (development player: leave out `--release`). It slows
+  the frames it records. Keep to short marks: a whole `round-start/1` is 8 GB, more than the Editor can load.
 - `--offscreen` draws into a headless gamescope (Linux), so the desktop stays usable and vsync doesn't hide anything.
 
 ### What it does
 
 One thing at a time, each under its own mark: joining, round start, embarking, standing, two walks across the station by key
-presses, lockers opened and shut, a person appearing, a gib, creatures, a spill, a bomb, a plasma fire, and round end. Most
-come twice (`/1` and `/2`): slow only the first time is loading or setup, slow both times is what the thing costs.
+presses, lockers and bags opened and shut, a machine's panel, the menu and the map editor, walls built and taken down, a person
+appearing, a gib, creatures, a spill, shooting, the other clients walking about and then in a gunfight around the watched one,
+a bomb, a plasma fire, and round end. `round-start` is the station appearing, `round-begins` the bodies and the HUD. Most come
+twice (`/1` and `/2`): slow only the first time is loading or setup, slow both times is what the thing costs.
 
 ### Reading it
 
@@ -373,5 +379,6 @@ come twice (`/1` and `/2`): slow only the first time is loading or setup, slow b
 
 ### What it does not cover
 
-A real crowd's traffic, gunfights, building and the interface; other machines are on the same computer, so there is no real
-network delay.
+Real network delay (every client is on the same computer), more than about ten people, and what people do with their hands:
+crafting, medicine, cooking. The bombs go off where the watched client stands, so their cost depends on the walk before them:
+compare bombs by the position in the report's answers.
