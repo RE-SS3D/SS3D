@@ -17,6 +17,13 @@
 #   Run locally with: python3 -I -B Tools/map_import/test_asset_ids.py
 # - Every official map file has a maps.json entry, and a release ships only its stations and dev maps.
 #   Run locally with: python3 -I -B Tools/maps/test_manifest.py
+# - The map diff and merge tools (Tools/maps: codec, merge rules, the ss3d-map driver, base inference, the PR check)
+#   work on scratch repositories, and their generated tables match the C# enum and schema version. The replays of
+#   past hand merges need the full history, so they skip here and run locally.
+#   Run locally with: python3 -I -B Tools/maps/test_mapmerge.py
+# - The tool that puts a mapper's shared zip into the checkout (Tools/maps/applymap.py) updates, lists the spots or
+#   refuses on a scratch repository, and today's official maps hold only objects this version has.
+#   Run locally with: python3 -I -B Tools/maps/test_applymap.py
 name: Docs check
 on:
   push:
@@ -72,9 +79,14 @@ jobs:
           sparse-checkout: |
             Tools
             Assets/Scripts/SS3D/Data/Persistence
+            Assets/Scripts/SS3D/Systems/Tile
+            Assets/Content/Data/TileMap/Resources
+            Assets/Content/Data/ObjectAssetReferences
             Builds/Game/Data/StationTemplates
       - run: python3 -I -B Tools/map_import/test_asset_ids.py
       - run: python3 -I -B Tools/maps/test_manifest.py
+      - run: python3 -I -B Tools/maps/test_mapmerge.py
+      - run: python3 -I -B Tools/maps/test_applymap.py
   fork-links:
     name: No links to the old fork
     runs-on: ubuntu-latest
