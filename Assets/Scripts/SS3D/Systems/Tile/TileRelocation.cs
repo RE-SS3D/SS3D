@@ -66,7 +66,7 @@ namespace SS3D.Systems.Tile
                 return false;
             }
 
-            placed.transform.position = StandingPosition(map, placed);
+            placed.transform.position = map.Frame.ToWorld(StandingPosition(map, placed));
             return true;
         }
 
@@ -93,7 +93,7 @@ namespace SS3D.Systems.Tile
 
             placed.SetDirection(facing);
             TryMove(map, placed, cell);
-            placed.transform.rotation = Quaternion.Euler(0f, TileHelper.GetRotationAngle(facing), 0f);
+            placed.transform.rotation = map.Frame.ToWorld(Quaternion.Euler(0f, TileHelper.GetRotationAngle(facing), 0f));
             return true;
         }
 

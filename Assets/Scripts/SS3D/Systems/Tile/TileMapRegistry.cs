@@ -1,0 +1,54 @@
+using System;
+using System.Collections.Generic;
+
+namespace SS3D.Systems.Tile
+{
+    /// <summary>
+    /// The tile maps in play, by id: the station is <see cref="StationId"/>, every shuttle has its own. Maps never merge, so
+    /// the same coordinates on two of them are two tiles. On a remote client it also puts each spawned tile object into the
+    /// map it names, keeping it until that map is there: a spawn can come before its map.
+    /// </summary>
+    public sealed class TileMapRegistry
+    {
+        public const int StationId = 0;
+
+        private readonly Dictionary<int, TileMap> _maps = new();
+        private readonly List<PlacedTileObject> _pendingClientPlaced = new();
+
+        public bool TryGet(int mapId, out TileMap map) => _maps.TryGetValue(mapId, out map) && map != null;
+
+        public void Add(TileMap map)
+        {
+            if (TryGet(map.MapId, out TileMap there))
+                throw new InvalidOperationException($"Map id {map.MapId} is taken by {there.name}.");
+
+            _maps[map.MapId] = map;
+        }
+
+        public void Remove(int mapId) => _maps.Remove(mapId);
+
+        public void AddClientPlaced(PlacedTileObject placed)
+        {
+            if (TryGet(placed.MapId, out TileMap map))
+                map.AddClientPlacedObject(placed);
+            else if (!_pendingClientPlaced.Contains(placed))
+                _pendingClientPlaced.Add(placed);
+        }
+
+        public void RemoveClientPlaced(PlacedTileObject placed)
+        {
+            _pendingClientPlaced.Remove(placed);
+            if (TryGet(placed.MapId, out TileMap map))
+                map.RemoveClientPlacedObject(placed);
+        }
+
+        /// <summary>Puts what waited for <paramref name="map"/> into it.</summary>
+        public void FlushClientPlaced(TileMap map)
+        {
+            List<PlacedTileObject> waited = _pendingClientPlaced.FindAll(placed => placed != null && placed.MapId == map.MapId);
+            _pendingClientPlaced.RemoveAll(placed => placed == null || placed.MapId == map.MapId);
+            foreach (PlacedTileObject placed in waited)
+                map.AddClientPlacedObject(placed);
+        }
+    }
+}

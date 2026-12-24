@@ -34,7 +34,7 @@ namespace SS3D.Systems.Tile.Connections
             QueueUpdate(tile);
             if (tile.tileObjectSO == null || !tile.tileObjectSO.IsMultiTile)
             {
-                QueueNeighbours(tile.Layer, tile.transform.position);
+                QueueNeighbours(tile.Layer, TileFootprint.Position(_map, tile));
                 return;
             }
 
@@ -108,7 +108,7 @@ namespace SS3D.Systems.Tile.Connections
                 return ComputeFootprintAdjacencyMap(tile, rule, map);
 
             AdjacencyMap adjacencyMap = new();
-            PlacedTileObject[] neighbours = map.GetNeighbourPlacedObjects(tile.Layer, tile.transform.position);
+            PlacedTileObject[] neighbours = map.GetNeighbourPlacedObjects(tile.Layer, TileFootprint.Position(map, tile));
 
             for (Direction direction = Direction.North; direction <= Direction.NorthWest; direction++)
             {
@@ -128,7 +128,7 @@ namespace SS3D.Systems.Tile.Connections
         {
             bool isMultiTile = tile.tileObjectSO != null && tile.tileObjectSO.IsMultiTile;
             AdjacencyMap footprint = isMultiTile ? ComputeFootprintAdjacencyMap(tile, rule, map) : null;
-            Vector3 position = tile.transform.position;
+            Vector3 position = TileFootprint.Position(map, tile);
             byte connections = 0;
             for (int side = 0; side < 4; side++)
             {

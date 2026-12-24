@@ -38,7 +38,7 @@ namespace SS3D.Systems.Tile
         /// <paramref name="setup"/> right after the spawn, over the defaults <c>OnStartServer</c> set.
         /// </summary>
         public static PlacedItemObject Create(Vector3 worldPosition, Quaternion rotation, ItemObjectSo itemSo, GameObject existingItem,
-            IReadOnlyList<SavedSetupEntry> setup, Action<string> reportSkipped)
+            IReadOnlyList<SavedSetupEntry> setup, Action<string> reportSkipped, MapFrame frame = default)
         {
             GameObject placedGameObject;
             
@@ -57,7 +57,8 @@ namespace SS3D.Systems.Tile
 #endif
             }
 
-            SS3D.Systems.Inventory.Items.ItemUtility.SetWorldPose(placedGameObject.transform, worldPosition, rotation);
+            frame.Adopt(placedGameObject.transform);
+            SS3D.Systems.Inventory.Items.ItemUtility.SetWorldPose(placedGameObject.transform, frame.ToWorld(worldPosition), frame.ToWorld(rotation));
 
             PlacedItemObject placedObject = placedGameObject.GetComponent<PlacedItemObject>();
             if (placedObject == null)
@@ -127,7 +128,7 @@ namespace SS3D.Systems.Tile
         }
 
         /// <summary>
-        /// Updates the position and rotation of this placed item object.
+        /// Updates the position and rotation of this placed item object, in its map's coordinates.
         /// </summary>
         /// <param name="worldPosition"></param>
         /// <param name="rotation"></param>
@@ -135,7 +136,8 @@ namespace SS3D.Systems.Tile
         {
             _worldPosition = worldPosition;
             _rotation = rotation;
-            SS3D.Systems.Inventory.Items.ItemUtility.SetWorldPose(transform, worldPosition, rotation);
+            MapFrame frame = Owner != null ? Owner.Frame : default;
+            SS3D.Systems.Inventory.Items.ItemUtility.SetWorldPose(transform, frame.ToWorld(worldPosition), frame.ToWorld(rotation));
         }
 
         /// <summary>

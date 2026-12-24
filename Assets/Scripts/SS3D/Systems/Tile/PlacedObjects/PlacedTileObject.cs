@@ -46,7 +46,7 @@ namespace SS3D.Systems.Tile
         /// <param name="reportSkipped">Receives what the setup couldn't restore (the map's load report).</param>
         /// <param name="yaw">Degrees to turn the object off <paramref name="dir"/>; the spawn carries the rotation to remote clients.</param>
         public static PlacedTileObject Create(Vector3 worldPosition, Vector2Int origin, Direction dir, TileObjectSo tileObjectSo, int mapId,
-            IReadOnlyList<SavedSetupEntry> setup, Action<string> reportSkipped, float yaw = 0f)
+            IReadOnlyList<SavedSetupEntry> setup, Action<string> reportSkipped, float yaw = 0f, MapFrame frame = default)
         {
             GameObject tileObjectPrefab = Assets.Get<GameObject>(tileObjectSo.PrefabAsset);
             GameObject placedGameObject = Instantiate(tileObjectPrefab);
@@ -60,7 +60,7 @@ namespace SS3D.Systems.Tile
 
             StampWorldDecalReceivers(placedGameObject);
             Vector3 placedPosition = tileObjectSo.GetPlacedWorldPosition(worldPosition);
-            placedGameObject.transform.SetPositionAndRotation(placedPosition, Quaternion.Euler(0, TileHelper.GetRotationAngle(dir) + yaw, 0));
+            frame.Place(placedGameObject.transform, placedPosition, Quaternion.Euler(0, TileHelper.GetRotationAngle(dir) + yaw, 0));
 
             PlacedTileObject placedObject = placedGameObject.GetComponent<PlacedTileObject>();
             if (placedObject == null)
@@ -569,10 +569,10 @@ namespace SS3D.Systems.Tile
 
             IsLifted = lifted;
             _dir = _syncDirection.Value;
+            _mapId = _syncMapId.Value;
             if (movedTile && !lifted)
                 tileSystem.NotifyClientPlacedObjectStarted(this);
 
-            _mapId = _syncMapId.Value;
             _yawOffset = _syncYawOffset.Value;
             _asset = tileObjectSo.PrefabAsset;
             _connector ??= GetComponent<IAdjacencyConnector>();
