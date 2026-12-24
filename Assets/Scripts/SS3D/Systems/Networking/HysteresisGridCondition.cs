@@ -31,10 +31,18 @@ namespace SS3D.Systems.Networking
                 return false;
             }
 
-            return IsObserved(
+            bool observed = IsObserved(
                 TileObserverConstants.GetHashGridCell(body.transform.position),
                 TileObserverConstants.GetHashGridCell(NetworkObject.transform.position),
                 currentlyAdded);
+
+            if (observed == currentlyAdded || !body.TryGetComponent(out IObserverPaced viewer))
+                return observed;
+
+            // A change waits its turn (ObserverPacer): one newly in reach is in its queue, or is asked about again after it.
+            return observed
+                ? !viewer.ObserverPacer.Holds((NetworkObject.transform.position - body.transform.position).sqrMagnitude)
+                : !viewer.ObserverPacer.TakeDrop();
         }
 
         /// <summary>Whether a client in <paramref name="viewerCell"/> observes an object in <paramref name="objectCell"/>.</summary>

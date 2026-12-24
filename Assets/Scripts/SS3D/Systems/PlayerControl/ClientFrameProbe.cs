@@ -31,6 +31,7 @@ namespace SS3D.Systems.PlayerControl
         private long _last;
         private long _frameStart;
         private int _gcAtFrameStart;
+        private FrameWatcher _watcher;
 
         private ClientFrameProbe(ClientFrameWindow window, Action<float, string> onHitch, Func<double> takeTickMs)
         {
@@ -38,6 +39,9 @@ namespace SS3D.Systems.PlayerControl
             _onHitch = onHitch;
             _takeTickMs = takeTickMs;
         }
+
+        /// <summary>Every frame's phases, in <see cref="Stopwatch"/> ticks; the array is the probe's own, read it at once.</summary>
+        public delegate void FrameWatcher(IReadOnlyList<string> phases, long[] ticks);
 
         /// <summary>Type tag of the marker systems, so <see cref="Strip"/> takes out exactly those.</summary>
         public struct Marker
@@ -61,6 +65,21 @@ namespace SS3D.Systems.PlayerControl
             probe._gcAtFrameStart = GC.CollectionCount(0);
             PlayerLoop.SetPlayerLoop(instrumented);
             Active = probe;
+        }
+
+        /// <summary>
+        /// Hands every frame to <paramref name="watcher"/> as well (a performance run). False while no probe is installed;
+        /// one installed later starts without a watcher, so ask again each frame.
+        /// </summary>
+        public static bool Watch(FrameWatcher watcher)
+        {
+            if (Active == null)
+            {
+                return false;
+            }
+
+            Active._watcher = watcher;
+            return true;
         }
 
         public static void Uninstall()
@@ -197,6 +216,7 @@ namespace SS3D.Systems.PlayerControl
                 _onHitch?.Invoke(frameMs, breakdown);
             }
 
+            _watcher?.Invoke(_names, _ticks);
             Array.Clear(_ticks, 0, _ticks.Length);
         }
 

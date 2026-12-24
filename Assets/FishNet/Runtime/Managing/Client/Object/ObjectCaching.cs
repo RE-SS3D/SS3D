@@ -412,6 +412,15 @@ namespace FishNet.Managing.Client
 
                             _conflictingDespawns.Add(cnob.ObjectId);
                             n.gameObject.SetActive(true);
+                            // SS3D patch: its own SyncTypes first, as every other spawn has them. Without them a lamp spawned
+                            // and despawned in one batch at round end threw in OnStartClient, and a release client lost the
+                            // rest of the packet, the round state with it.
+                            for (int z = 0; z < index; z++)
+                            {
+                                if (collection[z].Action == CachedNetworkObject.ActionType.Spawn && collection[z].NetworkObject == n)
+                                    _clientObjects.ApplySyncTypesForSpawn(n, collection[z].SyncTypesReader);
+                            }
+
                             n.Initialize(false, true);
                         }
 
