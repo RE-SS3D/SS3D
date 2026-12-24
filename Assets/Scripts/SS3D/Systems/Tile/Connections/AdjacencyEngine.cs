@@ -80,7 +80,7 @@ namespace SS3D.Systems.Tile.Connections
         {
             foreach (PlacedTileObject neighbour in _map.GetNeighbourPlacedObjects(TileLayer.Turf, worldPosition))
             {
-                if (neighbour != null && ShuttleHullRules.IsHull(neighbour.NameString))
+                if (neighbour != null && ShuttleHullRules.IsHull(neighbour))
                     QueueUpdate(neighbour);
             }
         }

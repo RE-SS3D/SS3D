@@ -231,7 +231,7 @@ namespace SS3D.Tests.EditMode
             scope switch
             {
                 MapEditorDeleteScope.FloorTurf => TurfIf(turfKind, TileObjectGenericType.Floor),
-                MapEditorDeleteScope.WallTurf => TurfIf(turfKind, TileObjectGenericType.Wall),
+                MapEditorDeleteScope.WallTurf => TurfIf(turfKind, TileObjectGenericType.Wall).Concat(Names(TileLayer.GlassPane)).ToArray(),
                 MapEditorDeleteScope.DoorTurf => TurfIf(turfKind, TileObjectGenericType.Door).Concat(Names(TileLayer.Firelock)).ToArray(),
                 MapEditorDeleteScope.WallMountFace => Names(TileLayer.WallMountLow, TileLayer.WallMountHigh),
                 MapEditorDeleteScope.FurnitureLayers => Names(TileLayer.FurnitureBase, TileLayer.FurnitureTop),

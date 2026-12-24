@@ -73,7 +73,7 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
 
             return map.TryGetTileLocation(TileLayer.Turf, cell, out ITileLocation turf)
                 && turf.TryGetPlacedObject(out PlacedTileObject standing) && standing != null
-                && standing.GenericType == TileObjectGenericType.Wall && !ShuttleHullRules.IsHull(standing.NameString);
+                && standing.GenericType == TileObjectGenericType.Wall && !ShuttleHullRules.IsHull(standing);
         }
     }
 }

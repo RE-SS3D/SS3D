@@ -20,6 +20,9 @@ namespace SS3D.Systems.Tile
         /// <summary>Whether two walls stay apart: one is hull and the other isn't. Anything but two walls doesn't.</summary>
         public static bool KeepsApart(PlacedTileObject a, PlacedTileObject b) =>
             a != null && b != null && a.GenericType == TileObjectGenericType.Wall && b.GenericType == TileObjectGenericType.Wall
-            && IsHull(a.NameString) != IsHull(b.NameString);
+            && IsHull(a) != IsHull(b);
+
+        /// <summary>Whether <paramref name="placed"/> is a hull wall or window. Asked at every look at a wall, so it reads no name.</summary>
+        public static bool IsHull(PlacedTileObject placed) => placed.tileObjectSO != null && placed.tileObjectSO.IsHull;
     }
 }
