@@ -15,7 +15,7 @@ Humans get hungrier by a point a minute and walk slower for it in three steps; f
 - `Systems/Hunger/HungerController.cs` — on `Human.prefab`; an `IHealthEffectModifier`, the synced stage and full flag, the lines to its owner
 - `Systems/Hunger/EdibleItemExtension.cs` — makes an item food: nutrition a bite, bites, what it leaves in the hand
 - `Systems/Hunger/EatInteraction.cs` — the Eat verb, a repeating use-key verb like `DrinkInteraction`
-- `Systems/Entities/Humanoid/EatingCrumbs.cs` — crumbs from the mouth on every peer, off the gesture's `OnInteractionAnimationPlayed`; coloured by the food's `_foodColours`, or by `Systems/Hunger/CrumbColours.cs` from its icon when it has none
+- `Systems/Entities/Humanoid/EatingCrumbs.cs` — crumbs from the mouth on every peer, off the gesture's `OnInteractionAnimationPlayed`; they land on a plane at the body's feet, not on colliders; coloured by the food's `_foodColours`, or by `Systems/Hunger/CrumbColours.cs` from its icon when it has none
 - `Systems/Health/MouthAudio.cs` — the sounds of a bite, a gulp (`BodyReagents.ServerIngestFrom`, so the water cooler too) and the burp on getting full, sent by the server once each really happened
 - `Systems/Entities/Humanoid/HumanoidLivingController.cs` — `HungerSpeedFactor`, in the step's speed and in `LocomotionPlaybackRate`
 - `UI/MainHud/AlertStackPresenter.cs` — feeds the HUD's alert stack from health and hunger; the chip's colours are in `AlertIconStack.uss` (`alert-chip--hunger`), `AlertSeverity.Serious` and `Good` being hunger's own

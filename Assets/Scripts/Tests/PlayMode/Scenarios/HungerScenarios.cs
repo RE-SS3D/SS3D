@@ -76,6 +76,7 @@ namespace SS3D.Tests
             Assert.AreEqual(1, pocket.BitesLeft);
             EatingCrumbs crumbs = Body.GetComponent<EatingCrumbs>();
             yield return WaitFor(() => crumbs.Dropped > 0, "crumbs fall from the mouth");
+            yield return WaitFor(() => CrumbsOnTheFloor() > 0, "and land on the floor");
             yield return WaitFor(() => Heard("Eat"), "it is heard chewing");
             Assert.IsFalse(Heard("Burp"), "only a full body burps");
             Assert.AreEqual(HungerStage.NotHungry, Hunger.Stage);
@@ -122,6 +123,14 @@ namespace SS3D.Tests
             Assert.Greater(Body.GetComponentInChildren<IIngestor>().ServerIngestFrom(vessel, 25f), 0f);
             yield return WaitFor(() => Heard("Drink"), "a gulp is heard");
             can.Delete();
+        }
+
+        private int CrumbsOnTheFloor()
+        {
+            ParticleSystem emitter = Body.transform.Find("Crumbs").GetComponent<ParticleSystem>();
+            ParticleSystem.Particle[] crumbs = new ParticleSystem.Particle[emitter.main.maxParticles];
+            return crumbs.Take(emitter.GetParticles(crumbs))
+                .Count(crumb => Mathf.Abs(crumb.position.y - Body.transform.position.y) < 0.05f && crumb.velocity.magnitude < 0.5f);
         }
 
         // A pooled source keeps its clip after it has played.

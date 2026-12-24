@@ -12,13 +12,14 @@ namespace SS3D.Systems.Entities.Humanoid
 {
     /// <summary>
     /// Crumbs falling from the mouth of a body that eats, in the colours of its food (<see cref="CrumbColours"/>; hunger.md §3).
+    /// They land on the floor, lie there a moment and fade.
     /// Starts with the eating gesture, which every peer plays, so everyone sees them; a body too full to eat drops none.
     /// </summary>
     /// <remarks>Added at runtime by <see cref="HumanoidLivingController"/>, so no prefab carries it.</remarks>
     public sealed class EatingCrumbs : MonoBehaviour
     {
         private const int CrumbsABurst = 6;
-        private const int MostCrumbs = 64;
+        private const int MostCrumbs = 96;
 
         // The mouth from the head bone, metres, where the drinking gesture brings the item (ViewerDrinkClip).
         private const float MouthUp = 0.05f;
@@ -27,9 +28,15 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>Seconds into the gesture of each burst, while the food is at the mouth. A held key starts it over after the third.</summary>
         private static readonly float[] Bursts = { 0.6f, 0.85f, 1.1f, 1.4f, 1.7f };
 
-        // Metres across a crumb, and seconds it falls: about the time to the floor.
+        // Seconds a crumb lies on the floor, and then takes to fade.
+        private const float LieSeconds = 0.5f;
+        private const float FadeSeconds = 0.3f;
+
+        // About the fall from the mouth of a standing body, so that the fade, a share of a crumb's life, is near FadeSeconds.
+        private const float UsualFallSeconds = 0.6f;
+
+        // Metres across a crumb.
         private static readonly Vector2 Size = new(0.018f, 0.042f);
-        private static readonly Vector2 Life = new(0.45f, 0.7f);
 
         // A look only: never draw on Unity's shared Random, which gameplay rolls use.
         private readonly Random _random = new();
@@ -114,20 +121,28 @@ namespace SS3D.Systems.Entities.Humanoid
             main.gravityModifier = StationGravity.IsOn ? 1f : 0f;
             for (int i = 0; i < CrumbsABurst; i++)
             {
+                Vector3 from = mouth + (Scatter() * 0.035f);
+                Vector3 velocity = (transform.forward * 0.3f) + (Vector3.up * 0.25f) + (Scatter() * 0.4f);
                 ParticleSystem.EmitParams crumb = new()
                 {
-                    position = mouth + (Scatter() * 0.035f),
-                    velocity = (transform.forward * 0.3f) + (Vector3.up * 0.25f) + (Scatter() * 0.4f),
+                    position = from,
+                    velocity = velocity,
                     startSize = Between(Size),
-                    startLifetime = Between(Life),
+                    startLifetime = FallSeconds(from.y - transform.position.y, velocity.y) + LieSeconds + FadeSeconds,
                     startColor = _colours[_random.Next(_colours.Length)],
                     rotation = Between(new Vector2(0f, 360f)),
-                    angularVelocity = Between(new Vector2(-400f, 400f)),
                 };
                 _emitter.Emit(crumb, 1);
             }
 
             Dropped += CrumbsABurst;
+        }
+
+        /// <summary>Seconds to the floor <paramref name="height"/> metres below, thrown up at <paramref name="up"/> metres a second.</summary>
+        public static float FallSeconds(float height, float up)
+        {
+            float gravity = -Physics.gravity.y;
+            return (up + Mathf.Sqrt((up * up) + (2f * gravity * Mathf.Max(0f, height)))) / gravity;
         }
 
         private float Between(Vector2 range) => Mathf.Lerp(range.x, range.y, (float)_random.NextDouble());
@@ -166,9 +181,28 @@ namespace SS3D.Systems.Entities.Humanoid
             emission.enabled = false;
             ParticleSystem.ShapeModule shape = _emitter.shape;
             shape.enabled = false;
-            ParticleSystem.SizeOverLifetimeModule size = _emitter.sizeOverLifetime;
-            size.enabled = true;
-            size.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 1f), new Keyframe(0.8f, 1f), new Keyframe(1f, 0f)));
+
+            // The floor under the body's feet, as this object sits there: the world's colliders would catch crumbs on the body.
+            ParticleSystem.CollisionModule floor = _emitter.collision;
+            floor.enabled = true;
+            floor.type = ParticleSystemCollisionType.Planes;
+            floor.AddPlane(host.transform);
+            floor.bounce = 0f;
+            floor.dampen = 1f;
+
+            // Spin goes with speed, so a crumb lies still once it lands.
+            ParticleSystem.RotationBySpeedModule spin = _emitter.rotationBySpeed;
+            spin.enabled = true;
+            spin.range = new Vector2(0.2f, 2f);
+            spin.z = new ParticleSystem.MinMaxCurve(7f, AnimationCurve.Linear(0f, 0f, 1f, -1f), AnimationCurve.Linear(0f, 0f, 1f, 1f));
+
+            ParticleSystem.ColorOverLifetimeModule fade = _emitter.colorOverLifetime;
+            fade.enabled = true;
+            float fades = 1f - (FadeSeconds / (UsualFallSeconds + LieSeconds + FadeSeconds));
+            Gradient gradient = new();
+            gradient.SetKeys(new[] { new GradientColorKey(Color.white, 0f) },
+                new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, fades), new GradientAlphaKey(0f, 1f) });
+            fade.color = gradient;
 
             ParticleSystemRenderer flakes = host.GetComponent<ParticleSystemRenderer>();
             flakes.renderMode = ParticleSystemRenderMode.Billboard;
