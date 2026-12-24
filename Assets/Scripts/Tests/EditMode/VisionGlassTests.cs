@@ -29,12 +29,15 @@ namespace EditorTests
             string[] textures = { "_SS3DSightMask", "_VisionHistory", "_CameraDepthTexture" };
             float[] floatsBefore = System.Array.ConvertAll(floats, Shader.GetGlobalFloat);
             Texture[] texturesBefore = System.Array.ConvertAll(textures, Shader.GetGlobalTexture);
-            Vector4 originBefore = Shader.GetGlobalVector("_VisionTileOrigin");
+            string[] vectors = { "_VisionTileOrigin", "_ScreenSize", "_ScaledScreenParams", "_RTHandleScale" };
+            Vector4[] vectorsBefore = System.Array.ConvertAll(vectors, Shader.GetGlobalVector);
 
             GameObject pane = GameObject.CreatePrimitive(PrimitiveType.Quad);
             GameObject holder = new("Vision glass test camera");
             RenderTexture target = new(Size, Size, 24);
             Texture2D picture = new(Size, Size);
+            Texture2D letsAllThrough = Filled(Color.white);
+            Texture2D emptyDepth = Filled(SystemInfo.usesReversedZBuffer ? Color.clear : Color.white);
             CommandBuffer commands = new();
             try
             {
@@ -50,10 +53,14 @@ namespace EditorTests
                 Shader.SetGlobalFloat("_VisionRooms", 1f);
                 Shader.SetGlobalFloat("_VisionWallMinY", 0f);
                 Shader.SetGlobalVector("_VisionTileOrigin", new Vector4(-16f, -16f, 33f, 0f));
+                // An earlier test's camera leaves its own screen size behind.
+                Shader.SetGlobalVector("_ScreenSize", new Vector4(Size, Size, 1f / Size, 1f / Size));
+                Shader.SetGlobalVector("_ScaledScreenParams", new Vector4(Size, Size, 1f + (1f / Size), 1f + (1f / Size)));
+                Shader.SetGlobalVector("_RTHandleScale", Vector4.one);
                 // The mask lets space through; the picture of what is in sight does not have the pane's tile.
-                Shader.SetGlobalTexture("_SS3DSightMask", Texture2D.whiteTexture);
+                Shader.SetGlobalTexture("_SS3DSightMask", letsAllThrough);
                 Shader.SetGlobalTexture("_VisionHistory", isInSight ? Texture2D.whiteTexture : Texture2D.blackTexture);
-                Shader.SetGlobalTexture("_CameraDepthTexture", SystemInfo.usesReversedZBuffer ? Texture2D.blackTexture : Texture2D.whiteTexture);
+                Shader.SetGlobalTexture("_CameraDepthTexture", emptyDepth);
 
                 commands.SetRenderTarget(target);
                 commands.ClearRenderTarget(true, true, Color.gray);
@@ -78,13 +85,25 @@ namespace EditorTests
                     Shader.SetGlobalFloat(floats[i], floatsBefore[i]);
                 for (int i = 0; i < textures.Length; i++)
                     Shader.SetGlobalTexture(textures[i], texturesBefore[i]);
-                Shader.SetGlobalVector("_VisionTileOrigin", originBefore);
+                for (int i = 0; i < vectors.Length; i++)
+                    Shader.SetGlobalVector(vectors[i], vectorsBefore[i]);
                 commands.Dispose();
                 Object.DestroyImmediate(pane);
                 Object.DestroyImmediate(holder);
                 Object.DestroyImmediate(target);
                 Object.DestroyImmediate(picture);
+                Object.DestroyImmediate(letsAllThrough);
+                Object.DestroyImmediate(emptyDepth);
             }
+        }
+
+        // The shader loads the mask and the depth by pixel: Unity's own white texture is 4x4, and past its edge reads 0.
+        private static Texture2D Filled(Color color)
+        {
+            Texture2D texture = new(Size, Size, TextureFormat.RGBA32, false, true);
+            texture.SetPixels32(System.Array.ConvertAll(new Color32[Size * Size], _ => (Color32)color));
+            texture.Apply();
+            return texture;
         }
     }
 }
