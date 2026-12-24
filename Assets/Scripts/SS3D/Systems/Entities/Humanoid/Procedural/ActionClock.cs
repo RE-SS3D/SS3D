@@ -29,10 +29,14 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// The rate interaction <paramref name="clip"/>'s take plays at up to its contact, <paramref name="contactTime"/> into it. A
         /// reach (<see cref="InteractionAnimation.UsesReachIk"/>) is sped up so the hand gets there when the server lands it, sooner
         /// than the take's own contact (<see cref="InteractionAnimation.ReachPace"/>); the rest play at natural speed.
+        /// <paramref name="landsIn"/>: seconds until the server lands it, when another take shows it (a floor bend's, on a walking
+        /// body); 0 for the clip's own.
         /// </summary>
-        public static float ReachRate(float contactTime, int clip)
+        public static float ReachRate(float contactTime, int clip, float landsIn = 0f)
         {
-            return InteractionAnimation.UsesReachIk(clip) ? WindupRate(contactTime, InteractionAnimation.ContactSeconds(clip)) : 1f;
+            return InteractionAnimation.UsesReachIk(clip)
+                ? WindupRate(contactTime, landsIn > 0f ? landsIn : InteractionAnimation.ContactSeconds(clip))
+                : 1f;
         }
 
         /// <summary>

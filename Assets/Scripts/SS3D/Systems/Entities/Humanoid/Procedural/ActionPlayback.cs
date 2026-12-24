@@ -91,7 +91,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             // the game's do.
             WindupRate = !prepared.HasMark ? 1f
                 : swing ? ActionClock.WindupRate(prepared.Mark, frame.Combat.ActionWindup)
-                : interacts ? ActionClock.ReachRate(prepared.Mark, frame.Combat.ActionVariant)
+                : interacts ? ActionClock.ReachRate(prepared.Mark, frame.Combat.ActionVariant, frame.Combat.ActionWindup)
                 : 1f;
             _reaches = prepared.HasMark && interacts && InteractionAnimation.UsesReachIk(frame.Combat.ActionVariant);
             // A punch snaps back quicker than the take does, each a little differently; a weapon's swing follows through as fast as
@@ -118,7 +118,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             Time = Mathf.Min(ActionClock.Advance(Time, dt * speed, action.Mark, WindupRate, _followRate), source.Length);
             PassMarks(action);
 
-            float blendIn = _reaches ? ActionClock.ReachBlendIn(source.BlendInSeconds, action.Mark / WindupRate) : source.BlendInSeconds;
+            // A floor bend has the whole body to bring down, and longer until its contact.
+            float blendIn = !_reaches ? source.BlendInSeconds
+                : ActionClock.ReachBlendIn(source.BlendInSeconds * (action.WholeBody ? 1.5f : 1f), action.Mark / WindupRate);
             _blendInLeft = Mathf.MoveTowards(_blendInLeft, 0f, dt / Mathf.Max(0.001f, blendIn));
             SnapshotWeight = _reaches ? ProceduralMath.SmoothStep(0f, 1f, _blendInLeft) : _blendInLeft;
 

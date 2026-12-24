@@ -45,11 +45,14 @@ namespace SS3D.Systems.Entities.Humanoid
             public ItemHoldStyle HeldOwn;
             public HoldStyle HeldOwnStyle;
             public HoldStyle HeldStyle = HoldStyle.None;
-            /// <summary>The held item's own carry bones (the arm, the wrist, the fingers it sets), laid over the style's pose; null when it sets none.</summary>
+            /// <summary>The held item's own carry bones (the arm, the wrist, the fingers it sets); null when it sets none.</summary>
+            public HoldGuide.Pose HeldPose;
+            /// <summary>
+            /// Those of the hold that plays, laid over its style's pose. They ease out with it: dropped with the item, a hand put down
+            /// what it held and snapped 33 cm to the style's pose (the owner's log, 2026-12-24).
+            /// </summary>
             public HoldGuide.Pose Own;
             public Transform[] OwnBones;
-            /// <summary>The style <see cref="Own"/> was found for: it lays only while that style is the one playing.</summary>
-            public HoldStyle OwnStyle = HoldStyle.None;
             public float Weight;
             public float Shown;
         }
@@ -146,7 +149,8 @@ namespace SS3D.Systems.Entities.Humanoid
             _waitedSeconds = 0f;
             bool posed = false;
             bool upright = (_ragdoll == null || _ragdoll.Presentation == BodyPresentationState.Locomotion)
-                && (_orchestrator == null || !_orchestrator.IsFullBodyInteractionPlaying);
+                // Over a procedural body, how far the action or loop has the arm says it (ArmTaken), eased.
+                && (overProcedural || _orchestrator == null || !_orchestrator.IsFullBodyInteractionPlaying);
             float upperBody = _upperBodyLayer >= 0 ? _animator.GetLayerWeight(_upperBodyLayer) : 0f;
             // A procedural body's own stance takes the arms, not the Upper Body layer under it:
             // that layer holds the melee stance in Harm, which the procedural body does not show (ShownStance).
@@ -170,17 +174,24 @@ namespace SS3D.Systems.Entities.Humanoid
                     arm.HeldOwn = held != null && held.TryGetComponent(out ItemHoldStyle own) ? own : null;
                     arm.HeldOwnStyle = arm.HeldOwn != null ? arm.HeldOwn.Style : HoldStyle.Auto;
                     arm.HeldStyle = Posed(HoldStyles.Resolve(held));
-                    FindOwnPose(arm, held);
+                    arm.HeldPose = arm.HeldStyle != HoldStyle.None ? FindOwnPose(held) : null;
                 }
 
                 HoldStyle want = arm.HeldStyle;
-                if (want != arm.Playing && arm.Playing != HoldStyle.None && arm.Weight > 0f)
+                bool changes = want != arm.Playing || arm.HeldPose != arm.Own;
+                if (changes && arm.Playing != HoldStyle.None && arm.Weight > 0f)
                 {
                     arm.Weight = Mathf.MoveTowards(arm.Weight, 0f, rate);
                 }
                 else
                 {
-                    arm.Playing = want;
+                    if (changes)
+                    {
+                        arm.Playing = want;
+                        arm.Own = arm.HeldPose;
+                        arm.OwnBones = arm.Own != null ? HoldGuide.Resolve(arm.Own, arm.Bones) : null;
+                    }
+
                     arm.Weight = Mathf.MoveTowards(arm.Weight, want != HoldStyle.None ? 1f : 0f, rate);
                 }
 
@@ -196,8 +207,7 @@ namespace SS3D.Systems.Entities.Humanoid
                         arm.PoseBones[pose] = bones = HoldGuide.Resolve(pose, arm.Bones);
                     }
 
-                    bool ownHere = arm.Own != null && arm.OwnStyle == arm.Playing;
-                    LayCarry(pose, bones, ownHere ? arm.Own : null, arm.OwnBones, arm.Left, arm.Shown);
+                    LayCarry(pose, bones, arm.Own, arm.OwnBones, arm.Left, arm.Shown);
                     posed = true;
                 }
 
@@ -222,14 +232,11 @@ namespace SS3D.Systems.Entities.Humanoid
         /// Looks up the carry bones the held item sets in the held item poses asset (by its prefab's name) once, as it is taken:
         /// resolving them every frame would allocate.
         /// </summary>
-        private void FindOwnPose(Arm arm, Item held)
+        private HoldGuide.Pose FindOwnPose(Item held)
         {
-            arm.Own = null;
-            arm.OwnBones = null;
-            arm.OwnStyle = arm.HeldStyle;
-            if (held == null || arm.HeldStyle == HoldStyle.None)
+            if (held == null)
             {
-                return;
+                return null;
             }
 
             if (!_itemPosesFound)
@@ -239,11 +246,7 @@ namespace SS3D.Systems.Entities.Humanoid
                 _itemPoses = settings != null ? settings.HeldItemPoses : null;
             }
 
-            arm.Own = FindOwnCarry(_itemPoses, held.name);
-            if (arm.Own != null)
-            {
-                arm.OwnBones = HoldGuide.Resolve(arm.Own, arm.Bones);
-            }
+            return FindOwnCarry(_itemPoses, held.name);
         }
 
         /// <summary>

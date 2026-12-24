@@ -59,6 +59,8 @@ namespace EditorTests
             public Func<float, ProceduralCombatState> CombatAt;
             /// <summary>Changes the run's own copy of the game's tunables; null keeps them.</summary>
             public Action<ProceduralHumanoidAnimator> Configure;
+            /// <summary>Told where the root is, before each frame's <see cref="CombatAt"/>.</summary>
+            public Action<Vector3> Roots;
             /// <summary>When the body floats; null keeps it on the deck.</summary>
             public Func<float, bool> FloatsAt;
             /// <summary>Looks at the body after each frame's tick.</summary>
@@ -347,6 +349,7 @@ namespace EditorTests
                     IntendedVelocity = intent,
                     Floating = script.FloatsAt != null && script.FloatsAt(time),
                 };
+                script.Roots?.Invoke(position);
                 body.Combat = script.CombatAt != null ? script.CombatAt(time) : script.Combat;
                 body.Tick(dt);
                 script.Observe?.Invoke(time, body);

@@ -157,6 +157,15 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private bool PlayReachClip(int clip, Vector3 point)
         {
             HumanoidActionLibrary library = _procedural != null && _procedural.isActiveAndEnabled ? _procedural.ActionLibrary : null;
+            // The server lands what was asked for, whichever take shows it.
+            float contact = InteractionAnimation.ContactSeconds(clip);
+            BodyAnimationSnapshot snapshot = _state != null ? _state.Snapshot : BodyAnimationSnapshot.Default;
+            bool standing = !snapshot.IsFloating && !snapshot.IsCrawling;
+            // Setting off counts too: the bend would be cut off a moment later.
+            bool moving = _procedural != null && (_procedural.Gait?.Speed > InteractionAnimation.MoveExitSpeed
+                || (_procedural.BodyState.HasIntent && _procedural.BodyState.IntendedVelocity.magnitude > InteractionAnimation.MoveExitSpeed));
+            // A floor bend on a walking body would be thrown out as it starts: it reaches down in its stride instead.
+            clip = clip == InteractionAnimation.Shove ? clip : InteractionAnimation.ResolvePlayback(clip, moving, standing);
             if (library == null || !InteractionAnimation.TryGetClip(clip, out InteractionAnimation.Clip entry)
                 || !library.TryGet(entry.StateName, out _) || !library.TryGetClip(InteractionAnimation.ActionName(clip), out _))
             {
@@ -164,6 +173,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             }
 
             OnInteractionPlayed(clip, point);
+            _actionWindup = contact;
             return true;
         }
 

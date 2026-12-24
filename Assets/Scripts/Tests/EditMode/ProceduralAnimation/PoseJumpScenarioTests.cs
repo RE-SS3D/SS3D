@@ -68,6 +68,26 @@ namespace EditorTests
             yield return Standing("Shove", 4f, time => Acting(time, ProceduralAction.Interact, InteractionAnimation.Shove, Ahead));
             yield return Standing("FloorPickup", 5f, time =>
                 Acting(time, ProceduralAction.Interact, InteractionAnimation.FloorPickup, new Vector3(0.2f, 0.05f, 0.45f)));
+            // Where the owner's log has them (2026-12-24): the arm runs out on the way, and the torso leans for the rest.
+            yield return Standing("ReachFar", 4f, time => Acting(time, ProceduralAction.Interact, InteractionAnimation.Reach, new Vector3(0.3f, 0.8f, 1f)));
+            yield return Standing("ReachFarAcross", 4f, time => Acting(time, ProceduralAction.Interact, InteractionAnimation.Reach, new Vector3(-0.7f, 0.9f, 0.7f)));
+            yield return Standing("ReachFarBehind", 4f, time => Acting(time, ProceduralAction.Interact, InteractionAnimation.Reach, new Vector3(0.8f, 0.8f, -0.3f)));
+            foreach (bool run in new[] { false, true })
+            {
+                Script places = Walking(run ? "PlaceRunning" : "PlaceWalking", run, null);
+                places.CombatAt = PlacingInStride(places, 0.9f, InteractionAnimation.Reach);
+                yield return places;
+                // On the floor: the standing reach, landing when the server lands the bend.
+                Script low = Walking(run ? "PlaceOnFloorRunning" : "PlaceOnFloorWalking", run, null);
+                low.CombatAt = PlacingInStride(low, 0.05f, InteractionAnimation.FloorPutDown);
+                yield return low;
+            }
+
+            // Setting off out of a floor bend, at its lowest.
+            Script leaves = Standing("WalkOutOfBend", 4f, time =>
+                Acting(Mathf.Min(time, 2f), ProceduralAction.Interact, InteractionAnimation.FloorPutDown, new Vector3(0.2f, 0.05f, 0.45f)));
+            leaves.Input = time => time > 1.35f ? Vector2.up : Vector2.zero;
+            yield return leaves;
             // Off the deck and back at every part of a step: the cycles don't line up.
             yield return Walking("FloatOffWalking", false, time => time % 0.93f > 0.45f);
             yield return Walking("FloatOffRunning", true, time => time % 0.93f > 0.45f);
@@ -94,6 +114,31 @@ namespace EditorTests
             ArmHold = ArmHoldPose.Default,
         };
 
+        /// <summary>
+        /// A place every second and a half at a spot ahead of the walking body as it clicks, <paramref name="height"/> up, which it
+        /// then walks past. A <paramref name="clip"/> for the floor plays the standing reach, as the game's body does.
+        /// </summary>
+        private static Func<float, ProceduralCombatState> PlacingInStride(Script script, float height, int clip)
+        {
+            Vector3 spot = default;
+            Vector3 root = default;
+            int last = -1;
+            script.Roots = position => root = position;
+            return time =>
+            {
+                ProceduralCombatState state = Acting(time, ProceduralAction.Interact, InteractionAnimation.Reach, spot);
+                if (state.ActionSequence != last)
+                {
+                    last = state.ActionSequence;
+                    spot = root + new Vector3(0.35f, height, 0.9f);
+                }
+
+                state.ActionTarget = spot;
+                state.ActionWindup = InteractionAnimation.ContactSeconds(clip);
+                return state;
+            };
+        }
+
         /// <summary>One action a second and a half, from the first second on.</summary>
         private static ProceduralCombatState Acting(float time, ProceduralAction action, int variant, Vector3 target)
         {
@@ -101,7 +146,7 @@ namespace EditorTests
             state.Action = action;
             state.ActionVariant = (byte)variant;
             state.ActionSequence = (byte)Mathf.Max(0, Mathf.FloorToInt((time + 0.5f) / 1.5f));
-            state.ActionWindup = 0.15f;
+            state.ActionWindup = action == ProceduralAction.Swing ? 0.15f : 0f;
             state.HasActionTarget = true;
             state.ActionTarget = target;
             return state;
