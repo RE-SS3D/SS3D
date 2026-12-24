@@ -143,7 +143,7 @@ namespace SS3D.Systems.StructuralDamage.Editor
                 EditorApplication.Exit(0);
         }
 
-        // SS13Airlocks.blend gives the Atmospherics glass door's lights the Glass slot and its window the body slot,
+        // Airlocks.blend gives the Atmospherics glass door's lights the Glass slot and its window the body slot,
         // so the FBX mesh has no light submesh. Same geometry as Engineering glass: copy that door's slots by face.
         private static Mesh LeafMesh(Dictionary<string, Mesh> meshes, string meshName, bool glass, string referenceName, string prefabName)
         {
