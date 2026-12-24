@@ -61,7 +61,8 @@ namespace SS3D.Systems.Entities.Humanoid
 
         /// <summary>
         /// Moves the root by <paramref name="offset"/> after <see cref="Begin"/> and keeps the bones where they are as the blend's
-        /// start: the target frame moves with the root (a get-up kept out of a wall, <see cref="StandUpClearance"/>).
+        /// start (where a get-up stands, <see cref="StandUpClearance"/>). The target frame's hips stay over the floor they were on,
+        /// so the blend does not drag the body along with the root.
         /// </summary>
         public void ShiftRoot(Transform root, Transform hips, Vector3 offset)
         {
@@ -74,6 +75,11 @@ namespace SS3D.Systems.Entities.Humanoid
             root.position += offset;
             hips.SetPositionAndRotation(hipsPosition, hipsRotation);
             Capture(_from);
+            int hipsIndex = System.Array.IndexOf(_bones, hips);
+            if (hipsIndex >= 0)
+            {
+                _to[hipsIndex].Position -= hips.parent.InverseTransformVector(offset);
+            }
         }
 
         private static void TurnRoot(Transform root, Vector3 currentHipsUp, Vector3 targetHipsUp, ref Vector3 targetHips)

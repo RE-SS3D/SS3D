@@ -17,17 +17,18 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
         private bool _sawPresentation;
         private ProceduralPresentation _presentation;
-        private bool _fading;
 
         internal ProceduralFloorPhase Phase { get; private set; }
 
-        /// <summary>How much of the body the floor pose holds (1 from going down until the get-up hands back).</summary>
+        /// <summary>How much of the body the floor pose holds (1 from going down until the body stands again).</summary>
         internal float Weight { get; private set; }
 
-        /// <summary>The playing get-up, or null.</summary>
-        internal PreparedAction OneShot { get; private set; }
+        /// <summary>The running get-up's name, or null.</summary>
+        internal string GetUpName { get; private set; }
 
-        /// <summary>The playing get-up's clock, seconds.</summary>
+        private GetUpAnimation.Clip _getUp;
+
+        /// <summary>The running get-up's clock, seconds since the body started to get up.</summary>
         internal float Clock { get; private set; }
 
         /// <summary>The running bone blend, 0 to 1, by its clock.</summary>
@@ -143,7 +144,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         {
             Phase = ProceduralFloorPhase.None;
             Weight = 0f;
-            OneShot = null;
+            GetUpName = null;
             Follow = 0f;
         }
 
@@ -153,37 +154,29 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             Phase = ProceduralFloorPhase.Ragdolled;
             FromRagdoll = false;
             Weight = 1f;
-            OneShot = null;
+            GetUpName = null;
             ControlBack = false;
-            _fading = false;
             Follow = 0f;
         }
 
-        /// <summary>The coming blend goes into the lying pose: on the belly, still.</summary>
-        internal void TargetLying() => OneShot = null;
-
-        /// <summary>The coming blend goes into <paramref name="getUp"/>'s first frame.</summary>
-        internal void TargetGetUp(PreparedAction getUp) => OneShot = getUp;
-
-        /// <summary>Starts a bone blend as <paramref name="phase"/>.</summary>
-        internal void StartBlend(ProceduralFloorPhase phase)
+        /// <summary>Starts the bone blend into the lying pose: on the belly, still.</summary>
+        internal void StartBlendDown()
         {
-            Phase = phase;
+            Phase = ProceduralFloorPhase.BlendingDown;
+            GetUpName = null;
             Weight = 1f;
             Blend = 0f;
             ControlBack = false;
-            _fading = false;
+            FromRagdoll = false;
         }
 
-        internal void ForgetRagdoll() => FromRagdoll = false;
-
-        /// <summary>The blend just started leaves a ragdoll's pose.</summary>
+        /// <summary>The blend or get-up just started leaves a ragdoll's pose.</summary>
         internal void MarkFromRagdoll()
         {
-            FromRagdoll = Phase == ProceduralFloorPhase.BlendingDown || Phase == ProceduralFloorPhase.BlendingUp;
+            FromRagdoll = Phase == ProceduralFloorPhase.BlendingDown || Phase == ProceduralFloorPhase.GettingUp;
         }
 
-        /// <summary>Moves the bone blend on; at its end the body lies, or its get-up starts.</summary>
+        /// <summary>Moves the bone blend on; at its end the body lies.</summary>
         internal void TickBlend(float dt)
         {
             Blend = Mathf.Min(1f, Blend + (dt / GetUpAnimation.BlendInSeconds));
@@ -193,16 +186,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             }
 
             FromRagdoll = false;
-
-            if (Phase == ProceduralFloorPhase.BlendingUp)
-            {
-                // The get-up starts on the frame the blend ends, at its first frame (the Animator's Play does not advance it then).
-                Phase = ProceduralFloorPhase.GettingUp;
-                Clock = 0f;
-                _fading = false;
-                return;
-            }
-
             LieDown();
         }
 
@@ -211,9 +194,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         {
             Phase = ProceduralFloorPhase.Lying;
             Weight = 1f;
-            OneShot = null;
+            GetUpName = null;
             ControlBack = false;
-            _fading = false;
             StillTime = 0f;
             CrawlTime = 0f;
             CrawlWeight = 0f;
@@ -248,47 +230,37 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             CrawlTime = AdvanceCrawlClock(CrawlTime, distance, turnDegrees, crawlSpeed, turnRadius, cycle, maxSeconds);
         }
 
-        /// <summary>Moves the get-up on; true on the frame the feet go back to the gait, where it leaves them.</summary>
-        internal bool TickGetUp(float dt)
+        /// <summary>The body gets up as <paramref name="getUp"/> times it.</summary>
+        internal void StartGetUp(GetUpAnimation.Clip getUp)
         {
-            HumanoidAction source = OneShot.Source;
-            Clock = Mathf.Min(Clock + dt, source.Length);
-            if (_fading && !ControlBack)
-            {
-                // The game sees the get-up pass 80% a frame after the Animator does, and hands control back then.
-                ControlBack = true;
-            }
+            _getUp = getUp;
+            GetUpName = getUp.StateName;
+            Phase = ProceduralFloorPhase.GettingUp;
+            Weight = 1f;
+            Clock = 0f;
+            ControlBack = false;
+            FromRagdoll = false;
+        }
 
-            bool handBack = false;
-            if (!_fading && Clock >= source.BlendOutStart)
+        /// <summary>Moves the get-up on; the body stands at its end, in the stance already.</summary>
+        internal void TickGetUp(float dt)
+        {
+            // The game sees its Animator pass the mark a frame after it does, and hands control back then.
+            ControlBack = Clock >= _getUp.ControlBackSeconds;
+            Clock += dt;
+            if (Clock >= _getUp.TotalSeconds)
             {
-                // The controller's exit transition starts: the feet go to the gait where the get-up leaves them, and the stance
-                // takes over across the rest.
-                _fading = true;
-                handBack = true;
+                StandStraightUp();
             }
-
-            if (_fading)
-            {
-                Weight = Mathf.MoveTowards(Weight, 0f, dt / Mathf.Max(0.001f, source.BlendOutSeconds));
-                if (Weight <= 0f || Clock >= source.Length)
-                {
-                    StandStraightUp();
-                }
-            }
-
-            return handBack;
         }
 
         /// <summary>
-        /// Into lying the floor's tilt comes in with the blend, out of it it goes with the blend (the held pose starts
-        /// untilted). A ragdoll already lies on the floor as it is, so a get-up from one has no tilt to take off.
+        /// Into lying the floor's tilt comes in with the blend. A get-up starts from the pose as shown, tilt and all.
         /// </summary>
         internal void UpdateFollow()
         {
             Follow = Phase == ProceduralFloorPhase.Lying ? 1f
                 : Phase == ProceduralFloorPhase.BlendingDown ? EasedBlend
-                : Phase == ProceduralFloorPhase.BlendingUp && !FromRagdoll ? 1f - EasedBlend
                 : 0f;
         }
     }

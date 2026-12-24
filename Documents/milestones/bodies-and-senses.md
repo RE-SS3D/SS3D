@@ -45,7 +45,7 @@ flowchart TD
 
 | Id | Name | Status | Rows | Links | Player view |
 |----|------|--------|------|-------|-------------|
-| B1 | **Moving** | partial — left: lying down by choice, beds you can lie on | U1, U21, U22, U23, U31 | [player-control](../architecture/systems/player-control.md); [entities](../architecture/systems/entities.md); [sitting](../plans/sitting.plan.md) | Walk, run, crawl, sit, and push off and drift in zero-g |
+| B1 | **Moving** | partial — left: beds you can lie on | U1, U21, U22, U23, U31 | [player-control](../architecture/systems/player-control.md); [entities](../architecture/systems/entities.md); [sitting](../plans/sitting.plan.md) | Walk, run, crawl, sit, and push off and drift in zero-g |
 | B2 | **Hands and storage** | shipped | U2, U3, U4, U12, U19, U20, U29, U30 | [inventory](../architecture/systems/inventory.md); [interactions-framework](../architecture/systems/interactions-framework.md) | Pick up, use, throw, wear and stow things in bags, lockers and crates |
 | B3 | **Dragging and shoving** | partial — left: one Resist key, and the rest of what a shove does | U7, U33, U35, DOC5, CGO7, AST9 | [dragging](../architecture/systems/dragging.md); [main-hud.md](../design/main-hud.md) §7 | Pull bodies, crates and furniture, and shove people into walls (breaking free is by walking off) |
 | B4 | **Fighting** | partial — left: spare magazines, a flash, a disabler, an armory; the owner's hand test of the stun baton | U6, N2, C5, C6, C8, C9, C10, SEC2, SEC8, SEC9, SEC11 | [combat](../architecture/systems/combat.md); [combat.md](../design/combat.md) | Shoot, swing and stun, with armor and limbs that matter (no spare magazines yet) |

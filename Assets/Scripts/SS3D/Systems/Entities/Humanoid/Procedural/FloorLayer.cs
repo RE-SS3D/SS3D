@@ -10,12 +10,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
     /// body is, as <c>RagdollPoseBlend</c> does (<see cref="TakeRootShift"/>); the poser eases
     /// every such blend and carries the body's motion into it. Lying, it crawls: the captured crawl loop, its clock by the
     /// distance covered (and by turning, no faster than <see cref="ProceduralBodySettings.CrawlMaxPlayRate"/>), mixed with the
-    /// still pose by speed. Standing up blends into the get-up for its facing, plays it (at the game's 2.5×,
-    /// captured so), and hands control back at 80%, the stance taking over across the rest while the feet plant where the
-    /// get-up leaves them. Lying and crawling, the body follows the floor (probes under the hips and chest). With a one-handed
+    /// still pose by speed. Standing up is posed live from however the body lies
+    /// (<see cref="GetUpPoser"/>), on the game's clock: control comes back at the game's time, the body still straightening into its stance. Lying and crawling, the body follows the floor (probes under the hips and chest). With a one-handed
     /// gun and an aim, the gun arm reaches toward the aim from the lying pose and the head looks. A ragdoll (Collapsed or Dead,
-    /// decisions 29 and 38) holds the bones: the body shows them as the ragdoll left them that frame, and recovering blends from that
-    /// pose into the get-up for the hips' facing, or into lying when the body is still Downed, as <c>Ragdoll.BonesReset</c> does.
+    /// decisions 29 and 38) holds the bones: the body shows them as the ragdoll left them that frame, and recovering gets up from that
+    /// pose, or blends into lying when the body is still Downed, as <c>Ragdoll.BonesReset</c> does.
     /// This layer follows the presentation through those states (<see cref="Timeline"/>), starting each one and moving the
     /// root for it; <see cref="Poser"/> and <see cref="ProneAim"/> draw them.
     /// </summary>
@@ -58,8 +57,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         }
 
         /// <summary>
-        /// Follows the presentation and runs the floor clocks (before the pose is built). True on the frame a get-up gives the
-        /// feet back to the gait.
+        /// Follows the presentation and runs the floor clocks (before the pose is built). True on the frame a get-up starts:
+        /// the stance it ends in stands at the root from then on.
         /// </summary>
         public bool Update(ProceduralFrame frame, float dt)
         {
@@ -67,6 +66,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             Poser.EnsureArrays(frame);
             Poser.Observe(frame, dt);
             Transform root = frame.Root;
+            ProceduralFloorPhase phaseBefore = Timeline.Phase;
             ProceduralPresentation presentation = frame.State.Presentation;
             if (Timeline.TrySeeFirst(presentation))
             {
@@ -93,18 +93,18 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _floorLastRoot = root.position;
             _floorLastYaw = root.eulerAngles.y;
 
-            bool handBack = false;
+            bool startsGettingUp = false;
             switch (Timeline.Phase)
             {
                 case ProceduralFloorPhase.BlendingDown:
-                case ProceduralFloorPhase.BlendingUp:
                     Timeline.TickBlend(dt);
                     break;
                 case ProceduralFloorPhase.Lying:
                     TickLying(frame, dt, step.magnitude, turn);
                     break;
                 case ProceduralFloorPhase.GettingUp:
-                    handBack = Timeline.TickGetUp(dt);
+                    startsGettingUp = phaseBefore != ProceduralFloorPhase.GettingUp;
+                    Timeline.TickGetUp(dt);
                     break;
                 case ProceduralFloorPhase.Ragdolled:
                     Poser.CaptureRagdoll(frame);
@@ -112,7 +112,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             }
 
             Timeline.UpdateFollow();
-            return handBack;
+            return startsGettingUp;
         }
 
         /// <summary>
@@ -158,11 +158,18 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             {
                 case ProceduralFloorPhase.Ragdolled:
                     // Recovering blends from the ragdoll's pose as the bones hold it now (the game's bone blend captures the same):
-                    // into lying for the hips' facing while still Downed, else into the get-up for it. The joints' stretch eases out
-                    // over the blend too.
+                    // into lying while still Downed, else getting up. The joints' stretch eases out over it too.
                     frame.Bones.Record(frame.Rig);
                     Poser.HoldPositions(frame);
-                    BeginBlend(frame, down ? ProceduralFloorPhase.BlendingDown : ProceduralFloorPhase.BlendingUp, down);
+                    if (down)
+                    {
+                        BeginLyingDown(frame);
+                    }
+                    else
+                    {
+                        BeginGetUp(frame);
+                    }
+
                     Timeline.MarkFromRagdoll();
                     break;
                 case ProceduralFloorPhase.None:
@@ -176,17 +183,15 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 case ProceduralFloorPhase.Lying:
                     if (!down)
                     {
-                        // Leaving Downed stands up from wherever the body is, with the get-up for its facing.
-                        BeginBlend(frame, ProceduralFloorPhase.BlendingUp, false);
+                        BeginGetUp(frame);
                     }
 
                     break;
-                case ProceduralFloorPhase.BlendingUp:
                 case ProceduralFloorPhase.GettingUp:
                     if (down)
                     {
                         // Mid get-up: back down from the current pose.
-                        BeginBlend(frame, ProceduralFloorPhase.BlendingDown, true);
+                        BeginLyingDown(frame);
                     }
 
                     break;
@@ -195,8 +200,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
         /// <summary>
         /// A ragdoll takes the body (decision 29): the floor pose stops (a blend, lying, a get-up) and the body shows the
-        /// bones as the ragdoll leaves them each frame. The gait and the layers under it keep running unseen; the get-up plants the
-        /// feet afresh where it leaves them.
+        /// bones as the ragdoll leaves them each frame. The gait and the layers under it keep running unseen; the get-up stands
+        /// them at the root again.
         /// </summary>
         private void GoRagdolled()
         {
@@ -217,17 +222,15 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 return;
             }
 
-            BeginBlend(frame, ProceduralFloorPhase.BlendingDown, true);
+            BeginLyingDown(frame);
         }
 
         /// <summary>
-        /// Holds the pose the body shows and blends it over 0.5 s into a target's first frame, as <c>Ragdoll.BonesReset</c> does: into
-        /// lying on the belly (a body that lands face up rolls over in the blend) or into the get-up for the hips' facing. The root
-        /// moves (and, into lying, turns) so the frame lands where the body is.
+        /// Holds the pose the body shows and blends it over 0.5 s into lying on the belly (a body that lands face up rolls over
+        /// in the blend), as <c>Ragdoll.BonesReset</c> does. The root moves and turns so the pose lands where the body is.
         /// </summary>
-        private void BeginBlend(ProceduralFrame frame, ProceduralFloorPhase phase, bool intoDowned)
+        private void BeginLyingDown(ProceduralFrame frame)
         {
-            Timeline.ForgetRagdoll();
             // The blend starts from the pose as shown, the hips' trail and the spine's bend in it.
             Poser.Turn.Reset();
             Transform root = frame.Root;
@@ -235,39 +238,41 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             bool wasFollowing = Timeline.Phase == ProceduralFloorPhase.Lying;
             Vector3 hipsWorld = wasFollowing ? root.TransformPoint(Poser.ShownHips) : frame.Bones.FinalHipsWorldPosition;
             Quaternion hipsWorldRotation = wasFollowing ? root.rotation * Poser.ShownHipsRotation : frame.Bones.FinalHipsWorldRotation;
-            Vector3 targetHips;
-            Quaternion targetHipsRotation;
-            if (intoDowned)
+            // Into lying from standing, a ragdoll or a get-up the body is not crawling (the controller is off): the still pose.
+            if (!Poser.TrySampleLyingTarget(frame, out Vector3 targetHips, out Quaternion targetHipsRotation))
             {
-                // Into lying from standing, a ragdoll or a get-up the body is not crawling (the controller is off): the still pose.
-                if (!Poser.TrySampleLyingTarget(frame, out targetHips, out targetHipsRotation))
-                {
-                    Timeline.LieDown();
-                    return;
-                }
-
-                Timeline.TargetLying();
-            }
-            else
-            {
-                GetUpAnimation.Clip clip = GetUpAnimation.For((hipsWorldRotation * Vector3.forward).y < 0f);
-                if (!frame.Prepared.TryPrepare(frame, clip.StateName, out PreparedAction getUp))
-                {
-                    Timeline.StandStraightUp();
-                    return;
-                }
-
-                Timeline.TargetGetUp(getUp);
-                Poser.SampleGetUpTarget(frame, getUp, out targetHips, out targetHipsRotation);
+                Timeline.LieDown();
+                return;
             }
 
             Poser.HoldPose(frame);
             FloorTimeline.AlignRootToFrame(root.position, root.rotation, hipsWorld, hipsWorldRotation * Vector3.up, targetHips, targetHipsRotation,
-                intoDowned, out Vector3 rootPosition, out Quaternion rootRotation);
+                true, out Vector3 rootPosition, out Quaternion rootRotation);
             MoveRoot(frame, rootPosition, rootRotation);
             Poser.BlendFrom(Quaternion.Inverse(root.rotation) * (hipsWorld - root.position), Quaternion.Inverse(root.rotation) * hipsWorldRotation);
             Poser.BlendTo(targetHips, targetHipsRotation);
-            Timeline.StartBlend(phase);
+            Timeline.StartBlendDown();
+        }
+
+        /// <summary>
+        /// Gets up from the pose the body shows. The root goes to where it will stand, facing along the body, and the bones stay
+        /// where they are (in the game <c>Ragdoll.BonesReset</c> has done that by now).
+        /// </summary>
+        private void BeginGetUp(ProceduralFrame frame)
+        {
+            BodyBones bones = frame.Bones;
+            Transform root = frame.Root;
+            Poser.Turn.Reset();
+            Vector3 hips = bones.FinalHipsWorldPosition;
+            Quaternion hipsRotation = bones.FinalHipsWorldRotation;
+            bool facingDown = (hipsRotation * Vector3.forward).y < 0f;
+            Vector3 ahead = hipsRotation * Vector3.up * (facingDown ? 1f : -1f);
+            ahead.y = 0f;
+            Quaternion facing = ahead.sqrMagnitude > 1e-4f ? Quaternion.LookRotation(ahead) : root.rotation;
+            MoveRoot(frame, GetUpPlan.StandingSpot(hips, facing * Vector3.forward, root.position.y, facingDown), facing);
+            bones.Show(frame.Rig, hips, hipsRotation);
+            Poser.BeginGetUp(frame, facingDown);
+            Timeline.StartGetUp(GetUpAnimation.For(facingDown));
         }
 
         private void TickLying(ProceduralFrame frame, float dt, float distance, float turnDegrees)

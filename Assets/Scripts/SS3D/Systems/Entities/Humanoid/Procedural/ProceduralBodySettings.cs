@@ -482,6 +482,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         public float ProneHeadLookWeight = 0.8f;
         public float ProneHeadMaxTurn = 70f;
 
+        [Tooltip("Getting up off the floor, from the belly and from the back.")]
+        public GetUpSettings GetUp = new();
+
         [Header("Seated")]
         [Tooltip("How far the hips tip back on a seat, degrees.")]
         public float SeatHipsTilt = 6f;

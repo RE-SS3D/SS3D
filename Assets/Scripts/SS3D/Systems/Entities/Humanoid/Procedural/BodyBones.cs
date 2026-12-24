@@ -73,6 +73,17 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             PlaceHips(root, rig);
         }
 
+        /// <summary>Writes the last pose again with the hips at a world pose.</summary>
+        public void Show(ProceduralRig rig, Vector3 hipsPosition, Quaternion hipsRotation)
+        {
+            for (int b = 0; b < Whole.Length; b++)
+            {
+                Whole[b].localRotation = FinalPose[b];
+            }
+
+            rig.Hips.SetPositionAndRotation(hipsPosition, hipsRotation);
+        }
+
         /// <summary>
         /// Puts the hips back where the body last showed them, for a prediction over the body's own hips: preparing a mirrored
         /// action poses the rig (its keys are mirrored on it) and leaves the hips at the last key's.
