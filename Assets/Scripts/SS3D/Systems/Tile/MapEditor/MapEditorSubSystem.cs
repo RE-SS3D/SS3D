@@ -1733,8 +1733,7 @@ namespace SS3D.Systems.Tile.MapEditor
             if (_tileSystem?.CurrentMap == null)
                 return;
 
-            _tileSystem.CurrentMap.Clear();
-            _tileSystem.ClearMarkers();
+            _tileSystem.StartNewMap();
             _templatePersistence?.ForgetCarriedStationChunks();
             _commandService.MarkNewMap();
             EditingTemplateName = null;

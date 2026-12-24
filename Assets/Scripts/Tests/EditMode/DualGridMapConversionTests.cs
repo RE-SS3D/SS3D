@@ -3,6 +3,7 @@ using SS3D.Data.Persistence;
 using SS3D.Systems.Persistence;
 using SS3D.Systems.Tile;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using UnityEngine;
 
@@ -82,6 +83,37 @@ namespace SS3D.Tests.EditMode
                 "copy", new Dictionary<string, string>(), out _);
 
             Assert.AreEqual(string.Empty, Placed(copy).Single().id, "An empty id loads by name; the classic one would load a classic wall");
+        }
+
+        // Guards: a player's old map opens on the dual-grid walls, and a map already on them isn't rebuilt
+        [Test]
+        public void ForLoading_ConvertsAnUntaggedMap_AndReturnsOthersAsTheyAre()
+        {
+            PersistenceEnvelope old = Template(Placed("SteelWall", Direction.North, "classic-steel"));
+
+            PersistenceEnvelope loaded = DualGridMapConversion.ForLoading(old, "mine");
+
+            Assert.AreEqual(DualGridMapConversion.SteelWall, Placed(loaded).Single().tileObjectSOName);
+            CollectionAssert.AreEqual(new[] { ExperimentalWallRules.MapTag }, Tags(loaded));
+            Assert.AreSame(loaded, DualGridMapConversion.ForLoading(loaded, "mine"), "already converted");
+
+            PersistenceEnvelope noTiles = new() { chunks = new List<PersistenceChunk>() };
+            Assert.AreSame(noTiles, DualGridMapConversion.ForLoading(noTiles, "empty"));
+        }
+
+        // Guards: the classic walls are retired (owner, 2026-12-24), so no official map may come back with them
+        [Test]
+        public void OfficialMaps_StandOnDualGridWalls()
+        {
+            string[] paths = Directory.GetFiles("Builds/Game/Data/StationTemplates", "*.json")
+                .Where(path => MapManifest.Load().Find(Path.GetFileNameWithoutExtension(path)) != null).ToArray();
+            Assert.IsNotEmpty(paths);
+            foreach (string path in paths)
+            {
+                PersistenceEnvelope map = JsonUtility.FromJson<PersistenceEnvelope>(File.ReadAllText(path));
+                CollectionAssert.Contains(Tags(map), ExperimentalWallRules.MapTag, path);
+                Assert.IsFalse(Placed(map).Any(placed => ExperimentalWallRules.IsClassicWall(placed.tileObjectSOName)), path);
+            }
         }
 
         private static SavedPlacedTileObject Placed(string name, Direction dir, string id, params SavedSetupEntry[] setup) =>
