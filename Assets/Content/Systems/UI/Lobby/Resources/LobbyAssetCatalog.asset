@@ -17,35 +17,65 @@ MonoBehaviour:
   _previewHumanPrefab: {fileID: 6415765038646171405, guid: 1c3eed1ea37ecc1448e41270cdc63486, type: 3}
   _jobIcons:
   - Id: Assistant
-    Sprite: {fileID: 21300000, guid: e89d51cb5cb444719ae1898e4914e66e, type: 3}
+    Sprite: {fileID: 21300000, guid: 8fbdbe47446f428c9e58e864a29295d6, type: 3}
+  - Id: AtmosphericTechnician
+    Sprite: {fileID: 21300000, guid: 8cf1d5ea9dad4e23ac3f6d7eb0cc7089, type: 3}
   - Id: Bartender
-    Sprite: {fileID: 21300000, guid: 6d5342d85e1a400b89f765c3930f40f3, type: 3}
+    Sprite: {fileID: 21300000, guid: 518dba346f2a4f0c94a42101bf88a0b4, type: 3}
+  - Id: Botanist
+    Sprite: {fileID: 21300000, guid: ce96b38699f0447fb677f322ac8a2fa5, type: 3}
   - Id: Captain
-    Sprite: {fileID: 21300000, guid: e49944c69eee4ba1831b835f53ed2a7a, type: 3}
+    Sprite: {fileID: 21300000, guid: 0c4af7b77109401386da14af6c3149eb, type: 3}
   - Id: CargoTechnician
-    Sprite: {fileID: 21300000, guid: c2b81dc842a547468fea8c39a1b52c33, type: 3}
+    Sprite: {fileID: 21300000, guid: ca1f2c7db0c349f39e65e5158eba71e6, type: 3}
+  - Id: Chaplain
+    Sprite: {fileID: 21300000, guid: 885cec959d884a03a905424cc0230fe5, type: 3}
   - Id: Chef
-    Sprite: {fileID: 21300000, guid: b6d503824e9d4f77b2adff84de2d06e5, type: 3}
+    Sprite: {fileID: 21300000, guid: d95d26465b2f4e6a9aaf4226ad77d8b1, type: 3}
   - Id: Chemist
-    Sprite: {fileID: 21300000, guid: 0f3658c8460a4183a7c3f847a8fdff7a, type: 3}
+    Sprite: {fileID: 21300000, guid: 2cf52ada5ca247de8cc98308497387a3, type: 3}
   - Id: ChiefEngineer
-    Sprite: {fileID: 21300000, guid: 354e89734ce645f784797ab1a02e2294, type: 3}
+    Sprite: {fileID: 21300000, guid: 0e5b14e227994b50a5059cebf0f9f02e, type: 3}
+  - Id: ChiefMedicalOfficer
+    Sprite: {fileID: 21300000, guid: c6f6bd40e8fb44b3b232f14191a03da6, type: 3}
+  - Id: Clown
+    Sprite: {fileID: 21300000, guid: dd03aef7f03a424f9751d4aef1ece380, type: 3}
+  - Id: Detective
+    Sprite: {fileID: 21300000, guid: 13af6a01a0514402a61b42b5083e554f, type: 3}
   - Id: Doctor
-    Sprite: {fileID: 21300000, guid: b55cb3a68cdc40a4829d43adec53f331, type: 3}
+    Sprite: {fileID: 21300000, guid: ce3d61a2ff624deeab6c96e4546872d7, type: 3}
   - Id: Engineer
-    Sprite: {fileID: 21300000, guid: 845639f0fa16480cb8c60ef326c1e12c, type: 3}
+    Sprite: {fileID: 21300000, guid: 84ae8baee1874d089aa7f582605139b5, type: 3}
+  - Id: Geneticist
+    Sprite: {fileID: 21300000, guid: ed915bd746d447789efb5966075a2767, type: 3}
+  - Id: HeadofPersonnel
+    Sprite: {fileID: 21300000, guid: baef585cdeb54dc2824847ca66c7dee7, type: 3}
+  - Id: HeadofSecurity
+    Sprite: {fileID: 21300000, guid: 1346e97741064b7cad8671071a729ba6, type: 3}
   - Id: Janitor
-    Sprite: {fileID: 21300000, guid: 67c82237d5534df7a367ee8aef354bf0, type: 3}
+    Sprite: {fileID: 21300000, guid: ad992f8a9911434e962fb5c31332188e, type: 3}
+  - Id: Lawyer
+    Sprite: {fileID: 21300000, guid: c785b6bc877a4def9608f3f1e0779558, type: 3}
+  - Id: Librarian
+    Sprite: {fileID: 21300000, guid: dbc03ebb53b949cf8dbe03cc3c0fa5d4, type: 3}
+  - Id: Mime
+    Sprite: {fileID: 21300000, guid: f3f61edf99c54a868f2268ab47aff3bb, type: 3}
   - Id: Miner
-    Sprite: {fileID: 21300000, guid: 975d64691cca4f8dab70fa54f17a14b4, type: 3}
-  - Id: Plumber
-    Sprite: {fileID: 21300000, guid: 08d8dfe092494d38b29bde864284f0e3, type: 3}
+    Sprite: {fileID: 21300000, guid: 6ee5b23cb0e549a39e9549c44ef01cdd, type: 3}
+  - Id: Quartermaster
+    Sprite: {fileID: 21300000, guid: f750062eecb54388930c669941753d64, type: 3}
+  - Id: ResearchDirector
+    Sprite: {fileID: 21300000, guid: 0d48a58f187a4fec929caf5eefb9e922, type: 3}
   - Id: Roboticist
-    Sprite: {fileID: 21300000, guid: 5ab44c41128f404a8cf11b81185acfc4, type: 3}
+    Sprite: {fileID: 21300000, guid: 5fdfb2ff99c34c51a804b3363b9f896b, type: 3}
+  - Id: Scientist
+    Sprite: {fileID: 21300000, guid: b927c6fb476949c187424c3cf769a604, type: 3}
   - Id: SecurityOfficer
-    Sprite: {fileID: 21300000, guid: 2d1647a28e974e0093d9fe959b15740f, type: 3}
+    Sprite: {fileID: 21300000, guid: 33aba592afc54e81a02ce38f8d8343b2, type: 3}
+  - Id: Virologist
+    Sprite: {fileID: 21300000, guid: c10fd68c0d884d5a97c99aa622c3a8c0, type: 3}
   - Id: Warden
-    Sprite: {fileID: 21300000, guid: 693ee013412b45a88a832ce17b0fb096, type: 3}
+    Sprite: {fileID: 21300000, guid: 37f86e1d52234df392dc11c5f6a848fd, type: 3}
   _hairStyles:
   - Id: none
     Prefab: {fileID: 0}

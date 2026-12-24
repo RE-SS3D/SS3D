@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: 0d48a58f187a4fec929caf5eefb9e922
+guid: 33aba592afc54e81a02ce38f8d8343b2
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -1123322133364714180
-    second: Head_Research_0
+      213: -3124114544939430986
+    second: SecurityOfficer_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -152,7 +152,7 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: Head_Research_0
+      name: SecurityOfficer_0
       rect:
         serializedVersion: 2
         x: 0
@@ -167,8 +167,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: c355678a8782960f0800000000000000
-      internalID: -1123322133364714180
+      spriteID: 6bb0147af5ae4a4d0800000000000000
+      internalID: -3124114544939430986
       vertices: []
       indices: 
       edges: []
@@ -177,7 +177,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: 9bdb95def9224aa00800000000000000
+    spriteID: 6728b37d250e50c70800000000000000
     internalID: 0
     vertices: []
     indices: 
