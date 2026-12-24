@@ -56,6 +56,10 @@ namespace SS3D.Systems.Shuttles
         /// <summary>Server: where the grid is at this tick; shown only later, through the track.</summary>
         private GridFrame _serverFrame;
         private GridFrame _sentFrame;
+
+        /// <summary>Server: the last tick's pose with the speed it had, which drawing in starts from.</summary>
+        private GridFrame _serverMotion;
+        private GridDocking _docking;
         private uint _sentTick;
         private bool _sentMoving;
 
@@ -68,6 +72,9 @@ namespace SS3D.Systems.Shuttles
         private GridHull Hull => _hull ??= new GridHull(_deck);
 
         NetworkBehaviour IMapRoot.AsParent => this;
+
+        /// <summary>Server: how far it is with docking; while not <see cref="DockPhase.Free"/> the dock places it.</summary>
+        public DockPhase ServerDockPhase => _docking?.Phase ?? DockPhase.Free;
 
         /// <summary>The grid's bytes sent to one client since it spawned, headers aside.</summary>
         public long ServerBytesPerClient { get; private set; }
@@ -125,8 +132,20 @@ namespace SS3D.Systems.Shuttles
             Despawn();
         }
 
-        /// <summary>Server, once a tick: where the grid is now.</summary>
-        public void ServerSetFrame(Vector3 position, float yaw) => _serverFrame = new GridFrame(position, yaw);
+        /// <summary>Server, once a tick: where the grid is now. Ignored while it docks or is docked.</summary>
+        public void ServerSetFrame(Vector3 position, float yaw)
+        {
+            if (ServerDockPhase == DockPhase.Free)
+            {
+                _serverFrame = new GridFrame(position, yaw);
+            }
+        }
+
+        /// <summary>Server: has it drawn in with <paramref name="hatch"/>, on its own map, against the station's <paramref name="dock"/>.</summary>
+        public DockRefusal ServerDock(TileEdge hatch, TileEdge dock) => _docking?.TryStart(_serverMotion, hatch, dock) ?? DockRefusal.NoPort;
+
+        /// <summary>Server: lets go of the dock. It stays where it is until <see cref="ServerSetFrame"/> moves it.</summary>
+        public void ServerUndock() => _docking?.Release();
 
         /// <summary>It goes where the grid goes from now on.</summary>
         public void AddPassenger(IGridPassenger passenger) => _passengers.Add(passenger);
@@ -141,12 +160,14 @@ namespace SS3D.Systems.Shuttles
             if (IsServerInitialized)
             {
                 _serverFrame = Shown;
+                _serverMotion = Shown;
                 TimeManager.OnPostTick += ServerPostTick;
             }
 
             if (SubSystems.TryGet(out TileSubSystem tiles))
             {
                 Hull.SetMap(tiles.AddMap(Id, name, transform));
+                _docking = IsServerInitialized ? new GridDocking(tiles.Maps, Id) : null;
             }
 
             SceneRegistry<ShuttleGrid>.Register(this);
@@ -170,6 +191,7 @@ namespace SS3D.Systems.Shuttles
                 tiles.RemoveMap(Id);
             }
 
+            _docking = null;
             _track.Clear();
             base.OnStopNetwork();
         }
@@ -196,6 +218,13 @@ namespace SS3D.Systems.Shuttles
         /// <summary>Server: keeps this tick's pose, and sends it while the grid moves, once more as it stops, and now and then at rest.</summary>
         private void ServerPostTick()
         {
+            float seconds = (float)TimeManager.TickDelta;
+            if (ServerDockPhase != DockPhase.Free)
+            {
+                _serverFrame = _docking.Step(seconds);
+            }
+
+            _serverMotion = GridFrame.Between(_serverMotion, _serverFrame, 1f, seconds);
             uint tick = TimeManager.Tick;
             bool first = _track.Count == 0;
             bool moving = first || (_serverFrame.Position - _sentFrame.Position).sqrMagnitude > 1e-10f

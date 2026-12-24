@@ -45,8 +45,10 @@ namespace EditorTests.Atmospherics
             _shuttle = new TileMapTestUtilities.MapContext(shuttle, query, new ConstructionService(shuttle, query));
 
             _maps.Add(station);
-            _simulation = new AtmosSimulation(query, station.MapId, AtmosConstants.DefaultGasCount);
-            _maps.AddObserver(new AtmosTileObserver(_simulation));
+            _simulation = new AtmosSimulation(query, station.MapId, AtmosConstants.DefaultGasCount, seams: _maps.Seams);
+            var observer = new AtmosTileObserver(_simulation);
+            _maps.AddObserver(observer);
+            _maps.Seams.Changed += observer.OnSeamChanged;
         }
 
         [TearDown]
@@ -84,6 +86,57 @@ namespace EditorTests.Atmospherics
 
             Assert.Less(AtmosTestFixtures.SumGas(_simulation, ShuttleId, RoomSize, AtmosConstants.Oxygen), aboard * 0.9f);
             Assert.AreEqual(before, AtmosTestFixtures.SumGas(_simulation, 0, RoomSize, AtmosConstants.Oxygen), 0.01f);
+        }
+
+        [Test]
+        public void ThroughAnOpenDock_AirPasses_AndNoneIsLost()
+        {
+            BuildBothRooms();
+            Open(_station);
+            Open(_shuttle);
+            _maps.Seams.Join(Seam());
+            Tick(1);
+            _simulation.DebugAddMoles(Middle(ShuttleId), AtmosConstants.Plasma, 90f);
+            float moles = _simulation.GetTotalMoles();
+            float energy = _simulation.GetTotalThermalEnergy();
+            Tick(200);
+
+            Assert.Greater(AtmosTestFixtures.SumGas(_simulation, 0, RoomSize, AtmosConstants.Plasma), 25f, "none came through");
+            Assert.AreEqual(moles, _simulation.GetTotalMoles(), moles * 0.001f, "the dock leaks");
+            Assert.AreEqual(energy, _simulation.GetTotalThermalEnergy(), energy * 0.002f);
+        }
+
+        [Test]
+        public void ACutDock_OpensBothSidesToSpace()
+        {
+            BuildBothRooms();
+            Open(_station);
+            Open(_shuttle);
+            _maps.Seams.Join(Seam());
+            Tick(5);
+            float station = AtmosTestFixtures.SumGas(_simulation, 0, RoomSize, AtmosConstants.Oxygen);
+            float aboard = AtmosTestFixtures.SumGas(_simulation, ShuttleId, RoomSize, AtmosConstants.Oxygen);
+
+            _maps.Seams.CutAll(ShuttleId);
+            Tick(20);
+
+            Assert.Less(AtmosTestFixtures.SumGas(_simulation, 0, RoomSize, AtmosConstants.Oxygen), station * 0.9f);
+            Assert.Less(AtmosTestFixtures.SumGas(_simulation, ShuttleId, RoomSize, AtmosConstants.Oxygen), aboard * 0.9f);
+        }
+
+        [Test]
+        public void AShutHatch_KeepsTheAirApart()
+        {
+            BuildBothRooms();
+            Open(_station);
+            _maps.Seams.Join(Seam());
+            Tick(1);
+            _simulation.DebugAddMoles(Middle(ShuttleId), AtmosConstants.Plasma, 90f);
+            float moles = _simulation.GetTotalMoles();
+            Tick(60);
+
+            Assert.AreEqual(0f, AtmosTestFixtures.SumGas(_simulation, 0, RoomSize, AtmosConstants.Plasma));
+            Assert.AreEqual(moles, _simulation.GetTotalMoles(), moles * 0.001f);
         }
 
         [Test]
@@ -200,8 +253,14 @@ namespace EditorTests.Atmospherics
             TileMapTestUtilities.BuildWalledRoom(_shuttle, 0, 0, RoomSize);
         }
 
-        private void BreachShuttle() =>
-            _shuttle.Map.ClearTileObject(new Vector3(4f, 0f, 2f), TileLayer.Turf, Direction.North);
+        private void BreachShuttle() => Open(_shuttle);
+
+        /// <summary>Takes the middle of a room's east wall out, where its dock is.</summary>
+        private static void Open(TileMapTestUtilities.MapContext room) =>
+            room.Map.ClearTileObject(new Vector3(4f, 0f, 2f), TileLayer.Turf, Direction.North);
+
+        private static TileSeam Seam() => new(new TileEdge(new TileCoord(ShuttleId, 4, 2), Direction.East),
+            new TileEdge(new TileCoord(TileMapRegistry.StationId, 4, 2), Direction.East));
 
         private void Tick(int ticks)
         {

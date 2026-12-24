@@ -37,5 +37,12 @@ namespace SS3D.Systems.Atmospherics
             _simulation.UpdateCell(coord);
             _simulation.ActivateRegion(coord, 1);
         }
+
+        /// <summary>A dock joined or cut: both its cells have other neighbours, and start from rest.</summary>
+        public void OnSeamChanged(TileSeam seam)
+        {
+            _simulation.UpdateCell(seam.A.Tile);
+            _simulation.UpdateCell(seam.B.Tile);
+        }
     }
 }

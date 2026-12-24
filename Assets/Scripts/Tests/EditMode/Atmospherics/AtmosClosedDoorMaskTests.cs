@@ -84,7 +84,7 @@ namespace EditorTests.Atmospherics
             {
                 var coord = new TileCoord(0, x, z);
                 using var links = new NativeArray<AtmosNeighbours>(_index.Count, Allocator.Temp);
-                AtmosNeighbourBuilder.RebuildNeighbours(_index[coord], coord, _index, this, links);
+                AtmosNeighbourBuilder.RebuildNeighbours(_index[coord], coord, _index, this, new TileSeams(), links);
                 return links[_index[coord]];
             }
 

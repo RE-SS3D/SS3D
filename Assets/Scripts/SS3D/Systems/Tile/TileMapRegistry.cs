@@ -19,6 +19,9 @@ namespace SS3D.Systems.Tile
 
         public IEnumerable<TileMap> All => _maps.Values;
 
+        /// <summary>Where a docked shuttle's map is joined to the station's.</summary>
+        public TileSeams Seams { get; } = new();
+
         /// <summary>Moves on with every map's <see cref="TileMap.StructureVersion"/>, for what is kept until a tile changes anywhere.</summary>
         public int StructureVersion
         {
@@ -119,7 +122,11 @@ namespace SS3D.Systems.Tile
             }
         }
 
-        public void Remove(int mapId) => _maps.Remove(mapId);
+        public void Remove(int mapId)
+        {
+            _maps.Remove(mapId);
+            Seams.CutAll(mapId);
+        }
 
         public void AddClientPlaced(PlacedTileObject placed)
         {

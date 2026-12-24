@@ -215,10 +215,12 @@ namespace SS3D.Systems.Atmospherics
                 gasTypeCount,
                 specificHeats,
                 molarMasses,
-                AtmosGasReactions.ForServer(reagents));
+                AtmosGasReactions.ForServer(reagents),
+                tileSubSystem.Maps.Seams);
             LooseBodies = new AtmosLooseBodies();
             _tileObserver = new AtmosTileObserver(_simulation);
             tileSubSystem.Maps.AddObserver(_tileObserver);
+            tileSubSystem.Maps.Seams.Changed += _tileObserver.OnSeamChanged;
 
             _pipeRegistry = new GasPipeNetworkRegistry(gasTypeCount, specificHeats);
             foreach (TileMap map in tileSubSystem.Maps.All)
@@ -286,8 +288,12 @@ namespace SS3D.Systems.Atmospherics
             Channel.ResetPhase();
             LastTickMilliseconds = 0f;
             SubSystems.TryGet(out TileSubSystem tileSubSystem);
-            if (_tileObserver != null)
-                tileSubSystem?.Maps.RemoveObserver(_tileObserver);
+            if (_tileObserver != null && tileSubSystem != null)
+            {
+                tileSubSystem.Maps.RemoveObserver(_tileObserver);
+                tileSubSystem.Maps.Seams.Changed -= _tileObserver.OnSeamChanged;
+            }
+
             if (_pipeObserver != null)
                 tileSubSystem?.Maps.RemoveObserver(_pipeObserver);
 

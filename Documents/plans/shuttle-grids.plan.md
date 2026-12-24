@@ -34,7 +34,7 @@ todos:
     status: completed
   - id: grid-docking
     content: "blind — dock ports, the draw-in to an exact fit, and the hatch link: walking, air, reach and sight pass through; undocking cuts it"
-    status: pending
+    status: completed
   - id: grid-visuals
     content: "blind, checked on the rig — vision, floor paint, scorch, gas, liquids and wall fades work on a turned, moving grid"
     status: pending
@@ -103,6 +103,8 @@ None open. Settled 2026-12-24: evacuation waits for this; shuttles turn freely; 
 | 14 | The owner decides floating itself while on or beside a grid; elsewhere it stays the server's call | adaptation | Waiting a round trip walked the body straight on past a turning deck's edge, then corrected it by 0.6 m |
 | 15 | One atmos simulation holds the chunks of every map, not one per grid | adaptation | Cells are found by map id and chunk, so grids share the tick, the ledger and the patches with no code of their own. Gas on a client is drawn for the station only until `grid-visuals`; wind aboard is kept apart from the atlas |
 | 16 | A room, a circuit and a disposal line never span two maps. Rooms aboard aren't painted or saved with the station; the APCs of a shuttle make them | adaptation | Maps never merge (decision 9 lets nothing but walking, air, reach and sight across) |
+| 17 | A hatch draws in within 3 m and 20° of a dock, over at most 2 s, to an exact whole-tile, quarter-turn fit. Anything built in the way ends it | taste | `shuttles.md` §3; the numbers are first guesses |
+| 18 | Across a docked hatch the two cells even out their gas; there is no flow over the edge, so felt wind on those two tiles is about half | adaptation | The solver's edges join cells of one map. Walls and doors still close the seam |
 
 ## Phase 1: prototype (a gate)
 
