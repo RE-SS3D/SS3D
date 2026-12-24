@@ -55,7 +55,10 @@ A round ends when one canonical thing becomes true, mirroring the single-trigger
   (Nuclear Operatives: `antagonist-content.md` §6).
 - **The round timer elapses** — every round has one, set by the server's round length
   (`round-config.md` §2). Everyone is warned at five minutes and one minute left, and an admin can add
-  time (`admin-tools.md` §6). A bounded fallback so a stalled round still concludes; the gamemode
+  time (`admin-tools.md` §6). **It waits for a called shuttle** (owner, 2026-12-24): from the call until the
+  shuttle reaches CentCom or is recalled, the timer can't end the round and its warnings are skipped, so a crew
+  that called in time isn't cut off in flight. A recall after time has run out ends the round on the spot.
+  A bounded fallback so a stalled round still concludes; the gamemode
   decides what a timeout means for its outcome. A gamemode may set its own length in a later pass.
 - **An admin ends it** — an out-of-band manual end, always available, invoked through `admin-tools.md` §6.
 - **The evacuation shuttle completes its journey** — arrives at CentCom (`shuttles.md`). This is the
@@ -107,8 +110,8 @@ already flown, and no new call is taken until it is back (/tg/ `shuttle.dm`).
 
 **The dock is kept clear.** Whoever or whatever is loose in the shuttle's space when it arrives is pushed
 out of the way unharmed, and anything built there is removed; the arrival is never held up. In /tg/ the
-shuttle gibs whoever stands there (`shuttle_move_callbacks.dm`), which works when people see it coming.
-This one simply appears (`shuttles.md` §1), so the first anyone would know of the danger is their death.
+shuttle gibs whoever stands there (`shuttle_move_callbacks.dm`). Here nothing a shuttle runs into is harmed
+until shuttles have collisions (`shuttles.md` §6).
 
 **2. Departure countdown.** Once docked, a shorter countdown runs while the crew board. It can't be
 recalled — the shuttle is here. It leaves when the countdown ends, whatever is going on: it doesn't
@@ -130,7 +133,7 @@ transit simply isn't alive at that check, the same as anywhere else death is che
 (`health.md` §4). The round goes on during the transit, aboard and on the station, and anything else in
 §2 can still end it first.
 
-In the first pass the transit is scripted, and the first shuttle simply appears docked (`shuttles.md` §1): nobody can steer, hijack or crash the
+In the first pass the shuttle flies a set route by itself (`shuttles.md` §1): nobody can steer, hijack or crash the
 shuttle on the way. A hijacked evac run is a later pass (`shuttles.md` §9).
 
 ## 4. The reveal

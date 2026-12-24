@@ -25,7 +25,7 @@ isProject: false
 
 # Shuttle System Design
 
-> Superseded, never started. The first shuttle is [evacuation-shuttle.plan.md](../../plans/evacuation-shuttle.plan.md), on the station's own map (owner, 2026-12-23). The multi-map frame below is still a candidate for shuttles that really fly.
+> Superseded, never started. Its core idea, a map per shuttle with its own frame, lives on in [shuttle-grids.plan.md](../../plans/shuttle-grids.plan.md) (owner, 2026-12-24); the quarter-turn steps and the docked-only first phase don't.
 
 ## Current state
 

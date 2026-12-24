@@ -18,10 +18,15 @@ Three rules fall out of that, extending the project's recurring threads:
 
 ### First pass
 
-The physics in §2–§6 is the eventual goal, not the first pass. Moving a whole tilemap through space under real collision touches the station's fixed grids for air, power and networking all at once. So the first pass is the one SS13 itself uses:
+**A shuttle is a moving grid from the start** (owner, 2026-12-24): its own tiles, moving smoothly through space as one thing, as in SS14. SS13's way, copying or shifting a block of station tiles, isn't used even for the first shuttle, because nothing built on it would carry over to shuttles that fly. This replaces the thinner first shuttle of 2026-12-23, which only appeared at the dock. What comes in which order:
 
-- **The evacuation shuttle moves on a scripted route.** It docks at the station, and when it departs it travels through a "transit" stretch to CentCom on a fixed path and schedule. Nobody steers it, it can't collide with anything, and it can't be hijacked.
-- **It starts even thinner** (owner, 2026-12-23). The very first shuttle doesn't have to be seen flying: it appears docked when the arrival countdown ends, people board, it leaves, and the round ends when it reaches CentCom. The call, both countdowns and the escape roster work in full from the start (`round-end.md` §3); the visible approach and transit follow.
+1. **The evacuation shuttle flies itself.** It is seen coming in, docks, takes people aboard, undocks and flies off to CentCom on a set route. Nobody steers it and it can't be hijacked.
+2. **The helm** (§5): someone aboard flies it.
+3. **Collisions** (§6). Until then a shuttle that runs into something just stops against it, and nothing is damaged.
+4. **Shuttles the crew build themselves**, and the other types in §10.
+
+For the first shuttle:
+
 - **Its walls take damage like the station's** — per tile, through the same structural stages (`explosives-destruction.md` §3).
 - **Nothing ends a round by destroying the shuttle** in this pass; the round ends when it arrives (`round-end.md` §3).
 - **It is the same shuttle throughout.** A hole blown in it at the dock is still there in transit, and so are its air, its doors, its lockers' contents and whoever is lying on the floor. People move, fight and work aboard as they would on the station.
@@ -30,7 +35,7 @@ The physics in §2–§6 is the eventual goal, not the first pass. Moving a whol
 - **Its gravity follows the station's** until it gets its own.
 - **The hatch shuts and bolts on departure**, powered or not, moving whoever stands in it inside. A hatch that has been destroyed stays open.
 
-A generator aboard, manual flight, the open helm, collisions, cargo and mining shuttles, the Nuclear Operative shuttle and escape pods are later passes (§12).
+A generator aboard, cargo and mining shuttles, the Nuclear Operative shuttle and escape pods are later passes too (§12).
 
 ## 2. What a shuttle physically is
 
@@ -45,6 +50,8 @@ A shuttle is a real object — a root transform carrying its own rigidbody and i
 ## 3. Docking
 
 **Docking ports** are physical objects, one or more per shuttle and per station dock, each with a defined connection point and orientation. A dock resolves when a shuttle's port physically aligns with a station port within a tolerance — reuses the same "concrete, checkable precondition" shape as defib pad placement (`death-cloning-respawn.md` §3) or an armor seal's coverage check (`armor.md` §3), not a hidden roll.
+
+**A docked shuttle sits square with the station**, tile against tile, so the floor runs straight on through the hatch. Close enough to the port, it is drawn into that place smoothly. Away from a dock it can lie at any angle (§5).
 
 **Clamping and sealing is a short, real, interruptible timed action** once alignment holds — cycling the seam mechanically and atmospherically closed, the same kind of short timed action as wrenching or welding. A shuttle that drifts out of tolerance mid-clamp aborts the sequence rather than snapping into a broken half-docked state.
 
@@ -62,6 +69,8 @@ Most shuttles default to this. A route is an authored sequence of waypoints betw
 
 **Control is direct and continuous** — thrust and heading input, not point-and-click "fly to X." This is what makes manual flight meaningfully different from autopilot rather than a fancier way to trigger the same route, and it's what gives crashing a real skill dimension worth the risk of taking control at all.
 
+**A shuttle turns freely, to any heading** (owner, 2026-12-24), as in SS14, where the console shows an orientation and an angular velocity (`Resources/Locale/en-US/shuttles/console.ftl`), thrusters push it along and a gyroscope turns it (`Resources/ServerInfo/Guidebook/Engineering/Shuttlecraft.xml`). It doesn't turn in quarter steps.
+
 **Momentum, bounded rather than fully Newtonian.** Zero-drag, frictionless rotation reads as simulator-grade flight-model work this project isn't scoping into, and would fight the "approachable, station-sim" register everything else here has kept. Recommend real momentum on thrust (so a heavy shuttle genuinely carries speed and a bad approach genuinely overshoots) with a soft velocity cap and mild stabilizing damping — justified in-fiction the same way SS13/14 already justify it, as inertial dampeners doing normal background work, not a special ability. This keeps controls learnable while leaving real, felt consequences for pushing them too hard. Flagged here as a recommendation, not locked.
 
 **Handing control back:** stepping away from the console, or an explicit "engage autopilot" action, returns the shuttle to automated behavior, which recomputes a route from wherever the shuttle currently is. Both states — autopilot and manual — drive the identical underlying movement/collision system per §1; nothing about §6's damage resolution cares which one was in control at the moment of impact.
@@ -69,6 +78,8 @@ Most shuttles default to this. A route is an authored sequence of waypoints betw
 ## 6. Collision & damage
 
 **Hull damage is per tile, exactly like the station's.** A shuttle's walls go through the same Intact → Damaged → Cracked → Destroyed stages as any station wall (`explosives-destruction.md` §3). One structural model for everything with walls, not a second hull-integrity pool for shuttles.
+
+**Until collisions are in** (owner, 2026-12-24: they come after the helm), whatever is in a shuttle's way stops it, harmlessly.
 
 **Resolution on impact (later pass, with collisions):** relative velocity and mass at contact resolve to a real impact force, applied as structural force to the walls at the point of contact — the same way a blast applies it (`explosives-destruction.md` §2).
 
@@ -100,7 +111,7 @@ The evac shuttle is a shuttle instance on a scripted route between a station doc
 | Step | What happens | Shuttle state |
 |---|---|---|
 | 1 | The Captain calls the shuttle at the communications console (`round-end.md` §3) | Arrival countdown runs; the shuttle is still away |
-| 2 | The arrival countdown ends | The shuttle arrives on its route and docks at the station's evac dock |
+| 2 | The arrival countdown ends | The shuttle has flown in on its route, in sight of the station, and docks at the evac dock at that moment |
 | 3 | The departure countdown runs; crew board | Docked, doors open |
 | 4 | Departure — the point of no return | Doors close, the shuttle undocks and leaves along its route; the escape roster is locked |
 | 5 | Transit | The shuttle travels its fixed path; nobody can steer or board it |
@@ -139,9 +150,9 @@ None of these need a new system — they're the same shuttle framework with diff
 ## 12. Out of scope for this pass
 
 - Round-end's call/timer/point-of-no-return logic itself — defined in `round-end.md` §3
-- **Later passes after the first pass (§1):** free movement with real physics (§2), autopilot obstacle handling (§4), manual piloting and the open helm (§5), collisions (§6), shore power (§7), cargo, mining and Nuclear Operative shuttles and escape pods (§10)
+- **Later passes after the first pass (§1):** manual piloting and the open helm (§5), autopilot obstacle handling (§4), collisions (§6), crew-built shuttles, shore power (§7), cargo, mining and Nuclear Operative shuttles and escape pods (§10)
 - Exact numeric values — thrust, mass, integrity, impact-damage thresholds, velocity caps (a balancing pass, not a design decision)
-- Full physics/netcode implications of continuous shuttle movement and docking under multiplayer prediction (flagged in §5 as needing implementation-side confirmation)
+- Full physics/netcode implications of continuous shuttle movement and docking under multiplayer prediction (an implementation question)
 - Ship-to-ship weapons or shuttle combat (plausible for some gamemodes, not a base mechanic designed here)
 - Exact roster of shuttle types beyond the sketches in §10
 - Destination content itself (asteroid fields, exploration sites) — map/content authoring, not a mechanic

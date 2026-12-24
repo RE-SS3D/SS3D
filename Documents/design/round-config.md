@@ -21,7 +21,7 @@ A **Server Settings** screen, open to Administrators (`admin-tools.md` §2), hol
   - **Extended** — no antagonists; a quiet station round.
   - **A named mode** (e.g. Nuclear Emergency) — that mode, announced openly.
 - **Map** — which station the next round loads.
-- **Round length** — the hard time limit for a round (`round-end.md` §2). A server setting, the same for every mode in this pass; a gamemode may override it in a later pass.
+- **Round length** — the time limit for a round (`round-end.md` §2). Only an evacuation that has already been called can run past it, by minutes. A server setting, the same for every mode in this pass; a gamemode may override it in a later pass.
 - **Round start** — whether rounds start on their own, how many players must be connected before the countdown runs, and how long it is (`lobby.md` §7).
 - **Minimum operatives** — the fewest operatives a Nuclear Operatives round will run with (§3).
 - **Player cap** — how many players can be connected at once (`networking.md` §5).
