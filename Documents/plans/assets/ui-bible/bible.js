@@ -5524,6 +5524,25 @@
             code: ['Not in the game. The plan is `Documents/plans/chemist-medicines.plan.md`.'],
         },
         {
+            id: 'map-editor-templates', rev: '2026-12-24', area: 'map editor',
+            title: 'Map editor: a Templates tool for rooms and shuttles',
+            asked: 'We just merged my tool to save room templates, We can expand that to house the shuttles too, I want a better UI for it and its own button on the top instead of being a sub-menu on the select tool',
+            changed: [
+                ['Where it is', 'A panel under the Select tool', 'Its own tool, after Room, key 6. Its templates take the library’s place while it is on'],
+                ['What it holds', 'Rooms', 'Rooms and Shuttles, the two tabs of the rail; the kinds each holds are sub-tabs in their own colours'],
+                ['A template', 'A small tile map, one px per tile', 'A card: name in its kind’s colour, a picture from above, the size; a shuttle’s seats. A star marks an official one'],
+                ['Placing', 'Hold and drop from the panel', 'Click a card, click the map. Its outline is the hull’s, so a shuttle doesn’t cover the space around it. R turns'],
+                ['Saving', 'A name field under Select', 'Drag a box: name, room or shuttle, kind. A shuttle needs a docking door: found when there is one, clicked on the map when there are several. A box drawn with Select comes along on 6'],
+                ['Changing one', 'Replace and Delete on the panel', 'Rename, save over and delete on the card itself; delete asks once. Official ones can’t be changed in a player build'],
+            ],
+            look: [['Map editor, “redraw”: the Templates row of scenes, or key 6 over the drawing', '#editor']],
+            decide: [
+                'A room’s kind is its department, read from the room the box covers. That is new: the plan only gave kinds to shuttles.',
+                'The star for official templates: white, at the end of the name.',
+            ],
+            code: ['Not in the game. The rules are at the end of `editor/map-editor-redraw.css`; the trees and the clicks are the Templates section of `map-editor.js`. Layouts are samples drawn for this page, not final shuttles. The pictures stand in for ones the game would render. Plan: `Documents/plans/shuttle-templates.plan.md`, PR 2.'],
+        },
+        {
             id: 'map-editor-library', rev: '2026-12-20', area: 'map editor',
             title: 'Map editor: a docked, colour-coded library',
             asked: 'the whole UI needs to be more color coded; the item names need to live inside the container, at the top; the “# objects” text can live next to the search bar on its left; the subcategories need color coding, the tab UI needs to be clearer; make the whole bottom part more like the categories style, not rounded at all, full-width not a floating panel; add a slider for the size of the item containers.',

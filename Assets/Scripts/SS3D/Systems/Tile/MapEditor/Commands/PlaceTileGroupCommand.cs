@@ -4,6 +4,7 @@ using SS3D.Systems.Persistence;
 using SS3D.Systems.Tile.GasMarkers;
 using SS3D.Systems.Tile.MapEditor.TileGroups;
 using SS3D.Systems.Tile.SpawnPoints;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace SS3D.Systems.Tile.MapEditor.Commands
@@ -11,7 +12,7 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
     /// <summary>
     /// Builds a saved <see cref="TileGroup"/> on the map, turned by quarter turns, over what is there
     /// (<see cref="CellLanding"/>, which joins a wall it lands on). Its empty cells clear their tiles too, unless
-    /// <see cref="MapEditorCommandDto.KeepUnderEmpty"/>. One undo takes it off and puts back what it replaced.
+    /// <see cref="MapEditorCommandDto.KeepUnderEmpty"/>. A shuttle brings its rooms, which need no power. One undo takes it off and puts back what it replaced.
     /// </summary>
     public sealed class PlaceTileGroupCommand : IMapEditorCommand, IReportsChange, IToastsResult
     {
@@ -22,6 +23,7 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
         private readonly bool _keepUnderEmpty;
         private readonly CellLanding _landing = new();
         private string _toast;
+        private IRoomMembershipChange _rooms;
 
         /// <param name="group">What to build; null when the group is gone, which the builder hears.</param>
         /// <param name="at">Where the group's pivot cell (<see cref="TileGroup.PivotOf"/>) goes.</param>
@@ -57,7 +59,7 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
 
             if (_group == null)
             {
-                _toast = "That tile group is gone.";
+                _toast = "That template is gone.";
                 return;
             }
 
@@ -96,6 +98,7 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
             _landing.Run(ctx, plan);
             _landing.Notify(ctx);
             Changed = _landing.Changed;
+            _rooms = _group.use == TileGroupUse.Shuttle && ctx.Rooms != null ? BringRooms(ctx.Rooms, turn) : null;
             if (missing > 0)
                 _toast = missing == 1 ? "Built without 1 object this map can't take." : $"Built without {missing} objects this map can't take.";
         }
@@ -105,8 +108,30 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
             if (!Changed || ctx.Map == null || ctx.Construction == null)
                 return;
 
+            _rooms?.Undo();
+            _rooms = null;
             _landing.Revert(ctx);
             _landing.Notify(ctx);
+        }
+
+        /// <summary>
+        /// The shuttle's rooms, on the cells they cover. Floor in none of them (a shuttle saved where no room was painted has
+        /// none at all) goes in one more, named after the shuttle, so everything aboard runs.
+        /// </summary>
+        private IRoomMembershipChange BringRooms(IMapEditorRooms rooms, GridTurn turn)
+        {
+            List<TileGroupRoom> brought = new(_group.rooms);
+            ushort rest = (ushort)(brought.Count + 1);
+            Dictionary<Vector2Int, ushort> cells = new();
+            foreach (TileGroupCell cell in _group.cells)
+            {
+                bool walkable = cell.kind is not (TileGroupCellKind.Empty or TileGroupCellKind.Wall or TileGroupCellKind.Window);
+                cells[turn.Cell(cell.cell)] = cell.room > 0 && cell.room < rest ? cell.room : walkable ? rest : (ushort)0;
+            }
+
+            if (cells.ContainsValue(rest))
+                brought.Add(new TileGroupRoom { name = _group.name });
+            return rooms.Bring(brought, cells);
         }
 
         /// <summary>Adds the group's tile objects; the count of those the game no longer has, or this map's wall set refuses.</summary>

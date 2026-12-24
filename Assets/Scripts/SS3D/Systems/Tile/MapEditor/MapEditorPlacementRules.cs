@@ -476,6 +476,18 @@ namespace SS3D.Systems.Tile.MapEditor
             }
         }
 
+        /// <summary>Adds every cell of the rectangle between two corner tiles.</summary>
+        public static void AddRectangle(ISet<Vector2Int> into, Vector2Int corner, Vector2Int oppositeCorner)
+        {
+            Vector2Int from = Vector2Int.Min(corner, oppositeCorner);
+            Vector2Int to = Vector2Int.Max(corner, oppositeCorner);
+            for (int y = from.y; y <= to.y; y++)
+            {
+                for (int x = from.x; x <= to.x; x++)
+                    into.Add(new Vector2Int(x, y));
+            }
+        }
+
         /// <summary>Cells in the rectangle between two corner tiles.</summary>
         public static int RectangleCellCount(Vector2Int corner, Vector2Int oppositeCorner) =>
             (Math.Abs(corner.x - oppositeCorner.x) + 1) * (Math.Abs(corner.y - oppositeCorner.y) + 1);

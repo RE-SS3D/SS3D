@@ -242,6 +242,13 @@ class Merge(unittest.TestCase):
         self.assertEqual(7, result.elements.get(("floor", 2, 2, "floorPaint")))
         self.assertEqual(4, json.loads(result.text)["schemaVersion"])
 
+    def test_a_room_setting_an_older_build_could_not_save_takes_the_base(self):
+        base = station(area(1, "Pod", needsNoPower=True), schema=10)
+        result = merged(base, station(area(1, "Escape pod"), schema=9), base)
+        self.assertTrue(result.clean)
+        self.assertEqual({"displayName": "Escape pod", "needsNoPower": True},
+                         {name: result.elements[("area", 1)][name] for name in ("displayName", "needsNoPower")})
+
     def test_a_setup_field_with_a_star_covers_every_key_it_starts(self):
         parts = {"key": "container:Parts", "json": "{}"}
         base = station(tile("SMES", 2, 2, setup=[parts]), schema=9)

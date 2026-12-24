@@ -6,6 +6,7 @@ using SS3D.Systems.Tile.FloorVisuals;
 using SS3D.Systems.Tile.GasMarkers;
 using SS3D.Systems.Tile.MapEditor;
 using SS3D.Systems.Tile.MapEditor.Commands;
+using SS3D.Systems.Tile.MapEditor.TileGroups;
 using SS3D.Systems.Tile.SpawnPoints;
 using System;
 using System.Collections.Generic;
@@ -280,6 +281,14 @@ namespace SS3D.Tests.EditMode
                 Last = rooms;
                 return new Change(this);
             }
+
+            public bool TryDescribe(ushort room, out TileGroupRoom described)
+            {
+                described = default;
+                return false;
+            }
+
+            public IRoomMembershipChange Bring(IReadOnlyList<TileGroupRoom> rooms, IReadOnlyDictionary<Vector2Int, ushort> cells) => null;
 
             private sealed class Change : IRoomMembershipChange
             {

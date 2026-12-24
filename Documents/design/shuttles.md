@@ -14,7 +14,7 @@ Three rules fall out of that, extending the project's recurring threads:
 
 1. **Automated and manual piloting are one mechanism, not two.** Both drive the identical movement/collision resolution; only the source of thrust/heading commands differs — a waypoint-following behavior versus direct player input. This is the same move stamina made treating exertion and oxy debt as one system with two regimes (`stamina.md` §1), not a parallel model.
 2. **A crash is a real collision, not a roll.** Impact force follows from real relative velocity and mass at the moment of contact — the same "physical, not RNG" line combat drew for accuracy and health drew for death (`combat.md` §1, `health.md` §1).
-3. **A shuttle's interior is Area, not a parallel space.** It doesn't need its own zone/damage/power system — it needs Area's existing model (tiles, APC ownership, per-tile data) attached to something that moves, the same "no parallel model" refrain that's run through every doc since the hacking interface (`area.md` §1).
+3. **A shuttle's interior is Area, not a parallel space.** It doesn't need its own zone/damage/power system — it needs Area's existing model (tiles, power, per-tile data) attached to something that moves, the same "no parallel model" refrain that's run through every doc since the hacking interface (`area.md` §1).
 
 ### First pass
 
@@ -73,11 +73,16 @@ Most shuttles default to this. A route is an authored sequence of waypoints betw
 
 ## 7. Power
 
-A shuttle's Areas draw from the shuttle's own APC, fed by the shuttle's own engine/generator — not the station grid. This needs no extension to Area's power model (`area.md` §5, "each area optionally owns one APC"); it's the same rule, just sourced from a different generator.
+As in SS13 (owner, 2026-12-24), most shuttles just have power. Their Areas are marked **needs no power** (`area.md` §5): lights, doors and consoles always work, with no APC, cable or generator aboard. Nobody has to wire up a shuttle that only flies for a few minutes.
 
-**Shore power at dock:** once clamped (§3), a shuttle's APC can additionally draw from the station grid through the connected Area, the same way any door-adjacent Area boundary already relates two power contexts — recharging or supplementing the shuttle's own supply while docked, dropping back to internal-only the moment it undocks.
+| Power | Shuttles |
+|---|---|
+| **Needs none** | Evacuation, arrivals, escape pods, cargo, the small mining shuttle, the Nuclear Operative shuttle |
+| **Makes its own** | The large mining shuttle, pirate ships, abandoned ships, and any shuttle the crew builds |
 
-**If shuttle power fails mid-flight**, the existing three-state Area lighting model (Normal / Emergency / Dark, `rendering-lighting.md` §4) applies to shuttle interiors exactly as it does to station ones — no new lighting behavior needed, just confirmation that shuttle Areas plug into the same Area → APC → lighting chain everything else already does.
+**A ship that makes its own power** works like a small station: an APC in its Area, fed by a generator aboard (`electricity.md` §4). If that fails, its lights go through the same Normal / Emergency / Dark states as a station room's (`rendering-lighting.md` §4).
+
+**The engines make no electricity**, and a docked shuttle doesn't draw from the station's grid.
 
 ## 8. HUD touchpoints
 
@@ -124,8 +129,8 @@ None of these need a new system — they're the same shuttle framework with diff
 | Route obstacle detection | Station and shuttle geometry along the route |
 | Hull breach | Atmospherics (black box, decoupled per `area.md` §4) |
 | Impact damage to crew | Per-limb damage (`health.md` §2); knockdown (`combat.md` §5) |
-| Shuttle power, shore power at dock | Area → APC derivation (`area.md` §5) |
-| Power loss lighting behavior | Existing three-state Area lighting model (`rendering-lighting.md` §4) |
+| Shuttle power | Areas that need no power; Area → APC for ships that make their own (`area.md` §5) |
+| Power loss lighting, on ships that make their own power | Existing three-state Area lighting model (`rendering-lighting.md` §4) |
 | Helm console screen | Replaces the HUD (`main-hud.md` §4) |
 | Helm/area access gating | Existing ID/access system (`area.md` §5) |
 | Camera network | Area's stable-id camera grouping (`area.md` §5) — confirmed compatible, no change needed |
@@ -134,7 +139,7 @@ None of these need a new system — they're the same shuttle framework with diff
 ## 12. Out of scope for this pass
 
 - Round-end's call/timer/point-of-no-return logic itself — defined in `round-end.md` §3
-- **Later passes after the first pass (§1):** free movement with real physics (§2), autopilot obstacle handling (§4), manual piloting and the open helm (§5), collisions (§6), shore power (§7), cargo, mining and Nuclear Operative shuttles and escape pods (§10)
+- **Later passes after the first pass (§1):** free movement with real physics (§2), autopilot obstacle handling (§4), manual piloting and the open helm (§5), collisions (§6), ships that make their own power (§7), cargo, mining and Nuclear Operative shuttles and escape pods (§10)
 - Exact numeric values — thrust, mass, integrity, impact-damage thresholds, velocity caps (a balancing pass, not a design decision)
 - Full physics/netcode implications of continuous shuttle movement and docking under multiplayer prediction (flagged in §5 as needing implementation-side confirmation)
 - Ship-to-ship weapons or shuttle combat (plausible for some gamemodes, not a base mechanic designed here)

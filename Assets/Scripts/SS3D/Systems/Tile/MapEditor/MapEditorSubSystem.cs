@@ -53,6 +53,7 @@ namespace SS3D.Systems.Tile.MapEditor
 
         private readonly MapEditorViewModel _viewModel = new();
         private MapEditorSelectTool _selectTool;
+        private MapEditorTemplateTool _templateTool;
         private MapEditorGameplayHud _gameplayHud;
         private readonly MapEditorCatalog _catalog = new();
         private readonly MapEditorSession _session = new();
@@ -301,6 +302,8 @@ namespace SS3D.Systems.Tile.MapEditor
             _mapEditorHandle = null;
             _areaOverlay.Dispose();
             _selectTool?.Dispose();
+            _templateTool?.Dispose();
+            _viewModel.TileGroups.Dispose();
             _systemsViewClient.Dispose();
             TeardownView();
             UnregisterDocument();
@@ -543,6 +546,7 @@ namespace SS3D.Systems.Tile.MapEditor
                 _lighting.Restore();
                 CancelAreaStroke();
                 _selectTool?.Clear();
+                _viewModel.TileGroups.Drop();
                 PaintTabs.Cancel();
                 _areaOverlay.SetVisible(false);
                 _systemsViewClient.Stop(_viewModel);
@@ -676,6 +680,8 @@ namespace SS3D.Systems.Tile.MapEditor
 
                 if (!ownInput && _viewModel.CurrentTool == MapEditorTool.Select)
                     (_selectTool ??= new MapEditorSelectTool(this, _viewModel, HandleSelectClick)).Update();
+                if (_viewModel.CurrentTool == MapEditorTool.Templates)
+                    (_templateTool ??= new MapEditorTemplateTool(this, _viewModel.TileGroups)).Update();
 
                 if (!ownInput && _viewModel.CurrentTool == MapEditorTool.Dropper && _controls.Place.WasPerformedThisFrame() && !MouseOverUI)
                     HandleDropperClick();
@@ -688,6 +694,7 @@ namespace SS3D.Systems.Tile.MapEditor
                 CancelAreaStroke();
                 PaintTabs.Cancel();
                 _selectTool?.Cancel();
+                _templateTool?.Cancel();
                 SetMouseOverUI(false);
             }
 
@@ -1005,11 +1012,8 @@ namespace SS3D.Systems.Tile.MapEditor
         {
             _view.CloseAreaProperties();
             CancelAreaStroke();
-            // The grid selection belongs to the select tool; leaving it lets go.
-            if (tool != MapEditorTool.Select)
-                _selectTool?.Clear();
-            else
-                _selectTool?.Cancel();
+            _viewModel.TileGroups.SwitchTool(tool, _selectTool?.SelectedCells);
+            _selectTool?.SwitchTool(tool);
             _viewModel.SetTool(tool);
             if (tool == MapEditorTool.Room)
             {
@@ -1126,16 +1130,8 @@ namespace SS3D.Systems.Tile.MapEditor
             if (keyboard == null || IsChordModifierPressed(keyboard) || keyboard.altKey.isPressed || _selectTool?.TakesNumberKeys == true)
                 return;
 
-            if (keyboard.digit1Key.wasPressedThisFrame || keyboard.numpad1Key.wasPressedThisFrame)
-                OnToolSelected(MapEditorTool.Edit);
-            else if (keyboard.digit2Key.wasPressedThisFrame || keyboard.numpad2Key.wasPressedThisFrame)
-                OnToolSelected(MapEditorTool.Select);
-            else if (keyboard.digit3Key.wasPressedThisFrame || keyboard.numpad3Key.wasPressedThisFrame)
-                OnToolSelected(MapEditorTool.Dropper);
-            else if (keyboard.digit4Key.wasPressedThisFrame || keyboard.numpad4Key.wasPressedThisFrame)
-                OnToolSelected(MapEditorTool.Delete);
-            else if (keyboard.digit5Key.wasPressedThisFrame || keyboard.numpad5Key.wasPressedThisFrame)
-                OnToolSelected(MapEditorTool.Room);
+            if (MapEditorToolKeys.Pressed(keyboard) is { } tool && (tool != MapEditorTool.Templates || _viewModel.CanUseTemplates))
+                OnToolSelected(tool);
         }
 
         private static bool IsChordModifierPressed(Keyboard keyboard) =>
@@ -1237,6 +1233,7 @@ namespace SS3D.Systems.Tile.MapEditor
         {
             ClearAreaSelection();
             _selectTool?.Clear();
+            _viewModel.TileGroups.Drop();
             // Immediate local feedback — TargetToast only runs if the ServerRpc auth path succeeds.
             _viewModel.ShowToast($"Loading {StationMaps.Describe(name)}…");
             _toastTimer = 1.6f;
@@ -1296,6 +1293,7 @@ namespace SS3D.Systems.Tile.MapEditor
         {
             ClearAreaSelection();
             _selectTool?.Clear();
+            _viewModel.TileGroups.Drop();
             _lastQuickSaveName = null;
             _viewModel.SaveMapName = "Untitled Map";
             RpcNewMap(LocalConnection);
@@ -1376,7 +1374,7 @@ namespace SS3D.Systems.Tile.MapEditor
             MapEditorLayerVisibility.Sync(_viewModel);
             if (_viewModel.CurrentTool != MapEditorTool.Room)
             {
-                OnToolSelected(_viewModel.CurrentTool);
+                OnToolSelected(_viewModel.CurrentTool == MapEditorTool.Templates ? MapEditorTool.Edit : _viewModel.CurrentTool);
             }
             else if (TakesOwnInput)
             {

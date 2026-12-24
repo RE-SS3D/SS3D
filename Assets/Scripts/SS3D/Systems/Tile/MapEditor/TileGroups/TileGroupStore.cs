@@ -9,8 +9,10 @@ using UnityEngine;
 namespace SS3D.Systems.Tile.MapEditor.TileGroups
 {
     /// <summary>
-    /// The saved tile groups: one JSON file each in <see cref="PersistencePaths.TileGroups"/>, on the machine that runs the
-    /// server, as its maps are. No map refers to them and they refer to none.
+    /// The saved tile groups (the editor's templates): one JSON file each on the machine that runs the server, as its maps
+    /// are. No map refers to them and they refer to none. The server's own are in <see cref="PersistencePaths.TileGroups"/>;
+    /// the official ones, which ship with the game, in <see cref="PersistencePaths.OfficialTemplates"/>, and change only in
+    /// the Unity Editor. A name is one template: an official one hides a server's own that is called the same.
     /// </summary>
     public static class TileGroupStore
     {
@@ -36,13 +38,20 @@ namespace SS3D.Systems.Tile.MapEditor.TileGroups
             return result.Length == 0 ? null : result;
         }
 
-        /// <summary>Writes the group under its name, over one already called that.</summary>
-        public static bool Save(TileGroup group)
+        /// <summary>Whether this server may change what ships with the game: only from the Unity Editor.</summary>
+        public static bool CanEditOfficial => UnityEngine.Application.isEditor;
+
+        /// <summary>Writes the group under its name, over one already called that (an official one stays official).</summary>
+        public static bool Save(TileGroup group, out string refusal)
         {
             string name = CleanName(group?.name);
-            if (name == null)
+            refusal = "Give the template a name first.";
+            if (name == null || IsLocked(name, out refusal))
                 return false;
 
+            refusal = "The template could not be written to disk.";
+            // Typed in another case it is still the same template: files on Windows don't tell the two apart.
+            name = StoredName(PersistencePaths.OfficialTemplates, name) ?? StoredName(PersistencePaths.TileGroups, name) ?? name;
             group.name = name;
             return LocalStorage.SaveObject(PathOf(name), group, overwrite: true);
         }
@@ -62,19 +71,69 @@ namespace SS3D.Systems.Tile.MapEditor.TileGroups
 
                 // The file's name is the group's, so a renamed or copied file works.
                 group.name = clean;
+                group.official = IsOfficial(clean);
                 return group;
             }
             catch (ArgumentException exception)
             {
-                Log.Warning(typeof(TileGroupStore), "Tile group {name} can't be read: {error}", Logs.ServerOnly, clean, exception.Message);
+                Log.Warning(typeof(TileGroupStore), "Template {name} can't be read: {error}", Logs.ServerOnly, clean, exception.Message);
                 return null;
             }
         }
 
-        public static bool Delete(string name)
+        public static bool IsOfficial(string name) => StoredName(PersistencePaths.OfficialTemplates, name) != null;
+
+        public static bool Exists(string name) => IsOfficial(name) || StoredName(PersistencePaths.TileGroups, name) != null;
+
+        /// <summary>Gives a template another name, in the folder it is in.</summary>
+        public static bool Rename(string from, string to, out string refusal)
+        {
+            string old = CleanName(from);
+            string name = CleanName(to);
+            if (!CanChange(old, out refusal))
+                return false;
+
+            if (name == null || (Exists(name) && !string.Equals(old, name, StringComparison.OrdinalIgnoreCase)))
+            {
+                refusal = name == null ? "Give the template a name first." : $"There is already a template called \"{name}\".";
+                return false;
+            }
+
+            if (old != name)
+                LocalStorage.RenameFile(PathOf(old), FolderOf(old) + "/" + name);
+            return true;
+        }
+
+        /// <summary>Makes a template official (it ships with the game once committed), or the server's own again.</summary>
+        public static bool SetOfficial(string name, bool official, out string refusal)
         {
             string clean = CleanName(name);
-            if (clean == null || !LocalStorage.FolderAlreadyContainsName(PersistencePaths.TileGroups, clean))
+            if (!CanChange(clean, out refusal))
+                return false;
+
+            refusal = "Official templates change only in the Unity Editor.";
+            if (!CanEditOfficial)
+                return false;
+
+            if (IsOfficial(clean) == official)
+                return true;
+
+            // Written and only then removed, so nothing is lost when the other folder can't be written to; saving makes the folder.
+            TileGroup group = Load(clean);
+            string old = PathOf(clean);
+            string target = (official ? PersistencePaths.OfficialTemplates : PersistencePaths.TileGroups) + "/" + clean;
+            refusal = "The template could not be written to disk.";
+            if (group == null || !LocalStorage.SaveObject(target, group, overwrite: true))
+                return false;
+
+            LocalStorage.DeleteFile(old);
+            return true;
+        }
+
+        public static bool Delete(string name, out string refusal)
+        {
+            string clean = CleanName(name);
+            if (!CanChange(clean, out refusal))
                 return false;
 
             LocalStorage.DeleteFile(PathOf(clean));
@@ -85,17 +144,48 @@ namespace SS3D.Systems.Tile.MapEditor.TileGroups
         public static List<TileGroup> LoadAll()
         {
             List<TileGroup> groups = new();
-            foreach (string file in LocalStorage.GetAllObjectsNameInFolder(PersistencePaths.TileGroups))
+            HashSet<string> seen = new(StringComparer.OrdinalIgnoreCase);
+            foreach (string folder in new[] { PersistencePaths.OfficialTemplates, PersistencePaths.TileGroups })
             {
-                string name = System.IO.Path.GetFileNameWithoutExtension(file);
-                if (CleanName(name) == name && Load(name) is { } group)
-                    groups.Add(group);
+                foreach (string file in LocalStorage.GetAllObjectsNameInFolder(folder))
+                {
+                    string name = System.IO.Path.GetFileNameWithoutExtension(file);
+                    if (CleanName(name) == name && seen.Add(name) && Load(name) is { } group)
+                        groups.Add(group);
+                }
             }
 
             groups.Sort((a, b) => string.Compare(a.name, b.name, StringComparison.OrdinalIgnoreCase));
             return groups;
         }
 
-        private static string PathOf(string name) => PersistencePaths.TileGroups + "/" + name;
+        /// <summary>The spelling of <paramref name="name"/> in <paramref name="folder"/>; null when it isn't there.</summary>
+        private static string StoredName(string folder, string name)
+        {
+            foreach (string file in LocalStorage.GetAllObjectsNameInFolder(folder))
+            {
+                string stored = System.IO.Path.GetFileNameWithoutExtension(file);
+                if (string.Equals(stored, name, StringComparison.OrdinalIgnoreCase))
+                    return stored;
+            }
+
+            return null;
+        }
+
+        private static bool CanChange(string name, out string refusal)
+        {
+            refusal = "That template is already gone.";
+            return name != null && Exists(name) && !IsLocked(name, out refusal);
+        }
+
+        private static bool IsLocked(string name, out string refusal)
+        {
+            refusal = "That template ships with the game and can't be changed here.";
+            return !CanEditOfficial && IsOfficial(name);
+        }
+
+        private static string FolderOf(string name) => IsOfficial(name) ? PersistencePaths.OfficialTemplates : PersistencePaths.TileGroups;
+
+        private static string PathOf(string name) => FolderOf(name) + "/" + name;
     }
 }

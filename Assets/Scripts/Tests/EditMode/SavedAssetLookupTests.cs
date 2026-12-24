@@ -102,9 +102,9 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
-        public void SchemaVersion_IsNine()
+        public void SchemaVersion_IsTen()
         {
-            Assert.AreEqual(9, PersistenceEnvelope.CurrentSchemaVersion, "schema 9 saves the parts a frame-built machine holds");
+            Assert.AreEqual(10, PersistenceEnvelope.CurrentSchemaVersion, "schema 10 saves which rooms need no power");
         }
 
         [Test]

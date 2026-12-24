@@ -582,6 +582,11 @@ namespace SS3D.Systems.Electricity
                 return _respectDevBypass && LightingDevBypass.IsActive;
             }
 
+            if (_hasArea && areaSubSystem.TryGetArea(_areaId, out AreaRecord room) && room.NeedsNoPower)
+            {
+                return true;
+            }
+
             if (areaSubSystem.TryGetEffectiveApcForDevice(device, out IApcChannelSource apc))
             {
                 return PowerGate.IsChannelEnabled(_consumer.Channel, apc.Channels);

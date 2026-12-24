@@ -1,3 +1,4 @@
+using SS3D.Systems.Tile.MapEditor.TileGroups;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -20,6 +21,15 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
         /// Call it once the floors stand where they are going to, as the retiring reads them.
         /// </summary>
         IRoomMembershipChange Assign(IReadOnlyDictionary<Vector2Int, ushort> rooms);
+
+        /// <summary>What <paramref name="room"/> is, for a template to bring along; false when there is none.</summary>
+        bool TryDescribe(ushort room, out TileGroupRoom described);
+
+        /// <summary>
+        /// Makes <paramref name="rooms"/>, none of them needing power, and gives each cell the one it names (counted from 1).
+        /// A name already on the map gets a number after it. Null when nothing changed.
+        /// </summary>
+        IRoomMembershipChange Bring(IReadOnlyList<TileGroupRoom> rooms, IReadOnlyDictionary<Vector2Int, ushort> cells);
     }
 
     /// <summary>One <see cref="IMapEditorRooms.Assign"/>, to take back.</summary>

@@ -24,8 +24,8 @@ namespace SS3D.Systems.Tile.MapEditor
                 RpcInspectSelectedArea(_selectedPaintAreaId, _viewModel.OpenPopover == "area", LocalConnection);
         }
 
-        private void OnAreaApplyRequested(Vector3 position, string roomName, string department, string ambience, string lighting, ulong access) =>
-            RpcApplyArea(_selectedPaintAreaId, roomName, department, ambience, lighting, access, LocalConnection);
+        private void OnAreaApplyRequested(Vector3 position, string roomName, string department, string ambience, string lighting, ulong access, bool needsNoPower) =>
+            RpcApplyArea(_selectedPaintAreaId, roomName, department, ambience, lighting, access, needsNoPower, LocalConnection);
 
         [AuthorityCheck(AuthorityKind.MapEditorPermission)]
         [ServerRpc(RequireOwnership = false)]
@@ -40,7 +40,7 @@ namespace SS3D.Systems.Tile.MapEditor
                 return;
             }
             _inspectedRooms[conn] = room;
-            TargetAreaProperties(conn, room.Id.Value, position, room.DisplayName, room.ParentTag, room.AmbienceProfileId, room.LightProfileId, room.DefaultRequiredAccess.Value, showEditor, useConstruct);
+            TargetAreaProperties(conn, room.Id.Value, position, room.DisplayName, room.ParentTag, room.AmbienceProfileId, room.LightProfileId, room.DefaultRequiredAccess.Value, room.NeedsNoPower, showEditor, useConstruct);
         }
 
         [AuthorityCheck(AuthorityKind.MapEditorPermission)]
@@ -55,13 +55,13 @@ namespace SS3D.Systems.Tile.MapEditor
                 return;
             }
             _inspectedRooms[conn] = room;
-            TargetAreaProperties(conn, room.Id.Value, Vector3.zero, room.DisplayName, room.ParentTag, room.AmbienceProfileId, room.LightProfileId, room.DefaultRequiredAccess.Value, showEditor);
+            TargetAreaProperties(conn, room.Id.Value, Vector3.zero, room.DisplayName, room.ParentTag, room.AmbienceProfileId, room.LightProfileId, room.DefaultRequiredAccess.Value, room.NeedsNoPower, showEditor);
         }
 
         [AuthorityCheck(AuthorityKind.MapEditorPermission)]
         [ServerRpc(RequireOwnership = false)]
         private void RpcApplyArea(ushort areaId, string roomName, string department, string ambience, string lighting, ulong access,
-            NetworkConnection conn = null)
+            bool needsNoPower, NetworkConnection conn = null)
         {
             if (!MapEditorPermissions.TryAuthorize(conn))
                 return;
@@ -89,16 +89,16 @@ namespace SS3D.Systems.Tile.MapEditor
             if (!_commandService.Execute(new EditAreaPropertiesCommand(areas, room,
                     roomName.Trim(), AreaDepartments.Normalize(department),
                     AmbienceProfileCatalog.Instance.TryGet(ambience, out AmbienceProfile profile) ? profile.Id : string.Empty,
-                    LightProfiles.Normalize(lighting), access), conn.ClientId))
+                    LightProfiles.Normalize(lighting), access, needsNoPower), conn.ClientId))
                 return;
             TargetSyncUndoState(conn, _commandService.UndoDepth, _commandService.RedoDepth, true);
             TargetToast(conn, "Room properties applied. Save the map to keep them.");
-            TargetAreaProperties(conn, room.Id.Value, Vector3.zero, room.DisplayName, room.ParentTag, room.AmbienceProfileId, room.LightProfileId, room.DefaultRequiredAccess.Value);
+            TargetAreaProperties(conn, room.Id.Value, Vector3.zero, room.DisplayName, room.ParentTag, room.AmbienceProfileId, room.LightProfileId, room.DefaultRequiredAccess.Value, room.NeedsNoPower);
         }
 
         [TargetRpc]
         private void TargetAreaProperties(NetworkConnection conn, ushort areaId, Vector3 position, string roomName,
-            string department, string ambience, string lighting, ulong access, bool showEditor = true, bool useConstruct = false)
+            string department, string ambience, string lighting, ulong access, bool needsNoPower, bool showEditor = true, bool useConstruct = false)
         {
             if (_active && IsRoomCategory)
             {
@@ -106,7 +106,7 @@ namespace SS3D.Systems.Tile.MapEditor
                 _viewModel.AreaRoomName = roomName;
                 _viewModel.AreaRoomId = areaId;
                 if (useConstruct) OnToolSelected(MapEditorTool.Edit);
-                if (showEditor) _view.ShowAreaProperties(position, roomName, department, access, ambience, lighting);
+                if (showEditor) _view.ShowAreaProperties(position, roomName, department, access, ambience, lighting, needsNoPower);
                 else _viewModel.NotifyChanged();
             }
         }

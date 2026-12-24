@@ -26,9 +26,11 @@ namespace SS3D.Systems.Tile.MapEditor.UI
     {
         public string AreaRoomName { get; set; } = "New room";
         public ushort AreaRoomId { get; set; }
-        public bool IsRoomCategory => CurrentSubcategory == MapEditorSubcategory.Rooms;
-        public bool IsFloorPaintCategory => CurrentSubcategory == MapEditorSubcategory.FloorPaint;
-        public bool IsWallPanelCategory => CurrentSubcategory == MapEditorSubcategory.WallPanels;
+        /// <summary>The templates stand in the library's place, so whichever tab was open behind them takes no input.</summary>
+        public bool ShowsTemplates => CurrentTool == MapEditorTool.Templates;
+        public bool IsRoomCategory => CurrentSubcategory == MapEditorSubcategory.Rooms && !ShowsTemplates;
+        public bool IsFloorPaintCategory => CurrentSubcategory == MapEditorSubcategory.FloorPaint && !ShowsTemplates;
+        public bool IsWallPanelCategory => CurrentSubcategory == MapEditorSubcategory.WallPanels && !ShowsTemplates;
 
         private WallPanelKind _wallPanelKind = WallPanelKind.Metal;
 
@@ -150,6 +152,8 @@ namespace SS3D.Systems.Tile.MapEditor.UI
         public void SetCapabilities(MapEditorCapabilities capabilities)
         {
             Capabilities = capabilities;
+            if (ShowsTemplates && !CanUseTemplates)
+                CurrentTool = MapEditorTool.Edit;
             if (!capabilities.Persistence && OpenPopover is "saveMenu" or "maps")
                 OpenPopover = null;
             // A tab remembered from an admin session can be one this player may not see.
@@ -171,8 +175,11 @@ namespace SS3D.Systems.Tile.MapEditor.UI
         /// <summary>The select tool's grid selection, for its hint.</summary>
         public int SelectedTileCount { get; set; }
 
-        /// <summary>The saved tile groups, and the one held for placing.</summary>
+        /// <summary>The saved templates, the one held for placing, and the box being saved.</summary>
         public MapEditorTileGroups TileGroups { get; } = new();
+
+        /// <summary>Templates are files on the server, for whoever may save maps there.</summary>
+        public bool CanUseTemplates => Capabilities.Persistence && !Capabilities.RestrictedPalette;
 
         /// <summary>Edits since the last save, load or new map: what the save chip beside the save button shows.</summary>
         public bool UnsavedChanges { get; private set; }
@@ -686,16 +693,16 @@ namespace SS3D.Systems.Tile.MapEditor.UI
                 return;
             }
 
+            if (CurrentTool == MapEditorTool.Templates)
+            {
+                SelectedObjectHint = TemplatesHint();
+                return;
+            }
+
             if (CurrentTool == MapEditorTool.Select)
             {
-                if (TileGroups.Held is { } held)
-                {
-                    SelectedObjectHint = $"{held.Name} — click to place over what's there — R turns — right-click puts it away";
-                    return;
-                }
-
                 SelectedObjectHint = SelectedTileCount > 0
-                    ? $"{(SelectedTileCount == 1 ? "1 tile" : SelectedTileCount + " tiles")} — drag to move over what's there, R turns — Del empties — Shift adds — right-click lets go"
+                    ? $"{(SelectedTileCount == 1 ? "1 tile" : SelectedTileCount + " tiles")} — drag to move over what's there, R turns — Del empties — Shift adds{(CanUseTemplates && SelectedTileCount > 1 ? " — 6 saves a template" : string.Empty)} — right-click lets go"
                     : "Drag a box to select — click to inspect";
                 return;
             }
@@ -715,6 +722,17 @@ namespace SS3D.Systems.Tile.MapEditor.UI
             SelectedObjectHint = SelectedAsset != null
                 ? "Select the Edit tool to place this object"
                 : "Choose an object from the library";
+        }
+
+        private string TemplatesHint()
+        {
+            if (TileGroups.Held is { } held)
+                return $"{held.Name} — click to place over what's there — R turns — Esc lets go";
+            if (TileGroups.Draft is { } draft)
+                return draft.Doors.Count > 1 && draft.Dock == null
+                    ? "Click the docking door — drag again to change the box — Esc closes"
+                    : "Drag again to change the box — Esc closes";
+            return TileGroups.Over is { } over ? $"Save over {over.Name} — drag a box" : "Pick a template — or drag a box to save one";
         }
 
         /// <summary>The room tool's hint: what it builds with, and how to change that.</summary>
