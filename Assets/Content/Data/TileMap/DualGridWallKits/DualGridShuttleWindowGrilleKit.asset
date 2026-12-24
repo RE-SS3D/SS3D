@@ -45,6 +45,23 @@ MonoBehaviour:
     _pane: {fileID: 0}
   - _frame: {fileID: 0}
     _pane: {fileID: 0}
+  _outsideFrames:
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
   _tileFrames:
   - {fileID: 6576576657026860730, guid: 01121afe82215f4489e74dfcc4cc1a40, type: 3}
   - {fileID: -8162485175552897431, guid: 01121afe82215f4489e74dfcc4cc1a40, type: 3}
@@ -122,6 +139,7 @@ MonoBehaviour:
   _doorCapEast: {fileID: -2218480816308083334, guid: 01121afe82215f4489e74dfcc4cc1a40, type: 3}
   _doorCapNorth: {fileID: 2538312163030044587, guid: 01121afe82215f4489e74dfcc4cc1a40, type: 3}
   _faceDepth: 0.16354781
+  _outsideFaceDepth: 0
 --- !u!43 &1952039216016387385
 Mesh:
   m_ObjectHideFlags: 0

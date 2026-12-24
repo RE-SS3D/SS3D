@@ -12,7 +12,7 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
     /// </summary>
     public static class DualGridWallMeshes
     {
-        private static readonly Dictionary<(DualGridWallKit Kit, uint Shape, bool Pane), Mesh> Cache = new();
+        private static readonly Dictionary<(DualGridWallKit Kit, uint Shape, bool Pane, byte Outside), Mesh> Cache = new();
 
         private static readonly Dictionary<(DualGridWallKit Kit, ushort Quarters, ushort Panels), Mesh> PanelCache = new();
 
@@ -257,10 +257,12 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
             return turned;
         }
 
-        public static Mesh Frame(DualGridWallKit kit, uint shape) => Get(kit, shape, false);
+        /// <summary>The frame for <paramref name="shape"/>; <paramref name="outside"/> has a bit per corner that faces outside a shuttle (<see cref="DualGridOutside"/>).</summary>
+        public static Mesh Frame(DualGridWallKit kit, uint shape, byte outside = 0) =>
+            Get(kit, shape, false, kit != null && kit.HasOutside ? outside : (byte)0);
 
         /// <summary>The glass for <paramref name="shape"/>, or null when the kit has none there (a steel kit, a filled top).</summary>
-        public static Mesh Pane(DualGridWallKit kit, uint shape) => Get(kit, shape, true);
+        public static Mesh Pane(DualGridWallKit kit, uint shape) => Get(kit, shape, true, 0);
 
         /// <summary>
         /// A see-through kit's height, as a share of the pieces' own: 5 mm under a 2 m wall. Where a wall caps itself
@@ -273,7 +275,7 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
         /// whole-tile frames draws the one its sides pick (<see cref="TileFrameOf"/>) with its quarters' frames, if it has any:
         /// the shuttle window's floor under its frame, or the grille under it in its set.
         /// </summary>
-        public static Mesh Build(DualGridWallKit kit, uint shape, bool pane)
+        public static Mesh Build(DualGridWallKit kit, uint shape, bool pane, byte outside = 0)
         {
             List<CombineInstance> parts = new(DualGridQuarterPicker.Corners * 2);
             Matrix4x4 sink = kit.Clear ? Matrix4x4.Scale(new Vector3(1f, ClearHeight, 1f)) : Matrix4x4.identity;
@@ -286,18 +288,19 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
             for (int corner = 0; corner < DualGridQuarterPicker.Corners; corner++)
             {
                 Matrix4x4 turn = sink * Matrix4x4.Rotate(Quaternion.Euler(0f, 90f * corner, 0f));
-                Add(parts, kit, DualGridQuarterPicker.At(shape, corner), pane, turn);
+                bool faces = (outside & (1 << corner)) != 0;
+                Add(parts, kit, DualGridQuarterPicker.At(shape, corner), pane, faces, turn);
 
                 // A door cap is a solid wall's end: at full height, over the sunk window it closes, and with no glass.
                 Matrix4x4 full = Matrix4x4.Rotate(Quaternion.Euler(0f, 90f * corner, 0f));
                 if (DualGridQuarterPicker.IsDoorCapEast(shape, corner))
                     AddMesh(parts, pane ? null : kit.DoorCapEast, full);
                 else if (DualGridQuarterPicker.HasCapEast(shape, corner))
-                    Add(parts, kit, DualGridQuarter.CapE, pane, turn);
+                    Add(parts, kit, DualGridQuarter.CapE, pane, faces, turn);
                 if (DualGridQuarterPicker.IsDoorCapNorth(shape, corner))
                     AddMesh(parts, pane ? null : kit.DoorCapNorth, full);
                 else if (DualGridQuarterPicker.HasCapNorth(shape, corner))
-                    Add(parts, kit, DualGridQuarter.CapN, pane, turn);
+                    Add(parts, kit, DualGridQuarter.CapN, pane, faces, turn);
             }
 
             if (parts.Count == 0)
@@ -361,27 +364,27 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
                 parts.Add(new CombineInstance { mesh = source, transform = turn });
         }
 
-        private static void Add(List<CombineInstance> parts, DualGridWallKit kit, DualGridQuarter quarter, bool pane, Matrix4x4 turn)
+        private static void Add(List<CombineInstance> parts, DualGridWallKit kit, DualGridQuarter quarter, bool pane, bool outside, Matrix4x4 turn)
         {
-            Mesh source = pane ? kit.PaneOf(quarter) : kit.FrameOf(quarter);
+            Mesh source = pane ? kit.PaneOf(quarter) : kit.FrameOf(quarter, outside);
             if (source != null)
                 parts.Add(new CombineInstance { mesh = source, transform = turn });
         }
 
-        private static Mesh Get(DualGridWallKit kit, uint shape, bool pane)
+        private static Mesh Get(DualGridWallKit kit, uint shape, bool pane, byte outside)
         {
             if (kit == null)
                 return null;
 
             // A stored null is a shape with nothing to draw (no glass); a destroyed mesh is built again.
-            if (Cache.TryGetValue((kit, shape, pane), out Mesh cached) && (ReferenceEquals(cached, null) || cached != null))
+            if (Cache.TryGetValue((kit, shape, pane, outside), out Mesh cached) && (ReferenceEquals(cached, null) || cached != null))
                 return cached;
 
-            Mesh mesh = Build(kit, shape, pane);
+            Mesh mesh = Build(kit, shape, pane, outside);
             if (mesh != null)
                 mesh.hideFlags = HideFlags.DontUnloadUnusedAsset | HideFlags.DontSave;
 
-            Cache[(kit, shape, pane)] = mesh;
+            Cache[(kit, shape, pane, outside)] = mesh;
             return mesh;
         }
     }

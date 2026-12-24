@@ -625,11 +625,9 @@ namespace SS3D.Systems.Tile
                 TileFootprint.NotifyStateChanged(this, placedObject, onlyMultiTile: true);
 
                 if (tileObjectSo.layer == TileLayer.Turf)
-                {
                     TileUnderfloorVisibility.RefreshUnderfloorForTurf(this, placedObject);
-                    if (!skipAdjacency)
-                        TurfNeighbours.RefreshBeside(this, placedObject);
-                }
+                if (!skipAdjacency && tileObjectSo.layer is TileLayer.Turf or TileLayer.Plenum)
+                    TurfNeighbours.RefreshBeside(this, placedObject);
             }
 
             return canBuild;

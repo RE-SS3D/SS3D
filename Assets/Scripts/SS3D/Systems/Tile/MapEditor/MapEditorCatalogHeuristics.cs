@@ -99,6 +99,7 @@ namespace SS3D.Systems.Tile.MapEditor
                         ? MapEditorSubcategory.WallsAndWindows
                         : MapEditorSubcategory.Machines,
                 TileLayer.Firelock => MapEditorSubcategory.Doors,
+                TileLayer.GlassPane => MapEditorSubcategory.WallsAndWindows,
                 TileLayer.Plenum => MapEditorSubcategory.Subfloor,
                 TileLayer.Wire => MapEditorSubcategory.Cables,
                 TileLayer.PipeLeft or TileLayer.PipeRight or TileLayer.PipeMiddle

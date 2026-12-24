@@ -31,6 +31,12 @@ namespace SS3D.Systems.Tile
         public byte BlockedEdges;
 
         /// <summary>
+        /// The sides a standing glass pane closes to anyone walking or flying, same bits (<see cref="GlassPaneRules"/>).
+        /// A cracked pane still stands here but lets air through, so it is missing from <see cref="BlockedEdges"/>.
+        /// </summary>
+        public byte PaneEdges;
+
+        /// <summary>
         /// Share of radiation the tile stops, 1 − /tg/'s <c>rad_insulation</c> (walls 0.3, reinforced 0.4, windows
         /// 0.1, reinforced windows 0.2, shut doors 0.3, girders 0.1). Stored as absorption so an empty cell's default
         /// lets everything through.

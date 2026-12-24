@@ -599,6 +599,9 @@ namespace SS3D.Systems.Tile.MapEditor.UI
                 || (layer == null && CurrentSubcategory == MapEditorSubcategory.WallMounts))
                 return "Point at a wall's side — drag a line — R turns — right-click deletes";
 
+            if (layer == TileLayer.GlassPane)
+                return "Point at a side of the tile — drag a line — R turns — right-click deletes";
+
             if (MapEditorPlacementRules.KindOf(SelectedAsset as TileObjectSo) == TurfKind.Door)
                 return "Click a wall or a gap in one — R turns — right-click deletes";
 

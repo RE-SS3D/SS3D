@@ -96,7 +96,11 @@ namespace SS3D.Systems.Tile.MapEditor
                     CollectTurf(locations, TileObjectGenericType.Floor, into);
                     break;
                 case MapEditorDeleteScope.WallTurf:
-                    CollectWalls(locations, pickedAssetName, into);
+                    // With the pane picked, only the one on the side aimed at.
+                    if (GlassPaneRules.IsPane(pickedAssetName))
+                        CollectWallMountFace(locations, TileLayer.GlassPane, direction, into);
+                    else
+                        CollectWalls(locations, pickedAssetName, into);
                     break;
                 case MapEditorDeleteScope.DoorTurf:
                     CollectTurf(locations, TileObjectGenericType.Door, into);
@@ -145,6 +149,9 @@ namespace SS3D.Systems.Tile.MapEditor
             if (GlassPanelRules.IsGrille(pickedAssetName))
                 return "grille";
 
+            if (GlassPaneRules.IsPane(pickedAssetName))
+                return "glass pane";
+
             return GlassPanelRules.IsGrilleGlass(pickedAssetName) ? "glass" : null;
         }
 
@@ -182,7 +189,8 @@ namespace SS3D.Systems.Tile.MapEditor
         /// Walls &amp; Windows: the walls on Turf and the grille, which is placed from this tab but stands on FurnitureBase.
         /// The piece picked in the library narrows it (owner, 2026-12-04: "if I select only the grille ... I should be able
         /// to remove only the grille, same with the glass"): the grille takes only grilles, the glass panel or shuttle window only walls.
-        /// Anything else, the set included, takes the glass first, then the grille, in one click.
+        /// Anything else, the set included, takes the glass first, then the grille, in one click, and every glass pane on
+        /// the tile's sides (<see cref="GlassPaneRules"/>).
         /// </summary>
         private static void CollectWalls(ITileLocation[] locations, string pickedAssetName, List<MapEditorDeleteTarget> into)
         {
@@ -191,6 +199,9 @@ namespace SS3D.Systems.Tile.MapEditor
 
             if (!GlassPanelRules.IsGrilleGlass(pickedAssetName))
                 CollectGrille(locations, into);
+
+            if (!GlassPanelRules.IsGrille(pickedAssetName) && !GlassPanelRules.IsGrilleGlass(pickedAssetName))
+                CollectLayer(locations, TileLayer.GlassPane, into);
         }
 
         private static void CollectGrille(ITileLocation[] locations, List<MapEditorDeleteTarget> into)

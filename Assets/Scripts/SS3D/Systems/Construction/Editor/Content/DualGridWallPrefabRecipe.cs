@@ -37,8 +37,8 @@ namespace SS3D.Systems.Construction.Editor
         public const string PanelChild = "PanelShell";
         public const string CharacterBufferChild = "CharacterBuffer";
 
-        private const string Palette = "Assets/Content/WorldObjects/World/Materials/Palette.mat";
-        private const string PaletteGlass = "Assets/Content/WorldObjects/World/Materials/PaletteGlass.mat";
+        internal const string Palette = "Assets/Content/WorldObjects/World/Materials/Palette.mat";
+        internal const string PaletteGlass = "Assets/Content/WorldObjects/World/Materials/PaletteGlass.mat";
         private const string FishNetPrefabs = "Assets/DefaultPrefabObjects.asset";
 
         private static readonly Kind[] Kinds =
@@ -114,7 +114,7 @@ namespace SS3D.Systems.Construction.Editor
 
                 TileObjectSo tile = RegisterTile(kind, source);
                 changed += WirePrefab(kind, kit, tile, copied) ? 1 : 0;
-                changed += RegisterFishNetPrefab(kind) ? 1 : 0;
+                changed += RegisterFishNetPrefab(kind.PrefabPath) ? 1 : 0;
                 Save(kit, tile, tile.PrefabAsset);
             }
 
@@ -179,14 +179,17 @@ namespace SS3D.Systems.Construction.Editor
                 DualGridQuarter quarter = (DualGridQuarter)i;
                 Mesh frame = null;
                 Mesh pane = null;
+                Mesh outside = null;
                 if (kind.MeshPrefix != null)
                 {
                     string name = kind.MeshPrefix + "Q_" + MeshName(quarter);
                     meshes.TryGetValue(name, out frame);
                     meshes.TryGetValue(name + "_Pane", out pane);
+                    meshes.TryGetValue(name + "_Outside", out outside);
                 }
 
                 kit.EditorSet(quarter, frame, kind.HasPane ? pane : null);
+                kit.EditorSetOutside(quarter, outside);
             }
 
             Mesh doorCapEast = null;
@@ -238,8 +241,21 @@ namespace SS3D.Systems.Construction.Editor
             Mesh lonePane = kind.HasPane ? StoreSubMesh(kit, "Lone Pane", DualGridWallMeshes.Build(kit, lone, true)) : null;
             kit.EditorSetLone(loneFrame, lonePane);
             kit.EditorSetFaceDepth(kind.Grille ? 0f : MeasureFaceDepth(loneFrame, lonePane));
+            kit.EditorSetOutsideFaceDepth(MeasureOutside(kit, lone));
             EditorUtility.SetDirty(kit);
             return kit;
+        }
+
+        /// <summary>The face depth of a lone wall with every corner facing outside; 0 for a kit with no outside pieces.</summary>
+        private static float MeasureOutside(DualGridWallKit kit, uint lone)
+        {
+            if (!kit.HasOutside)
+                return 0f;
+
+            Mesh outside = DualGridWallMeshes.Build(kit, lone, false, 0b1111);
+            float depth = MeasureFaceDepth(outside);
+            Object.DestroyImmediate(outside);
+            return depth;
         }
 
         /// <summary>Height a wall mount's face is measured at: where lights sit on a classic-height wall.</summary>
@@ -398,20 +414,25 @@ namespace SS3D.Systems.Construction.Editor
 
             EditorUtility.SetDirty(tile);
 
-            if (database != null && database.AssetGroup != null)
-            {
-                AddressableAssetSettingsDefaultObject.Settings.CreateOrMoveEntry(guid, database.AssetGroup).address = kind.PrefabPath;
-                database.Assets[guid] = DB.LoadAssetAtPath<GameObject>(kind.PrefabPath);
-                EditorUtility.SetDirty(database);
-                DB.SaveAssetIfDirty(database);
-                DB.SaveAssetIfDirty(database.AssetGroup);
-            }
-            else
+            RegisterInItems(database, kind.PrefabPath);
+            return tile;
+        }
+
+        /// <summary>The prefab's Addressables entry and its row in the Items <paramref name="database"/>.</summary>
+        internal static void RegisterInItems(SS3D.Data.AssetDatabases.AssetDatabase database, string prefabPath)
+        {
+            if (database == null || database.AssetGroup == null)
             {
                 Debug.LogError($"[DualGridWallPrefabRecipe] Missing {GirderStageRecipe.ItemsDatabase} or its Addressables group");
+                return;
             }
 
-            return tile;
+            string guid = DB.AssetPathToGUID(prefabPath);
+            AddressableAssetSettingsDefaultObject.Settings.CreateOrMoveEntry(guid, database.AssetGroup).address = prefabPath;
+            database.Assets[guid] = DB.LoadAssetAtPath<GameObject>(prefabPath);
+            EditorUtility.SetDirty(database);
+            DB.SaveAssetIfDirty(database);
+            DB.SaveAssetIfDirty(database.AssetGroup);
         }
 
         /// <summary>Swaps the classic connector for the dual-grid one and points the prefab at its kit and tile.</summary>
@@ -705,13 +726,13 @@ namespace SS3D.Systems.Construction.Editor
             return filter;
         }
 
-        private static bool RegisterFishNetPrefab(Kind kind)
+        internal static bool RegisterFishNetPrefab(string prefabPath)
         {
             DefaultPrefabObjects prefabs = DB.LoadAssetAtPath<DefaultPrefabObjects>(FishNetPrefabs);
-            GameObject prefab = DB.LoadAssetAtPath<GameObject>(kind.PrefabPath);
+            GameObject prefab = DB.LoadAssetAtPath<GameObject>(prefabPath);
             if (prefabs == null || prefab == null || !prefab.TryGetComponent(out NetworkObject networkObject))
             {
-                Debug.LogError($"[DualGridWallPrefabRecipe] Could not add {kind.Name} to {FishNetPrefabs}");
+                Debug.LogError($"[DualGridWallPrefabRecipe] Could not add {prefabPath} to {FishNetPrefabs}");
                 return false;
             }
 
@@ -751,7 +772,7 @@ namespace SS3D.Systems.Construction.Editor
             return root.AddComponent<TNew>();
         }
 
-        private static bool Remove<T>(GameObject root) where T : Component
+        internal static bool Remove<T>(GameObject root) where T : Component
         {
             bool removed = false;
             while (root.TryGetComponent(out T component))
@@ -763,7 +784,7 @@ namespace SS3D.Systems.Construction.Editor
             return removed;
         }
 
-        private static bool SetReference(SerializedObject so, string property, Object value)
+        internal static bool SetReference(SerializedObject so, string property, Object value)
         {
             SerializedProperty field = so.FindProperty(property);
             if (field == null || field.objectReferenceValue == value)
@@ -773,7 +794,7 @@ namespace SS3D.Systems.Construction.Editor
             return true;
         }
 
-        private static void Save(params Object[] assets)
+        internal static void Save(params Object[] assets)
         {
             foreach (Object asset in assets)
             {
@@ -782,7 +803,7 @@ namespace SS3D.Systems.Construction.Editor
             }
         }
 
-        private static T EnsureAsset<T>(string path) where T : ScriptableObject
+        internal static T EnsureAsset<T>(string path) where T : ScriptableObject
         {
             T asset = DB.LoadAssetAtPath<T>(path);
             if (asset != null)
@@ -793,7 +814,7 @@ namespace SS3D.Systems.Construction.Editor
             return asset;
         }
 
-        private static void RegenerateMapEditorCatalog()
+        internal static void RegenerateMapEditorCatalog()
         {
             MapEditorCatalogSo catalog = DB.LoadAssetAtPath<MapEditorCatalogSo>(MapEditorCatalogGeneration.CatalogPath);
             if (catalog == null)

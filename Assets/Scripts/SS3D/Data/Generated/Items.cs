@@ -219,6 +219,7 @@ namespace SS3D.Data.Generated
         public const string GeneticsAirlockGlass = "0f80140a583023498806daee19953c47";
         public const string Gibber = "ad055c3d74a711a4b9d9b31217883a03";
         public const string GlassesSecurityHud = "1ccc3cf742cb80680b05529457e5b64c";
+        public const string GlassPane = "b566156ce56745a47a1cba34f6492cf7";
         public const string GlassReinforcedSheet = "a1a7407e08bb2914c97f431063bf83e2";
         public const string GlassShard = "5cab1a9f6c7f74948b84d0d625319efe";
         public const string GlassSheet = "e2a06f02e6a7e0348bdc535344bfe1f3";

@@ -19,11 +19,12 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
 
         public const int TilePieceCount = 4;
 
-        /// <summary>How much deeper a wall's face must stand to count as thicker; reinforced steel's ribs (2 cm) don't.</summary>
-        private const float ThickerBy = 0.04f;
-
         [SerializeField]
         private Piece[] _pieces = new Piece[QuarterCount];
+
+        [Tooltip("The frames drawn where a corner faces outside (the shuttle wall's straight outer face), by DualGridQuarter. An empty one draws the piece's own frame.")]
+        [SerializeField]
+        private Mesh[] _outsideFrames = new Mesh[QuarterCount];
 
         [Tooltip("Whole-tile frames by DualGridTilePiece (the grille's pieces, or the glass panel's floor). When set, a tile's frame is the one its side neighbours pick, turned, and its quarters give only the glass and the caps.")]
         [SerializeField]
@@ -61,6 +62,10 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
         [SerializeField]
         private float _faceDepth;
 
+        [Tooltip("As the face depth, for the side facing outside a shuttle; 0 when the kit has no outside pieces.")]
+        [SerializeField]
+        private float _outsideFaceDepth;
+
         public Mesh LoneFrame => _loneFrame;
 
         /// <summary>
@@ -68,6 +73,9 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
         /// come in to meet it (<c>WallMountStandoff</c>). 0 when the recipe hasn't measured it.
         /// </summary>
         public float FaceDepth => _faceDepth;
+
+        /// <summary>As <see cref="FaceDepth"/>, on the outside of a hull, whose wall is thicker there.</summary>
+        public float OutsideFaceDepth => _outsideFaceDepth;
 
         public Mesh LonePane => _lonePane;
 
@@ -78,12 +86,11 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
         /// Whether a <paramref name="wall"/> tile caps its side facing a <paramref name="neighbour"/> of another kind: the
         /// neighbour is see-through, so the wall's open end would show through it. The wall ends there as at an airlock:
         /// steel with its straight piece under the cap, glass with a frame on its padded end (owner, 2026-12-03: "there
-        /// should be a wall end on that steel wall with glass panel"; its post alone left the end open). A thicker wall (the
-        /// shuttle's) caps itself against a thinner one too: its shell's open end stands past the other's face.
+        /// should be a wall end on that steel wall with glass panel"; its post alone left the end open).
         /// </summary>
         public static bool CapsAgainst(DualGridWallKit wall, DualGridWallKit neighbour) =>
-            wall != null && neighbour != null && wall != neighbour && !wall.Clear
-            && (neighbour.Clear || wall.FaceDepth > neighbour.FaceDepth + ThickerBy) && wall.Has(DualGridQuarter.CapE);
+            wall != null && neighbour != null && wall != neighbour && neighbour.Clear && !wall.Clear
+            && wall.Has(DualGridQuarter.CapE);
 
         /// <summary>Whether a side at a door ends in a piece of its own instead of the kit's cap.</summary>
         public bool HasDoorCaps => _doorCapEast != null && _doorCapNorth != null;
@@ -105,6 +112,22 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
         public bool Has(DualGridQuarter quarter) => FrameOf(quarter) != null || PaneOf(quarter) != null;
 
         public Mesh FrameOf(DualGridQuarter quarter) => PieceOf(quarter).Frame;
+
+        /// <summary>The frame of <paramref name="quarter"/> on the <paramref name="outside"/> of a hull (<see cref="DualGridOutside"/>), or the usual one when the kit has none there.</summary>
+        public Mesh FrameOf(DualGridQuarter quarter, bool outside)
+        {
+            Mesh frame = outside ? OutsideFrameOf(quarter) : null;
+            return frame != null ? frame : FrameOf(quarter);
+        }
+
+        /// <summary>The kit looks different on the outside of a hull.</summary>
+        public bool HasOutside => OutsideFrameOf(DualGridQuarter.EdgeE) != null;
+
+        private Mesh OutsideFrameOf(DualGridQuarter quarter)
+        {
+            int index = (int)quarter;
+            return _outsideFrames != null && index < _outsideFrames.Length ? _outsideFrames[index] : null;
+        }
 
         public Mesh PaneOf(DualGridQuarter quarter) => PieceOf(quarter).Pane;
 
@@ -180,6 +203,15 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
         }
 
         /// <summary>Editor recipes.</summary>
+        public void EditorSetOutside(DualGridQuarter quarter, Mesh frame)
+        {
+            if (_outsideFrames == null || _outsideFrames.Length < QuarterCount)
+                Array.Resize(ref _outsideFrames, QuarterCount);
+
+            _outsideFrames[(int)quarter] = frame;
+        }
+
+        /// <summary>Editor recipes.</summary>
         public void EditorSetTileFrame(DualGridTilePiece piece, Mesh frame)
         {
             if (_tileFrames == null || _tileFrames.Length < TilePieceCount)
@@ -216,6 +248,8 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
         }
 
         public void EditorSetFaceDepth(float depth) => _faceDepth = depth;
+
+        public void EditorSetOutsideFaceDepth(float depth) => _outsideFaceDepth = depth;
 #endif
 
         [Serializable]

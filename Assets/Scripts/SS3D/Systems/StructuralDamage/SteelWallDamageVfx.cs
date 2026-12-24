@@ -25,7 +25,8 @@ namespace SS3D.Systems.StructuralDamage
         {
             return IsSteelWall(placed) || StructuralIntegrityRules.IsSupportedTable(placed.tileObjectSO)
                 || StructuralIntegrityRules.IsMetalFurniture(placed.tileObjectSO)
-                || (placed.tileObjectSO != null && placed.GenericType == TileObjectGenericType.Door);
+                || (placed.tileObjectSO != null
+                    && (placed.GenericType == TileObjectGenericType.Door || placed.Layer == TileLayer.GlassPane));
         }
 
         public static bool IsDamageSurface(MeshRenderer renderer, PlacedTileObject placed)
@@ -57,6 +58,12 @@ namespace SS3D.Systems.StructuralDamage
 
         public static void ConfigureSurface(MeshRenderer overlay, Mesh mesh, PlacedTileObject placed)
         {
+            if (placed.tileObjectSO != null && placed.Layer == TileLayer.GlassPane)
+            {
+                ConfigurePane(overlay, mesh, placed);
+                return;
+            }
+
             if (IsSteelWall(placed))
             {
                 // Windows are walls too: they craze like glass instead of denting. Walls read nothing else from the block.

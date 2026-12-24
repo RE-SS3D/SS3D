@@ -2410,6 +2410,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: b566156ce56745a47a1cba34f6492cf7
+    m_Address: Assets/Content/WorldObjects/Structures/Walls/GlassPane.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: b5a802494e110894183f3080369c2fe6
     m_Address: DisposalJunctionFlipped
     m_ReadOnly: 0

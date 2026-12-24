@@ -671,6 +671,10 @@ namespace SS3D.Systems.StructuralDamage
             {
                 new StructuralSalvageDrop(AssemblyNames.GlassShard, 1),
             });
+            table[GlassPaneRules.AssetName] = new SalvageEntry(TileLayer.GlassPane, new[]
+            {
+                new StructuralSalvageDrop(AssemblyNames.GlassShard, 1),
+            });
             table[GlassPanelRules.Grille] = new SalvageEntry(TileLayer.FurnitureBase, new[]
             {
                 new StructuralSalvageDrop(AssemblyNames.SteelRod, 1),

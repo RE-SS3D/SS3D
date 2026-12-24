@@ -238,10 +238,21 @@ namespace SS3D.Systems.Tile.TileMapCreator
             && _selectedObject is TileObjectSo { layer: TileLayer.WallMountHigh or TileLayer.WallMountLow }
             && !IsDeleting;
 
+        /// <summary>A glass pane is placed, or deleted, on the side of the tile the cursor is nearest.</summary>
+        private bool AimsPane() =>
+            !_roomMode && GlassPaneRules.IsPane(IsDeleting
+                ? MapEditorDeleteTargeting.PickedAssetName(_selectedObject, _mapEditor)
+                : _selectedObject != null ? _selectedObject.NameString : null);
+
         /// <summary>Turns the cursor ghost the way <see cref="ConstructionAutoFacing"/> works out; returns whether it turned.</summary>
         private bool ApplyAutoFacing(ConstructionHologram hologram, Vector3 position)
         {
-            if (_roomMode || _selectedObject is not TileObjectSo tile || IsDeleting
+            if (AimsPane())
+            {
+                if (!_facing.ApplyPaneSide(hologram, position, _mapEditor != null ? _mapEditor.PickCamera : Camera.main))
+                    return false;
+            }
+            else if (_roomMode || _selectedObject is not TileObjectSo tile || IsDeleting
                 || !_facing.Apply(hologram, position, tile, IsPlacingWallMount(), SubSystems.GetOrNull<TileSubSystem>()?.CurrentMap))
                 return false;
 
@@ -361,7 +372,7 @@ namespace SS3D.Systems.Tile.TileMapCreator
             {
                 ConstructionHologram cursor = _holograms[0];
                 cursor.TargetPosition = position;
-                bool turned = !deleteMode && ApplyAutoFacing(cursor, position);
+                bool turned = ApplyAutoFacing(cursor, position);
                 if (turned || cursorTile != ToTile(_lastSnappedPosition) || (_isPlacingItem && _itemPointBlocked != _lastItemPointBlocked))
                 {
                     if (deleteMode)
@@ -1365,6 +1376,11 @@ namespace SS3D.Systems.Tile.TileMapCreator
             else if (hintAsset == "floor-decal")
             {
                 ResetDeleteGhostToMarker(position);
+            }
+            else if (scope == MapEditorDeleteScope.WallTurf && AimsPane())
+            {
+                // Not the sub-tab's wall: its ghost turns two ways, and a pane has four sides.
+                MaybeSwapDeleteGhostPrefab(GlassPaneRules.AssetName, position);
             }
             else if (_mapEditor.TryGetSubcategoryPrototypeAssetName(subcategory, out string prototype))
             {

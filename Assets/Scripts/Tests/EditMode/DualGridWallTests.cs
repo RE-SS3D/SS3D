@@ -446,16 +446,28 @@ namespace SS3D.Tests.EditMode
             Assert.IsTrue(DualGridQuarterPicker.HasCapEast(freeEnd, 0));
         }
 
-        // Guards: the thicker shuttle wall closes its end against station walls, which stay as they are (owner, 2026-12-24)
-        [TestCase("DualGridSteelWall")]
-        [TestCase("DualGridSteelWallReinforced")]
-        [TestCase("DualGridSteelWindow")]
-        public void ShuttleWall_CapsAgainstThinnerWalls(string station)
+        // Guards: only the shuttle's own walls and windows are hull, so station walls never join it (owner, 2026-12-24)
+        [TestCase("DualGridShuttleWall", true)]
+        [TestCase("DualGridShuttleWindow", true)]
+        [TestCase("DualGridShuttleWindowGrille", true)]
+        [TestCase("DualGridSteelWall", false)]
+        [TestCase("DualGridGlassPanelWindow", false)]
+        [TestCase("SteelGirder", false)]
+        public void Hull_IsTheShuttlesWallsAndWindows(string wall, bool hull) => Assert.AreEqual(hull, ShuttleHullRules.IsHull(wall));
+
+        // Guards: a hull run is straight on its space side and keeps the usual face inside (owner, 2026-12-24)
+        [Test]
+        public void Outside_IsTheSideFacingSpace()
         {
-            DualGridWallKit shuttle = LoadKit("DualGridShuttleWall");
-            DualGridWallKit other = LoadKit(station);
-            Assert.IsTrue(DualGridWallKit.CapsAgainst(shuttle, other));
-            Assert.IsFalse(DualGridWallKit.CapsAgainst(other, shuttle));
+            byte run = Bits(Direction.East, Direction.West);
+            byte northSide = Bits(Direction.NorthWest, Direction.North, Direction.NorthEast);
+            Assert.AreEqual(0b1001, DualGridOutside.Corners(run, northSide, false), "north-east and north-west corners");
+            Assert.AreEqual(0, DualGridOutside.Corners(run, None, false));
+
+            // A hull corner joining south and west: outside round its north-east, inside where it wraps the room.
+            byte corner = Bits(Direction.South, Direction.West);
+            byte around = (byte)~Bits(Direction.South, Direction.West, Direction.SouthWest);
+            Assert.AreEqual(0b1011, DualGridOutside.Corners(corner, around, false));
         }
 
         private static DualGridWallKit LoadKit(string kind) =>

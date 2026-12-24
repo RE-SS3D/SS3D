@@ -35,7 +35,7 @@ namespace SS3D.Systems.StructuralDamage
 
         /// <summary>
         /// Every piece in <paramref name="coord"/> a structural hit can land on, the default first: a shut firelock, a Turf structure (its
-        /// glass, then its frame, for a glazed dual-grid window), then a FurnitureBase one, then the machine on top of it.
+        /// glass, then its frame, for a glazed dual-grid window), then the glass panes on its sides, then a FurnitureBase one, then the machine on top of it.
         /// </summary>
         public static void CollectPieces(ITileQueryService query, TileCoord coord, List<StructuralHitTarget> into)
         {
@@ -59,6 +59,13 @@ namespace SS3D.Systems.StructuralDamage
                 {
                     into.Add(new StructuralHitTarget(structure, StructuralPiece.Whole));
                 }
+            }
+
+            foreach (Direction side in GlassPaneRules.Sides)
+            {
+                if (query.TryGetOccupant(coord, TileLayer.GlassPane, side, out ITileOccupant glass)
+                    && glass is PlacedTileObject pane && StructuralIntegrityRules.IsStructural(pane))
+                    into.Add(new StructuralHitTarget(pane, StructuralPiece.Whole));
             }
 
             if (query.TryGetOccupant(coord, TileLayer.FurnitureBase, Direction.North, out ITileOccupant furniture)
@@ -124,9 +131,19 @@ namespace SS3D.Systems.StructuralDamage
             direction.Normalize();
             Ray ray = new(point - (direction * BackOff), direction);
             float best = float.PositiveInfinity;
+
+            // Glass panes share their tile with furniture whose meshes may not be readable: there, every piece by its colliders.
+            bool byCollider = false;
+            for (int i = 0; i < pieces.Count; i++)
+                byCollider |= pieces[i].Placed != null && pieces[i].Placed.tileObjectSO != null && pieces[i].Placed.Layer == TileLayer.GlassPane;
+
             for (int i = 0; i < pieces.Count; i++)
             {
-                if (TryRaycastPiece(pieces[i], ray, out float distance) && distance < best)
+                float distance;
+                bool met = byCollider && pieces[i].Placed != null
+                    ? TryRaycastColliders(pieces[i].Placed, ray, out distance)
+                    : TryRaycastPiece(pieces[i], ray, out distance);
+                if (met && distance < best)
                 {
                     best = distance;
                     target = pieces[i];

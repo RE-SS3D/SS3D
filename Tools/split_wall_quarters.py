@@ -167,6 +167,10 @@ KITS = {
         'inner': {'frame': ['Shuttle Wall X'], 'quadrant': (1, 1)},
         'cap': {'frame': [('Shuttle Wall End', -90.0)]},
         'fill': 'Shuttle Wall I',
+        # The side facing out of the shuttle is straight from floor to top, with only the ribs standing out (owner,
+        # 2026-12-24). One straight piece: the export bends its 45 degree corners from it. It ends in the
+        # same 'Shuttle Wall End' as the inside, moved out to its face (owner, 2026-12-24).
+        'outside': {'edge': 'Shuttle Wall Outside I'},
     },
     'ShuttleWindow': {
         'clear': True,
@@ -195,7 +199,7 @@ BLOCKS = {
                                              for piece in ('I', 'Post', 'L')]),
     'GlassPanel': ('GLASS PANEL', [['Glass Panel ' + piece, f'Glass Panel {piece} Grille', f'Glass Panel {piece} Floor']
                                    for piece in ('I', 'L', 'T', 'X')]),
-    'ShuttleWall': ('SHUTTLE WALL', [['Shuttle Wall ' + piece] for piece in ('I', 'L', 'T', 'X', 'End')]),
+    'ShuttleWall': ('SHUTTLE WALL', [['Shuttle Wall ' + piece] for piece in ('I', 'L', 'T', 'X', 'End', 'Outside I')]),
     'ShuttleWindow': ('SHUTTLE WINDOW', [
         ['Shuttle Window I', 'Shuttle Window I Grille'],
         ['Shuttle Window Post', 'Shuttle Window Post Half', 'Shuttle Window Post Grille'],
@@ -649,6 +653,82 @@ def door_caps(spec):
     material = bpy.data.materials.get(FRAME_MATERIAL)
     return {name: cut_quarter(merged(spec['door_cap']['frame'], [material], material), quadrant)
             for name, quadrant in (('Q_DoorCapE', (1, 1)), ('Q_DoorCapN', (1, -1)))}
+
+
+def corner_45(edge_e, outer):
+    """An east edge quarter bent into a corner with one 45 degree face (owner, 2026-12-24), ribs included: across the whole
+    quarter for an outside corner, and between the two arms' faces for an inside one."""
+    if not outer:
+        bmesh.ops.bisect_plane(edge_e, geom=everything(edge_e), plane_co=(0.25, 0.0, 0.0), plane_no=(1.0, 0.0, 0.0))
+    for vert in edge_e.verts:
+        t, depth, z = vert.co.x * 2.0, vert.co.y, vert.co.z
+        if outer:
+            vert.co = (t * depth, (1.0 - t) * depth, z)
+        elif depth < WELD:  # the wall's middle runs down one arm and up the other
+            vert.co = (max(t - 0.5, 0.0), max(0.5 - t, 0.0), z)
+        else:
+            vert.co = Vector((depth, 0.5, z)).lerp(Vector((0.5, depth, z)), t)
+    bmesh.ops.remove_doubles(edge_e, verts=edge_e.verts[:], dist=WELD)
+    tidy(edge_e)
+    edge_e.normal_update()
+    return edge_e
+
+
+def panelling_depth(edge_e):
+    """How far an east edge quarter's panelling stands from the wall's middle, measured around half height."""
+    top = max(v.co.z for v in edge_e.verts)
+    return max(v.co.y for v in edge_e.verts if 0.35 * top < v.co.z < 0.65 * top)
+
+
+def close_cap(bm, along):
+    """Closes the two holes of a wall end that the inside wall's lip covers and the outside's flatter one leaves in view:
+    the back of the end's lip, and the ledge under it where the post stands proud. `along` is the axis the wall runs on."""
+    ledge = max(v.co.z for v in bm.verts if v.co[along] < 0.45)
+    back = min(v.co[along] for v in bm.verts if v.co.z > ledge + 0.01)
+    rim = {v for e in bm.edges if len(e.link_faces) == 1 for v in e.verts}
+    uv = bm.loops.layers.uv.active
+    behind = Vector((0.0, 0.0, 0.0))
+    behind[along] = -1.0
+    holes = [([v for v in rim if abs(v.co.z - ledge) < WELD and v.co[along] < back + WELD], Vector((0.0, 0.0, 1.0))),
+             ([v for v in rim if abs(v.co[along] - back) < WELD and v.co.z > ledge - WELD], behind)]
+    for verts, normal in holes:
+        middle = sum((v.co for v in verts), Vector()) / len(verts)
+        across = normal.orthogonal().normalized()
+        up = normal.cross(across)
+        around = sorted(verts, key=lambda v: math.atan2((v.co - middle).dot(up), (v.co - middle).dot(across)))
+        beside = verts[0].link_loops[0]
+        face = bm.faces.new([bm.verts.new(v.co) for v in around])
+        face.material_index = beside.face.material_index
+        for loop in face.loops:
+            loop[uv].uv = beside[uv].uv
+        face.normal_update()
+
+
+def outside_quarters(spec):
+    """{quarter name: frame bmesh} for the side of a kit that faces out of a shuttle, all from one straight piece: the
+    corners are bent from it (corner_45). Cut by the export only, like door_caps."""
+    material = bpy.data.materials.get(FRAME_MATERIAL)
+
+    def edge(quadrant):
+        return cut_quarter(merged([spec['outside']['edge']], [material], material), quadrant)
+
+    quarters = {'Q_EdgeE': edge((1, 1)), 'Q_EdgeN': edge((1, -1)), 'Q_Inner': corner_45(edge((1, 1)), False),
+                'Q_Outer': corner_45(edge((1, 1)), True)}
+    # How much further out the wall's panelling stands than inside, clear of the lip above it and the foot below.
+    usual = cut_quarter(merged(spec['edge']['frame'], [material], material), (1, 1))
+    inside, outside = panelling_depth(usual), panelling_depth(quarters['Q_EdgeE'])
+    usual.free()
+    for name, quadrant, axis in (('Q_CapE', (1, 1), 1), ('Q_CapN', (1, -1), 0)):
+        quarters[name] = cut_quarter(merged(spec['cap']['frame'], [material], material), quadrant)
+        reach = max(v.co[axis] for v in quarters[name].verts)
+        for vert in quarters[name].verts:
+            depth = vert.co[axis]
+            if depth > inside:  # the lip and foot keep their reach, so they don't stand further into the next tile
+                vert.co[axis] = outside + (depth - inside) * (reach - outside) / (reach - inside)
+            elif depth > WELD:  # the middle stays, so the two halves meet
+                vert.co[axis] += outside - inside
+        close_cap(quarters[name], 1 - axis)
+    return {name + '_Outside': frame for name, frame in quarters.items()}
 
 
 def source_names(spec):

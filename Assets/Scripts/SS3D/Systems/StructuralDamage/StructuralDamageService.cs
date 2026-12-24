@@ -170,7 +170,7 @@ namespace SS3D.Systems.StructuralDamage
 
             placed.ServerSetIntegrity(remaining, stage);
 
-            if (placed.Layer is TileLayer.Turf or TileLayer.Firelock && stage != previous && StructuralIntegrityRules.LeaksAtmosphere(stage))
+            if (placed.Layer is TileLayer.Turf or TileLayer.Firelock or TileLayer.GlassPane && stage != previous && StructuralIntegrityRules.LeaksAtmosphere(stage))
             {
                 Vector3 world = _query.TileToWorld(coord);
                 // Atmos/vision refresh; Area still blocked by the wall until Destroyed.
@@ -291,6 +291,9 @@ namespace SS3D.Systems.StructuralDamage
             TileObjectSo so = placed.tileObjectSO;
             Vector3 dropPosition = placed.transform.position;
             float dropYaw = placed.transform.eulerAngles.y;
+            if (so.layer == TileLayer.GlassPane)
+                dropPosition += placed.transform.forward * GlassPaneRules.EdgeOffset;
+
             StructuralMaterial material = StructuralMaterials.Resolve(so);
             Vector3 breakPoint = dropPosition + Vector3.up;
             placed.ServerSetIntegrity(0f, StructuralIntegrityStage.Destroyed);

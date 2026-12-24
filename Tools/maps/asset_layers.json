@@ -1,6 +1,6 @@
 {
-  "layers": ["Plenum", "Turf", "Wire", "Disposal", "PipeSurface", "WallMountHigh", "WallMountLow", "FurnitureBase", "FurnitureTop", "PipeMiddle", "PipeLeft", "PipeRight", "PipeManifold", "Firelock"],
-  "wallMountLayers": ["WallMountHigh", "WallMountLow"],
+  "layers": ["Plenum", "Turf", "Wire", "Disposal", "PipeSurface", "WallMountHigh", "WallMountLow", "FurnitureBase", "FurnitureTop", "PipeMiddle", "PipeLeft", "PipeRight", "PipeManifold", "Firelock", "GlassPane"],
+  "wallMountLayers": ["WallMountHigh", "WallMountLow", "GlassPane"],
   "assets": {
     "0188e95eec8518246940499957802de9": {"name": "WaterCooler", "layer": "FurnitureBase", "width": 1, "height": 1},
     "01ae12b6268b42fec900d0936e4d72a8": {"name": "LargeTankPlasma", "layer": "FurnitureBase", "width": 1, "height": 1},
@@ -235,6 +235,7 @@
     "b24d4176cfdcbc281969c8d0ec4d1a1f": {"name": "LockerCMO", "layer": "FurnitureBase", "width": 1, "height": 1},
     "b38ae683afaacc4419ac13936cecd1a5": {"name": "SMES", "layer": "FurnitureBase", "width": 1, "height": 1},
     "b536ca2711295894589871ccaeb9565f": {"name": "LockerWardrobeRainbow", "layer": "FurnitureBase", "width": 1, "height": 1},
+    "b566156ce56745a47a1cba34f6492cf7": {"name": "GlassPane", "layer": "GlassPane", "width": 1, "height": 1},
     "b5a802494e110894183f3080369c2fe6": {"name": "DisposalJunctionFlipped", "layer": "Disposal", "width": 1, "height": 1},
     "b6822d9273b41297cb345da0e75f1b62": {"name": "AtmosphericsAirlockDoubleGlass", "layer": "Turf", "width": 2, "height": 1},
     "b68ed0f43ef948593b101fe17b658b89": {"name": "LockerRD", "layer": "FurnitureBase", "width": 1, "height": 1},

@@ -102,6 +102,12 @@ namespace SS3D.Systems.Tile
                         failures.Add(BuildFailReason.NoFirelockInWalls);
                     break;
                 }
+                case TileLayer.GlassPane:
+                {
+                    if (tileLocations[(int)TileLayer.Turf] is SingleTileLocation ground && IsSolidTurf(ground))
+                        failures.Add(BuildFailReason.NoPaneInWalls);
+                    break;
+                }
                 case TileLayer.Turf when tileObjectSo.genericType == TileObjectGenericType.Wall:
                 {
                     // A replace clears the firelock instead (GetInvalidatedByReplace).
@@ -128,6 +134,10 @@ namespace SS3D.Systems.Tile
             {
                 failures.Add(BuildFailReason.TileBlocksWalls);
             }
+
+            // A replace clears the panes instead (GetInvalidatedByReplace).
+            if (IsSolidTurf(tileObjectSo) && !replaceExisting && !tileLocations[(int)TileLayer.GlassPane].IsFullyEmpty())
+                failures.Add(BuildFailReason.NoWallsOnPane);
 
             return failures.Count == 0 ? EmptyFailures : failures.ToArray();
         }
@@ -167,6 +177,9 @@ namespace SS3D.Systems.Tile
                 failures.Add(BuildFailReason.WallMountBlockedByNeighbourWall);
             }
         }
+
+        private static bool IsSolidTurf(SingleTileLocation turf) =>
+            !turf.IsEmpty() && turf.PlacedObject.tileObjectSO != null && IsSolidTurf(turf.PlacedObject.tileObjectSO);
 
         private static bool IsWall(SingleTileLocation wallLocation)
         {
@@ -302,6 +315,9 @@ namespace SS3D.Systems.Tile
                     {
                         invalid.Add(tileObjects[(int)TileLayer.WallMountLow]);
                     }
+
+                    if (IsSolidTurf(turf))
+                        invalid.Add(tileObjects[(int)TileLayer.GlassPane]);
                     break;
                 }
             }

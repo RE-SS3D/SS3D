@@ -90,6 +90,7 @@ namespace SS3D.Systems.StructuralDamage
         {
             return so != null && !so.indestructible && (IsSupportedTable(so) || IsDamageableFurniture(so)
                 || so.layer == TileLayer.Firelock
+                || so.layer == TileLayer.GlassPane
                 || so.layer == TileLayer.Disposal
                 || (so.layer == TileLayer.Turf
                     && (so.genericType == TileObjectGenericType.Wall || so.genericType == TileObjectGenericType.Door)));
@@ -145,6 +146,8 @@ namespace SS3D.Systems.StructuralDamage
                 return DefaultPlenumMaxIntegrity;
             if (tileObjectSo.layer == TileLayer.Disposal)
                 return DefaultDisposalPipeMaxIntegrity;
+            if (tileObjectSo.layer == TileLayer.GlassPane)
+                return tileObjectSo.reinforced ? DefaultReinforcedWindowMaxIntegrity : DefaultWindowMaxIntegrity;
             if (IsPipeOrCable(tileObjectSo.layer))
                 return DefaultPipeMaxIntegrity;
             if (IsWallMount(tileObjectSo.layer))
@@ -219,6 +222,9 @@ namespace SS3D.Systems.StructuralDamage
 
             if (so.layer == TileLayer.Disposal)
                 return Steel;
+
+            if (so.layer == TileLayer.GlassPane)
+                return so.reinforced ? GlassReinforced : Glass;
 
             if (so.layer == TileLayer.Turf)
             {

@@ -66,6 +66,13 @@ namespace SS3D.Systems.Tile
         /// </summary>
         public static void Settle(TileMap map, TileLayer changed, Vector3 position)
         {
+            if (changed == TileLayer.GlassPane)
+            {
+                // Not furniture, but settled at the same moments: each pane takes the corners its neighbours leave it.
+                GlassPaneShape.RefreshCell(map, position);
+                return;
+            }
+
             if (changed != TileLayer.FurnitureBase || !TryGetTabletop(map, position, out PlacedTileObject machine))
                 return;
 

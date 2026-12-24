@@ -8,7 +8,8 @@ centre; a quarter lies in the tile's north-east quadrant. The axes are baked so 
 up, like SteelWalls.fbx.
 
 The shuttle window's end at a door is cut here from the whole 'Shuttle Window End' as last saved, so edit that piece,
-save and export; the blend's own cut copies follow at the next split.
+save and export; the blend's own cut copies follow at the next split. The shuttle wall's outer side is cut the same way
+from 'Shuttle Wall Outside I' (ShuttleWall_Q_*_Outside), corners included; the blend holds no cut copies of it.
 
 Unity side: DualGridWallPrefabRecipe (SS3D -> Construction -> Run Content Prefab Recipes) loads these by name into the
 DualGridWallKit assets (SS3D.Systems.Tile.Connections.DualGrid).
@@ -45,6 +46,14 @@ for obj in kit.objects:
     for part in [obj] + list(obj.children):
         if part.type == 'MESH' and part.data.name.startswith(PREFIX) and part.data not in meshes:
             meshes.append(part.data)
+
+for kit_name, spec in split.KITS.items():
+    if 'outside' not in spec:
+        continue
+    if spec['outside']['edge'] not in bpy.data.objects:
+        raise RuntimeError(f"The blend has no '{spec['outside']['edge']}': reload the latest one from SS3D-Art")
+    for quarter, bm in split.outside_quarters(spec).items():
+        meshes.append(split.finish_mesh(bm, f'{PREFIX}{kit_name}_{quarter}', [bpy.data.materials.get(split.FRAME_MATERIAL)]))
 
 scene = bpy.data.scenes.new('DualGridExport')
 for mesh in meshes:

@@ -1,0 +1,158 @@
+using EditorTests;
+using NUnit.Framework;
+using SS3D.Systems.Navigation;
+using SS3D.Systems.Tile;
+using SS3D.Systems.Tile.MapEditor;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace SS3D.Tests.EditMode
+{
+    /// <summary>
+    /// The glass pane (<see cref="GlassPaneRules"/>, owner 2026-12-24): up to four on one open tile, each closing only its
+    /// own side, cut to the panes it meets at the corners, never on a wall's tile.
+    /// </summary>
+    public sealed class GlassPaneTests
+    {
+        private const byte North = 1;
+        private const byte East = 2;
+        private const byte South = 4;
+        private const byte West = 8;
+
+        private static readonly Vector3 Cell = new(30, 0, 30);
+
+        private readonly List<GameObject> _instantiated = new();
+
+        [TearDown]
+        public void TearDown()
+        {
+            for (int i = _instantiated.Count - 1; i >= 0; i--)
+            {
+                if (_instantiated[i] != null)
+                    Object.DestroyImmediate(_instantiated[i]);
+            }
+
+            _instantiated.Clear();
+        }
+
+        [TestCase(North, Direction.North, GlassPanePiece.Alone)]
+        [TestCase(North | South, Direction.North, GlassPanePiece.Alone)]
+        [TestCase(North | East, Direction.North, GlassPanePiece.CornerRight)]
+        [TestCase(North | East, Direction.East, GlassPanePiece.CornerLeft)]
+        [TestCase(North | West, Direction.North, GlassPanePiece.CornerLeft)]
+        [TestCase(North | West, Direction.West, GlassPanePiece.CornerRight)]
+        [TestCase(North | East | South, Direction.East, GlassPanePiece.CornerBoth)]
+        [TestCase(North | East | South | West, Direction.West, GlassPanePiece.CornerBoth)]
+        public void PieceFor_FollowsTheNeighbouringSides(int sides, Direction side, GlassPanePiece expected)
+        {
+            Assert.AreEqual(expected, GlassPaneRules.PieceFor((byte)sides, side));
+        }
+
+        [Test]
+        public void FourPanes_ShareATile_AndEachClosesItsOwnSide()
+        {
+            TileMapTestUtilities.MapContext context = OpenTile();
+            byte closed = 0;
+            foreach (Direction side in GlassPaneRules.Sides)
+            {
+                Place(context, side);
+                closed |= GlassPaneRules.Edge(side);
+
+                TileOccupancy occupancy = OccupancyAt(context, Cell);
+                Assert.AreEqual(closed, occupancy.BlockedEdges, $"after {side}");
+                Assert.AreEqual(closed, occupancy.PaneEdges, $"after {side}");
+                Assert.IsFalse(occupancy.IsBarrier, "the tile itself stays open");
+                Assert.IsFalse(occupancy.BlocksVision);
+            }
+        }
+
+        [Test]
+        public void ClearingOnePane_LeavesTheOthers()
+        {
+            TileMapTestUtilities.MapContext context = OpenTile();
+            foreach (Direction side in GlassPaneRules.Sides)
+                Place(context, side);
+
+            Assert.IsTrue(context.Construction.TryClearTile(Cell, TileLayer.GlassPane, Direction.East).Success);
+
+            Assert.AreEqual(North | South | West, OccupancyAt(context, Cell).PaneEdges);
+        }
+
+        [Test]
+        public void Pane_OnAWallsTile_IsRefused()
+        {
+            TileMapTestUtilities.MapContext context = OpenTile();
+            TileMapTestUtilities.PlaceAirtightWall(context, Cell);
+
+            PreviewResult preview = context.Construction.TryPreviewTile(Pane(), Cell, Direction.North, replaceExisting: true);
+
+            CollectionAssert.Contains(preview.Failures, BuildFailReason.NoPaneInWalls);
+        }
+
+        [Test]
+        public void Delete_WithThePanePicked_TakesOnlyTheSideAimedAt()
+        {
+            TileMapTestUtilities.MapContext context = OpenTile();
+            Place(context, Direction.North);
+            Place(context, Direction.West);
+            context.Map.TryGetTileLocations(Cell, out ITileLocation[] locations);
+            List<MapEditorDeleteTarget> targets = new();
+
+            MapEditorDeleteTargeting.Resolve(MapEditorDeleteScope.WallTurf, Direction.West, locations, targets, GlassPaneRules.AssetName);
+
+            Assert.AreEqual(1, targets.Count);
+            Assert.AreEqual(Direction.West, targets[0].Direction);
+
+            MapEditorDeleteTargeting.Resolve(MapEditorDeleteScope.WallTurf, Direction.West, locations, targets);
+            Assert.AreEqual(2, targets.Count, "with nothing picked, every pane on the tile goes");
+        }
+
+        [Test]
+        public void Path_GoesRoundAPane_AndNotThroughIt()
+        {
+            TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_instantiated);
+            for (int x = 0; x < 3; x++)
+            {
+                for (int z = 0; z < 2; z++)
+                    TileMapTestUtilities.PlacePlenum(context, Cell + new Vector3(x, 0, z));
+            }
+
+            Place(context, Direction.East);
+            Vector2Int start = new(30, 30);
+            Vector2Int goal = new(31, 30);
+            List<Vector2Int> path = new();
+            TileNavGrid grid = new(context.Map, context.Query, NavMode.Walker);
+
+            NavResult result = new GridPathfinder().FindPath(grid, start, goal, path);
+
+            Assert.AreEqual(NavResult.Found, result);
+            CollectionAssert.AreEqual(new Vector2Int[] { new(30, 31), new(31, 31), new(31, 30) }, path);
+        }
+
+        private TileMapTestUtilities.MapContext OpenTile()
+        {
+            TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_instantiated);
+            TileMapTestUtilities.PlacePlenum(context, Cell);
+            return context;
+        }
+
+        private static void Place(TileMapTestUtilities.MapContext context, Direction side)
+        {
+            PlaceResult result = context.Construction.TryPlaceTile(Pane(), Cell, side, replaceExisting: false);
+            Assert.IsTrue(result.Success, $"Expected the {side} pane to be placed.");
+        }
+
+        private static TileObjectSo Pane()
+        {
+            TileObjectSo pane = TileMapTestUtilities.CreateTileSo(TileLayer.GlassPane, GlassPaneRules.AssetName);
+            pane.genericType = TileObjectGenericType.None;
+            return pane;
+        }
+
+        private static TileOccupancy OccupancyAt(TileMapTestUtilities.MapContext context, Vector3 cell)
+        {
+            Assert.IsTrue(context.Query.TryGetOccupancy(TileCoord.At(cell), out TileOccupancy occupancy));
+            return occupancy;
+        }
+    }
+}
