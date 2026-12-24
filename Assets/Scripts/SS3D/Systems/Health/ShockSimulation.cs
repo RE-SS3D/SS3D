@@ -90,6 +90,10 @@ namespace SS3D.Systems.Health
                 + TierSpikes(zone, before, after);
         }
 
+        /// <summary>Pain as <see cref="AddPain(ShockState, float)"/> adds it, less what a painkiller among <paramref name="modifiers"/> takes off (health.md §6).</summary>
+        public static ShockState AddPain(ShockState state, List<IHealthEffectModifier> modifiers, float pain) =>
+            AddPain(state, modifiers.Exists(modifier => modifier.DullsPain) ? pain * HealthConstants.DulledPainShare : pain);
+
         /// <summary>Adds pain and re-spreads everything still pending over the next build window.</summary>
         public static ShockState AddPain(ShockState state, float pain)
         {

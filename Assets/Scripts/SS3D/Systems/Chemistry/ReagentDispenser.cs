@@ -1,11 +1,4 @@
-using FishNet;
-using SS3D.Core;
-using SS3D.Interactions;
-using SS3D.Interactions.Interfaces;
 using SS3D.Logging;
-using SS3D.Systems.Electricity;
-using SS3D.Systems.Inventory.Containers;
-using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Substances;
 using UnityEngine;
 
@@ -18,13 +11,8 @@ namespace SS3D.Systems.Chemistry
     /// from its own store, which its area's power refills slowly while it is powered (/tg/'s cell: 100 J a unit, 100 kJ,
     /// 300 W), so heavy use runs it dry for a while. The chem and drinks dispensers are this machine with other taps.
     /// </summary>
-    [RequireComponent(typeof(MachinePowerConsumer))]
-    public sealed class ReagentDispenser : InteractionTargetNetworkBehaviour, IStorageAccessGate, IItemPresenter
+    public sealed class ReagentDispenser : VesselMachine
     {
-        [SerializeField]
-        [Tooltip("The 1x1 slot that holds the vessel being filled.")]
-        private AttachedContainer _vesselSlot;
-
         [SerializeField]
         [Tooltip("The reagent ids its taps pour, in the order they are offered.")]
         private string[] _tapIds = { };
@@ -47,36 +35,16 @@ namespace SS3D.Systems.Chemistry
 
         // Server: the energy it has to dispense with; full when it spawns.
         private float _chargeJoules = float.NaN;
-        private ElectricitySubSystem _ticking;
 
-        private MachinePowerConsumer _power;
-        private SubstanceContainer _vessel;
+        // Not serialized, or an editor reload would carry the taps the prefab had before its list changed.
+        [System.NonSerialized]
         private ReagentRegistry _resolvedFor;
+
+        [System.NonSerialized]
         private ushort[] _taps = { };
-
-        // The vessel moves only through this machine's own verbs.
-        public bool AllowsStorageAccess => false;
-
-        public AttachedContainer VesselSlot => _vesselSlot;
-
-        /// <summary>The vessel in the slot, or null. Kept in step by the slot's change event; clients rescan until it fires.</summary>
-        public SubstanceContainer Vessel
-        {
-            get
-            {
-                if (_vessel == null && _vesselSlot != null && _vesselSlot.ItemCount > 0)
-                {
-                    _vessel = SingleSlotOps.ItemIn<SubstanceContainer>(_vesselSlot);
-                }
-
-                return _vessel;
-            }
-        }
 
         /// <summary>How many taps it has.</summary>
         public int TapCount => Taps.Length;
-
-        public bool IsPowered => PowerGate.IsPowered(Power, NullConsumerPolicy.Deny);
 
         /// <summary>Server: joules in its store.</summary>
         public float ChargeJoules => float.IsNaN(_chargeJoules) ? _chargeJoules = _storeJoules : _chargeJoules;
@@ -85,61 +53,6 @@ namespace SS3D.Systems.Chemistry
 
         /// <summary>Server: the mL its store still pays for.</summary>
         public float ChargeMl => DispenserRules.AffordableMl(ChargeJoules, _joulesPerMl);
-
-        private MachinePowerConsumer Power => _power != null ? _power : _power = GetComponent<MachinePowerConsumer>();
-
-        // Offline (EditMode) the object owns itself; spawned, only the server writes.
-        private bool CanWriteState => NetworkObject == null || !NetworkObject.IsSpawned || IsServerInitialized;
-
-        protected override void OnAwake()
-        {
-            base.OnAwake();
-            if (_vesselSlot != null)
-            {
-                _vesselSlot.OnContentsChanged += HandleSlotChanged;
-                _vesselSlot.SetPresenter(this);
-            }
-        }
-
-        protected override void OnDestroyed()
-        {
-            if (_vesselSlot != null)
-            {
-                _vesselSlot.OnContentsChanged -= HandleSlotChanged;
-            }
-
-            base.OnDestroyed();
-        }
-
-        public override void OnStartServer()
-        {
-            base.OnStartServer();
-            if (SubSystems.TryGet(out ElectricitySubSystem electricity))
-            {
-                _ticking = electricity;
-                _ticking.OnTick += HandleElectricityTick;
-            }
-        }
-
-        public override void OnStopServer()
-        {
-            if (_ticking != null)
-            {
-                _ticking.OnTick -= HandleElectricityTick;
-                _ticking = null;
-            }
-
-            // A dispenser that leaves its floor takes the vessel in it (/tg/ Destroy: QDEL_NULL(beaker)). One that is
-            // destroyed has already dropped it (AttachedContainer.ReleaseForDestruction).
-            if (InstanceFinder.IsServerStarted && _vesselSlot != null)
-            {
-                ItemLifecycle.ServerDeleteContents(_vesselSlot.gameObject);
-            }
-
-            base.OnStopServer();
-        }
-
-        public override IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent) => DispenserVerbs.For(this);
 
         /// <summary>The registry index tap <paramref name="tap"/> pours, or <see cref="ReagentRegistry.None"/>.</summary>
         public ushort TapReagent(int tap) => tap >= 0 && tap < Taps.Length ? Taps[tap] : ReagentRegistry.None;
@@ -168,45 +81,6 @@ namespace SS3D.Systems.Chemistry
 
         /// <summary>mL a second its store refills while powered.</summary>
         public float RechargeMlPerSecond => _joulesPerMl > 0f ? _rechargeWatts / _joulesPerMl : 0f;
-
-        /// <summary>Whether <paramref name="vessel"/> may go in: open, refillable, poured by hand and not locked.</summary>
-        public static bool Accepts(SubstanceContainer vessel) =>
-            vessel != null && vessel.PoursByHand && vessel.CanTakeIn;
-
-        /// <summary>Whether <paramref name="item"/> is small enough for its slot (a beaker or a glass; a bucket isn't).</summary>
-        public bool Fits(Item item) => item != null && _vesselSlot != null && item.SizeClass <= _vesselSlot.MaxSizeClass;
-
-        /// <summary>
-        /// Server: puts the held vessel <paramref name="item"/> in. One already in goes to the hand it came from, as /tg/'s
-        /// <c>replace_beaker</c> swaps them. Returns whether it went in.
-        /// </summary>
-        public bool ServerPutIn(Item item, Hand hand)
-        {
-            if (!CanWriteState || !Fits(item) || !item.TryGetComponent(out SubstanceContainer vessel) || !Accepts(vessel))
-            {
-                return false;
-            }
-
-            Item old = Vessel != null ? Vessel.GetComponent<Item>() : null;
-            if (old != null)
-            {
-                ItemLifecycle.ServerReleaseInPlace(old, ignoreConditions: true);
-            }
-
-            bool inserted = SingleSlotOps.Insert(_vesselSlot, item);
-            if (old != null && hand != null && hand.IsEmpty())
-            {
-                hand.Pickup(old);
-            }
-
-            return inserted;
-        }
-
-        /// <summary>Server: the vessel out into <paramref name="hand"/>, which must be empty.</summary>
-        public bool ServerTakeOut(Hand hand)
-        {
-            return CanWriteState && SingleSlotOps.TakeInto(Vessel, hand);
-        }
 
         /// <summary>
         /// Server: tap <paramref name="tap"/> pours into the vessel: its pour amount, or the room it has left, from the
@@ -250,18 +124,7 @@ namespace SS3D.Systems.Chemistry
             Power.isIdle = !DispenserRules.NeedsCharge(ChargeJoules, _storeJoules);
         }
 
-        private void HandleElectricityTick() => ServerRecharge(_ticking != null ? _ticking.TickSeconds : 0f);
-
-        // The slot shows its vessel upright: the attachment offset sets only the position, so a vessel from a hand would keep its tilt.
-        public void Present(Item item, AttachedContainer from)
-        {
-            ItemPlacementApplier.PlaceAtOffset(_vesselSlot, item);
-            item.transform.localRotation = Quaternion.identity;
-        }
-
-        public void Release(Item item, AttachedContainer to) { }
-
-        public bool Shows(Item item) => false;
+        protected override void ServerPowerTick(float seconds) => ServerRecharge(seconds);
 
         private ushort[] Taps
         {
@@ -297,11 +160,6 @@ namespace SS3D.Systems.Chemistry
             }
 
             return taps;
-        }
-
-        private void HandleSlotChanged(AttachedContainer container, Item oldItem, Item newItem, ContainerChangeType type)
-        {
-            _vessel = SingleSlotOps.ItemIn<SubstanceContainer>(_vesselSlot, type == ContainerChangeType.Remove ? oldItem : null);
         }
     }
 }

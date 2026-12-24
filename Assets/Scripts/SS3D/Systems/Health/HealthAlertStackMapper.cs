@@ -41,11 +41,11 @@ namespace SS3D.Systems.Health
 
             return new HealthAlertSignals
             {
-                Bleeding = ComputeBleeding(snapshot),
+                Bleeding = snapshot.PainDulled ? Severity.None : ComputeBleeding(snapshot),
                 Dying = snapshot.State == HealthState.Critical ? Severity.Critical : Severity.None,
                 CardiacArrest = snapshot.IsCardiacArrest ? Severity.Critical : Severity.None,
                 LowOxygen = ComputeLowOxygen(snapshot),
-                Shock = ComputeShock(snapshot),
+                Shock = snapshot.PainDulled ? Severity.None : ComputeShock(snapshot),
             };
         }
 

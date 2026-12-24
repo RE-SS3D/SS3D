@@ -23,7 +23,16 @@ MonoBehaviour:
   _flashPointKelvin: 330
   _metabolismRate: 0.05
   _overdoseThresholdMl: 1000
-  _bodyEffects: []
+  _bodyEffects:
+  - Pool: 0
+    PerMlSecond: 0.00075
+    StopsToxinRecovery: 0
+    ToxinPerRemoved: 0
+  _alcoholStrength: 0
+  _clearsWithoutLiver: 0
+  _holdsCritical: 0
+  _painkillerFromMl: 0
+  _sedationMl: 0
   _solidHeatCapacity: 70
   _liquidHeatCapacity: 112
   _gasHeatCapacity: 65
@@ -44,6 +53,7 @@ MonoBehaviour:
       serializedVersion: 2
       rgba: 4287794570
     _toxic: 0
+    _condenses: 0
   _floor:
     _hasColours: 1
     _deep: {r: 0.86, g: 0.52, b: 0.1, a: 0.55}

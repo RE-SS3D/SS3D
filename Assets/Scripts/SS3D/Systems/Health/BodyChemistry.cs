@@ -8,7 +8,7 @@ namespace SS3D.Systems.Health
     /// A body's reagents (chemistry.md §8–§9, 2026-12_matter-model.md phase 3), as pure steps over its two mixes. The
     /// stomach passes a share of each reagent to the blood every second. In the blood each reagent moves the systemic pools
     /// by its <see cref="ReagentDefinition.BodyEffects"/> for every mL there, poisons past its overdose threshold, and is
-    /// cleared at its <see cref="ReagentDefinition.MetabolismRate"/> share a second times the liver's function. Clearing a
+    /// cleared at its <see cref="ReagentDefinition.MetabolismRate"/> share a second times the liver's function, but for a medicine. Clearing a
     /// share, not a fixed amount, makes a dose's whole effect grow with the dose, not its square. Nothing here allocates.
     /// </summary>
     public static class BodyChemistry
@@ -22,8 +22,8 @@ namespace SS3D.Systems.Health
         /// <summary>The least a healthy liver clears of a reagent a second, so a dose ends instead of tailing off.</summary>
         public const float MetabolisedMinMlPerSecond = 0.05f;
 
-        /// <summary>Toxin a second for each reagent past its overdose threshold.</summary>
-        public const float OverdoseToxinPerSecond = 0.05f;
+        /// <summary>Toxin a second for each mL of a reagent past its overdose threshold: a little over sickens, far over kills.</summary>
+        public const float OverdoseToxinPerMlSecond = 0.002f;
 
         /// <summary>The most the stomach holds, in mL; more is refused.</summary>
         public const float StomachCapacityMl = 1000f;
@@ -59,6 +59,21 @@ namespace SS3D.Systems.Health
             return moved;
         }
 
+        /// <summary>Whether <paramref name="blood"/> holds a critical body, and whether it holds enough of a painkiller to dull pain.</summary>
+        public static (bool Critical, bool Pain) Holds(List<MixtureEntry> blood, ReagentRegistry registry)
+        {
+            bool critical = false;
+            bool pain = false;
+            for (int i = 0; registry != null && i < blood.Count; i++)
+            {
+                ReagentDefinition reagent = registry.Get(blood[i].Reagent);
+                critical |= reagent != null && reagent.HoldsCritical;
+                pain |= reagent != null && reagent.PainkillerFromMl > 0f && blood[i].VolumeMl >= reagent.PainkillerFromMl;
+            }
+
+            return (critical, pain);
+        }
+
         /// <summary>Whether <paramref name="blood"/> holds anything that stops toxin recovery (<see cref="ReagentBodyEffect.StopsToxinRecovery"/>).</summary>
         public static bool StopsToxinRecovery(List<MixtureEntry> blood, ReagentRegistry registry)
         {
@@ -88,15 +103,26 @@ namespace SS3D.Systems.Health
             ReagentRegistry registry,
             float liverFunction01,
             float seconds,
-            SystemicPools pools)
+            SystemicPools pools) => Metabolise(blood, registry, liverFunction01, seconds, pools, out _);
+
+        /// <inheritdoc cref="Metabolise(List{MixtureEntry}, ReagentRegistry, float, float, SystemicPools)"/>
+        /// <param name="change">What it did to the zones, the brain and the radiation load.</param>
+        public static SystemicPools Metabolise(
+            List<MixtureEntry> blood,
+            ReagentRegistry registry,
+            float liverFunction01,
+            float seconds,
+            SystemicPools pools,
+            out BodyChange change)
         {
+            change = default;
             if (registry == null)
             {
                 return pools;
             }
 
             float liver = Math.Clamp(liverFunction01, 0f, 1f);
-            int overdosed = 0;
+            float overdoseMl = 0f;
             for (int i = blood.Count - 1; i >= 0; i--)
             {
                 MixtureEntry entry = blood[i];
@@ -110,19 +136,16 @@ namespace SS3D.Systems.Health
                 IReadOnlyList<ReagentBodyEffect> effects = reagent.BodyEffects;
                 for (int e = 0; e < effects.Count; e++)
                 {
-                    pools = Move(pools, effects[e].Pool, effects[e].PerMlSecond * entry.VolumeMl * seconds);
+                    pools = Act(pools, effects[e], entry.VolumeMl * seconds, ref change);
                 }
 
-                if (entry.VolumeMl > reagent.OverdoseThresholdMl)
-                {
-                    overdosed++;
-                }
-
-                float cleared = Math.Max(entry.VolumeMl * reagent.MetabolismRate, MetabolisedMinMlPerSecond) * liver * seconds;
+                overdoseMl += Math.Max(0f, entry.VolumeMl - reagent.OverdoseThresholdMl);
+                float clearing = reagent.ClearsWithoutLiver ? 1f : liver;
+                float cleared = Math.Max(entry.VolumeMl * reagent.MetabolismRate, MetabolisedMinMlPerSecond) * clearing * seconds;
                 MixtureOperations.Remove(blood, entry.Reagent, cleared);
             }
 
-            pools = Move(pools, BodyPool.Toxin, OverdoseToxinPerSecond * overdosed * seconds);
+            pools = Move(pools, BodyPool.Toxin, OverdoseToxinPerMlSecond * overdoseMl * seconds);
             return pools;
         }
 
@@ -144,6 +167,36 @@ namespace SS3D.Systems.Health
                 float taken = MixtureOperations.Remove(blood, entry.Reagent, entry.VolumeMl * share);
                 MixtureOperations.Add(into, entry.Reagent, taken, float.PositiveInfinity);
             }
+        }
+
+        // One effect of a reagent for mL-seconds of it: a pool moves here, the rest is the controller's to apply.
+        private static SystemicPools Act(SystemicPools pools, ReagentBodyEffect effect, float mlSeconds, ref BodyChange change)
+        {
+            float amount = effect.PerMlSecond * mlSeconds;
+            switch (effect.Pool)
+            {
+                case BodyPool.Brute:
+                    change.Brute += amount;
+                    return pools;
+                case BodyPool.Burn:
+                    change.Burn += amount;
+                    return pools;
+                case BodyPool.Brain:
+                    change.Brain += amount;
+                    return pools;
+                case BodyPool.Irradiation:
+                    change.Irradiation += amount;
+                    return pools;
+            }
+
+            float before = effect.Pool == BodyPool.OxyDebt ? pools.OxyDebt : 0f;
+            pools = Move(pools, effect.Pool, amount);
+            if (effect.ToxinPerRemoved > 0f && effect.Pool == BodyPool.OxyDebt)
+            {
+                pools = Move(pools, BodyPool.Toxin, Math.Max(0f, before - pools.OxyDebt) * effect.ToxinPerRemoved);
+            }
+
+            return pools;
         }
 
         /// <summary><paramref name="pools"/> with one pool moved by <paramref name="amount"/>.</summary>

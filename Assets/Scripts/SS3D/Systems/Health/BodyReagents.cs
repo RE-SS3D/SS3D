@@ -1,6 +1,7 @@
 using SS3D.Attributes;
 using System.Collections.Generic;
 using SS3D.Core;
+using SS3D.Systems.ActionMessages;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Substances;
@@ -33,6 +34,9 @@ namespace SS3D.Systems.Health
         private readonly List<MixtureEntry> _blood = new();
         private readonly List<MixtureEntry> _shed = new();
         private float _lastBloodRatio = 1f;
+        private bool _drunkOut;
+        private bool _asleep;
+        private BodyRadiation _radiation;
         private HumanoidBodyStateMachine _stateMachine;
         private BodySite _stomachSite;
         private BodySite _bloodSite;
@@ -52,7 +56,19 @@ namespace SS3D.Systems.Health
         public float Drunk { get; private set; }
 
         /// <inheritdoc/>
-        public bool PassedOut { get; private set; }
+        public bool PassedOut => _drunkOut || _asleep;
+
+        /// <inheritdoc/>
+        public bool HoldsCritical { get; private set; }
+
+        /// <inheritdoc/>
+        public bool DullsPain { get; private set; }
+
+        /// <inheritdoc/>
+        public BodyChange Change { get; private set; }
+
+        /// <summary>Server: how sedated the body is (<see cref="Sedation"/>).</summary>
+        public float SedationLevel { get; private set; }
 
         private static ReagentRegistry Registry => SubstancesSubSystem.CurrentRegistry;
 
@@ -68,6 +84,7 @@ namespace SS3D.Systems.Health
             }
 
             _stateMachine = GetComponent<HumanoidBodyStateMachine>();
+            _radiation = GetComponent<BodyRadiation>();
             _stomachSite = new BodySite(this, BodyPart.Stomach);
             _bloodSite = new BodySite(this, BodyPart.Blood);
             _shedSite = new BodySite(this, BodyPart.Shed);
@@ -110,6 +127,9 @@ namespace SS3D.Systems.Health
             float room = BodyChemistry.StomachCapacityMl - MixtureOperations.TotalVolumeMl(_stomach);
             return Receive(StomachSite, reagent, Mathf.Min(volumeMl, room), from);
         }
+
+        /// <inheritdoc/>
+        public bool CanSwallow => _health == null || _health.Snapshot.State != HealthState.Dead;
 
         /// <inheritdoc/>
         public float StomachRoomMl => Mathf.Max(0f, BodyChemistry.StomachCapacityMl - MixtureOperations.TotalVolumeMl(_stomach));
@@ -157,7 +177,12 @@ namespace SS3D.Systems.Health
         public void ServerClear()
         {
             Drunk = 0f;
-            PassedOut = false;
+            _drunkOut = false;
+            _asleep = false;
+            SedationLevel = 0f;
+            HoldsCritical = false;
+            DullsPain = false;
+            Change = default;
             MatterLedger ledger = Ledger;
             if (ledger == null)
             {
@@ -213,9 +238,11 @@ namespace SS3D.Systems.Health
             BodyChemistry.Absorb(_stomach, _blood, seconds);
             float liver = HealthSimulation.GetOrganFunction(organs, OrganType.Liver, pools.BloodVolumeRatio) / 100f;
             Drunk = Drunkenness.Step(Drunk, _blood, Registry, CoreReagents.Water, seconds);
-            PassedOut = Drunkenness.PassedOut(Drunk, PassedOut);
+            _drunkOut = Drunkenness.PassedOut(Drunk, _drunkOut);
+            StepSedation(seconds);
+            (HoldsCritical, DullsPain) = BodyChemistry.Holds(_blood, Registry);
             Stumble(seconds);
-            SystemicPools moved = BodyChemistry.Metabolise(_blood, Registry, liver, seconds, pools);
+            SystemicPools moved = BodyChemistry.Metabolise(_blood, Registry, liver, seconds, pools, out BodyChange change);
 
             moved = BodyChemistry.Move(moved, BodyPool.Toxin, Drunkenness.ToxinRate(Drunk) * seconds);
 
@@ -223,9 +250,30 @@ namespace SS3D.Systems.Health
             if (!EntityInvincibility.IsInvincible(this))
             {
                 pools = moved;
+                Change = change;
+                if (change.Irradiation < 0f && _radiation != null && _radiation.IsIrradiated)
+                {
+                    _radiation.ServerApplyAntitoxin(-change.Irradiation);
+                }
+            }
+            else
+            {
+                Change = default;
             }
 
             _lastBloodRatio = pools.BloodVolumeRatio;
+        }
+
+        private void StepSedation(float seconds)
+        {
+            float before = SedationLevel;
+            SedationLevel = Sedation.Step(before, Sedation.Target(_blood, Registry), seconds);
+            _asleep = Sedation.IsAsleep(SedationLevel, _asleep);
+            if (before < Sedation.DrowsyFrom && SedationLevel >= Sedation.DrowsyFrom && _health != null && _health.NetworkObject != null
+                && SubSystems.TryGet(out ActionMessageSubSystem messages))
+            {
+                messages.Narrate(ActionMessageKeys.DrowsyFelt, null, _health.NetworkObject, null, ActionVisibility.TargetOnly);
+            }
         }
 
         // Very drunk, a walking body loses its footing now and then.

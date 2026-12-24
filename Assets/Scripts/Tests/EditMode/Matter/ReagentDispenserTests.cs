@@ -210,7 +210,7 @@ namespace SS3D.Tests.EditMode.Matter
             Assert.AreEqual(0, snapshot.Contents.Length);
         }
 
-        [TestCase("Assets/Content/WorldObjects/Furniture/Machines/Medical/ChemicalDispenser.prefab", 4, 0f)]
+        [TestCase("Assets/Content/WorldObjects/Furniture/Machines/Medical/ChemicalDispenser.prefab", 25, 0f)]
         [TestCase("Assets/Content/WorldObjects/Furniture/Machines/Kitchen/TableBoozeDispenser.prefab", 25, 274.5f)]
         [TestCase("Assets/Content/WorldObjects/Furniture/Machines/Kitchen/TableSodaDispenser.prefab", 25, 274.5f)]
         public void EachDispenserPrefabHasItsSlotTapsAndPower(string path, int taps, float kelvin)

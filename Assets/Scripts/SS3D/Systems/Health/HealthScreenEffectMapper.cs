@@ -55,8 +55,8 @@ namespace SS3D.Systems.Health
                 LowOxygen = lowOxygen,
                 Concussion = Mathf.Max(ComputeConcussion(snapshot.BrainFunctionPercent), snapshot.HeadTraumaBlur, Drunkenness.Blur01(snapshot.Drunk)),
                 Unconscious = snapshot.IsConscious ? 0f : 1f,
-                Shock = snapshot.IsConscious ? ShockSimulation.FeelIntensity(snapshot.Shock) : 0f,
-                ShockBuildUp = ShockSimulation.IsGoingDown(snapshot) ? 1f : 0f,
+                Shock = snapshot.IsConscious && !snapshot.PainDulled ? ShockSimulation.FeelIntensity(snapshot.Shock) : 0f,
+                ShockBuildUp = !snapshot.PainDulled && ShockSimulation.IsGoingDown(snapshot) ? 1f : 0f,
                 Drunk = snapshot.IsConscious ? Drunkenness.Sway01(snapshot.Drunk) : 0f,
             };
         }

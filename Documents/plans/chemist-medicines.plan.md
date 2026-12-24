@@ -40,7 +40,7 @@ isProject: false
 
 # A Chemist can treat patients
 
-**Status:** waiting for the owner's check. Nothing is built.
+**Status:** approved by the owner on 2026-12-24, with every recommendation in §3. In progress.
 
 ## 1. Implements
 
@@ -105,7 +105,7 @@ Parts are mL. Every batch makes as much as it uses.
 
 **Taps (25):** aluminium, bromine, carbon, chlorine, copper, ethanol, fluorine, hydrogen, iodine, iron, lithium, mercury, nitrogen, oxygen, phosphorus, potassium, radium, silicon, sodium, stable plasma, sugar, sulfur, sulfuric acid, water, welding fuel. The three precursors leave the taps and stay in the registry for tests.
 
-**Fire:** welding fuel left in a beaker lights at 57 °C, oil at 207 °C, ethanol and acetone at 227 °C (both raised from life, or making them would burn). A correct recipe leaves no fuel, and the heater warns when the target is past any of them. Nothing else new burns.
+**Fire:** welding fuel left in a beaker lights at 57 °C, oil at 207 °C, ethanol and acetone at 227 °C (both raised from life, or making them would burn). Ethanol also boils at 247 °C instead of 78 °C: it would be gone from the open beaker long before morphine's 207 °C (found in the heater test). A correct recipe leaves no fuel, and the heater warns when the target is past any of them. Nothing else new burns.
 
 ## 5b. Doses
 
