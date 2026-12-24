@@ -40,7 +40,7 @@ todos:
     status: pending
   - id: grid-picking-and-combat
     content: "blind — click picking, reach, bullets, thrown items and explosions between grids and from one to the other"
-    status: pending
+    status: completed
   - id: grid-tests
     content: "rig — one PlayMode scenario (fly, dock, breach, undock) and one MPPM pair (remote rider and bystander)"
     status: pending
@@ -105,6 +105,9 @@ None open. Settled 2026-12-24: evacuation waits for this; shuttles turn freely; 
 | 16 | A room, a circuit and a disposal line never span two maps. Rooms aboard aren't painted or saved with the station; the APCs of a shuttle make them | adaptation | Maps never merge (decision 9 lets nothing but walking, air, reach and sight across) |
 | 17 | A hatch draws in within 3 m and 20° of a dock, over at most 2 s, to an exact whole-tile, quarter-turn fit. Anything built in the way ends it | taste | `shuttles.md` §3; the numbers are first guesses |
 | 18 | Across a docked hatch the two cells even out their gas; there is no flow over the edge, so felt wind on those two tiles is about half | adaptation | The solver's edges join cells of one map. Walls and doors still close the seam |
+| 19 | A blast stays on the map it went off on and passes on through a docked hatch. A shaped charge keeps to its own map. A passing hull that isn't docked takes nothing | adaptation | Follows from decisions 9 and 16; `TileSeams` is the only way across |
+| 20 | What counts as "on" a grid for a click, a hit, a charge or a crew member is the hull it is over or beside, so the outer face of a wall belongs to the shuttle | adaptation | The outer face has none of the deck under it |
+| 21 | Where a player clicks, aims, drops or throws is sent relative to the grid at that spot (`GridPoint`). A dropped or thrown item leaves with the deck's speed added | adaptation | Decision 12 |
 
 ## Phase 1: prototype (a gate)
 
@@ -156,8 +159,15 @@ All of it is one branch and one PR, a commit per todo (owner, 2026-12-24: as few
 How code finds its map after `map-aware-callers`: a placed object asks `TileMaps.MapOf(placed)`, a loose thing `TileUnder(world)`, a built part without a placed object `TileOf(part)`. The Growth check counts the reads of the station's map per file (`station-map`), so they only fall. What still reads the station's map, on purpose:
 
 - For good: the map editor, map files, perf and test automation.
-- Until its todo: building, taking apart, assemblies, structural damage and wall seams (`grid-picking-and-combat`); decals, vision, and a wall mount noticing that its wall changed (`grid-visuals`).
+- Until its todo: floor decals, vision, blast flames, gas, and the look of a wall where two docked hulls meet (`grid-visuals`).
 - Out of this plan: NPC navigation. NPCs stay on the station.
+
+Limits accepted in `grid-picking-and-combat`:
+
+- A shot at a shuttle flying past is judged where the server has it, so it misses by the latency times its speed.
+- An item being put down on a moving deck takes its route in world coordinates and lags behind the deck until it lies there.
+- Furniture pushed off a shuttle into open space stays on the shuttle's map.
+- Cargo crates arrive on the station only.
 
 ## Phase 3: rig
 

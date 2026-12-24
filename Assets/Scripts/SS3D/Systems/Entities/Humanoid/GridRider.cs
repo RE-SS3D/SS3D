@@ -1,4 +1,5 @@
 using System;
+using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Shuttles;
 using UnityEngine;
@@ -11,7 +12,7 @@ namespace SS3D.Systems.Entities.Humanoid
     /// (<see cref="Follow"/>); a watcher takes the grid its samples name (<see cref="Adopt"/>).
     /// </summary>
     [DisallowMultipleComponent]
-    public sealed class GridRider : MonoBehaviour, IGridPassenger
+    public sealed class GridRider : MonoBehaviour, IGridPassenger, IStandsOnGround
     {
         /// <summary>
         /// A body that steps off keeps the grid's frame this far from the deck (metres). Changing frames shows the owner its
@@ -24,6 +25,8 @@ namespace SS3D.Systems.Entities.Humanoid
 
         /// <summary>The grid the body is on, or null.</summary>
         public ShuttleGrid Grid { get; private set; }
+
+        public Transform Ground => Grid != null ? Grid.transform : null;
 
         /// <summary>When the body last changed grids (<see cref="Time.time"/>).</summary>
         public float ChangedAt { get; private set; } = float.NegativeInfinity;

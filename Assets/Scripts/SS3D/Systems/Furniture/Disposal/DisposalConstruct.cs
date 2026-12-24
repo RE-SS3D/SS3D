@@ -62,7 +62,10 @@ namespace SS3D.Systems.Furniture.Disposal
 
         private Item Body => _body != null ? _body : _body = GetComponent<Item>();
 
-        /// <summary>Server: a construct of <paramref name="piece"/> on <paramref name="cell"/>, wrenched down when anchored.</summary>
+        /// <summary>
+        /// Server: a construct of <paramref name="piece"/> at <paramref name="position"/> in the world, facing
+        /// <paramref name="facing"/> of the map there; wrenched down when anchored.
+        /// </summary>
         public static DisposalConstruct ServerSpawn(DisposalPiece piece, Direction facing, Vector3 position, bool anchored)
         {
             Item spawned = ConstructionDrops.SpawnDropped(ItemName, position, TileHelper.GetRotationAngle(facing),
@@ -94,7 +97,7 @@ namespace SS3D.Systems.Furniture.Disposal
         internal static bool HasMachine(TileCoord cell)
         {
             Vector3 centre = DisposalBuilding.World(cell) + (Vector3.up * 0.25f);
-            foreach (Collider found in Physics.OverlapBox(centre, new Vector3(0.45f, 0.5f, 0.45f)))
+            foreach (Collider found in Physics.OverlapBox(centre, new Vector3(0.45f, 0.5f, 0.45f), Turned(cell, Direction.North)))
             {
                 DisposalConstruct other = found.GetComponentInParent<DisposalConstruct>();
                 if (other != null && DisposalPieces.IsMachine(other.Piece)
@@ -284,8 +287,12 @@ namespace SS3D.Systems.Furniture.Disposal
         private void ServerFace(Direction facing)
         {
             _facing.Value = (byte)facing;
-            transform.rotation = Quaternion.Euler(0f, TileHelper.GetRotationAngle(facing), 0f);
+            transform.rotation = Turned(DisposalBuilding.CellOf(transform.position), facing);
         }
+
+        /// <summary>How something facing <paramref name="facing"/> of <paramref name="cell"/>'s map is turned in the world.</summary>
+        private static Quaternion Turned(TileCoord cell, Direction facing) =>
+            TileMaps.FrameOf(cell.MapId).ToWorld(Quaternion.Euler(0f, TileHelper.GetRotationAngle(facing), 0f));
 
         private void ServerAnchorAt(TileCoord cell)
         {
@@ -294,7 +301,7 @@ namespace SS3D.Systems.Furniture.Disposal
             bool underfloor = DisposalPieces.IsPipe(Piece) || Piece == DisposalPiece.Broken;
             Vector3 at = DisposalBuilding.World(cell);
             transform.SetPositionAndRotation(new Vector3(at.x, underfloor ? 0f : RestHeight(), at.z),
-                Quaternion.Euler(0f, TileHelper.GetRotationAngle(Facing), 0f));
+                Turned(cell, Facing));
             Body.ServerSetHold(ItemHolds.Bolted, true);
             _solid.Value = DisposalPieces.IsMachine(Piece);
         }
@@ -365,7 +372,7 @@ namespace SS3D.Systems.Furniture.Disposal
                 return;
             }
 
-            PlaceResult result = tiles.Construction.TryPlaceTile(tile, DisposalBuilding.World(cell), Facing,
+            PlaceResult result = tiles.Construction.On(cell.MapId).TryPlaceTile(tile, cell.Centre, Facing,
                 replaceExisting: false, skipBuildCheck: true);
             if (!result.Success)
             {
@@ -437,7 +444,7 @@ namespace SS3D.Systems.Furniture.Disposal
 
             // A stub lies under the floor.
             Vector3 centre = DisposalBuilding.World(cell) + (Vector3.down * 0.25f);
-            foreach (Collider found in Physics.OverlapBox(centre, new Vector3(0.45f, 0.75f, 0.45f)))
+            foreach (Collider found in Physics.OverlapBox(centre, new Vector3(0.45f, 0.75f, 0.45f), Turned(cell, Direction.North)))
             {
                 DisposalConstruct stub = found.GetComponentInParent<DisposalConstruct>();
                 if (stub != null && stub != this && stub.Piece == DisposalPiece.Broken)

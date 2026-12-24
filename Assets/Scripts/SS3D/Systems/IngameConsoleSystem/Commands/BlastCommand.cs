@@ -55,7 +55,7 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands
                 return CommandResult.Error("StructuralDamageSubSystem / blast not ready");
             }
 
-            TileCoord epicenter = tiles.QueryService.WorldToTile(entity.transform.position);
+            TileCoord epicenter = MapPoint.Near(entity.transform.position).Tile;
             structural.ResolveBlast(epicenter, yield, falloff);
 
             return CommandResult.Success($"Blast at {epicenter.Grid.x},{epicenter.Grid.y} map {epicenter.MapId}: yield {yield:0.#}, falloff {falloff:0.#}");

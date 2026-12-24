@@ -129,11 +129,11 @@ namespace SS3D.Systems.Tile
 
         private readonly SyncVar<float> _syncYawOffset = new();
 
-        private static readonly Vector2Int NotMoved = new(int.MinValue, int.MinValue);
+        private static readonly TileCoord NotMoved = new(int.MinValue, int.MinValue, int.MinValue);
         private static readonly Vector2Int Lifted = new(int.MaxValue, int.MaxValue);
 
-        /// <summary>The world cell it was moved to since it was placed. One value, so a client never sees half a move.</summary>
-        private readonly SyncVar<Vector2Int> _syncMovedTo = new(NotMoved);
+        /// <summary>The tile it was moved to since it was placed, its map's <see cref="Lifted"/> when carried. One value, so a client never sees half a move.</summary>
+        private readonly SyncVar<TileCoord> _syncMovedTo = new(NotMoved);
 
         /// <summary>Remaining structural HP. Negative means uninitialized (treated as max on first damage).</summary>
         private readonly SyncVar<float> _syncIntegrityRemaining = new(-1f);
@@ -187,8 +187,7 @@ namespace SS3D.Systems.Tile
 
             // From the tile's centre, not the mount's: a mount stands in or out from it on thinner or panelled walls
             // (WallMountStandoff), while the wall's solid still fills the tile.
-            Vector3 position = transform.position;
-            Vector3 centre = new(Mathf.Round(position.x), position.y, Mathf.Round(position.z));
+            Vector3 centre = TileMaps.CentreOf(TileMaps.TileOf(transform));
             Vector3 facing = transform.forward;
             return point + (facing * (Vector3.Dot(centre - point, facing) + WallFaceOffset));
         }
@@ -530,7 +529,7 @@ namespace SS3D.Systems.Tile
 
         private void SyncMapIdValue(int _, int __, bool asServer) => ApplySyncedIdentityIfClient(asServer);
 
-        private void SyncMovedTo(Vector2Int _, Vector2Int __, bool asServer) => ApplySyncedIdentityIfClient(asServer);
+        private void SyncMovedTo(TileCoord _, TileCoord __, bool asServer) => ApplySyncedIdentityIfClient(asServer);
 
         private void SyncYawValue(float _, float __, bool asServer) => ApplySyncedIdentityIfClient(asServer);
 
@@ -556,20 +555,20 @@ namespace SS3D.Systems.Tile
                 return;
 
             _tileObjectSo = tileObjectSo;
-            Vector2Int movedTo = _syncMovedTo.Value;
-            bool lifted = movedTo == Lifted;
-            bool movedTile = _clientRegistered && movedTo != NotMoved && (lifted != IsLifted || (!lifted && movedTo != _worldOrigin));
+            TileCoord movedTo = _syncMovedTo.Value;
+            bool lifted = movedTo.Grid == Lifted;
+            bool movedTile = _clientRegistered && movedTo != NotMoved && (lifted != IsLifted || (!lifted && movedTo != new TileCoord(_mapId, _worldOrigin)));
             if (movedTile && !IsLifted)
                 tileSystem.NotifyClientPlacedObjectStopped(this);
 
             _origin = new Vector2Int(_syncOriginX.Value, _syncOriginY.Value);
             _worldOrigin = new Vector2Int(_syncWorldOriginX.Value, _syncWorldOriginY.Value);
-            if (movedTo != NotMoved && !lifted)
-                ApplyWorldOrigin(movedTo);
+            _mapId = _syncMapId.Value;
+            if (movedTo != NotMoved)
+                ApplyMove(movedTo, reparent: _clientRegistered);
 
             IsLifted = lifted;
             _dir = _syncDirection.Value;
-            _mapId = _syncMapId.Value;
             if (movedTile && !lifted)
                 tileSystem.NotifyClientPlacedObjectStarted(this);
 
@@ -682,9 +681,7 @@ namespace SS3D.Systems.Tile
             return NetworkObject != null && NetworkObject.IsSpawned && IsServerInitialized;
         }
 
-        /// <summary>
-        /// Destroys itself.
-        /// </summary>
+        /// <summary>Destroys itself.</summary>
         public void DestroySelf()
         {
             if (this.RefuseOnClient()) return;
@@ -722,31 +719,35 @@ namespace SS3D.Systems.Tile
             };
         }
 
-        /// <summary>Server: the world cell this is registered on now. Go through <see cref="TileRelocation"/>, which moves it in the map.</summary>
-        internal void ServerSetWorldOrigin(Vector2Int cell)
+        /// <summary>Server: the tile this is registered on now. Go through <see cref="TileRelocation"/>, which moves it in the maps.</summary>
+        internal void ServerSetTile(TileCoord tile)
         {
-            ApplyWorldOrigin(cell);
+            ApplyMove(tile, reparent: true);
             IsLifted = false;
             if (NetworkObject != null && NetworkObject.IsSpawned && IsServerInitialized)
-                _syncMovedTo.Value = cell;
+                _syncMovedTo.Value = tile;
         }
 
-        /// <summary>Server: it is on no tile from now on, and square to the grid. <see cref="TileRelocation.TryLift"/> takes it off the map first.</summary>
-        internal void ServerSetLifted()
+        /// <summary>Server: it is on no tile of map <paramref name="mapId"/> from now on, and square to the grid. <see cref="TileRelocation.TryLift"/> takes it off the map first.</summary>
+        internal void ServerSetLifted(int mapId)
         {
+            ApplyMove(new TileCoord(mapId, Lifted), reparent: true);
             IsLifted = true;
             _yawOffset = 0f;
             if (NetworkObject == null || !NetworkObject.IsSpawned || !IsServerInitialized)
                 return;
 
             _syncYawOffset.Value = 0f;
-            _syncMovedTo.Value = Lifted;
+            _syncMovedTo.Value = new TileCoord(mapId, Lifted);
         }
 
-        private void ApplyWorldOrigin(Vector2Int cell)
+        private void ApplyMove(TileCoord tile, bool reparent)
         {
-            _worldOrigin = cell;
-            _origin = new Vector2Int((int)Mathf.Repeat(cell.x, TileChunk.ChunkSize), (int)Mathf.Repeat(cell.y, TileChunk.ChunkSize));
+            if (reparent) TileRelocation.HangUnder(transform, tile.MapId);
+            _mapId = tile.MapId;
+            if (tile.Grid == Lifted) return;
+            _worldOrigin = tile.Grid;
+            _origin = new Vector2Int((int)Mathf.Repeat(tile.Grid.x, TileChunk.ChunkSize), (int)Mathf.Repeat(tile.Grid.y, TileChunk.ChunkSize));
             ClientSightTiles.Moved();
         }
 
@@ -758,18 +759,14 @@ namespace SS3D.Systems.Tile
                 _syncDirection.Value = dir;
         }
 
-        /// <summary>
-        /// Is this in front of the other object ?
-        /// </summary>
+        /// <summary>Is this in front of the other object ?</summary>
         public bool IsInFront(PlacedTileObject other)
         {
             Vector2Int diff = TileHelper.CoordinateDifferenceInFrontFacingDirection(other.Direction);
             return TileFootprint.IsBeside(this, other, diff);
         }
 
-        /// <summary>
-        /// Is this behind the other object ?
-        /// </summary>
+        /// <summary>Is this behind the other object ?</summary>
         public bool IsBehind(PlacedTileObject other)
         {
             Vector2Int diff = TileHelper.CoordinateDifferenceInFrontFacingDirection(other.Direction);

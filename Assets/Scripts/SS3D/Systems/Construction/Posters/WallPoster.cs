@@ -128,7 +128,7 @@ namespace SS3D.Systems.Construction.Posters
 
                 PlacedTileObject placed = _poster.Placed;
                 string kind = placed.NameString;
-                Vector3 wall = ConstructionApply.GridWorld(placed);
+                var wall = new TileCoord(placed.MapId, placed.WorldOrigin);
                 Direction face = placed.Direction;
                 string remnant = _poster.RippedTile;
                 Vector3 sound = _poster.transform.position;

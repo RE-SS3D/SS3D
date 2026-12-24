@@ -175,7 +175,7 @@ namespace SS3D.Systems.StructuralDamage
             if (!SubSystems.TryGet(out TileSubSystem tiles) || tiles.QueryService == null || tiles.CurrentMap == null)
                 return;
 
-            TileCoord myTile = tiles.QueryService.WorldToTile(transform.position);
+            TileCoord myTile = MapPoint.Near(transform.position).Tile;
             if (myTile != coord)
                 return;
 
@@ -226,7 +226,7 @@ namespace SS3D.Systems.StructuralDamage
                 && tiles.QueryService != null
                 && tiles.CurrentMap != null)
             {
-                TileCoord coord = tiles.QueryService.WorldToTile(transform.position);
+                TileCoord coord = MapPoint.Near(transform.position).Tile;
                 structural.QueueBlast(coord, yield, falloff, smallSound);
             }
 

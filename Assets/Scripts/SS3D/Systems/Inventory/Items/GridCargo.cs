@@ -38,6 +38,13 @@ namespace SS3D.Systems.Inventory.Items
         {
             Transform parent = item.transform.parent;
             ShuttleGrid grid = ShuttleGrid.At(item.transform.position);
+
+            // A charge stuck to the outside of a hull has none of its deck under it.
+            if (grid == null && (item.Holds & ItemHolds.WallMount) != 0)
+            {
+                ShuttleGrid.TryGet((ushort)MapPoint.Near(item.transform.position).Tile.MapId, out grid);
+            }
+
             ShuttleGrid from = parent != null && parent.TryGetComponent(out ShuttleGrid on) ? on : null;
             if (grid == from || (parent != null && from == null && !parent.TryGetComponent(out TileMap _)))
             {

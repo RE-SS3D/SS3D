@@ -71,6 +71,8 @@ namespace SS3D.Systems.Inventory.Items
                 return;
             }
 
+            // Let go on a moving deck, it rests on the deck: aboard before it is live, so with the deck's speed and no other.
+            GridCargo.ServerFollow(item, body);
             body.isKinematic = false;
             // Take effect on the first physics step, before the item can start falling through deep space; the check a few
             // times a second keeps it current afterwards.
@@ -91,6 +93,8 @@ namespace SS3D.Systems.Inventory.Items
                 Apply(item, body, false);
             }
 
+            // The velocity is against the deck it leaves from, as whoever threw it aimed.
+            GridCargo.ServerFollow(item, body);
             if (continuous)
             {
                 body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;

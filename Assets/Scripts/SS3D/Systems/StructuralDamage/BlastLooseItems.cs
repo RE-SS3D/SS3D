@@ -20,11 +20,11 @@ namespace SS3D.Systems.StructuralDamage
 
         private readonly List<(Item Item, TileCoord Tile)> _loose = new();
 
-        /// <summary>Notes every loose item on <paramref name="mapId"/> before the blast resolves.</summary>
-        public void Gather(ITileQueryService query, int mapId, float strongestForce)
+        /// <summary>Notes every loose item before the blast resolves.</summary>
+        public void Gather(float strongestForce)
         {
             _loose.Clear();
-            if (query == null || strongestForce < DestroyForce)
+            if (strongestForce < DestroyForce)
             {
                 return;
             }
@@ -35,7 +35,7 @@ namespace SS3D.Systems.StructuralDamage
                 Item item = items[i];
                 if (item != null && item.IsServerInitialized && item.Holder.Kind == HolderKind.None)
                 {
-                    _loose.Add((item, query.WorldToTile(item.transform.position, mapId)));
+                    _loose.Add((item, MapPoint.Near(item.transform.position).Tile));
                 }
             }
         }

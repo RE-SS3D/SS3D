@@ -47,7 +47,7 @@ namespace SS3D.Systems.Admin.Inspector
             if (root.TryGetComponent(out PlacedTileObject placed))
             {
                 if (!SubSystems.TryGet(out TileSubSystem tiles) || tiles.Construction == null
-                    || !tiles.Construction.TryClearTile(new Vector3(placed.WorldOrigin.x, 0f, placed.WorldOrigin.y), placed.Layer, placed.Direction).Success)
+                    || !tiles.Construction.On(placed.MapId).TryClearTile(new Vector3(placed.WorldOrigin.x, 0f, placed.WorldOrigin.y), placed.Layer, placed.Direction).Success)
                 {
                     throw new InspectRefusedException("The tile map couldn't clear " + name);
                 }

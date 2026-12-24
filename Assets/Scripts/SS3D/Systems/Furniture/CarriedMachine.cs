@@ -29,6 +29,9 @@ namespace SS3D.Systems.Furniture
         /// <summary>The carrier's object id rather than the object: a client that doesn't see the carrier yet finds it later.</summary>
         public int CarrierId;
 
+        /// <summary>The map it was left on: <see cref="LeftAt"/> and <see cref="LeftHeading"/> are in its coordinates, as a shuttle flies on.</summary>
+        public int LeftOn;
+
         public Vector3 LeftAt;
         public float LeftHeading;
     }
@@ -78,10 +81,11 @@ namespace SS3D.Systems.Furniture
         /// <summary>Where the carrier stands, or where it was let go when nobody carries it.</summary>
         internal Vector3 Feet => _carrier != null ? _carrier.transform.position : transform.position - (Vector3.up * _holdOffset.y);
 
-        /// <summary>The way it faces when it is set down: towards its carrier.</summary>
-        internal Direction Facing => FacingCarrier();
+        /// <summary>The way it faces, on the station, when it is set down: towards its carrier.</summary>
+        internal Direction Facing => FacingCarrier(default);
 
-        private static TileMap Map => SubSystems.TryGet(out TileSubSystem tiles) ? tiles.CurrentMap : null;
+        /// <summary>The map under the feet, which it is put down on.</summary>
+        internal TileMap MapUnderFeet => TileMaps.MapWithId(TileMaps.TileUnder(Feet).MapId);
 
         private PlacedTileObject Placed => GetComponent<PlacedTileObject>();
 
@@ -141,7 +145,7 @@ namespace SS3D.Systems.Furniture
             }
 
             // Already off the map when the last carrier let go of it over no floor.
-            if (!Placed.IsLifted && !TileRelocation.TryLift(Map, Placed))
+            if (!Placed.IsLifted && !TileRelocation.TryLift(TileMaps.MapOf(Placed), Placed))
             {
                 return false;
             }
@@ -151,16 +155,15 @@ namespace SS3D.Systems.Furniture
             return true;
         }
 
-        /// <summary>Server: the carrier stands it on <paramref name="cell"/>, facing them, still loose.</summary>
+        /// <summary>Whether the carrier can stand it on <paramref name="cell"/> of <paramref name="map"/>, the one under their feet.</summary>
+        internal bool CanPutDown(TileMap map, Vector2Int cell) => _carrier != null && map != null
+            && CarryRules.CanPutDown(map, Placed, map.Frame.ToMap(Feet), cell, FacingCarrier(map.Frame));
+
+        /// <summary>Server: the carrier stands it on <paramref name="cell"/> of the map under their feet, facing them, still loose.</summary>
         public bool ServerPutDown(Vector2Int cell)
         {
-            if (!IsServerInitialized || _carrier == null
-                || !CarryRules.CanPutDown(Map, Placed, _carrier.transform.position, cell, FacingCarrier()))
-            {
-                return false;
-            }
-
-            return ServerStandOn(cell);
+            TileMap map = MapUnderFeet;
+            return IsServerInitialized && CanPutDown(map, cell) && ServerStandOn(map, cell);
         }
 
         /// <summary>Server: it falls from the carrier's hands, or is left hanging from an earlier fall: to the nearest free tile, or where it is when there is none.</summary>
@@ -171,13 +174,16 @@ namespace SS3D.Systems.Furniture
                 return;
             }
 
-            if (CarryRules.TryFindNear(Map, Placed, Feet, FacingCarrier(), out Vector2Int cell) && ServerStandOn(cell))
+            TileMap map = MapUnderFeet;
+            if (map != null && CarryRules.TryFindNear(map, Placed, map.Frame.ToMap(Feet), FacingCarrier(map.Frame), out Vector2Int cell)
+                && ServerStandOn(map, cell))
             {
                 return;
             }
 
             if (IsCarried)
             {
+                Placed.ServerSetLifted(map != null ? map.MapId : TileMapRegistry.StationId);
                 ServerLeave();
             }
         }
@@ -195,7 +201,8 @@ namespace SS3D.Systems.Furniture
                 return;
             }
 
-            if (!ServerPutDown(CarryRules.CellInFront(_carrier.transform)))
+            MapFrame deck = TileMaps.FrameOf(TileMaps.TileUnder(Feet).MapId);
+            if (!ServerPutDown(CarryRules.CellInFront(deck.ToMap(Feet), deck.DirectionToMap(_carrier.transform.forward))))
             {
                 ServerLetGo();
             }
@@ -224,11 +231,12 @@ namespace SS3D.Systems.Furniture
             }
         }
 
-        private Direction FacingCarrier() => FreeTile.Facing(_carrier != null ? _carrier.transform.eulerAngles.y + 180f : transform.eulerAngles.y, out _);
+        private Direction FacingCarrier(MapFrame frame) =>
+            FreeTile.Facing(frame.HeadingToMap(_carrier != null ? _carrier.transform.eulerAngles.y + 180f : transform.eulerAngles.y), out _);
 
-        private bool ServerStandOn(Vector2Int cell)
+        private bool ServerStandOn(TileMap map, Vector2Int cell)
         {
-            if (!TileRelocation.TrySetDown(Map, Placed, cell, FacingCarrier()))
+            if (!TileRelocation.TrySetDown(map, Placed, cell, FacingCarrier(map.Frame)))
             {
                 return false;
             }
@@ -239,9 +247,11 @@ namespace SS3D.Systems.Furniture
 
         private void ServerLeave()
         {
+            MapFrame frame = TileMaps.FrameOf(Placed.MapId);
             _state.Value = new CarryState
             {
-                CarrierId = CarryState.Nobody, LeftAt = transform.position, LeftHeading = transform.eulerAngles.y,
+                CarrierId = CarryState.Nobody, LeftOn = Placed.MapId,
+                LeftAt = frame.ToMap(transform.position), LeftHeading = frame.HeadingToMap(transform.eulerAngles.y),
             };
         }
 
@@ -281,7 +291,8 @@ namespace SS3D.Systems.Furniture
             }
             else if (previous.CarrierId != CarryState.Nobody)
             {
-                transform.SetPositionAndRotation(next.LeftAt, Quaternion.Euler(0f, next.LeftHeading, 0f));
+                MapFrame frame = TileMaps.FrameOf(next.LeftOn);
+                transform.SetPositionAndRotation(frame.ToWorld(next.LeftAt), frame.ToWorld(Quaternion.Euler(0f, next.LeftHeading, 0f)));
             }
         }
 

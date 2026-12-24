@@ -22,8 +22,8 @@ namespace SS3D.Systems.StructuralDamage
         // A blast's shared reads (BeginBlast): the furniture dragged off its tile, indexed once, and the tiles whose
         // state changed, told to atmos once each at the end.
         private readonly Dictionary<TileCoord, List<PlacedTileObject>> _blastVisitors = new();
-        private readonly HashSet<Vector3Int> _blastNotices = new();
-        private readonly List<Vector3Int> _blastNoticeOrder = new();
+        private readonly HashSet<TileCoord> _blastNotices = new();
+        private readonly List<TileCoord> _blastNoticeOrder = new();
         private bool _inBlast;
         private bool _blastVisitorsIndexed;
 
@@ -64,8 +64,8 @@ namespace SS3D.Systems.StructuralDamage
             _inBlast = false;
             _blastVisitors.Clear();
             _looseDevices.Clear();
-            foreach (Vector3Int world in _blastNoticeOrder)
-                NotifyTileStateChanged(world);
+            foreach (TileCoord tile in _blastNoticeOrder)
+                NotifyTileStateChanged(tile);
 
             _blastNotices.Clear();
             _blastNoticeOrder.Clear();
@@ -172,9 +172,8 @@ namespace SS3D.Systems.StructuralDamage
 
             if (placed.Layer is TileLayer.Turf or TileLayer.Firelock && stage != previous && StructuralIntegrityRules.LeaksAtmosphere(stage))
             {
-                Vector3 world = _query.TileToWorld(coord);
                 // Atmos/vision refresh; Area still blocked by the wall until Destroyed.
-                NotifyTileStateChanged(world);
+                NotifyTileStateChanged(coord);
             }
 
             return true;
@@ -240,11 +239,10 @@ namespace SS3D.Systems.StructuralDamage
             Vector3 dropPosition = placed.transform.position;
             float dropYaw = placed.transform.eulerAngles.y;
             Vector3 breakPoint = dropPosition + Vector3.up;
-            Vector3 world = _query.TileToWorld(coord);
             Direction direction = placed.Direction;
 
             placed.ServerSetIntegrity(0f, StructuralIntegrityStage.Destroyed);
-            PlaceResult result = _construction.TryPlaceTile(next, world, direction, replaceExisting: true,
+            PlaceResult result = _construction.On(coord.MapId).TryPlaceTile(next, coord.Centre, direction, replaceExisting: true,
                 skipBuildCheck: true, setup: setup);
             if (!result.Success)
             {
@@ -263,7 +261,7 @@ namespace SS3D.Systems.StructuralDamage
                     StructuralImpactCues.Break(source));
 
             // The frame lets air through: atmos and occupancy see the cell open.
-            NotifyTileStateChanged(world);
+            NotifyTileStateChanged(coord);
             return true;
         }
 
@@ -294,9 +292,9 @@ namespace SS3D.Systems.StructuralDamage
             StructuralMaterial material = StructuralMaterials.Resolve(so);
             Vector3 breakPoint = dropPosition + Vector3.up;
             placed.ServerSetIntegrity(0f, StructuralIntegrityStage.Destroyed);
-            Vector3 world = _query.TileToWorld(coord);
 
-            if (_salvage.TryDowngradeWallToGirder(_construction, placed, so, world, dropPosition, dropYaw,
+            IConstructionService construction = _construction.On(coord.MapId);
+            if (_salvage.TryDowngradeWallToGirder(construction, placed, so, coord.Centre, dropPosition, dropYaw,
                     breakPoint, material, source, force, HasSurvivingPlenum(coord)))
             {
                 return;
@@ -305,7 +303,7 @@ namespace SS3D.Systems.StructuralDamage
             if (!StructuralSalvageRules.IsDevastatingBlast(so, source, force) && placed.TryGetComponent(out IStructuralBreak leaves))
                 leaves.ServerBrokenByDamage();
 
-            ClearResult clear = _construction.TryClearTile(world, placed.Layer, placed.Direction);
+            ClearResult clear = construction.TryClearTile(coord.Centre, placed.Layer, placed.Direction);
             if (!clear.Success)
             {
                 Log.Warning(nameof(StructuralDamageService),
@@ -314,7 +312,7 @@ namespace SS3D.Systems.StructuralDamage
             }
 
             if (clear.Success && so.surfaceHeight > 0f)
-                FloorBolts.ServerShakeLoose(world);
+                FloorBolts.ServerShakeLoose(coord);
 
             if (clear.Success)
                 _salvage.SpawnDestroyed(so, dropPosition, dropYaw, source, force, HasSurvivingPlenum(coord));
@@ -357,19 +355,16 @@ namespace SS3D.Systems.StructuralDamage
                 placed.ServerSetIntegrity(max, StructuralIntegrityStage.Intact);
         }
 
-        private void NotifyTileStateChanged(Vector3 world)
+        private void NotifyTileStateChanged(TileCoord tile)
         {
             if (_inBlast)
             {
-                var tile = Vector3Int.RoundToInt(world);
                 if (_blastNotices.Add(tile))
                     _blastNoticeOrder.Add(tile);
                 return;
             }
 
-            // Prefer TileSubSystem when registered (Play Mode); EditMode tests pass a map-backed notify via construction map.
-            if (SS3D.Core.SubSystems.TryGet(out TileSubSystem tiles))
-                tiles.NotifyTileStateChanged(world);
+            TileMaps.NotifyTileStateChanged(tile);
         }
 
         private static readonly TileLayer[] MountLayers = { TileLayer.WallMountHigh, TileLayer.WallMountLow };

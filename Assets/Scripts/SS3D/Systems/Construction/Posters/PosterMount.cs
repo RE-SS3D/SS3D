@@ -26,7 +26,7 @@ namespace SS3D.Systems.Construction.Posters
         /// <summary>Server: takes <paramref name="placed"/> off its wall; false when it was already gone.</summary>
         public static bool ServerClear(PlacedTileObject placed) =>
             placed != null && SubSystems.TryGet(out TileSubSystem tiles)
-            && tiles.Construction.TryClearTile(ConstructionApply.GridWorld(placed), placed.Layer, placed.Direction).Success;
+            && tiles.Construction.On(placed.MapId).TryClearTile(ConstructionApply.GridWorld(placed), placed.Layer, placed.Direction).Success;
 
         /// <summary>The hand doing it, when the source is a hand or something held in one.</summary>
         public static Hand HandOf(InteractionEvent interactionEvent) => interactionEvent?.Source?.GetRootSource() as Hand;

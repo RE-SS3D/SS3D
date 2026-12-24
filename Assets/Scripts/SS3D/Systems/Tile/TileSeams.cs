@@ -90,12 +90,19 @@ namespace SS3D.Systems.Tile
         /// <summary>The other map's tile that is next to <paramref name="from"/> going <paramref name="direction"/>, where there is a seam.</summary>
         public bool TryCross(TileCoord from, Direction direction, out TileCoord to)
         {
-            var edge = new TileEdge(from, direction);
+            bool crosses = TryCross(new TileEdge(from, direction), out TileEdge across);
+            to = across.Tile;
+            return crosses;
+        }
+
+        /// <summary>The other map's edge that <paramref name="edge"/> lies against, where there is a seam: its tile, and the side of it one comes in by.</summary>
+        public bool TryCross(TileEdge edge, out TileEdge to)
+        {
             foreach (TileSeam seam in _all)
             {
                 if (seam.A.Equals(edge) || seam.B.Equals(edge))
                 {
-                    to = seam.A.Equals(edge) ? seam.B.Tile : seam.A.Tile;
+                    to = seam.A.Equals(edge) ? seam.B : seam.A;
                     return true;
                 }
             }

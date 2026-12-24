@@ -19,7 +19,7 @@ No `?.` on `SubSystems.Get<T>()`: `Get` logs an error on a miss, so `?.` calls t
 `SubSystems.GetOrNull<T>()?.` where a miss is expected, else resolve once and branch.
 
 #### SS3D0002
-A ServerRpc with `RequireOwnership = false`, or a `Vector3`, `Quaternion`, `GameObject`, `NetworkObject` or
+A ServerRpc with `RequireOwnership = false`, or a `Vector3`, `GridPoint`, `Quaternion`, `GameObject`, `NetworkObject` or
 `NetworkBehaviour` parameter (or array of one), carries `[AuthorityCheck(AuthorityKind.…, "reason")]` naming the
 server-side check. Same scope as guardrail G1, which re-checks it by reflection and allows `Unchecked` only for
 Phase 1 items. It doesn't cover client-to-server broadcasts

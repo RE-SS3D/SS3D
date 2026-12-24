@@ -16,8 +16,8 @@ namespace SS3D.Systems.Construction
     /// </summary>
     public static class ConstructionApply
     {
-        /// <summary>Applies a cell action at <paramref name="grid"/>.</summary>
-        public static bool TryApplyCell(AssemblyStepRule rule, Vector3 grid, TileObjectSo result, Item item, Hand hand,
+        /// <summary>Applies a cell action at <paramref name="cell"/>, facing <paramref name="direction"/> of its map.</summary>
+        public static bool TryApplyCell(AssemblyStepRule rule, TileCoord cell, TileObjectSo result, Item item, Hand hand,
             Direction direction = Direction.North)
         {
             if (rule == null || !SubSystems.TryGet(out TileSubSystem tiles) || tiles.Construction == null)
@@ -25,19 +25,21 @@ namespace SS3D.Systems.Construction
                 return false;
             }
 
+            TileMap map = TileMaps.MapWithId(cell.MapId);
+            Vector3 grid = new(cell.Grid.x, 0f, cell.Grid.y);
             switch (rule.Outcome)
             {
                 case AssemblyOutcomeKind.PlaceTile:
                 {
-                    if (result == null || tiles.CurrentMap == null)
+                    if (result == null || map == null)
                     {
                         return false;
                     }
 
-                    bool replace = ConstructionCellRules.ReplacesExisting(tiles.CurrentMap, rule, grid);
+                    bool replace = ConstructionCellRules.ReplacesExisting(map, rule, grid);
                     using (tiles.KeepWreckage())
                     {
-                        if (!tiles.Construction.TryPlaceTile(result, grid, direction, replace).Success)
+                        if (!tiles.Construction.On(cell.MapId).TryPlaceTile(result, grid, direction, replace).Success)
                         {
                             return false;
                         }
@@ -47,8 +49,7 @@ namespace SS3D.Systems.Construction
                 }
                 case AssemblyOutcomeKind.ClearWreckage:
                 {
-                    if (tiles.CurrentMap == null
-                        || !tiles.RemoveWreckage(ConstructionCellRules.CoordOf(tiles.CurrentMap, grid), TileLayer.Turf))
+                    if (map == null || !tiles.RemoveWreckage(cell, TileLayer.Turf))
                     {
                         return false;
                     }
@@ -59,7 +60,7 @@ namespace SS3D.Systems.Construction
                     return false;
             }
 
-            GiveReturns(rule.ReturnAssetName, rule.ReturnCount, hand, grid);
+            GiveReturns(rule.ReturnAssetName, rule.ReturnCount, hand, TileMaps.CentreOf(cell));
             return true;
         }
 
@@ -72,15 +73,16 @@ namespace SS3D.Systems.Construction
                 return false;
             }
 
-            Vector3 world = GridWorld(target);
+            Vector3 grid = GridWorld(target);
+            IConstructionService construction = tiles.Construction.On(target.MapId);
 
             // "Construct girder" on a floor tile, "Build machine frame", "Clear wreckage" on plating: the outcome lands on the cell.
             if (rule.ActsOnCell)
             {
                 string resultName = ResultNameFor(rule, item, tiles);
                 TileObjectSo result = string.IsNullOrEmpty(resultName) ? null : tiles.GetAsset(resultName) as TileObjectSo;
-                Direction direction = rule.FacesBuilder ? FacingBuilder(world, hand) : Direction.North;
-                return TryApplyCell(rule, world, result, item, hand, direction);
+                Direction direction = rule.FacesBuilder ? FacingBuilder(target, hand) : Direction.North;
+                return TryApplyCell(rule, new TileCoord(target.MapId, target.WorldOrigin), result, item, hand, direction);
             }
 
             bool cracked = target.IntegrityStage == StructuralIntegrityStage.Cracked;
@@ -91,11 +93,11 @@ namespace SS3D.Systems.Construction
             switch (rule.Outcome)
             {
                 case AssemblyOutcomeKind.RepairTile:
-                    Repair(target, tiles.NotifyTileStateChanged);
+                    Repair(target, TileMaps.NotifyTileStateChanged);
                     break;
                 case AssemblyOutcomeKind.RemoveTile:
                 {
-                    if (!tiles.Construction.TryClearTile(world, rule.Layer, target.Direction).Success)
+                    if (!construction.TryClearTile(grid, rule.Layer, target.Direction).Success)
                     {
                         return false;
                     }
@@ -115,7 +117,7 @@ namespace SS3D.Systems.Construction
                     SavedSetupEntry[] setup = ObjectSetup.Capture(target.gameObject);
                     using (tiles.KeepWreckage())
                     {
-                        if (!tiles.Construction.TryPlaceTile(next, world, target.Direction, replaceExisting: true,
+                        if (!construction.TryPlaceTile(next, grid, target.Direction, replaceExisting: true,
                                 setup: setup).Success)
                         {
                             return false;
@@ -141,7 +143,7 @@ namespace SS3D.Systems.Construction
         /// clears the stage overlays from <see cref="PlacedTileObject.ServerSetIntegrity"/>; a Cracked wall
         /// leaked, so <paramref name="notifyStateChanged"/> lets atmos and occupancy see it sealed again.
         /// </summary>
-        public static void Repair(PlacedTileObject target, System.Action<Vector3> notifyStateChanged)
+        public static void Repair(PlacedTileObject target, System.Action<TileCoord> notifyStateChanged)
         {
             StructuralIntegrityStage previous = target.IntegrityStage;
             target.ServerSetIntegrity(StructuralIntegrityRules.ResolveMaxIntegrity(target.tileObjectSO),
@@ -155,7 +157,7 @@ namespace SS3D.Systems.Construction
 
             if (target.Layer == TileLayer.Turf && StructuralIntegrityRules.LeaksAtmosphere(previous))
             {
-                notifyStateChanged?.Invoke(GridWorld(target));
+                notifyStateChanged?.Invoke(new TileCoord(target.MapId, target.WorldOrigin));
             }
         }
 
@@ -217,6 +219,7 @@ namespace SS3D.Systems.Construction
             return rule.ReturnAssetName;
         }
 
+        /// <summary>Its tile's middle in its own map's coordinates (<see cref="TileMaps.CentreOf(PlacedTileObject)"/> is where that lies).</summary>
         public static Vector3 GridWorld(PlacedTileObject placed) => new(placed.WorldOrigin.x, 0f, placed.WorldOrigin.y);
 
         /// <summary>Cardinal direction from <paramref name="fromCell"/> facing toward the builder (+Z North, +X East).</summary>
@@ -243,7 +246,8 @@ namespace SS3D.Systems.Construction
             return toBuilder.z >= 0f ? Direction.North : Direction.South;
         }
 
-        private static Direction FacingBuilder(Vector3 cell, Hand hand)
+        /// <summary>The way toward the builder on <paramref name="target"/>'s own map.</summary>
+        private static Direction FacingBuilder(PlacedTileObject target, Hand hand)
         {
             if (hand == null)
             {
@@ -252,7 +256,8 @@ namespace SS3D.Systems.Construction
 
             Hands hands = hand.GetComponentInParent<Hands>();
             Transform body = hands != null ? hands.transform : hand.transform;
-            return FacingTowards(cell, body.position, body.forward);
+            MapFrame frame = TileMaps.FrameOf(target.MapId);
+            return FacingTowards(GridWorld(target), frame.ToMap(body.position), frame.DirectionToMap(body.forward));
         }
     }
 }

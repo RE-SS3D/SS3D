@@ -73,7 +73,7 @@ namespace EditorTests
             Assert.True(context.Query.TryGetOccupancy(coord, out TileOccupancy cracked));
             Assert.False(cracked.IsAirtight, "Precondition: a Cracked wall leaks");
 
-            List<Vector3> notified = new();
+            List<TileCoord> notified = new();
             ConstructionApply.Repair(wall, notified.Add);
 
             Assert.AreEqual(StructuralIntegrityStage.Intact, wall.IntegrityStage);
@@ -90,7 +90,7 @@ namespace EditorTests
             TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_objects);
             PlacedTileObject wall = Wall(context, new Vector3(2, 0, 2));
             wall.ServerSetIntegrity(70f, StructuralIntegrityStage.Damaged);
-            List<Vector3> notified = new();
+            List<TileCoord> notified = new();
             ConstructionApply.Repair(wall, notified.Add);
             Assert.AreEqual(StructuralIntegrityStage.Intact, wall.IntegrityStage);
             Assert.IsEmpty(notified, "A Damaged wall never leaked");

@@ -178,11 +178,11 @@ namespace SS3D.Systems.Furniture
                 return;
             }
 
-            Vector3 world = new(placed.WorldOrigin.x, 0f, placed.WorldOrigin.y);
+            var tile = new TileCoord(placed.MapId, placed.WorldOrigin);
             Direction facing = placed.Direction;
-            if (tiles.Construction.TryClearTile(world, TileLayer.FurnitureBase, facing).Success)
+            if (tiles.Construction.On(tile.MapId).TryClearTile(tile.Centre, TileLayer.FurnitureBase, facing).Success)
             {
-                DisposalConstruct.ServerSpawn(DisposalPiece.Outlet, facing, world, anchored: true);
+                DisposalConstruct.ServerSpawn(DisposalPiece.Outlet, facing, TileMaps.CentreOf(tile), anchored: true);
             }
         }
 

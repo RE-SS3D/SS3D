@@ -107,6 +107,10 @@ class Sample : NetworkBehaviour
             Assert.Equal(new[] { "SS3D0002:7" }, Run("[ServerRpc] void CmdA(Vector3 p) { }"));
 
         [Fact]
+        public void FlagsGridPointArgument() =>
+            Assert.Equal(new[] { "SS3D0002:7" }, Run("[ServerRpc] void CmdA(SS3D.Systems.Shuttles.GridPoint p) { }"));
+
+        [Fact]
         public void FlagsNetworkBehaviourArrayArgument() =>
             Assert.Equal(new[] { "SS3D0002:7" }, Run("[ServerRpc] void CmdA(Sample[] targets) { }"));
 

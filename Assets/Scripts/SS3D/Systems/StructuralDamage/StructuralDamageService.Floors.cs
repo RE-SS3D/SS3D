@@ -104,7 +104,7 @@ namespace SS3D.Systems.StructuralDamage
             if (layer == TileLayer.Plenum) ReleaseUnsupportedContents(coord, force);
             Vector3 world = _query.TileToWorld(coord);
             StructuralMaterial material = StructuralMaterials.Resolve(so);
-            ClearResult result = _construction.TryClearTile(world, layer, placed.Direction);
+            ClearResult result = _construction.On(coord.MapId).TryClearTile(coord.Centre, layer, placed.Direction);
             if (result.Success && layer == TileLayer.Turf)
                 _salvage.SpawnDestroyed(so, dropPosition, dropYaw, StructuralDamageSource.Blast, force, HasSurvivingPlenum(coord));
             if (result.Success && SubSystems.TryGet(out TileSubSystem tiles) && tiles.IsServerInitialized)

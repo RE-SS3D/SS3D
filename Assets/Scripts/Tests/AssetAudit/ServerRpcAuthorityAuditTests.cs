@@ -5,6 +5,7 @@ using System.Reflection;
 using FishNet.Object;
 using NUnit.Framework;
 using SS3D.Attributes;
+using SS3D.Systems.Shuttles;
 using UnityEngine;
 
 namespace SS3D.Tests.AssetAudit
@@ -29,7 +30,7 @@ namespace SS3D.Tests.AssetAudit
 
         private static readonly Type[] TrustedArgumentTypes =
         {
-            typeof(Vector3), typeof(Quaternion), typeof(GameObject), typeof(NetworkObject),
+            typeof(Vector3), typeof(GridPoint), typeof(Quaternion), typeof(GameObject), typeof(NetworkObject),
         };
 
         [Test]

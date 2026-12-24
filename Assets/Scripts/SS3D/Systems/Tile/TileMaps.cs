@@ -24,24 +24,50 @@ namespace SS3D.Systems.Tile
         /// <summary>Where the middle of <paramref name="tile"/> is in the world now; a shuttle's moves with it.</summary>
         public static Vector3 CentreOf(TileCoord tile)
         {
-            Vector3 position = new(tile.Grid.x, 0f, tile.Grid.y);
-            TileMap map = MapWithId(tile.MapId);
-            return map != null ? map.Frame.ToWorld(position) : position;
+            return FrameOf(tile.MapId).ToWorld(tile.Centre);
         }
+
+        /// <summary>Where the middle of <paramref name="placed"/>'s own tile is in the world now.</summary>
+        public static Vector3 CentreOf(PlacedTileObject placed) => CentreOf(new TileCoord(placed.MapId, placed.WorldOrigin));
 
         /// <summary>The map <paramref name="placed"/> is registered on; the station for null or a ghost. Null when it isn't there.</summary>
         public static TileMap MapOf(PlacedTileObject placed) => MapWithId(placed != null ? placed.MapId : TileMapRegistry.StationId);
 
+        /// <summary>
+        /// The map <paramref name="loose"/>, which was dragged or carried since it was placed, stands on now: the one with floor
+        /// under it, else (over space) the one it is registered on still. What is bolted down stays on its own.
+        /// </summary>
+        public static TileMap MapUnder(PlacedTileObject loose)
+        {
+            TileMap own = MapOf(loose);
+            if (loose == null || (loose.TryGetComponent(out IFloorAnchor anchor) && anchor.Anchored) || !SubSystems.TryGet(out TileSubSystem tiles))
+                return own;
+
+            Vector3 at = loose.transform.position;
+            if (tiles.Maps.TryGetUnder(at, out TileMap deck))
+                return deck;
+
+            TileMap station = MapWithId(TileMapRegistry.StationId);
+            return station != null && TileMapRegistry.HasFloor(station, at) ? station : own;
+        }
+
         /// <summary>The map with <paramref name="mapId"/>, or null when there is none.</summary>
         public static TileMap MapWithId(int mapId) =>
             SubSystems.TryGet(out TileSubSystem tiles) && tiles.Maps.TryGet(mapId, out TileMap map) ? map : null;
+
+        /// <summary>Where the map with <paramref name="mapId"/> lies in the world; the world itself for one that isn't there.</summary>
+        public static MapFrame FrameOf(int mapId)
+        {
+            TileMap map = MapWithId(mapId);
+            return map != null ? map.Frame : default;
+        }
 
         /// <summary>Tells a tile's own map that its runtime state changed (a door opened or closed).</summary>
         public static void NotifyTileStateChanged(TileCoord tile)
         {
             TileMap map = MapWithId(tile.MapId);
             if (map != null)
-                map.NotifyTileStateChanged(new Vector3(tile.Grid.x, 0f, tile.Grid.y));
+                map.NotifyTileStateChanged(tile.Centre);
         }
     }
 }

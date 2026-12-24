@@ -22,18 +22,19 @@ namespace SS3D.Systems.Construction
         private object _hologramSource;
         private Label _ghostLabel;
 
-        public void Show(TileObjectSo result, Vector3 grid, string text, bool valid, Camera camera)
+        /// <param name="heading">Which way the tile's grid faces in the world (degrees): a shuttle's turns.</param>
+        public void Show(TileObjectSo result, Vector3 grid, float heading, string text, bool valid, Camera camera)
         {
-            ShowHologram(result, grid, valid);
+            ShowHologram(result, grid, heading, valid);
             ShowLabel(grid, text, valid, camera);
         }
 
         /// <summary>
         /// As <see cref="Show"/> for a ghost that isn't a tile's prefab: <paramref name="build"/> makes it anew when
         /// <paramref name="source"/> changes. The model's root goes to <paramref name="position"/>, the text over
-        /// <paramref name="labelAt"/>.
+        /// <paramref name="labelAt"/>. <paramref name="facing"/> is on a grid that faces <paramref name="heading"/> in the world.
         /// </summary>
-        public void ShowModel(object source, System.Func<GameObject> build, Vector3 position, Direction facing, Vector3 labelAt,
+        public void ShowModel(object source, System.Func<GameObject> build, Vector3 position, Direction facing, float heading, Vector3 labelAt,
             string text, bool valid, Camera camera)
         {
             if (_hologram == null || !Equals(_hologramSource, source))
@@ -44,7 +45,7 @@ namespace SS3D.Systems.Construction
                 {
                     model.transform.position = position;
                     _hologram = new ConstructionHologram(model, position, facing);
-                    _hologram.SetHeading(TileHelper.GetRotationAngle(facing));
+                    _hologram.SetHeading(heading + TileHelper.GetRotationAngle(facing));
                     model.transform.rotation = _hologram.TargetWorldRotation;
                     _hologramSource = source;
                 }
@@ -52,7 +53,7 @@ namespace SS3D.Systems.Construction
 
             if (_hologram != null)
             {
-                _hologram.SetHeading(TileHelper.GetRotationAngle(facing));
+                _hologram.SetHeading(heading + TileHelper.GetRotationAngle(facing));
                 _hologram.TargetPosition = position;
                 _hologram.ChangeHologramColor(valid ? ConstructionMode.Valid : ConstructionMode.Invalid);
                 _hologram.UpdateRotationAndPosition();
@@ -70,7 +71,7 @@ namespace SS3D.Systems.Construction
             }
         }
 
-        private void ShowHologram(TileObjectSo result, Vector3 grid, bool valid)
+        private void ShowHologram(TileObjectSo result, Vector3 grid, float heading, bool valid)
         {
             if (result == null)
             {
@@ -91,11 +92,13 @@ namespace SS3D.Systems.Construction
                 // PlacedTileObject.Create places tiles with yaw only; match it (tile map Pitfall).
                 ghost.transform.localRotation = Quaternion.identity;
                 _hologram = new ConstructionHologram(ghost, grid, Direction.North, result.placementYOffset + GhostLift);
+                _hologram.SetHeading(heading);
                 ghost.transform.position = grid + Vector3.up * (result.placementYOffset + GhostLift);
                 ghost.transform.rotation = _hologram.TargetWorldRotation;
                 _hologramSource = result;
             }
 
+            _hologram.SetHeading(heading);
             _hologram.TargetPosition = grid;
             _hologram.ChangeHologramColor(valid ? ConstructionMode.Valid : ConstructionMode.Invalid);
             _hologram.UpdateRotationAndPosition();

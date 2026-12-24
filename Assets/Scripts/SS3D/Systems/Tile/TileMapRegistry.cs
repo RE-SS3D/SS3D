@@ -58,12 +58,57 @@ namespace SS3D.Systems.Tile
             return false;
         }
 
+        /// <summary>
+        /// The map beside the station that <paramref name="world"/> is over or next to: the one with floor there, else the one
+        /// with the most floor in the eight tiles around it, if that is more than the station has.
+        /// </summary>
+        public bool TryGetHull(Vector3 world, out TileMap hull)
+        {
+            if (TryGetUnder(world, out hull))
+                return true;
+
+            // Asked for every loose item in a blast: over the station's floor there is nothing to weigh.
+            if (_maps.Count <= 1 || (TryGet(StationId, out TileMap station) && HasFloor(station, world)))
+                return false;
+
+            int most = station != null ? FloorsAround(station, world) : 0;
+            foreach (TileMap map in _maps.Values)
+            {
+                if (map == null || map.Frame.IsWorld)
+                    continue;
+
+                int floors = FloorsAround(map, map.Frame.ToMap(world));
+                if (floors > most)
+                {
+                    most = floors;
+                    hull = map;
+                }
+            }
+
+            return hull != null;
+        }
+
         /// <summary>Whether <paramref name="map"/> has floor (a plenum) at a position in its own coordinates.</summary>
         public static bool HasFloor(TileMap map, Vector3 position)
         {
             Vector2Int cell = TileCoord.At(position, map.MapId).Grid;
             return map.TryGetTileLocation(TileLayer.Plenum, new Vector3(cell.x, 0f, cell.y), out ITileLocation floor)
                 && !floor.IsFullyEmpty();
+        }
+
+        private static int FloorsAround(TileMap map, Vector3 position)
+        {
+            int floors = 0;
+            for (int x = -1; x <= 1; x++)
+            {
+                for (int z = -1; z <= 1; z++)
+                {
+                    if ((x != 0 || z != 0) && HasFloor(map, position + new Vector3(x, 0f, z)))
+                        floors++;
+                }
+            }
+
+            return floors;
         }
 
         /// <summary>

@@ -159,15 +159,16 @@ namespace SS3D.Systems.Furniture.Disposal
             bool buried = Wrenches && DisposalPieces.IsPipe(piece);
             float height = buried ? -prefab.CentreHeightOf(piece) - ConstructionHologram.Lift : prefab.RestHeightOf(piece);
             Vector3 position = spot + (Vector3.up * height);
-            _ghost.ShowModel(piece, () => prefab.BuildModel(piece), position, Facing, buried ? spot : position, _aimText,
+            _ghost.ShowModel(piece, () => prefab.BuildModel(piece), position, Facing, TileMaps.FrameOf(cell.MapId).Heading,
+                buried ? spot : position, _aimText,
                 _aimProblem == null, camera);
         }
 
         /// <summary>Why the piece would not go down on <paramref name="cell"/>, in the server's words; null where it would.</summary>
         private string Problem(Hands hands, Hand hand, TileCoord cell)
         {
-            if (!ConstructionCellRules.InReach(hand.ReachOrigin, DisposalBuilding.World(cell),
-                    hand.GetInteractionRange().Horizontal))
+            if (!ConstructionCellRules.InReach(TileMaps.FrameOf(cell.MapId).ToMap(hand.ReachOrigin),
+                    new Vector3(cell.Grid.x, 0f, cell.Grid.y), hand.GetInteractionRange().Horizontal))
             {
                 return ExamineText.Get(DisposalExamineKeys.OutOfReach, DisposalExamineKeys.OutOfReachFallback);
             }

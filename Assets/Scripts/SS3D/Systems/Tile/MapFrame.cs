@@ -25,6 +25,15 @@ namespace SS3D.Systems.Tile
         /// <summary>Not exact on a turned map: round it to a tile before asking the map for a chunk.</summary>
         public Vector3 ToMap(Vector3 world) => IsWorld ? world : Quaternion.Inverse(Root.rotation) * (world - Root.position);
 
+        /// <summary>Which way the map faces in the world, in degrees; 0 for the world.</summary>
+        public float Heading => IsWorld ? 0f : Root.eulerAngles.y;
+
+        /// <summary>A direction in the world, as the map has it.</summary>
+        public Vector3 DirectionToMap(Vector3 direction) => IsWorld ? direction : Quaternion.Inverse(Root.rotation) * direction;
+
+        /// <summary>A heading in the world (degrees), as the map has it.</summary>
+        public float HeadingToMap(float yaw) => IsWorld ? yaw : yaw - Heading;
+
         public Quaternion ToWorld(Quaternion rotation) => IsWorld ? rotation : Root.rotation * rotation;
 
         /// <summary>
@@ -40,6 +49,21 @@ namespace SS3D.Systems.Tile
                 Adopt(placed);
 
             placed.SetPositionAndRotation(ToWorld(position), ToWorld(rotation));
+        }
+
+        /// <summary>
+        /// Hangs a part that stood on another map under this one's root, or under nothing in the world's frame, where it is.
+        /// A client gets here by itself, from the part's own synced tile: FishNet sends a parent only with the spawn.
+        /// </summary>
+        public void Take(Transform part)
+        {
+            bool sent = part.TryGetComponent(out NetworkObject networked) && networked.IsServerInitialized && networked.NetworkBehaviours.Count > 0;
+            if (IsWorld && sent)
+                networked.UnsetParent();
+            else if (!IsWorld && sent && Root.TryGetComponent(out IMapRoot root))
+                networked.SetParent(root.AsParent);
+            else
+                part.SetParent(Root);
         }
 
         /// <summary>

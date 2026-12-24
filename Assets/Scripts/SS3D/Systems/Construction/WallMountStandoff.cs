@@ -40,7 +40,7 @@ namespace SS3D.Systems.Construction
         [RoundScoped]
         private static readonly CellMap<List<WallMountStandoff>> ByCell = new();
         private static readonly TurfObserver Turfs = new();
-        private static TileMap ObservedMap;
+        private static TileMapRegistry ObservedMaps;
 
         private TileCoord _cell;
         private bool _registered;
@@ -94,7 +94,7 @@ namespace SS3D.Systems.Construction
                 _registered = true;
             }
 
-            ObserveCurrentMap();
+            ObserveMaps();
             TileMap map = TileMaps.MapWithId(cell.MapId);
             MapFrame frame = map != null ? map.Frame : default;
             Vector2Int facing = Facing(frame);
@@ -128,17 +128,17 @@ namespace SS3D.Systems.Construction
             _registered = false;
         }
 
-        /// <summary>Watches the current map's turfs, once per map: a session has one, and a gone map's observers go with it.</summary>
-        private static void ObserveCurrentMap()
+        /// <summary>Watches every map's turfs, once a session: the registry goes with it, and its observers too.</summary>
+        private static void ObserveMaps()
         {
-            TileMap map = SubSystems.GetOrNull<TileSubSystem>()?.CurrentMap;
-            if (map == null || map == ObservedMap)
+            TileMapRegistry maps = SubSystems.GetOrNull<TileSubSystem>()?.Maps;
+            if (maps == null || maps == ObservedMaps)
             {
                 return;
             }
 
-            map.RegisterMutationObserver(Turfs);
-            ObservedMap = map;
+            maps.AddObserver(Turfs);
+            ObservedMaps = maps;
         }
 
         /// <summary>The kit of the dual-grid wall at <paramref name="cell"/>, or null when it isn't one.</summary>
@@ -168,12 +168,12 @@ namespace SS3D.Systems.Construction
         [SessionReset(StateScope.Round)]
         private static int ForgetMounts() => ByCell.Clear();
 
-        /// <summary>The observer lives on the map, which goes with the session; the next map is observed afresh.</summary>
-        [SessionReset(StateScope.Session, ResetExpect.Clears, Reason = "the observed map is destroyed with the session")]
+        /// <summary>The observer lives on the maps, which go with the session; the next ones are observed afresh.</summary>
+        [SessionReset(StateScope.Session, ResetExpect.Clears, Reason = "the observed maps are destroyed with the session")]
         private static int ForgetMap()
         {
-            int found = ReferenceEquals(ObservedMap, null) ? 0 : 1;
-            ObservedMap = null;
+            int found = ReferenceEquals(ObservedMaps, null) ? 0 : 1;
+            ObservedMaps = null;
             return found;
         }
 

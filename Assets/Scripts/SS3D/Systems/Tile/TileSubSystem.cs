@@ -108,7 +108,7 @@ namespace SS3D.Systems.Tile
             map.RegisterMutationObserver(new TileRemovalBroadcast(this));
             map.RegisterMutationObserver(new FloorPaintEraser(map, () => { if (IsServerInitialized) RequestFloorVisualsSync(); }));
 	        _queryService = new TileQueryService(map, _maps);
-	        _constructionService = new ConstructionService(map, _queryService);
+	        _constructionService = new ConstructionService(map, _queryService, _maps);
             OnMapCreated?.Invoke();
         }
 

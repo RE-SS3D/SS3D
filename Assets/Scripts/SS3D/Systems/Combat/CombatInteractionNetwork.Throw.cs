@@ -11,6 +11,7 @@ using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Inputs;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Shuttles;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using InputSubSystem = SS3D.Systems.Inputs.InputSubSystem;
@@ -58,7 +59,7 @@ namespace SS3D.Systems.Combat
         private float _pendingThrowAt = -1f;
         private Hand _pendingThrowHand;
         private Item _pendingThrowItem;
-        private Vector3 _pendingThrowTarget;
+        private GridPoint _pendingThrowTarget;
         private int _pendingThrowVariant;
 
         public bool ThrowModeActive => _throwModeActive;
@@ -202,7 +203,7 @@ namespace SS3D.Systems.Combat
             }
 
             // CmdThrow first: the server must hold the pending throw when the telegraph's trigger arrives.
-            CmdThrow(aimPoint);
+            CmdThrow(GridPoint.At(aimPoint));
             if (TryGetComponent(out HumanoidCombatController combat))
             {
                 combat.RequestAttack(AnimationTriggerId.Throw, 0f, (byte)variant);
@@ -342,7 +343,7 @@ namespace SS3D.Systems.Combat
 
         [AuthorityCheck(AuthorityKind.Revalidated, "RpcInput + ThrowRules.ClampToRange")]
         [ServerRpc]
-        private void CmdThrow(Vector3 aimPoint)
+        private void CmdThrow(GridPoint aimPoint)
         {
             if (HasPendingThrow || !RpcInput.IsFinite(aimPoint))
             {
@@ -358,7 +359,7 @@ namespace SS3D.Systems.Combat
 
             _pendingThrowHand = hand;
             _pendingThrowItem = item;
-            _pendingThrowTarget = ResolveLandingPoint(aimPoint, range, out _);
+            _pendingThrowTarget = GridPoint.At(ResolveLandingPoint(aimPoint, range, out _));
             int variant = ChooseThrowVariant(item, _pendingThrowTarget);
             _pendingThrowVariant = variant;
             _pendingThrowAt = Time.time + ThrowAnimation.ReleaseSeconds(variant);
@@ -385,7 +386,7 @@ namespace SS3D.Systems.Combat
             bool underhand = _pendingThrowVariant == ThrowAnimation.Underhand;
             ClearPendingThrow();
 
-            if (!IsThrowStillValid(hand, item))
+            if (!IsThrowStillValid(hand, item) || !RpcInput.IsFinite(target))
             {
                 return;
             }

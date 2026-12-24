@@ -25,6 +25,9 @@ namespace SS3D.Systems.Tile
         /// </summary>
         public static TileCoord At(Vector3 position, int mapId) => new(mapId, Mathf.RoundToInt(position.x), Mathf.RoundToInt(position.z));
 
+        /// <summary>Its middle in its own map's coordinates; <see cref="TileMaps.CentreOf(TileCoord)"/> is where that lies in the world.</summary>
+        public Vector3 Centre => new(Grid.x, 0f, Grid.y);
+
         /// <summary>The tile <paramref name="dx"/> east and <paramref name="dy"/> north of this one, on the same map.</summary>
         public TileCoord Offset(int dx, int dy) => new(MapId, Grid.x + dx, Grid.y + dy);
 

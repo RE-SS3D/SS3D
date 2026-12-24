@@ -43,7 +43,7 @@ namespace SS3D.Systems.Furniture
 
         public string SetupKey => "floorBolts";
 
-        private TileMap Map => TileMaps.MapOf(GetComponent<PlacedTileObject>());
+        private TileMap Map => TileMaps.MapUnder(GetComponent<PlacedTileObject>());
 
         /// <summary>Running machines stay put, as /tg/'s generator does.</summary>
         private bool IsRunning => TryGetComponent(out GenericToggleInteractionTarget toggle) && toggle.GetState();
@@ -81,11 +81,11 @@ namespace SS3D.Systems.Furniture
             return true;
         }
 
-        /// <summary>Server: the table at <paramref name="position"/> was destroyed, so the machine that stood on it is on the floor with its bolts torn out.</summary>
-        public static void ServerShakeLoose(Vector3 position)
+        /// <summary>Server: the table on <paramref name="tile"/> was destroyed, so the machine that stood on it is on the floor with its bolts torn out.</summary>
+        public static void ServerShakeLoose(TileCoord tile)
         {
-            TileMap map = SubSystems.TryGet(out TileSubSystem tiles) ? tiles.CurrentMap : null;
-            if (FurnitureStacking.TryGetTabletop(map, position, out PlacedTileObject machine) && machine.TryGetComponent(out FloorBolts bolts))
+            TileMap map = TileMaps.MapWithId(tile.MapId);
+            if (FurnitureStacking.TryGetTabletop(map, new Vector3(tile.Grid.x, 0f, tile.Grid.y), out PlacedTileObject machine) && machine.TryGetComponent(out FloorBolts bolts))
             {
                 bolts.ServerSetBolted(map, false);
             }

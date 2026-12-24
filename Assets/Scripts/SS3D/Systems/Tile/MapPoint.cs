@@ -30,6 +30,15 @@ namespace SS3D.Systems.Tile
                 ? On(map, world)
                 : new MapPoint(default, TileMapRegistry.StationId, world);
 
+        /// <summary>
+        /// On the hull <paramref name="world"/> is over or beside (<see cref="TileMapRegistry.TryGetHull"/>), else on the
+        /// station's map: for a hole in a shuttle's floor, which has none of its own.
+        /// </summary>
+        public static MapPoint Near(Vector3 world) =>
+            SubSystems.TryGet(out TileSubSystem tiles) && tiles.Maps.TryGetHull(world, out TileMap map)
+                ? On(map, world)
+                : new MapPoint(default, TileMapRegistry.StationId, world);
+
         public static MapPoint On(TileMap map, Vector3 world) => new(map.Frame, map.MapId, world);
 
         /// <summary>A direction of the map, in the world.</summary>

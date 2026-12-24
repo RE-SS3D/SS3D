@@ -15,7 +15,8 @@ namespace SS3D.Interactions
 
         private float _startTime;
         private float _lastCheck;
-        private Vector3 _startPosition;
+        private GroundedPoint _startPosition;
+        private GroundedPoint _startPoint;
         
         /// <summary>
         /// The delay in seconds before performing the interaction
@@ -102,6 +103,7 @@ namespace SS3D.Interactions
         /// <param name="reference">The reference to this interaction</param>
         public virtual bool Update(InteractionEvent interactionEvent, InteractionReference reference)
         {
+            FollowGround(interactionEvent);
             if (HasStarted && CancelOnDamage && _damagedSinceStart)
             {
                 return CancelWith(interactionEvent, reference, DelayedCancelReason.Hurt);
@@ -110,7 +112,7 @@ namespace SS3D.Interactions
             if (HasStarted
                 && CancelOnMove
                 && !InteractionExtensions.CharacterMoveCheck(
-                    _startPosition,
+                    _startPosition.World,
                     ResolveMoveCheckPosition(interactionEvent)))
             {
                 return CancelWith(interactionEvent, reference, DelayedCancelReason.Moved);
@@ -217,12 +219,23 @@ namespace SS3D.Interactions
                 return (body != null ? body.transform : provider.GameObject.transform).position;
             }
 
-            return _startPosition;
+            return _startPosition.World;
         }
 
         protected void CaptureStartPosition(InteractionEvent interactionEvent)
         {
-            _startPosition = ResolveMoveCheckPosition(interactionEvent);
+            GameObject source = (interactionEvent.Source.GetRootSource() as IGameObjectProvider)?.GameObject;
+            _startPosition = new GroundedPoint(source, ResolveMoveCheckPosition(interactionEvent));
+            _startPoint = interactionEvent.HasPoint ? new GroundedPoint(source, interactionEvent.Point) : default;
+        }
+
+        /// <summary>The clicked point is a place on the deck, so aboard something that moves it goes along.</summary>
+        private void FollowGround(InteractionEvent interactionEvent)
+        {
+            if (HasStarted && _startPoint.Moves)
+            {
+                interactionEvent.SetResolvedHit(_startPoint.World, interactionEvent.Normal);
+            }
         }
 
         protected void StartCounter()

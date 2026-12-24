@@ -8,6 +8,7 @@ using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Rendering.URP;
 using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Tile;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
@@ -42,6 +43,7 @@ namespace SS3D.Systems.Entities.Dragging
         private static int TakenMask = -1;
         private static Transform RouteTarget;
         private static float RouteFloor;
+        private static MapFrame RouteFrame;
 
         public int Priority => -10;
 
@@ -105,8 +107,9 @@ namespace SS3D.Systems.Entities.Dragging
                 return false;
             }
 
-            Vector3 feet = body.transform.position;
-            Vector3 point = interactionEvent.Point;
+            MapFrame frame = TileMaps.FrameOf(TileMaps.TileUnder(body.transform.position).MapId);
+            Vector3 feet = frame.ToMap(body.transform.position);
+            Vector3 point = frame.ToMap(interactionEvent.Point);
             Vector2Int draggerTile = DragPlaceRules.TileOf(feet);
             Vector2Int clickedTile = DragPlaceRules.TileOf(point);
             if (!DragPlaceRules.IsOnFloor(point.y, feet.y) || !DragPlaceRules.IsWithinReach(draggerTile, clickedTile))
@@ -114,7 +117,7 @@ namespace SS3D.Systems.Entities.Dragging
                 return false;
             }
 
-            Vector3 at = target.FootprintPosition;
+            Vector3 at = frame.ToMap(target.FootprintPosition);
             Vector3 destination = DragPlaceRules.TileMiddle(clickedTile, at.y);
             // An item is small enough to lie at the dragger's feet; a body or furniture is not (/tg/: it is dense).
             if (!DragPlaceRules.MayPlace(clickedTile, draggerTile, !target.ReachedByHand, at, destination))
@@ -136,8 +139,15 @@ namespace SS3D.Systems.Entities.Dragging
 
             RouteTarget = targetObject.transform;
             RouteFloor = feet.y;
+            RouteFrame = frame;
             bool routed = DragPlaceRules.TryRoute(at, feet, destination, IsOpenTile, Route);
+            for (int i = 0; i < Route.Count; i++)
+            {
+                Route[i] = frame.ToWorld(Route[i]);
+            }
+
             RouteTarget = null;
+            RouteFrame = default;
             return routed;
         }
 
@@ -152,8 +162,8 @@ namespace SS3D.Systems.Entities.Dragging
                 TakenMask = LayerMask.GetMask("Default", "Walls");
             }
 
-            Vector3 low = new(tile.x, RouteFloor + TakenFrom, tile.y);
-            Vector3 high = new(tile.x, RouteFloor + TakenTo, tile.y);
+            Vector3 low = RouteFrame.ToWorld(new Vector3(tile.x, RouteFloor + TakenFrom, tile.y));
+            Vector3 high = RouteFrame.ToWorld(new Vector3(tile.x, RouteFloor + TakenTo, tile.y));
             int count = Physics.OverlapCapsuleNonAlloc(low, high, TakenRadius, Overlaps, TakenMask, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
             {
