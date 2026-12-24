@@ -491,7 +491,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             LeaveSeatOnFloor();
             if (_floor.Update(_frame, dt))
             {
-                HandBackToGait();
+                StandAtRoot();
             }
 
             _stances.Update(_frame, dt);
@@ -651,16 +651,19 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _satLastFrame = sits;
         }
 
-        /// <summary>Plants the gait's feet where the floor pose shows them now and settles the springs there.</summary>
-        private void HandBackToGait()
+        /// <summary>
+        /// A get-up starts: the stance it ends in stands at the root, unseen, its feet planted and its springs settled, so the feet
+        /// and hands the get-up reaches for stay where they are.
+        /// </summary>
+        private void StandAtRoot()
         {
-            Vector3 left = Rig.LegLeft.End.position;
-            Vector3 right = Rig.LegRight.End.position;
-            float leftYaw = FootYaw(Rig.LegLeft.End, Rig.ToesLeft);
-            float rightYaw = FootYaw(Rig.LegRight.End, Rig.ToesRight);
-            _frame.Gait.PlantAt(left, leftYaw, right, rightYaw, transform.position.y, _probe);
+            float yaw = transform.eulerAngles.y;
+            _frame.Gait.Reset(transform.position, yaw, _probe);
             _frame.Blends.PlaceFloor(transform.position.y);
-            ResetSecondaryMotion();
+            Vector3 hips = transform.position + (transform.rotation * _frame.Measure.HipsPosition);
+            _torso.Reset(yaw, hips);
+            _pelvis.Reset(yaw, hips.y);
+            _arms.Reset();
         }
 
         /// <summary>Settles every spring where the body is now (first frame, teleports).</summary>
@@ -713,13 +716,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _aim.DrawDebug(_frame);
             _actions.Reach.DrawDebug(_frame, _actions);
             _actions.Strike.DrawDebug(_frame, _actions);
-        }
-
-        private static float FootYaw(Transform foot, Transform toes)
-        {
-            Vector3 along = toes.position - foot.position;
-            along.y = 0f;
-            return along.sqrMagnitude > 1e-6f ? Quaternion.LookRotation(along).eulerAngles.y : foot.eulerAngles.y;
         }
     }
 }

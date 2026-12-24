@@ -9,9 +9,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         BlendingDown,
         /// <summary>Lying on the belly, still or crawling.</summary>
         Lying,
-        /// <summary>The 0.5 s bone blend from the lying pose into the get-up's first frame.</summary>
-        BlendingUp,
-        /// <summary>Playing the get-up; control comes back at 80% and the stance takes over over the rest.</summary>
+        /// <summary>Getting up from the pose it lay in (<see cref="GetUpPoser"/>); control comes back before the end, as the body straightens into its stance.</summary>
         GettingUp,
         /// <summary>A ragdoll holds the body (Collapsed or Dead): the body shows its bones as the ragdoll left them and writes none.</summary>
         Ragdolled,

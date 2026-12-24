@@ -55,6 +55,7 @@ namespace SS3D.Systems.Entities.Character
             DestroyAll<HumanoidCombatController>(root);
             DestroyAll<HumanoidBodyStateBridge>(root);
             DestroyAll<EvaGearAbilities>(root);
+            DestroyAll<FallDownAction>(root);
             DestroyAll<RagdollPart>(root);
             // Asserts its AttachedContainer (a NetworkBehaviour) in Awake, which still runs when disabled.
             DestroyAll<ContainerItemDisplay>(root);
