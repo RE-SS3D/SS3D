@@ -96,6 +96,22 @@ namespace SS3D.Systems.Tile
             }
         }
 
+        /// <summary>
+        /// Every peer, before <paramref name="map"/> goes: the loose furniture aboard that is registered elsewhere stays where it
+        /// is, or it would be destroyed with the root it hangs under.
+        /// </summary>
+        public static void LetGo(TileMap map)
+        {
+            Transform root = map.Frame.Root;
+            for (int i = root != null ? root.childCount - 1 : -1; i >= 0; i--)
+            {
+                if (root.GetChild(i).TryGetComponent(out PlacedTileObject placed) && placed.MapId != map.MapId)
+                {
+                    HangUnder(placed.transform, TileMapRegistry.StationId);
+                }
+            }
+        }
+
         /// <summary>Server: takes <paramref name="placed"/> off its tile, which is free again, and leaves the object alone: a body carries it.</summary>
         public static bool TryLift(TileMap map, PlacedTileObject placed)
         {

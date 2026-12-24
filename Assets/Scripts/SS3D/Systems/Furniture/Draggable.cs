@@ -17,6 +17,7 @@ using SS3D.Systems.Entities.Shoving;
 using SS3D.Systems.Furniture;
 using SS3D.Systems.Inventory.Interactions;
 using SS3D.Systems.Selection;
+using SS3D.Systems.Tile;
 using UnityEngine;
 using SS3D.Systems.Inventory.Containers;
 
@@ -41,6 +42,9 @@ public class Draggable : NetworkActor, IInteractionTarget, IGameObjectProvider, 
     private readonly SyncVar<HandSide> _draggerHand = new();
 
     public HandSide DraggerHand => _draggerHand.Value;
+
+    /// <summary>The map whose floor it was last moved onto, which it hangs under on every peer; -1 until it is first moved.</summary>
+    private readonly SyncVar<int> _deck = new(-1);
 
     public NetworkObject DraggerObject => _draggerObject.Value;
 
@@ -170,6 +174,7 @@ public class Draggable : NetworkActor, IInteractionTarget, IGameObjectProvider, 
     {
         base.OnAwake();
         _draggerObject.OnChange += OnDraggerObjectChanged;
+        _deck.OnChange += OnDeckChanged;
     }
 
     /// <summary>Server: it slides from a shove, while nobody drags it.</summary>
@@ -180,6 +185,9 @@ public class Draggable : NetworkActor, IInteractionTarget, IGameObjectProvider, 
 
         bool sliding = ServerSliding;
         _shove?.Tick(Time.deltaTime);
+        if (sliding)
+            ServerFollowDeck();
+
         if (sliding && !ServerSliding)
             ServerCameToRest?.Invoke();
     }
@@ -197,6 +205,28 @@ public class Draggable : NetworkActor, IInteractionTarget, IGameObjectProvider, 
 
         if (_rope.Advance(transform, _dragger, Time.deltaTime) != DragEndReason.None)
             ApplyDrag(false, null);
+        else
+            ServerFollowDeck();
+    }
+
+    /// <summary>
+    /// Server, whenever it is moved: loose furniture hangs under the shuttle whose floor it stands on, so it flies along, and
+    /// comes off it again. The tile it is registered on is another matter (<see cref="TileRelocation"/>).
+    /// </summary>
+    public void ServerFollowDeck()
+    {
+        if (!IsServerInitialized || !SubSystems.TryGet(out TileSubSystem tiles))
+            return;
+
+        int deck = tiles.Maps.TryGetUnder(transform.position, out TileMap map) ? map.MapId : TileMapRegistry.StationId;
+        TileRelocation.HangUnder(transform, deck);
+        _deck.Value = deck;
+    }
+
+    private void OnDeckChanged(int previous, int next, bool asServer)
+    {
+        if (!asServer && !IsServerInitialized)
+            TileRelocation.HangUnder(transform, next);
     }
 
     public void SetDrag(bool drag, Transform dragger)

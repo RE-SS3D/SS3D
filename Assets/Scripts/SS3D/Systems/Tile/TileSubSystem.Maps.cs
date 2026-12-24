@@ -36,6 +36,7 @@ namespace SS3D.Systems.Tile
                 RemoveWreckageOf(mapId);
             }
 
+            TileRelocation.LetGo(map);
             _maps.Remove(mapId);
             map.gameObject.Dispose(true);
         }
