@@ -28,7 +28,7 @@ namespace SS3D.Tests.EditMode.Matter
             ("feces", FloorLiquidDrying.Stains, 400f),
             ("space_cola", FloorLiquidDrying.Stains, 240f),
             ("oil", FloorLiquidDrying.Stays, 300f),
-            ("lube", FloorLiquidDrying.Stays, 300f),
+            ("lube", FloorLiquidDrying.DriesUp, 120f),
             ("welding_fuel", FloorLiquidDrying.Stays, 300f),
             ("plasma", FloorLiquidDrying.DriesUp, 120f),
             ("precursor_a", FloorLiquidDrying.DriesUp, 120f),
@@ -98,6 +98,20 @@ namespace SS3D.Tests.EditMode.Matter
             }
 
             Assert.That(_kinds.Ids, Is.EquivalentTo(listed), "a floor liquid was added or removed: pin it here");
+        }
+
+        // /tg/'s lube wets a floor for 15 s, which wet_floor.dm runs down in 22.5 s at 20 °C. A film slips until it is three quarters dry.
+        [Test]
+        public void AFilmOfLube_IsSlickForAboutAsLongAsInTg()
+        {
+            Assert.That(_kinds.TryGetKind("lube", out byte lube), Is.True);
+            var marks = new FloorMarks(_kinds.Traits);
+            marks.Add(FloorMark.At(Vector3.zero, 0f, FloorMarkShape.Film, 1.1f, 0.45f, new FloorLiquidMix(lube, 1f)), 0f);
+
+            Assert.That(marks.TryGetFilm(Vector2Int.zero, 22.5f, out _, out float dryness), Is.True);
+            Assert.That(dryness, Is.EqualTo(0.75f).Within(0.05f));
+            marks.Recheck(31f, _ => true);
+            Assert.That(marks.Count, Is.EqualTo(0), "Nothing is left of it");
         }
 
         // Water dries off its surface, so a litre (under its film) outlasts its DrySeconds; what stains dries in exactly its own.
