@@ -15,10 +15,13 @@ using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Screens;
 using SS3D.Systems.Selection;
+using SS3D.UI.Shell;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.TestTools;
+using UnityEngine.UIElements;
+using MouseButton = UnityEngine.InputSystem.LowLevel.MouseButton;
 
 namespace SS3D.Tests
 {
@@ -303,7 +306,10 @@ namespace SS3D.Tests
             device.MakeCurrent();
         }
 
-        /// <summary>Runs <paramref name="scenario"/> with a mouse of its own; its clicks go through the real pick, a render pass.</summary>
+        /// <summary>
+        /// Runs <paramref name="scenario"/> with a mouse of its own; its clicks go through the real pick, a render pass. The pick
+        /// skips the world under the HUD, whose message column covers the middle of CI's 640x480 view, so the HUD is hidden.
+        /// </summary>
         private static IEnumerator WithMouse(System.Func<Mouse, IEnumerator> scenario)
         {
             InputSettings.BackgroundBehavior background = InputSystem.settings.backgroundBehavior;
@@ -312,12 +318,24 @@ namespace SS3D.Tests
             InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
             Mouse cursor = InputSystem.AddDevice<Mouse>("LightBulbScenarioMouse");
             System.IDisposable rendering = BatchModeCameraDriver.Render();
+            VisualElement hud = SubSystems.TryGet(out UiShellSubSystem shell) && shell.TryGetLayer(UiLayer.Hud, out VisualElement layer) ? layer : null;
+            StyleEnum<DisplayStyle> hudDisplay = hud?.style.display ?? default;
             try
             {
+                if (hud != null)
+                {
+                    hud.style.display = DisplayStyle.None;
+                }
+
                 yield return scenario(cursor);
             }
             finally
             {
+                if (hud != null)
+                {
+                    hud.style.display = hudDisplay;
+                }
+
                 rendering.Dispose();
                 InputSystem.RemoveDevice(cursor);
                 InputSystem.settings.backgroundBehavior = background;
