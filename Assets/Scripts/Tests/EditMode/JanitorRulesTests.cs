@@ -159,6 +159,36 @@ namespace SS3D.Tests.EditMode
             Assert.AreEqual(new Vector2Int(lastX, lastZ), crossed[^1]);
         }
 
+        // Walls all along x = 1, open floor to their left.
+        [TestCase(1f, 4f, 4, 0, 4, TestName = "Spray_AimedAtAWallAhead_GoesAlongItToBesideThere")]
+        [TestCase(1f, 0f, 0, 0, 0, TestName = "Spray_AimedAtTheWallBeside_StaysOnItsOwnTile")]
+        [TestCase(-2f, 4f, 4, -2, 4, TestName = "Spray_AwayFromAWall_GoesStraight")]
+        public void Spray_PastAWall(float x, float z, int tiles, int lastX, int lastZ)
+        {
+            List<Vector2Int> crossed = new();
+            SprayBottleRules.Tiles(Vector2.zero, new Vector2(x, z), SprayBottleRules.SprayRange, crossed,
+                (_, next) => next.x == 1 ? SprayStep.Shut : SprayStep.Open);
+
+            Assert.AreEqual(tiles, crossed.Count);
+            Assert.AreEqual(new Vector2Int(lastX, lastZ), crossed.Count > 0 ? crossed[^1] : Vector2Int.zero);
+        }
+
+        // One wall tile between the sprayer and open floor: round it, to where they aim.
+        [Test]
+        public void Spray_GoesRoundACorner_AndEndsAtAShutDoor()
+        {
+            List<Vector2Int> crossed = new();
+            Vector2Int wall = new(1, 3);
+            SprayBottleRules.Tiles(Vector2.zero, new Vector2(1f, 4f), SprayBottleRules.SprayRange, crossed,
+                (_, next) => next == wall ? SprayStep.Shut : SprayStep.Open);
+            Assert.AreEqual(new Vector2Int(1, 4), crossed[^1]);
+            CollectionAssert.DoesNotContain(crossed, wall);
+
+            SprayBottleRules.Tiles(Vector2.zero, new Vector2(0f, 4f), SprayBottleRules.SprayRange, crossed,
+                (_, next) => next.y == 2 ? SprayStep.Last : SprayStep.Open);
+            Assert.AreEqual(new[] { new Vector2Int(0, 1), new Vector2Int(0, 2) }, crossed.ToArray());
+        }
+
         [Test]
         public void Spray_ComesDownOnAllItsTiles_NearestFirst_BeforeTheNextSqueeze()
         {

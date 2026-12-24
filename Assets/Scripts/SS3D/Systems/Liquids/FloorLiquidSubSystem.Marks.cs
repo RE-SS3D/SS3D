@@ -71,7 +71,7 @@ namespace SS3D.Systems.Liquids
         /// <paramref name="yaw"/>, <paramref name="metres"/> long and as strong (0 to 1) as <paramref name="strength"/>.
         /// False where there is no floor.
         /// </summary>
-        public bool ServerMark(Vector3 point, float yaw, FloorMarkShape shape, float metres, float strength, in FloorLiquidMix mix)
+        public bool ServerMark(Vector3 point, float yaw, FloorMarkShape shape, float metres, float strength, in FloorLiquidMix mix, float millilitres = 0f)
         {
             if (!IsServerInitialized || mix.Main == 0 || !TryGetTiles(out FloorLiquidTiles tiles, out TileSubSystem tileSystem)
                 || !tiles.HasFloor(tileSystem.QueryService.WorldToTile(point)) || !FloorLiquidGround.TryFloorUnder(point, out float floorY))
@@ -80,7 +80,7 @@ namespace SS3D.Systems.Liquids
             }
 
             _marks ??= new FloorMarks(FloorLiquidKinds.Current.Traits);
-            _marks.Add(FloorMark.At(new Vector3(point.x, floorY, point.z), yaw, shape, metres, strength, mix), Time.time);
+            _marks.Add(FloorMark.At(new Vector3(point.x, floorY, point.z), yaw, shape, metres, strength, mix), Time.time, millilitres);
             return true;
         }
 

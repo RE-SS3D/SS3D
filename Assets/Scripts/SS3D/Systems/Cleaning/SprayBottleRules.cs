@@ -1,9 +1,23 @@
+using System;
 using System.Collections.Generic;
 using SS3D.Systems.Substances;
 using UnityEngine;
 
 namespace SS3D.Systems.Cleaning
 {
+    /// <summary>How a puff gets from one tile to the one beside it (<see cref="SprayBottleRules.Tiles"/>).</summary>
+    public enum SprayStep
+    {
+        /// <summary>It goes over it, and on.</summary>
+        Open = 0,
+
+        /// <summary>It comes down on it and goes no further: a shut door.</summary>
+        Last = 1,
+
+        /// <summary>A wall or the like fills it.</summary>
+        Shut = 2,
+    }
+
     /// <summary>A spray bottle's numbers (cleaning.md §3), /tg/'s <c>spray.dm</c> where it has one.</summary>
     public static class SprayBottleRules
     {
@@ -32,8 +46,10 @@ namespace SS3D.Systems.Cleaning
         /// <summary>
         /// The tiles a puff from <paramref name="from"/> (x and z) toward <paramref name="aim"/> crosses, in order, not counting
         /// the one it leaves: as many as <paramref name="range"/>, and none past the aimed one. Aimed at its own tile, that one.
+        /// Where the straight way is shut (<paramref name="step"/>; none is, without it) it goes by the open tile beside it that
+        /// is nearest the aim, so a wall it runs along, or one that is aimed at, doesn't cut it short. None if it can't leave.
         /// </summary>
-        public static void Tiles(Vector2 from, Vector2 aim, int range, List<Vector2Int> into)
+        public static void Tiles(Vector2 from, Vector2 aim, int range, List<Vector2Int> into, Func<Vector2Int, Vector2Int, SprayStep> step = null)
         {
             into.Clear();
             Vector2Int start = TileOf(from);
@@ -45,11 +61,62 @@ namespace SS3D.Systems.Cleaning
                 return;
             }
 
-            for (int i = 1; i <= Mathf.Min(away, range); i++)
+            Vector2Int here = start;
+            for (int i = 1; here != end && into.Count < range; i++)
             {
-                Vector2Int tile = TileOf(Vector2.LerpUnclamped(start, end, (float)i / away));
-                into.Add(tile);
+                Vector2Int next = TileOf(Vector2.LerpUnclamped(start, end, (float)i / away));
+                SprayStep how = step?.Invoke(here, next) ?? SprayStep.Open;
+                if (how == SprayStep.Shut)
+                {
+                    if (!TryGoRound(here, next, end, aim, step, out next, out how))
+                    {
+                        return;
+                    }
+
+                    // On from there, straight at the aim again.
+                    start = next;
+                    away = Mathf.Max(Mathf.Abs(end.x - start.x), Mathf.Abs(end.y - start.y));
+                    i = 0;
+                }
+
+                into.Add(next);
+                here = next;
+                if (how == SprayStep.Last)
+                {
+                    return;
+                }
             }
+        }
+
+        // The open tile beside here that is nearest the aimed tile, and nearer than here is; of two as near, the nearer the aim.
+        private static bool TryGoRound(Vector2Int here, Vector2Int shut, Vector2Int end, Vector2 aim, Func<Vector2Int, Vector2Int, SprayStep> step,
+            out Vector2Int way, out SprayStep how)
+        {
+            way = here;
+            how = SprayStep.Shut;
+            float nearest = (end - here).sqrMagnitude;
+            for (int x = -1; x <= 1; x++)
+            {
+                for (int y = -1; y <= 1; y++)
+                {
+                    Vector2Int tile = here + new Vector2Int(x, y);
+                    float left = (end - tile).sqrMagnitude;
+                    bool nearer = left < nearest || (way != here && Mathf.Approximately(left, nearest)
+                        && (aim - tile).sqrMagnitude < (aim - way).sqrMagnitude);
+                    if (tile == here || tile == shut || !nearer)
+                    {
+                        continue;
+                    }
+
+                    SprayStep to = step(here, tile);
+                    if (to != SprayStep.Shut)
+                    {
+                        (way, how, nearest) = (tile, to, left);
+                    }
+                }
+            }
+
+            return how != SprayStep.Shut;
         }
 
         /// <summary>

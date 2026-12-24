@@ -19,6 +19,13 @@ namespace SS3D.Systems.Liquids
         // A mark is a thin smear: it dries in this share of the time a pool of the same takes.
         private const float DryShare = 0.25f;
 
+        // A coat over a wet film of the same dries after it. Of the time a film takes: what each millilitre adds, the most a coat
+        // does and the most they come to. For lube that is /tg/'s 2 s for each unit up to 12, and 5 minutes in all, which its
+        // wet floors run down in half as long again (MakeSlippery, wet_floor.dm).
+        private const float CoatPerMl = 0.1f;
+        private const float MostCoat = 0.6f;
+        private const float MostCoats = 15f;
+
         private readonly IReadOnlyList<FloorLiquidTraits> _kinds;
         private readonly FloorMark[] _marks = new FloorMark[Most];
         private readonly float[] _laid = new float[Most];
@@ -91,19 +98,17 @@ namespace SS3D.Systems.Liquids
                 return false;
             }
 
-            float laid = float.NegativeInfinity;
-            foreach (ushort slot in here)
+            // The latest is the last: how long it has left to dry says nothing of when it was laid.
+            int film = here.FindLastIndex(slot => _marks[slot].IsFilm);
+            if (film < 0)
             {
-                FloorMark mark = _marks[slot];
-                if (mark.IsFilm && _laid[slot] > laid)
-                {
-                    laid = _laid[slot];
-                    mix = FloorLiquidMix.Unpack(mark.Kinds, mark.Shares, 1f);
-                    dryness = Mathf.Clamp01((now - laid) / Drying(_kinds, mix).Seconds);
-                }
+                return false;
             }
 
-            return laid > float.NegativeInfinity;
+            FloorMark mark = _marks[here[film]];
+            mix = FloorLiquidMix.Unpack(mark.Kinds, mark.Shares, 1f);
+            dryness = Mathf.Clamp01((now - _laid[here[film]]) / Drying(_kinds, mix).Seconds);
+            return true;
         }
 
         /// <summary>True if any mark on the tile is mess a cleaning bot takes (<see cref="FloorMess"/>).</summary>
@@ -126,8 +131,11 @@ namespace SS3D.Systems.Liquids
             return false;
         }
 
-        /// <summary>Takes every mark off a tile (it is mopped). True if there were any.</summary>
-        public bool Wipe(Vector2Int tile)
+        /// <summary>
+        /// Takes every mark off a tile (it is mopped), but a film of <paramref name="wetWith"/>, the kind the mop lays there: that
+        /// is another coat. True if there were any.
+        /// </summary>
+        public bool Wipe(Vector2Int tile, int wetWith = 0)
         {
             if (!_tiles.TryGetValue(tile, out List<ushort> here))
             {
@@ -135,7 +143,7 @@ namespace SS3D.Systems.Liquids
             }
 
             _leaving.Clear();
-            _leaving.AddRange(here);
+            _leaving.AddRange(wetWith == 0 ? here : here.FindAll(slot => !IsFilmOf(slot, wetWith)));
             foreach (ushort slot in _leaving)
             {
                 Remove(slot);
@@ -144,22 +152,27 @@ namespace SS3D.Systems.Liquids
             return true;
         }
 
-        /// <summary>Lays a mark at <paramref name="now"/> seconds, in the place of the tile's or the station's oldest if it has to.</summary>
-        public void Add(FloorMark mark, float now)
+        /// <summary>
+        /// Lays a mark at <paramref name="now"/> seconds, in the place of the tile's or the station's oldest if it has to. A film
+        /// of <paramref name="millilitres"/> over a wet one of the same is another coat of it, and lasts the longer.
+        /// </summary>
+        public void Add(FloorMark mark, float now, float millilitres = 0f)
         {
             if (mark.Strength == 0)
             {
                 return;
             }
 
+            FloorLiquidMix mix = FloorLiquidMix.Unpack(mark.Kinds, mark.Shares, 1f);
+            (float seconds, bool leavesStain) = Drying(_kinds, mix);
+            float laid = mark.IsFilm && !leavesStain ? now + TakeCoats(mark.Tile, mix.Main, now, seconds, millilitres) : now;
             ushort slot = SlotFor(mark.Tile);
             Remove(slot);
             mark.Slot = slot;
             mark.Age = 0;
             _marks[slot] = mark;
-            _laid[slot] = now;
-            (float seconds, bool leavesStain) = Drying(_kinds, FloorLiquidMix.Unpack(mark.Kinds, mark.Shares, 1f));
-            _goneAt[slot] = leavesStain ? float.PositiveInfinity : now + seconds;
+            _laid[slot] = laid;
+            _goneAt[slot] = leavesStain ? float.PositiveInfinity : laid + seconds;
             if (!_tiles.TryGetValue(mark.Tile, out List<ushort> here))
             {
                 _tiles[mark.Tile] = here = new List<ushort>();
@@ -234,9 +247,27 @@ namespace SS3D.Systems.Liquids
         {
             FloorMark mark = _marks[slot];
             mark.Slot = slot;
-            mark.Age = mark.Strength == 0 ? (ushort)0 : (ushort)Mathf.Clamp(Mathf.RoundToInt(now - _laid[slot]), 0, ushort.MaxValue);
+            mark.Age = mark.Strength == 0 ? (short)0 : (short)Mathf.Clamp(Mathf.RoundToInt(now - _laid[slot]), short.MinValue, short.MaxValue);
             return mark;
         }
+
+        // Takes up the film of kind there is on a tile, for a new coat of it that takes seconds to dry: how long the new one waits
+        // before it starts to.
+        private float TakeCoats(Vector2Int tile, int kind, float now, float seconds, float millilitres)
+        {
+            int film = _tiles.TryGetValue(tile, out List<ushort> here) ? here.FindLastIndex(slot => IsFilmOf(slot, kind)) : -1;
+            if (film < 0)
+            {
+                return 0f;
+            }
+
+            float left = Mathf.Max(_goneAt[here[film]] - now, 0f) + (seconds * Mathf.Min(millilitres * CoatPerMl, MostCoat));
+            Remove(here[film]);
+            return Mathf.Clamp(left - seconds, 0f, seconds * (MostCoats - 1f));
+        }
+
+        private bool IsFilmOf(ushort slot, int kind) =>
+            _marks[slot].IsFilm && FloorLiquidMix.Unpack(_marks[slot].Kinds, _marks[slot].Shares, 1f).Main == kind;
 
         // A tile's oldest once it has its share, else the next one round the station.
         private ushort SlotFor(Vector2Int tile)

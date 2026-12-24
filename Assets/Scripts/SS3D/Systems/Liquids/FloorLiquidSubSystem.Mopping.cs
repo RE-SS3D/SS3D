@@ -37,7 +37,7 @@ namespace SS3D.Systems.Liquids
         /// </summary>
         public bool ServerMop(Vector3 point, float yaw, SubstanceContainer mop, float filmMl)
         {
-            if (!TryWipe(point, MatterAccount.Structure, out TileCoord tile, out float floorY, out _, out _))
+            if (!TryWipe(point, MatterAccount.Structure, out TileCoord tile, out float floorY, out _, out _, FloorLiquidKinds.MainOf(mop)))
             {
                 return false;
             }
@@ -115,7 +115,7 @@ namespace SS3D.Systems.Liquids
 
         // Takes the pool (to an account, through the ledger) and the marks off the floor tile under a point: what lay in the
         // pool, and whether anything was there. False where there is no floor.
-        private bool TryWipe(Vector3 point, MatterAccount to, out TileCoord tile, out float floorY, out FloorLiquidMix mix, out bool wasWet)
+        private bool TryWipe(Vector3 point, MatterAccount to, out TileCoord tile, out float floorY, out FloorLiquidMix mix, out bool wasWet, int wetWith = 0)
         {
             tile = default;
             floorY = 0f;
@@ -134,7 +134,7 @@ namespace SS3D.Systems.Liquids
 
             wasWet = tiles.LitresAt(tile) > 0f;
             mix = Moves.TakeAll(point, to);
-            wasWet |= _marks != null && _marks.Wipe(tile.Grid);
+            wasWet |= _marks != null && _marks.Wipe(tile.Grid, wetWith);
             return true;
         }
 

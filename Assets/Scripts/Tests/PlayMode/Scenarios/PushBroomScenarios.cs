@@ -19,7 +19,7 @@ using UnityEngine.TestTools;
 namespace SS3D.Tests
 {
     // Guards: a push broom held in both hands keeps what it meets ahead of the body, walking and running, and a click with a
-    // broom or a mop on an item lying about works on the floor there (cleaning.md §3) · Not cheaper because: the push follows
+    // broom or a mop on an item lying about works on the floor there (cleaning.md §3); the walking body is seen sweeping · Not cheaper because: the push follows
     // the body's real speed, which only movement input on a live host gives, and moves physics bodies
     [Category(TestCategories.Scenarios)]
     public class PushBroomScenarios : ScenarioFixture
@@ -86,8 +86,11 @@ namespace SS3D.Tests
 
                 float Along(Item item) => Vector3.Dot(item.transform.position - Body.transform.position, path);
                 float least = float.PositiveInfinity;
+                Transform shown = broom.transform.Find("Visual");
+                float swung = 0f;
                 yield return Press(keyboard, 6f, () =>
                 {
+                    swung = Mathf.Max(swung, Quaternion.Angle(shown.localRotation, Quaternion.identity));
                     least = Mathf.Min(least, items.Min(Along));
                     return Vector3.Dot(Body.transform.position - start, path) > goal;
                 });
@@ -96,6 +99,8 @@ namespace SS3D.Tests
                 Assert.Greater(least, 0.3f, "Nothing falls back under the feet");
                 yield return Hold(0.6f);
                 Assert.Greater(items.Min(Along), 0.3f, "And all of it lies ahead when the body stops");
+                Assert.Greater(swung, 5f, "The broom sweeps while the body walks");
+                yield return WaitFor(() => Quaternion.Angle(shown.localRotation, Quaternion.identity) < 0.1f, "it is held still again after", 1f);
             }
             finally
             {

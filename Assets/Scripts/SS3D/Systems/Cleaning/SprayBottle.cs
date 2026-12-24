@@ -162,35 +162,37 @@ namespace SS3D.Systems.Cleaning
             sections.Add(new ExamineSection(line, ExamineBand.Close));
         }
 
-        // Fills the tiles the puff comes down on, up to a wall or a shut door. True where one stops it before the first: it runs
-        // down onto the sprayer's own tile, which cleans the walls beside that.
+        // Fills the tiles the puff comes down on, along a wall in its way, up to a shut door. True where it can't leave the
+        // sprayer's own tile: it runs down onto that, which cleans the walls beside it.
         private bool Cross(Vector3 nozzle, Vector3 point, out Vector3 wall)
         {
             Vector2 from = new(nozzle.x, nozzle.z);
-            SprayBottleRules.Tiles(from, new Vector2(point.x, point.z), _stream.Value ? SprayBottleRules.StreamRange : SprayBottleRules.SprayRange, _tiles);
+            Vector2Int own = SprayBottleRules.TileOf(from);
             LayerMask cover = LayerMask.GetMask("Default", "Walls");
-            wall = default;
-            for (int i = 0; i < _tiles.Count; i++)
+            Vector3? first = null;
+            SprayBottleRules.Tiles(from, new Vector2(point.x, point.z), _stream.Value ? SprayBottleRules.StreamRange : SprayBottleRules.SprayRange,
+                _tiles, Step);
+            wall = first ?? default;
+            if (_tiles.Count > 0)
             {
-                Vector3 over = new(_tiles[i].x, nozzle.y, _tiles[i].y);
-                if (LineOfSight.HasLineOfSight(nozzle, over, cover, out RaycastHit hit, QueryTriggerInteraction.Ignore)
-                    || hit.distance >= Vector3.Distance(nozzle, over) - OnTile)
-                {
-                    continue;
-                }
-
-                _tiles.RemoveRange(i, _tiles.Count - i);
-                if (i > 0)
-                {
-                    return false;
-                }
-
-                wall = hit.point;
-                _tiles.Add(SprayBottleRules.TileOf(from));
-                return true;
+                return false;
             }
 
-            return false;
+            _tiles.Add(own);
+            return true;
+
+            SprayStep Step(Vector2Int here, Vector2Int next)
+            {
+                Vector3 start = here == own ? nozzle : new Vector3(here.x, nozzle.y, here.y);
+                Vector3 over = new(next.x, nozzle.y, next.y);
+                if (LineOfSight.HasLineOfSight(start, over, cover, out RaycastHit hit, QueryTriggerInteraction.Ignore))
+                {
+                    return SprayStep.Open;
+                }
+
+                first ??= hit.point;
+                return hit.distance >= Vector3.Distance(start, over) - OnTile ? SprayStep.Last : SprayStep.Shut;
+            }
         }
 
         // A sink or a vessel that is poured by hand: a click on it fills or pours, it doesn't spray.

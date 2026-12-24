@@ -215,7 +215,9 @@ namespace SS3D.Systems.Liquids
             {
                 Wet = (half4)wetColour,
                 Dry = (half4)dryColour,
-                Life = new float4(Time.time - mark.Age, float.IsPositiveInfinity(seconds) ? Never : seconds, SeedOf(mark), wet.Surface.x),
+                // Its time under 0 is a coat over another's: it doesn't spread again.
+                Life = new float4(Time.time - mark.Age, float.IsPositiveInfinity(seconds) ? Never : mark.Age < 0 ? -seconds : seconds, SeedOf(mark),
+                    wet.Surface.x),
             };
 
             Quaternion turn = Quaternion.Euler(0f, mark.Yaw, 0f);

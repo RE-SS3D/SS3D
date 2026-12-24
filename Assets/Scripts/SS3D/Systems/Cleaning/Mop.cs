@@ -15,7 +15,7 @@ namespace SS3D.Systems.Cleaning
     /// blood paints with it. While it works, everyone sees the body push it over the tile (<see cref="MopStroke"/>).
     /// </summary>
     [RequireComponent(typeof(SubstanceContainer))]
-    public sealed class Mop : NetworkBehaviour, IInteractionSourceExtension, INotStoredByClick, IExamineContentProvider
+    public sealed class Mop : NetworkBehaviour, IInteractionSourceExtension, INotStoredByClick, IExamineContentProvider, IStrokedTool
     {
         /// <summary>Tiles a dip in a bucket or at a sink wets it for: /tg/'s 5 units, at one a tile.</summary>
         public const int TilesPerDip = 5;
@@ -53,11 +53,11 @@ namespace SS3D.Systems.Cleaning
         /// <summary>Wet enough that dipping it adds nothing to speak of.</summary>
         public bool IsSoaked => Container.RemainingVolumeMl < _tileMl * 0.5f;
 
-        internal Transform Visual => _visual;
+        Transform IStrokedTool.Visual => _visual;
 
-        internal Vector3 Head => _head;
+        Vector3 IStrokedTool.Head => _head;
 
-        internal Vector3 Top => _top;
+        Vector3 IStrokedTool.Top => _top;
 
         public void GetSourceInteractions(IInteractionTarget[] targets, List<InteractionEntry> interactions, InteractionEvent context)
         {

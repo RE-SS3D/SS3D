@@ -97,6 +97,29 @@ namespace SS3D.Tests
         }
 
         [UnityTest]
+        public IEnumerator ASpray_AimedAtAWallAhead_GoesOnAlongItToThere()
+        {
+            ChangesRoom = true;
+            SubstanceContainer bottle = HoldItem(Items.SpaceCleaner).GetComponent<SubstanceContainer>();
+            bottle.Empty(MatterAccount.Admin);
+            bottle.Add(MatterAccount.Admin, SubstancesSubSystem.IndexOf("lube"), 50f);
+            bottle.ServerSetStep(1);
+            Assert.AreEqual(5, bottle.TransferAmountMl, "Enough for five tiles");
+            float y = Body.transform.position.y;
+            Teleport(Body, new Vector3(-2f, y, 1f));
+            yield return Hold(0.5f);
+
+            // The room's wall runs along z = 2.
+            Assert.IsTrue(bottle.GetComponent<SprayBottle>().ServerSpray(Body, new Vector3(1f, y + 0.2f, 1.5f + 0.01f)), "It sprays");
+            FloorLiquidSubSystem liquids = SubSystems.Get<FloorLiquidSubSystem>();
+            for (int x = -1; x <= 1; x++)
+            {
+                Vector3 tile = new(x, y, 1f);
+                yield return WaitFor(() => liquids.ServerTryFilm(tile, out _), $"the floor beside the wall is slick at {x}", 3f);
+            }
+        }
+
+        [UnityTest]
         public IEnumerator ASink_WashesTheHands_ThenWhatTheyHold()
         {
             ChangesRoom = true;

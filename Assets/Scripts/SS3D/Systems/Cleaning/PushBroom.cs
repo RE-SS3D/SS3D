@@ -25,11 +25,12 @@ namespace SS3D.Systems.Cleaning
     /// <summary>
     /// /tg/'s push broom (cleaning.md §3). A click on the floor, or on something lying there, sweeps that tile on to the next.
     /// Use takes it in both hands; held so, what lies loose in front is pushed along ahead of the walking or running body. A
-    /// disposal unit in the way takes what is swept into it. The server owns the grip and does the sweeping.
+    /// disposal unit in the way takes what is swept into it. The server owns the grip and does the sweeping; everyone sees the
+    /// body sweep as it mops (<see cref="MopStroke"/>).
     /// </summary>
     [RequireComponent(typeof(Item))]
     public sealed class PushBroom : InteractionTargetNetworkBehaviour, IToggleable, IInteractionSourceExtension, INotStoredByClick,
-        IOccupiesBothHands
+        IOccupiesBothHands, IStrokedTool
     {
         /// <summary>Under the pickup's, so a click on one lying about picks it up.</summary>
         private const int GripPriority = 20;
@@ -51,6 +52,9 @@ namespace SS3D.Systems.Cleaning
         /// <summary>Share of the last step's speed the body's smoothed speed takes on each physics step.</summary>
         private const float Smoothing = 0.3f;
 
+        /// <summary>How fast the speed a client sees the body walk at settles, per second: a jerky frame doesn't stop the stroke.</summary>
+        private const float SeenRate = 20f;
+
         /// <summary>A step longer than this (m) is no walk: a teleport.</summary>
         private const float MostStep = 1f;
 
@@ -58,6 +62,16 @@ namespace SS3D.Systems.Cleaning
         private const float UnitSeconds = 0.5f;
 
         private const float SoundVolume = 0.35f;
+
+        /// <summary>Seconds a click's stroke lasts.</summary>
+        private const float StrokeSeconds = 0.75f;
+
+        [Tooltip("The broom's mesh, which leaves the hand's hold to follow the stroke.")]
+        [SerializeField] private Transform _visual;
+
+        [Tooltip("Where its head meets the floor and where its shaft ends, in the mesh's own space.")]
+        [SerializeField] private Vector3 _head = new(0f, -0.7f, 0f);
+        [SerializeField] private Vector3 _top = new(0f, 0.7f, 0f);
 
         [RoundScoped]
         private static readonly Collider[] Nearby = new Collider[128];
@@ -73,11 +87,21 @@ namespace SS3D.Systems.Cleaning
         private Vector3 _lastFeet;
         private Vector3 _velocity;
         private float _nextUnitTime;
+        private Vector3 _seenFeet;
+        private float _seenSpeed;
 
         /// <summary>Both hands are on it, so walking sweeps.</summary>
         public bool Braced => _braced.Value;
 
         public bool OccupiesBothHands => _braced.Value;
+
+        Transform IStrokedTool.Visual => _visual;
+
+        Vector3 IStrokedTool.Head => _head;
+
+        Vector3 IStrokedTool.Top => _top;
+
+        float IStrokedTool.Seconds => StrokeSeconds;
 
         public bool GetState() => _braced.Value;
 
@@ -118,6 +142,35 @@ namespace SS3D.Systems.Cleaning
             {
                 _lastFeet = hands.transform.position;
                 _velocity = Vector3.zero;
+            }
+        }
+
+        // Every client: a body walking with it in both hands is seen sweeping.
+        private void Update()
+        {
+            if (!IsClientInitialized || !_braced.Value || _visual == null || Time.deltaTime <= 0f || !TryFindHolder(out Hands hands, out Hand hand))
+            {
+                _seenSpeed = 0f;
+                return;
+            }
+
+            Transform body = hands.transform;
+            Vector3 step = Vector3.ProjectOnPlane(body.position - _seenFeet, Vector3.up);
+            _seenFeet = body.position;
+            float speed = step.magnitude > MostStep ? 0f : Vector3.Dot(step, body.forward) / Time.deltaTime;
+            _seenSpeed = Mathf.Lerp(_seenSpeed, speed, 1f - Mathf.Exp(-SeenRate * Time.deltaTime));
+            if (_seenSpeed >= PushBroomRules.LeastSpeed)
+            {
+                MopStroke.Follow(body.gameObject, this, hand.Side == HandSide.Left);
+            }
+        }
+
+        [ObserversRpc]
+        private void ObserversStroke(NetworkObject body, bool isLeft, Vector3 point)
+        {
+            if (body != null && _visual != null)
+            {
+                MopStroke.Begin(body.gameObject, this, isLeft, point);
             }
         }
 
@@ -361,6 +414,7 @@ namespace SS3D.Systems.Cleaning
 
                 Vector3 at = interactionEvent.Target is Item clicked ? clicked.transform.position : spot;
                 _broom.ServerSweep(PushBroomRules.TileOf(at), PushBroomRules.Step(at - hands.transform.position), spot.y, BodyOf(hands));
+                _broom.ObserversStroke(BodyOf(hands), hand.Side == HandSide.Left, new Vector3(at.x, spot.y, at.z));
                 return false;
             }
         }
