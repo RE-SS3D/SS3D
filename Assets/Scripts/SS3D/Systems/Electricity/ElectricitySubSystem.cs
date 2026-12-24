@@ -581,9 +581,7 @@ namespace SS3D.Systems.Electricity
                 _liveDeviceTiles.Add(tileObject);
             }
 
-            // The map holds still for the whole rebuild, so each cable run is walked once for all its grid devices.
-            using ElectricCableConnectivity.RebuildCacheScope cache = ElectricCableConnectivity.BeginRebuildCache();
-            _electricityGraph.Rebuild(map, _liveDeviceTiles);
+            _electricityGraph.Rebuild(_liveDeviceTiles);
             _liveDeviceTiles.Clear();
         }
 
@@ -674,10 +672,7 @@ namespace SS3D.Systems.Electricity
             _circuits.Clear();
             _circuitByDevice.Clear();
 
-            TileSubSystem tileSystem = SubSystems.Get<TileSubSystem>();
-            TileMap map = tileSystem?.CurrentMap;
-
-            foreach (List<IElectricDevice> devices in _electricityGraph.JoinedDevices(map))
+            foreach (List<IElectricDevice> devices in _electricityGraph.JoinedDevices())
             {
                 Circuit circuit = new Circuit();
                 foreach (IElectricDevice device in devices)
