@@ -1,4 +1,5 @@
 using SS3D.Rendering.URP;
+using SS3D.Systems.Tile;
 using UnityEngine;
 
 namespace SS3D.Systems.Atmospherics.Visualization
@@ -13,12 +14,18 @@ namespace SS3D.Systems.Atmospherics.Visualization
     /// </summary>
     public static class AtmosAtlasWind
     {
-        /// <summary>Wind at <paramref name="world"/> from this client's atlas; false with no atlas or no data for that tile.</summary>
+        /// <summary>Wind at <paramref name="world"/> from what this client was sent; false with no data for that tile.</summary>
         public static bool TrySampleAt(Vector3 world, out Vector3 wind)
         {
             wind = Vector3.zero;
-            return !AtmosRenderContext.IsDebugSnapshotOverrideEnabled()
-                && AtmosRenderContext.TryGetSnapshot(out AtmosRenderContext.Snapshot snapshot)
+            if (AtmosRenderContext.IsDebugSnapshotOverrideEnabled())
+                return false;
+
+            MapPoint at = MapPoint.Under(world);
+            if (at.Tile.MapId != TileMapRegistry.StationId)
+                return AtmosGridWind.TrySampleAt(at, out wind);
+
+            return AtmosRenderContext.TryGetSnapshot(out AtmosRenderContext.Snapshot snapshot)
                 && TrySampleAt(snapshot.FlowData, snapshot.MaskData, snapshot.AtlasBounds, world, out wind);
         }
 

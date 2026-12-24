@@ -34,7 +34,7 @@ namespace EditorTests.Atmospherics
 
             var builder = new AtmosChunkPatchBuilder();
             Assert.IsTrue(simulation.TryGetChunkIndex(Vector2Int.zero, out int chunkIndex));
-            AtmosChunkPatch patch = builder.Build(simulation, chunkIndex, Vector2Int.zero);
+            AtmosChunkPatch patch = builder.Build(simulation, chunkIndex);
 
             Assert.IsTrue(simulation.TryGetCellDebugInfo(coord, out AtmosCellDebugInfo info));
             int local = LocalIndex(coord);
@@ -53,9 +53,9 @@ namespace EditorTests.Atmospherics
             var coord = AtmosTestFixtures.InteriorCoord(mapId, 2);
             var builder = new AtmosChunkPatchBuilder();
             Assert.IsTrue(simulation.TryGetChunkIndex(Vector2Int.zero, out int chunkIndex));
-            Color32 before = builder.Build(simulation, chunkIndex, Vector2Int.zero).Composition[LocalIndex(coord)];
+            Color32 before = builder.Build(simulation, chunkIndex).Composition[LocalIndex(coord)];
             simulation.DebugAddMoles(coord, AtmosConstants.WaterVapour, 2f);
-            AtmosChunkPatch patch = builder.Build(simulation, chunkIndex, Vector2Int.zero);
+            AtmosChunkPatch patch = builder.Build(simulation, chunkIndex);
 
             Assert.AreEqual(20, patch.Vapour[LocalIndex(coord)], "2 mol in 0.1 mol steps");
             Assert.AreEqual(before, patch.Composition[LocalIndex(coord)], "the core four's shares");
@@ -73,7 +73,7 @@ namespace EditorTests.Atmospherics
 
             var builder = new AtmosChunkPatchBuilder();
             Assert.IsTrue(simulation.TryGetChunkIndex(Vector2Int.zero, out int chunkIndex));
-            AtmosChunkPatch patch = builder.Build(simulation, chunkIndex, Vector2Int.zero);
+            AtmosChunkPatch patch = builder.Build(simulation, chunkIndex);
 
             Assert.IsTrue(simulation.TryGetCellDebugInfo(coord, out AtmosCellDebugInfo info));
             int local = LocalIndex(coord);
@@ -94,18 +94,18 @@ namespace EditorTests.Atmospherics
             var builder = new AtmosChunkPatchBuilder();
             Assert.IsTrue(simulation.TryGetChunkIndex(Vector2Int.zero, out int chunkIndex));
             int local = LocalIndex(coord);
-            float burning = builder.Build(simulation, chunkIndex, Vector2Int.zero).FireIntensity[local];
+            float burning = builder.Build(simulation, chunkIndex).FireIntensity[local];
             Assert.Greater(burning, 0.02f);
             Assert.IsFalse(AtmosChunkPatch.IsSet(builder.FadingCells, local), "still burning");
 
             simulation.DebugAddMoles(coord, AtmosConstants.Plasma, -simulation.GetMoles(coord, AtmosConstants.Plasma));
             simulation.Tick(AtmosConstants.TickInterval);
-            float fading = builder.Build(simulation, chunkIndex, Vector2Int.zero).FireIntensity[local];
+            float fading = builder.Build(simulation, chunkIndex).FireIntensity[local];
             Assert.That(fading, Is.LessThan(burning).And.GreaterThan(0f));
             Assert.IsTrue(AtmosChunkPatch.IsSet(builder.FadingCells, local), "the fade has to be sent");
 
             for (int i = 0; i < 200 && AtmosChunkPatch.IsSet(builder.FadingCells, local); i++)
-                fading = builder.Build(simulation, chunkIndex, Vector2Int.zero).FireIntensity[local];
+                fading = builder.Build(simulation, chunkIndex).FireIntensity[local];
 
             Assert.AreEqual(0f, fading, "out, and sent as out");
             Assert.IsFalse(AtmosChunkPatch.IsSet(builder.FadingCells, local));

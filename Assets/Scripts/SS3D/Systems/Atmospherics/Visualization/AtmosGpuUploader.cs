@@ -116,6 +116,9 @@ namespace SS3D.Systems.Atmospherics.Visualization
             _chunks.Clear();
             for (int i = 0; i < simulation.Chunks.Count; i++)
             {
+                if (simulation.Chunks[i].MapId != simulation.MapId)
+                    continue;
+
                 Vector2Int key = simulation.Chunks[i].ChunkKey;
                 int x = key.x * AtmosConstants.ChunkSize;
                 int z = key.y * AtmosConstants.ChunkSize;
@@ -233,6 +236,9 @@ namespace SS3D.Systems.Atmospherics.Visualization
 
             for (int i = 0; i < chunks.Count; i++)
             {
+                if (chunks[i].MapId != simulation.MapId)
+                    continue;
+
                 Vector2Int chunkKey = chunks[i].ChunkKey;
                 int chunkMinX = chunkKey.x * AtmosConstants.ChunkSize;
                 int chunkMinZ = chunkKey.y * AtmosConstants.ChunkSize;
@@ -245,7 +251,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
                 if (chunkMaxZ > maxZ) maxZ = chunkMaxZ;
             }
 
-            return true;
+            return maxX >= minX;
         }
 
         private void EnsureAtlas(int width, int height)

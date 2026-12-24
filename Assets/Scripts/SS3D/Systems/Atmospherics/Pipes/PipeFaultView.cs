@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using SS3D.Core;
 using SS3D.Systems.Tile;
 using UnityEngine;
 
@@ -43,10 +42,9 @@ namespace SS3D.Systems.Atmospherics.Pipes
                 return;
 
             _now.Clear();
-            TileMap map = SubSystems.TryGet(out TileSubSystem tiles) ? tiles.CurrentMap : null;
             foreach (KeyValuePair<Vector3Int, PipeFault> pair in faults)
             {
-                if (!TryFindPipe(map, pair.Key, out RupturablePipe pipe))
+                if (!TryFindPipe(pair.Key, out RupturablePipe pipe))
                     continue;
 
                 pipe.Show(pair.Value);
@@ -63,11 +61,13 @@ namespace SS3D.Systems.Atmospherics.Pipes
             _shown.AddRange(_now);
         }
 
-        private static bool TryFindPipe(TileMap map, Vector3Int key, out RupturablePipe pipe)
+        private static bool TryFindPipe(Vector3Int key, out RupturablePipe pipe)
         {
             pipe = null;
+            (TileCoord coord, TileLayer layer) = PipeFaultSync.FromKey(key);
+            TileMap map = TileMaps.MapWithId(coord.MapId);
             return map != null
-                && map.TryGetTileLocation((TileLayer)key.z, new Vector3(key.x, 0f, key.y), out ITileLocation location)
+                && map.TryGetTileLocation(layer, new Vector3(key.x, 0f, key.y), out ITileLocation location)
                 && location.TryGetPlacedObject(out PlacedTileObject placed)
                 && placed != null
                 && placed.TryGetComponent(out pipe);

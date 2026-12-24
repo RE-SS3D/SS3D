@@ -64,7 +64,7 @@ namespace SS3D.Systems.Atmospherics.Pipes
                 }
 
                 AdjacencyMap adjacencyMap = AdjacencyEngine.ComputeAdjacencyMap(current, rule, map);
-                PlacedTileObject[] neighbours = map.GetNeighbourPlacedObjects(current.Layer, current.transform.position);
+                PlacedTileObject[] neighbours = map.GetNeighbourPlacedObjects(current.Layer, TileFootprint.Position(map, current));
 
                 foreach (Direction direction in TileHelper.CardinalDirections())
                 {
@@ -105,6 +105,13 @@ namespace SS3D.Systems.Atmospherics.Pipes
             Direction toward,
             out GasPipeManifold manifold) =>
             TryGetManifold(map, coord, out manifold) && manifold.Spans(line) && manifold.HasPortToward(toward);
+
+        /// <summary>
+        /// The map <paramref name="coord"/> is on: <paramref name="map"/>, the one the caller holds, unless the tile is a shuttle's.
+        /// Null when that is gone.
+        /// </summary>
+        public static TileMap MapFor(TileMap map, TileCoord coord) =>
+            map == null || map.MapId == coord.MapId ? map : TileMaps.MapWithId(coord.MapId);
 
         /// <summary>
         /// A device on this tile with a port facing <paramref name="toward"/> on <paramref name="line"/>,
@@ -176,6 +183,7 @@ namespace SS3D.Systems.Atmospherics.Pipes
             out PlacedTileObject segment)
         {
             segment = null;
+            map = MapFor(map, coord);
             if (map == null || !IsGasPipeLayer(layer))
                 return false;
 

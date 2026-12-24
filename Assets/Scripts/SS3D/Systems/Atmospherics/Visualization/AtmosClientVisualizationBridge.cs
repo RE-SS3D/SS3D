@@ -23,6 +23,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
         protected override void OnDestroyed()
         {
             AtmosRenderContext.ClearSnapshot();
+            AtmosGridWind.Clear();
             _atlas?.Dispose();
             _atlas = null;
         }
@@ -30,6 +31,9 @@ namespace SS3D.Systems.Atmospherics.Visualization
         public void ApplyChunkPatch(AtmosChunkPatch patch)
         {
             if (AtmosRenderContext.IsDebugSnapshotOverrideEnabled() || _atlas == null)
+                return;
+
+            if (AtmosGridWind.Take(patch))
                 return;
 
             _atlas.ApplyChunkPatch(patch);

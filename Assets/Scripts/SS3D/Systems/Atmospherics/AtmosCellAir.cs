@@ -62,7 +62,7 @@ namespace SS3D.Systems.Atmospherics
             if (_query == null || Simulation == null)
                 return false;
 
-            coord = _query.WorldToTile(world, Simulation.MapId);
+            coord = _query.WorldToTile(world);
             return true;
         }
     }

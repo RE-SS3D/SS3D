@@ -1,4 +1,5 @@
 using SS3D.Systems.Atmospherics.Jobs;
+using SS3D.Systems.Tile;
 using System;
 using UnityEngine;
 
@@ -32,18 +33,20 @@ namespace SS3D.Systems.Atmospherics.Visualization
         /// </summary>
         public ulong[] FadingCells => _fading;
 
+        /// <param name="chunkIndex">The chunk's index in <see cref="AtmosSimulation.Chunks"/>, which says which map it is on.</param>
         /// <param name="advanceFire">
         /// The broadcast decays each cell's visual fire once per patch it sends. A one-off copy for a single client (Room air's
         /// resync) passes false: it reads the fire as last broadcast and changes nothing, so it can't speed up everyone's decay.
         /// </param>
-        public AtmosChunkPatch Build(AtmosSimulation simulation, int chunkIndex, Vector2Int chunkKey, bool advanceFire = true)
+        public AtmosChunkPatch Build(AtmosSimulation simulation, int chunkIndex, bool advanceFire = true)
         {
             EnsureCapacity(simulation.CellCount);
 
+            TileChunkRef chunk = simulation.Chunks[chunkIndex];
             var patch = new AtmosChunkPatch
             {
-                MapId = simulation.MapId,
-                ChunkKey = chunkKey,
+                MapId = chunk.MapId,
+                ChunkKey = chunk.ChunkKey,
                 Pressure = _pressure,
                 Temperature = _temperature,
                 Composition = _composition,

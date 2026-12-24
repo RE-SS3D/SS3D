@@ -23,8 +23,7 @@ namespace SS3D.Systems.Atmospherics
             if (_simulation == null)
                 return false;
 
-            var coord = new TileCoord(_simulation.MapId, Mathf.RoundToInt(position.x), Mathf.RoundToInt(position.z));
-            return ServerExposeHeat(coord, temperature, openFlame ? position.y : (float?)null);
+            return ServerExposeHeat(TileMaps.TileUnder(position), temperature, openFlame ? position.y : (float?)null);
         }
 
         private void ListenForIgnition()

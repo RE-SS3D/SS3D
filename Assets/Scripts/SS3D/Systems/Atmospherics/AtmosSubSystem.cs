@@ -218,14 +218,15 @@ namespace SS3D.Systems.Atmospherics
                 AtmosGasReactions.ForServer(reagents));
             LooseBodies = new AtmosLooseBodies();
             _tileObserver = new AtmosTileObserver(_simulation);
-            tileSubSystem.RegisterTileMutationObserver(_tileObserver);
+            tileSubSystem.Maps.AddObserver(_tileObserver);
 
             _pipeRegistry = new GasPipeNetworkRegistry(gasTypeCount, specificHeats);
-            _pipeRegistry.RebuildAll(tileSubSystem.CurrentMap);
+            foreach (TileMap map in tileSubSystem.Maps.All)
+                _pipeRegistry.AddAll(map);
             _gasMarkers = new AtmosGasMarkers(tileSubSystem.GasMarkers, tileSubSystem.CurrentMap, tileSubSystem.QueryService, gasTypeCount);
             _gasMarkers.FillLines(_pipeRegistry);
             _pipeObserver = new AtmosPipeObserver(tileSubSystem.CurrentMap, _pipeRegistry);
-            tileSubSystem.RegisterTileMutationObserver(_pipeObserver);
+            tileSubSystem.Maps.AddObserver(_pipeObserver);
             var cells = new AtmosLedgerSite(_simulation, specificHeats, AtmosLedgerSite.GasSlots(reagents));
             _pipeSimulation = new AtmosPipeSimulation(
                 _pipeRegistry,
@@ -238,8 +239,11 @@ namespace SS3D.Systems.Atmospherics
             _heatGlow = new HeatGlowPublisher(_pipeRegistry, tileSubSystem.CurrentMap, gasTypeCount);
 
             // Seed any chunks that were created before the observer registered.
-            foreach (TileChunkRef chunkRef in tileSubSystem.CurrentMap.GetChunkRefs())
-                _simulation.CreateChunk(chunkRef);
+            foreach (TileMap map in tileSubSystem.Maps.All)
+            {
+                foreach (TileChunkRef chunkRef in map.GetChunkRefs())
+                    _simulation.CreateChunk(chunkRef);
+            }
 
             _gasMarkers.FillRooms(_simulation);
 
@@ -283,9 +287,9 @@ namespace SS3D.Systems.Atmospherics
             LastTickMilliseconds = 0f;
             SubSystems.TryGet(out TileSubSystem tileSubSystem);
             if (_tileObserver != null)
-                tileSubSystem?.UnregisterTileMutationObserver(_tileObserver);
+                tileSubSystem?.Maps.RemoveObserver(_tileObserver);
             if (_pipeObserver != null)
-                tileSubSystem?.UnregisterTileMutationObserver(_pipeObserver);
+                tileSubSystem?.Maps.RemoveObserver(_pipeObserver);
 
             _gasMarkers?.Dispose();
             _gasMarkers = null;

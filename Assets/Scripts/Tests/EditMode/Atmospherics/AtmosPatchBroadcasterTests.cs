@@ -73,7 +73,7 @@ namespace EditorTests.Atmospherics
             Assert.That(deltas.GetRange(1, deltas.Count - 1), Is.All.True, "after the first, only deltas");
             using var fresh = new AtmosClientAtlas();
             simulation.TryGetChunkIndex(Vector2Int.zero, out int chunkIndex);
-            fresh.ApplyChunkPatch(RoundTrip(new AtmosChunkPatchBuilder().Build(simulation, chunkIndex, Vector2Int.zero, advanceFire: false)));
+            fresh.ApplyChunkPatch(RoundTrip(new AtmosChunkPatchBuilder().Build(simulation, chunkIndex, advanceFire: false)));
 
             AtmosRenderContext.Snapshot sent = client.BuildSnapshot(GasVisualProfileBuilder.CoreDefaults);
             AtmosRenderContext.Snapshot whole = fresh.BuildSnapshot(GasVisualProfileBuilder.CoreDefaults);

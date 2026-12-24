@@ -22,7 +22,6 @@ namespace SS3D.Systems.Atmospherics
 
         private readonly List<TileChunkRef> _chunks = new();
         private readonly Dictionary<TileCoord, int> _coordToIndex = new();
-        private readonly Dictionary<Vector2Int, int> _chunkKeyToIndex = new();
         private readonly HashSet<TileCoord> _pendingRefresh = new();
         private readonly HashSet<int> _pendingActivate = new();
         private readonly HashSet<int> _setScratch = new();
@@ -139,10 +138,15 @@ namespace SS3D.Systems.Atmospherics
             return _coordToIndex.TryGetValue(coord, out cellIndex);
         }
 
+        /// <summary>The index in <see cref="Chunks"/> of this chunk of the simulation's own map (<see cref="MapId"/>).</summary>
         public bool TryGetChunkIndex(Vector2Int chunkKey, out int chunkIndex)
         {
-            return _chunkKeyToIndex.TryGetValue(chunkKey, out chunkIndex);
+            bool known = _coordToIndex.TryGetValue(FirstTile(_mapId, chunkKey), out int firstCell);
+            chunkIndex = firstCell / AtmosConstants.CellsPerChunk;
+            return known;
         }
+
+        private static TileCoord FirstTile(int mapId, Vector2Int chunkKey) => new(mapId, chunkKey * AtmosConstants.ChunkSize);
 
         public bool TryGetCellTemperature(TileCoord coord, out float temperature)
         {
@@ -309,12 +313,10 @@ namespace SS3D.Systems.Atmospherics
 
         [SS3D.Attributes.SingleWriter("SS3D.Systems.Atmospherics.AtmosSubSystem", "SS3D.Systems.Atmospherics.AtmosTileObserver")] public void CreateChunk(TileChunkRef chunkRef)
         {
-            if (_chunkKeyToIndex.ContainsKey(chunkRef.ChunkKey))
+            if (_coordToIndex.ContainsKey(FirstTile(chunkRef.MapId, chunkRef.ChunkKey)))
                 return;
 
-            int chunkIndex = _chunks.Count;
             _chunks.Add(chunkRef);
-            _chunkKeyToIndex[chunkRef.ChunkKey] = chunkIndex;
 
             int baseIndex = _cellCount;
             _cellCount += AtmosConstants.CellsPerChunk;
@@ -545,9 +547,8 @@ namespace SS3D.Systems.Atmospherics
 
         private void InitCell(int cellIndex, TileCoord coord)
         {
-            if (!_query.TryGetOccupancy(coord, out TileOccupancy occupancy))
-                return;
-
+            // No map there, or no longer: nothing on the tile, so space.
+            _query.TryGetOccupancy(coord, out TileOccupancy occupancy);
             ClearMoles(cellIndex);
 
             var meta = new AtmosCellMeta

@@ -55,6 +55,10 @@ namespace SS3D.Systems.Atmospherics
             _kept.Clear();
             foreach (KeyValuePair<TileCoord, float> pair in Scorch.Levels)
             {
+                // Drawn on the station only: a shuttle's soot needs its grid's own texture (grid-visuals).
+                if (pair.Key.MapId != TileMapRegistry.StationId)
+                    continue;
+
                 int key = AtmosScorch.Pack(pair.Key.Grid.x, pair.Key.Grid.y);
                 byte level = AtmosScorch.ToByte(pair.Value);
                 _kept.Add(key);

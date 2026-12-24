@@ -241,8 +241,9 @@ namespace SS3D.Systems.Firefighting
                 ExtinguisherSpray.CollectTiles(origin, direction, _tiles);
                 foreach (Vector2Int tile in _tiles)
                 {
-                    if (!IsSheltered(origin, new Vector3(tile.x, origin.y, tile.y), cover))
-                        ExtinguisherSpray.Cool(atmos.LedgerSite, new TileCoord(atmos.Simulation.MapId, tile));
+                    var at = new Vector3(tile.x, origin.y, tile.y);
+                    if (!IsSheltered(origin, at, cover))
+                        ExtinguisherSpray.Cool(atmos.LedgerSite, TileMaps.TileUnder(at));
                 }
             }
 

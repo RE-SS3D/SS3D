@@ -253,7 +253,7 @@ namespace SS3D.Systems.Atmospherics.Pipes
 
             var world = new Vector3(key.Coord.Grid.x, 0f, key.Coord.Grid.y);
             return !TileUnderfloorVisibility.IsUnderfloorLayer(key.Layer)
-                || !_map.TryGetTileLocation(TileLayer.Turf, world, out ITileLocation location)
+                || !AtmosPipeConnectivity.MapFor(_map, key.Coord).TryGetTileLocation(TileLayer.Turf, world, out ITileLocation location)
                 || !location.TryGetPlacedObject(out PlacedTileObject turf)
                 || turf == null
                 || !TileUnderfloorVisibility.CoversUnderfloor(turf)

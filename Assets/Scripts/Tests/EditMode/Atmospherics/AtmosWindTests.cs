@@ -187,7 +187,7 @@ namespace EditorTests.Atmospherics
             var context = TileMapTestUtilities.CreateContext(_objects);
             using var sim = OpenBreach(context, out int _);
             var builder = new AtmosChunkPatchBuilder();
-            AtmosChunkPatch patch = builder.Build(sim, 0, Vector2Int.zero);
+            AtmosChunkPatch patch = builder.Build(sim, 0);
             int local = 2 * AtmosConstants.ChunkSize + 3;
             Assert.That(patch.Flow[local * 2], Is.GreaterThan(0.5f), "east toward the breach");
         }
@@ -274,7 +274,7 @@ namespace EditorTests.Atmospherics
         /// <summary>What a pure client holds: the room's chunk built, sent over the wire and put into its atlas.</summary>
         private static AtmosRenderContext.Snapshot ClientSnapshot(AtmosSimulation sim)
         {
-            AtmosChunkPatch built = new AtmosChunkPatchBuilder().Build(sim, 0, Vector2Int.zero);
+            AtmosChunkPatch built = new AtmosChunkPatchBuilder().Build(sim, 0);
             PooledWriter writer = WriterPool.Retrieve();
             writer.WriteAtmosChunkPatch(built);
             ArraySegment<byte> segment = writer.GetArraySegment();

@@ -131,7 +131,12 @@ namespace SS3D.Systems.Atmospherics.Pipes
         public void RebuildAll(TileMap map)
         {
             Clear();
+            AddAll(map);
+        }
 
+        /// <summary>Adds the networks of a map whose pipes aren't in yet, beside those of the others.</summary>
+        public void AddAll(TileMap map)
+        {
             if (map == null)
                 return;
 
@@ -153,6 +158,7 @@ namespace SS3D.Systems.Atmospherics.Pipes
         /// <summary>
         /// Rebuilds the networks through and beside every coord in <paramref name="coords"/> in one pass: a blast
         /// removes pipes over many tiles, and rebuilding per tile copied every segment key once per tile (~35 ms a tick).
+        /// The coords may be of several maps (<see cref="AtmosPipeConnectivity.MapFor"/>); a map that is gone has no pipes left.
         /// </summary>
         public void RebuildAround(TileMap map, ICollection<TileCoord> coords)
         {
@@ -211,7 +217,7 @@ namespace SS3D.Systems.Atmospherics.Pipes
                 if (!AtmosPipeConnectivity.TryGetSegment(map, key.Coord, key.Layer, out PlacedTileObject segment))
                     continue;
 
-                CreateNetworkFromSeed(map, segment, assigned);
+                CreateNetworkFromSeed(AtmosPipeConnectivity.MapFor(map, key.Coord), segment, assigned);
             }
 
             foreach (GasPipeNetworkRecord previous in previousNetworks)

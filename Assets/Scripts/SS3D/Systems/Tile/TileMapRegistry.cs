@@ -15,6 +15,9 @@ namespace SS3D.Systems.Tile
 
         private readonly Dictionary<int, TileMap> _maps = new();
         private readonly List<PlacedTileObject> _pendingClientPlaced = new();
+        private readonly List<ITileMutationObserver> _observers = new();
+
+        public IEnumerable<TileMap> All => _maps.Values;
 
         public bool TryGet(int mapId, out TileMap map) => _maps.TryGetValue(mapId, out map) && map != null;
 
@@ -73,6 +76,35 @@ namespace SS3D.Systems.Tile
                 throw new InvalidOperationException($"Map id {map.MapId} is taken by {there.name}.");
 
             _maps[map.MapId] = map;
+            foreach (ITileMutationObserver observer in _observers)
+                map.RegisterMutationObserver(observer);
+        }
+
+        /// <summary>
+        /// Tells <paramref name="observer"/> of every map's tiles, also of maps added later, until <see cref="RemoveObserver"/>.
+        /// One that watches only the station registers with <see cref="TileSubSystem.RegisterTileMutationObserver"/>.
+        /// </summary>
+        public void AddObserver(ITileMutationObserver observer)
+        {
+            if (_observers.Contains(observer))
+                return;
+
+            _observers.Add(observer);
+            foreach (TileMap map in _maps.Values)
+            {
+                if (map != null)
+                    map.RegisterMutationObserver(observer);
+            }
+        }
+
+        public void RemoveObserver(ITileMutationObserver observer)
+        {
+            _observers.Remove(observer);
+            foreach (TileMap map in _maps.Values)
+            {
+                if (map != null)
+                    map.UnregisterMutationObserver(observer);
+            }
         }
 
         public void Remove(int mapId) => _maps.Remove(mapId);
