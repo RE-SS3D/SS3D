@@ -8,6 +8,7 @@ using SS3D.Systems.Economy;
 using SS3D.Systems.IdAccess;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Liquids;
 using SS3D.Systems.Roles;
 using SS3D.Systems.Substances;
 using SS3D.Systems.Tile;
@@ -19,6 +20,17 @@ namespace SS3D.Tests.EditMode
 {
     public sealed class JanitorRulesTests
     {
+        // As the vision passes' (MesonVisionTests): the Editor never strips, so only a build would show it.
+        [Test]
+        public void FoamPuffs_UseASavedMaterialWithInstancing_SoPlayerBuildsKeepTheVariant()
+        {
+            Material foam = FloorLiquidCatalog.Instance.FoamMaterial;
+
+            Assert.IsNotNull(foam, "The catalog has no foam material: the puffs are never drawn.");
+            Assert.AreEqual("SS3D/Station Foam", foam.shader.name);
+            Assert.IsTrue(foam.enableInstancing, "It needs GPU Instancing on, or player builds strip the variant the puffs draw with.");
+        }
+
         // /tg/'s janitor.dm: two positions, Service's payroll at a crew wage, and hands empty until the custodial closet.
         [Test]
         public void Janitor_IsAServiceJobForTwo_WithCrewPayAndServiceAccess()
