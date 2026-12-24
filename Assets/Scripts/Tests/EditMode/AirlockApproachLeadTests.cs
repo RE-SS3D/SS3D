@@ -85,5 +85,53 @@ namespace SS3D.Tests.EditMode
             Assert.LessOrEqual(lead.x, most + 1e-5f);
             Assert.GreaterOrEqual(lead.x, 0f, "A packet tick behind the stepped one or a negative round trip counts nothing.");
         }
+
+        [Test]
+        public void TheGlanceAtADoor_NeverMissesOneInReach()
+        {
+            const float reach = 0.85f;
+            GameObject door = new("Door_Test");
+            try
+            {
+                // Turned, so its box around it is bigger than the volume itself: the glance may say yes too often, never no.
+                door.transform.SetPositionAndRotation(new Vector3(3f, 0f, -2f), Quaternion.Euler(0f, 30f, 0f));
+                BoxCollider volume = door.AddComponent<BoxCollider>();
+                volume.center = Vector3.up;
+                volume.size = new Vector3(1f, 2f, 0.9f);
+                Physics.SyncTransforms();
+
+                int inReach = 0;
+                int seen = 0;
+                for (float x = -1f; x <= 7f; x += 0.1f)
+                {
+                    for (float z = -6f; z <= 2f; z += 0.1f)
+                    {
+                        Vector3 here = new(x, 0.5f, z);
+                        bool reaches = (volume.ClosestPoint(here) - here).sqrMagnitude <= reach * reach;
+                        bool glance = new AirLockApproach(null, here, Vector3.zero).MayReach(volume.bounds, reach);
+                        Assert.IsTrue(glance || !reaches, $"missed a person in reach at {here}");
+                        inReach += reaches ? 1 : 0;
+                        seen += glance ? 1 : 0;
+                    }
+                }
+
+                Assert.Greater(inReach, 0);
+                Assert.Less(seen, inReach * 2, "a glance that says yes to everyone saves nothing");
+            }
+            finally
+            {
+                Object.DestroyImmediate(door);
+            }
+        }
+
+        [Test]
+        public void TheGlanceAtADoor_CountsWhereARunnerIsHeading()
+        {
+            Bounds door = new(Vector3.up, new Vector3(1f, 2f, 1f));
+            Vector3 here = new(0f, 0.5f, -4f);
+
+            Assert.IsFalse(new AirLockApproach(null, here, Vector3.zero).MayReach(door, 0.85f));
+            Assert.IsTrue(new AirLockApproach(null, here, new Vector3(0f, 0f, 3f)).MayReach(door, 0.85f));
+        }
     }
 }

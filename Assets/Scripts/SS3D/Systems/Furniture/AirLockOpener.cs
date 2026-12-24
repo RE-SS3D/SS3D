@@ -39,9 +39,6 @@ namespace SS3D.Systems.Furniture
         /// </summary>
         private const float DoorWaitCloseTime = 4.0f;
 
-        /// <summary>Sample slightly above the feet so the point sits near the door volume centerline.</summary>
-        private const float OccupantSampleHeight = 0.5f;
-
         /// <summary>
         /// Extra reach beyond the trigger collider. Closed door solids stop characters ~5–10cm
         /// outside the OBB, so a strict contains check never authorizes.
@@ -529,15 +526,18 @@ namespace SS3D.Systems.Furniture
             }
         }
 
-        /// <summary>Called by <see cref="AirLockProximityService"/> for doors near players (or needing an empty pass).</summary>
-        internal void ServerUpdateProximityFromService(IReadOnlyList<Entity> spawnedPlayers)
+        /// <summary>How far a door looks for people and bots: its volume's box and the reach around it. False without a volume.</summary>
+        internal bool TryGetProximity(out Bounds volume, out float reach)
         {
-            if (this.RefuseOnClient()) return;
-            ServerUpdateProximity(spawnedPlayers);
+            reach = ProximityPadding;
+            volume = _proximityVolume != null ? _proximityVolume.bounds : default;
+            return _proximityVolume != null;
         }
 
-        private void ServerUpdateProximity(IReadOnlyList<Entity> spawnedPlayers)
+        /// <summary>Called by <see cref="AirLockProximityService"/> for doors someone is at (or needing an empty pass).</summary>
+        internal void ServerUpdateProximityFromService(IReadOnlyList<AirLockApproach> people)
         {
+            if (this.RefuseOnClient()) return;
             if (_proximityVolume == null)
             {
                 return;
@@ -553,31 +553,27 @@ namespace SS3D.Systems.Furniture
                 return;
             }
 
-            if (spawnedPlayers == null)
-            {
-                return;
-            }
-
+            Bounds volume = _proximityVolume.bounds;
             bool wasEmpty = _authorizedOccupants.Count == 0 && _passers.Count == 0;
             _authorizedOccupants.Clear();
             _proximityScratch.Clear();
 
-            for (int i = 0; i < spawnedPlayers.Count; i++)
+            for (int i = 0; i < people.Count; i++)
             {
-                Entity entity = spawnedPlayers[i];
-                if (entity == null)
+                AirLockApproach approach = people[i];
+                if (!approach.MayReach(volume, ProximityPadding))
                 {
                     continue;
                 }
 
+                Entity entity = approach.Person;
                 if ((doorTriggerLayers.value & (1 << entity.gameObject.layer)) == 0)
                 {
                     continue;
                 }
 
-                Vector3 sample = entity.transform.position + Vector3.up * OccupantSampleHeight;
                 // A remote client's running body is tested where it is heading too, or the door opens late on its screen.
-                if (!IsPointInReach(sample, ProximityPadding) && !IsPointInReach(sample + AirlockApproachLead.ServerLeadFor(entity), ProximityPadding))
+                if (!IsPointInReach(approach.Here, ProximityPadding) && !IsPointInReach(approach.Ahead, ProximityPadding))
                 {
                     continue;
                 }
@@ -590,7 +586,7 @@ namespace SS3D.Systems.Furniture
                 _proximityScratch.Add(inventory);
 
                 // Whatever their access: a live door doesn't open on approach, and shocks whoever walks into it.
-                if (_shockTouch.Blocks(entity, inventory, ShocksOnTouch, IsPointInReach(sample, AirlockShockTouch.TouchReach), NetworkObject))
+                if (_shockTouch.Blocks(entity, inventory, ShocksOnTouch, IsPointInReach(approach.Here, AirlockShockTouch.TouchReach), NetworkObject))
                 {
                     continue;
                 }
