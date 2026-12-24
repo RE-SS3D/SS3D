@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-24T08:32:36.224683+00:00",
+  "generated_at": "2026-12-24T08:50:55.806624+00:00",
   "purpose": "Agent reference for locating icon assets under Assets/Art/Icons/ (plus Phase 2 InteractionIcons scatter; see asset-file-structure-taxonomy).",
   "sources": [
     {
@@ -39,7 +39,7 @@
     },
     {
       "source": "lobby-icons",
-      "count": 102,
+      "count": 103,
       "root": "Assets/Art/Icons/Lobby"
     },
     {
@@ -49,7 +49,7 @@
     }
   ],
   "summary": {
-    "total_icons": 4907,
+    "total_icons": 4908,
     "source_count": 9,
     "pack_count": 37,
     "svg_count": 4229
@@ -56604,6 +56604,17 @@
       "path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/Security_Officer.png",
       "tags": [
         "security_officer"
+      ]
+    },
+    {
+      "name": "Virologist.png",
+      "stem": "Virologist",
+      "extension": "png",
+      "source": "lobby-icons",
+      "pack": "Job Symbols",
+      "path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/Virologist.png",
+      "tags": [
+        "virologist"
       ]
     },
     {

@@ -8,7 +8,7 @@ Phase 1 consolidation moved Heroicons, Inventory, Rendered, and Alerts here;
 `interaction-icons` still lives under Graphics until Phase 2 (see
 [2026-07_asset-file-structure-taxonomy.md](architecture/2026-07_asset-file-structure-taxonomy.md)).
 
-**Generated:** 2026-12-24T08:32:36.224683+00:00
+**Generated:** 2026-12-24T08:50:55.806624+00:00
 
 ## When to use
 
@@ -51,7 +51,7 @@ grep -i "wrench" Documents/icon-index.json
 
 | Metric | Count |
 |--------|------:|
-| Total icons | 4907 |
+| Total icons | 4908 |
 | Sources | 9 |
 | Contributor packs (`external` source) | 37 |
 | SVG icons | 4229 |
@@ -67,7 +67,7 @@ grep -i "wrench" Documents/icon-index.json
 | inventory-icons | 19 | `Assets/Art/Icons/Inventory` |
 | rendered-icons | 16 | `Assets/Art/Icons/Rendered` |
 | alert-stack | 21 | `Assets/Art/Icons/Alerts` |
-| lobby-icons | 102 | `Assets/Art/Icons/Lobby` |
+| lobby-icons | 103 | `Assets/Art/Icons/Lobby` |
 | game-cursors | 6 | `Assets/Art/Icons/Cursors` |
 
 All sources except `interaction-icons` live under `Assets/Art/Icons/`.
