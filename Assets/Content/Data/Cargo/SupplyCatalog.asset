@@ -224,7 +224,7 @@ MonoBehaviour:
   - _id: supplies-janitorial-cart
     _category: Supplies
     _name: Janitorial cart and galoshes
-    _cost: 400
+    _cost: 800
     _description: A cart for the Janitor's kit, with a pair of galoshes. The cart
       is delivered beside its crate.
     _contents:

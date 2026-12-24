@@ -7,6 +7,7 @@ using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.ActionMessages;
 using SS3D.Systems.Audio;
+using SS3D.Systems.Combat.Interactions;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Examine;
 using SS3D.Systems.Firefighting;
@@ -24,13 +25,15 @@ namespace SS3D.Systems.Cleaning
 {
     /// <summary>
     /// /tg/'s spray bottle (cleaning.md §3). Held, a click squeezes a puff toward what was clicked: space cleaner comes
-    /// down on each floor tile up to there, cleans it and washes who and what is on it (<see cref="SprayPuff"/>), anything
-    /// else lands on the last one. Used in the hand, the nozzle turns to a stream that
+    /// down on each floor tile up to there, cleans it and washes who and what is on it, and anything else in the bottle is
+    /// shared out over them (<see cref="SprayPuff"/>). Used in the hand, the nozzle turns to a stream that
     /// reaches one tile. It is filled and emptied as any vessel is, so a click on one of those, or on a sink, doesn't spray.
+    /// The right button holds it aimed (<see cref="IAimedTool"/>), as a gun is: raised, a click only sprays, whatever is under
+    /// the cursor, and the throw key turns the nozzle (owner, 2026-12-23).
     /// </summary>
     [RequireComponent(typeof(Item), typeof(SubstanceContainer))]
     public sealed class SprayBottle : InteractionTargetNetworkBehaviour, IToggleable, IInteractionSourceExtension, INotStoredByClick,
-        IOpenSpaceSource, IExamineContentProvider, ITankFilled
+        IOpenSpaceSource, IExamineContentProvider, ITankFilled, IAimedTool
     {
         // Over the pour amount's step, so the use key turns the nozzle, as /tg/'s attack_self does.
         private const int NozzlePriority = 50;
@@ -48,6 +51,9 @@ namespace SS3D.Systems.Cleaning
         private IInteraction[] _interactions;
         private SprayInteraction _spray;
         private float _nextSprayAt;
+
+        // The owner's aim, ahead of the stance the server goes by.
+        private bool _aimed;
 
         public bool Stream => _stream.Value;
 
@@ -76,9 +82,10 @@ namespace SS3D.Systems.Cleaning
 
         public void GetSourceInteractions(IInteractionTarget[] targets, List<InteractionEntry> interactions, InteractionEvent context)
         {
+            bool aimed = _aimed || AimHold.IsRaised(context);
             foreach (IInteractionTarget target in targets)
             {
-                if (TakesPour(target))
+                if (!aimed && TakesPour(target))
                 {
                     return;
                 }
@@ -95,11 +102,15 @@ namespace SS3D.Systems.Cleaning
             }
         }
 
+        void IAimedTool.SetAimed(bool aimed) => _aimed = aimed;
+
+        // One nozzle, nothing to mirror.
+        void IAimedTool.ServerTurn(bool flip) => Toggle();
+
         /// <summary>Server: squeezes a puff from <paramref name="user"/> toward <paramref name="point"/>. False when none came.</summary>
         public bool ServerSpray(Entity user, Vector3 point)
         {
-            if (!IsServerInitialized || user == null || Time.time < _nextSprayAt
-                || !SubSystems.TryGet(out FloorLiquidSubSystem liquids))
+            if (!IsServerInitialized || user == null || Time.time < _nextSprayAt)
             {
                 return false;
             }
@@ -125,16 +136,13 @@ namespace SS3D.Systems.Cleaning
 
             // It doesn't get on who squeezes it, unless they aim at the floor they stand on.
             Entity spared = blocked || _tiles[0] != SprayBottleRules.TileOf(from) ? user : null;
-            Vector2Int[] tiles = cleans ? _tiles.ToArray() : new[] { _tiles[^1] };
+            Vector2Int[] tiles = _tiles.ToArray();
             if (cleans)
             {
                 _container.RemoveVolume(MatterAccount.Structure, millilitres);
-                SprayPuff.ServerBegin(from, feet.y, tiles, spared);
             }
-            else if (!liquids.Moves.PourOut(new Vector3(tiles[0].x, feet.y, tiles[0].y), _container, millilitres))
-            {
-                _container.RemoveVolume(MatterAccount.Space, millilitres);
-            }
+
+            SprayPuff.ServerBegin(from, feet.y, tiles, spared, cleans ? null : _container, millilitres / tiles.Length);
 
             if (SubSystems.TryGet(out AudioSubSystem audio))
             {
@@ -208,9 +216,13 @@ namespace SS3D.Systems.Cleaning
         [ObserversRpc]
         private void ObserversSpray(Vector3 nozzle, float floor, Vector2Int[] tiles, bool blocked, Vector3 wall, Color colour, bool cleans, NetworkObject spared)
         {
-            // Out of the bottle as this client sees it held: the top of it.
-            Renderer look = GetComponentInChildren<Renderer>();
-            Vector3 from = look != null && look.enabled ? new Vector3(look.bounds.center.x, look.bounds.max.y - 0.02f, look.bounds.center.z) : nozzle;
+            // Out of the bottle as this client sees it held.
+            Vector3 from = nozzle;
+            if (TryGetComponent(out RangedItemExtension held))
+            {
+                held.GetMuzzleWorldPose(out from, out _);
+            }
+
             SprayPuffView.Play(from, new Vector2(nozzle.x, nozzle.z), floor, tiles, blocked ? wall : null, colour, cleans,
                 spared != null ? spared.GetComponent<Entity>() : null);
         }

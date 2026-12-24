@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using SS3D.Systems.Substances;
 using UnityEngine;
 
 namespace SS3D.Systems.Cleaning
@@ -20,6 +21,10 @@ namespace SS3D.Systems.Cleaning
 
         /// <summary>How long a squeeze lets drops out for, seconds.</summary>
         public const float JetSeconds = 0.12f;
+
+        /// <summary>Millilitres of lube on a tile that make it slick, and of water that wet it: /tg/'s least <c>reac_volume</c> for each.</summary>
+        public const float LubeFilmMl = 1f;
+        public const float WaterFilmMl = 5f;
 
         /// <summary>At least this share of space cleaner in the bottle and what it sprays cleans.</summary>
         public const float CleanShare = 0.5f;
@@ -52,6 +57,17 @@ namespace SS3D.Systems.Cleaning
         /// it is, so the puff lands on all of them in one sweep, not one after another as /tg/'s travels.
         /// </summary>
         public static float LandsAfter(Vector2 nozzle, Vector2Int tile) => 0.36f + (0.05f * Vector2.Distance(nozzle, tile));
+
+        /// <summary>
+        /// Whether <paramref name="millilitres"/> of a liquid that slips as <paramref name="slip"/> cover a tile, as a mop's film
+        /// does. Less of it, or a liquid that doesn't slip, lies as drops.
+        /// </summary>
+        public static bool Covers(FloorLiquidSlip slip, float millilitres) => slip switch
+        {
+            FloorLiquidSlip.None => false,
+            FloorLiquidSlip.Water => millilitres >= WaterFilmMl,
+            _ => millilitres >= LubeFilmMl,
+        };
 
         internal static Vector2Int TileOf(Vector2 point) => new(Mathf.RoundToInt(point.x), Mathf.RoundToInt(point.y));
     }

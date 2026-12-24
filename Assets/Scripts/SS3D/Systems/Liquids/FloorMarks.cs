@@ -80,7 +80,7 @@ namespace SS3D.Systems.Liquids
         }
 
         /// <summary>
-        /// The film a mop left on a tile, and how far it has dried by <paramref name="now"/>, 0 to 1. False if there is none.
+        /// The latest film a mop or a spray left on a tile, and how far it has dried by <paramref name="now"/>, 0 to 1. False if there is none.
         /// </summary>
         public bool TryGetFilm(Vector2Int tile, float now, out FloorLiquidMix mix, out float dryness)
         {
@@ -91,18 +91,19 @@ namespace SS3D.Systems.Liquids
                 return false;
             }
 
+            float laid = float.NegativeInfinity;
             foreach (ushort slot in here)
             {
                 FloorMark mark = _marks[slot];
-                if (mark.IsFilm)
+                if (mark.IsFilm && _laid[slot] > laid)
                 {
+                    laid = _laid[slot];
                     mix = FloorLiquidMix.Unpack(mark.Kinds, mark.Shares, 1f);
-                    dryness = Mathf.Clamp01((now - _laid[slot]) / Drying(_kinds, mix).Seconds);
-                    return true;
+                    dryness = Mathf.Clamp01((now - laid) / Drying(_kinds, mix).Seconds);
                 }
             }
 
-            return false;
+            return laid > float.NegativeInfinity;
         }
 
         /// <summary>True if any mark on the tile is mess a cleaning bot takes (<see cref="FloorMess"/>).</summary>

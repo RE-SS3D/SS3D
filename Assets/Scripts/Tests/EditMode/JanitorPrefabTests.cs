@@ -1,5 +1,9 @@
 using NUnit.Framework;
 using SS3D.Systems.Cleaning;
+using SS3D.Systems.Combat;
+using SS3D.Systems.Combat.Interactions;
+using SS3D.Systems.Entities.Humanoid.Procedural;
+using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Substances;
 using UnityEditor;
@@ -88,6 +92,21 @@ namespace SS3D.Tests.EditMode
             Assert.That(container.TransferStepsMl, Is.EqualTo(new[] { 2, 5 }));
             Assert.That(bottle.GetComponent<ITankFilled>().TankFillMl, Is.EqualTo(50f), "not a squirt a click");
             Assert.That(Reference(bottle.GetComponent<LiquidSurface>(), "_body"), Is.Not.Null, "its level shows");
+        }
+
+        [TestCase("Functional/Storage/Substances/SpaceCleaner.prefab")]
+        [TestCase("Functional/Tools/Custodial/LightReplacer.prefab")]
+        public void AimedTool_IsHeldOutAsAPistol(string path)
+        {
+            GameObject tool = Load(Items + path);
+            HeldItemPoseLibrary poses = AssetDatabase.LoadAssetAtPath<HeldItemPoseLibrary>("Assets/Content/WorldObjects/Entities/Humanoids/Human/HeldItemPoses.asset");
+
+            Assert.That(tool.TryGetComponent(out IAimedTool _), Is.True);
+            RangedItemExtension held = tool.GetComponent<RangedItemExtension>();
+            Assert.That(held.HoldStyle, Is.EqualTo(WeaponHoldStyle.Pistol));
+            Assert.That(held.Muzzle, Is.Not.Null.And.Not.EqualTo(tool.transform));
+            Assert.That(poses.TryGetOneHanded(tool, out _), Is.True, "raised, it sits in the hand by a grip of its own");
+            Assert.That(poses.GetHandPose(tool, HeldItemSituation.Aim, false), Is.Not.Null, "and the fingers close on it");
         }
 
         [Test]

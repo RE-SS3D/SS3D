@@ -136,6 +136,15 @@ namespace SS3D.Tests.EditMode
         [TestCase(FloorLiquidSlip.Lube, false)]
         public void Galoshes_HoldOnWater_NotOnLubeOrIce(FloorLiquidSlip slip, bool holds) => Assert.AreEqual(holds, Galoshes.HoldOn(slip));
 
+        // /tg/'s least reac_volume to make a floor slip: 1 of lube, 5 of water.
+        [TestCase(FloorLiquidSlip.Lube, 1f, true)]
+        [TestCase(FloorLiquidSlip.Lube, 0.4f, false)]
+        [TestCase(FloorLiquidSlip.Water, 5f, true)]
+        [TestCase(FloorLiquidSlip.Water, 2f, false)]
+        [TestCase(FloorLiquidSlip.None, 10f, false)]
+        public void Spray_CoversATile_WithEnoughThatSlips(FloorLiquidSlip slip, float millilitres, bool covers) =>
+            Assert.AreEqual(covers, SprayBottleRules.Covers(slip, millilitres));
+
         [TestCase(0f, 3f, SprayBottleRules.SprayRange, 3, 0, 3)]
         [TestCase(0f, 9f, SprayBottleRules.SprayRange, 5, 0, 5)]
         [TestCase(0f, 9f, SprayBottleRules.StreamRange, 1, 0, 1)]

@@ -48,6 +48,9 @@ namespace SS3D.Tests
             yield return Reach(bucket);
             yield return Click(cart.gameObject, bucket, "WetMopInteraction");
             yield return WaitFor(() => !mop.GetComponent<SubstanceContainer>().IsEmpty, "the mop is wetted in the cart's bucket");
+            MaterialPropertyBlock water = new();
+            cart.GetComponentsInChildren<MeshRenderer>().First(mesh => mesh.name == "Water").GetPropertyBlock(water);
+            Assert.Greater(water.GetVector("_FillCentre").z, 0.5f, "its water leans about the bucket's middle, not the cart's");
             Assert.AreSame(mop, Hand.ItemInHand, "and stays in the hand");
             yield return Reach(frame);
             yield return Click(cart.gameObject, frame, "StoreOnCartInteraction");

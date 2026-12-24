@@ -91,7 +91,7 @@ namespace SS3D.Systems.Cargo.Editor
                 Pack("supplies-oxygen", Supplies, "Emergency oxygen", 250, SupplyCrateStyle.Oxygen,
                     "Emergency oxygen tanks and gas masks, for the day the hull goes.",
                     ("EmergencyOxygenTank", 4), ("FacewearGasMask", 4)),
-                // /tg/'s "Replacement Lights" and "Janitorial Supplies Crate", at their CARGO_CRATE_VALUE * 2.
+                // /tg/'s "Replacement Lights" and "Janitorial Supplies Crate", at their CARGO_CRATE_VALUE * 2; its cart crate below is * 4.
                 Pack("supplies-lighting", Supplies, "Replacement lights", 400, SupplyCrateStyle.Electrical,
                     "Three boxes of replacement lights: forty-two tubes and twenty-one bulbs.",
                     ("LightBoxMixed", 3)),
@@ -99,7 +99,7 @@ namespace SS3D.Systems.Cargo.Editor
                     "Three buckets, caution signs and cleaner grenades, with a mop, a push broom, a trash bag and space cleaner.",
                     ("Bucket", 3), ("Mop", 1), ("PushBroom", 1), ("WetFloorSign", 3), ("TrashBag", 1), ("SpaceCleaner", 1),
                     ("CleanerGrenade", 3)),
-                Pack("supplies-janitorial-cart", Supplies, "Janitorial cart and galoshes", 400, SupplyCrateStyle.Plain,
+                Pack("supplies-janitorial-cart", Supplies, "Janitorial cart and galoshes", 800, SupplyCrateStyle.Plain,
                     "A cart for the Janitor's kit, with a pair of galoshes. The cart is delivered beside its crate.",
                     ("JanitorialCart", 1), ("ShoeGaloshes", 1)),
                 Pack("supplies-cleanbot", Supplies, "Cleanbot parts", 600, SupplyCrateStyle.Electrical,

@@ -7,10 +7,13 @@ using SS3D.Data.Generated;
 using SS3D.Interactions;
 using SS3D.Systems.Cleaning;
 using SS3D.Systems.Entities;
+using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Health;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Liquids;
+using SS3D.Systems.Substances;
 using SS3D.Systems.Tile;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -53,6 +56,47 @@ namespace SS3D.Tests
         }
 
         [UnityTest]
+        public IEnumerator ASprayBottle_Aimed_SpraysOverASink_WhereAClickElseFillsIt()
+        {
+            ChangesRoom = true;
+            SubstanceContainer bottle = HoldItem(Items.SpaceCleaner).GetComponent<SubstanceContainer>();
+            GameObject sink = PlaceSink();
+            Teleport(Body, new Vector3(-1f, Body.transform.position.y, 0f));
+            yield return Hold(0.5f);
+
+            float full = bottle.CurrentVolumeMl;
+            InteractionController controller = Body.GetComponent<InteractionController>();
+            Vector3 basin = sink.transform.position + (Vector3.up * 0.9f);
+            Assert.IsNotNull(controller.RunInteractionForTesting(sink, basin, "SprayInteraction", IntentType.Help), "Not raised, a click on a sink isn't a spray");
+            Body.GetComponent<HumanoidBodyStateMachine>().CmdSetCombatMode(HumanoidCombatMode.Ranged);
+            yield return Run(sink, "SprayInteraction");
+            yield return WaitFor(() => bottle.CurrentVolumeMl < full, "raised, it is", 3f);
+            Body.GetComponent<HumanoidBodyStateMachine>().CmdSetCombatMode(HumanoidCombatMode.Peaceful);
+        }
+
+        [UnityTest]
+        public IEnumerator ASprayOfLube_MakesEveryTileItCrossesSlick([Values(1, 5)] int tiles)
+        {
+            ChangesRoom = true;
+            SubstanceContainer bottle = HoldItem(Items.SpaceCleaner).GetComponent<SubstanceContainer>();
+            bottle.Empty(MatterAccount.Admin);
+            bottle.Add(MatterAccount.Admin, SubstancesSubSystem.IndexOf("lube"), 50f);
+            float y = Body.transform.position.y;
+            Teleport(Body, new Vector3(1f, y, 2f));
+            yield return Hold(0.5f);
+
+            Assert.IsTrue(bottle.GetComponent<SprayBottle>().ServerSpray(Body, new Vector3(1f, y, 2f - tiles)), "It sprays");
+            yield return WaitFor(() => bottle.CurrentVolumeMl < 48.1f, "it lands", 3f);
+            FloorLiquidSubSystem liquids = SubSystems.Get<FloorLiquidSubSystem>();
+            for (int i = 1; i <= tiles; i++)
+            {
+                bool slick = liquids.ServerTryFilm(new Vector3(1f, y, 2f - i), out FloorLiquidMix mix)
+                    && WetFloor.SlipOf(FloorLiquidKinds.Current.Traits, mix, 0f) == FloorLiquidSlip.Lube;
+                Assert.AreEqual(bottle.TransferAmountMl / tiles >= SprayBottleRules.LubeFilmMl, slick, $"Tile {i} of {tiles}");
+            }
+        }
+
+        [UnityTest]
         public IEnumerator ASink_WashesTheHands_ThenWhatTheyHold()
         {
             ChangesRoom = true;
@@ -64,10 +108,7 @@ namespace SS3D.Tests
                 glove.Delete();
             }
 
-            TileSubSystem tiles = SubSystems.Get<TileSubSystem>();
-            PlaceResult placed = tiles.Construction.TryPlaceTile((TileObjectSo)tiles.GetAsset("Sink"), new Vector3(-2f, 0f, 0f), Direction.East, replaceExisting: false);
-            Assert.IsTrue(placed.Success, "The sink can be placed");
-            GameObject sink = placed.Instance;
+            GameObject sink = PlaceSink();
             Teleport(Body, new Vector3(-1f, Body.transform.position.y, 0f));
             yield return Hold(0.5f);
 
@@ -83,6 +124,14 @@ namespace SS3D.Tests
             yield return Run(sink, "WashAtSinkInteraction");
             yield return WaitFor(() => held.Packed == 0UL, "what they hold is washed", 8f);
             Assert.IsTrue(Bloodied(Body), "and the rest of them isn't");
+        }
+
+        private static GameObject PlaceSink()
+        {
+            TileSubSystem tiles = SubSystems.Get<TileSubSystem>();
+            PlaceResult placed = tiles.Construction.TryPlaceTile((TileObjectSo)tiles.GetAsset("Sink"), new Vector3(-2f, 0f, 0f), Direction.East, replaceExisting: false);
+            Assert.IsTrue(placed.Success, "The sink can be placed");
+            return placed.Instance;
         }
 
         private static bool Bloodied(Entity person) => person.GetComponent<CharacterSoot>().Bloodied;

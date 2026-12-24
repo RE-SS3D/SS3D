@@ -16,10 +16,10 @@ namespace SS3D.Systems.Liquids
     public sealed partial class FloorLiquidSubSystem
     {
         // A little wider than the tile, so the ragged edges of mopped tiles side by side join up.
-        private const float FilmMetres = 1.1f;
+        internal const float FilmMetres = 1.1f;
 
         // How much of a film there is to see, against a drip.
-        private const float FilmStrength = 0.45f;
+        internal const float FilmStrength = 0.45f;
 
         // Dried this far, a film has nothing left to slip on.
         private const float FilmDry = 0.75f;

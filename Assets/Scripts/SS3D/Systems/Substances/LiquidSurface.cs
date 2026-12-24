@@ -21,6 +21,8 @@ namespace SS3D.Systems.Substances
         private static readonly int FillId = Shader.PropertyToID("_Fill");
         private static readonly int FillRangeId = Shader.PropertyToID("_FillRange");
         private static readonly int FillNormalId = Shader.PropertyToID("_FillNormal");
+        private static readonly int FillCentreId = Shader.PropertyToID("_FillCentre");
+        private static readonly int FillExtentsId = Shader.PropertyToID("_FillExtents");
 
         // The slosh: a spring that pulls the lean (the surface's slope, rise over run) towards the container's acceleration over
         // gravity, at about 1.5 Hz, dying away in a second or so. A swing of the container kicks it too.
@@ -153,13 +155,17 @@ namespace SS3D.Systems.Substances
             }
         }
 
-        // The surface is a plane through the body: where it crosses the axis, and the way it leans. On its head the vessel's
-        // liquid lies against the mouth, so what it holds is measured down from the top of the mesh.
+        // The surface is a plane through the body: how high it is in the middle of it, and the way it leans. The body's own origin
+        // can be anywhere (the janitorial cart's bucket stands half a metre from the cart's). On its head the vessel's liquid lies
+        // against the mouth, so what it holds is measured down from the top of the mesh.
         private void ShowBody()
         {
             _block.SetFloat(FillId, LiquidProfile.HeightAt(_levels, _inverted ? 1f - _shown : _shown));
             _block.SetVector(FillRangeId, new Vector4(_bodyRange.x, _bodyRange.y, 0f, 0f));
             _block.SetVector(FillNormalId, _planeNormal);
+            Bounds body = _body.localBounds;
+            _block.SetVector(FillCentreId, body.center);
+            _block.SetVector(FillExtentsId, body.extents);
             _body.SetPropertyBlock(_block);
         }
 
@@ -203,6 +209,12 @@ namespace SS3D.Systems.Substances
             Vector2 pull = (Stiffness * (target - _lean)) - (Damping * _leanSpeed);
             _leanSpeed += (pull * deltaTime) + (new Vector2(spin.z, -spin.x) * SpinKick);
             _lean = Vector2.ClampMagnitude(_lean + (_leanSpeed * deltaTime), MaxLean);
+            if (_lean.magnitude >= MaxLean - 0.001f)
+            {
+                // Against its limit it stops there, or it would hang at full tilt while it lost the speed it kept gaining.
+                Vector2 outward = _lean.normalized;
+                _leanSpeed -= outward * Mathf.Max(0f, Vector2.Dot(_leanSpeed, outward));
+            }
 
             Vector3 up = new Vector3(_lean.x, 1f, _lean.y).normalized;
             // Off the container's axis, the way the liquid sees it: an inverted jug's liquid lies on its mouth end.

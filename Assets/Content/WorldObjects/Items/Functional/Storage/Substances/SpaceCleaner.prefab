@@ -24,6 +24,7 @@ GameObject:
   - component: {fileID: 766916514382862164}
   - component: {fileID: 255072727363504193}
   - component: {fileID: 5283316999926609237}
+  - component: {fileID: 236972366802450221}
   m_Layer: 10
   m_Name: SpaceCleaner
   m_TagString: Untagged
@@ -46,6 +47,7 @@ Transform:
   m_Children:
   - {fileID: 6999346473473230479}
   - {fileID: 6595893517395973836}
+  - {fileID: 5645819822621590350}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &7958861831329766982
@@ -431,6 +433,51 @@ MonoBehaviour:
   _componentIndexCache: 255
   _addedNetworkObject: {fileID: 7958861831329766982}
   _networkObjectCache: {fileID: 0}
+--- !u!114 &236972366802450221
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5261116577612792016}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4ad172413cf1a39438e1a9522fdbd1ae, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Combat.Interactions.RangedItemExtension
+  _holdStyle: 1
+  _muzzle: {fileID: 5645819822621590350}
+--- !u!1 &6454756373236588384
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5645819822621590350}
+  m_Layer: 0
+  m_Name: Muzzle
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5645819822621590350
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6454756373236588384}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0.15, z: 0.102}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 7149383022180600066}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &7685983717296468524
 GameObject:
   m_ObjectHideFlags: 0

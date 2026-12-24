@@ -12,7 +12,6 @@ using SS3D.Systems.Audio;
 using SS3D.Systems.Combat.Interactions;
 using SS3D.Systems.Electricity;
 using SS3D.Systems.Entities;
-using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Examine;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Containers;
@@ -289,13 +288,8 @@ namespace SS3D.Systems.Cleaning
             }
         }
 
-        /// <summary>
-        /// Its holder aims it: the owner's own aim, or on the server the raised stance the owner asked for, which only something
-        /// held as a gun is given.
-        /// </summary>
-        private bool IsAimedBy(InteractionEvent interactionEvent) =>
-            _aimed || (interactionEvent.Source.GetRootSource() is Hand hand
-                && hand.GetComponentInParent<HumanoidBodyStateMachine>() is { CombatMode: HumanoidCombatMode.Ranged });
+        /// <summary>Its holder aims it: the owner's own aim, or on the server the raised stance the owner asked for.</summary>
+        private bool IsAimedBy(InteractionEvent interactionEvent) => _aimed || AimHold.IsRaised(interactionEvent);
 
         /// <summary>Whether a shot from <paramref name="hand"/> gets to <paramref name="point"/>: near enough, and no wall, window or shut door between.</summary>
         private static bool HasShotAt(Hand hand, Vector3 point, IInteractionTarget target) =>
