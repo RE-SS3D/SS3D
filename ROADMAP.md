@@ -40,7 +40,7 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 | 🟡 | **Building and repair** | Build and take apart walls, floors, windows, furniture and machines, and craft from what you find | ✅✅✅🟡 |
 | ✅ | **Seeing the works** | See pipes and cables under the floor, and walls through walls | ✅✅ |
 | ✅ | **Doors and hacking** | Open doors with your ID, pry them when the power is out, or open the panel and cut wires | ✅✅✅✅ |
-| 🟡 | **Liquids on the floor** | Blood, drinks and water pool on the floor, people slip in them and track them around, and a mop cleans them up | ✅✅✅✅✅🟡🟡⬜ |
+| 🟡 | **Liquids on the floor** | Blood, drinks and water pool on the floor, people slip in them and track them around, and a mop cleans them up | ✅✅✅✅✅✅🟡🟡 |
 | 🟡 | **Chemistry** | Dispense, mix and inject chemicals that act in the bloodstream (few recipes yet) | 🟡🟡🟡🟡⬜⬜ |
 | ✅ | **Disposals** | Flush trash, or yourself, through the pipes | ✅✅ |
 | 🟡 | **Damage and explosions** | Bullets, bombs and pressure break walls, windows and furniture | — |
@@ -89,7 +89,7 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 | ✅ | Liquids on the floor | Mop: wet it in a bucket of water, mop a dirty tile clean |
 | ✅ | Liquids on the floor | Spills: pouring onto the floor or breaking a glass leaves a puddle |
 | 🟡 | Liquids on the floor | Wet floor: a mopped or spilled tile stays wet for a while; running onto it slips you |
-| ⬜ | Liquids on the floor | Wet floor sign: put one down to warn people |
+| ✅ | Liquids on the floor | Wet floor sign: put one down to warn people |
 | ✅ | Liquids on the floor | Galoshes: no slipping while worn |
 | 🟡 | Liquids on the floor | Glass shards: breaking a window or bulb drops shards; pick them up or bag them |
 | ✅ | Liquids on the floor | Footprints: walking through blood leaves bloody footprints that also need mopping |
@@ -201,7 +201,7 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 | 🟡 | **Access and command** | Ask for access or a new job, and get it on your ID (not placed on a map yet) | 🟡🟡🟡⬜⬜⬜ |
 | 🟡 | **Medbay** | A medbay that knows who is hurt, fetches them and operates (treating the patients who reach it works) | 🟡⬜⬜⬜⬜⬜⬜⬜ |
 | 🟡 | **Cargo** | Order supplies, get them delivered and stamped, and sell goods to pay for more (no selling yet) | ✅✅✅✅🟡🟡🟡🟡⬜⬜⬜⬜⬜ |
-| 🟡 | **Cleaning and upkeep** | Mop, bag the trash and replace the lights (the Janitor can't be picked yet) | ✅✅⬜⬜⬜ |
+| 🟡 | **Cleaning and upkeep** | Join as the Janitor: mop, bag the trash, push the cart and replace the lights | ✅✅✅✅🟡 |
 | 🟡 | **Food and drink** | Grow it, cook it, pour it, and get drunk (only the drinks and getting drunk work) | ✅✅✅🟡🟡⬜⬜⬜⬜⬜⬜⬜⬜ |
 | ✅ | **Pay and vending** | Get a paycheck on your ID and spend it at vending machines | ✅✅ |
 | 🟡 | **Maintenance tunnels** | Scavenge the tunnels for odd gear (only posters so far) | 🟡⬜ |
@@ -252,11 +252,11 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 | 🟡 | Cargo | Request supplies from Cargo at a cargo console |
 | ✅ | Cargo | Approve or deny orders at the console |
 | ⬜ | Cargo | Earn the budget back: exports and the cargo shuttle |
-| ⬜ | Cleaning and upkeep | Join as Janitor: Service + Maintenance access, janitor jumpsuit, galoshes, headset, a janitor closet on the map |
+| 🟡 | Cleaning and upkeep | Join as Janitor: Service + Maintenance access, janitor jumpsuit, galoshes, headset, a janitor closet on the map |
 | ✅ | Cleaning and upkeep | Trash bag: scoop up small loose items, empty the bag into a disposal chute |
 | ✅ | Cleaning and upkeep | Replace broken lights: take out the broken bulb, put in a spare |
-| ⬜ | Cleaning and upkeep | Janitorial cart: carries the bucket, mop, bag and signs; drag it around |
-| ⬜ | Cleaning and upkeep | Light replacer: replace a broken light from the hand in one click, refilled with glass or spare bulbs |
+| ✅ | Cleaning and upkeep | Janitorial cart: carries the bucket, mop, bag and signs; drag it around |
+| ✅ | Cleaning and upkeep | Light replacer: replace a broken light from the hand in one click, refilled with glass or spare bulbs |
 | 🟡 | Food and drink | Join as Bartender; a bar on the map |
 | ✅ | Food and drink | Dispense drinks from a booze or soda dispenser into a glass |
 | ✅ | Food and drink | Mix: pour drinks together into a cocktail |
@@ -384,7 +384,7 @@ job worth playing, **full shift** what an SS13 player expects of it.
 | Station Engineer | ✅✅✅✅✅⬜ | ✅✅✅✅🟡🟡🟡🟡⬜⬜⬜⬜ |
 | Medical Doctor | ✅✅✅✅✅ | ✅✅⬜⬜⬜⬜⬜ |
 | Cargo Technician | ✅✅✅🟡🟡⬜ | ✅🟡⬜⬜⬜ |
-| Janitor | ✅✅⬜ | ✅✅✅✅✅🟡🟡⬜⬜⬜ |
+| Janitor | ✅✅🟡 | ✅✅✅✅✅✅✅✅🟡🟡 |
 | Assistant | ✅✅✅ | ✅✅✅✅✅🟡🟡⬜ |
 | Head of Security | 🟡⬜⬜ | — |
 | Warden | 🟡⬜⬜⬜ | — |

@@ -247,14 +247,19 @@ namespace SS3D.Systems.Health
                     continue;
                 }
 
-                // Out from its surface: a splat on a wall belongs to the tile it faces.
-                float3 at = (Vertices[v].Position + Vertices[v + 3].Position) * 0.5f + Vertices[v].Normal * OffWall;
-                if ((int)math.round(at.x) == tile.x && (int)math.round(at.z) == tile.y
-                    && at.y >= floorY - OffWall * 2f && at.y <= floorY + WallHeight)
+                if (IsOver(tile, floorY, (Vertices[v].Position + Vertices[v + 3].Position) * 0.5f, Vertices[v].Normal))
                 {
                     Erase(splat);
                 }
             }
+        }
+
+        /// <summary>Whether what sticks at a point of a surface lies over a floor tile: on a wall, over the tile it faces.</summary>
+        internal static bool IsOver(Vector2Int tile, float floorY, float3 at, float3 normal)
+        {
+            at += normal * OffWall;
+            return (int)math.round(at.x) == tile.x && (int)math.round(at.z) == tile.y
+                && at.y >= floorY - OffWall * 2f && at.y <= floorY + WallHeight;
         }
 
         private static void Erase(int splat)
@@ -368,7 +373,7 @@ namespace SS3D.Systems.Health
         }
 
         /// <summary>
-        /// Splats go with a removed wall and a mopped tile, in every build. Setup, not a reset: Domain resets run only on
+        /// Splats go with a removed wall and a mopped tile, and the burst's spray with the tile, in every build. Setup, not a reset: Domain resets run only on
         /// the editor's Play Mode entry.
         /// </summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterAssembliesLoaded)]
@@ -378,6 +383,8 @@ namespace SS3D.Systems.Health
             TileSubSystem.TileObjectRemoved += OnTileObjectRemoved;
             FloorLiquidSubSystem.Mopped -= Wipe;
             FloorLiquidSubSystem.Mopped += Wipe;
+            FloorLiquidSubSystem.Mopped -= GibSpatterWash.Wash;
+            FloorLiquidSubSystem.Mopped += GibSpatterWash.Wash;
         }
     }
 }

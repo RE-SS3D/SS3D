@@ -24,7 +24,6 @@ What an SS13 player expects of a round and of the first jobs.
 | # | Art to make | What it's for |
 |---|---|---|
 | 1 | Appraisal tool (handheld price scanner) | Cargo Technician: appraisal tool: read an item's sale price (CGO11) |
-| 2 | Light replacer | Janitor: light replacer: replace a broken light from the hand in one click, refilled with glass or spare bulbs (JAN17) |
 
 ## Second wave of jobs
 
@@ -32,11 +31,11 @@ Heads of staff and the second job in each department.
 
 | # | Art to make | What it's for |
 |---|---|---|
-| 3 | Handheld crew monitor | Chief Medical Officer: track the crew's condition from a handheld crew monitor (CMO2)<br>Paramedic: locate the injured (handheld crew monitor) (PAR1) |
-| 4 | Grounding rod (a stand-in built from primitives is in game) | Chief Engineer: start and keep a main engine running (the station's long-term power) (CE2) |
-| 5 | Head of Personnel uniform | Head of Personnel: spawn as HoP: Command, Change ID and EVA access; Head of Personnel headset (HOP4) |
-| 6 | Torn heat-exchange pipe end | Atmospheric Technician: lay and re-route pipes (ATM5) |
-| 7 | Wall-mounted brig timer (SS3D-Art `timer` is a handheld assembly part) | Warden: set a sentence on the cell's brig timer; the door opens when it ends (WRD1) |
+| 2 | Handheld crew monitor | Chief Medical Officer: track the crew's condition from a handheld crew monitor (CMO2)<br>Paramedic: locate the injured (handheld crew monitor) (PAR1) |
+| 3 | Grounding rod (a stand-in built from primitives is in game) | Chief Engineer: start and keep a main engine running (the station's long-term power) (CE2) |
+| 4 | Head of Personnel uniform | Head of Personnel: spawn as HoP: Command, Change ID and EVA access; Head of Personnel headset (HOP4) |
+| 5 | Torn heat-exchange pipe end | Atmospheric Technician: lay and re-route pipes (ATM5) |
+| 6 | Wall-mounted brig timer (SS3D-Art `timer` is a handheld assembly part) | Warden: set a sentence on the cell's brig timer; the door opens when it ends (WRD1) |
 
 ## Unscheduled
 
@@ -44,8 +43,8 @@ Wanted, but nobody has decided when.
 
 | # | Art to make | What it's for |
 |---|---|---|
-| 8 | Research Director outfit | Research Director: head role: Command plus all Research access, Command and Science channels (RD1) |
-| 9 | Xenoarchaeology artifact, anomaly and artifact analyzer | Scientist: earn research points by studying an artifact or anomaly (SCI1) |
+| 7 | Research Director outfit | Research Director: head role: Command plus all Research access, Command and Science channels (RD1) |
+| 8 | Xenoarchaeology artifact, anomaly and artifact analyzer | Scientist: earn research points by studying an artifact or anomaly (SCI1) |
 
 ## Later
 
@@ -53,7 +52,7 @@ Nice to have.
 
 | # | Art to make | What it's for |
 |---|---|---|
-| 10 | War declarator (a handheld Syndicate device) | declare war (+40 TC, crew warned, departure delayed) (N13) |
+| 9 | War declarator (a handheld Syndicate device) | declare war (+40 TC, crew warned, departure delayed) (N13) |
 
 ## Recolours
 
@@ -82,7 +81,6 @@ Importing is developer work, not art work; it's listed here so nobody models the
 | `Cargo Technician Jumpsuit.fbx` | *old Google Drive* | Cargo Technician: join as Cargo Technician: Cargo + Maintenance access, cargo jumpsuit, headset, spawn in the cargo bay (CGO1) |
 | `energyswords` | SS3D-Art | uplink stock: firearms, ammo, explosives, melee, wearables, medicine (N14) |
 | `fraggrenades` | SS3D-Art | uplink stock: firearms, ammo, explosives, melee, wearables, medicine (N14) |
-| `Janitor Jumpsuit.fbx` | *old Google Drive* | Janitor: join as Janitor: Service + Maintenance access, janitor jumpsuit, galoshes, headset, a janitor closet on the map (JAN1) |
 | `l6` | SS3D-Art | uplink stock: firearms, ammo, explosives, melee, wearables, medicine (N14) |
 | `Officer_Pistol_Pack.blend` | *old Google Drive* | spare magazines in the kit (N2) |
 | `riotshield` | SS3D-Art | uplink stock: firearms, ammo, explosives, melee, wearables, medicine (N14) |
@@ -94,7 +92,6 @@ Importing is developer work, not art work; it's listed here so nobody models the
 | `consolecmd` | SS3D-Art | captain: station announcement from a console (C4) |
 | `Corgi-Unity` | SS3D-Art | pets and vermin: Ian the corgi wanders and can be petted; rats scurry from people, hostile rats bite (U41) |
 | `hypospray` | SS3D-Art | Medical Doctor: emergency medipen; painkiller and stimulant (DOC11) |
-| `janitorialcart` | SS3D-Art | Janitor: janitorial cart: carries the bucket, mop, bag and signs; drag it around (JAN6) |
 | `operationtable` | SS3D-Art | Medical Doctor: operate on a patient: fix a broken bone, internal bleeding or a failed organ on an operating table (DOC14) |
 | `pills` | SS3D-Art | Medical Doctor: emergency medipen; painkiller and stimulant (DOC11) |
 | `Processed Uranium.fbx` | *old Google Drive* | Station Engineer: fuel a generator (load sheets; it runs dry) (ENG2) |
@@ -103,4 +100,3 @@ Importing is developer work, not art work; it's listed here so nobody models the
 | `shuttle` | SS3D-Art | call the emergency shuttle and evacuate; the round ends when it reaches CentCom (U36) |
 | `stools` | SS3D-Art | buckle to a chair or bed (U23) |
 | `surgicaltools` | SS3D-Art | Medical Doctor: operate on a patient: fix a broken bone, internal bleeding or a failed organ on an operating table (DOC14) |
-| `wetfloorsign` | SS3D-Art | Janitor: wet floor sign: put one down to warn people (JAN9) |

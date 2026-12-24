@@ -50,7 +50,7 @@ namespace SS3D.Rendering.URP
                 return;
 
             UniversalResourceData resourceData = frameData.Get<UniversalResourceData>();
-            if (!resourceData.activeColorTexture.IsValid() || !_feature.MaskTexture.IsValid() || resourceData.isActiveTargetBackBuffer)
+            if (!resourceData.activeColorTexture.IsValid() || !frameData.Contains<VisionMaskData>() || resourceData.isActiveTargetBackBuffer)
                 return;
 
             TextureDesc colorDesc = resourceData.activeColorTexture.GetDescriptor(renderGraph);
@@ -78,7 +78,7 @@ namespace SS3D.Rendering.URP
             float stepX = stepY * colorDesc.height / Mathf.Max(1, colorDesc.width);
             Vector4 step = new(stepX, stepY, 0f, 0f);
 
-            TextureHandle mask = _feature.MaskTexture;
+            TextureHandle mask = frameData.Get<VisionMaskData>().Mask;
             TextureHandle meson = _feature.MesonTexture;
             AddPass(renderGraph, "Vision Blur Horizontal", HorizontalPass, blurH, step, TextureHandle.nullHandle, mask, TextureHandle.nullHandle, TextureHandle.nullHandle);
             AddPass(renderGraph, "Vision Blur Vertical", VerticalPass, blur, step, TextureHandle.nullHandle, TextureHandle.nullHandle, blurH, TextureHandle.nullHandle);

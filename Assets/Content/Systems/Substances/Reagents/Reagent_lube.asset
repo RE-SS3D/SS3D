@@ -62,6 +62,6 @@ MonoBehaviour:
     _thickness: 0.6
     _flow: 1
     _slip: 2
-    _drying: 2
-    _drySeconds: 300
+    _drying: 0
+    _drySeconds: 120
     _isKnownBySight: 0

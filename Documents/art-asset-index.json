@@ -15,11 +15,11 @@
   "summary": {
     "in_game_files": 6061,
     "ss3d_art_files": 2517,
-    "unique_assets": 8183,
-    "imported": 395,
-    "in_game_only": 5676,
-    "ss3d_art_only": 2112,
-    "available_for_import": 1897,
+    "unique_assets": 8184,
+    "imported": 396,
+    "in_game_only": 5677,
+    "ss3d_art_only": 2111,
+    "available_for_import": 1896,
     "artwork_only": 215
   },
   "categories": [
@@ -73024,15 +73024,15 @@
       "status": "ss3d_art_only"
     },
     {
-      "name": "JanitorialCart.blend",
+      "name": "JanitorialCart.fbx",
       "stem": "janitorialcart",
-      "extension": "blend",
+      "extension": "fbx",
       "category": "Models/Furniture/Storage",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Furniture/Storage/JanitorialCart.fbx",
       "ss3d_art_path": "Assets/Models/Furniture/Storage/JanitorialCart.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Storage/JanitorialCart.blend",
       "import_target_path": "Assets/Art/Models/Furniture/Storage/JanitorialCart.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
       "name": "Lockers.fbx",
@@ -81818,6 +81818,17 @@
       "extension": "ogg",
       "category": "Sound/Furniture/Machines/TG",
       "in_game_path": "Assets/Art/Sound/Furniture/Machines/TG/DeniedBeep.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Ding.ogg",
+      "stem": "ding",
+      "extension": "ogg",
+      "category": "Sound/Furniture/Machines/TG",
+      "in_game_path": "Assets/Art/Sound/Furniture/Machines/TG/Ding.ogg",
       "ss3d_art_path": null,
       "github_url": null,
       "import_target_path": null,

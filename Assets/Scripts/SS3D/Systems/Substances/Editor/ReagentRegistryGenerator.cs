@@ -126,6 +126,8 @@ namespace SS3D.Systems.Substances.Editor
             // Phase 3's body slice: a plain poison and its cure, both watery.
             new("toxin", "Toxin", ReagentCategory.Toxic, new Color(0.25f, 0.45f, 0.1f, 0.7f), 18f, 18f, 373.15f, 273.15f, float.PositiveInfinity, WaterHeat),
             new("antitoxin", "Antitoxin", ReagentCategory.Medicinal, new Color(0.3f, 0.8f, 0.65f, 0.6f), 18f, 18f, 373.15f, 273.15f, float.PositiveInfinity, WaterHeat),
+            // /tg/'s space_cleaner, #A5F0EE: what the janitor's spray bottle holds. Watery, and it doesn't slip.
+            new("space_cleaner", "Space Cleaner", ReagentCategory.Industrial, new Color(0.647f, 0.941f, 0.933f, 0.5f), 18f, 18f, 373.15f, 273.15f, float.PositiveInfinity, WaterHeat),
         };
 
         /// <summary>
@@ -141,6 +143,8 @@ namespace SS3D.Systems.Substances.Editor
             ["toxin"] = (0.05f, 1000f, new[] { new ReagentBodyEffect(BodyPool.Toxin, 0.01f) }),
             // 10 mL clears about 0.4 toxin over its minute or so, as the medkit's antitoxin does at once.
             ["antitoxin"] = (0.05f, 30f, new[] { new ReagentBodyEffect(BodyPool.Toxin, -0.002f) }),
+            // Poisonous to drink, as /tg/'s is, a third as much as the plain toxin.
+            ["space_cleaner"] = (0.05f, 1000f, new[] { new ReagentBodyEffect(BodyPool.Toxin, 0.0033f) }),
             // Breathed in (Decision 102): any plasma in the air builds, as in /tg/, as nothing recovers while it is in the blood.
             // Critical in about 9 minutes at 5 % of the air, 2 at 22 %, 1 at half and half a minute pure.
             ["plasma"] = (0.2f, 1000f, new[] { new ReagentBodyEffect(BodyPool.Toxin, 0.001f, stopsToxinRecovery: true) }),

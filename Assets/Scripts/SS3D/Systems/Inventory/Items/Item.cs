@@ -567,7 +567,7 @@ namespace SS3D.Systems.Inventory.Items
         {
             // Pickup needs an empty hand; Add to stack is for the matching stack in hand. Drag (Ctrl+click), Shove (F, Harm)
             // and Drop on your own drag come after those, on a loose item: a plain click still picks the item up.
-            return ItemShove.Append(this, OpenStorage.InteractionsOn(this, _drag.CreateInteraction(this, interactionEvent)));
+            return ItemShove.Append(this, OpenStorage.InteractionsOn(this, _drag.CreateInteraction(this, interactionEvent), interactionEvent));
         }
 
         // this creates the base interactions for an item, in this case, the drop interaction

@@ -113,6 +113,21 @@ character's shadow on a wall reads as head and shoulders; at 256 px it is a blob
 differ by more than 8/255 in 0.08% of pixels; AO's whole contribution darkens the frame by 0.4/255 on average,
 mostly wall bases, vents and panel seams.
 
+### What the field of view hides (2026-12-24)
+
+Pixels the field of view paints black are not shaded and get no AO rays ([fov](fov.md)). Whole-frame GPU ms, Firststation,
+Linux Vulkan release build on an RX 6950 XT, the skipping turned off and on every half second within one run:
+
+| Place | Black | Low 1080p | High 1080p | High 2160p |
+|---|---|---|---|---|
+| Science test chamber | 67 % | 1.51 → 1.02 | 1.87 → 1.27 | 3.71 → 2.43 |
+| Command hallway | 50 % | 1.54 → 1.24 | 1.92 → 1.55 | 3.68 → 2.76 |
+| Engineering | 32 % | 1.68 → 1.45 | 2.09 → 1.80 | 3.85 → 3.16 |
+| Engine room | 16 % | 1.27 → 1.20 | 1.68 → 1.59 | 3.40 → 3.10 |
+
+The 1080p runs had the GPU at about 0.8–1.1 GHz, 2160p at 2.3 GHz. The CPU sets the frame rate on that machine at 1080p,
+so its frame time did not move there.
+
 ### Lighting path: Forward+
 
 `SS3D_ForwardPlusRenderer` is Forward+ (`m_RenderingMode: 2`). On

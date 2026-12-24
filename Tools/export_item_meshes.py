@@ -64,7 +64,11 @@ ITEMS = {
     'WrappingShreds2': ('Items/Functional/Storage/Objects/CardboardBoxes', 'CardboardBoxTorn2', [], []),
     'WrappingShreds3': ('Items/Functional/Storage/Objects/CardboardBoxes', 'CardboardBoxTorn3', [], []),
     'Mop': ('Items/Functional/Tools/Custodial/Mop', 'Mop', [], ['MopFlaps']),
+    'WetFloorSign': ('Items/Functional/Tools/Custodial/WetFloorSign', 'WetFloorSign', [], []),
+    'CleanerGrenade': ('Items/Weapons/Explosive/Grenades', 'ChemicalGrenade', [],
+                       ['ChemicalGrenadeParts', 'ChemicalGrenadePin']),
     'Bucket': ('Items/Functional/Storage/Substances/Bucket', 'Bucket', [], ['BucketHandle']),
+    'SpaceCleaner': ('Items/Functional/Storage/Substances/SpaceCleaner', 'SpaceCleaner', ['SpaceCleanerLiquid'], []),
     'Beaker': ('Items/Functional/Storage/Substances/Beakers', 'Beaker', [], []),
     'BeakerLarge': ('Items/Functional/Storage/Substances/Beakers', 'BeakerLarge', [], []),
     'DrinkingGlass': ('Items/Functional/Storage/Substances/DrinkingGlass', 'DrinkingGlass', [], []),
@@ -89,13 +93,18 @@ ITEMS = {
 }
 
 # Exported once per state, each the main object with that shape-key mix under its own name: a trash bag's fill, the
-# /tg/ icon's steps. The knot (the top) stays where the main state's is, so a held bag doesn't jump as it fills.
+# /tg/ icon's steps, and a wet floor sign folded up as it hangs on the janitorial cart. The top (a bag's knot) stays where
+# the main state's is, so a held bag doesn't jump as it fills.
 STATES = {
     'TrashBag': {
         'TrashBagEmpty': {'Empty': 1, 'Flat Bottom': 1},
         'TrashBag': {'Flat Bottom': 1},
         'TrashBagHalf': {'Full': 0.5, 'Flat Bottom': 1},
         'TrashBagFull': {'Full': 1, 'Flat Bottom': 1},
+    },
+    'WetFloorSign': {
+        'WetFloorSign': {},
+        'WetFloorSignFolded': {'Close': 1},
     },
 }
 

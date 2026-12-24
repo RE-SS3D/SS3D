@@ -1,5 +1,9 @@
 using NUnit.Framework;
 using SS3D.Systems.Cleaning;
+using SS3D.Systems.Combat;
+using SS3D.Systems.Combat.Interactions;
+using SS3D.Systems.Entities.Humanoid.Procedural;
+using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Substances;
 using UnityEditor;
@@ -24,6 +28,19 @@ namespace SS3D.Tests.EditMode
             Assert.That(mop.TryGetComponent(out Mop behaviour), Is.True);
             Assert.That(behaviour.Container.PoursByHand, Is.False);
             Assert.That(Reference(behaviour, "_visual"), Is.Not.Null, "the stroke moves its mesh");
+        }
+
+        [Test]
+        public void Mop_AndBucket_LastAsLongAsTgs()
+        {
+            Mop mop = Load(Items + "Functional/Tools/Custodial/Mop.prefab").GetComponent<Mop>();
+            float bucketMl = new SerializedObject(Load(Items + "Functional/Storage/Substances/Bucket.prefab").GetComponent<SubstanceContainer>())
+                .FindProperty("_defaultVolumeMl").floatValue;
+            float mopMl = new SerializedObject(mop.GetComponent<SubstanceContainer>()).FindProperty("_defaultVolumeMl").floatValue;
+
+            Assert.That(mopMl / mop.TileMl, Is.EqualTo(15f).Within(0.01f), "tiles a soaked mop does: max_reagent_volume");
+            Assert.That(Mop.TilesPerDip, Is.EqualTo(5), "tiles a dip is good for");
+            Assert.That(bucketMl / mop.TileMl, Is.EqualTo(70f).Within(2f), "tiles a full bucket does: its 70 units");
         }
 
         [Test]
@@ -61,6 +78,35 @@ namespace SS3D.Tests.EditMode
             Cloth cloth = galoshes.GetComponent<Cloth>();
             Assert.That(cloth.TryGetClothMesh(ClothType.ShoeLeft, out Mesh left) && left != null, Is.True);
             Assert.That(cloth.TryGetClothMesh(ClothType.ShoeRight, out Mesh right) && right != null, Is.True);
+        }
+
+        [Test]
+        public void SprayBottle_ComesFullOfSpaceCleaner_AndCanBeRefilled()
+        {
+            GameObject bottle = Load(Items + "Functional/Storage/Substances/SpaceCleaner.prefab");
+
+            Assert.That(bottle.TryGetComponent(out SprayBottle _), Is.True);
+            Assert.That(bottle.TryGetComponent(out Spillable _), Is.False, "a spray bottle has a lid on");
+            SubstanceContainer container = bottle.GetComponent<SubstanceContainer>();
+            Assert.That(container.PoursByHand, Is.True);
+            Assert.That(container.TransferStepsMl, Is.EqualTo(new[] { 2, 5 }));
+            Assert.That(bottle.GetComponent<ITankFilled>().TankFillMl, Is.EqualTo(50f), "not a squirt a click");
+            Assert.That(Reference(bottle.GetComponent<LiquidSurface>(), "_body"), Is.Not.Null, "its level shows");
+        }
+
+        [TestCase("Functional/Storage/Substances/SpaceCleaner.prefab")]
+        [TestCase("Functional/Tools/Custodial/LightReplacer.prefab")]
+        public void AimedTool_IsHeldOutAsAPistol(string path)
+        {
+            GameObject tool = Load(Items + path);
+            HeldItemPoseLibrary poses = AssetDatabase.LoadAssetAtPath<HeldItemPoseLibrary>("Assets/Content/WorldObjects/Entities/Humanoids/Human/HeldItemPoses.asset");
+
+            Assert.That(tool.TryGetComponent(out IAimedTool _), Is.True);
+            RangedItemExtension held = tool.GetComponent<RangedItemExtension>();
+            Assert.That(held.HoldStyle, Is.EqualTo(WeaponHoldStyle.Pistol));
+            Assert.That(held.Muzzle, Is.Not.Null.And.Not.EqualTo(tool.transform));
+            Assert.That(poses.TryGetOneHanded(tool, out _), Is.True, "raised, it sits in the hand by a grip of its own");
+            Assert.That(poses.GetHandPose(tool, HeldItemSituation.Aim, false), Is.Not.Null, "and the fingers close on it");
         }
 
         [Test]

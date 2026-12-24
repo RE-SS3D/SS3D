@@ -239,22 +239,27 @@ half4 StationForwardFragment(StationVaryings input) : SV_Target
     ApplyDecalToBaseColor(input.positionCS, albedo);
 #endif
     float3 sootNormalWS = normalize(input.normalWS);
-    float soot = Station_Soot(input.positionWS, sootNormalWS);
-    float2 blood = max(Station_Blood(input.bloodPosition), Station_Spatter(input.positionWS, sootNormalWS));
-    // A sooted, hurt or bloodied person (CharacterSootView): one capsule search for all three. Wounds go under the
-    // soot and blood.
-    if (_SS3DSootCount > 0.5)
+    float soot = 0.0;
+    UNITY_BRANCH
+    if (!Station_IsOutOfSight(input.positionCS))
     {
-        StationCapsule capsule = Station_NearestCapsule(input.positionWS);
-        soot = max(soot, Station_CharacterSoot(capsule, sootNormalWS));
-        blood = max(blood, Station_CharacterBlood(capsule, sootNormalWS));
-        albedo = Station_WoundAlbedo(albedo, Station_CharacterWound(capsule));
-    }
+        soot = Station_Soot(input.positionWS, sootNormalWS);
+        float2 blood = max(Station_Blood(input.bloodPosition), Station_Spatter(input.positionWS, sootNormalWS));
+        // A sooted, hurt or bloodied person (CharacterSootView): one capsule search for all three. Wounds go under the
+        // soot and blood.
+        if (_SS3DSootCount > 0.5)
+        {
+            StationCapsule capsule = Station_NearestCapsule(input.positionWS);
+            soot = max(soot, Station_CharacterSoot(capsule, sootNormalWS));
+            blood = max(blood, Station_CharacterBlood(capsule, sootNormalWS));
+            albedo = Station_WoundAlbedo(albedo, Station_CharacterWound(capsule));
+        }
 
-    albedo = Station_ScorchAlbedo(albedo, soot);
-    albedo = Station_BloodAlbedo(albedo, blood);
-    albedo = Station_SoleAlbedo(albedo, input.positionWS);
-    albedo = Station_WetAlbedo(albedo, input.positionWS);
+        albedo = Station_ScorchAlbedo(albedo, soot);
+        albedo = Station_BloodAlbedo(albedo, blood);
+        albedo = Station_SoleAlbedo(albedo, input.positionWS);
+        albedo = Station_WetAlbedo(albedo, input.positionWS);
+    }
 
     StationSurface surface;
     surface.albedo = albedo;

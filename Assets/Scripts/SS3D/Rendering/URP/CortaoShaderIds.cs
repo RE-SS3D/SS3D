@@ -43,6 +43,8 @@ namespace SS3D.Rendering.URP
         internal static readonly int BlurRadiusId = Shader.PropertyToID("_CortaoBlurRadius");
         internal static readonly int BlurDepthSensitivityId = Shader.PropertyToID("_CortaoBlurDepthSensitivity");
         internal static readonly int BlurNormalPowerId = Shader.PropertyToID("_CortaoBlurNormalPower");
+        internal static readonly int SightMaskId = Shader.PropertyToID("_CortaoSightMask");
+        internal static readonly int SightReachId = Shader.PropertyToID("_CortaoSightReach");
         internal static readonly int InputScaleId = Shader.PropertyToID("_CortaoInputScale");
         internal static readonly int OutputResolutionId = Shader.PropertyToID("_CortaoOutputResolution");
 

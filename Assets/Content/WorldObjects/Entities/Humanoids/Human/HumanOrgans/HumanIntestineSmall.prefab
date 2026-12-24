@@ -220,7 +220,7 @@ MonoBehaviour:
   _asset: {fileID: 11400000, guid: 75d9f94e5bcbba9478fe1e3fae906e33, type: 2}
   _name: human intestine small
   _weight: 1
-  _sizeClass: 2
+  _sizeClass: 1
   _tooHeavyToLift: 0
   _maxStackSize: 1
   _initialStackCount: 1

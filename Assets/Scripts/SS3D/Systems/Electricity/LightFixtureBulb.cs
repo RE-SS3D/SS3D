@@ -38,6 +38,9 @@ namespace SS3D.Systems.Electricity
         /// </summary>
         public const float WallInset = 0.35f;
 
+        // Metres out from the glass to a point clear of the wall.
+        private const float FrontReach = 0.45f;
+
         /// <summary>Bulbs are small; widen the hit box so a round that grazes the glass still counts.</summary>
         private const float HitPadding = 0.03f;
 
@@ -235,6 +238,24 @@ namespace SS3D.Systems.Electricity
             bulb.Delete();
             SetState(LightBulbState.Intact);
             PlaySocketClick();
+            return true;
+        }
+
+        /// <summary>A point just out from the glass, over the floor the fitting lights: the tile it belongs to.</summary>
+        public Vector3 FrontPoint => SocketPosition() + (transform.forward * FrontReach);
+
+        /// <summary>
+        /// Server: a new light straight into the socket, whatever was broken in it gone (the light replacer, which makes its
+        /// own sound). False when a whole one is already there.
+        /// </summary>
+        public bool ServerFit()
+        {
+            if (!IsServerInitialized || IsIntact)
+            {
+                return false;
+            }
+
+            SetState(LightBulbState.Intact);
             return true;
         }
 

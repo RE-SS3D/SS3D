@@ -45,14 +45,13 @@ namespace SS3D.Systems.Inventory.Containers
             // Removing outside the loop over the containers' live item lists (inventory.md pitfall).
             foreach (Item item in fallen)
             {
-                AttachedContainer container = item.Container;
-                if (container == null)
+                if (item.Container == null)
                 {
                     continue;
                 }
 
                 item.GiveOwnership(null);
-                container.RemoveItem(item);
+                ItemLifecycle.ServerReleaseInPlace(item);
             }
         }
 

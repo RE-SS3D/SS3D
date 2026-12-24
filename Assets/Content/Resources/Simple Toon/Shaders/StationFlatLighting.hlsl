@@ -14,6 +14,7 @@
 // works (STDefault, STTransparent).
 
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+#include "Assets/Content/Resources/Vision/VisionHidden.hlsl"
 
 // Globals published per camera by StationShadingFeature (StationShading volume).
 // CORTAO occlusion; white when AO is off.
@@ -29,6 +30,11 @@ float _SS3DAuthoringFullbright;
 // Eyewear that lifts the dark for its wearer only (rendering-lighting.md §4, fov.md §6a): meson goggles' faint
 // green, added to the ambient level. Zero unless the local body wears them; published by the vision system.
 float4 _SS3DEyewearAmbient;
+
+// The field of view's mask at the camera's resolution (VisionMaskRenderPass): 0 is painted black after everything
+// is drawn. On only for the camera it was made for.
+TEXTURE2D(_SS3DSightMask);
+float _SS3DSightMaskOn;
 
 // Space light (rendering-lighting.md §9), published by SpaceLightGlobals for the round's sky: the star, the big
 // body's reflected light and a nebula-tinted starlight, on whatever is open to space.
@@ -98,6 +104,18 @@ StationLightingParams Station_GetLightingParams()
     }
 
     return p;
+}
+
+// Whether the field of view paints this pixel black, so shading it is wasted.
+bool Station_IsOutOfSight(float4 positionCS)
+{
+    bool hidden = false;
+    UNITY_BRANCH
+    if (_SS3DSightMaskOn > 0.5)
+    {
+        hidden = LOAD_TEXTURE2D(_SS3DSightMask, uint2(positionCS.xy)).r < VISION_HIDDEN_BELOW;
+    }
+    return hidden;
 }
 
 // Distance × spot-cone attenuation for additional light i, with the distance
@@ -221,10 +239,7 @@ half3 Station_AdditionalLightRadiance(uint lightIndex, InputData inputData, half
     return radiance;
 }
 
-// The station shading: albedo × (ambient × AO + lights) + emission. Also sums the lights'
-// Blinn-Phong highlights into `specular` at the same light strength as the diffuse (not rolled
-// off); specularPower 0 skips them. Station_Shade below is the version without.
-half3 Station_ShadeSpecular(StationSurface surface, half specularPower, out half3 specular)
+half3 Station_ShadeInSight(StationSurface surface, half specularPower, out half3 specular)
 {
     specular = 0.0;
     float3 normalWS = normalize(surface.normalWS);
@@ -248,7 +263,7 @@ half3 Station_ShadeSpecular(StationSurface surface, half specularPower, out half
 #endif
 
     half occlusion = surface.receiveOcclusion
-        ? SAMPLE_TEXTURE2D(_SS3DOcclusionTexture, sampler_LinearClamp, inputData.normalizedScreenSpaceUV).r
+        ? SAMPLE_TEXTURE2D_LOD(_SS3DOcclusionTexture, sampler_LinearClamp, inputData.normalizedScreenSpaceUV, 0).r
         : 1.0;
 
     // URP only reads aoFactor under _SCREEN_SPACE_OCCLUSION, which this shader
@@ -305,6 +320,22 @@ half3 Station_ShadeSpecular(StationSurface surface, half specularPower, out half
     half ambient = p.ambient * lerp(1.0, occlusion, p.ambientOcclusion);
     half3 eyewear = _SS3DEyewearAmbient.rgb * lerp(1.0, occlusion, p.ambientOcclusion);
     return surface.albedo * (ambient + eyewear + lights) + surface.emission;
+}
+
+// The station shading: albedo × (ambient × AO + lights) + emission. Also sums the lights'
+// Blinn-Phong highlights into `specular` at the same light strength as the diffuse (not rolled
+// off); specularPower 0 skips them. Station_Shade below is the version without. Black for what the
+// field of view hides.
+half3 Station_ShadeSpecular(StationSurface surface, half specularPower, out half3 specular)
+{
+    half3 colour = 0.0;
+    specular = 0.0;
+    UNITY_BRANCH
+    if (!Station_IsOutOfSight(surface.positionCS))
+    {
+        colour = Station_ShadeInSight(surface, specularPower, specular);
+    }
+    return colour;
 }
 
 half3 Station_Shade(StationSurface surface)

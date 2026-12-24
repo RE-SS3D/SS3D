@@ -656,7 +656,7 @@ MonoBehaviour:
   _asset: {fileID: 11400000, guid: bdf3672429311474e98ba5cc343fe76c, type: 2}
   _name: human leg right
   _weight: 0
-  _sizeClass: 2
+  _sizeClass: 1
   _tooHeavyToLift: 0
   _maxStackSize: 1
   _initialStackCount: 1

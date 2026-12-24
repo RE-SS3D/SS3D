@@ -10,6 +10,7 @@ using SS3D.Systems.Examine;
 using SS3D.Systems.Inputs;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Inventory.Interactions;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Screens;
 using SS3D.Systems.Selection;
@@ -29,7 +30,7 @@ namespace SS3D.Systems.Furniture.Disposal
     /// of the piece on the tile pointed at, blue where it would go down and red with the reason where it wouldn't. Welding is still the welder's.
     /// /tg/'s atmospherics and transit tube categories have nothing to build here.
     /// </summary>
-    public sealed class RapidPipeDispenser : InteractionTargetNetworkBehaviour, IInteractionSourceExtension,
+    public sealed class RapidPipeDispenser : InteractionTargetNetworkBehaviour, IInteractionSourceExtension, INotStoredByClick,
         IExamineContentProvider, IAimedTool
     {
         /// <summary>/tg/ <c>disposal_build_speed</c>.</summary>

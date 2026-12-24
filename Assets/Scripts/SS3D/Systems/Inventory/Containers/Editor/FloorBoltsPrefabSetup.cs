@@ -24,6 +24,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             Furniture + "Machines/Engineering/PacManGenerator.prefab",
             Furniture + "Generic/JukeboxBlueGreen.prefab",
             Furniture + "Generic/WaterCooler.prefab",
+            Furniture + "Machines/Vendors/VendorJaniDrobe.prefab",
         };
 
         public static readonly string[] CarriedPaths =

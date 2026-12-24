@@ -15,12 +15,12 @@ namespace SS3D.Systems.Combat.Interactions
     }
 
     /// <summary>
-    /// A gun's tracer and how it looks: each ballistic shot draws a line (<see cref="BulletTracerVfx"/>) that runs from the muzzle
+    /// A gun's tracer, or the light replacer's beam, and how it looks: each ballistic shot draws a line (<see cref="BulletTracerVfx"/>) that runs from the muzzle
     /// to where the round went, bent by its <see cref="Shape"/>, with an optional shell of disturbed air round it and a wake left
     /// behind. Presentation only: the shot is a hitscan and has already landed, along the straight path. The inspector previews it
     /// in the Scene view while the gun's prefab is open.
     /// </summary>
-    [RequireComponent(typeof(RangedWeaponItemExtension))]
+    [RequireComponent(typeof(RangedItemExtension))]
     public sealed class ShotTracer : MonoBehaviour
     {
         [Header("Line")]

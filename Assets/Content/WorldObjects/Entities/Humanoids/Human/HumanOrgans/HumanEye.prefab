@@ -300,7 +300,7 @@ MonoBehaviour:
   _asset: {fileID: 11400000, guid: 956a67e081e1c7746aed2e7ea0914661, type: 2}
   _name: human eye
   _weight: 1
-  _sizeClass: 2
+  _sizeClass: 1
   _tooHeavyToLift: 0
   _maxStackSize: 1
   _initialStackCount: 1

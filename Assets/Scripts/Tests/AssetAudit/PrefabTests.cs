@@ -121,7 +121,7 @@ namespace AssetAudit
             }
 
             // A little slack: some grips sit just off a handle or a strap.
-            bounds.Expand(0.1f);
+            bounds.Expand(0.12f);
             foreach (Transform point in new[] { item.AttachmentPoint, item.AttachmentPointAlt })
             {
                 if (point == null)

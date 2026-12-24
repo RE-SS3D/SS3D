@@ -232,6 +232,9 @@ namespace SS3D.Rendering.URP
         {
             private const int MaxPackedMips = 8;
 
+            /// <summary>CORTAO pixels past the blur's radius that its filter and the upsample still read.</summary>
+            private const int FilterReach = 4;
+
             private static readonly string[] MainKernelNames =
             {
                 "CortaoMainPassLow",
@@ -273,6 +276,8 @@ namespace SS3D.Rendering.URP
             {
                 public ComputeShader Shader;
                 public int Kernel;
+                public TextureHandle SightMask;
+                public int SightReach;
                 public TextureHandle Packed;
                 public TextureHandle Normals;
                 public TextureHandle Output;
@@ -413,7 +418,12 @@ namespace SS3D.Rendering.URP
 
                 // Only the last pass in the chain publishes _SS3DOcclusionTexture.
                 TextureHandle occlusion = rawOcclusion;
-                RecordMainPass(renderGraph, packed, normals, rawOcclusion, worldToView, projection, inverseProjection,
+                // What the field of view paints black needs no occlusion, except as near to its edge as the blur reaches.
+                TextureHandle sightMask = frameData.Contains<VisionMaskData>()
+                    ? frameData.Get<VisionMaskData>().Mask
+                    : TextureHandle.nullHandle;
+                int sightReach = sightMask.IsValid() ? ((blur ? blurRadius : 0) + FilterReach) * inputScale : 0;
+                RecordMainPass(renderGraph, packed, normals, sightMask, sightReach, rawOcclusion, worldToView, projection, inverseProjection,
                     unprojectParams, packedResolution, inputScale, randomSeed, mipCount, aoWidth, aoHeight,
                     publish: !filter && !blur && !halfResolution);
 
@@ -538,6 +548,8 @@ namespace SS3D.Rendering.URP
                 RenderGraph renderGraph,
                 TextureHandle packed,
                 TextureHandle normals,
+                TextureHandle sightMask,
+                int sightReach,
                 TextureHandle output,
                 Matrix4x4 worldToView,
                 Matrix4x4 projection,
@@ -565,6 +577,8 @@ namespace SS3D.Rendering.URP
                 data.Normals = normals;
                 data.Output = output;
                 data.OccluderTable = _occluderTable;
+                data.SightMask = sightReach > 0 ? sightMask : renderGraph.defaultResources.whiteTexture;
+                data.SightReach = sightReach;
                 data.WorldToView = worldToView;
                 data.PackedResolution = packedResolution;
                 data.InputScale = inputScale;
@@ -589,6 +603,7 @@ namespace SS3D.Rendering.URP
                 data.GroupsX = DivideRoundUp(width, 16);
                 data.GroupsY = DivideRoundUp(height, 16);
 
+                builder.UseTexture(data.SightMask, AccessFlags.Read);
                 builder.UseTexture(packed, AccessFlags.Read);
                 builder.UseTexture(normals, AccessFlags.Read);
                 builder.UseTexture(output, AccessFlags.Write);
@@ -605,6 +620,8 @@ namespace SS3D.Rendering.URP
                     cmd.SetComputeTextureParam(d.Shader, d.Kernel, NormalsTextureId, d.Normals);
                     cmd.SetComputeTextureParam(d.Shader, d.Kernel, OcclusionOutputId, d.Output);
                     cmd.SetComputeBufferParam(d.Shader, d.Kernel, OccluderTableId, d.OccluderTable);
+                    cmd.SetComputeTextureParam(d.Shader, d.Kernel, SightMaskId, d.SightMask);
+                    cmd.SetComputeIntParam(d.Shader, SightReachId, d.SightReach);
                     cmd.SetComputeMatrixParam(d.Shader, WorldToViewId, d.WorldToView);
                     cmd.SetComputeIntParam(d.Shader, PackedResolutionId, d.PackedResolution);
                     cmd.SetComputeIntParam(d.Shader, InputScaleId, d.InputScale);

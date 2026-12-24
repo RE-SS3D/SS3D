@@ -493,6 +493,48 @@ namespace EditorTests
             }
         }
 
+        [TestCase(0f, 20f, 20f)]
+        [TestCase(0f, 160f, -20f)]
+        [TestCase(90f, 180f, 180f)]
+        [TestCase(10f, -100f, 80f)]
+        public void LongPiece_SwingsItsNearerEndTowardThePull(float yaw, float pull, float settled)
+        {
+            Vector3 toward = Quaternion.Euler(0f, pull, 0f) * Vector3.forward;
+            DragSwing swing = new();
+            swing.Begin(yaw, toward);
+            float rate = 0f;
+            for (int i = 0; i < 200; i++)
+            {
+                swing.Pull(yaw, toward);
+                float next = swing.Step(yaw, 0.01f);
+                float rateNow = Mathf.DeltaAngle(yaw, next) / 0.01f;
+                Assert.LessOrEqual(Mathf.Abs(rateNow - rate), DragSwing.MaxRate * 0.25f, "It gathers and loses speed, it doesn't jump");
+                (yaw, rate) = (next, rateNow);
+            }
+
+            Assert.Less(Mathf.Abs(Mathf.DeltaAngle(yaw, settled)), 0.5f);
+        }
+
+        [Test]
+        public void LongPiece_PulledToAndFro_TurnsSmoothly()
+        {
+            // As by a wall, where what it heads for changes from frame to frame, and square to it, where its two ends are as near.
+            DragSwing swing = new();
+            swing.Begin(0f, Vector3.forward);
+            float yaw = 0f, turned = 0f;
+            for (int i = 0; i < 120; i++)
+            {
+                swing.Pull(yaw, Quaternion.Euler(0f, 90f + (i % 2 == 0 ? 15f : -15f), 0f) * Vector3.forward);
+                float next = swing.Step(yaw, 1f / 60f);
+                Assert.Greater(next, yaw - 0.7f, "It doesn't shake back and forth");
+                turned += Mathf.Abs(next - yaw);
+                yaw = next;
+            }
+
+            Assert.AreEqual(90f, yaw, 6f);
+            Assert.Less(turned, 150f);
+        }
+
         [Test]
         public void Registry_ListsWhatIsBeingDragged()
         {

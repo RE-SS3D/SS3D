@@ -301,7 +301,7 @@ MonoBehaviour:
   _asset: {fileID: 0}
   _name: human appendix
   _weight: 1
-  _sizeClass: 2
+  _sizeClass: 1
   _tooHeavyToLift: 0
   _maxStackSize: 1
   _initialStackCount: 1

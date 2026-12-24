@@ -117,6 +117,8 @@ namespace SS3D.Systems.Assembly
             "Lockable/departmental locker requires ID-lock electronics and access configuration not yet implemented; ordinary steel must not grant privileged access locks.";
         private const string ReinforcedLockerBlocker =
             "Reinforced lockable locker requires ID-lock electronics and reinforced casing assembly not yet implemented; deconstructible when unlocked, open, empty, and unbolted.";
+        private const string PackedLockerBlocker =
+            "Comes packed with the janitor's kit; one built from steel would hand out a free set, so it can only be taken apart.";
         private const string SyndicateLockerBlocker =
             "Antagonist Syndicate locker is not craftable by standard crew from steel sheets; deconstructible when open, empty, and unbolted.";
 
@@ -234,6 +236,8 @@ namespace SS3D.Systems.Assembly
                         AssemblyRadialCategories.BuildFurnitureUtilityGeneral),
                     new FurnitureVariantSpec("LockerFreezer", "LockerFreezer", "Freezer", LockersFolder + "LockerFreezer.prefab",
                         AssemblyRadialCategories.BuildFurnitureUtilityGeneral),
+                    new FurnitureVariantSpec("LockerCustodial", "LockerCustodial", "Custodial closet", LockersFolder + "LockerCustodial.prefab",
+                        deconstructOnly: true, deconstructOnlyReason: PackedLockerBlocker),
                     new FurnitureVariantSpec("LockerClown", "LockerClown", "Clown", LockersFolder + "LockerClown.prefab",
                         AssemblyRadialCategories.BuildFurnitureUtilityGeneral),
                     new FurnitureVariantSpec("LockerMime", "LockerMime", "Mime", LockersFolder + "LockerMime.prefab",

@@ -49,8 +49,13 @@ OUTFIT_FILES = {
         "JumpsuitCaptain", "JumpsuitCaptainFolded", "CapCaptain", "BackpackCommand"),
     "Assets/Art/Models/Items/Clothing/Jobs/Engineering.fbx": (
         "GogglesMeson", "GogglesMesonFolded", "HardHatYellow", "ShoeWorkBoots", "ShoeWorkBootsFolded", "WeldingMask"),
+    "Assets/Art/Models/Items/Clothing/Jobs/Janitor.fbx": (
+        "BiosuitJanitor", "BiosuitJanitorFolded", "BiosuitJanitorPreview", "BiosuitJanitorHood",
+        "BiosuitJanitorHoodWorld"),
     "Assets/Art/Models/Items/Clothing/Jobs/Medical.fbx": (
         "JumpsuitMedical", "JumpsuitMedicalFolded", "LabCoat", "LabCoatFolded", "BackpackMedical"),
+    "Assets/Art/Models/Items/Clothing/Jobs/RadiationGear.fbx": (
+        "RadiationSuit", "RadiationSuitFolded", "RadiationSuitPreview", "RadiationHood", "RadiationHoodWorld"),
     "Assets/Art/Models/Items/Clothing/Jobs/Security.fbx": (
         "ArmorVestSecurity", "BackpackSecurity", "CapSecurity", "GlassesSecurityHud", "HelmetSecurity"),
     "Assets/Art/Models/Items/Clothing/Jobs/Syndicate.fbx": (

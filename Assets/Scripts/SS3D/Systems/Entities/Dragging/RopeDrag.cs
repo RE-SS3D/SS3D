@@ -23,6 +23,9 @@ namespace SS3D.Systems.Entities.Dragging
     /// </summary>
     public sealed class RopeDrag
     {
+        /// <summary>On a rope slacker than this, m, a long piece turns no further.</summary>
+        private const float SwingRoom = 0.2f;
+
         private readonly bool _onPhysics;
 
         /// <summary>Rope length, set when the drag starts (<see cref="DragRules.RestDistance"/>) and reeled in from there.</summary>
@@ -31,6 +34,18 @@ namespace SS3D.Systems.Entities.Dragging
 
         /// <summary>The solid colliders' box, captured when the drag starts.</summary>
         private readonly DeckSweep _sweep = new();
+
+        /// <summary>The way the dragger walked, which furniture follows round a corner.</summary>
+        private readonly DragTrail _trail = new();
+
+        /// <summary>How a long piece on wheels comes round to the pull.</summary>
+        private readonly DragSwing _swing = new();
+
+        /// <summary>For how long something has all but stopped the furniture.</summary>
+        private float _heldSeconds;
+
+        /// <summary>Whether the target can go straight to a point, asked by the trail.</summary>
+        private System.Func<Vector3, bool> _open;
 
         /// <summary>How fast the dragger goes: an item is pulled at their speed, and a placed target held until they walk off.</summary>
         private readonly DraggerPace _pace = new();
@@ -50,9 +65,9 @@ namespace SS3D.Systems.Entities.Dragging
         /// <summary>
         /// Starts a drag of <paramref name="target"/> by <paramref name="dragger"/>: takes the rope's length from how far
         /// apart they are and the sweep box from the target's colliders. The target is at rest here, so those colliders'
-        /// bounds are in step with its transform.
+        /// bounds are in step with its transform. With <paramref name="turns"/> it swings its nearer end toward the pull.
         /// </summary>
-        public void Begin(Transform target, Transform dragger)
+        public void Begin(Transform target, Transform dragger, bool turns = false)
         {
             _breakOverSeconds = 0f;
             Vector3 apart = target.position - dragger.position;
@@ -68,7 +83,11 @@ namespace SS3D.Systems.Entities.Dragging
             }
             else
             {
-                _sweep.Capture(target);
+                _sweep.Capture(target, turns);
+                _heldSeconds = 0f;
+                _swing.Begin(target.eulerAngles.y, -apart);
+                _trail.Begin(target.position, dragger.position);
+                _open = point => _sweep.IsOpen(target, point);
             }
         }
 
@@ -138,29 +157,72 @@ namespace SS3D.Systems.Entities.Dragging
                     _placing.Tick(target.position, seconds);
                 }
 
+                _trail.Begin(target.position, dragger.position);
+                _swing.Begin(target.eulerAngles.y, dragger.position - target.position);
                 return DragEndReason.None;
             }
 
-            // Reeled in until it follows close behind; never shorter than that, or the dragger would stand inside it. A placed
-            // one stays where it was put until the dragger walks off.
+            Trail(target, dragger, seconds);
+            return DragEndReason.None;
+        }
+
+        /// <summary>
+        /// Furniture follows close behind: the rope reels in to where its near side is just behind the dragger's hand, never shorter,
+        /// or they would stand inside it. A placed one stays where it was put until they walk off.
+        /// </summary>
+        private void Trail(Transform target, Transform dragger, float seconds)
+        {
+            _trail.Watch(dragger.position);
+            Vector3 toward = _trail.Next(target.position, dragger.position, _open, out float length) - target.position;
+            toward.y = 0f;
             _holdLength &= !_pace.WalkingOff;
-            float hold = DragRules.FurnitureHoldDistance(_sweep.Reach(dragger.position - target.position));
+            float hold = DragRules.FurnitureHoldDistance(_sweep.Reach(target, toward));
             if (!_holdLength)
             {
                 _restDistance = DragRules.ReelIn(_restDistance, hold, seconds);
             }
 
             _restDistance = Mathf.Max(_restDistance, hold);
-            Vector3 tether = DragRules.TetherPoint(dragger.position, target.position, _restDistance);
-            Vector3 delta = tether - target.position;
-            delta.y = 0f;
-            if (delta.sqrMagnitude >= 0.000001f)
+            float late = length - _restDistance;
+            _sweep.Squeeze(target, late > DragRules.SqueezeLag && _heldSeconds > DragRules.SqueezeSeconds);
+            Vector3 delta = Vector3.ClampMagnitude(toward, Mathf.Min(late, DragRules.FurnitureCatchUpSpeed * seconds));
+            if (late < 0.001f || delta.sqrMagnitude < 0.000001f)
             {
-                // Slides along a wall it is pulled into at an angle, so a door frame doesn't catch it and snag the drag.
-                _sweep.Slide(target, delta);
+                // Its end comes no nearer to a dragger who stepped back to it.
+                if (late < -SwingRoom)
+                {
+                    _swing.Settle(target.eulerAngles.y);
+                }
+
+                Swing(target, seconds);
+                return;
             }
 
-            return DragEndReason.None;
+            // Slides along a wall it is pulled into at an angle, so a door frame doesn't catch it and snag the drag.
+            Vector3 from = target.position;
+            if (_sweep.Slide(target, delta) && (target.position - from).sqrMagnitude < delta.sqrMagnitude * 0.1f)
+            {
+                _sweep.Sidestep(target, toward, delta.magnitude);
+            }
+
+            bool held = (target.position - from).sqrMagnitude < delta.sqrMagnitude * 0.25f;
+            _heldSeconds = held ? _heldSeconds + seconds : 0f;
+
+            if (_sweep.Turns)
+            {
+                // Held up in a bend, it lines up with where the dragger is, so its end swings on into the way out.
+                _swing.Pull(target.eulerAngles.y, held ? dragger.position - target.position : toward);
+                Swing(target, seconds);
+            }
+        }
+
+        /// <summary>A long piece turns on, on a slack rope too, so it comes to rest instead of stopping dead.</summary>
+        private void Swing(Transform target, float seconds)
+        {
+            if (_sweep.Turns && !_sweep.Turn(target, Quaternion.Euler(0f, _swing.Step(target.eulerAngles.y, seconds), 0f)))
+            {
+                _swing.Stop();
+            }
         }
 
         /// <summary>
