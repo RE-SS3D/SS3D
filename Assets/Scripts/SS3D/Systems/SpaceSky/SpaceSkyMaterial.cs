@@ -17,6 +17,7 @@ namespace SS3D.Systems.SpaceSky
         private static readonly int BandNormalId = Shader.PropertyToID("_BandNormal");
         private static readonly int BandColorId = Shader.PropertyToID("_BandColor");
         private static readonly int StarParamsId = Shader.PropertyToID("_StarParams");
+        private static readonly int StarFlickerId = Shader.PropertyToID("_StarFlicker");
         private static readonly int BodyKindId = Shader.PropertyToID("_BodyKind");
         private static readonly int BodyDirId = Shader.PropertyToID("_BodyDir");
         private static readonly int BodyAxisXId = Shader.PropertyToID("_BodyAxisX");
@@ -65,7 +66,8 @@ namespace SS3D.Systems.SpaceSky
             material.SetVector(NebulaParamsId, look.NebulaParams);
             material.SetVector(BandNormalId, WithW(look.BandNormal, look.BandWidth));
             material.SetVector(BandColorId, ToVector(look.BandColor));
-            material.SetVector(StarParamsId, new Vector4(1f, look.StarBrightness, 1f, 0.6f));
+            material.SetVector(StarParamsId, new Vector4(1f, look.StarBrightness, look.StarSize, 0.8f));
+            material.SetVector(StarFlickerId, new Vector4(look.StarFlickerDepth, look.StarFlickerSpeed, look.StarFlickerShare, 0f));
 
             material.SetFloat(BodyKindId, (float)look.Body);
             material.SetVector(BodyDirId, WithW(look.BodyDirection, look.BodyAngularRadius));

@@ -44,6 +44,7 @@ namespace SS3D.Systems.Firefighting
         private IBreakable _casing;
         private Quaternion _shutPose;
         private bool _posed;
+        private SleepingUpdate _swinging;
 
         public bool IsOpen => _open.Value;
 
@@ -97,19 +98,41 @@ namespace SS3D.Systems.Firefighting
             base.OnAwake();
             TryGetComponent(out _casing);
             _shutPose = _door.localRotation;
+            _swinging = SleepingUpdate.On(gameObject, SwingDoor);
+            _open.OnChange += (_, _, _) => _swinging.Wake();
+            if (_casing != null)
+                _casing.OnBrokenChanged += _ => ServerHangOpenIfBroken();
         }
 
-        private void Update()
+        public override void OnStartServer()
+        {
+            base.OnStartServer();
+            ServerHangOpenIfBroken();
+            _swinging.Wake();
+        }
+
+        public override void OnStartClient()
+        {
+            base.OnStartClient();
+            _swinging.Wake();
+        }
+
+        private void ServerHangOpenIfBroken()
         {
             if (IsServerInitialized && IsBroken && !_open.Value)
                 ServerSetOpen(true);
+        }
 
+        /// <summary>Turns the door toward open or shut; done once it is there.</summary>
+        private bool SwingDoor()
+        {
             Quaternion target = _open.Value ? _shutPose * Quaternion.Euler(0f, _openAngle, 0f) : _shutPose;
             // The first look is already where it should be: no swing for a late joiner.
             _door.localRotation = _posed
                 ? Quaternion.RotateTowards(_door.localRotation, target, DoorDegreesPerSecond * Time.deltaTime)
                 : target;
             _posed = _posed || IsSpawned;
+            return Quaternion.Angle(_door.localRotation, target) > 0f;
         }
     }
 }

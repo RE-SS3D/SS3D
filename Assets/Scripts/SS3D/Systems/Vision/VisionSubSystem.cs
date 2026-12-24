@@ -138,6 +138,7 @@ namespace SS3D.Systems.Vision
 
         private Texture2D _tileMap;
         private byte[] _seenTiles;
+        private readonly SightTileGrid _sightTiles = new();
         private int _tileSize;
         private Vector2Int _pendingTileOrigin;
 
@@ -317,6 +318,9 @@ namespace SS3D.Systems.Vision
                 || IsPartOfSeenWall(_seenTiles, _tileSize, _castTileOrigin, StationBounds.DeckHeight, worldPoint);
         }
 
+        /// <summary>Counts up whenever <see cref="IsVisible"/> may answer differently for a point than before.</summary>
+        internal int SightChanges { get; private set; }
+
         /// <summary>
         /// Whether a person, item or wall mount is drawn, or hidden whole because it is out of sight. Always true with no
         /// mask showing, as for <see cref="IsVisible"/>. For things drawn on top of it, such as the typing dots.
@@ -458,10 +462,10 @@ namespace SS3D.Systems.Vision
             int half = (_tileSize - 1) / 2;
             Vector2Int tileOrigin = tile - new Vector2Int(half, half);
 
+            bool isMoved = !_hasCast || tileOrigin != _castTileOrigin;
             using (RoomsMarker.Auto())
             {
-                Array.Clear(_tileKinds, 0, _tileKinds.Length);
-                ClientSightTiles.Stamp(_tileKinds, _tileSize, new TileCoord(TileCoord.At(body).MapId, tileOrigin));
+                _sightTiles.Fill(_tileKinds, _tileSize, new TileCoord(TileCoord.At(body).MapId, tileOrigin));
                 _rooms.Fill(_tileKinds, _seenTiles, _tileSize, new Vector2Int(half, half),
                     new Vector2(body.x - tile.x, body.z - tile.y), _mode == VisionMode.TileSight, SightSpread, DoorRange,
                     tileOrigin);
@@ -474,6 +478,7 @@ namespace SS3D.Systems.Vision
                     _fieldMap.SetPixelData(_field, 0);
                     _fieldMap.Apply(false);
                     _fieldWritten = true;
+                    isMoved = true;
                 }
             }
 
@@ -491,6 +496,8 @@ namespace SS3D.Systems.Vision
             _castCenter = eye;
             _castTileOrigin = tileOrigin;
             _hasCast = true;
+            if (isMoved)
+                SightChanges++;
 
             using (CullMarker.Auto())
                 _culler.Cull(this, _targetEntity);
@@ -578,6 +585,7 @@ namespace SS3D.Systems.Vision
                 _castYaw = _pendingYaw;
                 _castTileOrigin = _pendingTileOrigin;
                 _hasCast = true;
+                SightChanges++;
             }
 
             using (CullMarker.Auto())

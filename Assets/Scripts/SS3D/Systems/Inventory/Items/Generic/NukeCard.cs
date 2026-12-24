@@ -20,6 +20,7 @@ namespace SS3D.Systems.Inventory.Items.Generic
         {
             base.OnStartServer();
             SceneRegistry<NukeCard>.Register(this);
+            HandleServerHolderSet();
         }
 
         public override void OnStopServer()
@@ -28,9 +29,8 @@ namespace SS3D.Systems.Inventory.Items.Generic
             base.OnStopServer();
         }
 
-        internal override void Tick()
+        protected override void HandleServerHolderSet()
         {
-            base.Tick();
             if (IsServerInitialized && Container != _lastContainer)
             {
                 _lastContainer = Container;

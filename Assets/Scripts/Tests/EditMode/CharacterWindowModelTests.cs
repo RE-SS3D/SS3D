@@ -160,7 +160,7 @@ namespace SS3D.Tests.EditMode
             HashSet<string> locked = new();
             List<JobSlotInfo> merged = JobRoster.Merge(new List<JobSlotInfo>
             {
-                Job("Security", Department.Security, 2), Job("Assistant", Department.Civilian, 0), Job("Clown", Department.Service),
+                Job("Security", Department.Security, 2), Job("Assistant", Department.Civilian, 0), Job("Barber", Department.Service),
             }, locked);
 
             Assert.AreEqual(JobRoster.All.Length + 1, merged.Count, "The whole roster plus a job it lacks");
@@ -168,7 +168,8 @@ namespace SS3D.Tests.EditMode
             CollectionAssert.DoesNotContain(locked, "Security");
             CollectionAssert.Contains(locked, "Head of Personnel");
             Assert.AreEqual("Captain", merged[0].Name, "Department order: Command first");
-            Assert.AreEqual("Janitor", merged[merged.FindIndex(job => job.Name == "Clown") - 1].Name, "An extra job follows its department");
+            Assert.AreEqual("Janitor", merged[merged.FindIndex(job => job.Name == "Barber") - 1].Name, "An extra job follows its department");
+            Assert.AreEqual("Assistant", merged[^1].Name, "Assistant closes the civilian section, and the list");
         }
 
         [Test]
