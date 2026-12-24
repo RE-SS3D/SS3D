@@ -58,11 +58,12 @@ namespace SS3D.Systems.Furniture
         /// </summary>
         public static Vector3 Lead(Vector3 drawn, Vector3 stepped, Vector3 stepVelocity, long queuedTicks, float tickDelta, float roundTripSeconds)
         {
-            Vector3 velocity = new(stepVelocity.x, 0f, stepVelocity.z);
-            if (velocity.sqrMagnitude < MinSpeed * MinSpeed)
+            if (!IsMoving(stepVelocity))
             {
                 return Vector3.zero;
             }
+
+            Vector3 velocity = new(stepVelocity.x, 0f, stepVelocity.z);
 
             float seconds = (Math.Clamp(queuedTicks, 0L, ReachLead.MaxQueuedTicks) * tickDelta)
                 + Mathf.Clamp(roundTripSeconds, 0f, MaxRoundTripSeconds)
@@ -72,13 +73,17 @@ namespace SS3D.Systems.Furniture
             return Vector3.ClampMagnitude(lead, MaxMetres);
         }
 
+        private static bool IsMoving(Vector3 stepVelocity) =>
+            (stepVelocity.x * stepVelocity.x) + (stepVelocity.z * stepVelocity.z) >= MinSpeed * MinSpeed;
+
         /// <summary>How much of the leaves' slide a round trip this long leads by (seconds).</summary>
         public static float SlideSeconds(float roundTripSeconds) =>
             LeavesClearSeconds * Mathf.InverseLerp(SlideFromRoundTripSeconds, SlideFullRoundTripSeconds, roundTripSeconds);
 
         /// <summary>
         /// The lead for <paramref name="body"/> now. Zero off the server, for a body no client owns, for the host's own
-        /// and for anything that isn't a stepped body: those keep the plain check.
+        /// and for anything that isn't a stepped body: those keep the plain check. The same for every door, so work it out
+        /// once per body (<see cref="AirLockApproach"/>).
         /// </summary>
         public static Vector3 ServerLeadFor(Component body)
         {
@@ -88,7 +93,8 @@ namespace SS3D.Systems.Furniture
             }
 
             HumanoidLivingController living = body != null ? body.GetComponent<HumanoidLivingController>() : null;
-            if (living == null || !living.IsServerInitialized || !living.Owner.IsValid || living.IsOwner)
+            // Standing still first: the round trip behind it is read through reflection.
+            if (living == null || !living.IsServerInitialized || !living.Owner.IsValid || living.IsOwner || !IsMoving(living.StepVelocity))
             {
                 return Vector3.zero;
             }

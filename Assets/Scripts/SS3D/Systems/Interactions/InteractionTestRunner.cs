@@ -49,6 +49,14 @@ namespace SS3D.Systems.Interactions
             return null;
         }
 
+        /// <summary>Client, owner: the id's name of the interaction a plain click on <paramref name="target"/> at <paramref name="point"/> runs, or null.</summary>
+        public static string ClickForTesting(this InteractionController controller, GameObject target, Vector3 point)
+        {
+            List<InteractionEntry> viable = controller.GetViableInteractionsFromTarget(target, true, point, Vector3.up, out _);
+            int index = InteractionPipeline.DefaultIndex(viable);
+            return index < 0 ? null : viable[index].Interaction.Id.Name;
+        }
+
         /// <summary>
         /// Whether <paramref name="interaction"/> goes by <paramref name="name"/>: its id's <see cref="InteractionId.Name"/> (the
         /// variant, else the type's name), or the name of a type it derives from, so "DragInteraction" also finds the menu-only drag.

@@ -89,12 +89,56 @@ namespace SS3D.Tests
             yield return Console.Expect("accessgrant me Security", "Granted");
             yield return ReadId(vendor, VendingIdState.Granted);
             yield return Press(vendor, MachineInterfaceControlIds.Vending.TakeTrayItem);
-            Assert.AreEqual(0, vendor.TrayCount, "The granted ID takes it");
+            yield return WaitFor(() => vendor.TrayCount == 0, "the granted ID takes it", 3f);
             Assert.AreEqual(balance - FirstProductPrice, account.Balance, "Taking it costs nothing more");
 
             Teleport(Body, new Vector3(beside.x, beside.y, beside.z - 4f));
             yield return WaitFor(() => vendor.ServerIdStateFor(Body.Owner) == VendingIdState.Locked,
                 "walking off closes the screen and forgets the read", 3f);
+        }
+
+        // Guards: the JaniDrobe works once placed: it draws power, sells to any crew ID, gives Service's staff their discount and hands the goods over (economy.md §5) · Not cheaper because: the machine is a prefab whose power, stock, prices and tray only meet once it is placed and spawned
+        [UnityTest]
+        public IEnumerator JaniDrobe_SellsAJanitorABelt_AtTheStaffPrice()
+        {
+            ChangesRoom = true;
+            const int janibelt = 3;
+            const int staffPrice = 10;
+            VendingMachineController vendor = PlaceVendor("VendorJaniDrobe", out Vector3 cell);
+            yield return WaitFor(() => ((SS3D.Systems.Engineering.IWiredMachine)vendor).WiringPowered, "the area's APC powers the vendor", 10f);
+
+            HumanInventory inventory = Body.GetComponent<HumanInventory>();
+            while (AccessCredentialResolver.TryResolveBoundRecord(inventory, out _, out IDCard jobCard))
+            {
+                jobCard.Delete();
+                yield return null;
+            }
+
+            EmptyHands(Body);
+            yield return Console.Expect("spawn IDCard hand", "spawned in hand");
+            IdAccessSubSystem idAccess = SubSystems.Get<IdAccessSubSystem>();
+            CrewRecord record = idAccess.CreateCrewRecord("Scenario", "Janitor", Department.Service, new AccessMask(AccessLevel.Service));
+            idAccess.BindIdCard(inventory.Hands.SelectedHand.ItemInHand.GetComponent<IDCard>(), record.Id);
+            EconomySubSystem economy = SubSystems.Get<EconomySubSystem>();
+            economy.ServerOpenAccount(record.Id, record.Name, Department.Service, PayGrade.Crew, "scenario", Body.Owner);
+            Assert.IsTrue(economy.Bank.TryGetAccount(record.Id, out BankAccount account));
+            Assert.IsTrue(economy.TryGetBudget(Department.Service, out int budget));
+            int balance = account.Balance;
+
+            Teleport(Body, new Vector3(cell.x, Body.transform.position.y, cell.z - 1f));
+            yield return Hold(0.5f);
+            yield return Open(vendor);
+            yield return ReadId(vendor, VendingIdState.Granted);
+            yield return Press(vendor, MachineInterfaceControlIds.Vending.SelectProduct, janibelt);
+            yield return WaitFor(() => vendor.TrayCount == 1, "the belt vends to the tray", 3f);
+            Assert.AreEqual(1, vendor.StockOf(janibelt));
+            Assert.AreEqual(balance - staffPrice, account.Balance, "Service's staff pay a fifth");
+            Assert.IsTrue(economy.TryGetBudget(Department.Service, out int after));
+            Assert.AreEqual(budget + staffPrice, after);
+
+            yield return Press(vendor, MachineInterfaceControlIds.Vending.TakeTrayItem);
+            yield return WaitFor(() => vendor.TrayCount == 0, "the belt is handed over", 3f);
+            Assert.AreEqual(balance - staffPrice, account.Balance, "Taking it costs nothing more");
         }
 
         private static VendingMachineController PlaceVendor(string soName, out Vector3 cell)

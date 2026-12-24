@@ -288,6 +288,17 @@ namespace SS3D.Tests.EditMode
             CollectionAssert.AreEquivalent(new[] { "AssemblyFrame", "FuelTank", "NukeCart", "SlotMachine", "WaterTank" }, loose);
         }
 
+        // Guards: the retired classic walls stay out of the palette and its search
+        [Test]
+        public void Query_NeverOffersClassicWalls()
+        {
+            MapEditorCatalog catalog = BuildCommittedCatalog();
+            Assert.IsTrue(catalog.TryGetEntry("SteelWall", out MapEditorCatalogEntry wall), "still known, for picks and old maps");
+
+            CollectionAssert.DoesNotContain(
+                catalog.Query(wall.Mode, wall.Subcategory, "SteelWall").Select(entry => entry.AssetName), "SteelWall");
+        }
+
         [Test]
         public void GroupByHeading_SortsHeadings_GeneralLast()
         {

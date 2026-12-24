@@ -74,6 +74,8 @@ A room's light is a **colour temperature**, not its department's colour: medbay 
 | Sodium | Maintenance | Deep orange, and greys the view (§8) |
 | Neutral | Hallways, and any room with no department | The fixtures' own white |
 
+**A light floor is a fixture too** (owner, 2026-12-24). It is a floor tile with a glowing panel, /tg/'s `/turf/open/floor/light`. Its panel and the small pool of light round it take the room's profile like any wall fixture, and it runs on the room's Lighting power. It has no battery of its own, so it is dark in Emergency. /tg/'s needs no power and is coloured with a multitool; ours follows the room so that every light in it agrees (§1).
+
 The profile only colours fixtures in Normal. Emergency keeps its red and Dark stays dark (§4). Exact colours and strengths are tuning (§12).
 
 ## 7. Shadows
@@ -100,7 +102,7 @@ Owner request, 2026-12-14: a different sky every round, drawn in the game's own 
 
 **Every round has its own sky.** /tg/ picks a random parallax layer for each round (a gas cloud in a random colour, an asteroid field, or nothing), and some maps add a planet. SS3D does the same in 3D. The sky is rolled from the round, so everyone in a round sees the same one and the next round gets a new one. It doesn't change during a round. A sky is:
 
-- a starfield, a faint nebula in one of several colour pairs, and a band of the galaxy across it;
+- a starfield of SS13's little dots and cyan cross sparkles, drawn smooth rather than pixelated, some of them flickering (owner request, 2026-12-24), a faint nebula in one of several colour pairs, and a band of the galaxy across it;
 - one body, or none: a gas giant (the most common; banded, sometimes with a storm, a ring or a moon), a nearby star, a rocky world (desert, ice, molten, green or bare rock, sometimes with a moon), or nothing but nebula;
 - set at a random bearing, always below the deck, between about 25° and 62° under the horizon. The camera looks down on the station, so space shows only through the gaps in and around it. A body above the deck would never be seen, and one near the horizon would sit behind the hull at most camera angles.
 

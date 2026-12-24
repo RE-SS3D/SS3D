@@ -74,7 +74,8 @@ namespace EditorTests
         [Test]
         public void OnlyStandardJumpsuitsCarryAnkleMeshes()
         {
-            string[] standard = { "JumpsuitGrey", "JumpsuitEngineer", "JumpsuitBotany", "JumpsuitSecurity" };
+            // JumpsuitJanitor is the grey one's shape in the janitor's colours.
+            string[] standard = { "JumpsuitGrey", "JumpsuitEngineer", "JumpsuitBotany", "JumpsuitSecurity", "JumpsuitJanitor" };
             string[] carriers = AssetDatabase.FindAssets("t:Prefab", new[] { ClothingRoot.TrimEnd('/') })
                 .Select(AssetDatabase.GUIDToAssetPath)
                 .Select(AssetDatabase.LoadAssetAtPath<GameObject>)

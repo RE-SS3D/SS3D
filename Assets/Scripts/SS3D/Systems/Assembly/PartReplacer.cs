@@ -8,6 +8,7 @@ using SS3D.Interactions.Interfaces;
 using SS3D.Systems.ActionMessages;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Inventory.Interactions;
 using SS3D.Systems.Inventory.Items;
 using UnityEngine;
 
@@ -20,7 +21,7 @@ namespace SS3D.Systems.Assembly
     /// container's filter takes only stock parts and cells.
     /// </summary>
     [DisallowMultipleComponent]
-    public sealed class PartReplacer : MonoBehaviour, IInteractionSourceExtension, IAimedTool
+    public sealed class PartReplacer : MonoBehaviour, IInteractionSourceExtension, INotStoredByClick, IAimedTool
     {
         private static readonly ExchangePartsInteraction Interaction = new();
         private static readonly StorePartInteraction Store = new();

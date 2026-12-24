@@ -17,36 +17,79 @@ using UnityEngine;
 namespace SS3D.Systems.Inventory.Items
 {
     /// <summary>
-    /// System used to spawn items. It also runs every item's per-frame work (<see cref="Item.Tick"/>) on each machine.
+    /// System used to spawn items. It also runs the per-frame work of the items that have any
+    /// (<see cref="Item.Work"/>) on each machine, and on the server looks after what loose items rest on.
     /// </summary>
     public sealed class ItemSubSystem : NetworkSubSystem
     {
-        private readonly List<Item> _ticking = new();
+        /// <summary>Each loose item's floor support is checked this often (s): items rest for long stretches.</summary>
+        private const float SupportCheckInterval = 0.25f;
+
+        /// <summary>Items with an interaction or a drag in progress. An item adds itself, and leaves once it has no more to do.</summary>
+        private readonly List<Item> _working = new();
+
+        private int _nextToCheck;
+        private float _checksDue;
+
+        /// <summary>Calls <see cref="Item.Work"/> on <paramref name="item"/> every frame until it is done.</summary>
+        internal void StartWork(Item item)
+        {
+            if (!_working.Contains(item))
+            {
+                _working.Add(item);
+            }
+        }
 
         private void Update()
         {
-            // A copy: a tick can despawn or spawn items.
-            SceneRegistry<Item>.CopyTo(_ticking);
-            foreach (Item item in _ticking)
+            // Backwards by index: a step can start work on another item, or despawn this one.
+            for (int i = _working.Count - 1; i >= 0; i--)
             {
-                // An item an earlier one took away this frame.
-                if (!item.Ticks)
+                Item item = _working[i];
+                // One turned off keeps its place, and goes on when it is turned on again.
+                if (item == null || (item.IsLive && !Work(item)))
                 {
-                    continue;
-                }
-
-                try
-                {
-                    item.Tick();
-                }
-                catch (Exception exception)
-                {
-                    // As if Unity had called it: one broken item must not stop the rest of the station's.
-                    Debug.LogException(exception, item);
+                    _working.RemoveAt(i);
                 }
             }
 
-            _ticking.Clear();
+            if (IsServerInitialized)
+            {
+                ServerCheckSupport(Time.deltaTime);
+            }
+        }
+
+        private static bool Work(Item item)
+        {
+            try
+            {
+                return item.Work();
+            }
+            catch (Exception exception)
+            {
+                // As if Unity had called it: one broken item must not stop the rest of the station's.
+                Debug.LogException(exception, item);
+                return true;
+            }
+        }
+
+        // A few items each frame, so that all of them have had their turn once in the interval.
+        private void ServerCheckSupport(float seconds)
+        {
+            IReadOnlyList<Item> items = SceneRegistry<Item>.All;
+            _checksDue = Mathf.Min(_checksDue + (items.Count * seconds / SupportCheckInterval), items.Count);
+            for (; _checksDue >= 1f && items.Count > 0; _checksDue--)
+            {
+                _nextToCheck = _nextToCheck + 1 < items.Count ? _nextToCheck + 1 : 0;
+                try
+                {
+                    items[_nextToCheck].ServerCheckSupport();
+                }
+                catch (Exception exception)
+                {
+                    Debug.LogException(exception, this);
+                }
+            }
         }
 
         /// <summary>

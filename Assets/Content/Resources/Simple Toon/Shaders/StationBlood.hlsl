@@ -25,6 +25,22 @@ float4 _SS3DBloodCuts[6];
 // The latest bursts, in any order: where each was (xyz, world) and how far its blood reached (w, metres); count how many.
 float4 _SS3DSpatter[SS3D_MOST_SPATTERS];
 float _SS3DSpatterCount;
+// GibSpatterWash.Reach.
+#define SS3D_WASH_REACH 4
+// The tiles mopped since each burst, a bit a tile round the burst's own, 24 to a float (GibSpatterWash).
+float4 _SS3DSpatterWashed[SS3D_MOST_SPATTERS];
+
+// Whether the tile a surface lies over (a wall: the one it faces, as BloodSplats.IsOver) was mopped since a burst.
+bool Station_Washed(int burst, float2 tile)
+{
+    int2 offset = (int2)(tile - round(_SS3DSpatter[burst].xz)) + SS3D_WASH_REACH;
+    const int side = SS3D_WASH_REACH * 2 + 1;
+    if (any(offset < 0) || any(offset >= side))
+        return false;
+
+    uint bit = (uint)(offset.y * side + offset.x);
+    return (((uint)_SS3DSpatterWashed[burst][bit / 24u] >> (bit % 24u)) & 1u) != 0u;
+}
 
 // A gib's blood on a person (CharacterSootView), set per renderer beside the soot's bone capsules: for each capsule two
 // bursts ([capsule * 2], [capsule * 2 + 1]), each where it went off in that capsule's bone frame (xyz) and how far its
@@ -77,6 +93,7 @@ float2 Station_Spatter(float3 positionWS, float3 normalWS)
         return 0.0;
 
     float soak = 0.0;
+    float2 tile = round(positionWS.xz + normalWS.xz * 0.4);
     int count = min((int)_SS3DSpatterCount, SS3D_MOST_SPATTERS);
     [loop]
     for (int i = 0; i < count; i++)
@@ -84,6 +101,9 @@ float2 Station_Spatter(float3 positionWS, float3 normalWS)
         float4 spatter = _SS3DSpatter[i];
         float3 toBurst = spatter.xyz - positionWS;
         float dist = length(toBurst);
+        if (dist >= spatter.w || Station_Washed(i, tile))
+            continue;
+
         // Facing the burst; a little past edge-on still catches some, so a corner doesn't cut it off straight.
         float facing = saturate(dot(normalWS, toBurst) / max(dist, 1e-4) * 4.0 + 0.2);
         soak = max(soak, (1.0 - saturate(dist / max(spatter.w, 1e-3))) * facing);

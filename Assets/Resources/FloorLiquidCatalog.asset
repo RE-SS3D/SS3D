@@ -16,6 +16,7 @@ MonoBehaviour:
   _ballMaterial: {fileID: 2100000, guid: 6127fe35356c1b44986dd038c5b81584, type: 2}
   _markMaterial: {fileID: 2100000, guid: a50dec5ac8a1fcc449751876b44ff6b9, type: 2}
   _dropMaterial: {fileID: 2100000, guid: af5a53a5bf82c30439df60069f07f424, type: 2}
+  _foamMaterial: {fileID: 2100000, guid: a223fe1065db4d75a4fc50606b53e7a9, type: 2}
   _dropletMaterial: {fileID: 2100000, guid: 7736d63a418457a4ab4a1ebb0e0caae9, type: 2}
   FilmLitres: 1.2
   Flow: 0.12

@@ -84,6 +84,25 @@ namespace SS3D.Systems.Inventory.Containers
                 _packed.Value = packed;
         }
 
+        /// <summary>Server: washes the soot off (cleaner foam).</summary>
+        public void ServerWash()
+        {
+            if (_serverLevels != null)
+                System.Array.Clear(_serverLevels, 0, _serverLevels.Length);
+
+            ServerPublish(0UL);
+        }
+
+        /// <summary>
+        /// Client: forgets the gib blood on it. What the folded garment shows is in its renderers' property blocks, which
+        /// GibSpatter washes as any item's.
+        /// </summary>
+        public void ClientForgetBlood()
+        {
+            _blood = null;
+            _foldedBlood = 0f;
+        }
+
         /// <summary>
         /// Client: the gib blood this garment caught while worn, for each of the wearer's bone capsules (bursts in the
         /// capsule's bone frame, the layout of <c>_SS3DCharacterBlood</c>); null while it has none.
@@ -132,7 +151,13 @@ namespace SS3D.Systems.Inventory.Containers
         /// <summary>A zone's level from <paramref name="packed"/>, 0..1.</summary>
         public static float Level(ulong packed, int zone) => ((packed >> (zone * 8)) & 0xFFUL) / 255f;
 
-        // Late in the frame so a thrown or carried garment's pattern stays on it; only while sooted.
+        private void Awake()
+        {
+            _packed.OnChange += (_, _, _) => enabled = true;
+            _soles.OnChange += (_, _, _) => enabled = true;
+        }
+
+        // Late in the frame so a thrown or carried garment's pattern stays on it; off while there is nothing on it.
         private void LateUpdate()
         {
             if (_soles.Value != 0UL)
@@ -143,6 +168,7 @@ namespace SS3D.Systems.Inventory.Containers
             {
                 if (_drawn)
                     DrawFolded(0f);
+                enabled = _soles.Value != 0UL;
                 return;
             }
 

@@ -139,7 +139,7 @@ namespace SS3D.Tests
 
         [UnityTest]
         public IEnumerator Furniture_TrailsOnTheRope_AndSlidesRoundAWall(
-            [Values("Locker", "CanisterPlasma", "WaterTank", "OfficeChair")] string asset)
+            [Values("Locker", "CanisterPlasma", "WaterTank", "OfficeChair", "JanitorialCart")] string asset)
         {
             ChangesRoom = true;
             var furnitureSo = (TileObjectSo)Tiles.GetAsset(asset);

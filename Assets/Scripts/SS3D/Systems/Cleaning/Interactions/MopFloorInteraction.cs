@@ -13,7 +13,7 @@ namespace SS3D.Systems.Cleaning
 {
     /// <summary>
     /// Mops the floor tile someone clicked, dirty or not, after a moment's work (cleaning.md §3). What a click with a mop on the
-    /// floor does, over Drop, even with a dry mop: that says so rather than dropping it. One mid-round click would otherwise
+    /// floor or on something lying there does (<see cref="FloorClick"/>), over Drop, even with a dry mop: that says so rather than dropping it. One mid-round click would otherwise
     /// put the mop down on the tile it was meant to clean.
     /// </summary>
     /// <remarks>Redeclares <see cref="IInteraction"/> so <see cref="Priority"/> reaches interface dispatch.</remarks>
@@ -28,7 +28,7 @@ namespace SS3D.Systems.Cleaning
             CheckInterval = 0.1f;
         }
 
-        public int Priority => 20;
+        public int Priority => FloorClick.Priority;
 
         public override string GetName(InteractionEvent interactionEvent) => "Mop";
 
@@ -36,15 +36,12 @@ namespace SS3D.Systems.Cleaning
 
         public override bool CanInteract(InteractionEvent interactionEvent)
         {
-            return interactionEvent.HasPoint && _mop != null
-                   && interactionEvent.Source.GetRootSource() is Hand
-                   && InteractionExtensions.RangeCheck(interactionEvent, pointMustReach: true)
-                   && FloorLiquidGround.IsFloorAt(interactionEvent.Point, interactionEvent.Normal);
+            return _mop != null && FloorClick.TryGetSpot(interactionEvent, out _);
         }
 
         public override bool Start(InteractionEvent interactionEvent, InteractionReference reference)
         {
-            if (!TryGetBody(interactionEvent, out NetworkObject body, out Hand hand))
+            if (!TryGetBody(interactionEvent, out NetworkObject body, out Hand hand) || !FloorClick.TryGetSpot(interactionEvent, out Vector3 spot))
             {
                 return false;
             }
@@ -59,7 +56,7 @@ namespace SS3D.Systems.Cleaning
                 return false;
             }
 
-            _mop.ServerBeginStroke(body, hand.Side == HandSide.Left, interactionEvent.Point);
+            _mop.ServerBeginStroke(body, hand.Side == HandSide.Left, spot);
             return base.Start(interactionEvent, reference);
         }
 
@@ -73,12 +70,11 @@ namespace SS3D.Systems.Cleaning
 
         protected override void StartDelayed(InteractionEvent interactionEvent, InteractionReference reference)
         {
-            if (_mop.IsDry || !SubSystems.TryGet(out FloorLiquidSubSystem liquids))
+            if (_mop.IsDry || !SubSystems.TryGet(out FloorLiquidSubSystem liquids) || !FloorClick.TryGetSpot(interactionEvent, out Vector3 point))
             {
                 return;
             }
 
-            Vector3 point = interactionEvent.Point;
             FloorLitter.ServerClear(point);
             Vector3 along = point - ResolveMoveCheckPosition(interactionEvent);
             float yaw = Mathf.Atan2(along.x, along.z) * Mathf.Rad2Deg;

@@ -48,6 +48,7 @@ namespace SS3D.Tests.EditMode
         [TestCase("SecurityLoadout")]
         [TestCase("EngineerLoadout")]
         [TestCase("DoctorLoadout")]
+        [TestCase("JanitorLoadout")]
         public void CrewKit_CarriesTheBoxInTheBackpack_NotLooseGear(string name)
         {
             RoleLoadout loadout = Load<RoleLoadout>(Loadouts + name + ".asset");

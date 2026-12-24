@@ -28,6 +28,10 @@ namespace SS3D.Systems.Interactions
             Unavailable,
             /// <summary>Open in the admin inspector; held by <see cref="SetInspected"/> over hover and pending.</summary>
             Inspected,
+            /// <summary>Aimed at with a tool that would work on it (<see cref="IAimMarker"/>); shows with hover hints off too.</summary>
+            AimReady,
+            /// <summary>Aimed at with a tool that can do nothing to it; shows with hover hints off too.</summary>
+            AimRefused,
         }
 
         /// <summary>Name of the child GameObjects that hold outline shells.</summary>
@@ -43,6 +47,7 @@ namespace SS3D.Systems.Interactions
         private static readonly Color PendingColor = new(0.55f, 0.85f, 1f, 1f);
         private static readonly Color AvailableColor = new(0.15f, 0.95f, 0.35f, 1f);
         private static readonly Color UnavailableColor = new(0.98f, 0.88f, 0.15f, 1f);
+        private static readonly Color RefusedColor = new(1f, 0.15f, 0.1f, 1f);
         private static readonly Color InspectedColor = new(1f, 0.35f, 0.35f, 1f);
         private static InteractionOutlineView InspectedView;
 
@@ -81,9 +86,9 @@ namespace SS3D.Systems.Interactions
                 state = OutlineState.Inspected;
             }
 
-            if (!HoverHints.Enabled && state != OutlineState.Inspected)
+            if (!HoverHints.Enabled && state is not (OutlineState.Inspected or OutlineState.AimReady or OutlineState.AimRefused))
             {
-                // Hover hints are off (player setting): nothing draws, hover and pending alike. The driver keeps
+                // Hover hints are off (player setting): nothing draws but what a tool's aim marks, hover and pending alike. The driver keeps
                 // evaluating, so gameplay that reads it (the construction ghost) behaves the same. Skip building
                 // shells nobody will see.
                 state = OutlineState.Hidden;
@@ -128,6 +133,8 @@ namespace SS3D.Systems.Interactions
                 OutlineState.Available => AvailableColor,
                 OutlineState.Unavailable => UnavailableColor,
                 OutlineState.Inspected => InspectedColor,
+                OutlineState.AimReady => AvailableColor,
+                OutlineState.AimRefused => RefusedColor,
                 _ => AvailableColor,
             };
 

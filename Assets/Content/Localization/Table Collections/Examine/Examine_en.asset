@@ -6088,6 +6088,304 @@ MonoBehaviour:
     m_Localized: The welder has to be on for that.
     m_Metadata:
       m_Items: []
+  - m_Id: 313193319995637760
+    m_Localized: Janitor's Jumpsuit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313193324189941760
+    m_Localized: A grey and purple jumpsuit for whoever keeps the station clean.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313194041885687808
+    m_Localized: Wet Floor Sign
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313194042003128320
+    m_Localized: 'A folding yellow sign. Caution: wet floor.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313194047866765312
+    m_Localized: Push Broom
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313194047866765313
+    m_Localized: A wide broom. Held in both hands, it sweeps what lies ahead of you
+      along.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313194056360230912
+    m_Localized: Light Replacer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313194056360230913
+    m_Localized: A device that puts new lights in. Feed it light bulbs or tubes,
+      whole or broken, or glass.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313194066950848512
+    m_Localized: Cleaner Grenade
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313194066950848513
+    m_Localized: A grenade of foaming space cleaner, for cleaning a wide area in
+      a hurry.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313194074001473536
+    m_Localized: Box of Light Bulbs
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313194074001473537
+    m_Localized: A box of replacement light bulbs.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313194082113257472
+    m_Localized: Box of Light Tubes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313194082113257473
+    m_Localized: A box of replacement light tubes.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313194090392813568
+    m_Localized: Box of Replacement Lights
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313194090392813569
+    m_Localized: A box of replacement light tubes and bulbs.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313194099993575424
+    m_Localized: Janibelt
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313194099993575425
+    m_Localized: A belt for a janitor's tools.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313195306145382400
+    m_Localized: Custodial Closet
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313195306522869760
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313198845634641920
+    m_Localized: Janitor's Bio Suit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313198845739499520
+    m_Localized: A grey and purple suit that keeps the muck of the job off whoever
+      wears it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313198845739499521
+    m_Localized: Janitor's Bio Hood
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313198845739499522
+    m_Localized: A hood with a purple visor that keeps the muck off your face.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313198849560510464
+    m_Localized: '{0} slips on the foam!'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313198849560510465
+    m_Localized: '{0} primes the {2}!'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313198849560510466
+    m_Localized: You set the fuse to {0} seconds.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313198849560510467
+    m_Localized: There is already a working light there.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313198849560510468
+    m_Localized: Your light replacer is empty.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313198849560510469
+    m_Localized: Your light replacer is already full.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313198849560510470
+    m_Localized: Your light replacer can use nothing in that.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313198849560510471
+    m_Localized: Your light replacer holds {0}.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313198849564704768
+    m_Localized: The {0}'s controls are locked.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313198849564704769
+    m_Localized: '{0} lies down on the {1}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313198849564704770
+    m_Localized: '{0} starts putting {1} on the {2}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313198849564704771
+    m_Localized: '{0} puts {1} on the {2}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313198849564704772
+    m_Localized: '{0} helps {1} off the {2}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313198849564704773
+    m_Localized: The {2} is out of fuel.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313198849564704774
+    m_Localized: You refill the {2}.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313198849564704775
+    m_Localized: '{0} catastrophically fails at refilling the {2}!'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313198849564704776
+    m_Localized: The RPED swaps in {0} better parts.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313198849564704777
+    m_Localized: The RPED installs {0} parts.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313198849564704778
+    m_Localized: It contains {0}. Open its panel to swap parts.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313198849564704779
+    m_Localized: The RPED holds nothing better for it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313198849564704780
+    m_Localized: The RPED holds none of the parts it still needs.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313198849564704781
+    m_Localized: '{0} rips down a poster in a single, decisive motion!'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313198849564704782
+    m_Localized: Stand in line with the wall.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313198849564704783
+    m_Localized: A poster needs a finished wall.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313198849564704784
+    m_Localized: There's no room for a poster there.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313198849564704785
+    m_Localized: '{0} stuns {1} with the {2}!'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313198849564704786
+    m_Localized: The {2} has no power cell.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313198849564704787
+    m_Localized: The {2} is out of charge.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313198849564704788
+    m_Localized: The {2} is still charging.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313198849564704789
+    m_Localized: It has {0} lights remaining (plus {1}/{2} fragments).
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313198849564704790
+    m_Localized: Its fuse is set to {0} seconds.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313198849564704791
+    m_Localized: <k=warn>It's primed!</k>
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313198849564704792
+    m_Localized: It is <k=warn>switched on</k>.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313198849564704793
+    m_Localized: It is switched off.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313198849564704794
+    m_Localized: It is {0}% charged.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313198849564704795
+    m_Localized: It has <k=warn>no power cell</k>.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313248449692532736
+    m_Localized: Space Cleaner
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313248449860304896
+    m_Localized: BLAM!-brand non-foaming space cleaner!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313250417110515712
+    m_Localized: There isn't enough left in the bottle.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313250417131487232
+    m_Localized: Its nozzle is set to spray.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313250417131487233
+    m_Localized: Its nozzle is set to a stream.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313250417131487234
+    m_Localized: It's too big for the {2}.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313250417131487235
+    m_Localized: The {2} can't hold that.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313250417131487236
+    m_Localized: There's nothing there to pick up.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313451587649241088
+    m_Localized: JaniDrobe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313451587737321472
+    m_Localized: A self cleaning vending machine capable of dispensing clothing for
+      janitors.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313451600000000001
+    m_Localized: Hold the right button to aim the light replacer, then click the
+      light.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313531455544066048
+    m_Localized: Janitorial Cart
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313531455606980608
+    m_Localized: This is the alpha and omega of sanitation.
+    m_Metadata:
+      m_Items: []
   - m_Id: 313222705833025536
     m_Localized: Table Soda Dispenser
     m_Metadata:
@@ -6135,6 +6433,22 @@ MonoBehaviour:
   - m_Id: 312471596845486080
     m_Localized: A device which produces a graviton field when set up. Its panel
       shows the charge; give it room, the field is heavy up close.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313676337687633920
+    m_Localized: Grimy Carpet
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313676337746354176
+    m_Localized: Old green carpet, stained by years of boots.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313676342855016448
+    m_Localized: Light Floor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313676342855016449
+    m_Localized: A floor panel with a light under it, wired to the room's lighting.
     m_Metadata:
       m_Items: []
   references:

@@ -1,3 +1,4 @@
+using SS3D.Systems.Inventory.Interactions;
 using SS3D.Systems.Inventory.Items;
 using UnityEngine;
 
@@ -50,7 +51,7 @@ namespace SS3D.Systems.Inventory.Containers
         /// <summary>
         /// Where <paramref name="held"/> would go if the player clicked <paramref name="storageItem"/> with it: false when
         /// the storage item has no storage, is the held item itself, is not reachable or open to this inventory, or the
-        /// held item does not fit.
+        /// held item does not fit or is <see cref="INotStoredByClick"/>.
         /// </summary>
         public static bool TryFindStoreTarget(
             HumanInventory inventory,
@@ -64,6 +65,7 @@ namespace SS3D.Systems.Inventory.Containers
             if (inventory == null
                 || held == null
                 || held == storageItem
+                || held.TryGetComponent(out INotStoredByClick _)
                 || !TryGetStorageOn(storageItem, out storage)
                 || storage.GetComponentInParent<Item>() == held
                 || !storage.IsAccessibleBy(inventory)

@@ -93,7 +93,7 @@ Shader "SS3D/Station Floor Mark"
                 UNITY_TRANSFER_INSTANCE_ID(input, output);
                 UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
 
-                float dried = saturate((_Now - input.life.x) / max(input.life.y, 0.01));
+                float dried = saturate((_Now - input.life.x) / max(abs(input.life.y), 0.01));
                 float driesUp = input.dry.a <= 0.001 ? 1.0 : 0.0;
                 // An empty slot's corners are all zero, and one that has dried up is done: neither reaches the rasteriser.
                 bool isGone = input.shape.w <= 0.0 || (driesUp > 0.5 && dried >= 1.0);
@@ -102,7 +102,7 @@ Shader "SS3D/Station Floor Mark"
                 output.positionWS = position.positionWS;
                 output.shape = input.shape;
                 output.colour = driesUp > 0.5 ? input.wet : lerp(input.wet, input.dry, dried);
-                output.age = _Now - input.life.x;
+                output.age = input.life.y < 0.0 ? 1.0 : _Now - input.life.x;
                 output.life = float4(dried, input.life.z, input.life.w * (1.0 - dried), driesUp);
                 return output;
             }

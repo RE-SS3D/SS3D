@@ -25,6 +25,10 @@ namespace SS3D.Systems.SpaceSky
         public float BandWidth;
         public Color BandColor;
         public float StarBrightness;
+        public float StarSize;
+        public float StarFlickerDepth;
+        public float StarFlickerSpeed;
+        public float StarFlickerShare;
 
         public SpaceBodyKind Body;
 

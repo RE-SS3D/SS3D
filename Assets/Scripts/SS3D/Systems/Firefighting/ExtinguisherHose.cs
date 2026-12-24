@@ -116,6 +116,7 @@ namespace SS3D.Systems.Firefighting
             _extinguisher = GetComponent<FireExtinguisher>();
             _item = GetComponent<Item>();
             _restMesh = _mesh.sharedMesh;
+            enabled = false;
         }
 
         private void OnDisable() => LetGo();
@@ -136,6 +137,8 @@ namespace SS3D.Systems.Firefighting
             if (!ready && _ready <= 0f)
             {
                 HangUp();
+                // Until the safety comes off again (FireExtinguisher).
+                enabled = _extinguisher.SafetyOff;
                 return;
             }
 

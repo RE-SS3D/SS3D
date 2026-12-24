@@ -3,6 +3,7 @@ using FishNet.Object;
 using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Examine;
+using SS3D.Systems.Inventory.Interactions;
 using SS3D.Systems.Substances;
 using UnityEngine;
 
@@ -14,10 +15,16 @@ namespace SS3D.Systems.Cleaning
     /// blood paints with it. While it works, everyone sees the body push it over the tile (<see cref="MopStroke"/>).
     /// </summary>
     [RequireComponent(typeof(SubstanceContainer))]
-    public sealed class Mop : NetworkBehaviour, IInteractionSourceExtension, IExamineContentProvider
+    public sealed class Mop : NetworkBehaviour, IInteractionSourceExtension, INotStoredByClick, IExamineContentProvider, IStrokedTool
     {
-        [Tooltip("Millilitres it leaves on each tile: it holds enough for a handful.")]
-        [SerializeField] private float _tileMl = 100f;
+        /// <summary>Tiles a dip in a bucket or at a sink wets it for: /tg/'s 5 units, at one a tile.</summary>
+        public const int TilesPerDip = 5;
+
+        /// <summary>Tiles it holds enough for: /tg/'s <c>max_reagent_volume</c>, three dips.</summary>
+        public const int TilesSoaked = 15;
+
+        [Tooltip("Millilitres it leaves on each tile: a full bucket does about 70 tiles, as /tg/'s does.")]
+        [SerializeField] private float _tileMl = 70f;
 
         [Tooltip("Seconds a tile takes.")]
         [SerializeField] private float _seconds = 1.5f;
@@ -37,21 +44,24 @@ namespace SS3D.Systems.Cleaning
 
         public float Seconds => _seconds;
 
+        /// <summary>Millilitres the next dip adds: no more than it has room for.</summary>
+        public float DipMl => Mathf.Min(TilesPerDip * _tileMl, Container.RemainingVolumeMl);
+
         /// <summary>Too dry to do a tile.</summary>
         public bool IsDry => Container.CurrentVolumeMl < _tileMl * 0.5f;
 
         /// <summary>Wet enough that dipping it adds nothing to speak of.</summary>
         public bool IsSoaked => Container.RemainingVolumeMl < _tileMl * 0.5f;
 
-        internal Transform Visual => _visual;
+        Transform IStrokedTool.Visual => _visual;
 
-        internal Vector3 Head => _head;
+        Vector3 IStrokedTool.Head => _head;
 
-        internal Vector3 Top => _top;
+        Vector3 IStrokedTool.Top => _top;
 
         public void GetSourceInteractions(IInteractionTarget[] targets, List<InteractionEntry> interactions, InteractionEvent context)
         {
-            interactions.Add(InteractionEntry.SourceOnly(new MopFloorInteraction(this)));
+            FloorClick.Add(new MopFloorInteraction(this), targets, interactions, context);
             foreach (IInteractionTarget target in targets)
             {
                 if (WetMopInteraction.IsWater(target))

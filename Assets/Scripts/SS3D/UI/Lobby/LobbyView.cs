@@ -768,6 +768,17 @@ namespace SS3D.UI.Lobby
         public static string DepartmentClass(Department department) =>
             department == Department.None ? null : "lb-dept--" + department.ToString().ToLowerInvariant();
 
+        /// <summary>
+        /// The department's name as the lobby shows it. Cargo reads "Supply", the name its radio channel and ordering
+        /// console use; the enum name still keys classes, icons and element names.
+        /// </summary>
+        public static string DepartmentName(Department department) => department switch
+        {
+            Department.None => "Other",
+            Department.Cargo => "Supply",
+            _ => department.ToString(),
+        };
+
         public void SetPreviewTexture(Texture texture)
         {
             _previewTexture = texture;

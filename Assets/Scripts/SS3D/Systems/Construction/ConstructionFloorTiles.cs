@@ -45,6 +45,7 @@ namespace SS3D.Systems.Construction
 
             return false;
         }
+
         /// <summary>
         /// Floor turf name, floor tile item name, item display name, and whether the item sounds like wood.
         /// The first row is the default. Items other than the first are built by <c>FloorTileItemRecipe</c>.
@@ -58,6 +59,8 @@ namespace SS3D.Systems.Construction
             ("TileBar", "FloorTileBar", "Bar floor tile", false),
             ("TileWood", "FloorTileWood", "Wooden floor tile", true),
             ("FancyCarpetRed", "FloorTileCarpet", "Red carpet tile", true),
+            ("TileCarpetGrimy", "FloorTileCarpetGrimy", "Grimy carpet tile", true),
+            ("TileLight", "FloorTileLight", "Light floor tile", false),
         };
 
         /// <summary>Floors a crowbar refuses, with why. They stay put instead of vanishing.</summary>

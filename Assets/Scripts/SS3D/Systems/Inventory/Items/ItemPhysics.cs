@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Tile;
 using UnityEngine;
@@ -12,13 +13,8 @@ namespace SS3D.Systems.Inventory.Items
     /// </summary>
     internal sealed class ItemPhysics
     {
-        /// <summary>
-        /// How often a loose server-simulated item re-checks floor support to decide whether it should fall. Items rest for
-        /// long stretches, so this does not need to run per frame.
-        /// </summary>
-        private const float SupportCheckInterval = 0.25f;
-
-        private float _nextSupportCheckTime;
+        /// <summary>The item's bodies, gathered anew at each launch; null until its first.</summary>
+        private List<Rigidbody> _bodies;
 
         public ItemHolds Holds { get; private set; }
 
@@ -75,10 +71,9 @@ namespace SS3D.Systems.Inventory.Items
             }
 
             body.isKinematic = false;
-            // Take effect on the first physics step, before the item can start falling through deep space; the throttled
-            // check keeps it current afterwards.
+            // Take effect on the first physics step, before the item can start falling through deep space; the check a few
+            // times a second keeps it current afterwards.
             ApplySupportGravity(item, body);
-            _nextSupportCheckTime = Time.time + SupportCheckInterval;
         }
 
         /// <summary>Sends a loose item flying; false when a hold keeps it.</summary>
@@ -100,22 +95,30 @@ namespace SS3D.Systems.Inventory.Items
                 body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
             }
 
-            body.linearVelocity = velocity;
-            body.angularVelocity = spin;
+            // An item can be several bodies jointed together (a gut's links, a limb's bones). Sent off alone, its own would be
+            // held back by the weight of the rest, and a gut would hardly move: they all go, turning as one.
+            Vector3 middle = body.worldCenterOfMass;
+            item.GetComponentsInChildren(_bodies ??= new List<Rigidbody>());
+            foreach (Rigidbody part in _bodies)
+            {
+                if (!part.isKinematic)
+                {
+                    part.linearVelocity = velocity + Vector3.Cross(spin, part.worldCenterOfMass - middle);
+                    part.angularVelocity = spin;
+                }
+            }
+
             return true;
         }
 
-        /// <summary>A few times a second for a physical item: keep it in the station and follow floor support.</summary>
-        public void ServerTick(Item item, Rigidbody body)
+        /// <summary>For a physical item, a few times a second (<see cref="ItemSubSystem"/>): keep it in the station and follow floor support.</summary>
+        public void ServerCheckSupport(Item item, Rigidbody body)
         {
-            // The timer first: it turns most of a station's items away each frame, and asking a rigidbody costs more.
-            float now = Time.time;
-            if (now < _nextSupportCheckTime || body == null || body.isKinematic)
+            if (body == null || body.isKinematic)
             {
                 return;
             }
 
-            _nextSupportCheckTime = now + SupportCheckInterval;
             KeepInStation(item, body);
             ApplySupportGravity(item, body);
         }

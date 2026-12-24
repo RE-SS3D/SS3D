@@ -31,7 +31,7 @@ namespace SS3D.Systems.Tile
     /// </summary>
     public static class ClientSightTiles
     {
-        private sealed class Member
+        internal sealed class Member
         {
             public PlacedTileObject Placed;
             public IDynamicTileOccupant Door;
@@ -43,11 +43,10 @@ namespace SS3D.Systems.Tile
 
         private static readonly Dictionary<PlacedTileObject, Member> Members = new(ReferenceComparer<PlacedTileObject>.Instance);
 
-        // One entry for every tile of every wall and door, side by side: a station has thousands, and following each
-        // object's references every frame cost more than all the sight worked out from them. A door's kind is
-        // asked when stamped; a wall's never changes.
-        private static readonly List<(TileCoord Cell, SightTileKind Wall, Member Door)> Tiles = new();
-        private static bool OutOfDate;
+        /// <summary>Counts up whenever a wall or door comes, goes or moves (<see cref="SightTileGrid"/>).</summary>
+        internal static int Changes { get; private set; }
+
+        internal static IReadOnlyCollection<Member> All => Members.Values;
 
         /// <summary>
         /// What one wall or door does to sight. An open firelock is sunk in the floor and changes nothing, where an open
@@ -64,38 +63,6 @@ namespace SS3D.Systems.Tile
             return seeThrough ? SightTileKind.GlassDoorway : SightTileKind.Doorway;
         }
 
-        /// <summary>
-        /// Writes every wall and door into <paramref name="kinds"/>, a <paramref name="size"/> square whose entry 0 is
-        /// the world tile <paramref name="origin"/>. A tile with more than one (a firelock around an airlock) takes
-        /// the one that blocks most. The caller clears the grid first.
-        /// </summary>
-        public static void Stamp(SightTileKind[] kinds, int size, TileCoord origin)
-        {
-            if (OutOfDate)
-                Gather();
-
-            for (int i = 0; i < Tiles.Count; i++)
-            {
-                (TileCoord cell, SightTileKind kind, Member door) = Tiles[i];
-                int x = cell.Grid.x - origin.Grid.x;
-                int y = cell.Grid.y - origin.Grid.y;
-                if (cell.MapId != origin.MapId || x < 0 || y < 0 || x >= size || y >= size)
-                    continue;
-
-                if (door != null)
-                {
-                    if (door.Placed == null)
-                        continue;
-
-                    kind = door.Kind;
-                }
-
-                int index = x + (y * size);
-                if (kind > kinds[index])
-                    kinds[index] = kind;
-            }
-        }
-
         internal static void Add(PlacedTileObject placed)
         {
             TileObjectSo tile = placed != null ? placed.tileObjectSO : null;
@@ -109,48 +76,24 @@ namespace SS3D.Systems.Tile
                 Door = tile.genericType == TileObjectGenericType.Door ? placed.GetComponent<IDynamicTileOccupant>() : null,
                 SeeThrough = !tile.blocksVision || TileOccupancyEvaluator.IsWindowName(tile.NameString),
             };
-            OutOfDate = true;
+            Changes++;
         }
 
-        internal static void Remove(PlacedTileObject placed) => OutOfDate |= Members.Remove(placed);
+        internal static void Remove(PlacedTileObject placed)
+        {
+            if (Members.Remove(placed))
+                Changes++;
+        }
 
         /// <summary>A placed object stands on another tile now (<see cref="TileRelocation"/>).</summary>
-        internal static void Moved() => OutOfDate = true;
-
-        private static void Gather()
-        {
-            Tiles.Clear();
-            foreach (Member member in Members.Values)
-            {
-                PlacedTileObject placed = member.Placed;
-                if (placed == null)
-                    continue;
-
-                Member door = member.Door != null ? member : null;
-                SightTileKind wall = door == null ? member.Kind : SightTileKind.Clear;
-                TileObjectSo tile = placed.tileObjectSO;
-                TileCoord tileCoord = new(placed.MapId, placed.WorldOrigin);
-                if (tile.width == 1 && tile.height == 1)
-                {
-                    Tiles.Add((tileCoord, wall, door));
-                    continue;
-                }
-
-                List<Vector2Int> offsets = placed.GridOffsetList;
-                for (int i = 0; i < offsets.Count; i++)
-                    Tiles.Add((tileCoord.Offset(offsets[i]), wall, door));
-            }
-
-            OutOfDate = false;
-        }
+        internal static void Moved() => Changes++;
 
         [SessionReset(StateScope.Round)]
         private static int ResetStatics()
         {
-            int found = Members.Count; // Tiles is rebuilt from Members on the next read: a cache, not a leak.
+            int found = Members.Count;
             Members.Clear();
-            Tiles.Clear();
-            OutOfDate = false;
+            Changes++;
             return found;
         }
     }

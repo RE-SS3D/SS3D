@@ -98,6 +98,8 @@ namespace EditorTests
         [TestCase("Tiles/TilePlating.asset", FootstepSurface.Plating)]
         [TestCase("Tiles/TileWood.asset", FootstepSurface.Wood)]
         [TestCase("Tiles/TileCarpet.asset", FootstepSurface.Carpet)]
+        [TestCase("Tiles/TileCarpetGrimy.asset", FootstepSurface.Carpet)]
+        [TestCase("Tiles/TileLight.asset", FootstepSurface.Floor)]
         [TestCase("Tiles/TileGrass.asset", FootstepSurface.Grass)]
         [TestCase("Tiles/TileDirt.asset", FootstepSurface.Sand)]
         [TestCase("Plenum.asset", FootstepSurface.Plating)]

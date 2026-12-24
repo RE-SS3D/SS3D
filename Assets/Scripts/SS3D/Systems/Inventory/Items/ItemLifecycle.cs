@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Coimbra;
 using FishNet;
 using SS3D.Core;
@@ -112,6 +113,9 @@ namespace SS3D.Systems.Inventory.Items
                 return;
             }
 
+            // All of it before the first goes: a worn belt falls off when the jumpsuit is deleted (DependentSlots), and would
+            // be left lying where the body was.
+            List<Item> contents = new();
             Item rootItem = root.GetComponent<Item>();
             foreach (AttachedContainer container in root.GetComponentsInChildren<AttachedContainer>(true))
             {
@@ -120,10 +124,12 @@ namespace SS3D.Systems.Inventory.Items
                     continue;
                 }
 
-                foreach (Item stored in container.Items.Where(stored => stored != null).ToArray())
-                {
-                    ServerDelete(stored);
-                }
+                contents.AddRange(container.Items.Where(stored => stored != null));
+            }
+
+            foreach (Item stored in contents)
+            {
+                ServerDelete(stored);
             }
         }
 

@@ -1,12 +1,15 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace SS3D.Systems.Tile
 {
     /// <summary>
-    /// The experimental dual-grid walls (<see cref="Connections.DualGrid.DualGridWallConnector"/>) don't join the classic
-    /// walls, so a map takes one set or the other: maps tagged <see cref="MapTag"/> take only the dual-grid walls, every
-    /// other map only the classic ones. Read by the build check (<see cref="TileMap.EvaluateBuild"/>, which the map
+    /// The dual-grid walls (<see cref="Connections.DualGrid.DualGridWallConnector"/>) don't join the classic walls, so a map
+    /// takes one set or the other: maps tagged <see cref="MapTag"/> take only the dual-grid walls, every other map only the
+    /// classic ones. The classic walls are retired (owner, 2026-12-24): the map editor never offers them, a new map is
+    /// tagged (<see cref="UseDualGrid"/>), and a user map without the tag is converted as it loads
+    /// (<see cref="DualGridMapConversion.ForLoading"/>). Only test fixtures still stand on them. Read by the build check (<see cref="TileMap.EvaluateBuild"/>, which the map
     /// editor's ghosts and the server both run), by the map editor library, and by construction, whose ladder names the
     /// classic wall and window (<see cref="ForMap"/>, <see cref="ClassicFor"/>). By asset name, like the window and sandbox
     /// rules; <c>ExperimentalWallRulesTests</c> checks the classic set against the prefabs.
@@ -27,6 +30,9 @@ namespace SS3D.Systems.Tile
             "SteelWindow",
             "SteelWindowReinforced",
         };
+
+        /// <summary>Tags <paramref name="map"/> for the dual-grid walls, keeping its other tags. For a map that starts empty.</summary>
+        public static void UseDualGrid(TileMap map) => map.Tags.Set(map.Tags.All.Append(MapTag).ToArray());
 
         public static bool IsDualGridWall(string assetName) =>
             assetName != null && assetName.StartsWith(DualGridPrefix, StringComparison.Ordinal);

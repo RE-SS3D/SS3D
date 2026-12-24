@@ -301,11 +301,12 @@ namespace SS3D.Systems.Tile.MapEditor
 
         public IEnumerable<MapEditorCatalogEntry> Query(MapEditorMode mode, MapEditorSubcategory subcategory, string search)
         {
-            // The loaded map takes either the classic or the dual-grid walls (ExperimentalWallRules); offer only its set.
+            // The classic walls are retired: never offered, even on a map still built from them (ExperimentalWallRules).
             TileSubSystem tiles = SS3D.Core.SubSystems.GetOrNull<TileSubSystem>();
             bool experimentalWalls = tiles != null && tiles.HasMapTag(ExperimentalWallRules.MapTag);
             IEnumerable<MapEditorCatalogEntry> query = _entries.Where(e => e.Mode == mode && e.Subcategory == subcategory
                 && !(HideSandboxDenied && MapEditorSandboxRules.IsDeniedAsset(e.AssetName))
+                && !ExperimentalWallRules.IsClassicWall(e.AssetName)
                 && ExperimentalWallRules.AllowedOn(e.AssetName, experimentalWalls)
                 && (!MapEditorWallPanelCatalog.TryDecode(e.AssetName, out WallPanelKind panel)
                     || MapEditorWallPanelCatalog.AllowedOn(panel, experimentalWalls)));

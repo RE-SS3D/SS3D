@@ -129,6 +129,20 @@ namespace SS3D.Systems.Inventory.Containers
         /// <summary>The garment this client shows on <paramref name="type"/>, if any.</summary>
         public bool TryGetShownCloth(ClothType type, out Item item) => _shownClothes.TryGetValue(type, out item) && item != null;
 
+        /// <summary>Server: the garment shown on <paramref name="type"/> right now, null for none.</summary>
+        public Item ServerShownCloth(ClothType type)
+        {
+            foreach ((ClothType shownOn, Item item) in ServerShownClothes())
+            {
+                if (shownOn == type)
+                {
+                    return item;
+                }
+            }
+
+            return null;
+        }
+
         /// <summary>Server: the clothes shown right now, with the item each comes from.</summary>
         public IEnumerable<(ClothType Type, Item Item)> ServerShownClothes()
         {

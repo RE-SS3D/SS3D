@@ -123,6 +123,9 @@ namespace SS3D.Systems.Liquids
             return mix;
         }
 
+        /// <summary>The kind there is most of in a container, 0 for none.</summary>
+        public static int MainOf(SubstanceContainer container) => container != null && Current != null ? Current.MixOf(container.Entries).Main : 0;
+
         [SessionReset(StateScope.Domain)]
         private static int ResetStatics()
         {

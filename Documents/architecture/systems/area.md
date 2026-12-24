@@ -30,6 +30,7 @@ Per-consumer power gating and **area-scoped APC cell drain** via [electricity](e
 - `Assets/Scripts/SS3D/Systems/Area/LightProfiles.cs` — room light profiles, department defaults, `ComposeNormal` (fixture colour/intensity/glass tint); values are tuning
 - `Assets/Scripts/SS3D/Systems/Area/AreaFloorStripeView.cs` — client mesh floor corners from departmental tint (HashGrid AOI chunk cull via `TileAoiVisibility`)
 - `Assets/Scripts/SS3D/Systems/Area/AreaFloorVisualCache.cs` — host/client cache of areaIds + tints; `TryGetAreaIdForWorldGrid`
+- `Assets/Scripts/SS3D/Systems/Area/AreaSentState.cs` — server: what clients were last told of the rooms, so an unchanged snapshot is not sent again
 - `Assets/Scripts/SS3D/Systems/Area/AreaDeviceTileResolver.cs` — wall-mount front-tile + floor-cache area resolve
 - `Assets/Scripts/SS3D/Systems/Area/AreaDevSettings.cs` — dev toggle (`SS3D → Dev → Areas → Show Area Gizmos`)
 - `Assets/Scripts/SS3D/Systems/Area/AreaDebugGizmoDrawer.cs` — Scene-view tile overlay, APC labels (host/server map only)
@@ -77,7 +78,11 @@ Per-consumer power gating and **area-scoped APC cell drain** via [electricity](e
 - **`TryResolveAreaIdForDevice` must not fall through to floor-cache on server miss:** live `TryGetAreaForDevice` already sticky-caches None. Falling through made unassigned devices pay registry + floor-cache forever. Server/host with `_map` returns false on miss; pure clients still use `FloorVisualCache`. Hit 2026-07-29.
 - **`GetAllAreas` must not allocate every electricity tick:** returning `new List` each call showed ~688 B under `CircuitsTick`/`AreaPower`. Cache until Register/Unregister/Clear. Hit 2026-07-29.
 
+- **Every wall lost sent the whole station's rooms again:** a wall or door coming or going floods the rooms again and ends in `NotifyAreaVisualsChanged`, which sent every room's name, profiles and tiles, though they had rarely changed. A bomb did that several times a frame, and each message made the client redo its lights and floor stripes: 10–14 ms of every frame of the blast. `AreaSentState` now sends a snapshot only when its contents changed, and the flood waits for an open `TileMutationBatch`. Send room data through it, and `Forget` it wherever clients are told to drop what they have. Hit 2026-12-24.
+
 ## Tests
+
+- `AreaSentStateTests` (EditMode): which snapshots go out again.
 
 - `LightProfileTests` and `AreaFloorVisualCacheTests` (EditMode): profile resolution, department defaults, the shared profile snapshot, fixture colour and the sodium view gate.
 

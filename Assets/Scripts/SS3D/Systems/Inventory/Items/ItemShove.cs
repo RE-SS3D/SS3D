@@ -63,7 +63,8 @@ namespace SS3D.Systems.Inventory.Items
             }
 
             float speed = ShoveRules.ItemSpeed(body.mass);
-            body.AddForce((direction * speed) + (Vector3.up * (speed * ShoveRules.ItemLift)), ForceMode.VelocityChange);
+            Vector3 change = (direction * speed) + (Vector3.up * (speed * ShoveRules.ItemLift));
+            _item.ServerLaunch(body.linearVelocity + change, body.angularVelocity);
         }
 
         private static bool IsLoose(Item item) => item.Holder.Kind == HolderKind.None;

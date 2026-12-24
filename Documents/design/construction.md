@@ -110,7 +110,7 @@ Without this, patching a hull hole would save nobody without a suit for the rest
 
 A window blocks movement and air and lets light and sight through. Plain glass only; reinforced windows are out of scope (§14).
 
-**A broken dual-grid window leaves its frame** (owner, 2026-12-05; maps tagged for the experimental dual-grid walls only). Its glass and its frame take damage separately, by where a hit lands (`explosives-destruction.md` §3). When the glass breaks, the empty frame stays: it still blocks movement, but air passes, so the room vents through it. This is SS13's broken window that leaves its grille behind. Glass sheets on a plain frame glaze it again, the girder's step at the girder's cost. A reinforced frame can't be glazed, since nothing builds a reinforced window; it is cut away instead (§9). On classic maps a window still breaks whole.
+**A broken dual-grid window leaves its frame** (owner, 2026-12-05; on the dual-grid walls, which every map uses since 2026-12-24). Its glass and its frame take damage separately, by where a hit lands (`explosives-destruction.md` §3). When the glass breaks, the empty frame stays: it still blocks movement, but air passes, so the room vents through it. This is SS13's broken window that leaves its grille behind. Glass sheets on a plain frame glaze it again, the girder's step at the girder's cost. A reinforced frame can't be glazed, since nothing builds a reinforced window; it is cut away instead (§9). On classic maps a window still breaks whole.
 
 ## 8. Salvage
 
@@ -347,6 +347,7 @@ A paper engineering quick reference in the engineering closet is a possible late
 
 - **Doors.** Rebuilding or building a door needs electronics and access, which machine frames (§9a) don't cover. A destroyed door stays destroyed this pass
 - **Fabricators**: nothing prints boards or parts
+- **Making light floor tiles**, for later. They only come from prying up a light floor the map already has. /tg/ makes one from a glass sheet, five lengths of cable and an iron sheet (`code/datums/components/crafting/tiles.dm`)
 - **Repairing broken machines and furniture**: a broken one is built again (§9a, §9b)
 - **Eye damage from welding.** /tg/ hurts the eyes of anyone welding without protection (`tool_flash`). SS3D has no eye damage or blindness, so it waits for those, along with the welding mask and goggles that prevent it
 - **People doused in fuel**, whom /tg/'s lit welder sets alight. SS3D doesn't put fuel on people

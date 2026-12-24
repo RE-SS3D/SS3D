@@ -177,6 +177,15 @@ namespace SS3D.Systems.Entities.Dragging
         public static float ReelIn(float rope, float hold, float seconds) =>
             rope > hold ? Mathf.MoveTowards(rope, hold, ReelSpeed * seconds) : rope;
 
+        /// <summary>The fastest a rope pulls furniture along, m/s: a walk and the reeling in together, and a little to catch up.</summary>
+        public const float FurnitureCatchUpSpeed = 5f;
+
+        /// <summary>Held up this far behind where the rope would have it, m, a long piece squeezes through (<see cref="DeckSweep.Squeezing"/>) ...</summary>
+        public const float SqueezeLag = 0.45f;
+
+        /// <summary>... once it has been for this long, s: in a corner with room for it, it turns free sooner.</summary>
+        public const float SqueezeSeconds = 0.25f;
+
         /// <summary>
         /// How far a box reaches from its object's pivot toward <paramref name="toward"/> on the deck, m: its support distance
         /// that way (<paramref name="centreOffset"/> from the pivot, half-size <paramref name="extents"/>, world axes). A dragger

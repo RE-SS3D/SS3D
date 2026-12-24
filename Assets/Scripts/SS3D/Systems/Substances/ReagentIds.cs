@@ -13,5 +13,6 @@ namespace SS3D.Systems.Substances
         public const string CarbonDioxide = "carbon_dioxide";
         public const string WeldingFuel = "welding_fuel";
         public const string Oil = "oil";
+        public const string SpaceCleaner = "space_cleaner";
     }
 }

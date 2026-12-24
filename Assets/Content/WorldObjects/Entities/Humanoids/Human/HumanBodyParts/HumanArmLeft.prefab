@@ -404,7 +404,7 @@ MonoBehaviour:
   _asset: {fileID: 11400000, guid: 65ddb98ffcb07124ca3cf190d4697e17, type: 2}
   _name: human arm left
   _weight: 0
-  _sizeClass: 2
+  _sizeClass: 1
   _tooHeavyToLift: 0
   _maxStackSize: 1
   _initialStackCount: 1

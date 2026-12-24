@@ -1452,6 +1452,13 @@
             "EnDescription": "Red and grey checkered floor tile."
         },
         {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/Floors/Tiles/TileCarpetGrimy.asset",
+            "NameKey": "structures.floors.tiles.tile_carpet_grimy.name",
+            "DescriptionKey": "structures.floors.tiles.tile_carpet_grimy.desc",
+            "EnName": "Grimy Carpet",
+            "EnDescription": "Old green carpet, stained by years of boots."
+        },
+        {
             "AssetPath": "Assets/Content/Data/Examine/String/Structures/Floors/Tiles/TileDirt.asset",
             "NameKey": "structures.floors.tiles.tile_dirt.name",
             "DescriptionKey": "structures.floors.tiles.tile_dirt.desc",
@@ -1485,6 +1492,13 @@
             "DescriptionKey": "structures.floors.tiles.tile_kitchen.desc",
             "EnName": "Kitchen Floor Tile",
             "EnDescription": "White and grey checkered floor tile."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/Floors/Tiles/TileLight.asset",
+            "NameKey": "structures.floors.tiles.tile_light.name",
+            "DescriptionKey": "structures.floors.tiles.tile_light.desc",
+            "EnName": "Light Floor",
+            "EnDescription": "A floor panel with a light under it, wired to the room's lighting."
         },
         {
             "AssetPath": "Assets/Content/Data/Examine/String/Structures/Floors/Tiles/TilePlating.asset",

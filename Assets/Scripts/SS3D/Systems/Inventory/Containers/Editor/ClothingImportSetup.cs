@@ -140,6 +140,11 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             // An enclosed hood: it hides what the hardsuit helmet does (owner, 2026-12-18).
             new("RadiationHood", "RadiationGear", Slot.Head, "Radiation Hood", "A hood with radiation protective properties. The label reads, 'Made with lead. Please do not consume insulation.'",
                 occludesSlots: Cloth.HardsuitHelmetOccludedClothTypes, hidesFacialStyle: true),
+            // /tg/ suits/bio.dm and head/bio.dm, the janitor's: it keeps muck off and nothing else does yet (cleaning.md §3).
+            new("BiosuitJanitor", "Janitor", Slot.Outer, "Janitor's Bio Suit",
+                "A grey and purple suit that keeps the muck of the job off whoever wears it.", coversBody: true),
+            new("BiosuitJanitorHood", "Janitor", Slot.Head, "Janitor's Bio Hood", "A hood with a purple visor that keeps the muck off your face.",
+                occludesSlots: Cloth.HardsuitHelmetOccludedClothTypes, hidesFacialStyle: true),
             new("JumpsuitSyndicate", "Syndicate", Slot.Jumpsuit, "Tactical Turtleneck", "Black fatigues with red bands. Nobody on the crew wears these.", coversBody: true),
             new("ArmorVestSyndicate", "Syndicate", Slot.Outer, "Syndicate Armor Vest", "A black plate vest with shoulder guards.", Vest(12f, 5f, 160f)),
             new("ShoeSyndicateBoots", "Syndicate", Slot.Shoes, "Combat Boots", "A pair of black combat boots."),

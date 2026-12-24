@@ -32,10 +32,8 @@ namespace SS3D.Systems.Inventory.Containers
             Sprite takeIcon = Assets.Get<Sprite>(AssetDatabases.InteractionIcons, InteractionIcons.Take);
             Sprite openIcon = Assets.Get<Sprite>(AssetDatabases.InteractionIcons, InteractionIcons.Open);
 
-            StoreInteraction storeInteraction = new(attachedContainer)
-            {
-                Icon = takeIcon,
-            };
+            StoreInteraction storeInteraction = StoreInteraction.For(attachedContainer, interactionEvent);
+            storeInteraction.Icon = takeIcon;
 
             TakeFirstInteraction takeFirstInteraction = new(attachedContainer)
             {

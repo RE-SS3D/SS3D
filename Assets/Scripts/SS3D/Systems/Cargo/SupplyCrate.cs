@@ -240,6 +240,11 @@ namespace SS3D.Systems.Cargo
                     continue;
                 }
 
+                if (SupplyCrateSpawner.ServerStandBeside(reference, transform.position))
+                {
+                    continue;
+                }
+
                 Item packed = _storage != null ? items.SpawnItemInContainer(reference.Id, _storage) : null;
                 if (packed != null)
                 {

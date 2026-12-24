@@ -258,6 +258,7 @@ namespace SS3D.Systems.Inventory.Items
         {
             if (this.RefuseOnClient()) return;
             _drag.ServerSetDrag(this, drag, dragger, hand, _rigidbody);
+            StartWork();
         }
 
         /// <summary>
@@ -329,12 +330,12 @@ namespace SS3D.Systems.Inventory.Items
         {
             base.OnEnabled();
             SceneRegistry<Item>.Register(this);
-            Ticks = true;
+            IsLive = true;
         }
 
         protected override void OnDisabled()
         {
-            Ticks = false;
+            IsLive = false;
             SceneRegistry<Item>.Unregister(this);
             base.OnDisabled();
         }
@@ -423,22 +424,44 @@ namespace SS3D.Systems.Inventory.Items
             base.OnStopNetwork();
         }
 
-        /// <summary>Enabled, so it ticks: a plain flag, false once destroyed too, as asking the engine costs more.</summary>
-        internal bool Ticks { get; private set; }
+        /// <summary>Enabled: a plain flag, false once destroyed too, as asking the engine costs more.</summary>
+        internal bool IsLive { get; private set; }
 
-        /// <summary>Once a frame while enabled, in one loop (<see cref="ItemSubSystem"/>): an Update on each cost more.</summary>
-        internal virtual void Tick()
+        protected override void HandleInteractionBegun() => StartWork();
+
+        /// <summary>Has <see cref="ItemSubSystem"/> call <see cref="Work"/> every frame until there is nothing left to do.</summary>
+        private void StartWork()
+        {
+            if (SubSystems.TryGet(out ItemSubSystem items))
+            {
+                items.StartWork(this);
+            }
+        }
+
+        /// <summary>
+        /// Once a frame while an interaction or a drag is in progress, and not at all otherwise: a station's items lie still.
+        /// Returns whether there is more to do.
+        /// </summary>
+        internal bool Work()
         {
             UpdateInteractions();
 
             // A dragged item is an ordinary rigidbody pulled by its rope (ItemDrag), so the support checks below still apply.
             _drag.Tick(this, Time.deltaTime);
+            return HasInteractionsInProgress || _drag.InProgress;
+        }
 
+        /// <summary>Server: keeps a loose item in the station and its gravity right, a few times a second (<see cref="ItemSubSystem"/>).</summary>
+        internal void ServerCheckSupport()
+        {
             if (IsServerInitialized)
             {
-                _physics.ServerTick(this, _rigidbody);
+                _physics.ServerCheckSupport(this, _rigidbody);
             }
         }
+
+        /// <summary>Server: <see cref="SetHolder"/> put it somewhere, maybe where it already was.</summary>
+        protected virtual void HandleServerHolderSet() { }
 
         /// <summary>
         /// Loose items follow the same zero-g rule as ragdolls: gravity only over floor support.
@@ -544,7 +567,7 @@ namespace SS3D.Systems.Inventory.Items
         {
             // Pickup needs an empty hand; Add to stack is for the matching stack in hand. Drag (Ctrl+click), Shove (F, Harm)
             // and Drop on your own drag come after those, on a loose item: a plain click still picks the item up.
-            return ItemShove.Append(this, OpenStorage.InteractionsOn(this, _drag.CreateInteraction(this, interactionEvent)));
+            return ItemShove.Append(this, OpenStorage.InteractionsOn(this, _drag.CreateInteraction(this, interactionEvent), interactionEvent));
         }
 
         // this creates the base interactions for an item, in this case, the drop interaction
@@ -663,6 +686,7 @@ namespace SS3D.Systems.Inventory.Items
             }
 
             ItemPlacementApplier.Apply(this);
+            HandleServerHolderSet();
         }
 
         /// <summary>Server: sends the holder again, for a container that spawned after the item was stored in it.</summary>

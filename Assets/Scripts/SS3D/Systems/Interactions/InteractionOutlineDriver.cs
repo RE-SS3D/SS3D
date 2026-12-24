@@ -112,6 +112,16 @@ namespace SS3D.Systems.Interactions
                 return;
             }
 
+            if (source is Component held && held != null && held.TryGetComponent(out IAimMarker marker)
+                && marker.TryMark(current.gameObject, out bool ready))
+            {
+                // Looked at afresh once the tool is lowered.
+                _hasCachedOutlineState = false;
+                _activeOutlineView.SetState(ready ? InteractionOutlineView.OutlineState.AimReady
+                    : InteractionOutlineView.OutlineState.AimRefused);
+                return;
+            }
+
             float now = Time.unscaledTime;
             bool selectableChanged = !_hasCachedOutlineState;
             if (!selectableChanged && now < _nextOutlineEvalTime)

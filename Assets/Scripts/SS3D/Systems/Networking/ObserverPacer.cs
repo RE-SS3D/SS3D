@@ -48,6 +48,28 @@ namespace SS3D.Systems.Networking
         /// <summary>Whether an object now out of reach may go this tick.</summary>
         public bool TakeDrop() => _drops++ < DropsPerTick;
 
+        /// <summary>
+        /// The client looks out from this body from now on: it joined, respawned, died or came back. What stands close by is
+        /// sent at once and the rest of the station near it as a crossing is: all together it was 4,000 to 6,000 objects on
+        /// Firststation, 50 to 90 ms of one server tick for everybody. What doesn't depend on where the body is (ghosts) is
+        /// settled at once, so no ghost stays on the screen of someone who came back to life.
+        /// </summary>
+        public void Focus(ServerObjects objects, NetworkConnection viewer, Vector3 position)
+        {
+            _slice.Clear();
+            foreach (NetworkObject candidate in objects.Spawned.Values)
+            {
+                if (candidate != null && (candidate.NetworkObserver == null || !candidate.NetworkObserver.OnlyNearBody))
+                    _slice.Add(candidate);
+            }
+
+            _slice.Sort(RootsFirst);
+            objects.RebuildObservers(_slice, viewer);
+
+            _cell = null;
+            Tick(objects, viewer, position);
+        }
+
         /// <summary>Once a network tick, for the body a client looks out from.</summary>
         public void Tick(ServerObjects objects, NetworkConnection viewer, Vector3 position)
         {
@@ -93,6 +115,10 @@ namespace SS3D.Systems.Networking
                 end++;
             return end;
         }
+
+        // The order FishNet spawns in: an object before those in it, then by initialize order.
+        private static int RootsFirst(NetworkObject a, NetworkObject b) =>
+            a.IsNested != b.IsNested ? a.IsNested.CompareTo(b.IsNested) : a.GetInitializeOrder().CompareTo(b.GetInitializeOrder());
 
         private void Collect(ServerObjects objects, NetworkConnection viewer, Vector3 position, Vector2Int cell)
         {

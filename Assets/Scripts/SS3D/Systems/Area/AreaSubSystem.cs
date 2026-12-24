@@ -62,10 +62,12 @@ namespace SS3D.Systems.Area
         /// reflood to the next update so occupancy matches the post-clear world (same pitfall as atmos).
         /// </summary>
         private bool _pendingLiveBoundaryRecompute;
+        private readonly AreaSentState _sent = new();
 
         public override void OnStartServer()
         {
             base.OnStartServer();
+            _sent.Forget();
 
             TileSubSystem tileSubSystem = SubSystems.Get<TileSubSystem>();
             tileSubSystem.OnMapCreated += HandleTileMapCreated;
@@ -742,7 +744,8 @@ namespace SS3D.Systems.Area
 
         private void HandleUpdate(ref EventContext context, in UpdateEvent updateEvent)
         {
-            if (!_pendingLiveBoundaryRecompute)
+            // A big blast takes walls away over many frames: look at the rooms once, when it is done.
+            if (!_pendingLiveBoundaryRecompute || TileMutationBatch.IsOpen)
                 return;
 
             _pendingLiveBoundaryRecompute = false;
@@ -767,7 +770,9 @@ namespace SS3D.Systems.Area
                 return;
 
             RefloodAllAreaTilesPreservingMetadata();
-            NotifyAreaVisualsChanged();
+            // Painted rooms aren't flooded, and have already told everyone.
+            if (!HasAuthoredAreas)
+                NotifyAreaVisualsChanged();
         }
 
         private static bool ShouldRecomputeForOccupant(ITileOccupant occupant)
@@ -1170,49 +1175,16 @@ namespace SS3D.Systems.Area
                 return;
 
             SyncAreaNames();
-            var tintList = new List<(ushort areaId, bool hasTint, Color tint)>();
-            foreach (AreaRecord record in _registry.GetAllAreas())
-            {
-                tintList.Add((
-                    record.Id.Value,
-                    record.HasDepartmentalLightTint,
-                    record.DepartmentalLightTint));
-            }
-
-            var chunkList = new List<(Vector2Int chunkKey, ushort[] areaIds)>();
-            var rpcChunks = new List<SyncedChunkAreaIds>();
-            foreach (TileChunk chunk in _map.GetAllChunks())
-            {
-                ushort[] areaIds = chunk.CopyAreaIds();
-                if (areaIds == null)
-                    continue;
-
-                Vector2Int chunkKey = _map.GetKey(chunk.GetWorldPosition(0, 0));
-                chunkList.Add((chunkKey, areaIds));
-                rpcChunks.Add(new SyncedChunkAreaIds
-                {
-                    chunkKeyX = chunkKey.x,
-                    chunkKeyY = chunkKey.y,
-                    areaIds = areaIds,
-                });
-            }
-
-            FloorVisualCache.ReplaceAll(tintList, chunkList);
+            AreaSentState.ReadFloors(_map, _registry.GetAllAreas(), out var tints, out var chunks);
+            FloorVisualCache.ReplaceAll(tints, chunks);
             OnAreaVisualsDirty?.Invoke();
-
-            var rpcTints = new SyncedAreaTint[tintList.Count];
-            for (int i = 0; i < tintList.Count; i++)
+            if (_sent.TakeFloors(tints, chunks))
             {
-                (ushort areaId, bool hasTint, Color tint) = tintList[i];
-                rpcTints[i] = new SyncedAreaTint
-                {
-                    areaId = areaId,
-                    hasTint = hasTint,
-                    tint = tint,
-                };
+                RpcSyncAreaFloorVisuals(
+                    tints.Select(t => new SyncedAreaTint { areaId = t.areaId, hasTint = t.hasTint, tint = t.tint }).ToArray(),
+                    chunks.Select(c => new SyncedChunkAreaIds
+                        { chunkKeyX = c.chunkKey.x, chunkKeyY = c.chunkKey.y, areaIds = c.areaIds }).ToArray());
             }
-
-            RpcSyncAreaFloorVisuals(rpcTints, rpcChunks.ToArray());
 
             SyncAreaProfiles();
         }
@@ -1233,7 +1205,8 @@ namespace SS3D.Systems.Area
             string[] ambience = records.Select(record => record.EffectiveAmbienceProfileId ?? string.Empty).ToArray();
             string[] lighting = records.Select(record => record.EffectiveLightProfileId ?? string.Empty).ToArray();
             ApplyAreaProfiles(ids, ambience, lighting);
-            RpcSyncAreaProfiles(ids, ambience, lighting);
+            if (_sent.TakeProfiles(ids, ambience, lighting))
+                RpcSyncAreaProfiles(ids, ambience, lighting);
         }
 
         [ObserversRpc(BufferLast = true)]
@@ -1262,7 +1235,8 @@ namespace SS3D.Systems.Area
                 names[i++] = record.DisplayName;
             }
             FloorVisualCache.ReplaceNames(ids, names);
-            RpcSyncAreaNames(ids, names);
+            if (_sent.TakeNames(ids, names))
+                RpcSyncAreaNames(ids, names);
         }
 
         [ObserversRpc(BufferLast = true)]
@@ -1295,8 +1269,7 @@ namespace SS3D.Systems.Area
                 }
             }
 
-            FloorVisualCache.ReplaceAll(tintList, chunkList);
-            OnAreaVisualsDirty?.Invoke();
+            FloorVisualCache.ReplaceAll(tintList, chunkList); // raises OnAreaVisualsDirty (OnStartClient)
         }
 
         [Serializable]

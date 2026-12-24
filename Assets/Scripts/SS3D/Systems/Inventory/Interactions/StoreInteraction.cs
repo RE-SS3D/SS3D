@@ -9,7 +9,7 @@ using UnityEngine;
 
 namespace SS3D.Systems.Inventory.Interactions
 {
-    public sealed class StoreInteraction : IInteraction, IPlaceInteraction, IClientInteractionSource
+    public class StoreInteraction : IInteraction, IPlaceInteraction, IClientInteractionSource
     {
         public string Name;
         public Sprite Icon;
@@ -19,6 +19,16 @@ namespace SS3D.Systems.Inventory.Interactions
         {
             _attachedContainer = attachedContainer;
         }
+
+        /// <summary>
+        /// Storing what the source of <paramref name="interactionEvent"/> holds: in the menu only when that is
+        /// <see cref="INotStoredByClick"/>, so a click opens the container instead, and when the source is the hand itself:
+        /// the HUD's own clicks store by <see cref="ItemStorage.TryFindStoreTarget"/>.
+        /// </summary>
+        public static StoreInteraction For(AttachedContainer container, InteractionEvent interactionEvent) =>
+            interactionEvent != null && (interactionEvent.Source is Hand || interactionEvent.Source.GetComponent<INotStoredByClick>() != null)
+                ? new MenuOnlyStoreInteraction(container)
+                : new StoreInteraction(container);
 
         /// <summary>
         /// One above View/Open/Take (25): Store is only viable with an item in hand that fits, and
@@ -71,7 +81,7 @@ namespace SS3D.Systems.Inventory.Interactions
                 return false;
             }
 
-            Item item = interactionEvent.Source.GetComponent<Item>();
+            Item item = source is Hand hand ? hand.ItemInHand : source.GetComponent<Item>();
 
             if (!item)
             {
@@ -102,6 +112,15 @@ namespace SS3D.Systems.Inventory.Interactions
             }
 
             return false;
+        }
+    }
+
+    /// <summary>The store entry that a plain click never runs, for an item that is <see cref="INotStoredByClick"/>.</summary>
+    public sealed class MenuOnlyStoreInteraction : StoreInteraction, IMenuOnlyInteraction
+    {
+        public MenuOnlyStoreInteraction(AttachedContainer attachedContainer)
+            : base(attachedContainer)
+        {
         }
     }
 }

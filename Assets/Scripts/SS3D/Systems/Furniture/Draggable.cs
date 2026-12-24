@@ -29,6 +29,10 @@ public class Draggable : NetworkActor, IInteractionTarget, IGameObjectProvider, 
     [SerializeField]
     private Transform _dragger;
 
+    [SerializeField]
+    [Tooltip("A long piece on wheels: it swings its nearer end toward the pull, as /tg/ turns what is pulled, instead of keeping its facing.")]
+    private bool _turnsToPull;
+
     /// <summary>The dragging body. Replicated so every peer's <see cref="DragRegistry"/> knows who drags what.</summary>
     private readonly SyncVar<NetworkObject> _draggerObject = new();
 
@@ -168,25 +172,28 @@ public class Draggable : NetworkActor, IInteractionTarget, IGameObjectProvider, 
         _draggerObject.OnChange += OnDraggerObjectChanged;
     }
 
+    /// <summary>Server: it slides from a shove, while nobody drags it.</summary>
+    private void HandleUpdate(ref EventContext context, in UpdateEvent e)
+    {
+        if (!IsServerInitialized || Dragged)
+            return;
+
+        bool sliding = ServerSliding;
+        _shove?.Tick(Time.deltaTime);
+        if (sliding && !ServerSliding)
+            ServerCameToRest?.Invoke();
+    }
+
     /// <summary>
     /// The object trails on the rope (Decision 12) and never passes through walls, windows or closed door leaves: each
     /// step sweeps its colliders' box along the move and stops at the first hit (furniture map Pitfalls). The server runs
-    /// the end rules here too (Decision 13). Not dragged, it may be sliding from a shove.
+    /// the end rules here too (Decision 13). In LateUpdate, for the dragger's root is only where it is drawn from then on: in
+    /// Update it is a step ahead on the frames with a tick, which shook the furniture.
     /// </summary>
-    private void HandleUpdate(ref EventContext context, in UpdateEvent e)
+    private void LateUpdate()
     {
-        if (!IsServerInitialized)
+        if (!IsServerInitialized || !Dragged)
             return;
-
-        if (!Dragged)
-        {
-            bool sliding = ServerSliding;
-            _shove?.Tick(Time.deltaTime);
-            if (sliding && !ServerSliding)
-                ServerCameToRest?.Invoke();
-
-            return;
-        }
 
         if (_rope.Advance(transform, _dragger, Time.deltaTime) != DragEndReason.None)
             ApplyDrag(false, null);
@@ -248,6 +255,6 @@ public class Draggable : NetworkActor, IInteractionTarget, IGameObjectProvider, 
             return;
         }
 
-        _rope.Begin(transform, _dragger);
+        _rope.Begin(transform, _dragger, _turnsToPull);
     }
 }

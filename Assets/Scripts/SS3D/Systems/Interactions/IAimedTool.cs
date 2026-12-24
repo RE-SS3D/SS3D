@@ -16,4 +16,14 @@ namespace SS3D.Systems.Interactions
         /// <summary>Server: its holder turned what it does, or, with <paramref name="flip"/>, mirrored it.</summary>
         void ServerTurn(bool flip);
     }
+
+    /// <summary>
+    /// An aimed tool that marks what it points at (the light replacer): while it is aimed, the hover outline
+    /// (<see cref="InteractionOutlineDriver"/>) is green where a click would work and red where it wouldn't, in place of its own.
+    /// </summary>
+    public interface IAimMarker
+    {
+        /// <summary>Owner: whether <paramref name="hovered"/> is marked now, and if so whether a click works on it.</summary>
+        bool TryMark(GameObject hovered, out bool ready);
+    }
 }

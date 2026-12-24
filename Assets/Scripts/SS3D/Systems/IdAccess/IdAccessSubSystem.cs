@@ -197,6 +197,7 @@ namespace SS3D.Systems.IdAccess
                 "Engineer" => Department.Engineering,
                 "Doctor" => Department.Medical,
                 "Bartender" => Department.Service,
+                "Janitor" => Department.Service,
                 "Captain" => Department.Command,
                 "Head of Personnel" => Department.Command,
                 _ => Department.None,

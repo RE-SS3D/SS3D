@@ -103,6 +103,7 @@ namespace SS3D.Systems.Tile.MapImport
                 {
                     onProgress?.Invoke("Clearing map…");
                     map.Clear();
+                    ExperimentalWallRules.UseDualGrid(map);
                     if (hasElectricity)
                         electricity.ClearRegisteredDevices();
                     if (yieldFrames)
@@ -112,13 +113,15 @@ namespace SS3D.Systems.Tile.MapImport
                 int sinceYield = 0;
                 int cellIndex = 0;
                 int cellTotal = plan.Cells.Count;
+                bool dualGrid = map.Tags.Has(ExperimentalWallRules.MapTag);
 
                 foreach (MapImportCellPlan cell in plan.Cells)
                 {
                     cellIndex++;
                     foreach (MapImportPlacement placement in cell.Placements)
                     {
-                        if (tileSystem.GetAsset(placement.SoName) is not TileObjectSo so)
+                        // The type map names the classic walls; the map's own set stands in for them.
+                        if (tileSystem.GetAsset(ExperimentalWallRules.ForMap(placement.SoName, dualGrid)) is not TileObjectSo so)
                         {
                             result.MissingAssets++;
                             Log.Warning(typeof(MapImportApplier),
