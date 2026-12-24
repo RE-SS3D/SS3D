@@ -20,6 +20,7 @@
 #undef cortao_seed
 #undef cortao_hash
 #include "CortaoCommon.hlsl"
+#include "Assets/Content/Resources/Vision/VisionHidden.hlsl"
 
 // 24x24x16 occluder table for 16 rays (CortaoOccluderTable.cs), one uint per
 // texel, indexed by hand: SM5 has no integer texture sampling.
@@ -30,6 +31,10 @@ StructuredBuffer<uint> _CortaoOccluderTable;
 Texture2D<float> _CortaoPackedData;
 SamplerState sampler_PointClamp;
 RWTexture2D<float> _CortaoOcclusionOutput;
+// The field of view's mask, at screen resolution (VisionMaskRenderPass): 0 is painted black afterwards.
+Texture2D<float> _CortaoSightMask;
+// Screen pixels the filter, blur and upsample read around a pixel; 0 without a mask.
+int _CortaoSightReach;
 
 uint _CortaoPackedResolution;
 uint _CortaoRandomSeed;
@@ -87,6 +92,24 @@ uint2 CortaoDeinterleave(uint index)
     return p;
 }
 
+// Whether nothing within the blur's reach is in sight, so no pixel that shows can tell. Nine reads, nothing beside
+// the rays they save. They stand a whole reach apart, so a seen strip narrower than that can fall between them:
+// its occlusion is then only blurred with unoccluded neighbours.
+bool CortaoIsOutOfSight(int2 pixelCoords)
+{
+    int2 pixel = CortaoInputPixel(pixelCoords);
+    int2 last = CortaoInputPixel(int2(cortao_getResolution(_CortaoPackedResolution)) - 1);
+    float seen = 0.0;
+    [unroll]
+    for (int i = 0; i < 9; i++)
+    {
+        int2 offset = int2(i % 3 - 1, i / 3 - 1) * _CortaoSightReach;
+        seen = max(seen, _CortaoSightMask.Load(int3(clamp(pixel + offset, 0, last), 0)));
+    }
+
+    return _CortaoSightReach > 0 && seen < VISION_HIDDEN_BELOW;
+}
+
 void CortaoMainPassEntry(uint2 groupId, uint localIndex)
 {
     uint2 pixelCoords = groupId * uint2(16, 16) + CortaoDeinterleave(localIndex);
@@ -96,6 +119,11 @@ void CortaoMainPassEntry(uint2 groupId, uint localIndex)
     if (pixelCoords.x < resolution.x && pixelCoords.y < resolution.y)
     {
         _CortaoOcclusionOutput[pixelCoords] = 1.0;
+        [branch]
+        if (CortaoIsOutOfSight(int2(pixelCoords)))
+        {
+            return;
+        }
     }
 
     CORTAOMainPassParameters parameters;

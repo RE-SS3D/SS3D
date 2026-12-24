@@ -17,6 +17,8 @@ Shader "Vision/VisionComposite"
         HLSLINCLUDE
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 
+        #include "VisionHidden.hlsl"
+
         TEXTURE2D_X(_MainTex);
         SAMPLER(sampler_MainTex);
         TEXTURE2D(_VisionMaskTex);
@@ -119,7 +121,7 @@ Shader "Vision/VisionComposite"
             {
                 float2 uv = SampleUV(input.uv);
                 half mask = SAMPLE_TEXTURE2D(_VisionMaskTex, sampler_VisionMaskTex, uv).r;
-                if (mask < 0.002)
+                if (mask < VISION_HIDDEN_BELOW)
                     return half4(0.0, 0.0, 0.0, 1.0);
 
                 half soft = saturate(SAMPLE_TEXTURE2D(_VisionBlurTex, sampler_VisionBlurTex, uv).r);
@@ -147,7 +149,7 @@ Shader "Vision/VisionComposite"
                 float2 uv = SampleUV(input.uv);
                 half mask = SAMPLE_TEXTURE2D(_VisionMaskTex, sampler_VisionMaskTex, uv).r;
                 half soft = saturate(SAMPLE_TEXTURE2D(_VisionBlurTex, sampler_VisionBlurTex, uv).r);
-                half seen = mask < 0.002 ? 0.0 : min(mask, soft);
+                half seen = mask < VISION_HIDDEN_BELOW ? 0.0 : min(mask, soft);
                 half4 color = SAMPLE_TEXTURE2D_X(_MainTex, sampler_MainTex, uv);
                 half meson = SAMPLE_TEXTURE2D(_VisionMesonTex, sampler_VisionMesonTex, uv).r;
                 half3 result = (color.rgb * LensTint * seen) + (MesonGreen * meson * (1.0 - seen));

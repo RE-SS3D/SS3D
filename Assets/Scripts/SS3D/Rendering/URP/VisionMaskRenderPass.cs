@@ -8,35 +8,43 @@ using UnityEngine.Rendering.Universal;
 namespace SS3D.Rendering.URP
 {
     /// <summary>
-    /// Fullscreen pass: scene depth → R8 visibility mask (1 seen, 0 hidden) at full resolution.
+    /// Fullscreen pass: scene depth → R8 visibility mask (1 seen, 0 hidden) at full resolution. It runs as soon as the depth
+    /// prepass is done, so the station shaders and the ambient occlusion can leave out what the composite paints black.
     /// </summary>
     public sealed class VisionMaskRenderPass : ScriptableRenderPass
     {
         static readonly int InvViewProjId = Shader.PropertyToID("_PlayerCameraInvViewProj");
         static readonly int EntityLayerId = Shader.PropertyToID("_VisionEntityLayer");
+        static readonly int SightMaskId = Shader.PropertyToID("_SS3DSightMask");
+        static readonly int SightMaskOnId = Shader.PropertyToID("_SS3DSightMaskOn");
         static readonly int UseRenderingLayersId = Shader.PropertyToID("_VisionUseRenderingLayers");
 
         readonly Material _maskMaterial;
-        VisionRendererFeature _feature;
         bool _debugToScreen;
 
         public VisionMaskRenderPass(Material maskMaterial)
         {
             _maskMaterial = maskMaterial;
-            renderPassEvent = RenderPassEvent.BeforeRenderingPostProcessing;
             profilingSampler = new ProfilingSampler("Vision Mask");
             ConfigureInput(ScriptableRenderPassInput.Depth);
         }
 
-        public void Setup(VisionRendererFeature feature, bool debugToScreen)
+        public void Setup(bool debugToScreen)
         {
-            _feature = feature;
             _debugToScreen = debugToScreen;
+            // The debug picture goes over the finished scene.
+            renderPassEvent = debugToScreen ? RenderPassEvent.BeforeRenderingPostProcessing : RenderPassEvent.AfterRenderingPrePasses;
         }
+
+        /// <summary>
+        /// Whether the station shaders leave out what the mask has black. Every camera sets it for itself, off first: a
+        /// preview or a picture of the map would otherwise be cut by the player's mask.
+        /// </summary>
+        public static void SetInUse(bool inUse) => Shader.SetGlobalFloat(SightMaskOnId, inUse ? 1f : 0f);
 
         public override void RecordRenderGraph(RenderGraph renderGraph, ContextContainer frameData)
         {
-            if (_maskMaterial == null || _feature == null || !VisionRenderContext.Enabled)
+            if (_maskMaterial == null || !VisionRenderContext.Enabled)
                 return;
 
             UniversalResourceData resourceData = frameData.Get<UniversalResourceData>();
@@ -72,7 +80,8 @@ namespace SS3D.Rendering.URP
             };
 
             TextureHandle maskTexture = renderGraph.CreateTexture(maskDesc);
-            _feature.MaskTexture = maskTexture;
+            frameData.GetOrCreate<VisionMaskData>().Mask = maskTexture;
+            SetInUse(!_debugToScreen);
 
             RenderGraphUtils.BlitMaterialParameters blitParams = new(
                 resourceData.activeColorTexture,
@@ -82,6 +91,7 @@ namespace SS3D.Rendering.URP
 
             using (var builder = renderGraph.AddBlitPass(blitParams, passName: "Vision Mask", returnBuilder: true))
             {
+                builder.SetGlobalTextureAfterPass(maskTexture, SightMaskId);
                 builder.UseTexture(resourceData.cameraDepthTexture, AccessFlags.Read);
                 if (useRenderingLayers)
                     builder.UseTexture(renderingLayers, AccessFlags.Read);
