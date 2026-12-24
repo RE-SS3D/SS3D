@@ -149,8 +149,8 @@ namespace SS3D.Systems.Entities
         }
 
         /// <summary>
-        /// Server: the tiles around a body are sent to the player in it, at once: waiting for the body to cross a tile left a new
-        /// player looking at an empty map.
+        /// Server: the tiles around a body are sent to the player in it, the nearest at once and the rest over the next ticks
+        /// (<see cref="ObserverPacer.Focus"/>): waiting for the body to cross a tile left a new player looking at an empty map.
         /// </summary>
         public void ServerFocus(NetworkConnection player, Entity body)
         {
@@ -163,7 +163,7 @@ namespace SS3D.Systems.Entities
             player.SetFirstObject(body.NetworkObject);
             if (ServerManager.Objects != null)
             {
-                ServerManager.Objects.RebuildObservers(player, timedOnly: false);
+                body.ObserverPacer.Focus(ServerManager.Objects, player, body.transform.position);
             }
         }
 

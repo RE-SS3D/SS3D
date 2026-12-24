@@ -1,4 +1,5 @@
-﻿using FishNet.Connection;
+﻿using FishNet.Component.Observing;
+using FishNet.Connection;
 using FishNet.Documenting;
 using FishNet.Managing.Server;
 using FishNet.Object;
@@ -270,6 +271,9 @@ namespace FishNet.Observing
                     _timedConditions.Add(timedCondition);
                 }
 
+                // SS3D patch: see OnlyNearBody.
+                OnlyNearBody = !_hasNormalConditions && _timedConditions.Exists(condition => condition is GridCondition);
+
                 //Store caches.
                 CollectionCaches<ObserverCondition>.Store(nonTimedConditions);
                 CollectionCaches<ObserverCondition>.Store(timedConditions);
@@ -286,6 +290,12 @@ namespace FishNet.Observing
 
             _initialized = true;
         }
+
+        /// <summary>
+        /// SS3D patch: true when a connection sees this object only near its first object (a <see cref="GridCondition"/> and no
+        /// normal conditions), so one without a body can't see it and needs no asking: nearly all of a station's objects.
+        /// </summary>
+        public bool OnlyNearBody { get; private set; }
 
         /// <summary>
         /// Returns a condition if found within Conditions.
