@@ -3,32 +3,32 @@ name: Hunger and eating
 overview: Humans get hungry over a shift, walk slower for it, and eat food in bites to fix it. A server-side HungerController on the health tick, an EdibleItemExtension and Eat verb on food, a speed factor in the movement step, and the HUD's unused hunger alert.
 todos:
   - id: hunger-rules
-    content: "blind — Systems/Hunger/HungerRules.cs, pure: constants, the stage for a value, the speed factor for a stage, Tick, Eat and the full lock. HungerRulesTests with it (Tests below)"
-    status: pending
+    content: "blind — Systems/Hunger/HungerState.cs, pure: constants, the stage for a value, the speed factor for a stage, Tick, Eat and the full lock. HungerStateTests with it (Tests below)"
+    status: completed
   - id: hunger-controller
-    content: "blind — Systems/Hunger/HungerController.cs, a NetworkActor and IHealthEffectModifier: server value, SyncVars for the stage and the full flag, Changed event, stage lines to the owner. ServerEat, ServerSet, ServerClear"
-    status: pending
+    content: "blind — Systems/Hunger/HungerController.cs, a NetworkActor and IHealthEffectModifier: server value, a SyncVar for the stage, Changed event, stage lines to the owner. ServerTryEat, ServerSet"
+    status: completed
   - id: speed-factor
     content: "blind — HumanoidLivingController.HungerSpeedFactor, multiplied into WorldSpeedPerGaitFor and LocomotionPlaybackRate; 1 while Downed"
-    status: pending
+    status: completed
   - id: edible-and-eat
     content: "blind — Systems/Hunger/EdibleItemExtension.cs (an IInteractionTarget on the food) and EatInteraction.cs (INarratedInteraction, IHoldRepeatInteraction). Examine line for bitten food"
-    status: pending
+    status: completed
   - id: action-lines
     content: "blind — keys and English templates in ActionMessageKeys: the bite, too full, and the five stage lines of hunger.md §5; Examine table entries"
-    status: pending
+    status: completed
   - id: hud-alert
     content: "blind — first move MainHudSubSystem's alert refresh, funnel and cue into an AlertStackPresenter class (class size), then add HungerController.Changed as a source and Hunger to AlertStackMapping"
-    status: pending
+    status: completed
   - id: admin
     content: "blind — HealCommand and the admin inspector's full heal set hunger to 0; a `hunger` console command reads and sets it, for hand tests"
-    status: pending
+    status: completed
   - id: human-recipe
     content: "rig — HungerPrefabSetup.Wire (tier B, as BodyReagentsPrefabSetup) registered on HumanPrefabRecipes; run Run All Human Prefab Recipes and check that Human.prefab's diff is only the new component"
-    status: pending
+    status: completed
   - id: food-prefabs
     content: "rig — add EdibleItemExtension to DonkPocket (2 × 5) and Banana (2 × 3, leaves BananaPeel) in the Editor, not by a recipe"
-    status: pending
+    status: completed
   - id: eat-sound
     content: "rig — /tg/'s sound/items/eatfood.ogg, imported and credited the way the other /tg/ sounds were; registered by the audio recipe"
     status: pending
@@ -37,7 +37,7 @@ todos:
     status: pending
   - id: docs
     content: "blind — new system map systems/hunger.md, INDEX rows, entities and main HUD maps, catalog CHF2 to partial or done, slice L6 detail, regenerate roadmap and wishlist"
-    status: pending
+    status: completed
   - id: hand-test
     content: "rig — owner: the three speeds feel like a nudge, a hardsuit plus very hungry is bearable, eating feels like drinking"
     status: pending
@@ -50,14 +50,14 @@ Implements [hunger.md](../design/hunger.md) §2–§5. Catalog row CHF2 in slice
 ## Shape
 
 ```
-HungerRules (pure) ← HungerController (Human root) → HumanoidLivingController: speed, feet
-                          ↑ ServerEat            → AlertStackPresenter: HUD alert
+HungerState (pure) ← HungerController (Human root) → HumanoidLivingController: speed, feet
+                          ↑ ServerTryEat          → AlertStackPresenter: HUD alert
 EatInteraction ← EdibleItemExtension (food prefab)
 ```
 
 `Systems/Hunger` may use Health, Inventory, Interactions and ActionMessages. **It never uses `SS3D.Systems.Entities`**: Entities reads the speed factor, and a `using` back would add a folder cycle (`SystemsFolderCycleTests`, ratchet at 50). Ownership comes from `IsOwner`, not from the entity.
 
-## Rules (`HungerRules`)
+## Rules (`HungerState`)
 
 | Constant | Value |
 |---|---|
@@ -74,7 +74,7 @@ EatInteraction ← EdibleItemExtension (food prefab)
 ## Controller
 
 - **The clock is the health tick.** `ApplyTick` runs once a second (`HealthConstants.TickIntervalSeconds`) and already stops for the dead and for a body in stasis (`HumanHealthController.HandleHealthTick`), which covers the pauses of §2 that exist today. It changes no pool.
-- **What syncs:** the stage (a byte enum) and `IsFull`, both of which change a handful of times a round. The number stays on the server; nobody is shown it.
+- **What syncs:** the stage (a byte enum), which changes a handful of times a round. Whether the body is full is checked on the server when it bites, so that and the number stay on the server; nobody is shown it.
 - **`Changed` is raised by hand on the server as well as from `OnChange`**: `HumanHealthController.PublishSnapshot` notes that FishNet may not invoke `OnChange` on a host. Guard against raising it twice.
 - **No `RequireComponent`** on the health controller, for the reason `BodyRadiation` gives (`OfflineHumanoid` strips preview bodies).
 - Stage lines go to the owner only, when the stage gets worse and when eating brings it back to not hungry. Eating from very to moderately hungry says nothing.
@@ -109,7 +109,7 @@ The alert cue plays when the alert appears, not when it turns critical. That is 
 
 ## Verification
 
-- **EditMode, `HungerRulesTests`:** each threshold from both sides; 30 minutes from neutral to very hungry and no further; eating stops at -10; full refuses until exactly 0; stopping at -9 isn't full; eating keeps the seconds already counted; a speed for each stage.
+- **EditMode, `HungerStateTests`:** each threshold from both sides; 30 minutes from neutral to very hungry and no further; eating stops at -10; full refuses until exactly 0; stopping at -9 isn't full; eating keeps the seconds already counted; a speed for each stage.
 - **PlayMode, `HungerScenarios`:** set hunger to 30, walk and measure 0.8 of the normal pace; eat a donk pocket in two bites and see it gone and the stage changed; eat a banana and hold its peel; a full body is refused and keeps its food; a dead body and one on a stasis bed don't get hungrier.
 - **Remote client**, by hand (testing philosophy rule 4: no new MPPM pair): the client goes hungry, sees its alert, walks slower without rubber-banding, and eats; the host sees its feet match its pace.
 - **Commands:** `Testing/ui/validate.sh --steps compile,editmode,scenarios:Hunger`, with `Hunger` added to `TestCategories` for `HungerScenarios`. Then `python -I -B Tools/ci/class_size.py --base upstream/develop` and the same for `growth_check.py`.

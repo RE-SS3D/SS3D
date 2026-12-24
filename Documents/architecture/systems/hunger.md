@@ -1,0 +1,49 @@
+> Code paths: Assets/Scripts/SS3D/Systems/Hunger/
+> Entry points: HungerController, EdibleItemExtension, EatInteraction
+> Status: partial
+> Verified: 442f796e7 — 2026-12-24
+
+# Hunger
+
+## Overview
+
+Humans get hungrier by a point a minute and walk slower for it in three steps; food is eaten in bites to fix it ([hunger.md](../../design/hunger.md)). The server keeps the number and steps it on the health tick, so it stops for the dead and in stasis. Peers learn only the stage. Built: hunger, the donk pocket and the banana. Not built: cooking, thirst, any other penalty, an eating sound.
+
+## Start here
+
+- `Systems/Hunger/HungerState.cs` — every rule and number (scale, pace, stages, speeds, full), pure
+- `Systems/Hunger/HungerController.cs` — on `Human.prefab`; an `IHealthEffectModifier`, the synced stage, the lines to its owner
+- `Systems/Hunger/EdibleItemExtension.cs` — makes an item food: nutrition a bite, bites, what it leaves in the hand
+- `Systems/Hunger/EatInteraction.cs` — the Eat verb, a repeating use-key verb like `DrinkInteraction`
+- `Systems/Entities/Humanoid/HumanoidLivingController.cs` — `HungerSpeedFactor`, in the step's speed and in `LocomotionPlaybackRate`
+- `UI/MainHud/AlertStackPresenter.cs` — feeds the HUD's alert stack from health and hunger
+- `Systems/Entities/Editor/HungerPrefabSetup.cs` — puts the controller on the human (**Run All Human Prefab Recipes**)
+
+## Extension points
+
+- **New food:** add `EdibleItemExtension` to the item's prefab in the Editor and set its bites and nutrition (one point is a minute). No recipe.
+- **Retune:** the constants in `HungerState`; `SecondsPerPoint` is the pace.
+- **Another penalty:** read `HungerController.Stage`. The design wants the owner to agree each one first (hunger.md §9).
+- **Testing by hand:** the console's `hunger me 30`; `heal` and the inspector's Heal all bring it back to 0.
+
+## Pitfalls
+
+- **Never use `SS3D.Systems.Entities` here:** Entities reads the speed factor, so it would add a folder cycle (`SystemsFolderCycleTests`).
+- **An alert that only follows the health snapshot never shows on a healthy body:** the snapshot doesn't change with hunger, so the HUD listens to `HungerController.Changed` too. `Changed` is raised by the server's own write, as FishNet may not call `OnChange` there.
+- **A line about the last bite can't name the food:** the narration is read after the item is deleted, so it has a line of its own.
+- **Bites taken aren't saved:** bitten food loads whole from a map save.
+
+## Tests
+
+- EditMode `HungerStateTests`: stages, pace, full, and that the shipped prefabs carry the components.
+- PlayMode `HungerScenarios` (`scenarios:Hunger`): hunger from the health tick, gait and HUD, bites, the peel, a full body refused.
+
+## Depends on / Used by
+
+- **Depends on:** [health](health.md) (the tick, Downed), [inventory](inventory.md) (hands, item spawning), [action-messages](action-messages.md), [examine](examine.md)
+- **Used by:** [entities](entities.md) (speed), the main HUD ([inventory](inventory.md)), [admin-inspector](admin-inspector.md) and [ingame-console](ingame-console.md) (heal, `hunger`)
+
+## Related docs
+
+- Design: [hunger.md](../../design/hunger.md); plan: [hunger.plan.md](../../plans/hunger.plan.md)
+- [INDEX.md](../INDEX.md)

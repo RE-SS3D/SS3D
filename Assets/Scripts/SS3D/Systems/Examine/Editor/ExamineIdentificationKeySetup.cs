@@ -38,6 +38,7 @@ namespace SS3D.Systems.Examine.Editor
             UpsertEntry(englishTable, ExamineSealKeys.Intact, ExamineSealKeys.IntactFallback);
             UpsertEntry(englishTable, ExamineSealKeys.Breached, ExamineSealKeys.BreachedFallback);
             UpsertEntry(englishTable, ExamineTankKeys.Fill, ExamineTankKeys.FillFallback);
+            UpsertEntry(englishTable, ExamineFoodKeys.Bitten, ExamineFoodKeys.BittenFallback);
             // Job clothing (ClothingImportSetup.Garments).
             UpsertEntry(englishTable, "items.clothing.jumpsuit_captain.name", "Captain's Jumpsuit");
             UpsertEntry(englishTable, "items.clothing.jumpsuit_captain.desc", "A navy jumpsuit with gold trim, cut for whoever is in charge.");

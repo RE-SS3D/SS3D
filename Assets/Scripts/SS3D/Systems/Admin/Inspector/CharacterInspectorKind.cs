@@ -6,6 +6,7 @@ using SS3D.Core;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Health;
+using SS3D.Systems.Hunger;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.PlayerControl;
@@ -151,6 +152,11 @@ namespace SS3D.Systems.Admin.Inspector
             section.Action(HealKey, "Heal all", () =>
             {
                 HealthAdmin.ServerHealAll(health);
+                if (health.TryGetComponent(out HungerController hunger))
+                {
+                    hunger.ServerSet(HungerState.Neutral);
+                }
+
                 return "Healed fully";
             }, disabledReason: dead ? "Dead" : null).WithIcon("medkit").AsPrimary();
             InspectBodies.Remains(section, health.GetComponent<Entity>());

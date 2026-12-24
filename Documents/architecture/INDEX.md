@@ -43,7 +43,7 @@ One row per gameplay domain that has, or should eventually have, a design doc. A
 | gravity | [gravity](../design/gravity.md) | [zero-g-liquid](../plans/zero-g-liquid.plan.md) — in-progress; the rest built without an effort | [gravity](systems/gravity.md) — partial |
 | hacking-interface | [hacking-interface](../design/hacking-interface.md) | `Systems/Engineering/` (wire panel, first pass); [engineering-tools](../plans/engineering-tools.plan.md) — in-progress | [machine-interface](systems/machine-interface.md) — partial |
 | health | [health](../design/health.md) | [health plan](../plans/health_implementation_plan.md) — in-progress; [matter-model](2026-12_matter-model.md) — in-progress; [shock-and-downed](../plans/shock-and-downed.plan.md) — shipped (reference); [health-gitbook-parity](../archive/plans/health-gitbook-parity.plan.md) — shipped; [body-presentation-authority](../archive/architecture/2026-07_body-presentation-authority.md), [health-env-feel](../archive/architecture/2026-07_health-env-feel.md), [drag-and-zero-g](../archive/plans/drag-and-zero-g.plan.md) (dragging) — shipped | [health](systems/health.md) — partial; [health-gib](systems/health-gib.md) — partial; [liquids](systems/liquids.md) — partial; [dragging](systems/dragging.md) — partial |
-| hunger | [hunger](../design/hunger.md) | [hunger plan](../plans/hunger.plan.md) — planned | none yet |
+| hunger | [hunger](../design/hunger.md) | [hunger plan](../plans/hunger.plan.md) — in progress: eating sound, remote-client check and hand test left | [hunger](systems/hunger.md) |
 | id-access | [id-access](../design/id-access.md) | none yet | [id-access](systems/id-access.md) — partial |
 | inventory-storage | [inventory-storage](../design/inventory-storage.md) | [inventory-storage-redesign](../archive/architecture/2026-07_inventory-storage-redesign.md) — shipped | [inventory](systems/inventory.md) — partial |
 | lobby | [lobby](../design/lobby.md) | [lobby-restyle](../plans/lobby-restyle.plan.md) — in-progress; [lobby-character-window](../archive/architecture/2026-11_lobby-character-window.md) — shipped; [lobby-uitk-redesign](../archive/architecture/2026-08_lobby-uitk-redesign.md) — shipped | [rounds-lobby](systems/rounds-lobby.md) — partial |
@@ -106,6 +106,7 @@ Infrastructure and gameplay maps, including the ones with no design doc (interac
 | [furniture](systems/furniture.md) | partial | Airlocks, lockers, seats, vendors, jukebox; material-specific table, locker, machine and airlock damage |
 | [gamemodes-roles-traits](systems/gamemodes-roles-traits.md) | partial | Gamemodes, objectives, jobs, traits |
 | [health](systems/health.md) | partial | Body parts, damage, vitals, collapse; child maps [health-anatomy-map](systems/health-anatomy-map.md) and [health-gib](systems/health-gib.md) (gibbing: organ and limb items, server blood pools, client splats and rope guts) |
+| [hunger](systems/hunger.md) | partial | Hunger on the health tick, the slower walk, food eaten in bites, the HUD alert |
 | [id-access](systems/id-access.md) | partial | Crew records, credentials, access gates |
 | [ingame-console](systems/ingame-console.md) | partial | Dev/admin console commands |
 | [inputs](systems/inputs.md) | partial | Input arbitration, default scheme, pointer authority |
@@ -195,7 +196,7 @@ Only work that is in flight, planned, or kept as standing reference. Everything 
 | [floor-liquid-looks.plan](../plans/floor-liquid-looks.plan.md) | in-progress |
 | [gameplay-ui-restyle.plan](../plans/gameplay-ui-restyle.plan.md) | in-progress |
 | [ghost-jump-ability-bar.plan](../plans/ghost-jump-ability-bar.plan.md) | in-progress |
-| [hunger.plan](../plans/hunger.plan.md) | planned |
+| [hunger.plan](../plans/hunger.plan.md) | in progress |
 | [lobby-restyle.plan](../plans/lobby-restyle.plan.md) | in-progress |
 | [main-menu-restyle.plan](../plans/main-menu-restyle.plan.md) | in-progress |
 | [meson-vision.plan](../plans/meson-vision.plan.md) | in-progress |

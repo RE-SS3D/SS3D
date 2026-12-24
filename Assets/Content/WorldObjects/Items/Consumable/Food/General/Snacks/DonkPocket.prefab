@@ -50,6 +50,7 @@ GameObject:
   - component: {fileID: 2116669238397401909}
   - component: {fileID: 4409328410246831102}
   - component: {fileID: 193628690488693648}
+  - component: {fileID: 7856069271420499939}
   m_Layer: 10
   m_Name: DonkPocket
   m_TagString: Untagged
@@ -308,6 +309,7 @@ MonoBehaviour:
   _rigidbody: {fileID: 2748903352563225919}
   AttachmentPoint: {fileID: 8693672357343424519}
   AttachmentPointAlt: {fileID: 8693672357343424519}
+  MirrorGripAcrossZ: 0
   _restRotation: {x: 0, y: 0, z: 0}
   _restsUpright: 0
   _overrideIconRotation: 0
@@ -352,3 +354,21 @@ MonoBehaviour:
   _zoom: 0.95
   _offset: {x: -0, y: 0.01}
   _fieldOfView: 0
+--- !u!114 &7856069271420499939
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3969530706517246485}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ab15c31ba2ebdfe4191464dab2b569b0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Hunger.EdibleItemExtension
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 6810177589324280848}
+  _networkObjectCache: {fileID: 0}
+  _nutritionPerBite: 5
+  _bites: 2
+  _leftover: {fileID: 0}
