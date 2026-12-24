@@ -1,6 +1,7 @@
 using FishNet.Component.Observing;
 using FishNet.Connection;
 using FishNet.Object;
+using SS3D.Systems.Shuttles;
 using UnityEngine;
 
 namespace SS3D.Systems.Networking
@@ -12,7 +13,7 @@ namespace SS3D.Systems.Networking
     /// strip of tile objects ahead and despawned one behind, and walking back over the edge did it again: on Firststation
     /// a median of 930 objects each way per crossing, whose allocations set off the GC pauses playtesters felt as
     /// 300–1000 ms hitches. The Boot scene's <c>GridCondition.asset</c>, which tile, door and machine prefabs reference,
-    /// uses this class.
+    /// uses this class. What is built on a moving grid comes and goes with the whole grid instead (<see cref="NearGrids"/>).
     /// </summary>
     public sealed class HysteresisGridCondition : GridCondition
     {
@@ -31,18 +32,31 @@ namespace SS3D.Systems.Networking
                 return false;
             }
 
-            bool observed = IsObserved(
-                TileObserverConstants.GetHashGridCell(body.transform.position),
-                TileObserverConstants.GetHashGridCell(NetworkObject.transform.position),
-                currentlyAdded);
+            body.TryGetComponent(out IObserverPaced viewer);
+            ShuttleGrid grid = GridOf(NetworkObject);
+            bool observed = grid != null
+                ? viewer != null && viewer.ObserverPacer.IsNear(grid)
+                : IsObserved(
+                    TileObserverConstants.GetHashGridCell(body.transform.position),
+                    TileObserverConstants.GetHashGridCell(NetworkObject.transform.position),
+                    currentlyAdded);
 
-            if (observed == currentlyAdded || !body.TryGetComponent(out IObserverPaced viewer))
+            if (observed == currentlyAdded || viewer == null)
                 return observed;
 
             // A change waits its turn (ObserverPacer): one newly in reach is in its queue, or is asked about again after it.
             return observed
                 ? !viewer.ObserverPacer.Holds((NetworkObject.transform.position - body.transform.position).sqrMagnitude)
                 : !viewer.ObserverPacer.TakeDrop();
+        }
+
+        /// <summary>The moving grid <paramref name="part"/> is built on, by itself or in another part; null on the station.</summary>
+        public static ShuttleGrid GridOf(NetworkObject part)
+        {
+            while (part.RuntimeParentNetworkBehaviour == null && part.InitializedParentNetworkBehaviour != null)
+                part = part.InitializedParentNetworkBehaviour.NetworkObject;
+
+            return part.RuntimeParentNetworkBehaviour as ShuttleGrid;
         }
 
         /// <summary>Whether a client in <paramref name="viewerCell"/> observes an object in <paramref name="objectCell"/>.</summary>

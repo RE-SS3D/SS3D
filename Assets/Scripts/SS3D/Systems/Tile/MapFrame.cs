@@ -1,3 +1,4 @@
+using FishNet.Object;
 using UnityEngine;
 
 namespace SS3D.Systems.Tile
@@ -27,16 +28,23 @@ namespace SS3D.Systems.Tile
         public Quaternion ToWorld(Quaternion rotation) => IsWorld ? rotation : Root.rotation * rotation;
 
         /// <summary>
-        /// Stands an object at a pose of the map. On a map that moves it goes under the root first: a spawn then carries its
-        /// parent and local pose, and it never has to be sent again.
+        /// Stands a built part at a pose of the map. On a map that moves it goes under the root first, for good: its spawn then
+        /// carries its parent and local pose, and it never has to be sent again.
         /// </summary>
         public void Place(Transform placed, Vector3 position, Quaternion rotation)
         {
-            Adopt(placed);
+            // FishNet sends only a parent it was told of.
+            if (!IsWorld && placed.TryGetComponent(out NetworkObject part) && part.NetworkBehaviours.Count > 0 && Root.TryGetComponent(out IMapRoot root))
+                part.SetParent(root.AsParent);
+            else
+                Adopt(placed);
+
             placed.SetPositionAndRotation(ToWorld(position), ToWorld(rotation));
         }
 
-        /// <summary>Hangs an object under the root, where it is. Nothing in the world's frame.</summary>
+        /// <summary>
+        /// Hangs an object under the root on this peer only, where it is; clients aren't told. Nothing in the world's frame.
+        /// </summary>
         public void Adopt(Transform placed)
         {
             if (!IsWorld)

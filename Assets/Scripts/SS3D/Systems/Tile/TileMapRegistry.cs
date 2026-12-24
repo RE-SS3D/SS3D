@@ -29,9 +29,7 @@ namespace SS3D.Systems.Tile
                 if (map == null || map.Frame.IsWorld)
                     continue;
 
-                Vector2Int cell = TileCoord.At(map.Frame.ToMap(world), map.MapId).Grid;
-                if (map.TryGetTileLocation(TileLayer.Plenum, new Vector3(cell.x, 0f, cell.y), out ITileLocation floor)
-                    && !floor.IsFullyEmpty())
+                if (HasFloor(map, map.Frame.ToMap(world)))
                 {
                     under = map;
                     return true;
@@ -40,6 +38,14 @@ namespace SS3D.Systems.Tile
 
             under = null;
             return false;
+        }
+
+        /// <summary>Whether <paramref name="map"/> has floor (a plenum) at a position in its own coordinates.</summary>
+        public static bool HasFloor(TileMap map, Vector3 position)
+        {
+            Vector2Int cell = TileCoord.At(position, map.MapId).Grid;
+            return map.TryGetTileLocation(TileLayer.Plenum, new Vector3(cell.x, 0f, cell.y), out ITileLocation floor)
+                && !floor.IsFullyEmpty();
         }
 
         /// <summary>

@@ -25,7 +25,7 @@ todos:
     status: completed
   - id: grid-visibility
     content: "blind — a client sees all of a grid or none of it, judged from the root and spread over frames before it is near"
-    status: pending
+    status: completed
   - id: grid-atmos
     content: "blind — one atmos simulation per grid, open to space outside its hull; station numbers unchanged"
     status: pending
@@ -65,7 +65,7 @@ Code paths are under `Assets/Scripts/SS3D/`.
 
 - `Systems/Tile/TileSubSystem.cs` holds one `TileMap` and refuses a second. `TileCoord` and `PlacedTileObject` already carry a map id, but it is always 0 and coordinates are world coordinates.
 - Atmos takes its map id at construction (`Systems/Atmospherics/AtmosSimulation.cs`), so a second simulation is possible.
-- Tile objects are networked one by one and have no `NetworkTransform`. FishNet spawns a child with its parent and its **local** position (`Managing/Object/ManagedObjects.Spawning.cs`), so children of a moving root need no updates.
+- Tile objects are networked one by one and have no `NetworkTransform`. A tile on a moving grid is spawned with FishNet's own `SetParent` (`MapFrame.Place`): a parent set on the transform alone is never sent. FishNet spawns a child with its parent and its **local** position (`Managing/Object/ManagedObjects.Spawning.cs`), so children of a moving root need no updates.
 - Visibility is decided per object in 16 m cells (`Systems/Networking/HysteresisGridCondition.cs`).
 - Walking is predicted in world space (`Systems/Entities/Humanoid/HumanoidLivingController.Prediction.cs`).
 - About 190 files touch the tile system. World-aligned data goes to shaders for vision, floor paint, scorch, liquids, gas and starlight.
@@ -94,7 +94,7 @@ None open. Settled 2026-12-24: evacuation waits for this; shuttles turn freely; 
 | 5 | A rider's input, state and reconcile are relative to their grid. A replay then doesn't depend on where the grid was, so the shuttle itself needs no prediction | adaptation | Owner's rule: no custom prediction beyond movement |
 | 6 | Which grid a body is on is the server's call, carried in the reconcile | adaptation | same |
 | 7 | Loose items are children of the grid's root and move with it once a frame; those lying still are put back to sleep after each move | SS3D | The prototype: no drift in 60 s, so no physics scene per grid |
-| 8 | A grid is visible as a whole, judged from its root | adaptation | Per-object checks would spawn a passing shuttle in strips |
+| 8 | The parts of a grid are visible as a whole, judged by how far the body is from its hull (shown at 72 m, kept to 96 m) and sent nearest first over at most 2 s. The root itself is there for every client | adaptation | Per-object checks would spawn a passing shuttle in strips. Every client has every item, and one aboard is placed relative to the root; a root costs 480 B/s in flight |
 | 9 | While docked, the hatch is a link between two maps for walking, air, reach and sight; nothing else crosses | SS3D | `shuttles.md` §2 "a physical connection between two Areas" |
 | 10 | Shaders read a small list of grids (world to local, and where its data lies) and take the one the pixel belongs to | low-confidence | Settled in `grid-visuals`; a turned grid can't use the world-aligned textures |
 | 11 | A shuttle's acceleration doesn't throw riders in this pass | adaptation | `shuttles.md` §5's inertial dampeners |

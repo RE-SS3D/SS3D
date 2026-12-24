@@ -4,6 +4,8 @@ using FishNet.Object;
 using FishNet.Serializing;
 using FishNet.Transporting;
 using SS3D.Core;
+using SS3D.Core.Behaviours;
+using SS3D.Systems.Tile;
 using UnityEngine;
 
 namespace SS3D.Systems.Shuttles
@@ -20,7 +22,7 @@ namespace SS3D.Systems.Shuttles
     /// <para>The deck is level with the station's, so a grid moves in the plane and turns about the vertical.</para>
     /// </summary>
     [DefaultExecutionOrder(-1000)]
-    public sealed class ShuttleGrid : NetworkBehaviour
+    public sealed class ShuttleGrid : NetworkBehaviour, IMapRoot
     {
         /// <summary>No grid: positions are the world's (and the station's).</summary>
         public const ushort NoGrid = 0;
@@ -39,13 +41,14 @@ namespace SS3D.Systems.Shuttles
         private const float DeckBelow = 0.5f;
         private const float DeckAbove = 3f;
 
-        /// <summary>The deck, in the grid's own coordinates (x and z, metres).</summary>
-        [SerializeField] private Rect _deck = new(-4f, -4f, 8f, 8f);
+        /// <summary>The solid deck of a grid without tiles, in its own coordinates (x and z, metres); empty for one with tiles.</summary>
+        [SerializeField] private Rect _deck;
 
         private readonly GridTrack _track = new();
         private readonly List<IGridPassenger> _passengers = new();
         private readonly List<IGridPassenger> _carrying = new();
         private GridClock _clock;
+        private GridHull _hull;
 
         /// <summary>Client: the deck's height, which never changes.</summary>
         private float _height;
@@ -59,10 +62,12 @@ namespace SS3D.Systems.Shuttles
         /// <summary>Where this peer draws the grid now, and how it moves there: what everything aboard is relative to.</summary>
         public GridFrame Shown { get; private set; }
 
-        /// <summary>What names this grid on the wire; 0 is no grid.</summary>
+        /// <summary>What names this grid on the wire, and its tile map; 0 is no grid.</summary>
         public ushort Id => (ushort)(ObjectId + 1);
 
-        public Rect Deck => _deck;
+        private GridHull Hull => _hull ??= new GridHull(_deck);
+
+        NetworkBehaviour IMapRoot.AsParent => this;
 
         /// <summary>The grid's bytes sent to one client since it spawned, headers aside.</summary>
         public long ServerBytesPerClient { get; private set; }
@@ -102,16 +107,22 @@ namespace SS3D.Systems.Shuttles
         public bool HasDeckUnder(Vector3 world)
         {
             Vector3 local = Shown.PointToLocal(world);
-            return local.y > -DeckBelow && local.y < DeckAbove && _deck.Contains(new Vector2(local.x, local.z));
+            return local.y > -DeckBelow && local.y < DeckAbove && Hull.HasFloor(local);
         }
 
-        /// <summary>How far <paramref name="world"/> is from the deck's edge in the plane; 0 over it (metres).</summary>
-        public float DistanceFromDeck(Vector3 world)
+        /// <summary>How far <paramref name="world"/> is from the rectangle around the deck, in the plane; 0 over it (metres).</summary>
+        public float DistanceFromDeck(Vector3 world) => Hull.DistanceTo(Shown.PointToLocal(world));
+
+        /// <summary>Server: takes the grid out of the game, its tiles before the root they hang under.</summary>
+        public void ServerDespawn()
         {
-            Vector3 local = Shown.PointToLocal(world);
-            float x = Mathf.Max(_deck.xMin - local.x, 0f, local.x - _deck.xMax);
-            float z = Mathf.Max(_deck.yMin - local.z, 0f, local.z - _deck.yMax);
-            return new Vector2(x, z).magnitude;
+            if (this.RefuseOnClient()) return;
+            if (SubSystems.TryGet(out TileSubSystem tiles))
+            {
+                tiles.RemoveMap(Id);
+            }
+
+            Despawn();
         }
 
         /// <summary>Server, once a tick: where the grid is now.</summary>
@@ -133,6 +144,11 @@ namespace SS3D.Systems.Shuttles
                 TimeManager.OnPostTick += ServerPostTick;
             }
 
+            if (SubSystems.TryGet(out TileSubSystem tiles))
+            {
+                Hull.SetMap(tiles.AddMap(Id, name, transform));
+            }
+
             SceneRegistry<ShuttleGrid>.Register(this);
         }
 
@@ -147,6 +163,11 @@ namespace SS3D.Systems.Shuttles
             while (_passengers.Count > 0)
             {
                 _passengers[^1].Leave();
+            }
+
+            if (SubSystems.TryGet(out TileSubSystem tiles))
+            {
+                tiles.RemoveMap(Id);
             }
 
             _track.Clear();

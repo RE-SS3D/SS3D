@@ -1,6 +1,7 @@
 using EditorTests;
 using NUnit.Framework;
 using SS3D.Data.AssetDatabases;
+using SS3D.Systems.Shuttles;
 using SS3D.Systems.Tile;
 using System;
 using System.Collections.Generic;
@@ -133,6 +134,36 @@ namespace SS3D.Tests.EditMode
             Assert.AreEqual(TileCoord.At(besideDeck, TileMapRegistry.StationId), _query.WorldToTile(besideDeck),
                 "a tile the shuttle has no plating on is the station's");
             Assert.AreEqual(StationCell, _query.WorldToTile(Cell), "the shuttle's coordinates aren't world positions");
+        }
+
+        [Test]
+        public void Hull_IsThePlating_AndAHoleInItIsNoFloor()
+        {
+            GridHull hull = new(default);
+            hull.SetMap(_shuttle);
+            Place(_shuttle, new Vector3(3f, 0f, 5f));
+            Place(_shuttle, new Vector3(5f, 0f, 5f));
+
+            Assert.IsTrue(hull.HasFloor(new Vector3(3.4f, 1f, 4.6f)));
+            Assert.IsFalse(hull.HasFloor(new Vector3(4f, 0f, 5f)), "the hole between the two");
+            Assert.AreEqual(0f, hull.DistanceTo(new Vector3(4f, 0f, 5f)));
+            Assert.AreEqual(10f, hull.DistanceTo(new Vector3(-7.5f, 0f, 5f)), 1e-4f);
+            Assert.AreEqual(10f, hull.DistanceTo(new Vector3(15.5f, 0f, 5f)), 1e-4f);
+
+            // It grows as it is built on.
+            Place(_shuttle, new Vector3(20f, 0f, 5f));
+            Assert.AreEqual(0f, hull.DistanceTo(new Vector3(15.5f, 0f, 5f)));
+        }
+
+        [Test]
+        public void SolidDeck_IsFloorWithoutTiles()
+        {
+            GridHull hull = new(new Rect(-7f, -7f, 14f, 14f));
+            hull.SetMap(_shuttle);
+
+            Assert.IsTrue(hull.HasFloor(new Vector3(-6.9f, 0f, 6.9f)));
+            Assert.IsFalse(hull.HasFloor(new Vector3(7.1f, 0f, 0f)));
+            Assert.AreEqual(5f, hull.DistanceTo(new Vector3(10f, 0f, 11f)), 1e-4f);
         }
 
         [Test]

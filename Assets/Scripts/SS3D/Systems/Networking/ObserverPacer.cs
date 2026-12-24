@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using FishNet.Connection;
 using FishNet.Managing.Server;
 using FishNet.Object;
+using SS3D.Core;
+using SS3D.Systems.Shuttles;
 using UnityEngine;
 
 namespace SS3D.Systems.Networking
@@ -34,6 +36,7 @@ namespace SS3D.Systems.Networking
 
         private readonly List<(float SqrDistance, NetworkObject Object)> _waiting = new();
         private readonly List<NetworkObject> _slice = new();
+        private readonly NearGrids _grids = new();
         private Vector2Int? _cell;
         private int _next;
         private bool _sending;
@@ -44,6 +47,9 @@ namespace SS3D.Systems.Networking
         /// FishNet's own round over the grid objects reaches them in clumps. Something new close by never waits.
         /// </summary>
         public bool Holds(float sqrDistance) => !_sending && _next < _waiting.Count && sqrDistance >= AtOnceMetres * AtOnceMetres;
+
+        /// <summary>Whether the client has, or is being sent, what is built on <paramref name="grid"/>.</summary>
+        public bool IsNear(ShuttleGrid grid) => _grids.Contains(grid);
 
         /// <summary>Whether an object now out of reach may go this tick.</summary>
         public bool TakeDrop() => _drops++ < DropsPerTick;
@@ -75,7 +81,8 @@ namespace SS3D.Systems.Networking
         {
             _drops = 0;
             Vector2Int cell = TileObserverConstants.GetHashGridCell(position);
-            if (_cell != cell)
+            bool gridCame = _grids.Update(SceneRegistry<ShuttleGrid>.All, position);
+            if (_cell != cell || gridCame)
             {
                 _cell = cell;
                 Collect(objects, viewer, position, cell);
@@ -126,12 +133,19 @@ namespace SS3D.Systems.Networking
             _next = 0;
             foreach (NetworkObject candidate in objects.Spawned.Values)
             {
-                // What sits in or on another object comes with it.
-                if (candidate == null || candidate.IsNested || candidate.RuntimeParentNetworkBehaviour != null || candidate.Observers.Contains(viewer))
+                // What sits in or on another object comes with it, but a moving grid's parts are sent like the station's.
+                if (candidate == null || candidate.IsNested || candidate.Observers.Contains(viewer))
+                    continue;
+
+                NetworkBehaviour parent = candidate.RuntimeParentNetworkBehaviour;
+                ShuttleGrid grid = parent as ShuttleGrid;
+                if (parent != null && grid == null)
                     continue;
 
                 Vector3 at = candidate.transform.position;
-                if (HysteresisGridCondition.IsObserved(cell, TileObserverConstants.GetHashGridCell(at), currentlyObserved: false))
+                if (grid != null
+                    ? _grids.Contains(grid)
+                    : HysteresisGridCondition.IsObserved(cell, TileObserverConstants.GetHashGridCell(at), currentlyObserved: false))
                     _waiting.Add(((at - position).sqrMagnitude, candidate));
             }
 
