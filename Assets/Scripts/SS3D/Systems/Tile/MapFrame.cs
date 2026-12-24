@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using FishNet.Object;
 using UnityEngine;
 
@@ -21,6 +22,12 @@ namespace SS3D.Systems.Tile
         public bool IsWorld => ReferenceEquals(Root, null);
 
         public Vector3 ToWorld(Vector3 position) => IsWorld ? position : Root.position + (Root.rotation * position);
+
+        public void ToWorld(List<Vector3> positions)
+        {
+            for (int i = 0; !IsWorld && i < positions.Count; i++)
+                positions[i] = ToWorld(positions[i]);
+        }
 
         /// <summary>Not exact on a turned map: round it to a tile before asking the map for a chunk.</summary>
         public Vector3 ToMap(Vector3 world) => IsWorld ? world : Quaternion.Inverse(Root.rotation) * (world - Root.position);

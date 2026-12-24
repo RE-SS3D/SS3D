@@ -840,12 +840,7 @@ namespace SS3D.Systems.Combat
 
         private void TrySyncMeleeAimToServer()
         {
-            if (!IsOwner)
-            {
-                return;
-            }
-
-            if (!TryGetComponent(out HumanoidController humanoid))
+            if (!IsOwner || !TryGetComponent(out HumanoidController humanoid))
             {
                 return;
             }

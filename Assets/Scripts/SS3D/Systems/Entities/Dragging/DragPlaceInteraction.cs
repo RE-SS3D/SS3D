@@ -41,9 +41,8 @@ namespace SS3D.Systems.Entities.Dragging
 
         private static readonly Func<Vector2Int, bool> IsOpenTile = IsOpen;
         private static int TakenMask = -1;
-        private static Transform RouteTarget;
-        private static float RouteFloor;
-        private static MapFrame RouteFrame;
+        /// <summary>What <see cref="IsOpen"/> looks past, the floor's height and whose tiles they are, while a route is sought.</summary>
+        private static (Transform Target, float Floor, MapFrame Frame) Seeking;
 
         public int Priority => -10;
 
@@ -137,17 +136,10 @@ namespace SS3D.Systems.Entities.Dragging
                 return false;
             }
 
-            RouteTarget = targetObject.transform;
-            RouteFloor = feet.y;
-            RouteFrame = frame;
+            Seeking = (targetObject.transform, feet.y, frame);
             bool routed = DragPlaceRules.TryRoute(at, feet, destination, IsOpenTile, Route);
-            for (int i = 0; i < Route.Count; i++)
-            {
-                Route[i] = frame.ToWorld(Route[i]);
-            }
-
-            RouteTarget = null;
-            RouteFrame = default;
+            frame.ToWorld(Route);
+            Seeking = default;
             return routed;
         }
 
@@ -162,12 +154,12 @@ namespace SS3D.Systems.Entities.Dragging
                 TakenMask = LayerMask.GetMask("Default", "Walls");
             }
 
-            Vector3 low = RouteFrame.ToWorld(new Vector3(tile.x, RouteFloor + TakenFrom, tile.y));
-            Vector3 high = RouteFrame.ToWorld(new Vector3(tile.x, RouteFloor + TakenTo, tile.y));
+            Vector3 low = Seeking.Frame.ToWorld(new Vector3(tile.x, Seeking.Floor + TakenFrom, tile.y));
+            Vector3 high = Seeking.Frame.ToWorld(new Vector3(tile.x, Seeking.Floor + TakenTo, tile.y));
             int count = Physics.OverlapCapsuleNonAlloc(low, high, TakenRadius, Overlaps, TakenMask, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
             {
-                if (RouteTarget == null || !Overlaps[i].transform.IsChildOf(RouteTarget))
+                if (Seeking.Target == null || !Overlaps[i].transform.IsChildOf(Seeking.Target))
                 {
                     return false;
                 }

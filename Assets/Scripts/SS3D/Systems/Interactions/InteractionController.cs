@@ -948,7 +948,6 @@ namespace SS3D.Systems.Interactions
                 {
                     Log.Warning(this, "Observer failed to resolve interaction {interactionId} at target index {targetIndex}",
                         Logs.Generic, id.InteractionId, targetComponentIndex);
-
                     return;
                 }
 
