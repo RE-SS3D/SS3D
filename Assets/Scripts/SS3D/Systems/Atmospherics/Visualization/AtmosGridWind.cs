@@ -1,5 +1,4 @@
 using System;
-using SS3D.Attributes;
 using SS3D.Rendering.URP;
 using SS3D.Systems.Tile;
 using UnityEngine;
@@ -11,17 +10,16 @@ namespace SS3D.Systems.Atmospherics.Visualization
     /// The atlas is one texture over the station, so what arrives for other maps is kept here by tile. A map that leaves
     /// keeps its entries: the server keeps its cells too, and goes on sending only what changes in them.
     /// </summary>
-    public static class AtmosGridWind
+    public sealed class AtmosGridWind
     {
         private const int Size = AtmosConstants.ChunkSize;
 
         // By the chunk's first tile.
-        [RoundScoped]
-        private static readonly CellMap<Chunk> Chunks = new();
-        private static readonly AtmosWindWindow Window = new();
+        private readonly CellMap<Chunk> _chunks = new();
+        private readonly AtmosWindWindow _window = new();
 
         /// <summary>Keeps <paramref name="patch"/> if it is a shuttle's; false for the station's, which goes to the atlas.</summary>
-        public static bool Take(AtmosChunkPatch patch)
+        public bool Take(AtmosChunkPatch patch)
         {
             if (patch.MapId == TileMapRegistry.StationId)
             {
@@ -29,9 +27,9 @@ namespace SS3D.Systems.Atmospherics.Visualization
             }
 
             TileCoord key = new(patch.MapId, patch.ChunkKey * Size);
-            if (!Chunks.TryGetValue(key, out Chunk chunk))
+            if (!_chunks.TryGetValue(key, out Chunk chunk))
             {
-                Chunks[key] = chunk = new Chunk();
+                _chunks[key] = chunk = new Chunk();
             }
 
             for (int cell = 0; cell < AtmosChunkPatch.CellCount; cell++)
@@ -48,13 +46,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
         }
 
         /// <summary>The wind at a place aboard, in the world; false when nothing was sent for its tile.</summary>
-        public static bool TrySampleAt(MapPoint at, out Vector3 wind) => Window.TrySample(default(Tiles), at, out wind);
-
-        /// <summary>Forgets every chunk (a new session, or a test).</summary>
-        public static int Clear() => Chunks.Clear();
-
-        [SessionReset(StateScope.Round, ResetExpect.Clears, Reason = "the wind shuttles' patches carried, which nothing takes back")]
-        private static int ClearRound() => Clear();
+        public bool TrySampleAt(MapPoint at, out Vector3 wind) => _window.TrySample(new Tiles(_chunks), at, out wind);
 
         private sealed class Chunk
         {
@@ -66,10 +58,14 @@ namespace SS3D.Systems.Atmospherics.Visualization
 
         private readonly struct Tiles : AtmosWindWindow.ITiles
         {
+            private readonly CellMap<Chunk> _chunks;
+
+            public Tiles(CellMap<Chunk> chunks) => _chunks = chunks;
+
             public bool TryGetTile(TileCoord tile, out float flowX, out float flowZ, out byte mask)
             {
                 TileCoord key = tile.BlockOf(Size);
-                if (!Chunks.TryGetValue(key, out Chunk chunk))
+                if (!_chunks.TryGetValue(key, out Chunk chunk))
                 {
                     (flowX, flowZ, mask) = (0f, 0f, 0);
                     return false;

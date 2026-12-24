@@ -31,7 +31,6 @@ namespace EditorTests.Atmospherics
         [SetUp]
         public void SetUp()
         {
-            AtmosGridWind.Clear();
             _root = new GameObject("ShuttleRoot").transform;
             _objects.Add(_root.gameObject);
             _root.SetPositionAndRotation(new Vector3(100.25f, 0f, -40.5f), Quaternion.Euler(0f, 33f, 0f));
@@ -61,7 +60,6 @@ namespace EditorTests.Atmospherics
             }
 
             _objects.Clear();
-            AtmosGridWind.Clear();
         }
 
         [Test]
@@ -120,20 +118,21 @@ namespace EditorTests.Atmospherics
         [Test]
         public void AClient_KeepsAShuttlesWind_AndReadsItTurned()
         {
+            var stored = new AtmosGridWind();
             AtmosChunkPatch aboard = Patch(ShuttleId, new Vector3(4f, 0f, 0f));
             MapPoint at = MapPoint.On(_shuttle.Map, _root.TransformPoint(new Vector3(5.3f, 0f, 5f)));
 
-            Assert.IsFalse(AtmosGridWind.Take(Patch(TileMapRegistry.StationId, Vector3.right)), "the station's goes to the atlas");
-            Assert.IsFalse(AtmosGridWind.TrySampleAt(at, out _));
-            Assert.IsTrue(AtmosGridWind.Take(aboard));
-            Assert.IsTrue(AtmosGridWind.TrySampleAt(at, out Vector3 wind));
+            Assert.IsFalse(stored.Take(Patch(TileMapRegistry.StationId, Vector3.right)), "the station's goes to the atlas");
+            Assert.IsFalse(stored.TrySampleAt(at, out _));
+            Assert.IsTrue(stored.Take(aboard));
+            Assert.IsTrue(stored.TrySampleAt(at, out Vector3 wind));
             AssertNear(_root.rotation * new Vector3(4f, 0f, 0f), wind, 0.1f);
 
             // A delta that carries no cell leaves them as they were.
             AtmosChunkPatch nothing = Patch(ShuttleId, Vector3.zero);
             nothing.Changed = new ulong[AtmosChunkPatch.ChangedWords];
-            Assert.IsTrue(AtmosGridWind.Take(nothing));
-            Assert.IsTrue(AtmosGridWind.TrySampleAt(at, out Vector3 after));
+            Assert.IsTrue(stored.Take(nothing));
+            Assert.IsTrue(stored.TrySampleAt(at, out Vector3 after));
             AssertNear(wind, after, 0.001f);
         }
 

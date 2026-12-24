@@ -14,6 +14,9 @@ namespace SS3D.Systems.Atmospherics.Visualization
         private AtmosSubSystem _atmos;
         private AtmosClientAtlas _atlas;
 
+        /// <summary>What the atlas can't hold: the wind aboard shuttles.</summary>
+        internal AtmosGridWind GridWind { get; } = new();
+
         protected override void OnStart()
         {
             _atmos = GetComponent<AtmosSubSystem>();
@@ -23,7 +26,6 @@ namespace SS3D.Systems.Atmospherics.Visualization
         protected override void OnDestroyed()
         {
             AtmosRenderContext.ClearSnapshot();
-            AtmosGridWind.Clear();
             _atlas?.Dispose();
             _atlas = null;
         }
@@ -33,7 +35,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
             if (AtmosRenderContext.IsDebugSnapshotOverrideEnabled() || _atlas == null)
                 return;
 
-            if (AtmosGridWind.Take(patch))
+            if (GridWind.Take(patch))
                 return;
 
             _atlas.ApplyChunkPatch(patch);

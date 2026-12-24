@@ -1,6 +1,7 @@
 using SS3D.Core;
 using SS3D.Systems.Audio;
 using SS3D.Systems.Entities.Humanoid;
+using SS3D.Systems.Tile;
 using UnityEngine;
 using AudioType = SS3D.Systems.Audio.AudioType;
 
@@ -12,6 +13,13 @@ namespace SS3D.Systems.Atmospherics
         public AtmosLooseBodies LooseBodies { get; private set; }
 
         private readonly AtmosBodyPassages _bodyPassages = new();
+
+        /// <summary>Client: the wind at a point aboard a shuttle, as last told by the server. False where none is known.</summary>
+        internal bool TrySampleGridWind(MapPoint at, out Vector3 wind)
+        {
+            wind = default;
+            return _clientVisualizationBridge != null && _clientVisualizationBridge.GridWind.TrySampleAt(at, out wind);
+        }
 
         private void TickWind()
         {

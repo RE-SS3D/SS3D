@@ -1,3 +1,4 @@
+using SS3D.Core;
 using SS3D.Rendering.URP;
 using SS3D.Systems.Tile;
 using UnityEngine;
@@ -23,7 +24,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
 
             MapPoint at = MapPoint.Under(world);
             if (at.Tile.MapId != TileMapRegistry.StationId)
-                return AtmosGridWind.TrySampleAt(at, out wind);
+                return SubSystems.TryGet(out AtmosSubSystem atmos) && atmos.TrySampleGridWind(at, out wind);
 
             return AtmosRenderContext.TryGetSnapshot(out AtmosRenderContext.Snapshot snapshot)
                 && TrySampleAt(snapshot.FlowData, snapshot.MaskData, snapshot.AtlasBounds, world, out wind);
