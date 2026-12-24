@@ -57,7 +57,22 @@ namespace SS3D.Systems.Tile.Connections
         /// </summary>
         protected PlacedTileObject _placedObject;
 
-        public PlacedTileObject PlacedObject => _placedObject;
+        /// <summary>
+        /// Found on first ask: a wall's rule is read before anything calls <see cref="Setup"/>, and an unset object reads
+        /// as one on the station, whichever map it stands on.
+        /// </summary>
+        public PlacedTileObject PlacedObject
+        {
+            get
+            {
+                if (_placedObject == null)
+                {
+                    _placedObject = GetComponentInParent<PlacedTileObject>(true);
+                }
+
+                return _placedObject;
+            }
+        }
 
         /// <summary>
         /// A byte, representing the 8 possible connections with neighbours.
@@ -101,10 +116,7 @@ namespace SS3D.Systems.Tile.Connections
                 _adjacencyMap = new AdjacencyMap();
                 _filter = GetComponent<MeshFilter>();
 
-                _placedObject = GetComponent<PlacedTileObject>();
-                if (_placedObject == null)
-                    _placedObject = GetComponentInParent<PlacedTileObject>();
-                if (_placedObject == null)
+                if (PlacedObject == null)
                 {
                     _genericType = TileObjectGenericType.None;
                     _specificType = TileObjectSpecificType.None;

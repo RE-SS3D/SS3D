@@ -54,6 +54,15 @@ namespace EditorTests
             Assert.IsFalse(rule.IsConnected(wall, door));
         }
 
+        /// <summary>The engine reads a fresh wall's rule first; without its object the rule looks for doors on the station.</summary>
+        [Test]
+        public void FreshWall_KnowsItsTileObject_BeforeItIsSetUp()
+        {
+            PlacedTileObject wall = CreateWallTile(new Vector2Int(4, 5));
+
+            Assert.AreSame(wall, wall.GetComponent<WallAdjacencyConnector>().PlacedObject);
+        }
+
         [Test]
         public void MultiAdjacencyConnector_FansOutSetAdjacencyConnections()
         {
