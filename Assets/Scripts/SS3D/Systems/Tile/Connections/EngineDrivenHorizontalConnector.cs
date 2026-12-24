@@ -71,7 +71,7 @@ namespace SS3D.Systems.Tile.Connections
         {
             Setup();
 
-            TileMap map = TileSubSystem.MapOf(PlacedObject);
+            TileMap map = TileMaps.MapOf(PlacedObject);
             if (map == null)
                 return;
 
@@ -83,7 +83,7 @@ namespace SS3D.Systems.Tile.Connections
         {
             Setup();
 
-            TileMap map = TileSubSystem.MapOf(PlacedObject);
+            TileMap map = TileMaps.MapOf(PlacedObject);
             if (map == null)
                 return false;
 

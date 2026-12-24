@@ -68,11 +68,11 @@ namespace SS3D.UI.AdminInspector
             TileCoord? tile = null;
             if (count > 0)
             {
-                tile = TileSubSystem.TileUnder(Hits[0].point);
+                tile = TileMaps.TileUnder(Hits[0].point);
             }
             else if (top != null)
             {
-                tile = TileSubSystem.TileUnder(top.transform.position);
+                tile = TileMaps.TileUnder(top.transform.position);
             }
 
             return FromCandidates(candidates, tile);

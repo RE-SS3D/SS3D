@@ -20,7 +20,7 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
 
         public DualGridWallKit Kit => _kit;
 
-        public override IConnectionRule ConnectionRule => new GrilleConnectionRule(TileSubSystem.MapOf(PlacedObject));
+        public override IConnectionRule ConnectionRule => new GrilleConnectionRule(TileMaps.MapOf(PlacedObject));
 
         protected override IMeshAndDirectionResolver AdjacencyResolver => _resolver;
 

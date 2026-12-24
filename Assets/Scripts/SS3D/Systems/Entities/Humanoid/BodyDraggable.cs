@@ -482,6 +482,30 @@ namespace SS3D.Systems.Entities.Humanoid
             _ragdoll.IsDowned ? !_ragdoll.IsFallingDowned : _ragdoll.Presentation == BodyPresentationState.Locomotion;
 
         /// <summary>
+        /// Owner: what a drag does to its keys this tick. A dragged Downed body holds still, as the rope moves it (Decision 14):
+        /// true. A standing player who moves walks out of the drag (Decision 86); the server ends it.
+        /// </summary>
+        internal static bool OwnerHoldsStill(HumanoidBodyStateMachine state, Ragdoll ragdoll, Vector2 keys)
+        {
+            if (state == null || !state.Snapshot.IsBeingDragged)
+            {
+                return false;
+            }
+
+            if (ragdoll != null && ragdoll.IsDowned)
+            {
+                return true;
+            }
+
+            if (keys.sqrMagnitude > 0.0001f && state.TryGetComponent(out BodyDraggable draggable))
+            {
+                draggable.RequestBreakFree();
+            }
+
+            return false;
+        }
+
+        /// <summary>
         /// Owner: its player is moving while dragged, so ask the server to end the drag. The server decides with
         /// <see cref="DragRules.MayBreakFree"/>, so only a standing body walks out of it (Decision 86).
         /// </summary>

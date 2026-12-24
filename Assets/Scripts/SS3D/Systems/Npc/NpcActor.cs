@@ -433,14 +433,14 @@ namespace SS3D.Systems.Npc
         private bool IsAirDangerous()
         {
             return SubSystems.TryGet(out AtmosSubSystem atmos)
-                && AirHazard.TileIsDangerous(atmos.Simulation, TileSubSystem.TileUnder(transform.position), withMargin: false);
+                && AirHazard.TileIsDangerous(atmos.Simulation, TileMaps.TileUnder(transform.position), withMargin: false);
         }
 
         // Only while its tile's gas is alight: hot, cold or thin air alone does nothing to a carp (npcs.md §6).
         private float FireDamage()
         {
             return SubSystems.TryGet(out AtmosSubSystem atmos) && atmos.Simulation != null
-                && atmos.Simulation.TryGetCellDebugInfo(TileSubSystem.TileUnder(transform.position), out AtmosCellDebugInfo info)
+                && atmos.Simulation.TryGetCellDebugInfo(TileMaps.TileUnder(transform.position), out AtmosCellDebugInfo info)
                 && info.BurnIntensity > 0f
                 ? HealthEnvironmentExposure.EnvironmentalBurnDamage(info.Temperature, info.BurnIntensity, coldProtection: 1f)
                 : 0f;

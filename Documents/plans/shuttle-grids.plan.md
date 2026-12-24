@@ -149,7 +149,7 @@ All of it is one branch and one PR, a commit per todo (owner, 2026-12-24: as few
 2. **`grid-visibility`, `grid-atmos`, `grid-areas-power`**.
 3. **`grid-docking`**, then **`grid-picking-and-combat`** and **`grid-visuals`**.
 
-How code finds its map after `map-aware-callers`: a placed object asks `TileSubSystem.MapOf(placed)`, a loose thing `TileUnder(world)`, a built part without a placed object `TileOf(part)`. The Growth check counts the reads of the station's map per file (`station-map`), so they only fall. What still reads the station's map, on purpose:
+How code finds its map after `map-aware-callers`: a placed object asks `TileMaps.MapOf(placed)`, a loose thing `TileUnder(world)`, a built part without a placed object `TileOf(part)`. The Growth check counts the reads of the station's map per file (`station-map`), so they only fall. What still reads the station's map, on purpose:
 
 - For good: the map editor, map files, perf and test automation.
 - Until its todo: atmos, disposals, areas and electricity as systems (`grid-atmos`, `grid-areas-power`); building, taking apart, assemblies and structural damage (`grid-picking-and-combat`); decals, vision, and a wall mount noticing that its wall changed (`grid-visuals`).

@@ -269,7 +269,7 @@ HOW_TO_FIX = {
     "uss-colour": "use a --ui-* colour token from Tokens/ui-tokens.uss.",
     "uss-font-size": "use a --ui-type-* size token.",
     "uss-token": "define tokens in Tokens/, not per surface.",
-    "station-map": "ask for the map the thing is on: TileSubSystem.MapOf(placed), TileUnder(world) or TileOf(part).",
+    "station-map": "ask for the map the thing is on: TileMaps.MapOf(placed), TileUnder(world) or TileOf(part).",
     "item-recipes": "build the item as a prefab (variant) in the Editor; no new or extended per-item editor recipe.",
 }
 

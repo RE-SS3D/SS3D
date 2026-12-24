@@ -241,7 +241,7 @@ namespace SS3D.Systems.Tile.Connections
             if (_placedObject == null)
                 return new List<PlacedTileObject>();
 
-            TileMap map = TileSubSystem.MapOf(_placedObject);
+            TileMap map = TileMaps.MapOf(_placedObject);
             if (map == null)
                 return new List<PlacedTileObject>();
 

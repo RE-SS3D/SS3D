@@ -195,6 +195,7 @@ namespace SS3D.Tests.EditMode
             _objects.Add(host);
             TileSubSystem tiles = host.AddComponent<TileSubSystem>();
             typeof(TileSubSystem).GetField("_currentMap", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(tiles, map);
+            tiles.Maps.Add(map);
             SubSystems.Register(tiles);
             return tiles;
         }

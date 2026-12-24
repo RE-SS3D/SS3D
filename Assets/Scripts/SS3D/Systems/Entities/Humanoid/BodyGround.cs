@@ -24,6 +24,22 @@ namespace SS3D.Systems.Entities.Humanoid
                 QueryTriggerInteraction.Ignore);
         }
 
+        /// <summary>One controller move, and how far it got; a server's controller is on only for it, so it never blocks a raycast or a teleport.</summary>
+        public static Vector3 Move(CharacterController controller, Vector3 motion)
+        {
+            if (motion.sqrMagnitude < 1e-10f)
+            {
+                return Vector3.zero;
+            }
+
+            Vector3 from = controller.transform.position;
+            bool wasEnabled = controller.enabled;
+            controller.enabled = true;
+            controller.Move(motion);
+            controller.enabled = wasEnabled;
+            return controller.transform.position - from;
+        }
+
         /// <summary>
         /// Gravity only snaps onto a floor collider. Tile support ignores height, so a body that fell below the deck (plenum
         /// known, floor collider not mirrored yet) would otherwise read as Supported and fall forever. Invincible walkers also

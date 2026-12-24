@@ -20,7 +20,7 @@ namespace SS3D.Systems.Tile.Connections
         {
             get
             {
-                TileMap map = TileSubSystem.MapOf(PlacedObject);
+                TileMap map = TileMaps.MapOf(PlacedObject);
                 return WallConnectionRule.For(map, ref _rule);
             }
         }

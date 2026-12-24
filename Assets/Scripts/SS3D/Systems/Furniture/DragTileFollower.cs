@@ -19,7 +19,7 @@ namespace SS3D.Systems.Furniture
         private void Register()
         {
             PlacedTileObject placed = GetComponent<PlacedTileObject>();
-            TileMap map = TileSubSystem.MapOf(placed);
+            TileMap map = TileMaps.MapOf(placed);
             TileRelocation.TryRegister(map, placed, TileRelocation.CellAt(map, transform.position));
         }
     }

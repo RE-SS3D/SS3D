@@ -75,7 +75,7 @@ namespace SS3D.Systems.Tile.Connections
         public void UpdateAllConnections()
         {
             PlacedTileObject placed = GetComponent<PlacedTileObject>();
-            TileMap map = TileSubSystem.MapOf(placed);
+            TileMap map = TileMaps.MapOf(placed);
             if (map == null)
                 return;
 
@@ -86,7 +86,7 @@ namespace SS3D.Systems.Tile.Connections
         public bool UpdateSingleConnection(Direction dir, PlacedTileObject neighbourObject, bool updateNeighbour)
         {
             PlacedTileObject placed = GetComponent<PlacedTileObject>();
-            TileMap map = TileSubSystem.MapOf(placed);
+            TileMap map = TileMaps.MapOf(placed);
             if (map == null)
                 return false;
 

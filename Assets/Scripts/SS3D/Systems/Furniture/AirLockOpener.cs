@@ -840,9 +840,9 @@ namespace SS3D.Systems.Furniture
         {
             // A wide door opens and closes every tile it covers.
             if (TryGetComponent(out PlacedTileObject placed) && placed.tileObjectSO is { IsMultiTile: true })
-                TileFootprint.NotifyStateChanged(TileSubSystem.MapOf(placed), placed);
+                TileFootprint.NotifyStateChanged(TileMaps.MapOf(placed), placed);
             else
-                TileSubSystem.NotifyTileStateChanged(TileSubSystem.TileOf(transform));
+                TileMaps.NotifyTileStateChanged(TileMaps.TileOf(transform));
         }
 
         /// <summary>Power back on an open door starts its close; losing power leaves it where it is (/tg/).</summary>

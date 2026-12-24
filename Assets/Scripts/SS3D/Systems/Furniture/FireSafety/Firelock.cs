@@ -92,7 +92,7 @@ namespace SS3D.Systems.Furniture.FireSafety
         /// <summary>Server: the air or an alarm beside it wanted it shut at the last check.</summary>
         public bool WantsShut { get; private set; }
 
-        public TileCoord Tile => TileSubSystem.TileOf(transform);
+        public TileCoord Tile => TileMaps.TileOf(transform);
 
         private void Awake()
         {
@@ -186,7 +186,7 @@ namespace SS3D.Systems.Furniture.FireSafety
             if (airlock == null || !airlock.TryGetComponent(out PlacedTileObject door) || door.tileObjectSO == null)
                 return false;
 
-            TileCoord origin = TileSubSystem.TileOf(airlock.transform);
+            TileCoord origin = TileMaps.TileOf(airlock.transform);
             // Built on every read, and this runs while hovering and reaching: only once, and only if any firelock is shut.
             List<Vector2Int> doorTiles = null;
             IReadOnlyList<Firelock> firelocks = SceneRegistry<Firelock>.All;
@@ -318,7 +318,7 @@ namespace SS3D.Systems.Furniture.FireSafety
                 _animator.Play(shut ? ShutState : OpenState, 0, snap ? 1f : 0f);
             }
 
-            TileSubSystem.NotifyTileStateChanged(Tile);
+            TileMaps.NotifyTileStateChanged(Tile);
         }
 
         private static bool IsIn(AreaSubSystem areas, TileCoord tile, AreaId area) =>

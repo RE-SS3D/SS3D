@@ -41,7 +41,6 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>Server teleports so far (<see cref="BodyMoveReconcile.Teleports"/>), wrapping; on the owner, the last one taken.</summary>
         private byte _teleports;
 
-
         /// <summary>Server: a step ran this tick, for the owner's motion sample of <see cref="_serverStepMotionTick"/>.</summary>
         private bool _serverStepped;
         private uint _serverStepMotionTick;
@@ -261,18 +260,9 @@ namespace SS3D.Systems.Entities.Humanoid
             bool floating = _move.Floating;
             // Avoid publishing walk Speed while floating (it would clear Floating via the gait).
             ProcessPlayerInput(publishSpeed: !floating);
-            if (BodyStateMachine != null && BodyStateMachine.Snapshot.IsBeingDragged)
+            if (BodyDraggable.OwnerHoldsStill(BodyStateMachine, BodyRagdoll, Input))
             {
-                if (BodyRagdoll != null && BodyRagdoll.IsDowned)
-                {
-                    // A dragged Downed body holds still: the rope moves it (M15 Decision 14).
-                    Input = Vector2.zero;
-                }
-                else if (Input.sqrMagnitude > 0.0001f && TryGetComponent(out BodyDraggable draggable))
-                {
-                    // A standing player walks out of a drag (M15 Decision 86); the server ends it.
-                    draggable.RequestBreakFree();
-                }
+                Input = Vector2.zero;
             }
 
             // A float's keys only push off: its drift moves it, so it faces that. Nobody chose the drift, so a held facing or look outlasts it.
@@ -399,8 +389,8 @@ namespace SS3D.Systems.Entities.Humanoid
 
         /// <summary>
         /// The pushes this step: the server decides floating from its map and puts in its wind and what arrived since its last
-        /// step (a get-up's drift among them, M15 R2). The owner steps on from the reconcile's, decides floating only by a grid, and reads its wind from its
-        /// atmos atlas, so walking into a draught isn't undone a round trip later. Both sides follow the wind as the owner felt
+        /// step (a get-up's drift among them, M15 R2). The owner steps on from the reconcile's, decides floating
+        /// only by a grid, and reads its wind from its atmos atlas, so walking into a draught isn't undone a round trip later. Both sides follow the wind as the owner felt
         /// it at the input (<see cref="BodyWindSeen"/>): the server the one it held at the seen tick, a replay the one first read.
         /// </summary>
         private void TakePushes(in BodyMoveReplicate input, bool replayed, float deltaTime)
@@ -495,18 +485,9 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>One controller move, and how far it got; the server's controller is on only for it, so it never blocks a raycast or a teleport.</summary>
         private Vector3 MoveController(Vector3 motion)
         {
-            if (motion.sqrMagnitude < 1e-10f)
-            {
-                return Vector3.zero;
-            }
-
-            Vector3 from = transform.position;
-            bool wasEnabled = _characterController.enabled;
-            _characterController.enabled = true;
-            _characterController.Move(motion);
-            _characterController.enabled = wasEnabled;
+            Vector3 moved = BodyGround.Move(_characterController, motion);
             _move.Position = transform.position;
-            return _move.Position - from;
+            return moved;
         }
 
         /// <summary>Server: the body may walk now (it isn't held, lying or ragdolled).</summary>
@@ -580,10 +561,7 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>Seated in a fixed seat: the body stays put and spins (<see cref="SeatedStep.SpinYaw"/>); the seat follows.</summary>
         private void SpinStep(in BodyMoveReplicate input, bool sideEffects, float deltaTime)
         {
-            transform.rotation = Quaternion.Euler(0f, SeatedStep.SpinYaw(input, transform.eulerAngles.y, ref _move.SeatSpin, deltaTime), 0f);
-            _move.Rotation = transform.rotation;
-            _move.Position = transform.position;
-            _move.Movement = Vector3.zero;
+            SeatedStep.Turn(input, transform, ref _move, deltaTime);
             if (sideEffects)
             {
                 IntendedMovement = Vector3.zero;
@@ -620,10 +598,7 @@ namespace SS3D.Systems.Entities.Humanoid
             _rootSmoother.Carry(shift);
         }
 
-        private void RememberStepped()
-        {
-            _steppedPosition = transform.position;
-        }
+        private void RememberStepped() => _steppedPosition = transform.position;
 
         public override void CreateReconcile()
         {

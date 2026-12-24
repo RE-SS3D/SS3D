@@ -178,7 +178,7 @@ namespace SS3D.Systems.Tile.Connections
         /// <summary>A trunk can't be cut from under its machine (/tg/ <c>can_be_deconstructed</c>).</summary>
         private bool MaySlice(InteractionEvent interactionEvent)
         {
-            TileMap map = TileSubSystem.MapOf(_placedObject);
+            TileMap map = TileMaps.MapOf(_placedObject);
             if (map == null || !_verticalConnection || !HasMachine(map))
                 return true;
 
@@ -214,7 +214,7 @@ namespace SS3D.Systems.Tile.Connections
 
         private void Reshape()
         {
-            TileMap map = TileSubSystem.MapOf(_placedObject);
+            TileMap map = TileMaps.MapOf(_placedObject);
             if (map == null)
                 return;
 
@@ -348,7 +348,7 @@ namespace SS3D.Systems.Tile.Connections
         {
             Setup();
 
-            TileMap map = TileSubSystem.MapOf(_placedObject);
+            TileMap map = TileMaps.MapOf(_placedObject);
             if (map == null)
                 return false;
 
@@ -368,7 +368,7 @@ namespace SS3D.Systems.Tile.Connections
         {
             Setup();
 
-            TileMap map = TileSubSystem.MapOf(_placedObject);
+            TileMap map = TileMaps.MapOf(_placedObject);
             if (map == null)
                 return;
 
@@ -381,7 +381,7 @@ namespace SS3D.Systems.Tile.Connections
             Setup();
 
             List<PlacedTileObject> neighbours = new();
-            TileMap map = TileSubSystem.MapOf(_placedObject);
+            TileMap map = TileMaps.MapOf(_placedObject);
             if (DisposalPipeConnectionRule.TryGetDisposalElementAbovePipe(map, _placedObject, out IDisposalElement disposalElement))
             {
                 PlacedTileObject placedDisposal = disposalElement.GameObject.GetComponent<PlacedTileObject>();

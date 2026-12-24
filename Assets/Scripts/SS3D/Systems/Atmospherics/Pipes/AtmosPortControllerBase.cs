@@ -300,7 +300,7 @@ namespace SS3D.Systems.Atmospherics.Pipes
                 return false;
             }
 
-            map = TileSubSystem.MapOf(_tileObject);
+            map = TileMaps.MapOf(_tileObject);
             registry = atmosSubSystem.PipeRegistry;
             return map != null && registry != null;
         }

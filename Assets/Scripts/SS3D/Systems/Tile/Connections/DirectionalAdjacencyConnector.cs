@@ -82,7 +82,7 @@ namespace SS3D.Systems.Tile.Connections
         public List<PlacedTileObject> GetNeighbours()
         {
             Setup();
-            TileMap map = TileSubSystem.MapOf(_placedObject);
+            TileMap map = TileMaps.MapOf(_placedObject);
             return GetNeighbours(map);
         }
 
@@ -109,7 +109,7 @@ namespace SS3D.Systems.Tile.Connections
         {
             Setup();
 
-            TileMap map = TileSubSystem.MapOf(_placedObject);
+            TileMap map = TileMaps.MapOf(_placedObject);
             if (map == null)
                 return;
 
@@ -121,7 +121,7 @@ namespace SS3D.Systems.Tile.Connections
         {
             Setup();
 
-            TileMap map = TileSubSystem.MapOf(_placedObject);
+            TileMap map = TileMaps.MapOf(_placedObject);
             if (map == null)
                 return false;
 

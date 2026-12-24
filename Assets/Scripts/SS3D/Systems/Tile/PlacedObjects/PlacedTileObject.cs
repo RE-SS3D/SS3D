@@ -466,7 +466,7 @@ namespace SS3D.Systems.Tile
             if (IsMapEditorAuthoring())
                 return false;
 
-            TileMap map = TileSubSystem.MapOf(this);
+            TileMap map = TileMaps.MapOf(this);
             if (map == null)
                 return false;
 
@@ -476,8 +476,7 @@ namespace SS3D.Systems.Tile
             if (TileUnderfloorVisibility.ShouldHideUnderfloor(map, world, Layer, mapEditorAuthoring: false))
                 return true;
 
-            Vector3 synced = new Vector3(WorldOrigin.x, 0f, WorldOrigin.y);
-            return TileUnderfloorVisibility.ShouldHideUnderfloor(map, synced, Layer, mapEditorAuthoring: false);
+            return TileUnderfloorVisibility.ShouldHideUnderfloor(map, new Vector3(WorldOrigin.x, 0f, WorldOrigin.y), Layer, mapEditorAuthoring: false);
         }
 
         private void SetSelectableEnabled(bool enabled)

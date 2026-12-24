@@ -79,7 +79,7 @@ namespace SS3D.Systems.Construction
         private void Refresh()
         {
             Vector3 position = transform.position;
-            TileCoord cell = TileSubSystem.TileOf(transform);
+            TileCoord cell = TileMaps.TileOf(transform);
             if (!_registered || cell != _cell)
             {
                 Unregister();
@@ -95,7 +95,7 @@ namespace SS3D.Systems.Construction
             }
 
             ObserveCurrentMap();
-            TileMap map = TileSubSystem.MapWithId(cell.MapId);
+            TileMap map = TileMaps.MapWithId(cell.MapId);
             MapFrame frame = map != null ? map.Frame : default;
             Vector2Int facing = Facing(frame);
             DualGridWallKit dualGrid = DualGridKitAt(map, cell);

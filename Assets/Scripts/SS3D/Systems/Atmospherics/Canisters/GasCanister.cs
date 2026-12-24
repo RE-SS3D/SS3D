@@ -165,7 +165,7 @@ namespace SS3D.Systems.Atmospherics.Canisters
                 if (_tileObject == null)
                     TryGetComponent(out _tileObject);
 
-                return _tileObject != null ? TileSubSystem.TileUnder(transform.position) : default;
+                return _tileObject != null ? TileMaps.TileUnder(transform.position) : default;
             }
         }
 

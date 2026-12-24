@@ -41,7 +41,7 @@ namespace SS3D.Systems.Tile.Connections
         {
             Setup();
 
-            TileMap map = TileSubSystem.MapOf(_placedObject);
+            TileMap map = TileMaps.MapOf(_placedObject);
             if (map == null)
                 return;
 
@@ -53,7 +53,7 @@ namespace SS3D.Systems.Tile.Connections
         {
             Setup();
 
-            TileMap map = TileSubSystem.MapOf(_placedObject);
+            TileMap map = TileMaps.MapOf(_placedObject);
             if (map == null || neighbourObject == null)
                 return false;
 
@@ -74,7 +74,7 @@ namespace SS3D.Systems.Tile.Connections
         {
             Setup();
 
-            TileMap map = TileSubSystem.MapOf(_placedObject);
+            TileMap map = TileMaps.MapOf(_placedObject);
             if (map != null && TryGetPipeBelow(map, out PlacedTileObject pipe))
                 return new List<PlacedTileObject> { pipe };
 

@@ -45,7 +45,7 @@ namespace SS3D.Systems.Tile.Observing
             if (!isHostConnection)
                 return true;
 
-            TileMap map = TileSubSystem.MapOf(placed);
+            TileMap map = TileMaps.MapOf(placed);
             if (map == null)
                 return true;
 

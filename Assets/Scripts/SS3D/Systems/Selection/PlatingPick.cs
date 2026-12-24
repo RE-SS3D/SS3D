@@ -25,7 +25,7 @@ namespace SS3D.Systems.Selection
             }
 
             Vector3 pointed = TileHelper.GetPointedPosition(true, camera);
-            TileCoord tile = TileSubSystem.TileUnder(pointed);
+            TileCoord tile = TileMaps.TileUnder(pointed);
             if (tile == new TileCoord(seen.MapId, seen.WorldOrigin)
                 || !SubSystems.TryGet(out TileSubSystem tiles) || tiles.CurrentMap == null
                 || !tiles.QueryService.TryGetOccupant(tile, TileLayer.Plenum, Direction.North, out ITileOccupant occupant)

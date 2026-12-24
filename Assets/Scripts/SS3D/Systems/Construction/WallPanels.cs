@@ -154,7 +154,7 @@ namespace SS3D.Systems.Construction
             ClassicWallHeight.Changed += OnClassicWallsChanged;
 
             // By position: on a client the wall's PlacedTileObject may not know its map yet.
-            _cell = TileSubSystem.TileOf(transform);
+            _cell = TileMaps.TileOf(transform);
             WallPanelSides.Register(_cell, this);
             _registered = true;
             RefreshAround();

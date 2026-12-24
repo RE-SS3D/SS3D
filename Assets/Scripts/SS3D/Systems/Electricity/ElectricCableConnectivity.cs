@@ -33,7 +33,7 @@ namespace SS3D.Systems.Electricity
                 return linked;
             }
 
-            TileMap map = TileSubSystem.MapOf(deviceTile);
+            TileMap map = TileMaps.MapOf(deviceTile);
             if (map == null)
             {
                 return linked;

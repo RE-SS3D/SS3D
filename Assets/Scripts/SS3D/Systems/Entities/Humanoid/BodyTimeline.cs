@@ -80,11 +80,7 @@ namespace SS3D.Systems.Entities.Humanoid
             }
 
             long started = Stopwatch.GetTimestamp();
-            if (IsServerInitialized && (!Owner.IsValid || _ragdoll.IsRagdollPhase))
-            {
-                _rider.ServerFollowLoose();
-            }
-
+            if (IsServerInitialized && (!Owner.IsValid || _ragdoll.IsRagdollPhase)) _rider.ServerFollowLoose();
             PosePostTick();
             MotionPostTick();
             if (IsServerInitialized)

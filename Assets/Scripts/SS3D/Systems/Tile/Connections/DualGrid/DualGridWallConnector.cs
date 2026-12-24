@@ -50,7 +50,7 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
 
         public DualGridWallKit Kit => _kit;
 
-        public override IConnectionRule ConnectionRule => WallConnectionRule.For(TileSubSystem.MapOf(PlacedObject), ref _rule);
+        public override IConnectionRule ConnectionRule => WallConnectionRule.For(TileMaps.MapOf(PlacedObject), ref _rule);
 
         protected override IMeshAndDirectionResolver AdjacencyResolver => _resolver;
 
@@ -234,7 +234,7 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
         private ushort NeighbourKindsAround(byte connections)
         {
             Setup();
-            TileMap map = TileSubSystem.MapOf(PlacedObject);
+            TileMap map = TileMaps.MapOf(PlacedObject);
             if (map == null || PlacedObject == null)
                 return 0;
 

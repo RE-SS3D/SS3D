@@ -126,7 +126,7 @@ namespace SS3D.Systems.Tile.Connections
 
         public override void SetAdjacencyConnections(byte horizontalConnections)
         {
-            TileMap map = TileSubSystem.MapOf(_placedObject);
+            TileMap map = TileMaps.MapOf(_placedObject);
 
             // Before the caps are applied; published after, as the side floors are.
             _pendingSelfCappedSides = SelfCappedSidesAround(map);
@@ -181,7 +181,7 @@ namespace SS3D.Systems.Tile.Connections
         public void KeepFloor(TileObjectSo floor)
         {
             _keptFloor = floor != null && !ResolveHalfLook(floor).IsOpen ? floor : null;
-            RefreshSideFloors(TileSubSystem.MapOf(_placedObject));
+            RefreshSideFloors(TileMaps.MapOf(_placedObject));
         }
 
         public string SetupKey => "airlockFloor";
@@ -198,7 +198,7 @@ namespace SS3D.Systems.Tile.Connections
                 _keptFloor = SubSystems.GetOrNull<TileSubSystem>()?.GetAsset(setup.floor) as TileObjectSo;
             }
 
-            RefreshSideFloors(TileSubSystem.MapOf(_placedObject));
+            RefreshSideFloors(TileMaps.MapOf(_placedObject));
         }
 
         [System.Serializable]
@@ -287,7 +287,7 @@ namespace SS3D.Systems.Tile.Connections
                 return;
 
             ApplySideFloors();
-            TileMap map = TileSubSystem.MapOf(_placedObject);
+            TileMap map = TileMaps.MapOf(_placedObject);
             if (map != null)
                 RefreshUnderfloor(map);
         }

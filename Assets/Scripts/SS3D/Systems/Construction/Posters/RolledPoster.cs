@@ -222,7 +222,7 @@ namespace SS3D.Systems.Construction.Posters
                     return PosterRefusal.NotAFinishedWall;
                 }
 
-                if (!PosterHangRules.TryFaceFor(wall.WorldOrigin, TileRelocation.CellAt(TileSubSystem.MapOf(wall), actor.transform.position), out face))
+                if (!PosterHangRules.TryFaceFor(wall.WorldOrigin, TileRelocation.CellAt(TileMaps.MapOf(wall), actor.transform.position), out face))
                 {
                     return PosterRefusal.NotInLine;
                 }

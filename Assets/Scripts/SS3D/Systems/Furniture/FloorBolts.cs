@@ -43,7 +43,7 @@ namespace SS3D.Systems.Furniture
 
         public string SetupKey => "floorBolts";
 
-        private TileMap Map => TileSubSystem.MapOf(GetComponent<PlacedTileObject>());
+        private TileMap Map => TileMaps.MapOf(GetComponent<PlacedTileObject>());
 
         /// <summary>Running machines stay put, as /tg/'s generator does.</summary>
         private bool IsRunning => TryGetComponent(out GenericToggleInteractionTarget toggle) && toggle.GetState();
