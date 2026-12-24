@@ -7,7 +7,7 @@
 
 ## Overview
 
-Humans get hungrier by a point a minute and walk slower for it in three steps; food is eaten in bites to fix it ([hunger.md](../../design/hunger.md)). The server keeps the number and steps it on the health tick, so it stops for the dead and in stasis. Peers learn only the stage and whether the body is full. Built: hunger, the donk pocket and the banana. Not built: cooking, thirst, any other penalty, an eating sound.
+Humans get hungrier by a point a minute and walk slower for it in three steps; food is eaten in bites to fix it ([hunger.md](../../design/hunger.md)). The server keeps the number and steps it on the health tick, so it stops for the dead and in stasis. Peers learn only the stage and whether the body is full. Built: hunger, the donk pocket and the banana. Not built: cooking, thirst, any other penalty.
 
 ## Start here
 
@@ -16,6 +16,7 @@ Humans get hungrier by a point a minute and walk slower for it in three steps; f
 - `Systems/Hunger/EdibleItemExtension.cs` — makes an item food: nutrition a bite, bites, what it leaves in the hand
 - `Systems/Hunger/EatInteraction.cs` — the Eat verb, a repeating use-key verb like `DrinkInteraction`
 - `Systems/Entities/Humanoid/EatingCrumbs.cs` — crumbs from the mouth on every peer, off the gesture's `OnInteractionAnimationPlayed`; coloured by the food's `_foodColours`, or by `Systems/Hunger/CrumbColours.cs` from its icon when it has none
+- `Systems/Health/MouthAudio.cs` — the sounds of a bite, a gulp (`BodyReagents.ServerIngestFrom`, so the water cooler too) and the burp on getting full, sent by the server once each really happened
 - `Systems/Entities/Humanoid/HumanoidLivingController.cs` — `HungerSpeedFactor`, in the step's speed and in `LocomotionPlaybackRate`
 - `UI/MainHud/AlertStackPresenter.cs` — feeds the HUD's alert stack from health and hunger; the chip's colours are in `AlertIconStack.uss` (`alert-chip--hunger`), `AlertSeverity.Serious` and `Good` being hunger's own
 - `Systems/Entities/Editor/HungerPrefabSetup.cs` — puts the controller on the human (**Run All Human Prefab Recipes**)
@@ -23,6 +24,7 @@ Humans get hungrier by a point a minute and walk slower for it in three steps; f
 ## Extension points
 
 - **New food:** add `EdibleItemExtension` to the item's prefab in the Editor and set its bites and nutrition (one point is a minute). Crumbs match its icon; set `_foodColours` when that mostly shows a wrapper, as the donk pocket does. No recipe.
+- **New eating, drinking or burping sound:** put it beside the others in `Vocal/Eat&Drink` or `Vocal/Burp`, [register it](audio-content.md) and add its id to its set in `MouthAudio`; if it opens quietly, give it a `LeadIn` too, or it is heard after the gesture starts. `MouthAudioTests` fails until you do.
 - **Retune:** the constants in `HungerState`; `SecondsPerPoint` is the pace.
 - **Another penalty:** read `HungerController.Stage`. The design wants the owner to agree each one first (hunger.md §9).
 - **Testing by hand:** the console's `hunger me 30`; `heal` and the inspector's Heal all bring it back to 0.
@@ -34,12 +36,13 @@ Humans get hungrier by a point a minute and walk slower for it in three steps; f
 - **A line about the last bite can't name the food:** the narration is read after the item is deleted, so it has a line of its own.
 - **Crumbs take their colours as the gesture starts:** after the last bite the item is gone before its crumbs fall. In batchmode items have no icon, so tests see `CrumbColours.Plain`.
 - **The picture is graded, the HUD isn't:** an unlit crumb drawn in its icon's own colour comes out washed out, so `CrumbColours.BeforeGrading` undoes the gameplay profile's contrast and tint first. Retune it with the profile. A test camera shows this only with `renderPostProcessing` on.
+- **A recording's quiet opening sounds like lag:** `Drink` is near silent for its first 0.3 s, so it was heard late though it played as the gesture started. `MouthAudio.LeadIn` skips it.
 - **Bites taken aren't saved:** bitten food loads whole from a map save.
 
 ## Tests
 
 - EditMode `HungerStateTests`: stages, pace, full, and that the shipped prefabs carry the components.
-- PlayMode `HungerScenarios` (`scenarios:Hunger`): hunger from the health tick, gait and HUD, bites, the peel, a full body refused.
+- PlayMode `HungerScenarios` (`scenarios:Hunger`): hunger from the health tick, gait and HUD, bites, the peel, a full body refused, and what is heard.
 
 ## Depends on / Used by
 

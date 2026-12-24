@@ -39,6 +39,8 @@ The speeds are starting values for playtests to tune.
 
 **Crumbs fall from the mouth** while you eat, in the colours of the food, for everyone to see (owner, 2026-12-24). A refused bite drops none.
 
+**Eating, drinking and getting full are heard** by those nearby (owner, 2026-12-24): each bite, each gulp, and a burp on reaching full, each picked at random from its recordings. /tg/ plays a sound for a bite and a gulp too; there a burp is only an emote, and here it tells those nearby what the green alert tells the player. A refused bite or gulp is silent.
+
 **Bites let you stop.** A half-eaten meal keeps its remaining bites and can be put down, handed over or finished later. Examining it says that it has been bitten into.
 
 **You feed yourself only.** You eat what you hold, as with drinking.
