@@ -273,7 +273,8 @@ namespace SS3D.Systems.Screens
         /// </summary>
         private void MoveAroundTarget()
         {
-            _horizontalAngle = (_horizontalAngle + _controls.HorizontalRotation.ReadValue<float>()
+            float turn = _controls.HorizontalRotation.ReadValue<float>() + _inputSystem.CameraStick.ReadValue<float>();
+            _horizontalAngle = (_horizontalAngle + turn
                 * HorizontalRotationSensitivity * _rotationSpeedMultiplier * Time.deltaTime) % 360;
             _verticalAngle = Mathf.Clamp(_verticalAngle, MinVerticalAngle, MaxVerticalAngle);
             // - and = loosen and tighten the follow (the action keeps its old tilt name; = reads negative). Doubles or halves

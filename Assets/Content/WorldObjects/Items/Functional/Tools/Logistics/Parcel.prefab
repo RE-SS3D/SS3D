@@ -345,6 +345,7 @@ GameObject:
   - component: {fileID: 3694992550250559956}
   - component: {fileID: 5780515092846116620}
   - component: {fileID: 3345736358139206243}
+  - component: {fileID: 623438933424235386}
   m_Layer: 10
   m_Name: Parcel
   m_TagString: Untagged
@@ -424,6 +425,7 @@ MonoBehaviour:
   _rigidbody: {fileID: 2081909342595332650}
   AttachmentPoint: {fileID: 6311512130502363032}
   AttachmentPointAlt: {fileID: 6311512130502363032}
+  MirrorGripAcrossZ: 0
   _restRotation: {x: 0, y: 0, z: 0}
   _restsUpright: 1
   _overrideIconRotation: 0
@@ -705,6 +707,19 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.32, y: 0.25561076, z: 0.23030972}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &623438933424235386
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5533951594911835035}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 335e9aaf403a26845a8bb18166e34aca, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Inventory.Items.ItemHoldStyle
+  _style: 7
 --- !u!1 &6352431983933063667
 GameObject:
   m_ObjectHideFlags: 0

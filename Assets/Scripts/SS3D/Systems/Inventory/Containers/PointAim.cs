@@ -19,8 +19,8 @@ namespace SS3D.Systems.Inventory.Containers
     /// <see cref="PointRules.HoldSeconds"/>. When the arm can't rise (<see cref="PointRules.CanRaiseArm"/>), the click still
     /// tells the others what it pointed at, with the arm left down. <see cref="Hands"/> owns it and ticks it.
     /// <para>
-    /// The middle button is read from the mouse, not from the <c>Point</c> action, which only says whether the Gameplay
-    /// context is live. The camera's Mouse Rotation is a middle press plus a sideways move, and with
+    /// The button is read from the device (<see cref="HeldKey"/>), not from the <c>Point</c> action's own state, which only says
+    /// whether the Gameplay context is live. Point can be rebound; on a key, travel does not matter. The camera's Mouse Rotation is a middle press plus a sideways move, and with
     /// <c>ShortcutKeysConsumeInputs</c> on, it takes the press from a plain middle-button action the moment the mouse
     /// moves (a jittery click would never reach this).
     /// </para>
@@ -115,7 +115,7 @@ namespace SS3D.Systems.Inventory.Containers
             Vector2 cursor = mouse.position.ReadValue();
             if (!_pressed)
             {
-                if (mouse.middleButton.wasPressedThisFrame && _key.enabled && CursorSpot.HasInputFocus && !InputInterface.IsPointerOverInterface())
+                if (HeldKey.WentDown(_key) && _key.enabled && CursorSpot.HasInputFocus && !InputInterface.IsPointerOverInterface())
                 {
                     _pressed = true;
                     _pressedAt = cursor;
@@ -133,13 +133,13 @@ namespace SS3D.Systems.Inventory.Containers
                 return;
             }
 
-            if (mouse.middleButton.isPressed)
+            if (HeldKey.IsDown(_key))
             {
                 return;
             }
 
             _pressed = false;
-            if (PointRules.IsClick(_travel))
+            if (!HeldKey.IsOnMouse(_key) || PointRules.IsClick(_travel))
             {
                 Start();
             }

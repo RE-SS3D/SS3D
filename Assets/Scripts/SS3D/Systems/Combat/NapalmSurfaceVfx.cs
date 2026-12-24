@@ -117,7 +117,7 @@ namespace SS3D.Systems.Combat
                         break;
                     }
                     view.transform.SetParent(anchor, false);
-                    view.transform.localPosition = anchor == body.transform ? Vector3.up * 0.8f : Vector3.zero;
+                    view.transform.localPosition = anchor == body.transform ? BodyCentre(body) : Vector3.zero;
                     view.transform.localRotation = Quaternion.identity;
                     view._normal = Vector3.up;
                 }
@@ -182,6 +182,12 @@ namespace SS3D.Systems.Combat
         {
             if (BurnVoice != null) { BurnVoice.Stop(); BurnVoice.loop = false; BurnVoice = null; }
         }
+
+        // A creature has no zone colliders, and a carp hovers: the fire sits on its body.
+        private static Vector3 BodyCentre(NetworkObject body) => body.TryGetComponent(out ICreatureHealth _)
+            && body.GetComponentInChildren<Collider>() is { } shape
+                ? body.transform.InverseTransformPoint(shape.bounds.center)
+                : Vector3.up * 0.8f;
 
         private static bool EnsureMaterials()
         {

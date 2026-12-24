@@ -155,7 +155,7 @@ namespace SS3D.Systems.Furniture
         private Coroutine _denyBlinkTimer;
         private AirlockPanelMotion _panelMotion;
         private DoorwayHold _doorwayHold;
-        private bool _animatedOpen;
+        private bool? _animatedOpen;
 
         public ReadOnlyCollection<Renderer> MeshesToColor => _meshesToColor.AsReadOnly();
 
@@ -227,6 +227,7 @@ namespace SS3D.Systems.Furniture
                 _panelMotion ??= new AirlockPanelMotion(this, _animator);
             }
 
+            _doorLight = new AirlockDoorLight(_meshesToColor, _skinnedMeshesToColor, _doorLightMaterialIndex);
             if (_proximityVolume == null)
             {
                 Collider[] colliders = GetComponentsInChildren<Collider>(true);
@@ -822,19 +823,21 @@ namespace SS3D.Systems.Furniture
                 return;
             }
 
-            _animator.SetBool(OpenId, _isOpen.Value);
+            // The first time too: it puts the animator to sleep once the door has settled.
             if (_animatedOpen != _isOpen.Value)
             {
+                AnimatePanelMotion(moves: _animatedOpen.HasValue || _isOpen.Value);
                 _animatedOpen = _isOpen.Value;
-                AnimatePanelMotion();
             }
+
+            _animator.SetBool(OpenId, _isOpen.Value);
         }
 
         /// <summary>Off-camera, a moving door keeps animating until its panels settle (<see cref="AirlockPanelMotion"/>).</summary>
-        private void AnimatePanelMotion()
+        private void AnimatePanelMotion(bool moves)
         {
             _panelMotion ??= new AirlockPanelMotion(this, _animator);
-            _panelMotion.Begin();
+            _panelMotion.Begin(moves);
         }
 
         private void NotifyTileStateChanged()

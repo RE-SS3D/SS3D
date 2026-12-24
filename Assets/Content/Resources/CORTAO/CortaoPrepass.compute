@@ -9,7 +9,15 @@
 
 #define CORTAO_HLSL 1
 #define CORTAO_PERSPECTIVE_PROJECTION 1
+#include "Assets/Scripts/External/CORTAO/CORTAOBase.hlsl"
+
+// The normal dither uses the same 4x4 tile as the main pass, so it blurs away with it.
+#include "CortaoNoise.hlsl"
+#define cortao_seed(coords) (coords)
+#define cortao_hash(n) CortaoTileNoisePacked(n)
 #include "Assets/Scripts/External/CORTAO/CORTAOPrepass.hlsl"
+#undef cortao_seed
+#undef cortao_hash
 #include "CortaoCommon.hlsl"
 
 Texture2D<float> _CortaoDepthTexture;

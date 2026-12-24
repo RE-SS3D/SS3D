@@ -1,5 +1,6 @@
 using NUnit.Framework;
 using SS3D.Interactions;
+using SS3D.Systems.Cleaning;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Cooler;
 using SS3D.Systems.Inventory.Items;
@@ -63,6 +64,8 @@ namespace SS3D.Tests.EditMode.Matter
             Assert.That(prefab.TryGetComponent(out WaterJug _), Is.True, "the socket knows it by this");
             Assert.That(prefab.TryGetComponent(out Item item), Is.True);
             Assert.That(item.SizeClass, Is.EqualTo(SizeClass.Huge), "too big to pocket");
+            Assert.That(ThrowRules.IsThrowableWeight(item.Weight), Is.True, "heavy, but it can be heaved");
+            Assert.That(new SerializedObject(prefab.GetComponent<Spillable>()).FindProperty("_throwsOut").boolValue, Is.True, "its water can be thrown out");
 
             SubstanceContainer container = prefab.GetComponent<SubstanceContainer>();
             SerializedObject data = new(container);

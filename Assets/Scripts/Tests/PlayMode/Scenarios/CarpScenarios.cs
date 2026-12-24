@@ -2,8 +2,10 @@ using System.Collections;
 using System.Linq;
 using NUnit.Framework;
 using SS3D.Core;
+using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Combat;
 using SS3D.Systems.Combat.Interactions;
+using SS3D.Systems.Electricity;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Interactions;
@@ -13,6 +15,7 @@ using SS3D.Systems.Health;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Npc;
+using SS3D.Systems.StructuralDamage;
 using SS3D.Systems.Tile;
 using SS3D.Systems.Tile.MapEditor;
 using SS3D.Systems.Tile.MapEditor.SystemsView;
@@ -120,6 +123,71 @@ namespace SS3D.Tests
                 "A shot goes past a corpse");
             yield return WaitFor(() => Plays(carp, "Death"), "its model rolls belly-up", 0.3f);
             yield return WaitFor(() => carp.transform.position.y < 0.4f, "the corpse sinks to the floor", 3f);
+        }
+
+        [UnityTest]
+        public IEnumerator ABlast_BurstsACarp_AliveOrDead()
+        {
+            ChangesRoom = true;
+            Teleport(Body, new Vector3(ScenarioAtmos.SideRoom.center.x, Body.transform.position.y, ScenarioAtmos.SideRoom.center.y));
+            StructuralDamageSubSystem blasts = SubSystems.Get<StructuralDamageSubSystem>();
+            Vector3 at = new(0f, 0f, 0f);
+
+            NpcActor carp = SpawnCarp(at);
+            yield return Hold(0.3f);
+            blasts.ResolveBlast(TileCoord.At(carp.transform.position), 20f, 20f);
+            Assert.IsFalse(carp.IsDead, "Force 20 leaves a 40 HP carp alive");
+            blasts.ResolveBlast(TileCoord.At(carp.transform.position), 120f, 120f);
+            yield return WaitFor(() => carp == null, "a strong blast bursts it", 2f);
+
+            NpcActor corpse = SpawnCarp(at);
+            yield return Hold(0.3f);
+            corpse.Health.ServerApplyHit(new CreatureHit(1000f, 0f, 0f, 0f, at));
+            Assert.IsTrue(corpse.IsDead);
+            blasts.ResolveBlast(TileCoord.At(corpse.transform.position), 120f, 120f);
+            yield return WaitFor(() => corpse == null, "and a corpse too", 2f);
+        }
+
+        [UnityTest]
+        public IEnumerator Napalm_AndABurningRoom_BurnACarp()
+        {
+            ChangesRoom = true;
+            Teleport(Body, new Vector3(ScenarioAtmos.SideRoom.center.x, Body.transform.position.y, ScenarioAtmos.SideRoom.center.y));
+            NapalmSubSystem napalm = SubSystems.Get<NapalmSubSystem>();
+            NpcActor carp = SpawnCarp(Vector3.zero);
+            carp.enabled = false; // It stays put; its health and the napalm tick on the server's own clocks.
+            yield return Hold(0.3f);
+            float before = carp.Health.ServerHealth;
+            try
+            {
+                Assert.IsTrue(Physics.Raycast(carp.transform.position + (Vector3.down * 0.5f), Vector3.down, out RaycastHit floor, 2f,
+                    LayerMask.GetMask("Default", "Walls"), QueryTriggerInteraction.Ignore));
+                napalm.Deposit(floor);
+                yield return WaitFor(() => carp.Health.ServerHealth < before, "a burning pool sets a carp over it alight", 3f);
+                yield return WaitFor(() => carp.IsDead, "and the napalm burns it to death", 12f);
+            }
+            finally
+            {
+                napalm.ClearFuel();
+            }
+
+            NpcActor second = SpawnCarp(new Vector3(-1f, 0f, 1f));
+            yield return Hold(0.3f);
+            before = second.Health.ServerHealth;
+            for (float t = 0f; t < 10f && second.Health.ServerHealth >= before; t += Time.deltaTime)
+            {
+                TileCoord tile = TileCoord.At(second.transform.position);
+                AtmosSubSystem atmos = SubSystems.Get<AtmosSubSystem>();
+                if (!atmos.TryGetCellDebugInfo(tile, out AtmosCellDebugInfo info) || info.BurnIntensity <= 0f)
+                {
+                    atmos.DebugAddGas(tile, AtmosConstants.Plasma, 5f);
+                    Sparks.ServerEmit(tile.Grid.x * Vector3.right + (tile.Grid.y * Vector3.forward) + Vector3.up, null);
+                }
+
+                yield return null;
+            }
+
+            Assert.Less(second.Health.ServerHealth, before, "A gas fire burns a carp");
         }
 
         /// <summary>

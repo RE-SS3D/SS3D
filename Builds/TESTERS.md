@@ -87,3 +87,24 @@ with the zip attached, or post the zip in Discord.
 If the game crashed and you can't press F8, report it the same way by hand: say what you did,
 what you expected and what happened, and attach the log files from `Game/Logs/` (plus the exported
 map `.zip` for map problems).
+
+## 6. Get your map into the game
+
+Want your map, or your changes to an official one, in the game itself? Post it in our Discord.
+
+1. **Open the official map in the editor and build.** Saving creates *your copy*; the official map
+   is never changed.
+2. **If your copy says "based on an older official version",** the official map changed after you
+   started. Keep working: your changes are added to the newer map.
+3. **When you're done, click Save & Export** in the **Save** menu. A folder opens with your map's zip.
+4. **Post the zip in Discord** and say in a sentence or two what you changed.
+
+Sometimes you and someone else changed the same spots. A developer then settles them, or sends you a
+merged zip. Drop it into the maps folder (**Load** → **Open Maps Folder**) and load it. **Map Check** lists
+the spots; at each one the map has the current version, so change it where yours should stay. Then export
+and post it again.
+
+**You can keep working on a map you made in an older version.** Load it and save it. Things that were
+renamed since are updated by themselves. A thing the game no longer has is left out.
+
+A new map joins the game as a test map first (behind **Show dev maps**); it becomes an official station later.

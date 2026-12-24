@@ -24,6 +24,7 @@ MonoBehaviour:
   freeRotation: 1
   structuralDamageEnabled: 0
   indestructible: 1
+  holdsPlating: 1
   structuralMaxIntegrity: 0
   airtight: 1
   blocksVision: 1

@@ -60,7 +60,7 @@ namespace SS3D.Systems.Entities.Observing
             Vector2 cursor = mouse.position.ReadValue();
             if (!_pressed)
             {
-                if (mouse.middleButton.wasPressedThisFrame && _key.enabled && UnityEngine.Application.isFocused && !InputInterface.IsPointerOverInterface())
+                if (HeldKey.WentDown(_key) && _key.enabled && UnityEngine.Application.isFocused && !InputInterface.IsPointerOverInterface())
                 {
                     _pressed = true;
                     _pressedAt = cursor;
@@ -77,12 +77,12 @@ namespace SS3D.Systems.Entities.Observing
                 return;
             }
 
-            if (mouse.middleButton.isPressed)
+            if (HeldKey.IsDown(_key))
                 return;
 
             _pressed = false;
             // A middle press that travels is the camera's mouse rotation, not a point.
-            if (PointRules.IsClick(_travel))
+            if (!HeldKey.IsOnMouse(_key) || PointRules.IsClick(_travel))
                 Point();
         }
 

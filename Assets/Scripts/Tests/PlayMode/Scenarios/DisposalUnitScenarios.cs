@@ -213,6 +213,23 @@ namespace SS3D.Tests
             Assert.IsTrue(mop != null && mop.Holder.Kind == HolderKind.None, "The mop survives, in the room");
         }
 
+        // Guards: a blast that takes a disposal unit leaves no loose unit in its place (IStructuralBreak, explosives-destruction §3) · Not cheaper because: the loose unit is a networked spawn made as the real unit breaks
+        [UnityTest]
+        public IEnumerator BlastedUnit_LeavesNothingBehind()
+        {
+            ChangesRoom = true;
+            DisposalUnit unit = Place(pipes: false, out Vector3 cell);
+            yield return Hold(0.3f);
+
+            // Force 60 on the unit's tile alone: well past its integrity, too little for the walls round it.
+            SubSystems.Get<StructuralDamageSubSystem>().ResolveBlast(
+                Tiles.QueryService.WorldToTile(cell, Tiles.CurrentMap.MapId), 60f, 60f);
+            SubSystems.Get<StructuralDamageSubSystem>().FlushBlastDemolition();
+
+            yield return WaitFor(() => unit == null, "the unit is destroyed", 3f);
+            Assert.IsEmpty(Object.FindObjectsByType<DisposalConstruct>(FindObjectsSortMode.None), "No loose unit survives the blast");
+        }
+
         /// <summary>
         /// Opening the window again while it is open must not subscribe to the electricity tick twice: the spare
         /// subscription outlived its machine, and a wire panel's threw on every tick after (playtest 2026-12-19).

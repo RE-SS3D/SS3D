@@ -175,12 +175,12 @@ namespace SS3D.Systems.Tile.Connections
 
         /// <summary>
         /// Server: the floor this door replaced when it was set over it. Both halves wear it from now on, wherever the
-        /// neighbouring floors are. A floor a half tile can't copy (carpet, palette floors) is ignored, and the door
+        /// neighbouring floors are. A floor a half tile can't copy (dirt, grass) is ignored, and the door
         /// copies its sides as before.
         /// </summary>
         public void KeepFloor(TileObjectSo floor)
         {
-            _keptFloor = floor != null && ResolveHalfMaterial(floor) != null ? floor : null;
+            _keptFloor = floor != null && !ResolveHalfLook(floor).IsOpen ? floor : null;
             RefreshSideFloors(SubSystems.GetOrNull<TileSubSystem>()?.CurrentMap);
         }
 
@@ -249,29 +249,29 @@ namespace SS3D.Systems.Tile.Connections
                 || turf.GenericType != TileObjectGenericType.Floor)
                 return TileAssetCatalog.InvalidAssetId;
 
-            if (ResolveHalfMaterial(turf.tileObjectSO) == null)
+            if (ResolveHalfLook(turf.tileObjectSO).IsOpen)
                 return TileAssetCatalog.InvalidAssetId;
 
             return SubSystems.GetOrNull<TileSubSystem>()?.TryGetAssetId(turf.tileObjectSO) ?? TileAssetCatalog.InvalidAssetId;
         }
 
-        private Material ResolveSyncedHalfMaterial(ushort assetId)
+        private AirlockHalfLook ResolveSyncedHalfLook(ushort assetId)
         {
             if (assetId == TileAssetCatalog.InvalidAssetId)
-                return null;
+                return default;
 
             return SubSystems.GetOrNull<TileSubSystem>()?.GetAsset(assetId) is TileObjectSo floor
-                ? ResolveHalfMaterial(floor)
-                : null;
+                ? ResolveHalfLook(floor)
+                : default;
         }
 
-        private Material ResolveHalfMaterial(TileObjectSo floor)
+        private AirlockHalfLook ResolveHalfLook(TileObjectSo floor)
         {
             if (floor.PrefabAsset == null || !floorPrefab.TryGetComponent(out AirlockFloorVisual visualConfig))
-                return null;
+                return default;
 
             GameObject prefab = Assets.Get<GameObject>(floor.PrefabAsset);
-            return AirlockFloorSides.GetHalfMaterial(prefab, visualConfig.AtlasMaterials);
+            return AirlockFloorSides.GetHalfLook(prefab, visualConfig.AtlasMaterials);
         }
 
         private void PublishSideFloors(ushort frontId, ushort backId)
@@ -298,8 +298,8 @@ namespace SS3D.Systems.Tile.Connections
                 return;
 
             Direction front = DoorDirection;
-            Material frontMaterial = ResolveSyncedHalfMaterial(FrontFloorId);
-            Material backMaterial = ResolveSyncedHalfMaterial(BackFloorId);
+            AirlockHalfLook frontLook = ResolveSyncedHalfLook(FrontFloorId);
+            AirlockHalfLook backLook = ResolveSyncedHalfLook(BackFloorId);
             bool frontIsSubmesh0 = AirlockFloorSides.SubmeshToward(front) == 0;
 
             // A wide door's tiles all copy the floors in front of and behind its anchor tile.
@@ -310,8 +310,8 @@ namespace SS3D.Systems.Tile.Connections
 
                 floorVisual.Apply(
                     AirlockFloorSides.UsesNorthSouthMesh(front),
-                    frontIsSubmesh0 ? frontMaterial : backMaterial,
-                    frontIsSubmesh0 ? backMaterial : frontMaterial);
+                    frontIsSubmesh0 ? frontLook : backLook,
+                    frontIsSubmesh0 ? backLook : frontLook);
             }
 
             RefreshHostRenderers();

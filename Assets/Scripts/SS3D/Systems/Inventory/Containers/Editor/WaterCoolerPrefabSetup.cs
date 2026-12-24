@@ -110,7 +110,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                 SerializedObject spill = new(root.TryGetComponent(out Spillable spillable) ? spillable : root.AddComponent<Spillable>());
                 spill.FindProperty("_mouth").vector3Value = new Vector3(0f, mesh.bounds.max.y, 0f);
                 spill.FindProperty("_shatterSpeed").floatValue = 0f;
-                spill.FindProperty("_throwsOut").boolValue = false;
+                spill.FindProperty("_throwsOut").boolValue = true;
                 spill.ApplyModifiedPropertiesWithoutUndo();
 
                 if (!root.TryGetComponent(out WaterJug _))

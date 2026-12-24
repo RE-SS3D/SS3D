@@ -57,6 +57,11 @@ namespace SS3D.Tests
                 yield return null;
                 Assert.IsNull(ActiveHalfMaterial(visual, 0), "Prying up the north floor opens the north half");
                 Assert.IsFalse(connector.CoversPlenum);
+
+                Place("FancyCarpetRed", north);
+                yield return null;
+                Assert.AreSame(FloorMaterial("FancyCarpetRed"), ActiveHalfMaterial(visual, 0), "Carpet dresses the north half in its border colour");
+                Assert.IsTrue(connector.CoversPlenum, "A carpeted half covers the plenum like any floor");
             }
             finally
             {

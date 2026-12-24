@@ -2,7 +2,7 @@
 > Touches systems: persistence, tile, map-editor-creative-hooks, rounds-lobby, networking-session (updaters), ci (develop-release), tools
 > Status: in-progress
 
-**Progress:** Phases 0 and 1 merged as #1902 ([as built](#phase-1-as-built)) and Phase 2 as #1924 ([as built](#phase-2-as-built)). Part 3 is left; Phase 5 was dropped. Serves [playing-together.md](../milestones/playing-together.md) T7.
+**Progress:** Parts 1 (phases 0 + 1, #1902) and 2 (phase 2, #1924) are merged. Part 3 (phases 3 + 4) is built and is the last one; see the "as built" sections. Investigated 2026-12-19 against `14d105d89`, with the owner decisions below. Changed since: mappers share zips on Discord, so the GitHub submission route went (2026-12-21), and the nightly updater channel was dropped (2026-12-23). Serves [playing-together.md](../milestones/playing-together.md) T7.
 
 # Map lifecycle: ownership, distribution and collaboration (Dec 2026)
 
@@ -163,40 +163,27 @@ There is one case where the mapper's build saves a field it doesn't know as miss
 
 This also fixes the most frequent case, which has nothing to do with the mapper: two feature branches that both touched Firststation. GitHub's own conflict check doesn't run custom drivers, so those PRs still merge `develop` locally, as registry conflicts already do.
 
-### Submission pipeline (no Git for the mapper)
+### Getting a map in
 
-1. In the editor, the mapper clicks **Export** (`MapFileSharing`, which exists today). The zip now carries the lineage chunk.
-2. The mapper attaches the zip to a GitHub issue form, **Map submission**, which asks which official map it builds on (a dropdown of `station` and `dev` ids, or "new map") and what changed.
-3. A maintainer runs `Tools/maps/submit.py <zip|issue#>`. It:
-   1. reads the lineage, or infers the base
-   2. checks out the base revision
-   3. runs the three-way merge against `develop`'s official file
-   4. runs the offline checks below
-   5. opens a branch and PR containing the merged map, with a semantic changelog (+412 tiles, 3 areas renamed, 2 beacons moved) and any conflicts
-4. Conflicts block the PR. A maintainer resolves each conflict cell by keeping one side, with `--take ours|theirs` per conflict id. Alternatively, the mapper loads the merged map (which keeps upstream's side at each conflict) and the editor shows the conflicts as **Map Check problem markers**, the marker system that already exists for Atmos/Power views. The mapper fixes them in-game and exports again.
+Mappers share maps as zips on Discord, and many have no GitHub account. So the mapper's side ends at posting the zip, and a developer puts it in:
 
-A brand-new map has nothing to merge: it becomes a PR adding the file and a `dev` manifest entry, and promoting it to `station` is a later one-line change.
+1. The mapper clicks **Save & Export** and posts the zip. It carries the lineage chunk.
+2. A developer drops the zip on **SS3D > Maps > Update Map From Zip** in Unity, or runs `Tools/maps/applymap.py <zip>`. Handing the zip to Claude works too: the `apply-map-zip` skill covers the run, the spots and the checks.
+3. The tool finds what the copy started from, merges the mapper's changes onto the map in the checkout, and writes the file. The developer looks at it in the game and commits it like any other change. The PR's map comment (Phase 3) shows the changelog.
+4. Where the mapper and someone else changed the same spot, nothing is written yet. The developer picks a side per spot, or sends the mapper the merged zip with a ready-made message. Map Check lists the spots in that map; the mapper fixes them and posts it again.
 
-The design's "promotion is a file handoff" ([creative-mode.md](../design/creative-mode.md) §9) still holds. The handoff just stops needing a person to reconcile files.
+A brand-new map is added as a `dev` map. Promoting it to `station` is a later one-line change.
 
-### Mapper's guide
+The mapper's steps are in `Builds/TESTERS.md` §6. Text meant for the mapper never uses Git words.
 
-The submission process must fit in these steps, written for `TESTERS.md` and the issue form in Phase 4. If a step needs more explanation than this, the tooling is wrong, not the guide.
+### Older maps
 
-1. **Open the official map in the editor and build.** Saving creates *your copy*; the official map is never changed. The load list shows both.
-2. **If your copy says "based on an older official version",** the official map changed after you started. Keep working: the merge takes care of it.
-3. **When you're done, press Export.** The editor names the zip and opens its folder.
-4. **Open a new "Map submission" issue,** attach the zip and say in a sentence or two what you changed.
-5. **Read the bot's reply on the issue.** It says one of three things:
-   - *Merged cleanly:* your map plus everything changed upstream since you started, as a PR a maintainer reviews. Nothing more to do.
-   - *N conflicts:* you and someone else changed the same spots. The reply lists each spot (room name and grid position) with a small picture of both versions, and attaches a merged map. Load it, fix the spots Map Check marks, export again and attach the new zip to the same issue.
-   - *Can't process:* what's wrong in plain words, for example "this zip has no map" or "map id not recognised".
+A map made in an older build must keep working. Two places do this, by the same rule: find each object by its prefab id, else by its name, else by its name in `RenamedTileObjects`.
 
-The bot's reply never uses Git words (base, rebase, ours/theirs). It speaks of "your changes", "changes made since you started" and "spots you both changed".
+- **The game**, on every load. A mapper opens an old map in a new build and saves it; there is no converter to run.
+- **`applymap.py`**, so an old zip can be dropped in without opening it first.
 
-### Mappers on newer builds
-
-The updaters gain an opt-in channel: a `channel` key in a small `Game/Config/update.json`, values `stable` (default) or `nightly`. The nightly channel installs `develop-nightly` and treats its tag as newer than any stable release. That removes the current nightly → stable downgrade. A mapper on nightly starts from official maps at most a day behind `develop`, which shrinks merges to almost nothing. This needs no separate mapping branch.
+Whoever renames or deletes a tile object keeps that working by adding a `RenamedTileObjects` entry when its id doesn't survive. `EveryObjectAnOfficialMapEverHeld_StillLoads` guards it: it fails when an object any official map ever held stops resolving.
 
 ### Updater rules (deterministic)
 
@@ -242,8 +229,7 @@ The phases are built in this order as commits on one branch, `docs/map-lifecycle
 | 1 | **Manifest and classes** | `maps.json` with Firststation and classic-ministation as `station`, `disposaltest` as `dev`, and `StationTemplates/ministation`, `Tilemaps/ministation` and `Tilemaps/teststation` as `retired` (their files deleted; `Tilemaps/` stops shipping). The packager ships by class. The picker and editor list group official and user maps, with dev maps behind **Show dev maps**. The default map, `BugReportSubSystem.ShippedMaps` and the release workflow's required-file asserts come from the manifest. Manifest tests. | Adding a map file without an entry fails CI. A fresh install lists exactly two official maps until **Show dev maps** is ticked. |
 | 2 | **Ownership split and lineage** | `Maps/Official/` + `official.json` (revision history generated from git at release). Copy-on-write saves in player builds. `lineage` chunk. Labels and the "based on an older official version" badge. Updater migration rules and tests in both updaters. [creative-mode.md](../design/creative-mode.md) §9 gains the copy-on-write rule. | Editing Firststation in a release and updating twice leaves exactly one user copy, the new official map, and no "(local copy)" files. An untouched retired map disappears. A scratch map survives. |
 | 3 | **Map diff, merge and PR check** | `Tools/maps/`: codec, keys, `mapdiff`, `mapmerge`, base inference, generated tables. `merge=ss3d-map` driver. PR sticky diff and stale-revert check. | Replaying `e3aaf812d`'s reconcile with the tool yields the same map, or lists its conflicts. Two feature branches that touch different rooms of Firststation merge with no hand edits. |
-| 4 | **Submission pipeline** | `submit.py` (zip → base → merge → checks → branch and PR with changelog). Issue form. Plain-language bot reply ([Mapper's guide](#mappers-guide)) and the guide in `TESTERS.md`. Conflict list loadable as Map Check markers. A "new map" submission becomes a PR adding it as `dev`. | A mapper's exported zip from a week-old release becomes a mergeable PR with no maintainer edits when nobody touched the same cells. |
-| 5 | **Mapper channel and automation** | Updater `nightly` channel (downgrade fix included). A workflow runs `submit.py` on a labelled issue. | A mapper on the nightly channel submits through an issue alone. |
+| 4 | **Getting a map in** | `applymap.py` (zip → base → merge → updated file) and its Unity window ([Getting a map in](#getting-a-map-in)). Merged zip and message for the mapper, its spots listed in Map Check. A new map is added as `dev`. A test that maps from older versions still resolve ([Older maps](#older-maps)). The guide in `TESTERS.md`. | A zip exported from a week-old release updates the official map in one drop when nobody touched the same cells. |
 
 ### Phase 1 as built
 
@@ -270,7 +256,38 @@ The phases are built in this order as commits on one branch, `docs/map-lifecycle
 - **The first update to a Phase 2 release runs the installed, older updater.** Its rules already give the right result: untouched official files match its `.ss3d-release.json` defaults and go, edited ones are kept under their names because the new release ships no map under `StationTemplates/`, and `Maps/Official/` arrives with the game. The placeholder keeps it from refusing the release. The new rules apply from the next update.
 - Smoke and load tests stage the repo's maps into the server's `Data/Maps/Official/`.
 
+### Phase 3 as built
+
+- **`Tools/maps/`**: `mapmodel.py` (codec and keys), `mapdiff.py` (changelog, `--at X,Z` layout), `mapmerge.py` (merge, `--take`, `--keep`, `--driver`, `--resolve`), `mapbase.py` (base by lineage, else inference) and `prcheck.py` (the PR check). Tests: `test_mapmerge.py`, run by the docs-check job.
+- **Records merge field by field.** When both sides changed one area, spawn point, tile object or item, each top-level field takes the three-way rule, and a conflict names only the fields both changed (an area renamed on one side and given an ambience on the other merges). Same-id areas both sides added still conflict whole.
+- **An item made furniture is one thing.** A side that removed an item and added a tile object of the same prefab within 3 m converted it (`ItemToFurnitureMigration`). If the other side moved, changed or removed that item, it is a conflict, not an item edit plus a new tile; otherwise the conversion just applies.
+- **An empty string equals a missing field** (JsonUtility loads both as `""`), and a tile object or item with an id compares without its name.
+- **Items pair** by prefab and nearest position within 3 m; past that a move is a removal and an addition.
+- **`schema_fields.json`** names fields as `object.`, `chunk.`, `spawn.` and `setup.<key>`. A spawn point an older build saved without its beacon name takes the base's name, kind and key by cell.
+- **The tables** come from `MapToolTables` (Systems assembly, editor-only, as `MapEditorCatalogGeneration`), which reads the tile assets and `SchemaHistory`, the generated table that replaced `PersistenceEnvelope`'s history comment. `MapToolTablesTests` fails when the committed files differ; the Python test also checks the layers against `TileLayer.cs` and the versions against `CurrentSchemaVersion`.
+- **The driver** falls back to git's line merge for a file that isn't a station map (`maps.json`). Its report, `<map>.conflicts.txt`, is gitignored. Overlaps from the footprint pass are listed but have no `--take`: fix them in the editor.
+- **The stale-copy check works by inference, not by the merge-base.** A PR that merged develop has a merge-base after develop's change, so "content develop added since the merge-base" can't see a pasted stale copy. `prcheck.py` finds the revision the PR's file is closest to (in the merge-base's history), and fails if the file undoes changes made between that revision and the merge-base. It prints the `mapmerge.py` command that merges the copy instead. A copy whose edits a later revision already contains is closest to that revision, so its removals show in the changelog but don't fail.
+- **The PR check also merges** the PR's map with the target branch's current one, when both changed it, and says whether the driver would merge them cleanly. GitHub's conflict check can't.
+- **Two workflows.** `map-diff.yml` runs on PRs that touch `StationTemplates/` with a read-only token and uploads the report; `map-diff-comment.yml` (`workflow_run`) posts it as one sticky comment, so fork PRs get it too. It isn't a required check: the paths filter would leave it pending on every other PR.
+- **The conflict layout** is `mapdiff.layout`, a generic printer (walls, doors, windows, firelocks, furniture, floor) shown for base, ours and theirs side by side. The disposal generator's printer is tied to its own builder, so it isn't reused.
+- **Done-when, checked:** the e3aaf812d replay infers 866b4c274 as the base of the owner's converted upload (`testdata/e3aaf812d-owner-copy.json.xz`) and merges it with the fire-safety commits cleanly into e3aaf812d's content. The feature-branch merges 87cc21297 and 7bcb2bf18, which touched different rooms of both stations, merge cleanly into what was committed. Both are tests that need the full history. Of the other hand merges of an official map, 0cd18df10, 6aa005bf8 and 29267457f also come out the same. 3f989b5af gives one conflict, the crate that branch deleted and develop converted, and f6eb9003d nine (areas both sides re-tagged, an item both turned). af0089768 and 4eb2a5b59 differ only where the merge commit itself moved items.
+
 Phase 3 doesn't depend on Phase 2: it works on today's files, with inference as the base. If reconciling is the most painful problem, run it straight after Phase 1.
+
+### Phase 4 as built
+
+- **`Tools/maps/applymap.py SOURCE`** takes an exported zip or a map `.json` and writes the official file, nothing else: no branch, commit or upload. It merges onto the file in the working tree, so uncommitted edits are kept.
+- **SS3D > Maps > Update Map From Zip** (`MapZipWindow`) runs the tool with `--json` and shows the answer. It needs Python 3.10 or newer, like the merge drivers.
+- **Which official map.** The copy's lineage wins, then `--map`, then the file name; the window asks when none of them says. A copy of a retired map must come as a new map (`--new NAME`).
+- **A copy newer than the checkout.** If its lineage is only known on another branch, the tool asks the developer to update the checkout instead of guessing.
+- **Each spot both changed** can be settled with `--take c1=mapper|current`. An overlap can't; it is fixed in the editor. A spot nobody settles keeps the official map's version, in the merged zip too, so the mapper's change there is the one to redo.
+- **The merged zip's** lineage is the current official file, so the map the mapper sends back merges cleanly. Its `map-conflicts` chunk lists the spots; no contributor reads it, so saves carry it (Phase 0), and Map Check shows each as a **Submission** warning with Locate (`SubmissionSpots`).
+- **An official file never carries a lineage or a spot list.** `applymap.py` drops both, and `test_applymap.py` checks every official map.
+- **Objects this version doesn't have** are left out and listed with their count.
+- **`Testing/fixtures/maps/saved-objects.json`** holds the 722 id and name pairs any official map ever saved, plus today's tile assets; `Tools/maps/saved_objects.py` regenerates it. 36 of them no longer resolve and are listed in the test as known losses: `SyndicateHardsuitHelmet`, and 35 names from the late 2023 maps.
+- **Inference now counts merge results** (`git log -m`). A release is cut from a merge commit, so its map is often a blob that only a merge produced. A copy without lineage takes about 20 s for Firststation, because up to 50 revisions are compared.
+- **Done-when, checked:** a Firststation from 2026-12-14 (schema 4) with three edited pipes gave three spots, because the pipes had changed since. It kept all 228 later changes, and taking the mapper's side updated the file. The oldest Firststation went in as a new dev map. Both results pass the shipped-map test.
+- **Not checked:** old maps haven't been loaded in the running game (the test covers ids and names only), and nobody has dragged a real zip onto the window yet.
 
 ### Branch and PRs
 
@@ -280,14 +297,15 @@ All phases stack on `docs/map-lifecycle`; no branch per phase. The work ships as
 |---|---|---|
 | 1 | 0 + 1 | Low risk, and every later phase builds on the manifest. Lands fast. |
 | 2 | 2 | The only phase that can delete a player's files (updater migration). It gets a focused review and a playtest before it ships. |
-| 3 | 3 + 4 + 5 | Python tooling, CI and the submission pipeline, which build on each other. |
+| 3 | 3 + 4 | Python tooling, CI and the map update window, which build on each other. |
 
 One PR for everything would be too large to review and would hold the fast fixes behind the updater work. While a PR is open, the next phase's commits stay local (a push to the branch joins the open PR). After it merges, rebase the branch onto `develop` and carry on. If Phase 3 is wanted before Phase 2, build it straight after Phase 1 and ship it as the second PR.
 
 ## Deferred
 
-- **In-game rebase.** This would update a user copy onto the newer official map inside the editor. It needs the merge engine in C#. It is worth building only once several mappers work concurrently; until then the pipeline merges in CI.
-- **In-game "Submit map".** It needs accounts or tokens. The issue form covers it.
+- **A nightly updater channel for mappers** (was Phase 5, dropped by the owner 2026-12-23). Mappers build in the latest release and post the zip on Discord, and the merge handles the gap to `develop`. Not worth the extra complexity in both updaters.
+- **In-game rebase.** This would update a user copy onto the newer official map inside the editor. It needs the merge engine in C#. It is worth building only once several mappers work concurrently; until then a developer merges with `applymap.py`.
+- **In-game "Submit map".** It needs accounts or tokens. Posting the zip on Discord covers it.
 - **Map pools, weights and polls** ([round-config.md](../design/round-config.md) §7). The manifest's `station` class is the natural input, but the pools stay in round config.
 - **Per-instance ids for items and markers.** Rounded-position keys suffice at today's counts (149 items on Firststation). Revisit if merges report false item conflicts.
 - **A line-oriented map format.** Indented JSON with one object per line would make git's own merge usable. But the double-encoded payloads would still defeat it, and every older build would need to read the new form. The semantic driver gives the same result without a format change.
@@ -303,5 +321,5 @@ One PR for everything would be too large to review and would hold the fast fixes
 
 1. **Dev maps ship in every release, hidden behind a Show dev maps toggle** ([Map classes](#map-classes-and-the-manifest)).
 2. **Firststation and classic-ministation are the only official playable maps.** `StationTemplates/ministation` and both legacy `Tilemaps/` maps retire in Phase 1.
-3. **Submissions go through a GitHub issue form with the exported zip,** on condition that the process is clear enough to explain in a few steps ([Mapper's guide](#mappers-guide)).
+3. **Mappers share zips on Discord and a developer puts them in** ([Getting a map in](#getting-a-map-in)). Changed 2026-12-21: the first decision was a GitHub issue form, but mappers don't use GitHub.
 4. **No per-map ownership.** No `CODEOWNERS` on map files; programmers keep editing official maps through ordinary PRs, and the merge tooling reconciles their edits with the mapper's.

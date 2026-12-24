@@ -92,21 +92,23 @@ namespace SS3D.Tests
         }
 
         [UnityTest]
-        public IEnumerator Airlock_IdleDoorsStayCulled()
+        public IEnumerator Airlock_IdleDoorsSleep()
         {
             AirLockOpener door = Object.FindObjectsByType<AirLockOpener>(FindObjectsSortMode.None).Single();
             Animator animator = door.GetComponent<Animator>();
             yield return WaitFor(() => door.IsPowered, "the door's APC powers it");
-            yield return WaitFor(() => !door.PanelsInMotion, "the door is idle", 3f);
+            yield return WaitFor(() => !door.PanelsInMotion && !animator.enabled, "an idle door's animator goes to sleep", 3f);
             Assert.AreEqual(AnimatorCullingMode.CullCompletely, animator.cullingMode, "An idle door is culled");
 
             ChangesRoom = true;
             yield return Console.Expect("door open", "Opened");
             yield return WaitFor(() => door.PanelsInMotion, "the panels start moving", 3f);
+            Assert.IsTrue(animator.enabled, "A moving door is awake");
             Assert.AreEqual(AnimatorCullingMode.AlwaysAnimate, animator.cullingMode, "A moving door animates off-camera");
 
             yield return WaitFor(() => !door.PanelsInMotion, "the door's panels settle", 3f);
             Assert.AreEqual(AnimatorCullingMode.CullCompletely, animator.cullingMode, "A settled door is culled again");
+            Assert.IsFalse(animator.enabled, "and asleep again");
         }
 
         [UnityTest]

@@ -18,6 +18,8 @@ namespace SS3D.Tests.EditMode
         [TestCase(2.75f, 6.5f)]
         [TestCase(5.0f, 3f)]
         [TestCase(6.0f, 3f)]
+        [TestCase(13f, 2.5f)]
+        [TestCase(20f, 2f)]
         public void Range_FallsWithWeight_FromLightToHeavy(float weight, float expected)
         {
             Assert.AreEqual(expected, ThrowRules.MaxRange(weight), 0.01f);
@@ -28,7 +30,7 @@ namespace SS3D.Tests.EditMode
         {
             Assert.IsTrue(ThrowRules.IsThrowableWeight(ThrowRules.MaxThrowableWeight));
             Assert.IsFalse(ThrowRules.IsThrowableWeight(ThrowRules.MaxThrowableWeight + 0.1f));
-            Assert.AreEqual(0f, ThrowRules.MaxRange(12f));
+            Assert.AreEqual(0f, ThrowRules.MaxRange(25f));
         }
 
         [Test]

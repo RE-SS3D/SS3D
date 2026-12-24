@@ -22,6 +22,9 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+#ifndef SS3D_CORTAO_BASE_INCLUDED // SS3D: include guard, see README.md
+#define SS3D_CORTAO_BASE_INCLUDED
+
 #ifndef CORTAO_GLSL
 	#define CORTAO_GLSL 0
 #endif
@@ -298,3 +301,5 @@ cortao_float4 cortao_unpackDepth(cortao_uint4 packedData) {
 cortao_ushort2 cortao_getResolution(cortao_uint packedResolution) {
 	return cortao_unpack16(packedResolution);
 }
+
+#endif // SS3D_CORTAO_BASE_INCLUDED
