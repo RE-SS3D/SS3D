@@ -1198,13 +1198,7 @@
     background-color: var(--charwin-dept-wash);
 }
 
-.charwin .charwin-jobs__dept-icon {
-    width: 14px;
-    height: 14px;
-}
-
 .charwin .charwin-jobs__dept-name {
-    margin-left: 8px;
     font-size: 17px;
     color: var(--dept);
 }

@@ -17,7 +17,7 @@ namespace SS3D.UI.Lobby
         public const string CharacterWindowTemplate = "Assets/Content/Systems/UI/Lobby/CharacterWindow.uxml";
 
         public const string IconRoot = "Assets/Art/Icons/Lobby/";
-        public const string JobIconRoot = IconRoot + "Jobs/";
+        public const string JobIconRoot = IconRoot + "Jobs/Job Symbols/";
 
         /// <summary>Baked style thumbnails for the character window's grids (hair-*, beard-*, eyebrows-*).</summary>
         public const string StyleThumbnailRoot = IconRoot + "Styles/";

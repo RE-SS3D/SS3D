@@ -220,7 +220,7 @@ namespace SS3D.UI.Lobby
             row.Add(frame);
             VisualElement text = LobbyUi.Box("lobby-join__job-text");
             text.Add(LobbyUi.Text(name, "lobby-join__job-name"));
-            Label departmentLabel = LobbyUi.Text(department == Department.None ? "Other" : department.ToString(), "lobby-join__job-dept", "lb-dept-text");
+            Label departmentLabel = LobbyUi.Text(LobbyView.DepartmentName(department), "lobby-join__job-dept", "lb-dept-text");
             if (dept != null) departmentLabel.AddToClassList(dept);
             text.Add(departmentLabel);
             row.Add(text);
@@ -279,7 +279,7 @@ namespace SS3D.UI.Lobby
             icon.AddToClassList("lb-tint");
             if (dept != null) icon.AddToClassList(dept);
             head.Add(icon);
-            Label title = LobbyUi.Titling(department == Department.None ? "Other" : department.ToString(), "lobby-join__group-name");
+            Label title = LobbyUi.Titling(LobbyView.DepartmentName(department), "lobby-join__group-name");
             if (dept != null) title.AddToClassList(dept);
             head.Add(title);
             head.Add(LobbyUi.Box("lobby__grow"));
