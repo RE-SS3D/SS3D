@@ -31,8 +31,6 @@ namespace SS3D.Rendering.URP
         Material _mesonMaterial;
         Material _tRayMaterial;
 
-        internal TextureHandle MaskTexture { get; set; }
-
         /// <summary>This frame's meson scanner picture (fov.md §6a), or null while no meson goggles are worn.</summary>
         internal TextureHandle MesonTexture { get; set; }
 
@@ -63,6 +61,7 @@ namespace SS3D.Rendering.URP
         public override void AddRenderPasses(ScriptableRenderer renderer, ref RenderingData renderingData)
         {
             MesonTexture = TextureHandle.nullHandle;
+            VisionMaskRenderPass.SetInUse(false);
             if (_maskMaterial == null || _compositeMaterial == null || !VisionRenderContext.Enabled)
                 return;
 
@@ -79,7 +78,7 @@ namespace SS3D.Rendering.URP
             if (renderingData.cameraData.renderType != CameraRenderType.Base)
                 return;
 
-            _maskPass.Setup(this, _debugMask);
+            _maskPass.Setup(_debugMask);
             renderer.EnqueuePass(_maskPass);
 
             if (_debugMask)
