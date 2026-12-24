@@ -1,3 +1,4 @@
+using System.IO;
 using System.Linq;
 using NUnit.Framework;
 using SS3D.Data.AssetDatabases;
@@ -81,6 +82,24 @@ namespace SS3D.Tests.EditMode.Matter
             var access = (AccessLevel)(ulong)new SerializedObject(role).FindProperty("_startingAccessBits").longValue;
             Assert.AreEqual(AccessLevel.Medical, access & AccessLevel.Medical);
         }
+
+        [Test]
+        public void EveryShippedMap_HasASpawnForEveryJob([ValueSource(nameof(Maps))] string map)
+        {
+            var roles = AssetDatabase.LoadAssetAtPath<RolesAvailable>(Roles + "StartingRoles.asset");
+            var starting = new SerializedObject(roles).FindProperty("Roles");
+            string json = File.ReadAllText(map);
+            string[] missing = Enumerable.Range(0, starting.arraySize)
+                .Select(i => (RoleData)starting.GetArrayElementAtIndex(i).FindPropertyRelative("Data").objectReferenceValue)
+                .Where(role => !role.IsAntagonist && !json.Contains($"\\\"jobName\\\":\\\"{role.Name}\\\""))
+                .Select(role => role.Name).ToArray();
+
+            Assert.IsEmpty(missing, "a map without a job's spawn refuses to start a round");
+        }
+
+        private static string[] Maps() => new string[] { "Builds/Game/Data/StationTemplates", "Testing/fixtures/stations" }
+            .SelectMany(folder => Directory.GetFiles(folder, "*.json"))
+            .Where(path => !path.EndsWith("maps.json") && !path.EndsWith("-autosave.json")).ToArray();
 
         private static GameObject Load(string path)
         {
