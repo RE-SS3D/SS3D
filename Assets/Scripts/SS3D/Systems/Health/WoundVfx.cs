@@ -170,7 +170,7 @@ namespace SS3D.Systems.Health
         }
 
         /// <summary>Every zone some <see cref="IBloodCover"/> on the body or worn by it keeps in.</summary>
-        private BodyZoneMask ReadKeptInZones()
+        internal BodyZoneMask ReadKeptInZones()
         {
             BodyZoneMask keptIn = Combine(gameObject);
             if (_inventory == null)

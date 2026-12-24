@@ -15,14 +15,26 @@ namespace SS3D.Systems.Inventory.Containers
     /// next, and this shows it on the folded garment as blotches all over (<see cref="ClientShowFoldedBlood"/>).
     /// </para>
     /// <para>
+    /// The blood of its wearer's own wounds is synced like the soot, one level per zone (<see cref="Stains"/>, built by the
+    /// wearer's CharacterSoot), and stays until it is washed.
+    /// </para>
+    /// <para>
     /// What its wearer trod in is synced the same way (<see cref="Soles"/>, from BodySoles in Cleaning) and stays on the
     /// shoes when they come off.
+    /// </para>
+    /// <para>
+    /// A suit's built-in helmet is a new item each time it is deployed, so the suit keeps the helmet's marks for it: the
+    /// soot and stains on the server (<see cref="ServerKeepMarksOf"/>), the blood on each client (<see cref="ClientKeepBloodOn"/>).
+    /// Washing the suit washes the helmet folded into it.
     /// </para>
     /// </summary>
     public sealed class ClothSoot : NetworkBehaviour
     {
         /// <summary>Levels packed one byte each, zone 0 in the lowest byte; room for eight zones.</summary>
         public const int MaxZones = 8;
+
+        // The least blood on a sprayed item, so the shader draws its bursts (GibSpatter's MovingBlood).
+        private const float SprayedBlood = 0.01f;
 
         private static readonly int CountId = Shader.PropertyToID("_SS3DSootCount");
         private static readonly int BonesId = Shader.PropertyToID("_SS3DSootBones");
@@ -41,17 +53,30 @@ namespace SS3D.Systems.Inventory.Containers
         private static readonly Vector4[] SoleDirt = new Vector4[2];
 
         private readonly SyncVar<ulong> _packed = new(new SyncTypeSettings(0.5f));
+        private readonly SyncVar<ulong> _stains = new(new SyncTypeSettings(0.5f));
         private readonly SyncVar<ulong> _soles = new(new SyncTypeSettings(0.2f));
         private readonly List<Renderer> _renderers = new();
         private readonly List<Material> _materials = new();
         private MaterialPropertyBlock _block;
         private float[] _serverLevels;
+        private float[] _serverStains;
         private bool _drawn;
         private Vector4[] _blood;
         private float _foldedBlood;
 
+        // On a suit: what its built-in helmet had on it. On the helmet: the suit that keeps its blood.
+        private float[] _helmetLevels;
+        private ulong _helmetPacked;
+        private float[] _helmetStainLevels;
+        private ulong _helmetStains;
+        private Vector4[] _helmetBlood;
+        private ClothSoot _bloodKeeper;
+
         /// <summary>The synced levels, one byte per zone.</summary>
         public ulong Packed => _packed.Value;
+
+        /// <summary>The synced blood of its wearer's wounds, one byte per zone.</summary>
+        public ulong Stains => _stains.Value;
 
         /// <summary>
         /// The synced dirt on the soles: the left one's in the low half, the right one's in the high, each an sRGB colour with
@@ -80,17 +105,67 @@ namespace SS3D.Systems.Inventory.Containers
         /// <summary>Server: publishes the rounded levels.</summary>
         public void ServerPublish(ulong packed)
         {
-            if (IsServerInitialized && _packed.Value != packed)
+            if (_packed.Value != packed && IsServerInitialized)
                 _packed.Value = packed;
         }
 
-        /// <summary>Server: washes the soot off (cleaner foam).</summary>
+        /// <summary>Server: the unrounded blood stains the wearer's wounds add to.</summary>
+        public float[] ServerStains => _serverStains ??= new float[MaxZones];
+
+        /// <summary>Server: publishes the rounded stains.</summary>
+        public void ServerPublishStains(ulong stains)
+        {
+            if (_stains.Value != stains && IsServerInitialized)
+                _stains.Value = stains;
+        }
+
+        /// <summary>Server: washes the soot and the blood stains off (space cleaner, a sink).</summary>
         public void ServerWash()
         {
             if (_serverLevels != null)
                 System.Array.Clear(_serverLevels, 0, _serverLevels.Length);
 
+            if (_serverStains != null)
+                System.Array.Clear(_serverStains, 0, _serverStains.Length);
+
+            _helmetLevels = null;
+            _helmetPacked = 0UL;
+            _helmetStainLevels = null;
+            _helmetStains = 0UL;
             ServerPublish(0UL);
+            ServerPublishStains(0UL);
+        }
+
+        /// <summary>Server: keeps the soot and stains of this suit's <paramref name="helmet"/>, which is about to be deleted.</summary>
+        public void ServerKeepMarksOf(ClothSoot helmet)
+        {
+            _helmetLevels = (float[])helmet.ServerLevels.Clone();
+            _helmetPacked = helmet.Packed;
+            _helmetStainLevels = (float[])helmet.ServerStains.Clone();
+            _helmetStains = helmet.Stains;
+        }
+
+        /// <summary>Server: puts the soot and stains this suit kept back on its newly spawned <paramref name="helmet"/>.</summary>
+        public void ServerReturnMarksTo(ClothSoot helmet)
+        {
+            if (_helmetLevels == null)
+                return;
+
+            System.Array.Copy(_helmetLevels, helmet.ServerLevels, _helmetLevels.Length);
+            helmet.ServerPublish(_helmetPacked);
+            System.Array.Copy(_helmetStainLevels, helmet.ServerStains, _helmetStainLevels.Length);
+            helmet.ServerPublishStains(_helmetStains);
+        }
+
+        /// <summary>
+        /// Client: from now on this helmet's blood is kept on the <paramref name="suit"/> it belongs to, so the blood outlives
+        /// it, and it shows what the suit's last helmet caught.
+        /// </summary>
+        public void ClientKeepBloodOn(ClothSoot suit)
+        {
+            suit._helmetBlood ??= _blood;
+            _blood = null;
+            _bloodKeeper = suit;
         }
 
         /// <summary>
@@ -100,6 +175,10 @@ namespace SS3D.Systems.Inventory.Containers
         public void ClientForgetBlood()
         {
             _blood = null;
+            _helmetBlood = null;
+            if (_bloodKeeper != null)
+                _bloodKeeper._helmetBlood = null;
+
             _foldedBlood = 0f;
         }
 
@@ -107,10 +186,12 @@ namespace SS3D.Systems.Inventory.Containers
         /// Client: the gib blood this garment caught while worn, for each of the wearer's bone capsules (bursts in the
         /// capsule's bone frame, the layout of <c>_SS3DCharacterBlood</c>); null while it has none.
         /// </summary>
-        public Vector4[] Blood => _blood;
+        public Vector4[] Blood => _bloodKeeper != null ? _bloodKeeper._helmetBlood : _blood;
 
         /// <summary>Client: <see cref="Blood"/>, made with <paramref name="length"/> empty slots if the garment has none yet.</summary>
-        public Vector4[] ClientBloodSlots(int length) => _blood ??= new Vector4[length];
+        public Vector4[] ClientBloodSlots(int length) => _bloodKeeper != null
+            ? _bloodKeeper._helmetBlood ??= new Vector4[length]
+            : _blood ??= new Vector4[length];
 
         /// <summary>
         /// Client: shows <paramref name="level"/> (0..1) of blood all over the folded garment, if that is more than it
@@ -123,6 +204,13 @@ namespace SS3D.Systems.Inventory.Containers
                 return;
 
             _foldedBlood = level;
+            DrawFoldedBlood();
+        }
+
+        // The gib blood and the wearer's stains, whichever is more, all over the folded garment.
+        private void DrawFoldedBlood()
+        {
+            float level = Mathf.Max(_foldedBlood, MeanLevel(_stains.Value));
             _block ??= new MaterialPropertyBlock();
             if (_renderers.Count == 0)
                 GetComponentsInChildren(true, _renderers);
@@ -138,7 +226,7 @@ namespace SS3D.Systems.Inventory.Containers
                 {
                     renderer.GetPropertyBlock(_block, slot);
                     Vector4 blood = _block.GetVector(BloodId);
-                    blood.x = Mathf.Max(blood.x, level);
+                    blood.x = Mathf.Max(level, blood.w > 0f ? SprayedBlood : 0f);
                     if (blood.y == 0f)
                         blood.y = seed;
 
@@ -155,6 +243,11 @@ namespace SS3D.Systems.Inventory.Containers
         {
             _packed.OnChange += (_, _, _) => enabled = true;
             _soles.OnChange += (_, _, _) => enabled = true;
+            _stains.OnChange += (_, _, asServer) =>
+            {
+                if (!asServer)
+                    DrawFoldedBlood();
+            };
         }
 
         // Late in the frame so a thrown or carried garment's pattern stays on it; off while there is nothing on it.
@@ -172,6 +265,12 @@ namespace SS3D.Systems.Inventory.Containers
                 return;
             }
 
+            DrawFolded(MeanLevel(packed));
+        }
+
+        // Folded, a garment shows the mean of the zones that are marked at all.
+        private static float MeanLevel(ulong packed)
+        {
             float sum = 0f;
             int zones = 0;
             for (int zone = 0; zone < MaxZones; zone++)
@@ -184,7 +283,7 @@ namespace SS3D.Systems.Inventory.Containers
                 }
             }
 
-            DrawFolded(zones > 0 ? sum / zones : 0f);
+            return zones > 0 ? sum / zones : 0f;
         }
 
         // Shoes lying about: their soles are the bottom of their mesh, and both show the dirtier one's dirt.

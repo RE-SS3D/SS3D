@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Cysharp.Threading.Tasks;
+using SS3D.Systems.Combat;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using UnityEngine;
@@ -9,7 +10,8 @@ namespace SS3D.Systems.Health
 {
     /// <summary>
     /// Fire soot on a person (<see cref="CharacterSootRules"/>). The server builds each worn garment's soot from the air
-    /// around the wearer and napalm on their zones, and stores it on the garment (<see cref="ClothSoot"/>); the body's
+    /// around the wearer and napalm on their zones, and its blood stains from the wearer's bleeding wounds
+    /// (<see cref="ClothStainRules"/>), and stores both on the garment (<see cref="ClothSoot"/>); the body's
     /// soot comes from the synced per-zone burn. Every client draws both (<see cref="CharacterSootView"/>), and with them
     /// the body's limb damage from the synced zones (<see cref="LimbDamageLook"/>) and the blood of any gib that went off
     /// near the person (<see cref="AddBlood"/>).
@@ -98,8 +100,13 @@ namespace SS3D.Systems.Health
             float burnIntensity = environment.HasSample ? environment.BurnIntensity : 0f;
             float kelvin = environment.HasSample ? environment.TemperatureKelvin : 0f;
 
+            HealthDebugDetail wounds = _health.DebugDetail;
+            bool isDead = _health.Snapshot.State == HealthState.Dead;
+            BodyZoneMask suit = SuitCover();
+            BodyZoneMask bleeding = BleedingOut(wounds);
+
             _tickedItems.Clear();
-            foreach ((ClothType _, Item item) in _clothes.ServerShownClothes())
+            foreach ((ClothType type, Item item) in _clothes.ServerShownClothes())
             {
                 // A pair of shoes or gloves shows on two body parts: soot it once.
                 if (item == null || !_tickedItems.Add(item) || !item.TryGetComponent(out ClothSoot soot))
@@ -107,9 +114,39 @@ namespace SS3D.Systems.Health
 
                 CharacterSootRules.Accumulate(soot.ServerLevels, burnIntensity, kelvin, seconds, _napalmSeconds);
                 soot.ServerPublish(CharacterSootRules.Pack(soot.ServerLevels));
+
+                BodyZoneMask stained = ClothStainRules.Zones(type, suit) & bleeding;
+                if (stained != BodyZoneMask.None)
+                {
+                    ClothStainRules.Soak(soot.ServerStains, wounds, stained, isDead, seconds);
+                    soot.ServerPublishStains(CharacterSootRules.Pack(soot.ServerStains));
+                }
             }
 
             Array.Clear(_napalmSeconds, 0, _napalmSeconds.Length);
+        }
+
+        /// <summary>The zones an outer suit covers, none without one.</summary>
+        private BodyZoneMask SuitCover()
+        {
+            Item suit = _clothes.ServerShownCloth(ClothType.ExoSuit);
+            if (suit == null)
+                return BodyZoneMask.None;
+
+            return ClothStainRules.SuitCover(suit.TryGetComponent(out ArmorItemExtension armor) ? armor.Profile.CoveredZones : BodyZoneMask.None);
+        }
+
+        /// <summary>The zones bleeding onto the clothes: an intact sealed suit keeps its zones' blood in.</summary>
+        private BodyZoneMask BleedingOut(in HealthDebugDetail wounds)
+        {
+            BodyZoneMask bleeding = BodyZoneMask.None;
+            for (int i = 0; i < HealthConstants.ZoneCount; i++)
+            {
+                if (wounds.GetZone((BodyZone)i).BleedingRate > 0f)
+                    bleeding |= (BodyZoneMask)(1 << i);
+            }
+
+            return bleeding != BodyZoneMask.None && TryGetComponent(out WoundVfx blood) ? bleeding & ~blood.ReadKeptInZones() : bleeding;
         }
 
         private void OnDestroy() => _view?.Clear();
