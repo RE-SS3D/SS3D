@@ -110,7 +110,7 @@ Without this, patching a hull hole would save nobody without a suit for the rest
 
 A window blocks movement and air and lets light and sight through. Plain glass only; reinforced windows are out of scope (§14).
 
-**A broken dual-grid window leaves its frame** (owner, 2026-12-05; maps tagged for the experimental dual-grid walls only). Its glass and its frame take damage separately, by where a hit lands (`explosives-destruction.md` §3). When the glass breaks, the empty frame stays: it still blocks movement, but air passes, so the room vents through it. This is SS13's broken window that leaves its grille behind. Glass sheets on a plain frame glaze it again, the girder's step at the girder's cost. A reinforced frame can't be glazed, since nothing builds a reinforced window; it is cut away instead (§9). On classic maps a window still breaks whole.
+**A broken dual-grid window leaves its frame** (owner, 2026-12-05; on the dual-grid walls, which every map uses since 2026-12-24). Its glass and its frame take damage separately, by where a hit lands (`explosives-destruction.md` §3). When the glass breaks, the empty frame stays: it still blocks movement, but air passes, so the room vents through it. This is SS13's broken window that leaves its grille behind. Glass sheets on a plain frame glaze it again, the girder's step at the girder's cost. A reinforced frame can't be glazed, since nothing builds a reinforced window; it is cut away instead (§9). On classic maps a window still breaks whole.
 
 ## 8. Salvage
 

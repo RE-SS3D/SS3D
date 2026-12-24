@@ -544,8 +544,13 @@ namespace SS3D.Systems.Persistence
                 return false;
             }
 
+            // Files in the official folder load as they are: the shipped maps are converted there, and the scenario
+            // fixtures copied into it still stand on classic walls.
+            bool convertWalls = !file.StorePath.StartsWith(PersistencePaths.OfficialMaps + "/", StringComparison.Ordinal);
             if (_store.TryLoad(file.StorePath, out envelope))
             {
+                if (convertWalls)
+                    envelope = DualGridMapConversion.ForLoading(envelope, file.Name);
                 return true;
             }
 
@@ -553,6 +558,8 @@ namespace SS3D.Systems.Persistence
             if (LocalStorage.TryReadRaw(file.StorePath, out string rawJson)
                 && LegacyTileMapMigrator.TryWrapLegacyJson(rawJson, file.Name, out envelope))
             {
+                if (convertWalls)
+                    envelope = DualGridMapConversion.ForLoading(envelope, file.Name);
                 return true;
             }
 

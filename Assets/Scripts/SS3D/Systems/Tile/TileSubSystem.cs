@@ -531,8 +531,12 @@ namespace SS3D.Systems.Tile
             }
         }
 
-        private static void NotifyEmptyMapReady()
+        private void NotifyEmptyMapReady()
         {
+            // No template to load: whatever is built here is a new map.
+            if (_currentMap != null)
+                ExperimentalWallRules.UseDualGrid(_currentMap);
+
             if (SubSystems.TryGet(out AreaSubSystem areaSubSystem))
             {
                 // No BeginDeferred was paired; still signal flood-complete / empty ready.
