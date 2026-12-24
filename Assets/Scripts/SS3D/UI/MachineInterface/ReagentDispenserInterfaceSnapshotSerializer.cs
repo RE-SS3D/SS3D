@@ -71,7 +71,7 @@ namespace SS3D.UI.MachineInterface
             return snapshot;
         }
 
-        private static void WriteRows(Writer writer, DispenserReagentRow[] rows)
+        internal static void WriteRows(Writer writer, DispenserReagentRow[] rows)
         {
             int count = rows?.Length ?? 0;
             writer.WriteUInt8Unpacked((byte)count);
@@ -85,7 +85,7 @@ namespace SS3D.UI.MachineInterface
             }
         }
 
-        private static DispenserReagentRow[] ReadRows(Reader reader)
+        internal static DispenserReagentRow[] ReadRows(Reader reader)
         {
             var rows = new DispenserReagentRow[reader.ReadUInt8Unpacked()];
             for (int i = 0; i < rows.Length; i++)

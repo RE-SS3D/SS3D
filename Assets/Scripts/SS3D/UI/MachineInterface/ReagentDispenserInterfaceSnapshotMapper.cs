@@ -1,6 +1,8 @@
 using System;
 using System.Globalization;
 using SS3D.Systems.Chemistry;
+using SS3D.Systems.Substances;
+using SS3D.UI.MachineInterface.Bindings;
 using UnityEngine;
 
 namespace SS3D.UI.MachineInterface
@@ -32,10 +34,6 @@ namespace SS3D.UI.MachineInterface
                 Subtitle = snapshot.Subtitle,
                 Taps = snapshot.Taps ?? Array.Empty<DispenserReagentRow>(),
                 StepsMl = snapshot.StepsMl ?? Array.Empty<int>(),
-                HasVessel = snapshot.HasVessel,
-                Contents = snapshot.Contents ?? Array.Empty<DispenserReagentRow>(),
-                CapacityMl = snapshot.CapacityMl,
-                VolumeMl = snapshot.VolumeMl,
                 PourWords = snapshot.DispenseKelvin > 0f ? $"Pours {Words(snapshot.DispenseKelvin)}, at {Celsius(snapshot.DispenseKelvin)}" : string.Empty,
             };
 
@@ -47,10 +45,19 @@ namespace SS3D.UI.MachineInterface
             string vessel = string.IsNullOrEmpty(snapshot.VesselName) ? "vessel" : snapshot.VesselName;
 
             SetCharge(model, snapshot, drained);
-            model.TemperatureWords = $"{Celsius(snapshot.VesselKelvin)} · {Words(snapshot.VesselKelvin)}";
-            model.VesselTitle = snapshot.HasVessel ? Capitalised(vessel) : "Vessel";
-            model.VesselFull = full;
-            model.EmptySlotWords = drinks ? "A glass, a mug, a shaker" : "Use an open vessel on the machine: a beaker, a glass, a mug";
+            model.Vessel = VesselPanelModel.Of(
+                new VesselSnapshot
+                {
+                    Has = snapshot.HasVessel, Name = snapshot.VesselName, CapacityMl = snapshot.CapacityMl, VolumeMl = snapshot.VolumeMl,
+                    Kelvin = snapshot.VesselKelvin, Contents = snapshot.Contents,
+                },
+                drinks ? "A glass, a mug, a shaker" : "Use an open vessel on the machine: a beaker, a glass, a mug");
+            model.Vessel.Full = full;
+            if (!drinks)
+            {
+                (model.Medicines, model.Steps) = DispenserRecipeBook.Of(SubstancesSubSystem.CurrentRegistry);
+            }
+
             model.StepIndex = snapshot.HasVessel ? Mathf.Clamp(snapshot.StepIndex, 0, Mathf.Max(0, model.StepsMl.Length - 1)) : -1;
             model.AmountsEnabled = snapshot.HasVessel && model.StepsMl.Length > 0;
             model.AmountsHint = model.AmountsEnabled ? "mL, the vessel’s own amounts" : "The vessel’s amounts";
@@ -98,6 +105,10 @@ namespace SS3D.UI.MachineInterface
         public static string Celsius(float kelvin) =>
             (kelvin - KelvinAtZeroCelsius).ToString("0.#", CultureInfo.InvariantCulture) + " °C";
 
+        /// <summary>"107 °C": whole degrees.</summary>
+        public static string WholeCelsius(float kelvin) =>
+            Mathf.RoundToInt(kelvin - KelvinAtZeroCelsius).ToString(CultureInfo.InvariantCulture) + " °C";
+
         /// <summary>How warm <paramref name="kelvin"/> is to the hand.</summary>
         public static string Words(float kelvin) =>
             kelvin < ChilledBelowKelvin ? "chilled"
@@ -125,7 +136,10 @@ namespace SS3D.UI.MachineInterface
             model.StatusWords = words;
         }
 
-        private static string Capitalised(string name) =>
+        /// <summary>"22 °C · room temperature".</summary>
+        public static string TemperatureLine(float kelvin) => $"{Celsius(kelvin)} · {Words(kelvin)}";
+
+        internal static string Capitalised(string name) =>
             name.Length > 0 ? char.ToUpperInvariant(name[0]) + name.Substring(1) : name;
     }
 }
