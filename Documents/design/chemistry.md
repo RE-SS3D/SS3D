@@ -154,7 +154,7 @@ Drink raises one level, how drunk the body is, on /tg/'s scale and with its thre
 
 LSD is /tg/'s mindbreaker toxin (`code/modules/reagents/chemistry/reagents/toxin_reagents.dm`, the drug in its `lsd` pill): one part each of silicon, hydrogen and antitoxin, no heat. It does no damage and has no overdose; more of it only lasts longer. A 10 mL pill creeps up over about half a minute and lasts a few minutes (owner, 2026-12-24: sights, sounds and lines).
 
-- **Sights.** Every colour turns slowly around the wheel and back, and the view breathes. Both are slow and smooth, against motion sickness, as with the drunk's sway (§8a). The HUD keeps its colours.
+- **Sights.** The whole view melts: it flows and swirls like a liquid, rings run outward, bands of rainbow colour drift over everything, outlines glow and whatever moves leaves a trail. It is far stronger than the drunk's sway (§8a) on purpose (owner, 2026-12-24). It bends least in the middle, around the body, so its player can still walk, and the HUD stays straight and keeps its colours. A click still lands where the cursor really is, not where the thing seems to be.
 - **Sounds that aren't there.** Every 20 to 80 seconds, twice as often at the height of it, the tripping player alone hears something nearby (a door, a shot, a distant blast, breaking glass) or reads a line such as "You feel a tiny prick!" The odds and the words are /tg/'s (`code/modules/hallucination/`).
 - **Nobody else notices anything**, and nothing false is ever said about another player's actions.
 - **Left out for now:** /tg/'s false people, items and fires, which need things in the world only one player sees, and a line for it on the health scanner.

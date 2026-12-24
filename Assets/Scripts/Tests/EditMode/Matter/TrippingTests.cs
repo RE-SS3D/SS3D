@@ -4,12 +4,10 @@ using NUnit.Framework;
 using SS3D.Systems.ActionMessages;
 using SS3D.Systems.Hallucinations;
 using SS3D.Systems.Health;
-using SS3D.Systems.ScreenEffects;
 using SS3D.Systems.Substances;
 using SS3D.UI.MachineInterface;
 using UnityEditor;
 using UnityEngine;
-using UnityEngine.Rendering.Universal;
 
 namespace SS3D.Tests.EditMode.Matter
 {
@@ -100,19 +98,6 @@ namespace SS3D.Tests.EditMode.Matter
             {
                 Assert.IsNotNull(ActionMessageKeys.EnglishFor(line), line);
             }
-        }
-
-        [Test]
-        public void TheHue_IsLeftToTheGrade_WhenNobodyTrips()
-        {
-            var adjustments = ScriptableObject.CreateInstance<ColorAdjustments>();
-            ScreenEffectsSubSystem.ApplyColorAdjustments(adjustments, 0f, 0f, 0f, 90f);
-            Assert.IsTrue(adjustments.active && adjustments.hueShift.overrideState);
-            Assert.IsFalse(adjustments.saturation.overrideState);
-
-            ScreenEffectsSubSystem.ApplyColorAdjustments(adjustments, 0f, 0f, 0f);
-            Assert.IsFalse(adjustments.active || adjustments.hueShift.overrideState);
-            Object.DestroyImmediate(adjustments);
         }
 
         private (List<float> Levels, SystemicPools Pools) Swallow(float ml, int seconds)

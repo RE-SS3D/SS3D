@@ -23,7 +23,7 @@ Bootstraps itself with `RuntimeInitializeOnLoadMethod` (not in Boot.unity) so it
 
 **Drunk (chemistry.md §8a):** `Drunk` rolls the camera slowly from side to side (`CameraFollow.Sway`, at most 3.5°); it also drives the strong Kawase blur and colour fringing, by its square, with `Concussion`'s softer blur added from level 71.
 
-**Trip (chemistry.md §8b):** `Trip` turns `ColorAdjustments.hueShift` 180° one way, back and the other way every 24 s, with a slow lens breath, some fringing and +30 saturation. `HealthScreenEffectMapper` drives it from `HealthSnapshot.Trip`; a dying view keeps its own red, so the hue turn fades out under it.
+**Trip (chemistry.md §8b):** `HealthScreenEffectMapper` drives `Trip` from `HealthSnapshot.Trip`. No URP override can draw it, so the subsystem sets the strength on its own `TripVolume` (less while dying, whose red cue shows through), and [rendering](rendering.md)'s `TripRendererFeature` draws it.
 
 ## Start here
 
