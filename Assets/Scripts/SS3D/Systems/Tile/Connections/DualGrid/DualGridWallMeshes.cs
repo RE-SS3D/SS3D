@@ -85,6 +85,11 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
                 shape = DualGridQuarterPicker.WithCaps(shape, corner,
                     DualGridQuarterPicker.CapsEast(doorSides, corner) || (capFreeEnds && picks[corner] == DualGridQuarter.EndE),
                     DualGridQuarterPicker.CapsNorth(doorSides, corner) || (capFreeEnds && picks[corner] == DualGridQuarter.EndN));
+                if (kit.HasDoorCaps)
+                {
+                    shape = DualGridQuarterPicker.WithDoorCaps(shape, corner,
+                        DualGridQuarterPicker.CapsEast(doorSides, corner), DualGridQuarterPicker.CapsNorth(doorSides, corner));
+                }
             }
 
             return shape;
@@ -282,9 +287,16 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
             {
                 Matrix4x4 turn = sink * Matrix4x4.Rotate(Quaternion.Euler(0f, 90f * corner, 0f));
                 Add(parts, kit, DualGridQuarterPicker.At(shape, corner), pane, turn);
-                if (DualGridQuarterPicker.HasCapEast(shape, corner))
+
+                // A door cap is a solid wall's end: at full height, over the sunk window it closes, and with no glass.
+                Matrix4x4 full = Matrix4x4.Rotate(Quaternion.Euler(0f, 90f * corner, 0f));
+                if (DualGridQuarterPicker.IsDoorCapEast(shape, corner))
+                    AddMesh(parts, pane ? null : kit.DoorCapEast, full);
+                else if (DualGridQuarterPicker.HasCapEast(shape, corner))
                     Add(parts, kit, DualGridQuarter.CapE, pane, turn);
-                if (DualGridQuarterPicker.HasCapNorth(shape, corner))
+                if (DualGridQuarterPicker.IsDoorCapNorth(shape, corner))
+                    AddMesh(parts, pane ? null : kit.DoorCapNorth, full);
+                else if (DualGridQuarterPicker.HasCapNorth(shape, corner))
                     Add(parts, kit, DualGridQuarter.CapN, pane, turn);
             }
 

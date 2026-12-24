@@ -189,6 +189,16 @@ namespace SS3D.Systems.Construction.Editor
                 kit.EditorSet(quarter, frame, kind.HasPane ? pane : null);
             }
 
+            Mesh doorCapEast = null;
+            Mesh doorCapNorth = null;
+            if (kind.MeshPrefix != null)
+            {
+                meshes.TryGetValue(kind.MeshPrefix + "Q_DoorCapE", out doorCapEast);
+                meshes.TryGetValue(kind.MeshPrefix + "Q_DoorCapN", out doorCapNorth);
+            }
+
+            kit.EditorSetDoorCaps(doorCapEast, doorCapNorth);
+
             // Whole-tile frames, where the kind has them: the grille's Tile_I, Tile_L, Tile_T and Tile_X, or the glass
             // panel's floor for all four.
             for (int i = 0; i < DualGridWallKit.TilePieceCount; i++)

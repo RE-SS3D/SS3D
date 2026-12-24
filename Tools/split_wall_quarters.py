@@ -21,6 +21,7 @@ and for glass also the two far sides and whether a neighbour is steel:
     Q_Fill     both sides and the diagonal are walls: a flat top at the cap height
     Q_CapE     Wall End alone: added on top of a quarter whose east side is a run's free end or an airlock, which
                then adds no cap of its own (Q_CapN turned); the wall keeps its shape (an L beside a double door)
+    Q_DoorCapE at an airlock, in place of Q_CapE (the shuttle window; Q_DoorCapN turned)
 
 A run's free end is capped alike in both kits (steel: its straight piece; glass: the padded end, or its posts when
 steel or nothing lies behind it, as on a lone glass wall). Walls meeting each other are never capped: glass
@@ -177,6 +178,9 @@ KITS = {
         'post': {'frame': [('Shuttle Window Post', 180.0)]},
         'inner': {'frame': ['Shuttle Window L'], 'quadrant': (1, 1)},
         'closed_end': True,
+        # At a door it takes an end piece of its own (owner, 2026-12-24), closed all round: the glass and the open top
+        # show its back. It closes a north side, like the wall ends.
+        'door_cap': {'frame': [('Shuttle Window End', -90.0)]},
         'fill': 'Shuttle Window I',
         'grille': 'Grille',
     },
@@ -197,9 +201,12 @@ BLOCKS = {
         ['Shuttle Window Post', 'Shuttle Window Post Half', 'Shuttle Window Post Grille'],
         ['Shuttle Window L', 'Shuttle Window L Grille'],
         ['Shuttle Window T', 'Shuttle Window T Grille'],
-        ['Shuttle Window X', 'Shuttle Window X Grille']]),
+        ['Shuttle Window X', 'Shuttle Window X Grille'],
+        ['Shuttle Window End', 'Shuttle Window End Window']]),
 }
 # See-through kits: every other wall caps itself where it meets one, like at an airlock (DualGridWallKit.CapsAgainst).
+# Thicker than every other wall (owner, 2026-12-24), so it caps itself against them as well.
+THICK_KITS = {'ShuttleWall'}
 CLEAR_KITS = {name for name, spec in KITS.items() if 'glass_of' in spec or spec.get('clear')}
 # The game draws a see-through kit this much lower (DualGridWallMeshes.ClearHeight), so a steel cap reaching into its
 # tile doesn't flicker against its top.
@@ -258,7 +265,7 @@ VIGNETTE_GAP = 2.5
 SIDES = 'NESW'
 SIDE_OFFSETS = {'N': (0, 1), 'E': (1, 0), 'S': (0, -1), 'W': (-1, 0)}
 ORDER = ['Q_Outer', 'Q_EndN', 'Q_EndE', 'Q_EdgeN', 'Q_EdgeE', 'Q_PostN', 'Q_PostE', 'Q_StopN', 'Q_StopE',
-         'Q_Inner', 'Q_Inner_PostE', 'Q_Inner_PostN', 'Q_Inner_PostNE', 'Q_Fill', 'Q_CapN', 'Q_CapE']
+         'Q_Inner', 'Q_Inner_PostE', 'Q_Inner_PostN', 'Q_Inner_PostNE', 'Q_Fill', 'Q_CapN', 'Q_CapE', 'Q_DoorCapN', 'Q_DoorCapE']
 
 # Degrees about +Z (counter-clockwise from above) that move a quadrant onto the north-east one.
 TO_NORTH_EAST = {(1, 1): 0.0, (1, -1): 90.0, (-1, -1): 180.0, (-1, 1): -90.0}
@@ -636,6 +643,14 @@ def closed_end(post, side):
     return bm
 
 
+def door_caps(spec):
+    """{quarter name: frame bmesh} for the end piece a kit has of its own at a door. The export cuts these again from the
+    whole piece, so an edit to it needs no new split."""
+    material = bpy.data.materials.get(FRAME_MATERIAL)
+    return {name: cut_quarter(merged(spec['door_cap']['frame'], [material], material), quadrant)
+            for name, quadrant in (('Q_DoorCapE', (1, 1)), ('Q_DoorCapN', (1, -1)))}
+
+
 def source_names(spec):
     """Every object a kit is cut from."""
     names = set()
@@ -730,6 +745,9 @@ def build_kit(spec, only=None):
     if spec.get('closed_end'):
         for side in 'EN':
             quarters['Q_Cap' + side] = (closed_end(quarters['Q_Post' + side][0], side), None)
+    if 'door_cap' in spec:
+        for name, frame in door_caps(spec).items():
+            quarters[name] = (frame, None)
     if 'fill' in spec:
         fill = bpy.data.objects[spec['fill']]
         if glass:
@@ -1208,7 +1226,8 @@ def shape_of(available, tile, arounds, lone, east_west):
                 if neighbour != tile:
                     posts.add(side)
                 # A see-through neighbour would show this wall's open end: it caps itself there as at an airlock.
-                if neighbour == DOOR or (neighbour in CLEAR_KITS and tile not in CLEAR_KITS and 'Q_CapE' in available):
+                thinner = neighbour in CLEAR_KITS or (tile in THICK_KITS and neighbour not in THICK_KITS)
+                if neighbour == DOOR or (thinner and tile not in CLEAR_KITS and 'Q_CapE' in available):
                     doors.add(side)
         if picks[c] in ('Q_EndE', 'Q_EndN'):
             ends.add(e_side if picks[c] == 'Q_EndE' else n_side)
@@ -1354,8 +1373,10 @@ def build_preview(label_text, rows, kits, meshes, origin, colls, rules=()):
                         location, turn, coll, pane_coll)
             height = CLEAR_HEIGHT if tile in CLEAR_KITS else 1.0
             obj.scale.z = height
-            for capped, cap in ((cap_e, 'Q_CapE'), (cap_n, 'Q_CapN')):
+            for capped, cap, neighbour in ((cap_e, 'Q_CapE', 'e'), (cap_n, 'Q_CapN', 'n')):
                 if capped:
+                    if arounds[corner][neighbour] == DOOR and cap.replace('Cap', 'DoorCap') in kits[tile]:
+                        cap = cap.replace('Cap', 'DoorCap')
                     counts[f'{tile} {cap}'] = counts.get(f'{tile} {cap}', 0) + 1
                     place(meshes, f'{PREFIX}{tile}_{cap}', f'{PREFIX}{tile}_{cap}_Pane', f'{obj.name} {cap}', location,
                           turn, coll, pane_coll).scale.z = height
@@ -1574,4 +1595,5 @@ def main():
         bpy.ops.wm.save_as_mainfile(filepath=argv[argv.index('--save') + 1], copy=True)
 
 
-main()
+if __name__ == '__main__':
+    main()

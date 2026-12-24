@@ -119,6 +119,8 @@ MonoBehaviour:
   _loneFrame: {fileID: 8209018773955861849}
   _lonePane: {fileID: 1952039216016387385}
   _clear: 1
+  _doorCapEast: {fileID: -2218480816308083334, guid: 01121afe82215f4489e74dfcc4cc1a40, type: 3}
+  _doorCapNorth: {fileID: 2538312163030044587, guid: 01121afe82215f4489e74dfcc4cc1a40, type: 3}
   _faceDepth: 0.16354781
 --- !u!43 &1952039216016387385
 Mesh:

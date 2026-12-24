@@ -16,7 +16,7 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
     /// where glass stops at a post, and which are airlocks: the wall keeps its shape there (an L beside a double door)
     /// and caps itself with Wall End, and the airlock adds no cap of its own (<see cref="DoorAdjacencyConnector"/>). Any
     /// other wall caps itself the same way against a glass panel (<see cref="DualGridWallKit.CapsAgainst"/>), whose see-through body
-    /// would show its open end. A wall with no side neighbour is a short straight wall capped at both ends, along its facing (north or east).
+    /// would show its open end, and against a girder (<see cref="MultiAdjacencyConnector"/>), plated or not. A wall with no side neighbour is a short straight wall capped at both ends, along its facing (north or east).
     /// A glass kit's pane is a child of its own (<see cref="SetPaneVisible"/>), and so are the panel shells, which
     /// the wall panelling sets per side (<see cref="SetPanels"/>). Only maps tagged
     /// <see cref="ExperimentalWallRules.MapTag"/> take these walls.
@@ -32,7 +32,7 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
 
         /// <summary>
         /// Low byte: a bit per direction for a connected side neighbour that is a wall of another kind. High byte: a bit
-        /// per direction for a connected side neighbour the wall caps itself against: a door, or a glass panel. One value, so a client applies both together.
+        /// per direction for a connected side neighbour the wall caps itself against: a door, a glass panel or a girder. One value, so a client applies both together.
         /// </summary>
         [Tooltip("The child that draws the wall's panel shells (set by WallPanels per side); its mesh follows the frame's shape.")]
         [SerializeField]
@@ -261,7 +261,9 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
                     otherKinds |= 1 << (int)direction;
 
                 // A wall caps itself against the glass panel like at an airlock: its end would show through the glass.
-                if (dualGrid && DualGridWallKit.CapsAgainst(_kit, other._kit))
+                // Against a girder too: its frame is open, and the wall's end is not closed on its own.
+                bool girder = neighbour != null && neighbour.TryGetComponent(out MultiAdjacencyConnector _);
+                if (girder || (dualGrid && DualGridWallKit.CapsAgainst(_kit, other._kit)))
                     capped |= 1 << (int)direction;
             }
 

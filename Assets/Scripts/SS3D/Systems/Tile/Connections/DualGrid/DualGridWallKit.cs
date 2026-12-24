@@ -19,6 +19,9 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
 
         public const int TilePieceCount = 4;
 
+        /// <summary>How much deeper a wall's face must stand to count as thicker; reinforced steel's ribs (2 cm) don't.</summary>
+        private const float ThickerBy = 0.04f;
+
         [SerializeField]
         private Piece[] _pieces = new Piece[QuarterCount];
 
@@ -46,6 +49,14 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
         [SerializeField]
         private bool _clear;
 
+        [Tooltip("The end drawn at a door (or a girder) in place of the kit's own cap: the shuttle window ends like the shuttle wall. Empty uses the cap.")]
+        [SerializeField]
+        private Mesh _doorCapEast;
+
+        [Tooltip("As the east door cap, for a north side.")]
+        [SerializeField]
+        private Mesh _doorCapNorth;
+
         [Tooltip("How far the wall's face stands from the tile's centre where wall mounts sit (measured by the prefab recipe); 0 when unmeasured.")]
         [SerializeField]
         private float _faceDepth;
@@ -67,11 +78,19 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
         /// Whether a <paramref name="wall"/> tile caps its side facing a <paramref name="neighbour"/> of another kind: the
         /// neighbour is see-through, so the wall's open end would show through it. The wall ends there as at an airlock:
         /// steel with its straight piece under the cap, glass with a frame on its padded end (owner, 2026-12-03: "there
-        /// should be a wall end on that steel wall with glass panel"; its post alone left the end open).
+        /// should be a wall end on that steel wall with glass panel"; its post alone left the end open). A thicker wall (the
+        /// shuttle's) caps itself against a thinner one too: its shell's open end stands past the other's face.
         /// </summary>
         public static bool CapsAgainst(DualGridWallKit wall, DualGridWallKit neighbour) =>
-            wall != null && neighbour != null && wall != neighbour && neighbour.Clear && !wall.Clear
-            && wall.Has(DualGridQuarter.CapE);
+            wall != null && neighbour != null && wall != neighbour && !wall.Clear
+            && (neighbour.Clear || wall.FaceDepth > neighbour.FaceDepth + ThickerBy) && wall.Has(DualGridQuarter.CapE);
+
+        /// <summary>Whether a side at a door ends in a piece of its own instead of the kit's cap.</summary>
+        public bool HasDoorCaps => _doorCapEast != null && _doorCapNorth != null;
+
+        public Mesh DoorCapEast => _doorCapEast;
+
+        public Mesh DoorCapNorth => _doorCapNorth;
 
         /// <summary>The piece this kit draws for <paramref name="quarter"/>, after fallbacks.</summary>
         public DualGridQuarter Resolve(DualGridQuarter quarter)
@@ -188,6 +207,13 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
 
         /// <summary>Editor recipes.</summary>
         public void EditorSetClear(bool clear) => _clear = clear;
+
+        /// <summary>Editor recipes.</summary>
+        public void EditorSetDoorCaps(Mesh east, Mesh north)
+        {
+            _doorCapEast = east;
+            _doorCapNorth = north;
+        }
 
         public void EditorSetFaceDepth(float depth) => _faceDepth = depth;
 #endif

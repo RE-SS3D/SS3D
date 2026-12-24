@@ -4,6 +4,7 @@ using FishNet.Object;
 using SS3D.Data.AssetDatabases;
 using SS3D.Systems.Tile;
 using SS3D.Systems.Tile.Connections;
+using SS3D.Systems.Tile.Editor;
 using SS3D.Systems.Tile.MapEditor;
 using UnityEditor;
 using UnityEditor.AddressableAssets;
@@ -21,6 +22,8 @@ namespace SS3D.Systems.Construction.Editor
     /// <item><c>SteelGirder</c>: <c>GirderShape</c> only. The reinforced, window-sheet, support and strut
     /// layers stay in <c>SteelWalls.fbx</c> for reinforced building later.</item>
     /// </list>
+    /// The meshes were made for the taller classic walls, so <see cref="FitToWalls"/> brings them, and the loose
+    /// <c>SteelGirderUnbolted</c>, down to the dual-grid walls' height with the shape's local scale on the prefab.
     /// Both tile assets are <c>airtight = false</c>, and the bare girder is <c>blocksVision = false</c>; the map editor catalog is regenerated. Idempotent.
     /// </summary>
     public static class GirderStageRecipe
@@ -32,8 +35,16 @@ namespace SS3D.Systems.Construction.Editor
         public const string ReferenceFolder = "Assets/Content/Data/ObjectAssetReferences/";
         public const string ItemsDatabase = "Assets/Content/Data/Databases/Items.asset";
 
+        public const string UnboltedPrefab = "Assets/Content/WorldObjects/Structures/Walls/SteelGirderUnbolted.prefab";
+
         public const string GirderShape = "GirderShape";
         public const string WallSheets = "SteelWallSheets";
+
+        /// <summary>
+        /// The 2.585 m meshes come out 1.99 m tall: level with the 2.0 m dual-grid walls, a hair under so the girder's top
+        /// rim doesn't flicker through a wall's end cap where they meet.
+        /// </summary>
+        public const float HeightScale = 0.77f;
 
         public static int SetupAll()
         {
@@ -67,6 +78,8 @@ namespace SS3D.Systems.Construction.Editor
             changed += KeepOnly(PlatedPrefab, "SteelGirderPlated", new string[] { GirderShape, WallSheets }, platedTile) ? 1 : 0;
             changed += KeepOnly(GirderPrefab, null, new string[] { GirderShape }, null) ? 1 : 0;
 
+            changed += FitToWalls();
+
             if (girderTile.airtight || girderTile.blocksVision)
             {
                 girderTile.airtight = false;
@@ -77,6 +90,86 @@ namespace SS3D.Systems.Construction.Editor
 
             DB.SaveAssets();
             RegenerateMapEditorCatalog();
+            return changed;
+        }
+
+        /// <summary>
+        /// Brings the girder prefabs down to wall height, colliders and sight blocker included. A shape that already has a
+        /// height scale keeps it, so it can be tuned on the prefab.
+        /// </summary>
+        public static int FitToWalls()
+        {
+            int changed = 0;
+            foreach (string path in new string[] { GirderPrefab, PlatedPrefab, UnboltedPrefab })
+            {
+                GameObject root = PrefabUtility.LoadPrefabContents(path);
+                try
+                {
+                    if (Fit(root))
+                    {
+                        PrefabUtility.SaveAsPrefabAsset(root, path);
+                        changed++;
+                    }
+                }
+                finally
+                {
+                    PrefabUtility.UnloadPrefabContents(root);
+                }
+            }
+
+            changed += VisionOccluderRecipe.SetupWall(PlatedPrefab) ? 1 : 0;
+            return changed;
+        }
+
+        private static bool Fit(GameObject root)
+        {
+            bool changed = false;
+
+            // Already wall height, so the "Classic walls" view setting must not squash them again.
+            if (root.TryGetComponent(out ClassicWallHeight classic))
+            {
+                Object.DestroyImmediate(classic);
+                changed = true;
+            }
+
+            // The loose girder draws from its root, which can't be scaled: items reset their root's scale when picked up.
+            if (root.TryGetComponent(out MeshRenderer rootRenderer) && root.TryGetComponent(out MeshFilter rootFilter))
+            {
+                GameObject shape = new(GirderShape) { layer = root.layer };
+                shape.transform.SetParent(root.transform, false);
+                shape.AddComponent<MeshFilter>().sharedMesh = rootFilter.sharedMesh;
+                MeshRenderer renderer = shape.AddComponent<MeshRenderer>();
+                renderer.sharedMaterials = rootRenderer.sharedMaterials;
+                renderer.shadowCastingMode = rootRenderer.shadowCastingMode;
+                renderer.lightProbeUsage = rootRenderer.lightProbeUsage;
+                renderer.reflectionProbeUsage = rootRenderer.reflectionProbeUsage;
+                Object.DestroyImmediate(rootRenderer);
+                Object.DestroyImmediate(rootFilter);
+                changed = true;
+            }
+
+            foreach (string name in new string[] { GirderShape, WallSheets })
+            {
+                Transform shape = root.transform.Find(name);
+                if (shape != null && Mathf.Approximately(shape.localScale.y, 1f))
+                {
+                    shape.localScale = new Vector3(1f, HeightScale, 1f);
+                    changed = true;
+                }
+            }
+
+            Transform frame = root.transform.Find(GirderShape);
+            if (frame != null && frame.TryGetComponent(out MeshFilter filter) && root.TryGetComponent(out BoxCollider box))
+            {
+                float height = filter.sharedMesh.bounds.max.y * frame.localScale.y;
+                if (!Mathf.Approximately(box.size.y, height))
+                {
+                    box.size = new Vector3(box.size.x, height, box.size.z);
+                    box.center = new Vector3(box.center.x, height * 0.5f, box.center.z);
+                    changed = true;
+                }
+            }
+
             return changed;
         }
 

@@ -7,9 +7,13 @@ to Assets/Art/Models/Structures/Walls/DualGridWalls.fbx, one mesh per piece name
 centre; a quarter lies in the tile's north-east quadrant. The axes are baked so Unity reads +X east, +Z north and +Y
 up, like SteelWalls.fbx.
 
+The shuttle window's end at a door is cut here from the whole 'Shuttle Window End' as last saved, so edit that piece,
+save and export; the blend's own cut copies follow at the next split.
+
 Unity side: DualGridWallPrefabRecipe (SS3D -> Construction -> Run Content Prefab Recipes) loads these by name into the
 DualGridWallKit assets (SS3D.Systems.Tile.Connections.DualGrid).
 """
+import sys
 from pathlib import Path
 
 import bpy
@@ -19,6 +23,21 @@ PREFIX = 'DG_'
 
 root = Path(__file__).resolve().parents[1]
 destination = root / 'Assets/Art/Models/Structures/Walls/DualGridWalls.fbx'
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(root / 'Tools'))
+import split_wall_quarters as split  # noqa: E402
+
+for kit_name, spec in split.KITS.items():
+    if 'door_cap' not in spec:
+        continue
+    for quarter, bm in split.door_caps(spec).items():
+        fresh = split.finish_mesh(bm, split.TEMP + quarter, [bpy.data.materials.get(split.FRAME_MATERIAL)])
+        name = f'{PREFIX}{kit_name}_{quarter}'
+        old = bpy.data.meshes[name]
+        old.user_remap(fresh)
+        bpy.data.meshes.remove(old)
+        fresh.name = name
 
 kit = bpy.data.collections[KIT_COLLECTION]
 meshes = []

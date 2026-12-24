@@ -18,7 +18,6 @@ GameObject:
   - component: {fileID: 6697673826405223293}
   - component: {fileID: 6688630055897953856}
   - component: {fileID: 6387198082220593626}
-  - component: {fileID: 6912346097986087791}
   m_Layer: 0
   m_Name: SteelGirder
   m_TagString: Untagged
@@ -61,8 +60,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 1.0000002, y: 2.5880113, z: 1}
-  m_Center: {x: 0, y: 1.2940056, z: 0}
+  m_Size: {x: 1.0000002, y: 1.9902481, z: 1}
+  m_Center: {x: 0, y: 0.99512404, z: 0}
 --- !u!114 &-2900075557854325373
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -193,6 +192,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8497fbc0a2e5407588e8b4f873285d28, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.StructuralDamage.StructuralIntegrityPresenter
+  _damagedPieces: []
+  _crackedPieces: []
+  _pieceSize: 1
+  _damagedScorchDarkness: 0.4
+  _crackedScorchDarkness: 0.85
   _crackedHiss: {fileID: 8300000, guid: b743493757a54a2498fc3da972fa1333, type: 3}
   _hissVolume: 0.35
 --- !u!114 &6688630055897953856
@@ -220,19 +224,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Examine.StructuralIntegrityExaminable
   key: {fileID: 11400000, guid: 8241dc628310e0e4387a81a6069da169, type: 2}
---- !u!114 &6912346097986087791
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3591147544166670882}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: fa5cdda6ddbca914f9b2724f8c19a794, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Tile.ClassicWallHeight
-  _mode: 0
 --- !u!1 &8643350734135927136
 GameObject:
   m_ObjectHideFlags: 0
@@ -262,7 +253,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 1, y: 0.77, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 4751264288399655126}

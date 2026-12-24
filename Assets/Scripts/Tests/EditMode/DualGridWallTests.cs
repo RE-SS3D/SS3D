@@ -430,6 +430,37 @@ namespace SS3D.Tests.EditMode
             }
         }
 
+        // Guards: a shuttle window ends at a door in an end piece of its own, and keeps its own flat end elsewhere (owner, 2026-12-24)
+        [Test]
+        public void ShuttleWindow_TakesItsDoorEndAtDoorsOnly()
+        {
+            DualGridWallKit window = LoadKit("DualGridShuttleWindow");
+            Assert.IsTrue(window.HasDoorCaps);
+
+            byte run = Bits(Direction.West, Direction.East);
+            uint atDoor = DualGridWallMeshes.ShapeOf(window, run, None, Bits(Direction.East));
+            uint freeEnd = DualGridWallMeshes.ShapeOf(window, Bits(Direction.West), None, None);
+            Assert.IsTrue(DualGridQuarterPicker.IsDoorCapEast(atDoor, 0));
+            Assert.IsTrue(DualGridQuarterPicker.IsDoorCapNorth(atDoor, 1));
+            Assert.IsFalse(DualGridQuarterPicker.IsDoorCapEast(freeEnd, 0));
+            Assert.IsTrue(DualGridQuarterPicker.HasCapEast(freeEnd, 0));
+        }
+
+        // Guards: the thicker shuttle wall closes its end against station walls, which stay as they are (owner, 2026-12-24)
+        [TestCase("DualGridSteelWall")]
+        [TestCase("DualGridSteelWallReinforced")]
+        [TestCase("DualGridSteelWindow")]
+        public void ShuttleWall_CapsAgainstThinnerWalls(string station)
+        {
+            DualGridWallKit shuttle = LoadKit("DualGridShuttleWall");
+            DualGridWallKit other = LoadKit(station);
+            Assert.IsTrue(DualGridWallKit.CapsAgainst(shuttle, other));
+            Assert.IsFalse(DualGridWallKit.CapsAgainst(other, shuttle));
+        }
+
+        private static DualGridWallKit LoadKit(string kind) =>
+            UnityEditor.AssetDatabase.LoadAssetAtPath<DualGridWallKit>($"Assets/Content/Data/TileMap/DualGridWallKits/{kind}Kit.asset");
+
         /// <summary>A one-triangle mesh whose first point is <paramref name="corner"/>.</summary>
         private static Mesh Triangle(Vector3 corner) =>
             new()
@@ -556,6 +587,30 @@ namespace SS3D.Tests.EditMode
         public void WallSets_StayOnTheirOwnMaps(string asset, bool experimentalMap, bool allowed)
         {
             Assert.AreEqual(allowed, ExperimentalWallRules.AllowedOn(asset, experimentalMap));
+        }
+
+        // Guards: girders are as tall as the walls they join, drawn and solid, though their meshes are the taller classic ones
+        [TestCase("SteelGirder")]
+        [TestCase("SteelGirderPlated")]
+        [TestCase("SteelGirderUnbolted")]
+        public void Girders_AreWallHeight(string prefab)
+        {
+            const float wallHeight = 2f;
+            GameObject girder = Object.Instantiate(UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(
+                $"Assets/Content/WorldObjects/Structures/Walls/{prefab}.prefab"));
+            try
+            {
+                foreach (MeshRenderer shape in girder.GetComponentsInChildren<MeshRenderer>())
+                    Assert.That(shape.bounds.max.y, Is.EqualTo(wallHeight).Within(0.06f), shape.name);
+
+                BoxCollider box = girder.GetComponent<BoxCollider>();
+                Assert.That(box.center.y + (box.size.y * 0.5f), Is.EqualTo(wallHeight).Within(0.06f), "collider");
+                Assert.IsFalse(girder.TryGetComponent(out ClassicWallHeight _), "the classic walls setting would squash it again");
+            }
+            finally
+            {
+                Object.DestroyImmediate(girder);
+            }
         }
 
         // Guards: a tagged map builds the dual-grid counterpart of a classic wall, and nothing else changes
