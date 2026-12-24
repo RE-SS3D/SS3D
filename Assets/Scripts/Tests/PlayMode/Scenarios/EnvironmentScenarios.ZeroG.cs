@@ -269,6 +269,10 @@ namespace SS3D.Tests
                 Assert.AreEqual(0f, state.Snapshot.MovementSpeed, "No walking cycle: nothing publishes a walk");
                 Assert.IsNotNull(pose, "A human body poses procedurally");
                 Assert.IsTrue(pose.HidesAnimatorPose, "The procedural body poses it, arms and aim as on the deck");
+                ProceduralRig rig = pose.Procedural.Rig;
+                float lowestAnkle = Mathf.Min(rig.LegLeft.End.position.y, rig.LegRight.End.position.y) - Body.transform.position.y;
+                Assert.That(lowestAnkle, Is.GreaterThan(0.3f), "The jetpack holds its feet off the deck");
+                Assert.IsFalse(pose.Procedural.Gait.Left.IsSwinging || pose.Procedural.Gait.Right.IsSwinging, "Its legs hang: no step while it flies");
                 JetpackVisuals visuals = Body.GetComponent<JetpackVisuals>();
                 Assert.That(visuals.FlameLength, Is.GreaterThan(0.05f), "The thrusters burn: a flame out of each");
 

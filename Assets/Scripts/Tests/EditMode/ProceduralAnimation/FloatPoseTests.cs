@@ -45,5 +45,31 @@ namespace EditorTests
             Assert.That(strayed, Is.LessThan(0.03f), "The foot keeps its place under the drifting body (the idle sway aside)");
             Assert.That(recording.Frames.Exists(frame => frame.Time > Lands + 0.5f && frame.SwingLeft), "Back on the deck, it walks");
         }
+
+        /// <summary>A jetpack holds the body 0.3 m higher than one that only floats, feet and hips alike.</summary>
+        [Test]
+        public void Hovering_LiftsTheWholeBody()
+        {
+            (float ankle, float hips) floating = Heights(false);
+            (float ankle, float hips) hovering = Heights(true);
+            Assert.That(hovering.hips - floating.hips, Is.EqualTo(0.3f).Within(0.02f), "The hips");
+            Assert.That(hovering.ankle - floating.ankle, Is.EqualTo(0.3f).Within(0.02f), "The feet");
+        }
+
+        /// <summary>The left ankle's and the hips' height over the root once the body has settled in the air.</summary>
+        private static (float ankle, float hips) Heights(bool hovers)
+        {
+            using ProceduralBodyProbe probe = new();
+            (float, float) heights = default;
+            probe.Run(new ProceduralBodyProbe.Script
+            {
+                Name = hovers ? "Hover" : "Float",
+                Seconds = 2f,
+                FloatsAt = _ => true,
+                Hovers = hovers,
+                Observe = (_, body) => heights = (body.Rig.ToRootSpace(body.Rig.LegLeft.End.position).y, body.Rig.ToRootSpace(body.Rig.Hips.position).y),
+            });
+            return heights;
+        }
     }
 }

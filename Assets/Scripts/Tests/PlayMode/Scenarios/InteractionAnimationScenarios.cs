@@ -103,8 +103,10 @@ namespace SS3D.Tests
             state.ServerSetProceduralBody(procedural);
             if (procedural)
             {
-                yield return WaitFor(() => Body.TryGetComponent(out ProceduralGameBody body) && body.HidesAnimatorPose,
-                    "the procedural body draws the standing body", 3f);
+                ProceduralGameBody body = null;
+                yield return WaitFor(() => Body.TryGetComponent(out body) && body.HidesAnimatorPose, "the procedural body is on", 3f);
+                PosedFrames posed = new(body);
+                yield return WaitFor(() => posed.Count >= PosedFrames.Drawn, "the procedural body draws the standing body", 3f);
             }
             else
             {

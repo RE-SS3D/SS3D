@@ -58,7 +58,7 @@ todos:
 - `SitInteraction`, `SeatAnchor` and `BodyState.Seated` exist, but **no prefab has a `SeatAnchor` and nothing offers Sit**: `SeatAnchor` is not an `IInteractionTarget`, so the interaction is never listed.
 - `HumanoidBodyStateMachine.CmdTrySit` needs the body within 0.5 m of the anchor and facing within 45° of it, then teleports it. `CmdTryStand` teleports it to the first free spot round the seat. A destroyed seat stands you up.
 - `Seated` capabilities: no moving, no turning, hands and interactions allowed.
-- The procedural body has no seated pose: `ProceduralGameBody.IsCovered` hands seated bodies back to the Animator's `Sit` clip.
+- The procedural body had no seated pose when this was written: seated bodies went back to the Animator's `Sit` clip. `SeatLayer` poses them now.
 - Office chairs (`OfficeChair*.prefab`) carry `Draggable` (server-moved on `RopeDrag`'s sweep, synced by `NetworkTransform`). Plastic chairs and `DinnerBooth.prefab` are the other seats.
 - The pose viewer's Item holds panel has two tabs, ITEM GRIP and HAND POSE, and edits only hands and arms. There is no whole-body key-pose editor ([entities-procedural-poses](../architecture/systems/entities-procedural-poses.md) Extension points).
 
@@ -145,7 +145,7 @@ A third tab in the pose viewer panel, beside Item holds (H opens the panel):
 ## Steps
 
 1. **seat-data, sit-rules**: library type, `SeatAnchor` as an interaction target, `SeatRules` with EditMode tests, instant sit/stand behind the new rules, replicated seat. Sitting works with a placeholder pose (seeded from the `Sit` clip).
-2. **seated-layer**: the procedural seated pose; drop `Sit` from `IsCovered`.
+2. **seated-layer**: the procedural seated pose, in place of the Animator's `Sit` clip.
 3. **sit-transitions**: animated sit-down and get-up replace the instant ones from step 1.
 4. **prefabs**: recipe on the furniture aggregator; office, plastic chairs, booth.
 5. **objects-tab**: list, sit, bone editing, save. The owner authors `Chair` and `OfficeChair`.

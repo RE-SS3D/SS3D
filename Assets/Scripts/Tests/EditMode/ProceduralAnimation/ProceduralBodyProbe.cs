@@ -63,6 +63,8 @@ namespace EditorTests
             public Action<Vector3> Roots;
             /// <summary>When the body floats; null keeps it on the deck.</summary>
             public Func<float, bool> FloatsAt;
+            /// <summary>It floats on a jetpack.</summary>
+            public bool Hovers;
             /// <summary>Looks at the body after each frame's tick.</summary>
             public Action<float, ProceduralHumanoidAnimator> Observe;
         }
@@ -348,6 +350,7 @@ namespace EditorTests
                     HasIntent = hasIntent,
                     IntendedVelocity = intent,
                     Floating = script.FloatsAt != null && script.FloatsAt(time),
+                    Hovering = script.Hovers && script.FloatsAt != null && script.FloatsAt(time),
                 };
                 script.Roots?.Invoke(position);
                 body.Combat = script.CombatAt != null ? script.CombatAt(time) : script.Combat;

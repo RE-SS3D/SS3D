@@ -60,7 +60,8 @@ namespace SS3D.Tests
             state.ServerSetProceduralBody(true);
             ProceduralGameBody body = null;
             yield return WaitFor(() => (body = state.GetComponent<ProceduralGameBody>()) != null && body.Procedural != null, "the procedural body attaches");
-            yield return WaitFor(() => body.HidesAnimatorPose, "the procedural body covers the standing body", 1f);
+            PosedFrames posed = new(body);
+            yield return WaitFor(() => body.HidesAnimatorPose && posed.Count >= PosedFrames.Drawn, "the procedural body draws the standing body", 1f);
             found(body);
         }
 
@@ -121,6 +122,7 @@ namespace SS3D.Tests
             int frames = 0;
             int grounded = 0;
             int covered = 0;
+            PosedFrames posed = new(body);
             float travelled = 0f;
             try
             {
@@ -131,6 +133,7 @@ namespace SS3D.Tests
                 while (elapsed < 3.2f)
                 {
                     InputSystem.QueueStateEvent(keyboard, new KeyboardState(elapsed < 1.6f ? Key.W : Key.S));
+                    int posedBefore = posed.Count;
                     yield return null;
                     elapsed += Time.deltaTime;
                     travelled += Vector3.Distance(Body.transform.position, last);
@@ -143,7 +146,7 @@ namespace SS3D.Tests
 
                     frames++;
                     grounded += Mathf.Min(OverFloor(left), OverFloor(right)) < 0.11f ? 1 : 0;
-                    covered += body.HidesAnimatorPose ? 1 : 0;
+                    covered += body.HidesAnimatorPose && posed.Count > posedBefore ? 1 : 0;
                 }
             }
             finally
@@ -299,7 +302,9 @@ namespace SS3D.Tests
             Assert.IsFalse(dummy.IsOwner, "The host does not own the dummy");
             ProceduralGameBody body = null;
             yield return WaitFor(() => (body = dummy.GetComponent<ProceduralGameBody>()) != null && body.HidesAnimatorPose,
-                "the dummy is drawn by the procedural body", 2f);
+                "the dummy's procedural body is on", 2f);
+            PosedFrames posed = new(body);
+            yield return WaitFor(() => posed.Count >= PosedFrames.Drawn, "the dummy is drawn by the procedural body", 2f);
             yield return null;
             Heights heights = Measure(dummy.GetComponent<Animator>());
             Assert.That(Mathf.Min(heights.LeftFoot, heights.RightFoot), Is.LessThan(0.12f), "The dummy stands on the floor");
