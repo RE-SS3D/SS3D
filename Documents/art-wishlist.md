@@ -89,7 +89,7 @@ Importing is developer work, not art work; it's listed here so nobody models the
 | `windoor` | SS3D-Art | Security Officer: lock a prisoner in a brig cell (SEC6) |
 | `flash` | SS3D-Art | security: flash (C9)<br>Captain: carry a self-defence weapon: flash in the bag, disabler in the locker (CAP9)<br>Security Officer: blind or stun with a flash (SEC8) |
 | `disabler` | SS3D-Art | Captain: carry a self-defence weapon: flash in the bag, disabler in the locker (CAP9)<br>Security Officer: ranged non-lethal: disabler, or the taser (SEC9) |
-| `shuttleseat` | SS3D-Art | buckle to a chair or bed (U23)<br>call the emergency shuttle and evacuate; the round ends when it leaves (U36) |
+| `shuttleseat` | SS3D-Art | buckle to a chair or bed (U23)<br>call the emergency shuttle and evacuate; the round ends when it reaches CentCom (U36) |
 | `captainslasergun` | SS3D-Art | Captain: carry a self-defence weapon: flash in the bag, disabler in the locker (CAP9) |
 | `consolecmd` | SS3D-Art | captain: station announcement from a console (C4) |
 | `Corgi-Unity` | SS3D-Art | pets and vermin: Ian the corgi wanders and can be petted; rats scurry from people, hostile rats bite (U41) |
@@ -100,7 +100,7 @@ Importing is developer work, not art work; it's listed here so nobody models the
 | `Processed Uranium.fbx` | *old Google Drive* | Station Engineer: fuel a generator (load sheets; it runs dry) (ENG2) |
 | `Rat-Unity` | SS3D-Art | pets and vermin: Ian the corgi wanders and can be petted; rats scurry from people, hostile rats bite (U41) |
 | `requestconsole` | SS3D-Art | captain: station announcement from a console (C4) |
-| `shuttle` | SS3D-Art | call the emergency shuttle and evacuate; the round ends when it leaves (U36) |
+| `shuttle` | SS3D-Art | call the emergency shuttle and evacuate; the round ends when it reaches CentCom (U36) |
 | `stools` | SS3D-Art | buckle to a chair or bed (U23) |
 | `surgicaltools` | SS3D-Art | Medical Doctor: operate on a patient: fix a broken bone, internal bleeding or a failed organ on an operating table (DOC14) |
 | `wetfloorsign` | SS3D-Art | Janitor: wet floor sign: put one down to warn people (JAN9) |

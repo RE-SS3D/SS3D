@@ -4,26 +4,28 @@ overview: Design a shuttle system built on the existing tilemap, targeting full 
 todos:
   - id: tilemap-frame
     content: Add TileMapFrame + frame-aware WorldToTile/TileToWorld and blueprint Load(offset) on TileMap
-    status: pending
+    status: cancelled
   - id: multi-map-registry
     content: Refactor TileSubSystem to Dictionary<int, TileMap>; station stays MapId 0, add CreateMap(name, mapId)
-    status: pending
+    status: cancelled
   - id: shuttle-subsystem
     content: Create ShuttleSubSystem, ShuttleController, DockLandmark, ShuttleState scaffold
-    status: pending
+    status: cancelled
   - id: phase1-spawn
     content: Implement docked blueprint spawn at landmarks + round config hook
-    status: pending
+    status: cancelled
   - id: phase1-tests
     content: "Edit-mode tests: frame coords, multi-map isolation, blueprint load at dock offset"
-    status: pending
+    status: cancelled
   - id: shuttle-docs
     content: Add architecture/systems/shuttle.md, update INDEX and tile system map
-    status: pending
+    status: cancelled
 isProject: false
 ---
 
 # Shuttle System Design
+
+> Superseded, never started. The first shuttle is [evacuation-shuttle.plan.md](../../plans/evacuation-shuttle.plan.md), on the station's own map (owner, 2026-12-23). The multi-map frame below is still a candidate for shuttles that really fly.
 
 ## Current state
 

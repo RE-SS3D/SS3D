@@ -82,35 +82,53 @@ anyone away.
 (`id-access.md` §4–6) before it takes a call or a recall. Leaving the station is a command
 decision: the Captain makes it, or a head of department while there's no Captain, or whoever has
 taken a Command card off a body. A crew without a head still has a way out, by breaking into the
-bridge or by the automatic call below.
+bridge or by the automatic call below. The console refuses a call in the first stretch of a round, so
+a shift can't be called off before it has started (/tg/ `code/controllers/subsystem/shuttle.dm`,
+`SHUTTLE_REFUEL_DELAY`), and it refuses one on a map that has no evac dock.
 
 **The automatic call.** When the share of the round's crew still alive falls to a threshold, the
 shuttle is called on its own, with an announcement that it can't be recalled. The threshold is a
 server setting (`round-config.md` §2). If a shuttle is already on its way, it keeps coming, and its
-recall is locked. This is the station's last resort: a massacre always ends in an evacuation, even
-with nobody left who can reach the console.
+recall is locked. An automatic call comes in faster than a crew's, and speeds up one already on its
+way (/tg/ `shuttle.dm`, `CheckAutoEvac`). It ignores the early refusal above. This is the station's last
+resort: a massacre always ends in an evacuation, even with nobody left who can reach the console.
+
+The share counts the **crew who spawned this round**, one per player: hostile antagonists who were never
+crew (the operatives) are left out, and a disconnected player's body counts for as long as it lives. Rounds
+with only a handful of crew never call on their own, because there one death is already a large share; the
+round timer ends those.
 
 **1. Arrival countdown.** A call starts a visible countdown — at the console, as an alert-stack
 entry, and as a station announcement (`comms.md` §8). **Recall** is available for its whole length,
 at the same console behind the same Command access, plus an admin at any time (§2), unless the
 call was automatic. When it ends, the shuttle
-arrives and docks at the station's evac dock.
+arrives and docks at the station's evac dock. A recalled shuttle takes as long to fly back as it had
+already flown, and no new call is taken until it is back (/tg/ `shuttle.dm`).
+
+**The dock is kept clear.** Whoever or whatever is loose in the shuttle's space when it arrives is pushed
+out of the way unharmed, and anything built there is removed; the arrival is never held up. In /tg/ the
+shuttle gibs whoever stands there (`shuttle_move_callbacks.dm`), which works when people see it coming.
+This one simply appears (`shuttles.md` §1), so the first anyone would know of the danger is their death.
 
 **2. Departure countdown.** Once docked, a shorter countdown runs while the crew board. It can't be
-recalled — the shuttle is here.
+recalled — the shuttle is here. It leaves when the countdown ends, whatever is going on: it doesn't
+wait for an armed nuclear device or for someone holding the hatch.
 
 **3. Departure is the point of no return.** Two things happen at that instant:
 
 - The doors close and the shuttle undocks and leaves along its route (`shuttles.md` §9).
 - **Whoever is physically aboard at that instant is locked in as the escape roster, for good.** A
   player not aboard at this instant has missed it, full stop, no grace period. Nobody joins the
-  roster later.
+  roster later. Standing in the hatch counts as aboard. Someone locked in a closet aboard is aboard;
+  a ghost never is.
+- **Nobody new arrives on the station.** Late joining and respawning close until the next round.
 
 **4. Transit and arrival.** The shuttle travels to CentCom. Its arrival is what fires §2's
 "evacuation completes" trigger. **Escape succeeds for whoever is on the roster and still alive and
 aboard at arrival** — the one rule `objectives.md` §7 resolves against. Anyone who died during
 transit simply isn't alive at that check, the same as anywhere else death is checked
-(`health.md` §4).
+(`health.md` §4). The round goes on during the transit, aboard and on the station, and anything else in
+§2 can still end it first.
 
 In the first pass the transit is scripted, and the first shuttle simply appears docked (`shuttles.md` §1): nobody can steer, hijack or crash the
 shuttle on the way. A hijacked evac run is a later pass (`shuttles.md` §9).
@@ -142,7 +160,10 @@ playing or watching until the round is gone.
 - **Notable fates** — who died and the cause, drawn from the same wound/organ state a corpse already
   carries (`death-cloning-respawn.md` §2); who survived; who missed the evac
   shuttle, or was lost aboard it (§3). The player's own fate is legible
-  without spoilers about others beyond what the reveal grants.
+  without spoilers about others beyond what the reveal grants. When the evacuation ended the round,
+  everyone gets one of: **escaped**; **lost aboard** (on the roster, but dead or off the shuttle on
+  arrival); **left behind** (alive on departure, but not aboard); or **died**, if they were already dead
+  when it left.
 
 The screen is diegetic-adjacent but sits in the same deferred-UI carve-out the observer experience
 does (`main-hud.md` §13) — it is a summary surface, not a redesign of the HUD.

@@ -24,8 +24,13 @@ The physics in §2–§6 is the eventual goal, not the first pass. Moving a whol
 - **It starts even thinner** (owner, 2026-12-23). The very first shuttle doesn't have to be seen flying: it appears docked when the arrival countdown ends, people board, it leaves, and the round ends when it reaches CentCom. The call, both countdowns and the escape roster work in full from the start (`round-end.md` §3); the visible approach and transit follow.
 - **Its walls take damage like the station's** — per tile, through the same structural stages (`explosives-destruction.md` §3).
 - **Nothing ends a round by destroying the shuttle** in this pass; the round ends when it arrives (`round-end.md` §3).
+- **It is the same shuttle throughout.** A hole blown in it at the dock is still there in transit, and so are its air, its doors, its lockers' contents and whoever is lying on the floor. People move, fight and work aboard as they would on the station.
+- **It runs on a full APC.** The shuttle carries its own APC with a full cell and no generator (§7): the trip is too short to drain it. /tg/'s shuttles need no power at all (`code/game/area/areas/shuttles.dm`, `requires_power = FALSE`); here the APC stays, so cutting the power aboard works as it does anywhere else.
+- **It has ordinary air and no vents.** A breach empties it for good.
+- **Its gravity follows the station's** until it gets its own.
+- **The hatch shuts and bolts on departure**, powered or not, moving whoever stands in it inside. A hatch that has been destroyed stays open.
 
-Manual flight, the open helm, collisions, cargo and mining shuttles, the Nuclear Operative shuttle and escape pods are later passes (§12).
+A generator aboard, manual flight, the open helm, collisions, cargo and mining shuttles, the Nuclear Operative shuttle and escape pods are later passes (§12).
 
 ## 2. What a shuttle physically is
 

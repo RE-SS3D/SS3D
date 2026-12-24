@@ -27,7 +27,7 @@ A **Server Settings** screen, open to Administrators (`admin-tools.md` §2), hol
 - **Player cap** — how many players can be connected at once (`networking.md` §5).
 - **Latejoin** — on or off (`lobby.md` §7).
 - **OOC chat** — on by default; an admin can mute global OOC mid-round, without a restart (`comms.md` §7). LOOC, dead chat and admin messages are unaffected.
-- **Automatic evacuation** — the share of the crew left alive at which the evac shuttle is called on its own, unrecallable (`round-end.md` §3); off is allowed.
+- **Automatic evacuation** — the share of the crew left alive at which the evac shuttle is called on its own, unrecallable (`round-end.md` §3); off is allowed. On by default, unlike /tg/ (`code/controllers/subsystem/shuttle.dm`, where the server's config has to ask for it): our crews are smaller, and without heads nobody else may be able to call.
 - **Respawn** — off by default; when on, a ghost may latejoin as a new character after a cooldown (`death-cloning-respawn.md` §6).
 - **Random events** — on or off, how often they come, and which events are enabled (§8).
 - **Server name and message of the day** — what players see about the server (`lobby.md` §2). Unlike the rest, these can be edited at any time, since they don't shape a round.
