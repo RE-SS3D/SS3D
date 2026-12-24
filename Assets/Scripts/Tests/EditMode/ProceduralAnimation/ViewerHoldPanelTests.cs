@@ -11,7 +11,7 @@ namespace EditorTests
     /// <summary>
     /// The Item holds mode's new editing parts: the hold guide's JSON written back (<see cref="HoldGuide.ToJson"/>), the
     /// hand pose edits and their dirty tracking (<see cref="ViewerHandPose"/>), the gizmo's drag maths
-    /// (<see cref="ViewerGizmo"/>) and the item categories the browser files items under (<see cref="ViewerHoldCatalog"/>).
+    /// (<see cref="ViewerGizmo"/>) and the item categories the browser files items under (<see cref="ViewerItemCatalog"/>).
     /// </summary>
     public class ViewerHoldPanelTests
     {
@@ -315,34 +315,34 @@ namespace EditorTests
             Assert.AreEqual(1f, Vector3.Dot(Vector3.Cross(u, v), axis), Tolerance, "turning from u to v is counter-clockwise about the axis");
         }
 
-        // ViewerHoldCatalog
+        // ViewerItemCatalog
 
         [Test]
         public void Catalog_OrdersCategoriesAsTheMapEditorsItemTabs()
         {
-            Assert.Less(ViewerHoldCatalog.OrderOf(MapEditorSubcategory.Tools), ViewerHoldCatalog.OrderOf(MapEditorSubcategory.Weapons));
-            Assert.Less(ViewerHoldCatalog.OrderOf(MapEditorSubcategory.Weapons), ViewerHoldCatalog.OrderOf(MapEditorSubcategory.Misc));
+            Assert.Less(ViewerItemCatalog.OrderOf(MapEditorSubcategory.Tools), ViewerItemCatalog.OrderOf(MapEditorSubcategory.Weapons));
+            Assert.Less(ViewerItemCatalog.OrderOf(MapEditorSubcategory.Weapons), ViewerItemCatalog.OrderOf(MapEditorSubcategory.Misc));
         }
 
         [Test]
         public void Catalog_AnItemWithNoMapEditorAsset_IsMisc()
         {
-            Assert.AreEqual(MapEditorSubcategory.Misc, ViewerHoldCatalog.CategoryOf(null));
-            Assert.AreEqual(MapEditorSubcategory.Misc, ViewerHoldCatalog.CategoryOf(string.Empty));
+            Assert.AreEqual(MapEditorSubcategory.Misc, ViewerItemCatalog.CategoryOf(null));
+            Assert.AreEqual(MapEditorSubcategory.Misc, ViewerItemCatalog.CategoryOf(string.Empty));
         }
 
         [Test]
         public void Catalog_DetailIsTheFolderUnderTheCategory_NotTheCategoryItself()
         {
-            Assert.AreEqual("Engineering", ViewerHoldCatalog.DetailOf("Assets/Content/Data/Items/Tools/Engineering", MapEditorSubcategory.Tools));
-            Assert.AreEqual(string.Empty, ViewerHoldCatalog.DetailOf("Assets/Content/Data/Items/Tools", MapEditorSubcategory.Tools));
-            Assert.AreEqual(string.Empty, ViewerHoldCatalog.DetailOf(string.Empty, MapEditorSubcategory.Tools));
+            Assert.AreEqual("Engineering", ViewerItemCatalog.DetailOf("Assets/Content/Data/Items/Tools/Engineering", MapEditorSubcategory.Tools));
+            Assert.AreEqual(string.Empty, ViewerItemCatalog.DetailOf("Assets/Content/Data/Items/Tools", MapEditorSubcategory.Tools));
+            Assert.AreEqual(string.Empty, ViewerItemCatalog.DetailOf(string.Empty, MapEditorSubcategory.Tools));
         }
 
         [Test]
         public void Catalog_FiltersByNameAndCategory_AndGroupsByCategoryInTabOrder()
         {
-            ViewerHoldCatalog catalog = new();
+            ViewerItemCatalog catalog = new();
             catalog.Reload(new GameObject[0]);
             if (catalog.Total == 0)
             {
@@ -350,9 +350,9 @@ namespace EditorTests
             }
 
             int order = -1;
-            foreach (ViewerHoldCatalog.Entry entry in catalog.Shown)
+            foreach (ViewerItemCatalog.Entry entry in catalog.Shown)
             {
-                int now = ViewerHoldCatalog.OrderOf(entry.Category);
+                int now = ViewerItemCatalog.OrderOf(entry.Category);
                 Assert.GreaterOrEqual(now, order, $"{entry.Name} is out of the map editor's tab order");
                 order = now;
             }
@@ -360,7 +360,7 @@ namespace EditorTests
             MapEditorSubcategory first = catalog.Categories[0];
             catalog.CategoryFilter = first;
             Assert.AreEqual(catalog.CountIn(first), catalog.Shown.Count);
-            foreach (ViewerHoldCatalog.Entry entry in catalog.Shown)
+            foreach (ViewerItemCatalog.Entry entry in catalog.Shown)
             {
                 Assert.AreEqual(first, entry.Category);
             }
@@ -369,7 +369,7 @@ namespace EditorTests
             string name = catalog.Shown[0].Name;
             catalog.Filter = name.ToLowerInvariant();
             Assert.IsTrue(catalog.Shown.Count >= 1);
-            foreach (ViewerHoldCatalog.Entry entry in catalog.Shown)
+            foreach (ViewerItemCatalog.Entry entry in catalog.Shown)
             {
                 Assert.IsTrue(entry.Name.ToLowerInvariant().Contains(name.ToLowerInvariant()) || entry.Detail.ToLowerInvariant().Contains(name.ToLowerInvariant()));
             }

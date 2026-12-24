@@ -131,12 +131,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         }
 
         /// <summary>
-        /// A body with nothing under it to step on (hovering on a jetpack): both feet at their rest spots, 0.3 m above the root
-        /// (where the floating clip holds a drifting body's hips), so the whole body eases up off the deck. No step lands.
+        /// A body that floats: both feet at their rest spots, <paramref name="height"/> metres above the root, so the whole body eases
+        /// up off the deck by that much. No step lands.
         /// </summary>
-        public void Hover(Vector3 rootPosition, float rootYaw)
+        public void Hover(Vector3 rootPosition, float rootYaw, float height)
         {
-            Reset(rootPosition + (Vector3.up * 0.3f), rootYaw, null);
+            Reset(rootPosition + (Vector3.up * height), rootYaw, null);
             Speed = 0f;
             RunBlend = 0f;
             StrideFrequency = 0f;
@@ -383,7 +383,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 float offset = swinging == Left ? LeftPhaseOffset : RightPhaseOffset;
                 // Its window closes when it lands (or sooner, which cuts the swing short), and the other foot's turn follows.
                 Phase = offset + Mathf.Clamp(window - (remaining * Mathf.Max(0.05f, StrideFrequency)), 0f, window);
-                swinging.IsGaitStep = true;
+                swinging.JoinStride();
                 if (swinging == Left)
                 {
                     _leftLiftCycle = _cycle;
@@ -638,8 +638,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
         private static void BeginSwing(FootState foot, bool gaitStep, float duration, float height)
         {
-            foot.IsSwinging = true;
-            foot.IsGaitStep = gaitStep;
+            foot.StartSwing(gaitStep);
             foot.SwingFromPoint = foot.PlantPoint;
             foot.SwingFromYaw = foot.PlantYaw;
             foot.SwingFromNormal = foot.PlantNormal;

@@ -24,6 +24,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
     [DefaultExecutionOrder(10)]
     public sealed partial class ProceduralHumanoidAnimator : MonoBehaviour
     {
+        /// <summary>How far a jetpack lifts the body off the deck, metres; without one, only the bob does (<see cref="FloatBob"/>).</summary>
+        private const float JetpackHeight = 0.3f;
+
         [SerializeField] private HumanoidKeyPoseLibrary _poseLibrary;
         [SerializeField] private HumanoidActionLibrary _actionLibrary;
         [SerializeField] private string _stancePose = HumanoidKeyPoseLibrary.IdlePose;
@@ -48,6 +51,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private readonly HitReactions _reactions = new();
         private readonly FloorLayer _floor = new();
         private readonly SeatLayer _seat = new();
+        private readonly FloatPose _float = new();
+        /// <summary>The body floated last frame: landing plants the feet afresh on the deck.</summary>
+        private bool _floatedLastFrame;
         /// <summary>The body sat last frame: leaving the seat plants the feet afresh on the floor.</summary>
         private bool _satLastFrame;
         /// <summary>
@@ -56,8 +62,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// </summary>
         private readonly TurnLeanModel _turnLean = new() { PitchPerSpeed = 0f };
         private Vector3 _turnLeanLastRoot;
-        private readonly AnimatorUnderlay _underlay = new();
-        private float _coverWeight = 1f;
         private string _previewPose;
         private string _rigError;
         private Animator _animator;
@@ -154,18 +158,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         }
 
         /// <summary>
-        /// Over the Animator: how much of the body this one draws (1: all of it; 0: the Animator's pose shows). The game's
-        /// bridge lowers it for states the procedural body does not cover yet.
-        /// </summary>
-        public float CoverWeight
-        {
-            get => _coverWeight;
-            set => _coverWeight = Mathf.Clamp01(value);
-        }
-
-        /// <summary>
         /// Seconds between full poses (<see cref="ProceduralDetail"/>); frames in between hold the last pose, carried by the
-        /// root. 0 poses every frame. A body on the floor, or showing some of the Animator's pose, always poses afresh.
+        /// root. 0 poses every frame. A body on the floor always poses afresh.
         /// </summary>
         public float UpdateInterval { get; set; }
 
@@ -188,10 +182,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private bool CanHoldPose => _frame.Bones.HasFinalPose && _floor.Timeline.Phase == ProceduralFloorPhase.None
             // A body just knocked down is not on the floor path yet: holding its standing pose would yank its ragdoll upright.
             && _frame.State.Presentation == ProceduralPresentation.Standing
-            && (!_frame.OverAnimator || _coverWeight >= 0.999f)
             && string.IsNullOrEmpty(_previewPose)
-            // Easing into or out of a seat changes every frame.
-            && !_seat.Moving;
+            // Easing into or out of a seat or a float changes every frame.
+            && !_seat.Moving && !_float.Moving;
 
         /// <summary>
         /// Takes these tunables (a body built at runtime shares the game's, so edits show on every body). Call before the body
@@ -237,9 +230,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
         /// <summary>
         /// The game's procedural body (Phase 5, decision 48): the Animator keeps evaluating underneath as the game's timing
-        /// source, and this body draws over it in LateUpdate, laying the Animator's pose back over what it does not cover
-        /// (<see cref="CoverWeight"/>). Call right after adding the component; the rig was read from the pose the bones held
-        /// then, so put them at rest first (<c>Animator.WriteDefaultValues</c>).
+        /// source, and this body draws over all of it in LateUpdate. Call right after adding the component; the rig was read from
+        /// the pose the bones held then, so put them at rest first (<c>Animator.WriteDefaultValues</c>).
         /// </summary>
         public void RunOverAnimator()
         {
@@ -267,21 +259,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 return;
             }
 
-            // A body hovering on a jetpack poses here, upright and in control, but its legs take the Animator's floating clip.
-            bool underlay = _frame.OverAnimator && (_coverWeight < 0.999f || _frame.State.Hovering);
-            if (underlay)
-            {
-                // The Animator wrote this frame's pose before LateUpdate: keep it for what this body does not cover.
-                _frame.Bones.Ensure(Rig);
-                _underlay.Capture(_frame.Bones.Whole, Rig.Hips);
-            }
-
             // The order matters: each step reads what the ones before it wrote, to the bones or to the frame.
             UpdateState(dt);
             // A ragdoll's bones belong to physics, so in the game this body only reads them. Writing them back, even
             // unchanged, moves every rigidbody to the written pose each frame: the ragdoll flickers and jams.
             if (_frame.OverAnimator && _floor.Timeline.Phase == ProceduralFloorPhase.Ragdolled)
             {
+                _float.Forget();
                 _frame.Bones.Record(Rig);
                 OnPosed?.Invoke();
                 return;
@@ -291,11 +275,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             StepGait(dt);
             PoseBody(dt);
             PoseOverBody(dt);
-            if (underlay)
-            {
-                _underlay.Blend(1f - _coverWeight, _frame.State.Hovering ? Rig : null);
-            }
-
             _frame.Bones.Record(Rig);
             OnPosed?.Invoke();
 
@@ -516,9 +495,16 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>Plans this frame's steps, then reads how far into the walk the body is and the floor it stands on.</summary>
         private void StepGait(float dt)
         {
-            if (_frame.State.Hovering)
+            bool floating = _frame.State.Floating;
+            if (_floatedLastFrame && !floating)
             {
-                _frame.Gait.Hover(transform.position, transform.eulerAngles.y); // on a jetpack: no step, the feet never land
+                _frame.Gait.Reset(transform.position, transform.eulerAngles.y, _probe);
+            }
+
+            _floatedLastFrame = floating;
+            if (floating)
+            {
+                _frame.Gait.Hover(transform.position, transform.eulerAngles.y, _frame.State.Hovering ? JetpackHeight : 0f);
             }
             else
             {
@@ -556,6 +542,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>The body over the feet: foot targets, pelvis, spine, legs and arms.</summary>
         private void PoseBody(float dt)
         {
+            _float.KeepStance(_frame);
             _legs.PlaceFeet(_frame, _limp);
             _frame.Blends.AdvanceIdle(dt);
             float pelvisYaw = _pelvis.Place(_frame, _stances, _limp, _legs, dt);
@@ -574,6 +561,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 ? _actions.Ownership
                 : 0f;
             _arms.Pose(_frame, _stances, _actions.LeftArmOwnership, _actions.RightArmOwnership, openHand, dt);
+            _float.Apply(_frame, dt);
         }
 
         /// <summary>
@@ -593,11 +581,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             }
 
             _actions.ApplyWholeBody(_frame, reach: !TargetPullOff);
+            _actions.HandOver.Apply(_frame, _actions.Ownership > 0f, dt);
 
             // The look twists the torso before the head is stabilised, so the head rides the twist level, then turns it.
             _look.Track(_frame, _aim.Blend, _actions.WholeBodyWeight, dt);
             _torso.StabilizeHead(_frame, _actions.WholeBodyWeight, Mathf.Max(_stances.CombatBlend, _aim.Blend));
-            _aim.LookAtAim(_frame, _actions.WholeBodyWeight);
+            _aim.LookAtAim(_frame, _actions.WholeBodyWeight, dt);
             _look.TurnHead(_frame);
             _actions.ApplyHead(_frame);
             _recoil.Apply(_frame, dt);

@@ -27,6 +27,7 @@
 #include "StationFlatLighting.hlsl"
 #include "StationScorch.hlsl"
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
+#include "Assets/Content/Resources/Vision/Vision.hlsl"
 
 struct GlassAttributes
 {
@@ -145,6 +146,18 @@ half Glass_Inside(float4 positionCS, float3 viewDirWS, float3 normalWS)
     return step(-0.02, gap) * (1.0 - smoothstep(_Slab - 0.02, _Slab + 0.02, behind));
 }
 
+// 0..1: how much of the pane the field of view shows. The mask is made from the scene depth, which glass is not in:
+// in front of something solid the mask answers for that, but open space always shows, and a pane of a room out of
+// sight would show with it. So there the pane asks for its own place.
+half Glass_InSight(float4 positionCS, float3 positionWS)
+{
+    half inSight = 1.0;
+    UNITY_BRANCH
+    if (_SS3DSightMaskOn > 0.5 && VisionDepthIsSky(SampleSceneDepth(GetNormalizedScreenSpaceUV(positionCS))))
+        inSight = VisionBrightnessWorld(positionWS);
+    return inSight;
+}
+
 GlassVaryings Glass_Vert(GlassAttributes input)
 {
     GlassVaryings output;
@@ -222,7 +235,7 @@ half4 Glass_FragTransmit(GlassVaryings input) : SV_Target
     filter = lerp(filter, half3(1, 1, 1), inside * 0.85);
     // Fire soot on the pane blocks the view through it.
     filter *= 1.0 - Station_Soot(input.positionWS, normalize(input.normalWS)) * 0.88;
-    return half4(filter, 1.0);
+    return half4(lerp(half3(1, 1, 1), filter, Glass_InSight(input.positionCS, input.positionWS)), 1.0);
 }
 
 // Pass 2: the glass itself. Blended as One OneMinusSrcAlpha: colour is added in full, alpha only
@@ -347,7 +360,7 @@ half4 Glass_FragSurface(GlassVaryings input) : SV_Target
     colour *= 1.0 - Station_Soot(input.positionWS, flatNormalWS) * 0.85;
 
     // The corner lines also cover a little of what is behind them, so they read over a bright floor.
-    return half4(colour, saturate(film + edgeLine * 0.3));
+    return half4(colour, saturate(film + edgeLine * 0.3)) * Glass_InSight(input.positionCS, input.positionWS);
 }
 
 #endif

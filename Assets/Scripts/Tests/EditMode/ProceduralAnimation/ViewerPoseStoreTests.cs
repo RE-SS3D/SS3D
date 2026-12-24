@@ -42,11 +42,11 @@ namespace EditorTests
                 Assert.AreNotSame(asset, store.Working);
                 Assert.IsTrue(store.Working.TryGet(item, out HeldItemPose working));
                 working.Primary = new HandGrip { Position = Vector3.up };
-                store.Working.SetThrowGrip(item, new HandGrip { Position = Vector3.right });
+                store.Working.SetGrip(item, HeldItemSituation.ThrowOver, new HandGrip { Position = Vector3.right });
 
                 Assert.IsTrue(asset.TryGet(item, out HeldItemPose saved));
                 Assert.AreEqual(Vector3.one, saved.Primary.Position);
-                Assert.IsFalse(asset.TryGetThrowGrip(item, out _));
+                Assert.IsFalse(asset.TryGetGrip(item, HeldItemSituation.ThrowOver, out _));
             }
             finally
             {
@@ -65,14 +65,14 @@ namespace EditorTests
             from.Add(new HeldItemPose { Item = gun, Primary = new HandGrip { Position = Vector3.one }, HasSecondary = true });
             from.Add(new HeldItemPose { Item = other, Primary = new HandGrip { Position = Vector3.forward } });
             from.AddOneHanded(new HeldItemPose { Item = gun, Primary = new HandGrip { Position = Vector3.left } });
-            from.SetThrowGrip(gun, new HandGrip { Position = Vector3.right });
-            from.SetPointGrip(gun, new HandGrip { Position = Vector3.down });
+            from.SetGrip(gun, HeldItemSituation.ThrowOver, new HandGrip { Position = Vector3.right });
+            from.SetGrip(gun, HeldItemSituation.Point, new HandGrip { Position = Vector3.down });
             from.SetDualWield(gun, true, new Vector3(0.1f, 0f, 0f));
             from.SetHandPose(gun, HeldItemSituation.Aim, false, Pose("c_index1_r", 30f));
 
             to.Add(new HeldItemPose { Item = gun, Primary = new HandGrip { Position = Vector3.zero } });
             to.Add(new HeldItemPose { Item = other, Primary = new HandGrip { Position = Vector3.back } });
-            to.SetThrowUnderGrip(gun, new HandGrip { Position = Vector3.up });
+            to.SetGrip(gun, HeldItemSituation.ThrowUnder, new HandGrip { Position = Vector3.up });
 
             ViewerPoseStore.CopyItem(from, to, gun);
 
@@ -81,10 +81,10 @@ namespace EditorTests
             Assert.IsTrue(aim.HasSecondary);
             Assert.IsTrue(to.TryGetOneHanded(gun, out HeldItemPose oneHanded));
             Assert.AreEqual(Vector3.left, oneHanded.Primary.Position);
-            Assert.IsTrue(to.TryGetThrowGrip(gun, out HandGrip throwGrip));
+            Assert.IsTrue(to.TryGetGrip(gun, HeldItemSituation.ThrowOver, out HandGrip throwGrip));
             Assert.AreEqual(Vector3.right, throwGrip.Position);
-            Assert.IsFalse(to.TryGetThrowUnderGrip(gun, out _), "a grip the working copy dropped goes from the asset too");
-            Assert.IsTrue(to.TryGetPointGrip(gun, out HandGrip pointGrip));
+            Assert.IsFalse(to.TryGetGrip(gun, HeldItemSituation.ThrowUnder, out _), "a grip the working copy dropped goes from the asset too");
+            Assert.IsTrue(to.TryGetGrip(gun, HeldItemSituation.Point, out HandGrip pointGrip));
             Assert.AreEqual(Vector3.down, pointGrip.Position);
             Assert.IsTrue(to.TryGetDualWield(gun, out HeldItemDualWield dual) && dual.Custom);
             Assert.IsNotNull(to.GetHandPose(gun, HeldItemSituation.Aim, false));
@@ -108,13 +108,13 @@ namespace EditorTests
             GameObject gun = Item("Gun");
             from.SetHandPose(gun, HeldItemSituation.Aim, false, Pose("c_index1_r", 30f));
             from.SetHandPose(gun, HeldItemSituation.Point, false, Pose("c_middle1_r", 40f));
-            from.SetThrowGrip(gun, new HandGrip { Position = Vector3.right });
+            from.SetGrip(gun, HeldItemSituation.ThrowOver, new HandGrip { Position = Vector3.right });
 
             ViewerPoseStore.CopyHandPose(from, to, gun, HeldItemSituation.Aim, false);
 
             Assert.IsNotNull(to.GetHandPose(gun, HeldItemSituation.Aim, false));
             Assert.IsNull(to.GetHandPose(gun, HeldItemSituation.Point, false));
-            Assert.IsFalse(to.TryGetThrowGrip(gun, out _));
+            Assert.IsFalse(to.TryGetGrip(gun, HeldItemSituation.ThrowOver, out _));
 
             from.RemoveHandPose(gun, HeldItemSituation.Aim, false);
             ViewerPoseStore.CopyHandPose(from, to, gun, HeldItemSituation.Aim, false);

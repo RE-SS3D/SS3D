@@ -9,6 +9,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
     /// </summary>
     internal sealed class ProneAimLayer
     {
+        /// <summary>The aim's blend, running evenly; <see cref="_proneAim"/> is it eased.</summary>
+        private float _proneRaise;
         private float _proneAim;
         private float _proneAimError = -1f;
 
@@ -25,12 +27,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         }
 
         /// <summary>No floor pose holds the body: the aim is gone.</summary>
-        public void Drop() => _proneAim = 0f;
+        public void Drop() => _proneRaise = _proneAim = 0f;
 
         /// <summary>A ragdoll holds the body: nothing is aimed.</summary>
         public void Clear()
         {
-            _proneAim = 0f;
+            _proneRaise = _proneAim = 0f;
             _proneAimError = -1f;
         }
 
@@ -38,7 +40,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         public void Apply(ProceduralFrame frame, bool lying, float floorWeight, float dt)
         {
             ProceduralBodySettings body = frame.Body;
-            _proneAim = Mathf.MoveTowards(_proneAim, lying && IsWanted(frame.Combat) ? 1f : 0f, dt * body.AimBlendRate);
+            _proneRaise = Mathf.MoveTowards(_proneRaise, lying && IsWanted(frame.Combat) ? 1f : 0f, dt * body.AimBlendRate);
+            _proneAim = ProceduralMath.SmoothStep(0f, 1f, _proneRaise);
             _proneAimError = -1f;
             bool weaponLeft = frame.Combat.WeaponInLeftHand;
             if (frame.Combat.PrimaryFingers != null && floorWeight > 0f)
@@ -65,11 +68,15 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             Vector3 outward = shoulder - rig.Neck.position;
             outward.y = 0f;
             Vector3 pole = ((-Vector3.up * 0.6f) + (outward.sqrMagnitude > 1e-6f ? outward.normalized : -root.right)).normalized;
-            Vector3 start = arm.End.position;
+            Quaternion upper = arm.Upper.localRotation;
+            Quaternion lower = arm.Lower.localRotation;
             for (int i = 0; i < 2; i++)
             {
                 Vector3 displayOffset = display != null ? display.position - arm.End.position : Vector3.zero;
-                arm.Solve(Vector3.Lerp(start, hand - displayOffset, _proneAim), pole);
+                // Each pass starts from the crawl's arm again, so the passes do not add up to more than the blend.
+                arm.Upper.localRotation = upper;
+                arm.Lower.localRotation = lower;
+                arm.Solve(hand - displayOffset, pole, _proneAim);
                 if (muzzle == null)
                 {
                     break;

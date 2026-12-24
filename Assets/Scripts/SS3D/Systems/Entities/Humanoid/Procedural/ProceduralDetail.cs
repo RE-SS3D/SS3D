@@ -15,6 +15,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private const float BodyHeight = 1.8f;
         /// <summary>A body at least this tall on screen (share of the screen's height) gets every frame and its fingers.</summary>
         public const float LargeOnScreen = 0.12f;
+        /// <summary>A large body stays one until it is this much smaller, so one near the limit does not switch back and forth.</summary>
+        private const float StaysLarge = 0.85f;
         public const float SmallOnScreen = 0.05f;
         public const float TickSeconds = 1f / 30f;
         public const float ServerSeconds = 1f / 12f;
@@ -37,15 +39,16 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>
         /// <paramref name="screenShare"/> is the body's height on screen as a share of the screen's (<see cref="ScreenShare"/>);
         /// negative off screen. <paramref name="serverBody"/>: this peer is the server, which tests hits against the pose.
+        /// <paramref name="wasLarge"/>: the body counted as large until now.
         /// </summary>
-        public static Level For(bool driven, bool dedicatedServer, bool serverBody, float screenShare)
+        public static Level For(bool driven, bool dedicatedServer, bool serverBody, float screenShare, bool wasLarge = false)
         {
             if (dedicatedServer)
             {
                 return new Level(ServerSeconds, false);
             }
 
-            if (driven || screenShare >= LargeOnScreen)
+            if (driven || screenShare >= (wasLarge ? LargeOnScreen * StaysLarge : LargeOnScreen))
             {
                 return new Level(0f, true);
             }

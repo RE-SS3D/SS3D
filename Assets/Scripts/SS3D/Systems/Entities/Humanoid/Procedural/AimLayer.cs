@@ -10,6 +10,21 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
     /// </summary>
     internal sealed class AimLayer
     {
+        /// <summary>Seconds the torso and the head take to come round when the aim passes behind the body to the other side.</summary>
+        private const float ChangeSideSeconds = 0.25f;
+
+        private TurnSide _torsoSide;
+        private TurnSide _headSide;
+        private JumpFade _torsoTurn;
+        private JumpFade _headTurn;
+        /// <summary>How far this frame's aim turned the torso, degrees.</summary>
+        private float _torsoYaw;
+        /// <summary>The aim is further round than the torso turns.</summary>
+        private bool _torsoAimsPastLimit;
+        /// <summary>How much the head looks at the aim, eased between Harm's share and a stance's; negative while there is no aim.</summary>
+        private float _headLookWeight = -1f;
+        /// <summary>The aim's blend, running evenly; <see cref="_aimBlend"/> is it eased.</summary>
+        private float _aimRaise;
         private float _aimBlend;
         private Vector3 _smoothedAimPoint;
         private bool _hasSmoothedAim;
@@ -97,7 +112,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             bool combat = state.Mode.IsCombat();
             // Harm without a gun has no stance, but the torso and head still follow the aim.
             bool harm = state.FollowsAim && !combat;
-            _aimBlend = Mathf.MoveTowards(_aimBlend, (combat || harm) && state.HasAimPoint ? 1f : 0f, dt * body.AimBlendRate);
+            _aimRaise = Mathf.MoveTowards(_aimRaise, (combat || harm) && state.HasAimPoint ? 1f : 0f, dt * body.AimBlendRate);
+            _aimBlend = ProceduralMath.SmoothStep(0f, 1f, _aimRaise);
             _aimError = -1f;
             Vector3 target = state.HasAimPoint ? state.AimPoint : rig.Neck.position + (frame.Root.forward * 5f);
             if (!_hasSmoothedAim)
@@ -105,8 +121,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 _smoothedAimPoint = target;
                 _hasSmoothedAim = true;
             }
-            else
+            else if (state.HasAimPoint || combat || _holdingGun)
             {
+                // Harm let go keeps its last point while the torso eases back, or the point's own way back would jerk it.
                 _smoothedAimPoint = Vector3.Lerp(_smoothedAimPoint, target, 1f - Mathf.Exp(-body.AimSmoothing * dt));
             }
 
@@ -133,6 +150,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             float gunShare = gunAimed ? _gunBlend : 0f;
             float bodyAim = aimWeight * (1f - gunShare);
             float gunAim = aimWeight * gunShare * (rifle ? holding : 1f);
+            float side = _torsoSide.Side;
+            _torsoYaw = 0f;
             if (bodyAim > 0.001f)
             {
                 TurnTorsoToward(frame, aimPoint, null, state.Mode == HumanoidCombatMode.Melee ? body.MeleePitchShare : body.HarmPitchShare, bodyAim);
@@ -146,9 +165,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 TurnTorsoToward(frame, aimPoint, rifle ? gun.Muzzle : null, pitchShare, gunAim);
             }
 
-            if (_aimBlend <= 0.001f)
+            TurnTorsoToNewSide(frame, side, dt);
+            if (_aimRaise <= 0.001f)
             {
                 _hasSmoothedAim = false;
+                _torsoSide.Reset();
+                _torsoTurn.Reset();
             }
 
             // The gun's arm poses and grips give way to an action, which holds both arms (the off hand leaves a rifle's grip).
@@ -248,22 +270,64 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// The head turns toward the aim point, after it has been stabilised; a whole-body action or loop holding
         /// <paramref name="wholeBodyWeight"/> of the body keeps its own head.
         /// </summary>
-        public void LookAtAim(ProceduralFrame frame, float wholeBodyWeight)
+        public void LookAtAim(ProceduralFrame frame, float wholeBodyWeight, float dt)
         {
-            if (_aimBlend <= 0.001f)
+            if (_aimRaise <= 0.001f)
             {
+                _headLookWeight = -1f;
+                _headSide.Reset();
+                _headTurn.Reset();
                 return;
             }
 
             ProceduralBodySettings body = frame.Body;
             Transform head = frame.Rig.Head;
-            float weight = frame.Combat.FollowsAim && !frame.Combat.Mode.IsCombat() ? body.HarmHeadLookWeight : body.HeadLookWeight;
+            float weight = HeadLookWeight(frame, dt);
             Vector3 look = frame.AimDirection(head.position, AimPointOrAhead(frame));
-            float yaw = Mathf.Clamp(Vector3.SignedAngle(frame.Root.forward, Flatten(look), Vector3.up), -body.MaxHeadLookYaw, body.MaxHeadLookYaw);
+            float side = _headSide.Side;
+            float yaw = _headSide.Keep(Vector3.SignedAngle(frame.Root.forward, Flatten(look), Vector3.up), frame.Motion.YawRate);
+            bool changedSide = ChangedSide(side, _headSide.Side) && Mathf.Abs(yaw) > body.MaxHeadLookYaw;
+            yaw = _headTurn.Step(Mathf.Clamp(yaw, -body.MaxHeadLookYaw, body.MaxHeadLookYaw), changedSide, ChangeSideSeconds, dt);
             float pitch = Mathf.Clamp(Elevation(look), -body.MaxHeadLookPitch, body.MaxHeadLookPitch);
             Quaternion level = frame.Root.rotation * frame.Measure.HeadRootRotation;
             Quaternion target = Quaternion.AngleAxis(yaw, Vector3.up) * Quaternion.AngleAxis(-pitch, frame.Root.right) * level;
             head.rotation = Quaternion.Slerp(head.rotation, target, weight * _aimBlend * (1f - wholeBodyWeight));
+        }
+
+        /// <summary>
+        /// Harm's share of the look or a stance's, eased from one to the other. Once neither aims, the last share stays while the aim
+        /// eases out.
+        /// </summary>
+        private float HeadLookWeight(ProceduralFrame frame, float dt)
+        {
+            ProceduralBodySettings body = frame.Body;
+            bool combat = frame.Combat.Mode.IsCombat();
+            if (combat || frame.Combat.FollowsAim || _headLookWeight < 0f)
+            {
+                float target = combat || !frame.Combat.FollowsAim ? body.HeadLookWeight : body.HarmHeadLookWeight;
+                _headLookWeight = _headLookWeight < 0f
+                    ? target
+                    : Mathf.Lerp(_headLookWeight, target, 1f - Mathf.Exp(-body.AimBlendRate * dt));
+            }
+
+            return _headLookWeight;
+        }
+
+        private static bool ChangedSide(float before, float now) => before != 0f && before != now;
+
+        /// <summary>
+        /// The aim went round behind the body, so the torso's turn went from one limit to the other this frame
+        /// (<paramref name="sideBefore"/> is the side it was on): it comes round over a moment instead.
+        /// </summary>
+        private void TurnTorsoToNewSide(ProceduralFrame frame, float sideBefore, float dt)
+        {
+            bool changed = ChangedSide(sideBefore, _torsoSide.Side) && _torsoAimsPastLimit;
+            float back = _torsoTurn.Step(_torsoYaw, changed, ChangeSideSeconds, dt) - _torsoYaw;
+            if (Mathf.Abs(back) > 0.001f)
+            {
+                frame.TurnForAim(frame.Rig.Spine, frame.Body.AimSpineShare, back, 0f);
+                frame.TurnForAim(frame.Rig.Chest, 1f - frame.Body.AimSpineShare, back, 0f);
+            }
         }
 
         public void DrawDebug(ProceduralFrame frame)
@@ -288,7 +352,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <paramref name="muzzle"/>'s line (corrected in two passes, as the chest carries the muzzle) or else of the body's
         /// forward, its pitch by <paramref name="pitchShare"/>, capped.
         /// </summary>
-        private static void TurnTorsoToward(ProceduralFrame frame, Vector3 aimPoint, Transform muzzle, float pitchShare, float weight)
+        private void TurnTorsoToward(ProceduralFrame frame, Vector3 aimPoint, Transform muzzle, float pitchShare, float weight)
         {
             ProceduralBodySettings body = frame.Body;
             ProceduralRig rig = frame.Rig;
@@ -299,15 +363,24 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 Vector3 origin = muzzle != null ? BarrelAnchor(muzzle, rig.Chest.position) : rig.Chest.position;
                 Vector3 reference = muzzle != null ? muzzle.forward : frame.Root.forward;
                 Vector3 desired = frame.AimDirection(origin, aimPoint);
-                float yawError = Vector3.SignedAngle(Flatten(reference), Flatten(desired), Vector3.up);
+                // Taken round the side the torso already turns to, not the nearer way, which changes as the aim passes behind.
+                float aimYaw = _torsoSide.Keep(Vector3.SignedAngle(frame.Root.forward, Flatten(desired), Vector3.up), frame.Motion.YawRate);
+                _torsoAimsPastLimit = Mathf.Abs(aimYaw) > body.AimMaxYaw;
+                float referenceYaw = Vector3.SignedAngle(frame.Root.forward, Flatten(reference), Vector3.up);
+                float yawError = Mathf.Abs(referenceYaw) < 90f
+                    ? aimYaw - referenceYaw
+                    : Vector3.SignedAngle(Flatten(reference), Flatten(desired), Vector3.up);
                 float pitchError = (Elevation(desired) - Elevation(reference)) * pitchShare;
-                float yaw = Mathf.Clamp(totalYaw + (yawError * weight), -body.AimMaxYaw, body.AimMaxYaw);
-                float pitch = Mathf.Clamp(totalPitch + (pitchError * weight), -body.AimMaxPitch, body.AimMaxPitch);
+                // Capped before the blend: capped after it, an aim past the limit got there part way through, at full speed.
+                float yaw = Mathf.Lerp(totalYaw, Mathf.Clamp(totalYaw + yawError, -body.AimMaxYaw, body.AimMaxYaw), weight);
+                float pitch = Mathf.Lerp(totalPitch, Mathf.Clamp(totalPitch + pitchError, -body.AimMaxPitch, body.AimMaxPitch), weight);
                 frame.TurnForAim(rig.Spine, body.AimSpineShare, yaw - totalYaw, pitch - totalPitch);
                 frame.TurnForAim(rig.Chest, 1f - body.AimSpineShare, yaw - totalYaw, pitch - totalPitch);
                 totalYaw = yaw;
                 totalPitch = pitch;
             }
+
+            _torsoYaw += totalYaw;
         }
 
         /// <summary>
@@ -378,18 +451,23 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 grip = eye + (aim * body.PistolReach) - (Vector3.up * body.PistolDrop);
             }
 
-            Vector3 handStart = gunArm.End.position;
+            Quaternion upper = gunArm.Upper.localRotation;
+            Quaternion lower = gunArm.Lower.localRotation;
             bool spreading = spreadMove.sqrMagnitude > 1e-8f;
             for (int i = 0; i < (spreading ? 3 : 2); i++)
             {
                 Vector3 displayOffset = display != null ? display.position - gunArm.End.position : Vector3.zero;
-                gunArm.Solve(Vector3.Lerp(handStart, grip - displayOffset, weight), frame.ElbowPole(side));
+                // Each pass starts from the stance's arm again, so the passes do not add up to more than the blend.
+                gunArm.Upper.localRotation = upper;
+                gunArm.Lower.localRotation = lower;
+                gunArm.Solve(grip - displayOffset, frame.ElbowPole(side));
                 if (i == 0 && spreading)
                 {
                     // Where the arm reaches the grip, moved by the spread: the passes after go there.
                     grip = (display != null ? display.position : gunArm.End.position) + spreadMove;
                 }
 
+                gunArm.BlendFrom(upper, lower, weight);
                 if (muzzle != null && rolledAs != null)
                 {
                     // Reflected across the body's sagittal plane a rotation keeps its angle and flips the axis' y and z (in the body's frame).
@@ -430,7 +508,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 + (frame.Root.right * (-side * offset.x))
                 + (Vector3.up * offset.y)
                 + (aim * offset.z);
-            support.Solve(Vector3.Lerp(support.End.position, cup, weight), frame.ElbowPole(-side));
+            support.Solve(cup, frame.ElbowPole(-side), weight);
             if (supportAxes.IsValid)
             {
                 // Fingers along the aim, turned in across the grip; palm toward the gun hand.
@@ -453,7 +531,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private static void GuardFist(ProceduralFrame frame, TwoBoneChain arm, float side, float guard)
         {
             Vector3 fist = ShoulderPoint(frame.Root, arm, side, frame.Body.MeleeGuardOffset);
-            arm.Solve(Vector3.Lerp(arm.End.position, fist, guard), frame.ElbowPole(side));
+            arm.Solve(fist, frame.ElbowPole(side), guard);
         }
 
         /// <summary>A point from an arm's shoulder joint: <paramref name="offset"/> is out to <paramref name="side"/>, up, forward.</summary>
@@ -468,7 +546,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>A hand reaches a grip on the item by IK and takes its rotation.</summary>
         private static void GripWithOtherHand(ProceduralFrame frame, TwoBoneChain arm, float side, Transform grip, float weight)
         {
-            arm.Solve(Vector3.Lerp(arm.End.position, grip.position, weight), frame.ElbowPole(side));
+            arm.Solve(grip.position, frame.ElbowPole(side), weight);
             arm.End.rotation = Quaternion.Slerp(arm.End.rotation, grip.rotation, weight);
         }
 
