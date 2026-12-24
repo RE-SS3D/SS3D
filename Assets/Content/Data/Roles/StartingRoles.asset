@@ -18,7 +18,7 @@ MonoBehaviour:
   - Data: {fileID: 11400000, guid: 1928692fbc0905b4195e6a72d04f474d, type: 2}
     AvailableRoles: 0
   - Data: {fileID: 11400000, guid: 7485a795dffb1c94385d7b05561d2d78, type: 2}
-    AvailableRoles: 1
+    AvailableRoles: 2
   - Data: {fileID: 11400000, guid: 8156304f041c4ad39cb0ab46cb768443, type: 2}
     AvailableRoles: 0
   - Data: {fileID: 11400000, guid: 9d08ac708a94414db4580f1c51f9cd97, type: 2}

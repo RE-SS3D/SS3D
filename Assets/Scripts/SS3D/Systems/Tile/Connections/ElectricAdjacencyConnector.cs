@@ -87,17 +87,17 @@ namespace SS3D.Systems.Tile.Connections
         private static HashSet<PlacedTileObject> NearDevices(PlacedTileObject placedObject)
         {
             List<PlacedTileObject> near = new();
-            AddObjectsNear(placedObject, near);
+            AddObjectsNear(SubSystems.TryGet(out TileSubSystem tileSystem) ? tileSystem.CurrentMap : null, placedObject, near);
             return new HashSet<PlacedTileObject>(near.Where(x => x.TryGetComponent(out IElectricDevice _)));
         }
 
         /// <summary>
         /// Everything placed on <paramref name="placedObject"/>'s tile and, on its own layer, on the four tiles beside it,
-        /// electric or not and itself included. The one rule for which objects are near enough to join.
+        /// electric or not and itself included. The one rule for which objects are near enough to join;
+        /// <see cref="ElectricGraph"/> applies it to all devices at once (<c>ElectricGraphTests</c> holds the two together).
         /// </summary>
-        public static void AddObjectsNear(PlacedTileObject placedObject, List<PlacedTileObject> into)
+        public static void AddObjectsNear(TileMap map, PlacedTileObject placedObject, List<PlacedTileObject> into)
         {
-            TileMap map = SubSystems.TryGet(out TileSubSystem tileSystem) ? tileSystem.CurrentMap : null;
             if (map == null || placedObject == null)
                 return;
 
@@ -123,6 +123,10 @@ namespace SS3D.Systems.Tile.Connections
                 AddObjectsBeside(map, placedObject.Layer, position, into);
             }
         }
+
+        /// <summary>Whether objects on these layers join from one tile to the next: the same layer, the two furniture layers as one.</summary>
+        public static bool JoinsBeside(TileLayer layer, TileLayer other) =>
+            layer == other || (FurnitureStacking.IsFurnitureLayer(layer) && FurnitureStacking.IsFurnitureLayer(other));
 
         private static void AddObjectsBeside(TileMap map, TileLayer layer, Vector3 position, List<PlacedTileObject> into)
         {

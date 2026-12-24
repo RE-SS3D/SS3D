@@ -26,7 +26,7 @@ namespace SS3D.Interactions
 
         /// <summary>
         /// Runs the interactions in progress. Every source calls this once a frame: a hand from its own Update, an item from
-        /// the one loop over all of them (<c>ItemSubSystem</c>). This class has no Update itself, or Unity would call it on
+        /// the one loop over those at work (<c>ItemSubSystem</c>), which <see cref="HandleInteractionBegun"/> puts it in. This class has no Update itself, or Unity would call it on
         /// every item lying about the station.
         /// </summary>
         protected void UpdateInteractions()
@@ -41,6 +41,12 @@ namespace SS3D.Interactions
                 UpdateServerInteractions();
             }
         }
+
+        /// <summary>Whether <see cref="UpdateInteractions"/> has anything to do.</summary>
+        protected bool HasInteractionsInProgress => _interactions.Count > 0 || _clientInteractions.Count > 0;
+
+        /// <summary>An interaction was added, on the server or on the client.</summary>
+        protected virtual void HandleInteractionBegun() { }
 
         /// <summary>
         /// Updates interactions server-side
@@ -185,6 +191,7 @@ namespace SS3D.Interactions
                 }
             }
             _interactions.Add(new InteractionInstance(interaction, interactionEvent, reference, Owner));
+            HandleInteractionBegun();
 
             return reference;
         }
@@ -224,6 +231,7 @@ namespace SS3D.Interactions
             if (clientInteraction != null)
             {
                 _clientInteractions.Add(new ClientInteractionInstance(clientInteraction, interactionEvent, reference));
+                HandleInteractionBegun();
             }
 
         }

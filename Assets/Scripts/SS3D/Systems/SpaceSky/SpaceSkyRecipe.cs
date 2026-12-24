@@ -46,6 +46,10 @@ namespace SS3D.Systems.SpaceSky
             look.SkyExposure = tuning.SkyExposure;
             look.BodyLightIntensity = tuning.BodyLightIntensity;
             look.StarBrightness = tuning.StarBrightness;
+            look.StarSize = tuning.StarSize;
+            look.StarFlickerDepth = tuning.StarFlickerDepth;
+            look.StarFlickerSpeed = tuning.StarFlickerSpeed;
+            look.StarFlickerShare = tuning.StarFlickerShare;
             // Rolled even when forced, so a forced body still sits where the round's would have.
             SpaceBodyKind rolled = PickBody(ref bodyRandom, tuning);
             look.Body = forcedBody ?? rolled;

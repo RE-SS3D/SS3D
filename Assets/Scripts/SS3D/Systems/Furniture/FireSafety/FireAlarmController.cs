@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using FishNet.Object.Synchronizing;
 using SS3D.Core;
+using SS3D.Core.Behaviours;
 using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Area;
@@ -51,6 +52,7 @@ namespace SS3D.Systems.Furniture.FireSafety
 
         private PlacedTileObject _tileObject;
         private EmissiveMaterialSlots _emissiveSlots;
+        private SleepingUpdate _flashing;
         private int _ticks;
         private int _checks;
         private float _quietUntil;
@@ -83,6 +85,15 @@ namespace SS3D.Systems.Furniture.FireSafety
         {
             base.OnAwake();
             TryGetComponent(out _tileObject);
+            _ringing.OnChange += (_, _, _) => WakeLamp();
+            if (_powerConsumer != null)
+                _powerConsumer.OnPowerStatusUpdated += (_, _) => WakeLamp();
+        }
+
+        public override void OnStartClient()
+        {
+            base.OnStartClient();
+            WakeLamp();
         }
 
         public override void OnStartServer()
@@ -155,10 +166,22 @@ namespace SS3D.Systems.Furniture.FireSafety
         public static bool IsFire(float burnIntensity, float kelvin) =>
             burnIntensity > 0f || kelvin > AirAlarmConstants.HighTemperatureKelvin;
 
-        private void Update()
+        private void WakeLamp()
         {
             if (!IsClientInitialized)
                 return;
+
+            if (_flashing == null)
+                _flashing = SleepingUpdate.On(gameObject, ShowLamp);
+
+            _flashing.Wake();
+        }
+
+        /// <summary>The lamp behind the glass: only a ringing alarm's changes from one frame to the next.</summary>
+        private bool ShowLamp()
+        {
+            if (!IsClientInitialized)
+                return false;
 
             _emissiveSlots ??= new EmissiveMaterialSlots();
             if (_emissiveSlots.Count == 0)
@@ -168,6 +191,7 @@ namespace SS3D.Systems.Furniture.FireSafety
                 : _ringing.Value && Mathf.Repeat(Time.time, FlashSeconds * 2f) < FlashSeconds ? RingingEmission
                 : IdleEmission;
             _emissiveSlots.ApplyEmissionOverride(IsPowered() ? 1f : 0f, emission);
+            return IsRinging;
         }
 
         private void ServerSet(bool ringing)

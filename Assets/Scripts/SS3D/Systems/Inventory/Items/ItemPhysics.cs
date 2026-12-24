@@ -13,14 +13,6 @@ namespace SS3D.Systems.Inventory.Items
     /// </summary>
     internal sealed class ItemPhysics
     {
-        /// <summary>
-        /// How often a loose server-simulated item re-checks floor support to decide whether it should fall. Items rest for
-        /// long stretches, so this does not need to run per frame.
-        /// </summary>
-        private const float SupportCheckInterval = 0.25f;
-
-        private float _nextSupportCheckTime;
-
         /// <summary>The item's bodies, gathered anew at each launch; null until its first.</summary>
         private List<Rigidbody> _bodies;
 
@@ -79,10 +71,9 @@ namespace SS3D.Systems.Inventory.Items
             }
 
             body.isKinematic = false;
-            // Take effect on the first physics step, before the item can start falling through deep space; the throttled
-            // check keeps it current afterwards.
+            // Take effect on the first physics step, before the item can start falling through deep space; the check a few
+            // times a second keeps it current afterwards.
             ApplySupportGravity(item, body);
-            _nextSupportCheckTime = Time.time + SupportCheckInterval;
         }
 
         /// <summary>Sends a loose item flying; false when a hold keeps it.</summary>
@@ -120,17 +111,14 @@ namespace SS3D.Systems.Inventory.Items
             return true;
         }
 
-        /// <summary>A few times a second for a physical item: keep it in the station and follow floor support.</summary>
-        public void ServerTick(Item item, Rigidbody body)
+        /// <summary>For a physical item, a few times a second (<see cref="ItemSubSystem"/>): keep it in the station and follow floor support.</summary>
+        public void ServerCheckSupport(Item item, Rigidbody body)
         {
-            // The timer first: it turns most of a station's items away each frame, and asking a rigidbody costs more.
-            float now = Time.time;
-            if (now < _nextSupportCheckTime || body == null || body.isKinematic)
+            if (body == null || body.isKinematic)
             {
                 return;
             }
 
-            _nextSupportCheckTime = now + SupportCheckInterval;
             KeepInStation(item, body);
             ApplySupportGravity(item, body);
         }
