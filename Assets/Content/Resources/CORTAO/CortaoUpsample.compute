@@ -44,6 +44,23 @@ void CortaoUpsample(uint3 dispatchId : SV_DispatchThreadID)
     }
 
     int2 pixel = int2(dispatchId.xy);
+    float2 texelPosition = float2(pixel) * 0.5;
+    int2 baseTexel = int2(floor(texelPosition));
+    float2 fraction = texelPosition - float2(baseTexel);
+    int2 maxTexel = int2(cortao_getResolution(_CortaoPackedResolution)) - 1;
+
+    float4 texelOcclusion;
+    texelOcclusion.x = _CortaoOcclusionInput.Load(int3(min(baseTexel, maxTexel), 0));
+    texelOcclusion.y = _CortaoOcclusionInput.Load(int3(min(baseTexel + int2(1, 0), maxTexel), 0));
+    texelOcclusion.z = _CortaoOcclusionInput.Load(int3(min(baseTexel + int2(0, 1), maxTexel), 0));
+    texelOcclusion.w = _CortaoOcclusionInput.Load(int3(min(baseTexel + int2(1, 1), maxTexel), 0));
+    if (all(texelOcclusion >= 0.999))
+    {
+        // Open floor and sky, most of a frame: any weights give 1, so skip the surface reads.
+        _CortaoOcclusionOutput[pixel] = 1.0;
+        return;
+    }
+
     float rawDepth = _CortaoDepthTexture.Load(int3(pixel, 0));
     float skyDepth = float(_CortaoDepthScale < 0.0); // as CORTAO's prepass: handles reversed Z
     if (rawDepth == skyDepth)
@@ -57,11 +74,6 @@ void CortaoUpsample(uint3 dispatchId : SV_DispatchThreadID)
     float2 inverseResolution = 1.0 / float2(resolution);
     float3 position = CortaoUpsampleViewPosition(float2(pixel) + 0.5, linearDepth, inverseResolution);
     float inverseDepth = 1.0 / linearDepth;
-
-    float2 texelPosition = float2(pixel) * 0.5;
-    int2 baseTexel = int2(floor(texelPosition));
-    float2 fraction = texelPosition - float2(baseTexel);
-    int2 maxTexel = int2(cortao_getResolution(_CortaoPackedResolution)) - 1;
 
     float occlusionSum = 0.0;
     float weightSum = 0.0;
@@ -79,7 +91,7 @@ void CortaoUpsample(uint3 dispatchId : SV_DispatchThreadID)
             continue; // sky
         }
 
-        float occlusion = _CortaoOcclusionInput.Load(int3(texel, 0));
+        float occlusion = texelOcclusion[i];
         float depth = cortao_unpackDepth(packed);
         float3 sampleNormal = CortaoDecodeNormalSafe(packed);
         float3 samplePosition = CortaoUpsampleViewPosition(float2(texel * 2) + 0.5, depth, inverseResolution);
