@@ -6271,6 +6271,14 @@ MonoBehaviour:
     m_Key: examine.food.bitten
     m_Metadata:
       m_Items: []
+  - m_Id: 314127505823080448
+    m_Key: items.tools.gas_analyzer.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314127505839857664
+    m_Key: items.tools.gas_analyzer.desc
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

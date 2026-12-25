@@ -24,6 +24,9 @@ namespace SS3D.UI.MachineInterface
 
         public const string Meter = "atmos.gas-meter";
 
+        /// <summary>The handheld gas analyzer.</summary>
+        public const string GasAnalyzer = "atmos.gas-analyzer";
+
         public const string Canister = "atmos.gas-canister";
 
         public const string DisposalUnit = "sanitation.disposal-unit";

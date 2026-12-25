@@ -1,3 +1,5 @@
+using System.Linq;
+
 namespace SS3D.UI.MachineInterface
 {
     /// <summary>
@@ -130,6 +132,20 @@ namespace SS3D.UI.MachineInterface
             "Assets/Content/Systems/UI/MachineInterface/Components/StatusBadge.uss",
             "Assets/Content/Systems/UI/MachineInterface/Components/DeviceFooter.uss",
         };
+
+        public const string GasAnalyzerTemplate =
+            "Assets/Content/Systems/UI/MachineInterface/Templates/GasAnalyzerInterface.uxml";
+
+        public const string GasAnalyzerTemplateStyle =
+            "Assets/Content/Systems/UI/MachineInterface/Templates/GasAnalyzerInterface.uss";
+
+        /// <summary>The gravity generator's and its page, whose classes this one shares, and the gas panels' bar and rows.</summary>
+        public static readonly string[] GasAnalyzerComponentStyles = GravityGeneratorComponentStyles.Concat(new[]
+        {
+            GravityGeneratorTemplateStyle,
+            "Assets/Content/Systems/UI/MachineInterface/Components/GasMixBar.uss",
+            "Assets/Content/Systems/UI/MachineInterface/Components/GasCompositionRow.uss",
+        }).ToArray();
 
         public const string ReagentDispenserTemplate =
             "Assets/Content/Systems/UI/MachineInterface/Templates/ReagentDispenserInterface.uxml";

@@ -1755,6 +1755,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 9164e2e04a1a44ab0814c98f1e61f226
+    m_Address: GasAnalyzer
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 929f49ae54d4b4ec9b7f95ee1486d091
     m_Address: Assets/Content/WorldObjects/Structures/Doors/GeneticsAirlockDoubleGlass.prefab
     m_ReadOnly: 0

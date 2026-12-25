@@ -184,6 +184,7 @@ namespace SS3D.Data.Generated
         public const string FloorTileWhite = "93fe24ccecd13f763bc0838d8fe78134";
         public const string FloorTileWood = "edfdfa7aba0ad7fcfbb7bc5d0acadc5a";
         public const string FuelTank = "852d57bdb0508494fb6047f36e813c69";
+        public const string GasAnalyzer = "9164e2e04a1a44ab0814c98f1e61f226";
         public const string GasPump = "cb3c5f7550674ca4895c24c93c9a7eb4";
         public const string GasSensor = "3a780204e62714d5ba6e8f101b189b58";
         public const string Gauze = "0457ff6928c09cf5fb2f211be2dd4360";

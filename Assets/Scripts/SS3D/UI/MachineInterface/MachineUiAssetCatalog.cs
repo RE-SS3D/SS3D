@@ -146,6 +146,15 @@ namespace SS3D.UI.MachineInterface
         private StyleSheet[] _gravityGeneratorComponentStyles;
 
         [SerializeField]
+        private VisualTreeAsset _gasAnalyzerTemplate;
+
+        [SerializeField]
+        private StyleSheet _gasAnalyzerTemplateStyle;
+
+        [SerializeField]
+        private StyleSheet[] _gasAnalyzerComponentStyles;
+
+        [SerializeField]
         private VisualTreeAsset _reagentDispenserTemplate;
 
         [SerializeField]
@@ -260,6 +269,9 @@ namespace SS3D.UI.MachineInterface
                 GravityGeneratorTemplate = _gravityGeneratorTemplate,
                 GravityGeneratorTemplateStyle = _gravityGeneratorTemplateStyle,
                 GravityGeneratorComponentStyles = _gravityGeneratorComponentStyles,
+                GasAnalyzerTemplate = _gasAnalyzerTemplate,
+                GasAnalyzerTemplateStyle = _gasAnalyzerTemplateStyle,
+                GasAnalyzerComponentStyles = _gasAnalyzerComponentStyles,
                 ReagentDispenserTemplate = _reagentDispenserTemplate,
                 ReagentDispenserTemplateStyle = _reagentDispenserTemplateStyle,
                 ReagentDispenserComponentStyles = _reagentDispenserComponentStyles,
@@ -387,7 +399,10 @@ namespace SS3D.UI.MachineInterface
             StyleSheet[] reagentDispenserComponentStyles,
             VisualTreeAsset gravityGeneratorTemplate,
             StyleSheet gravityGeneratorTemplateStyle,
-            StyleSheet[] gravityGeneratorComponentStyles)
+            StyleSheet[] gravityGeneratorComponentStyles,
+            VisualTreeAsset gasAnalyzerTemplate,
+            StyleSheet gasAnalyzerTemplateStyle,
+            StyleSheet[] gasAnalyzerComponentStyles)
         {
             _panelSettings = panelSettings;
             _machineWindowStyle = machineWindowStyle;
@@ -455,6 +470,9 @@ namespace SS3D.UI.MachineInterface
             _gravityGeneratorTemplate = gravityGeneratorTemplate;
             _gravityGeneratorTemplateStyle = gravityGeneratorTemplateStyle;
             _gravityGeneratorComponentStyles = gravityGeneratorComponentStyles;
+            _gasAnalyzerTemplate = gasAnalyzerTemplate;
+            _gasAnalyzerTemplateStyle = gasAnalyzerTemplateStyle;
+            _gasAnalyzerComponentStyles = gasAnalyzerComponentStyles;
         }
 #endif
     }

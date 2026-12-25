@@ -33,7 +33,7 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 | | Part | What it means for a player | |
 |---|---|---|---|
 | ✅ | **Air and breaches** | A hole in the hull vents the room and drags people with it; patch it and the air comes back | ✅✅✅✅✅✅ |
-| 🟡 | **Gas network** | Run pumps, valves, filters and canisters, and re-route the pipes (all but laying new pipe works) | ✅🟡🟡🟡⬜ |
+| 🟡 | **Gas network** | Run pumps, valves, filters and canisters, and re-route the pipes (all but laying new pipe works) | ✅✅🟡🟡🟡 |
 | 🟡 | **Power and light** | Start the generators, keep rooms lit, swap power cells and bulbs; a cut cable darkens a department (cable can't be laid yet) | ✅✅✅✅🟡🟡⬜⬜⬜⬜ |
 | ✅ | **Supermatter engine** | Start a supermatter engine and keep it from blowing up | ✅✅ |
 | 🟡 | **Fire** | Plasma burns, people catch fire, firelocks close and extinguishers put it out (rolling on the floor doesn't yet) | ✅✅🟡 |
@@ -56,7 +56,7 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 | ✅ | Air and breaches | Seal a hull breach and refill the room |
 | ✅ | Air and breaches | Set an air alarm's preset per room (filter, siphon, refill, panic) |
 | ✅ | Gas network | Run the supply network: pumps, valves, filters, mixers, meters |
-| ⬜ | Gas network | Read the gas in a room or pipe with a handheld analyzer |
+| ✅ | Gas network | Read the gas in a room or pipe with a handheld analyzer |
 | 🟡 | Gas network | Portable canisters on connector ports (fill, empty, swap) |
 | 🟡 | Gas network | Lay and re-route pipes |
 | 🟡 | Gas network | Re-lay a cut gas pipe |
@@ -389,7 +389,7 @@ job worth playing, **full shift** what an SS13 player expects of it.
 | Head of Security | 🟡⬜⬜ | — |
 | Warden | 🟡⬜⬜⬜ | — |
 | Chief Engineer | ✅⬜ | — |
-| Atmospheric Technician | ✅✅✅🟡🟡⬜ | — |
+| Atmospheric Technician | ✅✅✅✅🟡🟡 | — |
 | Chief Medical Officer | ⬜⬜ | — |
 | Chemist | 🟡🟡🟡🟡 | — |
 | Paramedic | 🟡🟡⬜⬜ | — |

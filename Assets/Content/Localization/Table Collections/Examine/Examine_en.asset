@@ -6455,6 +6455,15 @@ MonoBehaviour:
     m_Localized: Someone has taken a bite out of it.
     m_Metadata:
       m_Items: []
+  - m_Id: 314127505823080448
+    m_Localized: Gas Analyzer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314127505839857664
+    m_Localized: A handheld scanner that reads the gas in a room, a canister, a tank
+      or a pipe.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []
