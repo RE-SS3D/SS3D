@@ -5,6 +5,7 @@ using SS3D.Core;
 using SS3D.Systems.Inputs;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Screens;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
@@ -100,10 +101,13 @@ namespace SS3D.Tests
             InputSubSystem input = SubSystems.Get<InputSubSystem>();
             string asset = input.SaveBindingOverrides();
             string system = input.SaveSystemBindingOverrides();
+            bool alternative = AlternativeCameraControls.Enabled;
             Keyboard keyboard = InputSystem.AddDevice<Keyboard>();
             Mouse mouse = InputSystem.AddDevice<Mouse>();
             try
             {
+                // What a player gets by default. A batchmode run loads no settings, so it would test the snapping camera.
+                AlternativeCameraControls.SetEnabled(true);
                 input.ResetBindingOverrides();
                 Assert.IsTrue(input.Rebind(RowId(input, "Point"), "<Keyboard>/n").Accepted);
                 // A key with a job of its own would swap: that job would land on the middle button this clicks.
@@ -128,7 +132,7 @@ namespace SS3D.Tests
                 yield return Hold(0.5f);
                 Assert.Less(Mathf.Abs(Mathf.DeltaAngle(before, view.eulerAngles.y)), 1f, "The mouse alone does not turn the view");
                 yield return Hold(keyboard, Key.F7);
-                // The default camera snaps on the first move; the alternative controls, a saved choice, turn a little with each.
+                // The view turns a little with each move.
                 for (int move = 0; move < 120 && Turned() <= 10f; move++)
                 {
                     InputSystem.QueueStateEvent(mouse, new MouseState { position = spot, delta = new Vector2(40f, 0f) });
@@ -141,6 +145,7 @@ namespace SS3D.Tests
             }
             finally
             {
+                AlternativeCameraControls.SetEnabled(alternative);
                 input.LoadBindingOverrides(asset, system);
                 InputSystem.RemoveDevice(mouse);
                 InputSystem.RemoveDevice(keyboard);
