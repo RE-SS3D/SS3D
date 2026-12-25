@@ -130,7 +130,7 @@ namespace SS3D.Systems.Combat
                 new RemoveBatonCellInteraction(this),
             };
 
-        /// <summary>Held and switched on, the baton offers Help intent's stun on anyone alive in reach.</summary>
+        /// <summary>Held and switched on, the baton offers Help intent's stun on anyone in reach.</summary>
         public void GetSourceInteractions(IInteractionTarget[] targets, List<InteractionEntry> interactions, InteractionEvent context)
         {
             if (!IsOn)

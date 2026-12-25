@@ -56,14 +56,20 @@ namespace SS3D.Systems.Interactions
         }
 
         /// <summary>
-        /// An in-hand click's or menu's entries: the hand's on <paramref name="target"/>, with the hand's own (source-only) verbs
-        /// when <paramref name="includeSourceOnly"/>. Given <paramref name="held"/> (<see cref="HeldItemEvent"/>), the held
+        /// The intent an item in the hands or a slot is used with, whatever the player's: Harm is for the world, and the Use key
+        /// switches a baton on in it too (/tg/ <c>attack_self</c>) instead of striking the item it is in the hand with.
+        /// </summary>
+        public const IntentType InHandIntent = IntentType.Help;
+
+        /// <summary>
+        /// An in-hand click's or menu's entries, always with <see cref="InHandIntent"/>: the hand's on
+        /// <paramref name="target"/>, with the hand's own (source-only) verbs when <paramref name="includeSourceOnly"/>. Given <paramref name="held"/> (<see cref="HeldItemEvent"/>), the held
         /// item's own verbs take their place (a gun's grip, fire mode and reload), less those that need a spot or a target in
         /// the world (Drop, Hit), which a slot has none of.
         /// </summary>
-        public static List<InteractionEntry> InHandEntries(InteractionEvent handEvent, GameObject target, InteractionEvent held, bool includeSourceOnly, IntentType intent)
+        public static List<InteractionEntry> InHandEntries(InteractionEvent handEvent, GameObject target, InteractionEvent held, bool includeSourceOnly)
         {
-            List<InteractionEntry> entries = Viable(handEvent, target, intent);
+            List<InteractionEntry> entries = Viable(handEvent, target);
             if (held != null || !includeSourceOnly)
             {
                 entries = entries.Where(entry => entry.Target != null).ToList();
@@ -71,15 +77,15 @@ namespace SS3D.Systems.Interactions
 
             if (held != null)
             {
-                entries.AddRange(Viable(held, target, intent).Where(entry => entry.Target == null
+                entries.AddRange(Viable(held, target).Where(entry => entry.Target == null
                     && entry.Interaction is not IPlaceInteraction && entry.Interaction is not ITargetedInteraction));
             }
 
             return entries;
         }
 
-        private static List<InteractionEntry> Viable(InteractionEvent interactionEvent, GameObject target, IntentType intent) =>
-            InteractionPipeline.GetViableInteractions(interactionEvent.Source, GetTargetsFromGameObject(interactionEvent.Source, target), interactionEvent, intent);
+        private static List<InteractionEntry> Viable(InteractionEvent interactionEvent, GameObject target) =>
+            InteractionPipeline.GetViableInteractions(interactionEvent.Source, GetTargetsFromGameObject(interactionEvent.Source, target), interactionEvent, InHandIntent);
 
         /// <summary>
         /// The event for an armed interaction's second click on <paramref name="selectable"/>: the armed source, the hovered

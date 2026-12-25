@@ -575,17 +575,10 @@ namespace SS3D.Systems.Combat
 
         private static void BeginLocalSwingCycle(Hand hand, MeleeWeaponProfile profile)
         {
-            if (hand == null)
+            if (hand != null)
             {
-                return;
+                MeleeRecoveryTracker.On(hand).BeginSwingCycle(profile.WindupSeconds, profile.RecoverySeconds);
             }
-
-            if (!hand.TryGetComponent(out MeleeRecoveryTracker tracker))
-            {
-                tracker = hand.gameObject.AddComponent<MeleeRecoveryTracker>();
-            }
-
-            tracker.BeginSwingCycle(profile.WindupSeconds, profile.RecoverySeconds);
         }
 
         [ServerRpc]
@@ -897,12 +890,7 @@ namespace SS3D.Systems.Combat
             Hand hand = ResolveLocalHand(handIndex);
             if (hand != null)
             {
-                if (!hand.TryGetComponent(out MeleeRecoveryTracker tracker))
-                {
-                    tracker = hand.gameObject.AddComponent<MeleeRecoveryTracker>();
-                }
-
-                tracker.BeginSwingCycle(0f, cycleSeconds);
+                MeleeRecoveryTracker.On(hand).BeginSwingCycle(0f, cycleSeconds);
             }
 
             MeleeRecoveryFeedback.NotifyLocalRecoveryStarted(cycleSeconds);
@@ -926,6 +914,13 @@ namespace SS3D.Systems.Combat
         private void TargetNotifyMeleeConnectHit(NetworkConnection connection)
         {
             MeleeConnectFeedback.NotifyLocalConnectHitLanded();
+        }
+
+        /// <summary>Server → everyone: a swing struck this item along <paramref name="blow"/>.</summary>
+        [ObserversRpc]
+        public void ObserversNotifyItemStruck(NetworkObject item, Vector3 blow)
+        {
+            if (item != null) HitSquash.Play(item.gameObject, blow);
         }
 
         private Hand ResolveLocalHand(int handIndex)

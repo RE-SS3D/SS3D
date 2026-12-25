@@ -146,7 +146,7 @@ namespace EditorTests
             state.Action = action;
             state.ActionVariant = (byte)variant;
             state.ActionSequence = (byte)Mathf.Max(0, Mathf.FloorToInt((time + 0.5f) / 1.5f));
-            state.ActionWindup = action == ProceduralAction.Swing ? 0.15f : 0f;
+            state.ActionWindup = action == ProceduralAction.Swing ? 0.06f : 0f;
             state.HasActionTarget = true;
             state.ActionTarget = target;
             return state;

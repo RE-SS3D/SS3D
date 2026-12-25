@@ -13,13 +13,19 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         /// <summary>Mixamo exports at 30 fps; frame numbers below are source FBX frames.</summary>
         public const float ClipFps = 30f;
 
-        /// <summary>Wind-up playback bounds — beyond these the swing reads as slow-motion or a twitch.</summary>
+        /// <summary>
+        /// Wind-up playback bounds. The top one lets every swing strike 0.06 s after the click (the owner, 2026-12-25: a hit
+        /// lands almost at once).
+        /// </summary>
         public const float MinWindupRate = 0.6f;
-        public const float MaxWindupRate = 2.5f;
+        public const float MaxWindupRate = 9f;
 
         /// <summary>Snapshot carries the windup in 20 ms steps over 5 bits (0 = unknown → natural speed).</summary>
         public const float WindupQuantumSeconds = 0.02f;
         public const int WindupQuantizedMax = 31;
+
+        /// <summary>A Flinch event's windup, which it has no other use for: the hit was a melee blow, so the body holds as it gives way.</summary>
+        public const byte StruckFlinchCode = 1;
 
         public readonly struct Swing
         {
@@ -78,22 +84,32 @@ namespace SS3D.Systems.Entities.Humanoid.Body
 
         /// <summary>
         /// The light swing (the owner, 2026-12-20: "a lighter version" of the hit, for the stun baton's Help stun): an AttackSwing
-        /// trigger with this variant, the one the three swings above leave free. It plays the short overhead chop
-        /// (<see cref="LightSwingClip"/>) at <see cref="LightSwingAmplitude"/> of its arc: a quick tap.
+        /// trigger with this variant, the one the three swings above leave free. It plays the overhead chop
+        /// (<see cref="OverheadChopClip"/>) at <see cref="LightSwingAmplitude"/> of its arc: a quick tap.
         /// </summary>
         public const byte LightSwingVariant = 3;
 
-        /// <summary>The swing a light one plays: the short overhead chop.</summary>
-        public const int LightSwingClip = 1;
+        /// <summary>
+        /// The overhead chop's place in <see cref="Variants"/>. The procedural body plays it for every swing of a held weapon (the
+        /// owner, 2026-12-25: "item goes above the head then hits forward"), its arm from the action library's clip of that name; the
+        /// Animator body keeps the three.
+        /// </summary>
+        public const int OverheadChopClip = 1;
 
         /// <summary>How much of the chop's arc a light swing makes (the procedural body; the Animator body plays all of it).</summary>
         public const float LightSwingAmplitude = 0.5f;
 
+        /// <summary>
+        /// Where in the chop a light swing starts, seconds: raised in front of the body, on the way down. Part of the way to over the
+        /// head is an arm swung behind the back.
+        /// </summary>
+        public const float LightSwingStartSeconds = 0.34f;
+
         /// <summary>The stun has already landed when a light swing plays, so it strikes as soon as the chop can.</summary>
-        public const float LightSwingWindupSeconds = 0.1f;
+        public const float LightSwingWindupSeconds = 0.06f;
 
         /// <summary>The swing clip a variant plays: its own, or the chop for a light swing.</summary>
-        public static int ClipVariant(int variant) => variant == LightSwingVariant ? LightSwingClip : variant;
+        public static int ClipVariant(int variant) => variant == LightSwingVariant ? OverheadChopClip : variant;
 
         public static bool TryGetSwing(int variant, out Swing swing)
         {

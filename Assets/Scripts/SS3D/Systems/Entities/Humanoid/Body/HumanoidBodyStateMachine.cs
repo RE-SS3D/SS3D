@@ -721,7 +721,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         [ServerRpc]
         private void CmdStandFromSeat() => ServerTryStand();
 
-        public void ApplyStagger(float duration = -1f, Vector3? hitFrom = null)
+        public void ApplyStagger(float duration = -1f, Vector3? hitFrom = null, bool struck = false)
         {
             if (this.RefuseOnClient()) return;
             _staggerTimer = duration > 0f ? duration : _staggerDuration;
@@ -733,14 +733,14 @@ namespace SS3D.Systems.Entities.Humanoid.Body
                 _previousBodyState = _snapshot.State;
                 _snapshot.State = BodyState.Staggered;
                 ApplyLocalSnapshot();
-                BumpTrigger(AnimationTriggerId.Flinch, 3, 0, hitDirection);
+                BumpTrigger(AnimationTriggerId.Flinch, 3, FlinchCode(struck), hitDirection);
                 OnBodyStateChanged?.Invoke(_previousBodyState, BodyState.Staggered);
                 OnCapabilitiesChanged?.Invoke(Capabilities);
             }
             else
             {
                 ApplyLocalSnapshot();
-                BumpTrigger(AnimationTriggerId.Flinch, 3, 0, hitDirection);
+                BumpTrigger(AnimationTriggerId.Flinch, 3, FlinchCode(struck), hitDirection);
             }
         }
 
@@ -748,7 +748,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         /// Server: the body jolts (additive Flinch) without leaving its state, so nothing it is doing is cancelled
         /// (combat.md §5). <paramref name="strength"/> 0–3 scales the jolt.
         /// </summary>
-        public void ApplyFlinch(byte strength, Vector3? hitFrom = null)
+        public void ApplyFlinch(byte strength, Vector3? hitFrom = null, bool struck = false)
         {
             if (this.RefuseOnClient()) return;
             byte hitDirection = HitDirectionFrom(hitFrom);
@@ -756,8 +756,10 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             _snapshot.ActiveTrigger = AnimationTriggerId.Flinch;
             _snapshot.AttackVariant = variant;
             ApplyLocalSnapshot();
-            BumpTrigger(AnimationTriggerId.Flinch, variant, 0, hitDirection);
+            BumpTrigger(AnimationTriggerId.Flinch, variant, FlinchCode(struck), hitDirection);
         }
+
+        private static byte FlinchCode(bool struck) => struck ? MeleeSwingAnimation.StruckFlinchCode : (byte)0;
 
         private byte HitDirectionFrom(Vector3? hitFrom) => hitFrom.HasValue
             ? HitDirectionCode.Encode(transform.position, transform.rotation, hitFrom.Value)

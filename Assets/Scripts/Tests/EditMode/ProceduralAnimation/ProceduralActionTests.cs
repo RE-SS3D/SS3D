@@ -170,6 +170,19 @@ namespace EditorTests
             Assert.That(time - afterStrike, Is.EqualTo(0.1f).Within(1e-5f));
         }
 
+        [TestCase(0.01f, 0.04f)]
+        [TestCase(0.08f, 0f)]
+        public void ActionClock_ABlowHoldsAtItsStrike(float past, float left)
+        {
+            const float strike = 0.2f;
+            const float rate = 2f;
+            const float pause = 0.05f;
+            float time = strike + (past * rate);
+
+            Assert.That(ActionClock.PauseAtStrike(ref time, strike, rate, pause), Is.EqualTo(left).Within(1e-5f));
+            Assert.That(time, Is.EqualTo(strike + (Mathf.Max(0f, past - pause) * rate)).Within(1e-5f));
+        }
+
         [Test]
         public void ActionClock_AReachArrivesWhenTheServerLandsIt()
         {
@@ -194,6 +207,13 @@ namespace EditorTests
                 float contact = InteractionAnimation.ContactSeconds(clip);
                 Assert.That(ActionClock.ReachBlendIn(InteractionAnimation.EntrySeconds, contact), Is.LessThan(contact), $"Clip {clip} is still blending in at contact.");
             }
+        }
+
+        [Test]
+        public void ActionClock_ASwingHasBlendedInByItsStrike()
+        {
+            Assert.That(ActionClock.SwingBlendIn(0.1f, 0.06f), Is.LessThan(0.06f));
+            Assert.That(ActionClock.SwingBlendIn(0.1f, 0.35f), Is.EqualTo(0.1f).Within(1e-5f), "A slow swing keeps its take's.");
         }
 
         [Test]

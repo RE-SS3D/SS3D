@@ -20,6 +20,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private Vector3 _shoulderInAnchor;
         private Vector3 _tipInHand;
         private bool _hasStrikeTip;
+        private Vector3 _lunge;
+        private int _lungeFrame = -1;
+
+        /// <summary>How far this frame's punch carried the hips toward its target, world; the camera does not follow it.</summary>
+        public Vector3 Lunge => _lungeFrame == Time.frameCount ? _lunge : Vector3.zero;
 
         /// <summary>The playing action strikes at nothing.</summary>
         public void Forget() => _hasStrikeTip = false;
@@ -172,7 +177,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <paramref name="weight"/> of the bow and the crouch that bring <paramref name="goal"/> within reach. The crouch is what
         /// the whole bow leaves, so the two add up to the reach at full weight.
         /// </summary>
-        private static void LungeToward(ProceduralFrame frame, TwoBoneChain arm, Vector3 goal, float armReach, float weight)
+        private void LungeToward(ProceduralFrame frame, TwoBoneChain arm, Vector3 goal, float armReach, float weight)
         {
             Transform spine = frame.Rig.Spine;
             Quaternion upright = spine.rotation;
@@ -181,7 +186,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             // Seated, the hips are the seat's.
             Vector3 sink = frame.State.Seated ? Vector3.zero : ReachSolver.MissingReach(arm, goal, armReach, frame.Body.MaxPunchCrouch);
             spine.rotation = Quaternion.Slerp(upright, bowed, weight);
-            ReachSolver.MoveHipsKeepingFeet(frame, sink * weight);
+            _lunge = sink * weight;
+            _lungeFrame = Time.frameCount;
+            ReachSolver.MoveHipsKeepingFeet(frame, _lunge);
         }
 
         /// <summary>
