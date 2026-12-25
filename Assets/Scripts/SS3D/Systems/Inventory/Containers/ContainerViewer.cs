@@ -134,7 +134,7 @@ namespace SS3D.Systems.Inventory.Containers
         public bool CanModifyContainer(AttachedContainer container)
         {
             // TODO: This root transform check might allow you to take out your own organs down the road O_O
-            return _displayedContainers.Contains(container) || container.transform.root == transform;
+            return !ItemStorage.IsShut(container) && (_displayedContainers.Contains(container) || container.transform.root == transform);
         }
 
         [TargetRpc]

@@ -2,7 +2,7 @@
 
 > Status: active
 
-Resolves a gap six other docs have all been carving out space for without ever designing: `pda.md` §3/§10 reserves an ahelp tab but defers "the ticketing system itself" here; `lobby.md` §5/§11 defers "an admin/host override" of resolution; `objectives.md` §12 defers "admin override of an objective's state"; `observer.md` §9 defers "admin/staff observer tooling (godmode, jump-to-player, stealth observation)"; `round-end.md` §2 already specifies "an admin ends it" as always available but not how; `persistence-save.md` §5/§6/§11 defers the moderation workflow and the recovery-override surface. `round-config.md` keeps only the settings screen and leaves the rest of the toolkit here. This doc is that toolkit.
+Resolves a gap six other docs have all been carving out space for without ever designing: `pda.md` §10 leaves admin help to this doc; `lobby.md` §5/§11 defers "an admin/host override" of resolution; `objectives.md` §12 defers "admin override of an objective's state"; `observer.md` §9 defers "admin/staff observer tooling (godmode, jump-to-player, stealth observation)"; `round-end.md` §2 already specifies "an admin ends it" as always available but not how; `persistence-save.md` §5/§6/§11 defers the moderation workflow and the recovery-override surface. `round-config.md` keeps only the settings screen and leaves the rest of the toolkit here. This doc is that toolkit.
 
 ## 1. Design philosophy
 
@@ -150,7 +150,7 @@ No new permanent chrome for ordinary players — this entire doc is admin-facing
 | Admin-tools element | Touches existing / needed system |
 |---|---|
 | Permission tiers | Separate rail, same shape as ID/access (`id-access.md` §4–§6) |
-| Ahelp channel | The Chat tab (`comms.md` §7); later mirrored on the PDA (`pda.md`) |
+| Ahelp channel | The Chat tab (`comms.md` §7) |
 | Stealth observation | Observer's ghost framework (`observer.md` §2, §3) |
 | Omniscient examine | Flagged and left unclaimed by `examine.md` §5, §7, §11 |
 | World intervention logging | Same "real, inspectable data" discipline as `round-config.md` §5, `ai-cyborgs.md` §4 |

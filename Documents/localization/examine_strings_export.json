@@ -192,6 +192,13 @@
             "EnDescription": "Senses the direction of the nearest star so nearby solar panels can align themselves to it."
         },
         {
+            "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Machines/General/StationComputer.asset",
+            "NameKey": "furniture.machines.general.station_computer.name",
+            "DescriptionKey": "furniture.machines.general.station_computer.desc",
+            "EnName": "Computer",
+            "EnDescription": "A computer anyone can use. It has slots for an ID card and a data disk, and gets apps from the Software Hub."
+        },
+        {
             "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Machines/Generic/SlotMachine.asset",
             "NameKey": "furniture.machines.slot_machine.name",
             "DescriptionKey": "furniture.machines.slot_machine.desc",
@@ -815,6 +822,27 @@
             "EnDescription": "Bumps sick beats."
         },
         {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/DataDisk.asset",
+            "NameKey": "items.functional.generic.data_disk.name",
+            "DescriptionKey": "items.functional.generic.data_disk.desc",
+            "EnName": "Data disk",
+            "EnDescription": "A disk for carrying apps from one PDA or computer to another."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/DataDiskCargo.asset",
+            "NameKey": "items.functional.generic.data_disk_cargo.name",
+            "DescriptionKey": "items.functional.generic.data_disk_cargo.desc",
+            "EnName": "Cargo data disk",
+            "EnDescription": "A disk with the app that asks the cargo bay for supplies."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/DataDiskChiefEngineer.asset",
+            "NameKey": "items.functional.generic.data_disk_chief_engineer.name",
+            "DescriptionKey": "items.functional.generic.data_disk_chief_engineer.desc",
+            "EnName": "Chief engineer data disk",
+            "EnDescription": "A disk with the engineering apps: the supermatter monitor and the atmospheric scan."
+        },
+        {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Floortile.asset",
             "NameKey": "items.floor_tile_grey.name",
             "DescriptionKey": "items.floortile.desc",
@@ -829,6 +857,125 @@
             "EnDescription": "A common grey floor tile."
         },
         {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Identification/AtmosphericPDA.asset",
+            "NameKey": "items.identification.atmospheric_pda.name",
+            "DescriptionKey": "items.identification.atmospheric_pda.desc",
+            "EnName": "Atmospheric PDA",
+            "EnDescription": "An atmospheric technician's PDA."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Identification/BartenderPDA.asset",
+            "NameKey": "items.identification.bartender_pda.name",
+            "DescriptionKey": "items.identification.bartender_pda.desc",
+            "EnName": "Bartender PDA",
+            "EnDescription": "A bartender's PDA."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Identification/BotanistPDA.asset",
+            "NameKey": "items.identification.botanist_pda.name",
+            "DescriptionKey": "items.identification.botanist_pda.desc",
+            "EnName": "Botanist PDA",
+            "EnDescription": "A botanist's PDA."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Identification/CaptainPDA.asset",
+            "NameKey": "items.identification.captain_pda.name",
+            "DescriptionKey": "items.identification.captain_pda.desc",
+            "EnName": "Captain PDA",
+            "EnDescription": "The captain's PDA, finished in gold."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Identification/CargoPDA.asset",
+            "NameKey": "items.identification.cargo_pda.name",
+            "DescriptionKey": "items.identification.cargo_pda.desc",
+            "EnName": "Cargo PDA",
+            "EnDescription": "A cargo issue PDA."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Identification/ChaplainPDA.asset",
+            "NameKey": "items.identification.chaplain_pda.name",
+            "DescriptionKey": "items.identification.chaplain_pda.desc",
+            "EnName": "Chaplain PDA",
+            "EnDescription": "A chaplain's PDA, with a cross on the case."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Identification/ChefPDA.asset",
+            "NameKey": "items.identification.chef_pda.name",
+            "DescriptionKey": "items.identification.chef_pda.desc",
+            "EnName": "Chef PDA",
+            "EnDescription": "A chef's PDA."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Identification/ChemistPDA.asset",
+            "NameKey": "items.identification.chemist_pda.name",
+            "DescriptionKey": "items.identification.chemist_pda.desc",
+            "EnName": "Chemist PDA",
+            "EnDescription": "A chemist's PDA."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Identification/ChiefEngineerPDA.asset",
+            "NameKey": "items.identification.chief_engineer_pda.name",
+            "DescriptionKey": "items.identification.chief_engineer_pda.desc",
+            "EnName": "Chief Engineer PDA",
+            "EnDescription": "The chief engineer's PDA."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Identification/ChiefMedicalOfficerPDA.asset",
+            "NameKey": "items.identification.chief_medical_officer_pda.name",
+            "DescriptionKey": "items.identification.chief_medical_officer_pda.desc",
+            "EnName": "Chief Medical Officer PDA",
+            "EnDescription": "The chief medical officer's PDA."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Identification/ClearPDA.asset",
+            "NameKey": "items.identification.clear_pda.name",
+            "DescriptionKey": "items.identification.clear_pda.desc",
+            "EnName": "Clear PDA",
+            "EnDescription": "A PDA in a clear case that shows its circuits."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Identification/ClownPDA.asset",
+            "NameKey": "items.identification.clown_pda.name",
+            "DescriptionKey": "items.identification.clown_pda.desc",
+            "EnName": "Clown PDA",
+            "EnDescription": "A clown's PDA. The aerial wobbles."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Identification/DetectivePDA.asset",
+            "NameKey": "items.identification.detective_pda.name",
+            "DescriptionKey": "items.identification.detective_pda.desc",
+            "EnName": "Detective PDA",
+            "EnDescription": "The detective's PDA, in worn brown."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Identification/EngineeringPDA.asset",
+            "NameKey": "items.identification.engineering_pda.name",
+            "DescriptionKey": "items.identification.engineering_pda.desc",
+            "EnName": "Engineering PDA",
+            "EnDescription": "An engineering issue PDA."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Identification/GeneticistPDA.asset",
+            "NameKey": "items.identification.geneticist_pda.name",
+            "DescriptionKey": "items.identification.geneticist_pda.desc",
+            "EnName": "Geneticist PDA",
+            "EnDescription": "A geneticist's PDA."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Identification/HeadOfPersonnelPDA.asset",
+            "NameKey": "items.identification.head_of_personnel_pda.name",
+            "DescriptionKey": "items.identification.head_of_personnel_pda.desc",
+            "EnName": "Head of Personnel PDA",
+            "EnDescription": "The head of personnel's PDA."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Identification/HeadOfSecurityPDA.asset",
+            "NameKey": "items.identification.head_of_security_pda.name",
+            "DescriptionKey": "items.identification.head_of_security_pda.desc",
+            "EnName": "Head of Security PDA",
+            "EnDescription": "The head of security's PDA."
+        },
+        {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Identification/IDCard.asset",
             "NameKey": "items.identification.id_card.name",
             "DescriptionKey": "items.identification.id_card.desc",
@@ -836,11 +983,81 @@
             "EnDescription": "A standard issue ID card."
         },
         {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Identification/JanitorPDA.asset",
+            "NameKey": "items.identification.janitor_pda.name",
+            "DescriptionKey": "items.identification.janitor_pda.desc",
+            "EnName": "Janitor PDA",
+            "EnDescription": "A janitor's PDA."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Identification/LawyerPDA.asset",
+            "NameKey": "items.identification.lawyer_pda.name",
+            "DescriptionKey": "items.identification.lawyer_pda.desc",
+            "EnName": "Lawyer PDA",
+            "EnDescription": "A lawyer's PDA."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Identification/LibrarianPDA.asset",
+            "NameKey": "items.identification.librarian_pda.name",
+            "DescriptionKey": "items.identification.librarian_pda.desc",
+            "EnName": "Librarian PDA",
+            "EnDescription": "A librarian's PDA, with two screens, like an open book."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Identification/MedicalPDA.asset",
+            "NameKey": "items.identification.medical_pda.name",
+            "DescriptionKey": "items.identification.medical_pda.desc",
+            "EnName": "Medical PDA",
+            "EnDescription": "A medical issue PDA."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Identification/MimePDA.asset",
+            "NameKey": "items.identification.mime_pda.name",
+            "DescriptionKey": "items.identification.mime_pda.desc",
+            "EnName": "Mime PDA",
+            "EnDescription": "A mime's PDA, in black and white stripes."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Identification/MinerPDA.asset",
+            "NameKey": "items.identification.miner_pda.name",
+            "DescriptionKey": "items.identification.miner_pda.desc",
+            "EnName": "Miner PDA",
+            "EnDescription": "A miner's PDA."
+        },
+        {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Identification/PDA.asset",
             "NameKey": "items.identification.pda.name",
             "DescriptionKey": "items.identification.pda.desc",
             "EnName": "PDA",
             "EnDescription": "A standard issue PDA."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Identification/QuartermasterPDA.asset",
+            "NameKey": "items.identification.quartermaster_pda.name",
+            "DescriptionKey": "items.identification.quartermaster_pda.desc",
+            "EnName": "Quartermaster PDA",
+            "EnDescription": "The quartermaster's PDA."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Identification/ResearchDirectorPDA.asset",
+            "NameKey": "items.identification.research_director_pda.name",
+            "DescriptionKey": "items.identification.research_director_pda.desc",
+            "EnName": "Research Director PDA",
+            "EnDescription": "The research director's PDA."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Identification/RoboticistPDA.asset",
+            "NameKey": "items.identification.roboticist_pda.name",
+            "DescriptionKey": "items.identification.roboticist_pda.desc",
+            "EnName": "Roboticist PDA",
+            "EnDescription": "A roboticist's PDA."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Identification/SciencePDA.asset",
+            "NameKey": "items.identification.science_pda.name",
+            "DescriptionKey": "items.identification.science_pda.desc",
+            "EnName": "Science PDA",
+            "EnDescription": "A science issue PDA."
         },
         {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Identification/SecurityIDCard.asset",
@@ -855,6 +1072,27 @@
             "DescriptionKey": "items.identification.security_pda.desc",
             "EnName": "Security PDA",
             "EnDescription": "A security issue PDA."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Identification/SyndicatePDA.asset",
+            "NameKey": "items.identification.syndicate_pda.name",
+            "DescriptionKey": "items.identification.syndicate_pda.desc",
+            "EnName": "Syndicate PDA",
+            "EnDescription": "A dark red PDA of no Nanotrasen make."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Identification/VirologistPDA.asset",
+            "NameKey": "items.identification.virologist_pda.name",
+            "DescriptionKey": "items.identification.virologist_pda.desc",
+            "EnName": "Virologist PDA",
+            "EnDescription": "A virologist's PDA."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Identification/WardenPDA.asset",
+            "NameKey": "items.identification.warden_pda.name",
+            "DescriptionKey": "items.identification.warden_pda.desc",
+            "EnName": "Warden PDA",
+            "EnDescription": "The warden's PDA."
         },
         {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Poster.asset",

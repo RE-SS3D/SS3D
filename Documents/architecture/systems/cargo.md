@@ -13,12 +13,12 @@ The first pass of [cargo.md](../../design/cargo.md) (§2–§5):
 - **Delivery:** approved orders arrive after a delay as a crate on the nearest free cargo pad, in the style its pack names. The crate is furniture: solid to walk into, dragged or shoved like a locker, never picked up. Examine reads "A medical crate. Too heavy to pick up.", then its label ("Medical supplies, ordered by Hector Duarte."), then how it opens. The contents aren't on the outside: they're on the packing slip taped to it, and can change.
 - **Paperwork (the /tg/ manifest loop):** every crate carries a printed packing slip. About one slip in twenty is deliberately wrong, as on /tg/. Stamp it APPROVED if it matches the crate, DENIED if it doesn't, and hand it back at the console for credits; a bad stamp job costs. Most lids come off by hand; a wooden crate needs a crowbar; a secure crate opens for the orderer's ID or one with the pack's access.
 
-Effort: [2026-11_cargo-first-pass](../2026-11_cargo-first-pass.md). Exports, the cargo shuttle and PDA chips are later passes.
+Effort: [2026-11_cargo-first-pass](../2026-11_cargo-first-pass.md). Exports and the cargo shuttle are later passes.
 
-**Deviates from the design (cargo.md §3).** The design has no approval threshold and no Command sign-off: whoever has Cargo access orders and approves at the console, and the rest of the crew files requests. The code still has the first pass's rules:
+**Deviates from the design (cargo.md §3).** The design has no approval threshold and no Command sign-off: whoever has Cargo access orders and approves at the console, and the rest of the crew files requests. Crew requests exist: the PDA's Supply requests app (`Assets/Scripts/SS3D/Systems/Cargo/SupplyRequestsApp.cs`, [computers](computers.md)) files an order that waits for approval whatever it costs. The code still has the first pass's rules:
 - an order over 500 cr waits for a Command ID (`SupplyCatalog.ApprovalThreshold`, `ApprovalAccess`);
-- ordering checks no access, so anyone at the console can order under the threshold;
-- there are no crew requests.
+- a crew request waits for the same Command ID, where the design has Cargo decide;
+- ordering checks no access, so anyone at the console can order under the threshold.
 
 ## Start here
 
@@ -56,7 +56,7 @@ Effort: [2026-11_cargo-first-pass](../2026-11_cargo-first-pass.md). Exports, the
 
 - **New packs or prices:** edit `SupplyCatalog.asset`. Every pack's contents must be real items (`SupplyCatalog.Validate`, checked in `CargoScenarios`). Each pack picks its crate style and whether it ships secure.
 - **A new crate style:** add the model to the blend, the name to `STYLES` in `export_cargo.py` and to `SupplyCrateStyle`, then rerun the export and the recipes.
-- **Approval as designed (§3):** gate Order, Approve and Deny on Cargo access, drop the threshold, and add crew requests that wait for Cargo.
+- **Approval as designed (§3):** gate Order, Approve and Deny on Cargo access, crew requests included, and drop the threshold.
 - **The cargo shuttle:** move `CargoLedger.Shared` and the tick into a `CargoSubSystem`, and have the shuttle take approved orders instead of the pad (cargo.md §6).
 
 ## Pitfalls

@@ -1,0 +1,455 @@
+/*
+ * The home screen of the PDA and of computers (gameplay/pda-os.js). The effects are wt.css's, recoloured through its --wt-* properties.
+ * Sizes come from the owner's mockups (1152 × 864), brought to a 762 × 562 screen in the machines' window.
+ */
+/* The window: the machines' own, wide enough for this screen. */
+.gp .diegetic-device-shell--pda-os { width: 788px !important; }
+.gp .diegetic-device-shell--pda-os .diegetic-device-shell__close { cursor: pointer; }
+
+.wt.pda {
+    --wt-s: 15px;
+    --wt-m: 19px;
+    --wt-l: 33px;
+    --pda-icon: 47px;
+    --pda-cell-w: calc((100% - 2 * var(--pda-margin)) / 6); /* six across, edge to edge */
+    --pda-cell-h: calc((100% - 2 * var(--pda-margin)) / 5); /* five down */
+    --pda-margin: 18px; /* around the icons */
+    width: 762px;
+    height: 562px;
+    color: var(--wt-live);
+    font-weight: 600;
+}
+
+/*
+ * ── Themes: a block of colours and a font each, then what else a theme changes (at the end of this file) ──
+ * Settings draws each theme's screen in small (.pda-mini), which carries the theme's class too.
+ */
+.wt.pda, .pda .pda-mini {
+    --wt: rgb(126, 172, 238);
+    --wt-bg: rgb(17, 23, 34);
+    --wt-dim: rgb(140, 157, 184);
+    --wt-line: rgba(126, 172, 238, 0.3);
+    --wt-live: rgb(222, 230, 238);
+    --wt-bloom: rgba(126, 172, 238, 0.55); /* lighter than the terminal's: these letters are already near white */
+    --wt-font: var(--ui-font-bubble), sans-serif;
+    --wt-head: var(--wt-font);
+    --pda-edge: #44484f;
+    --pda-plate: #242528;
+    --pda-plate-lit: #3b3c3c;
+    --pda-back: #151e2d;
+    --pda-logo: #243d65;
+    --pda-icon-ink: #fff;
+    --pda-icon-glow: rgba(126, 172, 238, 0.6);
+    --pda-field: rgba(0, 0, 0, 0.25);
+    --pda-picture: none; /* a theme may lay a picture over its colour... */
+    --pda-mark: flex;    /* ...and take the logo away (none) */
+}
+.wt.pda.pda-t-dark, .pda .pda-mini.pda-t-dark {
+    --wt: rgb(190, 192, 196);
+    --wt-bg: rgb(20, 20, 22);
+    --wt-dim: rgb(146, 148, 153);
+    --wt-line: rgba(200, 202, 206, 0.26);
+    --wt-live: rgb(232, 232, 234);
+    --wt-bloom: rgba(255, 255, 255, 0.2);
+    --pda-edge: #3c3c40;
+    --pda-plate: #1e1e20;
+    --pda-plate-lit: #333336;
+    --pda-back: #121213;
+    --pda-logo: #2a2a2d;
+    --pda-icon-glow: rgba(255, 255, 255, 0.25);
+}
+.wt.pda.pda-t-retro, .pda .pda-mini.pda-t-retro {
+    --wt: rgb(0, 0, 128);
+    --wt-bg: rgb(192, 192, 192);
+    --wt-dim: rgb(72, 72, 72);
+    --wt-line: rgb(128, 128, 128);
+    --wt-live: rgb(0, 0, 0);
+    --wt-bloom: transparent;
+    --wt-font: "LiberationSans", Arial, sans-serif;
+    --pda-edge: #000;
+    --pda-plate: #c0c0c0;
+    --pda-plate-lit: #fff;
+    --pda-back: #008080;
+    --pda-logo: #006a6a;
+    --pda-icon-glow: transparent;
+    --pda-field: #fff;
+}
+.wt.pda.pda-t-terminal, .pda .pda-mini.pda-t-terminal {
+    --wt: rgb(41, 232, 124);
+    --wt-bg: rgb(8, 17, 11);
+    --wt-dim: rgb(84, 158, 114);
+    --wt-line: rgba(41, 232, 124, 0.3);
+    --wt-live: rgb(190, 255, 215);
+    --wt-bloom: rgb(41, 232, 124);
+    --wt-font: var(--ui-font-text), monospace;
+    --pda-edge: #2c4a38;
+    --pda-plate: #0b170f;
+    --pda-plate-lit: #1d3f2a;
+    --pda-back: #08110b;
+    --pda-logo: #0f3a22;
+    --pda-picture: radial-gradient(#0c3a20, #050b07 85%);
+    --pda-icon-ink: rgb(41, 232, 124);
+    --pda-icon-glow: rgb(41, 232, 124);
+}
+.wt.pda.pda-t-sample, .pda .pda-mini.pda-t-sample {
+    --pda-picture: linear-gradient(rgba(12, 17, 26, 0.35), rgba(12, 17, 26, 0.35)), url("../renders/gameplay-world.jpg");
+    --pda-mark: none;
+}
+.wt.pda.pda-t-syndicate, .pda .pda-mini.pda-t-syndicate {
+    --wt: rgb(124, 194, 124);
+    --wt-bg: rgb(30, 7, 8);
+    --wt-dim: rgb(190, 146, 140);
+    --wt-line: rgba(214, 120, 112, 0.36);
+    --wt-live: rgb(246, 230, 226);
+    --wt-bloom: rgba(255, 90, 80, 0.55);
+    --pda-edge: #5c2a2c;
+    --pda-plate: #2c0c0e;
+    --pda-plate-lit: #5a1f21;
+    --pda-back: #26080a;
+    --pda-logo: #641519;
+    --pda-icon-glow: rgba(255, 90, 80, 0.6);
+}
+
+.pda .pda-mask { background: currentColor; mask-size: contain; mask-repeat: no-repeat; mask-position: center; -webkit-mask-size: contain; -webkit-mask-repeat: no-repeat; -webkit-mask-position: center; }
+.pda .pda-frame { flex: 1; background: var(--wt-bg); overflow: hidden; }
+
+/* ── The two bars: a dark plate with a lit top edge and a black outline ── */
+.pda .pda-bar { flex-direction: row; align-items: center; justify-content: space-between; height: 44px; padding: 0 20px; border: 1px solid #000; background: var(--pda-plate); box-shadow: inset 0 1px 0 var(--pda-plate-lit); }
+.pda .pda-bar--bottom { height: 55px; }
+.pda .pda-bar__text, .pda .pda-exit { font-size: 31px; line-height: 40px; }
+.pda .pda-bar__text { isolation: isolate; } /* keeps the afterglow, behind the text, in front of the bar */
+.pda .pda-bar__right { flex-direction: row; align-items: center; column-gap: 12px; }
+.pda .pda-bar__battery { align-items: flex-end; }
+.pda .pda-signal { --tone: var(--pda-icon-glow); width: 32px; height: 32px; }
+.pda .pda-signal > i { position: absolute; inset: 0; }
+.pda .pda-signal--wired > i { inset: 3px; }
+.pda .pda-signal .is-faint { opacity: 0.3; }
+.pda .pda-signal--low .is-lit { clip-path: inset(46% 0 0); }
+.pda .pda-signal--none { opacity: 0.55; }
+.pda .pda-bar__battery.danger { color: var(--tone); }
+.pda .pda-exit { height: 42px; margin-right: -6px; padding: 0 6px; border: 0; background: transparent; color: var(--wt-live); }
+
+/* ── The background, the theme's: a colour with the logo fitted in its middle, or a picture ── */
+.pda .pda-desk { flex: 1; overflow: hidden; }
+.pda .pda-back { position: absolute; inset: 0; align-items: center; justify-content: center; background: var(--pda-picture) center / cover no-repeat; background-color: var(--pda-back); }
+.pda .pda-back__logo { display: var(--pda-mark); width: 86%; height: 86%; color: var(--pda-logo); }
+.pda .pda-body { position: absolute; inset: 0; }
+
+/* ── Home ── */
+.pda .pda-home { flex: 1 1 0; overflow-y: auto; }
+/* Each app has its place, a column and a row (pda-os.js, spots). */
+.pda .pda-app { position: absolute; left: calc(var(--pda-margin) + var(--col) * var(--pda-cell-w)); top: calc(var(--pda-margin) + var(--row) * var(--pda-cell-h)); flex-direction: column; align-items: center; justify-content: flex-start; width: var(--pda-cell-w); height: var(--pda-cell-h); padding-top: 4px; border: 0; background: transparent; color: var(--wt-live); }
+.pda .pda-app__icon { --tone: var(--pda-icon-glow); width: var(--pda-icon); height: var(--pda-icon); color: var(--pda-icon-ink); }
+.pda .pda-app__icon > i { flex: 1; }
+.pda .pda-app__name { font-size: 19px; line-height: 24px; }
+.wt.pda--touch { --pda-icon: 96px; --pda-cell-w: calc((100% - 2 * var(--pda-margin)) / 4); --pda-cell-h: 142px; --pda-margin: 22px; }
+.pda--touch .pda-app { padding-top: 6px; }
+.pda--touch .pda-app__name { font-size: 27px; line-height: 32px; }
+
+/* Pressed, a button reverses, as the terminal's do; nothing reacts to a pointer merely passing over it. */
+.wt.pda .wt-button.is-touched, .wt.pda--mouse .wt-button:active { background: var(--wt); color: var(--wt-bg); text-shadow: none; }
+.pda .pda-app.is-touched > * { color: var(--wt-bg); text-shadow: none; filter: none; }
+.pda .wt-button:focus-visible { outline: 2px solid var(--wt); outline-offset: -2px; }
+
+/* The PDA: a ring where a tap landed. */
+.pda .pda-tap { position: absolute; z-index: 2; width: 110px; height: 110px; margin: -55px 0 0 -55px; border: 3px solid var(--wt-live); border-radius: 50%; background: color-mix(in srgb, var(--wt) 45%, transparent); pointer-events: none; animation: pda-tap 0.42s ease-out both; }
+@keyframes pda-tap { from { transform: scale(0.25); opacity: 1; } to { transform: scale(1); opacity: 0; } }
+
+/* A computer: its own cursor. A click picks an app, a double-click opens it. */
+.pda--mouse .pda-frame, .pda--mouse .pda-frame * { cursor: none; }
+.pda--touch .pda-frame * { cursor: default; }
+.pda .pda-cursor { position: absolute; left: 50%; top: 50%; z-index: 2; width: 19px; height: 28px; pointer-events: none; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 19 28'%3E%3Cpath d='M1 1v21l5-5 4 9 4-2-4-8h7z' fill='%23fff' stroke='%23000' stroke-width='1.6'/%3E%3C/svg%3E") 0 0 / contain no-repeat; }
+.pda .pda-cursor.is-text { width: 13px; height: 26px; margin: -13px 0 0 -6px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 13 26'%3E%3Cpath d='M2 2h9M2 24h9M6.500 2v22' fill='none' stroke='%23000' stroke-width='4'/%3E%3Cpath d='M2 2h9M2 24h9M6.500 2v22' fill='none' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E"); }
+.wt.pda--mouse .pda-app, .wt.pda--mouse .pda-app:active { background: transparent; color: var(--pda-label, var(--wt-live)); }
+.wt.pda--mouse .pda-app.is-on { background: color-mix(in srgb, var(--wt) 24%, transparent); }
+.pda--mouse .pda-app.is-on > .pda-app__name { padding: 0 5px; background: var(--wt); color: var(--wt-bg); text-shadow: none; }
+
+/* ── An open app ── */
+.pda .pda-window { flex: 1; margin: 12px; border: 4px double color-mix(in srgb, var(--wt) 50%, transparent); background: color-mix(in srgb, var(--wt-bg) 84%, transparent); }
+.pda .pda-window__title { flex-direction: row; align-items: center; height: 34px; padding: 0 10px; background: color-mix(in srgb, var(--wt) 62%, var(--wt-bg)); color: var(--wt-bg); font-size: 21px; }
+.pda .pda-window__icon { width: 26px; height: 26px; margin-right: 8px; }
+.pda .pda-window__body { flex: 1 1 0; padding: 12px; }
+.pda .wt-prompt { flex: 1; height: auto; border: 0; }
+.pda .wt-prompt__headline { margin: 0; font-size: 21px; }
+
+.pda .pda-window__name { flex: 1 1 0; min-width: 0; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pda .pda-thread { flex: 1 1 0; row-gap: 10px; }
+.pda .pda-thread__lines { flex: 1 1 0; row-gap: 10px; overflow-y: auto; white-space: normal; user-select: text; }
+.pda .pda-line { max-width: 85%; align-self: flex-start; padding-left: 10px; border-left: 2px solid var(--wt); font-size: 19px; }
+.pda .pda-line.is-mine { align-self: flex-end; align-items: flex-end; padding: 0 10px 0 0; border-left: 0; border-right: 2px solid var(--wt-dim); }
+.pda .pda-line__time { font-size: 15px; color: var(--wt-dim); }
+.pda .pda-line__words { overflow-wrap: anywhere; }
+.pda .pda-compose { flex-direction: row; column-gap: 8px; }
+.pda .pda-input, .pda .pda-page { border: 1px solid var(--wt-line); border-radius: 0; background: var(--pda-field); color: var(--wt-live); font: inherit; font-size: 19px; outline: none; user-select: text; }
+.pda .pda-input { flex: 1 1 0; height: 38px; padding: 0 10px; }
+.pda .pda-input::placeholder { color: var(--wt-dim); opacity: 1; }
+.pda .pda-input:focus, .pda .pda-page:focus { border-color: var(--wt); }
+.pda .pda-compose > .pda-push { height: 38px; min-width: 78px; }
+.pda .pda-page { flex: 1 1 0; padding: 10px 12px; line-height: 1.5; white-space: pre-wrap; resize: none; }
+
+/* The PDA's: larger type, and rows of two lines. */
+.pda--touch .pda-line { font-size: 25px; }
+.pda--touch .pda-line__time { font-size: 19px; }
+.pda--touch .pda-input { height: 52px; font-size: 25px; }
+.pda--touch .pda-compose > .pda-push { height: 52px; min-width: 110px; }
+.pda--touch .pda-page { font-size: 25px; }
+.pda .pda-note { flex: 1; row-gap: 10px; }
+.pda .pda-note__end { flex-direction: row; min-height: 56px; }
+.pda .pda-note__end > .pda-push:last-child { margin-left: auto; }
+.pda .pda-row__two { flex: 1 1 0; min-width: 0; text-align: left; }
+.pda .pda-row__line { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pda .pda-row__sub { font-size: 20px; color: var(--wt-dim); }
+.pda .is-unread .pda-row__sub { color: var(--wt-live); }
+.pda .pda-row:not(.is-unread) > .pda-row__two + .pda-row__now { opacity: 0.8; }
+.pda .is-touched .pda-row__sub { color: inherit; }
+
+/* Its lists are pulled, with no scrollbar (pda-os.js, pulling). */
+.pda--touch :is(.pda-page, .pda-rows, .pda-thread__lines, .pda-access__levels, .pda-home) { scrollbar-width: none; touch-action: none; user-select: none; }
+
+/* On a computer a message is one line, its time beside it. */
+.pda--mouse .pda-line { flex-direction: row; align-items: baseline; column-gap: 10px; font-size: 17px; }
+.pda--mouse .pda-line.is-mine { flex-direction: row-reverse; align-items: baseline; }
+.pda--mouse .pda-thread__lines { row-gap: 6px; }
+
+/* The computer's: a program that fills its window, with a status line. */
+.pda--mouse :is(.pda-window--messaging, .pda-window--notes, .pda-window--hub, .pda-window--manifest) { background: var(--wt-bg); }
+.pda--mouse :is(.pda-window--messaging, .pda-window--notes, .pda-window--hub, .pda-window--manifest) > .pda-window__body { padding: 6px; }
+.pda .pda-program { flex: 1 1 0; row-gap: 6px; font-size: 17px; }
+.pda .pda-status { flex-direction: row; column-gap: 4px; }
+.pda .pda-status__cell { flex: 1; justify-content: center; height: 24px; padding: 0 8px; border: 1px solid var(--wt-line); font-size: 15px; color: var(--wt-dim); }
+.pda .pda-mail__list { height: 130px; border: 1px solid var(--wt-line); background: var(--pda-field); overflow-y: auto; }
+.pda .pda-mail__head { flex: none; flex-direction: row; align-items: center; column-gap: 8px; height: 26px; padding: 0 8px; border-bottom: 1px solid var(--wt-line); background: color-mix(in srgb, var(--wt) 16%, var(--wt-bg)); font-size: 15px; }
+.pda .wt-button.pda-mail__row { flex: none; column-gap: 8px; height: 30px; }
+.pda .pda-mail__mark { flex: none; width: 20px; height: 20px; }
+.pda .pda-mail__name { flex: none; width: 160px; align-items: flex-start; }
+.pda .pda-mail__words { flex: 1 1 0; display: block; min-width: 0; overflow: hidden; text-align: left; text-overflow: ellipsis; white-space: nowrap; }
+.pda .pda-mail__time { flex: none; width: 54px; align-items: flex-end; }
+.pda .pda-mail__row:not(.is-unread, .is-on) { color: var(--wt-dim); }
+.pda .pda-mail__row.is-unread { font-weight: 700; }
+.pda .pda-mail__pane { flex: 1 1 0; border: 1px solid var(--wt-line); }
+.pda .pda-mail__from { flex-direction: row; align-items: center; column-gap: 12px; height: 30px; padding: 0 10px; background: color-mix(in srgb, var(--wt) 16%, var(--wt-bg)); }
+.pda .pda-mail__job { font-size: 15px; color: var(--wt-dim); }
+.pda .pda-mail__pane > .pda-thread { padding: 8px 10px; }
+
+.pda .pda-menus { z-index: 1; flex-direction: row; }
+.pda .wt-button.pda-menu__name { height: 26px; padding: 0 10px; border: 0; background: transparent; color: var(--wt-live); font-size: 17px; }
+.pda .wt-button.pda-menus__save { height: 26px; min-width: 80px; margin-left: auto; font-size: 17px; }
+.pda .is-open > .wt-button.pda-menu__name { background: var(--wt); color: var(--wt-bg); }
+.pda .pda-menu__list { display: none; position: absolute; left: 0; top: 26px; min-width: 220px; padding: 4px; border: 1px solid var(--wt); background: var(--wt-bg); }
+.pda .is-open > .pda-menu__list { display: flex; }
+.pda .pda-menu__list > .pda-item { white-space: nowrap; }
+.pda .pda-menu__tick { flex: none; width: 16px; height: 16px; opacity: 0; }
+.pda .is-ticked > .pda-menu__tick { opacity: 1; }
+.pda .pda-menu__sure { margin-left: 21px; }
+.pda .pda-menu__line { height: 1px; margin: 4px 2px; background: var(--wt-line); }
+.pda .pda-page.is-long { white-space: pre; overflow-x: auto; }
+.pda :is(.pda-page, .pda-rows, .pda-thread__lines, .pda-mail__list, .pda-items, .pda-access__levels, .pda-home) { scrollbar-color: var(--wt) transparent; }
+
+/* ── Settings, both devices: marks, push buttons, the card, a theme in small ── */
+.pda .pda-tick { flex: none; align-items: center; justify-content: center; width: 24px; height: 24px; border: 2px solid var(--wt); background: var(--pda-field); }
+.pda .pda-tick::after { content: ""; width: 12px; height: 12px; background: currentColor; opacity: 0; }
+.pda .pda-tick--radio, .pda .pda-tick--radio::after { border-radius: 50%; }
+.pda .is-on > .pda-tick::after { opacity: 1; }
+.pda .pda-push { flex: none; min-width: 96px; height: 34px; padding: 0 14px; font-size: 19px; color: var(--wt-live); }
+.pda--touch .pda-push { height: 56px; min-width: 200px; font-size: 25px; }
+
+.pda .pda-slot { flex: 1; align-items: center; justify-content: center; row-gap: 20px; }
+.pda .pda-card { width: 330px; height: 170px; border: 2px solid var(--wt); border-radius: 10px; background: color-mix(in srgb, var(--wt) 12%, var(--wt-bg)); overflow: hidden; font-size: 19px; }
+.pda .pda-card.is-empty { align-items: center; justify-content: center; border-style: dashed; background: transparent; color: var(--wt-dim); }
+.pda .pda-card__stripe { height: 26px; background: var(--wt); }
+.pda .pda-card__body { flex: 1; flex-direction: row; align-items: center; column-gap: 16px; padding: 0 16px; }
+.pda .pda-card__photo { width: 84px; height: 104px; padding: 8px; border: 1px solid var(--wt); background: var(--pda-field); color: var(--wt); }
+.pda .pda-card__photo > i { flex: 1; }
+.pda .pda-card__name { font-size: 25px; }
+
+.pda .pda-mini { flex: none; width: 104px; height: 62px; border: 1px solid var(--pda-edge); overflow: hidden; }
+.pda .pda-mini__bar { height: 11%; background: var(--pda-plate); }
+.pda .pda-mini__desk { flex: 1 1 0; background: var(--pda-picture) center / cover no-repeat; background-color: var(--pda-back); }
+.pda .pda-mini__logo { position: absolute; inset: 7%; display: var(--pda-mark); color: var(--pda-logo); }
+.pda .pda-mini__icon { position: absolute; left: 5%; width: 13%; height: 23%; color: var(--pda-icon-ink); }
+.pda .pda-mini__window { position: absolute; left: 34%; top: 20%; width: 56%; height: 60%; border: 1px solid var(--wt); background: var(--wt-bg); }
+.pda .pda-mini__title { height: 26%; background: var(--wt); }
+
+/* ── The PDA's: rows across the whole screen, as on an old phone ── */
+.pda--touch .pda-window__title { height: 44px; font-size: 27px; }
+.pda--touch .pda-window__body:has(> .pda-rows) { padding: 0; }
+.pda .pda-rows { flex: 1 1 0; overflow-y: auto; }
+.pda .wt-button.pda-row, .pda .pda-fact { flex-direction: row; align-items: center; justify-content: flex-start; column-gap: 16px; flex: none; height: 73px; padding: 0 18px; border: 0; border-bottom: 1px solid var(--wt-line); background: transparent; color: var(--wt-live); font-size: 27px; }
+.pda .pda-row__icon { width: 40px; height: 40px; color: var(--wt); }
+.pda .pda-row__name { flex: 1; align-items: flex-start; text-align: left; }
+.pda .pda-row__now { font-size: 21px; color: var(--wt-dim); }
+.pda .pda-row__more { width: 26px; height: 26px; color: var(--wt-dim); }
+.pda .pda-row > .pda-tick { width: 30px; height: 30px; }
+.pda .pda-row > .pda-tick::after { width: 16px; height: 16px; }
+.pda .is-touched > .pda-row__icon, .pda .is-touched > .pda-row__now, .pda .is-touched > .pda-row__more { color: inherit; }
+.pda .pda-rows__head { height: 36px; justify-content: center; padding: 0 18px; background: color-mix(in srgb, var(--wt) 16%, transparent); font-size: 19px; color: var(--wt-dim); }
+.pda .pda-rows__pair { flex-direction: row; flex-wrap: wrap; }
+.pda .pda-rows__pair > .pda-row { width: 50%; }
+.pda .pda-fact__name { width: 150px; color: var(--wt-dim); }
+
+/* ── The computer's: a dialog with tabs, as in an old control panel ── */
+.pda .pda-window__close { width: 24px; height: 22px; margin-left: auto; padding: 3px; border-color: var(--wt-bg); color: var(--wt-bg); }
+.pda .pda-window__close > i { align-self: stretch; flex: 1; }
+.pda--mouse .pda-window--settings { flex: none; align-self: center; width: 540px; height: 436px; margin: auto 0; background: var(--wt-bg); }
+.pda--mouse .pda-window--settings > .pda-window__body { padding: 10px; }
+.pda .pda-dialog { flex: 1; font-size: 17px; }
+.pda .pda-tabs { flex-direction: row; align-items: flex-end; height: 32px; padding-left: 4px; }
+.pda .wt-button.pda-tab { z-index: 0; height: 28px; margin-right: -1px; padding: 0 14px; border-color: var(--wt-line); border-bottom: 0; border-radius: 4px 4px 0 0; background: var(--wt-bg); color: var(--wt-dim); font-size: 17px; }
+.pda .wt-button.pda-tab.is-on { z-index: 1; height: 33px; margin-bottom: -1px; color: var(--wt-live); }
+.pda .pda-sheet { flex: 1 1 0; padding: 16px; border: 1px solid var(--wt-line); }
+.pda .pda-dialog__end { flex-direction: row; justify-content: flex-end; column-gap: 8px; margin-top: 10px; }
+.pda .pda-display { flex: 1; flex-direction: row; align-items: center; column-gap: 20px; }
+.pda .pda-display > .pda-group { flex: 1; align-self: stretch; }
+.pda .pda-monitor { align-items: center; }
+.pda .pda-monitor__case { width: 264px; height: 204px; padding: 12px 12px 20px; border: 1px solid var(--wt-line); border-radius: 8px; background: color-mix(in srgb, var(--wt) 22%, var(--wt-bg)); }
+.pda .pda-monitor__glass { flex: 1; }
+.pda .pda-monitor .pda-mini { width: auto; height: auto; flex: 1; border-color: #000; }
+.pda .pda-monitor__neck { width: 70px; height: 12px; background: color-mix(in srgb, var(--wt) 14%, var(--wt-bg)); }
+.pda .pda-monitor__foot { width: 130px; height: 9px; border-radius: 4px 4px 0 0; background: color-mix(in srgb, var(--wt) 22%, var(--wt-bg)); }
+.pda .pda-group { padding: 18px 12px 12px; border: 1px solid var(--wt-line); }
+.pda .pda-group__name { position: absolute; left: 8px; top: -11px; padding: 0 5px; background: var(--wt-bg); line-height: 21px; }
+.pda .pda-items { flex: 1 1 0; overflow-y: auto; padding: 2px; border: 1px solid var(--wt-line); background: var(--pda-field); }
+.pda .wt-button.pda-item { justify-content: flex-start; height: 28px; padding: 0 8px; border: 0; background: transparent; color: var(--wt-live); font-size: 17px; }
+.wt.pda .wt-button.pda-item.is-on { background: var(--wt); color: var(--wt-bg); }
+.pda .wt-button.pda-check { justify-content: flex-start; column-gap: 10px; height: 34px; border: 0; background: transparent; color: var(--wt-live); font-size: 17px; }
+.pda .pda-check > .pda-tick { width: 18px; height: 18px; }
+.pda .pda-check > .pda-tick::after { width: 8px; height: 8px; }
+.pda .pda-system { flex: 1; flex-direction: row; align-items: center; column-gap: 24px; }
+.pda .pda-system__icon { width: 120px; height: 120px; color: var(--wt); }
+.pda .pda-system__facts { flex: 1; }
+.pda .pda-system .pda-fact { height: 42px; padding: 0; font-size: 17px; }
+.pda .pda-system .pda-fact__name { width: 80px; }
+
+/* ── The Software Hub ── */
+.pda .pda-gauge { --tone: var(--wt); flex: 1 1 0; min-width: 0; }
+.pda .pda-space { flex: none; }
+/* The PDA's: an app's page, its buttons at the bottom. */
+.pda--touch .pda-gauge { flex: none; width: 100%; height: 16px; }
+.pda--touch .pda-fact > .pda-gauge { flex: 1 1 0; }
+.pda--touch .pda-space, .pda--touch .pda-row .pda-about__note { font-size: 21px; color: var(--wt-dim); }
+.pda--touch .pda-row__two { row-gap: 2px; }
+.pda .pda-about { flex: 1; padding: 6px; }
+.pda .pda-about__top { flex-direction: row; align-items: center; column-gap: 24px; }
+.pda .pda-about__icon { flex: none; width: 112px; height: 112px; color: var(--wt); }
+.pda .pda-about__words { flex: 1 1 0; row-gap: 8px; white-space: normal; }
+.pda .pda-about__text { font-size: 27px; line-height: 34px; }
+.pda .pda-about__size { font-size: 21px; color: var(--wt-dim); }
+.pda .pda-about__state { flex: 1; justify-content: center; row-gap: 10px; }
+.pda--touch .pda-about__state > .pda-about__note { font-size: 25px; }
+.pda .pda-about__note.danger { color: var(--tone); }
+.pda .pda-about__end { flex-direction: row; column-gap: 14px; }
+.pda .pda-disk { flex: 1; }
+.pda--touch .pda-window__body:has(> .pda-disk) { padding: 0; }
+.pda .pda-disk__end { flex-direction: row; padding: 12px; }
+/* A computer's: lists over the chosen app, as in the mail program. */
+.pda .pda-program > .pda-dialog { flex: 1 1 0; }
+.pda .pda-install { padding: 10px; row-gap: 10px; }
+.pda .pda-install > .pda-mail__list, .pda .pda-install__lists { flex: 1 1 0; height: auto; min-height: 0; }
+.pda .pda-install__lists { flex-direction: row; column-gap: 10px; }
+.pda .pda-install__lists > .pda-mail__list { flex: 1 1 0; height: auto; }
+.pda .pda-install__kinds { flex: none; width: 206px; }
+.pda .pda-install__size { flex: none; width: 56px; align-items: flex-end; }
+.pda .pda-install__state { flex: none; width: 150px; align-items: flex-start; padding-left: 14px; }
+.wt.pda .pda-install .pda-mail__row:not(.is-on) { color: var(--wt-live); }
+.pda .pda-install__app { flex: none; flex-direction: row; align-items: center; column-gap: 14px; height: 82px; }
+.pda .pda-install__icon { flex: none; width: 56px; height: 56px; color: var(--wt); }
+.pda .pda-install__words { flex: 1 1 0; min-width: 0; white-space: normal; line-height: 22px; }
+.pda .pda-install__name { font-size: 21px; line-height: 26px; }
+.pda .pda-install__words > .pda-about__note:not(.danger) { color: var(--wt-dim); }
+.pda .pda-install__end { flex: none; flex-direction: row; column-gap: 8px; }
+.pda .pda-install__side { flex: 1 1 0; min-width: 0; margin-top: 10px; row-gap: 8px; }
+.pda .pda-install__side .pda-item { flex: none; column-gap: 8px; }
+.pda .pda-install__of { flex: 1; align-items: flex-start; }
+.pda .pda-install__space { flex: none; flex-direction: row; align-items: center; column-gap: 10px; height: 34px; }
+.pda .pda-install__none { align-items: center; justify-content: center; color: var(--wt-dim); }
+.pda .pda-status__cell.pda-install__now { flex-direction: row; align-items: center; justify-content: flex-start; column-gap: 8px; }
+
+/* ── The crew manifest ── */
+.pda .pda-fact.pda-crew { height: 56px; }
+.pda .pda-crew__name { flex: 1; }
+.pda .pda-rows__head.danger { color: var(--tone); }
+.pda .pda-mail__list.pda-roll { flex: 1 1 0; height: auto; }
+.pda .pda-roll > .pda-mail__head { column-gap: 0; padding: 0; }
+.pda .pda-roll__cell { flex: 1 1 0; align-items: flex-start; padding: 0 10px; }
+.pda .wt-button.pda-roll__sort { align-items: center; justify-content: flex-start; align-self: stretch; height: auto; border: 0; border-right: 1px solid var(--wt-line); background: transparent; color: var(--wt-live); font-size: 15px; }
+.pda .pda-roll__down { width: 14px; height: 14px; }
+.pda .pda-roll__row { flex: none; flex-direction: row; align-items: center; height: 28px; }
+
+/* ── The ID card's access, beside the card on a computer and under it on the PDA ── */
+.pda .pda-id { flex: 1; }
+.pda .pda-access__level { flex: none; flex-direction: row; align-items: center; column-gap: 8px; height: 28px; padding: 0 8px; }
+.pda .pda-access__key { flex: none; width: 18px; height: 18px; color: var(--wt); }
+.pda--mouse .pda-id { flex-direction: row; column-gap: 14px; }
+.pda--mouse .pda-id .pda-card { width: 270px; height: 150px; }
+.pda--mouse .pda-id .pda-card__name { font-size: 21px; }
+.pda--mouse .pda-id .pda-card__body { column-gap: 12px; padding: 0 12px; }
+.pda--mouse .pda-access { flex: none; width: 190px; border: 1px solid var(--wt-line); }
+.pda--mouse .pda-access > .pda-rows__head { flex: none; height: 28px; padding: 0 8px; font-size: 17px; }
+.pda .pda-access__levels { flex: 1 1 0; overflow-y: auto; }
+.pda--touch .pda-window__body:has(> .pda-id) { padding: 0; }
+.pda--touch .pda-id > .pda-slot { flex-direction: row; column-gap: 36px; }
+.pda--touch .pda-access { flex: none; height: 162px; }
+.pda--touch .pda-access__levels { flex-direction: row; flex-wrap: wrap; align-content: flex-start; padding: 8px 10px; }
+.pda--touch .pda-access__level { width: 50%; height: 50px; font-size: 25px; }
+.pda--touch .pda-access__key { width: 26px; height: 26px; }
+.pda .pda-system__end { flex-direction: row; margin-top: 14px; }
+
+/* The light: its colours, and the lamp in the window's header, which stands in for the light in the world. */
+.pda .pda-lamp { width: 44px; height: 34px; border: 2px solid var(--pda-edge); background: var(--lamp); }
+.pda-led { flex: none; width: 46px; height: 7px; margin-right: 6px; border-radius: 4px; background: rgba(0, 0, 0, 0.45); }
+.is-lit .pda-led { background: var(--lamp); box-shadow: 0 0 10px 3px var(--lamp), 0 0 34px 12px color-mix(in srgb, var(--lamp) 60%, transparent); }
+
+/* ── Start-up and off ── */
+.pda .wt-boot { z-index: 2; }
+.pda .wt-boot__logo { width: 180px; height: 80px; color: var(--wt); }
+.pda .wt-boot__brand { font-size: 33px; }
+.pda .wt-boot__line { width: 270px; font-family: var(--ui-font-text), monospace; font-weight: 400; }
+.pda .wt-boot__bar { width: 270px; }
+.pda .pda-off { position: absolute; inset: 0; z-index: 3; height: auto; border: 0; font-size: 19px; background: #07090d; }
+.wt.pda .wt-button.pda-off, .wt.pda .wt-button.pda-off:active { background: #07090d; color: #8c9db8; }
+.pda--mouse .pda-frame .pda-off { cursor: default; }
+
+/* ── Retro: raised grey plates and sunken white fields, no glow ── */
+.pda-t-retro { --pda-raised: inset 1px 1px #fff, inset -1px -1px #000, inset -2px -2px #808080; --pda-sunk: inset 1px 1px #808080, inset 2px 2px #000, inset -1px -1px #fff; }
+.wt.pda.pda-t-retro { font-weight: 400; }
+.pda-t-retro .danger { --tone: rgb(176, 0, 0); --wt-bloom: transparent; }
+.pda-t-retro .pda-bar { border: 0; box-shadow: var(--pda-raised); }
+.pda-t-retro :is(.pda-exit, .pda-push, .pda-window__close) { border: 0; background: #c0c0c0; color: #000; box-shadow: var(--pda-raised); }
+.pda-t-retro .pda-exit { padding: 0 14px; }
+.pda-t-retro .pda-tick { border: 0; background: #fff; box-shadow: var(--pda-sunk), 0 0 0 1px #a0a0a0; }
+.pda-t-retro .pda-rows { background: #fff; box-shadow: var(--pda-sunk); padding: 2px; }
+.pda-t-retro .pda-rows__head { background: #c0c0c0; }
+.pda-t-retro .pda-items { border: 0; background: #fff; box-shadow: var(--pda-sunk); }
+.wt.pda.pda-t-retro .pda-item.is-on { color: #fff; }
+.pda-t-retro .pda-sheet { border: 0; box-shadow: var(--pda-raised); }
+.pda-t-retro .wt-button.pda-tab { border: 0; box-shadow: inset 1px 1px #fff, inset -1px 0 #000, inset -2px 0 #808080; color: #000; }
+.pda-t-retro :is(.pda-mail__list, .pda-mail__pane) { border: 0; background: #fff; box-shadow: var(--pda-sunk); padding: 2px; }
+.pda-t-retro :is(.pda-mail__head, .pda-mail__from) { border: 0; background: #c0c0c0; box-shadow: var(--pda-raised); }
+.pda-t-retro .pda-status__cell { border: 0; box-shadow: inset 1px 1px #808080, inset -1px -1px #fff; color: #000; }
+.pda-t-retro .pda-menu__list { border: 0; box-shadow: var(--pda-raised); }
+.wt.pda.pda-t-retro .is-open > .pda-menu__name { color: #fff; }
+.pda-t-retro .pda-group { border-color: #808080; box-shadow: 1px 1px #fff, inset 1px 1px #fff; }
+.pda-t-retro .pda-monitor__case { border: 0; background: #c0c0c0; box-shadow: var(--pda-raised); }
+.pda-t-retro :is(.pda-monitor__neck, .pda-monitor__foot) { background: #a0a0a0; }
+.wt.pda-t-retro { --pda-label: #fff; }
+.pda-t-retro .pda-app { color: #fff; }
+.wt.pda.pda-t-retro .pda-app.is-touched > *, .pda-t-retro .pda-app.is-on > .pda-app__name { color: #fff; }
+.wt.pda--mouse.pda-t-retro .wt-button:active:not(.pda-app, .pda-item, .pda-check, .pda-off) { background: #c0c0c0; color: #000; box-shadow: var(--pda-sunk); }
+.wt.pda--touch.pda-t-retro .is-touched:not(.pda-off) { color: #fff; }
+.pda-t-retro .pda-window { padding: 3px; border: 0; background: #c0c0c0; box-shadow: var(--pda-raised); }
+.pda-t-retro .pda-window__title { background: linear-gradient(90deg, #000080, #1084d0); color: #fff; font-weight: 700; }
+.pda-t-retro .pda-input, .pda-t-retro .pda-page { border: 0; box-shadow: var(--pda-sunk); }
+
+.pda-mini.pda-t-retro .pda-mini__title { background: linear-gradient(90deg, #000080, #1084d0); }
+
+.pda-t-retro .pda-gauge { height: 18px; padding: 3px; background: #fff; box-shadow: var(--pda-sunk); }
+.wt.pda.pda-t-retro .pda-gauge > i { filter: none; inset: 3px auto 3px 3px; max-width: calc(100% - 6px); }
+.pda-t-retro .pda-access__levels { background: #fff; box-shadow: var(--pda-sunk); }
+.pda-t-retro .pda-access { border: 0; }
+.pda-t-retro .wt-button.pda-roll__sort { border: 0; box-shadow: var(--pda-raised); color: #000; }
+
+/* ── Terminal: scan lines over the screen ── */
+.pda-t-terminal .pda-frame::after { content: ""; position: absolute; inset: 0; z-index: 4; pointer-events: none; background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.28) 0 1px, transparent 1px 4px); }
+
+/* ── Syndicate: trouble is yellow, as in /tg/, since the rest is red ── */
+.pda-t-syndicate .danger { --tone: rgb(236, 222, 84); }

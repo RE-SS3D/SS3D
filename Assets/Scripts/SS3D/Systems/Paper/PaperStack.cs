@@ -23,7 +23,7 @@ namespace SS3D.Systems.Paper
     /// can be emptied.
     /// </summary>
     [RequireComponent(typeof(AttachedContainer))]
-    public sealed class PaperStack : InteractionTargetNetworkBehaviour, IThrowFlightModifier, IExamineContentProvider, IUseTarget
+    public sealed class PaperStack : InteractionTargetNetworkBehaviour, IThrowFlightModifier, IExamineContentProvider, IUseTarget, IInventoryUseTarget
     {
         [Tooltip("A bundle turns back into a single sheet when one is left; a bin stays a bin, even empty.")]
         [SerializeField]
@@ -383,16 +383,16 @@ namespace SS3D.Systems.Paper
 
             public bool CanInteract(InteractionEvent interactionEvent)
             {
-                Hand hand = HandOf(interactionEvent);
-                return _stack != null && hand != null && interactionEvent.Source is Item held && held == hand.ItemInHand
-                    && _stack.CanAdd(held) && InteractionExtensions.RangeCheck(interactionEvent);
+                Item held = HeldItems.GetHeldItem(interactionEvent);
+                return _stack != null && held != null && _stack.CanAdd(held)
+                    && HeldBy.CanReach(interactionEvent, _stack.GetComponent<Item>());
             }
 
             public bool Start(InteractionEvent interactionEvent, InteractionReference reference)
             {
                 if (CanInteract(interactionEvent) && _stack.IsServerInitialized)
                 {
-                    _stack.TryAdd(interactionEvent.Source as Item);
+                    _stack.TryAdd(HeldItems.GetHeldItem(interactionEvent));
                 }
 
                 return false;

@@ -108,6 +108,28 @@ namespace SS3D.Systems.Economy
             return true;
         }
 
+        /// <summary>
+        /// Server: sends credits from an account to the one with this number or holder, and tells whoever carries either card.
+        /// The caller has checked that the sender may spend from <paramref name="from"/>.
+        /// </summary>
+        public TransferResult ServerTransfer(BankAccount from, string toNumberOrName, int amount)
+        {
+            if (this.RefuseOnClient()) return TransferResult.NoSuchAccount;
+            TransferResult result = _bank.Find(toNumberOrName, out BankAccount to);
+            if (result == TransferResult.None)
+            {
+                result = _bank.Transfer(from, to, amount);
+            }
+
+            if (result == TransferResult.Sent)
+            {
+                TellCarriers(from.Holder, $"You sent {amount} cr to {to.HolderName}. Your account holds {from.Balance} cr.");
+                TellCarriers(to.Holder, $"You received {amount} cr from {from.HolderName}.");
+            }
+
+            return result;
+        }
+
         /// <summary>Server: the grant to every budget, then every account's paycheck.</summary>
         public void ServerRunPayout()
         {

@@ -135,6 +135,14 @@ namespace SS3D.Systems.ActionMessages
         public const string DisposalBounced = "action.disposal_bounced";
         public const string DisposalTagShown = "action.disposal_tag_shown";
         public const string TrashBagGathered = "action.trash_bag_gathered";
+        public const string DeviceInserted = "action.device_inserted";
+        public const string DeviceSwapped = "action.device_swapped";
+        public const string DeviceTakenOut = "action.device_taken_out";
+        public const string DeviceCellRemoved = "action.device_cell_removed";
+        public const string DeviceNoFit = "action.device_no_fit";
+        public const string DeviceCellFull = "action.device_cell_full";
+        public const string DeviceCellTooBig = "action.device_cell_too_big";
+        public const string DeviceAccessDenied = "action.device_access_denied";
         public const string TrashBagNoRoom = "action.trash_bag_no_room";
         public const string TrashBagTooBig = "action.trash_bag_too_big";
         public const string TrashBagCantHold = "action.trash_bag_cant_hold";
@@ -338,6 +346,14 @@ namespace SS3D.Systems.ActionMessages
             { DisposalBounced, "The {2} bounces off of the disposal unit's rim!" },
             { DisposalTagShown, "*{0}*" },
             { TrashBagGathered, "You pick it up into the {2}." },
+            { DeviceInserted, "You put the {2} in." },
+            { DeviceSwapped, "You swap in the {2}." },
+            { DeviceTakenOut, "You take the {2} out." },
+            { DeviceCellRemoved, "You unscrew the {2}, and it drops out." },
+            { DeviceNoFit, "The {2} doesn't fit in it." },
+            { DeviceCellFull, "There's already a power cell in it." },
+            { DeviceCellTooBig, "The {2} is too big for it." },
+            { DeviceAccessDenied, "The {2} says: access denied." },
             { TrashBagNoRoom, "There's no room in the {2}." },
             { TrashBagTooBig, "It's too big for the {2}." },
             { TrashBagCantHold, "The {2} can't hold that." },

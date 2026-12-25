@@ -5,6 +5,7 @@ using SS3D.Core;
 using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.ActionMessages;
+using SS3D.Systems.Cleaning;
 using SS3D.Systems.Examine;
 using SS3D.Systems.Furniture;
 using SS3D.Systems.IdAccess;
@@ -19,7 +20,7 @@ namespace SS3D.Systems.Bots
     /// and how damaged it is. It starts on and locked. While locked only a Service or Science ID works it; a welder mends it.
     /// </summary>
     [RequireComponent(typeof(NpcActor), typeof(NpcHealth))]
-    public sealed class BotControls : InteractionTargetNetworkBehaviour, IExamineContentProvider, IAirLockPasser, IUseTarget
+    public sealed class BotControls : InteractionTargetNetworkBehaviour, IExamineContentProvider, IAirLockPasser, IUseTarget, ICustodialTool
     {
         /// <summary>What one welding gives back: /tg/'s 10 of 25, on 40.</summary>
         public const float RepairHealth = 16f;
@@ -39,6 +40,10 @@ namespace SS3D.Systems.Bots
         private IInteraction[] _switches;
 
         public bool IsOn => _on.Value;
+
+        public string LocatorName => IsOn ? "Cleanbot, on" : "Cleanbot, off";
+
+        public Vector3 LocatorPosition => transform.position;
 
         public bool IsLocked => _locked.Value;
 
@@ -68,6 +73,7 @@ namespace SS3D.Systems.Bots
         {
             base.OnDisabled();
             SceneRegistry<IAirLockPasser>.Unregister(this);
+            SceneRegistry<ICustodialTool>.Unregister(this);
         }
 
         public override void OnStartServer()
@@ -77,12 +83,14 @@ namespace SS3D.Systems.Bots
             _locked.Value = true;
             _patrols.Value = _patrolsAtStart;
             SceneRegistry<IAirLockPasser>.Register(this);
+            SceneRegistry<ICustodialTool>.Register(this);
         }
 
         public override void OnStopServer()
         {
             base.OnStopServer();
             SceneRegistry<IAirLockPasser>.Unregister(this);
+            SceneRegistry<ICustodialTool>.Unregister(this);
         }
 
         public override IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent)

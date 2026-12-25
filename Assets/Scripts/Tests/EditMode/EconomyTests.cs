@@ -154,6 +154,32 @@ namespace SS3D.Tests.EditMode
             Assert.AreEqual(50, VendorPricing.BuyerPrice(50, VendorTier.Standard, false));
         }
 
+        [Test]
+        public void ATransfer_FindsTheAccountByNumberOrName_AndMovesAllOfItOrNothing()
+        {
+            BankAccount from = _bank.Open(new CrewRecordId(1), "Ana Lima", Department.Medical, PayGrade.Crew);
+            BankAccount to = _bank.Open(new CrewRecordId(2), "Bo Reis", Department.Cargo, PayGrade.Crew);
+
+            Assert.AreEqual(TransferResult.None, _bank.Find(" bo reis ", out BankAccount byName));
+            Assert.AreEqual(TransferResult.None, _bank.Find("#" + to.Number, out BankAccount byNumber));
+            Assert.AreSame(to, byName);
+            Assert.AreSame(to, byNumber);
+            Assert.AreEqual(TransferResult.NoSuchAccount, _bank.Find("Bo", out _));
+            Assert.AreEqual(TransferResult.NoSuchAccount, _bank.Find(" ", out _));
+
+            Assert.AreEqual(TransferResult.BadAmount, _bank.Transfer(from, to, 0));
+            Assert.AreEqual(TransferResult.BadAmount, _bank.Transfer(from, to, -5), "Nobody takes credits this way");
+            Assert.AreEqual(TransferResult.CannotAfford, _bank.Transfer(from, to, 276));
+            Assert.AreEqual(TransferResult.OwnAccount, _bank.Transfer(from, from, 5));
+            Assert.AreEqual((275, 275), (from.Balance, to.Balance));
+            Assert.AreEqual(TransferResult.Sent, _bank.Transfer(from, to, 75));
+            Assert.AreEqual((200, 350), (from.Balance, to.Balance));
+            Assert.AreEqual((-75, 75), (from.History[from.History.Count - 1].Delta, to.History[to.History.Count - 1].Delta));
+
+            _bank.Open(new CrewRecordId(3), "Bo Reis", Department.Cargo, PayGrade.Crew);
+            Assert.AreEqual(TransferResult.SharedName, _bank.Find("Bo Reis", out _));
+        }
+
         private BankAccount Open(Department department, PayGrade grade) =>
             _bank.Open(new CrewRecordId(_nextRecord++), "Crew", department, grade);
     }

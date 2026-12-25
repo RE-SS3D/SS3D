@@ -285,7 +285,7 @@ namespace SS3D.Tests.EditMode
                 .Select(entry => entry.AssetName)
                 .ToArray();
 
-            CollectionAssert.AreEquivalent(new[] { "AssemblyFrame", "FuelTank", "NukeCart", "SlotMachine", "WaterTank" }, loose);
+            CollectionAssert.AreEquivalent(new[] { "AssemblyFrame", "FuelTank", "NukeCart", "SlotMachine", "StationComputer", "WaterTank" }, loose);
         }
 
         // Guards: the retired classic walls stay out of the palette and its search

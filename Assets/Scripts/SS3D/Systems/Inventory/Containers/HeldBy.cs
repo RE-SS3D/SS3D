@@ -1,3 +1,4 @@
+using SS3D.Interactions;
 using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Inventory.Items;
@@ -38,5 +39,45 @@ namespace SS3D.Systems.Inventory.Containers
             Hands carrier = item != null && item.Container != null ? item.Container.GetComponentInParent<Hands>() : null;
             return carrier != null && carrier != source?.GetActorComponent<Hands>();
         }
+
+        /// <summary>
+        /// Whether the hand acting can get at <paramref name="item"/>, wherever it is: loose and in reach, in a hand, worn, or in
+        /// a bag or an open panel. Never on another body or in something shut.
+        /// </summary>
+        public static bool CanReach(InteractionEvent interactionEvent, Item item)
+        {
+            Hand hand = HeldItems.GetActingHand(interactionEvent);
+            if (item == null || hand == null || !hand.CanActNow())
+                return false;
+
+            return item.Container == null ? InteractionExtensions.RangeCheck(interactionEvent) : CarriedOrOpenTo(hand, item);
+        }
+
+        /// <summary>Whether <paramref name="hand"/>'s body carries the stored <paramref name="item"/>, at any depth, or has its container open.</summary>
+        public static bool CarriedOrOpenTo(Hand hand, Item item)
+        {
+            Hands hands = hand != null ? hand.GetComponentInParent<Hands>() : null;
+            AttachedContainer container = item != null ? item.Container : null;
+            if (hands == null || container == null)
+                return false;
+
+            // A worn bag isn't the body's child, so its container is followed back to the body.
+            for (AttachedContainer at = container; at != null; at = OwnerOf(at)?.Container)
+            {
+                if (at.GetComponentInParent<Hands>() is { } carrier)
+                {
+                    if (carrier == hands)
+                        return true;
+
+                    break;
+                }
+            }
+
+            // The server knows what each body has open; a client only knows its own panels.
+            return hands.TryGetComponent(out ContainerViewer viewer)
+                && (viewer.IsServerInitialized ? viewer.CanModifyContainer(container) : container.OpenPanel != null);
+        }
+
+        private static Item OwnerOf(AttachedContainer container) => container.GetComponentInParent<Item>();
     }
 }

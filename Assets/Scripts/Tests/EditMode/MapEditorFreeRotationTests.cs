@@ -71,6 +71,7 @@ namespace SS3D.Tests.EditMode
         [TestCase("Generic/Seats/Chairs/OfficeChairVariants/OfficeChair", true)]
         [TestCase("Storage/Lockers/Locker", true)]
         [TestCase("Machines/Supply/CargoOrderingConsole", true)]
+        [TestCase("Machines/General/StationComputer", true)]
         [TestCase("Generic/Sink", false)]
         [TestCase("Machines/Medical/SleeperBed", false)]
         [TestCase("Machines/Medical/Cryotube", false)]

@@ -19,7 +19,7 @@ Forcing both into one interaction model would either make simple assembly needle
 
 **Interaction:** use the item in your hand on another item. It is the action building already uses (`construction.md` §3), so there is no new pattern to learn.
 
-**Discoverability without a menu:** pointing at something with an item in hand shows whether the two go together, and examining a half-built thing names its next step (`construction.md` §3, §11). That covers most of it. Long chains (a machine frame needing four or five steps) are harder to plan ahead, so the PDA later gains a **construction guide**, a plain reference list of known recipes and their steps (`pda.md`). This is a reference the player opens on demand, not a crafting menu that performs the action — the action still happens by combining real items in the world.
+**Discoverability without a menu:** pointing at something with an item in hand shows whether the two go together, and examining a half-built thing names its next step (`construction.md` §3, §11). That covers most of it. Long chains (a machine frame needing four or five steps) are harder to plan ahead; examine names each next step as it comes.
 
 **Multi-step assembly:** each step is one use of an item with a short, visible completion timer — the same timed-interaction pattern SS13 already uses for wrenching, welding, and similar actions, not a new mechanic. A step is interruptible (moving away, taking damage cancels it), which is what keeps it physical rather than an instant, risk-free menu click.
 
@@ -76,7 +76,6 @@ No new permanent chrome — same discipline as every other doc in this project.
 
 - **Freeform** uses the ordinary pointing and use action — no separate crafting-mode UI.
 - **Fabricator** reuses the diegetic device-screen pattern (`hacking-interface.md` §2).
-- **PDA** later gains the construction guide (§2), not a new permanent panel.
 - **Action/build timers** render as a small progress indicator anchored to the object or machine itself, not a HUD-wide element — consistent with everything else in this project living in the world rather than in a fixed panel.
 
 ## 7. Worked examples
@@ -106,7 +105,7 @@ No new permanent chrome — same discipline as every other doc in this project.
 | Crafting element | Touches existing / needed system |
 |---|---|
 | Hand crafting action | Use item on item, timed and interruptible (`construction.md` §3) |
-| Seeing what fits | Outline and examine (`construction.md` §11); the later construction guide (`pda.md`) |
+| Seeing what fits | Outline and examine (`construction.md` §11) |
 | Fabricator interface | Diegetic device-screen pattern (`hacking-interface.md` §2) |
 | Fabricator power | Area → APC derivation (`area.md` §5) |
 | Fabricator material | Sheets put in by hand (§3) |
