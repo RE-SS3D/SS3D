@@ -25,6 +25,8 @@ It splits by weapon class, deliberately:
 
 **Hitting an item** (owner, 2026-12-25). A swing at an item knocks it away along the blow, lighter items further, and it squashes for a moment. One that is fixed down only squashes.
 
+**You can hit yourself** (owner, 2026-12-25). As in SS13, a Harm click on your own body lands on the part you clicked, with whatever you hold: a stun baton stuns you. An arm can't hit itself, so that lands on the chest. If someone else is under the cursor too, they are hit, so a fight up close never turns on you.
+
 **Using what you hold is never an attack** (owner, 2026-12-25). E and a click on the hand's own slot use the held item in Harm as in Help. Only a click in the world swings.
 
 **Blocking.** Out of scope. A timed block that the server must judge against a swing the attacker's client already saw is fragile under real latency, and the windup-and-miss rule above already rewards reading the swing and stepping back. Equipment blocking (a riot shield) may return later (§11).

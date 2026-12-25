@@ -297,13 +297,8 @@ namespace SS3D.UI.MainHud
                 HumanHealthController selfHealth = _localPlayer != null
                     ? _localPlayer.GetComponentInChildren<HumanHealthController>()
                     : null;
-                if (ZoneTargetResolver.TryResolveHoverZone(
-                        ray,
-                        selfHealth,
-                        out BodyZone zone,
-                        out _,
-                        out _,
-                        out Collider zoneCollider))
+                if (SelfHit.TryResolveReticle(ray, selfHealth, harm && !ReticleReadout.AimingGun,
+                        out BodyZone zone, out Collider zoneCollider))
                 {
                     if (showLabel)
                     {

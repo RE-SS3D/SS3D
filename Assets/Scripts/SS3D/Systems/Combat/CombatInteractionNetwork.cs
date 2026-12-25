@@ -105,7 +105,7 @@ namespace SS3D.Systems.Combat
             // The action RPC goes first so the server has accepted it when the telegraph's CmdFireTrigger arrives
             // (ClientTriggerRules); both play in this frame locally.
             TrySyncMeleeAimToServer();
-            CmdRunMeleeSwing();
+            CmdRunMeleeSwing(SelfHit.AimedAt(this));
             TryPlayMeleeSwingTelegraph(hit, hand);
             return true;
         }
@@ -582,7 +582,7 @@ namespace SS3D.Systems.Combat
         }
 
         [ServerRpc]
-        private void CmdRunMeleeSwing()
+        private void CmdRunMeleeSwing(byte selfZone)
         {
             if (!TryCreateMeleeHitInteraction(out MeleeHitInteraction hit, out Hand hand))
             {
@@ -606,7 +606,7 @@ namespace SS3D.Systems.Combat
                 return;
             }
 
-            float effectiveWindupSeconds = hit.ServerBeginSwing(hand);
+            float effectiveWindupSeconds = hit.ServerBeginSwing(hand, selfZone);
             ServerScheduleMeleeConnect(hand, hit, effectiveWindupSeconds);
 
             _meleeSwingSerial++;

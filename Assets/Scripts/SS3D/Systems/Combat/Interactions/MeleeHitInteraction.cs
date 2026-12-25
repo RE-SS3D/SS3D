@@ -33,6 +33,9 @@ namespace SS3D.Systems.Combat.Interactions
         /// <summary>What the hand held when the swing began (<see cref="ServerBeginSwing"/>); null for a fist.</summary>
         private Item _swung;
 
+        /// <summary>The zone of the swinger's own body the swing was clicked on (<see cref="SelfHit"/>); null for one at anything else.</summary>
+        private BodyZone? _selfZone;
+
         public MeleeHitInteraction(MeleeWeaponProfile profile)
         {
             _profile = profile;
@@ -117,7 +120,7 @@ namespace SS3D.Systems.Combat.Interactions
         /// lengthen with exertion (stamina.md §3, "performance degrades hard"). Returns the
         /// effective (exertion-scaled) windup seconds so callers can align connect timing.
         /// </summary>
-        public float ServerBeginSwing(Hand hand)
+        public float ServerBeginSwing(Hand hand, byte selfZone = SelfHit.None)
         {
             if (PeerGuard.RefuseOnClient(this)) return 0f;
             if (hand == null)
@@ -126,6 +129,7 @@ namespace SS3D.Systems.Combat.Interactions
             }
 
             _swung = hand.ItemInHand;
+            _selfZone = SelfHit.Decode(selfZone, hand.Side);
             StaminaController stamina = hand.GetComponentInParent<StaminaController>();
             TryConsumeSwingStamina(stamina);
 
@@ -253,9 +257,16 @@ namespace SS3D.Systems.Combat.Interactions
             else if (target.Human != null)
             {
                 HumanHealthController health = target.Human;
-                health.ServerNoteHitFrom(hand.transform.position, target.HitPoint);
+                HitSide side = HitSide.Center;
+                // One's own blow comes from nowhere, so it pushes nobody.
+                if (!_selfZone.HasValue)
+                {
+                    health.ServerNoteHitFrom(hand.transform.position, target.HitPoint);
+                    side = ZoneTargetResolver.LateralSide(health, target.HitPoint);
+                }
+
                 MeleeWeaponProfile livingProfile = ResolveLivingConnect(profile, hand, _swung, health.gameObject);
-                ServerApplyLivingHit(livingProfile, health, target.Zone, ZoneTargetResolver.LateralSide(health, target.HitPoint));
+                ServerApplyLivingHit(livingProfile, health, target.Zone, side);
                 landed = true;
             }
             else if (TryResolveItemConnect(hand, out struck) && !struck.TryGetComponent(out BreakableDevice _))
@@ -399,15 +410,21 @@ namespace SS3D.Systems.Combat.Interactions
         // so that swings could not land on walls from well over a metre away; the owner (2026-12-05) wanted every hand
         // interaction to share one reach, so a swing reaches as far as a door or a container does.
 
-        private static bool TryResolveConnectHit(Hand hand, out LivingTarget target)
+        private bool TryResolveConnectHit(Hand hand, out LivingTarget target)
         {
             target = default;
+            HumanHealthController selfHealth = hand.GetComponentInParent<HumanHealthController>();
+            if (_selfZone.HasValue && selfHealth != null)
+            {
+                target = LivingTarget.ForHuman(selfHealth, _selfZone.Value, selfHealth.transform.position, null);
+                return true;
+            }
+
             if (!TryBuildConnectAimRay(hand, out Ray aimRay))
             {
                 return false;
             }
 
-            HumanHealthController selfHealth = hand.GetComponentInParent<HumanHealthController>();
             if (!ZoneTargetResolver.TryResolveLivingTarget(aimRay, selfHealth, ZoneTargetResolver.DefaultMaxRayDistance,
                     out LivingTarget resolved))
             {
