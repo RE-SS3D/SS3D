@@ -1,3 +1,5 @@
+using System.Linq;
+
 namespace SS3D.UI.MachineInterface
 {
     /// <summary>
@@ -140,6 +142,15 @@ namespace SS3D.UI.MachineInterface
         /// <summary>The heater's and the ChemMaster's own parts; the rest of their look is the dispenser's sheet.</summary>
         public const string ChemMachinesTemplateStyle =
             "Assets/Content/Systems/UI/MachineInterface/Templates/ChemMachines.uss";
+
+        public const string GeneratorTemplate =
+            "Assets/Content/Systems/UI/MachineInterface/Templates/GeneratorInterface.uxml";
+
+        public const string GeneratorTemplateStyle =
+            "Assets/Content/Systems/UI/MachineInterface/Templates/GeneratorInterface.uss";
+
+        /// <summary>The gravity generator's, and its page, whose classes this one shares.</summary>
+        public static readonly string[] GeneratorComponentStyles = GravityGeneratorComponentStyles.Append(GravityGeneratorTemplateStyle).ToArray();
 
         public const string ReagentDispenserTemplate =
             "Assets/Content/Systems/UI/MachineInterface/Templates/ReagentDispenserInterface.uxml";

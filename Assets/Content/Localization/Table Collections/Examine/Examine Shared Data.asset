@@ -6847,6 +6847,30 @@ MonoBehaviour:
     m_Key: furniture.machines.engineering.shuttle_console.desc
     m_Metadata:
       m_Items: []
+  - m_Id: 314118340169932800
+    m_Key: items.materials.plasma_sheet.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314118340186710016
+    m_Key: items.materials.plasma_sheet.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314118603391868929
+    m_Key: examine.generator.fuel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314118603391868930
+    m_Key: examine.generator.running
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314118603391868931
+    m_Key: examine.generator.off
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314147437021470728
+    m_Key: examine.generator.hot
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:
