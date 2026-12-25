@@ -134,9 +134,8 @@ namespace SS3D.Systems.Interactions
         private bool ServerRunWithAnimation(IInteraction interaction, InteractionEvent interactionEvent, Action run)
         {
             int clip = ChooseInteractionClip(interaction, interactionEvent, out Vector3 targetPoint);
-            GridHit hit = GridHit.Of(interactionEvent);
             return ServerRunHandAction(clip, targetPoint,
-                () => hit.TryFollow(interactionEvent) && interaction.CanInteract(interactionEvent) && TryValidateGameplayGates(interaction, interactionEvent),
+                GridHit.Of(interactionEvent).Following(interactionEvent, () => interaction.CanInteract(interactionEvent) && TryValidateGameplayGates(interaction, interactionEvent)),
                 run);
         }
 

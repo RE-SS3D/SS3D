@@ -114,7 +114,12 @@ namespace SS3D.Tests
             Vector3 wrenchAt = Grid.Shown.PointToLocal(wrench.transform.position);
             Vector3 bodyAt = Grid.Shown.PointToLocal(Body.transform.position);
             Assert.That(new Vector2(wrenchAt.x - 1f, wrenchAt.z - 1f).magnitude, Is.LessThan(0.6f), "The wrench lands on the deck below it");
+            var click = new InteractionEvent(null, null, wrench.transform.position, Grid.Shown.DirectionToWorld(Vector3.forward));
+            System.Func<bool> landsLater = GridHit.Of(click).Following(click, () => true);
             yield return Fly(new Vector3(6f, 0f, -3f), 120f, 4f);
+            Assert.IsTrue(landsLater());
+            Assert.That(Vector3.Distance(wrenchAt, Grid.Shown.PointToLocal(click.Point)), Is.LessThan(0.01f), "A click that lands later lands on the same spot of the deck");
+            Assert.That(Vector3.Distance(Vector3.forward, Grid.Shown.DirectionToLocal(click.Normal)), Is.LessThan(0.01f), "and faces the same way");
             Assert.That(Vector3.Distance(wrenchAt, Grid.Shown.PointToLocal(wrench.transform.position)), Is.LessThan(0.05f), "It lies still on the deck");
             Assert.That(Vector3.Distance(bodyAt, Grid.Shown.PointToLocal(Body.transform.position)), Is.LessThan(0.3f), "The body stands still on the deck");
 

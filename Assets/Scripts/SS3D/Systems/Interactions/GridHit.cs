@@ -1,3 +1,4 @@
+using System;
 using SS3D.Interactions;
 using SS3D.Systems.Shuttles;
 using UnityEngine;
@@ -27,8 +28,15 @@ namespace SS3D.Systems.Interactions
                 : interactionEvent.Normal);
         }
 
+        /// <summary>A check that first moves the event's hit along, and fails when its shuttle is gone.</summary>
+        public Func<bool> Following(InteractionEvent interactionEvent, Func<bool> stillValid)
+        {
+            GridHit hit = this;
+            return () => hit.TryFollow(interactionEvent) && stillValid();
+        }
+
         /// <summary>Moves the event's hit to where the spot is now. False when its shuttle is gone; off a shuttle nothing changes.</summary>
-        public bool TryFollow(InteractionEvent interactionEvent)
+        private bool TryFollow(InteractionEvent interactionEvent)
         {
             if (_point.Grid == ShuttleGrid.NoGrid)
             {
