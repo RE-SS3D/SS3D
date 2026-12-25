@@ -6476,6 +6476,10 @@ MonoBehaviour:
     m_Localized: It isn't running.
     m_Metadata:
       m_Items: []
+  - m_Id: 314147437021470728
+    m_Localized: It's <k=danger>overheating</k>.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

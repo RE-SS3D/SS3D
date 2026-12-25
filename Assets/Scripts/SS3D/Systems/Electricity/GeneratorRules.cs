@@ -42,6 +42,9 @@ namespace SS3D.Systems.Electricity
         /// <summary>/tg/: above this it blows up.</summary>
         public const int BlowUpHeat = 300;
 
+        /// <summary>From here it shows as overheating, on the panel and to anyone who looks at it.</summary>
+        public const int HotHeat = 200;
+
         private const int WarmUpStep = 3;
         private const int CoolDownStep = 2;
 
@@ -102,6 +105,8 @@ namespace SS3D.Systems.Electricity
             int drift = Mathf.RoundToInt(Mathf.Lerp(-Drift, Drift, roll)) + (overdrive ? OverdriveBias : 0);
             return Mathf.Clamp(heat + drift, lower, upper);
         }
+
+        public static bool Overheating(int heat) => heat >= HotHeat;
 
         public static bool BlowsUp(int heat) => heat > BlowUpHeat;
     }

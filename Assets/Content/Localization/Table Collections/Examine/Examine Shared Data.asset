@@ -6291,6 +6291,10 @@ MonoBehaviour:
     m_Key: examine.generator.off
     m_Metadata:
       m_Items: []
+  - m_Id: 314147437021470728
+    m_Key: examine.generator.hot
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

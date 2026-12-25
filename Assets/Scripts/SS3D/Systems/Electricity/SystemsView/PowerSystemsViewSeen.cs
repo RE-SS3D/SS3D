@@ -23,10 +23,13 @@ namespace SS3D.Systems.Electricity.SystemsView
         public readonly string Name;
         /// <summary>Its tile object, kept so a poll doesn't look it up again; not part of the comparison.</summary>
         public readonly PlacedTileObject Placed;
+        /// <summary>A producer's rating (kW), which a generator's power level changes; the problem check reads it.</summary>
+        public readonly float RatedKw;
 
         public PowerSeen(SystemsViewKey key, byte kind, byte state, Direction facing, ushort room, IApcChannelSource apc, string name,
-            PlacedTileObject placed)
+            PlacedTileObject placed, float ratedKw)
         {
+            RatedKw = ratedKw;
             Placed = placed;
             Key = key;
             Kind = kind;
@@ -38,7 +41,8 @@ namespace SS3D.Systems.Electricity.SystemsView
         }
 
         public bool Equals(PowerSeen other) => Key.Equals(other.Key) && Kind == other.Kind && State == other.State
-            && Facing == other.Facing && Room == other.Room && ReferenceEquals(Apc, other.Apc);
+            && Facing == other.Facing && Room == other.Room && ReferenceEquals(Apc, other.Apc)
+            && RatedKw.Equals(other.RatedKw);
     }
 
     internal readonly struct PowerSeenRoom : IEquatable<PowerSeenRoom>

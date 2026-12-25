@@ -25,6 +25,8 @@ namespace SS3D.Systems.Examine
         public const string GeneratorRunningFallback = "It's <k=good>running</k>, set to {0} kW.";
         public const string GeneratorOff = "examine.generator.off";
         public const string GeneratorOffFallback = "It isn't running.";
+        public const string GeneratorHot = "examine.generator.hot";
+        public const string GeneratorHotFallback = "It's <k=danger>overheating</k>.";
 
         public const string JanitorialCart = "examine.device.janitorial_cart";
         public const string JanitorialCartFallback = "It is carrying: {0}.";
@@ -45,6 +47,7 @@ namespace SS3D.Systems.Examine
             (ApcCoverState, ApcCoverStateFallback),
             (PowerCellCharge, PowerCellChargeFallback),
             (GeneratorFuel, GeneratorFuelFallback), (GeneratorRunning, GeneratorRunningFallback), (GeneratorOff, GeneratorOffFallback),
+            (GeneratorHot, GeneratorHotFallback),
             (CellChargerCharge, CellChargerChargeFallback),
             (JanitorialCart, JanitorialCartFallback),
             (LightReplacer, LightReplacerFallback),

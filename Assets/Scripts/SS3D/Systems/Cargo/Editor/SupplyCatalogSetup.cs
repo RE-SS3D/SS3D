@@ -74,9 +74,9 @@ namespace SS3D.Systems.Cargo.Editor
                 Pack("engineering-materials", Engineering, "Construction materials", 600, SupplyCrateStyle.Wooden,
                     "Steel and glass sheets and rods for building and repairs. Nailed shut: bring a crowbar.",
                     ("SteelSheet", 4), ("GlassSheet", 4), ("SteelRod", 2)),
-                // /tg/ sells its sheets at the materials market; one stack here runs a generator for two and a half hours at its first level.
+                // /tg/ sells its sheets at the materials market; the crate runs a generator for five hours at its first level.
                 Pack("engineering-fuel", Engineering, "Generator fuel", 400, SupplyCrateStyle.Electrical,
-                    "Fifty plasma sheets for the portable generators. Keep away from open flames.",
+                    "Fifty plasma sheets for the portable generators.",
                     ("PlasmaSheet", 5)),
                 Pack("engineering-hazard", Engineering, "Hazard gear", 450, SupplyCrateStyle.Radiation,
                     "Insulated gloves, hard hats, welding masks, meson goggles and welders.",

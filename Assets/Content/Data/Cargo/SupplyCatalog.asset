@@ -112,8 +112,7 @@ MonoBehaviour:
     _category: Engineering
     _name: Generator fuel
     _cost: 400
-    _description: Fifty plasma sheets for the portable generators. Keep away from
-      open flames.
+    _description: Fifty plasma sheets for the portable generators.
     _contents:
     - {fileID: 11400000, guid: f10741b09f28c4f92a9ab50e2ed743f7, type: 2}
     - {fileID: 11400000, guid: f10741b09f28c4f92a9ab50e2ed743f7, type: 2}

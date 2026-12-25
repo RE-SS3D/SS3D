@@ -37,6 +37,7 @@ namespace SS3D.Systems.Electricity
         private readonly SyncVar<GeneratorFuelState> _fuelState = new(GeneratorFuelState.Fine);
         private readonly SyncVar<byte> _level = new(GeneratorRules.MinLevel);
         private readonly SyncVar<bool> _limiterOff = new();
+        private readonly SyncVar<bool> _overheating = new();
 
         private IInteraction[] _fuelInteractions;
         private ElectricitySubSystem _ticking;
@@ -69,6 +70,9 @@ namespace SS3D.Systems.Electricity
         public float LevelPowerKw => _powerProduction;
 
         public bool Emagged => _limiterOff.Value;
+
+        /// <summary>Hot enough for a bystander to notice.</summary>
+        public bool Overheating => _overheating.Value;
 
         private bool HasFuel => Sheets > 0 || _burning > 0f;
 
@@ -142,7 +146,8 @@ namespace SS3D.Systems.Electricity
         }
 
         /// <summary>Server: takes the limiter out or puts it back; back in, overdrive drops to the highest safe level.</summary>
-        public void ServerSetLimiterOff(bool off)
+        /// <param name="ckey">Who did it, for the server log.</param>
+        public void ServerSetLimiterOff(bool off, string ckey = null)
         {
             if (this.RefuseOnClient()) return;
             if (_limiterOff.Value == off)
@@ -151,6 +156,8 @@ namespace SS3D.Systems.Electricity
             }
 
             _limiterOff.Value = off;
+            Log.Information(this, "Generator at {position}: power limiter {state} by {ckey}", Logs.ServerOnly, transform.position,
+                off ? "taken out" : "refitted", ckey ?? "no player");
             ServerSetLevel(PowerLevel);
             Play(AudioTrackIds.Panel);
         }
@@ -193,6 +200,8 @@ namespace SS3D.Systems.Electricity
             sections.Add(new ExamineSection(IsRunning
                 ? ExamineText.Get(ExamineDeviceKeys.GeneratorRunning, ExamineDeviceKeys.GeneratorRunningFallback, RatedPowerKw.ToString("0"))
                 : ExamineText.Get(ExamineDeviceKeys.GeneratorOff, ExamineDeviceKeys.GeneratorOffFallback)));
+            if (Overheating)
+                sections.Add(new ExamineSection(ExamineText.Get(ExamineDeviceKeys.GeneratorHot, ExamineDeviceKeys.GeneratorHotFallback)));
         }
 
         private void StartFuel()
@@ -296,6 +305,7 @@ namespace SS3D.Systems.Electricity
 
             _heatStep = 0f;
             _heat = GeneratorRules.NextHeat(_heat, IsRunning, PowerLevel, Random.value);
+            _overheating.Value = GeneratorRules.Overheating(_heat);
             if (GeneratorRules.BlowsUp(_heat))
             {
                 BlowUp();

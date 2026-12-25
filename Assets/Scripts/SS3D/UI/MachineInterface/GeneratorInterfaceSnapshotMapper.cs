@@ -10,7 +10,6 @@ namespace SS3D.UI.MachineInterface
     public static class GeneratorInterfaceSnapshotMapper
     {
         private const int WarmHeat = 120;
-        private const int HotHeat = 200;
 
         public static GeneratorInterfaceViewModel ToViewModel(GeneratorInterfaceSnapshot snapshot)
         {
@@ -38,7 +37,7 @@ namespace SS3D.UI.MachineInterface
                 HeatTone = HeatTone(snapshot.Heat),
                 HeatText = snapshot.Heat == 0 ? "Cold"
                     : snapshot.Heat < WarmHeat ? "Normal"
-                    : snapshot.Heat < HotHeat ? "Hot"
+                    : snapshot.Heat < GeneratorRules.HotHeat ? "Hot"
                     : "Overheating",
                 HeatHint = snapshot.LimiterOff
                     ? "Limiter out: level 5 overheats it until it explodes"
@@ -50,14 +49,14 @@ namespace SS3D.UI.MachineInterface
         }
 
         public static StatusTone HeatTone(int heat) =>
-            heat < WarmHeat ? StatusTone.Success : heat < HotHeat ? StatusTone.Warning : StatusTone.Danger;
+            heat < WarmHeat ? StatusTone.Success : heat < GeneratorRules.HotHeat ? StatusTone.Warning : StatusTone.Danger;
 
         /// <summary>"45 min left", and seconds under two minutes.</summary>
         public static string TimeLeft(int seconds) => seconds < 120 ? $"{seconds} s left" : $"{seconds / 60} min left";
 
         private static void ShowChip(GeneratorInterfaceViewModel model, GeneratorInterfaceSnapshot snapshot)
         {
-            if (snapshot.Heat >= HotHeat)
+            if (snapshot.Heat >= GeneratorRules.HotHeat)
                 Chip(model, "HOT", "Overheating", snapshot.Running ? "Lower the power or turn it off" : "Cooling down", StatusTone.Danger);
             else if (snapshot.Running)
                 Chip(model, "ON", "Running", model.TimeLeftText, model.FuelTone);

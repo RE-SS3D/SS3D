@@ -54,7 +54,7 @@ namespace SS3D.Tests
 
             Flip(OpenDevice().Q<ToggleSwitch>("power-toggle"));
             yield return WaitFor(() => !generator.IsRunning, "and stops it", 3f);
-            yield return Hold(1.2f);
+            yield return WaitFor(() => OpenDevice()?.Q<Button>("eject") is { enabledInHierarchy: true }, "the panel offers eject", 3f);
             Press(OpenDevice().Q<Button>("eject"));
             yield return WaitFor(() => generator.Sheets == 0, "eject empties the bay", 3f);
             Item stack = Object.FindObjectsByType<Item>(FindObjectsSortMode.None)
@@ -87,6 +87,20 @@ namespace SS3D.Tests
             ChangesRoom = true;
             yield return PlaceGenerator();
             FuelPowerGenerator generator = Find();
+
+            // The limiter comes out through a real multitool click, and only with the hatch open.
+            Hand hand = Body.GetComponent<Hands>().SelectedHand;
+            EmptyHands(Body);
+            Assert.IsNotNull(SubSystems.Get<ItemSubSystem>().SpawnItemInContainer(Items.Multitool, hand.Container));
+            yield return Hold(0.2f);
+            Assert.IsNotNull(ClickLimiter(generator), "with the hatch shut there is nothing to work on");
+            generator.GetComponent<MaintenancePanel>().ServerSetOpen(true);
+            yield return Hold(0.2f);
+            string refusal = ClickLimiter(generator);
+            Assert.IsNull(refusal, refusal);
+            yield return WaitFor(() => generator.LimiterOff, "the multitool takes the limiter out", 6f);
+            generator.ServerSetLimiterOff(false);
+
             Teleport(Body, new Vector3(2f, Body.transform.position.y, 2f));
             Assert.IsTrue(generator.ServerSetRunning(true));
             generator.ServerSetLevel(GeneratorRules.OverdriveLevel);
@@ -116,6 +130,10 @@ namespace SS3D.Tests
             yield return Hold(0.5f);
             Physics.SyncTransforms();
         }
+
+        private string ClickLimiter(FuelPowerGenerator generator) =>
+            Body.GetComponent<InteractionController>().RunInteractionForTesting(generator.gameObject,
+                generator.transform.position + Vector3.up * 0.25f, "GeneratorLimiterInteraction", IntentType.Help);
 
         private static FuelPowerGenerator Find() =>
             Object.FindObjectsByType<FuelPowerGenerator>(FindObjectsSortMode.None)

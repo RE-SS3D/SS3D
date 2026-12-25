@@ -8,6 +8,7 @@ using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Assembly;
 using SS3D.Systems.Electricity;
 using SS3D.Systems.Engineering;
+using SS3D.Systems.Entities;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Tile;
@@ -182,8 +183,13 @@ namespace SS3D.UI.MachineInterface
             {
             }
 
-            protected override void StartDelayed(InteractionEvent interactionEvent, InteractionReference reference) =>
-                _controller.Generator.ServerSetLimiterOff(!_controller.Generator.LimiterOff);
+            protected override void StartDelayed(InteractionEvent interactionEvent, InteractionReference reference)
+            {
+                FuelPowerGenerator generator = _controller.Generator;
+                Hand hand = PowerCellInteractionContext.HandOf(interactionEvent);
+                Entity actor = hand != null ? hand.GetComponentInParent<Entity>() : null;
+                generator.ServerSetLimiterOff(!generator.LimiterOff, actor != null ? actor.Ckey : null);
+            }
         }
     }
 }

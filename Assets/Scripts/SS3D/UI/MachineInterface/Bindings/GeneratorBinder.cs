@@ -21,13 +21,6 @@ namespace SS3D.UI.MachineInterface.Bindings
 
         private const int LevelButtons = 5;
 
-        private static readonly (StatusTone Tone, string Suffix)[] Tones =
-        {
-            (StatusTone.Success, "ok"),
-            (StatusTone.Warning, "warn"),
-            (StatusTone.Danger, "danger"),
-        };
-
         private readonly DiegeticDeviceShell _shell;
         private readonly DeviceIdentityBlock _identity;
         private readonly GlanceableStatusChip _statusChip;
@@ -117,7 +110,7 @@ namespace SS3D.UI.MachineInterface.Bindings
             _statusChip?.SetContent(model.StatusHeadline, model.StatusBadgeText, model.StatusTone, model.StatusSubline);
 
             SetText(_sheets, model.Sheets.ToString());
-            SetTone(_timeTag, "gravity-tag--", model.FuelTone);
+            StatusToneClasses.Set(_timeTag, "gravity-tag--", model.FuelTone);
             SetText(_timeText, model.TimeLeftText);
             ShowBar(_fuelBar, _fuelFill, model.FuelTone, model.FuelPercent);
             SetText(_fuelHint, model.FuelHint);
@@ -137,7 +130,7 @@ namespace SS3D.UI.MachineInterface.Bindings
 
             _levels[LevelButtons - 1]?.EnableInClassList("gravity-hidden", !model.LimiterOff);
 
-            SetTone(_heatTag, "gravity-tag--", model.HeatTone);
+            StatusToneClasses.Set(_heatTag, "gravity-tag--", model.HeatTone);
             SetText(_heatText, model.HeatText);
             ShowBar(_heatBar, _heatFill, model.HeatTone, model.HeatPercent);
             SetText(_heatHint, model.HeatHint);
@@ -164,23 +157,10 @@ namespace SS3D.UI.MachineInterface.Bindings
 
         private static void ShowBar(VisualElement bar, VisualElement fill, StatusTone tone, int percent)
         {
-            SetTone(bar, "gravity-bar--", tone);
+            StatusToneClasses.Set(bar, "gravity-bar--", tone);
             if (fill != null)
             {
                 fill.style.width = Length.Percent(percent);
-            }
-        }
-
-        private static void SetTone(VisualElement element, string prefix, StatusTone tone)
-        {
-            if (element == null)
-            {
-                return;
-            }
-
-            foreach ((StatusTone each, string suffix) in Tones)
-            {
-                element.EnableInClassList(prefix + suffix, each == tone);
             }
         }
 
