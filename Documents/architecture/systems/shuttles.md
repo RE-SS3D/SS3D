@@ -53,6 +53,8 @@ A shuttle is a moving grid ([shuttles.md](../../design/shuttles.md) §2): one ne
 - **Riding is judged by floor, clicks by hull.** `ShuttleGrid.At` and `TryGetUnder` need plating underfoot; the outer face of a wall and a hole in the deck have none. For a hit, a charge or a click use `TryGetHull` / `MapPoint.Near`.
 - **Something carried in world terms glides off the deck.** A lerp, a cached start position or a velocity in the world is wrong a frame later. Keep it local, or in a `GroundedPoint`.
 - **Every move wakes the bodies aboard.** Without `GridRest` nothing aboard sleeps in flight.
+- **A carry writes the pose a body is drawn in into physics.** `ShuttleGrid` moves transforms and syncs them. Ragdoll bones are drawn between physics steps, so each carry pulled their joints apart and a limp body trembled and crept for up to 12 s (2026-12-25). Put anything drawn away from its physics pose back on `GridRider.Carrying`, and go on from `Carried`.
+- **A pose packet names only the axes that changed, and it may be lost.** A piece that came aboard in a lost one kept its world Z and heading on the deck, 7.6 m off, for good. `NetworkTransform.TryWriteServerChanged` (`SS3D patch`) sends the whole pose from a change of parent until the piece settles, and settles every networked object with all that changed, not its last packet again (`NetworkTransformPoseTests`).
 - **Loose furniture dies with the tile it is registered on**, not the one it stands on: clearing the plenum it was built on destroys it, also when it has flown off since.
 - **Despawn the map before the root:** use `ServerDespawn`. The tiles hang under the root.
 - **The chart is per peer** and is laid out anew as maps grow. Never send chart coordinates, and rewrite what you wrote when `TileChart.Version` moves.
@@ -62,7 +64,7 @@ A shuttle is a moving grid ([shuttles.md](../../design/shuttles.md) §2): one ne
 ## Tests
 
 - EditMode: `GridFrameTests` (frames, track, clock at 60 fps with poses in bursts), `GridDockingTests`, `MultipleTileMapsTests` (two maps at the same coordinates), `TileChartTests`, `GridDamageTests`, `Atmospherics/AtmosGridTests`, `Area/AreaGridTests`.
-- PlayMode: `Scenarios/ShuttleScenarios.cs`: a tiled shuttle docks, is walked through, undocks and is blown open.
+- PlayMode: `Scenarios/ShuttleScenarios.cs`: a tiled shuttle docks, is walked through, undocks and is blown open; a limp body comes to rest in flight, and one thrown off keeps the speed.
 - MPPM: `mppm:shuttle-grid` (`Systems/Testing/ShuttleGrid*.cs`): a remote rider, cargo, a body, hauled lockers and a bystander, with and without 150 ms of lag. The targets are in the plan. Run it after changing the clock, riders, cargo or furniture parenting.
 
 ## Depends on / Used by
