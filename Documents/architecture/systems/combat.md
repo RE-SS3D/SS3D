@@ -86,6 +86,7 @@ stamina drain), projectile travel, thrown-item damage.
 - `Assets/Scripts/SS3D/Systems/Combat/Interactions/MeleeWeaponItemExtension.cs` / `HandMeleeExtension.cs`
 - `Assets/Scripts/SS3D/Systems/Combat/MeleeWeaponProfile.cs` / `MeleeStructuralHitResolver.cs` / `MeleeRecoveryTracker.cs`
 - `Assets/Scripts/SS3D/Systems/Combat/SelfHit.cs` — whether a swing was clicked on one's own body, and where it lands
+- `Assets/Scripts/SS3D/Systems/Combat/HitClipLeadIn.cs` — where in each hit clip (melee, bullet, wall, blood) its blow is: they are played from there, since the files open with up to 0.28 s of near silence and sounded late (owner, 2026-12-25). A new or replaced hit clip needs its own row (`HitClipLeadInTests`)
 - `Assets/Scripts/SS3D/Systems/Combat/MeleeItemHit.cs` / `HitSquash.cs` — finding and launching the item a swing strikes; its squash on each client
 - `Assets/Scripts/SS3D/Systems/Combat/StunBaton.cs` / `StunBatonRules.cs` / `StunBatonVisuals.cs` / `IMeleeConnectModifier.cs` — the baton's cell, switch (the shared `ToggleInteraction`, whose `ToggleCallback` passes on who switched it), cost per stun and cooldown, and the connect-frame hook that turns its hit into a club hit
 - `Assets/Scripts/SS3D/Systems/Combat/Interactions/BatonStunInteraction.cs` — the Help-intent stun: the same charge and cooldown with no blow (`StunBatonRules.StunOnly`), shown by `HumanoidBodyStateMachine.ServerPlayLightSwing` (`AttackSwing` variant 3: half the overhead chop, played by the server, not predicted)

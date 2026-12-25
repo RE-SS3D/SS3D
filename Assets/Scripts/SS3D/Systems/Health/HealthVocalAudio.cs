@@ -70,13 +70,15 @@ namespace SS3D.Systems.Health
             if (HitSoundBody != body || HitSoundFrame != Time.frameCount)
             {
                 string[] flesh = Combat.CombatAudioTrackIds.FleshHit;
-                audio.PlayAudioSource(AudioType.Sfx, flesh[Random.Range(0, flesh.Length)], position, null, false, 0.75f, pitch);
+                string clip = flesh[Random.Range(0, flesh.Length)];
+                audio.PlayAudioSource(AudioType.Sfx, clip, position, null, false, 0.75f, pitch, startTime: Combat.HitClipLeadIn.Of(clip));
             }
 
             HitSoundBody = null;
 
             string bloodId = intensity >= 0.65f ? HealthAudioTrackIds.Splat : HealthAudioTrackIds.Blood1;
-            audio.PlayAudioSource(AudioType.Sfx, bloodId, position, null, false, 0.55f + (0.35f * intensity), pitch);
+            audio.PlayAudioSource(AudioType.Sfx, bloodId, position, null, false, 0.55f + (0.35f * intensity), pitch,
+                startTime: Combat.HitClipLeadIn.Of(bloodId));
         }
 
         /// <summary>A hard hit makes a conscious, animated body scream; the cooldown keeps it from repeating.</summary>

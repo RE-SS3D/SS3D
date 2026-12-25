@@ -85,7 +85,8 @@ namespace SS3D.Systems.Combat
         {
             if (SubSystems.TryGet(out AudioSubSystem audio))
             {
-                audio.PlayAudioSource(AudioType.Sfx, clipId, position, null, false, volume, Random.Range(0.92f, 1.08f));
+                audio.PlayAudioSource(AudioType.Sfx, clipId, position, null, false, volume, Random.Range(0.92f, 1.08f),
+                    startTime: HitClipLeadIn.Of(clipId));
             }
         }
     }
