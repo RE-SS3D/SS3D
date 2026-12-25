@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Linq;
 using System.Reflection;
 using FishNet;
 using FishNet.Object;
@@ -25,6 +26,7 @@ using SS3D.Systems.Networking;
 using SS3D.Systems.Shuttles;
 using SS3D.Systems.StructuralDamage;
 using SS3D.Systems.Tile;
+using SS3D.UI.MachineInterface;
 using UnityEngine;
 using UnityEngine.TestTools;
 
@@ -136,6 +138,7 @@ namespace SS3D.Tests
             Vector3 stays = across.Point;
             var acrossStep = new LongStep();
             acrossStep.Start(across, default);
+            GasAnalyzerSubject scanned = GasAnalyzerSubject.AirAt(Grid.Shown.PointToWorld(Vector3.zero));
             yield return Fly(new Vector3(6f, 0f, -3f), 120f, 4f);
             acrossStep.Update(across, default);
             Assert.AreEqual(1, acrossStep.Asked);
@@ -154,6 +157,8 @@ namespace SS3D.Tests
             float aboard = PressureAt(Aboard(0, 0));
             Assert.That(aboard, Is.GreaterThan(20f), "The hull holds air in flight");
             Assert.That(AirScanApp.ReadAt(Grid.Shown.PointToWorld(Vector3.zero)).Kpa, Is.EqualTo(aboard).Within(1f), "A PDA aboard reads the shuttle's air");
+            Assert.That(Kpa(scanned), Is.EqualTo(aboard).Within(1f), "and so does a gas analyzer");
+            Assert.That(Vector3.Distance(Vector3.zero, Grid.Shown.PointToLocal(scanned.Position)), Is.LessThan(0.01f), "whose spot goes with the deck");
             var damage = SubSystems.Get<StructuralDamageSubSystem>();
             for (int i = 0; i < 2; i++)
             {
@@ -213,6 +218,14 @@ namespace SS3D.Tests
                 new object[] { Grid.Shown.PointToWorld(new Vector3(-1f, 1f, 0f)), Grid.Shown.DirectionToWorld(Vector3.right) });
             Assert.That(KelvinAt(Aboard(1, 0)), Is.LessThan(300f), "The spray cools the tile ahead on the turned deck");
             Assert.That(KelvinAt(Station(1, 0)), Is.GreaterThan(390f), "and not the station's of the same coordinates");
+
+            Place("AtmosPipesSurface", -1, 1);
+            AtmosSubSystem atmos = SubSystems.Get<AtmosSubSystem>();
+            PlacedTileObject pipe = Grid.GetComponentsInChildren<PlacedTileObject>().Single(placed => AtmosPipeConnectivity.IsGasPipeLayer(placed.Layer));
+            yield return WaitFor(() => atmos.PipeRegistry.TryFillNetwork(GasPipeSegmentKey.From(pipe), AtmosGasMix.Pure(AtmosConstants.Nitrogen), 300f),
+                "the pipe has a line", 3f);
+            Assert.That(Kpa(GasAnalyzerSubject.Of(pipe.GetComponentInChildren<IInteractionTarget>())), Is.EqualTo(300f).Within(3f),
+                "A gas analyzer finds the line of a pipe aboard");
 
             // Dragged aboard, a canister is the station's still, but fastens to the port under it.
             Place("AtmosConnectorPort", 0, 0);
@@ -310,7 +323,7 @@ namespace SS3D.Tests
             Place(AssemblyNames.PacManGenerator, 0, 0);
             Assert.IsTrue(Tiles.CurrentMap.PlaceTileObject((TileObjectSo)Tiles.GetAsset(AssemblyNames.PacManGenerator), Vector3.zero, Direction.North,
                 true, false, false, out GameObject ashore));
-            FuelPowerGenerator aboard = Hull.GetComponentInChildren<FuelPowerGenerator>();
+            FuelPowerGenerator aboard = Grid.GetComponentInChildren<FuelPowerGenerator>();
             yield return Hold(0.5f);
 
             typeof(FuelPowerGenerator).GetMethod("BlowUp", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(aboard, null);
@@ -323,6 +336,13 @@ namespace SS3D.Tests
 
         private static bool Damaged(TileCoord tile) =>
             !SubSystems.Get<StructuralDamageSubSystem>().Service.TryGetIntegrity(tile, out _, out float left, out float max) || left < max;
+
+        private static float Kpa(GasAnalyzerSubject subject)
+        {
+            GasAnalyzerInterfaceSnapshot reading = default;
+            subject.Read(ref reading);
+            return reading.Reading.PressureKpa;
+        }
 
         private static NetworkObject Floor(TileMap map)
         {
