@@ -28,6 +28,15 @@ namespace EditorTests
             Assert.That(JumpsIn(probe, Scenarios().First(script => script.Name == scenario), framesPerSecond), Is.Empty);
         }
 
+        // Guards: a variation that jumps failing only the runs that happen to draw it (PR 2024): 30 punches, each different
+        [Test]
+        public void Punch_NeverJumps_HoweverItVaries([Values(0.6f, 0.7f, 0.8f)] float distance, [Values(60f, 144f)] float framesPerSecond)
+        {
+            using ProceduralBodyProbe probe = new();
+            Script punches = Standing("Punches", 45f, time => Acting(time, ProceduralAction.Swing, 0, new Vector3(0.1f, 1.3f, distance)));
+            Assert.That(JumpsIn(probe, punches, framesPerSecond), Is.Empty);
+        }
+
         /// <summary>The jumps of a run after its warm-up: when, which point, how far.</summary>
         internal static string JumpsIn(ProceduralBodyProbe probe, Script script, float framesPerSecond)
         {

@@ -14,6 +14,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>The most the punch's aim turns the fist from the wrist the swing gives it, degrees.</summary>
         private const float MaxFistWristTurn = 30f;
 
+        /// <summary>How fast the bow a punch needs may change, degrees per second.</summary>
+        private const float MaxBowRate = 480f;
+
         // At contact, in the frame of the bone the swinging arm hangs from: the striking end and the shoulder. A swing moves only
         // its arm, so that bone is where the body's own pose puts it, and the contact holds however the torso turns.
         private Vector3 _strikeTipInAnchor;
@@ -21,6 +24,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private Vector3 _tipInHand;
         private bool _hasStrikeTip;
         private Vector3 _lunge;
+        // The bow the punch leans with, degrees; NaN before its first frame.
+        private float _bow = float.NaN;
         private int _lungeFrame = -1;
 
         /// <summary>How far this frame's punch carried the hips toward its target, world; the camera does not follow it.</summary>
@@ -65,6 +70,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _strikeTipInAnchor = toAnchor * (arm.End.TransformPoint(_tipInHand) - anchor.position);
             _shoulderInAnchor = toAnchor * (arm.Upper.position - anchor.position);
             _hasStrikeTip = true;
+            _bow = float.NaN;
         }
 
         /// <summary>
@@ -72,7 +78,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// follow-through (a punch's by the time its take is back at rest). A weapon's hand keeps its turn, so the held weapon
         /// moves with it; a punch is put on the target (<see cref="Punch"/>).
         /// </summary>
-        public void Apply(ProceduralFrame frame, ActionPlayer actions)
+        public void Apply(ProceduralFrame frame, ActionPlayer actions, float dt)
         {
             PreparedAction action = actions.Current;
             ProceduralBodySettings body = frame.Body;
@@ -102,7 +108,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             Vector3 offset = frame.Combat.ActionTarget - (anchor.position + (anchor.rotation * _strikeTipInAnchor));
             if (actions.IsPunch)
             {
-                Punch(frame, actions, arm, anchor, offset, weight);
+                Punch(frame, actions, arm, anchor, offset, weight, dt);
                 return;
             }
 
@@ -141,7 +147,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// each frame, they were nothing until it outran the arm and then came all at once, a frame before the strike. The fist turns
         /// from the take's line onto the punch's, and the punch's variation turns the elbow about that line and rolls the fist.
         /// </summary>
-        private void Punch(ProceduralFrame frame, ActionPlayer actions, TwoBoneChain arm, Transform anchor, Vector3 offset, float weight)
+        private void Punch(ProceduralFrame frame, ActionPlayer actions, TwoBoneChain arm, Transform anchor, Vector3 offset, float weight,
+            float dt)
         {
             ProceduralBodySettings body = frame.Body;
             PunchVariation variation = actions.Punch;
@@ -160,7 +167,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             Vector3 goal = goalTip - (turn * tipOffWrist);
             float armReach = arm.Length * ReachSolver.ReachArmExtension;
             Vector3 strikeGoal = target - (Quaternion.AngleAxis(variation.FistRoll, along) * ontoLine * tipOffWrist);
-            LungeToward(frame, arm, strikeGoal, armReach, weight);
+            LungeToward(frame, arm, strikeGoal, armReach, weight, dt);
 
             Quaternion wrist = hand.localRotation;
             // Shifted from the pose the swing left: solving it afresh lays the upper arm on a pole and rolls it over.
@@ -177,12 +184,17 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <paramref name="weight"/> of the bow and the crouch that bring <paramref name="goal"/> within reach. The crouch is what
         /// the whole bow leaves, so the two add up to the reach at full weight.
         /// </summary>
-        private void LungeToward(ProceduralFrame frame, TwoBoneChain arm, Vector3 goal, float armReach, float weight)
+        private void LungeToward(ProceduralFrame frame, TwoBoneChain arm, Vector3 goal, float armReach, float weight, float dt)
         {
             Transform spine = frame.Rig.Spine;
             Quaternion upright = spine.rotation;
-            BowToward(frame, arm, goal, armReach, frame.Body.MaxPunchLean);
-            Quaternion bowed = spine.rotation;
+            Vector3 heading = goal - spine.position;
+            heading.y = 0f;
+            Vector3 axis = Vector3.Cross(Vector3.up, heading.sqrMagnitude > 1e-4f ? heading.normalized : frame.Root.forward);
+            float needed = BowToward(spine.position, arm.Upper.position, axis, goal, armReach, frame.Body.MaxPunchLean);
+            // At arm's length the bow needed goes from all of it to none as the take brings the shoulder forward, within a frame.
+            _bow = float.IsNaN(_bow) ? needed : Mathf.MoveTowards(_bow, needed, MaxBowRate * dt);
+            Quaternion bowed = spine.rotation = Quaternion.AngleAxis(_bow, axis) * upright;
             // Seated, the hips are the seat's.
             Vector3 sink = frame.State.Seated ? Vector3.zero : ReachSolver.MissingReach(arm, goal, armReach, frame.Body.MaxPunchCrouch);
             spine.rotation = Quaternion.Slerp(upright, bowed, weight);
@@ -192,24 +204,19 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         }
 
         /// <summary>
-        /// Bows the torso forward from the spine, about the level line across the way to <paramref name="goal"/>, by the least
-        /// that brings the shoulder within <paramref name="armReach"/> of it, up to <paramref name="maxDegrees"/>; when no bow in
-        /// that range reaches, by the bow that brings the shoulder nearest. A goal that bowing brings no nearer (above the
-        /// shoulder) bows nothing.
+        /// The degrees the torso bows forward at <paramref name="pivot"/>, the spine, about <paramref name="axis"/>, the level line
+        /// across the way to <paramref name="goal"/>: the least that bring the shoulder within <paramref name="armReach"/> of it, up
+        /// to <paramref name="maxDegrees"/>; when no bow in that range reaches, those that bring the shoulder nearest. None for a
+        /// goal that bowing brings no nearer (above the shoulder).
         /// </summary>
-        private static void BowToward(ProceduralFrame frame, TwoBoneChain arm, Vector3 goal, float armReach, float maxDegrees)
+        private static float BowToward(Vector3 pivot, Vector3 upper, Vector3 axis, Vector3 goal, float armReach, float maxDegrees)
         {
-            Transform spine = frame.Rig.Spine;
-            Vector3 pivot = spine.position;
-            Vector3 shoulder = arm.Upper.position - pivot;
-            if (maxDegrees <= 0.01f || Vector3.Distance(arm.Upper.position, goal) <= armReach)
+            Vector3 shoulder = upper - pivot;
+            if (maxDegrees <= 0.01f || Vector3.Distance(upper, goal) <= armReach)
             {
-                return;
+                return 0f;
             }
 
-            Vector3 heading = goal - pivot;
-            heading.y = 0f;
-            Vector3 axis = Vector3.Cross(Vector3.up, heading.sqrMagnitude > 1e-4f ? heading.normalized : frame.Root.forward);
             float DistanceAt(float degrees) => Vector3.Distance(pivot + (Quaternion.AngleAxis(degrees, axis) * shoulder), goal);
 
             // The shoulder sweeps an arc, so its distance falls to one nearest bow and rises after it.
@@ -252,10 +259,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 bow = high;
             }
 
-            if (bow > 0.01f)
-            {
-                spine.rotation = Quaternion.AngleAxis(bow, axis) * spine.rotation;
-            }
+            return bow > 0.01f ? bow : 0f;
         }
 
         /// <summary>The bone the swinging arm hangs from (above its shoulder), or the root.</summary>

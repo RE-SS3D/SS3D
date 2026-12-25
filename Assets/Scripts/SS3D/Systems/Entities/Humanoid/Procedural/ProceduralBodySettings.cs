@@ -308,8 +308,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             + "(the game's look-at body weight during a swing); the head keeps looking.")]
         public float SwingAimStepAsideRate = 6f;
         [Tooltip("An empty hand's punch plays its follow-through (after the strike) this many times faster than the take, so the "
-            + "fist snaps back (the owner, 2026-12-08: \"speed the punching up\"). Its windup already matches the fists'.")]
-        public float PunchFollowThroughRate = 2f;
+            + "fist snaps back (the owner, 2026-12-08: \"speed the punching up\"). Its windup already matches the fists'. Near 2 the "
+            + "torso springs back up in a frame after a punch it bowed for.")]
+        public float PunchFollowThroughRate = 1.7f;
         [Tooltip("A held weapon's swing plays its follow-through (after the strike) this many times faster than the take.")]
         public float SwingFollowThroughRate = 3f;
         [Tooltip("A swing or punch that strikes something holds still at its contact this long, seconds, so the blow reads as "

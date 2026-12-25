@@ -213,6 +213,7 @@ namespace EditorTests
         public void ActionClock_ASwingHasBlendedInByItsStrike()
         {
             Assert.That(ActionClock.SwingBlendIn(0.1f, 0.06f), Is.LessThan(0.06f));
+            Assert.That(ActionClock.SwingBlendIn(0.1f, 0.06f, punch: true), Is.EqualTo(0.06f).Within(1e-5f));
             Assert.That(ActionClock.SwingBlendIn(0.1f, 0.35f), Is.EqualTo(0.1f).Within(1e-5f), "A slow swing keeps its take's.");
         }
 

@@ -50,9 +50,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
         /// <summary>
         /// Seconds a swing blends in over: its take's <paramref name="blendIn"/>, cut short so the whole blow shows as it lands,
-        /// <paramref name="strikeSeconds"/> in.
+        /// <paramref name="strikeSeconds"/> in. A <paramref name="punch"/> takes all of its short windup: blended in sooner, the
+        /// hips it throws forward stop with a jerk.
         /// </summary>
-        public static float SwingBlendIn(float blendIn, float strikeSeconds) => Mathf.Min(blendIn, strikeSeconds * 0.8f);
+        public static float SwingBlendIn(float blendIn, float strikeSeconds, bool punch = false) =>
+            Mathf.Min(blendIn, punch ? strikeSeconds : strikeSeconds * 0.8f);
 
         /// <summary>
         /// The action time after <paramref name="deltaTime"/> real seconds from <paramref name="time"/>: at

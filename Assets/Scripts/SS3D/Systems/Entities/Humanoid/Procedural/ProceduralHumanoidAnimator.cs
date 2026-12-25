@@ -577,7 +577,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _actions.Throw.Apply(_frame);
             if (!TargetPullOff)
             {
-                _actions.Strike.Apply(_frame, _actions);
+                _actions.Strike.Apply(_frame, _actions, dt);
             }
 
             _actions.ApplyWholeBody(_frame, reach: !TargetPullOff);

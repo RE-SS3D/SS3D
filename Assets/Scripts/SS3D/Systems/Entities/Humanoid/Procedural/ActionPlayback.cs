@@ -133,7 +133,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             PassMarks(action);
 
             // A floor bend has the whole body to bring down, and longer until its contact.
-            float blendIn = _swings && action.HasMark ? ActionClock.SwingBlendIn(source.BlendInSeconds, action.Mark / WindupRate)
+            float blendIn = _swings && action.HasMark ? ActionClock.SwingBlendIn(source.BlendInSeconds, action.Mark / WindupRate, IsPunch)
                 : !_reaches ? source.BlendInSeconds
                 : ActionClock.ReachBlendIn(source.BlendInSeconds * (action.WholeBody ? 1.5f : 1f), action.Mark / WindupRate);
             _blendInLeft = Mathf.MoveTowards(_blendInLeft, 0f, dt / Mathf.Max(0.001f, blendIn));
