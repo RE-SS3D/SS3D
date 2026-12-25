@@ -46,6 +46,9 @@ namespace SS3D.Systems.Tile.Editor
             return changed;
         }
 
+        /// <summary>Rebuilds one wall prefab's sight blocker if it no longer matches its mesh.</summary>
+        public static bool SetupWall(string path) => Apply(path, SetupWall);
+
         /// <summary>One line per prefab whose occluders differ from what the recipe would build; empty when current.</summary>
         public static List<string> Drift()
         {
@@ -82,12 +85,12 @@ namespace SS3D.Systems.Tile.Editor
         }
 
         /// <summary>Half the wall's thickness across its straight mesh at eye height.</summary>
-        public static float HalfThickness(Mesh straight)
+        public static float HalfThickness(Mesh straight, float heightScale = 1f)
         {
             Vector3[] vertices = straight.vertices;
             int[] triangles = straight.triangles;
             float half = 0f;
-            float y = VisionOccluder.EyeHeight;
+            float y = VisionOccluder.EyeHeight / heightScale;
             for (int t = 0; t < triangles.Length; t += 3)
             {
                 for (int k = 0; k < 3; k++)
@@ -199,7 +202,9 @@ namespace SS3D.Systems.Tile.Editor
                 return false;
             }
 
-            shape = new WallShape(HalfThickness(straight), straight.bounds.max.y);
+            // A girder's shapes are scaled down to wall height on the prefab (GirderStageRecipe).
+            float heightScale = source == root.transform ? 1f : source.localScale.y;
+            shape = new WallShape(HalfThickness(straight, heightScale), straight.bounds.max.y * heightScale);
             problem = null;
             return shape.Half > 0f;
         }

@@ -31,6 +31,12 @@ namespace SS3D.Systems.Tile
         public byte BlockedEdges;
 
         /// <summary>
+        /// The sides a standing glass pane closes to anyone walking or flying, same bits (<see cref="GlassPaneRules"/>).
+        /// A cracked pane still stands here but lets air through, so it is missing from <see cref="BlockedEdges"/>.
+        /// </summary>
+        public byte PaneEdges;
+
+        /// <summary>
         /// Share of radiation the tile stops, 1 − /tg/'s <c>rad_insulation</c> (walls 0.3, reinforced 0.4, windows
         /// 0.1, reinforced windows 0.2, shut doors 0.3, girders 0.1). Stored as absorption so an empty cell's default
         /// lets everything through.
@@ -44,8 +50,8 @@ namespace SS3D.Systems.Tile
         public readonly bool IsShutDoor => IsDoor && BlockedEdges != 0;
 
         /// <summary>
-        /// Nobody walks through it: a wall, girder, window or empty window frame, or a shut door. The one "can a person pass this
-        /// tile" test; solid furniture is <see cref="BlocksWalker"/>, and a creature that flies may pass an empty frame
+        /// Nobody walks through it: a wall, girder, window or empty window frame, or a shut door. The one test for
+        /// whole tiles: a glass pane closes one side of an open tile, which <see cref="TileCrossing"/> answers. Solid furniture is <see cref="BlocksWalker"/>, and a creature that flies may pass an empty frame
         /// (<c>NavWalkability</c>).
         /// </summary>
         public readonly bool IsBarrier => HasWall || IsShutDoor;

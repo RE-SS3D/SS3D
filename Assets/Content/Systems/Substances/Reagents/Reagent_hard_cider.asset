@@ -25,6 +25,11 @@ MonoBehaviour:
   _overdoseThresholdMl: 1000
   _bodyEffects: []
   _alcoholStrength: 25
+  _clearsWithoutLiver: 0
+  _holdsCritical: 0
+  _painkillerFromMl: 0
+  _sedationMl: 0
+  _tripMl: 0
   _solidHeatCapacity: 38
   _liquidHeatCapacity: 75.3
   _gasHeatCapacity: 33.6

@@ -158,6 +158,16 @@ namespace SS3D.Systems.Assembly
         public const string ChemicalDispenserBoardDescKey = "items.parts.circuit_boards.chemical_dispenser.desc";
         public const string ChemicalDispenserBoardDesc = "A machine circuit board for building a chem dispenser.";
 
+        public const string ChemicalHeaterBoardNameKey = "items.parts.circuit_boards.chemical_heater.name";
+        public const string ChemicalHeaterBoardName = "Chemical heater circuit board";
+        public const string ChemicalHeaterBoardDescKey = "items.parts.circuit_boards.chemical_heater.desc";
+        public const string ChemicalHeaterBoardDesc = "A machine circuit board for building a chemical heater.";
+
+        public const string ChemMasterBoardNameKey = "items.parts.circuit_boards.chem_master.name";
+        public const string ChemMasterBoardName = "ChemMaster circuit board";
+        public const string ChemMasterBoardDescKey = "items.parts.circuit_boards.chem_master.desc";
+        public const string ChemMasterBoardDesc = "A machine circuit board for building a ChemMaster.";
+
         public const string CryotubeBoardNameKey = "items.parts.circuit_boards.cryotube.name";
         public const string CryotubeBoardName = "Cryotube circuit board";
         public const string CryotubeBoardDescKey = "items.parts.circuit_boards.cryotube.desc";
@@ -244,6 +254,10 @@ namespace SS3D.Systems.Assembly
             (SodaDispenserBoardDescKey, SodaDispenserBoardDesc),
             (ChemicalDispenserBoardNameKey, ChemicalDispenserBoardName),
             (ChemicalDispenserBoardDescKey, ChemicalDispenserBoardDesc),
+            (ChemicalHeaterBoardNameKey, ChemicalHeaterBoardName),
+            (ChemicalHeaterBoardDescKey, ChemicalHeaterBoardDesc),
+            (ChemMasterBoardNameKey, ChemMasterBoardName),
+            (ChemMasterBoardDescKey, ChemMasterBoardDesc),
             (CryotubeBoardNameKey, CryotubeBoardName),
             (CryotubeBoardDescKey, CryotubeBoardDesc),
             (SleeperBoardNameKey, SleeperBoardName),

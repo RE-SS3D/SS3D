@@ -1,0 +1,172 @@
+/*
+ * What a computer's screen has instead of a PDA's (UI bible, gameplay "pda-os"): a desktop, a mouse, smaller lines, and
+ * programs that fill their window. Loaded after ComputerScreen.uss; the colours and sizes are the theme's.
+ */
+
+/* ── The desktop ── */
+.pda-desktop { flex-grow: 1; margin: 18px; }
+.pda-app.pda-app--small { width: 16.66%; height: 20%; padding-top: 4px; }
+.pda-app--small .pda-app__picture { width: 47px; height: 47px; }
+.pda .pda-app--small .pda-app__name { height: 24px; padding: 0 5px; font-size: var(--pda-type-label); }
+.pda-app--small .pda-app__news { right: -3px; top: -3px; width: 15px; height: 15px; border-width: 2px; border-radius: 8px; }
+.pda-app--small.is-on { background-color: var(--pda-picked); }
+.pda .pda-app--small.is-on .pda-app__name { background-color: var(--pda-ink); color: var(--pda-bg); }
+.pda-app--small.is-touched .pda-app__icon { -unity-background-image-tint-color: var(--pda-icon); }
+.pda-app--small.is-touched .pda-app__glow { display: flex; }
+
+/* ── Windows ── */
+.pda--mouse .pda-window__title { height: 34px; }
+.pda.pda--mouse .pda-window__name { font-size: var(--pda-type-title); }
+.pda-window__close { flex-shrink: 0; width: 24px; height: 22px; padding: 3px; border-width: 1px; border-color: var(--pda-bg); }
+.pda-window__cross { flex-grow: 1; -unity-background-image-tint-color: var(--pda-bg); }
+.pda-window__close.is-touched { background-color: var(--pda-bg); }
+.pda-window__close.is-touched .pda-window__cross { -unity-background-image-tint-color: var(--pda-ink); }
+.pda--mouse .pda-window--settings { flex-grow: 0; align-self: center; width: 540px; height: 436px; margin: auto; }
+.pda--mouse .pda-window--settings, .pda--mouse .pda-window--notes, .pda--mouse .pda-window--messaging, .pda--mouse .pda-window--hub, .pda--mouse .pda-window--manifest { background-color: var(--pda-bg); }
+.pda-program { padding: 6px; }
+
+/* With a menu bar the page is built from the bottom up: what comes last is drawn on top, and an open menu hangs over the page. */
+.pda-program--menus { flex-direction: column-reverse; }
+.pda-window--settings .pda-program { padding: 10px; }
+
+/* ── The PDA's lines, smaller ── */
+.pda--mouse .pda-row, .pda--mouse .pda-fact { height: 38px; padding: 0 12px; }
+.pda--mouse .pda-fact--crew { height: 30px; }
+.pda--mouse .pda-head { height: 26px; padding: 0 12px; }
+.pda--mouse .pda-row__icon { width: 22px; height: 22px; margin-right: 10px; }
+.pda--mouse .pda-row__more { width: 16px; height: 16px; }
+.pda.pda--mouse .pda-fact__name { width: 110px; }
+.pda.pda--mouse .pda-fact__name--long { width: 160px; }
+.pda.pda--mouse .pda-fact__figure { width: 70px; }
+.pda--mouse .pda-tick { width: 18px; height: 18px; margin-right: 10px; border-width: 1px; }
+.pda--mouse .pda-tick__mark { width: 10px; height: 10px; }
+.pda--mouse .pda-gauge { height: 14px; }
+.pda--mouse .pda-push { height: 34px; min-width: 96px; }
+.pda--mouse .pda-ends { min-height: 34px; }
+.pda-ends--right { justify-content: flex-end; }
+.pda-ends--right > .pda-push { margin-left: 8px; }
+.pda--mouse .pda-push:disabled { opacity: 0.4; }
+.pda--mouse .pda-asked, .pda--mouse .pda-compose { height: 38px; }
+.pda--mouse .pda-compose > .pda-push { height: 38px; min-width: 78px; }
+.pda.pda--mouse .pda-field .unity-base-text-field__input { padding: 6px 10px; }
+
+/* ── A list's scrollbar ── */
+.pda--mouse .pda-list.is-long > .pda-scroll { display: flex; position: absolute; right: 0; top: 0; bottom: 0; width: 12px; background-color: var(--pda-head); }
+.pda--mouse .pda-list.is-long > .pda-list__content { margin-right: 12px; }
+.pda-scroll__thumb { position: absolute; left: 2px; right: 2px; min-height: 16px; background-color: var(--pda-ink); }
+
+/* ── Tabs, and the sheet under them ── */
+.pda-tabs { flex-direction: row; align-items: flex-end; flex-shrink: 0; height: 32px; padding-left: 4px; }
+.pda-tab { height: 28px; margin-right: -1px; padding: 0 14px; justify-content: center; border-width: 1px; border-bottom-width: 0; border-color: var(--pda-line); border-top-left-radius: 4px; border-top-right-radius: 4px; background-color: var(--pda-bg); }
+.pda-tab.is-on { height: 32px; }
+.pda .pda-tab Label { font-size: var(--pda-type-row); color: var(--pda-dim); }
+.pda .pda-tab.is-on Label { color: var(--pda-live); }
+.pda-sheet { flex-grow: 1; flex-basis: 0; padding: 12px; border-width: 1px; border-color: var(--pda-line); }
+.pda-sheet--across { flex-direction: row; align-items: center; }
+
+/* ── Lists to pick from, and tables ── */
+.pda-items { border-width: 1px; border-color: var(--pda-line); background-color: var(--pda-field); }
+.pda-item, .pda-table__line { flex-direction: row; align-items: center; flex-shrink: 0; height: 28px; padding: 0 8px; }
+.pda .pda-item Label, .pda .pda-table__line Label { font-size: var(--pda-type-row); }
+.pda .pda-item.is-dim Label { color: var(--pda-dim); }
+.pda-item.is-on, .pda-item.is-touched { background-color: var(--pda-ink); }
+.pda .pda-item.is-on Label, .pda .pda-item.is-touched Label { color: var(--pda-bg); }
+.pda-item.is-on .pda-icon, .pda-item.is-touched .pda-icon { -unity-background-image-tint-color: var(--pda-bg); }
+.pda-item:disabled { opacity: 0.4; }
+.pda-table { flex-grow: 1; flex-basis: 0; border-width: 1px; border-color: var(--pda-line); background-color: var(--pda-field); }
+.pda-table__head { flex-direction: row; align-items: center; flex-shrink: 0; height: 28px; padding: 0 8px; border-bottom-width: 1px; border-bottom-color: var(--pda-line); background-color: var(--pda-head); }
+.pda .pda-table__head Label { font-size: var(--pda-type-now); }
+.pda-table__head > .pda-push { height: 24px; min-width: 120px; margin-right: -6px; }
+.pda-table__sort { flex-grow: 1; flex-basis: 0; flex-direction: row; align-items: center; height: 100%; }
+.pda-table__sort.is-touched { background-color: var(--pda-card); }
+.pda-table__down { width: 14px; height: 14px; margin-right: 8px; }
+.pda .pda-cell { flex-grow: 1; flex-basis: 0; overflow: hidden; text-overflow: ellipsis; margin-right: 8px; }
+.pda .pda-cell--mark { flex-grow: 0; flex-shrink: 0; flex-basis: auto; width: 20px; height: 20px; margin-right: 8px; }
+.pda .pda-cell--name { flex-grow: 0; flex-shrink: 0; flex-basis: auto; width: 170px; }
+.pda .pda-cell--time, .pda .pda-cell--size { flex-grow: 0; flex-shrink: 0; flex-basis: auto; width: 60px; margin-right: 0; -unity-text-align: middle-right; }
+.pda .pda-cell--state { flex-grow: 0; flex-shrink: 0; flex-basis: auto; width: 150px; margin-right: 0; padding-left: 14px; }
+
+.pda-group { flex-grow: 1; padding: 18px 12px 12px 12px; border-width: 1px; border-color: var(--pda-line); }
+.pda .pda-group__name { position: absolute; left: 8px; top: -11px; padding: 0 5px; background-color: var(--pda-bg); font-size: var(--pda-type-row); }
+
+/* ── The bottom line ── */
+.pda-status { flex-direction: row; flex-shrink: 0; margin-top: 6px; }
+.pda .pda-status__cell { flex-grow: 1; flex-basis: 0; height: 24px; padding: 0 8px; margin-right: 4px; border-width: 1px; border-color: var(--pda-line); font-size: var(--pda-type-now); color: var(--pda-dim); }
+.pda .pda-status__cell.is-last { margin-right: 0; }
+.pda .pda-status__cell Label { font-size: var(--pda-type-now); color: var(--pda-dim); }
+.pda-room { flex-direction: row; align-items: center; }
+.pda-room > .pda-gauge { flex-grow: 1; margin-right: 8px; }
+
+/* ── Menus ── */
+.pda-menus { flex-direction: row; flex-shrink: 0; height: 28px; margin-bottom: 4px; }
+.pda-menus > .pda-push { height: 26px; min-width: 80px; }
+.pda-menu__name { height: 26px; padding: 0 10px; justify-content: center; }
+.pda .pda-menu__name Label { font-size: var(--pda-type-row); }
+.pda-menu.is-open > .pda-menu__name { background-color: var(--pda-ink); }
+.pda .pda-menu.is-open > .pda-menu__name Label { color: var(--pda-bg); }
+.pda-menu__list { position: absolute; left: 0; top: 26px; width: 300px; padding: 4px; border-width: 1px; border-color: var(--pda-ink); background-color: var(--pda-bg); }
+.pda-menu__list > .pda-item { height: 24px; }
+.pda .pda-menu__list Label { flex-shrink: 1; overflow: hidden; text-overflow: ellipsis; }
+.pda-menu__tick { flex-shrink: 0; width: 16px; height: 16px; margin-right: 6px; opacity: 0; }
+.is-ticked > .pda-menu__tick { opacity: 1; }
+.pda-menu__rule { height: 1px; margin: 4px 2px; background-color: var(--pda-line); }
+
+/* ── Messaging ── */
+.pda-mail { flex-shrink: 0; height: 146px; margin-bottom: 6px; }
+.pda-mail__pane { flex-grow: 1; flex-basis: 0; border-width: 1px; border-color: var(--pda-line); }
+.pda-mail__pane.is-empty > * { display: none; }
+.pda-mail__from { flex-direction: row; align-items: center; flex-shrink: 0; height: 30px; padding: 0 10px; background-color: var(--pda-head); }
+.pda .pda-mail__who { margin-right: 12px; font-size: var(--pda-type-row); }
+.pda .pda-mail__job { font-size: var(--pda-type-now); color: var(--pda-dim); }
+.pda-mail__thread { flex-grow: 1; flex-basis: 0; padding: 8px 10px; }
+.pda--mouse .pda-line { flex-direction: row; margin-bottom: 6px; }
+.pda--mouse .pda-line.is-mine { flex-direction: row-reverse; align-items: flex-start; }
+.pda.pda--mouse .pda-line__time { margin-top: 2px; margin-right: 10px; }
+.pda.pda--mouse .pda-line.is-mine .pda-line__time { margin-right: 0; margin-left: 10px; }
+.pda.pda--mouse .pda-line__words { flex-shrink: 1; }
+
+/* ── Settings ── */
+.pda-monitor { flex-shrink: 0; align-items: center; margin-right: 20px; }
+.pda-monitor__case { width: 250px; height: 194px; padding: 12px 12px 20px 12px; border-width: 1px; border-color: var(--pda-line); border-radius: 8px; background-color: var(--pda-card); }
+.pda-monitor__glass { flex-grow: 1; }
+.pda-monitor__glass > .pda-mini { flex-grow: 1; width: auto; height: auto; }
+.pda-monitor__glass .pda-mini__icon { width: 20px; height: 20px; }
+.pda-monitor__neck { width: 70px; height: 12px; background-color: var(--pda-head); }
+.pda-monitor__foot { width: 130px; height: 9px; border-top-left-radius: 4px; border-top-right-radius: 4px; background-color: var(--pda-card); }
+.pda-sheet--across > .pda-group { align-self: stretch; }
+.pda-group > .pda-row { padding: 0; border-bottom-width: 0; }
+.pda-system__icon { flex-shrink: 0; width: 110px; height: 110px; margin-right: 24px; -unity-background-image-tint-color: var(--pda-ink); }
+.pda-system__facts { flex-grow: 1; flex-basis: 0; }
+.pda-system__facts > .pda-fact { padding: 0; }
+.pda.pda--mouse .pda-system__facts .pda-fact__name { width: 80px; }
+.pda-sheet--card { flex-direction: row; padding: 12px; }
+.pda-sheet--card > .pda-slot { flex-direction: column; }
+.pda-sheet--card > .pda-slot > .pda-push { margin: 16px 0 0 0; }
+.pda-sheet--card .pda-card { width: 270px; height: 150px; }
+.pda-sheet--card > .pda-access { width: 190px; height: auto; margin-left: 12px; border-width: 1px; border-color: var(--pda-line); }
+.pda-sheet--card .pda-level { width: 100%; height: 28px; }
+.pda-sheet--card .pda-level__key { width: 18px; height: 18px; }
+
+/* ── The Software Hub ── */
+.pda-install__lists { flex-direction: row; flex-grow: 1; flex-basis: 0; }
+.pda-install__kinds { flex-grow: 0; flex-basis: auto; width: 200px; margin-right: 10px; }
+.pda-install__app { flex-direction: row; align-items: center; flex-shrink: 0; height: 96px; margin-top: 8px; }
+.pda-install__icon { flex-shrink: 0; width: 56px; height: 56px; margin-right: 14px; -unity-background-image-tint-color: var(--pda-ink); }
+.pda-install__words { flex-grow: 1; flex-basis: 0; }
+.pda .pda-install__name { font-size: var(--pda-type-title); }
+.pda .pda-install__text { white-space: normal; font-size: var(--pda-type-row); }
+.pda .pda-install__words .pda-about__note { margin-top: 2px; font-size: var(--pda-type-now); }
+.pda-install__words > .pda-gauge { width: 200px; }
+.pda-install__end { flex-shrink: 0; }
+.pda-install__end > .pda-push { height: 28px; min-width: 150px; margin: 2px 0 2px 12px; }
+
+/* ── Retro: raised plates and sunken fields ── */
+.pda-theme--retro .pda-window__close, .pda-theme--retro .pda-tab, .pda-theme--retro .pda-table__head, .pda-theme--retro .pda-menu__list, .pda-theme--retro .pda-mail__from { border-width: 2px; border-left-color: var(--pda-plate-lit); border-top-color: var(--pda-plate-lit); border-right-color: var(--pda-line); border-bottom-color: var(--pda-line); background-color: var(--pda-plate); }
+.pda-theme--retro .pda-tab { border-bottom-width: 0; }
+.pda.pda-theme--retro .pda-window__cross { -unity-background-image-tint-color: var(--pda-live); }
+.pda-theme--retro .pda-items, .pda-theme--retro .pda-table, .pda-theme--retro .pda-mail__pane, .pda-theme--retro .pda-status__cell { border-width: 2px; border-left-color: var(--pda-line); border-top-color: var(--pda-line); border-right-color: var(--pda-plate-lit); border-bottom-color: var(--pda-plate-lit); }
+.pda-theme--retro .pda-items, .pda-theme--retro .pda-table { background-color: var(--pda-field); }
+.pda-theme--retro .pda-scroll { background-color: var(--pda-head); }
+.pda-theme--retro .pda-scroll__thumb { left: 0; right: 0; border-width: 2px; border-left-color: var(--pda-plate-lit); border-top-color: var(--pda-plate-lit); border-right-color: var(--pda-line); border-bottom-color: var(--pda-line); background-color: var(--pda-plate); }
+.pda.pda-theme--retro .pda-app--small.is-on .pda-app__name { color: var(--pda-plate-lit); }
+.pda.pda-theme--retro .pda-item.is-on Label, .pda.pda-theme--retro .pda-item.is-touched Label { color: var(--pda-plate-lit); }

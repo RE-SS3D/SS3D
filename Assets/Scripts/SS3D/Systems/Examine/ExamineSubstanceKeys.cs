@@ -62,6 +62,9 @@ namespace SS3D.Systems.Examine
         public const string ColorPurple = "examine.substance.color.purple";
         public const string ColorPurpleFallback = "purple";
 
+        public const string Labelled = "examine.substance.labelled";
+        public const string LabelledFallback = "Labelled “{0}”.";
+
         /// <summary>Every key with its English text, for the table seed.</summary>
         public static readonly (string Key, string English)[] All =
         {
@@ -69,6 +72,7 @@ namespace SS3D.Systems.Examine
             (FillSplash, FillSplashFallback), (FillQuarter, FillQuarterFallback), (FillHalf, FillHalfFallback),
             (FillThreeQuarters, FillThreeQuartersFallback), (FillNearlyFull, FillNearlyFullFallback), (FillFull, FillFullFallback),
             (PoursAtATime, PoursAtATimeFallback),
+            (Labelled, LabelledFallback),
             (Feels, FeelsFallback),
             (TempFrozen, TempFrozenFallback), (TempCold, TempColdFallback), (TempCool, TempCoolFallback),
             (TempWarm, TempWarmFallback), (TempHot, TempHotFallback), (TempScalding, TempScaldingFallback),

@@ -26,7 +26,7 @@ buys or does in this pass is a restricted-access grant into a system another doc
 combat's weapons, explosives' charges, chemistry's reagents, id/access's own flagged forging gap —
 not a parallel arsenal invented here. The one thing genuinely new is the shop itself (§4) and the
 Malf-AI ability set (§5), and even those are framed as extensions of existing authority (Area
-control) and existing patterns (a handheld device, a PDA tab), not new mechanisms.
+control) and existing patterns (a handheld device), not new mechanisms.
 
 **One deliberate, bounded exception to "everything maps to something physical."** Lobby, creative
 mode, and admin tools each earned a narrow carve-out from that rule because they're meta contexts,
@@ -85,7 +85,7 @@ isn't eligible this round, the same way any gamemode can fail its own preconditi
 
 ## 3. Traitor
 
-**Next after Nuclear Operatives (§6), which is this doc's first pass.** Traitor doesn't wait for the PDA (`pda.md`, deferred): until it exists, a traitor carries a disguised handheld uplink (§4; owner, 2026-12-23).
+**Next after Nuclear Operatives (§6), which is this doc's first pass.** A traitor carries a disguised handheld uplink (§4; owner, 2026-12-23).
 
 **An ordinary crew member with a hidden objective set and an uplink.** No ID/access delta exists for
 this category — the same disclaimer `id-access.md` §5 already gave it by name. A traitor's job,
@@ -99,11 +99,10 @@ that actually assigns instances of the three that already exist.
 
 ## 4. The uplink
 
-The uplink is the hidden shop. It comes in two forms: a handheld device, which operatives carry openly
-and traitors carry in disguise, and a PDA tab, which replaces the traitor's device once the PDA exists.
+The uplink is the hidden shop: a handheld device, which operatives carry openly and traitors carry in
+disguise.
 
-**Operatives carry a standalone uplink device** (owner, 2026-11-18), at least until the PDA
-exists. Each operative starts with their own device and their own telecrystals on it.
+**Operatives carry a standalone uplink device** (owner, 2026-11-18). Each operative starts with their own device and their own telecrystals on it.
 
 - **Possession is the gate.** The balance lives on the device, and whoever holds it can spend it. A
   crew member who takes one off an operative's body can use what's left.
@@ -113,21 +112,12 @@ exists. Each operative starts with their own device and their own telecrystals o
   the entry shows as sold out for everyone.
 - **A refused purchase costs nothing.**
 
-**A traitor's uplink is the same device in disguise** until the PDA exists (owner, 2026-12-23). It looks
+**A traitor's uplink is the same device in disguise** (owner, 2026-12-23). It looks
 like an ordinary item a crew member would carry, and to anyone else it is one: its name, look and
 examine text give nothing away. Only its traitor knows which item it is, from their briefing, and
 opens the shop on it. While the shop is open, whoever holds the device can use it, so a traitor caught
 mid-purchase loses the balance with it. This follows /tg/station, where the uplink hides in an item the
 traitor already has, and only they know how to unlock it.
-
-**Once the PDA exists, the traitor's uplink is a hidden PDA tab** (later pass, `pda.md`), gated identically to the
-objectives tab. Reuses `pda.md` §3's tab-bar pattern
-and `objectives.md` §8's exact hidden-tab precedent — present only while the PDA is being operated by
-a character holding this antagonist status, absent for everyone else, no empty state to stumble
-into. This means the same consequence the objectives tab already accepts applies here too: a stolen
-PDA-and-ID pair (`pda.md` §9 worked example B, `id-access.md` §9) exposes the uplink to whoever's
-holding the real ID, exactly as it would expose the objectives tab — a deliberate consequence of
-"physical possession is the gate," not an oversight to patch.
 
 **Telecrystals are a real, logged currency**, spent at the uplink and nowhere else. Every purchase
 itemizes on the uplink's own transaction list — the same "real, inspectable ledger" discipline
@@ -283,8 +273,6 @@ No new permanent chrome.
 - The pinpointer shows a small HUD chip with an arrow and a distance band, only while the item is on
   and carried (owner, 2026-11-18). It's the one Nuclear Operatives readout on the HUD.
 - A traitor's disguised uplink opens the same panel from the item in hand (§4).
-- The traitor's uplink tab, once the PDA exists, renders exactly like every other PDA tab (`pda.md` §7) — on-demand, momentary,
-  nothing added to any always-on layout.
 - Turret and overload-burst feedback render on the world objects themselves (a turret's aim/fire
   animation, sparks and fire at an overloaded APC) — no HUD overlay.
 - Hologram duplicates render as an ordinary AI presence through the camera network
@@ -316,13 +304,13 @@ No new permanent chrome.
 | 3 | The AI deploys a turret in the Area they're approaching from | Combat resolves through the ordinary ranged model; the deployment itself logs |
 | 4 | Crew responds with access revocation | Same containment tool `ai-cyborgs.md` §4 already defines, unchanged by this doc |
 
-**C — A stolen PDA exposes an uplink** (once the PDA exists)**:**
+**C — A traitor caught mid-purchase:**
 
 | Step | What happens | State |
 |---|---|---|
-| 1 | An unrelated crew member knocks out a traitor and takes their PDA and ID | Ordinary physical theft, no hijack mechanic (`pda.md` §9) |
-| 2 | They open the PDA | ID/access summary reads the real ID as normal; the uplink tab is also visible, since it reads the same inserted identity |
-| 3 | They now hold telecrystals and a catalog that were never theirs | A real, physical consequence of theft, the same "possession is the gate" rule as everywhere else — not a special case for this one tab |
+| 1 | A traitor opens the shop on their disguised item in a back room | The shop is open to whoever holds the item (§4) |
+| 2 | A crew member walks in, knocks them out and takes the item | Ordinary physical theft, no hijack mechanic (`pda.md` §9) |
+| 3 | They now hold telecrystals and a catalog that were never theirs | A real, physical consequence of theft, the same "possession is the gate" rule as everywhere else — not a special case |
 
 **D — A successful nuclear operation:**
 
@@ -352,7 +340,6 @@ No new permanent chrome.
 | Objective assignment trigger | `objectives.md` §4 |
 | Traitor's (lack of) access delta | `id-access.md` §5 |
 | Operative's uplink device | §4; opened from the hand like any held device |
-| Traitor's uplink tab | `pda.md` §3, `objectives.md` §8's hidden-tab precedent |
 | Portable forging tool | `id-access.md` §8, §12 |
 | Uplink weapon/explosive/reagent/channel items | `combat.md` §2, `explosives-destruction.md` §6, `chemistry.md` §2, `comms.md` §6 |
 | Uplink transaction ledger | Same discipline as `cargo.md` §4 |

@@ -4,7 +4,7 @@ namespace SS3D.Systems.Tile.Connections
 {
     /// <summary>
     /// Walls connect to other walls and to doors on their left or right, with an edge-case guard
-    /// when walls surround a door.
+    /// when walls surround a door. The shuttle's hull and the station's walls stay apart (<see cref="ShuttleHullRules"/>).
     /// </summary>
     public sealed class WallConnectionRule : IConnectionRule
     {
@@ -31,7 +31,7 @@ namespace SS3D.Systems.Tile.Connections
 
         public bool IsConnected(PlacedTileObject self, PlacedTileObject neighbour)
         {
-            if (neighbour == null || !neighbour.HasAdjacencyConnector)
+            if (neighbour == null || !neighbour.HasAdjacencyConnector || ShuttleHullRules.KeepsApart(self, neighbour))
                 return false;
 
             bool isConnected = neighbour.GenericType == TileObjectGenericType.Wall

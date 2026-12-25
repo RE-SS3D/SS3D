@@ -167,6 +167,7 @@ Rerun with rats 2026-12-12, every player invincible (100 hostile rats killed the
 - **Scenario teardown despawns NPCs.** A carp left alive hunts the next scenario's host and throws off timing tests: `ScenarioFixture.DespawnScenarioObjects` handles `NpcActor`. Hit 2026-12-11.
 - **Hover height is absolute.** The floor is at y = 0 (`TileQueryService.TileToWorld`), and the profile's heights are measured from it. A map with floors at other heights needs the mover to read the floor's height.
 - **Physics can't keep the mover out of walls.** Walls and tables are both on Default, and no prefab uses the `Walls` layer, so a cast on Walls hits nothing (carp flew into walls, 2026-12-11) and one on Default sticks over every table. `NpcClearance` asks the tile grid instead, every tick.
+- **An open tile isn't an open way in.** A glass pane closes one side of a tile that is otherwise floor, so `IsPassableNow` says yes on both sides of it. Anything that moves a creature must also ask about the side between the two tiles: `NpcNavigator.IsSealedNow`, or `NpcLocalStep.IsSealedStep` for a step that may be diagonal. Anything else that reaches across a tile's side (a bot's mop, a carried machine) asks `TileCrossing`. `NpcClearance` holds the body off the glass, player-driven creatures included.
 - **The brain thinks five times a second, the body moves thirty.** Anything the mover steers by must be read live (the quarry's transform), or it turns and stops in bursts.
 
 - **Time creatures by `NpcSubSystem.Now`, not `Time.time`.** The map editor's admin pause stops `HandleTick` and that clock together (polled from `MapEditorSubSystem.SimulationPause`, because Tile can't reference Npc). A `Time.time` stun or wind-up would run out while paused. Markers stay live, and the sim bar's Step doesn't move creatures.
@@ -181,6 +182,7 @@ Rerun with rats 2026-12-12, every player invincible (100 hostile rats killed the
 - **Sleeping NPCs take no bad-air damage.** Air is checked in `ServerThink`, which a sleeping NPC (no living person within 24 m) skips: Ian in a vented room nobody is near lives until someone comes.
 - **The examine name lower-cases in action lines** ("pets the corgi") unless the creature's `ICreatureTraits.HasProperName` (2026-12-12: the client read "pets ian.").
 - **One door-test delegate per access set.** `NpcNavigator` keeps a grid for each `(NavMode, breaksThrough, opensDoor)`, keyed by the delegate itself: a mind that builds a new `OpensDoor` lambda per bot or per think gets a grid each time. Keep one static delegate per access set, as `BotAccess.OpensDoor`.
+- **Glass panes aren't bitten yet,** though npcs.md §4 wants it (owner, 2026-12-25: later, not with the panes). The search that breaks through things treats a pane's side as closed, as the plain one does.
 - **Glass panels on grilles aren't bitten.** `DualGridGlassPanelGrille` is a wall in occupancy but not named a window, so `IsBreakable` skips it: a carp treats it as a wall. Only doors and the steel windows' glass are breakable; their empty frames are simply open to a flyer.
 
 ## Depends on / Used by

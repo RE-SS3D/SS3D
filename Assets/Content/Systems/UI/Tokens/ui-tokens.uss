@@ -115,6 +115,12 @@
     --ui-tool-select: rgb(96, 172, 240);
     --ui-tool-delete: rgb(235, 98, 82);
     --ui-tool-room: rgb(242, 182, 70);
+    --ui-tool-templates: rgb(186, 128, 240);
+    /* The Templates tool's kinds that are no department: rooms, and what a shuttle is for. */
+    --ui-code-coral: rgb(240, 112, 100);
+    --ui-code-amber: rgb(236, 196, 84);
+    --ui-code-teal: rgb(72, 206, 190);
+    --ui-code-violet: rgb(186, 128, 240);
     --ui-cat-upper: rgb(120, 196, 236);
     --ui-cat-lower: rgb(236, 142, 84);
     --ui-cat-items: rgb(176, 214, 104);

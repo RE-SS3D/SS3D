@@ -26,7 +26,12 @@ namespace SS3D.Systems.Construction.Editor
         public const string FloorFolder = "Assets/Content/WorldObjects/Structures/Floors/";
 
         /// <summary>Floors whose loose tile wears the floor's own mesh. The rest are the plain tile in their colour.</summary>
-        private static readonly HashSet<string> OwnMeshFloors = new() { "FancyCarpetRed", "TileLight" };
+        private static readonly HashSet<string> OwnMeshFloors = new()
+        {
+            "FancyCarpetRed", "TileLight",
+            "TileShuttleBlack", "TileShuttleBlue", "TileShuttleGrey", "TileShuttleGreyDark",
+            "TileShuttleOrange", "TileShuttlePurple", "TileShuttleRed", "TileShuttleWhite",
+        };
 
         public static int SetupAll()
         {

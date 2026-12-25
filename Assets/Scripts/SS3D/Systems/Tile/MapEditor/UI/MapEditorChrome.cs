@@ -94,6 +94,27 @@ namespace SS3D.Systems.Tile.MapEditor.UI
             AddHintText(bar, text.Substring(at));
         }
 
+        /// <summary>An icon that takes no clicks; its colour is the stylesheet's tint.</summary>
+        public static VisualElement Icon(VectorImage icon, params string[] classes)
+        {
+            VisualElement element = new() { pickingMode = PickingMode.Ignore };
+            element.AddToClassList("map-editor-vector-icon");
+            foreach (string name in classes)
+                element.AddToClassList(name);
+            if (icon != null)
+                element.style.backgroundImage = new StyleBackground(icon);
+            return element;
+        }
+
+        /// <summary>One of the library header's small buttons (minimise, expand).</summary>
+        public static Button HeaderIconButton(VectorImage icon, string tooltip, Action onClick)
+        {
+            Button button = new(onClick) { tooltip = tooltip };
+            button.AddToClassList("map-editor-header-icon-btn");
+            button.Add(Icon(icon, "map-editor-header-icon-btn__icon"));
+            return button;
+        }
+
         /// <summary>A popover's close button: a bare × in a cell-shaped hit area.</summary>
         public static Button CloseButton(Action onClose)
         {

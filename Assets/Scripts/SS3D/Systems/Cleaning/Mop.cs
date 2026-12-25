@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using FishNet.Object;
+using SS3D.Core;
 using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Examine;
@@ -15,7 +16,7 @@ namespace SS3D.Systems.Cleaning
     /// blood paints with it. While it works, everyone sees the body push it over the tile (<see cref="MopStroke"/>).
     /// </summary>
     [RequireComponent(typeof(SubstanceContainer))]
-    public sealed class Mop : NetworkBehaviour, IInteractionSourceExtension, INotStoredByClick, IExamineContentProvider, IStrokedTool
+    public sealed class Mop : NetworkBehaviour, IInteractionSourceExtension, INotStoredByClick, IExamineContentProvider, IStrokedTool, ICustodialTool
     {
         /// <summary>Tiles a dip in a bucket or at a sink wets it for: /tg/'s 5 units, at one a tile.</summary>
         public const int TilesPerDip = 5;
@@ -41,6 +42,10 @@ namespace SS3D.Systems.Cleaning
         public SubstanceContainer Container => _container != null ? _container : _container = GetComponent<SubstanceContainer>();
 
         public float TileMl => _tileMl;
+
+        public string LocatorName => IsDry ? "Mop, dry" : "Mop, wet";
+
+        public Vector3 LocatorPosition => transform.position;
 
         public float Seconds => _seconds;
 
@@ -86,6 +91,18 @@ namespace SS3D.Systems.Cleaning
             sections.Add(new ExamineSection(isWater
                 ? ExamineText.Get(ExamineLiquidKeys.Wet, ExamineLiquidKeys.WetFallback)
                 : ExamineText.Get(ExamineLiquidKeys.Soaked, ExamineLiquidKeys.SoakedFallback, ExamineText.Get(key, fallback))));
+        }
+
+        public override void OnStartServer()
+        {
+            base.OnStartServer();
+            SceneRegistry<ICustodialTool>.Register(this);
+        }
+
+        public override void OnStopServer()
+        {
+            SceneRegistry<ICustodialTool>.Unregister(this);
+            base.OnStopServer();
         }
 
         /// <summary>Server: everyone sees <paramref name="body"/> start on the tile at <paramref name="point"/>.</summary>

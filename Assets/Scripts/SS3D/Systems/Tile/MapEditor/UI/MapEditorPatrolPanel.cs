@@ -55,7 +55,7 @@ namespace SS3D.Systems.Tile.MapEditor.UI
             if (_panel == null)
                 return;
 
-            bool show = _vm.CurrentSubcategory == MapEditorSubcategory.Patrol && _vm.CurrentTool != MapEditorTool.Room && !_vm.HideUI;
+            bool show = _vm.CurrentSubcategory == MapEditorSubcategory.Patrol && !_vm.ShowsTemplates && _vm.CurrentTool != MapEditorTool.Room && !_vm.HideUI;
             _panel.style.display = show ? DisplayStyle.Flex : DisplayStyle.None;
             Watch(show && SubSystems.TryGet(out TileSubSystem tiles) ? tiles.SpawnPoints : null);
             if (show)

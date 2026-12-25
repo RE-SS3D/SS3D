@@ -539,3 +539,423 @@ html[data-motion="off"] .me-redraw.map-editor-root .map-editor-save-chip--unsave
 html[data-motion="off"] .me-redraw.map-editor-root .map-editor-save-chip--unsaved .map-editor-save-chip__dot {
     animation: none;
 }
+
+/* ══ The Templates tool (prototype, owner, 2026-12-24) ═════════════════════
+ * Asked: a better UI for the saved rooms, able to hold shuttles, with its own button on the top bar instead of a panel
+ * under Select. While the tool is on its templates take the library's place, in the same dock: Rooms and Shuttles down the
+ * rail, their kinds as the sub-tabs, a card per template. Plan: Documents/plans/shuttle-templates.plan.md, PR 2. */
+.me-redraw.map-editor-root .map-editor-icon-btn--tool-templates { --c: var(--ui-code-violet); }
+
+.me-redraw.map-editor-root .map-editor-icon-btn--tool-templates .map-editor-icon-btn__key {
+    color: var(--ui-code-violet);
+}
+
+.me-redraw.map-editor-root--tool-templates .map-editor-hint {
+    border-color: var(--ui-code-violet);
+}
+
+.me-redraw.map-editor-root .map-editor-dock--rooms,
+.me-redraw.map-editor-root .map-editor-mode-tab--rooms {
+    --cat: var(--ui-code-teal);
+}
+
+.me-redraw.map-editor-root .map-editor-dock--shuttles,
+.me-redraw.map-editor-root .map-editor-mode-tab--shuttles {
+    --cat: var(--ui-code-violet);
+}
+
+/* ── A card: the slot's look, wider, with a picture ── */
+.me-redraw.map-editor-root .map-editor-template {
+    position: relative;
+    width: calc(var(--slot) * 1.9);
+    height: calc(var(--slot) * 1.6);
+    margin: 0 6px 6px 0;
+    padding: 0;
+    flex-direction: column;
+    align-items: stretch;
+    flex-shrink: 0;
+    border-width: 3px 1px 1px 1px;
+    border-style: solid; /* web-only */
+    border-color: var(--tab) rgba(255, 255, 255, 0.14) rgba(255, 255, 255, 0.14);
+    border-radius: 0;
+    background-color: rgba(255, 255, 255, 0.03);
+    overflow: hidden;
+    cursor: pointer; /* web-only */
+}
+
+.me-redraw.map-editor-root .map-editor-template:hover,
+.me-redraw.map-editor-root .map-editor-template.is-hover {
+    background-color: rgba(255, 255, 255, 0.07);
+    border-color: var(--tab) rgba(255, 255, 255, 0.4) rgba(255, 255, 255, 0.4);
+}
+
+.me-redraw.map-editor-root .map-editor-template--active,
+.me-redraw.map-editor-root .map-editor-template--active:hover,
+.me-redraw.map-editor-root .map-editor-template--active.is-hover {
+    background-color: color-mix(in srgb, var(--tab) 14%, transparent);
+    border-color: var(--tab);
+}
+
+.me-redraw.map-editor-root .map-editor-template__band {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    height: 24px;
+    padding: 0 7px;
+    background-color: color-mix(in srgb, var(--tab) 12%, transparent);
+}
+
+.me-redraw.map-editor-root .map-editor-template__kind {
+    width: 14px;
+    height: 14px;
+    margin: 0 6px 0 0;
+    flex-shrink: 0;
+    background-color: var(--tab);
+}
+
+.me-redraw.map-editor-root .map-editor-template__name,
+.me-redraw.map-editor-root .map-editor-template__size,
+.me-redraw.map-editor-root .map-editor-template__seat-count,
+.me-redraw.map-editor-root .map-editor-template__create-label,
+.me-redraw.map-editor-root .map-editor-template__sure,
+.me-redraw.map-editor-root .map-editor-template-form__title,
+.me-redraw.map-editor-root .map-editor-template-form__pick-label,
+.me-redraw.map-editor-root .map-editor-template-form__dock-label,
+.me-redraw.map-editor-root .map-editor-template-form__save {
+    margin: 0;
+    padding: 0;
+    font-family: var(--ui-font-label), monospace;
+    font-size: 11px;
+    letter-spacing: -0.3px;
+    white-space: nowrap;
+    text-transform: uppercase; /* web-only: C# upper-cases the text */
+    color: rgba(255, 255, 255, 0.75);
+}
+
+.me-redraw.map-editor-root .map-editor-template__name {
+    flex-grow: 1;
+    flex-shrink: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.me-redraw.map-editor-root .map-editor-template__official {
+    width: 13px;
+    height: 13px;
+    margin-left: 6px;
+    flex-shrink: 0;
+    background-color: var(--ui-text);
+}
+
+.me-redraw.map-editor-root .map-editor-template--active .map-editor-template__band {
+    background-color: var(--tab);
+}
+
+.me-redraw.map-editor-root .map-editor-template--active .map-editor-template__name {
+    color: var(--ui-text-on-light);
+}
+
+.me-redraw.map-editor-root .map-editor-template--active .map-editor-template__kind,
+.me-redraw.map-editor-root .map-editor-template--active .map-editor-template__official {
+    background-color: var(--ui-text-on-light);
+}
+
+.me-redraw.map-editor-root .map-editor-template__picture,
+.me-redraw.map-editor-root .map-editor-template-form__picture {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-height: 0;
+    padding: 8px 10px 2px 10px;
+}
+
+.me-redraw.map-editor-root .map-editor-template__picture > svg,
+.me-redraw.map-editor-root .map-editor-template-form__picture > svg { /* web-only: the game draws a rendered picture */
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    display: block;
+}
+
+.me-redraw.map-editor-root .map-editor-template__foot {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+    height: 22px;
+    padding: 0 8px;
+}
+
+.me-redraw.map-editor-root .map-editor-template__size {
+    color: var(--ui-text-dim);
+}
+
+.me-redraw.map-editor-root .map-editor-template__seats {
+    flex-direction: row;
+    align-items: center;
+}
+
+.me-redraw.map-editor-root .map-editor-template__seat-icon {
+    width: 14px;
+    height: 14px;
+    margin: 0 5px 0 0;
+    background-color: var(--ui-text-dim);
+}
+
+/* The actions, over the picture's corner while the card is hovered or held, or a delete waits for its second click. */
+.me-redraw.map-editor-root .map-editor-template__actions {
+    position: absolute;
+    top: 24px;
+    right: 0;
+    flex-direction: row;
+    background-color: var(--ui-editor-panel);
+    opacity: 0;
+    transition: opacity 0.1s;
+}
+
+.me-redraw.map-editor-root .map-editor-template:hover .map-editor-template__actions,
+.me-redraw.map-editor-root .map-editor-template.is-hover .map-editor-template__actions,
+.me-redraw.map-editor-root .map-editor-template--active .map-editor-template__actions,
+.me-redraw.map-editor-root .map-editor-template--deleting .map-editor-template__actions {
+    opacity: 1;
+}
+
+.me-redraw.map-editor-root .map-editor-template__action,
+.me-redraw.map-editor-root .map-editor-template__action:hover {
+    width: 26px;
+    height: 26px;
+    margin: 0;
+    padding: 0;
+    align-items: center;
+    justify-content: center;
+    border-width: 0;
+    border-radius: 0;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.me-redraw.map-editor-root .map-editor-template__action:hover {
+    background-color: rgba(255, 255, 255, 0.14);
+}
+
+.me-redraw.map-editor-root .map-editor-template__action-icon {
+    width: 14px;
+    height: 14px;
+    margin: 0;
+    background-color: var(--ui-text);
+}
+
+.me-redraw.map-editor-root .map-editor-template__action--danger .map-editor-template__action-icon {
+    background-color: var(--ui-danger);
+}
+
+.me-redraw.map-editor-root .map-editor-template__sure,
+.me-redraw.map-editor-root .map-editor-template__sure:hover {
+    height: 26px;
+    padding: 0 12px;
+    align-items: center;
+    justify-content: center;
+    border-width: 0;
+    border-radius: 0;
+    background-color: var(--ui-danger);
+    color: var(--ui-text-on-light);
+}
+
+.me-redraw.map-editor-root .map-editor-template__rename {
+    flex-grow: 1;
+    height: 20px;
+    margin: 0;
+}
+
+.me-redraw.map-editor-root .map-editor-template__rename > .unity-base-field__input {
+    padding: 0 5px;
+    border-width: 1px;
+    border-radius: 0;
+    border-color: var(--tab);
+    background-color: var(--ui-editor-field);
+    font-size: 12px;
+    color: var(--ui-text);
+}
+
+.me-redraw.map-editor-root .map-editor-template--create {
+    width: calc(var(--slot) * 1.1);
+    align-items: center;
+    justify-content: center;
+}
+
+.me-redraw.map-editor-root .map-editor-template__plus {
+    margin: 0 0 6px 0;
+    padding: 0;
+    font-family: var(--ui-font-label), monospace;
+    font-size: calc(var(--slot) * 0.32);
+    line-height: 1; /* web-only */
+    color: var(--tab);
+}
+
+/* ── The save form, over the dock at the left, in its kind's colour ── */
+.me-redraw.map-editor-root .map-editor-template-form {
+    position: absolute;
+    left: 16px;
+    width: 384px;
+    padding: 8px 12px 12px 12px;
+    flex-direction: column;
+    background-color: var(--ui-editor-panel);
+    border-style: solid; /* web-only */
+    border-width: 3px 1px 1px 1px;
+    border-radius: 0;
+}
+
+.me-redraw.map-editor-root .map-editor-template-form__header,
+.me-redraw.map-editor-root .map-editor-template-form__row,
+.me-redraw.map-editor-root .map-editor-template-form__save-row,
+.me-redraw.map-editor-root .map-editor-template-form__dock {
+    flex-direction: row;
+    align-items: center;
+}
+
+.me-redraw.map-editor-root .map-editor-template-form__title {
+    flex-grow: 1;
+    font-size: 13px;
+    color: var(--ui-text);
+}
+
+.me-redraw.map-editor-root .map-editor-template-form__header .map-editor-template__size {
+    margin-right: 8px;
+}
+
+.me-redraw.map-editor-root .map-editor-template-form__picture {
+    flex-grow: 0;
+    flex-shrink: 0;
+    height: 150px;
+    margin: 6px 0 8px 0;
+    padding: 8px;
+    background-color: rgba(0, 0, 0, 0.4);
+}
+
+.me-redraw.map-editor-root .map-editor-template-form__row {
+    margin-bottom: 6px;
+}
+
+.me-redraw.map-editor-root .map-editor-template-form__row--kinds {
+    flex-wrap: wrap;
+    margin-bottom: 2px;
+}
+
+.me-redraw.map-editor-root .map-editor-template-form__pick,
+.me-redraw.map-editor-root .map-editor-template-form__pick:hover {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    height: 28px;
+    margin: 0 4px 4px 0;
+    padding: 0 7px 0 5px;
+    border-style: solid; /* web-only */
+    border-width: 0 0 0 4px;
+    border-color: var(--tab);
+    border-radius: 0;
+    background-color: rgba(255, 255, 255, 0.05);
+}
+
+.me-redraw.map-editor-root .map-editor-template-form__pick:hover {
+    background-color: rgba(255, 255, 255, 0.12);
+}
+
+.me-redraw.map-editor-root .map-editor-template-form__row:not(.map-editor-template-form__row--kinds) .map-editor-template-form__pick {
+    flex-grow: 1;
+    flex-basis: 0;
+    height: 34px;
+    margin: 0;
+}
+
+.me-redraw.map-editor-root .map-editor-template-form__row:not(.map-editor-template-form__row--kinds) .map-editor-template-form__pick:first-child {
+    margin-right: 4px;
+}
+
+.me-redraw.map-editor-root .map-editor-template-form__pick-icon,
+.me-redraw.map-editor-root .map-editor-template-form__dock-icon {
+    width: 16px;
+    height: 16px;
+    margin: 0 5px 0 0;
+    background-color: var(--tab);
+}
+
+.me-redraw.map-editor-root .map-editor-template-form__pick--on,
+.me-redraw.map-editor-root .map-editor-template-form__pick--on:hover {
+    background-color: var(--tab);
+}
+
+.me-redraw.map-editor-root .map-editor-template-form__pick--on .map-editor-template-form__pick-icon {
+    background-color: var(--ui-text-on-light);
+}
+
+.me-redraw.map-editor-root .map-editor-template-form__pick--on .map-editor-template-form__pick-label {
+    color: var(--ui-text-on-light);
+}
+
+.me-redraw.map-editor-root .map-editor-template-form__dock {
+    --tab: var(--ui-ok);
+    height: 28px;
+    margin: 2px 0 6px 0;
+    padding: 0 8px;
+    background-color: var(--ui-ok-soft);
+}
+
+.me-redraw.map-editor-root .map-editor-template-form__dock--pick {
+    --tab: var(--ui-warn);
+    background-color: var(--ui-warn-soft);
+}
+
+.me-redraw.map-editor-root .map-editor-template-form__dock--none {
+    --tab: var(--ui-danger);
+    background-color: var(--ui-danger-soft);
+}
+
+.me-redraw.map-editor-root .map-editor-template-form__dock-label {
+    color: var(--tab);
+}
+
+.me-redraw.map-editor-root .map-editor-template-form__save-row {
+    margin-top: 4px;
+}
+
+.me-redraw.map-editor-root .map-editor-template-form__name {
+    flex-grow: 1;
+    flex-shrink: 1;
+    height: 34px;
+    margin: 0 6px 0 0;
+}
+
+.me-redraw.map-editor-root .map-editor-template-form__save {
+    height: 34px;
+    padding: 0 16px;
+    font-size: 13px;
+    color: var(--ui-text-on-light);
+}
+
+.me-redraw.map-editor-root .map-editor-template-form__save.unity-disabled {
+    opacity: 0.35;
+}
+
+/* web-only: the doors a shuttle can dock by, on the drawn world */
+.me-world .me-dock-door {
+    cursor: pointer;
+}
+
+.me-world .me-dock-door rect {
+    fill: color-mix(in srgb, var(--ui-warn) 25%, transparent);
+    stroke: var(--ui-warn);
+    stroke-width: 4;
+}
+
+.me-world .me-dock-door:hover rect {
+    fill: color-mix(in srgb, var(--ui-warn) 55%, transparent);
+}
+
+.me-world .me-dock-door.is-on rect {
+    fill: color-mix(in srgb, var(--ui-ok) 45%, transparent);
+    stroke: var(--ui-ok);
+}
+
+.me-world .me-dock-door path {
+    fill: none;
+    stroke: #fff;
+    stroke-width: 5;
+}

@@ -1,9 +1,11 @@
 using System;
 using DG.Tweening;
+using SS3D.Core;
 using SS3D.Interactions;
 using SS3D.Systems.Gamemodes;
 using SS3D.Systems.Inputs;
 using SS3D.Systems.Interactions;
+using SS3D.UI.MachineInterface;
 using SS3D.UI.MainHud.Components;
 using SS3D.UI.MainHud.Vitals;
 using SS3D.UI.Shell.Hud;
@@ -257,8 +259,10 @@ namespace SS3D.UI.MainHud
             // confirms it: a grab shakes the closed hand, a let-go the open hand, a placing presses the cross in, a point
             // tilts the pointing hand, a use jabs the finger, tool work twists the wrench. A throw's or a drop's own aim cross
             // still wins over a confirmation, which then keeps its pose only if it shows the same icon.
+            // On a computer's screen the pointer is that computer's: the plain arrow.
+            bool onComputer = SubSystems.TryGet(out MachineInterfaceSubSystem windows) && windows.IsOpen && windows.PointerIsOnMouseScreen;
             GameCursorMode cursorMode = GameCursorRules.Resolve(
-                inRound,
+                inRound && !onComputer,
                 reticleDrawnOverWorld: frame.Visible && !InputInterface.IsPointerOverInterface(),
                 hand: hand,
                 place: place,

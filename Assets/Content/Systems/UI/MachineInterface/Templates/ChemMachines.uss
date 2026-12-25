@@ -1,0 +1,181 @@
+/*
+ * The chemical heater's and the ChemMaster's own parts (UI bible "Chemical heater", "ChemMaster"). They wear the reagent
+ * dispenser's sheet (.dispenser-interface); only what it has no part for is here.
+ */
+.heater-interface .diegetic-device-shell__model-group {
+    background-image: url("project://database/Assets/Art/Icons/External/lorc/thermometer-scale.svg");
+}
+
+.chemmaster-interface .diegetic-device-shell__model-group {
+    background-image: url("project://database/Assets/Art/Icons/External/delapouite/medicine-pills.svg");
+}
+
+.dispenser-interface .dispenser-icon--thermo-title {
+    background-image: url("project://database/Assets/Art/Icons/External/lorc/thermometer-scale.svg");
+}
+
+.dispenser-interface .dispenser-icon--clock {
+    background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Clock.png");
+}
+
+.dispenser-interface .dispenser-icon--pills {
+    background-image: url("project://database/Assets/Art/Icons/External/delapouite/medicine-pills.svg");
+}
+
+.dispenser-interface .dispenser-icon--fire {
+    width: 11px;
+    height: 11px;
+    margin-right: 4px;
+    background-image: url("project://database/Assets/Art/Icons/External/carl-olsen/flame.svg");
+    -unity-background-image-tint-color: var(--ui-warn);
+}
+
+/* ── A big number and the words beside it ── */
+.dispenser-interface .heater-reading {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 6px;
+}
+
+.dispenser-interface .heater-reading__now {
+    flex-shrink: 0;
+    font-size: var(--ui-type-name);
+    color: var(--ui-text);
+    margin: 0 10px 0 0;
+    padding: 0;
+}
+
+.dispenser-interface .heater-reading__words {
+    flex-shrink: 1;
+    font-size: var(--ui-type-label);
+    color: var(--ui-text-dim);
+    margin: 0;
+    padding: 0;
+    white-space: normal;
+}
+
+/* ── The scale from -20 to 300: the vessel's temperature fills it, the mark is the target ── */
+.dispenser-interface .heater-scale {
+    height: 12px;
+    margin: 2px 0 10px 0;
+    border-radius: 6px;
+    background-color: var(--ui-viewport);
+}
+
+.dispenser-interface .heater-scale__fill {
+    height: 100%;
+    border-radius: 6px;
+    background-color: var(--ui-warn);
+}
+
+.dispenser-interface .heater-scale--cold .heater-scale__fill {
+    background-color: var(--ui-text-faint);
+}
+
+.dispenser-interface .heater-scale__mark {
+    position: absolute;
+    top: -4px;
+    bottom: -4px;
+    width: 3px;
+    margin-left: -1px;
+    border-radius: 1px;
+    background-color: var(--ui-text);
+}
+
+.dispenser-interface .heater-set {
+    flex-direction: row;
+    align-items: center;
+    min-height: 30px;
+}
+
+.dispenser-interface .heater-set__name {
+    width: 64px;
+    font-size: var(--ui-type-note);
+    color: var(--ui-text-dim);
+    margin: 0;
+    padding: 0;
+}
+
+.dispenser-interface .heater-set__n {
+    width: 64px;
+    font-size: var(--ui-type-state);
+    color: var(--ui-text);
+    margin: 0;
+    padding: 0;
+    -unity-text-align: middle-center;
+}
+
+.dispenser-interface .heater-step {
+    margin-right: 4px;
+}
+
+.dispenser-interface .heater-step .steel-button__control {
+    padding: 0 10px;
+}
+
+/* ── Switches ── */
+.dispenser-interface .dispenser-switch {
+    flex-shrink: 0;
+    width: 34px;
+    height: 18px;
+    padding: 2px;
+    border-radius: 9px;
+    background-color: var(--ui-viewport);
+}
+
+.dispenser-interface .dispenser-switch--row {
+    margin-left: 10px;
+}
+
+.dispenser-interface .dispenser-switch.is-on {
+    align-items: flex-end;
+    background-color: var(--ui-ok);
+}
+
+.dispenser-interface .dispenser-switch__thumb {
+    width: 14px;
+    height: 14px;
+    border-radius: 7px;
+    background-color: var(--ui-text);
+}
+
+/* ── The ChemMaster's run ── */
+.dispenser-interface .chemmaster-kinds {
+    margin-right: 8px;
+}
+
+.dispenser-interface .chemmaster-pips {
+    flex-direction: row;
+    margin-bottom: 8px;
+}
+
+.dispenser-interface .chemmaster-pip {
+    width: 22px;
+    height: 10px;
+    margin-right: 5px;
+    border-radius: 5px;
+    background-color: var(--ui-viewport);
+}
+
+.dispenser-interface .chemmaster-pip.is-on {
+    background-color: var(--ui-info);
+}
+
+/* The panel's one main action: white, as the picked segment is. */
+.dispenser-interface .dispenser-button--make .steel-button__control {
+    color: var(--ui-text-on-light);
+    background-color: var(--ui-menu-selected);
+    background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Check.png");
+    -unity-background-image-tint-color: var(--ui-text-on-light);
+}
+
+.dispenser-interface .dispenser-button--make .steel-button__control:disabled {
+    color: var(--ui-text-faint);
+    background-color: var(--ui-editor-field);
+    -unity-background-image-tint-color: var(--ui-text-faint);
+}
+
+.dispenser-interface .dispenser-button--stop .steel-button__control {
+    background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/X.png");
+    -unity-background-image-tint-color: var(--ui-danger);
+}

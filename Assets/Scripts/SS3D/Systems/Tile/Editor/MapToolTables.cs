@@ -22,7 +22,8 @@ namespace SS3D.Systems.Tile
         public const string AssetLayersPath = "Tools/maps/asset_layers.json";
         public const string SchemaFieldsPath = "Tools/maps/schema_fields.json";
 
-        private static readonly TileLayer[] WallMountLayers = { TileLayer.WallMountHigh, TileLayer.WallMountLow };
+        // The layers that hold one object per side of a cell, so the map tools merge each side on its own.
+        private static readonly TileLayer[] WallMountLayers = { TileLayer.WallMountHigh, TileLayer.WallMountLow, TileLayer.GlassPane };
 
         /// <summary>The project root, where the paths above start.</summary>
         public static string ProjectRoot => Path.GetFullPath(Path.Combine(UnityEngine.Application.dataPath, ".."));

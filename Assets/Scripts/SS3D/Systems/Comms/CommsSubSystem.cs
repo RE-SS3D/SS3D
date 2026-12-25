@@ -380,6 +380,13 @@ namespace SS3D.Systems.Comms
             });
         }
 
+        /// <summary>Server: puts a line nobody sees in the session's chat record, for what is said outside the feed (a PDA message).</summary>
+        public void ServerKeepOnRecord(string line)
+        {
+            if (this.RefuseOnClient()) return;
+            _serverLog.Append(line);
+        }
+
         public void NotifyLocalSpeechReceived(Entity speaker, SpeechEvent speechEvent)
         {
             OnLocalSpeechReceived?.Invoke(speaker, speechEvent);

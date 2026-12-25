@@ -411,10 +411,7 @@ namespace SS3D.UI.MainHud
             SubSystems.TryGet(out StoragePanelHost panelHost);
             foreach ((InventorySlot slot, Func<Item> resolve) in _slotItems)
             {
-                AttachedContainer storage = null;
-                bool hasStorage = _inventory != null && ItemStorage.TryGetStorageOn(resolve(), out storage);
-                slot.ShowOpenButton = hasStorage;
-                slot.OpenButtonActive = hasStorage && panelHost != null && panelHost.IsOpen(storage);
+                (slot.ShowOpenButton, slot.OpenButtonActive) = OpenButton.For(_inventory != null ? resolve() : null, panelHost);
             }
         }
 
@@ -799,20 +796,10 @@ namespace SS3D.UI.MainHud
 
         /// <summary>
         /// Clicking a worn bag with something in the active hand puts it in the bag, the same as clicking the bag in
-        /// the world. Returns false (caller equips/unequips) when the hand is empty, the item has no storage of its
-        /// own, or the held item doesn't fit.
+        /// the world; a worn PDA gets it used on it. Returns false (caller equips/unequips) when the hand is empty, the item
+        /// has no storage of its own, or the held item doesn't fit.
         /// </summary>
-        private bool TryStoreHeldItemIn(Item wornItem)
-        {
-            Item held = _inventory.HeldAfterPending(_hands?.SelectedHand);
-            if (!ItemStorage.TryFindStoreTarget(_inventory, held, wornItem, out AttachedContainer storage, out Vector2Int position))
-            {
-                return false;
-            }
-
-            _inventory.ClientTransferItem(held, position, storage);
-            return true;
-        }
+        private bool TryStoreHeldItemIn(Item wornItem) => HeldItemUse.TryOn(_inventory, wornItem);
 
         /// <summary>
         /// The open button: opens the panel for storage on the item (bag grid, belt pouches) over the well, or
@@ -820,6 +807,11 @@ namespace SS3D.UI.MainHud
         /// </summary>
         private bool ToggleItemStorageNear(Item item, VisualElement slot)
         {
+            if (OpenButton.ToggleScreen(item))
+            {
+                return true;
+            }
+
             if (_inventory?.containerViewer == null
                 || !ItemStorage.TryGetStorageOn(item, out AttachedContainer storage)
                 || !SubSystems.TryGet(out StoragePanelHost panelHost))

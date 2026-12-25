@@ -76,6 +76,7 @@ namespace SS3D.Systems.Npc
         private Rigidbody _body;
         private Transform _quarry;
         private System.Func<Vector2Int, bool> _isOpen;
+        private System.Func<Vector2Int, Vector2Int, bool> _isSealed;
         private NpcNavigator _openNavigator;
         private float _turnVelocity;
         private NpcProfile _profile;
@@ -218,7 +219,9 @@ namespace SS3D.Systems.Npc
 
             GatherCrowd(deltaTime);
             Vector3 next = NpcCrowd.Keep(position, position + (velocity * deltaTime), _crowd, out _crowded);
-            next = NpcClearance.Keep(next, _body.rotation * Vector3.forward, _profile.BodyRadius, TrimSpeed * deltaTime, IsOpen(navigator));
+            System.Func<Vector2Int, bool> isOpen = IsOpen(navigator);
+            next = NpcClearance.Keep(next, _body.rotation * Vector3.forward, _profile.BodyRadius, TrimSpeed * deltaTime,
+                isOpen, _isSealed, position);
 
             // A walker stays on the floor, at y = 0 (Pitfall: floors at other heights need the floor's height read).
             float hover = IsWalker ? 0f : (_lowHover ? _profile.LowHoverHeight : _profile.HoverHeight) - (stunned ? StunDrop : 0f);
@@ -233,7 +236,7 @@ namespace SS3D.Systems.Npc
             Vector2Int here = TileCoord(position);
             Vector2Int goal = TileCoord(_intent.Goal);
             bool chasing = _intent.TargetId >= 0;
-            if (_needsPath || (chasing && now - _lastRepath >= ChaseRepathSeconds) || !NextStepsOpen(navigator))
+            if (_needsPath || (chasing && now - _lastRepath >= ChaseRepathSeconds) || !NextStepsOpen(here, navigator))
             {
                 Repath(now, here, goal, position, navigator);
             }
@@ -310,9 +313,10 @@ namespace SS3D.Systems.Npc
                 _intent.Goal = navigator.ToWorld(next);
                 aim = _intent.Goal;
             }
-            else if (!navigator.IsPassableNow(_profile.NavMode, goal))
+            else if (!navigator.IsPassableNow(_profile.NavMode, goal)
+                || NpcLocalStep.IsSealedStep(navigator.Walkers, TileCoord(position), goal))
             {
-                // A locker dragged in, a door shut: the brain picks another way at its next think.
+                // A locker dragged in, a door shut, a glass pane put up: the brain picks another way at its next think.
                 PathFailed = true;
                 _intent.HasGoal = false;
                 return Vector3.zero;
@@ -372,10 +376,15 @@ namespace SS3D.Systems.Npc
             PathFailed = true;
         }
 
-        private bool NextStepsOpen(NpcNavigator navigator)
+        private bool NextStepsOpen(Vector2Int here, NpcNavigator navigator)
         {
             for (int i = _pathIndex; i < _path.Count && i < _pathIndex + LookAhead; i++)
             {
+                if (NpcLocalStep.IsSealedStep(navigator.Walkers, i > 0 ? _path[i - 1] : here, _path[i]))
+                {
+                    return false;
+                }
+
                 if (!navigator.IsPassableNow(_profile.NavMode, _path[i], OpensDoor)
                     && !(_breaksThrough && navigator.IsBreakableNow(_profile.NavMode, _path[i])))
                 {
@@ -429,6 +438,7 @@ namespace SS3D.Systems.Npc
             {
                 _openNavigator = navigator;
                 _isOpen = cell => navigator.IsPassableNow(_profile.NavMode, cell);
+                _isSealed = navigator.IsSealedNow;
             }
 
             return _isOpen;

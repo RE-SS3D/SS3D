@@ -37,6 +37,7 @@ namespace SS3D.Systems.Construction.Editor
             int floorTiles = FloorTileItemRecipe.SetupAll();
             int reinforced = ConstructionReinforcedRecipe.SetupAll();
             int dualGridWalls = DualGridWallPrefabRecipe.SetupAll();
+            int glassPanes = GlassPanePrefabRecipe.SetupAll();
             int posters = PosterPrefabRecipe.SetupAll();
             bool purged = LoadingBarPurge.Run();
             return $"Construction items: updated {items} prefab(s).\n"
@@ -45,6 +46,7 @@ namespace SS3D.Systems.Construction.Editor
                 + $"Floor tile items: {floorTiles} change(s).\n"
                 + $"Reinforced flags: updated {reinforced} asset(s).\n"
                 + $"Dual-grid walls: {dualGridWalls} change(s).\n"
+                + $"Glass panes: {glassPanes} change(s).\n"
                 + $"Posters: {posters} change(s).\n"
                 + $"LoadingBar purge: {(purged ? "cleaned up" : "nothing left")}.";
         }

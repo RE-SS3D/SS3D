@@ -299,6 +299,30 @@ namespace SS3D.UI.MachineInterface
         /// <summary>The connections with this interface open, for per-viewer checks (range, tool in hand).</summary>
         protected IReadOnlyCollection<NetworkConnection> Viewers => _viewers;
 
+        /// <summary>Server: whether a viewer can only look at the screen.</summary>
+        protected bool IsViewOnly(NetworkConnection conn) => _readOnlyViewers.Contains(conn);
+
+        /// <summary>Server: lets a viewer only look at the screen, or work it again.</summary>
+        protected void ServerSetViewOnly(NetworkConnection conn, bool viewOnly)
+        {
+            if (this.RefuseOnClient()) return;
+            if (!_viewers.Contains(conn))
+            {
+                return;
+            }
+
+            if (viewOnly)
+            {
+                _readOnlyViewers.Add(conn);
+            }
+            else
+            {
+                _readOnlyViewers.Remove(conn);
+            }
+
+            TargetSetReadOnly(conn, viewOnly);
+        }
+
         /// <summary>Server: closes the interface for one viewer, as if they had pressed close.</summary>
         protected void ServerCloseForViewer(NetworkConnection conn)
         {
@@ -569,7 +593,7 @@ namespace SS3D.UI.MachineInterface
             }
         }
 
-        /// <summary>The screen is a ghost's to look at only: the panel shows VIEW ONLY and sends no controls.</summary>
+        /// <summary>The screen is this client's to look at only: the panel shows VIEW ONLY and sends no controls.</summary>
         [TargetRpc(RunLocally = true)]
         private void TargetSetReadOnly(NetworkConnection conn, bool readOnly)
         {

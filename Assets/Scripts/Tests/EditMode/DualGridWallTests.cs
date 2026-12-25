@@ -379,6 +379,7 @@ namespace SS3D.Tests.EditMode
             Mesh endFrame = null;
             Mesh endPane = null;
             Mesh cornerFrame = null;
+            Mesh framed = null;
             try
             {
                 foreach (DualGridQuarter quarter in new[]
@@ -405,6 +406,15 @@ namespace SS3D.Tests.EditMode
                 endPane = DualGridWallMeshes.Build(kit, end, true);
                 Assert.AreEqual(6 * glass.vertexCount, endPane.vertexCount);
 
+                // Quarters with frames draw them over the whole-tile piece, as the shuttle window does over its floor.
+                foreach (DualGridQuarter quarter in new[] { DualGridQuarter.EdgeE, DualGridQuarter.EdgeN, DualGridQuarter.CapE, DualGridQuarter.CapN })
+                    kit.EditorSet(quarter, glass, glass);
+
+                framed = DualGridWallMeshes.Build(kit, end, false);
+                Assert.AreEqual(straight.vertexCount + endPane.vertexCount, framed.vertexCount);
+                foreach (DualGridQuarter quarter in new[] { DualGridQuarter.EdgeE, DualGridQuarter.EdgeN, DualGridQuarter.CapE, DualGridQuarter.CapN })
+                    kit.EditorSet(quarter, null, glass);
+
                 // An L joining south and west: the corner piece turned half a turn.
                 cornerFrame = DualGridWallMeshes.Build(kit, DualGridWallMeshes.ShapeOf(kit, Bits(Direction.South, Direction.West), None, None), false);
                 Assert.That(Vector3.Distance(new Vector3(-0.3f, 0f, -0.3f), cornerFrame.vertices[0]), Is.LessThan(1e-5f));
@@ -412,13 +422,56 @@ namespace SS3D.Tests.EditMode
             finally
             {
                 Object.DestroyImmediate(kit);
-                foreach (Mesh mesh in new[] { glass, straight, corner, endFrame, endPane, cornerFrame })
+                foreach (Mesh mesh in new[] { glass, straight, corner, endFrame, endPane, cornerFrame, framed })
                 {
                     if (mesh != null)
                         Object.DestroyImmediate(mesh);
                 }
             }
         }
+
+        // Guards: a shuttle window ends at a door in an end piece of its own, and keeps its own flat end elsewhere (owner, 2026-12-24)
+        [Test]
+        public void ShuttleWindow_TakesItsDoorEndAtDoorsOnly()
+        {
+            DualGridWallKit window = LoadKit("DualGridShuttleWindow");
+            Assert.IsTrue(window.HasDoorCaps);
+
+            byte run = Bits(Direction.West, Direction.East);
+            uint atDoor = DualGridWallMeshes.ShapeOf(window, run, None, Bits(Direction.East));
+            uint freeEnd = DualGridWallMeshes.ShapeOf(window, Bits(Direction.West), None, None);
+            Assert.IsTrue(DualGridQuarterPicker.IsDoorCapEast(atDoor, 0));
+            Assert.IsTrue(DualGridQuarterPicker.IsDoorCapNorth(atDoor, 1));
+            Assert.IsFalse(DualGridQuarterPicker.IsDoorCapEast(freeEnd, 0));
+            Assert.IsTrue(DualGridQuarterPicker.HasCapEast(freeEnd, 0));
+        }
+
+        // Guards: only the shuttle's own walls and windows are hull, so station walls never join it (owner, 2026-12-24)
+        [TestCase("DualGridShuttleWall", true)]
+        [TestCase("DualGridShuttleWindow", true)]
+        [TestCase("DualGridShuttleWindowGrille", true)]
+        [TestCase("DualGridSteelWall", false)]
+        [TestCase("DualGridGlassPanelWindow", false)]
+        [TestCase("SteelGirder", false)]
+        public void Hull_IsTheShuttlesWallsAndWindows(string wall, bool hull) => Assert.AreEqual(hull, ShuttleHullRules.IsHull(wall));
+
+        // Guards: a hull run is straight on its space side and keeps the usual face inside (owner, 2026-12-24)
+        [Test]
+        public void Outside_IsTheSideFacingSpace()
+        {
+            byte run = Bits(Direction.East, Direction.West);
+            byte northSide = Bits(Direction.NorthWest, Direction.North, Direction.NorthEast);
+            Assert.AreEqual(0b1001, DualGridOutside.Corners(run, northSide, false), "north-east and north-west corners");
+            Assert.AreEqual(0, DualGridOutside.Corners(run, None, false));
+
+            // A hull corner joining south and west: outside round its north-east, inside where it wraps the room.
+            byte corner = Bits(Direction.South, Direction.West);
+            byte around = (byte)~Bits(Direction.South, Direction.West, Direction.SouthWest);
+            Assert.AreEqual(0b1011, DualGridOutside.Corners(corner, around, false));
+        }
+
+        private static DualGridWallKit LoadKit(string kind) =>
+            UnityEditor.AssetDatabase.LoadAssetAtPath<DualGridWallKit>($"Assets/Content/Data/TileMap/DualGridWallKits/{kind}Kit.asset");
 
         /// <summary>A one-triangle mesh whose first point is <paramref name="corner"/>.</summary>
         private static Mesh Triangle(Vector3 corner) =>
@@ -546,6 +599,30 @@ namespace SS3D.Tests.EditMode
         public void WallSets_StayOnTheirOwnMaps(string asset, bool experimentalMap, bool allowed)
         {
             Assert.AreEqual(allowed, ExperimentalWallRules.AllowedOn(asset, experimentalMap));
+        }
+
+        // Guards: girders are as tall as the walls they join, drawn and solid, though their meshes are the taller classic ones
+        [TestCase("SteelGirder")]
+        [TestCase("SteelGirderPlated")]
+        [TestCase("SteelGirderUnbolted")]
+        public void Girders_AreWallHeight(string prefab)
+        {
+            const float wallHeight = 2f;
+            GameObject girder = Object.Instantiate(UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(
+                $"Assets/Content/WorldObjects/Structures/Walls/{prefab}.prefab"));
+            try
+            {
+                foreach (MeshRenderer shape in girder.GetComponentsInChildren<MeshRenderer>())
+                    Assert.That(shape.bounds.max.y, Is.EqualTo(wallHeight).Within(0.06f), shape.name);
+
+                BoxCollider box = girder.GetComponent<BoxCollider>();
+                Assert.That(box.center.y + (box.size.y * 0.5f), Is.EqualTo(wallHeight).Within(0.06f), "collider");
+                Assert.IsFalse(girder.TryGetComponent(out ClassicWallHeight _), "the classic walls setting would squash it again");
+            }
+            finally
+            {
+                Object.DestroyImmediate(girder);
+            }
         }
 
         // Guards: a tagged map builds the dual-grid counterpart of a classic wall, and nothing else changes

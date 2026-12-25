@@ -79,6 +79,7 @@ namespace SS3D.Systems.ScreenEffects
         private ColorAdjustments _colorAdjustments;
         private DepthOfField _depthOfField;
         private LensDistortion _lensDistortion;
+        private TripVolume _trip;
 
         private readonly List<ScreenParticle> _emberParticles = new();
         private readonly List<ScreenParticle> _frostParticles = new();
@@ -319,6 +320,7 @@ namespace SS3D.Systems.ScreenEffects
             _depthOfField = profile.Add<DepthOfField>(true);
             _lensDistortion = profile.Add<LensDistortion>(true);
             _lensDistortion.active = false;
+            _trip = profile.Add<TripVolume>();
 
             Volume volume = volumeHost.AddComponent<Volume>();
             volume.isGlobal = true;
@@ -443,6 +445,7 @@ namespace SS3D.Systems.ScreenEffects
                 UpdateParticles(_emberParticles, 0f, true);
                 UpdateParticles(_frostParticles, 0f, false);
                 AtmosRenderContext.PlayerHeatHaze = 0f;
+                _trip.active = false;
                 _heatSettled = 0f;
 
                 // The UI channel is not gameplay feedback — keep it live for panels opened from the
@@ -646,6 +649,10 @@ namespace SS3D.Systems.ScreenEffects
                 saturation -= heavy * 35f;
             }
 
+            // The cues that a body is hurt show through a trip (main-hud.md §5): dying clears it, the others mostly.
+            float hurt = Mathf.Max(dying, 0.7f * Mathf.Max(lowOxygen, Mathf.Max(bloodLoss, shock)));
+            _trip.Intensity.Override(_currentIntensity[ScreenEffectType.Trip] * (1f - Mathf.Clamp01(hurt)));
+            _trip.active = _trip.Intensity.value > 0f;
             ApplyLensDistortion(lens, squeeze, heavy);
 
             // Unconscious ends in a clean flat blackout (previous look) — do not pulse/tint it with dying.

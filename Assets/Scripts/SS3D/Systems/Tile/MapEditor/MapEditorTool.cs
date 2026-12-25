@@ -17,5 +17,8 @@ namespace SS3D.Systems.Tile.MapEditor
 
         /// <summary>Drag a rectangle: walls on its border, floor inside, subfloor under both, in one undo step.</summary>
         Room,
+
+        /// <summary>Save a room or a shuttle, and place saved ones: the dock lists templates instead of objects.</summary>
+        Templates,
     }
 }

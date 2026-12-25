@@ -39,7 +39,7 @@ namespace SS3D.Systems.Furniture
         {
             Vector2Int own = DragPlaceRules.TileOf(feet);
             return map != null && machine != null && cell != own && DragPlaceRules.IsWithinReach(own, cell)
-                && FreeTile.IsFree(map, machine.tileObjectSO, World(cell), facing) && !IsWallBetween(feet, cell, BarrierTest(map));
+                && FreeTile.IsFree(map, machine.tileObjectSO, World(cell), facing) && !IsWallBetween(feet, cell, BarrierTest(map), PaneTest(map));
         }
 
         /// <summary>
@@ -67,6 +67,7 @@ namespace SS3D.Systems.Furniture
             near.Sort((a, b) => Distance(a, feet).CompareTo(Distance(b, feet)));
             bool found = false;
             Func<Vector2Int, bool> isBarrier = BarrierTest(map);
+            Func<Vector2Int, Vector2Int, bool> isSealed = PaneTest(map);
             foreach (Vector2Int candidate in near)
             {
                 if (!FreeTile.IsFree(map, machine.tileObjectSO, World(candidate), facing))
@@ -74,7 +75,7 @@ namespace SS3D.Systems.Furniture
                     continue;
                 }
 
-                if (!IsWallBetween(feet, candidate, isBarrier))
+                if (!IsWallBetween(feet, candidate, isBarrier, isSealed))
                 {
                     cell = candidate;
                     return true;
@@ -95,12 +96,13 @@ namespace SS3D.Systems.Furniture
         private static float Distance(Vector2Int cell, Vector3 feet) => (new Vector2(feet.x, feet.z) - cell).sqrMagnitude;
 
         /// <summary>
-        /// Whether a wall stands between <paramref name="feet"/> and <paramref name="cell"/>: a tile <paramref name="isBarrier"/>
-        /// calls a barrier on the straight line between them, or a diagonal step squeezed between two solid tiles, as /tg/'s
-        /// <c>Adjacent</c> refuses. The tiles at either end don't count. Asks the tile grid, as the carp's clearance does,
+        /// Whether a wall or a glass pane stands between <paramref name="feet"/> and <paramref name="cell"/>: a tile
+        /// <paramref name="isBarrier"/> calls a barrier on the straight line between them, or a step from one tile to the next
+        /// that isn't open (<see cref="TileCrossing.IsOpen"/>). The tiles at either end don't count as barriers. Asks the tile grid, as the carp's clearance does,
         /// because walls are on the Default physics layer with everything else.
         /// </summary>
-        public static bool IsWallBetween(Vector3 feet, Vector2Int cell, Func<Vector2Int, bool> isBarrier)
+        public static bool IsWallBetween(Vector3 feet, Vector2Int cell, Func<Vector2Int, bool> isBarrier,
+            Func<Vector2Int, Vector2Int, bool> isSealed)
         {
             Vector2 from = new(feet.x, feet.z);
             Vector2Int previous = DragPlaceRules.TileOf(feet);
@@ -114,13 +116,7 @@ namespace SS3D.Systems.Furniture
                     continue;
                 }
 
-                if (tile != cell && isBarrier(tile))
-                {
-                    return true;
-                }
-
-                if (tile.x != previous.x && tile.y != previous.y
-                    && isBarrier(new Vector2Int(tile.x, previous.y)) && isBarrier(new Vector2Int(previous.x, tile.y)))
+                if ((tile != cell && isBarrier(tile)) || !TileCrossing.IsOpen(previous, tile, isBarrier, isSealed))
                 {
                     return true;
                 }
@@ -139,6 +135,13 @@ namespace SS3D.Systems.Furniture
         {
             TileQueryService query = new(map);
             return tile => query.TryGetOccupancy(new TileCoord(map.MapId, tile), out TileOccupancy occupancy) && occupancy.IsBarrier;
+        }
+
+        /// <summary>Whether a glass pane of <paramref name="map"/> stands between two tiles that share a side.</summary>
+        private static Func<Vector2Int, Vector2Int, bool> PaneTest(TileMap map)
+        {
+            TileQueryService query = new(map);
+            return (tile, beside) => TileCrossing.IsSealed(query, map.MapId, tile, beside);
         }
     }
 }

@@ -1,11 +1,16 @@
 using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
+using SS3D.Core;
 using SS3D.Interactions;
+using SS3D.Systems.ActionMessages;
+using SS3D.Systems.Hallucinations;
 using SS3D.Systems.Health;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.ScreenEffects;
 using UnityEngine;
 using UnityEngine.TestTools;
 
@@ -13,7 +18,7 @@ namespace SS3D.Tests
 {
     // Guards: a bleeding wound can be bandaged by the wounded player (health §treatment, BandageInteraction), a brute patch
     // heals brute and is used up (DressingInteraction), and a drunk toxin raises the toxin pool until an injected antitoxin
-    // brings it down (2026-12_matter-model.md phase 3, BodyReagents) · Not cheaper because: crosses console spawn, inventory,
+    // brings it down (2026-12_matter-model.md phase 3, BodyReagents); LSD reaches the view (chemistry.md §8b) · Not cheaper because: crosses console spawn, inventory,
     // the interaction RPC, the Human prefab's components and the health tick in one host
     [Category(TestCategories.Scenarios)]
     [Category(TestCategories.Medical)]
@@ -85,6 +90,30 @@ namespace SS3D.Tests
 
             yield return Console.Expect($"dose {ServerHelpers.LocalCkey} antitoxin 20 inject", "was injected with 20 mL of antitoxin");
             yield return WaitFor(() => health.Snapshot.Pools.ToxinConcentration < 0.02f, "the antitoxin brings it back down", 45f);
+        }
+
+        [UnityTest]
+        public IEnumerator InjectedLsd_TurnsTheViewsColours_AndHurtsNobody()
+        {
+            HumanHealthController health = Body.GetComponent<HumanHealthController>();
+            ScreenEffectsSubSystem effects = SubSystems.Get<ScreenEffectsSubSystem>();
+            Assert.That(effects.GetEffectIntensity(ScreenEffectType.Trip), Is.Zero);
+
+            yield return Console.Expect($"dose {ServerHelpers.LocalCkey} lsd 10 inject", "was injected with 10 mL of lsd");
+            yield return WaitFor(() => HallucinationRules.Hallucinates(health.Snapshot), "the trip comes on", 20f);
+            yield return WaitFor(() => effects.GetEffectIntensity(ScreenEffectType.Trip) > 0.2f, "the view follows it");
+            Assert.That(health.Snapshot.Pools.ToxinConcentration, Is.Zero);
+
+            // What isn't there comes 10 to 80 s apart, too long to wait for here: play one of each.
+            AudioSource sound = HallucinationSubSystem.PlaySound(HallucinationRules.Sounds[0], Body.transform.position);
+            Assert.IsTrue(sound != null && sound.isPlaying, "The false sound plays");
+            var read = new List<string>();
+            void Read(ActionLine line) => read.Add(line.Text);
+            ActionMessageSubSystem messages = SubSystems.Get<ActionMessageSubSystem>();
+            messages.ClientLineReceived += Read;
+            messages.ShowFeeling(HallucinationRules.Lines[0], health.NetworkObject);
+            messages.ClientLineReceived -= Read;
+            Assert.That(read, Is.EqualTo(new[] { "You feel a tiny prick!" }));
         }
 
         private Vector3 ZoneCentre(BodyZone zone)

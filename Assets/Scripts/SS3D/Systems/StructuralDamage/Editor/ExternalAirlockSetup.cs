@@ -178,6 +178,7 @@ namespace SS3D.Systems.StructuralDamage.Editor
                 // The wire hatch is a blend shape on the door itself, not a cover mesh.
                 SerializedObject hatch = new SerializedObject(root.GetComponent<SS3D.Systems.Engineering.MaintenancePanel>());
                 hatch.FindProperty("_covers").ClearArray();
+                hatch.FindProperty("_insides").ClearArray();
                 hatch.FindProperty("_shapeRenderer").objectReferenceValue = skin;
                 hatch.FindProperty("_openShapeName").stringValue = HatchShape;
                 hatch.ApplyModifiedPropertiesWithoutUndo();

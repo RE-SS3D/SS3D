@@ -64,6 +64,9 @@ namespace SS3D.Systems.Roles
         /// </summary>
         public IReadOnlyList<CrewManifestEntry> Manifest => _manifest;
 
+        /// <summary>Server: someone was added to <see cref="Manifest"/>, or their line changed.</summary>
+        public event Action ManifestChanged;
+
         /// <summary>Server: this round's drawn Nuke Ops squad, in draw order. Empty outside a Nuke Ops round.</summary>
         public IReadOnlyList<Player> Operatives => _operatives;
 
@@ -299,6 +302,7 @@ namespace SS3D.Systems.Roles
             _firstHolderContentsGiven.Clear();
             _manifestBook.Clear();
             _manifest.Clear();
+            ManifestChanged?.Invoke();
             RefreshJobCounts();
         }
         #endregion
@@ -639,6 +643,8 @@ namespace SS3D.Systems.Roles
             {
                 _manifest.Add(entry);
             }
+
+            ManifestChanged?.Invoke();
         }
 
         /// <summary>
