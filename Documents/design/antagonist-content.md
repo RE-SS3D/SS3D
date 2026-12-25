@@ -253,6 +253,9 @@ Every Nuclear Operatives round has a winner (`round-end.md` §2):
 operative whose player has disconnected still counts as standing until their body is dead or
 restrained.
 
+**A restrained operative doesn't hold the disk.** If time runs out with the disk on a dead or
+restrained operative, the crew win (owner, 2026-12-25).
+
 **A defuse doesn't end the round by itself.** It removes the immediate threat, but the operatives
 can re-arm if they still have the disk. The crew finish the job by dealing with the operatives — or
 by holding out with the disk until the timer runs out.
