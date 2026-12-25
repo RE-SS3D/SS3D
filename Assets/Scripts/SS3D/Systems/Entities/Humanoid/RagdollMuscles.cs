@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using SS3D.Systems.Entities.Humanoid.Body;
+using SS3D.Systems.Shuttles;
 using UnityEngine;
 
 namespace SS3D.Systems.Entities.Humanoid
@@ -143,6 +144,14 @@ namespace SS3D.Systems.Entities.Humanoid
         [SerializeField]
         private float _stillSpin = 3f;
 
+        [Tooltip("A part may twitch faster than that while it stays this near where it last was still (metres): on a deck in flight a light limb never quite stops.")]
+        [SerializeField]
+        private float _twitchMetres = 0.05f;
+
+        [Tooltip("And turned no further than this from it, degrees.")]
+        [SerializeField]
+        private float _twitchDegrees = 45f;
+
         [SerializeField]
         private float _stillSeconds = 1.5f;
 
@@ -157,6 +166,8 @@ namespace SS3D.Systems.Entities.Humanoid
         private Quaternion[] _shockFlutter = Array.Empty<Quaternion>();
         private float _shockClench;
         private Rigidbody[] _bodies = Array.Empty<Rigidbody>();
+        private Vector3[] _stillPositions = Array.Empty<Vector3>();
+        private Quaternion[] _stillRotations = Array.Empty<Quaternion>();
         private BodyPhysics _physics;
         private float _tension;
         private float _braceLeft;
@@ -227,6 +238,8 @@ namespace SS3D.Systems.Entities.Humanoid
             _isArm = isArm.ToArray();
             _isTrunk = isTrunk.ToArray();
             _bodies = bodies.ToArray();
+            _stillPositions = new Vector3[_bodies.Length];
+            _stillRotations = new Quaternion[_bodies.Length];
             _physics.SetBones(_bodies);
             _neutral = ToJointSpace(PoseTargets(animator, _joints, rests, NeutralPosture, null), rests);
             _brace = new Quaternion[BracePoses.Length][];
@@ -321,9 +334,9 @@ namespace SS3D.Systems.Entities.Humanoid
 
         /// <summary>
         /// Each ragdoll frame on the physics peer: ends the brace, fades the drive (faster once the hips have settled), and rests
-        /// the body once it has lain still.
+        /// the body once it has lain still on <paramref name="deck"/>, the frame of the grid it is on.
         /// </summary>
-        public void Tick(float dt, float hipsSpeed)
+        public void Tick(float dt, float hipsSpeed, in GridFrame deck = default)
         {
             if (_braceLeft > 0f)
             {
@@ -352,7 +365,7 @@ namespace SS3D.Systems.Entities.Humanoid
                 return;
             }
 
-            TickRest(dt);
+            TickRest(dt, deck);
         }
 
         /// <summary>
@@ -368,28 +381,48 @@ namespace SS3D.Systems.Entities.Humanoid
             }
         }
 
-        private void TickRest(float dt)
+        private void TickRest(float dt, in GridFrame deck)
         {
             if (IsResting || _bodies.Length == 0)
             {
                 return;
             }
 
-            foreach (Rigidbody body in _bodies)
+            bool still = true;
+            for (int i = 0; i < _bodies.Length; i++)
             {
+                Rigidbody body = _bodies[i];
                 if (body == null)
                 {
                     continue;
                 }
 
                 // A bone someone else made kinematic (a get-up starting) means the ragdoll is not this class's to rest.
-                if (body.isKinematic
-                    || body.linearVelocity.sqrMagnitude > _stillSpeed * _stillSpeed
-                    || body.angularVelocity.sqrMagnitude > _stillSpin * _stillSpin)
+                if (body.isKinematic)
                 {
                     _stillFor = 0f;
                     return;
                 }
+
+                Vector3 position = deck.PointToLocal(body.position);
+                Quaternion rotation = deck.RotationToLocal(body.rotation);
+                bool slow = body.linearVelocity.sqrMagnitude <= _stillSpeed * _stillSpeed
+                    && body.angularVelocity.sqrMagnitude <= _stillSpin * _stillSpin;
+                if (!slow && _stillFor > 0f && (position - _stillPositions[i]).sqrMagnitude <= _twitchMetres * _twitchMetres
+                    && Quaternion.Angle(rotation, _stillRotations[i]) <= _twitchDegrees)
+                {
+                    continue;
+                }
+
+                still &= slow;
+                _stillPositions[i] = position;
+                _stillRotations[i] = rotation;
+            }
+
+            if (!still)
+            {
+                _stillFor = 0f;
+                return;
             }
 
             _stillFor += dt;

@@ -23,8 +23,8 @@ namespace SS3D.Tests
 {
     // Guards: a shuttle built of tiles (Documents/plans/shuttle-grids.plan.md, Phase 2): it is drawn into a dock its hull must turn
     // for, a person walks and a locker is dragged through the open hatch, gas passes it, undocking opens both sides to space,
-    // in flight body and item keep their place on the deck while a blast opens the hull and nothing on the station, and a
-    // limp body thrown off the deck keeps the speed it had from it · Not cheaper because: the grid's root, tiles, the character controller, the rope, atmos and blasts only meet
+    // in flight body and item keep their place on the deck while a blast opens the hull and nothing on the station, a
+    // limp body comes to rest on the moving deck, and one thrown off it keeps the speed it had from it · Not cheaper because: the grid's root, tiles, the character controller, the rope, atmos and blasts only meet
     // on a live host
     [Category(TestCategories.Scenarios)]
     [Category(TestCategories.Shuttles)]
@@ -144,6 +144,25 @@ namespace SS3D.Tests
             Assert.IsTrue(TileMapRegistry.HasFloor(Tiles.CurrentMap, Vector3.zero), "The station's tile of the same coordinates stays");
             yield return WaitFor(() => PressureAt(Aboard(1, 1)) < aboard * 0.5f, "the shuttle vents", 10f);
             Assert.That(PressureAt(Station(0, 0)), Is.EqualTo(station).Within(2f), "The station's air stays");
+        }
+
+        [UnityTest]
+        public IEnumerator InFlight_ALimpBodyComesToRest_AndStaysWhereItLies()
+        {
+            EntityInvincibility.SetServerBody(Body.NetworkObject, true);
+            BuildShuttle(Away, 0f);
+            yield return Hold(0.5f);
+            Teleport(Body, Grid.Shown.PointToWorld(new Vector3(0f, Body.transform.position.y, 0f)));
+            yield return WaitFor(() => Body.GetComponent<GridRider>().Grid == Grid, "the body is aboard");
+
+            Ragdoll ragdoll = Body.GetComponent<Ragdoll>();
+            ragdoll.ServerKnockdown(60f);
+            yield return Fly(new Vector3(6f, 0f, -3f), 30f, 9f);
+            Assert.IsTrue(ragdoll.IsResting, "It comes to rest while the deck moves and turns");
+            Transform hips = Body.GetComponentInChildren<Animator>().GetBoneTransform(HumanBodyBones.Hips);
+            Vector3 lies = Grid.Shown.PointToLocal(hips.position);
+            yield return Fly(new Vector3(-6f, 0f, 3f), -30f, 2f);
+            Assert.That(Vector3.Distance(lies, Grid.Shown.PointToLocal(hips.position)), Is.LessThan(0.01f), "It stays where it lies");
         }
 
         [UnityTest]

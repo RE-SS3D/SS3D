@@ -20,6 +20,9 @@ namespace SS3D.Systems.Entities.Humanoid
         /// </summary>
         public const float KeepMetres = 4f;
 
+        /// <summary>The grid is about to move the body: a bone drawn anywhere but where physics has it goes back there first.</summary>
+        public event Action Carrying;
+
         /// <summary>The grid moved the body: what else is kept in world terms moves with it.</summary>
         public event Action<GridShift> Carried;
 
@@ -106,6 +109,7 @@ namespace SS3D.Systems.Entities.Humanoid
 
         public void Carry(in GridShift shift)
         {
+            Carrying?.Invoke();
             transform.SetPositionAndRotation(shift.Point(transform.position), shift.Rotation(transform.rotation));
             _rest.Carry(Bones, shift);
             Carried?.Invoke(shift);

@@ -11,6 +11,7 @@ using SS3D.Systems.Entities.Dragging;
 using SS3D.Systems.Entities.Shoving;
 using SS3D.Systems.Health;
 using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Shuttles;
 using UnityEngine;
 
 namespace SS3D.Systems.Entities.Humanoid
@@ -170,12 +171,21 @@ namespace SS3D.Systems.Entities.Humanoid
             Cache();
             TimeManager.OnPreTick += DrawBones;
             TimeManager.OnUpdate += DrawBones;
+            GridRider rider = GridRider.Of(gameObject);
+            rider.Carrying += BeforeCarry;
+            rider.Carried += AfterCarry;
         }
 
         public override void OnStopNetwork()
         {
             TimeManager.OnPreTick -= DrawBones;
             TimeManager.OnUpdate -= DrawBones;
+            if (TryGetComponent(out GridRider rider))
+            {
+                rider.Carrying -= BeforeCarry;
+                rider.Carried -= AfterCarry;
+            }
+
             SetSlidingAlongWalls(false);
             SceneRegistry<BodyDraggable>.Unregister(this);
             DragRegistry.Forget(this);
@@ -412,6 +422,10 @@ namespace SS3D.Systems.Entities.Humanoid
         /// moves the root after the same pose that is rendered.
         /// </summary>
         private void DrawBones() => _smoothing?.Draw();
+
+        private void BeforeCarry() => _smoothing?.BeforeCarry();
+
+        private void AfterCarry(GridShift shift) => _smoothing?.AfterCarry(shift);
 
         /// <summary>
         /// Floor friction turns the pull into spin, and an undamped ragdoll rolled over and over behind the dragger

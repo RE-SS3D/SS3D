@@ -7815,6 +7815,8 @@ MonoBehaviour:
     _plankDamperPerKg: 4
     _stillSpeed: 0.08
     _stillSpin: 3
+    _twitchMetres: 0.05
+    _twitchDegrees: 45
     _stillSeconds: 1.5
 --- !u!114 &8703868999579586524
 MonoBehaviour:
