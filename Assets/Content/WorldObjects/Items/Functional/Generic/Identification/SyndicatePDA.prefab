@@ -12,6 +12,10 @@ PrefabInstance:
       propertyPath: _asset
       value: 
       objectReference: {fileID: 11400000, guid: e0d01a601dba5d7c8d5a668aafc9c52c, type: 2}
+    - target: {fileID: 4882141214780870825, guid: 79260483ae5d3e04fa272e092b49abac, type: 3}
+      propertyPath: _unlisted
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 5261116577612792016, guid: 79260483ae5d3e04fa272e092b49abac, type: 3}
       propertyPath: m_Name
       value: SyndicatePDA

@@ -79,6 +79,7 @@ Devices that run apps ([pda.md](../../design/pda.md) §2–4): the PDA and the s
 - **Reaching an app from its system:** `device.TryGetApp(out MyApp app)`.
 - **Another theme:** a line in `ComputerThemes` and a `.pda-theme--id` block.
 - **Another icon for rows:** a line in `ComputerIcons.uss`.
+- **A PDA whose owner others don't see in Messaging:** tick *Unlisted* on its `ComputerDevice`, as the Syndicate one has.
 - **Losing the network:** `StationNetwork.HasSignalAt` is the one place that decides.
 - **Another item with a screen:** implement `IItemScreen`, and its slot in the HUD gets the open button.
 - **A desktop layout for an app:** `if (OnComputer)` in its `Draw`, and the layout in `<Name>View.Computer.cs`. Without one it works as it is.

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
+using SS3D.Systems.Computers;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Inventory.Items.Generic;
 using SS3D.Systems.Roles;
@@ -32,6 +33,20 @@ namespace EditorTests
             string path = DB.GUIDToAssetPath(role.PDAAsset.Id);
             Assert.AreEqual(Folder + pda + ".prefab", path);
             Assert.AreEqual(model, MeshOf(Load<GameObject>(path)).name);
+        }
+
+        /// <summary>Messaging would otherwise list every operative, by name and job, to the whole crew.</summary>
+        [Test]
+        public void OnlyAnAntagonistsPda_IsUnlisted()
+        {
+            RoleData[] roles = DB.FindAssets("t:RoleData", new[] { "Assets/Content/Data/Roles" })
+                .Select(id => Load<RoleData>(DB.GUIDToAssetPath(id))).Where(role => role.PDAAsset != null).ToArray();
+            Assert.IsTrue(roles.Any(role => role.IsAntagonist), "there is one to check");
+            foreach (RoleData role in roles)
+            {
+                GameObject pda = Load<GameObject>(DB.GUIDToAssetPath(role.PDAAsset.Id));
+                Assert.AreEqual(role.IsAntagonist, pda.GetComponent<ComputerDevice>().Unlisted, role.Name);
+            }
         }
 
         [Test]

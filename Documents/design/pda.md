@@ -141,6 +141,7 @@ Comms (`comms.md`) deliberately scopes to proximity-based local speech and chann
 **This doc takes Option B.** The use case is real and distinct from radio: quiet one-to-one coordination without broadcasting to an entire department channel, which matters for ordinary crew and matters even more for an antagonist who specifically doesn't want a channel full of witnesses.
 
 - **A message goes to a person's PDA.** You pick a name from the crew, and it arrives at the device holding that person's card.
+- **The nuclear operatives aren't on that list**, nor on the crew manifest: a card in a Syndicate PDA is left out, as in /tg/ (`messenger.invisible`). An operative can write to the crew, which gives them away to that person, who can then answer.
 - **Both ends need a card and a signal.** With no card in it, a PDA can't send and nobody can reach it. The sender is told when a message couldn't be delivered.
 - **Conversations stay on the device**, on both sides. Whoever holds it can read and answer them.
 - **It is written on the device's screen**, not in the compose box, so writing one takes your attention off the room.

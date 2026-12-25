@@ -182,12 +182,15 @@ namespace SS3D.Systems.Comms
 
         private Conversation Find(CrewRecordId with) => _conversations.Find(conversation => conversation.With == with);
 
-        /// <summary>A device with this person's card, one with a signal; null when there is none.</summary>
+        /// <summary>
+        /// A device with this person's card, one with a signal; null when there is none. An unlisted one is found only by
+        /// someone it wrote to first, so trying record numbers finds nobody.
+        /// </summary>
         private MessagingApp DeviceOf(CrewRecordId person)
         {
             foreach (MessagingApp app in SceneRegistry<MessagingApp>.All)
             {
-                if (app != this && app.Owner == person && app.Device.HasSignal)
+                if (app != this && app.Owner == person && app.Device.HasSignal && (!app.Device.Unlisted || Find(person) != null))
                 {
                     return app;
                 }
@@ -201,7 +204,7 @@ namespace SS3D.Systems.Comms
             foreach (MessagingApp app in SceneRegistry<MessagingApp>.All)
             {
                 CrewRecordId person = app.Owner;
-                if (app != this && !person.IsNone && person != Owner && !people.Exists(known => known.Id == person))
+                if (app != this && !app.Device.Unlisted && !person.IsNone && person != Owner && !people.Exists(known => known.Id == person))
                 {
                     people.Add((person, app.Device.Card.OwnerName ?? string.Empty, app.Device.Card.RoleName ?? string.Empty));
                 }

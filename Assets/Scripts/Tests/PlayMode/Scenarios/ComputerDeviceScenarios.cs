@@ -171,6 +171,38 @@ namespace SS3D.Tests
             Assert.AreEqual(1, from.Conversations.Single().Lines.Count);
         }
 
+        [UnityTest]
+        public IEnumerator AnOperative_IsNotListed_NorFound_UntilTheyWrite()
+        {
+            ComputerDevice mine = WearPda();
+            ComputerDevice theirs = SubSystems.Get<ItemSubSystem>().SpawnItem(Items.SyndicatePDA, Body.transform.position + Vector3.up, Quaternion.identity).GetComponent<ComputerDevice>();
+            yield return WaitFor(() => mine.Slots.Cell != null && theirs.Slots.Cell != null, "both have their cells");
+            CrewRecord ana = GiveCard(mine, "Ana Lima", "Doctor");
+            CrewRecord bo = GiveCard(theirs, "Bo Reis", "Operative");
+            yield return WaitFor(() => mine.Card != null && theirs.Card != null, "both have a card");
+            Assert.IsTrue(mine.TryGetApp(out MessagingApp from));
+            Assert.IsTrue(theirs.TryGetApp(out MessagingApp to));
+            Assert.IsTrue(mine.ServerTurnOn() && mine.ServerOpenApp(MessagingApp.AppId));
+            Assert.IsTrue(theirs.ServerTurnOn() && theirs.ServerOpenApp(MessagingApp.AppId));
+
+            CollectionAssert.DoesNotContain(PeopleOn(from), bo.Id);
+            CollectionAssert.Contains(PeopleOn(to), ana.Id, "they see the crew");
+            mine.ServerInput(MessagingApp.AppId, new ComputerInput(MessagingApp.Send, unchecked((int)bo.Id.Value), "who are you?"));
+            Assert.IsEmpty(from.Conversations, "a guessed number finds nobody");
+            Assert.IsEmpty(to.Conversations);
+
+            theirs.ServerInput(MessagingApp.AppId, new ComputerInput(MessagingApp.Send, unchecked((int)ana.Id.Value), "hand it over"));
+            mine.ServerInput(MessagingApp.AppId, new ComputerInput(MessagingApp.Send, unchecked((int)bo.Id.Value), "never"));
+            Assert.AreEqual(2, to.Conversations.Single().Lines.Count, "whoever they wrote to can answer");
+            CollectionAssert.DoesNotContain(PeopleOn(from), bo.Id, "and still doesn't see them listed");
+        }
+
+        private static CrewRecordId[] PeopleOn(MessagingApp app)
+        {
+            using System.IO.BinaryReader reader = new(new System.IO.MemoryStream(ComputerSnapshots.DataOf(app)));
+            return MessagingReport.Read(reader).People.Select(person => person.Id).ToArray();
+        }
+
         private static CrewRecord GiveCard(ComputerDevice device, string name, string job)
         {
             IdAccessSubSystem access = SubSystems.Get<IdAccessSubSystem>();

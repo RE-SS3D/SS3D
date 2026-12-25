@@ -45,6 +45,10 @@ namespace SS3D.Systems.Computers
         [Tooltip("The built-in light, or none.")]
         private ComputerLight _light;
 
+        [SerializeField]
+        [Tooltip("Whoever's card is in it isn't among the people others can message: the operatives' PDA.")]
+        private bool _unlisted;
+
         /// <summary>0: dark. Otherwise the light's colour, counted from one.</summary>
         private readonly SyncVar<byte> _shine = new();
 
@@ -62,6 +66,9 @@ namespace SS3D.Systems.Computers
         private float _unbilledSeconds;
 
         public ComputerKinds Kind => _kind;
+
+        /// <summary>Its owner is kept off the lists other devices show (/tg/ <c>messenger.invisible</c>).</summary>
+        public bool Unlisted => _unlisted;
 
         /// <summary>The apps its job adds.</summary>
         public IReadOnlyList<ComputerAppDefinition> JobApps => _jobApps;
