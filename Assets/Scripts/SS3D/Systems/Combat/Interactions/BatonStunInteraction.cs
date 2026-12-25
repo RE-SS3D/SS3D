@@ -95,7 +95,7 @@ namespace SS3D.Systems.Combat.Interactions
             }
 
             Hand hand = HeldItems.GetActingHand(interactionEvent);
-            return hand != null && hand.CanActNow() && hand.ItemInHand == _baton.Item ? hand : null;
+            return hand != null && hand.CanActNow() && MeleeHitInteraction.MayStrike(hand) && hand.ItemInHand == _baton.Item ? hand : null;
         }
 
         /// <summary>The baton's own melee profile, whose stamina drain and knockdown the stun lands.</summary>

@@ -88,11 +88,18 @@ namespace SS3D.Systems.Combat.Interactions
             return ResolveHand(interactionEvent?.Source) != null;
         }
 
+        /// <summary>Whether <paramref name="hand"/>'s body may hit or shove at all (<see cref="DownedFireRules.MayStrike"/>).</summary>
+        internal static bool MayStrike(Hand hand)
+        {
+            HumanHealthController health = hand.GetComponentInParent<HumanHealthController>();
+            return health == null || DownedFireRules.MayStrike(health.Snapshot);
+        }
+
         /// <summary>Gate for starting a new Harm swing (not for continuing windup).</summary>
         public bool CanStartSwing(IInteractionSource source)
         {
             Hand hand = ResolveHand(source);
-            if (hand == null || !hand.CanUseHand)
+            if (hand == null || !hand.CanUseHand || !MayStrike(hand))
             {
                 return false;
             }
@@ -237,7 +244,7 @@ namespace SS3D.Systems.Combat.Interactions
         public void ServerApplyConnect(Hand hand, CombatInteractionNetwork combat)
         {
             if (PeerGuard.RefuseOnClient(this)) return;
-            if (hand == null || !hand.CanUseHand)
+            if (hand == null || !hand.CanUseHand || !MayStrike(hand))
             {
                 return;
             }

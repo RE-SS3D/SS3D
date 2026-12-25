@@ -62,6 +62,8 @@ Phase 0–1 melee + Phase 3 ranged + Phase 5 armor slice per [combat_implementat
 Deferred: armor wear visuals, blocking (including block
 stamina drain), projectile travel, thrown-item damage.
 
+**No melee while Downed (owner, 2026-12-25):** `MeleeHitInteraction.MayStrike` (`DownedFireRules.MayStrike`) refuses a swing at the click, on the client and the server, and again at its connect, and the baton's Help stun and a shove (`ShoveInteraction`) with it. A one-handed gun still fires from the floor.
+
 **Hit reactions and Downed ([shock-and-downed plan](../../plans/shock-and-downed.plan.md)):** every landed hit flinches the victim (an additive Flinch pulse scaled by damage before armor, `AdditiveLayerWeight`) and kicks their view; only 30+ before armor staggers and cancels timed actions (`HitReaction`, `HumanHealthController.ApplyHitReaction`). A Downed shooter can't fire a weapon that needs both hands and fires one-handed ones with a 3× cone (`DownedFireRules`, also applied to the HUD reticle).
 
 ## Start here
