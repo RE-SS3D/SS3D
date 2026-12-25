@@ -232,6 +232,18 @@ MonoBehaviour:
   - {fileID: 7433441132597879392, guid: eb5eea80a09b4e0669bdbfd0374f9270, type: 3}
   - {fileID: 7433441132597879392, guid: 5ccf999f5a348b5cba3c141450ec9a00, type: 3}
   - {fileID: 7433441132597879392, guid: e7dc176e2babd6a668c2f7a325c6baf8, type: 3}
+  _generatorTemplate: {fileID: 9197481963319205126, guid: 5fcfb0546ec281859a29564c39cc1d8a, type: 3}
+  _generatorTemplateStyle: {fileID: 7433441132597879392, guid: bfbba92b466fdb2f8949140982ed9222, type: 3}
+  _generatorComponentStyles:
+  - {fileID: 7433441132597879392, guid: 262968ad957a29c0b911189ebd1dc313, type: 3}
+  - {fileID: 7433441132597879392, guid: 5051dc4d3239c2f7c818b19f0921a499, type: 3}
+  - {fileID: 7433441132597879392, guid: 4ea59d7e784d660e199c8b32808f5a7f, type: 3}
+  - {fileID: 7433441132597879392, guid: d0abd738edf8c5c8c9cf69adca69d666, type: 3}
+  - {fileID: 7433441132597879392, guid: c109b55996e99b766ac945222cdaf5d9, type: 3}
+  - {fileID: 7433441132597879392, guid: eb5eea80a09b4e0669bdbfd0374f9270, type: 3}
+  - {fileID: 7433441132597879392, guid: 5ccf999f5a348b5cba3c141450ec9a00, type: 3}
+  - {fileID: 7433441132597879392, guid: e7dc176e2babd6a668c2f7a325c6baf8, type: 3}
+  - {fileID: 7433441132597879392, guid: 3ef2105238f909d44ac0a02b5bde2b7b, type: 3}
   _reagentDispenserTemplate: {fileID: 9197481963319205126, guid: 0bd4df9413fb199cb9c9db741b2427f1, type: 3}
   _reagentDispenserTemplateStyle: {fileID: 7433441132597879392, guid: 93eade199af511a0088946aac51ad95b, type: 3}
   _reagentDispenserComponentStyles:

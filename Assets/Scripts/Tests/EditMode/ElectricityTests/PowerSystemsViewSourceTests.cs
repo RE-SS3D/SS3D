@@ -474,6 +474,10 @@ namespace EditorTests
             machine.Now = 4f;
             _world.TopologyVersion++;
             Assert.AreEqual(over.Body, _source.Analyze().Single(issue => issue.Id.StartsWith("circuit-")).Body);
+
+            // A generator set to a higher power level clears it, with nothing else moving.
+            off.Rated = 10f;
+            Assert.IsFalse(_source.Analyze().Any(issue => issue.Id.StartsWith("circuit-")), "A raised power level is read at once");
         }
 
         // Phase 4: right after a template load the circuit graph is a tick behind; the source reports nothing until it is current.

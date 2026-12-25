@@ -1,57 +1,173 @@
+@import url("../../Tokens/ui-tokens.uss");
+@import url("../../Tokens/ss3d-tokens.uss");
+@import url("../../Tokens/ss3d-typography.uss");
+@import url("../Tokens/diegetic-tokens.uss");
+@import url("../Tokens/diegetic-tones.uss");
+@import url("../Tokens/device-categories.uss");
+@import url("StatusDot.uss");
+@import url("ConnectionStatusRow.uss");
 
+/*
+ * A device's window, as the UI bible frames it: the coloured top edge, the icon and name, the connection chip, the lit
+ * power symbol, the bezel. Any DiegeticDeviceShell wears it, and this sheet brings all it needs. A device adds a
+ * category's class for its colour (Tokens/device-categories.uss), and its own sheet sets its width and icon:
+ *     .diegetic-device-shell.my-device { width: 640px; }
+ *     .my-device .diegetic-device-shell__model-group { background-image: url("…"); }
+ * The frame stops at the screen: a panel brings its own fonts and spacing.
+ */
 .diegetic-device-shell {
-    width: var(--ss3d-diegetic-width);
-    background-color: var(--ss3d-diegetic-chassis-bg);
-    border-radius: var(--ss3d-diegetic-chassis-radius);
-    padding: var(--ss3d-diegetic-chassis-padding);
-    border-width: 1px;
-    border-color: var(--ss3d-diegetic-chassis-border);
-    flex-shrink: 1;
+    width: 664px;
     max-height: 100%;
+    flex-shrink: 1;
+    align-self: center;
+    margin-top: 24px;
+    padding: 8px;
+    background-color: var(--ui-float);
+    border-width: 1px;
+    border-top-width: 3px;
+    border-color: var(--ui-panel-edge);
+    border-top-color: var(--device-color);
+    border-radius: var(--ui-panel-radius);
 }
 
+/* ── Fonts: Kode Mono for text, Disket Mono for titles. The header's words take two classes throughout, to win over .font-arcade and the row's own sheet ── */
+.diegetic-device-shell .diegetic-device-shell__power-label,
+.diegetic-device-shell .diegetic-device-shell__close,
+.diegetic-device-shell .diegetic-device-shell__off-label,
+.diegetic-device-shell .connection-status-row__readout {
+    -unity-text-generator: standard;
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/KodeMonoSDF.asset");
+}
+
+.diegetic-device-shell .diegetic-device-shell__model-label,
+.diegetic-device-shell .connection-status-row__status {
+    -unity-text-generator: standard;
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+}
+
+/* ── Header ── */
 .diegetic-device-shell__chassis-header {
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    padding-bottom: var(--ss3d-space-3);
+    padding: 0 0 6px 4px;
 }
 
 .diegetic-device-shell__model-group {
     flex-direction: row;
     align-items: center;
     flex-grow: 1;
+    flex-shrink: 0;
+    height: 20px;
+    margin-right: 8px;
+    padding-left: 24px;
+    background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Chip.png");
+    background-size: 18px 18px;
+    background-position-x: left;
+    background-position-y: center;
+    background-repeat: no-repeat;
+    -unity-background-image-tint-color: var(--device-color);
 }
 
-.diegetic-device-shell__model-label {
-    font-size: 8px;
-    letter-spacing: 2px;
-    color: rgba(255, 255, 255, 0.35);
+.diegetic-device-shell .diegetic-device-shell__model-label {
+    font-size: var(--ss3d-diegetic-header-type);
+    letter-spacing: 1px;
+    color: var(--ui-text);
     -unity-text-align: middle-left;
 }
 
-.diegetic-device-shell__power-group {
+/* The connection line is a chip in the header. A long one is cut short, so it never pushes the close button out. */
+.diegetic-device-shell .connection-status-row {
+    flex-shrink: 1;
+    min-width: 0;
     flex-direction: row;
     align-items: center;
-    margin-right: var(--ss3d-space-2);
+    padding: 2px 8px;
+    margin: 0 8px 0 0;
+    border-bottom-width: 0;
+    border-radius: 9px;
+    background-color: var(--ss3d-diegetic-header-chip);
 }
 
-.diegetic-device-shell__power-label {
-    font-size: 8px;
-    letter-spacing: 2px;
-    color: rgba(255, 255, 255, 0.35);
+.diegetic-device-shell .connection-status-row__left {
+    flex-shrink: 1;
+    min-width: 0;
+}
+
+.diegetic-device-shell .connection-status-row__status {
+    flex-shrink: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: var(--ss3d-diegetic-header-type);
+    letter-spacing: 0;
+    color: var(--ui-text-dim);
+    margin-left: 5px;
+}
+
+.diegetic-device-shell .connection-status-row__readout {
+    flex-shrink: 0;
+    margin-left: 12px;
+    font-size: var(--ss3d-diegetic-header-type);
+    color: var(--ui-text-faint);
+}
+
+/* Power is a lit symbol; words only when there is none. */
+.diegetic-device-shell__power-group {
+    /* Room for "No power", so the header chip stays put. */
+    width: 62px;
+    flex-direction: row;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: flex-end;
+    height: 13px;
+    margin-right: 6px;
+    background-image: url("project://database/Assets/Art/Icons/External/lord-berandas/power-button.svg");
+    background-size: 13px 13px;
+    background-position-x: right;
+    background-position-y: center;
+    background-repeat: no-repeat;
+    -unity-background-image-tint-color: var(--ui-ok);
+}
+
+.diegetic-device-shell__power-group .status-dot {
+    display: none;
+}
+
+.diegetic-device-shell .diegetic-device-shell__power-label {
+    display: none;
+    font-size: var(--ss3d-diegetic-header-type);
+    letter-spacing: 0;
+    color: var(--ui-danger);
+}
+
+/* It wears the power words' class too, so it comes after them. */
+.diegetic-device-shell .diegetic-device-shell__view-only-label {
+    flex-shrink: 0;
+    white-space: nowrap;
     margin-left: 6px;
+    color: var(--ui-text-dim);
+}
+
+.diegetic-device-shell--unpowered .diegetic-device-shell__power-group {
+    background-image: none;
+}
+
+.diegetic-device-shell.diegetic-device-shell--unpowered .diegetic-device-shell__power-label {
+    display: flex;
 }
 
 .diegetic-device-shell__close {
-    width: 24px;
-    height: 24px;
-    min-width: 24px;
+    width: 20px;
+    height: 20px;
+    min-width: 20px;
     padding: 0;
     margin: 0;
     border-width: 0;
+    border-radius: var(--ui-cell-radius);
     background-color: transparent;
-    color: rgba(255, 255, 255, 0.35);
+    color: var(--ui-text-dim);
     font-size: 14px;
     -unity-font-style: bold;
 }
@@ -61,23 +177,29 @@
     background-color: var(--ss3d-feedback-danger-bg);
 }
 
+/* ── Bezel and screen ── */
 .diegetic-device-shell__bezel {
-    background-color: var(--ss3d-diegetic-bezel-bg);
-    border-radius: var(--ss3d-diegetic-bezel-radius);
-    padding: var(--ss3d-diegetic-bezel-padding);
+    background-color: var(--ui-viewport);
+    border-radius: var(--ui-panel-radius);
+    padding: 4px;
     flex-shrink: 1;
     min-height: 0;
 }
 
+/*
+ * The screen's corners are rounded inside the bezel. A rounded element that also clips costs a mask, so the screen
+ * doesn't clip: the scroll view in it does. A layer that fills a screen to its edges rounds its own background, as the
+ * dark one below does.
+ */
 .diegetic-device-shell__screen {
     background-color: var(--ss3d-diegetic-screen-bg);
+    border-radius: var(--ui-cell-radius);
     padding: var(--ss3d-diegetic-screen-padding);
     max-height: var(--ss3d-diegetic-screen-max-height);
     flex-direction: column;
     flex-grow: 1;
     flex-shrink: 1;
     min-height: 0;
-    overflow: hidden;
 }
 
 /* No power: a dark pane over the whole screen. */
@@ -91,6 +213,7 @@
     align-items: center;
     justify-content: center;
     background-color: rgb(5, 6, 8);
+    border-radius: var(--ui-cell-radius);
 }
 
 .diegetic-device-shell--off .diegetic-device-shell__off {
@@ -213,44 +336,4 @@
 
 .diegetic-device-shell__screen-content .panel-section__content Label {
     background-color: rgba(0, 0, 0, 0);
-}
-
-.diegetic-device-shell--apc {
-    width: var(--ss3d-diegetic-width-apc);
-}
-
-.diegetic-device-shell--smes {
-    width: var(--ss3d-diegetic-width-smes);
-}
-
-.diegetic-device-shell--air-alarm {
-    width: var(--ss3d-diegetic-width-air-alarm);
-}
-
-.diegetic-device-shell--scrubber {
-    width: var(--ss3d-diegetic-width-scrubber);
-}
-
-.diegetic-device-shell--vent {
-    width: var(--ss3d-diegetic-width-vent);
-}
-
-.diegetic-device-shell--pump {
-    width: var(--ss3d-diegetic-width-pump);
-}
-
-.diegetic-device-shell--filter {
-    width: var(--ss3d-diegetic-width-filter);
-}
-
-.diegetic-device-shell--mixer {
-    width: var(--ss3d-diegetic-width-mixer);
-}
-
-.diegetic-device-shell--meter {
-    width: var(--ss3d-diegetic-width-meter);
-}
-
-.diegetic-device-shell--health-scanner {
-    width: var(--ss3d-diegetic-width-health-scanner);
 }

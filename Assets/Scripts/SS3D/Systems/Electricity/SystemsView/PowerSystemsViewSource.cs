@@ -445,6 +445,7 @@ namespace SS3D.Systems.Electricity.SystemsView
 
                 if (!before.Equals(now))
                 {
+                    _analysisStale |= !before.RatedKw.Equals(now.RatedKw);
                     _seen[device] = now;
                     changed = true;
                 }
@@ -481,9 +482,9 @@ namespace SS3D.Systems.Electricity.SystemsView
                 {
                     changed = true;
                     _circuitsStale |= IsGrid(pair.Value.Kind) && !before.Key.Equals(pair.Value.Key);
-                    // A device that moved, or changed room or APC; a state change alone leaves the problems as they were.
+                    // A device that moved, or changed room, APC or rating; a state change alone leaves the problems as they were.
                     _analysisStale |= !before.Key.Equals(pair.Value.Key) || before.Room != pair.Value.Room
-                        || !ReferenceEquals(before.Apc, pair.Value.Apc);
+                        || !ReferenceEquals(before.Apc, pair.Value.Apc) || !before.RatedKw.Equals(pair.Value.RatedKw);
                 }
             }
 
@@ -594,7 +595,8 @@ namespace SS3D.Systems.Electricity.SystemsView
             SystemsViewKey key = new(placed.WorldOrigin, DeviceSlot(placed.Layer, placed.Direction));
             ushort room = before is { } known && !_resolveLinks && known.Key.Equals(key) ? known.Room
                 : _world.TryGetRoomOf(device, out ushort areaId) ? areaId : (ushort)0;
-            seen = new PowerSeen(key, kind, state, placed.Direction, room, apc, before?.Name ?? NameOf(placed), placed);
+            seen = new PowerSeen(key, kind, state, placed.Direction, room, apc, before?.Name ?? NameOf(placed), placed,
+                device is IRatedPowerProducer rated ? rated.RatedPowerKw : 0f);
             return true;
         }
 

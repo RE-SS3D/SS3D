@@ -20,9 +20,8 @@ namespace SS3D.UI.MachineInterface
 
         public string Subtitle { get; set; } = "Atmospheric Scrubber";
 
-        public string ConnectionStatus { get; set; } = "WIRED · PIPE NET · PORT S2";
+        public string ConnectionStatus { get; set; } = MachineStatusLine.PipeNet;
 
-        public string ThroughputText { get; set; } = "48 L/s";
 
         public string FooterText { get; set; } = "SS3D Atmospherics — Scrubber Unit Model SCB-09";
 
@@ -71,7 +70,6 @@ namespace SS3D.UI.MachineInterface
                 StatusBadgeText = "FILTERING",
                 StatusHeadline = "SCRUBBING NORMALLY",
                 StatusSubline = "Room mix within safe tolerance.",
-                ThroughputText = "48 L/s",
                 GasReadouts = new List<AirAlarmGasReadout>
                 {
                     new() { Label = "O2", Percent = 21f, BarTone = StatusTone.Success },
@@ -90,7 +88,6 @@ namespace SS3D.UI.MachineInterface
             model.StatusBadgeText = "IDLE";
             model.StatusHeadline = "SCRUBBER IDLE";
             model.StatusSubline = "No filtering active — room mix stable.";
-            model.ThroughputText = "0 L/s";
             model.Powered = false;
             return model;
         }
@@ -102,7 +99,6 @@ namespace SS3D.UI.MachineInterface
             model.StatusBadgeText = "OVERLOADED";
             model.StatusHeadline = "CONTAMINANTS RISING";
             model.StatusSubline = "Intake exceeds scrub capacity.";
-            model.ThroughputText = "61 L/s";
             model.GasReadouts = new List<AirAlarmGasReadout>
             {
                 new() { Label = "O2", Percent = 18.4f, BarTone = StatusTone.Warning },
@@ -122,7 +118,6 @@ namespace SS3D.UI.MachineInterface
             model.StatusBadgeText = "FAULT";
             model.StatusHeadline = "SCRUBBER FAULT";
             model.StatusSubline = "Filter jammed — no throughput.";
-            model.ThroughputText = "0 L/s";
             model.Powered = false;
             return model;
         }

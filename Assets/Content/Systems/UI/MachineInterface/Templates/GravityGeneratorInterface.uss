@@ -10,7 +10,6 @@
     -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/KodeMonoSDF.asset");
 }
 
-.gravity-interface .diegetic-device-shell__model-label,
 .gravity-interface .device-identity-block__title,
 .gravity-interface .panel-section__header-title,
 .gravity-interface .glanceable-status-chip__headline,
@@ -22,77 +21,13 @@
     -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
 }
 
-/* ── Chassis ── */
+/* ── The window: what is this device's own in the shared frame (Components/DiegeticDeviceShell.uss) ── */
 .gravity-interface.diegetic-device-shell {
     width: 520px;
-    padding: 8px;
-    background-color: var(--ui-float);
-    border-color: var(--ui-panel-edge);
-    border-top-width: 3px;
-    border-top-color: var(--ui-cat-power);
-    border-radius: var(--ui-panel-radius);
-}
-
-.gravity-interface .diegetic-device-shell__chassis-header {
-    padding: 0 0 6px 4px;
 }
 
 .gravity-interface .diegetic-device-shell__model-group {
-    height: 20px;
-    padding-left: 24px;
     background-image: url("project://database/Assets/Art/Icons/External/delapouite/moon-orbit.svg");
-    background-size: 18px 18px;
-    background-position-x: left;
-    background-position-y: center;
-    background-repeat: no-repeat;
-    -unity-background-image-tint-color: var(--ui-cat-power);
-}
-
-.gravity-interface .diegetic-device-shell__model-label {
-    font-size: var(--ui-type-tag);
-    letter-spacing: 1px;
-    color: var(--ui-text);
-}
-
-/* Power is a lit symbol; words only when the room has none. */
-.gravity-interface .diegetic-device-shell__power-group {
-    min-width: 13px;
-    height: 13px;
-    margin-right: 6px;
-    background-image: url("project://database/Assets/Art/Icons/External/lord-berandas/power-button.svg");
-    -unity-background-scale-mode: scale-to-fit;
-    -unity-background-image-tint-color: var(--ui-ok);
-}
-
-.gravity-interface .diegetic-device-shell__power-group .status-dot,
-.gravity-interface .diegetic-device-shell__power-label {
-    display: none;
-}
-
-.gravity-interface.diegetic-device-shell--unpowered .diegetic-device-shell__power-group {
-    background-image: none;
-}
-
-.gravity-interface.diegetic-device-shell--unpowered .diegetic-device-shell__power-label {
-    display: flex;
-    margin-left: 0;
-    font-size: var(--ui-type-tag);
-    letter-spacing: 0;
-    color: var(--ui-danger);
-}
-
-.gravity-interface .diegetic-device-shell__close {
-    width: 20px;
-    height: 20px;
-    min-width: 20px;
-    border-radius: var(--ui-cell-radius);
-    color: var(--ui-text-dim);
-}
-
-.gravity-interface .diegetic-device-shell__bezel {
-    padding: 4px;
-    background-color: var(--ui-viewport);
-    border-radius: var(--ui-panel-radius);
 }
 
 .gravity-interface .diegetic-device-shell__screen {

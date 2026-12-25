@@ -21,7 +21,7 @@ namespace SS3D.UI.MachineInterface
 
         public string Subtitle { get; set; } = "Gas Filter";
 
-        public string ConnectionStatus { get; set; } = "WIRED · PIPE NET · PORT F1";
+        public string ConnectionStatus { get; set; } = MachineStatusLine.PipeNet;
 
         public string ThroughputText { get; set; } = "0 L/s";
 

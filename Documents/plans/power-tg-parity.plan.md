@@ -10,12 +10,12 @@ todos:
     status: pending
   - id: generator-fuel
     content: "Generators burn fuel, have four power levels and can overheat (ENG2)"
-    status: pending
+    status: completed
 ---
 
 # Power and charging: what /tg/ does that we don't
 
-Compared on 2026-12-12 with tgstation `code/modules/power/`. Already matching: cells and megacells, the APC's cell and its cover, low-cell cuts, staged refilling, the cell charger, Off / On / Auto channels with a main breaker and a charge switch, the 90% start, light and airlock draws, ten-minute fixture batteries, and SMES capacity and rates. Since then: building an SMES, taking it apart and swapping its cells (#1879), and the supermatter engine (#1790).
+Compared on 2026-12-12 with tgstation `code/modules/power/`. Already matching: cells and megacells, the APC's cell and its cover, low-cell cuts, staged refilling, the cell charger, Off / On / Auto channels with a main breaker and a charge switch, the 90% start, light and airlock draws, ten-minute fixture batteries, and SMES capacity and rates. Since then: building an SMES, taking it apart and swapping its cells (#1879), the supermatter engine (#1790), and generators that burn plasma sheets, with four power levels and a fifth that overheats (ENG2).
 
 The sparse /tg/ copy used had no APC wire datum, random events or energy guns, so read those before building them.
 
@@ -25,7 +25,6 @@ The sparse /tg/ copy used had no APC wire datum, random events or energy guns, s
 |---|---|---|
 | APC wires to cut and pulse | Built: [electricity.md](../design/electricity.md) §4 | `code/datums/wires/apc.dm` |
 | Repair, rebuild and take apart an APC | A broken APC stays broken (ENG6) | `code/modules/power/apc/apc_tool_act.dm` |
-| Generators burn plasma, have four power levels and overheat | A PACMAN gives 10 kW on free fuel (ENG2) | `code/modules/power/port_gen.dm` |
 
 ## Later: each needs another system first
 
@@ -55,4 +54,6 @@ The sparse /tg/ copy used had no APC wire datum, random events or energy guns, s
 - A cut channel comes back 5% past its threshold, so it doesn't flicker.
 - The APC cover is not ID-locked, and prying it takes 2 seconds.
 - The cell charger takes a cell while it has no power.
+- A multitool behind the open hatch takes a generator's limiter out, since there is no emag. `FuelPowerGenerator` already takes one (`IEmaggable`) for when there is.
+- Uranium fuel (the SUPERPACMAN) and upgrading a generator with better parts aren't built.
 - An SMES starts full, at /tg/'s 50 MJ, unless the map sets its charge (`SmesController.Setup.cs` `chargePercent`; Firststation sets its own). On the small `classic-ministation` that is about two hours without a generator (estimated from prefab ratings); larger maps draw more. Starting it partly charged ([ENG1](../milestones/expected-content-station.md), decision 8) stays with that slice.

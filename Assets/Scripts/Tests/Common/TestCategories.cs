@@ -25,6 +25,9 @@ namespace SS3D.Tests
         /// <summary>Meson goggles and the T-ray scanner (fov.md §6a, §6b).</summary>
         public const string Meson = "Meson";
 
+        /// <summary>Fuel generators: fuel, power levels, overheating (electricity.md §2).</summary>
+        public const string Generator = "Generator";
+
         public const string Atmos = "Atmos";
 
         public const string Access = "Access";

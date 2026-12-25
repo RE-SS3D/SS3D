@@ -63,13 +63,14 @@ namespace EditorTests
         }
 
         [Test]
-        public void AirAlarmMapper_NamesTheZoneFromTheRoom()
+        public void AirAlarmMapper_SaysWhetherItHasARoom()
         {
             AirAlarmInterfaceViewModel withRoom = AirAlarmInterfaceSnapshotMapper.ToViewModel(new AirAlarmInterfaceSnapshot { AreaName = "Medbay" });
             AirAlarmInterfaceViewModel withoutRoom = AirAlarmInterfaceSnapshotMapper.ToViewModel(new AirAlarmInterfaceSnapshot());
 
-            Assert.AreEqual("WIRED · ATMOS NET · ZONE MEDBAY", withRoom.ConnectionStatus);
-            Assert.AreEqual("WIRED · ATMOS NET · NO ZONE", withoutRoom.ConnectionStatus);
+            Assert.AreEqual(MachineStatusLine.AtmosNet, withRoom.ConnectionStatus);
+            Assert.AreEqual(MachineStatusLine.NoZone, withoutRoom.ConnectionStatus);
+            Assert.AreEqual("0 devices linked", withoutRoom.DeviceCountText, "not the preview's sample count");
         }
     }
 }

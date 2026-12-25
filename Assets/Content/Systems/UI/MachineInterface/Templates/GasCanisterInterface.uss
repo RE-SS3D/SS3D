@@ -1,3 +1,11 @@
+/* The window: what is this device's own in the shared frame (Components/DiegeticDeviceShell.uss). */
+.diegetic-device-shell.diegetic-device-shell--canister {
+    width: 640px;
+}
+
+.diegetic-device-shell--canister .diegetic-device-shell__model-group {
+    background-image: url("project://database/Assets/Art/Icons/External/delapouite/scuba-tanks.svg");
+}
 
 #identity,
 #status-chip {
