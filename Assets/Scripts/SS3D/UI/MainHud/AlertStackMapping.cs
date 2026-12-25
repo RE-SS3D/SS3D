@@ -1,6 +1,7 @@
 using System;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Health;
+using SS3D.Systems.Hunger;
 using SS3D.Systems.Inventory.Restraints;
 using SS3D.UI.MainHud.Components;
 
@@ -13,12 +14,14 @@ namespace SS3D.UI.MainHud
     internal static class AlertStackMapping
     {
         /// <summary>
-        /// Merges health + atmos alert signals into one <see cref="AlertStackState"/>.
+        /// Merges health + atmos alert signals and hunger into one <see cref="AlertStackState"/>.
         /// LowOxygen takes the worse of systemic oxy-debt and turf hypoxia.
         /// </summary>
         public static AlertStackState ToAlertStackState(
             HealthAlertStackMapper.HealthAlertSignals health,
-            AtmosAlertStackMapper.AtmosAlertSignals atmos)
+            AtmosAlertStackMapper.AtmosAlertSignals atmos,
+            HungerStage hunger,
+            bool isFull)
         {
             return new AlertStackState
             {
@@ -38,9 +41,19 @@ namespace SS3D.UI.MainHud
                 TankLow = ToAlertSeverity(atmos.TankLow),
                 Shock = ToAlertSeverity(health.Shock),
                 Restrained = BodyRestraint.IsLocalPlayerCuffed ? AlertSeverity.Warning : AlertSeverity.None,
+                Hunger = isFull ? AlertSeverity.Good : ToAlertSeverity(hunger),
                 Radiation = BodyRadiation.LocalPlayerIrradiated ? AlertSeverity.Warning : AlertSeverity.None,
             };
         }
+
+        /// <summary>A step for each stage (hunger.md §5).</summary>
+        internal static AlertSeverity ToAlertSeverity(HungerStage stage) => stage switch
+        {
+            HungerStage.Slightly => AlertSeverity.Warning,
+            HungerStage.Moderately => AlertSeverity.Serious,
+            HungerStage.Very => AlertSeverity.Critical,
+            _ => AlertSeverity.None,
+        };
 
         private static AlertSeverity ToAlertSeverity(HealthAlertStackMapper.Severity severity) => severity switch
         {

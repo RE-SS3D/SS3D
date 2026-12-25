@@ -22,9 +22,6 @@ namespace SS3D.Systems.Testing
         /// <summary>How long a rejoined client gives the host's body to settle into its pose (seconds).</summary>
         private const float SettleSeconds = 6f;
 
-        /// <summary>How long the host holds the Downed pose once the client is back: it still has to load the station, then settle (seconds).</summary>
-        private const float LookSeconds = 12f;
-
         private const string Kneel = "kneel";
         private const string Downed = "downed";
 
@@ -47,8 +44,8 @@ namespace SS3D.Systems.Testing
 
         /// <summary>
         /// Server: waits until no remote client is connected, puts its own body in <paramref name="pose"/> (out of the last
-        /// one), and waits for a client to come back. Fails if one came back before the pose was set: it would have seen the
-        /// change live, not in the spawn copy.
+        /// one), and waits for a client to come back; Downed, until that client has looked and left again.
+        /// Fails if one came back before the pose was set: it would have seen the change live, not in the spawn copy.
         /// </summary>
         private static IEnumerator PoseForLateJoin(string pose, float timeoutSeconds)
         {
@@ -72,22 +69,19 @@ namespace SS3D.Systems.Testing
             }
 
             TestSignal.Emit(entity, "LateJoinPoseSet", pose);
-            float backAt = -1f;
+            bool back = false;
             yield return Wait(() =>
             {
-                // Shock wears off in about 7 s and the body stands up: hold it down until the client has had its look.
+                // Shock wears off in about 7 s and the body stands up: hold it down until the client has had its look. Loading
+                // the station takes it longer than any fixed wait allows for, so its leaving says it has looked.
                 if (pose == Downed)
                 {
                     DragAutomation.KeepDown(entity.GetComponent<HumanHealthController>());
                 }
 
-                if (backAt < 0f && RemoteClients() > 0)
-                {
-                    backAt = Time.time;
-                }
-
-                return backAt >= 0f && (pose != Downed || Time.time - backAt > LookSeconds);
-            }, timeoutSeconds, "pose_for_late_join: the client to come back");
+                back |= RemoteClients() > 0;
+                return back && (pose != Downed || RemoteClients() == 0);
+            }, timeoutSeconds, $"pose_for_late_join {pose}: the client to come back{(pose == Downed ? ", look and leave" : string.Empty)}");
         }
 
         /// <summary>

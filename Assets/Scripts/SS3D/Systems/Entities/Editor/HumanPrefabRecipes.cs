@@ -54,6 +54,7 @@ namespace SS3D.Systems.Entities.Editor
             bool wasteWired = BodyWastePrefabSetup.Wire();
             bool bodyPartsSet = HumanBodyPartsPrefabSetup.Wire();
             bool radiationAdded = HumanRadiationPrefabSetup.Wire();
+            bool hungerAdded = HungerPrefabSetup.Wire();
             bool jointLimitsSet = RagdollJointLimitsPrefabSetup.Wire();
             bool idHoldWired = IdHoldPrefabSetup.Wire();
             bool fallDownWired = FallDownActionPrefabSetup.Wire();
@@ -84,6 +85,7 @@ namespace SS3D.Systems.Entities.Editor
                 $"Body waste (vomit, pee, poop): {(wasteWired ? "wired" : "already wired")}.\n" +
                 $"Body parts drawn by the body: {(bodyPartsSet ? "set" : "already set")}.\n" +
                 $"BodyRadiation: {(radiationAdded ? "added" : "already present")}.\n" +
+                $"HungerController: {(hungerAdded ? "added" : "already present")}.\n" +
                 $"Ragdoll limb joint limits: {(jointLimitsSet ? "set" : "already set")}.\n" +
                 $"ID slot swing (IDHold): {(idHoldWired ? "added" : "already present")}.\n" +
                 $"Fall down by choice (FallDownAction): {(fallDownWired ? "wired" : "already wired")}.\n" +
@@ -120,6 +122,7 @@ namespace SS3D.Systems.Entities.Editor
             bool wasteWired = BodyWastePrefabSetup.Wire();
             bool bodyPartsSet = HumanBodyPartsPrefabSetup.Wire();
             bool radiationAdded = HumanRadiationPrefabSetup.Wire();
+            bool hungerAdded = HungerPrefabSetup.Wire();
             bool jointLimitsSet = RagdollJointLimitsPrefabSetup.Wire();
             bool idHoldWired = IdHoldPrefabSetup.Wire();
             bool fallDownWired = FallDownActionPrefabSetup.Wire();
@@ -149,6 +152,7 @@ namespace SS3D.Systems.Entities.Editor
                 $"body waste {(wasteWired ? "wired" : "already wired")}; " +
                 $"body parts drawn by the body {(bodyPartsSet ? "set" : "already set")}; " +
                 $"BodyRadiation {(radiationAdded ? "added" : "already present")}; " +
+                $"HungerController {(hungerAdded ? "added" : "already present")}; " +
                 $"ragdoll limb joint limits {(jointLimitsSet ? "set" : "already set")}; " +
                 $"ID slot swing {(idHoldWired ? "added" : "already present")}; " +
                 $"fall down by choice {(fallDownWired ? "wired" : "already wired")}; " +

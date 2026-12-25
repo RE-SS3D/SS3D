@@ -115,7 +115,7 @@ This is the backlog the milestones draw from: the gap between what SS3D does tod
 
 ## Later
 
-Held back, so agents don't start them without the owner: door remote, Captain's antique laser, mindshield implant; criminal records, forensics; cryo, surgery; radio jammer, implants, reinforcements, lone operative, the station's self-destruct nuke; AI and cyborgs (bolting doors, cameras); flashbangs, PDA messaging; climbing tables, sleeping, hunger, temperature; encryption-key swaps; stack splitting. Source: /tg/station features outside the minimum Nuke Ops round.
+Held back, so agents don't start them without the owner: door remote, Captain's antique laser, mindshield implant; criminal records, forensics; cryo, surgery; radio jammer, implants, reinforcements, lone operative, the station's self-destruct nuke; AI and cyborgs (bolting doors, cameras); flashbangs, PDA messaging; climbing tables, sleeping, temperature; encryption-key swaps; stack splitting. Source: /tg/station features outside the minimum Nuke Ops round.
 
 ## Where /tg/ differs
 
@@ -146,6 +146,7 @@ Each was a conflict between SS14 and a recorded SS3D decision. These rulings are
 7. ~~**Rest by choice (U22).**~~ **Decided 2026-11-18: `expected`**, reusing the Downed crawl pose. **Changed 2026-12-23:** a key (K) lets the body fall as a ragdoll and lie limp, not crawl, until pressed again (`combat.md` §5).
 8. **Machines buildable before they work (open).** Several machines have a /tg/ circuit board and can be built from a frame, but do nothing yet: the gibber, the blender and the cryotube. The boards shipped in RE-SS3D/SS3D#1883, so a mapped machine an engineer takes apart can be rebuilt the /tg/ way, and construction.md §9a lists them as props. Keep them, or pull each board until its machine works?
 9. ~~**The stasis bed.**~~ **Decided by merging RE-SS3D/SS3D#1956:** the mapped sleeper is /tg/'s stasis bed ([health.md](../design/health.md) §6), which also closes DOC6.
+10. **Blood on clothes (open).** On 2026-12-15 the owner decided that a garment shows its wearer's wounds only while worn. A contributor asked on 2026-12-24 for the blood to stay on the garment until it is washed, as in /tg/ (`code/modules/forensics/forensics_helpers.dm` `add_blood_DNA_to_items`). [health.md](../design/health.md) §5 and the code now do that; the owner's yes is needed before it merges.
 
 ## Ready next
 

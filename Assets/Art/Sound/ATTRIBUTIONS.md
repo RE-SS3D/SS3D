@@ -220,7 +220,7 @@ not original SS3D / SS3D-Art work. Keep paths relative to the repo root.
 | `Assets/Art/Sound/World/Ambience/Morgue/AmbiMo2.ogg` | CC-BY-SA-3.0 | Taken from /tg/station; via Space Station 14 Ambience | SS14 `Resources/Audio/Ambience/ambimo2.ogg` |
 | `Assets/Art/Sound/World/Ambience/Space/SpaceAmbience2.ogg` | CC-BY-SA-3.0 | Taken from /tg/station; via Space Station 14 Ambience | [tgstation ae97676](https://github.com/tgstation/tgstation/tree/ae9767664701396501af5dcef8e34c4b5add3d47/sound/ambience); SS14 `Resources/Audio/Ambience/ambispace2.ogg` |
 
-SS3D-Art vocals under `Assets/Art/Sound/Entities/Humanoids/Human/Vocal/` (Choke&Gasp, Scream)
+SS3D-Art vocals under `Assets/Art/Sound/Entities/Humanoids/Human/Vocal/` (Burp, Choke&Gasp, Eat&Drink, Scream)
 default to [Documents/LICENSE-ASSETS.md](../../Documents/LICENSE-ASSETS.md) (CC BY-NC-SA 4.0), as do
 the flashlight clicks `Assets/Art/Sound/Items/Functional/FlashlightOn.wav` and `FlashlightOff.wav`, trimmed
 from SS3D-Art `Furniture/Machines/Interacting Sounds/Old Lamp Switch.wav` and `Knob Clicks2.wav`.

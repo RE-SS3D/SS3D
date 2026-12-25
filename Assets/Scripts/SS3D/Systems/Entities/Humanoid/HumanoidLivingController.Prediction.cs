@@ -39,7 +39,6 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>Server teleports so far (<see cref="BodyMoveReconcile.Teleports"/>), wrapping; on the owner, the last one taken.</summary>
         private byte _teleports;
 
-
         /// <summary>Server: a step ran this tick, for the owner's motion sample of <see cref="_serverStepMotionTick"/>.</summary>
         private bool _serverStepped;
         private uint _serverStepMotionTick;
@@ -56,6 +55,9 @@ namespace SS3D.Systems.Entities.Humanoid
         /// corpse's prediction behaviours and still replays <see cref="Move"/> on it, and <c>gameObject</c> would throw.
         /// </summary>
         private bool StepsHere => this != null && gameObject.activeInHierarchy && (IsOwner || (IsServerInitialized && Owner.IsValid));
+
+        /// <summary>Server: nobody owns the body, so it takes the step of <see cref="UnownedStep"/>, whether this component is on or not.</summary>
+        private bool StepsUnowned => this != null && gameObject.activeInHierarchy && IsServerInitialized && !Owner.IsValid;
 
         private Ragdoll BodyRagdoll => _ragdoll != null ? _ragdoll : _ragdoll = GetComponent<Ragdoll>();
 
@@ -140,7 +142,7 @@ namespace SS3D.Systems.Entities.Humanoid
         }
 
         /// <summary>Server: where the step left the body; a host draws a remote one behind it, so ground checks read this.</summary>
-        internal Vector3 ServerRoot => StepsHere && !IsOwner ? _steppedPosition : transform.position;
+        internal Vector3 ServerRoot => (StepsHere && !IsOwner) || (StepsUnowned && _rootSmoother.IsEasing) ? _steppedPosition : transform.position;
 
         /// <summary>
         /// Server, after the tick: whether a step ran, and the owner's tick it stepped (its motion sample of that tick carries the
@@ -157,7 +159,7 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>Before the tick and any reconcile: the root goes back to the stepped pose, keeping another mover's.</summary>
         private void HandlePreTick()
         {
-            if (StepsHere)
+            if (StepsHere || StepsUnowned)
             {
                 _rootSmoother.BeginStep(transform);
             }
@@ -169,9 +171,10 @@ namespace SS3D.Systems.Entities.Humanoid
             _serverStepped = false;
             if (!StepsHere)
             {
-                _rootSmoother.Stop(transform);
-                // Nobody owns it, so nothing steps it: the server still carries it where it is stowed.
-                if (IsServerInitialized && !Owner.IsValid) StowedStep.Take(transform, BodyRagdoll, ref _move);
+                bool moved = StepsUnowned && UnownedStep.Take(transform, _characterController, BodyRagdoll, _serverPushes, ref _move, (float)TimeManager.TickDelta);
+                RememberStepped();
+                if (moved) _rootSmoother.EndStep(transform);
+                else _rootSmoother.Stop(transform);
                 return;
             }
 
@@ -212,10 +215,13 @@ namespace SS3D.Systems.Entities.Humanoid
             }
         }
 
-        /// <summary>Each frame, after the tick: the owner's root drawn between its last two steps (<see cref="OwnerRootDraw"/>).</summary>
+        /// <summary>
+        /// Each frame, after the tick: the owner's root drawn between its last two steps (<see cref="OwnerRootDraw"/>), and on a
+        /// host that of a body nobody owns.
+        /// </summary>
         internal void DrawOwnerRoot()
         {
-            if (IsOwner && TimeManager != null)
+            if ((IsOwner || (IsClientStarted && StepsUnowned)) && TimeManager != null)
             {
                 _rootSmoother.Draw(transform, (float)TimeManager.GetTickPercentAsDouble());
             }
@@ -341,6 +347,7 @@ namespace SS3D.Systems.Entities.Humanoid
             float sprint = 0f;
             bool sideEffects = IsOwner && !state.ContainsReplayed();
             _spendsGear = IsServerInitialized && !state.ContainsReplayed();
+            _stepHungerFactor = _hunger != null ? _hunger.SpeedFactorAt(IsServerInitialized && IsOwner ? TimeManager.Tick : input.SeenTick) : 1f;
             if (!(IsServerInitialized && IsOwner)) BodyStepHolds.Begin(start, input.SeenTick); // the host's own body sees what the server sees
             if (enabled && !RootIsRagdolls)
             {
@@ -478,21 +485,12 @@ namespace SS3D.Systems.Entities.Humanoid
         private void MoveCoasting(Vector3 motion) =>
             _move.CoastVelocity = ZeroGravityRules.CoastAfterBlock(_move.CoastVelocity, motion, MoveController(motion));
 
-        /// <summary>One controller move, and how far it got; the server's controller is on only for it, so it never blocks a raycast or a teleport.</summary>
+        /// <summary>One controller move, and how far it got (<see cref="BodyMover.Slide"/>).</summary>
         private Vector3 MoveController(Vector3 motion)
         {
-            if (motion.sqrMagnitude < 1e-10f)
-            {
-                return Vector3.zero;
-            }
-
-            Vector3 from = transform.position;
-            bool wasEnabled = _characterController.enabled;
-            _characterController.enabled = true;
-            _characterController.Move(motion);
-            _characterController.enabled = wasEnabled;
+            Vector3 moved = BodyMover.Slide(_characterController, motion);
             _move.Position = transform.position;
-            return _move.Position - from;
+            return moved;
         }
 
         /// <summary>Server: the body may walk now (it isn't held, lying or ragdolled).</summary>
@@ -509,8 +507,7 @@ namespace SS3D.Systems.Entities.Humanoid
         /// </summary>
         private float WalkStep(in BodyMoveReplicate input, bool server, bool sideEffects, float deltaTime)
         {
-            bool wasEnabled = _characterController.enabled;
-            _characterController.enabled = true;
+            using CharacterControllerOwnership.Switched on = CharacterControllerOwnership.On(_characterController);
             if (server || !input.Has(BodyMoveFlags.NoGravity))
             {
                 BodyGround.Step(_characterController, transform, deltaTime);
@@ -545,7 +542,6 @@ namespace SS3D.Systems.Entities.Humanoid
             _characterController.Move(walk + BodySoftContact.PushOn(this, transform.position, 2f * _characterController.radius) * deltaTime);
             BodyMoveStep.Settle(ref _move, walk, transform.position - before, deltaTime);
             _move.Position = transform.position;
-            _characterController.enabled = wasEnabled;
             float sprint = BodyExertion.DrainFraction(intent, running, _move.MovedShare, WalkAnimatorValue, RunAnimatorValue);
             if (!sideEffects)
             {

@@ -18,7 +18,6 @@ using SS3D.Systems.Inputs;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
-using SS3D.Systems.Inventory.Restraints;
 using SS3D.Systems.Rounds;
 using SS3D.Systems.Rounds.Events;
 using SS3D.Systems.Stamina;
@@ -50,7 +49,8 @@ namespace SS3D.UI.MainHud
     /// The alert icon stack is live for health hazards (Bleeding, Dying, CardiacArrest, LowOxygen) via
     /// <see cref="HumanHealthController.SnapshotChanged"/> + <see cref="HealthAlertStackMapper"/>, and for
     /// turf exposure (Hot/Cold/pressure/Fire + turf LowOxygen) via <see cref="AtmosAlertStackMapper"/>.
-    /// Radiation reads <see cref="BodyRadiation.LocalPlayerIrradiated"/>. Hunger / thirst / pulling / restrained stay all-clear —
+    /// Radiation reads <see cref="BodyRadiation.LocalPlayerIrradiated"/>. Hunger reads
+    /// <see cref="SS3D.Systems.Hunger.HungerController.Stage"/> (<see cref="AlertStackPresenter"/>). Thirst / pulling / restrained stay all-clear —
     /// F4 / <c>alertstack</c> remain a full-stack debug override when set.
     /// </para>
     /// <para>
@@ -94,10 +94,8 @@ namespace SS3D.UI.MainHud
         [SerializeField] private AlertIconSet _alertIcons;
 
         private MainHudView _view;
-        private AlertStackState? _debugAlertOverride;
-        private AlertStackState _lastAlertState;
+        private readonly AlertStackPresenter _alerts = new();
         private GameObject _localPlayer;
-        private HumanHealthController _healthController;
         private readonly EvaGearHud _evaGearHud = new();
         private StaminaController _stamina;
         private HumanInventory _inventory;
@@ -373,7 +371,7 @@ namespace SS3D.UI.MainHud
             _view.HandDragEnded += HandleHudDragEnded;
             _view.Attach(_document.rootVisualElement);
             WireSlotActions();
-            RefreshAlerts();
+            _alerts.AttachView(_view);
         }
 
         /// <summary>
@@ -429,81 +427,23 @@ namespace SS3D.UI.MainHud
             }
         }
 
+        /// <summary>The alerts on the HUD now.</summary>
+        public AlertStackState ShownAlerts => _alerts.Shown;
+
         /// <summary>
         /// Current debug override, if any - read by the <c>alertstack</c> console command so setting one
         /// hazard doesn't wipe severities the debug menu or a previous command call already set.
         /// </summary>
-        public AlertStackState DebugAlertOverride => _debugAlertOverride ?? default;
+        public AlertStackState DebugAlertOverride => _alerts.DebugOverride;
 
         /// <summary>
         /// Dev-only hook for <c>AlertStackDebugMenuView</c> (F4) and the <c>alertstack</c> console command to
         /// force a full <see cref="AlertStackState"/> (replaces live health mapping while set). Clear to
         /// re-apply health-driven hazards again.
         /// </summary>
-        public void SetDebugAlertOverride(AlertStackState state)
-        {
-            _debugAlertOverride = state;
-            PushAlertState(state);
-        }
+        public void SetDebugAlertOverride(AlertStackState state) => _alerts.SetDebugOverride(state);
 
-        public void ClearDebugAlertOverride()
-        {
-            _debugAlertOverride = null;
-            RefreshAlerts();
-        }
-
-        /// <summary>Pushes the debug override when set; otherwise the bound player's state (<see cref="AlertStackMapping"/>).</summary>
-        private void RefreshAlerts()
-        {
-            if (_view == null)
-            {
-                return;
-            }
-
-            if (_debugAlertOverride.HasValue)
-            {
-                PushAlertState(_debugAlertOverride.Value);
-                return;
-            }
-
-            if (_healthController == null)
-            {
-                PushAlertState(default);
-                return;
-            }
-
-            PushAlertState(AlertStackMapping.ToAlertStackState(
-                HealthAlertStackMapper.Compute(_healthController.Snapshot),
-                AtmosAlertStackMapper.Compute(_healthController.Snapshot.Environment)));
-        }
-
-        private void HandleHealthSnapshotChanged(HealthSnapshot snapshot)
-        {
-            if (_debugAlertOverride.HasValue)
-            {
-                return;
-            }
-
-            PushAlertState(AlertStackMapping.ToAlertStackState(
-                HealthAlertStackMapper.Compute(snapshot),
-                AtmosAlertStackMapper.Compute(snapshot.Environment)));
-        }
-
-        /// <summary>
-        /// Single funnel for every <see cref="AlertStackState"/> push (health-driven, debug override,
-        /// or cleared). Fires the personal alert cue (audio.md §6) when a hazard newly appears — an
-        /// escalation already showing does not re-trigger it — then forwards to the view.
-        /// </summary>
-        private void PushAlertState(AlertStackState newState)
-        {
-            if (AlertStackAudioMapper.HasNewAlert(_lastAlertState, newState))
-            {
-                SubSystems.GetOrNull<PersonalAudioSubSystem>()?.PlayAlertCue();
-            }
-
-            _lastAlertState = newState;
-            _view?.SetAlertState(newState);
-        }
+        public void ClearDebugAlertOverride() => _alerts.SetDebugOverride(null);
 
         private void HandleLocalPlayerObjectChanged(ref EventContext context, in LocalPlayerObjectChanged e)
         {
@@ -599,13 +539,11 @@ namespace SS3D.UI.MainHud
         private void BindLocalPlayer(GameObject playerObject)
         {
             _localPlayer = playerObject;
-            _healthController = _localPlayer.GetComponentInChildren<HumanHealthController>();
             _evaGearHud.Bind(_localPlayer.GetComponent<EvaGearController>());
             _stamina = _localPlayer.GetComponentInChildren<StaminaController>();
             _inventory = _localPlayer.GetComponentInChildren<HumanInventory>();
             _hands = _localPlayer.GetComponentInChildren<Hands>();
             DragRegistry.Changed += RefreshHandMarks;
-            BodyRestraint.LocalChanged += RefreshAlerts;
             TwoHandedWeaponRules.ReservationChanged += RefreshHandMarks;
             if (_hands != null)
             {
@@ -614,11 +552,6 @@ namespace SS3D.UI.MainHud
 
             _intentProvider = _localPlayer.GetComponent<IIntentProvider>()
                 ?? _localPlayer.GetComponentInChildren<IIntentProvider>();
-
-            if (_healthController != null)
-            {
-                _healthController.SnapshotChanged += HandleHealthSnapshotChanged;
-            }
 
             if (_inventory != null)
             {
@@ -638,16 +571,11 @@ namespace SS3D.UI.MainHud
 
             RefreshEquipmentAndGear();
             RefreshIntent();
-            RefreshAlerts();
+            _alerts.Bind(_localPlayer);
         }
 
         private void UnbindLocalPlayer()
         {
-            if (_healthController != null)
-            {
-                _healthController.SnapshotChanged -= HandleHealthSnapshotChanged;
-            }
-
             if (_inventory != null)
             {
                 _inventory.OnInventoryContainerAdded -= HandleInventoryChanged;
@@ -672,11 +600,9 @@ namespace SS3D.UI.MainHud
             _view?.SetHandsDualWield(false);
             _view?.ReleaseGameCursor();
             _localPlayer = null;
-            _healthController = null;
             _stamina = null;
             _inventory = null;
             DragRegistry.Changed -= RefreshHandMarks;
-            BodyRestraint.LocalChanged -= RefreshAlerts;
             TwoHandedWeaponRules.ReservationChanged -= RefreshHandMarks;
             if (_hands != null)
             {
@@ -687,7 +613,7 @@ namespace SS3D.UI.MainHud
             _intentProvider = null;
             _cachedIntent = null;
             _cachedSelectedHand = null;
-            RefreshAlerts();
+            _alerts.Unbind();
         }
 
         private InputSubSystem _menuInput;

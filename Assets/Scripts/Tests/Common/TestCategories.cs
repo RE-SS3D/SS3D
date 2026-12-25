@@ -14,6 +14,9 @@ namespace SS3D.Tests
 
         public const string Medical = "Medical";
 
+        /// <summary>Getting hungry and eating (hunger.md).</summary>
+        public const string Hunger = "Hunger";
+
         public const string EvaGear = "EvaGear";
 
         /// <summary>Meson goggles and the T-ray scanner (fov.md §6a, §6b).</summary>

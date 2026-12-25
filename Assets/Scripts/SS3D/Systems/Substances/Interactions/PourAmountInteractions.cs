@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using SS3D.Data.Generated;
 using SS3D.Interactions;
+using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
 using UnityEngine;
 
@@ -26,7 +27,7 @@ namespace SS3D.Systems.Substances
         public int Priority => 1;
 
         public string GetName(InteractionEvent interactionEvent) =>
-            HeldVessel.TryGetHeldTarget(interactionEvent, out SubstanceContainer vessel) && _index < vessel.TransferStepsMl.Count
+            interactionEvent.TryGetHeldTarget(out SubstanceContainer vessel) && _index < vessel.TransferStepsMl.Count
                 ? PourSteps.ListEntryName(vessel.TransferStepsMl[_index], vessel.StepIndex == _index)
                 : "Amount";
 
@@ -37,13 +38,13 @@ namespace SS3D.Systems.Substances
         public IReadOnlyList<RadialCategorySegment> GetRadialCategoryPath(InteractionEvent interactionEvent) => Path;
 
         public bool CanInteract(InteractionEvent interactionEvent) =>
-            HeldVessel.TryGetHeldTarget(interactionEvent, out SubstanceContainer vessel) && HeldVessel.IsUsable(vessel)
+            interactionEvent.TryGetHeldTarget(out SubstanceContainer vessel) && HeldVessel.IsUsable(vessel)
             && vessel.TransferStepsMl.Count > 1 && _index < vessel.TransferStepsMl.Count;
 
         public bool Start(InteractionEvent interactionEvent, InteractionReference reference)
         {
             _set = null;
-            if (HeldVessel.TryGetHeldTarget(interactionEvent, out SubstanceContainer vessel))
+            if (interactionEvent.TryGetHeldTarget(out SubstanceContainer vessel))
             {
                 vessel.ServerSetStep(_index);
                 _set = vessel;
@@ -81,13 +82,13 @@ namespace SS3D.Systems.Substances
         public Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Configure;
 
         public bool CanInteract(InteractionEvent interactionEvent) =>
-            HeldVessel.TryGetHeldTarget(interactionEvent, out SubstanceContainer vessel) && HeldVessel.IsUsable(vessel)
+            interactionEvent.TryGetHeldTarget(out SubstanceContainer vessel) && HeldVessel.IsUsable(vessel)
             && vessel.TransferStepsMl.Count > 1;
 
         public bool Start(InteractionEvent interactionEvent, InteractionReference reference)
         {
             _set = null;
-            if (HeldVessel.TryGetHeldTarget(interactionEvent, out SubstanceContainer vessel))
+            if (interactionEvent.TryGetHeldTarget(out SubstanceContainer vessel))
             {
                 int count = vessel.TransferStepsMl.Count;
                 vessel.ServerSetStep(Direction == 0 ? PourSteps.Next(vessel.StepIndex, count) : PourSteps.Step(vessel.StepIndex, count, Direction));
