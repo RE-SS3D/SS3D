@@ -27,6 +27,9 @@ namespace SS3D.Systems.Engineering
         /// <summary>An APC's channel (its equipment, lighting or environment wire) is switched on.</summary>
         bool ChannelOn(WireJob channel);
 
+        /// <summary>An APC is feeding its room's lights now: not only switched on, but with its breaker closed and charge to spare.</summary>
+        bool LightsFed { get; }
+
         /// <summary>A channel wire was cut (off), mended (on) or pulsed (flipped).</summary>
         void SetChannel(WireJob channel, bool on);
 
@@ -88,6 +91,7 @@ namespace SS3D.Systems.Engineering
         private int _shockPulses;
         private int _aiBlinks;
         private int _unlockPulses;
+        private int _unlockEpoch;
 
         public WireBoard(WireKind kind, IWireBoardHost host)
         {
@@ -361,6 +365,7 @@ namespace SS3D.Systems.Engineering
                     return string.Empty;
                 case WireJob.IdScan:
                     IdScanEnabled = false;
+                    DropUnlockPulses();
                     return string.Empty;
                 case WireJob.Equipment:
                 case WireJob.Lighting:
@@ -508,7 +513,8 @@ namespace SS3D.Systems.Engineering
                     return lit ? "The lights go out." : string.Empty;
                 case WireJob.IdScan:
                     _unlockPulses++;
-                    After(ApcUnlockPulseSeconds, () => _unlockPulses--);
+                    int epoch = _unlockEpoch;
+                    After(ApcUnlockPulseSeconds, () => _unlockPulses -= epoch == _unlockEpoch ? 1 : 0);
                     return "Its lock clicks.";
                 case WireJob.Equipment:
                 case WireJob.Lighting:
@@ -523,7 +529,21 @@ namespace SS3D.Systems.Engineering
         }
 
         /// <summary>An APC is feeding its lights, so stopping it shows.</summary>
-        private bool LightsLit(bool powered) => powered && !MainPowerOff && _host.ChannelOn(WireJob.Lighting);
+        private bool LightsLit(bool powered) => powered && !MainPowerOff && _host.LightsFed;
+
+        /// <summary>The APC's controls are locked by hand while a pulsed ID wire still holds them open.</summary>
+        public void EndUnlock()
+        {
+            DropUnlockPulses();
+            Recompute();
+        }
+
+        /// <summary>The pulses still running no longer count, nor does their wearing off.</summary>
+        private void DropUnlockPulses()
+        {
+            _unlockPulses = 0;
+            _unlockEpoch++;
+        }
 
         /// <summary>
         /// Drops or raises the bolts with no wire touched, whatever the wires and power say: a map's setup or an admin (the

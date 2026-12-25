@@ -61,6 +61,10 @@ namespace SS3D.Tests
             Assert.IsFalse(Unlocked, "and mending it leaves them locked");
             Work(WireVerb.Pulse, WireJob.IdScan);
             Assert.IsTrue(Unlocked, "A pulse unlocks them without a card");
+            Switch(MachineInterfaceControlIds.Apc.ReadId, ApcChannelSetting.Off);
+            Assert.IsFalse(Unlocked, "The lock button locks them again");
+            yield return Hold(1f);
+            Assert.IsFalse(Unlocked, "and started no scan");
         }
 
         // Guards: a click with a screwdriver opens the APC's hatch, not its screen; the hatch and the cell cover are never open together; bare hands on a power wire are shocked · Not cheaper because: the click's order comes from every live component on the APC prefab, and the shock lands on a live body

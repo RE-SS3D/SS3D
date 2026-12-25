@@ -401,6 +401,24 @@ namespace SS3D.Tests.EditMode
             Assert.That(_board.IdScanEnabled, Is.False);
             _board.Act(WireVerb.Mend, ApcId, "blue");
             Assert.That(_board.IdScanEnabled, Is.True);
+            Assert.That(_board.LockHeldOpen, Is.False, "the pulse from before the cut is gone");
+
+            _host.Elapse(20f);
+            _board.Act(WireVerb.Pulse, ApcId, "blue");
+            _host.Elapse(15f);
+            Assert.That(_board.LockHeldOpen, Is.True, "and its wearing off doesn't shorten a new one");
+            _board.EndUnlock();
+            Assert.That(_board.LockHeldOpen, Is.False, "locked by hand");
+        }
+
+        [Test]
+        public void AnApcFeedingNoLights_SaysNothingAboutThem()
+        {
+            Build(WireKind.Apc);
+            _host.BreakerClosed = false;
+            Assert.That(_board.Act(WireVerb.Cut, Power, "red").Message, Is.EqualTo("You snip the red wire."));
+            Assert.That(_board.Act(WireVerb.Mend, Power, "red").Message, Is.EqualTo("You splice the red wire."));
+            Assert.That(_board.Act(WireVerb.Cut, Lighting, "cyan").Message, Is.EqualTo("You snip the cyan wire."));
         }
 
         private void Build(WireKind kind)
@@ -440,6 +458,11 @@ namespace SS3D.Tests.EditMode
 
             /// <summary>The APC channels switched off.</summary>
             public HashSet<WireJob> Off { get; } = new();
+
+            /// <summary>The APC's main breaker.</summary>
+            public bool BreakerClosed { get; set; } = true;
+
+            public bool LightsFed => BreakerClosed && ChannelOn(WireJob.Lighting);
 
             public bool ChannelOn(WireJob channel) => !Off.Contains(channel);
 

@@ -75,8 +75,7 @@ PRs 2–4 are covered by the design. PR 1 went past it in two places, both the o
 
 **APC (PR 4): built.** `electricity.md` §4. Built with one wire per channel as well, as /tg/ has, and without the AI wire. No breaker trips yet, so there is nothing to reset: the main breaker is a switch on the panel.
 - The screwdriver opens the APC's panel with the same `MaintenancePanel`.
-- Behind it is an APC wire set in the existing wire panel: main power, backup power, AI control and ID scan. This is /tg/'s APC wire set, without the duds.
-- A tripped breaker is reset by hand from the panel.
+- Behind it is an APC wire set in the existing wire panel: two power wires, one wire each for equipment, lighting and environment, and ID. /tg/'s set (`code/datums/wires/apc.dm`) also has an AI wire.
 - The crowbar cover and the cell swap are planned in [power-cells.plan.md](power-cells.plan.md). This PR adds the rule that the wire panel and the cover are never open together (/tg/ `apc_tool_act.dm` `crowbar_act` refuses while the panel is open).
 - Engineers know the APC wiring, as they do airlock wiring (/tg/ `TRAIT_KNOW_ENGI_WIRES`).
 

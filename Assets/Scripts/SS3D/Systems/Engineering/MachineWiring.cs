@@ -49,6 +49,9 @@ namespace SS3D.Systems.Engineering
         /// <summary>The channel is switched to On or Auto.</summary>
         bool IsSwitchedOn(ApcControlFlags channel);
 
+        /// <summary>The room's lights are being fed.</summary>
+        bool FeedsLights { get; }
+
         /// <summary>A channel wire was cut (Off), mended (Auto) or pulsed (flipped).</summary>
         void ServerSwitchChannel(ApcControlFlags channel, bool on);
 
@@ -271,6 +274,8 @@ namespace SS3D.Systems.Engineering
 
         bool IWireBoardHost.ChannelOn(WireJob channel) => Machine is IWiredApc apc && apc.IsSwitchedOn(ChannelOf(channel));
 
+        bool IWireBoardHost.LightsFed => Machine is IWiredApc { FeedsLights: true };
+
         void IWireBoardHost.SetChannel(WireJob channel, bool on)
         {
             if (Machine is IWiredApc apc)
@@ -303,6 +308,14 @@ namespace SS3D.Systems.Engineering
             Board.SetBolted(bolted);
             ServerChanged?.Invoke();
             return true;
+        }
+
+        /// <summary>Server: someone locked the APC's controls while a pulsed ID wire held them open.</summary>
+        public void ServerEndUnlock()
+        {
+            if (this.RefuseOnClient()) return;
+            Board.EndUnlock();
+            ServerChanged?.Invoke();
         }
 
         /// <summary>Copies the board's flags into the synced ones, then tells the door.</summary>

@@ -91,6 +91,8 @@ namespace SS3D.UI.MachineInterface
 
         bool IWiredApc.IsSwitchedOn(ApcControlFlags channel) => SettingOf(channel) != ApcChannelSetting.Off;
 
+        bool IWiredApc.FeedsLights => (Channels & ApcControlFlags.Lighting) != 0;
+
         void IWiredApc.ServerSwitchChannel(ApcControlFlags channel, bool on) =>
             ServerSetChannel(channel, on ? ApcChannelSetting.Auto : ApcChannelSetting.Off);
 
@@ -149,6 +151,8 @@ namespace SS3D.UI.MachineInterface
         protected override bool ReaderWorks => Wiring == null || Wiring.IdScanEnabled;
 
         protected override bool LockHeldOpen => Wiring != null && Wiring.LockHeldOpen;
+
+        protected override void ServerReleaseHeldLock() => Wiring.ServerEndUnlock();
 
         // Looked up on first use: the map spawns placed machines before their Awake has run.
         private MachineWiring Wiring => _wiring != null ? _wiring : _wiring = GetComponent<MachineWiring>();

@@ -47,6 +47,9 @@ namespace SS3D.UI.MachineInterface
         /// <summary>The controls are unlocked for everyone, card or not (an APC's pulsed ID wire).</summary>
         protected virtual bool LockHeldOpen => false;
 
+        /// <summary>Server: someone locks the controls while <see cref="LockHeldOpen"/>: whatever holds them open lets go.</summary>
+        protected virtual void ServerReleaseHeldLock() { }
+
         protected abstract byte ReadIdControlId { get; }
 
         protected override void OnAwake()
@@ -74,9 +77,17 @@ namespace SS3D.UI.MachineInterface
             return true;
         }
 
-        /// <summary>Server: locks the controls again, as reading a card on an unlocked machine does.</summary>
+        /// <summary>Server: locks the controls again, as reading a card on an unlocked machine does. A scan under way is dropped.</summary>
         protected void ServerLockControls()
         {
+            if (_scanCoroutine != null)
+            {
+                StopCoroutine(_scanCoroutine);
+                _scanCoroutine = null;
+                _scanConnection = null;
+                _accessScanning.Value = false;
+            }
+
             _accessGranted.Value = false;
         }
 
@@ -90,16 +101,16 @@ namespace SS3D.UI.MachineInterface
             // An admin ghost has no card: the button locks or unlocks the machine for everyone, as the AI's does.
             if (ViewerBypassesLocks(conn))
             {
-                _accessGranted.Value = !_accessGranted.Value;
-                _accessDenied.Value = false;
+                bool unlock = !_accessGranted.Value && !LockHeldOpen;
+                ServerCloseLock();
+                _accessGranted.Value = unlock;
                 RefreshAllViewers();
                 return;
             }
 
-            if (_accessGranted.Value)
+            if (_accessGranted.Value || LockHeldOpen)
             {
-                _accessGranted.Value = false;
-                _accessDenied.Value = false;
+                ServerCloseLock();
                 RefreshAllViewers();
                 return;
             }
@@ -123,6 +134,16 @@ namespace SS3D.UI.MachineInterface
             }
 
             _scanCoroutine = StartCoroutine(CompleteIdScan());
+        }
+
+        private void ServerCloseLock()
+        {
+            _accessGranted.Value = false;
+            _accessDenied.Value = false;
+            if (LockHeldOpen)
+            {
+                ServerReleaseHeldLock();
+            }
         }
 
         private IEnumerator CompleteIdScan()
