@@ -374,6 +374,7 @@ MonoBehaviour:
   _hipsOffset: {x: 0, y: 1, z: 0}
   _poseId: Janicart
   _ignition: {fileID: 670751971135924379}
+  _steering: {fileID: 334256534257554065}
 --- !u!114 &670751971135924379
 MonoBehaviour:
   m_ObjectHideFlags: 0

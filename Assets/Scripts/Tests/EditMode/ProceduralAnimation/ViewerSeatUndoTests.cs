@@ -203,6 +203,13 @@ namespace EditorTests
 
             public Vector3[] ExitSpots(Vector3 spot) => new[] { spot };
 
+            public bool TryGetHandles(out Vector3 pivot, out Quaternion turned)
+            {
+                pivot = default;
+                turned = Quaternion.identity;
+                return false;
+            }
+
             public void ServerOccupy(NetworkObject body)
             {
             }

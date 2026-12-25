@@ -128,6 +128,14 @@ namespace SS3D.Systems.Furniture
 
         public Vector3[] ExitSpots(Vector3 spot) => SeatRules.ExitSpots(spot, SitTransform.forward, SitTransform.right);
 
+        /// <summary>A chair has nothing to hold on to.</summary>
+        public bool TryGetHandles(out Vector3 pivot, out Quaternion turned)
+        {
+            pivot = default;
+            turned = Quaternion.identity;
+            return false;
+        }
+
         private void Reset()
         {
             _sitTransform = transform;

@@ -42,6 +42,12 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         /// <summary>Where the hips go, world.</summary>
         Vector3 HipsPosition { get; }
 
+        /// <summary>
+        /// What the sitter's hands hold, when it moves under them (a vehicle's bars): the point it turns about and how far it has
+        /// turned from rest, world. The hands go with it from where the authored pose has them. False when it has none.
+        /// </summary>
+        bool TryGetHandles(out Vector3 pivot, out Quaternion turned);
+
         /// <summary>The way the sitter faces, about up.</summary>
         Quaternion Facing { get; }
 

@@ -42,6 +42,10 @@ namespace SS3D.Systems.Vehicles
         [Tooltip("Needs a key in this to drive. None, and it drives without.")]
         private VehicleIgnition _ignition;
 
+        [SerializeField]
+        [Tooltip("Its bars, which the rider's hands go with. None, and the hands stay where the pose has them.")]
+        private VehicleSteering _steering;
+
         private readonly SyncVar<NetworkObject> _occupant = new();
         private readonly SyncVar<SeatPhase> _phase = new();
 
@@ -92,6 +96,13 @@ namespace SS3D.Systems.Vehicles
         public Vector3 HipsPosition => SitTransform.TransformPoint(_hipsOffset);
 
         public Quaternion Facing => Quaternion.Euler(0f, transform.eulerAngles.y, 0f);
+
+        public bool TryGetHandles(out Vector3 pivot, out Quaternion turned)
+        {
+            pivot = default;
+            turned = Quaternion.identity;
+            return _steering != null && _steering.TryGetBars(out pivot, out turned);
+        }
 
         /// <summary>A ridden vehicle isn't pulled or slid from under its rider.</summary>
         public bool DragLocked => _phase.Value != SeatPhase.Empty;

@@ -91,11 +91,16 @@ namespace SS3D.Tests
             Assert.That(gap, Is.InRange(cart.Profile.StopDistance - 0.1f, cart.Profile.StopDistance + 0.2f), "It stops in front of them");
             Assert.Less(Vector3.Distance(stood, person.transform.position), 0.1f, "and doesn't push them along");
 
-            cart.ServerShove(person.transform, Vector3.left);
+            // From behind, toward the cart: they still come down beside it, not on it.
+            Transform behind = new GameObject("ShovedFrom").transform;
+            behind.position = Body.transform.position - (cart.transform.forward * 2f);
+            cart.ServerShove(behind, cart.transform.forward);
+            Object.Destroy(behind.gameObject);
             yield return WaitFor(() => cart.Phase == SeatPhase.Empty, "a shove knocks the rider off");
             Vector3 left = cart.transform.position;
             yield return Hold(1f);
             Assert.Less(Vector3.Distance(left, cart.transform.position), 0.05f, "With no rider it doesn't drive on");
+            Assert.Less(Body.transform.position.y, stood.y + 0.2f, "The rider lies on the floor, not on the cart");
         }
 
         [SetUp]

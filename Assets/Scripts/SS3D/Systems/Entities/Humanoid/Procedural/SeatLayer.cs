@@ -11,7 +11,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
     /// the seat's spot; the arms and torso that a combat stance, an action or a throw holds keep what the body posed. A seat
     /// without one sits procedurally: the hips go to the seat (<see cref="ProceduralBodyState.SeatHips"/>), tipped back a
     /// little, the legs bend so the feet rest on the floor in front of it, and free hands rest on the thighs; everything
-    /// above the hips keeps what the body posed. Seated, the body flops with the seat's motion (<see cref="SeatFlop"/>).
+    /// above the hips keeps what the body posed. Seated, the body flops with the seat's motion (<see cref="SeatFlop"/>), unless
+    /// it holds on to handles: then the hands go with those from where the authored pose has them (<see cref="FollowHandles"/>).
     /// <para>
     /// Sitting down and getting up are never snapped (owner, 2026-12-15). The server moves the root at once, so whenever the
     /// body takes or leaves a seat, or its root jumps while it does, this layer starts from the pose the body showed last
@@ -96,7 +97,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 PoseSeated(frame, Held(actions, combatBlend));
             }
 
-            if (seated && !state.HoldsOntoSeat)
+            if (seated && !state.HasSeatHandles)
             {
                 _flop.Apply(frame, dt, jumped, 1f - _carry);
             }
@@ -260,6 +261,34 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             Quaternion facing = frame.State.SeatFacing;
             rig.Hips.SetPositionAndRotation(frame.State.SeatSpot + (facing * (pose.HipsPosition * rig.BodyScale)), facing * pose.HipsRotation);
             rig.Spine.rotation = Quaternion.Slerp(rig.Spine.rotation, frame.Root.rotation * spine, held.Torso);
+            if (frame.State.HasSeatHandles)
+            {
+                FollowHandles(frame, held);
+            }
+        }
+
+        /// <summary>
+        /// Turns the hands with the handles they hold, about the handles' own pivot, the shoulders following a little so the
+        /// outer arm reaches. A hand an action or a stance holds is off them as far as it is <paramref name="held"/>.
+        /// </summary>
+        private static void FollowHandles(ProceduralFrame frame, (float Torso, float Left, float Right) held)
+        {
+            ProceduralRig rig = frame.Rig;
+            Vector3 pivot = frame.State.SeatHandlesPivot;
+            Quaternion turned = frame.State.SeatHandlesTurn;
+            Pose left = WithHandles(rig.ArmLeft.End, pivot, turned, 1f - held.Left);
+            Pose right = WithHandles(rig.ArmRight.End, pivot, turned, 1f - held.Right);
+            rig.Spine.rotation = Quaternion.Slerp(Quaternion.identity, turned, frame.Body.SeatHandlesTorsoShare * (1f - held.Torso)) * rig.Spine.rotation;
+            rig.ArmLeft.Shift(left.position);
+            rig.ArmLeft.End.rotation = left.rotation;
+            rig.ArmRight.Shift(right.position);
+            rig.ArmRight.End.rotation = right.rotation;
+        }
+
+        private static Pose WithHandles(Transform hand, Vector3 pivot, Quaternion turned, float weight)
+        {
+            Quaternion turn = Quaternion.Slerp(Quaternion.identity, turned, weight);
+            return new Pose(pivot + (turn * (hand.position - pivot)), turn * hand.rotation);
         }
 
         private static void PlaceFoot(TwoBoneChain leg, Vector3 floor, Quaternion facing, float side, float ankleHeight,

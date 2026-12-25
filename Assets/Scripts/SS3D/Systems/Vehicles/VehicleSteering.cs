@@ -6,7 +6,8 @@ namespace SS3D.Systems.Vehicles
     /// Turns a vehicle's bars and its steered wheel as it turns, on each peer from the turn it sees: nothing is sent. A steered
     /// wheel at the back swings the other way from the bars.
     /// </summary>
-    [DefaultExecutionOrder(10)]
+    /// <remarks>After the vehicle has followed its rider, before the rider's body poses with its hands on the bars (<c>ProceduralGameBody</c>, order 5).</remarks>
+    [DefaultExecutionOrder(3)]
     public sealed class VehicleSteering : MonoBehaviour
     {
         /// <summary>How quickly the steering follows, per second.</summary>
@@ -27,6 +28,14 @@ namespace SS3D.Systems.Vehicles
         private Quaternion _wheelRest;
         private float _lastYaw;
         private float _angle;
+
+        /// <summary>What the rider's hands hold: the bars' pivot and how far they have turned from rest, world.</summary>
+        public bool TryGetBars(out Vector3 pivot, out Quaternion turned)
+        {
+            pivot = _bars != null ? _bars.position : default;
+            turned = Quaternion.AngleAxis(_angle, transform.up);
+            return _bars != null;
+        }
 
         private void Awake()
         {

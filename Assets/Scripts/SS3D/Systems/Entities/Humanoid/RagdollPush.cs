@@ -1,4 +1,5 @@
 using SS3D.Systems.Entities.Humanoid.Body;
+using SS3D.Systems.Vehicles;
 using UnityEngine;
 
 namespace SS3D.Systems.Entities.Humanoid
@@ -18,6 +19,7 @@ namespace SS3D.Systems.Entities.Humanoid
         private Vector3? _from;
         private HumanBodyBones? _bone;
         private bool _brace;
+        private Vector3? _vehicleAhead;
         private float _snapLeft;
 
         /// <summary>A shove's fall is still under extra gravity.</summary>
@@ -31,6 +33,10 @@ namespace SS3D.Systems.Entities.Humanoid
             _brace = brace;
         }
 
+        /// <summary>Before <paramref name="body"/> is let go of by what it rides: which way it mustn't fall.</summary>
+        public void NoteVehicle(GameObject body) =>
+            _vehicleAhead = VehicleFall.TryGetAhead(body, out Vector3 ahead) ? ahead : null;
+
         /// <summary>
         /// The ragdoll has just started on the server: push its parts with the noted hit (or the flat direction
         /// <paramref name="knockdownPush"/> carries when there is none) and the body's <paramref name="movement"/>.
@@ -39,6 +45,12 @@ namespace SS3D.Systems.Entities.Humanoid
             Vector3 movement, byte knockdownPush)
         {
             Vector3? impact = Impact(root, animator, hips, knockdownPush);
+            if (_vehicleAhead.HasValue)
+            {
+                impact = VehicleFall.Off(impact, _vehicleAhead.Value);
+                movement = Vector3.zero;
+            }
+
             KnockdownPush.Apply(parts, hips, movement, impact, topple: _brace);
             _snapLeft = _brace ? KnockdownPush.ToppleSnapSeconds : 0f;
             if (impact.HasValue)
@@ -66,6 +78,7 @@ namespace SS3D.Systems.Entities.Humanoid
             _from = null;
             _bone = null;
             _brace = false;
+            _vehicleAhead = null;
         }
 
         /// <summary>

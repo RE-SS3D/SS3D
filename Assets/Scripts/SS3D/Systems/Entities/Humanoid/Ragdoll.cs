@@ -293,6 +293,11 @@ namespace SS3D.Systems.Entities.Humanoid
             // FishNet may skip OnChange when the value is unchanged or on server assign.
             if (previous != state)
             {
+                if (applyImpulse)
+                {
+                    _push.NoteVehicle(gameObject);
+                }
+
                 _presentation = state;
                 NotifyKnockdownIfChanged(state);
                 // A handler wrote a newer state, which applied itself (health lays a stunned Downed body back down).
