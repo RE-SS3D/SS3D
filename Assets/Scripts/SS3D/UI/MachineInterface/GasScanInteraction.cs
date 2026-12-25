@@ -7,11 +7,11 @@ using UnityEngine;
 namespace SS3D.UI.MachineInterface
 {
     /// <summary>
-    /// Help-intent "Analyze gas" from a held gas analyzer (/tg/ <c>/obj/item/analyzer</c>, atmospherics.md §5): on a canister,
+    /// Help-intent "Analyze gas" from a held gas analyzer (/tg/ <c>/obj/item/analyzer</c>, atmospherics.md §4): on a canister,
     /// a tank or a pipe it reads what is in it, on the floor the air over it. Resolves instantly. Doors, lockers and other
     /// machines keep their own click.
     /// </summary>
-    public sealed class GasScanInteraction : IToolInteraction, IIntentRestrictedInteraction
+    public sealed class GasScanInteraction : IUseInteraction, IIntentRestrictedInteraction
     {
         private readonly GasAnalyzerInterfaceController _analyzer;
         private readonly bool _air;

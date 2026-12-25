@@ -1,12 +1,12 @@
 using System.Collections.Generic;
-using SS3D.Systems.Atmospherics;
+using System.Linq;
 using SS3D.Systems.Atmospherics.Pipes;
 
 namespace SS3D.UI.MachineInterface
 {
     /// <summary>
-    /// The gas analyzer's words. Air is judged by the limits air alarms and firelocks use (<see cref="AirHazard"/>), so the
-    /// two never disagree; a container's gas is only named, since nobody stands in it.
+    /// The gas analyzer's words. Air is judged by the server with the limits air alarms and firelocks use
+    /// (<see cref="GasAnalyzerSubject.Judge"/>), so the two never disagree; a container's gas is only named, since nobody stands in it.
     /// </summary>
     public static class GasAnalyzerInterfaceSnapshotMapper
     {
@@ -17,6 +17,9 @@ namespace SS3D.UI.MachineInterface
 
         /// <summary>A gas with at least this share is the only one worth naming.</summary>
         private const float PureShare = 0.98f;
+
+        /// <summary>The smallest share the screen's tenths of a percent can show; under the plasma limit.</summary>
+        private const float ShownShare = 0.0005f;
 
         private static readonly (AirAlarmState Flag, string Words)[] Hazards =
         {
@@ -65,15 +68,7 @@ namespace SS3D.UI.MachineInterface
                 return;
             }
 
-            AirAlarmState state = AirHazard.Evaluate(new AtmosAreaSample(
-                1,
-                snapshot.Reading.PressureKpa,
-                Share(snapshot, AtmosConstants.Oxygen),
-                Share(snapshot, AtmosConstants.Nitrogen),
-                Share(snapshot, AtmosConstants.CarbonDioxide),
-                Share(snapshot, AtmosConstants.Plasma),
-                snapshot.TemperatureKelvin));
-            if (state == AirAlarmState.None)
+            if (snapshot.Hazards == AirAlarmState.None)
             {
                 Chip(model, "SAFE", "Breathable", "Within station limits", StatusTone.Success);
                 return;
@@ -82,7 +77,7 @@ namespace SS3D.UI.MachineInterface
             var words = new List<string>();
             foreach ((AirAlarmState flag, string word) in Hazards)
             {
-                if ((state & flag) != 0)
+                if ((snapshot.Hazards & flag) != 0)
                     words.Add(word);
             }
 
@@ -96,9 +91,10 @@ namespace SS3D.UI.MachineInterface
             GasCompositionRowView toxic = model.Gases.Find(gas => gas.Hazard);
             string headline = most.Percent >= PureShare * 100f ? most.Name : "Mixed gas";
             string subline = toxic != null ? $"Toxic: holds {toxic.Name.ToLowerInvariant()}"
-                : most.Percent >= PureShare * 100f ? "Nothing else in it"
+                : model.Gases.Count == 1 ? "Nothing else in it"
+                : most.Percent >= PureShare * 100f ? "Traces of " + string.Join(", ", model.Gases.Skip(1).Select(gas => gas.Name.ToLowerInvariant()))
                 : $"Mostly {most.Name.ToLowerInvariant()}";
-            Chip(model, toxic != null ? "TOXIC" : "GAS", headline, subline, toxic != null ? StatusTone.Warning : StatusTone.Success);
+            Chip(model, toxic != null ? "TOXIC" : "GAS", headline, subline, toxic != null ? StatusTone.Warning : StatusTone.Neutral);
         }
 
         private static void MapGases(GasAnalyzerInterfaceViewModel model, in GasAnalyzerInterfaceSnapshot snapshot)
@@ -106,7 +102,7 @@ namespace SS3D.UI.MachineInterface
             for (int i = 0; snapshot.Gases != null && i < snapshot.Gases.Length; i++)
             {
                 float share = ShareAt(snapshot, i);
-                if (share <= 0f)
+                if (share < ShownShare)
                     continue;
 
                 GasPanelRow gas = snapshot.Gases[i];
@@ -124,17 +120,6 @@ namespace SS3D.UI.MachineInterface
             }
 
             model.Gases.Sort((a, b) => b.Percent.CompareTo(a.Percent));
-        }
-
-        private static float Share(in GasAnalyzerInterfaceSnapshot snapshot, GasId gas)
-        {
-            for (int i = 0; snapshot.Gases != null && i < snapshot.Gases.Length; i++)
-            {
-                if (snapshot.Gases[i].Id == gas.Value)
-                    return ShareAt(snapshot, i);
-            }
-
-            return 0f;
         }
 
         private static float ShareAt(in GasAnalyzerInterfaceSnapshot snapshot, int index) =>

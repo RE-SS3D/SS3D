@@ -1,3 +1,5 @@
+using SS3D.Systems.Atmospherics.Pipes;
+
 namespace SS3D.UI.MachineInterface
 {
     /// <summary>One reading of a handheld gas analyzer (/tg/ <c>gas_mixture_parser</c>).</summary>
@@ -24,5 +26,8 @@ namespace SS3D.UI.MachineInterface
         public GasPanelRow[] Gases;
 
         public GasLineReading Reading;
+
+        /// <summary>What is wrong with the air, judged by the server on the exact shares; none for a container's gas.</summary>
+        public AirAlarmState Hazards;
     }
 }

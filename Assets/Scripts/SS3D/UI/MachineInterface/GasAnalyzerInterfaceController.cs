@@ -11,7 +11,7 @@ using UnityEngine;
 namespace SS3D.UI.MachineInterface
 {
     /// <summary>
-    /// The handheld gas analyzer (atmospherics.md §5, /tg/ <c>/obj/item/analyzer</c>): used on a canister, a tank, a pipe or
+    /// The handheld gas analyzer (atmospherics.md §4, /tg/ <c>/obj/item/analyzer</c>): used on a canister, a tank, a pipe or
     /// the floor, it reads that one gas on the server and shows it to the holder alone. While the screen is open the reading
     /// follows the gas live, as the health scanner's does, until it is more than <see cref="LiveRange"/> away; then the last
     /// reading stays until the next scan.
@@ -88,12 +88,7 @@ namespace SS3D.UI.MachineInterface
             foreach (NetworkConnection conn in _scratch)
             {
                 GasAnalyzerSubject subject = _subjects[conn];
-                if (!conn.IsValid)
-                {
-                    _subjects.Remove(conn);
-                    _readings.Remove(conn);
-                }
-                else if (subject.Exists && Vector3.Distance(subject.Position, transform.position) <= LiveRange)
+                if (subject.Exists && Vector3.Distance(subject.Position, transform.position) <= LiveRange)
                 {
                     _readings[conn] = BuildSnapshot(subject);
                 }
@@ -105,6 +100,12 @@ namespace SS3D.UI.MachineInterface
             }
 
             base.OnInterfaceTick();
+        }
+
+        protected override void OnViewerRemoved(NetworkConnection conn)
+        {
+            _subjects.Remove(conn);
+            _readings.Remove(conn);
         }
 
         protected override void SendOpenToViewer(NetworkConnection conn)

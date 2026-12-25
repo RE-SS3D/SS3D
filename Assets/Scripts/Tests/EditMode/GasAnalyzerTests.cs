@@ -1,6 +1,7 @@
 using FishNet.Serializing;
 using NUnit.Framework;
 using SS3D.Data.Generated;
+using SS3D.Systems.Atmospherics.Pipes;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Tests;
 using SS3D.UI.MachineInterface;
@@ -10,7 +11,7 @@ using UnityEngine;
 
 namespace EditorTests
 {
-    /// <summary>What the handheld gas analyzer says about a gas (atmospherics.md §5), and that its item can say it.</summary>
+    /// <summary>What the handheld gas analyzer says about a gas (atmospherics.md §4), and that its item can say it.</summary>
     public class GasAnalyzerTests : EditModeTest
     {
         private const string PrefabPath = "Assets/Content/WorldObjects/Items/Functional/Tools/Engineering/GasAnalyzer.prefab";
@@ -35,8 +36,25 @@ namespace EditorTests
             Assert.AreEqual(original.VolumeLitres, read.VolumeLitres);
             Assert.AreEqual(original.Gases.Length, read.Gases.Length);
             Assert.AreEqual(original.Reading.PressureKpa, read.Reading.PressureKpa);
-            Assert.That(read.Reading.Fractions[1], Is.EqualTo(0.8f).Within(0.005f));
+            Assert.That(read.Reading.Fractions[1], Is.EqualTo(0.8f));
             Assert.AreEqual(0, reader.Remaining, "everything written is read");
+
+            reader.Store();
+            writer.Store();
+        }
+
+        // A joined player reads what was sent: rounded shares once lost plasma just past the air alarm's 0.1%.
+        [Test]
+        public void TracePlasma_IsUnsafe_OnAJoinedClientToo()
+        {
+            PooledWriter writer = WriterPool.Retrieve();
+            writer.WriteGasAnalyzerInterfaceSnapshot(Reading(GasAnalyzerSubjectKind.Air, 101.3f, 293f, 0.2f, 0.7985f, 0f, 0.0015f));
+            PooledReader reader = ReaderPool.Retrieve(writer.GetArraySegment(), null);
+            GasAnalyzerInterfaceViewModel model = GasAnalyzerInterfaceSnapshotMapper.ToViewModel(reader.ReadGasAnalyzerInterfaceSnapshot());
+
+            Assert.AreEqual("UNSAFE", model.StatusBadgeText);
+            Assert.AreEqual("Plasma", model.StatusSubline);
+            Assert.AreEqual(3, model.Gases.Count, "and the plasma is listed");
 
             reader.Store();
             writer.Store();
@@ -58,6 +76,7 @@ namespace EditorTests
         }
 
         [TestCase(1f, 0f, 0f, "GAS", "Oxygen", "Nothing else in it")]
+        [TestCase(0f, 0.995f, 0.005f, "GAS", "Nitrogen", "Traces of plasma")]
         [TestCase(0.2f, 0.8f, 0f, "GAS", "Mixed gas", "Mostly nitrogen")]
         [TestCase(0f, 0f, 1f, "TOXIC", "Plasma", "Toxic: holds plasma")]
         [TestCase(0f, 0f, 0f, "EMPTY", "Empty", "Nothing in it to speak of")]
@@ -103,7 +122,7 @@ namespace EditorTests
             foreach (float fraction in fractions)
                 total += fraction;
 
-            return new GasAnalyzerInterfaceSnapshot
+            var snapshot = new GasAnalyzerInterfaceSnapshot
             {
                 MachineObjectId = 7,
                 InterfaceId = MachineInterfaceIds.GasAnalyzer,
@@ -116,6 +135,8 @@ namespace EditorTests
                 Gases = FilterInterfaceViewModel.PreviewGases(),
                 Reading = new GasLineReading { PressureKpa = total > 0f ? kpa : 0f, Fractions = fractions },
             };
+            snapshot.Hazards = kind == GasAnalyzerSubjectKind.Air ? GasAnalyzerSubject.Judge(snapshot) : AirAlarmState.None;
+            return snapshot;
         }
     }
 }

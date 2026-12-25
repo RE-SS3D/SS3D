@@ -21,7 +21,7 @@ namespace SS3D.UI.MachineInterface
     }
 
     /// <summary>
-    /// What a gas analyzer reads (/tg/ <c>return_analyzable_air</c>, atmospherics.md §5): a gas canister, a handheld tank,
+    /// What a gas analyzer reads (/tg/ <c>return_analyzable_air</c>, atmospherics.md §4): a gas canister, a handheld tank,
     /// the line behind a pipe or a pipe device, or else the air over a tile. Server side: clients never hold these moles.
     /// </summary>
     public sealed class GasAnalyzerSubject
@@ -121,6 +121,28 @@ namespace SS3D.UI.MachineInterface
 
             snapshot.Moles = total;
             snapshot.Reading = new GasLineReading { PressureKpa = total > 0f ? pressure : 0f, Fractions = fractions };
+            snapshot.Hazards = Kind == GasAnalyzerSubjectKind.Air ? Judge(snapshot) : AirAlarmState.None;
+        }
+
+        /// <summary>What the air alarms' limits (<see cref="AirHazard"/>) say about a reading of the air.</summary>
+        public static AirAlarmState Judge(in GasAnalyzerInterfaceSnapshot snapshot) => AirHazard.Evaluate(new AtmosAreaSample(
+            1,
+            snapshot.Reading.PressureKpa,
+            Share(snapshot, AtmosConstants.Oxygen),
+            Share(snapshot, AtmosConstants.Nitrogen),
+            Share(snapshot, AtmosConstants.CarbonDioxide),
+            Share(snapshot, AtmosConstants.Plasma),
+            snapshot.TemperatureKelvin));
+
+        private static float Share(in GasAnalyzerInterfaceSnapshot snapshot, GasId gas)
+        {
+            for (int i = 0; i < snapshot.Gases.Length && i < snapshot.Reading.Fractions.Length; i++)
+            {
+                if (snapshot.Gases[i].Id == gas.Value)
+                    return snapshot.Reading.Fractions[i];
+            }
+
+            return 0f;
         }
 
         private float ReadTank(ref GasAnalyzerInterfaceSnapshot snapshot, float[] moles, GasPanelRow[] rows)
@@ -166,7 +188,16 @@ namespace SS3D.UI.MachineInterface
                 return false;
 
             if (held.TryGetComponent(out IAtmosPipeElement element))
-                return element.TryGetConnectedNetwork(out GasPipeNetworkId id) && atmos.PipeRegistry.TryGetNetwork(id, out line);
+            {
+                // A pump, filter or mixer with one side loose still reads the side that has a pipe.
+                GasPipeNetworkId id;
+                if (element is IPartlyPipedDevice device)
+                    id = device.AnyPortNetwork;
+                else if (!element.TryGetConnectedNetwork(out id))
+                    return false;
+
+                return atmos.PipeRegistry.TryGetNetwork(id, out line);
+            }
 
             return TryGetPipe(held, out PlacedTileObject pipe)
                 && atmos.PipeRegistry.TryGetNetworkForSegment(

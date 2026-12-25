@@ -11,7 +11,7 @@ namespace SS3D.Systems.Atmospherics.Pipes
     /// network. A machine form works on the Surface line; a floor plate works on the underfloor line
     /// its ports reach.
     /// </summary>
-    public abstract class AtmosThreeWayDeviceBase : AtmosPortControllerBase, IPipePortDevice, IAmbientLoopState
+    public abstract class AtmosThreeWayDeviceBase : AtmosPortControllerBase, IPipePortDevice, IPartlyPipedDevice, IAmbientLoopState
     {
         protected override bool HasRunningGlow => true;
 
@@ -45,6 +45,8 @@ namespace SS3D.Systems.Atmospherics.Pipes
             networkId = _frontId;
             return !_backId.IsNone && !_frontId.IsNone && !_sideId.IsNone;
         }
+
+        public GasPipeNetworkId AnyPortNetwork => !_frontId.IsNone ? _frontId : !_backId.IsNone ? _backId : _sideId;
 
         public bool HasPortToward(Direction direction) =>
             TileObject != null && AtmosDevicePipeResolver.HasThreeWayPortToward(TileObject.Direction, _sideOnLeft, direction);
