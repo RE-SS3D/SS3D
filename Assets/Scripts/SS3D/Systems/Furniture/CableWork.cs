@@ -87,6 +87,7 @@ namespace SS3D.Systems.Furniture
         private sealed class CutInteraction : DelayedInteraction, IInteraction, IToolInteraction, INarratedInteraction
         {
             private readonly CableWork _cable;
+            private bool _started;
 
             public CutInteraction(CableWork cable)
             {
@@ -112,7 +113,8 @@ namespace SS3D.Systems.Furniture
                 if (ServerTouch(_cable.Placed, BodyOf(PipeCells.ActorOf(interactionEvent))) == ShockOutcome.Shocked)
                     return false;
 
-                return base.Start(interactionEvent, reference);
+                _started = base.Start(interactionEvent, reference);
+                return _started;
             }
 
             public override void Cancel(InteractionEvent interactionEvent, InteractionReference reference)
@@ -123,7 +125,8 @@ namespace SS3D.Systems.Furniture
             {
                 narration = new InteractionNarration(ActionMessageKeys.CableCut, (byte)ActionVisibility.Public,
                     InteractionNarration.ActorOf(interactionEvent), InteractionNarration.TargetOf(interactionEvent), null);
-                return narration.Actor != null;
+                // Asked for after a refused start too: a shock that stopped the cut is told by the shock.
+                return _started && narration.Actor != null;
             }
 
             protected override void StartDelayed(InteractionEvent interactionEvent, InteractionReference reference) =>

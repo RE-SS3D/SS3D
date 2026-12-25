@@ -174,11 +174,14 @@ namespace SS3D.Systems.Construction
         public static void GiveReturns(string itemName, int count, Hand hand, Vector3 world) =>
             AssemblyItemSpawner.GiveOrDrop(itemName, count, hand, world);
 
-        /// <summary>Server: the way back from <see cref="ConstructionStep.LayCable"/>: snips <paramref name="cable"/> out and hands its length back.</summary>
+        /// <summary>Server: the way back from <see cref="ConstructionStep.LayCable"/>: snips <paramref name="cable"/> out and hands its length back. False when it is already gone.</summary>
         public static bool ServerTakeUpCable(PlacedTileObject cable, Hand hand)
         {
             Vector3 world = GridWorld(cable);
             if (!SubSystems.TryGet(out TileSubSystem tiles) || tiles.Construction == null
+                // A cut cable lives to the end of the frame, and clearing an empty layer succeeds: two cuts would hand back two lengths.
+                || !tiles.CurrentMap.TryGetTileLocation(cable.Layer, world, out ITileLocation location)
+                || !location.TryGetPlacedObject(out PlacedTileObject laid) || laid != cable
                 || !tiles.Construction.TryClearTile(world, cable.Layer, cable.Direction).Success)
             {
                 return false;

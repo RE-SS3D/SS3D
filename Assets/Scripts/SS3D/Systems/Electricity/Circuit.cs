@@ -115,7 +115,7 @@ namespace SS3D.Systems.Electricity
 
         public IReadOnlyList<IApcChannelSource> ApcChannelSources => _apcChannelSources;
 
-        /// <summary>The SMES units here: what they hold, and whether one that is on has charge to give. An APC's cell feeds its own room only.</summary>
+        /// <summary>The SMES units here: what they hold, and whether one can give any: on, charged, and its output not turned down to 0. An APC's cell feeds its own room only.</summary>
         public void ReadStorage(out float storedKwh, out float capacityKwh, out bool live)
         {
             storedKwh = 0f;
@@ -128,7 +128,7 @@ namespace SS3D.Systems.Electricity
 
                 storedKwh += storage.StoredEnergyKwh;
                 capacityKwh += storage.MaxCapacityKwh;
-                live |= storage.IsOn && storage.StoredEnergyKwh > 0f;
+                live |= storage.IsOn && storage.StoredEnergyKwh > 0f && storage.MaxDischargeRateKw > 0f;
             }
         }
 

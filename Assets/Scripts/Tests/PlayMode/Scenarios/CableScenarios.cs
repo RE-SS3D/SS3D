@@ -75,6 +75,11 @@ namespace SS3D.Tests
                 .Where(item => item.IsSpawned && item.Asset != null && item.Asset.Id == Items.ElectricalCable)
                 .Select(item => item.StackCount.ToString())), "One length comes back");
             yield return WaitFor(() => CablePower.TryRead(Power, Cable(Far), out CableReading cut) && !cut.IsLive, "the far end is dead again");
+
+            CableWork last = Cable(Far).GetComponent<CableWork>();
+            Hand hand = Body.GetComponent<Hands>().SelectedHand;
+            Assert.IsTrue(last.ServerCut(Body.NetworkObject, hand));
+            Assert.IsFalse(last.ServerCut(Body.NetworkObject, hand), "A second cut in the same frame finds nothing to take");
         }
 
         // Guards: bare hands on a live run are shocked: the cut never starts, and a length laid onto it stays down (CableWork.ServerTouch, CablePower.IsLive for a cable the grid hasn't taken in) · Not cheaper because: the shock lands on a live body and the grid decides what is live
@@ -96,7 +101,7 @@ namespace SS3D.Tests
             HoldNew(Items.Wirecutters);
             yield return Hold(0.3f);
             Run(Cable(Gap), "CutInteraction");
-            yield return WaitFor(() => ragdoll.IsKnockedDown, "cutting a live run shocks");
+            yield return WaitFor(() => ragdoll.IsKnockedDown, "cutting a live run shocks before the cut starts", 1f);
             yield return Hold(CableWork.CutSeconds + 0.5f);
             Assert.IsNotNull(Cable(Gap), "The shock stops the cut");
         }

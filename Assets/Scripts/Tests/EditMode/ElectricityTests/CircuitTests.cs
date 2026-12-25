@@ -47,7 +47,7 @@ namespace EditorTests
         }
 
         [Test]
-        public void ReadStorage_IsLiveOnlyWithABatteryThatIsOnAndCharged()
+        public void ReadStorage_IsLiveOnlyWithABatteryThatIsOnChargedAndLetsPowerOut()
         {
             BasicBattery charged = CreateBasicBattery(5f, 50f, 20f);
             BasicBattery empty = CreateBasicBattery(5f, 50f, 0f);
@@ -61,6 +61,9 @@ namespace EditorTests
             charged.IsOn = false;
             circuit.ReadStorage(out _, out _, out live);
             Assert.IsFalse(live, "A switched-off SMES puts nothing on the line");
+
+            CreateCircuit(CreateBasicBattery(0f, 50f, 20f)).ReadStorage(out _, out _, out live);
+            Assert.IsFalse(live, "Nor does one with its output turned down to 0");
         }
 
         [Test]

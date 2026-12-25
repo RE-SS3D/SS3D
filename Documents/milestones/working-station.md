@@ -1,7 +1,7 @@
 > Goal: The station is a machine the crew keeps alive: air, power, fire, liquids and structure react to each other, and everything that breaks can be repaired
 > Status: in-progress
 > Depends on: —
-> Current focus: W3 power — cable that can be laid and cut, broken APCs that can be repaired, generators that need fuel
+> Current focus: W3 power — broken APCs that can be repaired, generators that need fuel
 > Roadmap: A working station — Keep air, power, fire and structure in check, and take apart, rebuild or sabotage any of it
 > Pillars: 2, 5 — [vision.md](../design/vision.md) §2
 
@@ -17,7 +17,7 @@
 4. If nobody looks after the power supply, the station goes dark within a shift.
 5. A plasma fire is held by firelocks and put out, and a person on fire can put themselves out.
 
-Today step 3 fails: a destroyed hull tile takes its cables with it for the rest of the round, and a broken APC stays broken.
+Today step 3 fails: a broken APC stays broken.
 
 This goal belongs to no single job. Engineers do most of it, but a doctor mixing medicine, a janitor mopping a spill and an assistant hacking a door use the same simulation.
 
