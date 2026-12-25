@@ -94,7 +94,7 @@ namespace SS3D.UI.MachineInterface
             };
         }
 
-        private static string FormatLine(GasPipeNetworkRecord line)
+        internal static string FormatLine(GasPipeNetworkRecord line)
         {
             string name = "Pipe";
             foreach (GasPipeSegmentKey segment in line.Segments)

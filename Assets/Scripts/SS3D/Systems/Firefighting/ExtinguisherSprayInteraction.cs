@@ -15,13 +15,18 @@ namespace SS3D.Systems.Firefighting
     {
         private readonly FireExtinguisher _extinguisher;
 
-        public ExtinguisherSprayInteraction(FireExtinguisher extinguisher)
+        private readonly bool _last;
+
+        /// <param name="extinguisher">What sprays.</param>
+        /// <param name="last">Anything else a click does there comes first (a water tank, the cabinet).</param>
+        public ExtinguisherSprayInteraction(FireExtinguisher extinguisher, bool last = false)
         {
             _extinguisher = extinguisher;
+            _last = last;
         }
 
-        /// <summary>Over machine panels (50–99): an open safety means spraying.</summary>
-        public int Priority => 95;
+        /// <summary>Over machine panels (50–99): an open safety means spraying. Aimed, over everything.</summary>
+        public int Priority => _extinguisher.Aimed ? 1000 : _last ? 1 : 95;
 
         public string GetName(InteractionEvent interactionEvent) => "Spray";
 

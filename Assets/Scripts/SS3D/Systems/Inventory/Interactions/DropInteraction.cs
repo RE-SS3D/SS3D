@@ -6,6 +6,7 @@ using SS3D.Interactions;
 using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Entities;
+using SS3D.Systems.Entities.Dragging;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Utils;
 using SS3D.Systems.Inventory.Items;
@@ -50,7 +51,23 @@ namespace SS3D.Systems.Inventory.Interactions
             return Vector3.Distance(point, hit.point);
         }
 
+        /// <summary>
+        /// The drop for a click at the point of <paramref name="interactionEvent"/>: a plain click puts the item down on a table
+        /// or anything else raised, but on the floor it is only in the menu (owner, 2026-12-25: a stray click dropped what was
+        /// held). The drop key and dragging the item out of its slot still put it anywhere.
+        /// </summary>
+        public static DropInteraction For(InteractionEvent interactionEvent)
+        {
+            Entity entity = interactionEvent?.Source?.GetRootSource() is Hand hand ? hand.GetComponentInParent<Entity>() : null;
+            bool onFloor = entity != null && interactionEvent.HasPoint
+                && DragPlaceRules.IsOnFloor(interactionEvent.Point.y, entity.transform.position.y);
+            return onFloor ? new MenuOnlyDropInteraction() : new DropInteraction();
+        }
+
         public int Priority => 5;
+
+        /// <summary>One id for both drops: the server may see the point on the other side of the floor's tolerance.</summary>
+        public InteractionId Id => InteractionId.Of<DropInteraction>();
 
         public InteractionClip Clip => InteractionClip.PutDown;
 
@@ -136,5 +153,11 @@ namespace SS3D.Systems.Inventory.Interactions
             Item held = hand.ItemInHand;
             return held != null && (source is not Item item || item == held);
         }
+    }
+
+    /// <summary>The drop on the floor, which a plain click never runs (<see cref="DropInteraction.For"/>).</summary>
+    [Serializable]
+    public sealed class MenuOnlyDropInteraction : DropInteraction, IMenuOnlyInteraction
+    {
     }
 }

@@ -40,6 +40,7 @@ namespace SS3D.UI.StoragePanel
     /// layer while a machine UI is up (does not close panels — they return when MI closes).
     /// </para>
     /// </summary>
+    [DefaultExecutionOrder(60)] // Its LateUpdate reads the camera, which CameraFollow (50) has moved by then.
     [RequireComponent(typeof(UIDocument))]
     public sealed class StoragePanelHost : SubSystem, ISessionScoped
     {
@@ -77,8 +78,7 @@ namespace SS3D.UI.StoragePanel
         private AttachedContainer _dragSourceContainer;
         private VisualElement _dragGhost;
         private Image _dragGhostIcon;
-        private StorageSlot _highlightedSlot;
-        private VisualElement _highlightedHudElement;
+        private StorageDropHighlight _dropHighlight;
 
         private SessionModalWatch _modals;
 
@@ -125,6 +125,14 @@ namespace SS3D.UI.StoragePanel
                 panel.RefreshPending(_localInventory != null ? _localInventory.Pending : null);
                 panel.Compact = compact;
                 _layout.Track(panel);
+            }
+        }
+
+        private void LateUpdate()
+        {
+            foreach (StoragePanelView panel in _openPanels.Values)
+            {
+                _layout.TrackWorld(panel);
             }
         }
 
@@ -204,6 +212,7 @@ namespace SS3D.UI.StoragePanel
             _root.pickingMode = PickingMode.Ignore;
             _panels = HudFrame.Screen(_root, HudElement.StoragePanels, HudPush.None);
             _layout = new StoragePanelLayout(_panels, _openPanels.Values);
+            _dropHighlight = new StorageDropHighlight(_openPanels.Values, _hudDropTargets, (item, target) => InventoryDrop.Takes(item, target.GetItem?.Invoke()) || TryResolveHudDrop(item, target, out _, out _));
             ApplyMachineUiVisibility();
         }
 
@@ -434,6 +443,7 @@ namespace SS3D.UI.StoragePanel
             view.SlotClicked += HandleSlotClicked;
             view.SlotOpenRequested += HandleSlotNestedOpenRequested;
             view.SlotContextRequested += HandleSlotContextRequested;
+            view.OpenKeyHeld = () => OpenClickInput.IsModifierHeld(_menuInput);
             view.Bind(container);
 
             _panels.Add(view);
@@ -486,8 +496,7 @@ namespace SS3D.UI.StoragePanel
         // --- Drag and drop -------------------------------------------------------------------------
         // Screen-space slot-to-slot dragging is a new UITK pointer-capture implementation, not the
         // world-space InteractionTier.Combine grammar — see the architecture effort doc's "Scope
-        // decisions" for why. UITK doesn't support CSS @keyframes, so drop-state highlighting is a
-        // static class toggle rather than the mockup's pulsing border animation.
+        // decisions" for why. StorageDropHighlight colours the slots meanwhile.
 
         private void HandleSlotDragStarted(StoragePanelView panel, StorageSlot slot, Vector2 position)
         {
@@ -544,6 +553,7 @@ namespace SS3D.UI.StoragePanel
 
             _root.Add(_dragGhost);
             PositionGhost(position);
+            _dropHighlight.Begin(item, sourceContainer, sourceSlot);
         }
 
         private void HandleSlotDragMoved(Vector2 position)
@@ -565,8 +575,6 @@ namespace SS3D.UI.StoragePanel
 
         private void TryCompleteTransfer(Vector2 releasePosition)
         {
-            ClearDropHighlight();
-
             if (_dragItem == null || _localInventory == null)
             {
                 return;
@@ -723,40 +731,9 @@ namespace SS3D.UI.StoragePanel
 
         private void UpdateDropHighlight(Vector2 position)
         {
-            ClearDropHighlight();
-
-            if (_dragItem == null)
-            {
-                return;
-            }
-
-            (StoragePanelView targetPanel, StorageSlot targetSlot) = HitTestPanels(position);
-            if (targetSlot != null && targetPanel != null && targetSlot != _dragSourceSlot)
-            {
-                bool valid = InventoryDrop.Takes(_dragItem, targetSlot.BoundItem) || targetPanel.Container.CanContainItemAtPosition(_dragItem, targetSlot.Position);
-                targetSlot.SetDropState(valid ? SlotDropState.Valid : SlotDropState.Invalid);
-                _highlightedSlot = targetSlot;
-                return;
-            }
-
-            HudDropTarget hudTarget = HitTestHud(position);
-            if (hudTarget?.Element == null)
-            {
-                return;
-            }
-
-            // Same-container drag (reordering within one HUD well) — skip. Null container (missing
-            // body slot during bind) is not "same as source"; it still needs a reject highlight.
-            if (hudTarget.Container != null && hudTarget.Container == _dragSourceContainer)
-            {
-                return;
-            }
-
-            // Prefer the registered cell; for multi-slot wells (pockets) scan for a free/merge cell.
-            bool hudValid = InventoryDrop.Takes(_dragItem, hudTarget.GetItem?.Invoke()) || TryResolveHudDrop(_dragItem, hudTarget, out _, out _);
-            hudTarget.Element.EnableInClassList("inventory-slot--valid-drop", hudValid);
-            hudTarget.Element.EnableInClassList("inventory-slot--invalid-drop", !hudValid);
-            _highlightedHudElement = hudTarget.Element;
+            // A cell covers what is under its panel, as a drop there does.
+            (_, StorageSlot slot) = HitTestPanels(position);
+            _dropHighlight.Point(slot != null ? slot : HitTestHud(position)?.Element);
         }
 
         private bool TryResolveHudDrop(
@@ -789,19 +766,6 @@ namespace SS3D.UI.StoragePanel
             }
 
             return dropContainer.TryFindPositionFor(item, out position);
-        }
-
-        private void ClearDropHighlight()
-        {
-            _highlightedSlot?.SetDropState(SlotDropState.None);
-            _highlightedSlot = null;
-
-            if (_highlightedHudElement != null)
-            {
-                _highlightedHudElement.EnableInClassList("inventory-slot--valid-drop", false);
-                _highlightedHudElement.EnableInClassList("inventory-slot--invalid-drop", false);
-                _highlightedHudElement = null;
-            }
         }
 
         private (StoragePanelView panel, StorageSlot slot) HitTestPanels(Vector2 position)
@@ -858,7 +822,7 @@ namespace SS3D.UI.StoragePanel
 
         private void CleanupDrag()
         {
-            ClearDropHighlight();
+            _dropHighlight?.Clear();
             _dragGhost?.RemoveFromHierarchy();
             _dragGhost = null;
             _dragGhostIcon = null;

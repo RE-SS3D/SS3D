@@ -162,6 +162,7 @@ namespace EditorTests
             {
                 Assert.AreEqual(Vector2Int.one, each.Size, "a pocket holds one item, with no panel");
                 Assert.AreEqual(SizeClass.Small, each.MaxSizeClass);
+                Assert.IsTrue(each.TryGetComponent(out JumpsuitStorageCondition _), "a pocket needs a worn jumpsuit, as the belt does");
             }
 
             AttachedContainer pocket = pockets[0];

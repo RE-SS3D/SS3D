@@ -26,7 +26,6 @@ namespace SS3D.Systems.Tile.MapEditor.Persistence
         IReadOnlyList<MapEditorMapEntry> ListMaps();
         /// <param name="savedAs">The map written: in a player build, saving an official map writes the user's copy of it.</param>
         bool Save(string mapName, bool overwrite, out string savedAs);
-        bool Load(string mapName);
         /// <summary>Deletes a user map; false for an official map, which the game never deletes.</summary>
         bool Delete(string mapName);
         bool Rename(string oldName, string newName);
@@ -81,13 +80,6 @@ namespace SS3D.Systems.Tile.MapEditor.Persistence
             savedAs = null;
             return SubSystems.TryGet(out PersistenceSubSystem persistence)
                 && persistence.SaveStationTemplate(mapName, overwrite, out savedAs);
-        }
-
-        public bool Load(string mapName)
-        {
-            MigrateDoubledSavePathIfNeeded();
-            _tileSystem.Load(mapName);
-            return true;
         }
 
         public bool Delete(string mapName)

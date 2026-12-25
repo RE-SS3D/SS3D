@@ -169,30 +169,6 @@ namespace SS3D.Systems.Persistence
         public UniTask<bool> LoadStationTemplateAsync(string templateName) =>
             LoadStationTemplateInternalAsync(templateName, timeSlice: true);
 
-        public bool LoadMostRecentStationTemplate()
-        {
-            string templateName = GetMostRecentTemplateName();
-            if (string.IsNullOrEmpty(templateName))
-            {
-                Log.Warning(this, "No station templates found to load");
-                return false;
-            }
-
-            return LoadStationTemplate(templateName);
-        }
-
-        public async UniTask<bool> LoadMostRecentStationTemplateAsync()
-        {
-            string templateName = GetMostRecentTemplateName();
-            if (string.IsNullOrEmpty(templateName))
-            {
-                Log.Warning(this, "No station templates found to load");
-                return false;
-            }
-
-            return await LoadStationTemplateAsync(templateName);
-        }
-
         private bool LoadStationTemplateInternal(string templateName, bool timeSlice)
         {
             if (!TryLoadEnvelope(templateName, out StationMapFile file, out PersistenceEnvelope envelope))
@@ -573,15 +549,6 @@ namespace SS3D.Systems.Persistence
             return _contributors
                 .Where(contributor => contributor.Layer == layer)
                 .OrderBy(contributor => contributor.LoadOrder);
-        }
-
-        /// <summary>The map written last, official or user. The official map list is not a map.</summary>
-        private static string GetMostRecentTemplateName()
-        {
-            return StationMaps.Current().Files()
-                .OrderByDescending(file => LocalStorage.GetLastWriteTimeUtc(file.StorePath))
-                .Select(file => file.Reference)
-                .FirstOrDefault();
         }
     }
 }
