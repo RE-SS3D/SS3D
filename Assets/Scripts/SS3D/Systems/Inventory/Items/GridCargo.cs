@@ -40,7 +40,7 @@ namespace SS3D.Systems.Inventory.Items
             // A charge stuck to the outside of a hull has none of its deck under it.
             if (grid == null && (item.Holds & ItemHolds.WallMount) != 0)
             {
-                ShuttleGrid.TryGet((ushort)MapPoint.Near(item.transform.position).Tile.MapId, out grid);
+                grid = ShuttleGrid.Near(item.transform.position);
             }
 
             ShuttleGrid from = parent != null && parent.TryGetComponent(out ShuttleGrid on) ? on : null;
@@ -145,13 +145,13 @@ namespace SS3D.Systems.Inventory.Items
 
         /// <summary>
         /// Client: an item that spawned after it was listed, or spawned again, came with the pose the server had for it, which is
-        /// against the deck.
+        /// against the deck. One that another deck was named for has gone there, and this list's word of it is still on its way.
         /// </summary>
         private void TakeLateItems()
         {
             for (int i = 0; i < _aboard.Count; i++)
             {
-                if (!_taken.TryGetValue(_aboard[i], out Item item) || item == null || item.Placement.Deck != transform)
+                if (!_taken.TryGetValue(_aboard[i], out Item item) || item == null || item.Placement.Deck == null)
                 {
                     Take(_aboard[i], keepWorldPose: false);
                 }

@@ -31,10 +31,7 @@ namespace SS3D.Systems.Tile
                 return;
 
             if (IsSpawnedServer)
-            {
                 map.Clear();
-                RemoveWreckageOf(mapId);
-            }
 
             TileRelocation.LetGo(map);
             _maps.Remove(mapId);

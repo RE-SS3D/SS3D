@@ -33,7 +33,7 @@ Blast floors and the hull beneath them now take independent accumulated damage: 
 - `Assets/Scripts/SS3D/Systems/StructuralDamage/StructuralHitResolver.cs` — the pieces in a cell and which one a hit meets first (ray against their meshes)
 - `Assets/Scripts/SS3D/Systems/StructuralDamage/WindowFrameIntegrity.cs` — a glazed dual-grid window's frame pool; `Assets/Scripts/SS3D/Systems/Tile/WindowFrameRules.cs` — window ↔ empty frame names
 - `Assets/Scripts/SS3D/Systems/StructuralDamage/SteelWreckageRecord.cs` / `SteelWreckageView.cs` — pre-clear bounds capture, procedural folded steel and collapse animation
-- `Assets/Scripts/SS3D/Systems/Tile/TileSubSystem.Wreckage.cs` — session wreckage SyncList, unbuffered breakup RPC, placement cleanup
+- `Assets/Scripts/SS3D/Systems/Tile/TileSubSystem.Wreckage.cs` / `SteelWreckage.cs` — session wreckage SyncList and unbuffered breakup RPC / the records, `KeepWreckage` scope, placement and map-removal cleanup
 - `Assets/Scripts/SS3D/Systems/StructuralDamage/BlastResolutionService.cs` — blast spread, strongest force first, with √2 diagonals and edge roughness
 - `Assets/Scripts/SS3D/Systems/StructuralDamage/BlastVfxPresenter.cs` — client detonation FX (catalog-driven); the fireball and `BlastFlameFront` are flame volumes like every fire ([rendering](rendering.md), "Fire"), `CollapseDust.shader` the smoke
 - `Assets/Scripts/SS3D/Systems/StructuralDamage/BlastVfxCatalog.cs` — Resources catalog + falloff tuning

@@ -114,6 +114,10 @@ namespace SS3D.Systems.Shuttles
             return null;
         }
 
+        /// <summary>The grid whose hull <paramref name="world"/> is over or beside, its outer face too, or null.</summary>
+        public static ShuttleGrid Near(Vector3 world) =>
+            TryGet((ushort)MapPoint.Near(world).Tile.MapId, out ShuttleGrid grid) ? grid : null;
+
         public bool HasDeckUnder(Vector3 world)
         {
             Vector3 local = Shown.PointToLocal(world);

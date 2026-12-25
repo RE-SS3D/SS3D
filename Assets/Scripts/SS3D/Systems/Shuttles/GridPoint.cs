@@ -22,7 +22,7 @@ namespace SS3D.Systems.Shuttles
 
         /// <summary>On the hull <paramref name="world"/> is over or beside, its outer face too.</summary>
         public static GridPoint At(Vector3 world) =>
-            ShuttleGrid.TryGet((ushort)MapPoint.Near(world).Tile.MapId, out ShuttleGrid grid)
+            ShuttleGrid.Near(world) is { } grid
                 ? new GridPoint { Grid = grid.Id, Position = grid.Shown.PointToLocal(world) }
                 : new GridPoint { Position = world };
 

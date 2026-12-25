@@ -11,6 +11,7 @@ using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Furniture;
 using SS3D.Systems.Interactions;
+using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Shuttles;
 using SS3D.Systems.StructuralDamage;
@@ -22,8 +23,8 @@ namespace SS3D.Tests
 {
     // Guards: a shuttle built of tiles (Documents/plans/shuttle-grids.plan.md, Phase 2): it is drawn into a dock its hull must turn
     // for, a person walks and a locker is dragged through the open hatch, gas passes it, undocking opens both sides to space,
-    // and in flight body and item keep their place on the deck while a blast opens the hull and nothing on the
-    // station · Not cheaper because: the grid's root, tiles, the character controller, the rope, atmos and blasts only meet
+    // in flight body and item keep their place on the deck while a blast opens the hull and nothing on the station, and a
+    // limp body thrown off the deck keeps the speed it had from it · Not cheaper because: the grid's root, tiles, the character controller, the rope, atmos and blasts only meet
     // on a live host
     [Category(TestCategories.Scenarios)]
     [Category(TestCategories.Shuttles)]
@@ -115,9 +116,15 @@ namespace SS3D.Tests
             Vector3 bodyAt = Grid.Shown.PointToLocal(Body.transform.position);
             Assert.That(new Vector2(wrenchAt.x - 1f, wrenchAt.z - 1f).magnitude, Is.LessThan(0.6f), "The wrench lands on the deck below it");
             var click = new InteractionEvent(null, null, wrench.transform.position, Grid.Shown.DirectionToWorld(Vector3.forward));
-            System.Func<bool> landsLater = GridHit.Of(click).Following(click, () => true);
+            System.Func<bool> landsLater = new GroundedHit(click, ShuttleGrid.Near(click.Point).transform).Following(click, () => true);
+            var delayed = new InteractionEvent(Body.GetComponentInChildren<Hands>().SelectedHand, null, click.Point, click.Normal);
+            var step = new LongStep();
+            step.Start(delayed, default);
             yield return Fly(new Vector3(6f, 0f, -3f), 120f, 4f);
             Assert.IsTrue(landsLater());
+            step.Update(delayed, default);
+            Assert.That(Vector3.Distance(click.Point, delayed.Point), Is.LessThan(0.01f), "So does one that takes a while");
+            Assert.That(Vector3.Distance(click.Normal, delayed.Normal), Is.LessThan(0.01f), "and it turns with the deck too");
             Assert.That(Vector3.Distance(wrenchAt, Grid.Shown.PointToLocal(click.Point)), Is.LessThan(0.01f), "A click that lands later lands on the same spot of the deck");
             Assert.That(Vector3.Distance(Vector3.forward, Grid.Shown.DirectionToLocal(click.Normal)), Is.LessThan(0.01f), "and faces the same way");
             Assert.That(Vector3.Distance(wrenchAt, Grid.Shown.PointToLocal(wrench.transform.position)), Is.LessThan(0.05f), "It lies still on the deck");
@@ -137,6 +144,41 @@ namespace SS3D.Tests
             Assert.IsTrue(TileMapRegistry.HasFloor(Tiles.CurrentMap, Vector3.zero), "The station's tile of the same coordinates stays");
             yield return WaitFor(() => PressureAt(Aboard(1, 1)) < aboard * 0.5f, "the shuttle vents", 10f);
             Assert.That(PressureAt(Station(0, 0)), Is.EqualTo(station).Within(2f), "The station's air stays");
+        }
+
+        [UnityTest]
+        public IEnumerator InFlight_ALimpBodyThrownOffTheDeck_KeepsTheShuttlesSpeed()
+        {
+            const float Speed = 3f;
+            EntityInvincibility.SetServerBody(Body.NetworkObject, true);
+            BuildShuttle(Away, 0f);
+            Hull.ClearTileObject(new Vector3(Wall, 0f, 0f), TileLayer.Turf, Direction.North);
+            yield return WaitFor(() => PressureAt(Aboard(0, 0)) < 1f, "the open hull vents, so no wind pushes", 20f);
+            Teleport(Body, Grid.Shown.PointToWorld(new Vector3(0f, Body.transform.position.y, 0f)));
+            GridRider rider = Body.GetComponent<GridRider>();
+            yield return WaitFor(() => rider.Grid == Grid, "the body is aboard");
+
+            GridFrame from = Grid.Shown;
+            uint start = InstanceFinder.TimeManager.Tick;
+            void Step() => Grid.ServerSetFrame(from.Position
+                + (Speed * (float)InstanceFinder.TimeManager.TicksToTime(InstanceFinder.TimeManager.Tick - start) * Vector3.forward), from.Yaw);
+            InstanceFinder.TimeManager.OnTick += Step;
+            try
+            {
+                yield return Hold(1f);
+                Ragdoll ragdoll = Body.GetComponent<Ragdoll>();
+                ragdoll.ServerKnockdown(20f);
+                yield return WaitFor(() => ragdoll.IsRagdollPhase, "the body goes limp");
+                ragdoll.ServerApplyBlast(8f * Vector3.right, true);
+                yield return WaitFor(() => rider.Grid == null, "it flies out through the gap and leaves the shuttle's frame", 10f);
+                yield return Hold(0.3f);
+                Vector3 velocity = Body.GetComponentInChildren<RagdollPart>().GetComponent<Rigidbody>().linearVelocity;
+                Assert.That(velocity.z, Is.EqualTo(Speed).Within(1f), $"Off the deck it drifts on beside the shuttle ({velocity})");
+            }
+            finally
+            {
+                InstanceFinder.TimeManager.OnTick -= Step;
+            }
         }
 
         private static TileCoord Station(int x, int z) => new(TileMapRegistry.StationId, x, z);
@@ -166,6 +208,26 @@ namespace SS3D.Tests
             }
 
             Assert.Fail($"The body walks to {to}, and is stopped at {Body.transform.position}");
+        }
+
+        /// <summary>A step that is still under way when the flight is over.</summary>
+        private sealed class LongStep : DelayedInteraction
+        {
+            public LongStep() => Delay = 600f;
+
+            protected override bool CancelOnMove => false;
+
+            public override string GetName(InteractionEvent interactionEvent) => nameof(LongStep);
+
+            public override bool CanInteract(InteractionEvent interactionEvent) => true;
+
+            public override void Cancel(InteractionEvent interactionEvent, InteractionReference reference)
+            {
+            }
+
+            protected override void StartDelayed(InteractionEvent interactionEvent, InteractionReference reference)
+            {
+            }
         }
 
         private void Face(Vector3 point)

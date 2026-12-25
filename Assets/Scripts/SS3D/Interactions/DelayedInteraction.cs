@@ -16,7 +16,7 @@ namespace SS3D.Interactions
         private float _startTime;
         private float _lastCheck;
         private GroundedPoint _startPosition;
-        private GroundedPoint _startPoint;
+        private GroundedHit _startHit;
         
         /// <summary>
         /// The delay in seconds before performing the interaction
@@ -226,15 +226,15 @@ namespace SS3D.Interactions
         {
             GameObject source = (interactionEvent.Source.GetRootSource() as IGameObjectProvider)?.GameObject;
             _startPosition = new GroundedPoint(source, ResolveMoveCheckPosition(interactionEvent));
-            _startPoint = interactionEvent.HasPoint ? new GroundedPoint(source, interactionEvent.Point) : default;
+            _startHit = new GroundedHit(interactionEvent, GroundedPoint.GroundOf(source));
         }
 
-        /// <summary>The clicked point is a place on the deck, so aboard something that moves it goes along.</summary>
+        /// <summary>The clicked spot is on the deck, so aboard something that moves it goes along, and turns with it.</summary>
         private void FollowGround(InteractionEvent interactionEvent)
         {
-            if (HasStarted && _startPoint.Moves)
+            if (HasStarted)
             {
-                interactionEvent.SetResolvedHit(_startPoint.World, interactionEvent.Normal);
+                _startHit.TryFollow(interactionEvent);
             }
         }
 

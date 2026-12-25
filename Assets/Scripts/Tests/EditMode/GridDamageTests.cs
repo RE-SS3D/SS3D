@@ -159,13 +159,34 @@ namespace EditorTests
             body.AddComponent<Stander>().Ground = _shuttle.Frame.Root;
             Vector3 deck = _shuttle.Frame.ToWorld(new Vector3(0f, 1f, 2f));
             var aboard = new GroundedPoint(body, deck);
-            var still = new GroundedPoint(null, deck);
+            var still = new GroundedPoint((Transform)null, deck);
 
             _shuttle.Frame.Root.SetPositionAndRotation(new Vector3(-8f, 0f, 3f), Quaternion.Euler(0f, 200f, 0f));
 
             Assert.Less(Vector3.Distance(_shuttle.Frame.ToWorld(new Vector3(0f, 1f, 2f)), aboard.World), 0.01f);
             Assert.AreEqual(deck, still.World);
             Assert.IsFalse(still.Moves);
+        }
+
+        [Test]
+        public void AClickOnMovingGround_LandsOnItsSpotAndFacesTheSameWay_UntilTheGroundIsGone()
+        {
+            var click = new InteractionEvent(null, null, _shuttle.Frame.ToWorld(new Vector3(0f, 1f, 2f)), _shuttle.Frame.Root.forward);
+            var hit = new GroundedHit(click, _shuttle.Frame.Root);
+            var still = new InteractionEvent(null, null, Vector3.one, Vector3.up);
+
+            _shuttle.Frame.Root.SetPositionAndRotation(new Vector3(-8f, 0f, 3f), Quaternion.Euler(0f, 200f, 0f));
+
+            Assert.IsTrue(hit.TryFollow(click));
+            Assert.Less(Vector3.Distance(_shuttle.Frame.ToWorld(new Vector3(0f, 1f, 2f)), click.Point), 0.01f);
+            Assert.Less(Vector3.Distance(_shuttle.Frame.Root.forward, click.Normal), 0.01f);
+            Assert.IsTrue(new GroundedHit(still, null).TryFollow(still));
+            Assert.AreEqual(Vector3.one, still.Point);
+
+            var gone = new GameObject("Gone");
+            hit = new GroundedHit(click, gone.transform);
+            Object.DestroyImmediate(gone);
+            Assert.IsFalse(hit.TryFollow(click));
         }
 
         [Test]

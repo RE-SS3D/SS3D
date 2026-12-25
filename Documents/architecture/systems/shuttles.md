@@ -43,7 +43,7 @@ A shuttle is a moving grid ([shuttles.md](../../design/shuttles.md) §2): one ne
 - **Something new that rides:** if it is a `NetworkObject` that stays put aboard, spawn it under the root. Otherwise implement `IGridPassenger`: `Carry` moves what is kept in world terms, `Rest` runs after the physics sync, `Leave` when the grid goes.
 - **A place in an RPC:** send a `GridPoint`, not a `Vector3`. SS3D0002 treats it as a client position, so it still needs the range check.
 - **State per tile:** key it by `TileCoord` in a `CellMap<T>` (SS3D0017), and drop it in `ITileMutationObserver.OnMapRemoved` (through `TileMapRegistry.AddObserver`, which also covers maps added later). Nothing is said of a removed map's tiles one by one, and its id is used again.
-- **An interaction that lands later:** one that runs at its clip's contact frame keeps its hit in a `GridHit` (`Systems/Interactions/`) and moves the event there first, or it lands where the deck was.
+- **An interaction that lands later:** one that runs at its clip's contact frame or after a delay keeps its hit in a `GroundedHit` (`Interactions/`), point and normal, and moves the event there first, or it lands where the deck was.
 - **Something flat drawn on floors:** `MapQuads<T>`, in the map's own coordinates. For a texture of tiles use `TileChart` and `TileChart.hlsl`.
 
 ## Pitfalls

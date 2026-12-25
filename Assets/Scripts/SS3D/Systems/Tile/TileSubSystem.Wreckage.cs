@@ -9,8 +9,11 @@ namespace SS3D.Systems.Tile
     public partial class TileSubSystem
     {
         private readonly SyncList<SteelWreckageRecord> _steelWreckage = new();
+        private SteelWreckage _wreckage;
         private SteelWreckageView _wreckageView;
         private StructuralAudioPresenter _structuralAudio;
+
+        private SteelWreckage Wreckage => _wreckage ??= new SteelWreckage(this, _steelWreckage);
 
         public override void OnStartClient()
         {
@@ -35,7 +38,7 @@ namespace SS3D.Systems.Tile
             if (!asServer || IsClientInitialized) RefreshWreckage();
         }
 
-        private void RefreshWreckage()
+        internal void RefreshWreckage()
         {
             if (_wreckageView != null) _wreckageView.Reconcile(_steelWreckage);
         }
@@ -44,8 +47,7 @@ namespace SS3D.Systems.Tile
         public void ServerAddSteelWreckage(SteelWreckageRecord record, bool fromBlast)
         {
             if (this.RefuseOnClient()) return;
-            RemoveWreckage(record.Coord, record.Layer);
-            _steelWreckage.Add(record);
+            Wreckage.Add(record);
             // Host presentation must not depend on a SyncList client callback.
             if (IsClientInitialized) RefreshWreckage();
             RpcSteelBreakup(record, fromBlast);
@@ -60,48 +62,22 @@ namespace SS3D.Systems.Tile
         }
 
         /// <summary>Replicated, so clients can show "Clear the wreckage first" on the ghost.</summary>
-        public bool HasWreckage(TileCoord coord, TileLayer layer)
-        {
-            for (int i = 0; i < _steelWreckage.Count; i++)
-                if (_steelWreckage[i].Coord == coord && _steelWreckage[i].Layer == layer)
-                    return true;
-            return false;
-        }
+        public bool HasWreckage(TileCoord coord, TileLayer layer) => Wreckage.Has(coord, layer);
 
         /// <summary>Crowbar "Clear wreckage" and map edits remove it; construction placement does not (D9).</summary>
         public bool RemoveWreckage(TileCoord coord, TileLayer layer)
         {
             if (this.RefuseOnClient()) return false;
-            bool removed = false;
-            for (int i = _steelWreckage.Count - 1; i >= 0; i--)
-            {
-                if (_steelWreckage[i].Coord == coord && _steelWreckage[i].Layer == layer)
-                {
-                    _steelWreckage.RemoveAt(i);
-                    removed = true;
-                }
-            }
-
+            bool removed = Wreckage.Remove(coord, layer);
             if (IsClientInitialized) RefreshWreckage();
             return removed;
         }
-
-        /// <summary>A map that goes takes its wreckage along: a later one may get its id.</summary>
-        private void RemoveWreckageOf(int mapId)
-        {
-            for (int i = _steelWreckage.Count - 1; i >= 0; i--)
-                if (_steelWreckage[i].Coord.MapId == mapId)
-                    _steelWreckage.RemoveAt(i);
-            if (IsClientInitialized) RefreshWreckage();
-        }
-
-        internal int KeepWreckageDepth { get; set; }
 
         /// <summary>
         /// Construction placements inside this scope leave wreckage alone (D9). Construction never places on
         /// wreckage, but a replace on a neighbouring layer must not sweep it either. The map editor keeps
         /// delete-on-place.
         /// </summary>
-        public KeepWreckageScope KeepWreckage() => new(this);
+        public SteelWreckage.KeepScope KeepWreckage() => Wreckage.Keep();
     }
 }

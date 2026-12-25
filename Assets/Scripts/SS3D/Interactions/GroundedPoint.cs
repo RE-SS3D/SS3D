@@ -11,9 +11,14 @@ namespace SS3D.Interactions
 
         /// <param name="body">The body, or anything it holds or wears; null for a place that doesn't move.</param>
         public GroundedPoint(GameObject body, Vector3 world)
+            : this(GroundOf(body), world)
         {
-            IStandsOnGround stands = body != null ? body.GetComponentInParent<IStandsOnGround>() : null;
-            _ground = stands?.Ground;
+        }
+
+        /// <param name="ground">What the place is on; null for a place that doesn't move.</param>
+        public GroundedPoint(Transform ground, Vector3 world)
+        {
+            _ground = ground;
             _position = _ground != null ? Quaternion.Inverse(_ground.rotation) * (world - _ground.position) : world;
         }
 
@@ -22,5 +27,9 @@ namespace SS3D.Interactions
 
         /// <summary>Where it is in the world now.</summary>
         public Vector3 World => _ground != null ? _ground.position + (_ground.rotation * _position) : _position;
+
+        /// <summary>The moving ground <paramref name="body"/> stands on, or null.</summary>
+        public static Transform GroundOf(GameObject body) =>
+            body != null ? body.GetComponentInParent<IStandsOnGround>()?.Ground : null;
     }
 }
