@@ -22,6 +22,11 @@
 .pda Label { margin: 0; padding: 0; white-space: nowrap; color: var(--pda-live); -unity-text-align: middle-left; }
 .pda .is-gone { display: none; }
 
+/* The screen's corners, rounded inside the bezel. Each layer has its own: clipping them all to one shape would cost a mask. */
+.pda-glass, .pda-boot, .diegetic-device-shell--computer .diegetic-device-shell__off { border-radius: var(--ui-cell-radius); }
+.pda-bar--top { border-top-left-radius: var(--ui-cell-radius); border-top-right-radius: var(--ui-cell-radius); }
+.pda-bar--bottom { border-bottom-left-radius: var(--ui-cell-radius); border-bottom-right-radius: var(--ui-cell-radius); }
+
 .pda-bar { flex-direction: row; align-items: center; justify-content: space-between; flex-shrink: 0; padding: 0 20px; border-width: 1px; border-color: var(--pda-outline); border-top-color: var(--pda-plate-lit); background-color: var(--pda-plate); }
 .pda-bar--top { height: 44px; }
 .pda-bar--bottom { height: 55px; }
