@@ -241,6 +241,7 @@ namespace SS3D.Systems.Testing
         /// <summary>
         /// Holds a Downed body down for the test: down_client stops at the Downed line, and shock decays to the stand line
         /// within seconds; the proof is about a Downed body on the rope, so one round to a rotating zone tops it up.
+        /// Blood goes back in with it, or the wounds bleed the body to Critical before a slow client has looked.
         /// </summary>
         private static void KeepDown(BodyDraggable body)
         {
@@ -256,6 +257,7 @@ namespace SS3D.Systems.Testing
             if (snapshot.State == HealthState.Downed && snapshot.Shock + snapshot.IncomingPain < HealthConstants.ShockDownedThreshold - 2f)
             {
                 RangedHitEffects.ServerApplyLivingHit(RangedWeaponProfile.M4, health, TopUpZones[TopUps++ % TopUpZones.Length]);
+                health.ApplyBloodTransfusion();
             }
         }
 

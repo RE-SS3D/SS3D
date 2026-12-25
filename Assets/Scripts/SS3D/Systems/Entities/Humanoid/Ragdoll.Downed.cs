@@ -77,8 +77,10 @@ namespace SS3D.Systems.Entities.Humanoid
             _inDownedPose = true;
             ToggleKinematic(true);
             ToggleAnimator(true);
-            SetDownedLayerWeight(1f);
-            _animator.Play(stateName, DownedAnimation.Layer, 0f);
+            BodyAnimator body = BodyAnimator.Of(_animator);
+            body.ShowFullBody(BodyAnimator.FullBody.Lying, true);
+            body.ShowAllLayers();
+            body.Play(stateName, DownedAnimation.Layer);
             ToggleController(true);
             EnableAnimationDrivers();
         }
@@ -97,14 +99,6 @@ namespace SS3D.Systems.Entities.Humanoid
             ToggleController(false);
             DisableAnimationDrivers();
             ToggleAnimator(false);
-        }
-
-        private void SetDownedLayerWeight(float weight)
-        {
-            if (_animator != null && _animator.layerCount > DownedAnimation.Layer)
-            {
-                _animator.SetLayerWeight(DownedAnimation.Layer, weight);
-            }
         }
     }
 }
