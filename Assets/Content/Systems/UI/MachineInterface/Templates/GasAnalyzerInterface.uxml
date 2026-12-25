@@ -18,10 +18,9 @@
 
     <!-- What /tg/'s GasAnalyzer.tsx shows, in the UI bible's "Gravity generator" look: it shares that page's classes. -->
     <ss3d:DiegeticDeviceShell name="device-shell"
-        class="gravity-interface gas-analyzer-interface"
+        class="device-cat--atmos gravity-interface gas-analyzer-interface"
         model-label="GA-1 · gas analyzer"
-        power-ok="true"
-        style="align-self: center; margin-top: 24px;">
+        power-ok="true">
         <ui:VisualElement class="gravity-titlerow">
             <ss3d:DeviceIdentityBlock name="identity" title="Gas Analyzer" subtitle="Air" />
             <ss3d:GlanceableStatusChip name="status-chip" />

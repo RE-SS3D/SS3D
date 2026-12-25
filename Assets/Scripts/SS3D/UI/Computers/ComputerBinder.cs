@@ -28,7 +28,6 @@ namespace SS3D.UI.Computers
         public ComputerBinder(VisualElement root)
         {
             _shell = root.Q<DiegeticDeviceShell>();
-            _shell.UnpoweredText = "No power";
             _shell.CloseClicked += Close;
             _shell.Q(className: "diegetic-device-shell__chassis-header")
                 .AddManipulator(new PanelDragManipulator(root, _ => true));

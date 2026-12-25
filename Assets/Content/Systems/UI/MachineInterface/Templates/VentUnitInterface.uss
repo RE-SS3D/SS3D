@@ -1,3 +1,11 @@
+/* The window: what is this device's own in the shared frame (Components/DiegeticDeviceShell.uss). */
+.diegetic-device-shell.diegetic-device-shell--vent {
+    width: 616px;
+}
+
+.diegetic-device-shell--vent .diegetic-device-shell__model-group {
+    background-image: url("project://database/Assets/Art/Icons/External/delapouite/computer-fan.svg");
+}
 
 #identity,
 #status-chip {

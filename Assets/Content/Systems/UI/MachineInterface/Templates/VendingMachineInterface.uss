@@ -11,7 +11,6 @@
     -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/KodeMonoSDF.asset");
 }
 
-.vending-interface .diegetic-device-shell__model-label,
 .vending-interface .device-identity-block__title,
 .vending-interface .panel-section__header-title,
 .vending-interface .dispense-tray__title,
@@ -19,100 +18,31 @@
     -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
 }
 
-/* ── Chassis ── */
+/* ── The window: what is this device's own in the shared frame (Components/DiegeticDeviceShell.uss) ── */
 .vending-interface.diegetic-device-shell {
     width: 500px;
-    padding: 8px;
-    background-color: var(--ui-float);
-    border-color: var(--ui-panel-edge);
-    border-top-width: 3px;
-    border-top-color: var(--ui-cat-trade);
-    border-radius: var(--ui-panel-radius);
-}
-
-.vending-interface .diegetic-device-shell__chassis-header {
-    padding: 0 0 6px 4px;
 }
 
 .vending-interface .diegetic-device-shell__model-group {
-    height: 20px;
-    padding-left: 24px;
     background-image: url("project://database/Assets/Art/Icons/External/delapouite/shopping-cart.svg");
-    background-size: 18px 18px;
-    background-position-x: left;
-    background-position-y: center;
-    background-repeat: no-repeat;
-    -unity-background-image-tint-color: var(--ui-cat-trade);
 }
 
+/* Its header is quieter than the frame's: a dim name, plain and tighter chip text, and no room kept for "No power". */
 .vending-interface .diegetic-device-shell__model-label {
-    font-size: 9px;
-    letter-spacing: 1px;
     color: var(--ui-text-dim);
-}
-
-/* The connection line is a chip in the header. */
-.vending-interface .connection-status-row {
-    flex-shrink: 0;
-    padding: 2px 8px;
-    margin: 0 8px 0 0;
-    border-bottom-width: 0;
-    border-radius: 9px;
-    background-color: rgba(255, 255, 255, 0.01);
 }
 
 .vending-interface .connection-status-row__status {
-    font-size: 9px;
-    letter-spacing: 0;
-    color: var(--ui-text-dim);
-    margin-left: 5px;
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/KodeMonoSDF.asset");
 }
 
 .vending-interface .connection-status-row__readout {
-    font-size: 9px;
-    color: var(--ui-text-faint);
     margin-left: 6px;
 }
 
-/* Power is a lit symbol; words only when there is none. */
 .vending-interface .diegetic-device-shell__power-group {
+    width: auto;
     min-width: 13px;
-    height: 13px;
-    margin-right: 6px;
-    background-image: url("project://database/Assets/Art/Icons/External/lord-berandas/power-button.svg");
-    -unity-background-scale-mode: scale-to-fit;
-    -unity-background-image-tint-color: var(--ui-ok);
-}
-
-.vending-interface .diegetic-device-shell__power-group .status-dot,
-.vending-interface .diegetic-device-shell__power-label {
-    display: none;
-}
-
-.vending-interface.diegetic-device-shell--unpowered .diegetic-device-shell__power-group {
-    background-image: none;
-}
-
-.vending-interface.diegetic-device-shell--unpowered .diegetic-device-shell__power-label {
-    display: flex;
-    margin-left: 0;
-    font-size: 9px;
-    letter-spacing: 0;
-    color: var(--ui-danger);
-}
-
-.vending-interface .diegetic-device-shell__close {
-    width: 20px;
-    height: 20px;
-    min-width: 20px;
-    border-radius: var(--ui-cell-radius);
-    color: var(--ui-text-dim);
-}
-
-.vending-interface .diegetic-device-shell__bezel {
-    padding: 4px;
-    background-color: rgb(0, 0, 0);
-    border-radius: var(--ui-panel-radius);
 }
 
 .vending-interface .diegetic-device-shell__screen {

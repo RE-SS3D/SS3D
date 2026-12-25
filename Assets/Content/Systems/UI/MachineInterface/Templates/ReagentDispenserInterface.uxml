@@ -14,10 +14,9 @@
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Templates/ReagentDispenserInterface.uss" />
 
     <ss3d:DiegeticDeviceShell name="device-shell"
-        class="dispenser-interface"
+        class="device-cat--medical dispenser-interface"
         model-label="CD-2 · chemical dispenser"
-        power-ok="true"
-        style="align-self: center; margin-top: 24px;">
+        power-ok="true">
         <ui:VisualElement class="dispenser-titlerow">
             <ss3d:DeviceIdentityBlock name="identity" title="Chem dispenser" subtitle="Chem Dispenser" />
             <ss3d:GlanceableStatusChip name="status-chip" />

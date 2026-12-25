@@ -438,6 +438,7 @@ namespace SS3D.Data.Generated
         public const string PipeItemWaste = "b2aadd84f8e5ab8a6b4ff0d05ed3324e";
         public const string PlantEarth = "41d7af24659a0d3439668aeb4c46d9bc";
         public const string PlantExotic = "8ae2f499d25bfcd41bf26b735c852ab1";
+        public const string PlasmaSheet = "1aac90023f2158359b785d7941a039e2";
         public const string PlasmaTank = "e3fb39f0a84acf541b6ee828550a1708";
         public const string PlasticChair = "4a1bd08646e8e1f4a861960d9b7485f8";
         public const string PlasticChairBlue = "ad124dd2ec7d83344a20a44fad208ca0";

@@ -1,0 +1,75 @@
+/*
+ * The fuel generator's additions to the gravity generator's page, whose classes it shares: its icons, the eject button and
+ * the power levels.
+ */
+.generator-interface .diegetic-device-shell__model-group {
+    background-image: url("project://database/Assets/Art/Icons/External/delapouite/power-generator.svg");
+}
+
+.generator-interface .generator-icon--fuel {
+    background-image: url("project://database/Assets/Art/Icons/External/delapouite/fuel-tank.svg");
+}
+
+.generator-interface .generator-icon--heat {
+    background-image: url("project://database/Assets/Art/Icons/External/delapouite/thermometer-hot.svg");
+}
+
+.generator-interface #heat-section {
+    margin-bottom: 0;
+}
+
+.generator-interface .generator-row {
+    flex-direction: row;
+    align-items: center;
+    margin-top: 6px;
+}
+
+.generator-interface .generator-row--first {
+    margin-top: 0;
+}
+
+.generator-interface .generator-heat-tag {
+    margin-left: 10px;
+}
+
+.generator-interface .generator-button {
+    height: 24px;
+    margin: 0 0 0 5px;
+    padding: 0 10px;
+    border-width: 1px;
+    border-radius: var(--ui-cell-radius);
+    border-color: var(--ui-line-frame);
+    background-color: var(--ui-menu-field);
+    color: var(--ui-text);
+    font-size: var(--ui-type-tag);
+    -unity-text-align: middle-center;
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+}
+
+.generator-interface .generator-button:hover {
+    border-color: var(--ui-line-frame-hover);
+}
+
+.generator-interface .generator-button:disabled {
+    color: var(--ui-text-faint);
+}
+
+.generator-interface .generator-level {
+    width: 34px;
+    padding: 0;
+}
+
+.generator-interface .generator-level--on {
+    border-color: var(--ui-cat-power);
+    background-color: var(--ui-cat-power-soft);
+    color: var(--ui-cat-power);
+}
+
+.generator-interface .generator-level--overdrive {
+    border-color: var(--ui-danger);
+    color: var(--ui-danger);
+}
+
+.generator-interface .generator-level--overdrive.generator-level--on {
+    background-color: var(--ui-danger-soft);
+}

@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/UI/MachineInterface/, Assets/Content/Systems/UI/MachineInterface/
 > Entry points: MachineInterfaceSubSystem, MachineInterfaceHost, MachineInterfaceRegistry, MachineUiAssetCatalog
 > Status: shipped
-> Verified: 07120be5b — 2026-12-21
+> Verified: 7dd1a8965 — 2026-12-25
 
 # Machine interface UI
 
@@ -35,6 +35,7 @@ UI Toolkit panels for station machines, networked via FishNet snapshots. Templat
 - `Assets/Scripts/SS3D/UI/MachineInterface/StasisBedInterfaceController.cs` — the stasis bed's readout: the health scanner's screen and binder under its own id (`medical.stasis-bed`) for whoever lies on the bed, live, offered only while it is occupied and never to the patient; closes a viewer who walks off, and everyone once the bed empties. Dark without power. Adds " · In stasis" to the sub-title (`HealthScanSnapshot.InStasis`); `HealthScanSnapshotBuilder.Read` builds the reading for this and the handheld
 - `Assets/Scripts/SS3D/UI/MachineInterface/DisposalUnitInterfaceController.cs` — disposal unit window: pressure gauge, contents, Handle and Pump toggles (`MachineInterfaceControlIds.Disposal`) and Eject. Open with no power and no ID gate; closes a viewer who walks off, falls or climbs in. `DisposalUnitInterface*` snapshot/serializer/mapper/view model, `Bindings/DisposalUnitBinder.cs`, `Templates/DisposalUnitInterface.uxml`. Rules in [disposal](disposal.md)
 - `Assets/Scripts/SS3D/UI/MachineInterface/GravityGeneratorInterfaceController.cs` — gravity generator panel (the UI bible's "Gravity generator", after /tg/ `GravityGenerator.jsx`; built on the bible's shell as the reagent dispenser's is): the breaker switch (`MachineInterfaceControlIds.Gravity.Breaker`), the gravity charge with its Charge Mode tag and time to full or empty, and the room's power. Opens without power (`ScreenPowered => true`) and has no ID gate. `GravityGeneratorInterface*` snapshot/serializer/mapper/view model, `Bindings/GravityGeneratorBinder.cs`, `Templates/GravityGeneratorInterface.uxml`/`.uss`; map: [gravity](gravity.md)
+- `Assets/Scripts/SS3D/UI/MachineInterface/GeneratorInterfaceController.cs` — fuel generator panel (after /tg/ `PortableGenerator.jsx`), in the gravity generator's look and sharing its USS classes: switch, power level, fuel with eject, heat (`MachineInterfaceControlIds.Generator`). No ID gate, opens without power. It also holds the multitool interaction that takes the limiter out behind the maintenance hatch. `GeneratorInterface*` files, `Bindings/GeneratorBinder.cs`, `Templates/GeneratorInterface.uxml`/`.uss`; map: [electricity](electricity.md)
 - `Assets/Scripts/SS3D/UI/MachineInterface/ReagentDispenserInterfaceController.cs` — the chem and drinks dispensers' panel (`_drinks` picks the bar's model and trade colour), open to anyone, dark without power: tap tiles pour the vessel's own amount (`MachineInterfaceControlIds.Dispenser.Tap`), the amount row sets the vessel's step (`Amount`), the charge bar reads the store, Take out hands the vessel to a free hand. A press shows on its tile and the chip for 1.5 s. Names and colours travel in the snapshot (`DispenserReagentRow`). `ReagentDispenserInterface*` snapshot/serializer/mapper/view model, `Bindings/ReagentDispenserBinder.cs`, `Templates/ReagentDispenserInterface.uxml`. Rules in [chemistry](chemistry.md)
 - `Assets/Scripts/SS3D/UI/MachineInterface/VesselMachineInterfaceBehaviour.cs` — base of the dispenser, `ChemicalHeaterInterfaceController` and `ChemMasterInterfaceController`: operator checks, `ServerPress`, take out. They share `VesselSnapshot` (what is in the beaker) and `Bindings/VesselPanelView.cs`; `DispenserRecipeBook` reads the dispenser's Recipes tab off the registry
 - `Assets/Scripts/SS3D/UI/MachineInterface/DestinationTaggerInterfaceController.cs` — the destination tagger's window, a button per destination (`MachineInterfaceControlIds.Tagger`). Offered only for a tagger in the actor's hand, and closed for a viewer who no longer holds it. `DestinationTaggerInterface*` snapshot/serializer/mapper/view model, `Bindings/DestinationTaggerBinder.cs`, `Templates/DestinationTaggerInterface.uxml`
@@ -44,7 +45,7 @@ UI Toolkit panels for station machines, networked via FishNet snapshots. Templat
 
 **New diegetic/modal machine checklist:**
 1. Add id in `MachineInterfaceIds`; control ids in `MachineInterfaceControlIds` if needed.
-2. Snapshot + FishNet serializer + view model + mapper + binder + UXML/USS.
+2. Snapshot + FishNet serializer + view model + mapper + binder + UXML/USS. The window wears the shared frame (**Every window's frame**, below).
 3. Prefab controller subclassing `MachineInterfaceBehaviour` (concrete TargetRpc snapshot types — FishNet does not support generic RPC parameters). Prefer Editor setup tools over hand-editing machine prefab YAML ([agent-first composition](../2026-07_agent-first-composition.md)). A verb of its own that opens the panel (as `WorkWiresInteraction`, `OpenUplinkInteraction` do) implements `IUseInteraction`, like `OpenMachineInterfaceInteraction`, so the game cursor shows the pressing finger over it and jabs it on the click ([interactions-runtime](interactions-runtime.md) Hover cursors); the base class is already an `IUseTarget`.
 4. Add paths to `MachineUiAssetPaths` + entry in `MachineUiCatalog.RegisterAll`; run **SS3D → Data → Rebuild All UI Catalogs** and commit the catalog asset (no Game.unity template wiring).
 5. Register snapshot in `MachineInterfaceNetworkRegistry`.
@@ -54,11 +55,34 @@ UI Toolkit panels for station machines, networked via FishNet snapshots. Templat
 
 **Engineering ID gate (two UI variants):** subclass `AccessGatedMachineInterfaceBehaviour`; wire `ReadId` action in binder. Full-screen: `AccessGatedRegion` + `AccessGatePanel` + `AccessStrip` (APC/SMES). Inline: `AtmosIdReaderRow` in a `panel-section` (pump/vent/scrubber/air alarm). Snapshots must include `AccessGranted`, `AccessScanning`, and `AccessDenied`.
 
-**Vendors:** a stock entry names an item asset, which gives the card its name (`StringUtility.SpaceWords`) and icon; its `Tier` puts it on the standard, premium or contraband shelf (contraband shows once the Stock wire is pulsed), and `Price` / `PremiumPrice` override the vendor's `_price` / `_premiumPrice` where /tg/ prices the item itself (0 there is free). `_department` is who earns and whose staff buy cheaply. The snapshot carries only what is on the menu, at the viewer's prices, so a product's `Index` is its place in the stock, not on screen. A restricted vendor sets `_requiredAccessBits` to its `AccessLevel` bits. `DiegeticDeviceShell.AddToHeader` puts a panel's connection row in the header and `UnpoweredText` sets the dark screen's words.
+**Vendors:** a stock entry names an item asset, which gives the card its name (`StringUtility.SpaceWords`) and icon; its `Tier` puts it on the standard, premium or contraband shelf (contraband shows once the Stock wire is pulsed), and `Price` / `PremiumPrice` override the vendor's `_price` / `_premiumPrice` where /tg/ prices the item itself (0 there is free). `_department` is who earns and whose staff buy cheaply. The snapshot carries only what is on the menu, at the viewer's prices, so a product's `Index` is its place in the stock, not on screen. A restricted vendor sets `_requiredAccessBits` to its `AccessLevel` bits. `DiegeticDeviceShell.AddToHeader` puts a panel's connection row in the header, a chip that fits only short, fixed text (`MachineStatusLine`).
 
-**Ward-Takahashi terminal (SMES):** `MachineUiCatalog` opens the SMES on `WardTakahashi/WtSmesScreen` through `WtSmesBinder`, a maker's own operating system inside the usual `DiegeticDeviceShell`. Its parts (`WtFrame`, `WtPort`, `WtReading`, `WtFlow`, `WtGlowText`, …) are separate from `Components/` and style only from `WardTakahashi.uss`, with its palette and type sizes in `Tokens/wt-tokens.uss`; `Components/DeviceFrame.uss` dresses the shell around it, and `WtChassis.uss` adds what is the SMES's own (width, accent, icon). It is the only SMES screen, on `SmesInterfaceViewModel` and the `Smes.*` control ids, so `SmesController` doesn't know what draws it. Text glow is a blurred copy (`filter: blur`), because `text-shadow` spreads no further than the font atlas's padding. Its header drags the window with `PanelDragManipulator` (`SS3D.UI.Shell`, shared with the map editor), applied to the template root because `MachineInterfaceHost` animates the shell's own `translate`. The drawing is the UI bible's `smes-wt`.
+**Ward-Takahashi terminal (SMES):** `MachineUiCatalog` opens the SMES on `WardTakahashi/WtSmesScreen` through `WtSmesBinder`, a maker's own operating system inside the usual `DiegeticDeviceShell`. Its parts (`WtFrame`, `WtPort`, `WtReading`, `WtFlow`, `WtGlowText`, …) are separate from `Components/` and style only from `WardTakahashi.uss`, with its palette and type sizes in `Tokens/wt-tokens.uss`; `Components/DiegeticDeviceShell.uss` dresses the shell around it, and `WtChassis.uss` adds what is the SMES's own (width, accent, icon). It is the only SMES screen, on `SmesInterfaceViewModel` and the `Smes.*` control ids, so `SmesController` doesn't know what draws it. Text glow is a blurred copy (`filter: blur`), because `text-shadow` spreads no further than the font atlas's padding. Its header drags the window with `PanelDragManipulator` (`SS3D.UI.Shell`, shared with the map editor), applied to the template root because `MachineInterfaceHost` animates the shell's own `translate`. The drawing is the UI bible's `smes-wt`.
 
-**A redrawn window's frame:** `Components/DeviceFrame.uss`, on a shell with `diegetic-device-shell--framed`, is the bible's frame and header: the coloured top edge, the icon and name, a connection chip, the lit power symbol. The SMES and the [PDA and computers](computers.md) wear it. The next device to be redrawn adds the class and the sheet, and sets only its width, `border-top-color` and icon; don't copy the frame into its own sheet, as the PDA first did.
+**Every window's frame:** `DiegeticDeviceShell` is the bible's frame and header: the coloured top edge, the icon and name, a connection chip, the lit power symbol. Every device wears it, the [PDA and computers](computers.md) included; the wire panel is no device and draws its own. A new window starts from it with one sheet, `Components/DiegeticDeviceShell.uss`, which imports the tokens and parts the frame needs:
+
+```xml
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:ss3d="SS3D.UI.MachineInterface.Components">
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/DiegeticDeviceShell.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Templates/MyDeviceInterface.uss" />
+
+    <ss3d:DiegeticDeviceShell name="device-shell" class="device-cat--atmos diegetic-device-shell--my-device" model-label="MD-1 · my device">
+        <ss3d:ConnectionStatusRow name="connection-row" />
+    </ss3d:DiegeticDeviceShell>
+</ui:UXML>
+```
+
+```css
+.diegetic-device-shell.diegetic-device-shell--my-device {
+    width: 640px;
+}
+
+.diegetic-device-shell--my-device .diegetic-device-shell__model-group {
+    background-image: url("project://database/Assets/Art/Icons/External/delapouite/valve.svg");
+}
+```
+
+Sheets for the parts it uses inside the screen go between the two. The colour is a category's class (`Tokens/device-categories.uss`), and it and the icon come from the bible's `SHELLS` (`ui-bible/gameplay/dress.js`); left out, they are its defaults, the access colour and a chip. Don't draw a frame in a device's sheet or borrow another device's sheet for it. The binder moves a `ConnectionStatusRow` into the header with `AddToHeader`, and sets `PowerOk`. The frame rounds the screen's corners inside the bezel, and lets the scroll view do the clipping, because a rounded element that clips costs a mask; a layer that fills the screen to its edges (the SMES's start-up, the PDA's bars) rounds its own background. The frame sets no font or spacing inside the screen, so a panel that isn't redrawn yet looks as it did. `DeviceFrameTests` checks every layout in the catalog.
 
 **Who may press:** a panel keeps its viewers wherever they go, so check `MachineInterfaceOperatorResolver.TryResolveOperator` (selected hand able to act, so not stunned or staggered, and in reach; not inside anything) on each press, and close whoever fails it in `OnInterfaceTick`, as the gravity generator does. A press that needs no hand should also pass `ViewerBypassesLocks`, so Admin Interact works it. A device that is carried asks `TryResolveHand` and adds its own rule, as the PDA does. Older panels keep their own copies (TECH_DEBT §1.39).
 
@@ -70,14 +94,14 @@ UI Toolkit panels for station machines, networked via FishNet snapshots. Templat
 
 **Air alarm device rows:** each `AirAlarmDeviceSnapshot` carries the device's `RoomKpa` and `LineKpa` (NaN with no line) from `AtmosPortControllerBase.GetPressures`, read on the server in `AtmosAreaDeviceQuery.BuildRecord`; the row's state is `AirAlarmInterfaceBinder.DeviceState` ("On · 101 / 340 kPa"), and the selected device's detail panel spells both out ("Room (external) 101 kPa", "Line (internal) 340 kPa"; `AirAlarmDeviceDetailPanel.SetPressures`, owner 2026-12-13). The detail panel sends each setting under the same control id as the device's own panel (`MachineInterfaceControlIds.Atmos`); the server runs it through `AirAlarmInterfaceInteractionLogic` on a scratch model and writes the selected device back, so a new device setting needs a field on `AtmosAreaPortRecord`, the device snapshot and `ApplyScratchModel`.
 
-**Panels without a power gate:** the meter and canister binders hold `DiegeticDeviceShell.PowerOk` true (neither has a power consumer), so a burst canister or an overpressured line shows its own status, not "NO PWR".
+**Panels without a power gate:** the meter and canister binders hold `DiegeticDeviceShell.PowerOk` true (neither has a power consumer), so a burst canister or an overpressured line shows its own status, not "No power".
 
 **Dark without power:** `MachineInterfaceBehaviour.ScreenPowered` decides whether a panel's screen is on. The default reads the machine's `IPowerConsumer` (no consumer, so a canister, a meter or a handheld, is always on); `ApcController` (cell and charge or grid), `SmesController` (charge or a producer on its circuit) and `WirePanelController` (always on) override it. The server sends it to each viewer after the open and every refresh, `DiegeticDeviceShell.ScreenOff` covers the screen and disables the content, and the three `CmdSet*` RPCs drop input while it is off. A new panel gets this for free; override only for a machine that powers itself some other way.
 
 **Handheld devices:** put the controller on the item root (it is an `InteractionTargetNetworkBehaviour` on the item's NetworkObject), return no target interactions, and open from a source interaction via `ServerHandleOpenRequest(interactionEvent)` — the viewer resolves from the holding hand (`TryResolveViewerConnection`). Override `OnInterfaceTick` to refresh what the device reads (it runs on the 5 Hz electricity tick, so throttle it). Wire the component with a tier-B recipe (`MedicalItemPrefabSetup.SetupHealthScanner`).
 
 **Panel location labels:** prefabs author only the device kind (`_deviceKind`, e.g. "Atmospheric Vent"); never bake a room name into a prefab. Build the subtitle in the server snapshot with `MachineAreaLabel.ComposeForDevice(this, _deviceKind)` so the panel follows the room the device sits in, and falls back to the kind alone outside any room. Renaming a room shows on the next open/refresh.
-Connection-row text comes from `MachineStatusLine` (APC/SMES grid feed, vending power) — do not author invented node/port ids.
+Connection-row text comes from `MachineStatusLine` (APC/SMES grid feed, vending power, the air alarm's room) — do not author invented node/port ids. It sits in the header as a chip that is cut short when it doesn't fit, so it takes fixed text only: a room's name goes in the subtitle.
 
 **UI Toolkit masking:** never combine `border-radius` and `overflow: hidden` on the same `VisualElement` (renders as a flat white block). Split painted and clipping layers — see `DiegeticDeviceShell` (`_screen` vs `_screenContent`) and `PanelSection` (`panel-section` vs `panel-section__clip`).
 
@@ -117,6 +141,7 @@ Dev harness: `MachineInterfaceDevHarness.cs`; editor previews via `SS3D → Mach
 
 - PlayMode: `VendingScenarios` (`--steps scenarios:Access`): locked on open, refused without the access, vends and hands over after a read, rechecked on take, locked again on walk-off.
 - EditMode: `MachineInterfaceSnapshotTests`, `OperativeUplinkTests` (rules, serializer, mapper, content), `GasPanelSnapshotTests`, `MachineInterfaceAccessReaderTests`, `AirAlarmInterfaceInteractionTests`.
+- EditMode: `DeviceFrameTests` (every device's window wears the shared frame, copies none of it, its sheets import without errors, and the frame's sheet brings all it needs).
 - EditMode: `GasCanisterTests` (canister panel round trip, burst mapping, optimistic stepper range).
 - EditMode: `StepperLimitTests` (MIN/MAX lands each atmos setting on its range's ends), `MachineInterfaceSnapshotTests.AirAlarmDevices_CarryRoomAndLinePressure_AndListThem`.
 - EditMode: `HealthScanSnapshotTests` (builder, thresholds, arrest flat line, round trip); `MatterBodyChemistryTests` (the bloodstream list).

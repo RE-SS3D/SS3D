@@ -34,7 +34,7 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 |---|---|---|---|
 | ✅ | **Air and breaches** | A hole in the hull vents the room and drags people with it; patch it and the air comes back | ✅✅✅✅✅✅ |
 | 🟡 | **Gas network** | Run pumps, valves, filters and canisters, and re-route the pipes (all but laying new pipe works) | ✅✅🟡🟡🟡 |
-| 🟡 | **Power and light** | Start the generators, keep rooms lit, swap power cells and bulbs; a cut cable darkens a department (cable can't be laid yet) | ✅✅✅✅🟡🟡⬜⬜⬜⬜ |
+| 🟡 | **Power and light** | Start the generators, keep rooms lit, swap power cells and bulbs; a cut cable darkens a department (cable can't be laid yet) | ✅✅✅✅✅🟡🟡⬜⬜⬜ |
 | ✅ | **Supermatter engine** | Start a supermatter engine and keep it from blowing up | ✅✅ |
 | 🟡 | **Fire** | Plasma burns, people catch fire, firelocks close and extinguishers put it out (rolling on the floor doesn't yet) | ✅✅🟡 |
 | 🟡 | **Building and repair** | Build and take apart walls, floors, windows, furniture and machines, and craft from what you find | ✅✅✅🟡 |
@@ -61,7 +61,7 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 | 🟡 | Gas network | Lay and re-route pipes |
 | 🟡 | Gas network | Re-lay a cut gas pipe |
 | ✅ | Power and light | Bring power online at round start: switch on the generators before the SMES drains |
-| ⬜ | Power and light | Fuel a generator (load sheets; it runs dry) |
+| ✅ | Power and light | Fuel a generator (load sheets; it runs dry) |
 | 🟡 | Power and light | Set up and aim a solar array (tracker or by hand) |
 | ✅ | Power and light | Check SMES and APC charge; set an APC's channels and breakers |
 | ⬜ | Power and light | Lay cable with a coil; cut it with wirecutters |
@@ -381,7 +381,7 @@ job worth playing, **full shift** what an SS13 player expects of it.
 |---|---|---|
 | Captain | ✅✅⬜ | ✅✅🟡🟡⬜⬜⬜ |
 | Security Officer | ✅✅✅✅🟡🟡⬜ | ✅🟡🟡⬜⬜ |
-| Station Engineer | ✅✅✅✅✅⬜ | ✅✅✅✅🟡🟡🟡🟡⬜⬜⬜⬜ |
+| Station Engineer | ✅✅✅✅✅⬜ | ✅✅✅✅✅🟡🟡🟡🟡⬜⬜⬜ |
 | Medical Doctor | ✅✅✅✅✅ | ✅✅⬜⬜⬜⬜⬜ |
 | Cargo Technician | ✅✅✅🟡🟡⬜ | ✅🟡⬜⬜⬜ |
 | Janitor | ✅✅🟡 | ✅✅✅✅✅✅✅✅🟡🟡 |

@@ -1,4 +1,5 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:ss3d="SS3D.UI.MachineInterface.Components" editor-extension-mode="False">
+    <ui:Style src="project://database/Assets/Content/Systems/UI/Tokens/ui-tokens.uss" />
     <ui:Style src="project://database/Assets/Content/Systems/UI/Tokens/ss3d-tokens.uss" />
     <ui:Style src="project://database/Assets/Content/Systems/UI/Tokens/ss3d-typography.uss" />
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Tokens/diegetic-tokens.uss" />
@@ -20,12 +21,11 @@
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Templates/VentUnitInterface.uss" />
 
     <ss3d:DiegeticDeviceShell name="device-shell"
-        class="diegetic-device-shell--vent"
+        class="device-cat--atmos diegetic-device-shell--vent"
         model-label="VT-14 · atmospheric vent unit"
-        power-ok="true"
-        style="align-self: center; margin-top: 24px;">
+        power-ok="true">
         <ss3d:ConnectionStatusRow name="connection-row"
-            status-text="WIRED · PIPE NET · PORT V3" />
+            status-text="PIPE NET" />
         <ss3d:DeviceIdentityBlock name="identity"
             title="VT-14"
             subtitle="Engineering Bay 3 — Atmospheric Vent" />

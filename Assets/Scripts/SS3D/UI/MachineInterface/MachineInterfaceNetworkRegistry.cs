@@ -40,6 +40,9 @@ namespace SS3D.UI.MachineInterface
             Register<GravityGeneratorInterfaceSnapshot>(
                 snapshot => snapshot.InterfaceId,
                 GravityGeneratorInterfaceSnapshotMapper.ToViewModel);
+            Register<GeneratorInterfaceSnapshot>(
+                snapshot => snapshot.InterfaceId,
+                GeneratorInterfaceSnapshotMapper.ToViewModel);
             Register<ReagentDispenserInterfaceSnapshot>(
                 snapshot => snapshot.InterfaceId,
                 ReagentDispenserInterfaceSnapshotMapper.ToViewModel);

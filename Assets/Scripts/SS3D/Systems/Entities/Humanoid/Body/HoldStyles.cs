@@ -24,6 +24,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             { "FireExtinguisher", HoldStyle.Briefcase },
             { "FloorTile", HoldStyle.Briefcase },
             { "SteelSheet", HoldStyle.Briefcase },
+            { "PlasmaSheet", HoldStyle.Briefcase },
             { "SteelReinforcedSheet", HoldStyle.Briefcase },
             { "GlassSheet", HoldStyle.Briefcase },
             { "GlassReinforcedSheet", HoldStyle.Briefcase },

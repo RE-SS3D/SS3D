@@ -112,6 +112,7 @@ namespace SS3D.Systems.Audio.Editor
             { "SteelRod", ItemCollisionMaterial.Metal },
             { "WiredRod", ItemCollisionMaterial.Metal },
             { "SteelSheet", ItemCollisionMaterial.Metal },
+            { "PlasmaSheet", ItemCollisionMaterial.Metal },
             { "Welder", ItemCollisionMaterial.Metal },
             { "Wirecutters", ItemCollisionMaterial.Metal },
             { "Wrench", ItemCollisionMaterial.Metal },
