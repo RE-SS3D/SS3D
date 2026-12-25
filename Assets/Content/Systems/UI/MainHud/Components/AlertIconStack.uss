@@ -35,6 +35,42 @@
     -unity-background-image-tint-color: var(--ss3d-feedback-danger);
 }
 
+/* Hunger steps yellow, orange, then the pulsing red; green while too full to eat (hunger.md §5). Its image has wide
+ * margins, so it is drawn larger than the others to fill the box. */
+.alert-chip--hunger .alert-chip__glyph {
+    width: 60px;
+    height: 60px;
+    -unity-background-image-tint-color: var(--ss3d-alert-yellow);
+}
+
+.alert-chip--hunger .alert-chip__box {
+    border-color: var(--ss3d-alert-yellow);
+}
+
+.alert-chip--hunger.alert-chip--serious .alert-chip__glyph {
+    -unity-background-image-tint-color: var(--ss3d-alert-orange);
+}
+
+.alert-chip--hunger.alert-chip--serious .alert-chip__box {
+    border-color: var(--ss3d-alert-orange);
+}
+
+.alert-chip--hunger.alert-chip--critical .alert-chip__glyph {
+    -unity-background-image-tint-color: var(--ss3d-feedback-danger);
+}
+
+.alert-chip--hunger.alert-chip--critical .alert-chip__box {
+    border-color: var(--ss3d-feedback-danger);
+}
+
+.alert-chip--hunger.alert-chip--good .alert-chip__glyph {
+    -unity-background-image-tint-color: var(--ss3d-alert-green);
+}
+
+.alert-chip--hunger.alert-chip--good .alert-chip__box {
+    border-color: var(--ss3d-alert-green);
+}
+
 .alert-chip__label {
     position: absolute;
     top: 100%;

@@ -63,6 +63,13 @@ namespace SS3D.Systems.Inventory.Containers
             return run != null && run.Deploying;
         }
 
+        /// <summary>Whether <paramref name="type"/>'s cloth is sweeping off: still seen, though its item is gone.</summary>
+        public bool IsRetracting(ClothType type)
+        {
+            Run run = Find(type);
+            return run != null && !run.Deploying;
+        }
+
         /// <summary>
         /// Sweeps <paramref name="renderer"/>'s cloth on (<paramref name="deploying"/>) or off. A sweep already running on it
         /// turns round where it is. False, and nothing changes, when there is no head to sweep about.

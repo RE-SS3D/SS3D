@@ -9,14 +9,14 @@ using UnityEngine;
 namespace SS3D.Systems.Chemistry
 {
     /// <summary>
-    /// A dispenser's hand verbs: put a vessel in (swapping one already there) and take it out. Dispensing and the amount are
-    /// its panel's (liquid-transfer-foundation PR 3b), never the radial.
+    /// The hand verbs of a machine a vessel sits in: put one in (swapping one already there) and take it out. What the machine
+    /// does with it is its panel's (liquid-transfer-foundation PR 3b), never the radial.
     /// </summary>
-    public static class DispenserVerbs
+    public static class VesselMachineVerbs
     {
         private static readonly IInteraction[] Verbs = { new PutVesselInInteraction(), new TakeVesselOutInteraction() };
 
-        public static IInteraction[] For(ReagentDispenser dispenser) => Verbs;
+        public static IInteraction[] For(VesselMachine machine) => Verbs;
 
         /// <summary>The hand an event came through.</summary>
         public static Hand HandOf(InteractionEvent interactionEvent)
@@ -25,14 +25,14 @@ namespace SS3D.Systems.Chemistry
             return source is Hand hand ? hand : source?.GetComponentInTree<Hand>();
         }
 
-        /// <summary>The dispenser an event targets and the vessel in it, if there is one.</summary>
-        public static bool TryGetVessel(InteractionEvent interactionEvent, out ReagentDispenser dispenser, out SubstanceContainer vessel)
+        /// <summary>The machine an event targets and the vessel in it, if there is one.</summary>
+        public static bool TryGetVessel(InteractionEvent interactionEvent, out VesselMachine machine, out SubstanceContainer vessel)
         {
             vessel = null;
-            dispenser = interactionEvent?.Target as ReagentDispenser;
-            if (dispenser != null)
+            machine = interactionEvent?.Target as VesselMachine;
+            if (machine != null)
             {
-                vessel = dispenser.Vessel;
+                vessel = machine.Vessel;
             }
 
             return vessel != null;
@@ -46,23 +46,23 @@ namespace SS3D.Systems.Chemistry
         public int Priority => 61;
 
         public string GetName(InteractionEvent interactionEvent) =>
-            interactionEvent?.Target is ReagentDispenser { Vessel: not null } ? "Swap vessel" : "Put in";
+            interactionEvent?.Target is VesselMachine { Vessel: not null } ? "Swap vessel" : "Put in";
 
         public Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.ContainerStore;
 
         public bool CanInteract(InteractionEvent interactionEvent)
         {
-            Hand hand = DispenserVerbs.HandOf(interactionEvent);
-            return interactionEvent?.Target is ReagentDispenser dispenser && interactionEvent.Source is Item held && dispenser.Fits(held)
-                   && held.TryGetComponent(out SubstanceContainer vessel) && ReagentDispenser.Accepts(vessel)
+            Hand hand = VesselMachineVerbs.HandOf(interactionEvent);
+            return interactionEvent?.Target is VesselMachine machine && interactionEvent.Source is Item held && machine.Fits(held)
+                   && held.TryGetComponent(out SubstanceContainer vessel) && VesselMachine.Accepts(vessel)
                    && hand != null && hand.CanActNow() && InteractionExtensions.RangeCheck(interactionEvent);
         }
 
         public bool Start(InteractionEvent interactionEvent, InteractionReference reference)
         {
-            if (interactionEvent.Target is ReagentDispenser dispenser && interactionEvent.Source is Item held)
+            if (interactionEvent.Target is VesselMachine machine && interactionEvent.Source is Item held)
             {
-                dispenser.ServerPutIn(held, DispenserVerbs.HandOf(interactionEvent));
+                machine.ServerPutIn(held, VesselMachineVerbs.HandOf(interactionEvent));
             }
 
             return false;
@@ -79,14 +79,14 @@ namespace SS3D.Systems.Chemistry
         public Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Take;
 
         public bool CanInteract(InteractionEvent interactionEvent) =>
-            DispenserVerbs.TryGetVessel(interactionEvent, out _, out _) && interactionEvent.Source is Hand hand && hand.IsEmpty()
+            VesselMachineVerbs.TryGetVessel(interactionEvent, out _, out _) && interactionEvent.Source is Hand hand && hand.IsEmpty()
             && hand.CanActNow() && InteractionExtensions.RangeCheck(interactionEvent);
 
         public bool Start(InteractionEvent interactionEvent, InteractionReference reference)
         {
-            if (interactionEvent.Target is ReagentDispenser dispenser && interactionEvent.Source is Hand hand)
+            if (interactionEvent.Target is VesselMachine machine && interactionEvent.Source is Hand hand)
             {
-                dispenser.ServerTakeOut(hand);
+                machine.ServerTakeOut(hand);
             }
 
             return false;

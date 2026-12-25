@@ -30,6 +30,7 @@ Client FOV / fog of war (`VisionRendererFeature` and its mask and composite pass
 - `Assets/Content/Resources/Simple Toon/Shaders/StationBloodFall.shader` — a gibbed body's blood coming down in its shape ([health-gib](health-gib.md)): opaque and lit like the station, but in the transparent queue after the floor liquid, as it isn't in the depth prepass. It writes depth, so it hides its own far side
 - `Assets/Scripts/SS3D/Rendering/URP/AtmosRenderContext.cs` — shared GPU snapshot for atmos shaders
 - `Assets/Scripts/SS3D/Rendering/URP/VisionRendererFeature.cs` — FOV mask and composite; see [fov](fov.md)
+- `Assets/Scripts/SS3D/Rendering/URP/TripRendererFeature.cs` / `TripRenderPass.cs` — the trip ([screen-effects](screen-effects.md), chemistry.md §8b): `Trip.shader` warps and recolours the finished view under the UI, with trails from a kept copy of the last frame. Not enqueued while `TripVolume` is 0
 - `Assets/Scripts/SS3D/Rendering/URP/UiBackdropBlurRendererFeature.cs` — Dual Kawase world blur behind diegetic machine UI
 - `Assets/Scripts/SS3D/Rendering/URP/CortaoAmbientOcclusionFeature.cs` — CORTAO AO passes + bilateral blur; publishes `_SS3DOcclusionTexture` (shader IDs in `CortaoShaderIds.cs`)
 - `Assets/Scripts/SS3D/Rendering/URP/StationShading.cs` — volume override for the station look: ambient, light strength/wrap/rolloff, AO strengths

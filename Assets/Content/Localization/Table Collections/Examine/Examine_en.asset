@@ -6451,6 +6451,138 @@ MonoBehaviour:
     m_Localized: A floor panel with a light under it, wired to the room's lighting.
     m_Metadata:
       m_Items: []
+  - m_Id: 313939091387555840
+    m_Localized: Pill
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313939091408527360
+    m_Localized: A small capsule. Swallow it, give it to someone or dissolve it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313939098119413760
+    m_Localized: Pill bottle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313939098119413761
+    m_Localized: A plastic bottle for up to ten pills.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313939104448618496
+    m_Localized: Reagent bottle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313939104448618497
+    m_Localized: A small glass bottle for up to 50 mL.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313939110882680832
+    m_Localized: Chemical Heater
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313939110882680833
+    m_Localized: Warms or cools a beaker to a set temperature and holds it there.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313939121699790848
+    m_Localized: ChemMaster 3000
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313939121699790849
+    m_Localized: Packs a beaker's contents into pills or bottles, and separates mixes.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313939152968327168
+    m_Localized: "Labelled \u201C{0}\u201D."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313939152976715776
+    m_Localized: You feel drowsy.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313939152976715777
+    m_Localized: There is no room for another {2} on the cart.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313939152976715778
+    m_Localized: '{0} is trying to give you a pill.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313939152976715779
+    m_Localized: You swallow the pill.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313939152976715780
+    m_Localized: '{0} gives {1} a pill.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313939152976715781
+    m_Localized: There's no room for it in the stomach.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313939152976715782
+    m_Localized: The pill dissolves in the {2}.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313939152976715783
+    m_Localized: The {2} has no room for it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313939152976715784
+    m_Localized: 'It is carrying: {0}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313939949558931456
+    m_Localized: Chemical heater circuit board
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313939949575708672
+    m_Localized: A machine circuit board for building a chemical heater.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313939949575708673
+    m_Localized: ChemMaster circuit board
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313939949575708674
+    m_Localized: A machine circuit board for building a ChemMaster.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313954437544779776
+    m_Localized: The colours seem brighter than they were.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313954437561556992
+    m_Localized: You feel a tiny prick!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313954437561556993
+    m_Localized: You hear something squeezing through the ducts...
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313954437561556994
+    m_Localized: Your arm itches.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313954437561556995
+    m_Localized: Your back itches.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313954437561556996
+    m_Localized: You feel cold.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313954437561556997
+    m_Localized: You feel wet.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313954437561556998
+    m_Localized: You feel faint.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313887111811346432
+    m_Localized: Someone has taken a bite out of it.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

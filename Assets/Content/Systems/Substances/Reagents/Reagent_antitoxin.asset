@@ -18,7 +18,7 @@ MonoBehaviour:
   _color: {r: 0.3, g: 0.8, b: 0.65, a: 0.6}
   _molarMass: 18
   _millilitersPerMole: 18
-  _boilingPointKelvin: 373.15
+  _boilingPointKelvin: 600
   _freezingPointKelvin: 273.15
   _flashPointKelvin: Infinity
   _metabolismRate: 0.05
@@ -27,6 +27,16 @@ MonoBehaviour:
   - Pool: 0
     PerMlSecond: -0.002
     StopsToxinRecovery: 0
+    ToxinPerRemoved: 0
+  - Pool: 6
+    PerMlSecond: -0.0025000002
+    StopsToxinRecovery: 0
+    ToxinPerRemoved: 0
+  _alcoholStrength: 0
+  _clearsWithoutLiver: 1
+  _holdsCritical: 0
+  _painkillerFromMl: 0
+  _sedationMl: 0
   _solidHeatCapacity: 38
   _liquidHeatCapacity: 75.3
   _gasHeatCapacity: 33.6
@@ -47,6 +57,7 @@ MonoBehaviour:
       serializedVersion: 2
       rgba: 4287794570
     _toxic: 0
+    _condenses: 0
   _floor:
     _hasColours: 0
     _deep: {r: 0.4, g: 0.6, b: 0.9, a: 0.75}

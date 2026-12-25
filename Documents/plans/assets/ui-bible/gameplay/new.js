@@ -261,10 +261,16 @@
     // Reagent colours: the registry's own for what is in the game, examples for the later tap list.
     const REAGENT = {
         Water: 'rgb(102, 153, 230)', 'Precursor A': 'rgb(179, 217, 77)', 'Precursor B': 'rgb(77, 128, 230)', 'Heat Precursor': 'rgb(230, 128, 51)',
-        'Space Cola': 'rgb(110, 60, 30)',
+        'Space Cola': 'rgb(110, 60, 30)', Oil: 'rgb(48, 44, 36)',
         Oxygen: 'rgb(150, 210, 255)', Carbon: 'rgb(120, 120, 126)', Hydrogen: 'rgb(214, 224, 235)', Nitrogen: 'rgb(185, 188, 194)',
         Sodium: 'rgb(240, 214, 120)', Chlorine: 'rgb(176, 214, 90)', Sulfur: 'rgb(240, 200, 60)', Silicon: 'rgb(150, 160, 150)',
         Phosphorus: 'rgb(228, 120, 70)', Iron: 'rgb(180, 110, 90)', Ethanol: 'rgb(200, 150, 255)',
+        Aluminium: 'rgb(168, 176, 188)', Bromine: 'rgb(170, 60, 40)', Copper: 'rgb(200, 118, 60)', Fluorine: 'rgb(214, 226, 130)',
+        Iodine: 'rgb(110, 60, 140)', Lithium: 'rgb(200, 170, 180)', Mercury: 'rgb(150, 160, 176)', Potassium: 'rgb(190, 150, 210)',
+        Radium: 'rgb(120, 220, 130)', 'Stable Plasma': 'rgb(190, 70, 190)', Sugar: 'rgb(244, 240, 228)', 'Sulfuric Acid': 'rgb(190, 220, 60)',
+        'Welding Fuel': 'rgb(120, 100, 40)',
+        Salt: 'rgb(236, 236, 236)', Ash: 'rgb(90, 88, 86)', Libital: 'rgb(236, 236, 141)', Morphine: 'rgb(169, 251, 251)',
+        Antitoxin: 'rgb(77, 204, 166)',
     };
     // A vessel: its volume as bands of each reagent's own colour, in mL of its capacity.
     const beaker = (parts, cap_ = 100) => {
@@ -281,6 +287,13 @@
         const BEAKER = [5, 10, 15, 20, 25, 30, 50];
         const GLASS = [10, 25, 50, 100, 250];
         const CHEM = ['Water', 'Precursor A', 'Precursor B', 'Heat Precursor'];
+        // /tg/'s 25 (chem_dispenser.dm default_dispensable_reagents), and the book that says what they make (chemist-medicines plan).
+        const ELEMENTS = ['Aluminium', 'Bromine', 'Carbon', 'Chlorine', 'Copper', 'Ethanol', 'Fluorine', 'Hydrogen', 'Iodine', 'Iron', 'Lithium',
+            'Mercury', 'Nitrogen', 'Oxygen', 'Phosphorus', 'Potassium', 'Radium', 'Silicon', 'Sodium', 'Stable Plasma', 'Sugar', 'Sulfur',
+            'Sulfuric Acid', 'Water', 'Welding Fuel'];
+        const tabs = on => row('n-al__head', seg([['Taps', 'drop'], ['Recipes', 'list']], on, 'n-seg--tabs'), chip('success', 'Ready'));
+        const recipe = (name, does, parts, heat) => col('n-recipe', row('n-recipe__head', cap('n-recipe__name', name), txt('n-recipe__does', does),
+            heat && tag('thermo', heat, 'warn')), txt('n-recipe__parts', parts));
         const tiles = (names, { pressed, off } = {}) => box('n-tiles', names.map(name => vars({ '--c': REAGENT[name] },
             row('n-tile' + (name === pressed ? ' is-on' : '') + (off ? ' u-disabled' : ''), box('n-swatch'), cap('n-tile__name', name)))));
         const taps = (names, opts, words = 'Press a tap to pour') => section('Taps', 'drop', 'medical', tiles(names, opts), txt('n-hint', words));
@@ -312,9 +325,22 @@
             state('no-vessel', 'no vessel', [740, 600], chem({ state: chip('warning', 'No vessel', 'Put one in') }, row('n-two',
                 col('n-grow', taps(CHEM, { off: true }, 'Put a vessel in first'), amounts(BEAKER, 10, true), recipes),
                 col('n-side', emptySlot('Use an open vessel on the machine: a beaker, a glass, a mug'))))),
-            state('later-list', 'a full tap list (later)', [740, 700], chem({ state: chip('success', 'Ready') }, row('n-two',
-                col('n-grow', taps(Object.keys(REAGENT).filter(n => n !== 'Space Cola' && !n.includes('Precursor')), {}, 'The real list is the chemistry slice’s content'), amounts(BEAKER, 10), recipes),
-                col('n-side', vessel('Beaker', [['Water', 15], ['Carbon', 10]], 50, '22 °C · room temperature'))))),
+            state('elements', 'the 25 taps', [740, 820], chem({ state: tabs(0) }, row('n-two',
+                col('n-grow', taps(ELEMENTS), amounts(BEAKER, 10), charge(0.86, '860 mL left · refills 3 mL a second')),
+                col('n-side', vessel('Beaker', [['Oxygen', 10], ['Nitrogen', 10]], 50, '22 °C · room temperature'))))),
+            state('recipes', 'the recipe book', [740, 860], chem({ state: tabs(1) }, row('n-two',
+                col('n-grow', section('Medicine', 'medkit', 'medical',
+                    recipe('Libital', 'Heals wounds', '1 phenol · 1 oxygen · 1 nitrogen'),
+                    recipe('Aiuri', 'Heals burns', '1 ammonia · 1 sulfuric acid · 2 hydrogen'),
+                    recipe('Antitoxin', 'Clears poison', '1 ash · 1 salt', '107 °C'),
+                    recipe('Convermol', 'Restores oxygen', '1 hydrogen · 1 fluorine · 1 oil', '97 °C'),
+                    recipe('Epinephrine', 'Keeps the dying alive', '1 each: phenol, acetone, diethylamine, oxygen, chlorine, hydrogen'),
+                    recipe('Morphine', 'Dulls pain, then sleep', '2 carbon · 2 hydrogen · 1 ethanol · 1 oxygen', '207 °C')),
+                section('To make them', 'beaker', 'medical',
+                    recipe('Oil', '', '1 welding fuel · 1 carbon · 1 hydrogen'),
+                    recipe('Ash', '', '1 oil', '187 °C'),
+                    recipe('Phenol', '', '1 water · 1 chlorine · 1 oil'))),
+                col('n-side', vessel('Beaker', [['Oxygen', 10], ['Nitrogen', 10]], 50, '22 °C · room temperature'))))),
             state('no-power', 'no power', [740, 460], chem({ power: false, state: chip('danger', 'No power') },
                 col('n-gate', ic('bolt'), cap('n-gate__title', 'Area has no power')))),
             state('bar-ready', 'drinks: ready', [700, 660], drinks({ state: chip('success', 'Ready') }, row('n-two',
@@ -343,19 +369,66 @@
         ];
     });
 
-    define('pill-press', () => {
-        const dev = (st, ...body) => shell('press', 'PP-4 · pill press', { title: 'Pill press', sub: 'Chemistry', state: st, width: 560 }, ...body);
-        const source = section('Source', 'beaker', 'medical', row('n-split', beaker([['Water', 20], ['Carbon', 40]]),
-            col('n-grow', reagentRow('Water', 20), reagentRow('Carbon', 40))));
-        const fill = on => section('Fill per pill', 'pills', 'medical', seg([['5 u'], ['10 u'], ['15 u'], ['25 u']], on),
-            row('n-pills', Array.from({ length: 6 }, (_, i) => box('n-pill' + (i < 6 ? ' is-on' : '')))), row('n-sum', cap('n-sum__n', '×6'), txt('n-sum__words', 'pills · 10 u each')));
+    // The ChemMaster (chemist-medicines plan; was drawn as a pill press). The switches pick what goes in; the rest stays in the vessel.
+    define('chem-master', () => {
+        const dev = (st, opts, ...body) => shell('master', 'CM-3000 · ChemMaster', { title: 'ChemMaster', sub: 'Chemistry', state: st, width: 660, ...opts }, ...body);
+        const pick = (name, v, on) => reagentRow(name, v, toggle(on));
+        const source = parts => section('Beaker', 'beaker', 'medical', col('n-center', beaker(parts, 50)), lbl('thermo', '22 °C · room temperature', 'n-temp'),
+            row('n-actions', btn('Take out', 'arrow')));
+        const contents = (parts, off = []) => section('Goes in', 'list', 'medical', parts.map(([n, v]) => pick(n, v, !off.includes(n))),
+            txt('n-hint', 'What is off stays in the beaker'));
+        const make = (bottles, fill, sum, words) => section('Make', bottles ? 'vial' : 'pills', 'medical',
+            row('n-wrap', seg([['Pills', 'pills'], ['Bottles', 'vial']], bottles ? 1 : 0), seg((bottles ? [['10'], ['25'], ['50']] : [['5'], ['10'], ['15'], ['25'], ['50']]), fill)),
+            txt('n-hint', 'mL in each'), row('n-sum', cap('n-sum__n', sum), txt('n-sum__words', words)));
+        const MORPHINE = [['Morphine', 15], ['Water', 30]];
+        const LIBITAL = [['Libital', 45]];
+        const go = (text, off) => row('n-actions', btn(text, 'check', 'blue', { off }));
         return [
-            state('ready', 'ready', [640, 520], dev(chip('success', 'Ready'), source, fill(1), row('n-actions', btn('Press', 'check', 'blue')))),
-            state('pressing', 'pressing', [640, 520], dev(chip('info', 'Pressing', '3 of 6'), source, section('Output', 'pills', 'medical',
-                row('n-pills n-pills--run', Array.from({ length: 6 }, (_, i) => box('n-pill' + (i < 3 ? ' is-on' : '')))), bar(0.5, 'info')),
-                row('n-actions', btn('Stop', 'x', 'danger')))),
-            state('empty', 'no beaker', [640, 400], dev(chip('warning', 'No beaker', 'Insert one'),
-                section('Source', 'beaker', 'medical', col('n-empty', ic('beaker'), txt('', 'Empty slot'))), row('n-actions', btn('Press', 'check', 'blue', { off: true })))),
+            state('pills', 'pills', [740, 560], dev(chip('success', 'Ready'), {}, row('n-two',
+                col('n-grow', contents(LIBITAL), make(false, 1, '×4', 'Libital pills, in one pill bottle · 5 mL stays'), go('Make 4 pills')), col('n-side', source(LIBITAL))))),
+            state('separate', 'one of two picked', [740, 600], dev(chip('success', 'Ready'), {}, row('n-two',
+                col('n-grow', contents(MORPHINE, ['Water']), make(false, 2, '×1', 'Morphine pill, in a pill bottle'), go('Make 1 pill')), col('n-side', source(MORPHINE))))),
+            state('bottles', 'bottles', [740, 560], dev(chip('success', 'Ready'), {}, row('n-two',
+                col('n-grow', contents(LIBITAL), make(true, 1, '×1', 'Libital bottle · 20 mL stays'), go('Make 1 bottle')), col('n-side', source(LIBITAL))))),
+            state('making', 'making', [740, 560], dev(chip('info', 'Making', '3 of 4'), {}, row('n-two',
+                col('n-grow', contents([['Libital', 15]]), section('Making', 'pills', 'medical',
+                    row('n-pills n-pills--run', Array.from({ length: 4 }, (_, i) => box('n-pill' + (i < 3 ? ' is-on' : '')))), bar(0.75, 'info')),
+                row('n-actions', btn('Stop', 'x', 'danger'))), col('n-side', source([['Libital', 15]]))))),
+            state('nothing', 'nothing picked', [740, 560], dev(chip('warning', 'Nothing picked'), {}, row('n-two',
+                col('n-grow', contents(LIBITAL, ['Libital']), make(false, 1, '×0', 'Switch on what goes in'), go('Make', true)), col('n-side', source(LIBITAL))))),
+            state('no-vessel', 'no vessel', [740, 420], dev(chip('warning', 'No vessel', 'Put one in'), {},
+                section('Vessel', 'beaker', 'medical', col('n-empty', ic('beaker'), txt('', 'No vessel')), txt('n-hint', 'Use a beaker on the machine')))),
+            state('no-power', 'no power', [740, 400], dev(chip('danger', 'No power'), { power: false }, col('n-gate', ic('bolt'), cap('n-gate__title', 'Area has no power')))),
+        ];
+    });
+
+    // The chemical heater (/tg/'s chem_heater.dm, without its pH buffers): a target, a switch, and the vessel behind the glass.
+    define('chem-heater', () => {
+        const dev = (st, opts, ...body) => shell('heater', 'CH-2 · chemical heater', { title: 'Heater', sub: 'Chemistry', state: st, width: 620, ...opts }, ...body);
+        const LOW = -20;
+        const HIGH = 300;
+        const at = c => ((c - LOW) / (HIGH - LOW) * 100).toFixed(1) + '%';
+        const scale = (now, target, tone) => vars({ '--at': at(now), '--to': at(target) }, box('n-heat n-heat--' + tone, box('n-heat__fill'), box('n-heat__mark')));
+        const temperature = (now, target, on, words, tone = 'warm') => section('Temperature', 'thermo', 'medical',
+            row('n-heatread', cap('n-heatread__now', now + ' °C'), txt('n-heatread__words', words)), scale(now, target, tone),
+            row('n-heatset', cap('n-heatset__name', 'Target'), btn('−10', '', ''), btn('−1', '', ''), cap('n-heatset__n', target + ' °C'), btn('+1', '', ''), btn('+10', '', '')),
+            row('n-heatset', cap('n-heatset__name', 'Heating'), toggle(on)), txt('n-hint', on ? 'Holds the target until you switch it off' : 'Off: the beaker drifts back to the room'));
+        const waits = (name, heat) => section('Waiting', 'clock', 'medical', row('n-holds', txt('n-holds__name', name), tag('thermo', heat, 'warn')));
+        const vessel = (parts, words) => section('Beaker', 'beaker', 'medical', col('n-center', beaker(parts, 50)), parts.map(([n, v]) => reagentRow(n, v)),
+            words && tag('burn', words, 'warn'), row('n-actions', btn('Take out', 'arrow')));
+        const MIX = [['Ash', 15], ['Salt', 15]];
+        return [
+            state('off', 'loaded, off', [700, 560], dev(chip('neutral', 'Off'), {}, row('n-two',
+                col('n-grow', temperature(22, 110, false, 'Room temperature', 'cold'), waits('Antitoxin', 'from 107 °C')), col('n-side', vessel(MIX))))),
+            state('heating', 'heating', [700, 560], dev(chip('warning', 'Heating'), {}, row('n-two',
+                col('n-grow', temperature(74, 110, true, 'Rising'), waits('Antitoxin', 'from 107 °C')), col('n-side', vessel(MIX))))),
+            state('reacted', 'reacted', [700, 520], dev(chip('success', 'Reacted', 'Antitoxin'), {}, row('n-two',
+                col('n-grow', temperature(110, 110, true, 'At the target')), col('n-side', vessel([['Antitoxin', 30]]))))),
+            state('risk', 'about to catch fire', [700, 560], dev(chip('danger', 'Fire risk'), {}, row('n-two',
+                col('n-grow', temperature(50, 187, true, 'Rising'), waits('Ash', 'from 187 °C')), col('n-side', vessel([['Oil', 30], ['Welding Fuel', 5]], 'Catches at 57 °C'))))),
+            state('no-vessel', 'no vessel', [700, 520], dev(chip('warning', 'No vessel', 'Put one in'), {}, row('n-two',
+                col('n-grow', temperature(22, 110, false, 'Empty', 'cold')), col('n-side', section('Vessel', 'beaker', 'medical', col('n-empty', ic('beaker'), txt('', 'No vessel')), txt('n-hint', 'Use an open vessel on the machine')))))),
+            state('no-power', 'no power', [700, 400], dev(chip('danger', 'No power'), { power: false }, col('n-gate', ic('bolt'), cap('n-gate__title', 'Area has no power')))),
         ];
     });
 

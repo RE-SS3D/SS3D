@@ -274,6 +274,70 @@ namespace EditorTests
         }
 
         [Test]
+        public void AnOpenDoor_ShowsTheRoomBehindIt_WhenACounterGapJoinsBothSides()
+        {
+            string[] plan =
+            {
+                "###########",
+                "#.........#",
+                "#.........#",
+                "##d####.###",
+                "#.........#",
+                "#.@.......#",
+                "###########",
+            };
+            Draw(Vector2.zero, true, plan);
+
+            new VisionRooms().Fill(_kinds, _tiles, Size, _eye, Vector2.zero, true, 0f, 4f);
+            Assert.IsTrue(Seen(2, 4) && Seen(1, 5), "The floor behind the door, though you could walk round to it");
+
+            _kinds[2 + (3 * Size)] = SightTileKind.Solid;
+            new VisionRooms().Fill(_kinds, _tiles, Size, _eye, Vector2.zero, true, 0f, 4f);
+            Assert.IsFalse(Seen(2, 4) || Seen(1, 5), "Shut, the gap alone doesn't show it");
+        }
+
+        [Test]
+        public void AnOpenDoor_ShowsNoMoreOfYourOwnSide_WhenACounterGapJoinsBothSides()
+        {
+            string[] plan =
+            {
+                "###########",
+                "#.........#",
+                "##d####.###",
+                "#.@.......#",
+                "#.#######.#",
+                "#.........#",
+                "###########",
+            };
+            Draw(Vector2.zero, true, plan);
+
+            new VisionRooms().Fill(_kinds, _tiles, Size, _eye, Vector2.zero, true, 0f, 4f);
+            Assert.IsTrue(Seen(1, 5) && Seen(9, 5), "All of the room behind the door");
+            Assert.IsFalse(Seen(5, 1), "Not the corridor round the corner on your side");
+        }
+
+        [Test]
+        public void TwoOpenDoorsInLine_ShowNoMoreOfYourOwnSide_WhenACounterGapJoinsBothSides()
+        {
+            string[] plan =
+            {
+                "###########",
+                "#.........#",
+                "##d####.###",
+                "##d####.###",
+                "#.@.......#",
+                "#.#######.#",
+                "#.........#",
+                "###########",
+            };
+            Draw(Vector2.zero, true, plan);
+
+            new VisionRooms().Fill(_kinds, _tiles, Size, _eye, Vector2.zero, true, 0f, 4f);
+            Assert.IsTrue(Seen(1, 6) && Seen(9, 6), "All of the room behind the second door");
+            Assert.IsFalse(Seen(5, 1), "Not the corridor round the corner on your side");
+        }
+
+        [Test]
         public void AnOpenFirelock_ChangesNothing_UnlikeAnOpenAirlock()
         {
             Assert.AreEqual(SightTileKind.Clear, ClientSightTiles.KindOf(TileLayer.Firelock, true, false));

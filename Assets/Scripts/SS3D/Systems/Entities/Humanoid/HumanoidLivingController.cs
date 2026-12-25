@@ -4,6 +4,7 @@ using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Entities.Dragging;
 using SS3D.Systems.Gravity;
 using SS3D.Systems.Health;
+using SS3D.Systems.Hunger;
 using SS3D.Systems.Stamina;
 using UnityEngine;
 
@@ -22,6 +23,10 @@ namespace SS3D.Systems.Entities.Humanoid
         [SerializeField] private StaminaController _staminaController;
         private EvaGearController _evaGear;
         private HumanHealthController _healthController;
+        private HungerController _hunger;
+
+        /// <summary>Hunger's share of this step's speed, as the owner knew it at the input (<see cref="HungerController.SpeedFactorAt"/>).</summary>
+        private float _stepHungerFactor = 1f;
 
         /// <summary>Seconds to run speed that <see cref="WalkAcceleration"/> is measured over.</summary>
         private const float TractionRampTime = 0.1f;
@@ -46,8 +51,8 @@ namespace SS3D.Systems.Entities.Humanoid
             DragTarget?.ServerSetDrag(false, transform);
         }
 
-        /// <summary>Exhausted, wading and crushed bodies move slower; feet slow by the same factor (synced state, so remotes match).</summary>
-        public override float LocomotionPlaybackRate => GearSpeedFactor * WadeSpeedFactor * StationGravity.SpeedFactorAt(transform.position) * (_staminaController != null
+        /// <summary>Exhausted, hungry, wading and crushed bodies move slower; feet slow by the same factor (synced state, so remotes match).</summary>
+        public override float LocomotionPlaybackRate => GearSpeedFactor * HungerSpeedFactor * WadeSpeedFactor * StationGravity.SpeedFactorAt(transform.position) * (_staminaController != null
             ? SprintExertion.MovementSpeedFactor(_staminaController.StepExertionPenalty)
             : 1f);
 
@@ -60,6 +65,9 @@ namespace SS3D.Systems.Entities.Humanoid
 
         /// <summary>World speed scale from worn gear. Reads synced state, because movement is owner-side.</summary>
         public float GearSpeedFactor => _evaGear != null ? _evaGear.MovementSpeedFactor : 1f;
+
+        /// <summary>A hungry body's speed scale (hunger.md §2), from its synced stage.</summary>
+        public float HungerSpeedFactor => _hunger != null ? _hunger.SpeedFactor : 1f;
 
         /// <summary>The worn jetpack is on: a floating body flies (<see cref="JetpackFlight"/>). Reads synced state, as movement is owner-side.</summary>
         public bool JetpackThrusts => _evaGear != null && _evaGear.JetpackOn;
@@ -111,6 +119,7 @@ namespace SS3D.Systems.Entities.Humanoid
         {
             base.OnStartClient();
             ApplyCharacterControllerOwnership();
+            EatingCrumbs.AddTo(gameObject);
         }
 
         protected override void OnAwake()
@@ -118,6 +127,7 @@ namespace SS3D.Systems.Entities.Humanoid
             base.OnAwake();
             _healthController = GetComponent<HumanHealthController>(); // Not OnStartClient: a dedicated server steps too.
             _evaGear = GetComponent<EvaGearController>();
+            _hunger = GetComponent<HungerController>();
             FloatBob.AddTo(gameObject);
             PlayerLoopHelper.AddAction(PlayerLoopTiming.PreLateUpdate, new OwnerRootDraw(this));
         }
@@ -212,7 +222,7 @@ namespace SS3D.Systems.Entities.Humanoid
         {
         }
 
-        /// <summary>World m/s per gait unit: the stance and gait, health, exertion and gear.</summary>
+        /// <summary>World m/s per gait unit: the stance and gait, health, exertion, gear and hunger.</summary>
         private float WorldSpeedPerGaitFor(bool facesAim, bool running)
         {
             // Health rewrite: MovementSpeedMultiplier subsumes the legacy per-foot FeetHealthFactor
@@ -225,7 +235,7 @@ namespace SS3D.Systems.Entities.Humanoid
                 : 1f;
 
             return _movementSpeed * healthMultiplier * GaitSpeedFactor(facesAim, running) * exertionFactor * GearSpeedFactor
-                   * WadeSpeedFactor * StationGravity.SpeedFactorAt(transform.position) * SeatedStep.SpeedFactor(gameObject);
+                   * _stepHungerFactor * WadeSpeedFactor * StationGravity.SpeedFactorAt(transform.position) * SeatedStep.SpeedFactor(gameObject);
         }
 
         /// <summary>
@@ -233,14 +243,7 @@ namespace SS3D.Systems.Entities.Humanoid
         /// Combat walk/run clips share a cadence across melee and ranged; peaceful walk is unscaled. A body aiming a throw
         /// strafes, at the combat stance's speeds.
         /// </summary>
-        private float GaitSpeedFactor(bool facesAim, bool running)
-        {
-            if (facesAim)
-            {
-                return running ? _combatRunSpeedFactor : _combatWalkSpeedFactor;
-            }
-
-            return running ? _peacefulRunSpeedFactor : 1f;
-        }
+        private float GaitSpeedFactor(bool facesAim, bool running) => facesAim ? (running ? _combatRunSpeedFactor : _combatWalkSpeedFactor)
+            : running ? _peacefulRunSpeedFactor : 1f;
     }
 }

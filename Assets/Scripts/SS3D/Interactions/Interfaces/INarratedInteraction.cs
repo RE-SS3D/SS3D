@@ -50,6 +50,9 @@ namespace SS3D.Interactions.Interfaces
         /// <summary>Server: raised for every narration an interaction produced.</summary>
         public static event Action<InteractionNarration> ServerNarrated;
 
+        /// <summary>Server: raises a line no interaction made, for systems below the action messages (a body that feels drowsy).</summary>
+        public static void Raise(InteractionNarration narration) => ServerNarrated?.Invoke(narration);
+
         /// <summary>Asks <paramref name="interaction"/> for a narration and raises it. Server only.</summary>
         public static bool TryRaise(IInteraction interaction, InteractionEvent interactionEvent)
         {

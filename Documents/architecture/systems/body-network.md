@@ -112,7 +112,7 @@ of its own ragdoll included, shows the body at one render tick a fixed delay beh
   disagrees: an airlock opening while the owner ran at it let the server's copy through first, and the replay threw the
   owner 1.1 m forward (1.9 m at 75 ms each way); a draught reaching it threw it 0.5–1 m (`mppm:wind-door`, 2026-12-14).
   A world object a body's step meets must be judged as it was at the input's `SeenTick`, on the owner, in its replays and
-  on the server alike: `DoorwayHold` for doors, `BodyWindSeen` for wind. A replay that reads the world as it is now
+  on the server alike: `DoorwayHold` for doors, `BodyWindSeen` for wind, `HungerPace` for hunger's slowdown. A replay that reads the world as it is now
   undoes that, so the owner records what it felt per tick. The server's own 5 Hz sample, held from where the body stood up
   to a quarter second before, differed from the owner's atlas read by up to 1.2 m/s in a doorway's draught, which pushed
   the two copies apart until one clipped the frame; the server now reads the broadcast atlas instead (`AtmosSentWind`). The server's `wind off` switch and its 5 Hz hold aren't on the

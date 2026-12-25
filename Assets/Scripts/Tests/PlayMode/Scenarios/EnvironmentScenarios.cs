@@ -77,8 +77,7 @@ namespace SS3D.Tests
             yield return Hold(3f);
 
             HealthEnvironmentState environment = health.Snapshot.Environment;
-            FieldInfo alerts = typeof(MainHudSubSystem).GetField("_lastAlertState", BindingFlags.NonPublic | BindingFlags.Instance);
-            AlertStackState shown = (AlertStackState)alerts.GetValue(hud);
+            AlertStackState shown = hud.ShownAlerts;
             Debug.Log($"[Scenario] pumped down: sample={environment.HasSample} vacuum={environment.IsVacuum} {environment.PressureKpa:F1} kPa {environment.TemperatureKelvin:F0} K hudLowPressure={shown.LowPressure} hudLowOxygen={shown.LowOxygen}");
             Assert.IsTrue(environment.HasSample, "The body samples its tile");
             Assert.Less(environment.PressureKpa, 40f, "The snapshot carries the thin air");
@@ -564,8 +563,7 @@ namespace SS3D.Tests
 
                 setActive.Invoke(editor, new object[] { false });
                 Assert.IsTrue(EntityInvincibility.LocalPlayerInvincible, "Invincibility outlives the editor for play-testing");
-                FieldInfo alerts = typeof(MainHudSubSystem).GetField("_lastAlertState", BindingFlags.NonPublic | BindingFlags.Instance);
-                yield return WaitFor(() => ((AlertStackState)alerts.GetValue(SubSystems.Get<MainHudSubSystem>())).Invincible == AlertSeverity.Warning,
+                yield return WaitFor(() => SubSystems.Get<MainHudSubSystem>().ShownAlerts.Invincible == AlertSeverity.Warning,
                     "the HUD badges invincibility left on by the editor");
                 Assert.IsFalse(effects.IsGameplayFeedbackSuppressed, "Body feedback returns on close");
                 Assert.IsFalse(AtmosRenderContext.IsRenderingSuppressed, "Atmos rendering returns on close");

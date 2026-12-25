@@ -47,6 +47,8 @@ bool Station_Washed(int burst, float2 tile)
 // blood reached (w, metres; 0 = none). Read through the nearest capsule, so the blood stays on the side of the limb
 // that faced the burst as the limb moves.
 float4 _SS3DCharacterBlood[32];
+// The blood of the wearer's own wounds a garment soaked up (ClothSoot.Stains), by zone, as _SS3DSootLevels is.
+float4 _SS3DStainLevels[2];
 
 // Where on the mesh to lay the blood out: its rest pose when it has one, else where the vertex is.
 float3 Station_BloodPosition(float3 positionOS, float4 restPosition)
@@ -139,10 +141,13 @@ float2 Station_CharacterBlood(StationCapsule capsule, float3 normalWS)
         }
     }
 
-    if (soak <= 0.0)
+    // Its own stains soak through all round the limb, and never cover the cloth completely.
+    float4 stains = capsule.zone < 4 ? _SS3DStainLevels[0] : _SS3DStainLevels[1];
+    float level = max(soak * sqrt(soak), stains[capsule.zone & 3] * 0.7);
+    if (level <= 0.004)
         return 0.0;
 
-    return Station_BloodBlotches(capsule.local + capsule.bone * 3.7, soak * sqrt(soak));
+    return Station_BloodBlotches(capsule.local + capsule.bone * 3.7, level);
 }
 
 // Fresh red where it is thin, near black where it pooled. Green stays above blue: the station's cool white fixtures
