@@ -11,6 +11,9 @@ namespace SS3D.Systems.Health
         /// <summary>How drunk it makes the body, on /tg/'s scale (<see cref="Drunkenness"/>).</summary>
         float Drunk => 0f;
 
+        /// <summary>How hard it makes the body trip, 0–1 (<see cref="Tripping"/>).</summary>
+        float Trip => 0f;
+
         /// <summary>The body is out cold from it, with nothing wrong with its brain.</summary>
         bool PassedOut => false;
 

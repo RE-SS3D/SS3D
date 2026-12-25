@@ -42,6 +42,9 @@ namespace SS3D.Systems.Substances
         [Tooltip("mL held in the blood that puts a body to sleep (chemistry.md §8). 0: it doesn't.")]
         [SerializeField] private float _sedationMl;
 
+        [Tooltip("mL held in the blood that make a full trip (chemistry.md §8b). 0: it is no hallucinogen.")]
+        [SerializeField] private float _tripMl;
+
         [Header("Heat")]
         [Tooltip("J per mole per kelvin while frozen.")]
         [SerializeField] private float _solidHeatCapacity = 38f;
@@ -83,6 +86,7 @@ namespace SS3D.Systems.Substances
         public bool HoldsCritical => _holdsCritical;
         public float PainkillerFromMl => _painkillerFromMl;
         public float SedationMl => _sedationMl;
+        public float TripMl => _tripMl;
         public FloorLiquidTraits Floor => _floor;
         public float SolidHeatCapacity => _solidHeatCapacity;
         public float LiquidHeatCapacity => _liquidHeatCapacity;

@@ -183,6 +183,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 6b5737988291f244f9b26e76e056b062, type: 2}
   - {fileID: 11400000, guid: 4737b23df72614aeb97140fbfda2aa2f, type: 2}
   - {fileID: 11400000, guid: 1e6934a762200aa498cc24783f6afd4e, type: 2}
+  - {fileID: 11400000, guid: 4bda77d030a835a58a23092880047043, type: 2}
   _recipes:
   - {fileID: 11400000, guid: 4c87f851692e4b1d895af4e855164690, type: 2}
   - {fileID: 11400000, guid: 25c08252d52442beafe3c922a0732301, type: 2}
@@ -269,6 +270,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 98411799027949700a2bf6d90034205c, type: 2}
   - {fileID: 11400000, guid: 74463d2fc018c287d99049a21ea97e0c, type: 2}
   - {fileID: 11400000, guid: 63b6f2f8fe94d02feabf6bf5065f52c5, type: 2}
+  - {fileID: 11400000, guid: 3117fc0c330684790bd7de49373e5c5a, type: 2}
   _incompatiblePairs:
   - ReagentIdA: volatile_x
     ReagentIdB: volatile_y

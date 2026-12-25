@@ -150,6 +150,17 @@ Drink raises one level, how drunk the body is, on /tg/'s scale and with its thre
 - **Holding the use key drinks gulp after gulp** (§3), so nobody clicks a glass empty.
 - **The blood keeps room for an injection**, so a drunk can always be treated.
 
+### 8b. Hallucinogens
+
+LSD is /tg/'s mindbreaker toxin (`code/modules/reagents/chemistry/reagents/toxin_reagents.dm`, the drug in its `lsd` pill): one part each of silicon, hydrogen and antitoxin, no heat. It does no damage and has no overdose; more of it only lasts longer. A 10 mL pill creeps up over about half a minute and lasts a few minutes (owner, 2026-12-24: sights, sounds and lines).
+
+- **Sights.** The whole view melts: it flows and swirls like a liquid, rings run outward, bands of rainbow colour drift over everything, outlines glow and whatever moves leaves a trail. It is far stronger than the drunk's sway (§8a) on purpose (owner, 2026-12-24). It bends least in the middle, around the body, so its player can still walk, and the HUD stays straight and keeps its colours. A click still lands where the cursor really is, not where the thing seems to be.
+- **Being hurt still shows.** Low oxygen, blood loss, shock and dying thin the trip out as they worsen, so the warnings on screen show through (`main-hud.md` §5).
+- **It can be slipped to someone**, by syringe, in a pill or in a drink, as any reagent can. That suits a game of deception, and the health scanner gives it away.
+- **Sounds that aren't there.** Every 20 to 80 seconds, twice as often at the height of it, the tripping player alone hears something nearby (a door, a shot, a distant blast, breaking glass) or reads a line such as "You feel a tiny prick!" The odds and the words are /tg/'s (`code/modules/hallucination/`).
+- **Nobody else notices anything**, and nothing false is ever said about another player's actions.
+- **Left out for now:** /tg/'s false people, items and fires, which need things in the world only one player sees. The health scanner has no special line: it lists LSD and its amount like any reagent in the blood.
+
 ## 9. Delivery methods
 
 - **Ingestion** (drinks, pills) — slowest onset; enters the bloodstream at a metabolism-gated rate rather than instantly, giving food/drink a real, if minor, timing cost.

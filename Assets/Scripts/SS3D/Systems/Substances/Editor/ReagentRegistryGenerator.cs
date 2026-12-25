@@ -354,6 +354,7 @@ namespace SS3D.Systems.Substances.Editor
             serialized.FindProperty("_holdsCritical").boolValue = dose is { HoldsCritical: true };
             serialized.FindProperty("_painkillerFromMl").floatValue = dose?.PainkillerFromMl ?? 0f;
             serialized.FindProperty("_sedationMl").floatValue = dose?.SedationMl ?? 0f;
+            serialized.FindProperty("_tripMl").floatValue = dose?.TripMl ?? 0f;
             serialized.FindProperty("_metabolismRate").floatValue = metabolism;
             serialized.FindProperty("_overdoseThresholdMl").floatValue = overdoseMl;
             SerializedProperty array = serialized.FindProperty("_bodyEffects");

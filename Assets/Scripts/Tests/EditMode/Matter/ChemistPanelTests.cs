@@ -154,7 +154,7 @@ namespace SS3D.Tests.EditMode.Matter
             (DispenserRecipeRow[] medicines, DispenserRecipeRow[] steps) = DispenserRecipeBook.Of(registry);
 
             TestContext.WriteLine(string.Join("\n", medicines.Concat(steps).Select(row => $"{row.Name} | {row.Does} | {row.Parts} | {row.Heat}")));
-            Assert.AreEqual(8, medicines.Length);
+            Assert.AreEqual(9, medicines.Length, "eight medicines and LSD");
             Assert.IsNotEmpty(steps);
             Assert.IsTrue(medicines.All(row => row.Does.Length > 0 && row.Parts.Length > 0));
             CollectionAssert.AllItemsAreUnique(medicines.Concat(steps).Select(row => row.Name));

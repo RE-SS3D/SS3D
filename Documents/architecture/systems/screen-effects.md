@@ -23,6 +23,8 @@ Bootstraps itself with `RuntimeInitializeOnLoadMethod` (not in Boot.unity) so it
 
 **Drunk (chemistry.md §8a):** `Drunk` rolls the camera slowly from side to side (`CameraFollow.Sway`, at most 3.5°); it also drives the strong Kawase blur and colour fringing, by its square, with `Concussion`'s softer blur added from level 71.
 
+**Trip (chemistry.md §8b):** `HealthScreenEffectMapper` drives `Trip` from `HealthSnapshot.Trip`. No URP override can draw it, so the subsystem sets the strength on its own `TripVolume` (less while dying, short of oxygen or blood, or in shock, whose cues show through), and [rendering](rendering.md)'s `TripRendererFeature` draws it.
+
 ## Start here
 
 - `Assets/Scripts/SS3D/Systems/ScreenEffects/ScreenEffectsSubSystem.cs` — Volume + world blackout + ember/frost particles; `SetEffect` / `TriggerHitFlash` / `TriggerBlastFlash` / `TriggerWhiteout` (post-exposure burn to white plus a white vignette) / `SetUiBackdropBlur`

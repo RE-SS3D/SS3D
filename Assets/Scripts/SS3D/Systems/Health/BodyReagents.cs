@@ -67,6 +67,9 @@ namespace SS3D.Systems.Health
         /// <inheritdoc/>
         public BodyChange Change { get; private set; }
 
+        /// <inheritdoc/>
+        public float Trip { get; private set; }
+
         /// <summary>Server: how sedated the body is (<see cref="Sedation"/>).</summary>
         public float SedationLevel { get; private set; }
 
@@ -186,6 +189,7 @@ namespace SS3D.Systems.Health
             _drunkOut = false;
             _asleep = false;
             SedationLevel = 0f;
+            Trip = 0f;
             HoldsCritical = false;
             DullsPain = false;
             Change = default;
@@ -246,6 +250,7 @@ namespace SS3D.Systems.Health
             Drunk = Drunkenness.Step(Drunk, _blood, Registry, CoreReagents.Water, seconds);
             _drunkOut = Drunkenness.PassedOut(Drunk, _drunkOut);
             StepSedation(seconds);
+            StepTrip(seconds);
             (HoldsCritical, DullsPain) = BodyChemistry.Holds(_blood, Registry);
             Stumble(seconds);
             SystemicPools moved = BodyChemistry.Metabolise(_blood, Registry, liver, seconds, pools, out BodyChange change);
@@ -275,9 +280,21 @@ namespace SS3D.Systems.Health
             float before = SedationLevel;
             SedationLevel = Sedation.Step(before, Sedation.Target(_blood, Registry), seconds);
             _asleep = Sedation.IsAsleep(SedationLevel, _asleep);
-            if (before < Sedation.DrowsyFrom && SedationLevel >= Sedation.DrowsyFrom && _health != null && _health.NetworkObject != null)
+            TellAsItPasses(Sedation.DrowsyFrom, before, SedationLevel, Sedation.DrowsyLine);
+        }
+
+        private void StepTrip(float seconds)
+        {
+            float before = Trip;
+            Trip = Tripping.Step(before, Tripping.Target(_blood, Registry), seconds);
+            TellAsItPasses(Tripping.FeltFrom, before, Trip, Tripping.ComesOnLine);
+        }
+
+        private void TellAsItPasses(float from, float before, float now, string line)
+        {
+            if (before < from && now >= from && _health != null && _health.NetworkObject != null)
             {
-                InteractionNarration.Raise(new InteractionNarration(Sedation.DrowsyLine, Sedation.OnlyThePatient, null, _health.NetworkObject, null));
+                InteractionNarration.Raise(new InteractionNarration(line, Sedation.OnlyThePatient, null, _health.NetworkObject, null));
             }
         }
 
