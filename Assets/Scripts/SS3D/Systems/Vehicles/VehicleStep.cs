@@ -51,7 +51,8 @@ namespace SS3D.Systems.Vehicles
             root.rotation = Quaternion.Euler(0f, turned, 0f);
             Vector3 velocity = StopAtOthers(body, vehicle, root.position, turned, DriveRules.Velocity(move.Drive, turned));
             Vector3 motion = WithRoom(vehicle.Room, root.position, turned, velocity * deltaTime);
-            DriveRules.Settle(ref move.Drive, Slide(controller, profile.Radius, motion), turned, deltaTime);
+            bool falls = body.IsServerInitialized || !input.Has(BodyMoveFlags.NoGravity);
+            DriveRules.Settle(ref move.Drive, Slide(controller, profile.Radius, motion, falls, deltaTime), turned, deltaTime);
             Leave(root, ref move);
         }
 
@@ -142,10 +143,13 @@ namespace SS3D.Systems.Vehicles
             return velocity;
         }
 
-        /// <summary>One controller move at the vehicle's width, and how far it got.</summary>
-        private static Vector3 Slide(CharacterController controller, float radius, Vector3 motion)
+        /// <summary>
+        /// One controller move at the vehicle's width, and how far it got. It comes down first when it <paramref name="falls"/>,
+        /// or a vent it climbed would leave its rider in the air behind it.
+        /// </summary>
+        private static Vector3 Slide(CharacterController controller, float radius, Vector3 motion, bool falls, float deltaTime)
         {
-            if (controller == null)
+            if (controller == null || motion == Vector3.zero)
             {
                 return Vector3.zero;
             }
@@ -154,6 +158,14 @@ namespace SS3D.Systems.Vehicles
             controller.radius = radius;
             try
             {
+                if (falls)
+                {
+                    using (CharacterControllerOwnership.On(controller))
+                    {
+                        BodyGround.Step(controller, controller.transform, deltaTime);
+                    }
+                }
+
                 return BodyMover.Slide(controller, motion);
             }
             finally

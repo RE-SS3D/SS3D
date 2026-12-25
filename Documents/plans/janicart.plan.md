@@ -25,7 +25,7 @@ todos:
     status: in_progress
   - id: cart-prefab
     content: "rig, PR A — cart and key prefabs written by hand (profile, footprint box, Draggable, 300 integrity, no floor bolts), cart and key in the B menu, icons from the icon baker, the standing pose authored in the pose viewer's Objects tab"
-    status: in_progress
+    status: completed
   - id: ride-scenarios
     content: "rig, PR A — PlayMode JanicartScenarios: key, ride, door, corridor reverse, stop at a person, F knocks the rider off, park at an angle and drag it out, get off beside a wall. A second client by hand, or an existing mppm scenario, for driving and late joining"
     status: pending
