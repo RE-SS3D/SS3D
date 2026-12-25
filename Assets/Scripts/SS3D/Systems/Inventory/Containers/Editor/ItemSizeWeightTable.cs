@@ -255,6 +255,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             new("Functional/Generic/FloorTileShuttleWhite", SizeClass.Normal, 0.6f),
             new("Functional/Materials/GlassSheet", SizeClass.Normal, 1.0f),
             new("Functional/Materials/GlassReinforcedSheet", SizeClass.Normal, 1.5f),
+            new("Functional/Materials/PlasmaSheet", SizeClass.Normal, 1.5f),
             new("Functional/Materials/SteelSheet", SizeClass.Normal, 1.5f),
             new("Functional/Materials/SteelReinforcedSheet", SizeClass.Normal, 2.0f),
             new("Functional/Materials/WoodPlank", SizeClass.Normal, 1.0f),

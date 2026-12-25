@@ -411,6 +411,33 @@ namespace SS3D.UI.MachineInterface
         }
     }
 
+    internal sealed class GeneratorOptimisticControlHandler : IMachineOptimisticControlHandler
+    {
+        public Type ViewModelType => typeof(GeneratorInterfaceViewModel);
+
+        public void ApplyBool(object model, byte controlId, bool isOn, MachineOptimisticControlCallbacks callbacks)
+        {
+            if (model is GeneratorInterfaceViewModel generator
+                && controlId == MachineInterfaceControlIds.Generator.Power
+                && !generator.SwitchLocked)
+            {
+                generator.Running = isOn;
+            }
+        }
+
+        public void ApplyNumeric(object model, byte controlId, float delta, MachineOptimisticControlCallbacks callbacks)
+        {
+        }
+
+        public void ApplyAction(object model, byte controlId, int value, MachineOptimisticControlCallbacks callbacks)
+        {
+            if (model is GeneratorInterfaceViewModel generator && controlId == MachineInterfaceControlIds.Generator.Level)
+            {
+                generator.Level = GeneratorRules.ClampLevel(value, generator.LimiterOff);
+            }
+        }
+    }
+
     internal sealed class CanisterOptimisticControlHandler : IMachineOptimisticControlHandler
     {
         public Type ViewModelType => typeof(CanisterInterfaceViewModel);

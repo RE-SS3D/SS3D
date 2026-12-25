@@ -1,4 +1,5 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:ss3d="SS3D.UI.MachineInterface.Components" editor-extension-mode="False">
+    <ui:Style src="project://database/Assets/Content/Systems/UI/Tokens/ui-tokens.uss" />
     <ui:Style src="project://database/Assets/Content/Systems/UI/Tokens/ss3d-tokens.uss" />
     <ui:Style src="project://database/Assets/Content/Systems/UI/Tokens/ss3d-typography.uss" />
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Tokens/diegetic-tokens.uss" />
@@ -15,10 +16,9 @@
 
     <!-- The UI bible's approved card: Documents/plans/assets/ui-bible, #gameplay/reactor. -->
     <ss3d:DiegeticDeviceShell name="device-shell"
-        class="diegetic-device-shell--supermatter"
+        class="device-cat--power diegetic-device-shell--supermatter"
         model-label="SM-1 · supermatter monitor"
-        power-ok="true"
-        style="align-self: center; margin-top: 24px;">
+        power-ok="true">
 
         <ui:VisualElement class="sm-title-row">
             <ss3d:DeviceIdentityBlock name="identity"

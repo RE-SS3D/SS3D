@@ -32,7 +32,6 @@ namespace SS3D.UI.MachineInterface.WardTakahashi
 
             if (_shell != null)
             {
-                _shell.UnpoweredText = "No power";
                 _shell.CloseClicked += HandleCloseRequested;
 
                 // The whole panel moves, not the shell: the host's open and close animation moves that.

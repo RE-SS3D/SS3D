@@ -69,6 +69,10 @@ namespace SS3D.UI.MachineInterface.Bindings
             if (_shell != null)
             {
                 _shell.CloseClicked += HandleCloseRequested;
+                if (_connectionRow != null)
+                {
+                    _shell.AddToHeader(_connectionRow);
+                }
             }
 
             if (_lineSwitch != null)
@@ -87,7 +91,7 @@ namespace SS3D.UI.MachineInterface.Bindings
             if (_shell != null)
             {
                 _shell.ModelLabel = model.ModelLabel;
-                // A meter draws no power (no consumer on the prefab): the header never reads NO PWR, whatever the line holds.
+                // A meter draws no power (no consumer on the prefab): the header never reads "No power", whatever the line holds.
                 _shell.PowerOk = true;
             }
 

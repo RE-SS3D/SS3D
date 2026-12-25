@@ -1,0 +1,100 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:ss3d="SS3D.UI.MachineInterface.Components" editor-extension-mode="False">
+    <ui:Style src="project://database/Assets/Content/Systems/UI/Tokens/ui-tokens.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/Tokens/ss3d-tokens.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/Tokens/ss3d-typography.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Tokens/diegetic-tokens.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Tokens/diegetic-tones.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/DiegeticDeviceShell.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/StatusDot.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/DeviceIdentityBlock.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/GlanceableStatusChip.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/StatusBadge.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/PanelSection.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/ToggleSwitch.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Templates/GravityGeneratorInterface.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Templates/GeneratorInterface.uss" />
+
+    <!-- After /tg/'s PortableGenerator.jsx, in the UI bible's "Gravity generator" look: it shares that page's classes. -->
+    <ss3d:DiegeticDeviceShell name="device-shell"
+        class="gravity-interface generator-interface"
+        model-label="PACMAN · portable generator"
+        power-ok="true"
+        style="align-self: center; margin-top: 24px;">
+        <ui:VisualElement class="gravity-titlerow">
+            <ss3d:DeviceIdentityBlock name="identity" title="P.A.C.M.A.N. generator" subtitle="Portable Generator" />
+            <ss3d:GlanceableStatusChip name="status-chip" />
+        </ui:VisualElement>
+
+        <ui:VisualElement class="panel-section" name="fuel-section">
+            <ui:VisualElement class="panel-section__clip">
+                <ui:VisualElement class="panel-section__header">
+                    <ui:VisualElement class="gravity-icon generator-icon--fuel" />
+                    <ui:Label class="panel-section__header-title" text="Fuel" />
+                </ui:VisualElement>
+                <ui:VisualElement class="panel-section__content">
+                    <ui:VisualElement class="gravity-head">
+                        <ui:Label name="fuel-value" class="gravity-big" text="15" />
+                        <ui:Label class="gravity-big__unit" text="/ 50 plasma sheets" />
+                        <ui:VisualElement class="gravity-grow" />
+                        <ui:VisualElement name="fuel-time" class="gravity-tag gravity-tag--ok">
+                            <ui:Label name="fuel-time-text" class="gravity-tag__text" text="45 min left" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                    <ui:VisualElement name="fuel-bar" class="gravity-bar gravity-bar--ok">
+                        <ui:VisualElement name="fuel-fill" class="gravity-bar__fill" style="width: 30%;" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="generator-row">
+                        <ui:Label name="fuel-hint" class="gravity-hint gravity-grow" text="Load plasma sheets by hand" />
+                        <ui:Button name="eject" class="generator-button" text="Eject" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <ui:VisualElement class="panel-section" name="engine-section">
+            <ui:VisualElement class="panel-section__clip">
+                <ui:VisualElement class="panel-section__header">
+                    <ui:VisualElement class="gravity-icon gravity-icon--bolt" />
+                    <ui:Label class="panel-section__header-title" text="Power" />
+                </ui:VisualElement>
+                <ui:VisualElement class="panel-section__content">
+                    <ui:VisualElement class="gravity-breaker">
+                        <ss3d:ToggleSwitch name="power-toggle" horizontal="true" is-on="false" />
+                        <ui:VisualElement class="gravity-grow">
+                            <ui:Label class="gravity-breaker__name" text="Engine" />
+                            <ui:Label name="output" class="gravity-hint gravity-hint--tight" text="10 kW when it runs" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                    <ui:VisualElement class="generator-row">
+                        <ui:Label class="gravity-breaker__name gravity-grow" text="Power level" />
+                        <ui:Button name="level-1" class="generator-button generator-level generator-level--on" text="1" />
+                        <ui:Button name="level-2" class="generator-button generator-level" text="2" />
+                        <ui:Button name="level-3" class="generator-button generator-level" text="3" />
+                        <ui:Button name="level-4" class="generator-button generator-level" text="4" />
+                        <ui:Button name="level-5" class="generator-button generator-level generator-level--overdrive gravity-hidden" text="5" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <ui:VisualElement class="panel-section" name="heat-section">
+            <ui:VisualElement class="panel-section__clip">
+                <ui:VisualElement class="panel-section__header">
+                    <ui:VisualElement class="gravity-icon generator-icon--heat" />
+                    <ui:Label class="panel-section__header-title" text="Heat" />
+                </ui:VisualElement>
+                <ui:VisualElement class="panel-section__content">
+                    <ui:VisualElement class="generator-row generator-row--first">
+                        <ui:VisualElement name="heat-bar" class="gravity-bar gravity-bar--ok gravity-grow">
+                            <ui:VisualElement name="heat-fill" class="gravity-bar__fill" style="width: 0;" />
+                        </ui:VisualElement>
+                        <ui:VisualElement name="heat-tag" class="gravity-tag gravity-tag--ok generator-heat-tag">
+                            <ui:Label name="heat-text" class="gravity-tag__text" text="Cold" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                    <ui:Label name="heat-hint" class="gravity-hint gravity-hidden" text="" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ss3d:DiegeticDeviceShell>
+</ui:UXML>
