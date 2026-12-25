@@ -22,9 +22,7 @@ namespace SS3D.UI.MachineInterface
             model.ModelLabel = snapshot.ModelLabel;
             model.DeviceTitle = snapshot.DeviceTitle;
             model.Subtitle = snapshot.Subtitle;
-            model.ConnectionStatus = string.IsNullOrEmpty(snapshot.AreaName)
-                ? "NO ZONE"
-                : $"ZONE {snapshot.AreaName.ToUpperInvariant()}";
+            model.ConnectionStatus = MachineStatusLine.Zone(!string.IsNullOrEmpty(snapshot.AreaName));
             model.ChassisPowerOk = snapshot.PowerOk;
             model.AccessGranted = snapshot.AccessGranted;
             model.AccessScanning = snapshot.AccessScanning;

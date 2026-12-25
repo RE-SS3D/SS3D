@@ -35,8 +35,10 @@ namespace SS3D.Tests.EditMode
         [Test]
         public void TheCatalog_ListsTheDevices() => Assert.GreaterOrEqual(DeviceLayouts().Count(), 23);
 
+        // Guards: the coloured top edge drawn anywhere but the shell's own sheet, or not at all, as on the old grey windows
         [TestCaseSource(nameof(DeviceLayouts))]
-        public void ItsWindow_WearsTheSharedFrame(string layout) => CollectionAssert.Contains(Sheets(layout), Frame);
+        public void ItsWindow_WearsTheSharedFrame(string layout) =>
+            CollectionAssert.AreEqual(new[] { Frame }, Sheets(layout).Where(path => File.ReadAllText(path).Contains("border-top-color: var(--device-color)")));
 
         // Guards: a new window adds this one sheet, so a part dropped from it leaves that window half drawn while the older ones, which list the parts too, look right
         [TestCase("Tokens/ui-tokens.uss")]

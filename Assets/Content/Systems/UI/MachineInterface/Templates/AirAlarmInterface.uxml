@@ -29,7 +29,7 @@
         model-label="AA-07 · atmospheric alarm control unit"
         power-ok="true">
         <ss3d:ConnectionStatusRow name="connection-row"
-            status-text="ZONE ENGINEERING BAY 3"
+            status-text="ATMOS NET"
             readout-text="4 devices linked" />
         <ss3d:DeviceIdentityBlock name="identity"
             title="AA-07"
