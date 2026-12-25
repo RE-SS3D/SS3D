@@ -33,8 +33,6 @@
     border-radius: var(--ui-held-radius);
     background-color: rgba(255, 255, 255, 0.2);
     opacity: 0;
-    transition-property: opacity;
-    transition-duration: 0.09s;
 }
 
 .held-item-menu__slice--on {

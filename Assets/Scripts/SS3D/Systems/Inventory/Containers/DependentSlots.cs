@@ -4,7 +4,7 @@ using SS3D.Systems.Inventory.Items;
 namespace SS3D.Systems.Inventory.Containers
 {
     /// <summary>
-    /// Worn items that hang on another garment fall off when it comes off, as in /tg/station: a jumpsuit's belt,
+    /// Worn items that hang on another garment fall off when it comes off, as in /tg/station: a jumpsuit's belt and pockets,
     /// a suit's tank. A slot's <see cref="IStorageCondition.CanStore"/> says what it accepts; whatever a slot no
     /// longer accepts after a removal is dropped at the wearer's feet. Taking the garment off is never refused,
     /// by its wearer or by someone stripping them (inventory-storage.md §3).

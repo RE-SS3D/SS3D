@@ -74,12 +74,6 @@ namespace SS3D.UI.MainHud.Components
             _id = CreateGearSlot(GearSlot.Id, "ID", icons.Id, GearWellSize);
             _pocketLeft = CreateGearSlot(GearSlot.PocketLeft, "Left pocket", icons.Pocket, GearWellSize);
             _pocketRight = CreateGearSlot(GearSlot.PocketRight, "Right pocket", icons.Pocket, GearWellSize);
-            // Frameless, the pocket glyph staying under the item (owner, 2026-12-16; HandsGearStrip.uss).
-            foreach (InventorySlot pocket in new InventorySlot[] { _pocketLeft, _pocketRight })
-            {
-                pocket.AddToClassList("hands-gear-strip__slot--pocket");
-                pocket.EmptyIconUnderItem = true;
-            }
             _back = CreateGearSlot(GearSlot.Back, "Back", icons.Back, GearWellSize);
 
             VisualElement gear = new();

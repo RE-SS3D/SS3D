@@ -610,6 +610,12 @@ namespace SS3D.Systems.Roles
                 return false;
             }
 
+            // The pockets empty onto the floor as the old jumpsuit goes (DependentSlots): what they held goes back under the new one.
+            List<(AttachedContainer Pocket, Item Item)> pocketed = inventory.Containers
+                .Where(container => container.ContainerType == ContainerType.Pocket)
+                .SelectMany(pocket => pocket.Items.Select(item => (pocket, item)))
+                .ToList();
+
             Dictionary<ContainerType, AttachedContainer> outfit = new();
             foreach (KeyValuePair<ContainerType, AttachedContainer> slot in WornContainers(inventory))
             {
@@ -621,6 +627,14 @@ namespace SS3D.Systems.Roles
             }
 
             SpawnLoadoutEquipment(outfit, role.Loadout);
+            foreach ((AttachedContainer pocket, Item item) in pocketed)
+            {
+                if (item != null && item.Container == null)
+                {
+                    pocket.AddItem(item);
+                }
+            }
+
             inventory.TriggerInventorySetup();
             return true;
         }

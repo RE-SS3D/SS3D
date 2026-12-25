@@ -7,7 +7,7 @@
  * Storage panels, from the UI bible's storage specimen and gameplay card (Documents/plans/assets/ui-bible/components.css,
  * "Storage panel"; gameplay/skin.css and layout.css, "Storage"). The panel hugs its grid: the specimen's see-through fill
  * and darker edge, cells 48 px and 2 px apart, an empty cell its outline alone, an occupied one its fill on. In compact
- * mode, the default, that is all; off, one 22 px line on top carries the container's icon, name, weight bar and ×. A
+ * mode, the default, that is all; off, one 22 px line on top carries the container's icon, name, weight and ×. A
  * tether points at the slot the panel came from (StoragePanelTether). StoragePanelLayout sets left and top.
  * The ss3d tokens stay imported for InventorySlot.uss, which this root also carries.
  */
@@ -27,7 +27,7 @@
     --tether-color: var(--ui-panel-edge);
 }
 
-/* ── The header: icon, name, weight bar, × ── */
+/* ── The header: icon, name, weight, × ── */
 .storage-panel__header {
     flex-direction: row;
     align-items: center;
@@ -73,72 +73,41 @@
     -unity-text-generator: standard;
 }
 
-/* The bar takes what the name leaves; pointed at, the numbers show in its place. */
-.storage-panel__weight-track {
+/* The weight in numbers, at the right of what the name leaves (owner, 2026-12-25). */
+.storage-panel__weight {
     flex-grow: 1;
     flex-shrink: 1;
     flex-basis: 0;
     min-width: 76px;
     height: 16px;
     margin-right: 8px;
-    justify-content: center;
-}
-
-/* The light 5 px line. Its fill has its own corners: never border-radius with overflow: hidden on one element. */
-.storage-panel__weight-line {
-    height: 5px;
     flex-direction: row;
-    border-radius: 2.5px;
-    background-color: var(--ui-cell-edge);
-    transition-property: opacity;
-    transition-duration: 0.09s;
+    align-items: center;
+    justify-content: flex-end;
 }
 
-.storage-panel__weight-fill {
-    height: 100%;
-    border-top-left-radius: 2.5px;
-    border-bottom-left-radius: 2.5px;
-    background-color: var(--ui-info);
-}
-
-.storage-panel__weight-fill--full {
-    border-top-right-radius: 2.5px;
-    border-bottom-right-radius: 2.5px;
-}
-
-.storage-panel__weight-fill--warning {
-    background-color: var(--ui-warn);
-}
-
-.storage-panel__weight-fill--danger {
-    background-color: var(--ui-danger);
-}
-
-.storage-panel__weight-value {
-    position: absolute;
-    left: 0;
-    top: 0;
-    right: 0;
-    bottom: 0;
+.storage-panel__weight-value,
+.storage-panel__weight-capacity {
     margin: 0;
     padding: 0;
     font-size: 10px;
     color: var(--ui-text);
     white-space: nowrap;
-    -unity-text-align: middle-center;
     -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/KodeMonoSDF.asset");
     -unity-text-generator: standard;
-    opacity: 0;
-    transition-property: opacity;
-    transition-duration: 0.09s;
 }
 
-.storage-panel__weight-track:hover .storage-panel__weight-value {
-    opacity: 1;
+/* What is carried, coloured by how full the container is; the capacity stays plain. */
+.storage-panel__weight-value {
+    color: var(--ui-info);
 }
 
-.storage-panel__weight-track:hover .storage-panel__weight-line {
-    opacity: 0;
+.storage-panel__weight-value--warning {
+    color: var(--ui-warn);
+}
+
+.storage-panel__weight-value--danger {
+    color: var(--ui-danger);
 }
 
 .storage-panel__close {

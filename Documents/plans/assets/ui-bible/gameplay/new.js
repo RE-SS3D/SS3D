@@ -1303,7 +1303,7 @@
             s('nested', 'a box in the backpack', [BACK],
                 [pack([TOOLBOX, 'open'], [706, OVER, X.back]), panel('Toolbox', 4, [CROWBAR, STEEL, ...none(6)], '3.2 / 10 KG', 32, [706, 286, 734, 262])],
                 'A box opened from inside a panel stacks above that whole panel, its tether reaching down to the box’s cell. The corner mark of an item that holds things is the same bare icon as on the strip, lit while its panel is open.'),
-            s('weight', 'weight, hovered', [BACK], [pack(null, [706, OVER, X.back], { point: true, compact: false })],
+            s('weight', 'weight', [BACK], [pack(null, [706, OVER, X.back], { compact: false })],
                 'With compact mode off: the bar is enough at a glance; pointing at it shows the numbers in its place.'),
             s('full', 'compact mode off', [BELT, BACK],
                 [panel('Belt', 5, TOOLS, '1.8 / 6 KG', 30, [444, OVER, X.belt], { compact: false }), pack(null, [706, OVER, X.back], { compact: false })],

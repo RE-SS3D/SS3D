@@ -247,7 +247,8 @@ namespace SS3D.Systems.Firefighting
                 return;
 
             Vector3 forward = _holder.transform.forward;
-            float wanted = Time.time - _sprayedAt < SprayAimSeconds
+            // Aimed, the body faces the cursor, so ahead is where it points.
+            float wanted = !_extinguisher.Aimed && Time.time - _sprayedAt < SprayAimSeconds
                 ? Mathf.Clamp(Vector3.SignedAngle(forward, _sprayDirection, Vector3.up), -MaxAim, MaxAim)
                 : 0f;
             _aim = Mathf.SmoothDamp(_aim, wanted, ref _aimSpeed, AimSeconds);
