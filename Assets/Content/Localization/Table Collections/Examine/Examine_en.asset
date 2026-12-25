@@ -7079,6 +7079,31 @@ MonoBehaviour:
       yet.
     m_Metadata:
       m_Items: []
+  - m_Id: 314118340169932800
+    m_Localized: Plasma Sheet
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314118340186710016
+    m_Localized: Solid plasma pressed into a sheet. Portable generators burn it for
+      power.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314118603391868929
+    m_Localized: 'Plasma sheets loaded: {0}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314118603391868930
+    m_Localized: It's <k=good>running</k>, set to {0} kW.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314118603391868931
+    m_Localized: It isn't running.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314147437021470728
+    m_Localized: It's <k=danger>overheating</k>.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

@@ -1,7 +1,12 @@
 /* The supermatter monitor, from the UI bible's approved card (#gameplay/reactor, gameplay/new.css n-sm-*). */
 
-.diegetic-device-shell--supermatter {
-    width: 880px;
+/* The window: what is this device's own in the shared frame (Components/DiegeticDeviceShell.uss). */
+.diegetic-device-shell.diegetic-device-shell--supermatter {
+    width: 856px;
+}
+
+.diegetic-device-shell--supermatter .diegetic-device-shell__model-group {
+    background-image: url("project://database/Assets/Art/Icons/External/lorc/crystal-cluster.svg");
 }
 
 .sm-title-row {

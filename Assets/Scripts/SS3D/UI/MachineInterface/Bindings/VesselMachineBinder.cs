@@ -44,7 +44,6 @@ namespace SS3D.UI.MachineInterface.Bindings
             if (_shell != null)
             {
                 _shell.CloseClicked += HandleClose;
-                _shell.UnpoweredText = "No power";
             }
 
             if (_takeOut != null)

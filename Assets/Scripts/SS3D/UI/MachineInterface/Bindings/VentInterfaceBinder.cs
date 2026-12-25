@@ -49,6 +49,10 @@ namespace SS3D.UI.MachineInterface.Bindings
             if (_shell != null)
             {
                 _shell.CloseClicked += HandleCloseRequested;
+                if (_connectionRow != null)
+                {
+                    _shell.AddToHeader(_connectionRow);
+                }
             }
 
             if (_idReader != null)

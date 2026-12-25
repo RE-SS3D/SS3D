@@ -15,10 +15,9 @@
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Templates/ChemMachines.uss" />
 
     <ss3d:DiegeticDeviceShell name="device-shell"
-        class="dispenser-interface chemmaster-interface"
+        class="device-cat--medical dispenser-interface chemmaster-interface"
         model-label="CM-3000 · ChemMaster"
-        power-ok="true"
-        style="align-self: center; margin-top: 24px;">
+        power-ok="true">
         <ui:VisualElement class="dispenser-titlerow">
             <ss3d:DeviceIdentityBlock name="identity" title="ChemMaster" subtitle="ChemMaster" />
             <ss3d:GlanceableStatusChip name="status-chip" />

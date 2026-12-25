@@ -6,7 +6,8 @@ using UnityEngine;
 namespace SS3D.Systems.Electricity
 {
     /// <summary>
-    /// A fuel generator's map setup (owner hand test, 2026-12-13: whether a PACMAN is on): it can start a round running.
+    /// A fuel generator's map setup (owner hand test, 2026-12-13: whether a PACMAN is on): it can start a round running,
+    /// at a power level and with its fuel. A map that says nothing about fuel gets /tg/'s 15 sheets.
     /// Turning it on through the Settings panel needs it bolted down, as the switch on the machine does
     /// (<see cref="MayTurnOn"/>); a map load doesn't ask, because the floor bolts may restore after it.
     /// </summary>
@@ -16,17 +17,28 @@ namespace SS3D.Systems.Electricity
 
         public string SetupTitle => "Generator";
 
-        public object DescribeSetup() => new GeneratorSetup { on = _enabled.Value };
+        public object DescribeSetup() => Current();
 
         public bool ShowsSetupField(string field) => true;
 
         public void ApplyEditedSetup(object setup)
         {
-            if (setup is GeneratorSetup generator && (!generator.on || MayTurnOn))
+            if (setup is not GeneratorSetup generator)
+                return;
+
+            ApplyFuel(generator);
+            if (!generator.on || MayTurnOn)
                 SetOn(generator.on);
         }
 
-        public string CaptureSetup() => _enabled.Value ? JsonUtility.ToJson(new GeneratorSetup { on = true }) : null;
+        public string CaptureSetup()
+        {
+            GeneratorSetup current = Current();
+            GeneratorSetup defaults = new();
+            return current.on == defaults.on && current.powerLevel == defaults.powerLevel && current.sheets == defaults.sheets
+                ? null
+                : JsonUtility.ToJson(current);
+        }
 
         public void RestoreSetup(string json)
         {
@@ -34,7 +46,16 @@ namespace SS3D.Systems.Electricity
             if (!string.IsNullOrEmpty(json))
                 JsonUtility.FromJsonOverwrite(json, setup);
 
+            ApplyFuel(setup);
             SetOn(setup.on);
+        }
+
+        private GeneratorSetup Current() => new() { on = _enabled.Value, powerLevel = PowerLevel, sheets = Sheets };
+
+        private void ApplyFuel(GeneratorSetup setup)
+        {
+            ServerSetLevel(setup.powerLevel);
+            ServerSetSheets(setup.sheets);
         }
 
         // Through the machine's own switch, so its sound, lights and output follow as when someone flips it.
@@ -49,6 +70,12 @@ namespace SS3D.Systems.Electricity
         {
             [SetupField("On")]
             public bool on;
+
+            [SetupField("Power level", Min = GeneratorRules.MinLevel, Max = GeneratorRules.MaxSafeLevel, Step = 1)]
+            public int powerLevel = GeneratorRules.MinLevel;
+
+            [SetupField("Fuel", Min = 0, Max = GeneratorRules.MaxSheets, Step = 5, Unit = "sheets")]
+            public int sheets = GeneratorRules.MappedSheets;
         }
     }
 }

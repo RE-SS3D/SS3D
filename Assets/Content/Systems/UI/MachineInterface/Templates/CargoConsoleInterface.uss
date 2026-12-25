@@ -1,8 +1,13 @@
-/* Supply ordering console: a station machine, so it keeps the diegetic chassis and shares the diegetic/ss3d tokens
-   (no syndicate recolour like the uplink). */
+/* Supply ordering console. */
 
+/* The window: what is this device's own in the shared frame (Components/DiegeticDeviceShell.uss). */
 .diegetic-device-shell.cargo-interface {
-    width: 860px;
+    width: 836px;
+    padding-top: 6px;
+}
+
+.cargo-interface .diegetic-device-shell__model-group {
+    background-image: url("project://database/Assets/Art/Icons/External/delapouite/cargo-crate.svg");
 }
 
 .cargo__colhead {

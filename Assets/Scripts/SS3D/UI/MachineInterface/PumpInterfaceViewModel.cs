@@ -22,7 +22,7 @@ namespace SS3D.UI.MachineInterface
 
         public string Subtitle { get; set; } = "Pipe Pump";
 
-        public string ConnectionStatus { get; set; } = "WIRED · PIPE NET · PORT P1";
+        public string ConnectionStatus { get; set; } = MachineStatusLine.PipeNet;
 
         public string FooterText { get; set; } = "SS3D Atmospherics — Pump Unit Model PMP-22";
 

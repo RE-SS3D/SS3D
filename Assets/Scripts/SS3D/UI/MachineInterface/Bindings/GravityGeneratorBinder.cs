@@ -21,13 +21,6 @@ namespace SS3D.UI.MachineInterface.Bindings
 
         private const string HiddenClass = "gravity-hidden";
 
-        private static readonly (StatusTone Tone, string Suffix)[] Tones =
-        {
-            (StatusTone.Success, "ok"),
-            (StatusTone.Warning, "warn"),
-            (StatusTone.Danger, "danger"),
-        };
-
         private static readonly (GravityChargeModeIcon Icon, string Suffix)[] ModeIcons =
         {
             (GravityChargeModeIcon.Full, "full"),
@@ -113,7 +106,7 @@ namespace SS3D.UI.MachineInterface.Bindings
                 _chargeValue.text = model.ChargePercent.ToString();
             }
 
-            SetTone(_chargeMode, "gravity-tag--", model.ChargeModeTone);
+            StatusToneClasses.Set(_chargeMode, "gravity-tag--", model.ChargeModeTone);
             if (_chargeModeIcon != null)
             {
                 foreach ((GravityChargeModeIcon icon, string suffix) in ModeIcons)
@@ -127,7 +120,7 @@ namespace SS3D.UI.MachineInterface.Bindings
                 _chargeModeText.text = model.ChargeModeText;
             }
 
-            SetTone(_chargeBar, "gravity-bar--", model.ChargeTone);
+            StatusToneClasses.Set(_chargeBar, "gravity-bar--", model.ChargeTone);
             if (_chargeFill != null)
             {
                 _chargeFill.style.width = Length.Percent(model.ChargePercent);
@@ -159,19 +152,6 @@ namespace SS3D.UI.MachineInterface.Bindings
             if (_power != null)
             {
                 _power.ValueChanged -= HandlePowerChanged;
-            }
-        }
-
-        private static void SetTone(VisualElement element, string prefix, StatusTone tone)
-        {
-            if (element == null)
-            {
-                return;
-            }
-
-            foreach ((StatusTone each, string suffix) in Tones)
-            {
-                element.EnableInClassList(prefix + suffix, each == tone);
             }
         }
 

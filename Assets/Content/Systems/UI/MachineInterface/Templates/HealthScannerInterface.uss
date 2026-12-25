@@ -1,5 +1,14 @@
 /* VSU-5R vitals screen, laid out after the "Vitals Scan Result Spec" design page. */
 
+/* The window: what is this device's own in the shared frame (Components/DiegeticDeviceShell.uss). */
+.diegetic-device-shell.diegetic-device-shell--health-scanner {
+    width: 836px;
+}
+
+.diegetic-device-shell--health-scanner .diegetic-device-shell__model-group {
+    background-image: url("project://database/Assets/Art/Icons/External/delapouite/heart-beats.svg");
+}
+
 .health-scan-header {
     margin-bottom: 8px;
 }

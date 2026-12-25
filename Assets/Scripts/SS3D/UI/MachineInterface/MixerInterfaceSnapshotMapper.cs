@@ -15,7 +15,7 @@ namespace SS3D.UI.MachineInterface
                 ModelLabel = snapshot.ModelLabel,
                 DeviceTitle = snapshot.DeviceTitle,
                 Subtitle = snapshot.Subtitle,
-                ChassisPowerOk = snapshot.PowerOk && scenario != MixerScenario.Stopped,
+                ChassisPowerOk = snapshot.PowerOk,
                 Powered = snapshot.Powered,
                 AccessGranted = snapshot.AccessGranted,
                 AccessScanning = snapshot.AccessScanning,

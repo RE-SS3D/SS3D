@@ -1,4 +1,5 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:ss3d="SS3D.UI.MachineInterface.Components" editor-extension-mode="False">
+    <ui:Style src="project://database/Assets/Content/Systems/UI/Tokens/ui-tokens.uss" />
     <ui:Style src="project://database/Assets/Content/Systems/UI/Tokens/ss3d-tokens.uss" />
     <ui:Style src="project://database/Assets/Content/Systems/UI/Tokens/ss3d-typography.uss" />
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Tokens/diegetic-tokens.uss" />
@@ -10,10 +11,9 @@
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Templates/CargoConsoleInterface.uss" />
 
     <ss3d:DiegeticDeviceShell name="device-shell"
-        class="cargo-interface"
+        class="device-cat--cargo cargo-interface"
         model-label="NT-SUP · supply requisitions"
-        power-ok="true"
-        style="align-self: center; margin-top: 24px;">
+        power-ok="true">
 
         <ui:Label name="power-notice" class="cargo__power-notice font-arcade" text="NO POWER · ORDERING DISABLED" />
 
