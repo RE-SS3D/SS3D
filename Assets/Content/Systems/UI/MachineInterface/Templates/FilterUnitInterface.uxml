@@ -22,7 +22,7 @@
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Templates/FilterUnitInterface.uss" />
 
     <ss3d:DiegeticDeviceShell name="device-shell"
-        class="diegetic-device-shell--filter"
+        class="device-cat--atmos diegetic-device-shell--filter"
         model-label="FLT-04 · gas filter unit"
         power-ok="true">
         <ss3d:ConnectionStatusRow name="connection-row"

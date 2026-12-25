@@ -64,7 +64,7 @@ UI Toolkit panels for station machines, networked via FishNet snapshots. Templat
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/DiegeticDeviceShell.uss" />
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Templates/MyDeviceInterface.uss" />
 
-    <ss3d:DiegeticDeviceShell name="device-shell" class="diegetic-device-shell--my-device" model-label="MD-1 · my device">
+    <ss3d:DiegeticDeviceShell name="device-shell" class="device-cat--atmos diegetic-device-shell--my-device" model-label="MD-1 · my device">
         <ss3d:ConnectionStatusRow name="connection-row" />
     </ss3d:DiegeticDeviceShell>
 </ui:UXML>
@@ -73,12 +73,14 @@ UI Toolkit panels for station machines, networked via FishNet snapshots. Templat
 ```css
 .diegetic-device-shell.diegetic-device-shell--my-device {
     width: 640px;
-    --device-color: var(--ui-cat-atmos);
-    --device-icon: url("project://database/Assets/Art/Icons/External/delapouite/valve.svg");
+}
+
+.diegetic-device-shell--my-device .diegetic-device-shell__model-group {
+    background-image: url("project://database/Assets/Art/Icons/External/delapouite/valve.svg");
 }
 ```
 
-Sheets for the parts it uses inside the screen go between the two. The colour and icon come from the bible's `SHELLS` (`ui-bible/gameplay/dress.js`); left out, they are its defaults, the access colour and a chip. Don't draw a frame in a device's sheet or borrow another device's sheet for it. The binder moves a `ConnectionStatusRow` into the header with `AddToHeader`, and sets `PowerOk`. The frame rounds the screen's corners inside the bezel, and lets the scroll view do the clipping, because a rounded element that clips costs a mask; a layer that fills the screen to its edges (the SMES's start-up, the PDA's bars) rounds its own background. The frame sets no font or spacing inside the screen, so a panel that isn't redrawn yet looks as it did. `DeviceFrameTests` checks every layout in the catalog.
+Sheets for the parts it uses inside the screen go between the two. The colour is a category's class (`Tokens/device-categories.uss`), and it and the icon come from the bible's `SHELLS` (`ui-bible/gameplay/dress.js`); left out, they are its defaults, the access colour and a chip. Don't draw a frame in a device's sheet or borrow another device's sheet for it. The binder moves a `ConnectionStatusRow` into the header with `AddToHeader`, and sets `PowerOk`. The frame rounds the screen's corners inside the bezel, and lets the scroll view do the clipping, because a rounded element that clips costs a mask; a layer that fills the screen to its edges (the SMES's start-up, the PDA's bars) rounds its own background. The frame sets no font or spacing inside the screen, so a panel that isn't redrawn yet looks as it did. `DeviceFrameTests` checks every layout in the catalog.
 
 **Who may press:** a panel keeps its viewers wherever they go, so check `MachineInterfaceOperatorResolver.TryResolveOperator` (selected hand able to act, so not stunned or staggered, and in reach; not inside anything) on each press, and close whoever fails it in `OnInterfaceTick`, as the gravity generator does. A press that needs no hand should also pass `ViewerBypassesLocks`, so Admin Interact works it. A device that is carried asks `TryResolveHand` and adds its own rule, as the PDA does. Older panels keep their own copies (TECH_DEBT §1.39).
 

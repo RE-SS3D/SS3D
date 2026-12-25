@@ -19,7 +19,7 @@
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Templates/VendingMachineInterface.uss" />
 
     <ss3d:DiegeticDeviceShell name="device-shell"
-        class="vending-interface"
+        class="device-cat--trade vending-interface"
         model-label="VND-7"
         power-ok="true">
         <!-- The binder moves the connection row into the chassis header. -->

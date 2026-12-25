@@ -3,8 +3,10 @@
 /* The window: what is this device's own in the shared frame (Components/DiegeticDeviceShell.uss). */
 .diegetic-device-shell.diegetic-device-shell--health-scanner {
     width: 836px;
-    --device-color: var(--ui-cat-medical);
-    --device-icon: url("project://database/Assets/Art/Icons/External/delapouite/heart-beats.svg");
+}
+
+.diegetic-device-shell--health-scanner .diegetic-device-shell__model-group {
+    background-image: url("project://database/Assets/Art/Icons/External/delapouite/heart-beats.svg");
 }
 
 .health-scan-header {

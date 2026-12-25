@@ -2,12 +2,12 @@
  * The chemical heater's and the ChemMaster's own parts (UI bible "Chemical heater", "ChemMaster"). They wear the reagent
  * dispenser's sheet (.dispenser-interface); only what it has no part for is here.
  */
-.heater-interface.diegetic-device-shell {
-    --device-icon: url("project://database/Assets/Art/Icons/External/lorc/thermometer-scale.svg");
+.heater-interface .diegetic-device-shell__model-group {
+    background-image: url("project://database/Assets/Art/Icons/External/lorc/thermometer-scale.svg");
 }
 
-.chemmaster-interface.diegetic-device-shell {
-    --device-icon: url("project://database/Assets/Art/Icons/External/delapouite/medicine-pills.svg");
+.chemmaster-interface .diegetic-device-shell__model-group {
+    background-image: url("project://database/Assets/Art/Icons/External/delapouite/medicine-pills.svg");
 }
 
 .dispenser-interface .dispenser-icon--thermo-title {

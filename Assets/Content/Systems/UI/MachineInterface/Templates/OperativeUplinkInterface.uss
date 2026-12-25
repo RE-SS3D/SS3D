@@ -3,8 +3,10 @@
 /* The window: what is this device's own in the shared frame (Components/DiegeticDeviceShell.uss). */
 .diegetic-device-shell.uplink-interface {
     width: 936px;
-    --device-color: var(--ui-danger);
-    --device-icon: url("project://database/Assets/Art/Icons/External/sbed/death-skull.svg");
+}
+
+.uplink-interface .diegetic-device-shell__model-group {
+    background-image: url("project://database/Assets/Art/Icons/External/sbed/death-skull.svg");
 }
 
 .uplink__colhead {

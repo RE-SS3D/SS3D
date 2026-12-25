@@ -24,8 +24,10 @@
 /* ── The window: what is this device's own in the shared frame (Components/DiegeticDeviceShell.uss) ── */
 .gravity-interface.diegetic-device-shell {
     width: 520px;
-    --device-color: var(--ui-cat-power);
-    --device-icon: url("project://database/Assets/Art/Icons/External/delapouite/moon-orbit.svg");
+}
+
+.gravity-interface .diegetic-device-shell__model-group {
+    background-image: url("project://database/Assets/Art/Icons/External/delapouite/moon-orbit.svg");
 }
 
 .gravity-interface .diegetic-device-shell__screen {

@@ -14,7 +14,7 @@
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Templates/OperativeUplinkInterface.uss" />
 
     <ss3d:DiegeticDeviceShell name="device-shell"
-        class="uplink-interface"
+        class="device-cat--danger uplink-interface"
         model-label="SYN-UL · encrypted telecrystal uplink"
         power-ok="true">
 

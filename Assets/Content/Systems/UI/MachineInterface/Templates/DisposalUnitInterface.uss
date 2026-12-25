@@ -1,8 +1,10 @@
 /* The window: what is this device's own in the shared frame (Components/DiegeticDeviceShell.uss). */
 .diegetic-device-shell.diegetic-device-shell--disposal {
     width: 640px;
-    --device-color: var(--ui-dept-cargo);
-    --device-icon: url("project://database/Assets/Art/Icons/Heroicons/Outline/Trash.png");
+}
+
+.diegetic-device-shell--disposal .diegetic-device-shell__model-group {
+    background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Trash.png");
 }
 
 #identity,

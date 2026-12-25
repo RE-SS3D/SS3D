@@ -5,8 +5,9 @@
  */
 
 /* ── The window: what is this device's own in the shared frame (MachineInterface/Components/DiegeticDeviceShell.uss) ── */
-.diegetic-device-shell.diegetic-device-shell--computer { width: 788px; --device-icon: url("project://database/Assets/Art/Icons/Heroicons/Outline/DeviceMobile.png"); }
-.diegetic-device-shell.diegetic-device-shell--computer.diegetic-device-shell--desktop { --device-icon: url("project://database/Assets/Art/Icons/Heroicons/Outline/DesktopComputer.png"); }
+.diegetic-device-shell.diegetic-device-shell--computer { width: 788px; }
+.diegetic-device-shell--computer .diegetic-device-shell__model-group { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/DeviceMobile.png"); }
+.diegetic-device-shell--computer.diegetic-device-shell--desktop .diegetic-device-shell__model-group { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/DesktopComputer.png"); }
 .diegetic-device-shell--computer .diegetic-device-shell__screen { padding: 0; background-color: var(--pda-outline); }
 .diegetic-device-shell--computer .diegetic-device-shell__screen-content { padding: 0; }
 

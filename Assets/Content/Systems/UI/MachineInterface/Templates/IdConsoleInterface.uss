@@ -3,8 +3,10 @@
 /* The window: what is this device's own in the shared frame (Components/DiegeticDeviceShell.uss). */
 .diegetic-device-shell.diegetic-device-shell--id-console {
     width: 640px;
-    --device-color: var(--ui-cat-access);
-    --device-icon: url("project://database/Assets/Art/Icons/Heroicons/Outline/Identification.png");
+}
+
+.diegetic-device-shell--id-console .diegetic-device-shell__model-group {
+    background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Identification.png");
 }
 
 .id-console__prompt {

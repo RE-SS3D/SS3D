@@ -12,7 +12,7 @@
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/WardTakahashi/WardTakahashi.uss" />
 
     <ss3d:DiegeticDeviceShell name="device-shell"
-        class="diegetic-device-shell--smes diegetic-device-shell--wt"
+        class="device-cat--power diegetic-device-shell--smes diegetic-device-shell--wt"
         model-label="SMES-02"
         power-ok="true">
         <!-- The binder moves the connection row into the chassis header. -->

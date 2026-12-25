@@ -44,6 +44,7 @@ namespace SS3D.Tests.EditMode
         [TestCase("Tokens/ss3d-typography.uss")]
         [TestCase("MachineInterface/Tokens/diegetic-tokens.uss")]
         [TestCase("MachineInterface/Tokens/diegetic-tones.uss")]
+        [TestCase("MachineInterface/Tokens/device-categories.uss")]
         [TestCase("MachineInterface/Components/StatusDot.uss")]
         [TestCase("MachineInterface/Components/ConnectionStatusRow.uss")]
         public void TheFramesSheet_BringsAllItNeeds(string part) => CollectionAssert.Contains(Sheets(Frame), "Assets/Content/Systems/UI/" + part);

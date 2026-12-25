@@ -11,7 +11,7 @@
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Templates/CargoConsoleInterface.uss" />
 
     <ss3d:DiegeticDeviceShell name="device-shell"
-        class="cargo-interface"
+        class="device-cat--cargo cargo-interface"
         model-label="NT-SUP · supply requisitions"
         power-ok="true">
 

@@ -21,8 +21,10 @@
 /* ── The window: what is this device's own in the shared frame (Components/DiegeticDeviceShell.uss) ── */
 .vending-interface.diegetic-device-shell {
     width: 500px;
-    --device-color: var(--ui-cat-trade);
-    --device-icon: url("project://database/Assets/Art/Icons/External/delapouite/shopping-cart.svg");
+}
+
+.vending-interface .diegetic-device-shell__model-group {
+    background-image: url("project://database/Assets/Art/Icons/External/delapouite/shopping-cart.svg");
 }
 
 /* Its header is quieter than the frame's: a dim name, plain and tighter chip text, and no room kept for "No power". */

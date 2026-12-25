@@ -15,7 +15,7 @@
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Templates/ChemMachines.uss" />
 
     <ss3d:DiegeticDeviceShell name="device-shell"
-        class="dispenser-interface heater-interface"
+        class="device-cat--medical dispenser-interface heater-interface"
         model-label="CH-2 · chemical heater"
         power-ok="true">
         <ui:VisualElement class="dispenser-titlerow">

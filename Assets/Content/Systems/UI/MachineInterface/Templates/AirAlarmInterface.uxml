@@ -25,7 +25,7 @@
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Templates/AirAlarmInterface.uss" />
 
     <ss3d:DiegeticDeviceShell name="device-shell"
-        class="diegetic-device-shell--air-alarm"
+        class="device-cat--atmos diegetic-device-shell--air-alarm"
         model-label="AA-07 · atmospheric alarm control unit"
         power-ok="true">
         <ss3d:ConnectionStatusRow name="connection-row"

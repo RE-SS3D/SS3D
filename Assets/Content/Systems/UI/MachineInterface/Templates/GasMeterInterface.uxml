@@ -19,7 +19,7 @@
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Templates/GasMeterInterface.uss" />
 
     <ss3d:DiegeticDeviceShell name="device-shell"
-        class="diegetic-device-shell--meter"
+        class="device-cat--atmos diegetic-device-shell--meter"
         model-label="GM-02 · pipe gas meter"
         power-ok="true">
         <ss3d:ConnectionStatusRow name="connection-row" status-text="NO LINE" />

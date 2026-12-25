@@ -15,7 +15,7 @@
 
     <!-- The UI bible's "Gravity generator" page (gameplay/new.js, define('gravity')), after /tg/'s GravityGenerator.jsx. -->
     <ss3d:DiegeticDeviceShell name="device-shell"
-        class="gravity-interface"
+        class="device-cat--power gravity-interface"
         model-label="GG-3 · gravity generator"
         power-ok="true">
         <ui:VisualElement class="gravity-titlerow">

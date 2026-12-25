@@ -21,7 +21,7 @@
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Templates/ScrubberUnitInterface.uss" />
 
     <ss3d:DiegeticDeviceShell name="device-shell"
-        class="diegetic-device-shell--scrubber"
+        class="device-cat--atmos diegetic-device-shell--scrubber"
         model-label="SCB-09 · atmospheric scrubber unit"
         power-ok="true">
         <ss3d:ConnectionStatusRow name="connection-row"

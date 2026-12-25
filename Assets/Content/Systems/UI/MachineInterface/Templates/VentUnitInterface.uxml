@@ -21,7 +21,7 @@
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Templates/VentUnitInterface.uss" />
 
     <ss3d:DiegeticDeviceShell name="device-shell"
-        class="diegetic-device-shell--vent"
+        class="device-cat--atmos diegetic-device-shell--vent"
         model-label="VT-14 · atmospheric vent unit"
         power-ok="true">
         <ss3d:ConnectionStatusRow name="connection-row"

@@ -1,8 +1,10 @@
 /* The window: what is this device's own in the shared frame (Components/DiegeticDeviceShell.uss). */
 .diegetic-device-shell.diegetic-device-shell--filter {
     width: 636px;
-    --device-color: var(--ui-cat-atmos);
-    --device-icon: url("project://database/Assets/Art/Icons/Heroicons/Outline/Filter.png");
+}
+
+.diegetic-device-shell--filter .diegetic-device-shell__model-group {
+    background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Filter.png");
 }
 
 #identity,

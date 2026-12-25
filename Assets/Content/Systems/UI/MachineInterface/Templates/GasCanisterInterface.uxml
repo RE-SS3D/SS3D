@@ -19,7 +19,7 @@
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Templates/GasCanisterInterface.uss" />
 
     <ss3d:DiegeticDeviceShell name="device-shell"
-        class="diegetic-device-shell--canister"
+        class="device-cat--atmos diegetic-device-shell--canister"
         model-label="PGC-90 · portable gas canister"
         power-ok="true">
         <ss3d:ConnectionStatusRow name="connection-row"

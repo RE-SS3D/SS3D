@@ -14,7 +14,7 @@
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Templates/ReagentDispenserInterface.uss" />
 
     <ss3d:DiegeticDeviceShell name="device-shell"
-        class="dispenser-interface"
+        class="device-cat--medical dispenser-interface"
         model-label="CD-2 · chemical dispenser"
         power-ok="true">
         <ui:VisualElement class="dispenser-titlerow">

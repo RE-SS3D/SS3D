@@ -16,7 +16,7 @@
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Templates/HealthScannerInterface.uss" />
 
     <ss3d:DiegeticDeviceShell name="device-shell"
-        class="diegetic-device-shell--health-scanner"
+        class="device-cat--medical diegetic-device-shell--health-scanner"
         model-label="VSU-5R · anatomical scan unit"
         power-ok="true"
         style="align-self: center; margin-top: 8px;">

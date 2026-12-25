@@ -3,19 +3,19 @@
 @import url("../../Tokens/ss3d-typography.uss");
 @import url("../Tokens/diegetic-tokens.uss");
 @import url("../Tokens/diegetic-tones.uss");
+@import url("../Tokens/device-categories.uss");
 @import url("StatusDot.uss");
 @import url("ConnectionStatusRow.uss");
 
 /*
  * A device's window, as the UI bible frames it: the coloured top edge, the icon and name, the connection chip, the lit
- * power symbol, the bezel. Any DiegeticDeviceShell wears it, and this sheet brings all it needs. A device's own sheet
- * sets what is its own on the shell, all three optional:
- *     .diegetic-device-shell.my-device { width: 640px; --device-color: var(--ui-cat-atmos); --device-icon: url("…"); }
+ * power symbol, the bezel. Any DiegeticDeviceShell wears it, and this sheet brings all it needs. A device adds a
+ * category's class for its colour (Tokens/device-categories.uss), and its own sheet sets its width and icon:
+ *     .diegetic-device-shell.my-device { width: 640px; }
+ *     .my-device .diegetic-device-shell__model-group { background-image: url("…"); }
  * The frame stops at the screen: a panel brings its own fonts and spacing.
  */
 .diegetic-device-shell {
-    --device-color: var(--ui-cat-access);
-    --device-icon: url("project://database/Assets/Art/Icons/Heroicons/Outline/Chip.png");
     width: 664px;
     max-height: 100%;
     flex-shrink: 1;
@@ -61,7 +61,7 @@
     height: 20px;
     margin-right: 8px;
     padding-left: 24px;
-    background-image: var(--device-icon);
+    background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Chip.png");
     background-size: 18px 18px;
     background-position-x: left;
     background-position-y: center;

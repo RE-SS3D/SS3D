@@ -20,7 +20,7 @@
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Templates/PumpUnitInterface.uss" />
 
     <ss3d:DiegeticDeviceShell name="device-shell"
-        class="diegetic-device-shell--pump"
+        class="device-cat--atmos diegetic-device-shell--pump"
         model-label="PMP-22 · pipe pump unit"
         power-ok="true">
         <ss3d:ConnectionStatusRow name="connection-row"

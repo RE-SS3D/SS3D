@@ -16,7 +16,7 @@
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Templates/DisposalUnitInterface.uss" />
 
     <ss3d:DiegeticDeviceShell name="device-shell"
-        class="diegetic-device-shell--disposal"
+        class="device-cat--cargo diegetic-device-shell--disposal"
         model-label="DU-1 · pneumatic disposal unit"
         power-ok="true">
         <ss3d:DeviceIdentityBlock name="identity"

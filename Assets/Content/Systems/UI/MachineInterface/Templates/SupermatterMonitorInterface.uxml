@@ -16,7 +16,7 @@
 
     <!-- The UI bible's approved card: Documents/plans/assets/ui-bible, #gameplay/reactor. -->
     <ss3d:DiegeticDeviceShell name="device-shell"
-        class="diegetic-device-shell--supermatter"
+        class="device-cat--power diegetic-device-shell--supermatter"
         model-label="SM-1 · supermatter monitor"
         power-ok="true">
 
