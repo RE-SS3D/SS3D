@@ -46,10 +46,12 @@ namespace SS3D.Systems.Testing
 
         public void Write() => ShuttleGridAutomation.Write(FileOf(_label), _lines.ToString());
 
-        /// <summary>Server: three by three tiles of the station's, in the middle of the circle.</summary>
-        public static void LayFloor(Vector3 centre) => Lay(SubSystems.Get<TileSubSystem>().CurrentMap, Tile(centre), 1);
+        public static TileMap Station => SubSystems.Get<TileSubSystem>().TryGetMap(TileMapRegistry.StationId, out TileMap station) ? station : null;
 
-        public static void LiftFloor(Vector3 centre) => Lift(SubSystems.Get<TileSubSystem>().CurrentMap, Tile(centre), 1);
+        /// <summary>Server: three by three tiles of the station's, in the middle of the circle.</summary>
+        public static void LayFloor(Vector3 centre) => Lay(Station, Tile(centre), 1);
+
+        public static void LiftFloor(Vector3 centre) => Lift(Station, Tile(centre), 1);
 
         /// <summary>Server: plating and floor on every tile up to <paramref name="reach"/> from <paramref name="middle"/>, on that map.</summary>
         public static void Lay(TileMap map, Vector3 middle, int reach)

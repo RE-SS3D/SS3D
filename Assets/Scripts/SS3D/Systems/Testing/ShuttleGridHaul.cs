@@ -47,8 +47,8 @@ namespace SS3D.Systems.Testing
 
             ShuttleGridBystander.Lay(hull, TilesAboard(label), 1);
             Vector3 floor = ShuttleGridBystander.Tile(grid.Shown.PointToWorld(TilesAboard(label) + Beside));
-            ShuttleGridBystander.Lay(tiles.CurrentMap, floor, 1);
-            if (!tiles.CurrentMap.PlaceTileObject((TileObjectSo)tiles.GetAsset("Locker"), floor, Direction.North, true, false, false, out GameObject locker))
+            ShuttleGridBystander.Lay(ShuttleGridBystander.Station, floor, 1);
+            if (!ShuttleGridBystander.Station.PlaceTileObject((TileObjectSo)tiles.GetAsset("Locker"), floor, Direction.North, true, false, false, out GameObject locker))
             {
                 throw new InvalidOperationException("shuttle-grid: no locker beside the platform");
             }
