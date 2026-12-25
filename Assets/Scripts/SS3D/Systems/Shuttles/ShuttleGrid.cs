@@ -118,6 +118,9 @@ namespace SS3D.Systems.Shuttles
         public static ShuttleGrid Near(Vector3 world) =>
             TryGet((ushort)MapPoint.Near(world).Tile.MapId, out ShuttleGrid grid) ? grid : null;
 
+        /// <summary>What a spot at <paramref name="world"/> moves with; null for the station and space.</summary>
+        public static Transform GroundNear(Vector3 world) => Near(world) is { } grid ? grid.transform : null;
+
         public bool HasDeckUnder(Vector3 world)
         {
             Vector3 local = Shown.PointToLocal(world);

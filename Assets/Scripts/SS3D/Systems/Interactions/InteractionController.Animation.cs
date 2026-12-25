@@ -135,8 +135,7 @@ namespace SS3D.Systems.Interactions
         private bool ServerRunWithAnimation(IInteraction interaction, InteractionEvent interactionEvent, Action run)
         {
             int clip = ChooseInteractionClip(interaction, interactionEvent, out Vector3 targetPoint);
-            ShuttleGrid hull = ShuttleGrid.Near(interactionEvent.Point);
-            return ServerRunHandAction(clip, targetPoint, new GroundedHit(interactionEvent, hull != null ? hull.transform : null)
+            return ServerRunHandAction(clip, targetPoint, new GroundedHit(interactionEvent, ShuttleGrid.GroundNear(interactionEvent.Point))
                 .Following(interactionEvent, () => interaction.CanInteract(interactionEvent) && TryValidateGameplayGates(interaction, interactionEvent)), run);
         }
 
