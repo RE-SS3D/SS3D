@@ -281,10 +281,8 @@ namespace SS3D.Systems.Entities.Humanoid
             input.Flags |= BodyMoveFlags.Walks | (!floating && OwnerHasNoFloor() ? BodyMoveFlags.NoGravity : BodyMoveFlags.None);
             if (base.IsRunning)
             {
-                input.Flags |= BodyMoveFlags.Run;
+                input.Flags |= BodyMoveFlags.Run | (RunKeyHeld ? BodyMoveFlags.Brake : BodyMoveFlags.None);
             }
-
-            input.Flags |= RunKeyHeld ? BodyMoveFlags.Brake : BodyMoveFlags.None;
 
             if (FacesAim)
             {
@@ -357,7 +355,8 @@ namespace SS3D.Systems.Entities.Humanoid
                 TakePushes(input, state.ContainsReplayed(), deltaTime);
                 if (SeatedStep.Spins(gameObject, ref _move.SeatSpin) && !input.Has(BodyMoveFlags.Halt))
                 {
-                    SpinStep(input, sideEffects, deltaTime);
+                    SeatedStep.TakeSpin(transform, input, ref _move, deltaTime);
+                    if (sideEffects) ShowStanding();
                 }
                 else if (input.Has(BodyMoveFlags.Halt))
                 {
@@ -565,16 +564,6 @@ namespace SS3D.Systems.Entities.Humanoid
             // moved, see MovedShare).
             PublishLocomotionVelocity(TargetMovement, TargetMovement.magnitude);
             return sprint;
-        }
-
-        /// <summary>Seated in a fixed seat: the body stays put and spins (<see cref="SeatedStep.SpinYaw"/>); the seat follows.</summary>
-        private void SpinStep(in BodyMoveReplicate input, bool sideEffects, float deltaTime)
-        {
-            transform.rotation = Quaternion.Euler(0f, SeatedStep.SpinYaw(input, transform.eulerAngles.y, ref _move.SeatSpin, deltaTime), 0f);
-            _move.Rotation = transform.rotation;
-            _move.Position = transform.position;
-            _move.Movement = Vector3.zero;
-            if (sideEffects) ShowStanding();
         }
 
         /// <summary>The owner's body walks nowhere this step, whatever carries it.</summary>
