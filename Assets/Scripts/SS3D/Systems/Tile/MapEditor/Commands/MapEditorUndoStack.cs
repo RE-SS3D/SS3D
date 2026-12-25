@@ -38,6 +38,9 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
         public int UndoDepth => _undo.Count;
         public int RedoDepth => _redo.Count;
 
+        /// <summary>Why the last redo did nothing though it was the actor's own (<see cref="IMayBeRefused"/>); null otherwise.</summary>
+        public string RedoRefusal { get; private set; }
+
         public void Push(IMapEditorCommand command, int owner = AnyOwner)
         {
             _undo.Push(new Entry { Command = command, Before = _revision, After = ++_nextRevision, Owner = owner });
@@ -82,8 +85,10 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
             return true;
         }
 
+        /// <summary>Redoes the newest undone edit, under the same rule. One the map refuses now stays the next to redo.</summary>
         public bool TryRedo(MapEditorCommandContext ctx, int actor = AnyOwner)
         {
+            RedoRefusal = null;
             if (_redo.Count == 0)
                 return false;
 
@@ -92,6 +97,10 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
                 return false;
 
             entry.Command.Apply(ctx);
+            RedoRefusal = (entry.Command as IMayBeRefused)?.Refusal;
+            if (RedoRefusal != null)
+                return false;
+
             _redo.Pop();
             _revision = entry.After;
             _undo.Push(entry);

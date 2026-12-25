@@ -23,6 +23,7 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
 
         public int UndoDepth => _undoStack.UndoDepth;
         public int RedoDepth => _undoStack.RedoDepth;
+        public string RedoRefusal => _undoStack.RedoRefusal;
 
         public MapEditorPlacementMode PlacementMode
         {

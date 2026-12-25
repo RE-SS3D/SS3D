@@ -16,6 +16,7 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
         public const int Corners = 4;
 
         private const int CapShift = 16;
+        private const int DoorCapShift = 24;
 
         /// <summary>
         /// The quarter for <paramref name="corner"/>. <paramref name="connections"/> has a bit per <see cref="Direction"/>
@@ -85,6 +86,14 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
         /// <summary><paramref name="shape"/> with <paramref name="corner"/>'s caps set.</summary>
         public static uint WithCaps(uint shape, int corner, bool east, bool north) =>
             shape | (east ? 1u << (CapShift + (2 * corner)) : 0u) | (north ? 1u << (CapShift + (2 * corner) + 1) : 0u);
+
+        /// <summary><paramref name="shape"/> with <paramref name="corner"/>'s caps marked as standing at a door (<see cref="DualGridWallKit.HasDoorCaps"/>).</summary>
+        public static uint WithDoorCaps(uint shape, int corner, bool east, bool north) =>
+            shape | (east ? 1u << (DoorCapShift + (2 * corner)) : 0u) | (north ? 1u << (DoorCapShift + (2 * corner) + 1) : 0u);
+
+        public static bool IsDoorCapEast(uint shape, int corner) => (shape & (1u << (DoorCapShift + (2 * corner)))) != 0;
+
+        public static bool IsDoorCapNorth(uint shape, int corner) => (shape & (1u << (DoorCapShift + (2 * corner) + 1))) != 0;
 
         public static DualGridQuarter At(uint shape, int corner) => (DualGridQuarter)((shape >> (4 * corner)) & 0xF);
 

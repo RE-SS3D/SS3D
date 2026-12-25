@@ -90,29 +90,10 @@ namespace SS3D.Systems.StructuralDamage
         {
             return so != null && !so.indestructible && (IsSupportedTable(so) || IsDamageableFurniture(so)
                 || so.layer == TileLayer.Firelock
+                || so.layer == TileLayer.GlassPane
                 || so.layer == TileLayer.Disposal
                 || (so.layer == TileLayer.Turf
                     && (so.genericType == TileObjectGenericType.Wall || so.genericType == TileObjectGenericType.Door)));
-        }
-
-        /// <summary>Direct-hit lookup prefers structural turf, then furniture; floors use the deferred blast-floor path.</summary>
-        public static bool TryGetTarget(ITileQueryService query, TileCoord coord, out PlacedTileObject placed)
-        {
-            placed = null;
-            if (query == null)
-                return false;
-
-            if (query.TryGetOccupant(coord, TileLayer.Turf, Direction.North, out ITileOccupant turf)
-                && turf is PlacedTileObject structure && IsStructural(structure))
-                placed = structure;
-            else if (query.TryGetOccupant(coord, TileLayer.FurnitureBase, Direction.North, out ITileOccupant furniture)
-                && furniture is PlacedTileObject table && IsStructural(table))
-                placed = table;
-            else if (query.TryGetOccupant(coord, TileLayer.FurnitureTop, Direction.North, out ITileOccupant top)
-                && top is PlacedTileObject machine && IsStructural(machine))
-                placed = machine;
-
-            return placed != null;
         }
 
         public static bool IsBlastFloor(TileObjectSo so) => so != null && !so.indestructible
@@ -145,6 +126,8 @@ namespace SS3D.Systems.StructuralDamage
                 return DefaultPlenumMaxIntegrity;
             if (tileObjectSo.layer == TileLayer.Disposal)
                 return DefaultDisposalPipeMaxIntegrity;
+            if (tileObjectSo.layer == TileLayer.GlassPane)
+                return tileObjectSo.reinforced ? DefaultReinforcedWindowMaxIntegrity : DefaultWindowMaxIntegrity;
             if (IsPipeOrCable(tileObjectSo.layer))
                 return DefaultPipeMaxIntegrity;
             if (IsWallMount(tileObjectSo.layer))
@@ -219,6 +202,9 @@ namespace SS3D.Systems.StructuralDamage
 
             if (so.layer == TileLayer.Disposal)
                 return Steel;
+
+            if (so.layer == TileLayer.GlassPane)
+                return so.reinforced ? GlassReinforced : Glass;
 
             if (so.layer == TileLayer.Turf)
             {

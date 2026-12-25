@@ -18,6 +18,7 @@ MonoBehaviour:
   _dropper: {fileID: 7388822144124034973, guid: 0361fa8008af97efda6b235183fa27cf, type: 3}
   _delete: {fileID: 7388822144124034973, guid: fb7bf1b35d17501369f394a9e8e11a13, type: 3}
   _room: {fileID: 7388822144124034973, guid: b6fbfc39a19b4c25a176f1f570a87861, type: 3}
+  _templates: {fileID: 7388822144124034973, guid: 36fc0ce6a7108e7f69069e41938b2907, type: 3}
   _undo: {fileID: 7388822144124034973, guid: a45f5c7feb9b45ded88943e3be4a8570, type: 3}
   _redo: {fileID: 7388822144124034973, guid: 0cfedd0cd24e8ff3da627f0238092bc2, type: 3}
   _saveMap: {fileID: 7388822144124034973, guid: 0486df65a6468d60cab443aec846983b, type: 3}
@@ -74,6 +75,34 @@ MonoBehaviour:
     Image: {fileID: 7388822144124034973, guid: 2c72e5b424ac4d0a99b75fc8064aa2af, type: 3}
   - Path: Assets/Art/Icons/External/lorc/fluffy-cloud.svg
     Image: {fileID: 7388822144124034973, guid: f33e6409d4da6ce878957eafa6038372, type: 3}
+  - Path: Assets/Art/Icons/External/delapouite/captain-hat-profile.svg
+    Image: {fileID: 7388822144124034973, guid: d13f50171000f7197875b2e054234dad, type: 3}
+  - Path: Assets/Art/Icons/External/delapouite/medicines.svg
+    Image: {fileID: 7388822144124034973, guid: 84c62040fabe355238b5454190cc0faa, type: 3}
+  - Path: Assets/Art/Icons/External/lorc/handcuffs.svg
+    Image: {fileID: 7388822144124034973, guid: 99fa45fee11794a5aaa005a9c81467ad, type: 3}
+  - Path: Assets/Art/Icons/External/lorc/erlenmeyer.svg
+    Image: {fileID: 7388822144124034973, guid: 6188fdb3726c011ef9f579eac05d7578, type: 3}
+  - Path: Assets/Art/Icons/External/delapouite/cargo-crate.svg
+    Image: {fileID: 7388822144124034973, guid: 1673a43b0ae0ec07c814af657d932559, type: 3}
+  - Path: Assets/Art/Icons/External/delapouite/broom.svg
+    Image: {fileID: 7388822144124034973, guid: 4a91b882ec6a97be9af515ee68bf9d17, type: 3}
+  - Path: Assets/Art/Icons/External/delapouite/exit-door.svg
+    Image: {fileID: 7388822144124034973, guid: 386a6aa028fa311fd9d070a27a56513e, type: 3}
+  - Path: Assets/Art/Icons/External/delapouite/mining-helmet.svg
+    Image: {fileID: 7388822144124034973, guid: 1a63714fe8d10cc71869b287c20175a7, type: 3}
+  - Path: Assets/Art/Icons/External/delapouite/space-shuttle.svg
+    Image: {fileID: 7388822144124034973, guid: d8a15ba9dd7542feca09eb134b81ce87, type: 3}
+  - Path: Assets/Art/Icons/map-editor/room.svg
+    Image: {fileID: 7388822144124034973, guid: b6fbfc39a19b4c25a176f1f570a87861, type: 3}
+  - Path: Assets/Art/Icons/External/delapouite/round-star.svg
+    Image: {fileID: 7388822144124034973, guid: 4d93ff996448d82d2994f85c3c1f6321, type: 3}
+  - Path: Assets/Art/Icons/External/delapouite/office-chair.svg
+    Image: {fileID: 7388822144124034973, guid: 60a86b7f97a9d66acaa30c981be340ab, type: 3}
+  - Path: Assets/Art/Icons/map-editor/edit.svg
+    Image: {fileID: 7388822144124034973, guid: 0183c1c89ee708dbaa2358d3d8157e45, type: 3}
+  - Path: Assets/Art/Icons/map-editor/quicksave.svg
+    Image: {fileID: 7388822144124034973, guid: 02186d5ef3133566aa58933db43a3519, type: 3}
   _spawnAssistant: {fileID: 7388822144124034973, guid: 05a2eaa02b8cc3f0d881840632b4bfd6, type: 3}
   _spawnSecurity: {fileID: 7388822144124034973, guid: a329af8d1a6738ba4b7750ba45a72a88, type: 3}
   _spawnTraitor: {fileID: 7388822144124034973, guid: d9cefe08cafd7c20192fe4a0a44e5e4d, type: 3}

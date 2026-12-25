@@ -15,5 +15,11 @@ namespace SS3D.Systems.Navigation
         /// first (a closed door or a window, when the grid lets it break through).
         /// </summary>
         float BreakCost(Vector2Int cell);
+
+        /// <summary>
+        /// Whether something stands between two passable tiles that share a side (a glass pane), whichever of the two it
+        /// belongs to.
+        /// </summary>
+        bool IsSealedBetween(Vector2Int cell, Vector2Int beside) => false;
     }
 }

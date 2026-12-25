@@ -16,7 +16,7 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
     /// player's body refuses the whole move (<see cref="Refusal"/>), as the single-tile move's preview does.
     /// </para>
     /// </summary>
-    public sealed class MoveCellsCommand : IMapEditorCommand, IReportsChange, IToastsResult
+    public sealed class MoveCellsCommand : IMapEditorCommand, IReportsChange, IMayBeRefused, IToastsResult
     {
         private readonly Vector3[] _cells;
         private readonly Vector3 _from;

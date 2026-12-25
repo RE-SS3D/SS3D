@@ -23,6 +23,7 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
             TileLayer.FurnitureBase,
             TileLayer.FurnitureTop,
             TileLayer.Firelock,
+            TileLayer.GlassPane,
         };
 
         private readonly Vector3 _corner;

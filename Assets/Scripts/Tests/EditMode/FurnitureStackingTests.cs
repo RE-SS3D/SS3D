@@ -225,6 +225,24 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
+        public void PutDown_StopsAtAGlassPane_FromEitherSide([Values] bool fromThePanesTile)
+        {
+            Vector3 beside = Cell + Vector3.right;
+            TileMapTestUtilities.PlacePlenum(_context, beside);
+            Vector3 feet = fromThePanesTile ? Cell : beside;
+            Vector2Int target = fromThePanesTile ? new Vector2Int(21, 20) : new Vector2Int(20, 20);
+            Place(_machine);
+            PlacedTileObject machine = On(TileLayer.FurnitureTop);
+            Assert.IsTrue(TileRelocation.TryLift(_context.Map, machine));
+            Assert.IsTrue(CarryRules.CanPutDown(_context.Map, machine, feet, target, Direction.North), "open floor");
+
+            TileObjectSo pane = TileMapTestUtilities.CreateTileSo(TileLayer.GlassPane, GlassPaneRules.AssetName);
+            Assert.IsTrue(_context.Construction.TryPlaceTile(pane, Cell, Direction.East, replaceExisting: false).Success);
+
+            Assert.IsFalse(CarryRules.CanPutDown(_context.Map, machine, feet, target, Direction.North));
+        }
+
+        [Test]
         public void MapEditor_OnlyPlacesAMachineOnATable()
         {
             PlacementPlan bare = MapEditorPlacementRules.Plan(_context.Map, _machine, Cell, Direction.North, true, true);

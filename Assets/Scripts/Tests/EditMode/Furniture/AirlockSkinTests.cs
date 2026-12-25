@@ -11,7 +11,7 @@ using UnityEngine;
 namespace EditorTests
 {
     /// <summary>
-    /// The department airlock skins from <c>SS13Airlocks.fbx</c> (built by <c>AirlockSkinSetup</c>): each must work like
+    /// The department airlock skins from <c>SS13Airlocks.fbx</c> and the shuttle's from <c>ShuttleAirlock.fbx</c> (built by <c>AirlockSkinSetup</c>): each must work like
     /// the Civilian door, light its own door-light slot, and glass skins must show their glass and let sight through.
     /// Each skin is one palette family of a solid and a glass door, each also as a two-tile double door.
     /// </summary>
@@ -35,6 +35,7 @@ namespace EditorTests
             { "SurgeryAirlock", AccessLevel.Medical },
             { "ScienceAirlock", AccessLevel.Science },
             { "SupplyAirlock", AccessLevel.Cargo },
+            { "ShuttleAirlock", AccessLevel.None },
         };
 
         [Test]
@@ -43,7 +44,7 @@ namespace EditorTests
             TileObjectSo[] tiles = FamilyTiles();
             TileObjectSo civilian = tiles.Single(tile => tile.NameString == "CivillianAirlock");
 
-            Assert.That(tiles.Length, Is.EqualTo(56), "14 skins, solid and glass, single and double");
+            Assert.That(tiles.Length, Is.EqualTo(57), "14 skins, solid and glass, single and double, and the shuttle door");
             foreach (TileObjectSo tile in tiles)
             {
                 string name = tile.NameString;
@@ -100,6 +101,34 @@ namespace EditorTests
         }
 
         [Test]
+        public void EverySkin_HidesTheSharedWiresBehindItsHatchCovers()
+        {
+            Mesh shared = null;
+            foreach (TileObjectSo tile in FamilyTiles())
+            {
+                string name = tile.NameString;
+                GameObject prefab = PrefabOf(tile);
+                SerializedObject hatch = new(prefab.GetComponent<SS3D.Systems.Engineering.MaintenancePanel>());
+                SerializedProperty covers = hatch.FindProperty("_covers");
+                SerializedProperty insides = hatch.FindProperty("_insides");
+                Assert.That(covers.arraySize, Is.EqualTo(2), name);
+                Assert.That(insides.arraySize, Is.EqualTo(2), name);
+                for (int i = 0; i < insides.arraySize; i++)
+                {
+                    Transform cover = ((GameObject)covers.GetArrayElementAtIndex(i).objectReferenceValue).transform;
+                    GameObject wires = (GameObject)insides.GetArrayElementAtIndex(i).objectReferenceValue;
+                    Mesh mesh = wires.GetComponent<MeshFilter>().sharedMesh;
+                    shared = shared != null ? shared : mesh;
+                    Assert.That(mesh, Is.Not.Null.And.SameAs(shared), name + ": every door draws the one mesh");
+                    Assert.That(wires.activeSelf, Is.False, name + ": off while the hatch is shut");
+                    Assert.That(wires.transform.parent, Is.SameAs(cover.parent), name);
+                    Assert.That(Vector3.Distance(wires.transform.localPosition, cover.localPosition), Is.LessThan(0.001f), name + ": behind its cover");
+                    Assert.That(Quaternion.Angle(wires.transform.localRotation, cover.localRotation), Is.LessThan(0.1f), name);
+                }
+            }
+        }
+
+        [Test]
         public void EverySkin_IsOneFamilyOfSolidAndGlassSingleAndDoubleDoors()
         {
             foreach (IGrouping<string, string> family in FamilyTiles()
@@ -109,6 +138,12 @@ namespace EditorTests
                 string[] tiles = family.Select(path => AssetDatabase.LoadAssetAtPath<TileObjectSo>(path).NameString).OrderBy(name => name).ToArray();
                 Assert.That(family.Key, Does.EndWith("AirlockVariants"), string.Join(", ", tiles));
                 string standard = tiles[0];
+                if (standard == "ShuttleAirlock")
+                {
+                    CollectionAssert.AreEqual(new[] { standard }, tiles, "the shuttle's hull airlock has no glass or double doors");
+                    continue;
+                }
+
                 CollectionAssert.AreEqual(
                     new[] { standard, standard + "Double", standard + "DoubleGlass", standard + "Glass" }, tiles,
                     family.Key + ": the palette labels them Standard, Double, Double Glass and Glass");

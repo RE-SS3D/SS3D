@@ -47,9 +47,11 @@ namespace SS3D.Systems.Electricity.SystemsView
         public readonly string Name;
         public readonly IApcChannelSource Apc;
         public readonly bool ApcBroken;
+        public readonly bool NeedsNoPower;
 
-        public PowerSeenRoom(ushort areaId, string name, IApcChannelSource apc, bool apcBroken)
+        public PowerSeenRoom(ushort areaId, string name, IApcChannelSource apc, bool apcBroken, bool needsNoPower)
         {
+            NeedsNoPower = needsNoPower;
             AreaId = areaId;
             Name = name;
             Apc = apc;
@@ -57,7 +59,7 @@ namespace SS3D.Systems.Electricity.SystemsView
         }
 
         public bool Equals(PowerSeenRoom other) => AreaId == other.AreaId && string.Equals(Name, other.Name, StringComparison.Ordinal)
-            && ReferenceEquals(Apc, other.Apc) && ApcBroken == other.ApcBroken;
+            && ReferenceEquals(Apc, other.Apc) && ApcBroken == other.ApcBroken && NeedsNoPower == other.NeedsNoPower;
     }
 
     internal struct PowerRate

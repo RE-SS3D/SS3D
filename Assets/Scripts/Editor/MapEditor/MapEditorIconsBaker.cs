@@ -46,7 +46,7 @@ namespace SS3D.Editor.MapEditor
             }
 
             string[] subTabIconPaths = Systems.Tile.MapEditor.MapEditorSubTabs.All
-                .Select(row => row.IconPath).Distinct().ToArray();
+                .Select(row => row.IconPath).Concat(Systems.Tile.MapEditor.TileGroups.TemplateKind.IconPaths).Distinct().ToArray();
             SerializedProperty subTabIcons = serialized.FindProperty("_subTabIcons");
             subTabIcons.arraySize = subTabIconPaths.Length;
             for (int i = 0; i < subTabIconPaths.Length; i++)
@@ -84,6 +84,7 @@ namespace SS3D.Editor.MapEditor
             ("_dropper", Systems.Tile.MapEditor.MapEditorIconsSo.Paths.Dropper),
             ("_delete", Systems.Tile.MapEditor.MapEditorIconsSo.Paths.Delete),
             ("_room", Systems.Tile.MapEditor.MapEditorIconsSo.Paths.Room),
+            ("_templates", Systems.Tile.MapEditor.MapEditorIconsSo.Paths.Templates),
             ("_undo", Systems.Tile.MapEditor.MapEditorIconsSo.Paths.Undo),
             ("_redo", Systems.Tile.MapEditor.MapEditorIconsSo.Paths.Redo),
             ("_saveMap", Systems.Tile.MapEditor.MapEditorIconsSo.Paths.SaveMap),

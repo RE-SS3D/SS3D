@@ -93,8 +93,7 @@ namespace SS3D.Systems.Navigation
                 Vector2Int next = node.Cell + step;
                 bool diagonal = step.x != 0 && step.y != 0;
                 if (!grid.IsPassable(next)
-                    || (diagonal && (!IsOpen(grid, next) || !IsOpen(grid, new Vector2Int(next.x, node.Cell.y))
-                        || !IsOpen(grid, new Vector2Int(node.Cell.x, next.y)))))
+                    || (diagonal ? !IsOpenDiagonal(grid, node.Cell, next) : grid.IsSealedBetween(node.Cell, next)))
                 {
                     continue;
                 }
@@ -117,6 +116,16 @@ namespace SS3D.Systems.Navigation
 
                 Open(next, current, cost, goal);
             }
+        }
+
+        /// <summary>All three tiles open, and no pane on either way round the corner.</summary>
+        private static bool IsOpenDiagonal(INavGrid grid, Vector2Int cell, Vector2Int next)
+        {
+            Vector2Int sideX = new(next.x, cell.y);
+            Vector2Int sideY = new(cell.x, next.y);
+            return IsOpen(grid, next) && IsOpen(grid, sideX) && IsOpen(grid, sideY)
+                && !grid.IsSealedBetween(cell, sideX) && !grid.IsSealedBetween(sideX, next)
+                && !grid.IsSealedBetween(cell, sideY) && !grid.IsSealedBetween(sideY, next);
         }
 
         /// <summary>Passable without breaking anything. Diagonal steps need it on all three tiles: no cutting a corner through a door.</summary>

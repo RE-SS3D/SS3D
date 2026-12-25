@@ -6905,6 +6905,140 @@ MonoBehaviour:
     m_Localized: You feel faint.
     m_Metadata:
       m_Items: []
+  - m_Id: 313858474705494016
+    m_Localized: Black Shuttle Floor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313858474772602880
+    m_Localized: Ridged black panels, locked together to stay put in flight.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313858480401358848
+    m_Localized: Blue Shuttle Floor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313858480401358849
+    m_Localized: Ridged blue panels, locked together to stay put in flight.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313858484490805248
+    m_Localized: Grey Shuttle Floor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313858484490805249
+    m_Localized: Ridged grey panels, locked together to stay put in flight.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313858488743829504
+    m_Localized: Dark Shuttle Floor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313858488743829505
+    m_Localized: Ridged dark panels, locked together to stay put in flight.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313858492891996160
+    m_Localized: Orange Shuttle Floor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313858492891996161
+    m_Localized: Ridged orange panels, locked together to stay put in flight.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313858497170186240
+    m_Localized: Purple Shuttle Floor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313858497170186241
+    m_Localized: Ridged purple panels, locked together to stay put in flight.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313858501733588992
+    m_Localized: Red Shuttle Floor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313858501733588993
+    m_Localized: Ridged red panels, locked together to stay put in flight.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313858505755926528
+    m_Localized: White Shuttle Floor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313858505755926529
+    m_Localized: Ridged white panels, locked together to stay put in flight.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313858509723738112
+    m_Localized: Shuttle Seat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313858509723738113
+    m_Localized: A padded seat bolted to the deck, with a harness that holds you
+      in for the flight.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313858513980956672
+    m_Localized: Command Shuttle Seat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313858513980956673
+    m_Localized: 'The good seat: soft blue padding, a headrest and buttons on the
+      armrest.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313858518141706240
+    m_Localized: Shuttle Engine
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313858518141706241
+    m_Localized: A big bluespace engine that pushes a shuttle along. Don't stand
+      behind it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313858522826743808
+    m_Localized: Dark Shuttle Engine
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313858522826743809
+    m_Localized: A big bluespace engine in dark plating. Don't stand behind it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313858527100739584
+    m_Localized: Engine Compressor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313858527100739585
+    m_Localized: Squeezes fuel into the shuttle engine behind it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313858532893073408
+    m_Localized: Dark Engine Compressor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313858532893073409
+    m_Localized: Squeezes fuel into the shuttle engine behind it. This one has dark
+      plating.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313858538299531264
+    m_Localized: Shuttle Airlock
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313858538299531265
+    m_Localized: A heavy airlock in a shuttle's hull. Check what's on the other side
+      before you open it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313934847864283136
+    m_Localized: Shuttle Console
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313934847906226176
+    m_Localized: The computer that flies the shuttle. Nobody has loaded a course
+      yet.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

@@ -18,8 +18,8 @@ namespace SS3D.Systems.Tile.MapEditor
     /// The select tool: pick cells on the grid, then drag them somewhere else. Drag on empty ground for a box (Shift
     /// adds to what is selected), drag the selection itself to move it, right-click to let go. A move takes everything
     /// standing on the cells (every layer, items, decals and paint) and deletes what was already on the destination
-    /// (<see cref="MoveCellsCommand"/>); R turns it on the way. A saved tile group picked in the panel takes the cursor until
-    /// it is put away: a click places it (<see cref="PlaceTileGroupCommand"/>), R turns it. A plain click still
+    /// (<see cref="MoveCellsCommand"/>); R turns it on the way. The Templates tool takes the
+    /// selection along when you switch to it, to save. A plain click still
     /// inspects what is under the cursor, as the tool always did, and opens its Settings panel when it has setup to change (<see cref="MapEditorObjectSettingsPanel"/>). The object
     /// a click picked is marked with corner brackets (<see cref="MapEditorSelectionBrackets"/>) instead of the cell's fill.
     /// </summary>
@@ -44,7 +44,6 @@ namespace SS3D.Systems.Tile.MapEditor
         private Vector2Int _anchor;
         private Vector2Int _hover;
         private int _quarters;
-        private (Vector2Int Cell, int Quarters)? _groupShownAt;
         private bool _additive;
         private bool _dragged;
 
@@ -54,13 +53,10 @@ namespace SS3D.Systems.Tile.MapEditor
             _editor = editor;
             _viewModel = viewModel;
             _inspectClick = inspectClick;
-            Groups.Changed += HandleGroupsChanged;
         }
 
-        private MapEditorTileGroups Groups => _viewModel.TileGroups;
-
-        /// <summary>How many cells are selected.</summary>
-        public int SelectedCellCount => _cells.Count;
+        /// <summary>The selected cells.</summary>
+        public IReadOnlyCollection<Vector2Int> SelectedCells => _cells;
 
         /// <summary>The pointer is on the Settings panel's contents, where 1–9 add items instead of switching tools.</summary>
         public bool TakesNumberKeys => _settings != null && _settings.IsShown && _settings.Contents.TakesNumberKeys;
@@ -79,12 +75,6 @@ namespace SS3D.Systems.Tile.MapEditor
 
             Vector3 point = TileHelper.GetPointedPosition(true, _editor.PickCamera);
             Vector2Int cell = new(Mathf.RoundToInt(point.x), Mathf.RoundToInt(point.z));
-
-            if (Groups.Held is { } held)
-            {
-                UpdateHeld(held, cell, mouse);
-                return;
-            }
 
             if (_gesture == Gesture.None)
             {
@@ -116,7 +106,7 @@ namespace SS3D.Systems.Tile.MapEditor
                 return;
             }
 
-            int turn = _gesture == Gesture.Move ? TurnPressed() : 0;
+            int turn = _gesture == Gesture.Move ? MapEditorTurnKey.Pressed() : 0;
             if (cell != _hover || turn != 0)
             {
                 _hover = cell;
@@ -134,7 +124,6 @@ namespace SS3D.Systems.Tile.MapEditor
         /// <summary>Drops the drag in progress, keeping the selection.</summary>
         public void Cancel()
         {
-            HideGroup();
             if (_gesture == Gesture.None)
                 return;
 
@@ -143,10 +132,18 @@ namespace SS3D.Systems.Tile.MapEditor
             RefreshHint();
         }
 
+        /// <summary>The grid selection belongs to this tool: the editor changing to another lets go of it.</summary>
+        public void SwitchTool(MapEditorTool tool)
+        {
+            if (tool != MapEditorTool.Select)
+                Clear();
+            else
+                Cancel();
+        }
+
         /// <summary>Lets go of the selection and the drag in progress.</summary>
         public void Clear()
         {
-            Groups.Drop();
             _gesture = Gesture.None;
             _cells.Clear();
             _preview.Clear();
@@ -159,8 +156,6 @@ namespace SS3D.Systems.Tile.MapEditor
 
         public void Dispose()
         {
-            Groups.Changed -= HandleGroupsChanged;
-            Groups.Dispose();
             _overlay?.Dispose();
             _overlay = null;
             _settings?.Dispose();
@@ -232,92 +227,6 @@ namespace SS3D.Systems.Tile.MapEditor
             return true;
         }
 
-        /// <summary>A saved group on the cursor: it follows, R turns it, a click places it and it stays held for the next.</summary>
-        private void UpdateHeld(TileGroupSummary held, Vector2Int cell, Mouse mouse)
-        {
-            bool escape = Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame && !InputInterface.IsCapturingText;
-            if (escape || (_editor.RightClicked && !_editor.MouseOverUI))
-            {
-                Groups.Drop();
-                return;
-            }
-
-            Groups.Turn(TurnPressed());
-            if (_editor.MouseOverUI)
-            {
-                HideGroup();
-                return;
-            }
-
-            if (_groupShownAt != (cell, Groups.Quarters))
-                ShowGroup(held, cell);
-
-            if (!mouse.leftButton.wasPressedThisFrame)
-                return;
-
-            Vector3 at = CellContents.WorldOf(cell);
-            _editor.SubmitCommands(new[]
-            {
-                new MapEditorCommandDto
-                {
-                    Kind = MapEditorCommandKind.PlaceTileGroup,
-                    AssetName = held.Name,
-                    Position = at,
-                    PreviousPosition = at,
-                    Direction = GridTurn.DirectionOf(Groups.Quarters),
-                    KeepUnderEmpty = !Groups.ClearUnderEmpty,
-                },
-            });
-        }
-
-        private void ShowGroup(TileGroupSummary group, Vector2Int cell)
-        {
-            GridTurn turn = TileGroup.TurnAt(group.Size, cell, Groups.Quarters);
-            Dictionary<Vector2Int, TileGroupCellKind> landing = new();
-            for (int y = 0; y < group.Size.y; y++)
-            {
-                for (int x = 0; x < group.Size.x; x++)
-                {
-                    TileGroupCellKind kind = group.KindAt(x, y);
-                    if (kind != TileGroupCellKind.Outside && (kind != TileGroupCellKind.Empty || Groups.ClearUnderEmpty))
-                        landing[turn.Cell(new Vector2Int(x, y))] = kind;
-                }
-            }
-
-            _overlay ??= new MapEditorSelectionOverlay();
-            _overlay.ShowGroup(landing);
-            _groupShownAt = (cell, Groups.Quarters);
-        }
-
-        private void HideGroup()
-        {
-            if (_groupShownAt == null)
-                return;
-
-            _groupShownAt = null;
-            _overlay?.ClearPreview();
-        }
-
-        /// <summary>Another group, none, or another choice for its empty cells: drawn again on the next frame.</summary>
-        private void HandleGroupsChanged()
-        {
-            if (Groups.Held != null)
-                _gesture = Gesture.None;
-
-            HideGroup();
-            _editor.RestoreDefaultPlacementHint();
-        }
-
-        /// <summary>1 for R, a clockwise quarter turn; -1 with Shift; else 0.</summary>
-        private static int TurnPressed()
-        {
-            if (InputInterface.IsCapturingText || !SubSystems.TryGet(out InputSubSystem input)
-                || !input.Inputs.TileCreator.Rotate.WasPerformedThisFrame())
-                return 0;
-
-            return Keyboard.current != null && Keyboard.current.shiftKey.isPressed ? -1 : 1;
-        }
-
         private void Begin(Vector2Int cell)
         {
             Keyboard keyboard = Keyboard.current;
@@ -345,7 +254,7 @@ namespace SS3D.Systems.Tile.MapEditor
 
                 bool tooBig = MapEditorPlacementRules.RectangleCellCount(_anchor, _hover) > MapEditorPlacementRules.MaxDragCells;
                 if (!tooBig)
-                    AddRectangle(_preview, _anchor, _hover);
+                    MapEditorPlacementRules.AddRectangle(_preview, _anchor, _hover);
 
                 _overlay.ShowPreview(_preview, tooBig
                     ? MapEditorSelectionOverlay.PreviewStyle.Refused
@@ -430,7 +339,7 @@ namespace SS3D.Systems.Tile.MapEditor
                 if (!_additive)
                     _cells.Clear();
 
-                AddRectangle(_cells, _anchor, _hover);
+                MapEditorPlacementRules.AddRectangle(_cells, _anchor, _hover);
             }
 
             ShowSelection();
@@ -478,7 +387,7 @@ namespace SS3D.Systems.Tile.MapEditor
                     PreviousPosition = CellContents.WorldOf(turn.From),
                     Position = CellContents.WorldOf(turn.To),
                     Direction = GridTurn.DirectionOf(turn.Quarters),
-                    KeepUnderEmpty = !Groups.ClearUnderEmpty,
+                    KeepUnderEmpty = !_viewModel.TileGroups.ClearUnderEmpty,
                 },
             });
 
@@ -509,21 +418,7 @@ namespace SS3D.Systems.Tile.MapEditor
         private void RefreshHint()
         {
             _viewModel.SelectedTileCount = _cells.Count;
-            Groups.SetSelection(_cells);
             _editor.RestoreDefaultPlacementHint();
-        }
-
-        private static void AddRectangle(HashSet<Vector2Int> into, Vector2Int corner, Vector2Int oppositeCorner)
-        {
-            int x1 = Mathf.Min(corner.x, oppositeCorner.x);
-            int x2 = Mathf.Max(corner.x, oppositeCorner.x);
-            int y1 = Mathf.Min(corner.y, oppositeCorner.y);
-            int y2 = Mathf.Max(corner.y, oppositeCorner.y);
-            for (int y = y1; y <= y2; y++)
-            {
-                for (int x = x1; x <= x2; x++)
-                    into.Add(new Vector2Int(x, y));
-            }
         }
 
         private static string CellsText(int count) => count == 1 ? "1 tile" : $"{count} tiles";
