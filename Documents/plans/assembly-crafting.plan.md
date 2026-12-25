@@ -113,7 +113,7 @@ None open. Answered by the user on 2026-12-14:
 | 20 | An item in either of your hands counts as in reach | SS3D | interactions-framework Pitfalls (`HandheldLight.CanSwitch`) |
 | 21 | Welder and crowbar through `ConstructionTool.Is`; screwdriver and wirecutters by asset id | SS3D | `ConstructionTool`, `MaintenancePanel.IsHolding` |
 | 22 | Spear: 15 cable on a rod (2 s), then a shard (instant) | adaptation | /tg/ cable restraints cost 15 cable (`code/modules/power/cable.dm`); SS3D has none |
-| 23 | Spear melee: the kitchen knife's brute damage (12), slash, slower swing (windup 0.35 s, recovery 0.8 s), one-handed; no extra reach | taste | left to us by the user; /tg/ spear force 10 (`code/game/objects/items/weaponry/melee/spear.dm`) |
+| 23 | Spear melee: the kitchen knife's brute damage (12), slash, slower swing (windup 0.15 s, recovery 1 s; was 0.35 and 0.8 until the owner's quicker hits, 2026-12-25), one-handed; no extra reach | taste | left to us by the user; /tg/ spear force 10 (`code/game/objects/items/weaponry/melee/spear.dm`) |
 | 24 | New frame is loose and faces the builder; the builder wrenches it down | taste | the user, 2026-12-14 |
 | 25 | No map or cargo content; test by debug spawn | taste | the user, 2026-12-14 |
 | 26 | A full coil weighs what one coil weighs today (0.3), not 30 times that | tg | a coil is a small item at any length (`code/game/objects/items/stacks/`); confirm there when building |

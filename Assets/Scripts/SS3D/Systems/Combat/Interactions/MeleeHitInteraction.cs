@@ -280,8 +280,7 @@ namespace SS3D.Systems.Combat.Interactions
             {
                 // The item takes the swing instead of the wall behind it.
                 landed = true;
-                // Nobody to stun: a baton's plain knock, not its crack.
-                MeleeAudio.ServerPlayHit(StunBatonRules.AsClub(profile), struck.transform.position);
+                PlayKnock(profile, struck);
             }
             else if (profile.ResolveStructuralForce() > 0f && TryResolveDeviceConnect(hand, out BreakableDevice device, out RaycastHit deviceHit))
             {
@@ -308,6 +307,12 @@ namespace SS3D.Systems.Combat.Interactions
             // A tank the blow burst is gone already.
             if (struck != null && struck.IsSpawned)
             {
+                if (!landed)
+                {
+                    // A device that is broken already, or that the blow can't hurt, has no sound of its own.
+                    PlayKnock(profile, struck);
+                }
+
                 landed = true;
                 Transform swinger = hand.HandsController is Component body ? body.transform : hand.transform;
                 Vector3 blow = MeleeItemHit.ServerStrike(struck, swinger);
@@ -333,6 +338,10 @@ namespace SS3D.Systems.Combat.Interactions
                 MeleeAudio.ServerPlayMiss(hand.transform.position);
             }
         }
+
+        /// <summary>Server: a blow on an item. Nobody to stun: a baton's plain knock, not its crack.</summary>
+        private static void PlayKnock(in MeleeWeaponProfile profile, Item struck) =>
+            MeleeAudio.ServerPlayHit(StunBatonRules.AsClub(profile), struck.transform.position);
 
         /// <summary>
         /// Server: the profile a swing has as it lands. An item that hits by its state (<see cref="IMeleeProfileSource"/>) is

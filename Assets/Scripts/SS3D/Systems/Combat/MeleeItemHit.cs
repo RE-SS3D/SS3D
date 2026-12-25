@@ -1,6 +1,7 @@
 using SS3D.Core;
 using SS3D.Systems.Entities.Shoving;
 using SS3D.Systems.Inventory.Items;
+using SS3D.Utils;
 using UnityEngine;
 
 namespace SS3D.Systems.Combat
@@ -23,6 +24,9 @@ namespace SS3D.Systems.Combat
         /// <summary>How far past the first surface the aim meets an item is still hit, metres.</summary>
         private const float SurfaceSlack = 0.1f;
 
+        /// <summary>How far before the first surface the way to an item is checked from, metres.</summary>
+        private const float SurfaceGap = 0.02f;
+
         /// <summary>
         /// The nearest loose item along <paramref name="aim"/> that nothing solid stands in front of,
         /// <paramref name="swinger"/>'s own body aside.
@@ -32,15 +36,17 @@ namespace SS3D.Systems.Combat
             item = null;
             surface = null;
             int mask = StationBounds.WithoutCeiling(Physics.DefaultRaycastLayers);
-            float limit = maxDistance;
+            float first = maxDistance;
             foreach (RaycastHit hit in Physics.RaycastAll(aim, maxDistance, mask, QueryTriggerInteraction.Ignore))
             {
                 if (!hit.collider.transform.IsChildOf(swinger))
                 {
-                    limit = Mathf.Min(limit, hit.distance + SurfaceSlack);
+                    first = Mathf.Min(first, hit.distance);
                 }
             }
 
+            float limit = Mathf.Min(maxDistance, first + SurfaceSlack);
+            Vector3 before = aim.GetPoint(Mathf.Max(0f, first - SurfaceGap));
             float nearest = float.MaxValue;
             foreach (RaycastHit hit in Physics.SphereCastAll(aim, AimRadius, limit, mask, QueryTriggerInteraction.Ignore))
             {
@@ -50,7 +56,7 @@ namespace SS3D.Systems.Combat
                 }
 
                 Item found = hit.collider.GetComponentInParent<Item>();
-                if (found != null && found.Holder.Kind == HolderKind.None)
+                if (found != null && found.Holder.Kind == HolderKind.None && IsOpenTo(before, hit.collider, found, swinger, mask))
                 {
                     nearest = hit.distance;
                     item = found;
@@ -59,6 +65,22 @@ namespace SS3D.Systems.Combat
             }
 
             return item != null;
+        }
+
+        /// <summary>Nothing solid between where the aim stops and the item: one against the far side of a window isn't hit.</summary>
+        private static bool IsOpenTo(Vector3 before, Collider surface, Item item, Transform swinger, int mask)
+        {
+            Vector3 way = surface.NearestPoint(before) - before;
+            foreach (RaycastHit hit in Physics.RaycastAll(before, way, way.magnitude, mask, QueryTriggerInteraction.Ignore))
+            {
+                Transform met = hit.collider.transform;
+                if (!met.IsChildOf(item.transform) && !met.IsChildOf(swinger))
+                {
+                    return false;
+                }
+            }
+
+            return true;
         }
 
         /// <summary>Server: knocks <paramref name="item"/> away from <paramref name="swinger"/>. Returns the way it was hit, flat.</summary>

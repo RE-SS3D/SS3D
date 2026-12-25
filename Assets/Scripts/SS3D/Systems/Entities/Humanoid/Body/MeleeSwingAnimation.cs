@@ -14,7 +14,8 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         public const float ClipFps = 30f;
 
         /// <summary>
-        /// Wind-up playback bounds. The top one lets every swing strike 0.06 s after the click (the owner, 2026-12-25: a hit
+        /// Wind-up playback bounds. The top one leaves room for the quickest swing, the light one's
+        /// <see cref="LightSwingWindupSeconds"/>; a weapon's or a fist's windup is its profile's (the owner, 2026-12-25: a hit
         /// lands almost at once).
         /// </summary>
         public const float MinWindupRate = 0.6f;

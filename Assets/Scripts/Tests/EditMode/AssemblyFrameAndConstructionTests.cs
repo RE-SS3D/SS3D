@@ -124,8 +124,8 @@ namespace EditorTests
             MeleeWeaponProfile spear = MeleeWeaponProfile.MakeshiftSpear;
             Assert.AreEqual(MeleeWeaponProfile.KitchenKnife.BruteDamage, spear.BruteDamage);
             Assert.AreEqual(BruteType.Slash, spear.BruteType);
-            Assert.AreEqual(0.1f, spear.WindupSeconds, 1e-4f);
-            Assert.AreEqual(0.8f, spear.RecoverySeconds, 1e-4f);
+            Assert.AreEqual(0.15f, spear.WindupSeconds, 1e-4f);
+            Assert.AreEqual(1f, spear.RecoverySeconds, 1e-4f);
         }
 
         [Test]

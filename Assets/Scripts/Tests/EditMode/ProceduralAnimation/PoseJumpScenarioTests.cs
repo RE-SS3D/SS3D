@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using NUnit.Framework;
+using SS3D.Systems.Combat;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Entities.Humanoid.Procedural;
 using UnityEngine;
@@ -146,7 +147,7 @@ namespace EditorTests
             state.Action = action;
             state.ActionVariant = (byte)variant;
             state.ActionSequence = (byte)Mathf.Max(0, Mathf.FloorToInt((time + 0.5f) / 1.5f));
-            state.ActionWindup = action == ProceduralAction.Swing ? 0.06f : 0f;
+            state.ActionWindup = action == ProceduralAction.Swing ? MeleeWeaponProfile.Fists.WindupSeconds : 0f;
             state.HasActionTarget = true;
             state.ActionTarget = target;
             return state;
