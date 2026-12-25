@@ -104,6 +104,13 @@ namespace SS3D.Systems.Vehicles
             return _steering != null && _steering.TryGetBars(out pivot, out turned);
         }
 
+        /// <summary>The rider faces ahead, whatever they aim at.</summary>
+        public bool TryGetAimArc(out AimArc arc)
+        {
+            arc = _profile.AimArc;
+            return true;
+        }
+
         /// <summary>A ridden vehicle isn't pulled or slid from under its rider.</summary>
         public bool DragLocked => _phase.Value != SeatPhase.Empty;
 

@@ -48,6 +48,12 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         /// </summary>
         bool TryGetHandles(out Vector3 pivot, out Quaternion turned);
 
+        /// <summary>
+        /// How far round the sitter aims a gun, when the seat doesn't turn with their aim. False leaves the aim free, for a seat
+        /// that turns.
+        /// </summary>
+        bool TryGetAimArc(out AimArc arc);
+
         /// <summary>The way the sitter faces, about up.</summary>
         Quaternion Facing { get; }
 

@@ -210,6 +210,12 @@ namespace EditorTests
                 return false;
             }
 
+            public bool TryGetAimArc(out AimArc arc)
+            {
+                arc = default;
+                return false;
+            }
+
             public void ServerOccupy(NetworkObject body)
             {
             }

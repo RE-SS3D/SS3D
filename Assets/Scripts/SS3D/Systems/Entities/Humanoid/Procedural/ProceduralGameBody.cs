@@ -262,6 +262,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 // hand busy is held out on the aim line, in the standing stance.
                 OneHanded = snapshot.CombatMode == HumanoidCombatMode.Ranged && snapshot.OneHandedAim,
                 OffHandMuzzle = dual ? _offHand.Muzzle : null,
+                AimLimit = SeatedAim.LimitOf(gameObject),
             };
             _held.FillState(ref state, snapshot, dual);
             if (_ik != null && _ik.TryGetCombatAimPoint(out Vector3 aim))

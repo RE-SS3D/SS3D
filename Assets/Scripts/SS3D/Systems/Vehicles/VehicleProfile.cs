@@ -1,4 +1,5 @@
 using SS3D.Data.AssetDatabases;
+using SS3D.Systems.Entities.Humanoid.Body;
 using UnityEngine;
 
 namespace SS3D.Systems.Vehicles
@@ -39,6 +40,10 @@ namespace SS3D.Systems.Vehicles
         private float _steerAngle = 35f;
 
         [SerializeField]
+        [Tooltip("How far round from ahead its rider aims a gun, degrees.")]
+        private AimArc _aimArc = new() { GunSide = 100f, Across = 70f, BothHands = 55f };
+
+        [SerializeField]
         [Tooltip("The key it needs. None, and it drives without one.")]
         private ObjectAssetReference _key;
 
@@ -53,6 +58,8 @@ namespace SS3D.Systems.Vehicles
         public float RiderRadius => _riderRadius;
 
         public float SteerAngle => _steerAngle;
+
+        public AimArc AimArc => _aimArc;
 
         public ObjectAssetReference Key => _key;
     }

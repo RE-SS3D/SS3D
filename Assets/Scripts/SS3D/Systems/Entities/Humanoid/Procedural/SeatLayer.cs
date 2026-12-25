@@ -46,6 +46,15 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private readonly SeatFlop _flop = new();
         private HashSet<Transform> _upperBody;
         private bool _wasSeated;
+        /// <summary>How much of each arm the stance takes while it holds, 0 to 1 (<see cref="TrackStanceArms"/>).</summary>
+        private float _stanceLeft = 1f;
+        private float _stanceRight = 1f;
+        private bool _inStance;
+        /// <summary>Where the hands hold the seat's handles this frame, and how much of each does.</summary>
+        private Pose _leftOnHandle;
+        private Pose _rightOnHandle;
+        private float _leftHolds;
+        private float _rightHolds;
         private Vector3 _lastRoot;
         private float _lastYaw;
 
@@ -61,9 +70,14 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>The body is easing between poses: it poses every frame meanwhile.</summary>
         public bool Moving => _carry > 0f;
 
-        /// <summary>Sits the body in its seat, before what is aimed, thrown and swung is laid on it.</summary>
-        public void Pose(ProceduralFrame frame, ActionPlayer actions, float combatBlend, float dt)
+        /// <summary>
+        /// Sits the body in its seat, before what is aimed, thrown and swung is laid on it. <paramref name="gun"/> is the hold of
+        /// the gun it aims or lowers (<see cref="AimLayer.GunHold"/>).
+        /// </summary>
+        public void Pose(ProceduralFrame frame, ActionPlayer actions, in ProceduralCombatState gun, float combatBlend, float dt)
         {
+            _leftHolds = 0f;
+            _rightHolds = 0f;
             ProceduralRig rig = frame.Rig;
             Ensure(rig);
             ProceduralBodyState state = frame.State;
@@ -97,6 +111,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _wasSeated = seated;
             if (seated)
             {
+                TrackStanceArms(frame, gun, combatBlend, dt);
                 PoseSeated(frame, Held(actions, combatBlend));
             }
 
@@ -108,6 +123,28 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             {
                 _flop.Reset();
             }
+        }
+
+        /// <summary>
+        /// The hands back on the handles, once the aim and the look have turned the torso and the arms with it: those stay where
+        /// they are however the body above them turns. The arms bend to it.
+        /// </summary>
+        public void HoldHandles(ProceduralFrame frame)
+        {
+            HoldHandle(frame.Rig.ArmLeft, _leftOnHandle, _leftHolds);
+            HoldHandle(frame.Rig.ArmRight, _rightOnHandle, _rightHolds);
+        }
+
+        private static void HoldHandle(TwoBoneChain arm, Pose handle, float weight)
+        {
+            if (weight <= 0f)
+            {
+                return;
+            }
+
+            Quaternion hand = arm.End.rotation;
+            arm.Shift(Vector3.Lerp(arm.End.position, handle.position, weight));
+            arm.End.rotation = Quaternion.Slerp(hand, handle.rotation, weight);
         }
 
         /// <summary>Eases into or out of the seat over the whole finished pose, and remembers what the body shows.</summary>
@@ -131,15 +168,32 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// How much of the torso and each arm is not the seat's: what a combat stance aims, or an action or throw holds. A floor
         /// bend, a kneel and wall work are not played seated, so they hold nothing.
         /// </summary>
-        private static (float Torso, float Left, float Right) Held(ActionPlayer actions, float combatBlend)
+        private (float Torso, float Left, float Right) Held(ActionPlayer actions, float combatBlend)
         {
+            float left = combatBlend * _stanceLeft;
+            float right = combatBlend * _stanceRight;
             if (actions.Current != null && actions.Current.WholeBody)
             {
-                return (combatBlend, combatBlend, combatBlend);
+                return (combatBlend, left, right);
             }
 
-            return (Mathf.Max(combatBlend, actions.Ownership), Mathf.Max(combatBlend, actions.LeftArmOwnership),
-                Mathf.Max(combatBlend, actions.RightArmOwnership));
+            return (Mathf.Max(combatBlend, actions.Ownership), Mathf.Max(left, actions.LeftArmOwnership),
+                Mathf.Max(right, actions.RightArmOwnership));
+        }
+
+        /// <summary>
+        /// A stance takes both arms, but on handles a gun aimed in one hand takes only that one: the other stays on them. Changing
+        /// hands or holds while aiming eases over.
+        /// </summary>
+        private void TrackStanceArms(ProceduralFrame frame, in ProceduralCombatState gun, float combatBlend, float dt)
+        {
+            bool oneArm = frame.State.HasSeatHandles && gun.GunInOneHand && !gun.DualWield;
+            float left = oneArm && !gun.WeaponInLeftHand ? 0f : 1f;
+            float right = oneArm && gun.WeaponInLeftHand ? 0f : 1f;
+            float step = _inStance ? dt / Mathf.Max(0.01f, frame.Body.StanceBlendSeconds) : 1f;
+            _stanceLeft = Mathf.MoveTowards(_stanceLeft, left, step);
+            _stanceRight = Mathf.MoveTowards(_stanceRight, right, step);
+            _inStance = combatBlend > 0f;
         }
 
         private void Ensure(ProceduralRig rig)
@@ -274,7 +328,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// Turns the hands with the handles they hold, about the handles' own pivot, the shoulders following a little so the
         /// outer arm reaches. A hand an action or a stance holds is off them as far as it is <paramref name="held"/>.
         /// </summary>
-        private static void FollowHandles(ProceduralFrame frame, (float Torso, float Left, float Right) held)
+        private void FollowHandles(ProceduralFrame frame, (float Torso, float Left, float Right) held)
         {
             ProceduralRig rig = frame.Rig;
             Vector3 pivot = frame.State.SeatHandlesPivot;
@@ -286,6 +340,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             rig.ArmLeft.End.rotation = left.rotation;
             rig.ArmRight.Shift(right.position);
             rig.ArmRight.End.rotation = right.rotation;
+            _leftOnHandle = left;
+            _rightOnHandle = right;
+            _leftHolds = 1f - held.Left;
+            _rightHolds = 1f - held.Right;
         }
 
         private static Pose WithHandles(Transform hand, Vector3 pivot, Quaternion turned, float weight)

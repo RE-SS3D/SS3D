@@ -136,6 +136,13 @@ namespace SS3D.Systems.Furniture
             return false;
         }
 
+        /// <summary>A chair turns toward the aim, so nothing limits it.</summary>
+        public bool TryGetAimArc(out AimArc arc)
+        {
+            arc = default;
+            return false;
+        }
+
         private void Reset()
         {
             _sitTransform = transform;

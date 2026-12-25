@@ -138,6 +138,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         public bool HasAimPoint;
         /// <summary>World point the body aims at.</summary>
         public Vector3 AimPoint;
+        /// <summary>How far round the body may aim, when what it sits on doesn't turn with it; the default limits nothing.</summary>
+        public AimLimit AimLimit;
         /// <summary>
         /// The body looks at a spot out of combat (its owner holds the look button, in Help intent): the head turns toward
         /// <see cref="LookPoint"/>. In a combat stance the aim's own head look wins.

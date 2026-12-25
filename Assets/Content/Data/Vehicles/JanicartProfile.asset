@@ -24,4 +24,8 @@ MonoBehaviour:
   _corners: {x: 0.24, y: 0.37}
   _riderRadius: 0.25
   _steerAngle: 35
+  _aimArc:
+    GunSide: 100
+    Across: 70
+    BothHands: 55
   _key: {fileID: 11400000, guid: 157df3b951b19cc91f1513558f2e5933, type: 2}
