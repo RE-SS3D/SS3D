@@ -34,6 +34,11 @@ namespace SS3D.Tests
         [UnityTest]
         public IEnumerator Capture()
         {
+            if (UnityEngine.Application.isBatchMode)
+            {
+                Assert.Ignore("Batchmode never reaches the end of a frame, so there is no picture to take");
+            }
+
             ChangesRoom = true;
             EntityInvincibility.SetServerBody(Body.NetworkObject, true);
             _follow = Object.FindFirstObjectByType<CameraFollow>();
