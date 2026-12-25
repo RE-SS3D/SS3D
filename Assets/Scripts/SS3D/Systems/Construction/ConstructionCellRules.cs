@@ -13,6 +13,9 @@ namespace SS3D.Systems.Construction
     /// </summary>
     public static class ConstructionCellRules
     {
+        /// <summary>Why a second cable can't go on a tile.</summary>
+        public const string CableThere = "There's already a cable here";
+
         private const float CellHalfExtent = 0.5f;
 
         public static TileCoord CoordOf(TileMap map, Vector3 gridPosition) =>
@@ -44,6 +47,7 @@ namespace SS3D.Systems.Construction
             {
                 AssemblyNodes.HullHole => plenum.IsFullyEmpty(),
                 AssemblyNodes.BarePlating => IsPlating(plenum) && turf.IsFullyEmpty(),
+                AssemblyNodes.OpenUnderfloor => (IsPlating(plenum) || IsGrating(plenum)) && turf.IsFullyEmpty(),
                 AssemblyNodes.ClearFloor => IsPlating(plenum) && (turf.IsFullyEmpty() || IsFloor(turf)),
                 _ => false,
             };
@@ -96,6 +100,13 @@ namespace SS3D.Systems.Construction
                 return BuildFailMessages.Format(BuildFailReason.WreckageInTheWay);
             }
 
+            // The map editor's message for a taken layer talks about replacing, which a hand can't.
+            if (rule.FromNode == AssemblyNodes.OpenUnderfloor && map.TryGetTileLocation(rule.Layer, gridPosition, out ITileLocation laid)
+                && !laid.IsFullyEmpty())
+            {
+                return CableThere;
+            }
+
             BuildFailReason[] failures = map.EvaluateBuild(result, gridPosition, Direction.North, ReplacesExisting(map, rule, gridPosition));
             return failures.Length > 0 ? BuildFailMessages.FormatPrimary(failures) : null;
         }
@@ -133,6 +144,10 @@ namespace SS3D.Systems.Construction
         public static bool IsPlating(ITileLocation plenum) =>
             plenum is SingleTileLocation single && !single.IsEmpty()
             && single.PlacedObject != null && single.PlacedObject.NameString.Contains(ConstructionNames.Plenum);
+
+        private static bool IsGrating(ITileLocation plenum) =>
+            plenum is SingleTileLocation single && !single.IsEmpty()
+            && single.PlacedObject != null && BuildChecker.IsGrating(single.PlacedObject.NameString);
 
         private static bool IsFloor(ITileLocation turf) =>
             turf is SingleTileLocation single && !single.IsEmpty()

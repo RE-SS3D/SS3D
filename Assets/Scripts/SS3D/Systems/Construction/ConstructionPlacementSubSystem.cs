@@ -8,6 +8,8 @@ using SS3D.Interactions;
 using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Assembly;
+using SS3D.Systems.Engineering;
+using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Inputs;
 using SS3D.Systems.Interactions;
@@ -23,7 +25,7 @@ namespace SS3D.Systems.Construction
 {
     /// <summary>
     /// Held-item cell actions (D3 of 2026-11_construction-mvp1, revised D14): steel sheets on a hull hole, the
-    /// one cell with no object to hover. The owning client shows a ghost of the plating under the cursor
+    /// one cell with no object to hover, and cable on open plating or a catwalk. The owning client shows a ghost of the result under the cursor
     /// through <see cref="ConstructionGhostPresenter"/>, with the fail reason and an "n / m" cost tag; a click sends
     /// one ServerRpc with the cell and step. Girders, floor tiles and wreckage are interactions on the
     /// hovered floor or plating (<see cref="AssemblyStepRule.IsCellAction"/>). The server checks rule, reach,
@@ -541,6 +543,10 @@ namespace SS3D.Systems.Construction
                         ConstructionToolAudio.ServerPlayPlaced(action.Rule, action.Grid);
                         ServerPlayCompleteBurst(action.Grid + Vector3.up * 0.25f, action.Hands.transform.position,
                             AssemblyWorkCueClassifier.ClassifyVfx(action.Rule));
+                        if (action.Rule.Layer == TileLayer.Wire)
+                        {
+                            CableWork.ServerLaid(tiles.CurrentMap, action.Grid, action.Hands.GetComponentInParent<Entity>());
+                        }
                     }
                 }
 

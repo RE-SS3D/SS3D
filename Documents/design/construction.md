@@ -69,6 +69,7 @@ A floor has two layers, as `explosives-destruction.md` §3 defines: the floor ti
 | Hull hole (no plating) | Steel sheets on the hole, one placement | Plating; the tile is airtight again at once |
 | Damaged or Cracked plating | Welder | Plating back to Intact |
 | Bare plating | Floor tiles | A walkable floor; cosmetic, you can already walk on plating |
+| Bare plating, catwalk or lattice | Cable coil | A length of cable on that tile, joined to its neighbours (`electricity.md` §3) |
 | Floor tile, on purpose | Crowbar | The tile comes up into your hands; the plating, pipes and cables underneath are exposed |
 
 The floor is built from the bottom up and every layer shows. Prying a tile never vents a room; only a missing plating layer does.

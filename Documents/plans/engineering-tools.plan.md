@@ -9,8 +9,8 @@ todos:
     content: "PR 2: one ToolKind on every tool item (screwdriver, wrench, crowbar, wirecutters, welder, multitool), a tool use sound each (welder fuel and lit state are done, in the welder flame PR)"
     status: pending
   - id: cable
-    content: "PR 3: lay cable from a coil, cut it with wirecutters (shock when live), the multitool reads power off a cable or machine"
-    status: pending
+    content: "PR 3: lay cable from a coil, cut it with wirecutters (shock when live), the multitool reads power off a cable"
+    status: completed
   - id: apc
     content: "PR 4: APC maintenance panel, wires, breaker reset, and the rule that the cover and the wire panel are never open together (the cover and cell swap are in power-cells.plan.md)"
     status: pending
@@ -39,11 +39,11 @@ The order comes from a survey of /tg/ (below). The tool work that matters most t
 | Screwdriver | Opens and closes airlock and vendor maintenance panels (`MaintenancePanel`) and machine panels, the nuke and the Syndicate bomb |
 | Wrench | Bolts machines and lockers to the floor and frees them (`FloorBolts`); connects canisters to ports (`CanisterPortFastener`); takes chairs and tables apart; the Syndicate bomb's bolts |
 | Crowbar | Pries an unpowered airlock (instant, /tg/'s forced sound); construction steps; crates; wall panels |
-| Wirecutters | Cuts and mends airlock and vendor wires (wire panel); the nuke; the Syndicate bomb |
-| Multitool | Pulses airlock and vendor wires |
+| Wirecutters | Cuts laid cable; cuts and mends airlock and vendor wires (wire panel); the nuke; the Syndicate bomb |
+| Multitool | Pulses airlock and vendor wires; reads the power on a cable |
 | Welder | Construction (seal, cut, repair walls, windows and plating); welds airlocks shut. Works only while lit, burns fuel and refills at a welding fuel tank (`WeldingTool`) |
 
-Cable exists as map-authored tile objects on `TileLayer.Wire` (`ElectricCableConnectivity`), but no player can lay or cut it. The `Cables` and `ElectricalCable` items exist but nothing uses them.
+Cable is laid from a coil and cut with wirecutters (`ConstructionStep.LayCable`, `CableWork`).
 
 ## Design gates
 
@@ -66,7 +66,7 @@ PRs 2–4 are covered by the design. PR 1 went past it in two places, both the o
 
 **Welder fuel and lit state: built** ahead of PR 2, in [the welder flame PR](https://github.com/RE-SS3D/SS3D/pull/1957) (owner, 2026-12-22); the rules are in `Documents/design/construction.md` §2. It differs from what was planned here: an unlit or empty welder still offers its work and says why it won't start, and fuel goes by time lit and by hits, not by finished step, as in /tg/. Eye damage from welding is out for now; health has no eye damage.
 
-**Cable (PR 3).** `electricity.md` §3, §6 and §7.
+**Cable (PR 3): built.** `electricity.md` §3, §6 and §7. The multitool reads cables only: the grid's machines have screens. A cut takes 2 s and a shock stops it.
 - **Laying:** a cable coil uses the construction placement ghost on a floor tile whose floor tile is up (plating). It places a cable on `TileLayer.Wire`, joins its neighbours, uses one length from the stack, and rebuilds the electric graph.
 - **Cutting:** wirecutters on a cable tile take it off and drop one length.
 - **Shock:** cutting a cable that carries power shocks you through `Electrocution.ServerShock` unless you wear insulated gloves. That's already built for the wire panel.

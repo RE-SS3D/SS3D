@@ -55,6 +55,9 @@ namespace SS3D.Tests
         /// <summary>Repairing and rebuilding hull, floors and walls in the test room.</summary>
         public const string Construction = "Construction";
 
+        /// <summary>Cable laid, cut and read by hand.</summary>
+        public const string Cable = "Cable";
+
         /// <summary>Machine frames, teardown and hand-assembled items in the test room.</summary>
         public const string Assembly = "Assembly";
 

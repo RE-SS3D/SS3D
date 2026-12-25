@@ -47,6 +47,23 @@ namespace EditorTests
         }
 
         [Test]
+        public void ReadStorage_IsLiveOnlyWithABatteryThatIsOnAndCharged()
+        {
+            BasicBattery charged = CreateBasicBattery(5f, 50f, 20f);
+            BasicBattery empty = CreateBasicBattery(5f, 50f, 0f);
+            Circuit circuit = CreateCircuit(charged, empty);
+
+            circuit.ReadStorage(out float stored, out float capacity, out bool live);
+            Assert.That(stored, Is.EqualTo(20f).Within(Tolerance));
+            Assert.That(capacity, Is.EqualTo(100f).Within(Tolerance));
+            Assert.IsTrue(live);
+
+            charged.IsOn = false;
+            circuit.ReadStorage(out _, out _, out live);
+            Assert.IsFalse(live, "A switched-off SMES puts nothing on the line");
+        }
+
+        [Test]
         public void BatteryCannotSendPowerAboveItsMaxRate()
         {
             BasicBattery batteryOne = CreateBasicBattery(5f, 50f, 50f);

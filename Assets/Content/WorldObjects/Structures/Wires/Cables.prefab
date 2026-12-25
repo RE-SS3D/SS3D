@@ -19,6 +19,7 @@ GameObject:
   - component: {fileID: 7926021692819508852}
   - component: {fileID: -404464051469700909}
   - component: {fileID: 3104818110695285750}
+  - component: {fileID: 8915523986816476356}
   m_Layer: 0
   m_Name: Cables
   m_TagString: Untagged
@@ -265,3 +266,15 @@ MonoBehaviour:
   _networkObjectCache: {fileID: -7727686409064562107}
   _asset: {fileID: 0}
   _tileObjectSo: {fileID: 0}
+--- !u!114 &8915523986816476356
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2802364579275783218}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1e8f49971ab83ae0a8250ce1006b433b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Engineering.CableWork
