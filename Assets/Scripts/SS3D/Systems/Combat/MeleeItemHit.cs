@@ -87,12 +87,9 @@ namespace SS3D.Systems.Combat
         public static Vector3 ServerStrike(Item item, Transform swinger)
         {
             Vector3 blow = ShoveRules.Direction(swinger.position, item.transform.position, swinger.forward);
-            if (!item.Dragged && item.TryGetComponent(out Rigidbody body) && !body.isKinematic)
+            if (!item.Dragged)
             {
-                float speed = ShoveRules.ItemSpeed(body.mass) * SpeedOverShove;
-                Vector3 change = (blow + (Vector3.up * ShoveRules.ItemLift)) * speed;
-                Vector3 spin = Vector3.Cross(Vector3.up, blow) * (Tumble / Mathf.Max(1f, body.mass));
-                item.ServerLaunch(body.linearVelocity + change, body.angularVelocity + spin);
+                ItemShove.ServerKnock(item, blow, SpeedOverShove, Tumble);
             }
 
             return blow;

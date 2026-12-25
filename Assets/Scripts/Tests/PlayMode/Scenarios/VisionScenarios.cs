@@ -3,8 +3,10 @@ using System.Linq;
 using NUnit.Framework;
 using SS3D.Core;
 using SS3D.Rendering.URP;
+using SS3D.Systems.Combat;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Furniture;
+using SS3D.Systems.Health;
 using SS3D.Systems.Tile.Connections;
 using SS3D.Systems.Vision;
 using UnityEngine;
@@ -158,10 +160,12 @@ namespace SS3D.Tests
                 yield return Hold(0.5f);
                 Assert.IsFalse(vision.IsVisible(new Vector3(sideX, floor + 1f, edge + 0.1f)), "The person's middle is out of sight");
                 AssertShown(dummy, true, "A shoulder past the jamb shows the whole person");
+                Assert.IsTrue(ReticleFinds(dummy), "The zone reticle names someone in sight");
 
                 Teleport(dummy, new Vector3(sideX, floor, edge + 1.5f));
                 yield return Hold(0.5f);
                 AssertShown(dummy, false, "Fully behind the wall, nothing of them draws, so no shadow either");
+                Assert.IsFalse(ReticleFinds(dummy), "The zone reticle doesn't give away someone out of sight");
                 AssertShown(Body, true, "The player's own body always draws");
             }
             finally
@@ -220,6 +224,13 @@ namespace SS3D.Tests
         {
             if (SubSystems.TryGet(out VisionSubSystem vision))
                 vision.Mode = VisionMode.TileSight;
+        }
+
+        /// <summary>Whether the reticle names a zone of <paramref name="person"/>, pointed at from straight above.</summary>
+        private bool ReticleFinds(Entity person)
+        {
+            Ray down = new(person.transform.position + (Vector3.up * 4f), Vector3.down);
+            return SelfHit.TryResolveReticle(down, Body.GetComponentInChildren<HumanHealthController>(), false, out _, out _);
         }
 
         private static void AssertShown(Entity entity, bool shown, string message)

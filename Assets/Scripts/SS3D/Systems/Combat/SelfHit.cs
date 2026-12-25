@@ -1,8 +1,10 @@
 using SS3D.Core;
+using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Health;
 using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Vision;
 using UnityEngine;
 
 namespace SS3D.Systems.Combat
@@ -78,10 +80,20 @@ namespace SS3D.Systems.Combat
             return nearest;
         }
 
-        /// <summary>What the zone reticle is over: another person's zone or, for a swing, one's own.</summary>
+        /// <summary>
+        /// What the zone reticle is over: another person's zone or, for a swing, one's own. Never someone out of sight, whom the
+        /// label would give away: the ray passes through walls.
+        /// </summary>
         public static bool TryResolveReticle(Ray ray, HumanHealthController self, bool swings, out BodyZone zone, out Collider collider) =>
-            ZoneTargetResolver.TryResolveHoverZone(ray, self, CameraRayDistance, out zone, out _, out _, out collider)
+            (ZoneTargetResolver.TryResolveHoverZone(ray, self, CameraRayDistance, out zone, out HumanHealthController other, out _, out collider)
+                && IsInSight(other))
             || (swings && TryResolve(ray, self, out zone, out collider));
+
+        private static bool IsInSight(HumanHealthController other)
+        {
+            Entity body = other.GetComponentInParent<Entity>();
+            return body == null || !SubSystems.TryGet(out VisionSubSystem vision) || vision.IsShown(body);
+        }
 
         public static byte Encode(BodyZone zone) => (byte)((int)zone + 1);
 

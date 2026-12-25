@@ -87,7 +87,7 @@ stamina drain), projectile travel, thrown-item damage.
 - `Assets/Scripts/SS3D/Systems/Combat/Interactions/MeleeHitInteraction.cs` — melee swing + connect
 - `Assets/Scripts/SS3D/Systems/Combat/Interactions/MeleeWeaponItemExtension.cs` / `HandMeleeExtension.cs`
 - `Assets/Scripts/SS3D/Systems/Combat/MeleeWeaponProfile.cs` / `MeleeStructuralHitResolver.cs` / `MeleeRecoveryTracker.cs`
-- `Assets/Scripts/SS3D/Systems/Combat/SelfHit.cs` — whether a swing was clicked on one's own body (nobody else under the cursor, nothing solid in front), and where it lands
+- `Assets/Scripts/SS3D/Systems/Combat/SelfHit.cs` — whether a swing was clicked on one's own body (nobody else under the cursor, nothing solid in front), where it lands, and what the zone reticle is over (nobody out of sight)
 - Hit clips (melee, bullet, wall, blood) open with their blow, so a hit is heard as it lands: trim the near silence imports come with off the file (owner, 2026-12-25). `HitClipLeadInTests` fails on one that waits over 0.03 s
 - `Assets/Scripts/SS3D/Systems/Combat/MeleeItemHit.cs` / `HitSquash.cs` — finding and launching the item a swing strikes; its squash on each client
 - `Assets/Scripts/SS3D/Systems/Combat/StunBaton.cs` / `StunBatonRules.cs` / `StunBatonVisuals.cs` / `IMeleeConnectModifier.cs` — the baton's cell, switch (the shared `ToggleInteraction`, whose `ToggleCallback` passes on who switched it), cost per stun and cooldown, and the connect-frame hook that turns its hit into a club hit
