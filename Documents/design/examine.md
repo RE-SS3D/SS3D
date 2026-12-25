@@ -48,11 +48,11 @@ Floating world-space labels — nameplates hovering above objects — were the a
 
 | Fact | Colour |
 |---|---|
-| An amount (rounds, charge, fuel, pressure, money, a stack, a tank or a vessel's level) | Blue; amber when low or empty; a full vessel is green |
-| An air alarm's readings | Each by its own limit, as on its panel: green within, amber past it, red for plasma |
+| An amount (rounds, charge, fuel, pressure, money, a stack, a tank or a vessel's level) | Blue; amber when empty, and a charge or a tank already below a quarter; a full vessel is green |
+| An air alarm's readings | Each by its own limit, as on its panel: green within, amber past it, red for plasma. With its warnings switched off, plain amounts |
 | Item size | Its own five steps, tiny to huge: sky, teal, white, orange, violet; never red, as big isn't dangerous |
 | Temperature by touch | Cold blues to warm oranges; scalding is red, since it burns |
-| A liquid's colour | The word in that colour, in a vessel or on the floor |
+| A liquid's colour | The word in that colour, in a vessel or on the floor; one too dark to read there, such as oil, stays plain |
 
 Everything else stays neutral. **Locked and unlocked are neutral** — whether a lock is good news depends on who's reading, and examine is the same for everyone (§1 rule 2). **The word always carries the meaning on its own**; colour speeds the read, it never replaces it.
 

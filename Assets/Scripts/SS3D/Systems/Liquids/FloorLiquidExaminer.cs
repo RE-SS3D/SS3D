@@ -19,6 +19,10 @@ namespace SS3D.Systems.Liquids
         // Dried this far, it reads as dried.
         private const float Dry = 0.9f;
 
+        // Darker than this, a liquid's colour can't be read on the panel; an orange darker than the second is brown.
+        private const float DarkBrightness = 0.15f;
+        private const float BrownBrightness = 0.5f;
+
         private static readonly FloorLiquidExaminer Instance = new();
 
         public static void Register() => ExamineContentResolver.AddEverywhere(Instance);
@@ -87,16 +91,30 @@ namespace SS3D.Systems.Liquids
                 : (ExamineLiquidKeys.Pool, ExamineLiquidKeys.PoolFallback);
         }
 
-        private static string Name(ReagentDefinition reagent)
+        /// <summary>The tag for the colour a liquid lies on the floor in, or null for one as dark as the panel, whose name stays plain.</summary>
+        internal static string ColourTag(Color lying)
         {
-            (string key, string fallback) = SubstanceContainerExaminable.DescribeColor(reagent.Color);
-            if (reagent.Floor.IsKnownBySight)
+            Color.RGBToHSV(lying, out _, out _, out float brightness);
+            if (brightness < DarkBrightness)
             {
-                // Named, in the colour it lies there in.
-                string colour = key.Substring(key.LastIndexOf('.') + 1);
-                return $"<k={ExamineKeywordFormatter.ColourPrefix}{colour}>{reagent.DisplayName.ToLowerInvariant()}</k>";
+                return null;
             }
 
+            (string key, _) = SubstanceContainerExaminable.DescribeColor(lying);
+            bool isBrown = key == ExamineSubstanceKeys.ColorOrange && brightness < BrownBrightness;
+            return ExamineKeywordFormatter.ColourPrefix + (isBrown ? "brown" : key.Substring(key.LastIndexOf('.') + 1));
+        }
+
+        private static string Name(ReagentDefinition reagent)
+        {
+            if (reagent.Floor.IsKnownBySight)
+            {
+                string name = reagent.DisplayName.ToLowerInvariant();
+                string tag = ColourTag(reagent.Floor.Deep(reagent.Color));
+                return tag == null ? name : $"<k={tag}>{name}</k>";
+            }
+
+            (string key, string fallback) = SubstanceContainerExaminable.DescribeColor(reagent.Color);
             return ExamineText.Get(ExamineLiquidKeys.Unknown, ExamineLiquidKeys.UnknownFallback, ExamineText.Get(key, fallback));
         }
     }

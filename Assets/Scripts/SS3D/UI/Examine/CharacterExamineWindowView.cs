@@ -348,7 +348,7 @@ namespace SS3D.UI.Examine
 
             if (TakeAllowed && IsOpen && _progressSlot == null && _pendingTakeSlot == null)
             {
-                ShowHint(HoldingItem?.Invoke() == true ? "Take or put on" : "Take");
+                ShowHint(HoldingItem?.Invoke() == true ? "Click to take or put on" : "Click to take");
                 return;
             }
 

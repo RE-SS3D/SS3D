@@ -202,7 +202,8 @@ namespace SS3D.Systems.Electricity
 
         public void AppendSections(IExaminable examinable, List<ExamineSection> sections)
         {
-            sections.Add(new ExamineSection(ExamineText.Get(ExamineDeviceKeys.PowerCellCharge, ExamineDeviceKeys.PowerCellChargeFallback, Percent)));
+            sections.Add(new ExamineSection(ExamineText.GetAmount(ExamineDeviceKeys.PowerCellCharge, ExamineDeviceKeys.PowerCellChargeFallback,
+                ExamineText.IsLow(Percent, 100f), Percent)));
         }
 
         /// <summary>Held, the cell offers Insert on an APC with its cover open and on a charger with a free slot.</summary>

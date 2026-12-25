@@ -78,7 +78,7 @@ namespace SS3D.Systems.Combat
             // Before the first publish (fresh spawn) the gun is full.
             int rounds = _rounds.Value >= 0 ? _rounds.Value : _weapon.MagazineSize;
             string line = _weapon.Profile.VisualStyle == RangedVisualStyle.Flame
-                ? ExamineText.Get(ExamineWeaponKeys.Fuel, ExamineWeaponKeys.FuelFallback, rounds)
+                ? ExamineText.GetAmount(ExamineWeaponKeys.Fuel, ExamineWeaponKeys.FuelFallback, ExamineText.IsLow(rounds, _weapon.MagazineSize), rounds)
                 : Line(_weapon.Profile.VisualStyle != RangedVisualStyle.Ballistic, rounds);
             sections.Add(new ExamineSection(line, ExamineBand.Close));
             if (_weapon.Profile.HasAutoFire)

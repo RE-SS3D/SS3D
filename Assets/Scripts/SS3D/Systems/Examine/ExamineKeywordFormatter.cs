@@ -34,7 +34,7 @@ namespace SS3D.Systems.Examine
 
         /// <summary>
         /// The tags that name what a word is rather than how good it is (examine.md §3), with the colours of
-        /// ui-tokens.uss, except the murky brown, which has no token.
+        /// ui-tokens.uss, except the two browns, which have no token.
         /// </summary>
         private static readonly Dictionary<string, string> KindColors = new()
         {
@@ -54,6 +54,7 @@ namespace SS3D.Systems.Examine
 
             ["colour:clear"] = "#f2f2f0", // --ui-text
             ["colour:murky"] = "#a89478",
+            ["colour:brown"] = "#b5804c",
             ["colour:red"] = "#eb6252", // --ui-tool-delete
             ["colour:orange"] = "#f09e5a", // --ui-cat-trade
             ["colour:yellow"] = "#ffcc3c", // --ui-cat-power

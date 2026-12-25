@@ -14,7 +14,7 @@ namespace SS3D.Systems.Examine
         public const string FillLowFallback = "Tank: <k=warn>{0}%</k> full, <k=warn>low</k>.";
 
         /// <summary>Fill fraction below which the tank line reads as low.</summary>
-        public const float LowFraction = 0.25f;
+        public const float LowFraction = ExamineText.LowFraction;
 
         public const string Burst = "examine.tank.burst";
         public const string BurstFallback = "The casing is <k=danger>ruptured</k> and empty.";

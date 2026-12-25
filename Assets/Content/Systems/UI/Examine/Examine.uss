@@ -90,14 +90,18 @@
     -unity-text-generator: standard;
 }
 
-/* Its good, warn and danger words are coloured by ExamineKeywordFormatter. The dim text is the bible's 55 % white made
-   opaque, here and in the caption: a <color> span takes the label's alpha, so on --ui-text-dim those words fade too. */
+/* Their coloured words come from ExamineKeywordFormatter. The dim text is the bible's 55 % white made opaque: a <color>
+   span takes the label's alpha, so on --ui-text-dim those words fade too. */
+.examine-detail-text__description,
+.examine-detail-image__caption {
+    color: rgb(150, 150, 150);
+}
+
 .examine-detail-text__description {
     margin: 0;
     padding: 0;
     font-size: var(--ui-type-note);
     white-space: normal;
-    color: rgb(150, 150, 150);
     -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/KodeMonoSDF.asset");
     word-spacing: -20px;
     -unity-text-generator: standard;
@@ -128,7 +132,6 @@
     padding: 0;
     font-size: var(--ui-type-note);
     white-space: normal;
-    color: rgb(150, 150, 150);
     -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/KodeMonoSDF.asset");
     word-spacing: -20px;
     -unity-text-generator: standard;

@@ -19,7 +19,7 @@ namespace SS3D.Systems.Examine
         {
             int fuel = GetComponent<WeldingTool>().FuelMl;
             string line = fuel > 0
-                ? ExamineText.Get(FuelKey, "Fuel: {0} of {1} mL.", fuel, WeldingTool.FuelCapacityMl)
+                ? ExamineText.GetAmount(FuelKey, "Fuel: <k=amount>{0} of {1} mL</k>.", ExamineText.IsLow(fuel, WeldingTool.FuelCapacityMl), fuel, WeldingTool.FuelCapacityMl)
                 : ExamineText.Get(EmptyKey, "It's <k=warn>out of fuel</k>.");
             sections.Add(new ExamineSection(line, ExamineBand.Close));
         }

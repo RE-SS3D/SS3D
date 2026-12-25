@@ -21,7 +21,7 @@
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    background-color: rgba(0, 0, 0, 0);
+    background-color: transparent;
     border-bottom-width: 1px;
     border-bottom-color: var(--ui-cell-edge);
     padding: 4px 4px 4px 10px;
@@ -56,9 +56,9 @@
     margin: 0;
     padding: 0;
     border-width: var(--ui-hairline);
-    border-color: rgba(0, 0, 0, 0);
+    border-color: transparent;
     border-radius: var(--ui-cell-radius);
-    background-color: rgba(0, 0, 0, 0);
+    background-color: transparent;
     color: var(--ui-text-dim);
     font-size: 14px;
     -unity-text-align: middle-center;
@@ -68,7 +68,7 @@
 
 .machine-window__close:hover {
     border-color: var(--ui-danger);
-    background-color: rgba(0, 0, 0, 0);
+    background-color: transparent;
     color: var(--ui-text);
 }
 
