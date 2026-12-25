@@ -27,14 +27,15 @@ Things a player rides and drives. The janicart ([cleaning.md](../../design/clean
 - `Content/Data/Vehicles/JanicartProfile.asset` — speeds, turn rate, radius, corners and key, tunable while playing
 - `HumanSeatPoses.asset`, pose `Janicart` — how the rider stands, fingers closed round the bars ([entities-procedural-poses](entities-procedural-poses.md))
 - `Tools/export_janicart.py` — builds `Janicart.fbx` and `JanicartKey.fbx` from the `.blend`
-- Tests: `DriveRulesTests` (EditMode), `JanicartScenarios` (PlayMode)
+- Tests: `DriveRulesTests`, `AimLimitTests` (EditMode), `JanicartScenarios` (PlayMode)
 
 ## Extension points
 
 - **Another ridden vehicle:** a prefab with `RiddenVehicle`, a `VehicleProfile` asset of its own, a rider's spot and a pose in the seat pose library. Leave the profile's key empty and the ignition off for one that needs none.
 
 - **The key in the lock:** the `KeySlot` child stands where the key does, and the key's `LockPoint` lands on it; another vehicle's key needs one too. Its container shows its item but isn't an `IOpenStorage`, so a click takes no key: only the rider's Take key does.
-- **Hands on something that moves:** `ISeat.TryGetHandles` gives its pivot and its turn from rest. `SeatLayer.FollowHandles` keeps the hands where the authored pose holds it, on any seat (a yoke, a joystick). It must turn before the body poses: `VehicleSteering` runs at order 3, `ProceduralGameBody` at 5.
+- **Hands on something that moves:** `ISeat.TryGetHandles` gives its pivot and its turn from rest. `SeatLayer.FollowHandles` keeps the hands where the authored pose holds it, on any seat (a yoke, a joystick). It must turn before the body poses: `VehicleSteering` runs at order 3, `ProceduralGameBody` at 5. `SeatLayer.HoldHandles` puts the hands back once the aim or a look has turned the torso, and a gun aimed in one hand takes only that arm off.
+- **How far a sitter aims:** `ISeat.TryGetAimArc` gives an `AimArc` (gun hand's side, across the body, both hands), the vehicle's from its profile. `SeatedAim.LimitOf` picks the side for the hold; `ProceduralGameBody` poses the gun within it on every peer and `SeatedAim.ShotRay` fires within it on the server. A seat that turns to the aim (a chair) returns false and nothing is limited. Throws and swings aren't limited by it.
 
 ## Pitfalls
 

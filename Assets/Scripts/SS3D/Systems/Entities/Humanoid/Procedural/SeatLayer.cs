@@ -55,6 +55,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private Pose _rightOnHandle;
         private float _leftHolds;
         private float _rightHolds;
+        private Quaternion[] _standing = System.Array.Empty<Quaternion>();
         private Vector3 _lastRoot;
         private float _lastYaw;
 
@@ -301,6 +302,14 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             Quaternion spine = Quaternion.Inverse(frame.Root.rotation) * rig.Spine.rotation;
             Transform leftArm = rig.ShoulderLeft != null ? rig.ShoulderLeft : rig.ArmLeft.Upper;
             Transform rightArm = rig.ShoulderRight != null ? rig.ShoulderRight : rig.ArmRight.Upper;
+            Quaternion facing = frame.State.SeatFacing;
+            Vector3 hips = frame.State.SeatSpot + (facing * (pose.HipsPosition * rig.BodyScale));
+            Quaternion hipsRotation = facing * pose.HipsRotation;
+            if (frame.State.HasSeatHandles)
+            {
+                FindHandles(frame, pose, bones, hips, hipsRotation);
+            }
+
             for (int i = 0; i < bones.Length; i++)
             {
                 Transform bone = bones[i];
@@ -315,8 +324,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 bone.localRotation = Quaternion.Slerp(pose.GetLocalRotation(i), bone.localRotation, keep);
             }
 
-            Quaternion facing = frame.State.SeatFacing;
-            rig.Hips.SetPositionAndRotation(frame.State.SeatSpot + (facing * (pose.HipsPosition * rig.BodyScale)), facing * pose.HipsRotation);
+            rig.Hips.SetPositionAndRotation(hips, hipsRotation);
             rig.Spine.rotation = Quaternion.Slerp(rig.Spine.rotation, frame.Root.rotation * spine, held.Torso);
             if (frame.State.HasSeatHandles)
             {
@@ -325,32 +333,56 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         }
 
         /// <summary>
-        /// Turns the hands with the handles they hold, about the handles' own pivot, the shoulders following a little so the
-        /// outer arm reaches. A hand an action or a stance holds is off them as far as it is <paramref name="held"/>.
+        /// Where the hands hold the handles as they are turned: where the whole authored pose puts them, whatever the stance does
+        /// with the torso. Leaves the bones as they were.
+        /// </summary>
+        private void FindHandles(ProceduralFrame frame, HumanoidKeyPose pose, Transform[] bones, Vector3 hips, Quaternion hipsRotation)
+        {
+            ProceduralRig rig = frame.Rig;
+            if (_standing.Length < bones.Length)
+            {
+                _standing = new Quaternion[bones.Length];
+            }
+
+            for (int i = 0; i < bones.Length; i++)
+            {
+                if (bones[i] != null && bones[i] != rig.Hips)
+                {
+                    _standing[i] = bones[i].localRotation;
+                    bones[i].localRotation = pose.GetLocalRotation(i);
+                }
+            }
+
+            rig.Hips.GetPositionAndRotation(out Vector3 standingHips, out Quaternion standingRotation);
+            rig.Hips.SetPositionAndRotation(hips, hipsRotation);
+            _leftOnHandle = WithHandles(rig.ArmLeft.End, frame.State.SeatHandlesPivot, frame.State.SeatHandlesTurn);
+            _rightOnHandle = WithHandles(rig.ArmRight.End, frame.State.SeatHandlesPivot, frame.State.SeatHandlesTurn);
+            rig.Hips.SetPositionAndRotation(standingHips, standingRotation);
+            for (int i = 0; i < bones.Length; i++)
+            {
+                if (bones[i] != null && bones[i] != rig.Hips)
+                {
+                    bones[i].localRotation = _standing[i];
+                }
+            }
+        }
+
+        /// <summary>
+        /// Turns the hands with the handles they hold, the shoulders following a little so the outer arm reaches. A hand an action
+        /// or a stance holds is off them as far as it is <paramref name="held"/>.
         /// </summary>
         private void FollowHandles(ProceduralFrame frame, (float Torso, float Left, float Right) held)
         {
-            ProceduralRig rig = frame.Rig;
-            Vector3 pivot = frame.State.SeatHandlesPivot;
-            Quaternion turned = frame.State.SeatHandlesTurn;
-            Pose left = WithHandles(rig.ArmLeft.End, pivot, turned, 1f - held.Left);
-            Pose right = WithHandles(rig.ArmRight.End, pivot, turned, 1f - held.Right);
-            rig.Spine.rotation = Quaternion.Slerp(Quaternion.identity, turned, frame.Body.SeatHandlesTorsoShare * (1f - held.Torso)) * rig.Spine.rotation;
-            rig.ArmLeft.Shift(left.position);
-            rig.ArmLeft.End.rotation = left.rotation;
-            rig.ArmRight.Shift(right.position);
-            rig.ArmRight.End.rotation = right.rotation;
-            _leftOnHandle = left;
-            _rightOnHandle = right;
+            Transform spine = frame.Rig.Spine;
+            float share = frame.Body.SeatHandlesTorsoShare * (1f - held.Torso);
+            spine.rotation = Quaternion.Slerp(Quaternion.identity, frame.State.SeatHandlesTurn, share) * spine.rotation;
             _leftHolds = 1f - held.Left;
             _rightHolds = 1f - held.Right;
+            HoldHandles(frame);
         }
 
-        private static Pose WithHandles(Transform hand, Vector3 pivot, Quaternion turned, float weight)
-        {
-            Quaternion turn = Quaternion.Slerp(Quaternion.identity, turned, weight);
-            return new Pose(pivot + (turn * (hand.position - pivot)), turn * hand.rotation);
-        }
+        private static Pose WithHandles(Transform hand, Vector3 pivot, Quaternion turned) =>
+            new(pivot + (turned * (hand.position - pivot)), turned * hand.rotation);
 
         private static void PlaceFoot(TwoBoneChain leg, Vector3 floor, Quaternion facing, float side, float ankleHeight,
             Quaternion footInRoot, Vector3 kneePole, ProceduralBodySettings settings)
