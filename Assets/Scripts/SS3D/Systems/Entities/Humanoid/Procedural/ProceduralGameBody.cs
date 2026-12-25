@@ -5,6 +5,7 @@ using SS3D.Systems.Entities.Data;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Screens;
+using SS3D.Systems.Vehicles;
 using UnityEngine;
 
 namespace SS3D.Systems.Entities.Humanoid.Procedural
@@ -186,6 +187,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 state.SeatHips = seat.HipsPosition;
                 state.SeatFacing = seat.Facing;
                 state.SeatSpot = seat.SitTransform.position;
+                state.HoldsOntoSeat = seat is IVehicle;
                 state.SeatPose = _settings.SeatPoses != null && _settings.SeatPoses.TryGet(seat.PoseId, out HumanoidKeyPose pose) ? pose : null;
             }
 

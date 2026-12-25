@@ -67,6 +67,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         public Vector3 SeatSpot;
         /// <summary>The seat's authored whole-body pose (<see cref="SeatPoseLibrary"/>); null sits in the procedural pose.</summary>
         public HumanoidKeyPose SeatPose;
+        /// <summary>The sitter holds on to the seat (a vehicle's rider), so its motion doesn't swing them.</summary>
+        public bool HoldsOntoSeat;
 
         /// <summary>The worse arm's damage fraction.</summary>
         public readonly float InjuredArm => Mathf.Max(InjuredArmLeft, InjuredArmRight);

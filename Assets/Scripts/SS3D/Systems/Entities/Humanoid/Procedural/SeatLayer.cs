@@ -94,6 +94,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             if (seated)
             {
                 PoseSeated(frame, Held(actions, combatBlend));
+            }
+
+            if (seated && !state.HoldsOntoSeat)
+            {
                 _flop.Apply(frame, dt, jumped, 1f - _carry);
             }
             else
