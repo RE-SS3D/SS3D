@@ -61,7 +61,7 @@ namespace SS3D.Systems.Cleaning
                     liquids.ServerMop(at, 0f, null, 0f);
                 }
 
-                CleanerWash.WashTile(_tiles[_next], _floor, CleanerWash.SprayHeight, true, _spared);
+                CleanerWash.WashTile(new TileCoord(TileMapRegistry.StationId, _tiles[_next]), _floor, CleanerWash.SprayHeight, true, _spared);
             }
 
             if (_next >= _tiles.Length)

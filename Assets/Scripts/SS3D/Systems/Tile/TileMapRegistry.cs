@@ -16,13 +16,14 @@ namespace SS3D.Systems.Tile
         private readonly Dictionary<int, TileMap> _maps = new();
         private readonly List<PlacedTileObject> _pendingClientPlaced = new();
         private readonly List<ITileMutationObserver> _observers = new();
+        private int _goneVersions;
 
         public TileMapRegistry()
         {
             Chart = new TileChart(this);
         }
 
-        public IEnumerable<TileMap> All => _maps.Values;
+        public Dictionary<int, TileMap>.ValueCollection All => _maps.Values;
 
         public int Count => _maps.Count;
 
@@ -32,12 +33,12 @@ namespace SS3D.Systems.Tile
         /// <summary>Where a docked shuttle's map is joined to the station's.</summary>
         public TileSeams Seams { get; } = new();
 
-        /// <summary>Moves on with every map's <see cref="TileMap.StructureVersion"/>, for what is kept until a tile changes anywhere.</summary>
+        /// <summary>Only goes up, with every map's <see cref="TileMap.StructureVersion"/> and with each map that goes, for what is kept until a tile changes anywhere.</summary>
         public int StructureVersion
         {
             get
             {
-                int version = 0;
+                int version = _goneVersions;
                 foreach (TileMap map in _maps.Values)
                     version += map != null ? map.StructureVersion : 0;
                 return version;
@@ -180,6 +181,8 @@ namespace SS3D.Systems.Tile
 
         public void Remove(int mapId)
         {
+            if (_maps.TryGetValue(mapId, out TileMap map))
+                _goneVersions += 1 + (ReferenceEquals(map, null) ? 0 : map.StructureVersion);
             _maps.Remove(mapId);
             Seams.CutAll(mapId);
             Chart.Invalidate();

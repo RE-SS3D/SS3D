@@ -80,6 +80,22 @@ namespace SS3D.Tests.EditMode
             Assert.IsTrue(Occupied(ShuttleCell), "clearing the station's tile took the shuttle's");
         }
 
+        /// <summary>What is kept until a tile changes compares the version: one that went back could match an old one.</summary>
+        [Test]
+        public void TheStructureVersion_OnlyGoesUp_AlsoWhenAMapGoes()
+        {
+            Place(_station, Cell);
+            Place(_shuttle, Cell);
+            int before = _maps.StructureVersion;
+
+            _maps.Remove(ShuttleId);
+            int gone = _maps.StructureVersion;
+            _maps.Add(_shuttle);
+
+            Assert.Greater(gone, before);
+            Assert.GreaterOrEqual(_maps.StructureVersion, gone);
+        }
+
         [Test]
         public void ShuttleTile_StandsInTheRootsFrame()
         {

@@ -401,6 +401,7 @@ namespace SS3D.Systems.Area
         public void EndDeferredAreaFlood()
         {
             if (this.RefuseOnClient()) return;
+            bool notified = false;
             if (_deferAreaFlood)
             {
                 _deferAreaFlood = false;
@@ -422,6 +423,7 @@ namespace SS3D.Systems.Area
                     if (anyLinked || HasAuthoredAreas)
                     {
                         RefloodAllAreaTilesPreservingMetadata();
+                        notified = true;
                     }
                     else
                     {
@@ -430,7 +432,7 @@ namespace SS3D.Systems.Area
                 }
             }
 
-            if (HasAuthoredAreas) _painting.NotifyChanged();
+            if (HasAuthoredAreas && !notified) _painting.NotifyChanged();
             MarkAreasReady();
         }
 

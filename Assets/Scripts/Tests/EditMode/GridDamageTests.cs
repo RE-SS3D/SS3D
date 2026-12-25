@@ -110,6 +110,20 @@ namespace EditorTests
             Assert.IsFalse(IsWhole(new TileCoord(TileMapRegistry.StationId, 1, 0)));
         }
 
+        /// <summary>A charge on the outside of a hull can hang past the last tile its map keeps.</summary>
+        [Test]
+        public void ABlastPastTheMapsLastTile_ReachesTheOnesBesideIt()
+        {
+            TileMapTestUtilities.PlaceAirtightWall(_station, Vector3.zero);
+            TileMapTestUtilities.PlaceAirtightWall(_aboard, Vector3.zero);
+
+            Blast().Resolve(new TileCoord(TileMapRegistry.StationId, -1, 0), yield: 100f, falloff: 10f);
+            Blast().Resolve(new TileCoord(ShuttleId, -1, 0), yield: 100f, falloff: 10f);
+
+            Assert.IsFalse(IsWhole(new TileCoord(TileMapRegistry.StationId, 0, 0)));
+            Assert.IsFalse(IsWhole(new TileCoord(ShuttleId, 0, 0)));
+        }
+
         [Test]
         public void AShapedCharge_KeepsToItsOwnMap()
         {

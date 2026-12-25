@@ -122,6 +122,11 @@ namespace SS3D.Systems.Tile.Connections
 
         public bool SortsWrapped => (Sorts & WrappedBit) != 0;
 
+        /// <summary>Its tile on its own map; one that isn't placed goes by where it stands.</summary>
+        private TileCoord Cell => _placedObject != null
+            ? new TileCoord(_placedObject.MapId, _placedObject.WorldOrigin)
+            : DisposalBuilding.CellOf(transform.position);
+
         private Direction PlacedDirection => _placedObject != null ? _placedObject.Direction : Direction.North;
 
         public IConnectionRule ConnectionRule
@@ -193,7 +198,7 @@ namespace SS3D.Systems.Tile.Connections
                 return;
 
             (DisposalPiece piece, Direction facing) = DisposalPieces.Of(_kind, Ends, PlacedDirection);
-            TileCoord cell = DisposalBuilding.CellOf(transform.position);
+            TileCoord cell = Cell;
             if (DisposalBuilding.TryClear(cell, TileLayer.Disposal, PlacedDirection))
                 DisposalConstruct.ServerSpawn(piece, facing, DisposalBuilding.World(cell), anchored: true);
         }
@@ -202,7 +207,7 @@ namespace SS3D.Systems.Tile.Connections
         void IStructuralBreak.ServerBrokenByDamage()
         {
             byte ends = Ends;
-            Vector3 world = DisposalBuilding.World(DisposalBuilding.CellOf(transform.position));
+            Vector3 world = DisposalBuilding.World(Cell);
             foreach (Direction direction in DisposalPipeRouting.Cardinals)
             {
                 if (!DisposalPipeRouting.Has(ends, direction))

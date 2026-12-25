@@ -1,3 +1,4 @@
+using SS3D.Systems.Atmospherics.Visualization;
 using SS3D.Systems.Tile;
 using UnityEngine;
 
@@ -10,9 +11,11 @@ namespace SS3D.Systems.Atmospherics
     {
         private readonly AtmosSimulation _simulation;
         private readonly AtmosScorch _scorch;
+        private readonly AtmosPatchBroadcaster _patches;
 
-        public AtmosTileObserver(AtmosSimulation simulation, AtmosScorch scorch = null)
+        public AtmosTileObserver(AtmosSimulation simulation, AtmosScorch scorch = null, AtmosPatchBroadcaster patches = null)
         {
+            _patches = patches;
             _simulation = simulation;
             _scorch = scorch;
         }
@@ -44,11 +47,13 @@ namespace SS3D.Systems.Atmospherics
         /// <summary>The map's cells stay, as space, and at once: a map that takes the id before the next tick would keep their air.</summary>
         public void OnMapRemoved(int mapId)
         {
-            foreach (TileChunkRef chunk in _simulation.Chunks)
+            for (int index = 0; index < _simulation.Chunks.Count; index++)
             {
+                TileChunkRef chunk = _simulation.Chunks[index];
                 if (chunk.MapId != mapId)
                     continue;
 
+                _patches?.Forget(index);
                 for (int i = 0; i < AtmosConstants.ChunkSize * AtmosConstants.ChunkSize; i++)
                 {
                     var local = new Vector2Int(i % AtmosConstants.ChunkSize, i / AtmosConstants.ChunkSize);

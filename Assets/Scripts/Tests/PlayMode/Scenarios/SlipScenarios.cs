@@ -190,7 +190,7 @@ namespace SS3D.Tests
 
                 // Cleaner foam.
                 Teleport(Body, start);
-                Assert.IsTrue(CleanerFoam.ServerBurst(ahead, out _, out Vector2Int[] foamed, out byte[] steps, out _), "Foam spreads");
+                Assert.IsTrue(CleanerFoam.ServerBurst(ahead, out _, out _, out Vector2Int[] foamed, out byte[] steps, out _), "Foam spreads");
                 Vector3 last = new(foamed[^1].x, ahead.y, foamed[^1].y);
                 yield return Hold(1f);
                 crossed = false;

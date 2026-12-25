@@ -106,6 +106,19 @@ namespace SS3D.Systems.Liquids
             }
         }
 
+        private bool HasDeck(int mapId)
+        {
+            for (int i = 0; i < _decks.Count; i++)
+            {
+                if (_decks[i].MapId == mapId)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         private void Build(FloorLiquidCatalog catalog)
         {
             EnsureMesh();
@@ -114,7 +127,7 @@ namespace SS3D.Systems.Liquids
             _decks.Clear();
             foreach (FloorLiquidView.Wet wet in FloorLiquidView.Wets)
             {
-                if (!_decks.Exists(deck => deck.MapId == wet.Tile.MapId))
+                if (!HasDeck(wet.Tile.MapId))
                 {
                     _decks.Add(new Deck { MapId = wet.Tile.MapId });
                 }

@@ -46,6 +46,15 @@ namespace SS3D.Systems.Entities.Humanoid
 
         public static GridRider Of(GameObject body) => body.TryGetComponent(out GridRider rider) ? rider : body.AddComponent<GridRider>();
 
+        /// <param name="carried">Told of every <see cref="Carried"/>, once however often it asks.</param>
+        public static GridRider Of(GameObject body, Action<GridShift> carried)
+        {
+            GridRider rider = Of(body);
+            rider.Carried -= carried;
+            rider.Carried += carried;
+            return rider;
+        }
+
         /// <summary>
         /// The grid a body at <paramref name="world"/> belongs to: the one whose deck is under it; failing that, the one it was
         /// on while it is near and has no station deck under it.

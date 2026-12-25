@@ -577,6 +577,13 @@ namespace FishNet.Component.Transforming
         /// </summary>
         private bool _serverSendsWholePose;
         /// <summary>
+        /// What the last reliable send held, and when it went (unscaled seconds). A client drops it if a newer packet overtakes it,
+        /// so a transform that moves on soon after repeats those values for a while.
+        /// </summary>
+        private ChangedDelta _serverSettled;
+        private float _serverSettledAt;
+        private const float RepeatSettledSeconds = 1f;
+        /// <summary>
         /// Values changed over time that client has sent to server since last reliable has been sent.
         /// </summary>
         private ChangedDelta _clientChangedSinceReliable = ChangedDelta.Unset;
@@ -1865,10 +1872,21 @@ namespace FishNet.Component.Transforming
                  * the axes that came to rest before it, whose own last packet may have been lost. */
                 writer.Clear();
                 SerializeChanged(changedSinceReliable, writer, lastSent, levelOfDetailIndex);
+                _serverSettled = changedSinceReliable;
+                _serverSettledAt = Time.unscaledTime;
                 changedSinceReliable = ChangedDelta.Unset;
                 _serverSendsWholePose = false;
                 channel = Channel.Reliable;
                 return true;
+            }
+
+            //SS3D patch: see _serverSettled.
+            if (_serverSettled != ChangedDelta.Unset)
+            {
+                if (Time.unscaledTime - _serverSettledAt < RepeatSettledSeconds)
+                    changed |= _serverSettled;
+                else
+                    _serverSettled = ChangedDelta.Unset;
             }
 
             if (_serverSendsWholePose)
@@ -2648,6 +2666,7 @@ namespace FishNet.Component.Transforming
             ObjectCaches<bool>.StoreAndDefault(ref _authoritativeClientData.HasData);
             ObjectCaches<ChangedDelta>.StoreAndDefault(ref _serverChangedSinceReliable);
             _serverSendsWholePose = false;
+            _serverSettled = ChangedDelta.Unset;
 
             ResettableObjectCaches<TransformData>.StoreAndDefault(ref _lastReceivedClientTransformData);
             ResettableObjectCaches<TransformData>.StoreAndDefault(ref _lastReceivedServerTransformData);

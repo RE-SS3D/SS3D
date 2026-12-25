@@ -23,6 +23,9 @@ namespace SS3D.Systems.Entities.Humanoid
         private Vector3 _drawnPosition;
         private Quaternion _drawnRotation = Quaternion.identity;
 
+        /// <summary>A shorter jump isn't one (metres): the fade under way goes on.</summary>
+        private const float AbsorbMetres = 0.001f;
+
         /// <summary>How long a jump taken over (<see cref="Absorb"/>) takes to fade (seconds).</summary>
         private const float AbsorbSeconds = 0.5f;
 
@@ -74,7 +77,7 @@ namespace SS3D.Systems.Entities.Humanoid
         /// </summary>
         public void Absorb(Transform root)
         {
-            if (!_restarted && _easing)
+            if (!_restarted && _easing && (root.position - _fromPosition).sqrMagnitude > AbsorbMetres * AbsorbMetres)
             {
                 _absorbed = Offset + _fromPosition - root.position;
                 _absorbedFor = 0f;

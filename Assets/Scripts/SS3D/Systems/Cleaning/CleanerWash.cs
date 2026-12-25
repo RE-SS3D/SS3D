@@ -39,10 +39,10 @@ namespace SS3D.Systems.Cleaning
         /// Washes all on <paramref name="tile"/> up to <paramref name="height"/> over its floor but <paramref name="spared"/>: on
         /// the server the dirt off soles and the soot off clothes, on a client a gib's blood.
         /// </summary>
-        public static void WashTile(Vector2Int tile, float floor, float height, bool asServer, Entity spared = null)
+        public static void WashTile(TileCoord tile, float floor, float height, bool asServer, Entity spared = null)
         {
-            int count = Physics.OverlapBoxNonAlloc(new Vector3(tile.x, floor + (height * 0.5f), tile.y),
-                new Vector3(0.5f, height * 0.5f, 0.5f), Hits, Quaternion.identity, Layers, QueryTriggerInteraction.Collide);
+            int count = Physics.OverlapBoxNonAlloc(TileMaps.CentreOf(tile, floor + (height * 0.5f)),
+                new Vector3(0.5f, height * 0.5f, 0.5f), Hits, TileMaps.FrameOf(tile.MapId).ToWorld(Quaternion.identity), Layers, QueryTriggerInteraction.Collide);
             Washed.Clear();
             for (int i = 0; i < count; i++)
             {

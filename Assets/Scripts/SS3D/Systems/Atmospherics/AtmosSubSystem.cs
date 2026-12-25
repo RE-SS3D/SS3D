@@ -218,7 +218,7 @@ namespace SS3D.Systems.Atmospherics
                 AtmosGasReactions.ForServer(reagents),
                 tileSubSystem.Maps.Seams);
             LooseBodies = new AtmosLooseBodies();
-            _tileObserver = new AtmosTileObserver(_simulation, _scorch.Scorch);
+            _tileObserver = new AtmosTileObserver(_simulation, _scorch.Scorch, _patchBroadcaster);
             tileSubSystem.Maps.AddObserver(_tileObserver);
             tileSubSystem.Maps.Seams.Changed += _tileObserver.OnSeamChanged;
 

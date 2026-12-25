@@ -105,9 +105,9 @@ namespace SS3D.Systems.Cleaning
                 at = holder != null ? holder.transform.position : _item.Container.transform.position;
             }
 
-            if (CleanerFoam.ServerBurst(at, out float floor, out Vector2Int[] tiles, out byte[] steps, out byte[] walled))
+            if (CleanerFoam.ServerBurst(at, out float floor, out int mapId, out Vector2Int[] tiles, out byte[] steps, out byte[] walled))
             {
-                RpcFoam(floor, tiles, steps, walled);
+                RpcFoam(floor, mapId, tiles, steps, walled);
             }
 
             if (SubSystems.TryGet(out AudioSubSystem audio))
@@ -119,8 +119,8 @@ namespace SS3D.Systems.Cleaning
         }
 
         [ObserversRpc]
-        private void RpcFoam(float floor, Vector2Int[] tiles, byte[] steps, byte[] walled) =>
-            CleanerFoamView.Play(floor, tiles, steps, walled);
+        private void RpcFoam(float floor, int mapId, Vector2Int[] tiles, byte[] steps, byte[] walled) =>
+            CleanerFoamView.Play(floor, mapId, tiles, steps, walled);
 
         private static NetworkObject ActorOf(InteractionEvent interactionEvent)
         {

@@ -5,6 +5,7 @@ using FishNet.Serializing;
 using FishNet.Transporting;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
+using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Tile;
 using UnityEngine;
 
@@ -22,7 +23,7 @@ namespace SS3D.Systems.Shuttles
     /// <para>The deck is level with the station's, so a grid moves in the plane and turns about the vertical.</para>
     /// </summary>
     [DefaultExecutionOrder(-1000)]
-    public sealed class ShuttleGrid : NetworkBehaviour, IMapRoot
+    public sealed class ShuttleGrid : NetworkBehaviour, IMapRoot, IStandsOnGround
     {
         /// <summary>No grid: positions are the world's (and the station's).</summary>
         public const ushort NoGrid = 0;
@@ -121,6 +122,9 @@ namespace SS3D.Systems.Shuttles
         /// <summary>What a spot at <paramref name="world"/> moves with; null for the station and space.</summary>
         public static Transform GroundNear(Vector3 world) => Near(world) is { } grid ? grid.transform : null;
 
+        /// <summary>For the parts and items under it.</summary>
+        Transform IStandsOnGround.Ground => transform;
+
         public bool HasDeckUnder(Vector3 world)
         {
             Vector3 local = Shown.PointToLocal(world);
@@ -162,6 +166,14 @@ namespace SS3D.Systems.Shuttles
 
         public void RemovePassenger(IGridPassenger passenger) => _passengers.Remove(passenger);
 
+        private void LetPassengersGo()
+        {
+            while (_passengers.Count > 0)
+            {
+                _passengers[^1].Leave();
+            }
+        }
+
         public override void OnStartNetwork()
         {
             base.OnStartNetwork();
@@ -183,6 +195,14 @@ namespace SS3D.Systems.Shuttles
             SceneRegistry<ShuttleGrid>.Register(this);
         }
 
+        public override void OnStopServer()
+        {
+            // Before a despawn switches the root off, which on a host comes frames before OnStopNetwork: a body aboard takes no
+            // speed while it is off.
+            LetPassengersGo();
+            base.OnStopServer();
+        }
+
         public override void OnStopNetwork()
         {
             if (TimeManager != null)
@@ -191,11 +211,7 @@ namespace SS3D.Systems.Shuttles
             }
 
             SceneRegistry<ShuttleGrid>.Unregister(this);
-            while (_passengers.Count > 0)
-            {
-                _passengers[^1].Leave();
-            }
-
+            LetPassengersGo();
             if (SubSystems.TryGet(out TileSubSystem tiles))
             {
                 tiles.RemoveMap(Id);

@@ -2,6 +2,7 @@ using System;
 using Coimbra;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Liquids;
+using SS3D.Systems.Tile;
 using UnityEngine;
 using UnityEngine.Rendering;
 using Random = UnityEngine.Random;
@@ -94,7 +95,7 @@ namespace SS3D.Systems.Cleaning
 
             for (; _cleans && _nextTile < _tiles.Length && _lands[_nextTile] <= _age; _nextTile++)
             {
-                CleanerWash.WashTile(_tiles[_nextTile], _floor, CleanerWash.SprayHeight, false, _spared);
+                CleanerWash.WashTile(new TileCoord(TileMapRegistry.StationId, _tiles[_nextTile]), _floor, CleanerWash.SprayHeight, false, _spared);
             }
 
             if (_age >= _gone)
@@ -103,7 +104,7 @@ namespace SS3D.Systems.Cleaning
                 return;
             }
 
-            _sheet?.Draw(_age);
+            _sheet?.Draw(_age, default);
         }
 
         private void OnDestroy() => _sheet?.Dispose();

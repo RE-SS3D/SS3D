@@ -123,11 +123,16 @@ namespace SS3D.Systems.Atmospherics
             Camera view = request.SourceCamera;
             Vector3 focus = request.GroundFocus();
             float seconds = Time.deltaTime;
+            TileMapRegistry maps = SubSystems.TryGet(out TileSubSystem tiles) ? tiles.Maps : null;
 
             int alive = 0;
             int spawnTries = SpawnTriesPerFrame;
             for (int streak = 0; streak < StreakCount; streak++)
             {
+                // Its shuttle is gone.
+                if (_mapId[streak] != TileMapRegistry.StationId && (maps == null || !maps.TryGet(_mapId[streak], out _)))
+                    _age[streak] = _life[streak];
+
                 if (_age[streak] >= _life[streak] && spawnTries > 0)
                 {
                     spawnTries--;
@@ -140,7 +145,7 @@ namespace SS3D.Systems.Atmospherics
                     continue;
                 }
 
-                Advance(streak, seconds, snapshot);
+                Advance(streak, seconds, maps?.Chart, snapshot);
                 WriteRibbon(streak, view.transform.position);
                 alive++;
             }
@@ -181,11 +186,11 @@ namespace SS3D.Systems.Atmospherics
             _strength[streak] = strength;
         }
 
-        private void Advance(int streak, float seconds, in AtmosRenderContext.Snapshot snapshot)
+        private void Advance(int streak, float seconds, TileChart map, in AtmosRenderContext.Snapshot snapshot)
         {
             int first = streak * PointsPerStreak;
             Vector3 head = _points[first];
-            Vector3 chart = SubSystems.TryGet(out TileSubSystem tiles) ? tiles.Maps.Chart.Place(_mapId[streak], head) : head;
+            Vector3 chart = map != null ? map.Place(_mapId[streak], head) : head;
             Vector2 flow = FlowAt(chart, snapshot);
             float strength = flow.magnitude;
             _strength[streak] = strength;

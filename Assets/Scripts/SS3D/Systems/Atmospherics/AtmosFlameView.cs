@@ -129,8 +129,11 @@ namespace SS3D.Systems.Atmospherics
             TileChart chart = tiles.Maps.Chart;
             station.xMax = Mathf.Min(station.xMax, chart.Edge);
             FindFires(focus, default, default, station, snapshot);
-            foreach (TileChart.Block shuttle in chart.Blocks)
+            for (int i = 0; i < chart.Blocks.Count; i++)
+            {
+                TileChart.Block shuttle = chart.Blocks[i];
                 FindFires(focus, TileMaps.FrameOf(shuttle.MapId), shuttle.Offset, shuttle.Tiles, snapshot);
+            }
         }
 
         private static RectInt AtlasTiles(in AtmosRenderContext.Snapshot snapshot) =>

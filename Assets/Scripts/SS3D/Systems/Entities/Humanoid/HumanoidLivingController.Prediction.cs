@@ -89,9 +89,7 @@ namespace SS3D.Systems.Entities.Humanoid
                 _characterController.excludeLayers = BodySoftContact.ExcludedLayers;
             }
 
-            _rider = GridRider.Of(gameObject);
-            _rider.Carried -= CarriedByGrid;
-            _rider.Carried += CarriedByGrid;
+            _rider = GridRider.Of(gameObject, CarriedByGrid);
             _ticks ??= new TickHandlers(HandlePreTick, HandleTick, HandlePostTick);
             SubscribeTicks(true);
             ResetPrediction();
@@ -266,10 +264,7 @@ namespace SS3D.Systems.Entities.Humanoid
             bool floating = _move.Floating;
             // Avoid publishing walk Speed while floating (it would clear Floating via the gait).
             ProcessPlayerInput(publishSpeed: !floating);
-            if (BodyDraggable.OwnerHoldsStill(BodyStateMachine, BodyRagdoll, Input))
-            {
-                Input = Vector2.zero;
-            }
+            if (BodyDraggable.OwnerHoldsStill(BodyStateMachine, BodyRagdoll, Input)) Input = Vector2.zero;
 
             // A float's keys only push off: its drift moves it, so it faces that. Nobody chose the drift, so a held facing or look outlasts it.
             bool moves = floating && !JetpackThrusts ? ZeroGravityRules.FacesDrift(_move.CoastVelocity) && !IsFacingHeld && !IsFacingLook : Input.magnitude != 0;
@@ -417,10 +412,7 @@ namespace SS3D.Systems.Entities.Humanoid
                 windTarget = _windSeen.ServerTarget(TimeManager.Tick, IsOwner ? TimeManager.Tick : input.SeenTick, BodyRagdoll != null ? BodyRagdoll.ServerWindTarget : Vector3.zero, IsOwner ? null : transform.position, _evaGear != null && _evaGear.MagbootsAnchored);
                 _serverPushes.ApplyTo(ref _move, RunSpeed);
             }
-            else if (BodyGridFrame.OwnerFloats(_rider, this, transform.position, _evaGear != null && _evaGear.MagbootsGrip) is bool floats)
-            {
-                BodyPushStep.SetFloating(ref _move, floats, WalkVelocity(input.Has(BodyMoveFlags.FacesAim), running));
-            }
+            else if (BodyGridFrame.OwnerFloats(_rider, this, transform.position, _evaGear != null && _evaGear.MagbootsGrip) is bool floats) BodyPushStep.SetFloating(ref _move, floats, WalkVelocity(input.Has(BodyMoveFlags.FacesAim), running));
 
             BodyPushStep.FollowWind(ref _move, windTarget, deltaTime);
         }

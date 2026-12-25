@@ -73,6 +73,9 @@ namespace SS3D.Systems.Atmospherics.Visualization
             }
         }
 
+        /// <summary>The chunk goes out whole again: its map is gone, and another may take its place.</summary>
+        public void Forget(int chunkIndex) => _chunksSentWhole.Remove(chunkIndex);
+
         /// <summary>Forgets every chunk and client, as for a new simulation.</summary>
         public void Reset()
         {

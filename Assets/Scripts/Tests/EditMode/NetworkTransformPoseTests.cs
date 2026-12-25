@@ -77,6 +77,18 @@ namespace EditorTests
             AssertSeenWhereItIs();
         }
 
+        [Test]
+        public void AReliablePoseOvertakenByANewerPacket_IsRepeatedInTheNext()
+        {
+            _moved.transform.SetPositionAndRotation(new Vector3(1f, 0f, 5f), Quaternion.Euler(0f, 146f, 0f));
+            Send(arrives: false);
+            Assert.That(Send(arrives: false), Is.EqualTo(Channel.Reliable), "it came too late, and the client drops it");
+            _moved.transform.position = new Vector3(3f, 0f, 5f);
+            Assert.That(Send(arrives: true), Is.EqualTo(Channel.Unreliable));
+
+            AssertSeenWhereItIs();
+        }
+
         private void AssertSeenWhereItIs()
         {
             Assert.That(Vector3.Distance(_seen.Position, _moved.transform.position), Is.LessThan(0.02f), $"seen at {_seen.Position}");

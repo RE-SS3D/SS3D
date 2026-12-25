@@ -85,12 +85,13 @@ namespace SS3D.Systems.Tile
             if (mapId == TileMapRegistry.StationId)
                 return true;
 
-            foreach (Block block in Blocks)
+            Refresh();
+            for (int i = 0; i < _blocks.Count; i++)
             {
-                if (block.MapId != mapId)
+                if (_blocks[i].MapId != mapId)
                     continue;
 
-                offset = block.Offset;
+                offset = _blocks[i].Offset;
                 return true;
             }
 
@@ -107,13 +108,14 @@ namespace SS3D.Systems.Tile
             if (mapId == TileMapRegistry.StationId)
                 return origin.x < Edge;
 
-            foreach (Block block in Blocks)
+            Refresh();
+            for (int i = 0; i < _blocks.Count; i++)
             {
-                if (block.MapId != mapId)
+                if (_blocks[i].MapId != mapId)
                     continue;
 
-                placed = origin + block.Offset;
-                return block.Tiles.Contains(placed);
+                placed = origin + _blocks[i].Offset;
+                return _blocks[i].Tiles.Contains(placed);
             }
 
             return false;

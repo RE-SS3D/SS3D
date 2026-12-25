@@ -59,12 +59,13 @@ A shuttle is a moving grid ([shuttles.md](../../design/shuttles.md) §2): one ne
 - **Despawn the map before the root:** use `ServerDespawn`. The tiles hang under the root.
 - **The chart is per peer** and is laid out anew as maps grow. Never send chart coordinates, and rewrite what you wrote when `TileChart.Version` moves.
 - **A client at a low frame rate fails `mppm:shuttle-grid` on snap and step** (a 333 ms frame was seen). Rerun before looking for a cause.
+- **A tile without its map id is the station's.** A `Vector2Int` from `WorldOrigin`, or a world point rounded to a tile, hits the station's tile of the same coordinates once a shuttle has one too. Foam, the extinguisher and the Atmos view all did (2026-12-25). Use `TileMaps.TileUnder` and `TileCoord`; a view keyed by bare tiles must leave out other maps.
 - **Never parent an item to a grid yourself.** The deck's list and the item's holder arrive in either order; two owners of the parent pulled an item out of the hand.
 
 ## Tests
 
 - EditMode: `GridFrameTests` (frames, track, clock at 60 fps with poses in bursts), `GridDockingTests`, `MultipleTileMapsTests` (two maps at the same coordinates), `TileChartTests`, `GridDamageTests`, `Atmospherics/AtmosGridTests`, `Area/AreaGridTests`.
-- PlayMode: `Scenarios/ShuttleScenarios.cs`: a tiled shuttle docks, is walked through, undocks and is blown open; a limp body comes to rest in flight, and one thrown off keeps the speed.
+- PlayMode: `Scenarios/ShuttleScenarios.cs`: a tiled shuttle docks, is walked through, undocks and is blown open; a limp body comes to rest in flight, and one thrown off keeps the speed; foam, a spray, casings, a connector port and the item sweep keep to the deck.
 - MPPM: `mppm:shuttle-grid` (`Systems/Testing/ShuttleGrid*.cs`): a remote rider, cargo, a body, hauled lockers and a bystander, with and without 150 ms of lag. The targets are in the plan. Run it after changing the clock, riders, cargo or furniture parenting.
 
 ## Depends on / Used by

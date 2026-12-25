@@ -164,7 +164,7 @@ namespace SS3D.Systems.Area
 
         private IEnumerable<TileMap> FloodedMaps(bool stationPainted)
         {
-            IEnumerable<TileMap> maps = _maps != null ? _maps.All : new[] { _map };
+            IEnumerable<TileMap> maps = _maps != null ? _maps.All : (IEnumerable<TileMap>)new[] { _map };
             return maps.Where(map => map != null && (!stationPainted || map != _map));
         }
 

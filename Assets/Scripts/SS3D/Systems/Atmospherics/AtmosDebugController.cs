@@ -248,9 +248,7 @@ namespace SS3D.Systems.Atmospherics
 
         private void TryPickTile()
         {
-            Vector3 world = TileHelper.GetPointedPosition(isTilePosition: true);
-            int mapId = _tileSubSystem.CurrentMap?.MapId ?? 0;
-            var coord = new TileCoord(mapId, Mathf.RoundToInt(world.x), Mathf.RoundToInt(world.z));
+            TileCoord coord = TileMaps.TileUnder(TileHelper.GetPointedPosition(isTilePosition: false));
             if (_atmos.TryGetCellDebugInfo(coord, out _))
             {
                 _selectedCoord = coord;
@@ -263,13 +261,14 @@ namespace SS3D.Systems.Atmospherics
             if (_tileSubSystem?.CurrentMap == null || _atmos?.PipeRegistry == null)
                 return;
 
-            Vector3 world = TileHelper.GetPointedPosition(isTilePosition: true);
-            int mapId = _tileSubSystem.CurrentMap.MapId;
-            var coord = new TileCoord(mapId, Mathf.RoundToInt(world.x), Mathf.RoundToInt(world.z));
+            TileCoord coord = TileMaps.TileUnder(TileHelper.GetPointedPosition(isTilePosition: false));
+            TileMap map = TileMaps.MapWithId(coord.MapId);
+            if (map == null)
+                return;
 
             foreach (TileLayer layer in AtmosPipeConnectivity.GasPipeLayers)
             {
-                if (!AtmosPipeConnectivity.TryGetSegment(_tileSubSystem.CurrentMap, coord, layer, out PlacedTileObject placed))
+                if (!AtmosPipeConnectivity.TryGetSegment(map, coord, layer, out PlacedTileObject placed))
                     continue;
 
                 GasPipeSegmentKey segment = GasPipeSegmentKey.From(placed);

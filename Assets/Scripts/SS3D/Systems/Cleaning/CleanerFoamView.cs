@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Coimbra;
 using SS3D.Attributes;
 using SS3D.Systems.Liquids;
+using SS3D.Systems.Tile;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -33,17 +34,18 @@ namespace SS3D.Systems.Cleaning
 
         private LiquidSheet _sheet;
         private CleanerFoamHeaps _heaps;
-        private Vector2Int[] _tiles;
+        private TileCoord[] _tiles;
+        private int _mapId;
         private float[] _starts;
         private float _floor;
         private float _age;
         private float _washAt;
 
         /// <summary>
-        /// Foam over <paramref name="tiles"/>, each <paramref name="steps"/> tiles out from the burst; <paramref name="walled"/>
+        /// Foam over <paramref name="tiles"/> of a map, each <paramref name="steps"/> tiles out from the burst; <paramref name="walled"/>
         /// has a bit for each side of a tile that a wall or shut door stops it at (0 +Z, 1 +X, 2 -Z, 3 -X).
         /// </summary>
-        public static void Play(float floor, Vector2Int[] tiles, byte[] steps, byte[] walled)
+        public static void Play(float floor, int mapId, Vector2Int[] tiles, byte[] steps, byte[] walled)
         {
             FloorLiquidCatalog catalog = FloorLiquidCatalog.Instance;
             if (tiles == null || tiles.Length == 0 || catalog == null || catalog.Material == null
@@ -54,12 +56,15 @@ namespace SS3D.Systems.Cleaning
 
             CleanerFoamView view = new GameObject(nameof(CleanerFoamView)).AddComponent<CleanerFoamView>();
             view._floor = floor;
-            view._tiles = tiles;
+            view._mapId = mapId;
+            view._tiles = System.Array.ConvertAll(tiles, tile => new TileCoord(mapId, tile));
             view._starts = System.Array.ConvertAll(steps, step => step * CleanerFoamRules.SecondsPerTile);
-            view._sheet = new LiquidSheet(catalog.Material, Look, floor, tiles, view._starts, walled);
+            // Drawn in the map's own coordinates, by its matrix.
+            float deck = TileMaps.FrameOf(mapId).ToMap(new Vector3(0f, floor, 0f)).y;
+            view._sheet = new LiquidSheet(catalog.Material, Look, deck, tiles, view._starts, walled);
             if (catalog.FoamMaterial != null)
             {
-                view._heaps = new CleanerFoamHeaps(catalog.FoamMaterial, view._sheet.Bounds, floor, tiles, steps, walled);
+                view._heaps = new CleanerFoamHeaps(catalog.FoamMaterial, view._sheet.Bounds, floor, deck, tiles, steps, walled);
             }
         }
 
@@ -70,15 +75,17 @@ namespace SS3D.Systems.Cleaning
         private void Update()
         {
             _age += Time.deltaTime;
-            if (_age >= _sheet.Gone)
+            bool deckGone = _mapId != TileMapRegistry.StationId && TileMaps.MapWithId(_mapId) == null;
+            if (deckGone || _age >= _sheet.Gone)
             {
                 gameObject.Dispose(true);
                 return;
             }
 
             WashOffBlood();
-            _sheet.Draw(_age);
-            _heaps?.Draw(_age);
+            MapFrame frame = TileMaps.FrameOf(_mapId);
+            _sheet.Draw(_age, frame);
+            _heaps?.Draw(_age, frame);
         }
 
         private void WashOffBlood()

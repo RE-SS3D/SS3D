@@ -32,8 +32,12 @@ namespace SS3D.Systems.Networking
                 return false;
             }
 
-            body.TryGetComponent(out IObserverPaced viewer);
+            // Asked of every object for every client: the lookup is only for what needs it.
+            IObserverPaced viewer = null;
             ShuttleGrid grid = GridOf(NetworkObject);
+            if (grid != null)
+                body.TryGetComponent(out viewer);
+
             bool observed = grid != null
                 ? viewer != null && viewer.ObserverPacer.IsNear(grid)
                 : IsObserved(
@@ -41,7 +45,7 @@ namespace SS3D.Systems.Networking
                     TileObserverConstants.GetHashGridCell(NetworkObject.transform.position),
                     currentlyAdded);
 
-            if (observed == currentlyAdded || viewer == null)
+            if (observed == currentlyAdded || (viewer == null && !body.TryGetComponent(out viewer)))
                 return observed;
 
             // A change waits its turn (ObserverPacer): one newly in reach is in its queue, or is asked about again after it.

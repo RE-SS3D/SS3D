@@ -103,7 +103,11 @@ namespace SS3D.Interactions
         /// <param name="reference">The reference to this interaction</param>
         public virtual bool Update(InteractionEvent interactionEvent, InteractionReference reference)
         {
-            FollowGround(interactionEvent);
+            if (HasStarted && !_startHit.TryFollow(interactionEvent))
+            {
+                return CancelWith(interactionEvent, reference, DelayedCancelReason.Interrupted);
+            }
+
             if (HasStarted && CancelOnDamage && _damagedSinceStart)
             {
                 return CancelWith(interactionEvent, reference, DelayedCancelReason.Hurt);
@@ -226,16 +230,10 @@ namespace SS3D.Interactions
         {
             GameObject source = (interactionEvent.Source.GetRootSource() as IGameObjectProvider)?.GameObject;
             _startPosition = new GroundedPoint(source, ResolveMoveCheckPosition(interactionEvent));
-            _startHit = new GroundedHit(interactionEvent, GroundedPoint.GroundOf(source));
-        }
 
-        /// <summary>The clicked spot is on the deck, so aboard something that moves it goes along, and turns with it.</summary>
-        private void FollowGround(InteractionEvent interactionEvent)
-        {
-            if (HasStarted)
-            {
-                _startHit.TryFollow(interactionEvent);
-            }
+            // The clicked thing may be on other ground than the body: a shuttle's wall reached from the dock beside it.
+            GameObject target = (interactionEvent.Target as IGameObjectProvider)?.GameObject;
+            _startHit = new GroundedHit(interactionEvent, GroundedPoint.GroundOf(target != null ? target : source));
         }
 
         protected void StartCounter()

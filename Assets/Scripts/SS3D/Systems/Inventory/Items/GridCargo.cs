@@ -111,6 +111,15 @@ namespace SS3D.Systems.Inventory.Items
         {
             _grid.RemovePassenger(this);
 
+            // Aboard, a velocity is against the deck; without one it is the world's.
+            foreach (Rigidbody body in _bodies)
+            {
+                if (body != null && !body.isKinematic && body.transform.parent == transform)
+                {
+                    body.linearVelocity += _grid.Shown.VelocityAt(body.position);
+                }
+            }
+
             // Items outlive the grid: they mustn't be destroyed with it.
             for (int i = transform.childCount - 1; i >= 0; i--)
             {

@@ -77,7 +77,7 @@ namespace SS3D.Systems.Liquids
                 return false;
             }
 
-            pool = FloatingLiquids.ToMap(new Vector3(tile.Grid.x, floorY, tile.Grid.y), mix, default);
+            pool = FloatingLiquids.ToMap(TileMaps.CentreOf(tile, floorY), mix, default);
             ObserversMopped(new[] { tile }, floorY);
             SyncTilesNow();
             return wasWet;
@@ -103,8 +103,8 @@ namespace SS3D.Systems.Liquids
             }
 
             FloorLiquidMix mix = Moves.Scoop(point, MatterSite.External(MatterAccount.Admin), litres);
-            Vector2Int tile = FloorLiquidView.TileUnder(point).Grid;
-            taken = FloatingLiquids.ToMap(new Vector3(tile.x, floorY, tile.y), mix, default);
+            TileCoord tile = FloorLiquidView.TileUnder(point);
+            taken = FloatingLiquids.ToMap(TileMaps.CentreOf(tile, floorY), mix, default);
             SyncTilesNow();
             return mix.Total > 0f;
         }

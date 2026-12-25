@@ -33,7 +33,8 @@ namespace SS3D.Systems.Furniture
 
         public string SetupKey => "canisterPort";
 
-        private TileMap Map => TileMaps.MapOf(GetComponent<PlacedTileObject>());
+        /// <summary>The map under it: one dragged aboard a shuttle is still the station's until it is let go.</summary>
+        private TileMap Map => TileMaps.MapUnder(GetComponent<PlacedTileObject>());
 
         private CanisterContents Contents => GetComponent<GasCanister>().Contents;
 

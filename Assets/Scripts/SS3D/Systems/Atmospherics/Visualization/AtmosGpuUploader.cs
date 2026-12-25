@@ -245,8 +245,9 @@ namespace SS3D.Systems.Atmospherics.Visualization
             if (_chart == null)
                 return;
 
-            foreach (TileChart.Block block in _chart.Blocks)
+            for (int i = 0; i < _chart.Blocks.Count; i++)
             {
+                TileChart.Block block = _chart.Blocks[i];
                 minX = Mathf.Min(minX, block.Tiles.xMin);
                 minZ = Mathf.Min(minZ, block.Tiles.yMin);
                 maxX = Mathf.Max(maxX, block.Tiles.xMax - 1);

@@ -203,6 +203,7 @@ namespace SS3D.Systems.Combat
                         if (hit.normal.y > 0.7f && velocity.magnitude < RestSpeed)
                         {
                             floorNormal = hit.normal;
+                            Place(position, transform.rotation);
                             transform.SetParent(TileMaps.FrameHolding(hit.transform).Root);
                             break;
                         }

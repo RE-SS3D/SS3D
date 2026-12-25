@@ -4,15 +4,22 @@ using FishNet;
 using FishNet.Object;
 using NUnit.Framework;
 using SS3D.Core;
+using SS3D.Data;
+using SS3D.Data.Generated;
 using SS3D.Interactions;
+using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Atmospherics.Pipes;
+using SS3D.Systems.Cleaning;
+using SS3D.Systems.Combat;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Humanoid;
+using SS3D.Systems.Firefighting;
 using SS3D.Systems.Furniture;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Networking;
 using SS3D.Systems.Shuttles;
 using SS3D.Systems.StructuralDamage;
 using SS3D.Systems.Tile;
@@ -24,7 +31,8 @@ namespace SS3D.Tests
     // Guards: a shuttle built of tiles (Documents/plans/shuttle-grids.plan.md, Phase 2): it is drawn into a dock its hull must turn
     // for, a person walks and a locker is dragged through the open hatch, gas passes it, undocking opens both sides to space,
     // in flight body and item keep their place on the deck while a blast opens the hull and nothing on the station, a
-    // limp body comes to rest on the moving deck, and one thrown off it keeps the speed it had from it · Not cheaper because: the grid's root, tiles, the character controller, the rope, atmos and blasts only meet
+    // limp body comes to rest on the moving deck, one thrown off it keeps the speed it had from it, and foam, a spray, a shell casing, a
+    // connector port and the sweep of loose items know the shuttle's deck from the station's · Not cheaper because: the grid's root, tiles, the character controller, the rope, atmos and blasts only meet
     // on a live host
     [Category(TestCategories.Scenarios)]
     [Category(TestCategories.Shuttles)]
@@ -120,7 +128,17 @@ namespace SS3D.Tests
             var delayed = new InteractionEvent(Body.GetComponentInChildren<Hands>().SelectedHand, null, click.Point, click.Normal);
             var step = new LongStep();
             step.Start(delayed, default);
+            // Reached from the deck, but it stands on the station.
+            Thing beside = new GameObject(nameof(Thing)).AddComponent<Thing>();
+            var across = new InteractionEvent(delayed.Source, beside, click.Point, click.Normal);
+            Vector3 stays = across.Point;
+            var acrossStep = new LongStep();
+            acrossStep.Start(across, default);
             yield return Fly(new Vector3(6f, 0f, -3f), 120f, 4f);
+            acrossStep.Update(across, default);
+            Assert.AreEqual(1, acrossStep.Asked);
+            Assert.AreEqual(stays, across.Point, "A step on what stays behind keeps its place there");
+            Object.DestroyImmediate(beside.gameObject);
             Assert.IsTrue(landsLater());
             step.Update(delayed, default);
             Assert.That(Vector3.Distance(click.Point, delayed.Point), Is.LessThan(0.01f), "So does one that takes a while");
@@ -144,6 +162,78 @@ namespace SS3D.Tests
             Assert.IsTrue(TileMapRegistry.HasFloor(Tiles.CurrentMap, Vector3.zero), "The station's tile of the same coordinates stays");
             yield return WaitFor(() => PressureAt(Aboard(1, 1)) < aboard * 0.5f, "the shuttle vents", 10f);
             Assert.That(PressureAt(Station(0, 0)), Is.EqualTo(station).Within(2f), "The station's air stays");
+
+            // Off the deck first: a body and the wrench outlive the shuttle.
+            Teleport(Body, new Vector3(0f, Body.transform.position.y, 0f));
+            yield return WaitFor(() => Body.GetComponent<GridRider>().Grid == null, "the body is back in the room");
+            Grid.ServerDespawn();
+            yield return Hold(0.3f);
+            Assert.IsTrue(wrench != null, "What lay aboard outlives the shuttle");
+        }
+
+        [UnityTest]
+        public IEnumerator Aboard_FoamSprayCasingsPortsAndTheSweep_KeepToTheDeck()
+        {
+            ChangesRoom = true;
+            BuildShuttle(Away, 33f);
+            yield return Hold(0.5f);
+
+            Assert.AreSame(Grid, HysteresisGridCondition.GridOf(Floor(Hull)), "A tile aboard comes and goes with the grid");
+            Assert.IsNull(HysteresisGridCondition.GridOf(Floor(Tiles.CurrentMap)));
+
+            Assert.IsTrue(CleanerFoam.ServerBurst(Grid.Shown.PointToWorld(new Vector3(0f, 0.5f, 0f)), out float floor, out int mapId,
+                out Vector2Int[] tiles, out _, out _));
+            Assert.AreEqual(Hull.MapId, mapId, "The foam is on the shuttle");
+            Assert.AreEqual(9, tiles.Length, "and fills the room up to its walls");
+            GunLitter ashore = Casing(new Vector3(1f, 1f, -1f));
+            GunLitter aboard = Casing(Grid.Shown.PointToWorld(new Vector3(1f, 1f, -1f)));
+            Item loose = Untracked(Grid.Shown.PointToWorld(new Vector3(-1f, 1f, -1f)));
+            Item lost = Untracked(new Vector3(-1f, 1f, 1f));
+            yield return Hold(2.5f);
+            AssertLies(ashore);
+            AssertLies(aboard);
+
+            Vector3 corner = new(1f, 0f, 1f);
+            Assert.IsTrue(CleanerFoam.Covers(Height(Grid.Shown.PointToWorld(corner), floor)), "It has run into the corner");
+            yield return Fly(new Vector3(3f, 0f, 2f), 25f, 1f);
+            Assert.IsTrue(CleanerFoam.Covers(Height(Grid.Shown.PointToWorld(corner), floor)), "and goes with the deck");
+            AssertLies(aboard);
+
+            UntrackedItemSweep.Run(Hull);
+            Assert.IsTrue(loose != null, "The sweep of the station leaves the shuttle's items");
+            Assert.IsTrue(lost == null, "and takes the station's");
+
+            Item bottle = SubSystems.Get<ItemSubSystem>().SpawnItem(Items.FireExtinguisher, Grid.Shown.PointToWorld(new Vector3(-1f, 1f, 0f)), Quaternion.identity);
+            Air.SetTemperature(Aboard(1, 0), 400f);
+            Air.SetTemperature(Station(1, 0), 400f);
+            typeof(FireExtinguisher).GetMethod("ServerDouse", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(bottle.GetComponent<FireExtinguisher>(),
+                new object[] { Grid.Shown.PointToWorld(new Vector3(-1f, 1f, 0f)), Grid.Shown.DirectionToWorld(Vector3.right) });
+            Assert.That(KelvinAt(Aboard(1, 0)), Is.LessThan(300f), "The spray cools the tile ahead on the turned deck");
+            Assert.That(KelvinAt(Station(1, 0)), Is.GreaterThan(390f), "and not the station's of the same coordinates");
+
+            // Dragged aboard, a canister is the station's still, but fastens to the port under it.
+            Place("AtmosConnectorPort", 0, 0);
+            Tiles.CurrentMap.PlaceTileObject((TileObjectSo)Tiles.GetAsset("CanisterNitrogen"), new Vector3(1f, 0f, 1f), Direction.North, true, false,
+                false, out GameObject canister);
+            CanisterPortFastener fastener = canister.GetComponent<CanisterPortFastener>();
+            yield return Hold(0.3f);
+            canister.transform.position = Grid.Shown.PointToWorld(Vector3.zero);
+            fastener.RestoreSetup("{\"fastened\":true}");
+            Assert.IsTrue(fastener.Fastened, "It fastens to the shuttle's port");
+            fastener.RestoreSetup("{\"fastened\":false}");
+
+            Thing part = new GameObject(nameof(Thing)).AddComponent<Thing>();
+            part.transform.SetParent(Floor(Hull).transform);
+            var reach = new InteractionEvent(Body.GetComponentInChildren<Hands>().SelectedHand, part, Grid.Shown.PointToWorld(Vector3.up), Vector3.up);
+            var step = new LongStep();
+            step.Start(reach, default);
+            yield return null;
+            step.Update(reach, default);
+            Assert.AreEqual(1, step.Asked, "The step is under way");
+            Grid.ServerDespawn();
+            yield return Hold(0.3f);
+            step.Update(reach, default);
+            Assert.AreEqual(1, step.Asked, "A step whose ground is gone ends");
         }
 
         [UnityTest]
@@ -175,6 +265,7 @@ namespace SS3D.Tests
             yield return WaitFor(() => PressureAt(Aboard(0, 0)) < 1f, "the open hull vents, so no wind pushes", 20f);
             Teleport(Body, Grid.Shown.PointToWorld(new Vector3(0f, Body.transform.position.y, 0f)));
             GridRider rider = Body.GetComponent<GridRider>();
+            Item wrench = SubSystems.Get<ItemSubSystem>().SpawnItem(Wrench, Grid.Shown.PointToWorld(new Vector3(-1f, 1f, 1f)), Quaternion.identity);
             yield return WaitFor(() => rider.Grid == Grid, "the body is aboard");
 
             GridFrame from = Grid.Shown;
@@ -193,11 +284,58 @@ namespace SS3D.Tests
                 yield return Hold(0.3f);
                 Vector3 velocity = Body.GetComponentInChildren<RagdollPart>().GetComponent<Rigidbody>().linearVelocity;
                 Assert.That(velocity.z, Is.EqualTo(Speed).Within(1f), $"Off the deck it drifts on beside the shuttle ({velocity})");
+
+                Rigidbody loose = wrench.GetComponent<Rigidbody>();
+                Grid.ServerDespawn();
+                Assert.IsNull(loose.GetComponentInParent<ShuttleGrid>(), "The shuttle lets the wrench go");
+                yield return Hold(0.1f);
+                Assert.That(loose.linearVelocity.z, Is.EqualTo(Speed).Within(1f), "When the shuttle goes, what lay aboard keeps its speed too");
             }
             finally
             {
                 InstanceFinder.TimeManager.OnTick -= Step;
             }
+        }
+
+        private static NetworkObject Floor(TileMap map)
+        {
+            Assert.IsTrue(map.TryGetTileLocation(TileLayer.Plenum, Vector3.zero, out ITileLocation location));
+            Assert.IsTrue(location.TryGetPlacedObject(out PlacedTileObject placed));
+            return placed.NetworkObject;
+        }
+
+        /// <summary>A wrench no map knows of, as a gibbed body's parts are.</summary>
+        private static Item Untracked(Vector3 at)
+        {
+            Item item = Object.Instantiate(Assets.Get<Item>(AssetDatabases.Items, Wrench), at, Quaternion.identity);
+            InstanceFinder.ServerManager.Spawn(item.gameObject);
+            Assert.IsNull(item.GetComponent<PlacedItemObject>());
+            return item;
+        }
+
+        private static Vector3 Height(Vector3 point, float y) => new(point.x, y, point.z);
+
+        private static float KelvinAt(TileCoord tile) => Air.TryGetCellTemperature(tile, out float kelvin) ? kelvin : 0f;
+
+        /// <summary>A flat piece two centimetres thick, dropped at <paramref name="at"/>.</summary>
+        private static GunLitter Casing(Vector3 at)
+        {
+            GameObject piece = new(nameof(Casing));
+            GameObject shape = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            Object.DestroyImmediate(shape.GetComponent<Collider>());
+            shape.transform.SetParent(piece.transform);
+            shape.transform.localScale = new Vector3(0.06f, 0.02f, 0.04f);
+            piece.transform.position = at;
+            GunLitter litter = piece.AddComponent<GunLitter>();
+            GunLitter.Launch(litter, Vector3.down);
+            return litter;
+        }
+
+        private static void AssertLies(GunLitter piece)
+        {
+            Vector3 middle = piece.transform.position;
+            Assert.IsTrue(Physics.Raycast(middle + (0.1f * Vector3.up), Vector3.down, out RaycastHit under, 1f, LayerMask.GetMask("Default")));
+            Assert.That(under.distance - 0.1f, Is.EqualTo(0.01f).Within(0.004f), "The casing lies on the floor");
         }
 
         private static TileCoord Station(int x, int z) => new(TileMapRegistry.StationId, x, z);
@@ -229,16 +367,26 @@ namespace SS3D.Tests
             Assert.Fail($"The body walks to {to}, and is stopped at {Body.transform.position}");
         }
 
+        private sealed class Thing : MonoBehaviour, IInteractionTarget, IGameObjectProvider
+        {
+            public GameObject GameObject => gameObject;
+
+            public IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent) => System.Array.Empty<IInteraction>();
+        }
+
         /// <summary>A step that is still under way when the flight is over.</summary>
         private sealed class LongStep : DelayedInteraction
         {
             public LongStep() => Delay = 600f;
 
+            /// <summary>How often it looked whether it may go on, which it doesn't once it is cancelled.</summary>
+            public int Asked { get; private set; }
+
             protected override bool CancelOnMove => false;
 
             public override string GetName(InteractionEvent interactionEvent) => nameof(LongStep);
 
-            public override bool CanInteract(InteractionEvent interactionEvent) => true;
+            public override bool CanInteract(InteractionEvent interactionEvent) => ++Asked > 0;
 
             public override void Cancel(InteractionEvent interactionEvent, InteractionReference reference)
             {
