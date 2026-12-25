@@ -151,6 +151,7 @@ namespace SS3D.Tests
             float station = PressureAt(Station(0, 0));
             float aboard = PressureAt(Aboard(0, 0));
             Assert.That(aboard, Is.GreaterThan(20f), "The hull holds air in flight");
+            Assert.That(AirScanApp.ReadAt(Grid.Shown.PointToWorld(Vector3.zero)).Kpa, Is.EqualTo(aboard).Within(1f), "A PDA aboard reads the shuttle's air");
             var damage = SubSystems.Get<StructuralDamageSubSystem>();
             for (int i = 0; i < 2; i++)
             {
