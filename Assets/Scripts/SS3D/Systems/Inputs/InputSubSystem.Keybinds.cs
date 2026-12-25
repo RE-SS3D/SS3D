@@ -121,6 +121,7 @@ namespace SS3D.Systems.Inputs
             Plain("General", _shove, "Shove", hint: "What is under the cursor");
             Plain("General", _detailedExamine, "Examine", hint: "Hold");
             Plain("General", _dragModifier, "Drag", hint: "Hold and click; click again to let go");
+            Plain("General", _openModifier, "Open Container", hint: "Hold and click");
             Plain("General", _toggleHoverHints, "Toggle Hints", hint: "Outline and name under the cursor");
             Plain("General", _toggleRoundSummary, "Round Summary");
             // No path: an administrator's chord does not reserve Ctrl or Shift for everyone.

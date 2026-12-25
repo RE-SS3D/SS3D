@@ -113,8 +113,6 @@ namespace SS3D.Systems.Inventory.Items
                 return;
             }
 
-            // All of it before the first goes: a worn belt falls off when the jumpsuit is deleted (DependentSlots), and would
-            // be left lying where the body was.
             List<Item> contents = new();
             Item rootItem = root.GetComponent<Item>();
             foreach (AttachedContainer container in root.GetComponentsInChildren<AttachedContainer>(true))
@@ -127,9 +125,18 @@ namespace SS3D.Systems.Inventory.Items
                 contents.AddRange(container.Items.Where(stored => stored != null));
             }
 
-            foreach (Item stored in contents)
+            ServerDeleteAll(contents);
+        }
+
+        /// <summary>
+        /// Server: deletes <paramref name="items"/>, all found before the first goes: a worn belt and what is in the pockets
+        /// fall off when the jumpsuit is deleted (<see cref="DependentSlots"/>), and emptying slot by slot would leave them lying.
+        /// </summary>
+        public static void ServerDeleteAll(IEnumerable<Item> items)
+        {
+            foreach (Item item in items.Where(item => item != null).ToList())
             {
-                ServerDelete(stored);
+                ServerDelete(item);
             }
         }
 

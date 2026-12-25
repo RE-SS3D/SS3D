@@ -6267,6 +6267,12 @@ MonoBehaviour:
     m_Key: structures.floors.tiles.tile_light.desc
     m_Metadata:
       m_Items: []
+  - m_Id: 314127505823080448
+    m_Key: items.tools.gas_analyzer.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314127505839857664
+    m_Key: items.tools.gas_analyzer.desc
   - m_Id: 313971890568011776
     m_Key: items.tools.handcuffs.name
     m_Metadata:

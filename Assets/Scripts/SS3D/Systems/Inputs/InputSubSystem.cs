@@ -36,6 +36,9 @@ namespace SS3D.Systems.Inputs
         /// <summary>Held to drag with a click (either Ctrl by default). Bound in code, live in Gameplay and MachineUI; read as <see cref="DetailedExamine"/> is.</summary>
         public InputAction DragModifier => _dragModifier;
 
+        /// <summary>Held to open the storage clicked on (either Alt by default). Bound in code, live in Gameplay and MachineUI; read as <see cref="DetailedExamine"/> is.</summary>
+        public InputAction OpenModifier => _openModifier;
+
         /// <summary>A gamepad's right stick, left to right (-1..1): turns the camera. Bound in code, live wherever the Camera map is.</summary>
         public InputAction CameraStick => _cameraStick;
 
@@ -161,6 +164,7 @@ namespace SS3D.Systems.Inputs
         private InputAction _uiCancel;
         private InputAction _detailedExamine;
         private InputAction _dragModifier;
+        private InputAction _openModifier;
         private InputAction _cameraStick;
         private InputAction _toggleIntent;
         private InputAction _shove;
@@ -279,6 +283,8 @@ namespace SS3D.Systems.Inputs
             // Shift is examine-only (sprint is Space held, or Caps Lock on Movement/Toggle Run).
             _detailedExamine = _systemMap.AddAction("DetailedExamine", InputActionType.Button, "<Keyboard>/shift");
             _dragModifier = _systemMap.AddAction("DragModifier", InputActionType.Button, "<Keyboard>/ctrl");
+            // Alt+click opens a container (owner, 2026-12-25). The build menu's Replace is Alt too, but never live with this.
+            _openModifier = _systemMap.AddAction("OpenModifier", InputActionType.Button, "<Keyboard>/alt");
             // 2 changes the intent and F shoves (owner, 2026-12-12): Ability 2, which had 2, has no default key.
             _toggleIntent = _systemMap.AddAction("ToggleIntent", InputActionType.Button, ToggleIntentKey);
             _shove = _systemMap.AddAction("Shove", InputActionType.Button, ShoveKey);
@@ -365,7 +371,7 @@ namespace SS3D.Systems.Inputs
                     new[] { movement, camera, interactions, hotkeys, abilities, other },
                     new[]
                     {
-                        consoleOpen, tileToggle, _detailedExamine, _dragModifier, _cameraStick, _toggleIntent, _shove,
+                        consoleOpen, tileToggle, _detailedExamine, _dragModifier, _openModifier, _cameraStick, _toggleIntent, _shove,
                         _openLocalSpeechCompose, _toggleDebugMenu, _openBugReport, _toggleRoundSummary,
                         _showOocChat, _point, _toggleHoverHints, _run, _voiceType,
                         _alternativeSnapLeft, _alternativeSnapRight, _metabolism, _fallDown, _resist, _pourAmountUp, _pourAmountDown,
@@ -391,7 +397,7 @@ namespace SS3D.Systems.Inputs
                 // The world can still be clicked beside it, so the keys held with a click stay live.
                 [InputContext.MachineUI] = new InputContextDefinition(
                     new[] { hotkeys, interactions },
-                    new[] { _uiCancel, _openBugReport, _detailedExamine, _dragModifier }),
+                    new[] { _uiCancel, _openBugReport, _detailedExamine, _dragModifier, _openModifier }),
 
                 // In-round lobby overlay: Other keeps Escape (ToggleMenu) live to close it.
                 [InputContext.Menu] = new InputContextDefinition(

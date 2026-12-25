@@ -54,27 +54,6 @@
     rotate: -45deg;
 }
 
-/* The two pockets have no line, so no line shadow and no fill inside it either: the pocket glyph, and the item over it,
-   the glyph staying where the empty pocket draws it (owner, 2026-12-16: "remove the slot borders. keep the background
-   icon on when theres items"; HandsGearStrip sets InventorySlot.EmptyIconUnderItem). */
-.main-hud .hands-gear-strip .hands-gear-strip__slot--pocket .inventory-slot__well {
-    border-width: 0;
-}
-
-.hands-gear-strip__slot--pocket .inventory-slot__line-shadow {
-    display: none;
-}
-
-.main-hud .hands-gear-strip .hands-gear-strip__slot--pocket.inventory-slot--filled .inventory-slot__fill,
-.main-hud .hands-gear-strip .hands-gear-strip__slot--pocket.inventory-slot--filled:hover .inventory-slot__fill {
-    background-color: rgba(0, 0, 0, 0);
-}
-
-.hands-gear-strip .inventory-slot__icon-under {
-    left: 10%;
-    top: 10%;
-}
-
 /* L and R in the hands' inner top corners: L on the left hand's right, R on the right hand's left, 20 px in from the
    inner line and 8 px down. Dim, and white on the active hand. */
 .hands-gear-strip .inventory-slot__hand-mark {

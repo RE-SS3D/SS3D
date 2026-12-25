@@ -1,0 +1,36 @@
+/*
+ * The gas analyzer's additions to the gravity generator's page, whose classes it shares: its icons, atmos colours and
+ * the spacing around the gas panels' mix bar.
+ */
+.gas-analyzer-interface .diegetic-device-shell__model-group,
+.gas-analyzer-interface .gas-analyzer-icon--gas {
+    background-image: url("project://database/Assets/Art/Icons/External/lorc/molecule.svg");
+}
+
+.gas-analyzer-interface .gas-analyzer-icon--pressure {
+    background-image: url("project://database/Assets/Art/Icons/External/delapouite/speedometer.svg");
+}
+
+/* The shared page is a power device's; this one is atmos. */
+.gas-analyzer-interface .panel-section__header {
+    background-color: var(--ui-cat-atmos-soft);
+    border-bottom-color: var(--ui-cat-atmos-line);
+}
+
+.gas-analyzer-interface .gravity-icon {
+    -unity-background-image-tint-color: var(--ui-cat-atmos);
+}
+
+.gas-analyzer-interface .gas-analyzer-facts {
+    flex-direction: row;
+    margin-top: 4px;
+}
+
+.gas-analyzer-interface .gas-analyzer-mix {
+    height: 10px;
+    margin-bottom: 8px;
+}
+
+.gas-analyzer-interface #gas-section {
+    margin-bottom: 0;
+}

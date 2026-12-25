@@ -38,6 +38,7 @@ Paths are under `Assets/Scripts/SS3D/Systems/` unless they start with `UI/` (`As
 - `Examine/ExamineContentResolver.cs` / `ExamineData.cs` / `IExaminable.cs` / `ExaminableBase.cs` / `IExamineContentProvider.cs` / `IExamineDescriptionProvider.cs` (optional: rewords the static description from state, e.g. a supply crate naming its style)
 - `Examine/ExamineSection.cs` / `ExamineBand.cs` / `ExamineConfig.cs` / `ExamineDetailText.cs` — range bands and panel body
 - `Examine/ExamineKeywordFormatter.cs` — `<k=…>` → colour spans; `ExamineText.cs` — table lookup with formatted English fallback
+- `UI/StoragePanel/SlotExamineHover.cs` — inventory slots: HUD wells and storage cells tell `ExamineSubSystem` the pointer is on them (`EnterInventorySlot`), and `InventoryItem` then takes the place of the world selection, which is empty over the interface. The overlay skips the field-of-view check, counts it as close, and shows nothing until the examine key is held
 - `Examine/ItemFallbackExaminable.cs` / `ItemExamineLines.cs` — bare items; `ExamineSubSystem.GetCurrentExaminable` makes the fallback
 - `Examine/PresentedIdentity.cs` / `CharacterExamineDetail.cs` — identity resolver, character panel body
 - `Examine/CharacterExamineHealthBuilder.cs` / `ExamineHealthKeys.cs` — Tier 0/1 health lines from `HealthSnapshot` + `HealthDebugDetail`

@@ -9,7 +9,7 @@
 
 App bootstrap and startup initialization. `ApplicationInitializerSubSystem` is DDOL via `SystemsBootstrap` (created last so listeners Awake first). Its `OnStart` raises `ApplicationPreInitializing` (command-line args applied), `ApplicationInitializing` (`SceneSubSystem` loads the first scene), optional Discord init, then `ApplicationInitialized`. Boot/Game are thin launch pads ([agent-first composition](../2026-07_agent-first-composition.md) follow-on (a) shipped).
 
-`ApplicationSettings` (Coimbra project settings, `SS3D/Core`) holds Discord, SkipIntro, ForceLauncher, the automation `TestScriptPath` and the editor-only `EditorStationTemplate`; built executables reset them via `ResetOnBuiltApplication` before command-line args apply. `MultiplayerPlayModePlayer` says which MPPM player this editor is, which `smoke:` script its tag asks for, and whether the toolbar's Quickplay button started this Play Mode (`IsQuickplay`, `QuickplayMap`).
+`ApplicationSettings` (Coimbra project settings, `SS3D/Core`) holds Discord, SkipIntro, ForceLauncher and the automation `TestScriptPath`; built executables reset them via `ResetOnBuiltApplication` before command-line args apply. `MultiplayerPlayModePlayer` says which MPPM player this editor is, which `smoke:` script its tag asks for, and whether the toolbar's Quickplay button started this Play Mode (`IsQuickplay`, `QuickplayMap`).
 
 **Quickplay (editor):** the green **Quickplay** button on the left of the main toolbar (`Editor/QuickplayTool.cs`), with a map dropdown beside it. The button raises a `SessionState` flag, swaps Boot in as the play mode start scene for that run, and enters Play Mode; Stop (the same button) or leaving Play Mode puts the start scene back. The boot then skips the intro and main menu whatever the settings and toolbar toggles say, and `SystemsBootstrap` creates `QuickplaySubSystem`, which makes the process the host, readies the local player, starts the round and skips the warmup. The dropdown's map (an `EditorPrefs` value; empty is the default map) reaches the server like a `-map=` flag, through `ServerSettingsService`.
 
@@ -42,7 +42,7 @@ App bootstrap and startup initialization. `ApplicationInitializerSubSystem` is D
 ## Depends on / Used by
 
 - **Depends on:** [core-subsystems](core-subsystems.md), [logging](logging.md)
-- **Used by:** all systems at startup; `ApplicationSettings` read by [scene-management](scene-management.md), command line, automation, intro and [tile](tile.md) (`EditorStationTemplate`)
+- **Used by:** all systems at startup; `ApplicationSettings` read by [scene-management](scene-management.md), command line, automation and intro
 
 ## Related docs
 
