@@ -23,6 +23,10 @@ namespace SS3D.Tests.EditMode.Matter
         [TestCase("Functional/Storage/Substances/CocktailShaker", 500f, 21.3f)]
         [TestCase("Functional/Storage/Substances/Mug", 300f, 10.2f)]
         [TestCase("Consumable/Food/Drinks/Soda/SodaCanGeneric", 330f, 11.5f)]
+        [TestCase("Consumable/Food/Drinks/CaffeLatte", 350f, 8.1f)]
+        [TestCase("Consumable/Food/Drinks/DukePurpleTea", 300f, 10.2f)]
+        [TestCase("Consumable/Food/Drinks/HotCocoa", 300f, 10.2f)]
+        [TestCase("Consumable/Food/Drinks/RobustCoffee", 470f, 15f)]
         [TestCase("Functional/Tools/Medical/Dropper", 5f, 10f)]
         [TestCase("Functional/Tools/Medical/Syringe", 15f, 14f)]
         public void Vessel_HoldsTheRealAmount_AndIsTheRealSizeScaled(string path, float realMl, float realHeightCm)

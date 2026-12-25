@@ -76,6 +76,7 @@ namespace SS3D.Data.Generated
         public const string C20R = "da0ac476bdec040da9fd564bb9dd5cef";
         public const string C4 = "d5222e435d7aa2d45b959a73ebc874c9";
         public const string Cables = "92d3eb280886ba74cb1e19f4e01669a7";
+        public const string CaffeLatte = "7baa8f6259f4ecc4e9b8aeb4413db19d";
         public const string CanisterAir = "57a1650651910fe408ca1b890ab61ed4";
         public const string CanisterCarbonDioxide = "9107e0211e12367f1b1d484cf5db436a";
         public const string CanisterGeneric = "d6cb673afdf41ede6a7859024312f3f2";
@@ -174,6 +175,7 @@ namespace SS3D.Data.Generated
         public const string DualGridSteelWindowFrame = "db5d6b00f0009514e9fc40fd8c498d1a";
         public const string DualGridSteelWindowFrameReinforced = "5b99eeeea58e3b445ac7471580f4840c";
         public const string DualGridSteelWindowReinforced = "2d7321c62433ad740a51515ed25c0a89";
+        public const string DukePurpleTea = "d11b220aeb637214fb12d3e9365aa639";
         public const string ElectricalCable = "0e69918696f58e04f846e985ec7405fe";
         public const string ElectricalWire = "cc71128d4bcc0c548ac11481000ac424";
         public const string EmergencyBeacon = "c19bf573c82f40d338294dad7250c7f0";
@@ -253,6 +255,7 @@ namespace SS3D.Data.Generated
         public const string HealthScanner = "e9f99df80a74fd242aa46e53c7ec0376";
         public const string HelmetSecurity = "4baa61d370aaa060fa3a225b10e0fa46";
         public const string HighPowerMicroLaser = "ba5145914abe61245a457292e0248110";
+        public const string HotCocoa = "0897c41d4d0ace04a9ff51b52ce09e03";
         public const string HumanArmLeft = "06b6be83779804245b7f6411fe07b851";
         public const string HumanArmLeftHand = "7e19833c4721a72408433dadf8ad6e49";
         public const string HumanArmRight = "432a4ad70e41e5c4f8f913f76fe0e66c";
@@ -530,6 +533,7 @@ namespace SS3D.Data.Generated
         public const string ResearchDirectorPDA = "9e617a83fd93555eaf473ac6665060eb";
         public const string RobotArm = "cac7a2399ea5a074aa980e320d45effe";
         public const string RoboticistPDA = "febb5704a85754a3841e934a15e07daa";
+        public const string RobustCoffee = "311e3cb4c3d52c34da3219e5caf30678";
         public const string ScanningModule = "7f383f0fce761424b8753b2c658c2766";
         public const string ScienceAirlock = "c3da5210125827b9a9dabc7443118c6d";
         public const string ScienceAirlockDouble = "326acc6e08196b9078728bd4a9c58b72";

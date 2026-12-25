@@ -114,6 +114,9 @@ namespace SS3D.Systems.Substances.Editor
             new("tea", "Tea", "#101000", 0.9f, 0f),
             new("tomato_juice", "Tomato Juice", "#731008", 0.9f, 0f),
             new("tonic_water", "Tonic Water", "#dcebf0", 0.35f, 0f),
+            // Only in a cup from the Hot Drinks vendor. /tg/'s latte is a bright orange; this is the brown of the cup's own art.
+            new("cafe_latte", "Caffe Latte", "#995c30", 0.9f, 0f),
+            new("hot_coco", "Hot Cocoa", "#3b240e", 0.9f, 0f),
             // Only in a can: /tg/'s laughter, and SS3D's own soda. Neither dispenser pours them.
             new("laughter", "Laughter", "#ff4dd2", 0.9f, 0f),
             new("beeps_soda", "Beep's Soda", "#b5651d", 0.9f, 0f),

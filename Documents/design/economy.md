@@ -73,11 +73,11 @@ The ID a buyer reads at the screen (`id-access.md` §6) is the card that pays. T
 | SecTech | 50 | 150 | Security |
 | JaniDrobe | 50 | 80 | Service |
 
-These are the vendors' prices on /tg/ (`code/modules/vending/`). An item with a price of its own there keeps it: a soda can is 45, so each Robust Softdrinks soda is 45 and its canned air, on the premium shelf, 95. The JaniDrobe's galoshes are 150.
+These are the vendors' prices on /tg/ (`code/modules/vending/`). An item with a price of its own there keeps it: a soda can is 45, so each Robust Softdrinks soda is 45 and its canned air, on the premium shelf, 95. The JaniDrobe's galoshes are 150. Hot cocoa is 60.
 
 - **Your own department's vendor is cheap.** Someone paid by the department a vendor earns for pays a fifth of the standard price, at least 1. Premium goods are never discounted. The Captain gets the discount at every vendor (`code/modules/vending/vendor/inventory.dm`).
 - **The money goes to that department's budget.**
-- **What a vendor stocks** is its /tg/ counterpart's stock, for the items the game has: standard goods, premium goods, and contraband that shows only once the vendor's contraband wire is pulsed (`hacking-interface.md`). No job unlocks more items than another, as on /tg/. What differs by job is the price, and the access a whole machine may ask for (`id-access.md` §6).
+- **What a vendor stocks** is its /tg/ counterpart's stock, for the items the game has: standard goods, premium goods, and contraband that shows only once the vendor's contraband wire is pulsed (`hacking-interface.md`). Hot drinks also sells a caffe latte, which /tg/'s does not. No job unlocks more items than another, as on /tg/. What differs by job is the price, and the access a whole machine may ask for (`id-access.md` §6).
 - **The price is taken when the item is chosen.** What waits in the tray is paid for, so taking it costs nothing, though it still needs access (`id-access.md` §6).
 - **A card that can't cover the price** leaves the buyer's carried cash to pay all of it, with change as a holochip (§7). The two are never combined. The vendor still wants an ID, even from someone paying cash.
 - **A hacked vendor.** Cutting the ID-scan wire lifts the access requirement, not the price: the card presented at the moment of buying pays. Stock thrown by the feed wire is not a sale and costs nothing.

@@ -12,11 +12,14 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
     {
         internal const string Mug = "Mug";
 
+        // Held by the handle, so drunk from as the mug is, whatever they are called.
+        private static readonly string[] Mugs = { Mug, "CaffeLatte", "DukePurpleTea", "HotCocoa" };
+
         /// <summary><paramref name="interaction"/>, an <see cref="InteractionAnimation"/> index, is done with the held item.</summary>
         internal static bool Plays(int interaction) => interaction == InteractionAnimation.Drink || interaction == InteractionAnimation.OpenCan;
 
         /// <summary>The clip the item uses unless it has its own.</summary>
-        internal static string Shared(int interaction, string item) => item.StartsWith(Mug, StringComparison.Ordinal)
+        internal static string Shared(int interaction, string item) => Array.Exists(Mugs, mug => item.StartsWith(mug, StringComparison.Ordinal))
             ? InteractionAnimation.ActionName(interaction) + " " + Mug
             : InteractionAnimation.ActionName(interaction);
 

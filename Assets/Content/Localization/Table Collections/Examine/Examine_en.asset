@@ -7064,6 +7064,41 @@ MonoBehaviour:
     m_Localized: It's <k=danger>overheating</k>.
     m_Metadata:
       m_Items: []
+  - m_Id: 314297109875961856
+    m_Localized: Caffe latte
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314297109909516288
+    m_Localized: Espresso under steamed milk, with a fern poured into the foam.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314297111377522688
+    m_Localized: Duke Purple tea
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314297111377522689
+    m_Localized: A proper mug of Duke Purple, with the bag left in. Sully it at your
+      peril.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314297112606453760
+    m_Localized: Hot cocoa
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314297112606453761
+    m_Localized: Dutch hot cocoa, made in Space South America. The marshmallows are
+      extra.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314297114732965888
+    m_Localized: Robust coffee
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314297114753937408
+    m_Localized: 'A tall cup of station roast, lidded. Careful: the beverage you''re
+      about to enjoy is extremely hot.'
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

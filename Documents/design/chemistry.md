@@ -56,6 +56,7 @@ The bar mixes by the same rule with the same vessels; a cocktail is a recipe. Th
 - **Ice is an ingredient** that pours, as in /tg/, not frozen water (§2).
 - **Each drink has a strength**, /tg/'s `boozepwr`: beer 25, wine 35, vodka 65, whiskey 75. §8a says what it does.
 - **Each soda can is full of its own drink**, as in /tg/ (`code/modules/reagents/reagent_containers/cups/soda.dm`): cola, tonic water, lemon lime in the Beepy Lime. The Duke Purple Tea holds tea (/tg/ serves it in a mug), the Canned Laughter holds /tg/'s laughter reagent, and the Canned Air holds oxygen where /tg/'s is four parts nitrogen to one of oxygen. Beep's Soda is SS3D's own drink, and the generic pop is soda water. Laughter does nothing to a body yet; /tg/'s makes the drinker laugh.
+- **Each hot drink comes full in its own cup**, as in /tg/ (`code/modules/reagents/reagent_containers/cups/drinks.dm`): robust coffee holds coffee, the Duke Purple tea mug holds tea, and the hot cocoa mug holds hot cocoa (/tg/ adds sugar; ours counts as already sweetened). The caffe latte is SS3D's own cup, of the caffe latte /tg/ only mixes at the bar. The cups are refilled and drunk from like a mug. They come at the room's temperature for now, not hot.
 
 ## 5. Reaction thermodynamics
 

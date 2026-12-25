@@ -6871,6 +6871,38 @@ MonoBehaviour:
     m_Key: examine.generator.hot
     m_Metadata:
       m_Items: []
+  - m_Id: 314297109875961856
+    m_Key: items.consumable.food.drinks.caffe_latte.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314297109909516288
+    m_Key: items.consumable.food.drinks.caffe_latte.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314297111377522688
+    m_Key: items.consumable.food.drinks.duke_purple_tea.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314297111377522689
+    m_Key: items.consumable.food.drinks.duke_purple_tea.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314297112606453760
+    m_Key: items.consumable.food.drinks.hot_cocoa.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314297112606453761
+    m_Key: items.consumable.food.drinks.hot_cocoa.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314297114732965888
+    m_Key: items.consumable.food.drinks.robust_coffee.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314297114753937408
+    m_Key: items.consumable.food.drinks.robust_coffee.desc
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

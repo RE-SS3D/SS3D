@@ -1,25 +1,25 @@
 {
-  "generated_at": "2026-12-25T16:25:06.962380+00:00",
+  "generated_at": "2026-12-25T20:57:56.584660+00:00",
   "purpose": "Agent reference for locating SS3D art assets and determining import status.",
   "sources": {
     "in_game": {
       "root": "Assets/Art",
-      "file_count": 6126
+      "file_count": 6130
     },
     "ss3d_art": {
       "repo": "https://github.com/RE-SS3D/SS3D-Art",
       "branch": "main",
-      "file_count": 2593
+      "file_count": 2592
     }
   },
   "summary": {
-    "in_game_files": 6126,
-    "ss3d_art_files": 2593,
-    "unique_assets": 8307,
-    "imported": 412,
+    "in_game_files": 6130,
+    "ss3d_art_files": 2592,
+    "unique_assets": 8306,
+    "imported": 416,
     "in_game_only": 5724,
-    "ss3d_art_only": 2171,
-    "available_for_import": 1955,
+    "ss3d_art_only": 2166,
+    "available_for_import": 1950,
     "artwork_only": 216
   },
   "categories": [
@@ -58,10 +58,10 @@
     {
       "path": "Graphics",
       "in_game": 97,
-      "ss3d_art": 724,
+      "ss3d_art": 723,
       "imported": 23,
       "in_game_only": 74,
-      "ss3d_art_only": 701
+      "ss3d_art_only": 700
     },
     {
       "path": "Icons",
@@ -73,11 +73,11 @@
     },
     {
       "path": "Models",
-      "in_game": 258,
+      "in_game": 262,
       "ss3d_art": 755,
-      "imported": 131,
+      "imported": 135,
       "in_game_only": 127,
-      "ss3d_art_only": 624
+      "ss3d_art_only": 620
     },
     {
       "path": "Sound",
@@ -748,10 +748,10 @@
     {
       "path": "Graphics/UI/Roles/RoleSymbols",
       "in_game": 0,
-      "ss3d_art": 47,
+      "ss3d_art": 46,
       "imported": 0,
       "in_game_only": 0,
-      "ss3d_art_only": 47
+      "ss3d_art_only": 46
     },
     {
       "path": "Graphics/UI/Windows",
@@ -1659,11 +1659,11 @@
     },
     {
       "path": "Models/Items/Consumable/Food/Drinks",
-      "in_game": 1,
+      "in_game": 5,
       "ss3d_art": 8,
-      "imported": 1,
+      "imported": 5,
       "in_game_only": 0,
-      "ss3d_art_only": 7
+      "ss3d_art_only": 3
     },
     {
       "path": "Models/Items/Consumable/Food/Drinks/Alcohol",
@@ -3516,9 +3516,9 @@
   ],
   "extensions": {
     "svg": 4260,
-    "png": 2259,
-    "blend": 629,
-    "fbx": 447,
+    "png": 2258,
+    "blend": 625,
+    "fbx": 451,
     "ogg": 407,
     "wav": 200,
     "ttf": 31,
@@ -17236,17 +17236,6 @@
       "ss3d_art_path": "Assets/Graphics/UI/Roles/RoleSymbols/Syndicate.png",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Roles/RoleSymbols/Syndicate.png",
       "import_target_path": "Assets/Art/Graphics/UI/Roles/RoleSymbols/Syndicate.png",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "Virologist.png",
-      "stem": "virologist",
-      "extension": "png",
-      "category": "Graphics/UI/Roles/RoleSymbols",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Graphics/UI/Roles/RoleSymbols/Virologist.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Roles/RoleSymbols/Virologist.png",
-      "import_target_path": "Assets/Art/Graphics/UI/Roles/RoleSymbols/Virologist.png",
       "status": "ss3d_art_only"
     },
     {
@@ -74406,37 +74395,37 @@
       "status": "ss3d_art_only"
     },
     {
-      "name": "CaffeLatte.blend",
+      "name": "CaffeLatte.fbx",
       "stem": "caffelatte",
-      "extension": "blend",
+      "extension": "fbx",
       "category": "Models/Items/Consumable/Food/Drinks",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Items/Consumable/Food/Drinks/CaffeLatte.fbx",
       "ss3d_art_path": "Assets/Models/Items/Consumable/Food/Drinks/CaffeLatte.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/Drinks/CaffeLatte.blend",
       "import_target_path": "Assets/Art/Models/Items/Consumable/Food/Drinks/CaffeLatte.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
-      "name": "DukePurpleTea.blend",
+      "name": "DukePurpleTea.fbx",
       "stem": "dukepurpletea",
-      "extension": "blend",
+      "extension": "fbx",
       "category": "Models/Items/Consumable/Food/Drinks",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Items/Consumable/Food/Drinks/DukePurpleTea.fbx",
       "ss3d_art_path": "Assets/Models/Items/Consumable/Food/Drinks/DukePurpleTea.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/Drinks/DukePurpleTea.blend",
       "import_target_path": "Assets/Art/Models/Items/Consumable/Food/Drinks/DukePurpleTea.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
-      "name": "HotCocoa.blend",
+      "name": "HotCocoa.fbx",
       "stem": "hotcocoa",
-      "extension": "blend",
+      "extension": "fbx",
       "category": "Models/Items/Consumable/Food/Drinks",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Items/Consumable/Food/Drinks/HotCocoa.fbx",
       "ss3d_art_path": "Assets/Models/Items/Consumable/Food/Drinks/HotCocoa.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/Drinks/HotCocoa.blend",
       "import_target_path": "Assets/Art/Models/Items/Consumable/Food/Drinks/HotCocoa.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
       "name": "Juice.blend",
@@ -74472,15 +74461,15 @@
       "status": "ss3d_art_only"
     },
     {
-      "name": "RobustCoffee.blend",
+      "name": "RobustCoffee.fbx",
       "stem": "robustcoffee",
-      "extension": "blend",
+      "extension": "fbx",
       "category": "Models/Items/Consumable/Food/Drinks",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Items/Consumable/Food/Drinks/RobustCoffee.fbx",
       "ss3d_art_path": "Assets/Models/Items/Consumable/Food/Drinks/RobustCoffee.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/Drinks/RobustCoffee.blend",
       "import_target_path": "Assets/Art/Models/Items/Consumable/Food/Drinks/RobustCoffee.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
       "name": "Soda.fbx",

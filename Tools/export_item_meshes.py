@@ -16,6 +16,7 @@ SS3D -> Assembly -> Run Content Prefab Recipes (RPED).
 import sys
 from math import radians
 from pathlib import Path
+import bmesh
 import bpy
 from mathutils import Matrix, Vector
 
@@ -96,6 +97,20 @@ ITEMS = {
     # A tape roll's bare core: the cardboard tube a used-up package wrapper leaves.
     'CardboardTube': ('Items/Functional/Tools/Generic/Tape', 'TapeLargeRoll', [], []),
     'RapidPipingDeviceRPD': ('Items/Functional/Tools/Engineering/RapidPipingDeviceRPD', 'RapidPipingDeviceRPD', [], []),
+    'CaffeLatte': ('Items/Consumable/Food/Drinks/CaffeLatte', 'CaffeLatte', [], []),
+    'DukePurpleTea': ('Items/Consumable/Food/Drinks/DukePurpleTea', 'DukePurpleTea', [], []),
+    'HotCocoa': ('Items/Consumable/Food/Drinks/HotCocoa', 'HotCocoa', [], []),
+    'RobustCoffee': ('Items/Consumable/Food/Drinks/RobustCoffee', 'RobustCoffee', [], []),
+}
+
+# Cups modelled full, by the palette cells (32 to a side, from the bottom left) their liquid is painted from. The liquid is
+# left out, since the game draws what a cup holds (LiquidSurface), and what floats on it becomes a mesh of its own. The cup
+# keeps its axis at the origin, where the game's liquid stands, whichever side its handle is on. 'inside_out': the walls under
+# the liquid were never seen and face the wrong way.
+FILLED_CUPS = {
+    'CaffeLatte': {'liquid': {(4, 27)}, 'floats': ('CaffeLatteFoam', {(17, 26)}), 'inside_out': True},
+    'DukePurpleTea': {'liquid': {(4, 21)}, 'floats': None},
+    'HotCocoa': {'liquid': {(2, 29)}, 'floats': ('HotCocoaMarshmallows', {(14, 30), (15, 30), (14, 31), (15, 31)})},
 }
 
 # Exported once per state, each the main object with that shape-key mix under its own name: a trash bag's fill, the
@@ -181,6 +196,49 @@ def apply_modifiers(obj):
         bpy.ops.object.modifier_apply(modifier=modifier.name)
 
 
+def cell_of(mesh, polygon):
+    uvs = [mesh.uv_layers.active.data[i].uv for i in polygon.loop_indices]
+    return tuple(int(sum(uv[axis] for uv in uvs) / len(uvs) * 32) for axis in range(2))
+
+
+def without(obj, drop):
+    """Deletes the faces whose palette cell drop accepts, with the points only they used."""
+    mesh = bmesh.new()
+    mesh.from_mesh(obj.data)
+    mesh.faces.ensure_lookup_table()
+    faces = [mesh.faces[p.index] for p in obj.data.polygons if drop(cell_of(obj.data, p))]
+    if not faces or len(faces) == len(mesh.faces):
+        raise SystemExit(f'{obj.name}: its palette cells changed, {len(faces)} of {len(mesh.faces)} faces matched')
+    bmesh.ops.delete(mesh, geom=faces, context='FACES')
+    mesh.to_mesh(obj.data)
+    mesh.free()
+
+
+def empty_cup(main, cup):
+    """Takes the modelled liquid out of main; returns what floated on it as an object of its own, if anything did."""
+    floating = []
+    cells = set(cup['liquid'])
+    if cup['floats']:
+        name, cells_floating = cup['floats']
+        copy = main.copy()
+        copy.data = main.data.copy()
+        bpy.context.scene.collection.objects.link(copy)
+        copy.name = name
+        without(copy, lambda cell: cell not in cells_floating)
+        cells |= cells_floating
+        floating.append(copy)
+    without(main, lambda cell: cell in cells)
+    if cup.get('inside_out'):
+        # Without its liquid the cup is one closed shell, so which way is out is plain once its split corners are welded.
+        mesh = bmesh.new()
+        mesh.from_mesh(main.data)
+        bmesh.ops.remove_doubles(mesh, verts=mesh.verts, dist=1e-5)
+        bmesh.ops.recalc_face_normals(mesh, faces=mesh.faces)
+        mesh.to_mesh(main.data)
+        mesh.free()
+    return floating
+
+
 for name in wanted:
     relative, main_name, extras, joins = ITEMS[name]
     bpy.ops.wm.open_mainfile(filepath=str(source / 'Assets/Models' / (relative + '.blend')))
@@ -207,6 +265,9 @@ for name in wanted:
     points = [main.matrix_world @ v.co for v in main.data.vertices]
     centre = Vector([(min(p[i] for p in points) + max(p[i] for p in points)) / 2 for i in range(3)])
     kept = [main] + [bpy.data.objects[n] for n in extras]
+    if name in FILLED_CUPS:
+        centre.x = centre.y = 0
+        kept += empty_cup(main, FILLED_CUPS[name])
     joined = [bpy.data.objects[n] for n in joins]
     for obj in kept + joined:
         bake(obj, centre)
