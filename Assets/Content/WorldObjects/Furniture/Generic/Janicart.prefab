@@ -628,6 +628,7 @@ GameObject:
   m_Component:
   - component: {fileID: 344240887795566541}
   - component: {fileID: 1134905054932205163}
+  - component: {fileID: 418826530947716203}
   m_Layer: 0
   m_Name: KeySlot
   m_TagString: Untagged
@@ -668,7 +669,7 @@ MonoBehaviour:
   _saveContents: 1
   _automaticContainerSetUp: 0
   ContainerInteractive: {fileID: 0}
-  ContainerItemDisplay: {fileID: 0}
+  ContainerItemDisplay: {fileID: 418826530947716203}
   _attachmentOffset: {x: 0, y: 0, z: 0}
   _onlyStoreWhenOpen: 0
   _openWhenContainerViewed: 0
@@ -679,9 +680,10 @@ MonoBehaviour:
   _isInteractive: 0
   _hasUi: 0
   _hasCustomInteraction: 1
-  _hasCustomDisplay: 0
-  _displays: []
-  _numberDisplay: 0
+  _hasCustomDisplay: 1
+  _displays:
+  - {fileID: 344240887795566541}
+  _numberDisplay: 1
   _displayAsSlotInUI: 0
   _size: {x: 1, y: 1}
   _hideItems: 0
@@ -689,3 +691,18 @@ MonoBehaviour:
   _startFilter: {fileID: 0}
   _maxSizeClass: 1
   _maxWeight: 20
+--- !u!114 &418826530947716203
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 895780845164915005}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 25610b7ef51d43c7bc0bd2bc58036e61, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Inventory.Containers.ContainerItemDisplay
+  attachedContainer: {fileID: 1134905054932205163}
+  Mirrored: 0
+  ItemPoint: LockPoint

@@ -20,12 +20,12 @@ Things a player rides and drives. The janicart ([cleaning.md](../../design/clean
 - `Systems/Vehicles/DriveRules.cs` — pure: turning toward the keys, speed, reversing, braking, stopping at a person
 - `Systems/Vehicles/VehicleStep.cs` — the driving part of the body's step, with and without gravity
 - `Systems/Vehicles/RiddenVehicle.cs` + `VehicleInteractions.cs` — who rides, the seat phases, Ride, Get off, Insert key, Take key
-- `Systems/Vehicles/VehicleIgnition.cs` — the key in its hidden slot, and the line that says there is none
+- `Systems/Vehicles/VehicleIgnition.cs` — the key, shown in the keyhole, and the line that says there is none
 - `Systems/Vehicles/VehicleRoom.cs`, `VehicleParking.cs` — room for the rider and corners; the nudge on letting go
 - `Systems/Vehicles/VehicleSteering.cs` — bars and, the other way, the rear wheel, on each peer from the turn it sees
 - `Systems/Vehicles/VehicleFall.cs` — which way a knocked-off rider falls; `RagdollPush` asks it
 - `Content/Data/Vehicles/JanicartProfile.asset` — speeds, turn rate, radius, corners and key, tunable while playing
-- `HumanSeatPoses.asset`, pose `Janicart` — how the rider stands ([entities-procedural-poses](entities-procedural-poses.md))
+- `HumanSeatPoses.asset`, pose `Janicart` — how the rider stands, fingers closed round the bars ([entities-procedural-poses](entities-procedural-poses.md))
 - `Tools/export_janicart.py` — builds `Janicart.fbx` and `JanicartKey.fbx` from the `.blend`
 - Tests: `DriveRulesTests` (EditMode), `JanicartScenarios` (PlayMode)
 
@@ -33,6 +33,7 @@ Things a player rides and drives. The janicart ([cleaning.md](../../design/clean
 
 - **Another ridden vehicle:** a prefab with `RiddenVehicle`, a `VehicleProfile` asset of its own, a rider's spot and a pose in the seat pose library. Leave the profile's key empty and the ignition off for one that needs none.
 
+- **The key in the lock:** the `KeySlot` child stands where the key does, and the key's `LockPoint` lands on it; another vehicle's key needs one too. Its container shows its item but isn't an `IOpenStorage`, so a click takes no key: only the rider's Take key does.
 - **Hands on something that moves:** `ISeat.TryGetHandles` gives its pivot and its turn from rest. `SeatLayer.FollowHandles` keeps the hands where the authored pose holds it, on any seat (a yoke, a joystick). It must turn before the body poses: `VehicleSteering` runs at order 3, `ProceduralGameBody` at 5.
 
 ## Pitfalls
