@@ -141,3 +141,16 @@
     background-color: var(--ui-viewport);
     border-radius: var(--ui-panel-radius);
 }
+
+/*
+ * The screen's corners, rounded inside the bezel. A rounded element that also clips costs a mask, so the screen doesn't
+ * clip: the scroll view in it does. A layer that fills a screen to its edges rounds its own background, as the dark one does.
+ */
+.diegetic-device-shell--framed .diegetic-device-shell__screen,
+.diegetic-device-shell--framed .diegetic-device-shell__off {
+    border-radius: var(--ui-cell-radius);
+}
+
+.diegetic-device-shell--framed .diegetic-device-shell__screen {
+    overflow: visible;
+}
