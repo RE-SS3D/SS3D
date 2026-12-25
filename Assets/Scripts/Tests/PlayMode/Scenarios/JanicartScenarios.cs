@@ -95,7 +95,7 @@ namespace SS3D.Tests
             Transform behind = new GameObject("ShovedFrom").transform;
             behind.position = Body.transform.position - (cart.transform.forward * 2f);
             cart.ServerShove(behind, cart.transform.forward);
-            Object.Destroy(behind.gameObject);
+            Object.DestroyImmediate(behind.gameObject);
             yield return WaitFor(() => cart.Phase == SeatPhase.Empty, "a shove knocks the rider off");
             Vector3 left = cart.transform.position;
             yield return Hold(1f);
