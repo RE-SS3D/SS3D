@@ -20,6 +20,12 @@ namespace SS3D.Systems.Computers
         /// <summary>There is something new in it, so the home page marks it. When that changes, call <see cref="ComputerDevice.ServerChanged"/>.</summary>
         public virtual bool HasNews => false;
 
+        /// <summary>
+        /// What is open in it is the card's, so when the card changes it starts again, both halves of it. Say false for an app
+        /// that is the device's own, where that would only lose what is half done.
+        /// </summary>
+        public virtual bool IsTheCards => true;
+
         /// <summary>The longest text one input may carry; longer ones are dropped. None by default.</summary>
         public virtual int MaxTextLength => 0;
 

@@ -22,6 +22,8 @@ namespace SS3D.Systems.Computers.Apps
 
         public override string Id => AppId;
 
+        public override bool IsTheCards => false;
+
         /// <summary>The names of the card's levels, in the access consoles' order.</summary>
         public static List<string> Read(BinaryReader data)
         {

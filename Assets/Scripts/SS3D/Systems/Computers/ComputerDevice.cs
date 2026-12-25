@@ -86,6 +86,9 @@ namespace SS3D.Systems.Computers
 
         public string OpenAppId => _openApp != null ? _openApp.Id : string.Empty;
 
+        /// <summary>Server: goes up each time an app or the home page comes up, so a screen can tell the same app opened anew from more of the same.</summary>
+        public int Opening { get; private set; }
+
         /// <summary>Server: an index into <see cref="ComputerThemes"/>.</summary>
         public int Theme { get; private set; }
 
@@ -245,10 +248,7 @@ namespace SS3D.Systems.Computers
                 return true;
             }
 
-            OpenApp?.OnClosed();
-            _openApp = definition;
-            OpenApp?.OnOpened();
-            ServerChanged();
+            BringUp(definition);
             return true;
         }
 
@@ -261,9 +261,7 @@ namespace SS3D.Systems.Computers
                 return;
             }
 
-            OpenApp?.OnClosed();
-            _openApp = null;
-            ServerChanged();
+            BringUp(null);
         }
 
         /// <summary>Server: something done in <paramref name="appId"/>. Dropped unless that is the open app and it takes text that long.</summary>
@@ -403,6 +401,16 @@ namespace SS3D.Systems.Computers
             return true;
         }
 
+        /// <summary>Puts an app on the screen, from its first page; the home page for null.</summary>
+        private void BringUp(ComputerAppDefinition app)
+        {
+            OpenApp?.OnClosed();
+            _openApp = app;
+            Opening++;
+            OpenApp?.OnOpened();
+            ServerChanged();
+        }
+
         private void GoDark()
         {
             if (!IsOn)
@@ -434,6 +442,11 @@ namespace SS3D.Systems.Computers
             if (_openApp != null && !ComputerAppAccess.MayRun(_openApp, Access))
             {
                 ServerGoHome();
+            }
+            else if (container == Slots.Slot(DeviceSlotKind.Card) && OpenApp is { IsTheCards: true })
+            {
+                // Somebody else is at it now, and a swap never leaves the slot empty for the screen to see.
+                BringUp(_openApp);
             }
 
             ServerChanged();

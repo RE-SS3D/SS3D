@@ -3,8 +3,11 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using NUnit.Framework;
+using SS3D.Systems.Comms;
 using SS3D.Systems.Computers;
 using SS3D.Systems.Computers.Apps;
+using SS3D.Systems.Economy;
+using SS3D.Systems.IdAccess;
 using SS3D.UI.Computers;
 using SS3D.UI.MachineInterface;
 using SS3D.UI.MachineInterface.Components;
@@ -202,18 +205,68 @@ namespace SS3D.Tests.EditMode
             Assert.IsNotNull(name.panel);
         }
 
+        // Guards: the next person at a computer finding the last one's messages and half-written words, when the cards were swapped in one go (PR 2015)
+        [TestCase(ComputerKinds.Pda)]
+        [TestCase(ComputerKinds.Computer)]
+        public void AnotherCard_FindsNothingOfTheLastOnes(ComputerKinds kind)
+        {
+            Show(MessagingApp.AppId, Messages("bring plasma"), kind: kind);
+            ReadBo(kind);
+            Assert.IsTrue(Shown("bring plasma"));
+            Type("and hurry");
+            Show(MessagingApp.AppId, Messages("bring plasma", "on my way"), kind: kind);
+            Assert.AreEqual("and hurry", Root.Q<TextField>().value, "more of the same leaves the page alone");
+
+            Show(MessagingApp.AppId, Messages("who is this?", "Cy", "never mind"), kind: kind, opening: 1);
+            ReadBo(kind);
+            Assert.IsTrue(Shown("who is this?") && Shown("never mind"));
+            Assert.IsFalse(Shown("bring plasma") || Shown("on my way"));
+            Assert.IsEmpty(Root.Q<TextField>().value);
+
+            Show(PayApp.AppId, Account("Ana Lima"), kind: kind);
+            Tap("Send credits");
+            Type("Bo Reis");
+            Show(PayApp.AppId, Account("Cy Dale"), kind: kind, opening: 1);
+            Assert.IsNull(Root.Q<TextField>(), "a transfer that was being filled in isn't theirs to send");
+        }
+
+        private static byte[] Messages(params string[] lines)
+        {
+            Conversation bo = new(new CrewRecordId(7), string.Empty, string.Empty);
+            Array.ForEach(lines, line => bo.Add(true, "12:00", line, "Bo Reis", "Miner"));
+            MessagingReport report = new();
+            report.Conversations.Add(bo);
+            return Bytes(report.Write);
+        }
+
+        private static byte[] Account(string holder) => Bytes(new PayReport { HasAccount = true, Holder = holder, Number = 1234, Balance = 50 }.Write);
+
+        private static byte[] Bytes(Action<BinaryWriter> write)
+        {
+            using MemoryStream stream = new();
+            using (BinaryWriter writer = new(stream))
+            {
+                write(writer);
+            }
+
+            return stream.ToArray();
+        }
+
+        /// <summary>A computer shows the newest conversation by itself.</summary>
+        private void ReadBo(ComputerKinds kind)
+        {
+            if (kind == ComputerKinds.Pda)
+            {
+                Tap("Bo Reis");
+            }
+        }
+
         private static byte[] Hub(int percent)
         {
             HubReport hub = new() { Capacity = 64, Used = 10, Free = 44, Downloading = "atmos", Percent = percent };
             hub.Set("atmos", HubState.Downloading);
             hub.Set(NotesApp.AppId, HubState.Installed);
-            using MemoryStream stream = new();
-            using (BinaryWriter writer = new(stream))
-            {
-                hub.Write(writer);
-            }
-
-            return stream.ToArray();
+            return Bytes(hub.Write);
         }
 
         private static void Press(VisualElement under)
@@ -255,11 +308,11 @@ namespace SS3D.Tests.EditMode
             return stream.ToArray();
         }
 
-        private void Show(string app, byte[] data = null, int charge = 90, ComputerKinds kind = ComputerKinds.Pda) => _binder.Bind(new ComputerViewModel(new ComputerSnapshot
+        private void Show(string app, byte[] data = null, int charge = 90, ComputerKinds kind = ComputerKinds.Pda, int opening = 0) => _binder.Bind(new ComputerViewModel(new ComputerSnapshot
         {
             InterfaceId = ComputerUi.InterfaceId, DeviceName = "PDA", Kind = kind, HasCard = true, UserName = "Ana Lima",
             UserJob = "Doctor", UserDepartment = "Medical", Charge = charge, HasSignal = true, Apps = new[] { "notes", "settings", "manifest" },
-            OpenApp = app, AppData = data ?? Array.Empty<byte>(), Bridge = this,
+            OpenApp = app, Opening = opening, AppData = data ?? Array.Empty<byte>(), Bridge = this,
         }));
 
         private bool Shown(string text) => Find(text) is { } label && Hidden(label) == false;

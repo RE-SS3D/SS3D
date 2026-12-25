@@ -6,7 +6,8 @@ namespace SS3D.UI.Computers
 {
     /// <summary>
     /// The client half of an app: what it shows, and what a tap asks of its <see cref="ComputerApp"/>. One is made each time
-    /// the app comes up on a screen, so it holds only what is not on the server, such as which of its pages is open.
+    /// the app comes up on a screen, and again for another card (<see cref="ComputerApp.IsTheCards"/>), so it holds only what
+    /// is not on the server, such as which of its pages is open.
     /// </summary>
     public abstract class ComputerAppView : IComputerAppHalf
     {

@@ -54,13 +54,12 @@ namespace SS3D.UI.Computers.Views
 
         protected override void Refresh()
         {
-            // Without the card the page itself has to go.
-            if (OnComputer && Device.HasCard && _lines?.panel != null)
+            if (OnComputer && _lines?.panel != null)
             {
                 ShowMail();
                 ShowConversation();
             }
-            else if (_page == Page.Conversation && Device.HasCard && _lines?.panel != null)
+            else if (_page == Page.Conversation && _lines?.panel != null)
             {
                 ShowConversation();
             }

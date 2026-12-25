@@ -26,6 +26,8 @@ namespace SS3D.Systems.Computers.Apps
 
         public override string Id => AppId;
 
+        public override bool IsTheCards => false;
+
         public override int MaxTextLength => NoteLength;
 
         /// <summary>The ids stay when another note is deleted.</summary>
