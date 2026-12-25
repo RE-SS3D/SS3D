@@ -138,7 +138,7 @@ These are the same findings the map check reports (§8), as warnings with Locate
 - **Room** — drag a rectangle to get a whole room: walls on its border, floor inside, and subfloor under both.
 - **Move a region** — with the Select tool, drag a box round part of the station and move it as one piece. It can be turned by quarter turns either way while it is dragged.
 - **Templates** (owner, 2026-12-23; own tool, 2026-12-24) — save part of the map under a name and place it again anywhere, turned by quarter turns either way. They belong to no map: one saved on one station can be built on another. The Templates tool lists them as cards with a picture, under Rooms and Shuttles.
-- **Shuttle templates** (owner, 2026-12-24) — a whole shuttle: its hull without the space around it, the door it docks by, and its own rooms, which need no power (`area.md` §5).
+- **Shuttle templates** (owner, 2026-12-24) — a whole shuttle: its hull without the space around it, the door it docks by, and its own rooms with everything set on them: name, department, access, light, ambience and whether they need power (`area.md` §5).
 - **Official templates** (owner, 2026-12-24) — ship with the game and can be placed but not changed. A server's own sit beside them.
 - **Shared walls** (owner, 2026-12-23) — when a moved or placed room's wall lands on a wall that is already there, the two become one. What the other room had on its side stays.
 - **Empty tiles** (owner, 2026-12-23) — the author chooses whether the empty tiles of a moved or placed selection clear what they land on or leave it.

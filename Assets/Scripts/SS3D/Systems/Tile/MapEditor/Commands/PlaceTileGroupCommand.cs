@@ -12,7 +12,7 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
     /// <summary>
     /// Builds a saved <see cref="TileGroup"/> on the map, turned by quarter turns, over what is there
     /// (<see cref="CellLanding"/>, which joins a wall it lands on). Its empty cells clear their tiles too, unless
-    /// <see cref="MapEditorCommandDto.KeepUnderEmpty"/>. A shuttle brings its rooms, which need no power. One undo takes it off and puts back what it replaced.
+    /// <see cref="MapEditorCommandDto.KeepUnderEmpty"/>. A shuttle brings its rooms. One undo takes it off and puts back what it replaced.
     /// </summary>
     public sealed class PlaceTileGroupCommand : IMapEditorCommand, IReportsChange, IToastsResult
     {
@@ -23,6 +23,8 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
         private readonly bool _keepUnderEmpty;
         private readonly CellLanding _landing = new();
         private string _toast;
+
+        /// <summary>The rooms it brought, kept through an undo: a redo puts the same ones back, as later steps hold on to them.</summary>
         private IRoomMembershipChange _rooms;
 
         /// <param name="group">What to build; null when the group is gone, which the builder hears.</param>
@@ -97,8 +99,12 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
 
             _landing.Run(ctx, plan);
             _landing.Notify(ctx);
-            Changed = _landing.Changed;
-            _rooms = _group.use == TileGroupUse.Shuttle && ctx.Rooms != null ? BringRooms(ctx.Rooms, turn) : null;
+            if (_rooms != null)
+                _rooms.Redo();
+            else if (_group.use == TileGroupUse.Shuttle && ctx.Rooms != null)
+                _rooms = BringRooms(ctx.Rooms, turn);
+
+            Changed = _landing.Changed || _rooms != null;
             if (missing > 0)
                 _toast = missing == 1 ? "Built without 1 object this map can't take." : $"Built without {missing} objects this map can't take.";
         }
@@ -109,7 +115,6 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
                 return;
 
             _rooms?.Undo();
-            _rooms = null;
             _landing.Revert(ctx);
             _landing.Notify(ctx);
         }

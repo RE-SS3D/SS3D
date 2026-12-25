@@ -118,6 +118,13 @@ namespace SS3D.Systems.Tile.MapEditor.TileGroups
             if (IsOfficial(clean) == official)
                 return true;
 
+            // While it was official it hid the server's own of the same name; don't write over that one now.
+            if (!official && StoredName(PersistencePaths.TileGroups, clean) != null)
+            {
+                refusal = $"This server also has its own template called \"{clean}\". Rename this one first.";
+                return false;
+            }
+
             // Written and only then removed, so nothing is lost when the other folder can't be written to; saving makes the folder.
             TileGroup group = Load(clean);
             string old = PathOf(clean);

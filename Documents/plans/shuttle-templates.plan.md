@@ -124,7 +124,8 @@ The Select tool goes back to selecting and moving. It keeps the "Clear under emp
 - **Its rooms:** groups leave out which room a tile is in. A shuttle needs its own named rooms, or it has no lighting, power or name.
 - **Its power:** a room can be set to need no power, as on /tg/'s shuttles ([shuttles.md](../design/shuttles.md) §7), so
   everything in it works without an APC. It is a switch in the Room tool's settings, off by default, saved with the map and the
-  template. Rooms saved with a shuttle template start with it on; a ship meant to make its own power turns it off.
+  template. A shuttle template keeps each room as it is set on the map, so a ship that makes its own power still needs
+  it when placed. Floor in no room, and rooms in files that don't say, need none.
 
 **Official templates.** Groups are saved in `Data/TileGroups/`, which git ignores, so none would ship. Official ones go in
 `Builds/Game/Data/Templates/`, committed and packaged with builds. Only the Unity Editor writes them; a player build shows them
@@ -162,6 +163,7 @@ All of this is one PR. The art and the UI prototype don't depend on each other. 
 Each has a default, used unless the owner says otherwise.
 
 1. **Diagonal hull corners.** /tg/ shuttles have slanted corners; the art has only square ones. *Default: square for now.*
-2. **Hull airlock.** **Settled:** a pale metal single door like /tg/'s, and no double, since /tg/ has none.
+2. **Hull airlock.** **Settled:** a pale metal single door like /tg/'s, and no double, since /tg/ has none. It opens when someone walks up, as
+   /tg/'s does (owner, 2026-12-25); a mapper can set a door to open only when clicked.
 3. **Copying /tg/ layouts.** The map importer could be taught their shuttle files, but then we ship converted copies of their
    maps. *Default: build ours by hand, using theirs as reference.*

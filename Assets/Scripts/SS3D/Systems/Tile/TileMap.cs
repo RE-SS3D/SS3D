@@ -119,7 +119,7 @@ namespace SS3D.Systems.Tile
             {
                 Vector3 cellWorld = new(cell.x, 0, cell.y);
                 GetOrCreateTileLocation(placed.Layer, cellWorld).AddPlacedObject(placed, placed.Direction);
-                FurnitureStacking.Settle(this, placed.Layer, cellWorld);
+                TileCellSettling.Settle(this, placed.Layer, cellWorld);
             }
 
             NotifyTilePlaced(placed, origin);
@@ -149,7 +149,7 @@ namespace SS3D.Systems.Tile
                 // FishNet is already despawning it. DestroySelf would call the server-only Despawn,
                 // and one warning per tile froze the client when a chunk left its view.
                 location.TryForgetPlacedObject(placed.Direction);
-                FurnitureStacking.Settle(this, layer, cell);
+                TileCellSettling.Settle(this, layer, cell);
             }
 
             NotifyTileCleared(placed, origin, layer);
@@ -599,7 +599,7 @@ namespace SS3D.Systems.Tile
 
                     // Place new object
                     chunk.GetTileObject(tileObjectSo.layer, gridPosition).AddPlacedObject(placedObject, dir);
-                    FurnitureStacking.Settle(this, tileObjectSo.layer, gridPosition);
+                    TileCellSettling.Settle(this, tileObjectSo.layer, gridPosition);
                 }
 
                 // Handle Adjacency connectors, can skip it particulary when loading the map.
@@ -680,7 +680,7 @@ namespace SS3D.Systems.Tile
             // Remove any invalid tile combinations
             if (cascade)
                 ClearLocations(BuildChecker.GetToBeClearedLocations(tileLocations), placePosition);
-            FurnitureStacking.Settle(this, layer, placePosition);
+            TileCellSettling.Settle(this, layer, placePosition);
 
             if (underfloorRefreshCells != null)
             {

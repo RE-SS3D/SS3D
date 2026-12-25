@@ -1,6 +1,7 @@
 using EditorTests;
 using NUnit.Framework;
 using SS3D.Systems.Navigation;
+using SS3D.Systems.Npc;
 using SS3D.Systems.Tile;
 using SS3D.Systems.Tile.MapEditor;
 using System.Collections.Generic;
@@ -129,6 +130,28 @@ namespace SS3D.Tests.EditMode
             CollectionAssert.AreEqual(new Vector2Int[] { new(30, 31), new(31, 31), new(31, 30) }, path);
         }
 
+        [Test]
+        public void ALocalStep_DoesNotCrossAPane_FromEitherSide()
+        {
+            TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_instantiated);
+            for (int x = 0; x < 2; x++)
+            {
+                for (int z = 0; z < 2; z++)
+                    TileMapTestUtilities.PlacePlenum(context, Cell + new Vector3(x, 0, z));
+            }
+
+            Vector2Int here = new(30, 30);
+            Vector2Int beyond = new(31, 30);
+            LiveArea area = new(new TileNavGrid(context.Map, context.Query, NavMode.Walker));
+            Assert.IsTrue(NpcLocalStep.CanStep(area, here, beyond), "open floor");
+
+            Place(context, Direction.East);
+            Assert.IsFalse(NpcLocalStep.CanStep(area, here, beyond));
+            Assert.IsFalse(NpcLocalStep.CanStep(area, beyond, here), "nor from the far side");
+            Assert.IsFalse(NpcLocalStep.CanStep(area, here, new Vector2Int(31, 31)), "nor round its end in one step");
+            Assert.IsTrue(NpcLocalStep.CanStep(area, here, new Vector2Int(30, 31)), "its other sides are open");
+        }
+
         private TileMapTestUtilities.MapContext OpenTile()
         {
             TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_instantiated);
@@ -140,6 +163,20 @@ namespace SS3D.Tests.EditMode
         {
             PlaceResult result = context.Construction.TryPlaceTile(Pane(), Cell, side, replaceExisting: false);
             Assert.IsTrue(result.Success, $"Expected the {side} pane to be placed.");
+        }
+
+        /// <summary>The tile map as a creature's local step reads it in the game.</summary>
+        private sealed class LiveArea : INpcArea
+        {
+            private readonly TileNavGrid _grid;
+
+            public LiveArea(TileNavGrid grid) => _grid = grid;
+
+            public bool CanStand(Vector2Int cell) => _grid.IsPassableNow(cell);
+
+            public bool IsDoor(Vector2Int cell) => false;
+
+            public bool IsSealed(Vector2Int cell, Vector2Int beside) => _grid.IsSealedNow(cell, beside);
         }
 
         private static TileObjectSo Pane()

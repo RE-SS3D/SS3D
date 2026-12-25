@@ -26,15 +26,19 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
         bool TryDescribe(ushort room, out TileGroupRoom described);
 
         /// <summary>
-        /// Makes <paramref name="rooms"/>, none of them needing power, and gives each cell the one it names (counted from 1).
-        /// A name already on the map gets a number after it. Null when nothing changed.
+        /// Makes <paramref name="rooms"/> and gives each cell the one it names (counted from 1).
+        /// A name still on the map after that gets a number, so a shuttle placed over itself keeps its rooms' names. Null when
+        /// nothing changed.
         /// </summary>
         IRoomMembershipChange Bring(IReadOnlyList<TileGroupRoom> rooms, IReadOnlyDictionary<Vector2Int, ushort> cells);
     }
 
-    /// <summary>One <see cref="IMapEditorRooms.Assign"/>, to take back.</summary>
+    /// <summary>One <see cref="IMapEditorRooms.Assign"/> or <see cref="IMapEditorRooms.Bring"/>, to take back and do again.</summary>
     public interface IRoomMembershipChange
     {
         void Undo();
+
+        /// <summary>Does it again after <see cref="Undo"/>, with the same rooms: later steps in the history hold on to them.</summary>
+        void Redo();
     }
 }

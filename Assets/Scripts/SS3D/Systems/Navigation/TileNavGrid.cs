@@ -97,6 +97,21 @@ namespace SS3D.Systems.Navigation
             return (NavWalkability.IsPassable(hasCell, occupancy, _mode) || IsOpenable(cell, hasCell, occupancy)) && !IsExtraBlocked(cell);
         }
 
+        /// <summary>A glass pane stands between two tiles that share a side, read now; false for tiles that share none.</summary>
+        public bool IsSealedNow(Vector2Int cell, Vector2Int beside)
+        {
+            Vector2Int step = beside - cell;
+            if (step.sqrMagnitude != 1)
+                return false;
+
+            Direction toward = GlassPaneRules.SideToward(step);
+            return HasPaneNow(cell, toward) || HasPaneNow(beside, TileHelper.GetOpposite(toward));
+        }
+
+        private bool HasPaneNow(Vector2Int cell, Direction side) =>
+            _query.TryGetOccupancy(new TileCoord(_map.MapId, cell), out TileOccupancy occupancy)
+            && (occupancy.PaneEdges & GlassPaneRules.Edge(side)) != 0;
+
         // A shut door on a floor that whoever is walking can open (bots.md §2).
         private bool IsOpenable(Vector2Int cell, bool hasCell, in TileOccupancy occupancy) =>
             _opensDoor != null && hasCell && occupancy.IsDoor && !occupancy.HasWall && occupancy.HasPlenum && _opensDoor(cell);

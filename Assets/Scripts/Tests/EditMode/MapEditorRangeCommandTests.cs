@@ -297,6 +297,8 @@ namespace SS3D.Tests.EditMode
                 public Change(FakeRooms owner) => _owner = owner;
 
                 public void Undo() => _owner.Undone++;
+
+                public void Redo() => _owner.Undone--;
             }
         }
     }

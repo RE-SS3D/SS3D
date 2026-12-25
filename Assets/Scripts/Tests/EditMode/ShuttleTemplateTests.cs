@@ -2,6 +2,8 @@ using EditorTests;
 using FishNet.Transporting;
 using NUnit.Framework;
 using SS3D.Data.AssetDatabases;
+using SS3D.Data.Management;
+using SS3D.Data.Persistence;
 using SS3D.Systems.Tile;
 using SS3D.Systems.Tile.MapEditor;
 using SS3D.Systems.Tile.MapEditor.Commands;
@@ -141,6 +143,11 @@ namespace SS3D.Tests.EditMode
 
             Assert.IsTrue(_service.Undo());
             Assert.AreEqual(1, _rooms.Undone);
+
+            IReadOnlyList<TileGroupRoom> first = _rooms.Brought;
+            Assert.IsTrue(_service.Redo());
+            Assert.AreEqual(1, _rooms.Redone, "a redo puts the same rooms back");
+            Assert.AreSame(first, _rooms.Brought, "and makes no new ones");
         }
 
         [Test]
@@ -191,6 +198,25 @@ namespace SS3D.Tests.EditMode
             Assert.IsFalse(TileGroupStore.Rename(FirstName, SecondName.ToUpperInvariant(), out _), "that name is taken, in any case");
             Assert.IsTrue(TileGroupStore.SetOfficial(SecondName, false, out refusal), refusal);
             Assert.IsFalse(TileGroupStore.IsOfficial(SecondName));
+        }
+
+        [Test]
+        public void MakingATemplateUnofficial_NeverWritesOverTheServersOwn()
+        {
+            Assume.That(TileGroupStore.Exists(FirstName), Is.False);
+            Build("###", "#.D", "###");
+            TileGroup shuttle = TileGroupCapture.Capture(_service.Context, _box, FirstName, out _, TileGroupUse.Shuttle, "Mining");
+            Assert.IsTrue(TileGroupStore.Save(shuttle, out string refusal), refusal);
+            Assert.IsTrue(TileGroupStore.SetOfficial(FirstName, true, out refusal), refusal);
+            shuttle.kind = "Cargo";
+            LocalStorage.SaveObject(PersistencePaths.TileGroups + "/" + FirstName, shuttle, overwrite: true);
+
+            Assert.IsFalse(TileGroupStore.SetOfficial(FirstName, false, out refusal));
+            StringAssert.Contains(FirstName, refusal);
+            Assert.IsTrue(TileGroupStore.IsOfficial(FirstName), "it stays where it was");
+
+            Assert.IsTrue(TileGroupStore.Delete(FirstName, out _));
+            Assert.AreEqual("Cargo", TileGroupStore.Load(FirstName).kind, "the server's own is untouched");
         }
 
         [Test]
@@ -315,6 +341,7 @@ namespace SS3D.Tests.EditMode
             public IReadOnlyList<TileGroupRoom> Brought { get; private set; }
             public IReadOnlyDictionary<Vector2Int, ushort> Cells { get; private set; }
             public int Undone { get; private set; }
+            public int Redone { get; private set; }
 
             public ushort RoomAt(Vector2Int cell) => At.TryGetValue(cell, out ushort room) ? room : (ushort)0;
 
@@ -336,6 +363,8 @@ namespace SS3D.Tests.EditMode
                 public Change(FakeRooms owner) => _owner = owner;
 
                 public void Undo() => _owner.Undone++;
+
+                public void Redo() => _owner.Redone++;
             }
         }
     }

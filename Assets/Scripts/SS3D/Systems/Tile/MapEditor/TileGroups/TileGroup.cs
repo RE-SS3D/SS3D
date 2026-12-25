@@ -37,7 +37,7 @@ namespace SS3D.Systems.Tile.MapEditor.TileGroups
         Shuttle = 1,
     }
 
-    /// <summary>A room (area) a shuttle brings with it. Placed, it needs no power.</summary>
+    /// <summary>A room (area) a shuttle brings with it: everything the room form sets.</summary>
     [Serializable]
     public struct TileGroupRoom
     {
@@ -46,6 +46,9 @@ namespace SS3D.Systems.Tile.MapEditor.TileGroups
         public string ambience;
         public string lighting;
         public ulong access;
+
+        /// <summary>It runs on an APC, for a ship that makes its own power. Off in files that don't say: a shuttle's rooms need none.</summary>
+        public bool needsPower;
     }
 
     /// <summary>The door a shuttle docks by, and the way out of it.</summary>

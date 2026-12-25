@@ -51,6 +51,9 @@ namespace SS3D.Systems.Npc
         public bool IsPassableNow(NavMode mode, Vector2Int cell, System.Func<Vector2Int, bool> opensDoor = null) =>
             Bind() && Grid(mode, false, opensDoor).IsPassableNow(cell);
 
+        /// <summary>A glass pane stands between two tiles that share a side, right now.</summary>
+        public bool IsSealedNow(Vector2Int cell, Vector2Int beside) => Bind() && Grid(NavMode.Walker, false, null).IsSealedNow(cell, beside);
+
         /// <summary>A closed door or a window, right now, that a creature could bite through.</summary>
         public bool IsBreakableNow(NavMode mode, Vector2Int cell) => Bind() && Grid(mode, false, null).IsBreakableNow(cell);
 
@@ -124,6 +127,8 @@ namespace SS3D.Systems.Npc
             public bool CanStand(Vector2Int cell) => _navigator.IsPassableNow(NavMode.Walker, cell);
 
             public bool IsDoor(Vector2Int cell) => _navigator.IsDoorNow(cell);
+
+            public bool IsSealed(Vector2Int cell, Vector2Int beside) => _navigator.IsSealedNow(cell, beside);
         }
     }
 }

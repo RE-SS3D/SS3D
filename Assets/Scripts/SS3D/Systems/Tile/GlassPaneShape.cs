@@ -5,7 +5,7 @@ namespace SS3D.Systems.Tile
 {
     /// <summary>
     /// Draws a glass pane with the ends its tile's other panes leave it (<see cref="GlassPaneRules.PieceFor"/>). Worked out
-    /// from the local tile map whenever a pane lands on or leaves the tile (<see cref="FurnitureStacking.Settle"/>), on the
+    /// from the local tile map whenever a pane lands on or leaves the tile (<see cref="TileCellSettling"/>), on the
     /// server and on each client, so nothing is synced or saved. Not an adjacency connector: clearing one of those empties
     /// its whole tile location, and a pane shares its with the three other sides.
     /// </summary>
