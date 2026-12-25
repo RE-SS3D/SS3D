@@ -2,7 +2,7 @@
 
 > Status: active
 
-Referenced everywhere as a black box up to now — `area.md` §5 assumes each area has at most one APC, `rendering-lighting.md` assumes an APC that can drop offline and a backup battery that drains, `hacking-interface.md` §6 assumes "the actual power net topology already simulated," `crafting.md` assumes power "drawn from the machine's Area's APC," `shuttles.md` §7 assumes a shuttle has "its own APC, fed by the shuttle's own engine/generator," `ai-cyborgs.md` assumes a dock station "wired to its Area's APC." This doc is what all of those were pointing at. It doesn't relitigate any of them — it fills in what an APC actually is, what feeds it, and what happens when that feed is cut.
+Referenced everywhere as a black box up to now — `area.md` §5 assumes each area has at most one APC, `rendering-lighting.md` assumes an APC that can drop offline and a backup battery that drains, `hacking-interface.md` §6 assumes "the actual power net topology already simulated," `crafting.md` assumes power "drawn from the machine's Area's APC," `shuttles.md` §7 assumes a ship that makes its own power has "an APC in its Area, fed by a generator aboard," `ai-cyborgs.md` assumes a dock station "wired to its Area's APC." This doc is what all of those were pointing at. It doesn't relitigate any of them — it fills in what an APC actually is, what feeds it, and what happens when that feed is cut.
 
 ## 1. Design philosophy
 
@@ -151,7 +151,7 @@ No new permanent chrome, same discipline as every doc in this project.
 | Cable as physical object | Laid with cable coil, cut with wirecutters (§3); Map Editor placement (`creative-mode.md` §4) |
 | Backbone/APC network diagram | `hacking-interface.md` §3, §6 (network panel reads real topology) |
 | Electrocution | `health.md` §2 (per-limb burn damage, reused not redesigned) |
-| Shuttle power | `shuttles.md` §7 (shuttle's own generator/APC — a small-scale instance of §2 and §4 here) |
+| Shuttle power | `shuttles.md` §7 (most shuttles need no power; a ship that makes its own is a small-scale instance of §2 and §4 here) |
 | Borg recharge dock | `ai-cyborgs.md` (dock wired to its Area's APC) |
 | Supermatter cooling loop | `atmospherics.md` §6 (heat-exchange pipes, thermomachine) |
 | Supermatter blast and radiation | `explosives-destruction.md` §2; `health.md` §2 (irradiation); `armor.md` §3 (radiation suit) |

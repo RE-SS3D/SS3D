@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-24T08:53:47.340569+00:00",
+  "generated_at": "2026-12-24T19:59:44.159438+00:00",
   "purpose": "Agent reference for locating icon assets under Assets/Art/Icons/ (plus Phase 2 InteractionIcons scatter; see asset-file-structure-taxonomy).",
   "sources": [
     {
@@ -46,13 +46,18 @@
       "source": "game-cursors",
       "count": 6,
       "root": "Assets/Art/Icons/Cursors"
+    },
+    {
+      "source": "pda-icons",
+      "count": 6,
+      "root": "Assets/Art/Icons/Pda"
     }
   ],
   "summary": {
-    "total_icons": 4908,
-    "source_count": 9,
+    "total_icons": 4914,
+    "source_count": 10,
     "pack_count": 37,
-    "svg_count": 4229
+    "svg_count": 4231
   },
   "packs": [
     {
@@ -57431,6 +57436,72 @@
       "path": "Assets/Art/Icons/Cursors/tool_wrench.png",
       "tags": [
         "tool_wrench"
+      ]
+    },
+    {
+      "name": "Civilian.png",
+      "stem": "Civilian",
+      "extension": "png",
+      "source": "pda-icons",
+      "pack": "Pda",
+      "path": "Assets/Art/Icons/Pda/Civilian.png",
+      "tags": [
+        "civilian"
+      ]
+    },
+    {
+      "name": "Engineer.png",
+      "stem": "Engineer",
+      "extension": "png",
+      "source": "pda-icons",
+      "pack": "Pda",
+      "path": "Assets/Art/Icons/Pda/Engineer.png",
+      "tags": [
+        "engineer"
+      ]
+    },
+    {
+      "name": "Librarian.png",
+      "stem": "Librarian",
+      "extension": "png",
+      "source": "pda-icons",
+      "pack": "Pda",
+      "path": "Assets/Art/Icons/Pda/Librarian.png",
+      "tags": [
+        "librarian"
+      ]
+    },
+    {
+      "name": "NanotrasenLogo.svg",
+      "stem": "NanotrasenLogo",
+      "extension": "svg",
+      "source": "pda-icons",
+      "pack": "Pda",
+      "path": "Assets/Art/Icons/Pda/NanotrasenLogo.svg",
+      "tags": [
+        "nanotrasenlogo"
+      ]
+    },
+    {
+      "name": "NetworkWired.svg",
+      "stem": "NetworkWired",
+      "extension": "svg",
+      "source": "pda-icons",
+      "pack": "Pda",
+      "path": "Assets/Art/Icons/Pda/NetworkWired.svg",
+      "tags": [
+        "networkwired"
+      ]
+    },
+    {
+      "name": "Syndicate.png",
+      "stem": "Syndicate",
+      "extension": "png",
+      "source": "pda-icons",
+      "pack": "Pda",
+      "path": "Assets/Art/Icons/Pda/Syndicate.png",
+      "tags": [
+        "syndicate"
       ]
     }
   ]

@@ -19,5 +19,8 @@ namespace SS3D.Systems.Tile
         public Color departmentalLightTint;
         public ulong defaultRequiredAccessBits;
         public bool lightingSwitchOn = true;
+
+        /// <summary>The room's machines and lights run without power. Older maps omit it: off.</summary>
+        public bool needsNoPower;
     }
 }

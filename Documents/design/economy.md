@@ -161,7 +161,6 @@ It asks for no ID of its own; the office door is the gate.
 ## 11. Out of scope for this pass
 
 - Rebalancing cargo pack and export prices against this income
-- Sending credits between accounts and reading your own history (/tg/'s NT Pay program), which wait for the PDA (`pda.md`)
 - Fines, bounties, mail, coupons, gambling, crew-run vendors and medical kiosks
 - Restocking vending machines, and the share of sales a machine holds for whoever restocks it
 - The vault terminal that deposits into and drains the Cargo budget, and the Cargo budget card as something to steal

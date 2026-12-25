@@ -270,12 +270,12 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
         }
 
         /// <summary>
-        /// The glass + grille set (<see cref="GlassPanelRules.Set"/>) is a library entry only: it places the glass, then
+        /// A glass + grille set (<see cref="GlassPanelRules.IsSet"/>) is a library entry only: it places the glass, then
         /// the grille under it, in the gesture's one compound. Every plan reads the map before any place runs, so the
         /// grille's own plan would still see a wall the glass is about to replace. Where the glass is placed, the grille
         /// goes in after it on an empty furniture slot instead; the glass's check already refused any furniture but a
         /// grille, and a grille already there stays. Where the glass isn't placed (it is already there, or blocked), the
-        /// grille is planned on its own, so the set over a lone glass panel adds the grille.
+        /// grille is planned on its own, so the set over its lone glass adds the grille.
         /// </summary>
         private static bool TryCreatePlaceSetCommands(
             MapEditorCommandDto dto,
@@ -283,7 +283,7 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
             List<IMapEditorCommand> into)
         {
             MapEditorCommandDto glass = dto;
-            glass.AssetName = GlassPanelRules.GlassPanel;
+            glass.AssetName = GlassPanelRules.GlassOf(dto.AssetName);
             MapEditorCommandDto grille = dto;
             grille.AssetName = GlassPanelRules.Grille;
             grille.Yaw = 0f;

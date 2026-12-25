@@ -49,6 +49,7 @@ GameObject:
   - component: {fileID: 2116669238397401909}
   - component: {fileID: 4409328410246831102}
   - component: {fileID: 6925593044296698637}
+  - component: {fileID: 1033964971919544939}
   m_Layer: 10
   m_Name: Banana
   m_TagString: Untagged
@@ -286,6 +287,7 @@ MonoBehaviour:
   _rigidbody: {fileID: 2748903352563225919}
   AttachmentPoint: {fileID: 8693672357343424519}
   AttachmentPointAlt: {fileID: 8693672357343424519}
+  MirrorGripAcrossZ: 0
   _restRotation: {x: 0, y: 0, z: 90}
   _restsUpright: 0
   _overrideIconRotation: 0
@@ -336,3 +338,21 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.08084905, y: 0.32326335, z: 0.13231641}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &1033964971919544939
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3969530706517246485}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ab15c31ba2ebdfe4191464dab2b569b0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Hunger.EdibleItemExtension
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 6810177589324280848}
+  _networkObjectCache: {fileID: 0}
+  _nutritionPerBite: 3
+  _bites: 2
+  _leftover: {fileID: 3938643034119177363, guid: 5f42939a572362841b8336638c4e3484, type: 3}

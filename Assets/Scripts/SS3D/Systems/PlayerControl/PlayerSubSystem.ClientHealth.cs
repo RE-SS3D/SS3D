@@ -15,7 +15,8 @@ namespace SS3D.Systems.PlayerControl
 {
     /// <summary>
     /// Every remote client reports once a minute (<see cref="ClientHealthReport"/>): frame rate, hitches, round trip,
-    /// exceptions, garbage collections, managed heap, and the player-loop phase its slowest frame spent longest in
+    /// exceptions, garbage collections, managed heap, average processor and graphics time per frame
+    /// (<see cref="ClientFrameTimings"/>), and the player-loop phase its slowest frame spent longest in
     /// (<see cref="ClientFrameProbe"/>) with, when that frame was a hitch, its fuller breakdown including the time in network
     /// ticks, and the share of the minute it spent in the round. With the first report, and
     /// again when it changes, it also sends its hardware and display settings (<see cref="ClientSystemReport"/>). The
@@ -44,6 +45,7 @@ namespace SS3D.Systems.PlayerControl
         private const int MaxSystemFieldLength = 128;
 
         private readonly ClientFrameWindow _clientFrames = new();
+        private readonly ClientFrameTimings _clientTimings = new();
         private CancellationTokenSource _clientHealthCts;
         private readonly HitchLogGate _clientHitchLog = new(ClientHitchLogSeconds);
         private bool _logClientHitches;
@@ -61,11 +63,13 @@ namespace SS3D.Systems.PlayerControl
             }
 
             _clientFrames.Clear();
+            _clientTimings.Clear();
             _clientTickTicks = 0;
             _heapTripwire.Reset();
             _heapCensusAtTrip = null;
             TimeManager.OnPreTick += StartClientTick;
             TimeManager.OnPostTick += EndClientTick;
+            TimeManager.OnUpdate += _clientTimings.Capture;
             _logClientHitches = !UnityEngine.Application.isEditor;
             ClientFrameProbe.Install(_clientFrames, _logClientHitches ? AddClientHitch : null, TakeClientTickMs);
             _clientHealthCts = new CancellationTokenSource();
@@ -81,6 +85,7 @@ namespace SS3D.Systems.PlayerControl
                 {
                     TimeManager.OnPreTick -= StartClientTick;
                     TimeManager.OnPostTick -= EndClientTick;
+                    TimeManager.OnUpdate -= _clientTimings.Capture;
                 }
             }
 
@@ -157,6 +162,7 @@ namespace SS3D.Systems.PlayerControl
                 }
 
                 ClientFrameWindow.Summary frames = _clientFrames.Summarise();
+                ClientFrameTimings.Summary timings = _clientTimings.Summarise();
                 int exceptions = RuntimeLogHandler.TotalExceptions;
                 float heapMb = Profiler.GetMonoUsedSizeLong() / (1024f * 1024f);
                 ClientManager.Broadcast(new ClientHealthReport
@@ -174,9 +180,14 @@ namespace SS3D.Systems.PlayerControl
                     WorstGcCollections = frames.WorstGcCollections,
                     WorstBreakdown = frames.WorstBreakdown,
                     InRound = samples > 0 ? (float)inRoundSamples / samples : 0f,
+                    MainThreadMs = timings.MainThreadMs,
+                    PresentWaitMs = timings.PresentWaitMs,
+                    RenderThreadMs = timings.RenderThreadMs,
+                    GpuMs = timings.GpuMs,
                 });
 
                 _clientFrames.Clear();
+                _clientTimings.Clear();
                 exceptionsAtStart = exceptions;
                 WatchClientHeap(heapMb, frames.Fps);
             }
@@ -194,11 +205,11 @@ namespace SS3D.Systems.PlayerControl
             string worstPhase = Clip(report.WorstPhase, MaxPhaseNameLength);
             Log.Information(this,
                 "ClientHealth {ckey} fps={fps:F1} p95Ms={p95Ms:F1} maxMs={maxMs:F0} hitches={hitches} rttMs={rttMs} exceptions={exceptions} " +
-                "gc={gc} heapMb={heapMb:F0} worstPhase={worstPhase} worstPhaseMs={worstPhaseMs:F0} worstGc={worstGc} inRound={inRound:F2} client={clientId} " +
-                "worst={worstBreakdown}",
+                "gc={gc} heapMb={heapMb:F0} worstPhase={worstPhase} worstPhaseMs={worstPhaseMs:F0} worstGc={worstGc} inRound={inRound:F2} " +
+                "mainMs={mainMs:F1} waitMs={waitMs:F1} renderMs={renderMs:F1} gpuMs={gpuMs:F1} client={clientId} worst={worstBreakdown}",
                 Logs.ServerOnly, GetCkey(conn) ?? "?", report.Fps, report.P95FrameMs, report.MaxFrameMs, report.Hitches, report.RoundTripMs,
-                report.Exceptions, report.GcCollections, report.HeapMb, worstPhase, report.WorstPhaseMs, report.WorstGcCollections, Mathf.Clamp01(report.InRound), conn.ClientId,
-                Clip(report.WorstBreakdown, MaxBreakdownLength));
+                report.Exceptions, report.GcCollections, report.HeapMb, worstPhase, report.WorstPhaseMs, report.WorstGcCollections, Mathf.Clamp01(report.InRound),
+                report.MainThreadMs, report.PresentWaitMs, report.RenderThreadMs, report.GpuMs, conn.ClientId, Clip(report.WorstBreakdown, MaxBreakdownLength));
         }
 
         private void ProcessClientSystemReport(NetworkConnection conn, ClientSystemReport report, FishNet.Transporting.Channel channel)

@@ -106,6 +106,9 @@ namespace SS3D.Editor
             VisualTreeAsset dispenserTemplate = LoadRequired<VisualTreeAsset>(MachineUiAssetPaths.ReagentDispenserTemplate, missing);
             StyleSheet dispenserStyle = LoadRequired<StyleSheet>(MachineUiAssetPaths.ReagentDispenserTemplateStyle, missing);
             StyleSheet[] dispenserComponents = LoadStyleSheets(MachineUiAssetPaths.ReagentDispenserComponentStyles, missing);
+            VisualTreeAsset heaterTemplate = LoadRequired<VisualTreeAsset>(MachineUiAssetPaths.ChemicalHeaterTemplate, missing);
+            VisualTreeAsset chemMasterTemplate = LoadRequired<VisualTreeAsset>(MachineUiAssetPaths.ChemMasterTemplate, missing);
+            StyleSheet chemMachinesStyle = LoadRequired<StyleSheet>(MachineUiAssetPaths.ChemMachinesTemplateStyle, missing);
             VisualTreeAsset gravityTemplate = LoadRequired<VisualTreeAsset>(MachineUiAssetPaths.GravityGeneratorTemplate, missing);
             StyleSheet gravityStyle = LoadRequired<StyleSheet>(MachineUiAssetPaths.GravityGeneratorTemplateStyle, missing);
             StyleSheet[] gravityComponents = LoadStyleSheets(MachineUiAssetPaths.GravityGeneratorComponentStyles, missing);
@@ -221,6 +224,9 @@ namespace SS3D.Editor
                 dispenserTemplate,
                 dispenserStyle,
                 dispenserComponents,
+                heaterTemplate,
+                chemMasterTemplate,
+                chemMachinesStyle,
                 gravityTemplate,
                 gravityStyle,
                 gravityComponents);

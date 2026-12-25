@@ -347,6 +347,7 @@ namespace SS3D.Systems.Entities.Humanoid
             float sprint = 0f;
             bool sideEffects = IsOwner && !state.ContainsReplayed();
             _spendsGear = IsServerInitialized && !state.ContainsReplayed();
+            _stepHungerFactor = _hunger != null ? _hunger.SpeedFactorAt(IsServerInitialized && IsOwner ? TimeManager.Tick : input.SeenTick) : 1f;
             if (!(IsServerInitialized && IsOwner)) BodyStepHolds.Begin(start, input.SeenTick); // the host's own body sees what the server sees
             if (enabled && !RootIsRagdolls)
             {

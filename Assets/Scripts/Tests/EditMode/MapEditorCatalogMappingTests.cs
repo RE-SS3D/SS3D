@@ -267,6 +267,10 @@ namespace SS3D.Tests.EditMode
                     "Plastic Chair: Standard, Blue, Grey",
                     "Science Airlock: Standard, Double, Double Glass, Glass",
                     "Security Airlock: Standard, Double, Double Glass, Glass",
+                    "Shuttle Engine: Standard, Dark",
+                    "Shuttle Engine Compressor: Standard, Dark",
+                    "Shuttle Floor: Black, Blue, Grey, Grey Dark, Orange, Purple, Red, White",
+                    "Shuttle Seat: Standard, Command",
                     "Soda Can: Beeps Soda, Beepy Lime, Canned Air, Canned Laughter, Cola, Duke Purple Tea, Tonic",
                     "Supply Airlock: Standard, Double, Double Glass, Glass",
                     "Surface Pipe: Standard, Blue, Cyan, Green, Orange, Purple, Red, Yellow",
@@ -285,7 +289,7 @@ namespace SS3D.Tests.EditMode
                 .Select(entry => entry.AssetName)
                 .ToArray();
 
-            CollectionAssert.AreEquivalent(new[] { "AssemblyFrame", "FuelTank", "NukeCart", "SlotMachine", "WaterTank" }, loose);
+            CollectionAssert.AreEquivalent(new[] { "AssemblyFrame", "FuelTank", "NukeCart", "SlotMachine", "StationComputer", "WaterTank" }, loose);
         }
 
         // Guards: the retired classic walls stay out of the palette and its search

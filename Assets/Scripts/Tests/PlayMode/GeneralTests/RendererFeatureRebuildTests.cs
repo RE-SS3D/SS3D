@@ -29,6 +29,10 @@ namespace SS3D.Tests
         public IEnumerator Flame_KeepsItsMaterialAcrossARebuild() =>
             KeepsMaterialsAcrossARebuild<FlameRendererFeature>();
 
+        [UnityTest]
+        public IEnumerator Trip_KeepsItsMaterialAcrossARebuild() =>
+            KeepsMaterialsAcrossARebuild<TripRendererFeature>();
+
         private static IEnumerator KeepsMaterialsAcrossARebuild<T>()
             where T : ScriptableRendererFeature
         {

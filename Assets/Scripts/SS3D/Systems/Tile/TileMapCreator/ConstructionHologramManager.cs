@@ -238,15 +238,19 @@ namespace SS3D.Systems.Tile.TileMapCreator
             && _selectedObject is TileObjectSo { layer: TileLayer.WallMountHigh or TileLayer.WallMountLow }
             && !IsDeleting;
 
+        /// <summary>A glass pane is placed, or deleted, on the side of the tile the cursor is nearest.</summary>
+        private bool AimsPane() => !_roomMode && GlassPaneRules.IsPane(MapEditorDeleteTargeting.PickedAssetName(_selectedObject, _mapEditor));
+
         /// <summary>Turns the cursor ghost the way <see cref="ConstructionAutoFacing"/> works out; returns whether it turned.</summary>
         private bool ApplyAutoFacing(ConstructionHologram hologram, Vector3 position)
         {
-            if (_roomMode || _selectedObject is not TileObjectSo tile || IsDeleting
-                || !_facing.Apply(hologram, position, tile, IsPlacingWallMount(), SubSystems.GetOrNull<TileSubSystem>()?.CurrentMap))
-                return false;
-
-            _lastRegisteredDirection = hologram.Direction;
-            return true;
+            bool turned = AimsPane()
+                ? _facing.ApplyPaneSide(hologram, position, _mapEditor != null ? _mapEditor.PickCamera : Camera.main)
+                : !_roomMode && !IsDeleting && _selectedObject is TileObjectSo tile
+                    && _facing.Apply(hologram, position, tile, IsPlacingWallMount(), SubSystems.GetOrNull<TileSubSystem>()?.CurrentMap);
+            if (turned)
+                _lastRegisteredDirection = hologram.Direction;
+            return turned;
         }
 
         public void SetSelectedFloorDecal(FloorDecalDefinition definition)
@@ -361,7 +365,7 @@ namespace SS3D.Systems.Tile.TileMapCreator
             {
                 ConstructionHologram cursor = _holograms[0];
                 cursor.TargetPosition = position;
-                bool turned = !deleteMode && ApplyAutoFacing(cursor, position);
+                bool turned = ApplyAutoFacing(cursor, position);
                 if (turned || cursorTile != ToTile(_lastSnappedPosition) || (_isPlacingItem && _itemPointBlocked != _lastItemPointBlocked))
                 {
                     if (deleteMode)
@@ -374,9 +378,7 @@ namespace SS3D.Systems.Tile.TileMapCreator
                 }
             }
             else if (deleteMode && _holograms.Count == 0 && !_isDragging)
-            {
                 EnsureDeleteCursorHologram(position);
-            }
 
             bool squareDrag = _controls.SquareDrag.IsPressed();
             if (_isDragging && _roomMode && !deleteMode)
@@ -1369,8 +1371,8 @@ namespace SS3D.Systems.Tile.TileMapCreator
             else if (_mapEditor.TryGetSubcategoryPrototypeAssetName(subcategory, out string prototype))
             {
                 // Show a representative prefab for this subcategory immediately (e.g. Wall
-                // Mounts tab) — do not wait until the cursor finds a mounted object.
-                MaybeSwapDeleteGhostPrefab(prototype, position);
+                // Mounts tab) — do not wait until the cursor finds a mounted object. A pane shows itself: it has four sides, a wall two.
+                MaybeSwapDeleteGhostPrefab(scope == MapEditorDeleteScope.WallTurf && AimsPane() ? GlassPaneRules.AssetName : prototype, position);
             }
             else
             {
@@ -1384,9 +1386,7 @@ namespace SS3D.Systems.Tile.TileMapCreator
             }
 
             if (_deleteTargets.Count == 0)
-            {
                 _mapEditor.SetPlacementHint(MapEditorDeleteTargeting.EmptyHint(subcategory, _lastRegisteredDirection));
-            }
             else
             {
                 string label = MapEditorSubTabs.LabelOf(subcategory);

@@ -84,6 +84,15 @@ class Package(unittest.TestCase):
             self.assertIn(alpha["sha256"], alpha["revisions"], "the shipped file is a known revision")
             self.assertEqual("alpha", official["default"])
 
+    def test_ships_the_official_templates_beside_the_maps(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = write_folder(tmp, [ALPHA], ["Alpha.json"])
+            (folder.parent / manifest.TEMPLATES_DIR).mkdir()
+            (folder.parent / manifest.TEMPLATES_DIR / "Escape Shuttle.json").write_text("{}", encoding="utf8")
+            data = pathlib.Path(tmp) / "Data"
+            self.assertIn("Maps/Official/Templates/Escape Shuttle.json", manifest.package(data, folder))
+            self.assertTrue((data / "Maps/Official/Templates/Escape Shuttle.json").is_file())
+
     def test_official_json_lists_every_revision_git_has_retired_maps_included(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = pathlib.Path(tmp)

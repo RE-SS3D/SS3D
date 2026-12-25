@@ -53,6 +53,9 @@ namespace SS3D.Systems.Electricity.SystemsView
         public const byte RoomHasApc = 0x01;
         public const byte RoomApcBroken = 0x02;
 
+        /// <summary>The room runs without power (a shuttle's), so it has no APC to miss.</summary>
+        public const byte RoomNeedsNoPower = 0x10;
+
         /// <summary>
         /// Room view ids start here, far above any circuit's (circuit ids count up from 1 and never reach it), so the two
         /// never collide in the structure's networks or a trace.

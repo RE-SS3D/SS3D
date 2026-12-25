@@ -1,7 +1,63 @@
 {
     "Version": 1,
-    "ExportedAt": "2026-11-16T22:24:36.2543140Z",
+    "ExportedAt": "2026-12-24T23:13:49.0469315Z",
     "Entries": [
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Entities/Fauna/Cleanbot.asset",
+            "NameKey": "entities.fauna.cleanbot.name",
+            "DescriptionKey": "entities.fauna.cleanbot.desc",
+            "EnName": "Cleanbot",
+            "EnDescription": "A little cleaning robot, they look so excited!"
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Entities/Fauna/Corgi.asset",
+            "NameKey": "entities.fauna.corgi.name",
+            "DescriptionKey": "entities.fauna.corgi.desc",
+            "EnName": "corgi",
+            "EnDescription": "They're a corgi."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Entities/Fauna/HostileRatBrown.asset",
+            "NameKey": "entities.fauna.hostile_rat.name",
+            "DescriptionKey": "entities.fauna.hostile_rat.desc",
+            "EnName": "hostile rat",
+            "EnDescription": "They're a nasty, ugly, evil, disease-ridden rodent with anger issues."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Entities/Fauna/HostileRatGrey.asset",
+            "NameKey": "entities.fauna.hostile_rat.name",
+            "DescriptionKey": "entities.fauna.hostile_rat.desc",
+            "EnName": "hostile rat",
+            "EnDescription": "They're a nasty, ugly, evil, disease-ridden rodent with anger issues."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Entities/Fauna/Ian.asset",
+            "NameKey": "entities.fauna.ian.name",
+            "DescriptionKey": "entities.fauna.ian.desc",
+            "EnName": "Ian",
+            "EnDescription": "The station's beloved corgi."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Entities/Fauna/RatBrown.asset",
+            "NameKey": "entities.fauna.rat.name",
+            "DescriptionKey": "entities.fauna.rat.desc",
+            "EnName": "rat",
+            "EnDescription": "This cute little guy scurries off whenever anyone comes near. Isn't he adorable?"
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Entities/Fauna/RatGrey.asset",
+            "NameKey": "entities.fauna.rat.name",
+            "DescriptionKey": "entities.fauna.rat.desc",
+            "EnName": "rat",
+            "EnDescription": "This cute little guy scurries off whenever anyone comes near. Isn't he adorable?"
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Entities/Fauna/SpaceCarp.asset",
+            "NameKey": "entities.fauna.space_carp.name",
+            "DescriptionKey": "entities.fauna.space_carp.desc",
+            "EnName": "space carp",
+            "EnDescription": "A ferocious, fang-bearing creature that resembles a fish."
+        },
         {
             "AssetPath": "Assets/Content/Data/Examine/String/Entities/Humanoids/Human.asset",
             "NameKey": "entities.humanoids.human.name",
@@ -29,6 +85,20 @@
             "DescriptionKey": "furniture.flora.potted_plants.plant_7.desc",
             "EnName": "Potted Plant",
             "EnDescription": "Some exotic species planted in a pot."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Generic/FloorDrain.asset",
+            "NameKey": "furniture.drain.name",
+            "DescriptionKey": "furniture.drain.desc",
+            "EnName": "Floor drain",
+            "EnDescription": "A grate in the floor. Liquid runs to it and away."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Generic/JanitorialCart.asset",
+            "NameKey": "furniture.generic.janitorial_cart.name",
+            "DescriptionKey": "furniture.generic.janitorial_cart.desc",
+            "EnName": "Janitorial Cart",
+            "EnDescription": "This is the alpha and omega of sanitation."
         },
         {
             "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Generic/Jukebox.asset",
@@ -71,6 +141,20 @@
             "DescriptionKey": "furniture.seats.diner_booth.desc",
             "EnName": "DinerBooth",
             "EnDescription": "A typical squarish booth you see at small diners."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Generic/Seats/ShuttleSeat.asset",
+            "NameKey": "furniture.generic.seats.shuttle_seat.name",
+            "DescriptionKey": "furniture.generic.seats.shuttle_seat.desc",
+            "EnName": "Shuttle Seat",
+            "EnDescription": "A padded seat bolted to the deck, with a harness that holds you in for the flight."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Generic/Seats/ShuttleSeatCommand.asset",
+            "NameKey": "furniture.generic.seats.shuttle_seat_command.name",
+            "DescriptionKey": "furniture.generic.seats.shuttle_seat_command.desc",
+            "EnName": "Command Shuttle Seat",
+            "EnDescription": "The good seat: soft blue padding, a headrest and buttons on the armrest."
         },
         {
             "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Generic/Sink.asset",
@@ -129,6 +213,76 @@
             "EnDescription": "Dispenses cold water."
         },
         {
+            "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Machines/AssemblyFrame.asset",
+            "NameKey": "furniture.machines.assembly_frame.name",
+            "DescriptionKey": "furniture.machines.assembly_frame.desc",
+            "EnName": "Machine frame",
+            "EnDescription": "A bare steel machine chassis waiting for wiring, a circuit board and parts."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Machines/Atmospherics/Canisters/CanisterAir.asset",
+            "NameKey": "furniture.machines.atmospherics.canisters.canister_air.name",
+            "DescriptionKey": "furniture.machines.atmospherics.canisters.canister_air.desc",
+            "EnName": "air canister",
+            "EnDescription": "Pre-mixed air."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Machines/Atmospherics/Canisters/CanisterCarbonDioxide.asset",
+            "NameKey": "furniture.machines.atmospherics.canisters.canister_carbon_dioxide.name",
+            "DescriptionKey": "furniture.machines.atmospherics.canisters.canister_carbon_dioxide.desc",
+            "EnName": "carbon dioxide canister",
+            "EnDescription": "Carbon dioxide. What the fuck is carbon dioxide?"
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Machines/Atmospherics/Canisters/CanisterGeneric.asset",
+            "NameKey": "furniture.machines.atmospherics.canisters.canister_generic.name",
+            "DescriptionKey": "furniture.machines.atmospherics.canisters.canister_generic.desc",
+            "EnName": "gas canister",
+            "EnDescription": "A canister for the storage of gas. This one is empty."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Machines/Atmospherics/Canisters/CanisterNitrogen.asset",
+            "NameKey": "furniture.machines.atmospherics.canisters.canister_nitrogen.name",
+            "DescriptionKey": "furniture.machines.atmospherics.canisters.canister_nitrogen.desc",
+            "EnName": "nitrogen canister",
+            "EnDescription": "Nitrogen gas. Reportedly useful for something."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Machines/Atmospherics/Canisters/CanisterOxygen.asset",
+            "NameKey": "furniture.machines.atmospherics.canisters.canister_oxygen.name",
+            "DescriptionKey": "furniture.machines.atmospherics.canisters.canister_oxygen.desc",
+            "EnName": "oxygen canister",
+            "EnDescription": "Oxygen. Necessary for human life."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Machines/Atmospherics/Canisters/CanisterPlasma.asset",
+            "NameKey": "furniture.machines.atmospherics.canisters.canister_plasma.name",
+            "DescriptionKey": "furniture.machines.atmospherics.canisters.canister_plasma.desc",
+            "EnName": "plasma canister",
+            "EnDescription": "Plasma gas. The reason YOU are here. Highly toxic."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Machines/Atmospherics/Canisters/LargeTankAir.asset",
+            "NameKey": "furniture.machines.atmospherics.canisters.large_tank_air.name",
+            "DescriptionKey": "furniture.machines.atmospherics.canisters.large_tank_air.desc",
+            "EnName": "large air tank",
+            "EnDescription": "A big pressurised tank of station air."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Machines/Atmospherics/Canisters/LargeTankOxygen.asset",
+            "NameKey": "furniture.machines.atmospherics.canisters.large_tank_oxygen.name",
+            "DescriptionKey": "furniture.machines.atmospherics.canisters.large_tank_oxygen.desc",
+            "EnName": "large oxygen tank",
+            "EnDescription": "A big pressurised tank of oxygen."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Machines/Atmospherics/Canisters/LargeTankPlasma.asset",
+            "NameKey": "furniture.machines.atmospherics.canisters.large_tank_plasma.name",
+            "DescriptionKey": "furniture.machines.atmospherics.canisters.large_tank_plasma.desc",
+            "EnName": "large plasma tank",
+            "EnDescription": "A big pressurised tank of plasma. Don't shoot it."
+        },
+        {
             "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Machines/Atmospherics/GasPump.asset",
             "NameKey": "furniture.machines.atmospherics.gas_pump.name",
             "DescriptionKey": "furniture.machines.atmospherics.gas_pump.desc",
@@ -157,6 +311,27 @@
             "EnDescription": "An air vent. Provides rooms with an air supply."
         },
         {
+            "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Machines/Engineering/Emitter.asset",
+            "NameKey": "furniture.machines.engineering.emitter.name",
+            "DescriptionKey": "furniture.machines.engineering.emitter.desc",
+            "EnName": "Emitter",
+            "EnDescription": "A heavy-duty industrial laser, often used in containment fields and power generation. A wrench bolts it down; an engineer's ID locks its controls."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Machines/Engineering/GravityGenerator.asset",
+            "NameKey": "furniture.machines.engineering.gravity_generator.name",
+            "DescriptionKey": "furniture.machines.engineering.gravity_generator.desc",
+            "EnName": "Gravity Generator",
+            "EnDescription": "A device which produces a graviton field when set up. Its panel shows the charge; give it room, the field is heavy up close."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Machines/Engineering/GroundingRod.asset",
+            "NameKey": "furniture.machines.engineering.grounding_rod.name",
+            "DescriptionKey": "furniture.machines.engineering.grounding_rod.desc",
+            "EnName": "Grounding Rod",
+            "EnDescription": "Keeps an area from being fried by Edison's Bolts. Bolt it down near the coils and it catches the arcs they pass on."
+        },
+        {
             "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Machines/Engineering/PacManGenerator.asset",
             "NameKey": "furniture.machines.engineering.pac_man_generator.name",
             "DescriptionKey": "furniture.machines.engineering.pac_man_generator.desc",
@@ -178,6 +353,41 @@
             "EnDescription": "A large power storage unit."
         },
         {
+            "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Machines/Engineering/ShuttleConsole.asset",
+            "NameKey": "furniture.machines.engineering.shuttle_console.name",
+            "DescriptionKey": "furniture.machines.engineering.shuttle_console.desc",
+            "EnName": "Shuttle Console",
+            "EnDescription": "The computer that flies the shuttle. Nobody has loaded a course yet."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Machines/Engineering/ShuttleEngine.asset",
+            "NameKey": "furniture.machines.engineering.shuttle_engine.name",
+            "DescriptionKey": "furniture.machines.engineering.shuttle_engine.desc",
+            "EnName": "Shuttle Engine",
+            "EnDescription": "A big bluespace engine that pushes a shuttle along. Don't stand behind it."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Machines/Engineering/ShuttleEngineCompressor.asset",
+            "NameKey": "furniture.machines.engineering.shuttle_engine_compressor.name",
+            "DescriptionKey": "furniture.machines.engineering.shuttle_engine_compressor.desc",
+            "EnName": "Engine Compressor",
+            "EnDescription": "Squeezes fuel into the shuttle engine behind it."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Machines/Engineering/ShuttleEngineCompressorDark.asset",
+            "NameKey": "furniture.machines.engineering.shuttle_engine_compressor_dark.name",
+            "DescriptionKey": "furniture.machines.engineering.shuttle_engine_compressor_dark.desc",
+            "EnName": "Dark Engine Compressor",
+            "EnDescription": "Squeezes fuel into the shuttle engine behind it. This one has dark plating."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Machines/Engineering/ShuttleEngineDark.asset",
+            "NameKey": "furniture.machines.engineering.shuttle_engine_dark.name",
+            "DescriptionKey": "furniture.machines.engineering.shuttle_engine_dark.desc",
+            "EnName": "Dark Shuttle Engine",
+            "EnDescription": "A big bluespace engine in dark plating. Don't stand behind it."
+        },
+        {
             "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Machines/Engineering/SolarPanel.asset",
             "NameKey": "furniture.machines.engineering.solar_panel.name",
             "DescriptionKey": "furniture.machines.engineering.solar_panel.desc",
@@ -190,6 +400,34 @@
             "DescriptionKey": "furniture.machines.engineering.solar_tracking_beacon.desc",
             "EnName": "Solar Tracking Beacon",
             "EnDescription": "Senses the direction of the nearest star so nearby solar panels can align themselves to it."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Machines/Engineering/SupermatterCrystal.asset",
+            "NameKey": "furniture.machines.engineering.supermatter_crystal.name",
+            "DescriptionKey": "furniture.machines.engineering.supermatter_crystal.desc",
+            "EnName": "Supermatter Crystal",
+            "EnDescription": "A strangely translucent and iridescent crystal. Touching it is a very bad idea."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Machines/Engineering/SupermatterMonitorConsole.asset",
+            "NameKey": "furniture.machines.engineering.supermatter_monitor.name",
+            "DescriptionKey": "furniture.machines.engineering.supermatter_monitor.desc",
+            "EnName": "Supermatter Monitor",
+            "EnDescription": "A console that reads the engine's crystal: its integrity, energy, arcs and the gas around it."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Machines/Engineering/TeslaCoil.asset",
+            "NameKey": "furniture.machines.engineering.tesla_coil.name",
+            "DescriptionKey": "furniture.machines.engineering.tesla_coil.desc",
+            "EnName": "Tesla Coil",
+            "EnDescription": "For the union! It catches arcs and puts their power on the wire it stands on, once a wrench bolts it down."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Machines/General/StationComputer.asset",
+            "NameKey": "furniture.machines.general.station_computer.name",
+            "DescriptionKey": "furniture.machines.general.station_computer.desc",
+            "EnName": "Computer",
+            "EnDescription": "A computer anyone can use. It has slots for an ID card and a data disk, and gets apps from the Software Hub."
         },
         {
             "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Machines/Generic/SlotMachine.asset",
@@ -241,6 +479,13 @@
             "EnDescription": "Dispenses booze!"
         },
         {
+            "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Machines/Kitchen/TableSodaDispenser.asset",
+            "NameKey": "furniture.machines.kitchen.table_soda_dispenser.name",
+            "DescriptionKey": "furniture.machines.kitchen.table_soda_dispenser.desc",
+            "EnName": "Table Soda Dispenser",
+            "EnDescription": "Pours soft drinks, juice and coffee, all of it cold."
+        },
+        {
             "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Machines/MachineFrame.asset",
             "NameKey": "furniture.machines.machine_frame.name",
             "DescriptionKey": "furniture.machines.machine_frame.desc",
@@ -269,18 +514,46 @@
             "EnDescription": "Slowly heals wounds using state of the art electricity."
         },
         {
+            "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Machines/Supply/CargoOrderingConsole.asset",
+            "NameKey": "furniture.machines.supply.cargo_ordering_console.name",
+            "DescriptionKey": "furniture.machines.supply.cargo_ordering_console.desc",
+            "EnName": "Supply ordering console",
+            "EnDescription": "The cargo bay's supply console. Order crates from the off-station supplier against the station budget; an order over the approval limit waits for a Head of Staff's ID. An approved crate arrives on the cargo pad after a short delay."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Machines/Supply/CargoPad.asset",
+            "NameKey": "furniture.machines.cargo_pad.name",
+            "DescriptionKey": "furniture.machines.cargo_pad.desc",
+            "EnName": "Cargo pad",
+            "EnDescription": "A heavy receiving pad for station cargo deliveries."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Machines/Supply/DeliveryChute.asset",
+            "NameKey": "furniture.delivery_chute.name",
+            "DescriptionKey": "furniture.delivery_chute.desc",
+            "EnName": "Delivery Chute",
+            "EnDescription": "A chute for big and small packages alike!"
+        },
+        {
             "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Machines/Supply/DisposalBin.asset",
             "NameKey": "furniture.machines.supply.disposal_bin.name",
             "DescriptionKey": "furniture.machines.supply.disposal_bin.desc",
-            "EnName": "Disposal Bin",
-            "EnDescription": "Basically an automated trash can."
+            "EnName": "Disposal Unit",
+            "EnDescription": "A pneumatic waste disposal unit."
         },
         {
             "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Machines/Supply/DisposalOutlet.asset",
             "NameKey": "furniture.machines.supply.disposal_outlet.name",
             "DescriptionKey": "furniture.machines.supply.disposal_outlet.desc",
             "EnName": "Disposal Outlet",
-            "EnDescription": "Ejects the contents of connected disposal pipes."
+            "EnDescription": "An outlet for the pneumatic disposal system."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Machines/Supply/DisposalPipeDispenser.asset",
+            "NameKey": "furniture.disposal_pipe_dispenser.name",
+            "DescriptionKey": "furniture.disposal_pipe_dispenser.desc",
+            "EnName": "Disposal Pipe Dispenser",
+            "EnDescription": "Dispenses pipes that will ultimately be used to move trash around."
         },
         {
             "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Machines/Vendors/VendorHotDrinks.asset",
@@ -288,6 +561,13 @@
             "DescriptionKey": "furniture.machines.vendors.vendor_hot_drinks.desc",
             "EnName": "Hot Drinks Vendor",
             "EnDescription": "Vends hot beverages."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Machines/Vendors/VendorJaniDrobe.asset",
+            "NameKey": "furniture.machines.vendors.vendor_jani_drobe.name",
+            "DescriptionKey": "furniture.machines.vendors.vendor_jani_drobe.desc",
+            "EnName": "JaniDrobe",
+            "EnDescription": "A self cleaning vending machine capable of dispensing clothing for janitors."
         },
         {
             "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Machines/Vendors/VendorRobustSoftDrinks.asset",
@@ -318,11 +598,347 @@
             "EnDescription": "A plain unsecure locker."
         },
         {
+            "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Storage/Lockers/LockerArmory.asset",
+            "NameKey": "furniture.storage.lockers.lockerarmory.name",
+            "DescriptionKey": "furniture.storage.lockers.lockerarmory.desc",
+            "EnName": "Armory Locker",
+            "EnDescription": "A cabinet for storing equipment."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Storage/Lockers/LockerAtmospherics.asset",
+            "NameKey": "furniture.storage.lockers.lockeratmospherics.name",
+            "DescriptionKey": "furniture.storage.lockers.lockeratmospherics.desc",
+            "EnName": "Atmospherics Locker",
+            "EnDescription": "A cabinet for storing equipment."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Storage/Lockers/LockerBiohazard.asset",
+            "NameKey": "furniture.storage.lockers.lockerbiohazard.name",
+            "DescriptionKey": "furniture.storage.lockers.lockerbiohazard.desc",
+            "EnName": "Biohazard Locker",
+            "EnDescription": "A cabinet for storing equipment."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Storage/Lockers/LockerBiohazardCustodial.asset",
+            "NameKey": "furniture.storage.lockers.lockerbiohazardcustodial.name",
+            "DescriptionKey": "furniture.storage.lockers.lockerbiohazardcustodial.desc",
+            "EnName": "Custodial Biohazard Locker",
+            "EnDescription": "A cabinet for storing equipment."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Storage/Lockers/LockerBiohazardScience.asset",
+            "NameKey": "furniture.storage.lockers.lockerbiohazardscience.name",
+            "DescriptionKey": "furniture.storage.lockers.lockerbiohazardscience.desc",
+            "EnName": "Science Biohazard Locker",
+            "EnDescription": "A cabinet for storing equipment."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Storage/Lockers/LockerBiohazardSecurity.asset",
+            "NameKey": "furniture.storage.lockers.lockerbiohazardsecurity.name",
+            "DescriptionKey": "furniture.storage.lockers.lockerbiohazardsecurity.desc",
+            "EnName": "Security Biohazard Locker",
+            "EnDescription": "A cabinet for storing equipment."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Storage/Lockers/LockerBiohazardVirology.asset",
+            "NameKey": "furniture.storage.lockers.lockerbiohazardvirology.name",
+            "DescriptionKey": "furniture.storage.lockers.lockerbiohazardvirology.desc",
+            "EnName": "Virology Biohazard Locker",
+            "EnDescription": "A cabinet for storing equipment."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Storage/Lockers/LockerBomb.asset",
+            "NameKey": "furniture.storage.lockers.lockerbomb.name",
+            "DescriptionKey": "furniture.storage.lockers.lockerbomb.desc",
+            "EnName": "Bomb Disposal Locker",
+            "EnDescription": "A cabinet for storing equipment."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Storage/Lockers/LockerCE.asset",
+            "NameKey": "furniture.storage.lockers.lockerce.name",
+            "DescriptionKey": "furniture.storage.lockers.lockerce.desc",
+            "EnName": "Chief Engineer's Locker",
+            "EnDescription": "A cabinet for storing equipment."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Storage/Lockers/LockerCMO.asset",
+            "NameKey": "furniture.storage.lockers.lockercmo.name",
+            "DescriptionKey": "furniture.storage.lockers.lockercmo.desc",
+            "EnName": "Chief Medical Officer's Locker",
+            "EnDescription": "A cabinet for storing equipment."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Storage/Lockers/LockerCargo.asset",
+            "NameKey": "furniture.storage.lockers.lockercargo.name",
+            "DescriptionKey": "furniture.storage.lockers.lockercargo.desc",
+            "EnName": "Cargo Locker",
+            "EnDescription": "A cabinet for storing equipment."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Storage/Lockers/LockerChemistry.asset",
+            "NameKey": "furniture.storage.lockers.lockerchemistry.name",
+            "DescriptionKey": "furniture.storage.lockers.lockerchemistry.desc",
+            "EnName": "Chemistry Locker",
+            "EnDescription": "A cabinet for storing equipment."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Storage/Lockers/LockerClown.asset",
+            "NameKey": "furniture.storage.lockers.lockerclown.name",
+            "DescriptionKey": "furniture.storage.lockers.lockerclown.desc",
+            "EnName": "Clown's Locker",
+            "EnDescription": "A cabinet for storing equipment."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Storage/Lockers/LockerCustodial.asset",
+            "NameKey": "furniture.storage.lockers.lockercustodial.name",
+            "DescriptionKey": "furniture.storage.lockers.lockercustodial.desc",
+            "EnName": "Custodial Closet",
+            "EnDescription": "A cabinet for storing equipment."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Storage/Lockers/LockerEngineering.asset",
+            "NameKey": "furniture.storage.lockers.lockerengineering.name",
+            "DescriptionKey": "furniture.storage.lockers.lockerengineering.desc",
+            "EnName": "Engineering Locker",
+            "EnDescription": "A cabinet for storing equipment."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Storage/Lockers/LockerEngineeringElectrical.asset",
+            "NameKey": "furniture.storage.lockers.lockerengineeringelectrical.name",
+            "DescriptionKey": "furniture.storage.lockers.lockerengineeringelectrical.desc",
+            "EnName": "Electrical Supplies Locker",
+            "EnDescription": "A cabinet for storing equipment."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Storage/Lockers/LockerEngineeringWelding.asset",
+            "NameKey": "furniture.storage.lockers.lockerengineeringwelding.name",
+            "DescriptionKey": "furniture.storage.lockers.lockerengineeringwelding.desc",
+            "EnName": "Welding Supplies Locker",
+            "EnDescription": "A cabinet for storing equipment."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Storage/Lockers/LockerEvidence.asset",
+            "NameKey": "furniture.storage.lockers.lockerevidence.name",
+            "DescriptionKey": "furniture.storage.lockers.lockerevidence.desc",
+            "EnName": "Evidence Locker",
+            "EnDescription": "A cabinet for storing equipment."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Storage/Lockers/LockerFire.asset",
+            "NameKey": "furniture.storage.lockers.lockerfire.name",
+            "DescriptionKey": "furniture.storage.lockers.lockerfire.desc",
+            "EnName": "Fire Safety Locker",
+            "EnDescription": "A cabinet for storing equipment."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Storage/Lockers/LockerFreezer.asset",
+            "NameKey": "furniture.storage.lockers.lockerfreezer.name",
+            "DescriptionKey": "furniture.storage.lockers.lockerfreezer.desc",
+            "EnName": "Freezer",
+            "EnDescription": "A cabinet for storing equipment."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Storage/Lockers/LockerFreezerReinforced.asset",
+            "NameKey": "furniture.storage.lockers.lockerfreezerreinforced.name",
+            "DescriptionKey": "furniture.storage.lockers.lockerfreezerreinforced.desc",
+            "EnName": "Reinforced Freezer",
+            "EnDescription": "A cabinet for storing equipment."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Storage/Lockers/LockerGenetics.asset",
+            "NameKey": "furniture.storage.lockers.lockergenetics.name",
+            "DescriptionKey": "furniture.storage.lockers.lockergenetics.desc",
+            "EnName": "Genetics Locker",
+            "EnDescription": "A cabinet for storing equipment."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Storage/Lockers/LockerHOS.asset",
+            "NameKey": "furniture.storage.lockers.lockerhos.name",
+            "DescriptionKey": "furniture.storage.lockers.lockerhos.desc",
+            "EnName": "Head of Security's Locker",
+            "EnDescription": "A cabinet for storing equipment."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Storage/Lockers/LockerMedical.asset",
+            "NameKey": "furniture.storage.lockers.lockermedical.name",
+            "DescriptionKey": "furniture.storage.lockers.lockermedical.desc",
+            "EnName": "Medical Locker",
+            "EnDescription": "A cabinet for storing equipment."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Storage/Lockers/LockerMime.asset",
+            "NameKey": "furniture.storage.lockers.lockermime.name",
+            "DescriptionKey": "furniture.storage.lockers.lockermime.desc",
+            "EnName": "Mime's Locker",
+            "EnDescription": "A cabinet for storing equipment."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Storage/Lockers/LockerMining.asset",
+            "NameKey": "furniture.storage.lockers.lockermining.name",
+            "DescriptionKey": "furniture.storage.lockers.lockermining.desc",
+            "EnName": "Mining Locker",
+            "EnDescription": "A cabinet for storing equipment."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Storage/Lockers/LockerOxygen.asset",
+            "NameKey": "furniture.storage.lockers.lockeroxygen.name",
+            "DescriptionKey": "furniture.storage.lockers.lockeroxygen.desc",
+            "EnName": "Oxygen Locker",
+            "EnDescription": "A cabinet for storing equipment."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Storage/Lockers/LockerQM.asset",
+            "NameKey": "furniture.storage.lockers.lockerqm.name",
+            "DescriptionKey": "furniture.storage.lockers.lockerqm.desc",
+            "EnName": "Quartermaster's Locker",
+            "EnDescription": "A cabinet for storing equipment."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Storage/Lockers/LockerRD.asset",
+            "NameKey": "furniture.storage.lockers.lockerrd.name",
+            "DescriptionKey": "furniture.storage.lockers.lockerrd.desc",
+            "EnName": "Research Director's Locker",
+            "EnDescription": "A cabinet for storing equipment."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Storage/Lockers/LockerRadiation.asset",
+            "NameKey": "furniture.storage.lockers.lockerradiation.name",
+            "DescriptionKey": "furniture.storage.lockers.lockerradiation.desc",
+            "EnName": "Radiation Safety Locker",
+            "EnDescription": "A cabinet for storing equipment."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Storage/Lockers/LockerReinforced.asset",
+            "NameKey": "furniture.storage.lockers.lockerreinforced.name",
+            "DescriptionKey": "furniture.storage.lockers.lockerreinforced.desc",
+            "EnName": "Reinforced Locker",
+            "EnDescription": "A cabinet for storing equipment."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Storage/Lockers/LockerRobotics.asset",
+            "NameKey": "furniture.storage.lockers.lockerrobotics.name",
+            "DescriptionKey": "furniture.storage.lockers.lockerrobotics.desc",
+            "EnName": "Robotics Locker",
+            "EnDescription": "A cabinet for storing equipment."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Storage/Lockers/LockerScience.asset",
+            "NameKey": "furniture.storage.lockers.lockerscience.name",
+            "DescriptionKey": "furniture.storage.lockers.lockerscience.desc",
+            "EnName": "Science Locker",
+            "EnDescription": "A cabinet for storing equipment."
+        },
+        {
             "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Storage/Lockers/LockerSecure.asset",
             "NameKey": "furniture.storage.lockers.locker_secure.name",
             "DescriptionKey": "furniture.storage.lockers.locker_secure.desc",
             "EnName": "Secure Locker",
             "EnDescription": "A plain secure locker."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Storage/Lockers/LockerSurgery.asset",
+            "NameKey": "furniture.storage.lockers.lockersurgery.name",
+            "DescriptionKey": "furniture.storage.lockers.lockersurgery.desc",
+            "EnName": "Surgery Locker",
+            "EnDescription": "A cabinet for storing equipment."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Storage/Lockers/LockerSyndicate.asset",
+            "NameKey": "furniture.storage.lockers.lockersyndicate.name",
+            "DescriptionKey": "furniture.storage.lockers.lockersyndicate.desc",
+            "EnName": "Syndicate Locker",
+            "EnDescription": "A cabinet for storing equipment."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Storage/Lockers/LockerTools.asset",
+            "NameKey": "furniture.storage.lockers.lockertools.name",
+            "DescriptionKey": "furniture.storage.lockers.lockertools.desc",
+            "EnName": "Tool Locker",
+            "EnDescription": "A cabinet for storing equipment."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Storage/Lockers/LockerVirology.asset",
+            "NameKey": "furniture.storage.lockers.lockervirology.name",
+            "DescriptionKey": "furniture.storage.lockers.lockervirology.desc",
+            "EnName": "Virology Locker",
+            "EnDescription": "A cabinet for storing equipment."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Storage/Lockers/LockerWarden.asset",
+            "NameKey": "furniture.storage.lockers.lockerwarden.name",
+            "DescriptionKey": "furniture.storage.lockers.lockerwarden.desc",
+            "EnName": "Warden's Locker",
+            "EnDescription": "A cabinet for storing equipment."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Storage/Lockers/LockerWardrobeBlack.asset",
+            "NameKey": "furniture.storage.lockers.lockerwardrobeblack.name",
+            "DescriptionKey": "furniture.storage.lockers.lockerwardrobeblack.desc",
+            "EnName": "Black Wardrobe",
+            "EnDescription": "A cabinet for storing equipment."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Storage/Lockers/LockerWardrobeBlue.asset",
+            "NameKey": "furniture.storage.lockers.lockerwardrobeblue.name",
+            "DescriptionKey": "furniture.storage.lockers.lockerwardrobeblue.desc",
+            "EnName": "Blue Wardrobe",
+            "EnDescription": "A cabinet for storing equipment."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Storage/Lockers/LockerWardrobeGreen.asset",
+            "NameKey": "furniture.storage.lockers.lockerwardrobegreen.name",
+            "DescriptionKey": "furniture.storage.lockers.lockerwardrobegreen.desc",
+            "EnName": "Green Wardrobe",
+            "EnDescription": "A cabinet for storing equipment."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Storage/Lockers/LockerWardrobeGrey.asset",
+            "NameKey": "furniture.storage.lockers.lockerwardrobegrey.name",
+            "DescriptionKey": "furniture.storage.lockers.lockerwardrobegrey.desc",
+            "EnName": "Grey Wardrobe",
+            "EnDescription": "A cabinet for storing equipment."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Storage/Lockers/LockerWardrobeOrange.asset",
+            "NameKey": "furniture.storage.lockers.lockerwardrobeorange.name",
+            "DescriptionKey": "furniture.storage.lockers.lockerwardrobeorange.desc",
+            "EnName": "Orange Wardrobe",
+            "EnDescription": "A cabinet for storing equipment."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Storage/Lockers/LockerWardrobePurple.asset",
+            "NameKey": "furniture.storage.lockers.lockerwardrobepurple.name",
+            "DescriptionKey": "furniture.storage.lockers.lockerwardrobepurple.desc",
+            "EnName": "Purple Wardrobe",
+            "EnDescription": "A cabinet for storing equipment."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Storage/Lockers/LockerWardrobeRainbow.asset",
+            "NameKey": "furniture.storage.lockers.lockerwardroberainbow.name",
+            "DescriptionKey": "furniture.storage.lockers.lockerwardroberainbow.desc",
+            "EnName": "Rainbow Wardrobe",
+            "EnDescription": "A cabinet for storing equipment."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Storage/Lockers/LockerWardrobeRed.asset",
+            "NameKey": "furniture.storage.lockers.lockerwardrobered.name",
+            "DescriptionKey": "furniture.storage.lockers.lockerwardrobered.desc",
+            "EnName": "Red Wardrobe",
+            "EnDescription": "A cabinet for storing equipment."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Storage/Lockers/LockerWardrobeWhite.asset",
+            "NameKey": "furniture.storage.lockers.lockerwardrobewhite.name",
+            "DescriptionKey": "furniture.storage.lockers.lockerwardrobewhite.desc",
+            "EnName": "White Wardrobe",
+            "EnDescription": "A cabinet for storing equipment."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Storage/Lockers/LockerWardrobeYellow.asset",
+            "NameKey": "furniture.storage.lockers.lockerwardrobeyellow.name",
+            "DescriptionKey": "furniture.storage.lockers.lockerwardrobeyellow.desc",
+            "EnName": "Yellow Wardrobe",
+            "EnDescription": "A cabinet for storing equipment."
         },
         {
             "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Storage/Lockers/SecurityLocker.asset",
@@ -344,6 +960,27 @@
             "DescriptionKey": "items.clothing.armor_vest_syndicate.desc",
             "EnName": "Syndicate Armor Vest",
             "EnDescription": "A black plate vest with shoulder guards."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Clothing/AtmosHardsuit.asset",
+            "NameKey": "items.clothing.atmos_hardsuit.name",
+            "DescriptionKey": "items.clothing.atmos_hardsuit.desc",
+            "EnName": "Atmospherics Hardsuit",
+            "EnDescription": "Armored pressure suit with heat shielding where the radiation plates were. Sealed with its helmet it keeps out vacuum, cold and fire, but it does not supply air."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Clothing/AtmosHardsuitHelmet.asset",
+            "NameKey": "items.clothing.atmos_hardsuit_helmet.name",
+            "DescriptionKey": "items.clothing.atmos_hardsuit_helmet.desc",
+            "EnName": "Atmospherics Hardsuit Helmet",
+            "EnDescription": "Armored sealed helmet with heat shielding. It completes the hardsuit's seal and doubles as a mask for internals."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Clothing/AtmosMagboots.asset",
+            "NameKey": "items.clothing.atmos_magboots.name",
+            "DescriptionKey": "items.clothing.atmos_magboots.desc",
+            "EnName": "Atmospherics Magboots",
+            "EnDescription": "Magnetic boots. Switched on, they hold you to the deck against moving air."
         },
         {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Clothing/Backpack.asset",
@@ -374,6 +1011,20 @@
             "EnDescription": "A black backpack with red trim."
         },
         {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Clothing/BiosuitJanitor.asset",
+            "NameKey": "items.clothing.biosuit_janitor.name",
+            "DescriptionKey": "items.clothing.biosuit_janitor.desc",
+            "EnName": "Janitor's Bio Suit",
+            "EnDescription": "A grey and purple suit that keeps the muck of the job off whoever wears it."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Clothing/BiosuitJanitorHood.asset",
+            "NameKey": "items.clothing.biosuit_janitor_hood.name",
+            "DescriptionKey": "items.clothing.biosuit_janitor_hood.desc",
+            "EnName": "Janitor's Bio Hood",
+            "EnDescription": "A hood with a purple visor that keeps the muck off your face."
+        },
+        {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Clothing/CapCaptain.asset",
             "NameKey": "items.clothing.cap_captain.name",
             "DescriptionKey": "items.clothing.cap_captain.desc",
@@ -386,6 +1037,27 @@
             "DescriptionKey": "items.clothing.cap_security.desc",
             "EnName": "Security Cap",
             "EnDescription": "A red cap marked POLICE."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Clothing/EngineerHardsuit.asset",
+            "NameKey": "items.clothing.engineer_hardsuit.name",
+            "DescriptionKey": "items.clothing.engineer_hardsuit.desc",
+            "EnName": "Engineering Hardsuit",
+            "EnDescription": "Armored pressure suit with radiation shielding. Sealed with its helmet it keeps out vacuum, cold and radiation, but it does not supply air."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Clothing/EngineerHardsuitHelmet.asset",
+            "NameKey": "items.clothing.engineer_hardsuit_helmet.name",
+            "DescriptionKey": "items.clothing.engineer_hardsuit_helmet.desc",
+            "EnName": "Engineering Hardsuit Helmet",
+            "EnDescription": "Armored sealed helmet with radiation shielding. It completes the hardsuit's seal and doubles as a mask for internals."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Clothing/EngineerMagboots.asset",
+            "NameKey": "items.clothing.engineer_magboots.name",
+            "DescriptionKey": "items.clothing.engineer_magboots.desc",
+            "EnName": "Engineering Magboots",
+            "EnDescription": "Magnetic boots. Switched on, they hold you to the deck against moving air."
         },
         {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Clothing/FacewearGasMask.asset",
@@ -437,11 +1109,46 @@
             "EnDescription": "A headset for listening to the station's comms."
         },
         {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Clothing/HeadsetAtmospheric.asset",
+            "NameKey": "items.clothing.headset_atmospheric.name",
+            "DescriptionKey": "items.clothing.headset_atmospheric.desc",
+            "EnName": "Atmospheric Headset",
+            "EnDescription": "A headset for listening to Engineering's comms."
+        },
+        {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Clothing/HeadsetCaptain.asset",
             "NameKey": "items.clothing.headset_captain.name",
             "DescriptionKey": "items.clothing.headset_captain.desc",
             "EnName": "Captain Headset",
             "EnDescription": "A headset for listening to Command's and every department's comms."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Clothing/HeadsetCentCom.asset",
+            "NameKey": "items.clothing.headset_centcom.name",
+            "DescriptionKey": "items.clothing.headset_centcom.desc",
+            "EnName": "CentCom Headset",
+            "EnDescription": "A headset for listening to CentCom's and every department's comms."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Clothing/HeadsetChiefEngineer.asset",
+            "NameKey": "items.clothing.headset_chief_engineer.name",
+            "DescriptionKey": "items.clothing.headset_chief_engineer.desc",
+            "EnName": "Chief Engineer Headset",
+            "EnDescription": "A headset for listening to Engineering's and Command's comms."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Clothing/HeadsetChiefMedicalOfficer.asset",
+            "NameKey": "items.clothing.headset_chief_medical_officer.name",
+            "DescriptionKey": "items.clothing.headset_chief_medical_officer.desc",
+            "EnName": "Chief Medical Officer Headset",
+            "EnDescription": "A headset for listening to Medical's and Command's comms."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Clothing/HeadsetClown.asset",
+            "NameKey": "items.clothing.headset_clown.name",
+            "DescriptionKey": "items.clothing.headset_clown.desc",
+            "EnName": "Clown Headset",
+            "EnDescription": "A headset for listening to the station's comms."
         },
         {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Clothing/HeadsetEngineering.asset",
@@ -451,6 +1158,20 @@
             "EnDescription": "A headset for listening to Engineering's comms."
         },
         {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Clothing/HeadsetHeadOfPersonnel.asset",
+            "NameKey": "items.clothing.headset_head_of_personnel.name",
+            "DescriptionKey": "items.clothing.headset_head_of_personnel.desc",
+            "EnName": "Head of Personnel Headset",
+            "EnDescription": "A headset for listening to Command's and every department's comms."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Clothing/HeadsetHeadOfSecurity.asset",
+            "NameKey": "items.clothing.headset_head_of_security.name",
+            "DescriptionKey": "items.clothing.headset_head_of_security.desc",
+            "EnName": "Head of Security Headset",
+            "EnDescription": "A headset for listening to Security's and Command's comms."
+        },
+        {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Clothing/HeadsetMedical.asset",
             "NameKey": "items.clothing.headset_medical.name",
             "DescriptionKey": "items.clothing.headset_medical.desc",
@@ -458,11 +1179,39 @@
             "EnDescription": "A headset for listening to Medical's comms."
         },
         {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Clothing/HeadsetMime.asset",
+            "NameKey": "items.clothing.headset_mime.name",
+            "DescriptionKey": "items.clothing.headset_mime.desc",
+            "EnName": "Mime Headset",
+            "EnDescription": "A headset for listening to the station's comms."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Clothing/HeadsetQuartermaster.asset",
+            "NameKey": "items.clothing.headset_quartermaster.name",
+            "DescriptionKey": "items.clothing.headset_quartermaster.desc",
+            "EnName": "Quartermaster Headset",
+            "EnDescription": "A headset for listening to Supply's and Command's comms."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Clothing/HeadsetResearchDirector.asset",
+            "NameKey": "items.clothing.headset_research_director.name",
+            "DescriptionKey": "items.clothing.headset_research_director.desc",
+            "EnName": "Research Director Headset",
+            "EnDescription": "A headset for listening to Science's and Command's comms."
+        },
+        {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Clothing/HeadsetScience.asset",
             "NameKey": "items.clothing.headset_science.name",
             "DescriptionKey": "items.clothing.headset_science.desc",
             "EnName": "Science Headset",
             "EnDescription": "A headset for listening to Science's comms."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Clothing/HeadsetSecurity.asset",
+            "NameKey": "items.clothing.headset_security.name",
+            "DescriptionKey": "items.clothing.headset_security.desc",
+            "EnName": "Security Headset",
+            "EnDescription": "A headset for listening to Security's comms."
         },
         {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Clothing/HeadsetService.asset",
@@ -486,88 +1235,18 @@
             "EnDescription": "A headset for listening to the Syndicate's comms."
         },
         {
-            "AssetPath": "Assets/Content/Data/Examine/String/Items/Clothing/HeadsetCentCom.asset",
-            "NameKey": "items.clothing.headset_centcom.name",
-            "DescriptionKey": "items.clothing.headset_centcom.desc",
-            "EnName": "CentCom Headset",
-            "EnDescription": "A headset for listening to CentCom's and every department's comms."
-        },
-        {
-            "AssetPath": "Assets/Content/Data/Examine/String/Items/Clothing/HeadsetClown.asset",
-            "NameKey": "items.clothing.headset_clown.name",
-            "DescriptionKey": "items.clothing.headset_clown.desc",
-            "EnName": "Clown Headset",
-            "EnDescription": "A headset for listening to the station's comms."
-        },
-        {
-            "AssetPath": "Assets/Content/Data/Examine/String/Items/Clothing/HeadsetMime.asset",
-            "NameKey": "items.clothing.headset_mime.name",
-            "DescriptionKey": "items.clothing.headset_mime.desc",
-            "EnName": "Mime Headset",
-            "EnDescription": "A headset for listening to the station's comms."
-        },
-        {
-            "AssetPath": "Assets/Content/Data/Examine/String/Items/Clothing/HeadsetHeadOfSecurity.asset",
-            "NameKey": "items.clothing.headset_head_of_security.name",
-            "DescriptionKey": "items.clothing.headset_head_of_security.desc",
-            "EnName": "Head of Security Headset",
-            "EnDescription": "A headset for listening to Security's and Command's comms."
-        },
-        {
-            "AssetPath": "Assets/Content/Data/Examine/String/Items/Clothing/HeadsetAtmospheric.asset",
-            "NameKey": "items.clothing.headset_atmospheric.name",
-            "DescriptionKey": "items.clothing.headset_atmospheric.desc",
-            "EnName": "Atmospheric Headset",
-            "EnDescription": "A headset for listening to Engineering's comms."
-        },
-        {
-            "AssetPath": "Assets/Content/Data/Examine/String/Items/Clothing/HeadsetChiefEngineer.asset",
-            "NameKey": "items.clothing.headset_chief_engineer.name",
-            "DescriptionKey": "items.clothing.headset_chief_engineer.desc",
-            "EnName": "Chief Engineer Headset",
-            "EnDescription": "A headset for listening to Engineering's and Command's comms."
-        },
-        {
-            "AssetPath": "Assets/Content/Data/Examine/String/Items/Clothing/HeadsetChiefMedicalOfficer.asset",
-            "NameKey": "items.clothing.headset_chief_medical_officer.name",
-            "DescriptionKey": "items.clothing.headset_chief_medical_officer.desc",
-            "EnName": "Chief Medical Officer Headset",
-            "EnDescription": "A headset for listening to Medical's and Command's comms."
-        },
-        {
-            "AssetPath": "Assets/Content/Data/Examine/String/Items/Clothing/HeadsetResearchDirector.asset",
-            "NameKey": "items.clothing.headset_research_director.name",
-            "DescriptionKey": "items.clothing.headset_research_director.desc",
-            "EnName": "Research Director Headset",
-            "EnDescription": "A headset for listening to Science's and Command's comms."
-        },
-        {
-            "AssetPath": "Assets/Content/Data/Examine/String/Items/Clothing/HeadsetQuartermaster.asset",
-            "NameKey": "items.clothing.headset_quartermaster.name",
-            "DescriptionKey": "items.clothing.headset_quartermaster.desc",
-            "EnName": "Quartermaster Headset",
-            "EnDescription": "A headset for listening to Supply's and Command's comms."
-        },
-        {
-            "AssetPath": "Assets/Content/Data/Examine/String/Items/Clothing/HeadsetHeadOfPersonnel.asset",
-            "NameKey": "items.clothing.headset_head_of_personnel.name",
-            "DescriptionKey": "items.clothing.headset_head_of_personnel.desc",
-            "EnName": "Head of Personnel Headset",
-            "EnDescription": "A headset for listening to Command's and every department's comms."
-        },
-        {
-            "AssetPath": "Assets/Content/Data/Examine/String/Items/Clothing/HeadsetSecurity.asset",
-            "NameKey": "items.clothing.headset_security.name",
-            "DescriptionKey": "items.clothing.headset_security.desc",
-            "EnName": "Security Headset",
-            "EnDescription": "A headset for listening to Security's comms."
-        },
-        {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Clothing/HelmetSecurity.asset",
             "NameKey": "items.clothing.helmet_security.name",
             "DescriptionKey": "items.clothing.helmet_security.desc",
             "EnName": "Security Helmet",
             "EnDescription": "A hard helmet marked POLICE."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Clothing/Janibelt.asset",
+            "NameKey": "items.clothing.janibelt.name",
+            "DescriptionKey": "items.clothing.janibelt.desc",
+            "EnName": "Janibelt",
+            "EnDescription": "A belt for a janitor's tools."
         },
         {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Clothing/JumpsuitBotany.asset",
@@ -598,6 +1277,13 @@
             "EnDescription": "A regular issue jumpsuit from Nanotrasen, this one is grey."
         },
         {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Clothing/JumpsuitJanitor.asset",
+            "NameKey": "items.clothing.jumpsuit_janitor.name",
+            "DescriptionKey": "items.clothing.jumpsuit_janitor.desc",
+            "EnName": "Janitor's Jumpsuit",
+            "EnDescription": "A grey and purple jumpsuit for whoever keeps the station clean."
+        },
+        {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Clothing/JumpsuitMedical.asset",
             "NameKey": "items.clothing.jumpsuit_medical.name",
             "DescriptionKey": "items.clothing.jumpsuit_medical.desc",
@@ -624,6 +1310,55 @@
             "DescriptionKey": "items.clothing.lab_coat.desc",
             "EnName": "Lab Coat",
             "EnDescription": "A long white coat worn over the uniform."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Clothing/MedicalBelt.asset",
+            "NameKey": "items.clothing.medical_belt.name",
+            "DescriptionKey": "items.clothing.medical_belt.desc",
+            "EnName": "Medical Belt",
+            "EnDescription": "A belt for a health scanner and medical patches."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Clothing/MedicalHardsuit.asset",
+            "NameKey": "items.clothing.medical_hardsuit.name",
+            "DescriptionKey": "items.clothing.medical_hardsuit.desc",
+            "EnName": "Medical Hardsuit",
+            "EnDescription": "Armored pressure suit. Sealed with its helmet it keeps out vacuum and cold, but it does not supply air."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Clothing/MedicalHardsuitHelmet.asset",
+            "NameKey": "items.clothing.medical_hardsuit_helmet.name",
+            "DescriptionKey": "items.clothing.medical_hardsuit_helmet.desc",
+            "EnName": "Medical Hardsuit Helmet",
+            "EnDescription": "Armored sealed helmet. It completes the hardsuit's seal and doubles as a mask for internals."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Clothing/MedicalMagboots.asset",
+            "NameKey": "items.clothing.medical_magboots.name",
+            "DescriptionKey": "items.clothing.medical_magboots.desc",
+            "EnName": "Medical Magboots",
+            "EnDescription": "Magnetic boots. Switched on, they hold you to the deck against moving air."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Clothing/RadiationHood.asset",
+            "NameKey": "items.clothing.radiation_hood.name",
+            "DescriptionKey": "items.clothing.radiation_hood.desc",
+            "EnName": "Radiation Hood",
+            "EnDescription": "A hood with radiation protective properties. The label reads, 'Made with lead. Please do not consume insulation.'"
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Clothing/RadiationSuit.asset",
+            "NameKey": "items.clothing.radiation_suit.name",
+            "DescriptionKey": "items.clothing.radiation_suit.desc",
+            "EnName": "Radiation Suit",
+            "EnDescription": "A suit that protects against radiation. The label reads, 'Made with lead. Please do not consume insulation.'"
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Clothing/ShoeGaloshes.asset",
+            "NameKey": "items.clothing.galoshes.name",
+            "DescriptionKey": "items.clothing.galoshes.desc",
+            "EnName": "Galoshes",
+            "EnDescription": "A pair of yellow rubber boots. They don't slip on wet floors."
         },
         {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Clothing/ShoeHiTops.asset",
@@ -717,6 +1452,13 @@
             "EnDescription": "Heals burn damage.<br>Not implemented."
         },
         {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Chemical/Medications/EpinephrineMedipen.asset",
+            "NameKey": "items.medical.epinephrine_medipen.name",
+            "DescriptionKey": "items.medical.epinephrine_medipen.desc",
+            "EnName": "Epinephrine Medipen",
+            "EnDescription": "An epinephrine autoinjector from a survival box."
+        },
+        {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Chemical/Medications/Gauze.asset",
             "NameKey": "items.medical.gauze.name",
             "DescriptionKey": "items.medical.gauze.desc",
@@ -787,6 +1529,20 @@
             "EnDescription": "Tonic water."
         },
         {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/General/Fruit/Banana.asset",
+            "NameKey": "items.food.banana.name",
+            "DescriptionKey": "items.food.banana.desc",
+            "EnName": "Banana",
+            "EnDescription": "A banana. Rich in potassium, and in comedic potential."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/General/Fruit/BananaPeel.asset",
+            "NameKey": "items.food.banana_peel.name",
+            "DescriptionKey": "items.food.banana_peel.desc",
+            "EnName": "Banana Peel",
+            "EnDescription": "A banana peel. Watch your step."
+        },
+        {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/General/Snacks/DonkPocket.asset",
             "NameKey": "items.consumable.food.general.snacks.donk_pocket.name",
             "DescriptionKey": "items.consumable.food.general.snacks.donk_pocket.desc",
@@ -794,11 +1550,25 @@
             "EnDescription": "A pocket of donk. Recommend to warm it before consuming."
         },
         {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/General/Vermin/DeadRat.asset",
+            "NameKey": "items.food.dead_rat.name",
+            "DescriptionKey": "items.food.dead_rat.desc",
+            "EnName": "dead rat",
+            "EnDescription": "They look like somebody dropped the bass on it."
+        },
+        {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Cosmetic/BikeHorn.asset",
             "NameKey": "items.cosmetic.bike_horn.name",
             "DescriptionKey": "items.cosmetic.bike_horn.desc",
             "EnName": "Bike Horn",
             "EnDescription": "*honk*"
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Cosmetic/Debris/AshPile.asset",
+            "NameKey": "items.cosmetic.ash_pile.name",
+            "DescriptionKey": "items.cosmetic.ash_pile.desc",
+            "EnName": "Ashes",
+            "EnDescription": "Ashes to ashes, dust to dust, and into space."
         },
         {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Doodad.asset",
@@ -815,6 +1585,27 @@
             "EnDescription": "Bumps sick beats."
         },
         {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/DataDisk.asset",
+            "NameKey": "items.functional.generic.data_disk.name",
+            "DescriptionKey": "items.functional.generic.data_disk.desc",
+            "EnName": "Data disk",
+            "EnDescription": "A disk for carrying apps from one PDA or computer to another."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/DataDiskCargo.asset",
+            "NameKey": "items.functional.generic.data_disk_cargo.name",
+            "DescriptionKey": "items.functional.generic.data_disk_cargo.desc",
+            "EnName": "Cargo data disk",
+            "EnDescription": "A disk with the app that asks the cargo bay for supplies."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/DataDiskChiefEngineer.asset",
+            "NameKey": "items.functional.generic.data_disk_chief_engineer.name",
+            "DescriptionKey": "items.functional.generic.data_disk_chief_engineer.desc",
+            "EnName": "Chief engineer data disk",
+            "EnDescription": "A disk with the engineering apps: the supermatter monitor and the atmospheric scan."
+        },
+        {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Floortile.asset",
             "NameKey": "items.floor_tile_grey.name",
             "DescriptionKey": "items.floortile.desc",
@@ -829,6 +1620,125 @@
             "EnDescription": "A common grey floor tile."
         },
         {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Identification/AtmosphericPDA.asset",
+            "NameKey": "items.identification.atmospheric_pda.name",
+            "DescriptionKey": "items.identification.atmospheric_pda.desc",
+            "EnName": "Atmospheric PDA",
+            "EnDescription": "An atmospheric technician's PDA."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Identification/BartenderPDA.asset",
+            "NameKey": "items.identification.bartender_pda.name",
+            "DescriptionKey": "items.identification.bartender_pda.desc",
+            "EnName": "Bartender PDA",
+            "EnDescription": "A bartender's PDA."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Identification/BotanistPDA.asset",
+            "NameKey": "items.identification.botanist_pda.name",
+            "DescriptionKey": "items.identification.botanist_pda.desc",
+            "EnName": "Botanist PDA",
+            "EnDescription": "A botanist's PDA."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Identification/CaptainPDA.asset",
+            "NameKey": "items.identification.captain_pda.name",
+            "DescriptionKey": "items.identification.captain_pda.desc",
+            "EnName": "Captain PDA",
+            "EnDescription": "The captain's PDA, finished in gold."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Identification/CargoPDA.asset",
+            "NameKey": "items.identification.cargo_pda.name",
+            "DescriptionKey": "items.identification.cargo_pda.desc",
+            "EnName": "Cargo PDA",
+            "EnDescription": "A cargo issue PDA."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Identification/ChaplainPDA.asset",
+            "NameKey": "items.identification.chaplain_pda.name",
+            "DescriptionKey": "items.identification.chaplain_pda.desc",
+            "EnName": "Chaplain PDA",
+            "EnDescription": "A chaplain's PDA, with a cross on the case."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Identification/ChefPDA.asset",
+            "NameKey": "items.identification.chef_pda.name",
+            "DescriptionKey": "items.identification.chef_pda.desc",
+            "EnName": "Chef PDA",
+            "EnDescription": "A chef's PDA."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Identification/ChemistPDA.asset",
+            "NameKey": "items.identification.chemist_pda.name",
+            "DescriptionKey": "items.identification.chemist_pda.desc",
+            "EnName": "Chemist PDA",
+            "EnDescription": "A chemist's PDA."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Identification/ChiefEngineerPDA.asset",
+            "NameKey": "items.identification.chief_engineer_pda.name",
+            "DescriptionKey": "items.identification.chief_engineer_pda.desc",
+            "EnName": "Chief Engineer PDA",
+            "EnDescription": "The chief engineer's PDA."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Identification/ChiefMedicalOfficerPDA.asset",
+            "NameKey": "items.identification.chief_medical_officer_pda.name",
+            "DescriptionKey": "items.identification.chief_medical_officer_pda.desc",
+            "EnName": "Chief Medical Officer PDA",
+            "EnDescription": "The chief medical officer's PDA."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Identification/ClearPDA.asset",
+            "NameKey": "items.identification.clear_pda.name",
+            "DescriptionKey": "items.identification.clear_pda.desc",
+            "EnName": "Clear PDA",
+            "EnDescription": "A PDA in a clear case that shows its circuits."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Identification/ClownPDA.asset",
+            "NameKey": "items.identification.clown_pda.name",
+            "DescriptionKey": "items.identification.clown_pda.desc",
+            "EnName": "Clown PDA",
+            "EnDescription": "A clown's PDA. The aerial wobbles."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Identification/DetectivePDA.asset",
+            "NameKey": "items.identification.detective_pda.name",
+            "DescriptionKey": "items.identification.detective_pda.desc",
+            "EnName": "Detective PDA",
+            "EnDescription": "The detective's PDA, in worn brown."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Identification/EngineeringPDA.asset",
+            "NameKey": "items.identification.engineering_pda.name",
+            "DescriptionKey": "items.identification.engineering_pda.desc",
+            "EnName": "Engineering PDA",
+            "EnDescription": "An engineering issue PDA."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Identification/GeneticistPDA.asset",
+            "NameKey": "items.identification.geneticist_pda.name",
+            "DescriptionKey": "items.identification.geneticist_pda.desc",
+            "EnName": "Geneticist PDA",
+            "EnDescription": "A geneticist's PDA."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Identification/HeadOfPersonnelPDA.asset",
+            "NameKey": "items.identification.head_of_personnel_pda.name",
+            "DescriptionKey": "items.identification.head_of_personnel_pda.desc",
+            "EnName": "Head of Personnel PDA",
+            "EnDescription": "The head of personnel's PDA."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Identification/HeadOfSecurityPDA.asset",
+            "NameKey": "items.identification.head_of_security_pda.name",
+            "DescriptionKey": "items.identification.head_of_security_pda.desc",
+            "EnName": "Head of Security PDA",
+            "EnDescription": "The head of security's PDA."
+        },
+        {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Identification/IDCard.asset",
             "NameKey": "items.identification.id_card.name",
             "DescriptionKey": "items.identification.id_card.desc",
@@ -836,11 +1746,81 @@
             "EnDescription": "A standard issue ID card."
         },
         {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Identification/JanitorPDA.asset",
+            "NameKey": "items.identification.janitor_pda.name",
+            "DescriptionKey": "items.identification.janitor_pda.desc",
+            "EnName": "Janitor PDA",
+            "EnDescription": "A janitor's PDA."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Identification/LawyerPDA.asset",
+            "NameKey": "items.identification.lawyer_pda.name",
+            "DescriptionKey": "items.identification.lawyer_pda.desc",
+            "EnName": "Lawyer PDA",
+            "EnDescription": "A lawyer's PDA."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Identification/LibrarianPDA.asset",
+            "NameKey": "items.identification.librarian_pda.name",
+            "DescriptionKey": "items.identification.librarian_pda.desc",
+            "EnName": "Librarian PDA",
+            "EnDescription": "A librarian's PDA, with two screens, like an open book."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Identification/MedicalPDA.asset",
+            "NameKey": "items.identification.medical_pda.name",
+            "DescriptionKey": "items.identification.medical_pda.desc",
+            "EnName": "Medical PDA",
+            "EnDescription": "A medical issue PDA."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Identification/MimePDA.asset",
+            "NameKey": "items.identification.mime_pda.name",
+            "DescriptionKey": "items.identification.mime_pda.desc",
+            "EnName": "Mime PDA",
+            "EnDescription": "A mime's PDA, in black and white stripes."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Identification/MinerPDA.asset",
+            "NameKey": "items.identification.miner_pda.name",
+            "DescriptionKey": "items.identification.miner_pda.desc",
+            "EnName": "Miner PDA",
+            "EnDescription": "A miner's PDA."
+        },
+        {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Identification/PDA.asset",
             "NameKey": "items.identification.pda.name",
             "DescriptionKey": "items.identification.pda.desc",
             "EnName": "PDA",
             "EnDescription": "A standard issue PDA."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Identification/QuartermasterPDA.asset",
+            "NameKey": "items.identification.quartermaster_pda.name",
+            "DescriptionKey": "items.identification.quartermaster_pda.desc",
+            "EnName": "Quartermaster PDA",
+            "EnDescription": "The quartermaster's PDA."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Identification/ResearchDirectorPDA.asset",
+            "NameKey": "items.identification.research_director_pda.name",
+            "DescriptionKey": "items.identification.research_director_pda.desc",
+            "EnName": "Research Director PDA",
+            "EnDescription": "The research director's PDA."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Identification/RoboticistPDA.asset",
+            "NameKey": "items.identification.roboticist_pda.name",
+            "DescriptionKey": "items.identification.roboticist_pda.desc",
+            "EnName": "Roboticist PDA",
+            "EnDescription": "A roboticist's PDA."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Identification/SciencePDA.asset",
+            "NameKey": "items.identification.science_pda.name",
+            "DescriptionKey": "items.identification.science_pda.desc",
+            "EnName": "Science PDA",
+            "EnDescription": "A science issue PDA."
         },
         {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Identification/SecurityIDCard.asset",
@@ -857,11 +1837,179 @@
             "EnDescription": "A security issue PDA."
         },
         {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Identification/SyndicatePDA.asset",
+            "NameKey": "items.identification.syndicate_pda.name",
+            "DescriptionKey": "items.identification.syndicate_pda.desc",
+            "EnName": "Syndicate PDA",
+            "EnDescription": "A dark red PDA of no Nanotrasen make."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Identification/VirologistPDA.asset",
+            "NameKey": "items.identification.virologist_pda.name",
+            "DescriptionKey": "items.identification.virologist_pda.desc",
+            "EnName": "Virologist PDA",
+            "EnDescription": "A virologist's PDA."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Identification/WardenPDA.asset",
+            "NameKey": "items.identification.warden_pda.name",
+            "DescriptionKey": "items.identification.warden_pda.desc",
+            "EnName": "Warden PDA",
+            "EnDescription": "The warden's PDA."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Paper/Paper.asset",
+            "NameKey": "items.paper.paper.name",
+            "DescriptionKey": "items.paper.paper.desc",
+            "EnName": "Paper",
+            "EnDescription": "A sheet of paper. Write or draw on it with a pen; turn it over to use the back."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Paper/PaperBin.asset",
+            "NameKey": "items.paper.paperbin.name",
+            "DescriptionKey": "items.paper.paperbin.desc",
+            "EnName": "Paper bin",
+            "EnDescription": "A tray of blank paper. Take a sheet, or put one back."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Paper/PaperBundle.asset",
+            "NameKey": "items.paper.paperbundle.name",
+            "DescriptionKey": "items.paper.paperbundle.desc",
+            "EnName": "Paper bundle",
+            "EnDescription": "Sheets of paper held together. Take the top sheet off, or add another on top."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Paper/PenBlack.asset",
+            "NameKey": "items.paper.penblack.name",
+            "DescriptionKey": "items.paper.penblack.desc",
+            "EnName": "Black pen",
+            "EnDescription": "A black ballpoint pen. Use it on paper to write or draw."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Paper/PenBlue.asset",
+            "NameKey": "items.paper.penblue.name",
+            "DescriptionKey": "items.paper.penblue.desc",
+            "EnName": "Blue pen",
+            "EnDescription": "A blue ballpoint pen. Use it on paper to write or draw."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Paper/PenRed.asset",
+            "NameKey": "items.paper.penred.name",
+            "DescriptionKey": "items.paper.penred.desc",
+            "EnName": "Red pen",
+            "EnDescription": "A red ballpoint pen. Use it on paper to write or draw."
+        },
+        {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Poster.asset",
             "NameKey": "items.poster.name",
             "DescriptionKey": "items.poster.desc",
-            "EnName": "Poster",
-            "EnDescription": "Placed on walls, usually."
+            "EnName": "Rolled poster",
+            "EnDescription": "A poster rolled up for carrying. Hang it on a finished wall."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Stamps/Stamp.asset",
+            "NameKey": "items.stamps.stamp.name",
+            "DescriptionKey": "items.stamps.stamp.desc",
+            "EnName": "Rubber stamp",
+            "EnDescription": "A rubber stamp. Use it on paper to stamp it; some stamps mark the page as approved or denied."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Stamps/StampAccepted.asset",
+            "NameKey": "items.stamps.stampaccepted.name",
+            "DescriptionKey": "items.stamps.stampaccepted.desc",
+            "EnName": "Approved stamp",
+            "EnDescription": "A rubber stamp. Use it on paper to stamp it; some stamps mark the page as approved or denied."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Stamps/StampCE.asset",
+            "NameKey": "items.stamps.stampce.name",
+            "DescriptionKey": "items.stamps.stampce.desc",
+            "EnName": "Chief engineer's stamp",
+            "EnDescription": "A rubber stamp. Use it on paper to stamp it; some stamps mark the page as approved or denied."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Stamps/StampCMO.asset",
+            "NameKey": "items.stamps.stampcmo.name",
+            "DescriptionKey": "items.stamps.stampcmo.desc",
+            "EnName": "Chief medical officer's stamp",
+            "EnDescription": "A rubber stamp. Use it on paper to stamp it; some stamps mark the page as approved or denied."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Stamps/StampCaptain.asset",
+            "NameKey": "items.stamps.stampcaptain.name",
+            "DescriptionKey": "items.stamps.stampcaptain.desc",
+            "EnName": "Captain's stamp",
+            "EnDescription": "A rubber stamp. Use it on paper to stamp it; some stamps mark the page as approved or denied."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Stamps/StampCentcom.asset",
+            "NameKey": "items.stamps.stampcentcom.name",
+            "DescriptionKey": "items.stamps.stampcentcom.desc",
+            "EnName": "CentCom stamp",
+            "EnDescription": "A rubber stamp. Use it on paper to stamp it; some stamps mark the page as approved or denied."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Stamps/StampClown.asset",
+            "NameKey": "items.stamps.stampclown.name",
+            "DescriptionKey": "items.stamps.stampclown.desc",
+            "EnName": "Clown's stamp",
+            "EnDescription": "A rubber stamp. Use it on paper to stamp it; some stamps mark the page as approved or denied."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Stamps/StampDenied.asset",
+            "NameKey": "items.stamps.stampdenied.name",
+            "DescriptionKey": "items.stamps.stampdenied.desc",
+            "EnName": "Denied stamp",
+            "EnDescription": "A rubber stamp. Use it on paper to stamp it; some stamps mark the page as approved or denied."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Stamps/StampHOP.asset",
+            "NameKey": "items.stamps.stamphop.name",
+            "DescriptionKey": "items.stamps.stamphop.desc",
+            "EnName": "Head of personnel's stamp",
+            "EnDescription": "A rubber stamp. Use it on paper to stamp it; some stamps mark the page as approved or denied."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Stamps/StampHOS.asset",
+            "NameKey": "items.stamps.stamphos.name",
+            "DescriptionKey": "items.stamps.stamphos.desc",
+            "EnName": "Head of security's stamp",
+            "EnDescription": "A rubber stamp. Use it on paper to stamp it; some stamps mark the page as approved or denied."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Stamps/StampMime.asset",
+            "NameKey": "items.stamps.stampmime.name",
+            "DescriptionKey": "items.stamps.stampmime.desc",
+            "EnName": "Mime's stamp",
+            "EnDescription": "A rubber stamp. Use it on paper to stamp it; some stamps mark the page as approved or denied."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Stamps/StampQM.asset",
+            "NameKey": "items.stamps.stampqm.name",
+            "DescriptionKey": "items.stamps.stampqm.desc",
+            "EnName": "Quartermaster's stamp",
+            "EnDescription": "A rubber stamp. Use it on paper to stamp it; some stamps mark the page as approved or denied."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Stamps/StampRD.asset",
+            "NameKey": "items.stamps.stamprd.name",
+            "DescriptionKey": "items.stamps.stamprd.desc",
+            "EnName": "Research director's stamp",
+            "EnDescription": "A rubber stamp. Use it on paper to stamp it; some stamps mark the page as approved or denied."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Stamps/StampSyndicate.asset",
+            "NameKey": "items.stamps.stampsyndicate.name",
+            "DescriptionKey": "items.stamps.stampsyndicate.desc",
+            "EnName": "Syndicate stamp",
+            "EnDescription": "A rubber stamp. Use it on paper to stamp it; some stamps mark the page as approved or denied."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Stamps/StampWarden.asset",
+            "NameKey": "items.stamps.stampwarden.name",
+            "DescriptionKey": "items.stamps.stampwarden.desc",
+            "EnName": "Warden's stamp",
+            "EnDescription": "A rubber stamp. Use it on paper to stamp it; some stamps mark the page as approved or denied."
         },
         {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Tanks/OxygenTank.asset",
@@ -934,6 +2082,13 @@
             "EnDescription": "A sheet of steel."
         },
         {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Materials/WiredRod.asset",
+            "NameKey": "items.materials.wired_rod.name",
+            "DescriptionKey": "items.materials.wired_rod.desc",
+            "EnName": "Wired rod",
+            "EnDescription": "A steel rod tightly wrapped with cable. A glass shard would make a makeshift spear."
+        },
+        {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Materials/WoodLog.asset",
             "NameKey": "items.materials.wood_log.name",
             "DescriptionKey": "items.materials.wood_log.desc",
@@ -946,6 +2101,118 @@
             "DescriptionKey": "items.materials.wood_plank.desc",
             "EnName": "Wood Plank",
             "EnDescription": "A plank of wood."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Parts/CircuitBoards/CircuitBoardBlender.asset",
+            "NameKey": "items.parts.circuit_boards.blender.name",
+            "DescriptionKey": "items.parts.circuit_boards.blender.desc",
+            "EnName": "Blender circuit board",
+            "EnDescription": "A machine circuit board for building a kitchen blender."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Parts/CircuitBoards/CircuitBoardBoozeDispenser.asset",
+            "NameKey": "items.parts.circuit_boards.booze_dispenser.name",
+            "DescriptionKey": "items.parts.circuit_boards.booze_dispenser.desc",
+            "EnName": "Booze dispenser circuit board",
+            "EnDescription": "A machine circuit board for building a booze dispenser."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Parts/CircuitBoards/CircuitBoardCargoPad.asset",
+            "NameKey": "items.parts.circuit_boards.cargo_pad.name",
+            "DescriptionKey": "items.parts.circuit_boards.cargo_pad.desc",
+            "EnName": "Cargo pad circuit board",
+            "EnDescription": "A machine circuit board for building a cargo delivery pad."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Parts/CircuitBoards/CircuitBoardCellCharger.asset",
+            "NameKey": "items.parts.circuit_boards.cell_charger.name",
+            "DescriptionKey": "items.parts.circuit_boards.cell_charger.desc",
+            "EnName": "Cell charger circuit board",
+            "EnDescription": "A machine circuit board for building a power cell charger."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Parts/CircuitBoards/CircuitBoardChemicalDispenser.asset",
+            "NameKey": "items.parts.circuit_boards.chemical_dispenser.name",
+            "DescriptionKey": "items.parts.circuit_boards.chemical_dispenser.desc",
+            "EnName": "Chem dispenser circuit board",
+            "EnDescription": "A machine circuit board for building a chem dispenser."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Parts/CircuitBoards/CircuitBoardCryotube.asset",
+            "NameKey": "items.parts.circuit_boards.cryotube.name",
+            "DescriptionKey": "items.parts.circuit_boards.cryotube.desc",
+            "EnName": "Cryotube circuit board",
+            "EnDescription": "A machine circuit board for building a cryotube."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Parts/CircuitBoards/CircuitBoardEmitter.asset",
+            "NameKey": "items.parts.circuit_boards.emitter.name",
+            "DescriptionKey": "items.parts.circuit_boards.emitter.desc",
+            "EnName": "Emitter circuit board",
+            "EnDescription": "A machine circuit board for building an emitter."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Parts/CircuitBoards/CircuitBoardGibber.asset",
+            "NameKey": "items.parts.circuit_boards.gibber.name",
+            "DescriptionKey": "items.parts.circuit_boards.gibber.desc",
+            "EnName": "Gibber circuit board",
+            "EnDescription": "A machine circuit board for building a gibber."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Parts/CircuitBoards/CircuitBoardGroundingRod.asset",
+            "NameKey": "items.parts.circuit_boards.grounding_rod.name",
+            "DescriptionKey": "items.parts.circuit_boards.grounding_rod.desc",
+            "EnName": "Grounding rod circuit board",
+            "EnDescription": "A machine circuit board for building a grounding rod."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Parts/CircuitBoards/CircuitBoardJukebox.asset",
+            "NameKey": "items.parts.circuit_boards.jukebox.name",
+            "DescriptionKey": "items.parts.circuit_boards.jukebox.desc",
+            "EnName": "Jukebox circuit board",
+            "EnDescription": "A machine circuit board for building a station jukebox."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Parts/CircuitBoards/CircuitBoardMicrowave.asset",
+            "NameKey": "items.parts.circuit_boards.microwave.name",
+            "DescriptionKey": "items.parts.circuit_boards.microwave.desc",
+            "EnName": "Microwave circuit board",
+            "EnDescription": "A machine circuit board for building a microwave."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Parts/CircuitBoards/CircuitBoardPacManGenerator.asset",
+            "NameKey": "items.parts.circuit_boards.pacman_generator.name",
+            "DescriptionKey": "items.parts.circuit_boards.pacman_generator.desc",
+            "EnName": "PACMAN generator circuit board",
+            "EnDescription": "A machine circuit board for building a PACMAN portable power generator."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Parts/CircuitBoards/CircuitBoardSMES.asset",
+            "NameKey": "items.parts.circuit_boards.smes.name",
+            "DescriptionKey": "items.parts.circuit_boards.smes.desc",
+            "EnName": "SMES circuit board",
+            "EnDescription": "A machine circuit board for building an SMES power storage unit."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Parts/CircuitBoards/CircuitBoardSleeper.asset",
+            "NameKey": "items.parts.circuit_boards.sleeper.name",
+            "DescriptionKey": "items.parts.circuit_boards.sleeper.desc",
+            "EnName": "Sleeper circuit board",
+            "EnDescription": "A machine circuit board for building a sleeper."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Parts/CircuitBoards/CircuitBoardSodaDispenser.asset",
+            "NameKey": "items.parts.circuit_boards.soda_dispenser.name",
+            "DescriptionKey": "items.parts.circuit_boards.soda_dispenser.desc",
+            "EnName": "Soda dispenser circuit board",
+            "EnDescription": "A machine circuit board for building a soda dispenser."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Parts/CircuitBoards/CircuitBoardTeslaCoil.asset",
+            "NameKey": "items.parts.circuit_boards.tesla_coil.name",
+            "DescriptionKey": "items.parts.circuit_boards.tesla_coil.desc",
+            "EnName": "Tesla coil circuit board",
+            "EnDescription": "A machine circuit board for building a tesla coil."
         },
         {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Parts/Lights/LightBulb.asset",
@@ -976,6 +2243,62 @@
             "EnDescription": "What's left of a fluorescent tube."
         },
         {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Parts/MachineParts/AdvancedCapacitor.asset",
+            "NameKey": "items.parts.machine_parts.advanced_capacitor.name",
+            "DescriptionKey": "items.parts.machine_parts.advanced_capacitor.desc",
+            "EnName": "Advanced capacitor",
+            "EnDescription": "An advanced capacitor used in machine construction."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Parts/MachineParts/AdvancedMatterBin.asset",
+            "NameKey": "items.parts.machine_parts.advanced_matter_bin.name",
+            "DescriptionKey": "items.parts.machine_parts.advanced_matter_bin.desc",
+            "EnName": "Advanced matter bin",
+            "EnDescription": "A container designed to hold compressed matter awaiting reconstruction."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Parts/MachineParts/AdvancedScanningModule.asset",
+            "NameKey": "items.parts.machine_parts.advanced_scanning_module.name",
+            "DescriptionKey": "items.parts.machine_parts.advanced_scanning_module.desc",
+            "EnName": "Advanced scanning module",
+            "EnDescription": "A compact, high resolution scanning module used in the construction of certain devices."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Parts/MachineParts/BluespaceMatterBin.asset",
+            "NameKey": "items.parts.machine_parts.bluespace_matter_bin.name",
+            "DescriptionKey": "items.parts.machine_parts.bluespace_matter_bin.desc",
+            "EnName": "Bluespace matter bin",
+            "EnDescription": "A container designed to hold compressed matter awaiting reconstruction."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Parts/MachineParts/Capacitor.asset",
+            "NameKey": "items.parts.machine_parts.capacitor.name",
+            "DescriptionKey": "items.parts.machine_parts.capacitor.desc",
+            "EnName": "Capacitor",
+            "EnDescription": "A basic stock capacitor used in machine construction."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Parts/MachineParts/FemtoManipulator.asset",
+            "NameKey": "items.parts.machine_parts.femto_manipulator.name",
+            "DescriptionKey": "items.parts.machine_parts.femto_manipulator.desc",
+            "EnName": "Femto manipulator",
+            "EnDescription": "A tiny little manipulator used in the construction of certain devices."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Parts/MachineParts/HighPowerMicroLaser.asset",
+            "NameKey": "items.parts.machine_parts.high_power_micro_laser.name",
+            "DescriptionKey": "items.parts.machine_parts.high_power_micro_laser.desc",
+            "EnName": "High-power micro laser",
+            "EnDescription": "A tiny laser used in certain devices."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Parts/MachineParts/Manipulator.asset",
+            "NameKey": "items.parts.machine_parts.manipulator.name",
+            "DescriptionKey": "items.parts.machine_parts.manipulator.desc",
+            "EnName": "Micro manipulator",
+            "EnDescription": "A tiny motorised manipulator used in machine construction."
+        },
+        {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Parts/MachineParts/MatterBin.asset",
             "NameKey": "items.parts.machine_parts.matter_bin.name",
             "DescriptionKey": "items.parts.machine_parts.matter_bin.desc",
@@ -988,6 +2311,202 @@
             "DescriptionKey": "items.parts.machine_parts.micro_laser.desc",
             "EnName": "Micro Laser",
             "EnDescription": "Applies a concentrated photon stream in various advanced technologies."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Parts/MachineParts/NanoManipulator.asset",
+            "NameKey": "items.parts.machine_parts.nano_manipulator.name",
+            "DescriptionKey": "items.parts.machine_parts.nano_manipulator.desc",
+            "EnName": "Nano manipulator",
+            "EnDescription": "A tiny little manipulator used in the construction of certain devices."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Parts/MachineParts/PhasicScanningModule.asset",
+            "NameKey": "items.parts.machine_parts.phasic_scanning_module.name",
+            "DescriptionKey": "items.parts.machine_parts.phasic_scanning_module.desc",
+            "EnName": "Phasic scanning module",
+            "EnDescription": "A compact, high resolution phasic scanning module used in the construction of certain devices."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Parts/MachineParts/PicoManipulator.asset",
+            "NameKey": "items.parts.machine_parts.pico_manipulator.name",
+            "DescriptionKey": "items.parts.machine_parts.pico_manipulator.desc",
+            "EnName": "Pico manipulator",
+            "EnDescription": "A tiny little manipulator used in the construction of certain devices."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Parts/MachineParts/QuadUltraHighPowerMicroLaser.asset",
+            "NameKey": "items.parts.machine_parts.quad_ultra_high_power_micro_laser.name",
+            "DescriptionKey": "items.parts.machine_parts.quad_ultra_high_power_micro_laser.desc",
+            "EnName": "Quad-ultra micro laser",
+            "EnDescription": "A tiny laser used in certain devices."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Parts/MachineParts/QuadraticCapacitor.asset",
+            "NameKey": "items.parts.machine_parts.quadratic_capacitor.name",
+            "DescriptionKey": "items.parts.machine_parts.quadratic_capacitor.desc",
+            "EnName": "Quadratic capacitor",
+            "EnDescription": "A quadratic capacitor used in machine construction."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Parts/MachineParts/ScanningModule.asset",
+            "NameKey": "items.parts.machine_parts.scanning_module.name",
+            "DescriptionKey": "items.parts.machine_parts.scanning_module.desc",
+            "EnName": "Scanning module",
+            "EnDescription": "A compact, high resolution scanning module used in the construction of certain devices."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Parts/MachineParts/SuperCapacitor.asset",
+            "NameKey": "items.parts.machine_parts.super_capacitor.name",
+            "DescriptionKey": "items.parts.machine_parts.super_capacitor.desc",
+            "EnName": "Super capacitor",
+            "EnDescription": "A super-high capacity capacitor used in machine construction."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Parts/MachineParts/SuperMatterBin.asset",
+            "NameKey": "items.parts.machine_parts.super_matter_bin.name",
+            "DescriptionKey": "items.parts.machine_parts.super_matter_bin.desc",
+            "EnName": "Super matter bin",
+            "EnDescription": "A container designed to hold compressed matter awaiting reconstruction."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Parts/MachineParts/TriphasicScanningModule.asset",
+            "NameKey": "items.parts.machine_parts.triphasic_scanning_module.name",
+            "DescriptionKey": "items.parts.machine_parts.triphasic_scanning_module.desc",
+            "EnName": "Triphasic scanning module",
+            "EnDescription": "A tiny device capable of sensing and scanning in three dimensions."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Parts/MachineParts/UltraHighPowerMicroLaser.asset",
+            "NameKey": "items.parts.machine_parts.ultra_high_power_micro_laser.name",
+            "DescriptionKey": "items.parts.machine_parts.ultra_high_power_micro_laser.desc",
+            "EnName": "Ultra-high-power micro laser",
+            "EnDescription": "A tiny laser used in certain devices."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Parts/Pipes/PipeItemHeatExchange.asset",
+            "NameKey": "item.pipe_heatexchange.name",
+            "DescriptionKey": "item.pipe_heatexchange.desc",
+            "EnName": "Heat-exchange pipe",
+            "EnDescription": "A length of heat-exchange pipe. Lay it on bare plating and wrench it down to join a line."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Parts/Pipes/PipeItemMixed.asset",
+            "NameKey": "item.pipe_mixed.name",
+            "DescriptionKey": "item.pipe_mixed.desc",
+            "EnName": "Mixed pipe",
+            "EnDescription": "A length of mixed pipe. Lay it on bare plating and wrench it down to join a line."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Parts/Pipes/PipeItemSupply.asset",
+            "NameKey": "item.pipe_supply.name",
+            "DescriptionKey": "item.pipe_supply.desc",
+            "EnName": "Supply pipe",
+            "EnDescription": "A length of supply pipe. Lay it on bare plating and wrench it down to join a line."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Parts/Pipes/PipeItemSurface.asset",
+            "NameKey": "item.pipe_surface.name",
+            "DescriptionKey": "item.pipe_surface.desc",
+            "EnName": "Surface pipe",
+            "EnDescription": "A length of surface pipe. Lay it on bare plating and wrench it down to join a line."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Parts/Pipes/PipeItemSurfaceBlue.asset",
+            "NameKey": "item.pipe_surfaceblue.name",
+            "DescriptionKey": "item.pipe_surfaceblue.desc",
+            "EnName": "Blue surface pipe",
+            "EnDescription": "A length of blue surface pipe. Lay it on bare plating and wrench it down to join a line."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Parts/Pipes/PipeItemSurfaceCyan.asset",
+            "NameKey": "item.pipe_surfacecyan.name",
+            "DescriptionKey": "item.pipe_surfacecyan.desc",
+            "EnName": "Cyan surface pipe",
+            "EnDescription": "A length of cyan surface pipe. Lay it on bare plating and wrench it down to join a line."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Parts/Pipes/PipeItemSurfaceGreen.asset",
+            "NameKey": "item.pipe_surfacegreen.name",
+            "DescriptionKey": "item.pipe_surfacegreen.desc",
+            "EnName": "Green surface pipe",
+            "EnDescription": "A length of green surface pipe. Lay it on bare plating and wrench it down to join a line."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Parts/Pipes/PipeItemSurfaceOrange.asset",
+            "NameKey": "item.pipe_surfaceorange.name",
+            "DescriptionKey": "item.pipe_surfaceorange.desc",
+            "EnName": "Orange surface pipe",
+            "EnDescription": "A length of orange surface pipe. Lay it on bare plating and wrench it down to join a line."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Parts/Pipes/PipeItemSurfacePurple.asset",
+            "NameKey": "item.pipe_surfacepurple.name",
+            "DescriptionKey": "item.pipe_surfacepurple.desc",
+            "EnName": "Purple surface pipe",
+            "EnDescription": "A length of purple surface pipe. Lay it on bare plating and wrench it down to join a line."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Parts/Pipes/PipeItemSurfaceRed.asset",
+            "NameKey": "item.pipe_surfacered.name",
+            "DescriptionKey": "item.pipe_surfacered.desc",
+            "EnName": "Red surface pipe",
+            "EnDescription": "A length of red surface pipe. Lay it on bare plating and wrench it down to join a line."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Parts/Pipes/PipeItemSurfaceYellow.asset",
+            "NameKey": "item.pipe_surfaceyellow.name",
+            "DescriptionKey": "item.pipe_surfaceyellow.desc",
+            "EnName": "Yellow surface pipe",
+            "EnDescription": "A length of yellow surface pipe. Lay it on bare plating and wrench it down to join a line."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Parts/Pipes/PipeItemWaste.asset",
+            "NameKey": "item.pipe_waste.name",
+            "DescriptionKey": "item.pipe_waste.desc",
+            "EnName": "Waste pipe",
+            "EnDescription": "A length of waste pipe. Lay it on bare plating and wrench it down to join a line."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Parts/PowerCells/Megacell.asset",
+            "NameKey": "items.parts.power_cells.megacell.name",
+            "DescriptionKey": "items.parts.power_cells.megacell.desc",
+            "EnName": "Megacell",
+            "EnDescription": "The big cell that runs an APC. It does not fit a cell charger."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Parts/PowerCells/MegacellBluespace.asset",
+            "NameKey": "items.parts.power_cells.megacell_bluespace.name",
+            "DescriptionKey": "items.parts.power_cells.megacell_bluespace.desc",
+            "EnName": "Bluespace Megacell",
+            "EnDescription": "Holds forty times what a megacell does, more than should fit."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Parts/PowerCells/MegacellHigh.asset",
+            "NameKey": "items.parts.power_cells.megacell_high.name",
+            "DescriptionKey": "items.parts.power_cells.megacell_high.desc",
+            "EnName": "High-Capacity Megacell",
+            "EnDescription": "Holds ten times what a megacell does."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Parts/PowerCells/MegacellHyper.asset",
+            "NameKey": "items.parts.power_cells.megacell_hyper.name",
+            "DescriptionKey": "items.parts.power_cells.megacell_hyper.desc",
+            "EnName": "Hyper-Capacity Megacell",
+            "EnDescription": "Holds thirty times what a megacell does."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Parts/PowerCells/MegacellSuper.asset",
+            "NameKey": "items.parts.power_cells.megacell_super.name",
+            "DescriptionKey": "items.parts.power_cells.megacell_super.desc",
+            "EnName": "Super-Capacity Megacell",
+            "EnDescription": "Holds twenty times what a megacell does."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Parts/PowerCells/MegacellUpgraded.asset",
+            "NameKey": "items.parts.power_cells.megacell_upgraded.name",
+            "DescriptionKey": "items.parts.power_cells.megacell_upgraded.desc",
+            "EnName": "Upgraded Megacell",
+            "EnDescription": "Holds two and a half times what a megacell does. APCs come with one."
         },
         {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Parts/PowerCells/PowerCell.asset",
@@ -1004,11 +2523,74 @@
             "EnDescription": "Has infinite electricity. ADMIN ONLY!"
         },
         {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Parts/PowerCells/PowerCellBluespace.asset",
+            "NameKey": "items.parts.power_cells.power_cell_bluespace.name",
+            "DescriptionKey": "items.parts.power_cells.power_cell_bluespace.desc",
+            "EnName": "Bluespace Power Cell",
+            "EnDescription": "Holds forty times what a standard cell does, more than should fit."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Parts/PowerCells/PowerCellHigh.asset",
+            "NameKey": "items.parts.power_cells.power_cell_high.name",
+            "DescriptionKey": "items.parts.power_cells.power_cell_high.desc",
+            "EnName": "High-Capacity Power Cell",
+            "EnDescription": "Holds ten times what a standard cell does."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Parts/PowerCells/PowerCellHyper.asset",
+            "NameKey": "items.parts.power_cells.power_cell_hyper.name",
+            "DescriptionKey": "items.parts.power_cells.power_cell_hyper.desc",
+            "EnName": "Hyper-Capacity Power Cell",
+            "EnDescription": "Holds thirty times what a standard cell does."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Parts/PowerCells/PowerCellSuper.asset",
+            "NameKey": "items.parts.power_cells.power_cell_super.name",
+            "DescriptionKey": "items.parts.power_cells.power_cell_super.desc",
+            "EnName": "Super-Capacity Power Cell",
+            "EnDescription": "Holds twenty times what a standard cell does."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Parts/Robotics/RobotArm.asset",
+            "NameKey": "items.parts.robot_arm.name",
+            "DescriptionKey": "items.parts.robot_arm.desc",
+            "EnName": "robot arm",
+            "EnDescription": "A skeletal limb wrapped in pseudomuscles, with a low-conductivity case."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Storage/Objects/LightBoxBulbs.asset",
+            "NameKey": "items.storage.light_box_bulbs.name",
+            "DescriptionKey": "items.storage.light_box_bulbs.desc",
+            "EnName": "Box of Light Bulbs",
+            "EnDescription": "A box of replacement light bulbs."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Storage/Objects/LightBoxMixed.asset",
+            "NameKey": "items.storage.light_box_mixed.name",
+            "DescriptionKey": "items.storage.light_box_mixed.desc",
+            "EnName": "Box of Replacement Lights",
+            "EnDescription": "A box of replacement light tubes and bulbs."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Storage/Objects/LightBoxTubes.asset",
+            "NameKey": "items.storage.light_box_tubes.name",
+            "DescriptionKey": "items.storage.light_box_tubes.desc",
+            "EnName": "Box of Light Tubes",
+            "EnDescription": "A box of replacement light tubes."
+        },
+        {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Storage/Objects/Medkit.asset",
             "NameKey": "items.storage.objects.medkit.name",
             "DescriptionKey": "items.storage.objects.medkit.desc",
             "EnName": "Medkit",
             "EnDescription": "A box for carrying medical items."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Storage/Objects/SurvivalBox.asset",
+            "NameKey": "items.storage.survival_box.name",
+            "DescriptionKey": "items.storage.survival_box.desc",
+            "EnName": "Survival Box",
+            "EnDescription": "A plain cardboard box holding the emergency kit every crew member is issued."
         },
         {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Storage/Objects/Toolboxblue.asset",
@@ -1018,11 +2600,60 @@
             "EnDescription": "A box for carrying your tools."
         },
         {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Storage/Substances/Beaker.asset",
+            "NameKey": "items.storage.beaker.name",
+            "DescriptionKey": "items.storage.beaker.desc",
+            "EnName": "Beaker",
+            "EnDescription": "A glass beaker, marked up to 50 mL."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Storage/Substances/BeakerLarge.asset",
+            "NameKey": "items.storage.beaker_large.name",
+            "DescriptionKey": "items.storage.beaker_large.desc",
+            "EnName": "Large beaker",
+            "EnDescription": "A large glass beaker, marked up to 250 mL."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Storage/Substances/Bucket.asset",
+            "NameKey": "items.storage.bucket.name",
+            "DescriptionKey": "items.storage.bucket.desc",
+            "EnName": "Bucket",
+            "EnDescription": "It's a bucket."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Storage/Substances/CocktailShaker.asset",
+            "NameKey": "items.storage.cocktail_shaker.name",
+            "DescriptionKey": "items.storage.cocktail_shaker.desc",
+            "EnName": "Cocktail shaker",
+            "EnDescription": "A steel shaker for mixing drinks."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Storage/Substances/DrinkingGlass.asset",
+            "NameKey": "items.storage.drinking_glass.name",
+            "DescriptionKey": "items.storage.drinking_glass.desc",
+            "EnName": "Drinking glass",
+            "EnDescription": "A plain drinking glass."
+        },
+        {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Storage/Substances/Mug.asset",
             "NameKey": "items.storage.substances.mug.name",
             "DescriptionKey": "items.storage.substances.mug.desc",
             "EnName": "Mug",
             "EnDescription": "A simple beverage container."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Storage/Substances/WaterJug.asset",
+            "NameKey": "items.storage.water_jug.name",
+            "DescriptionKey": "items.storage.water_jug.desc",
+            "EnName": "Water jug",
+            "EnDescription": "A big glass jug of water, the kind a water cooler takes."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Storage/SupplyCrate.asset",
+            "NameKey": "items.storage.supply_crate.name",
+            "DescriptionKey": "items.storage.supply_crate.desc",
+            "EnName": "Supply Crate",
+            "EnDescription": "A supply crate. Too heavy to pick up."
         },
         {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Tools/Botany/Hatchet.asset",
@@ -1039,11 +2670,67 @@
             "EnDescription": "Whatever you do, don't put this in the nuclear device found in the vault!"
         },
         {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Tools/Custodial/CleanerGrenade.asset",
+            "NameKey": "items.tools.cleaner_grenade.name",
+            "DescriptionKey": "items.tools.cleaner_grenade.desc",
+            "EnName": "Cleaner Grenade",
+            "EnDescription": "A grenade of foaming space cleaner, for cleaning a wide area in a hurry."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Tools/Custodial/LightReplacer.asset",
+            "NameKey": "items.tools.light_replacer.name",
+            "DescriptionKey": "items.tools.light_replacer.desc",
+            "EnName": "Light Replacer",
+            "EnDescription": "A device that puts new lights in. Feed it light bulbs or tubes, whole or broken, or glass."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Tools/Custodial/Mop.asset",
+            "NameKey": "items.tools.mop.name",
+            "DescriptionKey": "items.tools.mop.desc",
+            "EnName": "Mop",
+            "EnDescription": "A mop. Wet it first; it leaves behind whatever it was wetted with."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Tools/Custodial/PushBroom.asset",
+            "NameKey": "items.tools.push_broom.name",
+            "DescriptionKey": "items.tools.push_broom.desc",
+            "EnName": "Push Broom",
+            "EnDescription": "A wide broom. Held in both hands, it sweeps what lies ahead of you along."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Tools/Custodial/SpaceCleaner.asset",
+            "NameKey": "items.tools.space_cleaner.name",
+            "DescriptionKey": "items.tools.space_cleaner.desc",
+            "EnName": "Space Cleaner",
+            "EnDescription": "BLAM!-brand non-foaming space cleaner!"
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Tools/Custodial/TrashBag.asset",
+            "NameKey": "items.tools.trash_bag.name",
+            "DescriptionKey": "items.tools.trash_bag.desc",
+            "EnName": "Trash Bag",
+            "EnDescription": "It's the heavy-duty black polymer kind. Time to take out the trash!"
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Tools/Custodial/WetFloorSign.asset",
+            "NameKey": "items.tools.wet_floor_sign.name",
+            "DescriptionKey": "items.tools.wet_floor_sign.desc",
+            "EnName": "Wet Floor Sign",
+            "EnDescription": "A folding yellow sign. Caution: wet floor."
+        },
+        {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Tools/Engineering/Crowbar.asset",
             "NameKey": "items.tools.engineering.crowbar.name",
             "DescriptionKey": "items.tools.engineering.crowbar.desc",
             "EnName": "Crowbar",
             "EnDescription": "Prys stuff open."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Tools/Engineering/GeigerCounter.asset",
+            "NameKey": "items.tools.geiger_counter.name",
+            "DescriptionKey": "items.tools.geiger_counter.desc",
+            "EnName": "Geiger Counter",
+            "EnDescription": "A handheld device used for detecting and measuring radiation pulses."
         },
         {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Tools/Engineering/Multitool.asset",
@@ -1058,6 +2745,13 @@
             "DescriptionKey": "items.tools.engineering.screwdriver.desc",
             "EnName": "Screwdriver.",
             "EnDescription": "Drives those screws."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Tools/Engineering/TRayScanner.asset",
+            "NameKey": "items.tools.t_ray_scanner.name",
+            "DescriptionKey": "items.tools.t_ray_scanner.desc",
+            "EnName": "T-ray Scanner",
+            "EnDescription": "A terahertz-ray emitter and scanner used to detect underfloor objects such as cables and pipes."
         },
         {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Tools/Engineering/Welder.asset",
@@ -1081,6 +2775,13 @@
             "EnDescription": "Used to get leverage when torquing nuts."
         },
         {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Tools/Generic/FireExtinguisher.asset",
+            "NameKey": "items.tools.fire_extinguisher.name",
+            "DescriptionKey": "items.tools.fire_extinguisher.desc",
+            "EnName": "Fire Extinguisher",
+            "EnDescription": "A steel bottle of water under pressure. Take the safety off, aim at the fire and squeeze. Any water tank refills it."
+        },
+        {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Tools/Generic/Flashlight.asset",
             "NameKey": "items.tools.flashlight.name",
             "DescriptionKey": "items.tools.flashlight.desc",
@@ -1088,11 +2789,95 @@
             "EnDescription": "Points a light."
         },
         {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Tools/Generic/Pinpointer.asset",
+            "NameKey": "items.tools.pinpointer.name",
+            "DescriptionKey": "items.tools.pinpointer.desc",
+            "EnName": "Pinpointer",
+            "EnDescription": "A handheld tracking device. Turn it on and hold it to see which way the target is and how close. It is tracking: the nuclear authentication disk."
+        },
+        {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Tools/Kitchen/KitchenKnife.asset",
             "NameKey": "items.tools.kitchen.kitchen_knife.name",
             "DescriptionKey": "items.tools.kitchen.kitchen_knife.desc",
             "EnName": "Kitchen Knife",
             "EnDescription": "This knife is a kitchen knife. Do NOT use it for non-kitchen stuff!"
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Tools/Logistics/BoxCutter.asset",
+            "NameKey": "items.tools.box_cutter.name",
+            "DescriptionKey": "items.tools.box_cutter.desc",
+            "EnName": "Box Cutter",
+            "EnDescription": "A tool for cutting boxes, or throats."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Tools/Logistics/CardboardTube.asset",
+            "NameKey": "items.tools.cardboard_tube.name",
+            "DescriptionKey": "items.tools.cardboard_tube.desc",
+            "EnName": "Cardboard Tube",
+            "EnDescription": "A tube... of cardboard."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Tools/Logistics/DestinationTagger.asset",
+            "NameKey": "items.tools.destination_tagger.name",
+            "DescriptionKey": "items.tools.destination_tagger.desc",
+            "EnName": "Destination Tagger",
+            "EnDescription": "Used to set the destination of properly wrapped packages."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Tools/Logistics/DisposalConstruct.asset",
+            "NameKey": "items.tools.disposal_construct.name",
+            "DescriptionKey": "items.tools.disposal_construct.desc",
+            "EnName": "Disposal Pipe Segment",
+            "EnDescription": "A huge pipe segment used for constructing disposal systems."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Tools/Logistics/PackageWrapper.asset",
+            "NameKey": "items.tools.package_wrapper.name",
+            "DescriptionKey": "items.tools.package_wrapper.desc",
+            "EnName": "Package Wrapper",
+            "EnDescription": "You can use this to wrap items in."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Tools/Logistics/Parcel.asset",
+            "NameKey": "items.tools.parcel.name",
+            "DescriptionKey": "items.tools.parcel.desc",
+            "EnName": "Parcel",
+            "EnDescription": "A brown paper delivery parcel."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Tools/Logistics/ParcelBulky.asset",
+            "NameKey": "items.tools.parcel.name",
+            "DescriptionKey": "items.tools.parcel.desc",
+            "EnName": "Parcel",
+            "EnDescription": "A brown paper delivery parcel."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Tools/Logistics/ParcelHuge.asset",
+            "NameKey": "items.tools.parcel.name",
+            "DescriptionKey": "items.tools.parcel.desc",
+            "EnName": "Parcel",
+            "EnDescription": "A brown paper delivery parcel."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Tools/Logistics/ParcelSmall.asset",
+            "NameKey": "items.tools.parcel.name",
+            "DescriptionKey": "items.tools.parcel.desc",
+            "EnName": "Parcel",
+            "EnDescription": "A brown paper delivery parcel."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Tools/Logistics/RapidPipeDispenser.asset",
+            "NameKey": "items.tools.rapid_pipe_dispenser.name",
+            "DescriptionKey": "items.tools.rapid_pipe_dispenser.desc",
+            "EnName": "Rapid Pipe Dispenser",
+            "EnDescription": "A device used to rapidly pipe things."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Tools/Medical/Dropper.asset",
+            "NameKey": "items.medical.dropper.name",
+            "DescriptionKey": "items.medical.dropper.desc",
+            "EnName": "Dropper",
+            "EnDescription": "A glass dropper, marked up to 5 mL."
         },
         {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Tools/Medical/HealthScanner.asset",
@@ -1109,6 +2894,27 @@
             "EnDescription": "A portable defibrillator. Use it on the chest of a patient whose heart has stopped, before the brain dies. Shocking a beating heart burns it."
         },
         {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Tools/Medical/Syringe.asset",
+            "NameKey": "items.medical.syringe.name",
+            "DescriptionKey": "items.medical.syringe.desc",
+            "EnName": "Syringe",
+            "EnDescription": "A syringe, marked up to 15 mL."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Tools/Science/ProximitySensor.asset",
+            "NameKey": "items.tools.proximity_sensor.name",
+            "DescriptionKey": "items.tools.proximity_sensor.desc",
+            "EnName": "proximity sensor",
+            "EnDescription": "Used for scanning and alerting when someone enters a certain proximity."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Tools/Science/RapidPartExchangeDevice.asset",
+            "NameKey": "items.tools.rped.name",
+            "DescriptionKey": "items.tools.rped.desc",
+            "EnName": "Rapid part exchange device",
+            "EnDescription": "A mechanical module that stores, sorts and fits standard machine parts. Use it on a machine with its panel open to swap in better parts."
+        },
+        {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Weapons/C20R.asset",
             "NameKey": "items.weapons.c20r.name",
             "DescriptionKey": "items.weapons.c20r.desc",
@@ -1121,6 +2927,13 @@
             "DescriptionKey": "items.weapons.c4.desc",
             "EnName": "C4",
             "EnDescription": "A timed demolition charge. Place it and arm from the interaction menu, or use it on a wall or door to attach and arm. Its red display counts down fifteen seconds; an audible countdown runs throughout and speeds up at the end. Wirecutters take three seconds to defuse it; stay in reach."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Weapons/DoubleBarrelShotgun.asset",
+            "NameKey": "items.weapons.doublebarrelshotgun.name",
+            "DescriptionKey": "items.weapons.doublebarrelshotgun.desc",
+            "EnName": "Double-barreled shotgun",
+            "EnDescription": "A true classic, here as a debug weapon: a shell in each barrel, one per trigger pull. Use it to break it open, again to load a shell from your other hand, and again to shut it."
         },
         {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Weapons/Flamethrower.asset",
@@ -1144,11 +2957,39 @@
             "EnDescription": "A focused laser rifle. Delivers burn damage. Use to replenish its charge."
         },
         {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Weapons/MakeshiftSpear.asset",
+            "NameKey": "items.weapons.makeshift_spear.name",
+            "DescriptionKey": "items.weapons.makeshift_spear.desc",
+            "EnName": "Makeshift spear",
+            "EnDescription": "A jagged glass shard lashed to a steel rod. Crude, but sharp."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Weapons/OperativeUplink.asset",
+            "NameKey": "items.weapons.operativeuplink.name",
+            "DescriptionKey": "items.weapons.operativeuplink.desc",
+            "EnName": "Syndicate uplink",
+            "EnDescription": "An encrypted Syndicate telecrystal uplink. Use it in hand to spend its telecrystals: what you buy appears in your free hand, or at your feet if both are full. The balance is this device's own, and anyone holding it can spend it."
+        },
+        {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Weapons/SecurityPistol.asset",
             "NameKey": "items.weapons.securitypistol.name",
             "DescriptionKey": "items.weapons.securitypistol.desc",
             "EnName": "Security Pistol",
             "EnDescription": "The standard Security sidearm. One-handed, with a ten-round magazine. Use to reload."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Weapons/ShotgunShell.asset",
+            "NameKey": "items.weapons.shotgunshell.name",
+            "DescriptionKey": "items.weapons.shotgunshell.desc",
+            "EnName": "Shotgun shell",
+            "EnDescription": "A buckshot shell for the debug double-barreled shotgun. Use it on the gun while it is broken open, or hold it in your other hand and use the gun."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Weapons/ShotgunShellSpent.asset",
+            "NameKey": "items.weapons.shotgunshellspent.name",
+            "DescriptionKey": "items.weapons.shotgunshellspent.desc",
+            "EnName": "Spent shotgun shell",
+            "EnDescription": "An empty shotgun shell, still warm. It smells of powder."
         },
         {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Weapons/Stechkin.asset",
@@ -1207,6 +3048,20 @@
             "EnDescription": "A plain station airlock with no department markings."
         },
         {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/Doors/AirlockDouble.asset",
+            "NameKey": "structures.doors.airlock_double.name",
+            "DescriptionKey": "structures.doors.airlock_double.desc",
+            "EnName": "Double Airlock",
+            "EnDescription": "A plain double-width station airlock with no department markings."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/Doors/AirlockDoubleGlass.asset",
+            "NameKey": "structures.doors.airlock_double_glass.name",
+            "DescriptionKey": "structures.doors.airlock_double_glass.desc",
+            "EnName": "Glass Double Airlock",
+            "EnDescription": "A plain double-width station airlock with no department markings. Its windows let you see through."
+        },
+        {
             "AssetPath": "Assets/Content/Data/Examine/String/Structures/Doors/AirlockGlass.asset",
             "NameKey": "structures.doors.airlock_glass.name",
             "DescriptionKey": "structures.doors.airlock_glass.desc",
@@ -1228,6 +3083,20 @@
             "EnDescription": "A station airlock for atmospheric technicians."
         },
         {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/Doors/AtmosphericsAirlockDouble.asset",
+            "NameKey": "structures.doors.atmospherics_airlock_double.name",
+            "DescriptionKey": "structures.doors.atmospherics_airlock_double.desc",
+            "EnName": "Atmospherics Double Airlock",
+            "EnDescription": "A double-width station airlock for atmospheric technicians."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/Doors/AtmosphericsAirlockDoubleGlass.asset",
+            "NameKey": "structures.doors.atmospherics_airlock_double_glass.name",
+            "DescriptionKey": "structures.doors.atmospherics_airlock_double_glass.desc",
+            "EnName": "Atmospherics Glass Double Airlock",
+            "EnDescription": "A double-width station airlock for atmospheric technicians. Its windows let you see through."
+        },
+        {
             "AssetPath": "Assets/Content/Data/Examine/String/Structures/Doors/AtmosphericsAirlockGlass.asset",
             "NameKey": "structures.doors.atmospherics_airlock_glass.name",
             "DescriptionKey": "structures.doors.atmospherics_airlock_glass.desc",
@@ -1240,6 +3109,20 @@
             "DescriptionKey": "structures.doors.chemistry_airlock.desc",
             "EnName": "Chemistry Airlock",
             "EnDescription": "A station airlock for chemists."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/Doors/ChemistryAirlockDouble.asset",
+            "NameKey": "structures.doors.chemistry_airlock_double.name",
+            "DescriptionKey": "structures.doors.chemistry_airlock_double.desc",
+            "EnName": "Chemistry Double Airlock",
+            "EnDescription": "A double-width station airlock for chemists."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/Doors/ChemistryAirlockDoubleGlass.asset",
+            "NameKey": "structures.doors.chemistry_airlock_double_glass.name",
+            "DescriptionKey": "structures.doors.chemistry_airlock_double_glass.desc",
+            "EnName": "Chemistry Glass Double Airlock",
+            "EnDescription": "A double-width station airlock for chemists. Its windows let you see through."
         },
         {
             "AssetPath": "Assets/Content/Data/Examine/String/Structures/Doors/ChemistryAirlockGlass.asset",
@@ -1256,6 +3139,20 @@
             "EnDescription": "A common airlock for all."
         },
         {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/Doors/CivillianAirlockDouble.asset",
+            "NameKey": "structures.doors.civillian_airlock_double.name",
+            "DescriptionKey": "structures.doors.civillian_airlock_double.desc",
+            "EnName": "Civilian Double Airlock",
+            "EnDescription": "A public double-width station airlock, open to all crew."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/Doors/CivillianAirlockDoubleGlass.asset",
+            "NameKey": "structures.doors.civillian_airlock_double_glass.name",
+            "DescriptionKey": "structures.doors.civillian_airlock_double_glass.desc",
+            "EnName": "Civilian Glass Double Airlock",
+            "EnDescription": "A public double-width station airlock, open to all crew. Its windows let you see through."
+        },
+        {
             "AssetPath": "Assets/Content/Data/Examine/String/Structures/Doors/CivillianAirlockGlass.asset",
             "NameKey": "structures.doors.civillian_airlock_glass.name",
             "DescriptionKey": "structures.doors.civillian_airlock_glass.desc",
@@ -1268,6 +3165,20 @@
             "DescriptionKey": "structures.doors.command_airlock.desc",
             "EnName": "Command Airlock",
             "EnDescription": "A station airlock for command staff."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/Doors/CommandAirlockDouble.asset",
+            "NameKey": "structures.doors.command_airlock_double.name",
+            "DescriptionKey": "structures.doors.command_airlock_double.desc",
+            "EnName": "Command Double Airlock",
+            "EnDescription": "A double-width station airlock for command staff."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/Doors/CommandAirlockDoubleGlass.asset",
+            "NameKey": "structures.doors.command_airlock_double_glass.name",
+            "DescriptionKey": "structures.doors.command_airlock_double_glass.desc",
+            "EnName": "Command Glass Double Airlock",
+            "EnDescription": "A double-width station airlock for command staff. Its windows let you see through."
         },
         {
             "AssetPath": "Assets/Content/Data/Examine/String/Structures/Doors/CommandAirlockGlass.asset",
@@ -1284,6 +3195,20 @@
             "EnDescription": "A station airlock for engineering staff."
         },
         {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/Doors/EngineeringAirlockDouble.asset",
+            "NameKey": "structures.doors.engineering_airlock_double.name",
+            "DescriptionKey": "structures.doors.engineering_airlock_double.desc",
+            "EnName": "Engineering Double Airlock",
+            "EnDescription": "A double-width station airlock for engineering staff."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/Doors/EngineeringAirlockDoubleGlass.asset",
+            "NameKey": "structures.doors.engineering_airlock_double_glass.name",
+            "DescriptionKey": "structures.doors.engineering_airlock_double_glass.desc",
+            "EnName": "Engineering Glass Double Airlock",
+            "EnDescription": "A double-width station airlock for engineering staff. Its windows let you see through."
+        },
+        {
             "AssetPath": "Assets/Content/Data/Examine/String/Structures/Doors/EngineeringAirlockGlass.asset",
             "NameKey": "structures.doors.engineering_airlock_glass.name",
             "DescriptionKey": "structures.doors.engineering_airlock_glass.desc",
@@ -1298,11 +3223,39 @@
             "EnDescription": "A heavy airlock that seals the station off from space. It opens only when someone works it by hand, sinking into the floor, and shuts again on its own once the doorway is clear."
         },
         {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/Doors/Firelock.asset",
+            "NameKey": "structures.doors.firelock.name",
+            "DescriptionKey": "structures.doors.firelock.desc",
+            "EnName": "Firelock",
+            "EnDescription": "An emergency shutter that rises out of the floor when the air beside it turns dangerous, and holds it there."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/Doors/FirelockGlass.asset",
+            "NameKey": "structures.doors.firelock_glass.name",
+            "DescriptionKey": "structures.doors.firelock_glass.desc",
+            "EnName": "Glass Firelock",
+            "EnDescription": "An emergency shutter with a window. It rises out of the floor when the air beside it turns dangerous, and holds it there."
+        },
+        {
             "AssetPath": "Assets/Content/Data/Examine/String/Structures/Doors/GeneticsAirlock.asset",
             "NameKey": "structures.doors.genetics_airlock.name",
             "DescriptionKey": "structures.doors.genetics_airlock.desc",
             "EnName": "Genetics Airlock",
             "EnDescription": "A station airlock for geneticists."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/Doors/GeneticsAirlockDouble.asset",
+            "NameKey": "structures.doors.genetics_airlock_double.name",
+            "DescriptionKey": "structures.doors.genetics_airlock_double.desc",
+            "EnName": "Genetics Double Airlock",
+            "EnDescription": "A double-width station airlock for geneticists."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/Doors/GeneticsAirlockDoubleGlass.asset",
+            "NameKey": "structures.doors.genetics_airlock_double_glass.name",
+            "DescriptionKey": "structures.doors.genetics_airlock_double_glass.desc",
+            "EnName": "Genetics Glass Double Airlock",
+            "EnDescription": "A double-width station airlock for geneticists. Its windows let you see through."
         },
         {
             "AssetPath": "Assets/Content/Data/Examine/String/Structures/Doors/GeneticsAirlockGlass.asset",
@@ -1319,6 +3272,20 @@
             "EnDescription": "A station airlock for maintenance access."
         },
         {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/Doors/MaintenanceAirlockDouble.asset",
+            "NameKey": "structures.doors.maintenance_airlock_double.name",
+            "DescriptionKey": "structures.doors.maintenance_airlock_double.desc",
+            "EnName": "Maintenance Double Airlock",
+            "EnDescription": "A double-width station airlock for maintenance access."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/Doors/MaintenanceAirlockDoubleGlass.asset",
+            "NameKey": "structures.doors.maintenance_airlock_double_glass.name",
+            "DescriptionKey": "structures.doors.maintenance_airlock_double_glass.desc",
+            "EnName": "Maintenance Glass Double Airlock",
+            "EnDescription": "A double-width station airlock for maintenance access. Its windows let you see through."
+        },
+        {
             "AssetPath": "Assets/Content/Data/Examine/String/Structures/Doors/MaintenanceAirlockGlass.asset",
             "NameKey": "structures.doors.maintenance_airlock_glass.name",
             "DescriptionKey": "structures.doors.maintenance_airlock_glass.desc",
@@ -1331,6 +3298,20 @@
             "DescriptionKey": "structures.doors.medical_airlock.desc",
             "EnName": "Medical Airlock",
             "EnDescription": "A station airlock for medical staff."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/Doors/MedicalAirlockDouble.asset",
+            "NameKey": "structures.doors.medical_airlock_double.name",
+            "DescriptionKey": "structures.doors.medical_airlock_double.desc",
+            "EnName": "Medical Double Airlock",
+            "EnDescription": "A double-width station airlock for medical staff."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/Doors/MedicalAirlockDoubleGlass.asset",
+            "NameKey": "structures.doors.medical_airlock_double_glass.name",
+            "DescriptionKey": "structures.doors.medical_airlock_double_glass.desc",
+            "EnName": "Medical Glass Double Airlock",
+            "EnDescription": "A double-width station airlock for medical staff. Its windows let you see through."
         },
         {
             "AssetPath": "Assets/Content/Data/Examine/String/Structures/Doors/MedicalAirlockGlass.asset",
@@ -1347,11 +3328,39 @@
             "EnDescription": "A station airlock for science staff."
         },
         {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/Doors/ScienceAirlockDouble.asset",
+            "NameKey": "structures.doors.science_airlock_double.name",
+            "DescriptionKey": "structures.doors.science_airlock_double.desc",
+            "EnName": "Science Double Airlock",
+            "EnDescription": "A double-width station airlock for science staff."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/Doors/ScienceAirlockDoubleGlass.asset",
+            "NameKey": "structures.doors.science_airlock_double_glass.name",
+            "DescriptionKey": "structures.doors.science_airlock_double_glass.desc",
+            "EnName": "Science Glass Double Airlock",
+            "EnDescription": "A double-width station airlock for science staff. Its windows let you see through."
+        },
+        {
             "AssetPath": "Assets/Content/Data/Examine/String/Structures/Doors/ScienceAirlockGlass.asset",
             "NameKey": "structures.doors.science_airlock_glass.name",
             "DescriptionKey": "structures.doors.science_airlock_glass.desc",
             "EnName": "Science Glass Airlock",
             "EnDescription": "A station airlock for science staff. Its window lets you see through."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/Doors/SecureAirlock.asset",
+            "NameKey": "structures.doors.secure_airlock.name",
+            "DescriptionKey": "structures.doors.secure_airlock.desc",
+            "EnName": "secure airlock",
+            "EnDescription": "A heavy airtight hatch. Its four leaves fold back into the frame."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/Doors/SecureMaintenanceAirlock.asset",
+            "NameKey": "structures.doors.secure_maintenance_airlock.name",
+            "DescriptionKey": "structures.doors.secure_maintenance_airlock.desc",
+            "EnName": "secure maintenance airlock",
+            "EnDescription": "A heavy airtight hatch into maintenance. Its four leaves fold back into the frame."
         },
         {
             "AssetPath": "Assets/Content/Data/Examine/String/Structures/Doors/SecurityAirlock.asset",
@@ -1361,6 +3370,20 @@
             "EnDescription": "A security access airlock."
         },
         {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/Doors/SecurityAirlockDouble.asset",
+            "NameKey": "structures.doors.security_airlock_double.name",
+            "DescriptionKey": "structures.doors.security_airlock_double.desc",
+            "EnName": "Security Double Airlock",
+            "EnDescription": "A double-width station airlock for security staff."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/Doors/SecurityAirlockDoubleGlass.asset",
+            "NameKey": "structures.doors.security_airlock_double_glass.name",
+            "DescriptionKey": "structures.doors.security_airlock_double_glass.desc",
+            "EnName": "Security Glass Double Airlock",
+            "EnDescription": "A double-width station airlock for security staff. Its windows let you see through."
+        },
+        {
             "AssetPath": "Assets/Content/Data/Examine/String/Structures/Doors/SecurityAirlockGlass.asset",
             "NameKey": "structures.doors.security_airlock_glass.name",
             "DescriptionKey": "structures.doors.security_airlock_glass.desc",
@@ -1368,11 +3391,32 @@
             "EnDescription": "A station airlock for security staff. Its window lets you see through."
         },
         {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/Doors/ShuttleAirlock.asset",
+            "NameKey": "structures.doors.shuttle_airlock.name",
+            "DescriptionKey": "structures.doors.shuttle_airlock.desc",
+            "EnName": "Shuttle Airlock",
+            "EnDescription": "A heavy airlock in a shuttle's hull. Check what's on the other side before you open it."
+        },
+        {
             "AssetPath": "Assets/Content/Data/Examine/String/Structures/Doors/SupplyAirlock.asset",
             "NameKey": "structures.doors.supply_airlock.name",
             "DescriptionKey": "structures.doors.supply_airlock.desc",
             "EnName": "Supply Airlock",
             "EnDescription": "A station airlock for cargo staff."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/Doors/SupplyAirlockDouble.asset",
+            "NameKey": "structures.doors.supply_airlock_double.name",
+            "DescriptionKey": "structures.doors.supply_airlock_double.desc",
+            "EnName": "Supply Double Airlock",
+            "EnDescription": "A double-width station airlock for cargo staff."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/Doors/SupplyAirlockDoubleGlass.asset",
+            "NameKey": "structures.doors.supply_airlock_double_glass.name",
+            "DescriptionKey": "structures.doors.supply_airlock_double_glass.desc",
+            "EnName": "Supply Glass Double Airlock",
+            "EnDescription": "A double-width station airlock for cargo staff. Its windows let you see through."
         },
         {
             "AssetPath": "Assets/Content/Data/Examine/String/Structures/Doors/SupplyAirlockGlass.asset",
@@ -1389,6 +3433,20 @@
             "EnDescription": "A station airlock for surgeons."
         },
         {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/Doors/SurgeryAirlockDouble.asset",
+            "NameKey": "structures.doors.surgery_airlock_double.name",
+            "DescriptionKey": "structures.doors.surgery_airlock_double.desc",
+            "EnName": "Surgery Double Airlock",
+            "EnDescription": "A double-width station airlock for surgeons."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/Doors/SurgeryAirlockDoubleGlass.asset",
+            "NameKey": "structures.doors.surgery_airlock_double_glass.name",
+            "DescriptionKey": "structures.doors.surgery_airlock_double_glass.desc",
+            "EnName": "Surgery Glass Double Airlock",
+            "EnDescription": "A double-width station airlock for surgeons. Its windows let you see through."
+        },
+        {
             "AssetPath": "Assets/Content/Data/Examine/String/Structures/Doors/SurgeryAirlockGlass.asset",
             "NameKey": "structures.doors.surgery_airlock_glass.name",
             "DescriptionKey": "structures.doors.surgery_airlock_glass.desc",
@@ -1401,6 +3459,20 @@
             "DescriptionKey": "structures.doors.virology_airlock.desc",
             "EnName": "Virology Airlock",
             "EnDescription": "A station airlock for virologists."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/Doors/VirologyAirlockDouble.asset",
+            "NameKey": "structures.doors.virology_airlock_double.name",
+            "DescriptionKey": "structures.doors.virology_airlock_double.desc",
+            "EnName": "Virology Double Airlock",
+            "EnDescription": "A double-width station airlock for virologists."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/Doors/VirologyAirlockDoubleGlass.asset",
+            "NameKey": "structures.doors.virology_airlock_double_glass.name",
+            "DescriptionKey": "structures.doors.virology_airlock_double_glass.desc",
+            "EnName": "Virology Glass Double Airlock",
+            "EnDescription": "A double-width station airlock for virologists. Its windows let you see through."
         },
         {
             "AssetPath": "Assets/Content/Data/Examine/String/Structures/Doors/VirologyAirlockGlass.asset",
@@ -1515,6 +3587,62 @@
             "EnDescription": "Heavy reinforced floor plating."
         },
         {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/Floors/Tiles/TileShuttleBlack.asset",
+            "NameKey": "structures.floors.tiles.tile_shuttle_black.name",
+            "DescriptionKey": "structures.floors.tiles.tile_shuttle_black.desc",
+            "EnName": "Black Shuttle Floor",
+            "EnDescription": "Ridged black panels, locked together to stay put in flight."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/Floors/Tiles/TileShuttleBlue.asset",
+            "NameKey": "structures.floors.tiles.tile_shuttle_blue.name",
+            "DescriptionKey": "structures.floors.tiles.tile_shuttle_blue.desc",
+            "EnName": "Blue Shuttle Floor",
+            "EnDescription": "Ridged blue panels, locked together to stay put in flight."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/Floors/Tiles/TileShuttleGrey.asset",
+            "NameKey": "structures.floors.tiles.tile_shuttle_grey.name",
+            "DescriptionKey": "structures.floors.tiles.tile_shuttle_grey.desc",
+            "EnName": "Grey Shuttle Floor",
+            "EnDescription": "Ridged grey panels, locked together to stay put in flight."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/Floors/Tiles/TileShuttleGreyDark.asset",
+            "NameKey": "structures.floors.tiles.tile_shuttle_grey_dark.name",
+            "DescriptionKey": "structures.floors.tiles.tile_shuttle_grey_dark.desc",
+            "EnName": "Dark Shuttle Floor",
+            "EnDescription": "Ridged dark panels, locked together to stay put in flight."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/Floors/Tiles/TileShuttleOrange.asset",
+            "NameKey": "structures.floors.tiles.tile_shuttle_orange.name",
+            "DescriptionKey": "structures.floors.tiles.tile_shuttle_orange.desc",
+            "EnName": "Orange Shuttle Floor",
+            "EnDescription": "Ridged orange panels, locked together to stay put in flight."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/Floors/Tiles/TileShuttlePurple.asset",
+            "NameKey": "structures.floors.tiles.tile_shuttle_purple.name",
+            "DescriptionKey": "structures.floors.tiles.tile_shuttle_purple.desc",
+            "EnName": "Purple Shuttle Floor",
+            "EnDescription": "Ridged purple panels, locked together to stay put in flight."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/Floors/Tiles/TileShuttleRed.asset",
+            "NameKey": "structures.floors.tiles.tile_shuttle_red.name",
+            "DescriptionKey": "structures.floors.tiles.tile_shuttle_red.desc",
+            "EnName": "Red Shuttle Floor",
+            "EnDescription": "Ridged red panels, locked together to stay put in flight."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/Floors/Tiles/TileShuttleWhite.asset",
+            "NameKey": "structures.floors.tiles.tile_shuttle_white.name",
+            "DescriptionKey": "structures.floors.tiles.tile_shuttle_white.desc",
+            "EnName": "White Shuttle Floor",
+            "EnDescription": "Ridged white panels, locked together to stay put in flight."
+        },
+        {
             "AssetPath": "Assets/Content/Data/Examine/String/Structures/Floors/Tiles/TileWhite.asset",
             "NameKey": "structures.floors.tiles.tile_white.name",
             "DescriptionKey": "structures.floors.tiles.tile_white.desc",
@@ -1527,6 +3655,13 @@
             "DescriptionKey": "structures.floors.tiles.tile_wood.desc",
             "EnName": "Wood Floor Tile",
             "EnDescription": "Planks of wood combined into a floor tile."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/Pipes/AtmosConnectorPort.asset",
+            "NameKey": "structures.pipes.connector_port.name",
+            "DescriptionKey": "structures.pipes.connector_port.desc",
+            "EnName": "Connector Port",
+            "EnDescription": "For connecting portables devices related to atmospherics control. Wrench a canister on it."
         },
         {
             "AssetPath": "Assets/Content/Data/Examine/String/Structures/Pipes/AtmosFilterL.asset",
@@ -1555,6 +3690,20 @@
             "DescriptionKey": "structures.pipes.atmos_filter.desc",
             "EnName": "Gas Filter",
             "EnDescription": "Sends the gases it's set to out of its side port. Everything else carries straight on."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/Pipes/AtmosFreezer.asset",
+            "NameKey": "structures.pipes.freezer.name",
+            "DescriptionKey": "structures.pipes.freezer.desc",
+            "EnName": "Freezer",
+            "EnDescription": "Cools the gas in the pipe it ends. Set it on and it pulls its line toward its target, as low as 73 K."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/Pipes/AtmosHeater.asset",
+            "NameKey": "structures.pipes.heater.name",
+            "DescriptionKey": "structures.pipes.heater.desc",
+            "EnName": "Heater",
+            "EnDescription": "Heats the gas in the pipe it ends. Set it on and it pulls its line toward its target, as high as 573 K."
         },
         {
             "AssetPath": "Assets/Content/Data/Examine/String/Structures/Pipes/AtmosInjector.asset",
@@ -1597,6 +3746,20 @@
             "DescriptionKey": "structures.pipes.atmos_mixer.desc",
             "EnName": "Gas Mixer",
             "EnDescription": "Combines two lines at a set ratio, up to a target pressure. Stops if a line it needs runs dry."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/Pipes/AtmosPipesHeatExchange.asset",
+            "NameKey": "structures.pipes.heat_exchange.name",
+            "DescriptionKey": "structures.pipes.heat_exchange.desc",
+            "EnName": "Heat Exchange Pipe",
+            "EnDescription": "A pipe that trades its gas's heat with the room it runs through, or with space."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/Pipes/AtmosPipesHeatExchangeJunction.asset",
+            "NameKey": "structures.pipes.heat_exchange_junction.name",
+            "DescriptionKey": "structures.pipes.heat_exchange_junction.desc",
+            "EnName": "Heat Exchange Junction",
+            "EnDescription": "Joins a heat-exchange run to an insulated pipe: the flat end takes the heat-exchange pipe."
         },
         {
             "AssetPath": "Assets/Content/Data/Examine/String/Structures/Pipes/AtmosPipesMixed.asset",
@@ -1652,7 +3815,7 @@
             "NameKey": "structures.pipes.disposal_pipe.name",
             "DescriptionKey": "structures.pipes.disposal_pipes.desc",
             "EnName": "Disposal Pipe",
-            "EnDescription": "A disposal pipe."
+            "EnDescription": "An underfloor disposal pipe."
         },
         {
             "AssetPath": "Assets/Content/Data/Examine/String/Structures/WallMounts/APC.asset",
@@ -1669,11 +3832,32 @@
             "EnDescription": "Ensures a safe atmosphere in the area."
         },
         {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/WallMounts/EmergencyBeacon.asset",
+            "NameKey": "structures.wall_mounts.emergency_beacon.name",
+            "DescriptionKey": "structures.wall_mounts.emergency_beacon.desc",
+            "EnName": "Emergency Beacon",
+            "EnDescription": "A rotating red light. It turns while something in the room could kill you."
+        },
+        {
             "AssetPath": "Assets/Content/Data/Examine/String/Structures/WallMounts/FireAlarm.asset",
             "NameKey": "structures.wall_mounts.fire_alarm.name",
             "DescriptionKey": "structures.wall_mounts.fire_alarm.desc",
             "EnName": "Fire Alarm",
             "EnDescription": "Warns of and helps prevent the spread of fires."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/WallMounts/FireExtinguisherCabinet.asset",
+            "NameKey": "structures.wall_mounts.fire_extinguisher_cabinet.name",
+            "DescriptionKey": "structures.wall_mounts.fire_extinguisher_cabinet.desc",
+            "EnName": "Fire Extinguisher Cabinet",
+            "EnDescription": "A glass-fronted cabinet with room for one fire extinguisher."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/WallMounts/GasSensor.asset",
+            "NameKey": "structures.wall_mounts.gas_sensor.name",
+            "DescriptionKey": "structures.wall_mounts.gas_sensor.desc",
+            "EnName": "Gas Sensor",
+            "EnDescription": "It reads the air in front of it for the air alarm of the same room, wherever that alarm hangs."
         },
         {
             "AssetPath": "Assets/Content/Data/Examine/String/Structures/WallMounts/LightSwitch.asset",
@@ -1711,18 +3895,452 @@
             "EnDescription": "It's broken, that can't be good luck.."
         },
         {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/WallMounts/Posters/Poster12Gauge.asset",
+            "NameKey": "structures.wall_mounts.posters.poster_12_gauge.name",
+            "DescriptionKey": "structures.wall_mounts.posters.poster_12_gauge.desc",
+            "EnName": "12Gauge Poster",
+            "EnDescription": "A printed wall poster."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/WallMounts/Posters/PosterAI.asset",
+            "NameKey": "structures.wall_mounts.posters.poster_ai.name",
+            "DescriptionKey": "structures.wall_mounts.posters.poster_ai.desc",
+            "EnName": "AI Poster",
+            "EnDescription": "A printed wall poster."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/WallMounts/Posters/PosterArf.asset",
+            "NameKey": "structures.wall_mounts.posters.poster_arf.name",
+            "DescriptionKey": "structures.wall_mounts.posters.poster_arf.desc",
+            "EnName": "Arf Poster",
+            "EnDescription": "A printed wall poster."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/WallMounts/Posters/PosterBless.asset",
+            "NameKey": "structures.wall_mounts.posters.poster_bless.name",
+            "DescriptionKey": "structures.wall_mounts.posters.poster_bless.desc",
+            "EnName": "Bless Poster",
+            "EnDescription": "A printed wall poster."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/WallMounts/Posters/PosterBuild.asset",
+            "NameKey": "structures.wall_mounts.posters.poster_build.name",
+            "DescriptionKey": "structures.wall_mounts.posters.poster_build.desc",
+            "EnName": "Build Poster",
+            "EnDescription": "A printed wall poster."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/WallMounts/Posters/PosterCC64K.asset",
+            "NameKey": "structures.wall_mounts.posters.poster_cc64_k.name",
+            "DescriptionKey": "structures.wall_mounts.posters.poster_cc64_k.desc",
+            "EnName": "CC64K Poster",
+            "EnDescription": "A printed wall poster."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/WallMounts/Posters/PosterChemicals.asset",
+            "NameKey": "structures.wall_mounts.posters.poster_chemicals.name",
+            "DescriptionKey": "structures.wall_mounts.posters.poster_chemicals.desc",
+            "EnName": "Chemicals Poster",
+            "EnDescription": "A printed wall poster."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/WallMounts/Posters/PosterClean.asset",
+            "NameKey": "structures.wall_mounts.posters.poster_clean.name",
+            "DescriptionKey": "structures.wall_mounts.posters.poster_clean.desc",
+            "EnName": "Clean Poster",
+            "EnDescription": "A printed wall poster."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/WallMounts/Posters/PosterCohiba.asset",
+            "NameKey": "structures.wall_mounts.posters.poster_cohiba.name",
+            "DescriptionKey": "structures.wall_mounts.posters.poster_cohiba.desc",
+            "EnName": "Cohiba Poster",
+            "EnDescription": "A printed wall poster."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/WallMounts/Posters/PosterCola.asset",
+            "NameKey": "structures.wall_mounts.posters.poster_cola.name",
+            "DescriptionKey": "structures.wall_mounts.posters.poster_cola.desc",
+            "EnName": "Cola Poster",
+            "EnDescription": "A printed wall poster."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/WallMounts/Posters/PosterColaNitro.asset",
+            "NameKey": "structures.wall_mounts.posters.poster_cola_nitro.name",
+            "DescriptionKey": "structures.wall_mounts.posters.poster_cola_nitro.desc",
+            "EnName": "Cola Nitro Poster",
+            "EnDescription": "A printed wall poster."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/WallMounts/Posters/PosterColoroid1.asset",
+            "NameKey": "structures.wall_mounts.posters.poster_coloroid_1.name",
+            "DescriptionKey": "structures.wall_mounts.posters.poster_coloroid_1.desc",
+            "EnName": "Coloroid1 Poster",
+            "EnDescription": "A printed wall poster."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/WallMounts/Posters/PosterColoroid2.asset",
+            "NameKey": "structures.wall_mounts.posters.poster_coloroid_2.name",
+            "DescriptionKey": "structures.wall_mounts.posters.poster_coloroid_2.desc",
+            "EnName": "Coloroid2 Poster",
+            "EnDescription": "A printed wall poster."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/WallMounts/Posters/PosterColoroid3.asset",
+            "NameKey": "structures.wall_mounts.posters.poster_coloroid_3.name",
+            "DescriptionKey": "structures.wall_mounts.posters.poster_coloroid_3.desc",
+            "EnName": "Coloroid3 Poster",
+            "EnDescription": "A printed wall poster."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/WallMounts/Posters/PosterComrade.asset",
+            "NameKey": "structures.wall_mounts.posters.poster_comrade.name",
+            "DescriptionKey": "structures.wall_mounts.posters.poster_comrade.desc",
+            "EnName": "Comrade Poster",
+            "EnDescription": "A printed wall poster."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/WallMounts/Posters/PosterCult.asset",
+            "NameKey": "structures.wall_mounts.posters.poster_cult.name",
+            "DescriptionKey": "structures.wall_mounts.posters.poster_cult.desc",
+            "EnName": "Cult Poster",
+            "EnDescription": "A printed wall poster."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/WallMounts/Posters/PosterDiagram1.asset",
+            "NameKey": "structures.wall_mounts.posters.poster_diagram_1.name",
+            "DescriptionKey": "structures.wall_mounts.posters.poster_diagram_1.desc",
+            "EnName": "Diagram1 Poster",
+            "EnDescription": "A printed wall poster."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/WallMounts/Posters/PosterDonk.asset",
+            "NameKey": "structures.wall_mounts.posters.poster_donk.name",
+            "DescriptionKey": "structures.wall_mounts.posters.poster_donk.desc",
+            "EnName": "Donk Poster",
+            "EnDescription": "A printed wall poster."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/WallMounts/Posters/PosterDunkChips.asset",
+            "NameKey": "structures.wall_mounts.posters.poster_dunk_chips.name",
+            "DescriptionKey": "structures.wall_mounts.posters.poster_dunk_chips.desc",
+            "EnName": "Dunk Chips Poster",
+            "EnDescription": "A printed wall poster."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/WallMounts/Posters/PosterED.asset",
+            "NameKey": "structures.wall_mounts.posters.poster_ed.name",
+            "DescriptionKey": "structures.wall_mounts.posters.poster_ed.desc",
+            "EnName": "ED Poster",
+            "EnDescription": "A printed wall poster."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/WallMounts/Posters/PosterERPNo.asset",
+            "NameKey": "structures.wall_mounts.posters.poster_erp_no.name",
+            "DescriptionKey": "structures.wall_mounts.posters.poster_erp_no.desc",
+            "EnName": "ERP No Poster",
+            "EnDescription": "A printed wall poster."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/WallMounts/Posters/PosterERPYes.asset",
+            "NameKey": "structures.wall_mounts.posters.poster_erp_yes.name",
+            "DescriptionKey": "structures.wall_mounts.posters.poster_erp_yes.desc",
+            "EnName": "ERP Yes Poster",
+            "EnDescription": "A printed wall poster."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/WallMounts/Posters/PosterEat.asset",
+            "NameKey": "structures.wall_mounts.posters.poster_eat.name",
+            "DescriptionKey": "structures.wall_mounts.posters.poster_eat.desc",
+            "EnName": "Eat Poster",
+            "EnDescription": "A printed wall poster."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/WallMounts/Posters/PosterFunPolice.asset",
+            "NameKey": "structures.wall_mounts.posters.poster_fun_police.name",
+            "DescriptionKey": "structures.wall_mounts.posters.poster_fun_police.desc",
+            "EnName": "Fun Police Poster",
+            "EnDescription": "A printed wall poster."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/WallMounts/Posters/PosterGauss.asset",
+            "NameKey": "structures.wall_mounts.posters.poster_gauss.name",
+            "DescriptionKey": "structures.wall_mounts.posters.poster_gauss.desc",
+            "EnName": "Gauss Poster",
+            "EnDescription": "A printed wall poster."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/WallMounts/Posters/PosterGloves.asset",
+            "NameKey": "structures.wall_mounts.posters.poster_gloves.name",
+            "DescriptionKey": "structures.wall_mounts.posters.poster_gloves.desc",
+            "EnName": "Gloves Poster",
+            "EnDescription": "A printed wall poster."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/WallMounts/Posters/PosterGlovesVandalized.asset",
+            "NameKey": "structures.wall_mounts.posters.poster_gloves_vandalized.name",
+            "DescriptionKey": "structures.wall_mounts.posters.poster_gloves_vandalized.desc",
+            "EnName": "Gloves Vandalized Poster",
+            "EnDescription": "A printed wall poster."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/WallMounts/Posters/PosterGreyTide.asset",
+            "NameKey": "structures.wall_mounts.posters.poster_grey_tide.name",
+            "DescriptionKey": "structures.wall_mounts.posters.poster_grey_tide.desc",
+            "EnName": "Grey Tide Poster",
+            "EnDescription": "A printed wall poster."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/WallMounts/Posters/PosterHonk.asset",
+            "NameKey": "structures.wall_mounts.posters.poster_honk.name",
+            "DescriptionKey": "structures.wall_mounts.posters.poster_honk.desc",
+            "EnName": "Honk Poster",
+            "EnDescription": "A printed wall poster."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/WallMounts/Posters/PosterHonkMother.asset",
+            "NameKey": "structures.wall_mounts.posters.poster_honk_mother.name",
+            "DescriptionKey": "structures.wall_mounts.posters.poster_honk_mother.desc",
+            "EnName": "Honk Mother Poster",
+            "EnDescription": "A printed wall poster."
+        },
+        {
             "AssetPath": "Assets/Content/Data/Examine/String/Structures/WallMounts/Posters/PosterHorizontal.asset",
             "NameKey": "structures.wall_mounts.posters.poster_horizontal.name",
             "DescriptionKey": "structures.wall_mounts.posters.poster_horizontal.desc",
-            "EnName": "Horizontal Poster",
+            "EnName": "Rebels Poster",
             "EnDescription": "A poster that is wider than tall."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/WallMounts/Posters/PosterKC13DOESNOTEXIST.asset",
+            "NameKey": "structures.wall_mounts.posters.poster_kc13_doesnotexist.name",
+            "DescriptionKey": "structures.wall_mounts.posters.poster_kc13_doesnotexist.desc",
+            "EnName": "KC13DOESNOTEXIST Poster",
+            "EnDescription": "A printed wall poster."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/WallMounts/Posters/PosterLove.asset",
+            "NameKey": "structures.wall_mounts.posters.poster_love.name",
+            "DescriptionKey": "structures.wall_mounts.posters.poster_love.desc",
+            "EnName": "Love Poster",
+            "EnDescription": "A printed wall poster."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/WallMounts/Posters/PosterMind.asset",
+            "NameKey": "structures.wall_mounts.posters.poster_mind.name",
+            "DescriptionKey": "structures.wall_mounts.posters.poster_mind.desc",
+            "EnName": "Mind Poster",
+            "EnDescription": "A printed wall poster."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/WallMounts/Posters/PosterMind2.asset",
+            "NameKey": "structures.wall_mounts.posters.poster_mind_2.name",
+            "DescriptionKey": "structures.wall_mounts.posters.poster_mind_2.desc",
+            "EnName": "Mind2 Poster",
+            "EnDescription": "A printed wall poster."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/WallMounts/Posters/PosterMissingGloves.asset",
+            "NameKey": "structures.wall_mounts.posters.poster_missing_gloves.name",
+            "DescriptionKey": "structures.wall_mounts.posters.poster_missing_gloves.desc",
+            "EnName": "Missing Gloves Poster",
+            "EnDescription": "A printed wall poster."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/WallMounts/Posters/PosterNTPDA1000.asset",
+            "NameKey": "structures.wall_mounts.posters.poster_ntpda1000.name",
+            "DescriptionKey": "structures.wall_mounts.posters.poster_ntpda1000.desc",
+            "EnName": "NTPDA1000 Poster",
+            "EnDescription": "A printed wall poster."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/WallMounts/Posters/PosterNanotrasen.asset",
+            "NameKey": "structures.wall_mounts.posters.poster_nanotrasen.name",
+            "DescriptionKey": "structures.wall_mounts.posters.poster_nanotrasen.desc",
+            "EnName": "Nanotrasen Poster",
+            "EnDescription": "A printed wall poster."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/WallMounts/Posters/PosterNanotrasen2.asset",
+            "NameKey": "structures.wall_mounts.posters.poster_nanotrasen_2.name",
+            "DescriptionKey": "structures.wall_mounts.posters.poster_nanotrasen_2.desc",
+            "EnName": "Nanotrasen2 Poster",
+            "EnDescription": "A printed wall poster."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/WallMounts/Posters/PosterNanotrasen3.asset",
+            "NameKey": "structures.wall_mounts.posters.poster_nanotrasen_3.name",
+            "DescriptionKey": "structures.wall_mounts.posters.poster_nanotrasen_3.desc",
+            "EnName": "Nanotrasen3 Poster",
+            "EnDescription": "A printed wall poster."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/WallMounts/Posters/PosterNanotrasen4.asset",
+            "NameKey": "structures.wall_mounts.posters.poster_nanotrasen_4.name",
+            "DescriptionKey": "structures.wall_mounts.posters.poster_nanotrasen_4.desc",
+            "EnName": "Nanotrasen4 Poster",
+            "EnDescription": "A printed wall poster."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/WallMounts/Posters/PosterObey.asset",
+            "NameKey": "structures.wall_mounts.posters.poster_obey.name",
+            "DescriptionKey": "structures.wall_mounts.posters.poster_obey.desc",
+            "EnName": "Obey Poster",
+            "EnDescription": "A printed wall poster."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/WallMounts/Posters/PosterPodLeft.asset",
+            "NameKey": "structures.wall_mounts.posters.poster_pod_left.name",
+            "DescriptionKey": "structures.wall_mounts.posters.poster_pod_left.desc",
+            "EnName": "Pod Left Poster",
+            "EnDescription": "A printed wall poster."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/WallMounts/Posters/PosterPodRight.asset",
+            "NameKey": "structures.wall_mounts.posters.poster_pod_right.name",
+            "DescriptionKey": "structures.wall_mounts.posters.poster_pod_right.desc",
+            "EnName": "Pod Right Poster",
+            "EnDescription": "A printed wall poster."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/WallMounts/Posters/PosterPuff.asset",
+            "NameKey": "structures.wall_mounts.posters.poster_puff.name",
+            "DescriptionKey": "structures.wall_mounts.posters.poster_puff.desc",
+            "EnName": "Puff Poster",
+            "EnDescription": "A printed wall poster."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/WallMounts/Posters/PosterPunch.asset",
+            "NameKey": "structures.wall_mounts.posters.poster_punch.name",
+            "DescriptionKey": "structures.wall_mounts.posters.poster_punch.desc",
+            "EnName": "Punch Poster",
+            "EnDescription": "A printed wall poster."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/WallMounts/Posters/PosterQuestion.asset",
+            "NameKey": "structures.wall_mounts.posters.poster_question.name",
+            "DescriptionKey": "structures.wall_mounts.posters.poster_question.desc",
+            "EnName": "Question Poster",
+            "EnDescription": "A printed wall poster."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/WallMounts/Posters/PosterRedRum.asset",
+            "NameKey": "structures.wall_mounts.posters.poster_red_rum.name",
+            "DescriptionKey": "structures.wall_mounts.posters.poster_red_rum.desc",
+            "EnName": "Red Rum Poster",
+            "EnDescription": "A printed wall poster."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/WallMounts/Posters/PosterRevolution.asset",
+            "NameKey": "structures.wall_mounts.posters.poster_revolution.name",
+            "DescriptionKey": "structures.wall_mounts.posters.poster_revolution.desc",
+            "EnName": "Revolution Poster",
+            "EnDescription": "A printed wall poster."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/WallMounts/Posters/PosterRipped.asset",
+            "NameKey": "structures.wall_mounts.posters.poster_ripped.name",
+            "DescriptionKey": "structures.wall_mounts.posters.poster_ripped.desc",
+            "EnName": "Ripped poster",
+            "EnDescription": "You can't make out anything from the poster's original print. It's ruined. Wirecutters clear what's left."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/WallMounts/Posters/PosterRobots.asset",
+            "NameKey": "structures.wall_mounts.posters.poster_robots.name",
+            "DescriptionKey": "structures.wall_mounts.posters.poster_robots.desc",
+            "EnName": "Robots Poster",
+            "EnDescription": "A printed wall poster."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/WallMounts/Posters/PosterRock.asset",
+            "NameKey": "structures.wall_mounts.posters.poster_rock.name",
+            "DescriptionKey": "structures.wall_mounts.posters.poster_rock.desc",
+            "EnName": "Rock Poster",
+            "EnDescription": "A printed wall poster."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/WallMounts/Posters/PosterSS13.asset",
+            "NameKey": "structures.wall_mounts.posters.poster_ss13.name",
+            "DescriptionKey": "structures.wall_mounts.posters.poster_ss13.desc",
+            "EnName": "SS13 Poster",
+            "EnDescription": "A printed wall poster."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/WallMounts/Posters/PosterSS14.asset",
+            "NameKey": "structures.wall_mounts.posters.poster_ss14.name",
+            "DescriptionKey": "structures.wall_mounts.posters.poster_ss14.desc",
+            "EnName": "SS14 Poster",
+            "EnDescription": "A printed wall poster."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/WallMounts/Posters/PosterSafe.asset",
+            "NameKey": "structures.wall_mounts.posters.poster_safe.name",
+            "DescriptionKey": "structures.wall_mounts.posters.poster_safe.desc",
+            "EnName": "Safe Poster",
+            "EnDescription": "A printed wall poster."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/WallMounts/Posters/PosterScience.asset",
+            "NameKey": "structures.wall_mounts.posters.poster_science.name",
+            "DescriptionKey": "structures.wall_mounts.posters.poster_science.desc",
+            "EnName": "Science Poster",
+            "EnDescription": "A printed wall poster."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/WallMounts/Posters/PosterSmoke.asset",
+            "NameKey": "structures.wall_mounts.posters.poster_smoke.name",
+            "DescriptionKey": "structures.wall_mounts.posters.poster_smoke.desc",
+            "EnName": "Smoke Poster",
+            "EnDescription": "A printed wall poster."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/WallMounts/Posters/PosterSpaceLeft.asset",
+            "NameKey": "structures.wall_mounts.posters.poster_space_left.name",
+            "DescriptionKey": "structures.wall_mounts.posters.poster_space_left.desc",
+            "EnName": "Space Left Poster",
+            "EnDescription": "A printed wall poster."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/WallMounts/Posters/PosterSpaceRight.asset",
+            "NameKey": "structures.wall_mounts.posters.poster_space_right.name",
+            "DescriptionKey": "structures.wall_mounts.posters.poster_space_right.desc",
+            "EnName": "Space Right Poster",
+            "EnDescription": "A printed wall poster."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/WallMounts/Posters/PosterSpessman.asset",
+            "NameKey": "structures.wall_mounts.posters.poster_spessman.name",
+            "DescriptionKey": "structures.wall_mounts.posters.poster_spessman.desc",
+            "EnName": "Spessman Poster",
+            "EnDescription": "A printed wall poster."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/WallMounts/Posters/PosterSyndicateRecruitment.asset",
+            "NameKey": "structures.wall_mounts.posters.poster_syndicate_recruitment.name",
+            "DescriptionKey": "structures.wall_mounts.posters.poster_syndicate_recruitment.desc",
+            "EnName": "Syndicate Recruitment Poster",
+            "EnDescription": "A printed wall poster."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/WallMounts/Posters/PosterTakeMeHome.asset",
+            "NameKey": "structures.wall_mounts.posters.poster_take_me_home.name",
+            "DescriptionKey": "structures.wall_mounts.posters.poster_take_me_home.desc",
+            "EnName": "Take Me Home Poster",
+            "EnDescription": "A printed wall poster."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Structures/WallMounts/Posters/PosterTheCaptainNeedsYou.asset",
+            "NameKey": "structures.wall_mounts.posters.poster_the_captain_needs_you.name",
+            "DescriptionKey": "structures.wall_mounts.posters.poster_the_captain_needs_you.desc",
+            "EnName": "The Captain Needs You Poster",
+            "EnDescription": "A printed wall poster."
         },
         {
             "AssetPath": "Assets/Content/Data/Examine/String/Structures/WallMounts/Posters/PosterVertical.asset",
             "NameKey": "structures.wall_mounts.posters.poster_vertical.name",
             "DescriptionKey": "structures.wall_mounts.posters.poster_vertical.desc",
-            "EnName": "Vertical Poster",
-            "EnDescription": "A poster that is taller than wide."
+            "EnName": "Lusty Xenomorph",
+            "EnDescription": "A heretical poster depicting the titular star of an equally heretical book."
         },
         {
             "AssetPath": "Assets/Content/Data/Examine/String/Structures/Walls/SteelGirder.asset",
@@ -1772,6 +4390,13 @@
             "DescriptionKey": "structures.wires.wires.desc",
             "EnName": "Wires",
             "EnDescription": "Electrical wires."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/World/WrappingShreds.asset",
+            "NameKey": "world.wrapping_shreds.name",
+            "DescriptionKey": "world.wrapping_shreds.desc",
+            "EnName": "Wrapping Shreds",
+            "EnDescription": "Torn pieces of cardboard and paper, left over from a package."
         }
     ]
 }

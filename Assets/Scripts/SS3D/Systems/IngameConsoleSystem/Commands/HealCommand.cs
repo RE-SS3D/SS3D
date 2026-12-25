@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using SS3D.Permissions;
 using SS3D.Systems.Health;
+using SS3D.Systems.Hunger;
 
 namespace SS3D.Systems.IngameConsoleSystem.Commands
 {
@@ -57,6 +58,11 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands
                 if (health.TryGetComponent(out BodyReagents reagents))
                 {
                     reagents.ServerClear();
+                }
+
+                if (health.TryGetComponent(out HungerController hunger))
+                {
+                    hunger.ServerSet(HungerState.Neutral);
                 }
 
                 return CommandResult.Success("Player fully healed");

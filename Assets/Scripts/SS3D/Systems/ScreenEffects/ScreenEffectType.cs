@@ -34,5 +34,7 @@ namespace SS3D.Systems.ScreenEffects
         /// heartbeat, squeezes one way then the other, and greys and narrows at the edges, as a body under 6 g greys out.
         /// </summary>
         HeavyGravity,
+        /// <summary>Tripping (chemistry.md §8b): colours turn slowly around the wheel and back, and the view breathes.</summary>
+        Trip,
     }
 }

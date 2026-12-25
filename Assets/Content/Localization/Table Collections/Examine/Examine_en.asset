@@ -6451,6 +6451,594 @@ MonoBehaviour:
     m_Localized: A floor panel with a light under it, wired to the room's lighting.
     m_Metadata:
       m_Items: []
+  - m_Id: 313846520627593216
+    m_Localized: Captain PDA
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593217
+    m_Localized: The captain's PDA, finished in gold.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593218
+    m_Localized: Head of Personnel PDA
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593219
+    m_Localized: The head of personnel's PDA.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593220
+    m_Localized: Head of Security PDA
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593221
+    m_Localized: The head of security's PDA.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593222
+    m_Localized: Chief Engineer PDA
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593223
+    m_Localized: The chief engineer's PDA.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593224
+    m_Localized: Chief Medical Officer PDA
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593225
+    m_Localized: The chief medical officer's PDA.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593226
+    m_Localized: Research Director PDA
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593227
+    m_Localized: The research director's PDA.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593228
+    m_Localized: Quartermaster PDA
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593229
+    m_Localized: The quartermaster's PDA.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593230
+    m_Localized: Warden PDA
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593231
+    m_Localized: The warden's PDA.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593232
+    m_Localized: Detective PDA
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593233
+    m_Localized: The detective's PDA, in worn brown.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593234
+    m_Localized: Engineering PDA
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593235
+    m_Localized: An engineering issue PDA.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593236
+    m_Localized: Atmospheric PDA
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593237
+    m_Localized: An atmospheric technician's PDA.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593238
+    m_Localized: Medical PDA
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593239
+    m_Localized: A medical issue PDA.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593240
+    m_Localized: Chemist PDA
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593241
+    m_Localized: A chemist's PDA.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593242
+    m_Localized: Geneticist PDA
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593243
+    m_Localized: A geneticist's PDA.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593244
+    m_Localized: Virologist PDA
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593245
+    m_Localized: A virologist's PDA.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593246
+    m_Localized: Science PDA
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593247
+    m_Localized: A science issue PDA.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593248
+    m_Localized: Roboticist PDA
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593249
+    m_Localized: A roboticist's PDA.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593250
+    m_Localized: Cargo PDA
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593251
+    m_Localized: A cargo issue PDA.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593252
+    m_Localized: Miner PDA
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593253
+    m_Localized: A miner's PDA.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593254
+    m_Localized: Bartender PDA
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593255
+    m_Localized: A bartender's PDA.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593256
+    m_Localized: Chef PDA
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593257
+    m_Localized: A chef's PDA.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593258
+    m_Localized: Botanist PDA
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593259
+    m_Localized: A botanist's PDA.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593260
+    m_Localized: Janitor PDA
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593261
+    m_Localized: A janitor's PDA.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593262
+    m_Localized: Chaplain PDA
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593263
+    m_Localized: A chaplain's PDA, with a cross on the case.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593264
+    m_Localized: Lawyer PDA
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593265
+    m_Localized: A lawyer's PDA.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593266
+    m_Localized: Librarian PDA
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593267
+    m_Localized: A librarian's PDA, with two screens, like an open book.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593268
+    m_Localized: Clown PDA
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593269
+    m_Localized: A clown's PDA. The aerial wobbles.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593270
+    m_Localized: Mime PDA
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593271
+    m_Localized: A mime's PDA, in black and white stripes.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593272
+    m_Localized: Syndicate PDA
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593273
+    m_Localized: A dark red PDA of no Nanotrasen make.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593274
+    m_Localized: Clear PDA
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593275
+    m_Localized: A PDA in a clear case that shows its circuits.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313875696073932812
+    m_Localized: You put the {2} in.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313875696073932813
+    m_Localized: You swap in the {2}.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313875696073932814
+    m_Localized: You take the {2} out.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313875696073932815
+    m_Localized: You unscrew the {2}, and it drops out.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313875696073932816
+    m_Localized: The {2} doesn't fit in it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313875696073932817
+    m_Localized: There's already a power cell in it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313875696073932831
+    m_Localized: 'The {2} says: access denied.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313875696073932818
+    m_Localized: The {2} is too big for it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313875696073932827
+    m_Localized: '{0} is in its card slot.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313875696073932828
+    m_Localized: Its card slot is empty.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313875696073932829
+    m_Localized: '{0} is in its pen slot.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313875696073932830
+    m_Localized: It has <k=warn>no power cell</k>.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313974354551341056
+    m_Localized: Data disk
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313974354844942336
+    m_Localized: A disk for carrying apps from one PDA or computer to another.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313974365276176384
+    m_Localized: Chief engineer data disk
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313974365276176385
+    m_Localized: 'A disk with the engineering apps: the supermatter monitor and the
+      atmospheric scan.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313974372968529920
+    m_Localized: Cargo data disk
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313974372968529921
+    m_Localized: A disk with the app that asks the cargo bay for supplies.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313974390098067456
+    m_Localized: Computer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313974390098067457
+    m_Localized: A computer anyone can use. It has slots for an ID card and a data
+      disk, and gets apps from the Software Hub.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313887111811346432
+    m_Localized: Someone has taken a bite out of it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313939091387555840
+    m_Localized: Pill
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313939091408527360
+    m_Localized: A small capsule. Swallow it, give it to someone or dissolve it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313939098119413760
+    m_Localized: Pill bottle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313939098119413761
+    m_Localized: A plastic bottle for up to ten pills.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313939104448618496
+    m_Localized: Reagent bottle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313939104448618497
+    m_Localized: A small glass bottle for up to 50 mL.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313939110882680832
+    m_Localized: Chemical Heater
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313939110882680833
+    m_Localized: Warms or cools a beaker to a set temperature and holds it there.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313939121699790848
+    m_Localized: ChemMaster 3000
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313939121699790849
+    m_Localized: Packs a beaker's contents into pills or bottles, and separates mixes.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313939152968327168
+    m_Localized: "Labelled \u201C{0}\u201D."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313939152976715776
+    m_Localized: You feel drowsy.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313939152976715777
+    m_Localized: There is no room for another {2} on the cart.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313939152976715778
+    m_Localized: '{0} is trying to give you a pill.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313939152976715779
+    m_Localized: You swallow the pill.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313939152976715780
+    m_Localized: '{0} gives {1} a pill.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313939152976715781
+    m_Localized: There's no room for it in the stomach.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313939152976715782
+    m_Localized: The pill dissolves in the {2}.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313939152976715783
+    m_Localized: The {2} has no room for it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313939152976715784
+    m_Localized: 'It is carrying: {0}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313939949558931456
+    m_Localized: Chemical heater circuit board
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313939949575708672
+    m_Localized: A machine circuit board for building a chemical heater.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313939949575708673
+    m_Localized: ChemMaster circuit board
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313939949575708674
+    m_Localized: A machine circuit board for building a ChemMaster.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313954437544779776
+    m_Localized: The colours seem brighter than they were.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313954437561556992
+    m_Localized: You feel a tiny prick!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313954437561556993
+    m_Localized: You hear something squeezing through the ducts...
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313954437561556994
+    m_Localized: Your arm itches.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313954437561556995
+    m_Localized: Your back itches.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313954437561556996
+    m_Localized: You feel cold.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313954437561556997
+    m_Localized: You feel wet.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313954437561556998
+    m_Localized: You feel faint.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313858474705494016
+    m_Localized: Black Shuttle Floor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313858474772602880
+    m_Localized: Ridged black panels, locked together to stay put in flight.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313858480401358848
+    m_Localized: Blue Shuttle Floor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313858480401358849
+    m_Localized: Ridged blue panels, locked together to stay put in flight.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313858484490805248
+    m_Localized: Grey Shuttle Floor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313858484490805249
+    m_Localized: Ridged grey panels, locked together to stay put in flight.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313858488743829504
+    m_Localized: Dark Shuttle Floor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313858488743829505
+    m_Localized: Ridged dark panels, locked together to stay put in flight.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313858492891996160
+    m_Localized: Orange Shuttle Floor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313858492891996161
+    m_Localized: Ridged orange panels, locked together to stay put in flight.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313858497170186240
+    m_Localized: Purple Shuttle Floor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313858497170186241
+    m_Localized: Ridged purple panels, locked together to stay put in flight.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313858501733588992
+    m_Localized: Red Shuttle Floor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313858501733588993
+    m_Localized: Ridged red panels, locked together to stay put in flight.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313858505755926528
+    m_Localized: White Shuttle Floor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313858505755926529
+    m_Localized: Ridged white panels, locked together to stay put in flight.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313858509723738112
+    m_Localized: Shuttle Seat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313858509723738113
+    m_Localized: A padded seat bolted to the deck, with a harness that holds you
+      in for the flight.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313858513980956672
+    m_Localized: Command Shuttle Seat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313858513980956673
+    m_Localized: 'The good seat: soft blue padding, a headrest and buttons on the
+      armrest.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313858518141706240
+    m_Localized: Shuttle Engine
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313858518141706241
+    m_Localized: A big bluespace engine that pushes a shuttle along. Don't stand
+      behind it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313858522826743808
+    m_Localized: Dark Shuttle Engine
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313858522826743809
+    m_Localized: A big bluespace engine in dark plating. Don't stand behind it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313858527100739584
+    m_Localized: Engine Compressor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313858527100739585
+    m_Localized: Squeezes fuel into the shuttle engine behind it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313858532893073408
+    m_Localized: Dark Engine Compressor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313858532893073409
+    m_Localized: Squeezes fuel into the shuttle engine behind it. This one has dark
+      plating.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313858538299531264
+    m_Localized: Shuttle Airlock
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313858538299531265
+    m_Localized: A heavy airlock in a shuttle's hull. Check what's on the other side
+      before you open it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313934847864283136
+    m_Localized: Shuttle Console
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313934847906226176
+    m_Localized: The computer that flies the shuttle. Nobody has loaded a course
+      yet.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

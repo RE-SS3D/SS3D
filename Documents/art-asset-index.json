@@ -1,26 +1,26 @@
 {
-  "generated_at": "2026-12-24T03:55:41.366157+00:00",
+  "generated_at": "2026-12-25T16:25:06.962380+00:00",
   "purpose": "Agent reference for locating SS3D art assets and determining import status.",
   "sources": {
     "in_game": {
       "root": "Assets/Art",
-      "file_count": 6061
+      "file_count": 6126
     },
     "ss3d_art": {
       "repo": "https://github.com/RE-SS3D/SS3D-Art",
       "branch": "main",
-      "file_count": 2517
+      "file_count": 2593
     }
   },
   "summary": {
-    "in_game_files": 6061,
-    "ss3d_art_files": 2517,
-    "unique_assets": 8184,
-    "imported": 396,
-    "in_game_only": 5677,
-    "ss3d_art_only": 2111,
-    "available_for_import": 1896,
-    "artwork_only": 215
+    "in_game_files": 6126,
+    "ss3d_art_files": 2593,
+    "unique_assets": 8307,
+    "imported": 412,
+    "in_game_only": 5724,
+    "ss3d_art_only": 2171,
+    "available_for_import": 1955,
+    "artwork_only": 216
   },
   "categories": [
     {
@@ -34,10 +34,10 @@
     {
       "path": "Artwork",
       "in_game": 0,
-      "ss3d_art": 216,
+      "ss3d_art": 217,
       "imported": 1,
       "in_game_only": 0,
-      "ss3d_art_only": 215
+      "ss3d_art_only": 216
     },
     {
       "path": "Font",
@@ -57,43 +57,43 @@
     },
     {
       "path": "Graphics",
-      "in_game": 95,
-      "ss3d_art": 677,
+      "in_game": 97,
+      "ss3d_art": 724,
       "imported": 23,
-      "in_game_only": 72,
-      "ss3d_art_only": 654
+      "in_game_only": 74,
+      "ss3d_art_only": 701
     },
     {
       "path": "Icons",
-      "in_game": 4823,
+      "in_game": 4860,
       "ss3d_art": 0,
       "imported": 0,
-      "in_game_only": 4823,
+      "in_game_only": 4860,
       "ss3d_art_only": 0
     },
     {
       "path": "Models",
-      "in_game": 240,
-      "ss3d_art": 752,
-      "imported": 120,
-      "in_game_only": 120,
-      "ss3d_art_only": 632
+      "in_game": 258,
+      "ss3d_art": 755,
+      "imported": 131,
+      "in_game_only": 127,
+      "ss3d_art_only": 624
     },
     {
       "path": "Sound",
-      "in_game": 457,
-      "ss3d_art": 252,
-      "imported": 89,
-      "in_game_only": 368,
-      "ss3d_art_only": 163
+      "in_game": 464,
+      "ss3d_art": 266,
+      "imported": 95,
+      "in_game_only": 369,
+      "ss3d_art_only": 171
     },
     {
       "path": "Textures",
-      "in_game": 228,
-      "ss3d_art": 579,
+      "in_game": 229,
+      "ss3d_art": 590,
       "imported": 159,
-      "in_game_only": 75,
-      "ss3d_art_only": 420
+      "in_game_only": 76,
+      "ss3d_art_only": 431
     },
     {
       "path": "Videos",
@@ -380,10 +380,10 @@
     {
       "path": "Artwork/Wallpapers/Horizontal",
       "in_game": 0,
-      "ss3d_art": 64,
+      "ss3d_art": 65,
       "imported": 0,
       "in_game_only": 0,
-      "ss3d_art_only": 64
+      "ss3d_art_only": 65
     },
     {
       "path": "Artwork/Wallpapers/Square",
@@ -570,6 +570,14 @@
       "ss3d_art_only": 0
     },
     {
+      "path": "Graphics/UI/Computers",
+      "in_game": 2,
+      "ss3d_art": 0,
+      "imported": 0,
+      "in_game_only": 2,
+      "ss3d_art_only": 0
+    },
+    {
       "path": "Graphics/UI/Containers",
       "in_game": 4,
       "ss3d_art": 4,
@@ -682,14 +690,6 @@
       "ss3d_art_only": 6
     },
     {
-      "path": "Graphics/UI/Jobs",
-      "in_game": 0,
-      "ss3d_art": 23,
-      "imported": 0,
-      "in_game_only": 0,
-      "ss3d_art_only": 23
-    },
-    {
       "path": "Graphics/UI/LoadingScreen",
       "in_game": 0,
       "ss3d_art": 3,
@@ -736,6 +736,22 @@
       "imported": 0,
       "in_game_only": 0,
       "ss3d_art_only": 6
+    },
+    {
+      "path": "Graphics/UI/Roles",
+      "in_game": 0,
+      "ss3d_art": 23,
+      "imported": 0,
+      "in_game_only": 0,
+      "ss3d_art_only": 23
+    },
+    {
+      "path": "Graphics/UI/Roles/RoleSymbols",
+      "in_game": 0,
+      "ss3d_art": 47,
+      "imported": 0,
+      "in_game_only": 0,
+      "ss3d_art_only": 47
     },
     {
       "path": "Graphics/UI/Windows",
@@ -1090,11 +1106,27 @@
       "ss3d_art_only": 0
     },
     {
+      "path": "Icons/Lobby/Jobs/Job Symbols",
+      "in_game": 31,
+      "ss3d_art": 0,
+      "imported": 0,
+      "in_game_only": 31,
+      "ss3d_art_only": 0
+    },
+    {
       "path": "Icons/Lobby/Styles",
       "in_game": 57,
       "ss3d_art": 0,
       "imported": 0,
       "in_game_only": 57,
+      "ss3d_art_only": 0
+    },
+    {
+      "path": "Icons/Pda",
+      "in_game": 6,
+      "ss3d_art": 0,
+      "imported": 0,
+      "in_game_only": 6,
       "ss3d_art_only": 0
     },
     {
@@ -1403,11 +1435,11 @@
     },
     {
       "path": "Models/Furniture/Generic/Seats",
-      "in_game": 2,
+      "in_game": 3,
       "ss3d_art": 10,
-      "imported": 2,
+      "imported": 3,
       "in_game_only": 0,
-      "ss3d_art_only": 8
+      "ss3d_art_only": 7
     },
     {
       "path": "Models/Furniture/Generic/Statues",
@@ -1451,17 +1483,17 @@
     },
     {
       "path": "Models/Furniture/Machines/Computers",
-      "in_game": 1,
+      "in_game": 3,
       "ss3d_art": 5,
       "imported": 0,
-      "in_game_only": 1,
+      "in_game_only": 3,
       "ss3d_art_only": 5
     },
     {
       "path": "Models/Furniture/Machines/Engineering",
-      "in_game": 8,
-      "ss3d_art": 20,
-      "imported": 7,
+      "in_game": 9,
+      "ss3d_art": 21,
+      "imported": 8,
       "in_game_only": 1,
       "ss3d_art_only": 13
     },
@@ -1483,11 +1515,11 @@
     },
     {
       "path": "Models/Furniture/Machines/Medical",
-      "in_game": 3,
+      "in_game": 5,
       "ss3d_art": 11,
-      "imported": 3,
-      "in_game_only": 0,
-      "ss3d_art_only": 8
+      "imported": 4,
+      "in_game_only": 1,
+      "ss3d_art_only": 7
     },
     {
       "path": "Models/Furniture/Machines/Science",
@@ -1539,11 +1571,11 @@
     },
     {
       "path": "Models/Furniture/Storage",
-      "in_game": 2,
+      "in_game": 3,
       "ss3d_art": 12,
-      "imported": 2,
+      "imported": 3,
       "in_game_only": 0,
-      "ss3d_art_only": 10
+      "ss3d_art_only": 9
     },
     {
       "path": "Models/Items",
@@ -1587,10 +1619,10 @@
     },
     {
       "path": "Models/Items/Clothing/Jobs",
-      "in_game": 6,
+      "in_game": 7,
       "ss3d_art": 0,
       "imported": 0,
-      "in_game_only": 6,
+      "in_game_only": 7,
       "ss3d_art_only": 0
     },
     {
@@ -1619,10 +1651,10 @@
     },
     {
       "path": "Models/Items/Consumable/Chemical/Medications",
-      "in_game": 3,
+      "in_game": 5,
       "ss3d_art": 4,
       "imported": 1,
-      "in_game_only": 2,
+      "in_game_only": 4,
       "ss3d_art_only": 3
     },
     {
@@ -1811,10 +1843,10 @@
     },
     {
       "path": "Models/Items/Functional/Generic",
-      "in_game": 21,
+      "in_game": 22,
       "ss3d_art": 20,
       "imported": 6,
-      "in_game_only": 15,
+      "in_game_only": 16,
       "ss3d_art_only": 14
     },
     {
@@ -1852,9 +1884,9 @@
     {
       "path": "Models/Items/Functional/Parts",
       "in_game": 4,
-      "ss3d_art": 3,
-      "imported": 3,
-      "in_game_only": 1,
+      "ss3d_art": 4,
+      "imported": 4,
+      "in_game_only": 0,
       "ss3d_art_only": 0
     },
     {
@@ -1875,11 +1907,11 @@
     },
     {
       "path": "Models/Items/Functional/Storage/Substances",
-      "in_game": 6,
+      "in_game": 8,
       "ss3d_art": 18,
-      "imported": 4,
+      "imported": 6,
       "in_game_only": 2,
-      "ss3d_art_only": 14
+      "ss3d_art_only": 12
     },
     {
       "path": "Models/Items/Functional/Tools/Antagonist",
@@ -1899,11 +1931,11 @@
     },
     {
       "path": "Models/Items/Functional/Tools/Custodial",
-      "in_game": 3,
+      "in_game": 4,
       "ss3d_art": 10,
-      "imported": 3,
+      "imported": 4,
       "in_game_only": 0,
-      "ss3d_art_only": 7
+      "ss3d_art_only": 6
     },
     {
       "path": "Models/Items/Functional/Tools/Engineering",
@@ -1971,10 +2003,10 @@
     },
     {
       "path": "Models/Items/Weapons/Explosive",
-      "in_game": 5,
+      "in_game": 6,
       "ss3d_art": 10,
       "imported": 3,
-      "in_game_only": 2,
+      "in_game_only": 3,
       "ss3d_art_only": 7
     },
     {
@@ -2115,10 +2147,10 @@
     },
     {
       "path": "Models/Structures/Doors",
-      "in_game": 6,
+      "in_game": 7,
       "ss3d_art": 9,
       "imported": 3,
-      "in_game_only": 3,
+      "in_game_only": 4,
       "ss3d_art_only": 6
     },
     {
@@ -2131,11 +2163,11 @@
     },
     {
       "path": "Models/Structures/Floors/Tiles",
-      "in_game": 6,
+      "in_game": 7,
       "ss3d_art": 14,
-      "imported": 6,
+      "imported": 7,
       "in_game_only": 0,
-      "ss3d_art_only": 8
+      "ss3d_art_only": 7
     },
     {
       "path": "Models/Structures/Floors/Tiles/FloorOverlays",
@@ -2148,9 +2180,9 @@
     {
       "path": "Models/Structures/Pipes",
       "in_game": 6,
-      "ss3d_art": 6,
-      "imported": 4,
-      "in_game_only": 2,
+      "ss3d_art": 7,
+      "imported": 5,
+      "in_game_only": 1,
       "ss3d_art_only": 2
     },
     {
@@ -2179,11 +2211,11 @@
     },
     {
       "path": "Models/Structures/Walls",
-      "in_game": 5,
+      "in_game": 6,
       "ss3d_art": 6,
-      "imported": 1,
+      "imported": 2,
       "in_game_only": 4,
-      "ss3d_art_only": 5
+      "ss3d_art_only": 4
     },
     {
       "path": "Models/Structures/Wires",
@@ -2283,11 +2315,11 @@
     },
     {
       "path": "Sound/Entities/Humanoids/Human/Vocal/Burp",
-      "in_game": 0,
+      "in_game": 3,
       "ss3d_art": 12,
-      "imported": 0,
+      "imported": 3,
       "in_game_only": 0,
-      "ss3d_art_only": 12
+      "ss3d_art_only": 9
     },
     {
       "path": "Sound/Entities/Humanoids/Human/Vocal/Choke&Gasp",
@@ -2307,11 +2339,11 @@
     },
     {
       "path": "Sound/Entities/Humanoids/Human/Vocal/Eat&Drink",
-      "in_game": 0,
+      "in_game": 3,
       "ss3d_art": 9,
-      "imported": 0,
+      "imported": 3,
       "in_game_only": 0,
-      "ss3d_art_only": 9
+      "ss3d_art_only": 6
     },
     {
       "path": "Sound/Entities/Humanoids/Human/Vocal/Hiccup",
@@ -2435,10 +2467,10 @@
     },
     {
       "path": "Sound/Furniture/Machines/TG",
-      "in_game": 15,
+      "in_game": 16,
       "ss3d_art": 0,
       "imported": 0,
-      "in_game_only": 15,
+      "in_game_only": 16,
       "ss3d_art_only": 0
     },
     {
@@ -2628,10 +2660,10 @@
     {
       "path": "Sound/Items/Weapons/Firearms/AR-15",
       "in_game": 6,
-      "ss3d_art": 6,
+      "ss3d_art": 7,
       "imported": 6,
       "in_game_only": 0,
-      "ss3d_art_only": 0
+      "ss3d_art_only": 1
     },
     {
       "path": "Sound/Items/Weapons/Firearms/FAL",
@@ -2740,10 +2772,10 @@
     {
       "path": "Sound/World/Ambience/Alarms",
       "in_game": 3,
-      "ss3d_art": 1,
+      "ss3d_art": 4,
       "imported": 1,
       "in_game_only": 2,
-      "ss3d_art_only": 0
+      "ss3d_art_only": 3
     },
     {
       "path": "Sound/World/Ambience/Engineering",
@@ -2906,6 +2938,14 @@
       "ss3d_art_only": 0
     },
     {
+      "path": "Sound/World/Music/Stellardrone - Light Years",
+      "in_game": 0,
+      "ss3d_art": 10,
+      "imported": 0,
+      "in_game_only": 0,
+      "ss3d_art_only": 10
+    },
+    {
       "path": "Textures",
       "in_game": 0,
       "ss3d_art": 5,
@@ -3011,10 +3051,10 @@
     },
     {
       "path": "Textures/Furniture/Machines/Computers",
-      "in_game": 0,
+      "in_game": 1,
       "ss3d_art": 7,
       "imported": 0,
-      "in_game_only": 0,
+      "in_game_only": 1,
       "ss3d_art_only": 7
     },
     {
@@ -3124,10 +3164,10 @@
     {
       "path": "Textures/Items/Functional/Generic/Stamps",
       "in_game": 0,
-      "ss3d_art": 17,
+      "ss3d_art": 27,
       "imported": 0,
       "in_game_only": 0,
-      "ss3d_art_only": 17
+      "ss3d_art_only": 27
     },
     {
       "path": "Textures/Items/Functional/Tools/Engineering",
@@ -3148,10 +3188,10 @@
     {
       "path": "Textures/Items/Generic/Posters/Horizontal",
       "in_game": 3,
-      "ss3d_art": 3,
+      "ss3d_art": 4,
       "imported": 3,
       "in_game_only": 0,
-      "ss3d_art_only": 0
+      "ss3d_art_only": 1
     },
     {
       "path": "Textures/Items/Generic/Posters/Vertical",
@@ -3475,14 +3515,14 @@
     }
   ],
   "extensions": {
-    "svg": 4258,
-    "png": 2161,
-    "blend": 637,
-    "fbx": 430,
-    "ogg": 406,
-    "wav": 196,
+    "svg": 4260,
+    "png": 2259,
+    "blend": 629,
+    "fbx": 447,
+    "ogg": 407,
+    "wav": 200,
     "ttf": 31,
-    "mp3": 18,
+    "mp3": 28,
     "ma": 13,
     "mp4": 12,
     "webm": 7,
@@ -7838,6 +7878,17 @@
       "status": "ss3d_art_only"
     },
     {
+      "name": "Revolt.png",
+      "stem": "revolt",
+      "extension": "png",
+      "category": "Artwork/Wallpapers/Horizontal",
+      "in_game_path": null,
+      "ss3d_art_path": "Artwork/Wallpapers/Horizontal/Revolt.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Artwork/Wallpapers/Horizontal/Revolt.png",
+      "import_target_path": null,
+      "status": "ss3d_art_only"
+    },
+    {
       "name": "SadSyndie.png",
       "stem": "sadsyndie",
       "extension": "png",
@@ -8591,6 +8642,28 @@
       "extension": "png",
       "category": "Graphics/UI/Chrome",
       "in_game_path": "Assets/Art/Graphics/UI/Chrome/DropdownArrow.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "ScanLines.png",
+      "stem": "scanlines",
+      "extension": "png",
+      "category": "Graphics/UI/Computers",
+      "in_game_path": "Assets/Art/Graphics/UI/Computers/ScanLines.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "TerminalBack.png",
+      "stem": "terminalback",
+      "extension": "png",
+      "category": "Graphics/UI/Computers",
+      "in_game_path": "Assets/Art/Graphics/UI/Computers/TerminalBack.png",
       "ss3d_art_path": null,
       "github_url": null,
       "import_target_path": null,
@@ -11135,259 +11208,6 @@
       "ss3d_art_path": "Assets/Graphics/UI/Items/Syringe.png",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Items/Syringe.png",
       "import_target_path": "Assets/Art/Graphics/UI/Items/Syringe.png",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "AI.png",
-      "stem": "ai",
-      "extension": "png",
-      "category": "Graphics/UI/Jobs",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Graphics/UI/Jobs/AI.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Jobs/AI.png",
-      "import_target_path": "Assets/Art/Graphics/UI/Jobs/AI.png",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "Assistant.png",
-      "stem": "assistant",
-      "extension": "png",
-      "category": "Graphics/UI/Jobs",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Graphics/UI/Jobs/Assistant.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Jobs/Assistant.png",
-      "import_target_path": "Assets/Art/Graphics/UI/Jobs/Assistant.png",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "Bartender.png",
-      "stem": "bartender",
-      "extension": "png",
-      "category": "Graphics/UI/Jobs",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Graphics/UI/Jobs/Bartender.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Jobs/Bartender.png",
-      "import_target_path": "Assets/Art/Graphics/UI/Jobs/Bartender.png",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "Captain.png",
-      "stem": "captain",
-      "extension": "png",
-      "category": "Graphics/UI/Jobs",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Graphics/UI/Jobs/Captain.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Jobs/Captain.png",
-      "import_target_path": "Assets/Art/Graphics/UI/Jobs/Captain.png",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "CargoTechnician.png",
-      "stem": "cargotechnician",
-      "extension": "png",
-      "category": "Graphics/UI/Jobs",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Graphics/UI/Jobs/CargoTechnician.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Jobs/CargoTechnician.png",
-      "import_target_path": "Assets/Art/Graphics/UI/Jobs/CargoTechnician.png",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "Chaplain.png",
-      "stem": "chaplain",
-      "extension": "png",
-      "category": "Graphics/UI/Jobs",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Graphics/UI/Jobs/Chaplain.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Jobs/Chaplain.png",
-      "import_target_path": "Assets/Art/Graphics/UI/Jobs/Chaplain.png",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "Chef.png",
-      "stem": "chef",
-      "extension": "png",
-      "category": "Graphics/UI/Jobs",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Graphics/UI/Jobs/Chef.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Jobs/Chef.png",
-      "import_target_path": "Assets/Art/Graphics/UI/Jobs/Chef.png",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "Chemist.png",
-      "stem": "chemist",
-      "extension": "png",
-      "category": "Graphics/UI/Jobs",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Graphics/UI/Jobs/Chemist.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Jobs/Chemist.png",
-      "import_target_path": "Assets/Art/Graphics/UI/Jobs/Chemist.png",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "ChiefEngineer.png",
-      "stem": "chiefengineer",
-      "extension": "png",
-      "category": "Graphics/UI/Jobs",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Graphics/UI/Jobs/ChiefEngineer.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Jobs/ChiefEngineer.png",
-      "import_target_path": "Assets/Art/Graphics/UI/Jobs/ChiefEngineer.png",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "Clown.png",
-      "stem": "clown",
-      "extension": "png",
-      "category": "Graphics/UI/Jobs",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Graphics/UI/Jobs/Clown.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Jobs/Clown.png",
-      "import_target_path": "Assets/Art/Graphics/UI/Jobs/Clown.png",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "Detective.png",
-      "stem": "detective",
-      "extension": "png",
-      "category": "Graphics/UI/Jobs",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Graphics/UI/Jobs/Detective.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Jobs/Detective.png",
-      "import_target_path": "Assets/Art/Graphics/UI/Jobs/Detective.png",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "Doctor.png",
-      "stem": "doctor",
-      "extension": "png",
-      "category": "Graphics/UI/Jobs",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Graphics/UI/Jobs/Doctor.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Jobs/Doctor.png",
-      "import_target_path": "Assets/Art/Graphics/UI/Jobs/Doctor.png",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "Engineer.png",
-      "stem": "engineer",
-      "extension": "png",
-      "category": "Graphics/UI/Jobs",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Graphics/UI/Jobs/Engineer.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Jobs/Engineer.png",
-      "import_target_path": "Assets/Art/Graphics/UI/Jobs/Engineer.png",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "Janitor.png",
-      "stem": "janitor",
-      "extension": "png",
-      "category": "Graphics/UI/Jobs",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Graphics/UI/Jobs/Janitor.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Jobs/Janitor.png",
-      "import_target_path": "Assets/Art/Graphics/UI/Jobs/Janitor.png",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "Lawyer.png",
-      "stem": "lawyer",
-      "extension": "png",
-      "category": "Graphics/UI/Jobs",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Graphics/UI/Jobs/Lawyer.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Jobs/Lawyer.png",
-      "import_target_path": "Assets/Art/Graphics/UI/Jobs/Lawyer.png",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "Miner.png",
-      "stem": "miner",
-      "extension": "png",
-      "category": "Graphics/UI/Jobs",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Graphics/UI/Jobs/Miner.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Jobs/Miner.png",
-      "import_target_path": "Assets/Art/Graphics/UI/Jobs/Miner.png",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "Nurse.png",
-      "stem": "nurse",
-      "extension": "png",
-      "category": "Graphics/UI/Jobs",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Graphics/UI/Jobs/Nurse.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Jobs/Nurse.png",
-      "import_target_path": "Assets/Art/Graphics/UI/Jobs/Nurse.png",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "Plumber.png",
-      "stem": "plumber",
-      "extension": "png",
-      "category": "Graphics/UI/Jobs",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Graphics/UI/Jobs/Plumber.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Jobs/Plumber.png",
-      "import_target_path": "Assets/Art/Graphics/UI/Jobs/Plumber.png",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "Roboticist.png",
-      "stem": "roboticist",
-      "extension": "png",
-      "category": "Graphics/UI/Jobs",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Graphics/UI/Jobs/Roboticist.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Jobs/Roboticist.png",
-      "import_target_path": "Assets/Art/Graphics/UI/Jobs/Roboticist.png",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "SecurityOfficer.png",
-      "stem": "securityofficer",
-      "extension": "png",
-      "category": "Graphics/UI/Jobs",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Graphics/UI/Jobs/SecurityOfficer.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Jobs/SecurityOfficer.png",
-      "import_target_path": "Assets/Art/Graphics/UI/Jobs/SecurityOfficer.png",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "Syndicate.png",
-      "stem": "syndicate",
-      "extension": "png",
-      "category": "Graphics/UI/Jobs",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Graphics/UI/Jobs/Syndicate.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Jobs/Syndicate.png",
-      "import_target_path": "Assets/Art/Graphics/UI/Jobs/Syndicate.png",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "Virologist.png",
-      "stem": "virologist",
-      "extension": "png",
-      "category": "Graphics/UI/Jobs",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Graphics/UI/Jobs/Virologist.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Jobs/Virologist.png",
-      "import_target_path": "Assets/Art/Graphics/UI/Jobs/Virologist.png",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "Warden.png",
-      "stem": "warden",
-      "extension": "png",
-      "category": "Graphics/UI/Jobs",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Graphics/UI/Jobs/Warden.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Jobs/Warden.png",
-      "import_target_path": "Assets/Art/Graphics/UI/Jobs/Warden.png",
       "status": "ss3d_art_only"
     },
     {
@@ -16690,6 +16510,776 @@
       "ss3d_art_path": "Assets/Graphics/UI/RadialMenu/Ring2.png",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/RadialMenu/Ring2.png",
       "import_target_path": "Assets/Art/Graphics/UI/RadialMenu/Ring2.png",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "AI.png",
+      "stem": "ai",
+      "extension": "png",
+      "category": "Graphics/UI/Roles",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Graphics/UI/Roles/AI.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Roles/AI.png",
+      "import_target_path": "Assets/Art/Graphics/UI/Roles/AI.png",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "Assistant.png",
+      "stem": "assistant",
+      "extension": "png",
+      "category": "Graphics/UI/Roles",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Graphics/UI/Roles/Assistant.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Roles/Assistant.png",
+      "import_target_path": "Assets/Art/Graphics/UI/Roles/Assistant.png",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "Bartender.png",
+      "stem": "bartender",
+      "extension": "png",
+      "category": "Graphics/UI/Roles",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Graphics/UI/Roles/Bartender.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Roles/Bartender.png",
+      "import_target_path": "Assets/Art/Graphics/UI/Roles/Bartender.png",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "Captain.png",
+      "stem": "captain",
+      "extension": "png",
+      "category": "Graphics/UI/Roles",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Graphics/UI/Roles/Captain.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Roles/Captain.png",
+      "import_target_path": "Assets/Art/Graphics/UI/Roles/Captain.png",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "CargoTechnician.png",
+      "stem": "cargotechnician",
+      "extension": "png",
+      "category": "Graphics/UI/Roles",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Graphics/UI/Roles/CargoTechnician.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Roles/CargoTechnician.png",
+      "import_target_path": "Assets/Art/Graphics/UI/Roles/CargoTechnician.png",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "Chaplain.png",
+      "stem": "chaplain",
+      "extension": "png",
+      "category": "Graphics/UI/Roles",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Graphics/UI/Roles/Chaplain.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Roles/Chaplain.png",
+      "import_target_path": "Assets/Art/Graphics/UI/Roles/Chaplain.png",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "Chef.png",
+      "stem": "chef",
+      "extension": "png",
+      "category": "Graphics/UI/Roles",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Graphics/UI/Roles/Chef.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Roles/Chef.png",
+      "import_target_path": "Assets/Art/Graphics/UI/Roles/Chef.png",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "Chemist.png",
+      "stem": "chemist",
+      "extension": "png",
+      "category": "Graphics/UI/Roles",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Graphics/UI/Roles/Chemist.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Roles/Chemist.png",
+      "import_target_path": "Assets/Art/Graphics/UI/Roles/Chemist.png",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "ChiefEngineer.png",
+      "stem": "chiefengineer",
+      "extension": "png",
+      "category": "Graphics/UI/Roles",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Graphics/UI/Roles/ChiefEngineer.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Roles/ChiefEngineer.png",
+      "import_target_path": "Assets/Art/Graphics/UI/Roles/ChiefEngineer.png",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "Clown.png",
+      "stem": "clown",
+      "extension": "png",
+      "category": "Graphics/UI/Roles",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Graphics/UI/Roles/Clown.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Roles/Clown.png",
+      "import_target_path": "Assets/Art/Graphics/UI/Roles/Clown.png",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "Detective.png",
+      "stem": "detective",
+      "extension": "png",
+      "category": "Graphics/UI/Roles",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Graphics/UI/Roles/Detective.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Roles/Detective.png",
+      "import_target_path": "Assets/Art/Graphics/UI/Roles/Detective.png",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "Doctor.png",
+      "stem": "doctor",
+      "extension": "png",
+      "category": "Graphics/UI/Roles",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Graphics/UI/Roles/Doctor.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Roles/Doctor.png",
+      "import_target_path": "Assets/Art/Graphics/UI/Roles/Doctor.png",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "Engineer.png",
+      "stem": "engineer",
+      "extension": "png",
+      "category": "Graphics/UI/Roles",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Graphics/UI/Roles/Engineer.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Roles/Engineer.png",
+      "import_target_path": "Assets/Art/Graphics/UI/Roles/Engineer.png",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "Janitor.png",
+      "stem": "janitor",
+      "extension": "png",
+      "category": "Graphics/UI/Roles",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Graphics/UI/Roles/Janitor.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Roles/Janitor.png",
+      "import_target_path": "Assets/Art/Graphics/UI/Roles/Janitor.png",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "Lawyer.png",
+      "stem": "lawyer",
+      "extension": "png",
+      "category": "Graphics/UI/Roles",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Graphics/UI/Roles/Lawyer.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Roles/Lawyer.png",
+      "import_target_path": "Assets/Art/Graphics/UI/Roles/Lawyer.png",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "Miner.png",
+      "stem": "miner",
+      "extension": "png",
+      "category": "Graphics/UI/Roles",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Graphics/UI/Roles/Miner.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Roles/Miner.png",
+      "import_target_path": "Assets/Art/Graphics/UI/Roles/Miner.png",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "Nurse.png",
+      "stem": "nurse",
+      "extension": "png",
+      "category": "Graphics/UI/Roles",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Graphics/UI/Roles/Nurse.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Roles/Nurse.png",
+      "import_target_path": "Assets/Art/Graphics/UI/Roles/Nurse.png",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "Plumber.png",
+      "stem": "plumber",
+      "extension": "png",
+      "category": "Graphics/UI/Roles",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Graphics/UI/Roles/Plumber.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Roles/Plumber.png",
+      "import_target_path": "Assets/Art/Graphics/UI/Roles/Plumber.png",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "Roboticist.png",
+      "stem": "roboticist",
+      "extension": "png",
+      "category": "Graphics/UI/Roles",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Graphics/UI/Roles/Roboticist.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Roles/Roboticist.png",
+      "import_target_path": "Assets/Art/Graphics/UI/Roles/Roboticist.png",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "SecurityOfficer.png",
+      "stem": "securityofficer",
+      "extension": "png",
+      "category": "Graphics/UI/Roles",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Graphics/UI/Roles/SecurityOfficer.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Roles/SecurityOfficer.png",
+      "import_target_path": "Assets/Art/Graphics/UI/Roles/SecurityOfficer.png",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "Syndicate.png",
+      "stem": "syndicate",
+      "extension": "png",
+      "category": "Graphics/UI/Roles",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Graphics/UI/Roles/Syndicate.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Roles/Syndicate.png",
+      "import_target_path": "Assets/Art/Graphics/UI/Roles/Syndicate.png",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "Virologist.png",
+      "stem": "virologist",
+      "extension": "png",
+      "category": "Graphics/UI/Roles",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Graphics/UI/Roles/Virologist.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Roles/Virologist.png",
+      "import_target_path": "Assets/Art/Graphics/UI/Roles/Virologist.png",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "Warden.png",
+      "stem": "warden",
+      "extension": "png",
+      "category": "Graphics/UI/Roles",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Graphics/UI/Roles/Warden.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Roles/Warden.png",
+      "import_target_path": "Assets/Art/Graphics/UI/Roles/Warden.png",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "AI.png",
+      "stem": "ai",
+      "extension": "png",
+      "category": "Graphics/UI/Roles/RoleSymbols",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Graphics/UI/Roles/RoleSymbols/AI.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Roles/RoleSymbols/AI.png",
+      "import_target_path": "Assets/Art/Graphics/UI/Roles/RoleSymbols/AI.png",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "AI_PDA.png",
+      "stem": "ai_pda",
+      "extension": "png",
+      "category": "Graphics/UI/Roles/RoleSymbols",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Graphics/UI/Roles/RoleSymbols/AI_PDA.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Roles/RoleSymbols/AI_PDA.png",
+      "import_target_path": "Assets/Art/Graphics/UI/Roles/RoleSymbols/AI_PDA.png",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "Antagonist_Generic.png",
+      "stem": "antagonist_generic",
+      "extension": "png",
+      "category": "Graphics/UI/Roles/RoleSymbols",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Graphics/UI/Roles/RoleSymbols/Antagonist_Generic.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Roles/RoleSymbols/Antagonist_Generic.png",
+      "import_target_path": "Assets/Art/Graphics/UI/Roles/RoleSymbols/Antagonist_Generic.png",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "Assistant.png",
+      "stem": "assistant",
+      "extension": "png",
+      "category": "Graphics/UI/Roles/RoleSymbols",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Graphics/UI/Roles/RoleSymbols/Assistant.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Roles/RoleSymbols/Assistant.png",
+      "import_target_path": "Assets/Art/Graphics/UI/Roles/RoleSymbols/Assistant.png",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "Atmos_Technician.png",
+      "stem": "atmos_technician",
+      "extension": "png",
+      "category": "Graphics/UI/Roles/RoleSymbols",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Graphics/UI/Roles/RoleSymbols/Atmos_Technician.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Roles/RoleSymbols/Atmos_Technician.png",
+      "import_target_path": "Assets/Art/Graphics/UI/Roles/RoleSymbols/Atmos_Technician.png",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "Bartender.png",
+      "stem": "bartender",
+      "extension": "png",
+      "category": "Graphics/UI/Roles/RoleSymbols",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Graphics/UI/Roles/RoleSymbols/Bartender.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Roles/RoleSymbols/Bartender.png",
+      "import_target_path": "Assets/Art/Graphics/UI/Roles/RoleSymbols/Bartender.png",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "Botanist.png",
+      "stem": "botanist",
+      "extension": "png",
+      "category": "Graphics/UI/Roles/RoleSymbols",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Graphics/UI/Roles/RoleSymbols/Botanist.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Roles/RoleSymbols/Botanist.png",
+      "import_target_path": "Assets/Art/Graphics/UI/Roles/RoleSymbols/Botanist.png",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "Capitan.png",
+      "stem": "capitan",
+      "extension": "png",
+      "category": "Graphics/UI/Roles/RoleSymbols",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Graphics/UI/Roles/RoleSymbols/Capitan.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Roles/RoleSymbols/Capitan.png",
+      "import_target_path": "Assets/Art/Graphics/UI/Roles/RoleSymbols/Capitan.png",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "Cargo_Technician.png",
+      "stem": "cargo_technician",
+      "extension": "png",
+      "category": "Graphics/UI/Roles/RoleSymbols",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Graphics/UI/Roles/RoleSymbols/Cargo_Technician.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Roles/RoleSymbols/Cargo_Technician.png",
+      "import_target_path": "Assets/Art/Graphics/UI/Roles/RoleSymbols/Cargo_Technician.png",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "Cargo_Worker.png",
+      "stem": "cargo_worker",
+      "extension": "png",
+      "category": "Graphics/UI/Roles/RoleSymbols",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Graphics/UI/Roles/RoleSymbols/Cargo_Worker.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Roles/RoleSymbols/Cargo_Worker.png",
+      "import_target_path": "Assets/Art/Graphics/UI/Roles/RoleSymbols/Cargo_Worker.png",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "Changeling.png",
+      "stem": "changeling",
+      "extension": "png",
+      "category": "Graphics/UI/Roles/RoleSymbols",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Graphics/UI/Roles/RoleSymbols/Changeling.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Roles/RoleSymbols/Changeling.png",
+      "import_target_path": "Assets/Art/Graphics/UI/Roles/RoleSymbols/Changeling.png",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "Chaplain.png",
+      "stem": "chaplain",
+      "extension": "png",
+      "category": "Graphics/UI/Roles/RoleSymbols",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Graphics/UI/Roles/RoleSymbols/Chaplain.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Roles/RoleSymbols/Chaplain.png",
+      "import_target_path": "Assets/Art/Graphics/UI/Roles/RoleSymbols/Chaplain.png",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "Chef.png",
+      "stem": "chef",
+      "extension": "png",
+      "category": "Graphics/UI/Roles/RoleSymbols",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Graphics/UI/Roles/RoleSymbols/Chef.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Roles/RoleSymbols/Chef.png",
+      "import_target_path": "Assets/Art/Graphics/UI/Roles/RoleSymbols/Chef.png",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "Chemist.png",
+      "stem": "chemist",
+      "extension": "png",
+      "category": "Graphics/UI/Roles/RoleSymbols",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Graphics/UI/Roles/RoleSymbols/Chemist.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Roles/RoleSymbols/Chemist.png",
+      "import_target_path": "Assets/Art/Graphics/UI/Roles/RoleSymbols/Chemist.png",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "Civilian.png",
+      "stem": "civilian",
+      "extension": "png",
+      "category": "Graphics/UI/Roles/RoleSymbols",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Graphics/UI/Roles/RoleSymbols/Civilian.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Roles/RoleSymbols/Civilian.png",
+      "import_target_path": "Assets/Art/Graphics/UI/Roles/RoleSymbols/Civilian.png",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "Clown.png",
+      "stem": "clown",
+      "extension": "png",
+      "category": "Graphics/UI/Roles/RoleSymbols",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Graphics/UI/Roles/RoleSymbols/Clown.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Roles/RoleSymbols/Clown.png",
+      "import_target_path": "Assets/Art/Graphics/UI/Roles/RoleSymbols/Clown.png",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "Cultist.png",
+      "stem": "cultist",
+      "extension": "png",
+      "category": "Graphics/UI/Roles/RoleSymbols",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Graphics/UI/Roles/RoleSymbols/Cultist.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Roles/RoleSymbols/Cultist.png",
+      "import_target_path": "Assets/Art/Graphics/UI/Roles/RoleSymbols/Cultist.png",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "Detective.png",
+      "stem": "detective",
+      "extension": "png",
+      "category": "Graphics/UI/Roles/RoleSymbols",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Graphics/UI/Roles/RoleSymbols/Detective.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Roles/RoleSymbols/Detective.png",
+      "import_target_path": "Assets/Art/Graphics/UI/Roles/RoleSymbols/Detective.png",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "Doctor.png",
+      "stem": "doctor",
+      "extension": "png",
+      "category": "Graphics/UI/Roles/RoleSymbols",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Graphics/UI/Roles/RoleSymbols/Doctor.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Roles/RoleSymbols/Doctor.png",
+      "import_target_path": "Assets/Art/Graphics/UI/Roles/RoleSymbols/Doctor.png",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "Engineer.png",
+      "stem": "engineer",
+      "extension": "png",
+      "category": "Graphics/UI/Roles/RoleSymbols",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Graphics/UI/Roles/RoleSymbols/Engineer.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Roles/RoleSymbols/Engineer.png",
+      "import_target_path": "Assets/Art/Graphics/UI/Roles/RoleSymbols/Engineer.png",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "Geneticist.png",
+      "stem": "geneticist",
+      "extension": "png",
+      "category": "Graphics/UI/Roles/RoleSymbols",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Graphics/UI/Roles/RoleSymbols/Geneticist.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Roles/RoleSymbols/Geneticist.png",
+      "import_target_path": "Assets/Art/Graphics/UI/Roles/RoleSymbols/Geneticist.png",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "Head_Cargo.png",
+      "stem": "head_cargo",
+      "extension": "png",
+      "category": "Graphics/UI/Roles/RoleSymbols",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Graphics/UI/Roles/RoleSymbols/Head_Cargo.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Roles/RoleSymbols/Head_Cargo.png",
+      "import_target_path": "Assets/Art/Graphics/UI/Roles/RoleSymbols/Head_Cargo.png",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "Head_Engineering.png",
+      "stem": "head_engineering",
+      "extension": "png",
+      "category": "Graphics/UI/Roles/RoleSymbols",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Graphics/UI/Roles/RoleSymbols/Head_Engineering.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Roles/RoleSymbols/Head_Engineering.png",
+      "import_target_path": "Assets/Art/Graphics/UI/Roles/RoleSymbols/Head_Engineering.png",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "Head_Medicine.png",
+      "stem": "head_medicine",
+      "extension": "png",
+      "category": "Graphics/UI/Roles/RoleSymbols",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Graphics/UI/Roles/RoleSymbols/Head_Medicine.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Roles/RoleSymbols/Head_Medicine.png",
+      "import_target_path": "Assets/Art/Graphics/UI/Roles/RoleSymbols/Head_Medicine.png",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "Head_Personnel.png",
+      "stem": "head_personnel",
+      "extension": "png",
+      "category": "Graphics/UI/Roles/RoleSymbols",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Graphics/UI/Roles/RoleSymbols/Head_Personnel.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Roles/RoleSymbols/Head_Personnel.png",
+      "import_target_path": "Assets/Art/Graphics/UI/Roles/RoleSymbols/Head_Personnel.png",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "Head_Research.png",
+      "stem": "head_research",
+      "extension": "png",
+      "category": "Graphics/UI/Roles/RoleSymbols",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Graphics/UI/Roles/RoleSymbols/Head_Research.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Roles/RoleSymbols/Head_Research.png",
+      "import_target_path": "Assets/Art/Graphics/UI/Roles/RoleSymbols/Head_Research.png",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "Head_Security.png",
+      "stem": "head_security",
+      "extension": "png",
+      "category": "Graphics/UI/Roles/RoleSymbols",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Graphics/UI/Roles/RoleSymbols/Head_Security.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Roles/RoleSymbols/Head_Security.png",
+      "import_target_path": "Assets/Art/Graphics/UI/Roles/RoleSymbols/Head_Security.png",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "Ian.png",
+      "stem": "ian",
+      "extension": "png",
+      "category": "Graphics/UI/Roles/RoleSymbols",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Graphics/UI/Roles/RoleSymbols/Ian.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Roles/RoleSymbols/Ian.png",
+      "import_target_path": "Assets/Art/Graphics/UI/Roles/RoleSymbols/Ian.png",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "Janitor.png",
+      "stem": "janitor",
+      "extension": "png",
+      "category": "Graphics/UI/Roles/RoleSymbols",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Graphics/UI/Roles/RoleSymbols/Janitor.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Roles/RoleSymbols/Janitor.png",
+      "import_target_path": "Assets/Art/Graphics/UI/Roles/RoleSymbols/Janitor.png",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "Lawyer.png",
+      "stem": "lawyer",
+      "extension": "png",
+      "category": "Graphics/UI/Roles/RoleSymbols",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Graphics/UI/Roles/RoleSymbols/Lawyer.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Roles/RoleSymbols/Lawyer.png",
+      "import_target_path": "Assets/Art/Graphics/UI/Roles/RoleSymbols/Lawyer.png",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "Librarian.png",
+      "stem": "librarian",
+      "extension": "png",
+      "category": "Graphics/UI/Roles/RoleSymbols",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Graphics/UI/Roles/RoleSymbols/Librarian.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Roles/RoleSymbols/Librarian.png",
+      "import_target_path": "Assets/Art/Graphics/UI/Roles/RoleSymbols/Librarian.png",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "Mime.png",
+      "stem": "mime",
+      "extension": "png",
+      "category": "Graphics/UI/Roles/RoleSymbols",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Graphics/UI/Roles/RoleSymbols/Mime.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Roles/RoleSymbols/Mime.png",
+      "import_target_path": "Assets/Art/Graphics/UI/Roles/RoleSymbols/Mime.png",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "Miner.png",
+      "stem": "miner",
+      "extension": "png",
+      "category": "Graphics/UI/Roles/RoleSymbols",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Graphics/UI/Roles/RoleSymbols/Miner.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Roles/RoleSymbols/Miner.png",
+      "import_target_path": "Assets/Art/Graphics/UI/Roles/RoleSymbols/Miner.png",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "NT_Official.png",
+      "stem": "nt_official",
+      "extension": "png",
+      "category": "Graphics/UI/Roles/RoleSymbols",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Graphics/UI/Roles/RoleSymbols/NT_Official.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Roles/RoleSymbols/NT_Official.png",
+      "import_target_path": "Assets/Art/Graphics/UI/Roles/RoleSymbols/NT_Official.png",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "Nurse.png",
+      "stem": "nurse",
+      "extension": "png",
+      "category": "Graphics/UI/Roles/RoleSymbols",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Graphics/UI/Roles/RoleSymbols/Nurse.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Roles/RoleSymbols/Nurse.png",
+      "import_target_path": "Assets/Art/Graphics/UI/Roles/RoleSymbols/Nurse.png",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "Plumber.png",
+      "stem": "plumber",
+      "extension": "png",
+      "category": "Graphics/UI/Roles/RoleSymbols",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Graphics/UI/Roles/RoleSymbols/Plumber.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Roles/RoleSymbols/Plumber.png",
+      "import_target_path": "Assets/Art/Graphics/UI/Roles/RoleSymbols/Plumber.png",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "Random.png",
+      "stem": "random",
+      "extension": "png",
+      "category": "Graphics/UI/Roles/RoleSymbols",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Graphics/UI/Roles/RoleSymbols/Random.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Roles/RoleSymbols/Random.png",
+      "import_target_path": "Assets/Art/Graphics/UI/Roles/RoleSymbols/Random.png",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "Revolutionary.png",
+      "stem": "revolutionary",
+      "extension": "png",
+      "category": "Graphics/UI/Roles/RoleSymbols",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Graphics/UI/Roles/RoleSymbols/Revolutionary.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Roles/RoleSymbols/Revolutionary.png",
+      "import_target_path": "Assets/Art/Graphics/UI/Roles/RoleSymbols/Revolutionary.png",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "Roboticist.png",
+      "stem": "roboticist",
+      "extension": "png",
+      "category": "Graphics/UI/Roles/RoleSymbols",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Graphics/UI/Roles/RoleSymbols/Roboticist.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Roles/RoleSymbols/Roboticist.png",
+      "import_target_path": "Assets/Art/Graphics/UI/Roles/RoleSymbols/Roboticist.png",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "Scientist.png",
+      "stem": "scientist",
+      "extension": "png",
+      "category": "Graphics/UI/Roles/RoleSymbols",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Graphics/UI/Roles/RoleSymbols/Scientist.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Roles/RoleSymbols/Scientist.png",
+      "import_target_path": "Assets/Art/Graphics/UI/Roles/RoleSymbols/Scientist.png",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "Security_Officer.png",
+      "stem": "security_officer",
+      "extension": "png",
+      "category": "Graphics/UI/Roles/RoleSymbols",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Graphics/UI/Roles/RoleSymbols/Security_Officer.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Roles/RoleSymbols/Security_Officer.png",
+      "import_target_path": "Assets/Art/Graphics/UI/Roles/RoleSymbols/Security_Officer.png",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "Spy.png",
+      "stem": "spy",
+      "extension": "png",
+      "category": "Graphics/UI/Roles/RoleSymbols",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Graphics/UI/Roles/RoleSymbols/Spy.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Roles/RoleSymbols/Spy.png",
+      "import_target_path": "Assets/Art/Graphics/UI/Roles/RoleSymbols/Spy.png",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "Syndicate.png",
+      "stem": "syndicate",
+      "extension": "png",
+      "category": "Graphics/UI/Roles/RoleSymbols",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Graphics/UI/Roles/RoleSymbols/Syndicate.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Roles/RoleSymbols/Syndicate.png",
+      "import_target_path": "Assets/Art/Graphics/UI/Roles/RoleSymbols/Syndicate.png",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "Virologist.png",
+      "stem": "virologist",
+      "extension": "png",
+      "category": "Graphics/UI/Roles/RoleSymbols",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Graphics/UI/Roles/RoleSymbols/Virologist.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Roles/RoleSymbols/Virologist.png",
+      "import_target_path": "Assets/Art/Graphics/UI/Roles/RoleSymbols/Virologist.png",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "Warden.png",
+      "stem": "warden",
+      "extension": "png",
+      "category": "Graphics/UI/Roles/RoleSymbols",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Graphics/UI/Roles/RoleSymbols/Warden.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Roles/RoleSymbols/Warden.png",
+      "import_target_path": "Assets/Art/Graphics/UI/Roles/RoleSymbols/Warden.png",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "Wizard.png",
+      "stem": "wizard",
+      "extension": "png",
+      "category": "Graphics/UI/Roles/RoleSymbols",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Graphics/UI/Roles/RoleSymbols/Wizard.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Roles/RoleSymbols/Wizard.png",
+      "import_target_path": "Assets/Art/Graphics/UI/Roles/RoleSymbols/Wizard.png",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "Xenobiologist.png",
+      "stem": "xenobiologist",
+      "extension": "png",
+      "category": "Graphics/UI/Roles/RoleSymbols",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Graphics/UI/Roles/RoleSymbols/Xenobiologist.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Roles/RoleSymbols/Xenobiologist.png",
+      "import_target_path": "Assets/Art/Graphics/UI/Roles/RoleSymbols/Xenobiologist.png",
       "status": "ss3d_art_only"
     },
     {
@@ -68547,6 +69137,347 @@
       "status": "in_game_only"
     },
     {
+      "name": "Assistant.png",
+      "stem": "assistant",
+      "extension": "png",
+      "category": "Icons/Lobby/Jobs/Job Symbols",
+      "in_game_path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/Assistant.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "AtmosphericTechnician.png",
+      "stem": "atmospherictechnician",
+      "extension": "png",
+      "category": "Icons/Lobby/Jobs/Job Symbols",
+      "in_game_path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/AtmosphericTechnician.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Bartender.png",
+      "stem": "bartender",
+      "extension": "png",
+      "category": "Icons/Lobby/Jobs/Job Symbols",
+      "in_game_path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/Bartender.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Botanist.png",
+      "stem": "botanist",
+      "extension": "png",
+      "category": "Icons/Lobby/Jobs/Job Symbols",
+      "in_game_path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/Botanist.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Captain.png",
+      "stem": "captain",
+      "extension": "png",
+      "category": "Icons/Lobby/Jobs/Job Symbols",
+      "in_game_path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/Captain.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "CargoTechnician.png",
+      "stem": "cargotechnician",
+      "extension": "png",
+      "category": "Icons/Lobby/Jobs/Job Symbols",
+      "in_game_path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/CargoTechnician.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Chaplain.png",
+      "stem": "chaplain",
+      "extension": "png",
+      "category": "Icons/Lobby/Jobs/Job Symbols",
+      "in_game_path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/Chaplain.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Chef.png",
+      "stem": "chef",
+      "extension": "png",
+      "category": "Icons/Lobby/Jobs/Job Symbols",
+      "in_game_path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/Chef.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Chemist.png",
+      "stem": "chemist",
+      "extension": "png",
+      "category": "Icons/Lobby/Jobs/Job Symbols",
+      "in_game_path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/Chemist.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "ChiefEngineer.png",
+      "stem": "chiefengineer",
+      "extension": "png",
+      "category": "Icons/Lobby/Jobs/Job Symbols",
+      "in_game_path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/ChiefEngineer.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "ChiefMedicalOfficer.png",
+      "stem": "chiefmedicalofficer",
+      "extension": "png",
+      "category": "Icons/Lobby/Jobs/Job Symbols",
+      "in_game_path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/ChiefMedicalOfficer.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Clown.png",
+      "stem": "clown",
+      "extension": "png",
+      "category": "Icons/Lobby/Jobs/Job Symbols",
+      "in_game_path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/Clown.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Detective.png",
+      "stem": "detective",
+      "extension": "png",
+      "category": "Icons/Lobby/Jobs/Job Symbols",
+      "in_game_path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/Detective.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Doctor.png",
+      "stem": "doctor",
+      "extension": "png",
+      "category": "Icons/Lobby/Jobs/Job Symbols",
+      "in_game_path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/Doctor.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Engineer.png",
+      "stem": "engineer",
+      "extension": "png",
+      "category": "Icons/Lobby/Jobs/Job Symbols",
+      "in_game_path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/Engineer.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Geneticist.png",
+      "stem": "geneticist",
+      "extension": "png",
+      "category": "Icons/Lobby/Jobs/Job Symbols",
+      "in_game_path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/Geneticist.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "HeadofPersonnel.png",
+      "stem": "headofpersonnel",
+      "extension": "png",
+      "category": "Icons/Lobby/Jobs/Job Symbols",
+      "in_game_path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/HeadofPersonnel.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "HeadofSecurity.png",
+      "stem": "headofsecurity",
+      "extension": "png",
+      "category": "Icons/Lobby/Jobs/Job Symbols",
+      "in_game_path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/HeadofSecurity.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Janitor.png",
+      "stem": "janitor",
+      "extension": "png",
+      "category": "Icons/Lobby/Jobs/Job Symbols",
+      "in_game_path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/Janitor.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Lawyer.png",
+      "stem": "lawyer",
+      "extension": "png",
+      "category": "Icons/Lobby/Jobs/Job Symbols",
+      "in_game_path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/Lawyer.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Librarian.png",
+      "stem": "librarian",
+      "extension": "png",
+      "category": "Icons/Lobby/Jobs/Job Symbols",
+      "in_game_path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/Librarian.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Mime.png",
+      "stem": "mime",
+      "extension": "png",
+      "category": "Icons/Lobby/Jobs/Job Symbols",
+      "in_game_path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/Mime.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Miner.png",
+      "stem": "miner",
+      "extension": "png",
+      "category": "Icons/Lobby/Jobs/Job Symbols",
+      "in_game_path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/Miner.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Nurse.png",
+      "stem": "nurse",
+      "extension": "png",
+      "category": "Icons/Lobby/Jobs/Job Symbols",
+      "in_game_path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/Nurse.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Quartermaster.png",
+      "stem": "quartermaster",
+      "extension": "png",
+      "category": "Icons/Lobby/Jobs/Job Symbols",
+      "in_game_path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/Quartermaster.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "ResearchDirector.png",
+      "stem": "researchdirector",
+      "extension": "png",
+      "category": "Icons/Lobby/Jobs/Job Symbols",
+      "in_game_path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/ResearchDirector.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Roboticist.png",
+      "stem": "roboticist",
+      "extension": "png",
+      "category": "Icons/Lobby/Jobs/Job Symbols",
+      "in_game_path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/Roboticist.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Scientist.png",
+      "stem": "scientist",
+      "extension": "png",
+      "category": "Icons/Lobby/Jobs/Job Symbols",
+      "in_game_path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/Scientist.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "SecurityOfficer.png",
+      "stem": "securityofficer",
+      "extension": "png",
+      "category": "Icons/Lobby/Jobs/Job Symbols",
+      "in_game_path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/SecurityOfficer.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Virologist.png",
+      "stem": "virologist",
+      "extension": "png",
+      "category": "Icons/Lobby/Jobs/Job Symbols",
+      "in_game_path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/Virologist.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Warden.png",
+      "stem": "warden",
+      "extension": "png",
+      "category": "Icons/Lobby/Jobs/Job Symbols",
+      "in_game_path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/Warden.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
       "name": "beard-humanfacehairamish.png",
       "stem": "beard-humanfacehairamish",
       "extension": "png",
@@ -69168,6 +70099,72 @@
       "extension": "png",
       "category": "Icons/Lobby/Styles",
       "in_game_path": "Assets/Art/Icons/Lobby/Styles/hair-none.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Civilian.png",
+      "stem": "civilian",
+      "extension": "png",
+      "category": "Icons/Pda",
+      "in_game_path": "Assets/Art/Icons/Pda/Civilian.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Engineer.png",
+      "stem": "engineer",
+      "extension": "png",
+      "category": "Icons/Pda",
+      "in_game_path": "Assets/Art/Icons/Pda/Engineer.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Librarian.png",
+      "stem": "librarian",
+      "extension": "png",
+      "category": "Icons/Pda",
+      "in_game_path": "Assets/Art/Icons/Pda/Librarian.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "NanotrasenLogo.svg",
+      "stem": "nanotrasenlogo",
+      "extension": "svg",
+      "category": "Icons/Pda",
+      "in_game_path": "Assets/Art/Icons/Pda/NanotrasenLogo.svg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "NetworkWired.svg",
+      "stem": "networkwired",
+      "extension": "svg",
+      "category": "Icons/Pda",
+      "in_game_path": "Assets/Art/Icons/Pda/NetworkWired.svg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Syndicate.png",
+      "stem": "syndicate",
+      "extension": "png",
+      "category": "Icons/Pda",
+      "in_game_path": "Assets/Art/Icons/Pda/Syndicate.png",
       "ss3d_art_path": null,
       "github_url": null,
       "import_target_path": null,
@@ -71704,15 +72701,15 @@
       "status": "ss3d_art_only"
     },
     {
-      "name": "ShuttleSeat.blend",
+      "name": "ShuttleSeat.fbx",
       "stem": "shuttleseat",
-      "extension": "blend",
+      "extension": "fbx",
       "category": "Models/Furniture/Generic/Seats",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Furniture/Generic/Seats/ShuttleSeat.fbx",
       "ss3d_art_path": "Assets/Models/Furniture/Generic/Seats/ShuttleSeat.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Generic/Seats/ShuttleSeat.blend",
       "import_target_path": "Assets/Art/Models/Furniture/Generic/Seats/ShuttleSeat.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
       "name": "Sofa.blend",
@@ -72023,6 +73020,17 @@
       "status": "ss3d_art_only"
     },
     {
+      "name": "ClassicComputerGrey.fbx",
+      "stem": "classiccomputergrey",
+      "extension": "fbx",
+      "category": "Models/Furniture/Machines/Computers",
+      "in_game_path": "Assets/Art/Models/Furniture/Machines/Computers/ClassicComputerGrey.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
       "name": "ClassicComputers.fbx",
       "stem": "classiccomputers",
       "extension": "fbx",
@@ -72076,6 +73084,17 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Machines/Computers/LibraryComputer.blend",
       "import_target_path": "Assets/Art/Models/Furniture/Machines/Computers/LibraryComputer.fbx",
       "status": "ss3d_art_only"
+    },
+    {
+      "name": "StationComputerScreen.png",
+      "stem": "stationcomputerscreen",
+      "extension": "png",
+      "category": "Models/Furniture/Machines/Computers",
+      "in_game_path": "Assets/Art/Models/Furniture/Machines/Computers/StationComputerScreen.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
     },
     {
       "name": "Emitter.fbx",
@@ -72188,15 +73207,15 @@
       "status": "ss3d_art_only"
     },
     {
-      "name": "ShuttleEngine.blend",
+      "name": "ShuttleEngine.fbx",
       "stem": "shuttleengine",
-      "extension": "blend",
+      "extension": "fbx",
       "category": "Models/Furniture/Machines/Engineering",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Furniture/Machines/Engineering/ShuttleEngine.fbx",
       "ss3d_art_path": "Assets/Models/Furniture/Machines/Engineering/ShuttleEngine.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Machines/Engineering/ShuttleEngine.blend",
       "import_target_path": "Assets/Art/Models/Furniture/Machines/Engineering/ShuttleEngine.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
       "name": "SingularitySeed.blend",
@@ -72296,6 +73315,17 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Machines/Engineering/TeslaCoil.blend",
       "import_target_path": "Assets/Art/Models/Furniture/Machines/Engineering/TeslaCoil.fbx",
       "status": "imported"
+    },
+    {
+      "name": "TeslaGroundRod.blend",
+      "stem": "teslagroundrod",
+      "extension": "blend",
+      "category": "Models/Furniture/Machines/Engineering",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Models/Furniture/Machines/Engineering/TeslaGroundRod.blend",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Machines/Engineering/TeslaGroundRod.blend",
+      "import_target_path": "Assets/Art/Models/Furniture/Machines/Engineering/TeslaGroundRod.fbx",
+      "status": "ss3d_art_only"
     },
     {
       "name": "ThermalElectricGenerator.blend",
@@ -72551,15 +73581,15 @@
       "status": "imported"
     },
     {
-      "name": "ChemicalHeater.blend",
+      "name": "ChemicalHeater.fbx",
       "stem": "chemicalheater",
-      "extension": "blend",
+      "extension": "fbx",
       "category": "Models/Furniture/Machines/Medical",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Furniture/Machines/Medical/ChemicalHeater.fbx",
       "ss3d_art_path": "Assets/Models/Furniture/Machines/Medical/ChemicalHeater.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Machines/Medical/ChemicalHeater.blend",
       "import_target_path": "Assets/Art/Models/Furniture/Machines/Medical/ChemicalHeater.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
       "name": "ChemicalHeaterV2.blend",
@@ -72571,6 +73601,17 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Machines/Medical/ChemicalHeaterV2.blend",
       "import_target_path": "Assets/Art/Models/Furniture/Machines/Medical/ChemicalHeaterV2.fbx",
       "status": "ss3d_art_only"
+    },
+    {
+      "name": "ChemMaster.fbx",
+      "stem": "chemmaster",
+      "extension": "fbx",
+      "category": "Models/Furniture/Machines/Medical",
+      "in_game_path": "Assets/Art/Models/Furniture/Machines/Medical/ChemMaster.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
     },
     {
       "name": "ChemMaster3000.blend",
@@ -73156,6 +74197,17 @@
       "status": "in_game_only"
     },
     {
+      "name": "Janitor.fbx",
+      "stem": "janitor",
+      "extension": "fbx",
+      "category": "Models/Items/Clothing/Jobs",
+      "in_game_path": "Assets/Art/Models/Items/Clothing/Jobs/Janitor.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
       "name": "Medical.fbx",
       "stem": "medical",
       "extension": "fbx",
@@ -73319,6 +74371,28 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Chemical/Medications/MedicalPatches.blend",
       "import_target_path": "Assets/Art/Models/Items/Consumable/Chemical/Medications/MedicalPatches.fbx",
       "status": "imported"
+    },
+    {
+      "name": "Pill.fbx",
+      "stem": "pill",
+      "extension": "fbx",
+      "category": "Models/Items/Consumable/Chemical/Medications",
+      "in_game_path": "Assets/Art/Models/Items/Consumable/Chemical/Medications/Pill.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "PillBottle.fbx",
+      "stem": "pillbottle",
+      "extension": "fbx",
+      "category": "Models/Items/Consumable/Chemical/Medications",
+      "in_game_path": "Assets/Art/Models/Items/Consumable/Chemical/Medications/PillBottle.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
     },
     {
       "name": "Pills.blend",
@@ -74795,6 +75869,17 @@
       "status": "ss3d_art_only"
     },
     {
+      "name": "FloppyDisks.fbx",
+      "stem": "floppydisks",
+      "extension": "fbx",
+      "category": "Models/Items/Functional/Generic",
+      "in_game_path": "Assets/Art/Models/Items/Functional/Generic/FloppyDisks.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
       "name": "HandLabeler.fbx",
       "stem": "handlabeler",
       "extension": "fbx",
@@ -75537,10 +76622,10 @@
       "extension": "fbx",
       "category": "Models/Items/Functional/Parts",
       "in_game_path": "Assets/Art/Models/Items/Functional/Parts/MegaCells.fbx",
-      "ss3d_art_path": null,
-      "github_url": null,
-      "import_target_path": null,
-      "status": "in_game_only"
+      "ss3d_art_path": "Assets/Models/Items/Functional/Parts/MegaCells.blend",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Parts/MegaCells.blend",
+      "import_target_path": "Assets/Art/Models/Items/Functional/Parts/MegaCells.fbx",
+      "status": "imported"
     },
     {
       "name": "PowerCells.fbx",
@@ -75851,26 +76936,26 @@
       "status": "ss3d_art_only"
     },
     {
-      "name": "ReagentBottle.blend",
+      "name": "ReagentBottle.fbx",
       "stem": "reagentbottle",
-      "extension": "blend",
+      "extension": "fbx",
       "category": "Models/Items/Functional/Storage/Substances",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Items/Functional/Storage/Substances/ReagentBottle.fbx",
       "ss3d_art_path": "Assets/Models/Items/Functional/Storage/Substances/ReagentBottle.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Storage/Substances/ReagentBottle.blend",
       "import_target_path": "Assets/Art/Models/Items/Functional/Storage/Substances/ReagentBottle.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
-      "name": "SpaceCleaner.blend",
+      "name": "SpaceCleaner.fbx",
       "stem": "spacecleaner",
-      "extension": "blend",
+      "extension": "fbx",
       "category": "Models/Items/Functional/Storage/Substances",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Items/Functional/Storage/Substances/SpaceCleaner.fbx",
       "ss3d_art_path": "Assets/Models/Items/Functional/Storage/Substances/SpaceCleaner.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Storage/Substances/SpaceCleaner.blend",
       "import_target_path": "Assets/Art/Models/Items/Functional/Storage/Substances/SpaceCleaner.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
       "name": "WaterBottle.blend",
@@ -76192,15 +77277,15 @@
       "status": "imported"
     },
     {
-      "name": "WetFloorSign.blend",
+      "name": "WetFloorSign.fbx",
       "stem": "wetfloorsign",
-      "extension": "blend",
+      "extension": "fbx",
       "category": "Models/Items/Functional/Tools/Custodial",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Items/Functional/Tools/Custodial/WetFloorSign.fbx",
       "ss3d_art_path": "Assets/Models/Items/Functional/Tools/Custodial/WetFloorSign.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Tools/Custodial/WetFloorSign.blend",
       "import_target_path": "Assets/Art/Models/Items/Functional/Tools/Custodial/WetFloorSign.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
       "name": "AtmosphericAnalyzer.blend",
@@ -76938,6 +78023,17 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Weapons/Explosive/C4.blend",
       "import_target_path": "Assets/Art/Models/Items/Weapons/Explosive/C4.fbx",
       "status": "imported"
+    },
+    {
+      "name": "CleanerGrenade.fbx",
+      "stem": "cleanergrenade",
+      "extension": "fbx",
+      "category": "Models/Items/Weapons/Explosive",
+      "in_game_path": "Assets/Art/Models/Items/Weapons/Explosive/CleanerGrenade.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
     },
     {
       "name": "FlashBangV2.blend",
@@ -78568,6 +79664,17 @@
       "status": "in_game_only"
     },
     {
+      "name": "ShuttleAirlock.fbx",
+      "stem": "shuttleairlock",
+      "extension": "fbx",
+      "category": "Models/Structures/Doors",
+      "in_game_path": "Assets/Art/Models/Structures/Doors/ShuttleAirlock.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
       "name": "SS13Airlocks.fbx",
       "stem": "ss13airlocks",
       "extension": "fbx",
@@ -78744,15 +79851,15 @@
       "status": "ss3d_art_only"
     },
     {
-      "name": "ShuttleFloor.blend",
+      "name": "ShuttleFloor.fbx",
       "stem": "shuttlefloor",
-      "extension": "blend",
+      "extension": "fbx",
       "category": "Models/Structures/Floors/Tiles",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Structures/Floors/Tiles/ShuttleFloor.fbx",
       "ss3d_art_path": "Assets/Models/Structures/Floors/Tiles/ShuttleFloor.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Structures/Floors/Tiles/ShuttleFloor.blend",
       "import_target_path": "Assets/Art/Models/Structures/Floors/Tiles/ShuttleFloor.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
       "name": "VaultFloor.blend",
@@ -78859,10 +79966,10 @@
       "extension": "fbx",
       "category": "Models/Structures/Pipes",
       "in_game_path": "Assets/Art/Models/Structures/Pipes/ThermoMachines.fbx",
-      "ss3d_art_path": null,
-      "github_url": null,
-      "import_target_path": null,
-      "status": "in_game_only"
+      "ss3d_art_path": "Assets/Models/Structures/Pipes/ThermoMachines.blend",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Structures/Pipes/ThermoMachines.blend",
+      "import_target_path": "Assets/Art/Models/Structures/Pipes/ThermoMachines.fbx",
+      "status": "imported"
     },
     {
       "name": "TransitTubes.blend",
@@ -79283,15 +80390,15 @@
       "status": "ss3d_art_only"
     },
     {
-      "name": "GlassPane.blend",
+      "name": "GlassPane.fbx",
       "stem": "glasspane",
-      "extension": "blend",
+      "extension": "fbx",
       "category": "Models/Structures/Walls",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Structures/Walls/GlassPane.fbx",
       "ss3d_art_path": "Assets/Models/Structures/Walls/GlassPane.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Structures/Walls/GlassPane.blend",
       "import_target_path": "Assets/Art/Models/Structures/Walls/GlassPane.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
       "name": "RockWall&Ores.blend",
@@ -80563,11 +81670,11 @@
       "stem": "burp1",
       "extension": "wav",
       "category": "Sound/Entities/Humanoids/Human/Vocal/Burp",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoids/Human/Vocal/Burp/Burp1.wav",
       "ss3d_art_path": "Assets/Sound/Entities/Humanoids/Human/Vocal/Burp/Burp1.wav",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/Entities/Humanoids/Human/Vocal/Burp/Burp1.wav",
       "import_target_path": "Assets/Art/Sound/Entities/Humanoids/Human/Vocal/Burp/Burp1.wav",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
       "name": "Burp10.wav",
@@ -80607,22 +81714,22 @@
       "stem": "burp2",
       "extension": "wav",
       "category": "Sound/Entities/Humanoids/Human/Vocal/Burp",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoids/Human/Vocal/Burp/Burp2.wav",
       "ss3d_art_path": "Assets/Sound/Entities/Humanoids/Human/Vocal/Burp/Burp2.wav",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/Entities/Humanoids/Human/Vocal/Burp/Burp2.wav",
       "import_target_path": "Assets/Art/Sound/Entities/Humanoids/Human/Vocal/Burp/Burp2.wav",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
       "name": "Burp3.wav",
       "stem": "burp3",
       "extension": "wav",
       "category": "Sound/Entities/Humanoids/Human/Vocal/Burp",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoids/Human/Vocal/Burp/Burp3.wav",
       "ss3d_art_path": "Assets/Sound/Entities/Humanoids/Human/Vocal/Burp/Burp3.wav",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/Entities/Humanoids/Human/Vocal/Burp/Burp3.wav",
       "import_target_path": "Assets/Art/Sound/Entities/Humanoids/Human/Vocal/Burp/Burp3.wav",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
       "name": "Burp4.wav",
@@ -80893,33 +82000,33 @@
       "stem": "drink",
       "extension": "ogg",
       "category": "Sound/Entities/Humanoids/Human/Vocal/Eat&Drink",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoids/Human/Vocal/Eat&Drink/Drink.ogg",
       "ss3d_art_path": "Assets/Sound/Entities/Humanoids/Human/Vocal/Eat&Drink/Drink.ogg",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/Entities/Humanoids/Human/Vocal/Eat&Drink/Drink.ogg",
       "import_target_path": "Assets/Art/Sound/Entities/Humanoids/Human/Vocal/Eat&Drink/Drink.ogg",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
       "name": "Eat1.ogg",
       "stem": "eat1",
       "extension": "ogg",
       "category": "Sound/Entities/Humanoids/Human/Vocal/Eat&Drink",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoids/Human/Vocal/Eat&Drink/Eat1.ogg",
       "ss3d_art_path": "Assets/Sound/Entities/Humanoids/Human/Vocal/Eat&Drink/Eat1.ogg",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/Entities/Humanoids/Human/Vocal/Eat&Drink/Eat1.ogg",
       "import_target_path": "Assets/Art/Sound/Entities/Humanoids/Human/Vocal/Eat&Drink/Eat1.ogg",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
       "name": "Eat2.ogg",
       "stem": "eat2",
       "extension": "ogg",
       "category": "Sound/Entities/Humanoids/Human/Vocal/Eat&Drink",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoids/Human/Vocal/Eat&Drink/Eat2.ogg",
       "ss3d_art_path": "Assets/Sound/Entities/Humanoids/Human/Vocal/Eat&Drink/Eat2.ogg",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/Entities/Humanoids/Human/Vocal/Eat&Drink/Eat2.ogg",
       "import_target_path": "Assets/Art/Sound/Entities/Humanoids/Human/Vocal/Eat&Drink/Eat2.ogg",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
       "name": "Gulp1.mp3",
@@ -83221,6 +84328,17 @@
       "status": "ss3d_art_only"
     },
     {
+      "name": "AR Charging (Edited).wav",
+      "stem": "ar charging (edited)",
+      "extension": "wav",
+      "category": "Sound/Items/Weapons/Firearms/AR-15",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Sound/Items/Weapons/Firearms/AR-15/AR Charging (Edited).wav",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/Items/Weapons/Firearms/AR-15/AR Charging (Edited).wav",
+      "import_target_path": "Assets/Art/Sound/Items/Weapons/Firearms/AR-15/AR Charging (Edited).wav",
+      "status": "ss3d_art_only"
+    },
+    {
       "name": "AR Charging.wav",
       "stem": "ar charging",
       "extension": "wav",
@@ -84275,6 +85393,39 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/World/Ambience/Alarms/Alarm 1.wav",
       "import_target_path": "Assets/Art/Sound/World/Ambience/Alarms/Alarm 1.wav",
       "status": "imported"
+    },
+    {
+      "name": "Emergency Station Alarm (Alarm 1) Loop-able.wav",
+      "stem": "emergency station alarm (alarm 1) loop-able",
+      "extension": "wav",
+      "category": "Sound/World/Ambience/Alarms",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Sound/World/Ambience/Alarms/Emergency Station Alarm (Alarm 1) Loop-able.wav",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/World/Ambience/Alarms/Emergency Station Alarm (Alarm 1) Loop-able.wav",
+      "import_target_path": "Assets/Art/Sound/World/Ambience/Alarms/Emergency Station Alarm (Alarm 1) Loop-able.wav",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "Emergency Station Alert (Alarm 1) Single Use.wav",
+      "stem": "emergency station alert (alarm 1) single use",
+      "extension": "wav",
+      "category": "Sound/World/Ambience/Alarms",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Sound/World/Ambience/Alarms/Emergency Station Alert (Alarm 1) Single Use.wav",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/World/Ambience/Alarms/Emergency Station Alert (Alarm 1) Single Use.wav",
+      "import_target_path": "Assets/Art/Sound/World/Ambience/Alarms/Emergency Station Alert (Alarm 1) Single Use.wav",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "Emergency Station Alert (Alarm 2) Single Use.wav",
+      "stem": "emergency station alert (alarm 2) single use",
+      "extension": "wav",
+      "category": "Sound/World/Ambience/Alarms",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Sound/World/Ambience/Alarms/Emergency Station Alert (Alarm 2) Single Use.wav",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/World/Ambience/Alarms/Emergency Station Alert (Alarm 2) Single Use.wav",
+      "import_target_path": "Assets/Art/Sound/World/Ambience/Alarms/Emergency Station Alert (Alarm 2) Single Use.wav",
+      "status": "ss3d_art_only"
     },
     {
       "name": "FireAlarmSiren.wav",
@@ -86246,6 +87397,116 @@
       "status": "imported"
     },
     {
+      "name": "Stellardrone - Light Years - 01 Red Giant.mp3",
+      "stem": "stellardrone - light years - 01 red giant",
+      "extension": "mp3",
+      "category": "Sound/World/Music/Stellardrone - Light Years",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Sound/World/Music/Stellardrone - Light Years/Stellardrone - Light Years - 01 Red Giant.mp3",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/World/Music/Stellardrone - Light Years/Stellardrone - Light Years - 01 Red Giant.mp3",
+      "import_target_path": "Assets/Art/Sound/World/Music/Stellardrone - Light Years/Stellardrone - Light Years - 01 Red Giant.mp3",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "Stellardrone - Light Years - 02 Airglow.mp3",
+      "stem": "stellardrone - light years - 02 airglow",
+      "extension": "mp3",
+      "category": "Sound/World/Music/Stellardrone - Light Years",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Sound/World/Music/Stellardrone - Light Years/Stellardrone - Light Years - 02 Airglow.mp3",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/World/Music/Stellardrone - Light Years/Stellardrone - Light Years - 02 Airglow.mp3",
+      "import_target_path": "Assets/Art/Sound/World/Music/Stellardrone - Light Years/Stellardrone - Light Years - 02 Airglow.mp3",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "Stellardrone - Light Years - 03 Eternity.mp3",
+      "stem": "stellardrone - light years - 03 eternity",
+      "extension": "mp3",
+      "category": "Sound/World/Music/Stellardrone - Light Years",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Sound/World/Music/Stellardrone - Light Years/Stellardrone - Light Years - 03 Eternity.mp3",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/World/Music/Stellardrone - Light Years/Stellardrone - Light Years - 03 Eternity.mp3",
+      "import_target_path": "Assets/Art/Sound/World/Music/Stellardrone - Light Years/Stellardrone - Light Years - 03 Eternity.mp3",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "Stellardrone - Light Years - 04 Light Years.mp3",
+      "stem": "stellardrone - light years - 04 light years",
+      "extension": "mp3",
+      "category": "Sound/World/Music/Stellardrone - Light Years",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Sound/World/Music/Stellardrone - Light Years/Stellardrone - Light Years - 04 Light Years.mp3",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/World/Music/Stellardrone - Light Years/Stellardrone - Light Years - 04 Light Years.mp3",
+      "import_target_path": "Assets/Art/Sound/World/Music/Stellardrone - Light Years/Stellardrone - Light Years - 04 Light Years.mp3",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "Stellardrone - Light Years - 05 In Time.mp3",
+      "stem": "stellardrone - light years - 05 in time",
+      "extension": "mp3",
+      "category": "Sound/World/Music/Stellardrone - Light Years",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Sound/World/Music/Stellardrone - Light Years/Stellardrone - Light Years - 05 In Time.mp3",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/World/Music/Stellardrone - Light Years/Stellardrone - Light Years - 05 In Time.mp3",
+      "import_target_path": "Assets/Art/Sound/World/Music/Stellardrone - Light Years/Stellardrone - Light Years - 05 In Time.mp3",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "Stellardrone - Light Years - 06 Cepheid.mp3",
+      "stem": "stellardrone - light years - 06 cepheid",
+      "extension": "mp3",
+      "category": "Sound/World/Music/Stellardrone - Light Years",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Sound/World/Music/Stellardrone - Light Years/Stellardrone - Light Years - 06 Cepheid.mp3",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/World/Music/Stellardrone - Light Years/Stellardrone - Light Years - 06 Cepheid.mp3",
+      "import_target_path": "Assets/Art/Sound/World/Music/Stellardrone - Light Years/Stellardrone - Light Years - 06 Cepheid.mp3",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "Stellardrone - Light Years - 07 Comet Halley.mp3",
+      "stem": "stellardrone - light years - 07 comet halley",
+      "extension": "mp3",
+      "category": "Sound/World/Music/Stellardrone - Light Years",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Sound/World/Music/Stellardrone - Light Years/Stellardrone - Light Years - 07 Comet Halley.mp3",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/World/Music/Stellardrone - Light Years/Stellardrone - Light Years - 07 Comet Halley.mp3",
+      "import_target_path": "Assets/Art/Sound/World/Music/Stellardrone - Light Years/Stellardrone - Light Years - 07 Comet Halley.mp3",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "Stellardrone - Light Years - 08 Ultra Deep Field.mp3",
+      "stem": "stellardrone - light years - 08 ultra deep field",
+      "extension": "mp3",
+      "category": "Sound/World/Music/Stellardrone - Light Years",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Sound/World/Music/Stellardrone - Light Years/Stellardrone - Light Years - 08 Ultra Deep Field.mp3",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/World/Music/Stellardrone - Light Years/Stellardrone - Light Years - 08 Ultra Deep Field.mp3",
+      "import_target_path": "Assets/Art/Sound/World/Music/Stellardrone - Light Years/Stellardrone - Light Years - 08 Ultra Deep Field.mp3",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "Stellardrone - Light Years - 09 Eternity (Reprise).mp3",
+      "stem": "stellardrone - light years - 09 eternity (reprise)",
+      "extension": "mp3",
+      "category": "Sound/World/Music/Stellardrone - Light Years",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Sound/World/Music/Stellardrone - Light Years/Stellardrone - Light Years - 09 Eternity (Reprise).mp3",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/World/Music/Stellardrone - Light Years/Stellardrone - Light Years - 09 Eternity (Reprise).mp3",
+      "import_target_path": "Assets/Art/Sound/World/Music/Stellardrone - Light Years/Stellardrone - Light Years - 09 Eternity (Reprise).mp3",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "Stellardrone - Light Years - 10 Messier 45.mp3",
+      "stem": "stellardrone - light years - 10 messier 45",
+      "extension": "mp3",
+      "category": "Sound/World/Music/Stellardrone - Light Years",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Sound/World/Music/Stellardrone - Light Years/Stellardrone - Light Years - 10 Messier 45.mp3",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/World/Music/Stellardrone - Light Years/Stellardrone - Light Years - 10 Messier 45.mp3",
+      "import_target_path": "Assets/Art/Sound/World/Music/Stellardrone - Light Years/Stellardrone - Light Years - 10 Messier 45.mp3",
+      "status": "ss3d_art_only"
+    },
+    {
       "name": "Palette.png",
       "stem": "palette",
       "extension": "png",
@@ -86673,6 +87934,17 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Furniture/Machines/Computers/ConsoleSupply.mp4",
       "import_target_path": "Assets/Art/Textures/Furniture/Machines/Computers/ConsoleSupply.mp4",
       "status": "ss3d_art_only"
+    },
+    {
+      "name": "ShuttleConsoleScreen.png",
+      "stem": "shuttleconsolescreen",
+      "extension": "png",
+      "category": "Textures/Furniture/Machines/Computers",
+      "in_game_path": "Assets/Art/Textures/Furniture/Machines/Computers/ShuttleConsoleScreen.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
     },
     {
       "name": "SlotMachine.png",
@@ -87456,6 +88728,28 @@
       "status": "ss3d_art_only"
     },
     {
+      "name": "Cargo_Head.png",
+      "stem": "cargo_head",
+      "extension": "png",
+      "category": "Textures/Items/Functional/Generic/Stamps",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Stamps/Cargo_Head.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Stamps/Cargo_Head.png",
+      "import_target_path": "Assets/Art/Textures/Items/Functional/Generic/Stamps/Cargo_Head.png",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "Chemistry.png",
+      "stem": "chemistry",
+      "extension": "png",
+      "category": "Textures/Items/Functional/Generic/Stamps",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Stamps/Chemistry.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Stamps/Chemistry.png",
+      "import_target_path": "Assets/Art/Textures/Items/Functional/Generic/Stamps/Chemistry.png",
+      "status": "ss3d_art_only"
+    },
+    {
       "name": "Clown.png",
       "stem": "clown",
       "extension": "png",
@@ -87464,6 +88758,17 @@
       "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Stamps/Clown.png",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Stamps/Clown.png",
       "import_target_path": "Assets/Art/Textures/Items/Functional/Generic/Stamps/Clown.png",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "Clown2.png",
+      "stem": "clown2",
+      "extension": "png",
+      "category": "Textures/Items/Functional/Generic/Stamps",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Stamps/Clown2.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Stamps/Clown2.png",
+      "import_target_path": "Assets/Art/Textures/Items/Functional/Generic/Stamps/Clown2.png",
       "status": "ss3d_art_only"
     },
     {
@@ -87489,14 +88794,36 @@
       "status": "ss3d_art_only"
     },
     {
-      "name": "Lawstuff.png",
-      "stem": "lawstuff",
+      "name": "Engineering2.png",
+      "stem": "engineering2",
       "extension": "png",
       "category": "Textures/Items/Functional/Generic/Stamps",
       "in_game_path": null,
-      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Stamps/Lawstuff.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Stamps/Lawstuff.png",
-      "import_target_path": "Assets/Art/Textures/Items/Functional/Generic/Stamps/Lawstuff.png",
+      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Stamps/Engineering2.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Stamps/Engineering2.png",
+      "import_target_path": "Assets/Art/Textures/Items/Functional/Generic/Stamps/Engineering2.png",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "Engineering_Head.png",
+      "stem": "engineering_head",
+      "extension": "png",
+      "category": "Textures/Items/Functional/Generic/Stamps",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Stamps/Engineering_Head.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Stamps/Engineering_Head.png",
+      "import_target_path": "Assets/Art/Textures/Items/Functional/Generic/Stamps/Engineering_Head.png",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "Lawyer.png",
+      "stem": "lawyer",
+      "extension": "png",
+      "category": "Textures/Items/Functional/Generic/Stamps",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Stamps/Lawyer.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Stamps/Lawyer.png",
+      "import_target_path": "Assets/Art/Textures/Items/Functional/Generic/Stamps/Lawyer.png",
       "status": "ss3d_art_only"
     },
     {
@@ -87508,6 +88835,28 @@
       "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Stamps/Medical.png",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Stamps/Medical.png",
       "import_target_path": "Assets/Art/Textures/Items/Functional/Generic/Stamps/Medical.png",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "Medical_Head.png",
+      "stem": "medical_head",
+      "extension": "png",
+      "category": "Textures/Items/Functional/Generic/Stamps",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Stamps/Medical_Head.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Stamps/Medical_Head.png",
+      "import_target_path": "Assets/Art/Textures/Items/Functional/Generic/Stamps/Medical_Head.png",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "Mime.png",
+      "stem": "mime",
+      "extension": "png",
+      "category": "Textures/Items/Functional/Generic/Stamps",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Stamps/Mime.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Stamps/Mime.png",
+      "import_target_path": "Assets/Art/Textures/Items/Functional/Generic/Stamps/Mime.png",
       "status": "ss3d_art_only"
     },
     {
@@ -87533,6 +88882,17 @@
       "status": "ss3d_art_only"
     },
     {
+      "name": "Personnel_Head.png",
+      "stem": "personnel_head",
+      "extension": "png",
+      "category": "Textures/Items/Functional/Generic/Stamps",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Stamps/Personnel_Head.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Stamps/Personnel_Head.png",
+      "import_target_path": "Assets/Art/Textures/Items/Functional/Generic/Stamps/Personnel_Head.png",
+      "status": "ss3d_art_only"
+    },
+    {
       "name": "Quartermaster.png",
       "stem": "quartermaster",
       "extension": "png",
@@ -87552,6 +88912,17 @@
       "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Stamps/Research.png",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Stamps/Research.png",
       "import_target_path": "Assets/Art/Textures/Items/Functional/Generic/Stamps/Research.png",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "Research_Head.png",
+      "stem": "research_head",
+      "extension": "png",
+      "category": "Textures/Items/Functional/Generic/Stamps",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Stamps/Research_Head.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Stamps/Research_Head.png",
+      "import_target_path": "Assets/Art/Textures/Items/Functional/Generic/Stamps/Research_Head.png",
       "status": "ss3d_art_only"
     },
     {
@@ -87610,6 +88981,17 @@
       "status": "ss3d_art_only"
     },
     {
+      "name": "Security_Head.png",
+      "stem": "security_head",
+      "extension": "png",
+      "category": "Textures/Items/Functional/Generic/Stamps",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Stamps/Security_Head.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Stamps/Security_Head.png",
+      "import_target_path": "Assets/Art/Textures/Items/Functional/Generic/Stamps/Security_Head.png",
+      "status": "ss3d_art_only"
+    },
+    {
       "name": "WelderFlame.png",
       "stem": "welderflame",
       "extension": "png",
@@ -87640,6 +89022,17 @@
       "ss3d_art_path": "Assets/Textures/Items/Functional/Tools/Science/PositronicBrain.mp4",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Tools/Science/PositronicBrain.mp4",
       "import_target_path": "Assets/Art/Textures/Items/Functional/Tools/Science/PositronicBrain.mp4",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "AIWarning.png",
+      "stem": "aiwarning",
+      "extension": "png",
+      "category": "Textures/Items/Generic/Posters/Horizontal",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Horizontal/AIWarning.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Horizontal/AIWarning.png",
+      "import_target_path": "Assets/Art/Textures/Items/Generic/Posters/Horizontal/AIWarning.png",
       "status": "ss3d_art_only"
     },
     {

@@ -381,6 +381,8 @@ namespace SS3D.Systems.Tile
                     return new SingleTileLocation(layer, x, y);
                 case TileLayer.Firelock:
                     return new SingleTileLocation(layer, x, y);
+                case TileLayer.GlassPane:
+                    return new CardinalTileLocation(layer, x, y);
                 default:
                     Log.Error(typeof(TileHelper), "no objects defined for layer {layer}, add a case to this switch.", Logs.Generic, layer);
                     return null;

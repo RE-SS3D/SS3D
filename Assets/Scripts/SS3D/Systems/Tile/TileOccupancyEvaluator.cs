@@ -22,6 +22,29 @@ namespace SS3D.Systems.Tile
             EvaluateTurf(map, locations, ref occupancy);
             EvaluateFirelock(locations, ref occupancy);
             EvaluateFurniture(locations, ref occupancy);
+            EvaluatePanes(locations, ref occupancy);
+        }
+
+        /// <summary>
+        /// Each glass pane closes only its own side of the tile, so the tile stays open floor: no wall, not airtight, and
+        /// sight passes. Two cells share a side, and readers of <see cref="TileOccupancy.BlockedEdges"/> check both.
+        /// </summary>
+        private static void EvaluatePanes(ITileLocation[] locations, ref TileOccupancy occupancy)
+        {
+            ITileLocation panes = locations[(int)TileLayer.GlassPane];
+            if (panes == null || panes.IsFullyEmpty())
+                return;
+
+            foreach (Direction side in GlassPaneRules.Sides)
+            {
+                if (!panes.TryGetPlacedObject(out PlacedTileObject pane, side) || pane.IntegrityStage == StructuralIntegrityStage.Destroyed)
+                    continue;
+
+                byte edge = GlassPaneRules.Edge(side);
+                occupancy.PaneEdges |= edge;
+                if (pane.IntegrityStage != StructuralIntegrityStage.Cracked)
+                    occupancy.BlockedEdges |= edge;
+            }
         }
 
         /// <summary>

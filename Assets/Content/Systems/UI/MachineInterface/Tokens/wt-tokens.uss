@@ -16,7 +16,6 @@
     --wt-status-fault: rgb(28, 22, 15);
     --wt-unit: rgb(160, 183, 168);
     --wt-unit-fault: rgb(179, 69, 58);
-    --wt-chip: rgba(255, 255, 255, 0.01);
 
     --wt-type-tag: 9px;
     --wt-type-small: 10px;

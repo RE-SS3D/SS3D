@@ -153,6 +153,62 @@ namespace SS3D.Systems.Economy
             return true;
         }
 
+        /// <summary>The account with this number, or whose holder has this name. <see cref="TransferResult.None"/> when there is exactly one.</summary>
+        public TransferResult Find(string numberOrName, out BankAccount found)
+        {
+            found = null;
+            string wanted = (numberOrName ?? string.Empty).Trim().TrimStart('#');
+            bool isNumber = int.TryParse(wanted, out int number);
+            foreach (BankAccount account in _ledger)
+            {
+                if (isNumber && account.Number == number)
+                {
+                    found = account;
+                    return TransferResult.None;
+                }
+
+                if (wanted.Length == 0 || !string.Equals(account.HolderName, wanted, StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                if (found != null)
+                {
+                    found = null;
+                    return TransferResult.SharedName;
+                }
+
+                found = account;
+            }
+
+            return found != null ? TransferResult.None : TransferResult.NoSuchAccount;
+        }
+
+        /// <summary>Moves credits from one account to another. Nothing moves unless it is <see cref="TransferResult.Sent"/>.</summary>
+        public TransferResult Transfer(BankAccount from, BankAccount to, int amount)
+        {
+            if (from == to)
+            {
+                return TransferResult.OwnAccount;
+            }
+
+            if (amount <= 0)
+            {
+                return TransferResult.BadAmount;
+            }
+
+            if (from.Balance < amount)
+            {
+                return TransferResult.CannotAfford;
+            }
+
+            from.Move(-amount, "To " + to.HolderName);
+            to.Move(amount, "From " + from.HolderName);
+            AccountChanged?.Invoke(from);
+            AccountChanged?.Invoke(to);
+            return TransferResult.Sent;
+        }
+
         /// <summary>A new round: no accounts, and every budget back to what it starts with.</summary>
         public void Reset()
         {

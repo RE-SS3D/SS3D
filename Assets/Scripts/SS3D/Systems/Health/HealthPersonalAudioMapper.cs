@@ -36,7 +36,7 @@ namespace SS3D.Systems.Health
 
         public static float ComputeMuffle(HealthSnapshot snapshot)
         {
-            if (snapshot.State == HealthState.Dead || !snapshot.IsConscious)
+            if (snapshot.State == HealthState.Dead || !snapshot.IsConscious || snapshot.PainDulled)
             {
                 return 0f;
             }
@@ -55,7 +55,7 @@ namespace SS3D.Systems.Health
             }
 
             // The build-up warning: pain on its way will put this body down.
-            if (ShockSimulation.IsGoingDown(snapshot))
+            if (!snapshot.PainDulled && ShockSimulation.IsGoingDown(snapshot))
             {
                 return ShockBuildUpHeartbeat;
             }

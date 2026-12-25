@@ -51,7 +51,7 @@
     cursor: pointer;
 }
 
-.wt-button:hover { background: var(--wt); color: var(--wt-bg); }
+:where(.wt:not(.pda)) .wt-button:hover { background: var(--wt); color: var(--wt-bg); } /* pda-os.js is a touchscreen, or has a mouse of its own */
 .wt-button:active { background: var(--wt-live); }
 .wt-button:disabled { opacity: 0.5; pointer-events: none; }
 
@@ -175,10 +175,10 @@
 .wt--bitmap .wt-value__unit { line-height: 22px; }
 
 /* ── The phosphor: what is live glows, and lingers as it changes ── */
-.wt .wt-value__number, .wt .wt-live__state, .wt .wt-status__text, .wt .wt-reading__trend, .wt .wt-rate__limit { text-shadow: 0 0 3px color-mix(in srgb, var(--wt-bloom, var(--wt)) 70%, transparent), 0 0 12px color-mix(in srgb, var(--wt-bloom, var(--wt)) 60%, transparent); }
+.wt .wt-value__number, .wt .wt-live__state, .wt .wt-status__text, .wt .wt-reading__trend, .wt .wt-rate__limit, .wt .wt-lit { text-shadow: 0 0 3px color-mix(in srgb, var(--wt-bloom, var(--wt)) 70%, transparent), 0 0 12px color-mix(in srgb, var(--wt-bloom, var(--wt)) 60%, transparent); }
 .wt .warn { --wt-bloom: var(--tone); }
 .wt .danger { --wt-bloom: var(--tone); }
-.wt .wt-bar i, .wt .wt-cells { filter: drop-shadow(0 0 5px color-mix(in srgb, var(--tone) 55%, transparent)); }
+.wt .wt-bar i, .wt .wt-cells, .wt .wt-lit-block { filter: drop-shadow(0 0 5px color-mix(in srgb, var(--tone) 55%, transparent)); }
 .wt .wt-ghost { position: absolute; left: 0; right: 0; top: 0; z-index: -1; align-items: inherit; color: var(--wt-bloom, var(--wt)); animation: wt-linger 1.1s ease-out both; }
 @keyframes wt-linger { from { opacity: 0.75; } to { opacity: 0; filter: blur(2px); } }
 @keyframes wt-type { from { clip-path: inset(-20px 100% -20px 0); } to { clip-path: inset(-20px); } }

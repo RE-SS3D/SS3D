@@ -24,7 +24,8 @@ namespace SS3D.Systems.Engineering
     /// <summary>
     /// The screwed-on hatch over a machine's wiring. A screwdriver takes it off and puts it back (/tg/ <c>panel_open</c>);
     /// while it's off the wires behind it can be worked (<see cref="MachineWiring"/>). The hatch is shown by hiding its
-    /// cover meshes (a vending machine's MaintPanel; the panel on each airlock leaf), by a blend shape, or both.
+    /// cover meshes (a vending machine's MaintPanel; the panel on each airlock leaf), by a blend shape, or both. What only
+    /// shows behind an open hatch (an airlock's wires) is switched off while it's shut.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class MaintenancePanel : NetworkBehaviour, IInteractionTarget, IExamineContentProvider
@@ -38,6 +39,10 @@ namespace SS3D.Systems.Engineering
         [SerializeField]
         [Tooltip("The hatch covers. Hidden while the panel is open, shown while it's screwed shut.")]
         private GameObject[] _covers = System.Array.Empty<GameObject>();
+
+        [SerializeField]
+        [Tooltip("What's behind the covers. Shown while the panel is open, switched off while it's screwed shut.")]
+        private GameObject[] _insides = System.Array.Empty<GameObject>();
 
         [SerializeField]
         [Tooltip("Optional: a mesh whose blend shape opens the hatch (100 = open).")]
@@ -122,16 +127,8 @@ namespace SS3D.Systems.Engineering
 
         private void ApplyVisual()
         {
-            if (_covers != null)
-            {
-                foreach (GameObject cover in _covers)
-                {
-                    if (cover != null)
-                    {
-                        cover.SetActive(!_open.Value);
-                    }
-                }
-            }
+            SetActive(_covers, !_open.Value);
+            SetActive(_insides, _open.Value);
 
             if (_shapeRenderer == null || string.IsNullOrEmpty(_openShapeName) || _shapeRenderer.sharedMesh == null)
             {
@@ -142,6 +139,22 @@ namespace SS3D.Systems.Engineering
             if (shape >= 0)
             {
                 _shapeRenderer.SetBlendShapeWeight(shape, _open.Value ? 100f : 0f);
+            }
+        }
+
+        private static void SetActive(GameObject[] parts, bool active)
+        {
+            if (parts == null)
+            {
+                return;
+            }
+
+            foreach (GameObject part in parts)
+            {
+                if (part != null)
+                {
+                    part.SetActive(active);
+                }
             }
         }
 

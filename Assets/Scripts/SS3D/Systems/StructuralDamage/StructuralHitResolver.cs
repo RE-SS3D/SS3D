@@ -35,7 +35,7 @@ namespace SS3D.Systems.StructuralDamage
 
         /// <summary>
         /// Every piece in <paramref name="coord"/> a structural hit can land on, the default first: a shut firelock, a Turf structure (its
-        /// glass, then its frame, for a glazed dual-grid window), then a FurnitureBase one, then the machine on top of it.
+        /// glass, then its frame, for a glazed dual-grid window), then the glass panes on its sides, then a FurnitureBase one, then the machine on top of it.
         /// </summary>
         public static void CollectPieces(ITileQueryService query, TileCoord coord, List<StructuralHitTarget> into)
         {
@@ -61,6 +61,17 @@ namespace SS3D.Systems.StructuralDamage
                 }
             }
 
+            int panes = 0;
+            foreach (Direction side in GlassPaneRules.Sides)
+            {
+                if (query.TryGetOccupant(coord, TileLayer.GlassPane, side, out ITileOccupant glass)
+                    && glass is PlacedTileObject pane && StructuralIntegrityRules.IsStructural(pane))
+                {
+                    into.Add(new StructuralHitTarget(pane, StructuralPiece.Whole));
+                    panes++;
+                }
+            }
+
             if (query.TryGetOccupant(coord, TileLayer.FurnitureBase, Direction.North, out ITileOccupant furniture)
                 && furniture is PlacedTileObject table && StructuralIntegrityRules.IsStructural(table))
                 into.Add(new StructuralHitTarget(table, StructuralPiece.Whole));
@@ -70,8 +81,8 @@ namespace SS3D.Systems.StructuralDamage
                 into.Add(new StructuralHitTarget(machine, StructuralPiece.Whole));
 
             // An open firelock and a disposal pipe are under the floor: they take a hit only where the plating is bare and
-            // nothing stands on it.
-            if (into.Count > 0 || query.TryGetOccupant(coord, TileLayer.Turf, Direction.North, out _))
+            // nothing stands on it. A glass pane stands on a side of the tile, not over them.
+            if (into.Count > panes || query.TryGetOccupant(coord, TileLayer.Turf, Direction.North, out _))
                 return;
 
             if (TryGetFirelock(query, coord, open: true, out PlacedTileObject retracted))
@@ -109,7 +120,10 @@ namespace SS3D.Systems.StructuralDamage
             return TryPick(pieces, point, direction, out target);
         }
 
-        /// <summary>The piece of <paramref name="pieces"/> a ray from <paramref name="point"/> meets first.</summary>
+        /// <summary>
+        /// The piece of <paramref name="pieces"/> a ray from <paramref name="point"/> meets first. One that meets none takes
+        /// what lies bare under the floor, as a hit on that has no surface to give, and otherwise the first piece.
+        /// </summary>
         public static bool TryPick(IReadOnlyList<StructuralHitTarget> pieces, Vector3 point, Vector3 direction,
             out StructuralHitTarget target)
         {
@@ -124,14 +138,32 @@ namespace SS3D.Systems.StructuralDamage
             direction.Normalize();
             Ray ray = new(point - (direction * BackOff), direction);
             float best = float.PositiveInfinity;
+            int bare = -1;
+
+            // Glass panes share their tile with furniture whose meshes may not be readable: there, every piece by its colliders.
+            bool byCollider = false;
+            for (int i = 0; i < pieces.Count; i++)
+                byCollider |= pieces[i].Placed != null && pieces[i].Placed.tileObjectSO != null && pieces[i].Placed.Layer == TileLayer.GlassPane;
+
             for (int i = 0; i < pieces.Count; i++)
             {
-                if (TryRaycastPiece(pieces[i], ray, out float distance) && distance < best)
+                float distance;
+                bool met = byCollider && pieces[i].Placed != null
+                    ? TryRaycastColliders(pieces[i].Placed, ray, out distance)
+                    : TryRaycastPiece(pieces[i], ray, out distance);
+                if (met && distance < best)
                 {
                     best = distance;
                     target = pieces[i];
                 }
+
+                if (bare < 0 && pieces[i].Placed != null && pieces[i].Placed.tileObjectSO != null
+                    && pieces[i].Placed.Layer is TileLayer.Firelock or TileLayer.Disposal)
+                    bare = i;
             }
+
+            if (float.IsPositiveInfinity(best) && bare >= 0)
+                target = pieces[bare];
 
             return true;
         }

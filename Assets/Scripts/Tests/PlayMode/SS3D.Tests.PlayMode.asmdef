@@ -13,6 +13,7 @@
         "FishNet.Runtime",
         "GameKit.Dependencies",
         "SS3D.UI",
+        "SS3D.UI.Computers",
         "SS3D.UI.MachineInterface",
         "SS3D.UI.MainHud",
         "SS3D.UI.StoragePanel",

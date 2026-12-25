@@ -139,5 +139,26 @@ namespace SS3D.Systems.Tile
                 return _isWindow;
             }
         }
+
+        [System.NonSerialized]
+        private ObjectAssetReference _hullKnownFor;
+
+        [System.NonSerialized]
+        private bool _isHull;
+
+        /// <summary>A shuttle's hull wall or window, by its name (<see cref="ShuttleHullRules.IsHull(string)"/>); false without a prefab.</summary>
+        public bool IsHull
+        {
+            get
+            {
+                if (_hullKnownFor is null || !ReferenceEquals(_hullKnownFor, PrefabAsset))
+                {
+                    _isHull = PrefabAsset != null && ShuttleHullRules.IsHull(NameString);
+                    _hullKnownFor = PrefabAsset;
+                }
+
+                return _isHull;
+            }
+        }
     }
 }

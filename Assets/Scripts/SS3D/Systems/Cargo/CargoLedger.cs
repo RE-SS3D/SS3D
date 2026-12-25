@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using SS3D.Systems.Economy;
+using SS3D.Systems.IdAccess;
 
 namespace SS3D.Systems.Cargo
 {
@@ -108,6 +109,9 @@ namespace SS3D.Systems.Cargo
         /// <summary>The last of the budget's own lines copied into the ledger.</summary>
         private int _lastBudgetLine;
 
+        /// <summary>What Cargo sells this round and on what terms; null until a console has opened the books.</summary>
+        public SupplyCatalog Rules => _rules;
+
         public int Balance => _budget?.Balance ?? 0;
 
         public IReadOnlyList<CargoOrder> Orders => _orders;
@@ -152,25 +156,31 @@ namespace SS3D.Systems.Cargo
                 return CargoRefusal.CannotAfford;
             }
 
-            order = new CargoOrder
-            {
-                Id = _nextOrderId++,
-                PackId = pack.Id,
-                PackName = pack.Name,
-                Cost = pack.Cost,
-                OrderedBy = Who(orderedBy),
-                OrderedAtSeconds = roundSeconds,
-                State = CargoOrderState.Pending,
-            };
-            _orders.Add(order);
-
             if (needsApproval)
             {
-                Post(roundSeconds, CargoLedgerKind.Order, $"Order #{order.Id}: {order.PackName}, by {order.OrderedBy} (awaiting approval)", 0);
-                return CargoRefusal.None;
+                return TryRequest(pack, orderedBy, CrewRecordId.None, roundSeconds, out order);
             }
 
+            order = Add(pack, orderedBy, roundSeconds);
             Approve(order, null, roundSeconds);
+            return CargoRefusal.None;
+        }
+
+        /// <summary>
+        /// Asks for <paramref name="pack"/> from away from the console: whatever it costs, it waits for an approver and
+        /// nothing is deducted. <paramref name="orderedByRecord"/> is the card that asks, zero for none.
+        /// </summary>
+        public CargoRefusal TryRequest(SupplyPack pack, string orderedBy, uint orderedByRecord, int roundSeconds, out CargoOrder order)
+        {
+            order = null;
+            if (pack == null || _rules == null)
+            {
+                return CargoRefusal.NoSuchPack;
+            }
+
+            order = Add(pack, orderedBy, roundSeconds);
+            order.OrderedByRecord = orderedByRecord;
+            Post(roundSeconds, CargoLedgerKind.Order, $"Order #{order.Id}: {order.PackName}, by {order.OrderedBy} (awaiting approval)", 0);
             return CargoRefusal.None;
         }
 
@@ -313,6 +323,22 @@ namespace SS3D.Systems.Cargo
             CargoRefusal.NoAuthority => "Approval needs a Head of Staff's ID.",
             _ => "Refused.",
         };
+
+        private CargoOrder Add(SupplyPack pack, string orderedBy, int roundSeconds)
+        {
+            CargoOrder order = new()
+            {
+                Id = _nextOrderId++,
+                PackId = pack.Id,
+                PackName = pack.Name,
+                Cost = pack.Cost,
+                OrderedBy = Who(orderedBy),
+                OrderedAtSeconds = roundSeconds,
+                State = CargoOrderState.Pending,
+            };
+            _orders.Add(order);
+            return order;
+        }
 
         private void Approve(CargoOrder order, string approver, int roundSeconds)
         {

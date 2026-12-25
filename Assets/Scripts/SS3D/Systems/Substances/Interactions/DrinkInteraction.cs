@@ -34,7 +34,7 @@ namespace SS3D.Systems.Substances
 
         public bool CanInteract(InteractionEvent interactionEvent)
         {
-            return HeldVessel.TryGetHeldTarget(interactionEvent, out SubstanceContainer vessel) && HeldVessel.IsUsable(vessel)
+            return interactionEvent.TryGetHeldTarget(out SubstanceContainer vessel) && HeldVessel.IsUsable(vessel)
                    && vessel.Drinkable && vessel.CanGiveOut && vessel.HasLoose
                    && interactionEvent.Source.GetActorComponent<IIngestor>() != null;
         }
@@ -43,7 +43,7 @@ namespace SS3D.Systems.Substances
         {
             _line = null;
             IIngestor body = interactionEvent.Source.GetActorComponent<IIngestor>();
-            if (body == null || !HeldVessel.TryGetHeldTarget(interactionEvent, out SubstanceContainer vessel))
+            if (body == null || !interactionEvent.TryGetHeldTarget(out SubstanceContainer vessel))
             {
                 return false;
             }
@@ -97,12 +97,12 @@ namespace SS3D.Systems.Substances
         public Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Open;
 
         public bool CanInteract(InteractionEvent interactionEvent) =>
-            HeldVessel.TryGetHeldTarget(interactionEvent, out SubstanceContainer vessel) && HeldVessel.IsUsable(vessel) && !vessel.IsOpen;
+            interactionEvent.TryGetHeldTarget(out SubstanceContainer vessel) && HeldVessel.IsUsable(vessel) && !vessel.IsOpen;
 
         public bool Start(InteractionEvent interactionEvent, InteractionReference reference)
         {
             _opened = null;
-            if (HeldVessel.TryGetHeldTarget(interactionEvent, out SubstanceContainer vessel) && !vessel.IsOpen)
+            if (interactionEvent.TryGetHeldTarget(out SubstanceContainer vessel) && !vessel.IsOpen)
             {
                 vessel.ServerOpen();
                 _opened = vessel;

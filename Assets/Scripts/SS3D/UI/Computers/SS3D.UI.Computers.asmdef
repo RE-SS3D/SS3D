@@ -1,0 +1,24 @@
+{
+    "name": "SS3D.UI.Computers",
+    "rootNamespace": "SS3D.UI.Computers",
+    "references": [
+        "FishNet.Runtime",
+        "GameKit.Dependencies",
+        "SS3D.Attributes",
+        "SS3D.Core",
+        "SS3D.Data",
+        "SS3D.Interactions",
+        "SS3D.Systems",
+        "SS3D.UI.MachineInterface",
+        "SS3D.UI.Shell"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
