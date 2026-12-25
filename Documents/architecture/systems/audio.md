@@ -37,7 +37,7 @@ sound *for a given listener*, which the server's "play clip X at position P" RPC
 
 ## Extension points
 
-- Positional sound: `SubSystems.Get<AudioSubSystem>().PlayAudioSource(AudioType, clipId, position, parent, ...)` (server-only). Route anything that should occlude through the pool.
+- Positional sound: `SubSystems.Get<AudioSubSystem>().PlayAudioSource(AudioType, clipId, position, parent, ...)` (server-only). Its `startTime` skips a recording's quiet opening, for a sound that must be heard with a gesture (`MouthAudio`). Route anything that should occlude through the pool.
 - Positional sound a client derives from a message it already has: `PlayAudioSourceLocal` plays on the same pool with no message, as `StructuralAudioPresenter` does. Listener position: `AudioSourceOcclusion.TryGetListenerPosition`.
 - Energy weapon reports/impacts: `CombatAudioTrackIds.FireFor(VisualStyle)` selects the registered SS14 energy set; `EnergyWeaponPrefabSetup` registers clips alongside the combat content. Ion rifle, laser rifle and taser are metal collision entries in `AudioContentPrefabRecipes`.
 - A new item's collision sound: add it to `Materials` or `SilentItems` in `Audio/Editor/AudioContentPrefabRecipes.cs`, then call `SetupItemCollisions` (or **SS3D → Audio → Run Content Prefab Recipes**). `ItemPrefabs_MatchTheRecipeLists` fails until you do. A prefab variant inherits its base's entry.

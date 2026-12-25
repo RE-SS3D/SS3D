@@ -40,9 +40,18 @@ namespace SS3D.UI.MachineInterface
             Register<GravityGeneratorInterfaceSnapshot>(
                 snapshot => snapshot.InterfaceId,
                 GravityGeneratorInterfaceSnapshotMapper.ToViewModel);
+            Register<GeneratorInterfaceSnapshot>(
+                snapshot => snapshot.InterfaceId,
+                GeneratorInterfaceSnapshotMapper.ToViewModel);
             Register<ReagentDispenserInterfaceSnapshot>(
                 snapshot => snapshot.InterfaceId,
                 ReagentDispenserInterfaceSnapshotMapper.ToViewModel);
+            Register<ChemicalHeaterInterfaceSnapshot>(
+                snapshot => snapshot.InterfaceId,
+                ChemicalHeaterInterfaceSnapshotMapper.ToViewModel);
+            Register<ChemMasterInterfaceSnapshot>(
+                snapshot => snapshot.InterfaceId,
+                ChemMasterInterfaceSnapshotMapper.ToViewModel);
             Register<DestinationTaggerInterfaceSnapshot>(
                 snapshot => snapshot.InterfaceId,
                 DestinationTaggerInterfaceSnapshotMapper.ToViewModel);
@@ -119,7 +128,8 @@ namespace SS3D.UI.MachineInterface
 
         private static string GetVentInterfaceId(VentInterfaceSnapshot snapshot) => snapshot.InterfaceId;
 
-        private static void Register<TSnapshot>(
+        /// <summary>A panel in another assembly adds its own snapshot with this, as it adds its look to <see cref="MachineInterfaceRegistry"/>.</summary>
+        public static void Register<TSnapshot>(
             Func<TSnapshot, string> getInterfaceId,
             Func<TSnapshot, IMachineInterfaceViewModel> toViewModel)
             where TSnapshot : struct

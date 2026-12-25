@@ -1,3 +1,11 @@
+/* The window: what is this device's own in the shared frame (Components/DiegeticDeviceShell.uss). */
+.diegetic-device-shell.diegetic-device-shell--apc {
+    width: 976px;
+}
+
+.diegetic-device-shell--apc .diegetic-device-shell__model-group {
+    background-image: url("project://database/Assets/Art/Icons/External/sbed/electric.svg");
+}
 
 .apc-identity-row {
     flex-direction: row;

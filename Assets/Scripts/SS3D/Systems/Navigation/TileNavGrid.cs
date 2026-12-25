@@ -34,6 +34,9 @@ namespace SS3D.Systems.Navigation
         /// <summary>Tiles already read during the current search: one occupancy read per tile per search.</summary>
         private readonly Dictionary<Vector2Int, byte> _seen = new();
 
+        /// <summary>The sides glass panes close, of the tiles read during the current search that have any.</summary>
+        private readonly Dictionary<Vector2Int, byte> _paneEdges = new();
+
         private RectInt _bounds;
         private int _boundsVersion = -1;
 
@@ -60,6 +63,7 @@ namespace SS3D.Systems.Navigation
         public void BeginSearch()
         {
             _seen.Clear();
+            _paneEdges.Clear();
             if (_boundsVersion != _map.StructureVersion)
             {
                 _bounds = ComputeBounds(_map);
@@ -71,12 +75,30 @@ namespace SS3D.Systems.Navigation
 
         public float BreakCost(Vector2Int cell) => Read(cell) == Breakable ? BreakTileCost : 0f;
 
+        public bool IsSealedBetween(Vector2Int cell, Vector2Int beside)
+        {
+            // The start tile is never read as passable, so read both here.
+            Read(cell);
+            Read(beside);
+            if (_paneEdges.Count == 0)
+                return false;
+
+            Direction toward = GlassPaneRules.SideToward(beside - cell);
+            return HasPane(cell, toward) || HasPane(beside, TileHelper.GetOpposite(toward));
+        }
+
+        private bool HasPane(Vector2Int cell, Direction side) =>
+            _paneEdges.TryGetValue(cell, out byte edges) && (edges & GlassPaneRules.Edge(side)) != 0;
+
         /// <summary>One tile, read now and not remembered: the mover's check of the next steps on its path.</summary>
         public bool IsPassableNow(Vector2Int cell)
         {
             bool hasCell = _query.TryGetOccupancy(new TileCoord(_map.MapId, cell), out TileOccupancy occupancy);
             return (NavWalkability.IsPassable(hasCell, occupancy, _mode) || IsOpenable(cell, hasCell, occupancy)) && !IsExtraBlocked(cell);
         }
+
+        /// <summary>A glass pane stands between two tiles that share a side, read now; false for tiles that share none.</summary>
+        public bool IsSealedNow(Vector2Int cell, Vector2Int beside) => TileCrossing.IsSealed(_query, _map.MapId, cell, beside);
 
         // A shut door on a floor that whoever is walking can open (bots.md §2).
         private bool IsOpenable(Vector2Int cell, bool hasCell, in TileOccupancy occupancy) =>
@@ -102,6 +124,9 @@ namespace SS3D.Systems.Navigation
             if (_bounds.Contains(cell))
             {
                 bool hasCell = _query.TryGetOccupancy(new TileCoord(_map.MapId, cell), out TileOccupancy occupancy);
+                if (hasCell && occupancy.PaneEdges != 0)
+                    _paneEdges[cell] = occupancy.PaneEdges;
+
                 if (NavWalkability.IsPassable(hasCell, occupancy, _mode) || IsOpenable(cell, hasCell, occupancy))
                 {
                     state = IsExtraBlocked(cell) ? Blocked : Open;

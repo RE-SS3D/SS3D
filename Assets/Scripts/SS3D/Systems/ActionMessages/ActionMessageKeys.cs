@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using SS3D.Systems.Health;
 using SS3D.Systems.Substances;
 
 namespace SS3D.Systems.ActionMessages
@@ -32,6 +33,7 @@ namespace SS3D.Systems.ActionMessages
         public const string ResetFireAlarm = "action.reset_fire_alarm";
         public const string ShockedBy = "action.shocked_by";
         public const string ShockFelt = "action.shock_felt";
+        public const string DrowsyFelt = Sedation.DrowsyLine;
         public const string SlippedOn = "action.slipped_on";
         public const string SlippedOnFloor = "action.slipped_on_floor";
         public const string MopIsDry = "action.mop_is_dry";
@@ -135,6 +137,14 @@ namespace SS3D.Systems.ActionMessages
         public const string DisposalBounced = "action.disposal_bounced";
         public const string DisposalTagShown = "action.disposal_tag_shown";
         public const string TrashBagGathered = "action.trash_bag_gathered";
+        public const string DeviceInserted = "action.device_inserted";
+        public const string DeviceSwapped = "action.device_swapped";
+        public const string DeviceTakenOut = "action.device_taken_out";
+        public const string DeviceCellRemoved = "action.device_cell_removed";
+        public const string DeviceNoFit = "action.device_no_fit";
+        public const string DeviceCellFull = "action.device_cell_full";
+        public const string DeviceCellTooBig = "action.device_cell_too_big";
+        public const string DeviceAccessDenied = "action.device_access_denied";
         public const string TrashBagNoRoom = "action.trash_bag_no_room";
         public const string TrashBagTooBig = "action.trash_bag_too_big";
         public const string TrashBagCantHold = "action.trash_bag_cant_hold";
@@ -161,8 +171,25 @@ namespace SS3D.Systems.ActionMessages
         public const string CartAlreadyHas = "action.cart_already_has";
         public const string SprayNotEnough = "action.spray_not_enough";
 
+        public const string EatBite = "action.eat_bite";
+        public const string EatLastBite = "action.eat_last_bite";
+        public const string TooFull = "action.too_full";
+        public const string HungerSlight = "action.hunger_slight";
+        public const string HungerModerate = "action.hunger_moderate";
+        public const string HungerVery = "action.hunger_very";
+        public const string HungerGone = "action.hunger_gone";
+        public const string HungerFull = "action.hunger_full";
+
         private static readonly Dictionary<string, string> English = new()
         {
+            { EatBite, "{0} takes a bite of the {2}." },
+            { EatLastBite, "{0} finishes eating." },
+            { TooFull, "You're too full to eat." },
+            { HungerSlight, "You feel a little hungry." },
+            { HungerModerate, "You are hungry. Your legs feel heavy." },
+            { HungerVery, "You are starving. You can barely keep up." },
+            { HungerGone, "You no longer feel hungry." },
+            { HungerFull, "You are full." },
             { ExamineCue, "{0} looks you over." },
             { TakeBlind, "{0} is reaching into your pockets!" },
             { TakeOpen, "{0} is trying to take your {2}!" },
@@ -183,6 +210,17 @@ namespace SS3D.Systems.ActionMessages
             { PullFireAlarm, "{0} pulls the fire alarm!" },
             { ResetFireAlarm, "{0} resets the fire alarm." },
             { ShockedBy, "{0} was shocked by the {1}!" },
+            { DrowsyFelt, "You feel drowsy." },
+            { Tripping.ComesOnLine, "The colours seem brighter than they were." },
+
+            // Hallucinations (chemistry.md §8b), in /tg/'s words: HallucinationRules.Lines picks among them.
+            { "action.false_prick", "You feel a tiny prick!" },
+            { "action.false_ducts", "You hear something squeezing through the ducts..." },
+            { "action.false_itch_arm", "Your arm itches." },
+            { "action.false_itch_back", "Your back itches." },
+            { "action.false_cold", "You feel cold." },
+            { "action.false_wet", "You feel wet." },
+            { "action.false_faint", "You feel faint." },
             { ShockFelt, "You feel a powerful shock coursing through your body!" },
             { SlippedOn, "{0} slips on the {1}!" },
             { SlippedOnFloor, "{0} slips on the wet floor!" },
@@ -207,6 +245,12 @@ namespace SS3D.Systems.ActionMessages
             { PourLines.IsSealed, "The {2} is sealed." },
             { PourLines.IsFrozen, "It's frozen solid." },
             { PourLines.StomachFull, "You can't drink any more." },
+            { PillLines.Trying, "{0} is trying to give you a pill." },
+            { PillLines.Swallowed, "You swallow the pill." },
+            { PillLines.Given, "{0} gives {1} a pill." },
+            { PillLines.StomachFull, "There's no room for it in the stomach." },
+            { PillLines.Dissolved, "The pill dissolves in the {2}." },
+            { PillLines.NoRoom, "The {2} has no room for it." },
             { ThrowsUp, "{0} throws up!" },
             { Pees, "{0} pees on the floor." },
             { Poops, "{0} poops on the floor." },
@@ -306,6 +350,14 @@ namespace SS3D.Systems.ActionMessages
             { DisposalBounced, "The {2} bounces off of the disposal unit's rim!" },
             { DisposalTagShown, "*{0}*" },
             { TrashBagGathered, "You pick it up into the {2}." },
+            { DeviceInserted, "You put the {2} in." },
+            { DeviceSwapped, "You swap in the {2}." },
+            { DeviceTakenOut, "You take the {2} out." },
+            { DeviceCellRemoved, "You unscrew the {2}, and it drops out." },
+            { DeviceNoFit, "The {2} doesn't fit in it." },
+            { DeviceCellFull, "There's already a power cell in it." },
+            { DeviceCellTooBig, "The {2} is too big for it." },
+            { DeviceAccessDenied, "The {2} says: access denied." },
             { TrashBagNoRoom, "There's no room in the {2}." },
             { TrashBagTooBig, "It's too big for the {2}." },
             { TrashBagCantHold, "The {2} can't hold that." },

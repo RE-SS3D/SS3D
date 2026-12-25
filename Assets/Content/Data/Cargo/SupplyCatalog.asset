@@ -108,6 +108,20 @@ MonoBehaviour:
     _lockAccessBits: 0
     _crateStyle: 13
     _secure: 0
+  - _id: engineering-fuel
+    _category: Engineering
+    _name: Generator fuel
+    _cost: 400
+    _description: Fifty plasma sheets for the portable generators.
+    _contents:
+    - {fileID: 11400000, guid: f10741b09f28c4f92a9ab50e2ed743f7, type: 2}
+    - {fileID: 11400000, guid: f10741b09f28c4f92a9ab50e2ed743f7, type: 2}
+    - {fileID: 11400000, guid: f10741b09f28c4f92a9ab50e2ed743f7, type: 2}
+    - {fileID: 11400000, guid: f10741b09f28c4f92a9ab50e2ed743f7, type: 2}
+    - {fileID: 11400000, guid: f10741b09f28c4f92a9ab50e2ed743f7, type: 2}
+    _lockAccessBits: 0
+    _crateStyle: 2
+    _secure: 0
   - _id: engineering-hazard
     _category: Engineering
     _name: Hazard gear

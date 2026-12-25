@@ -34,14 +34,14 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 |---|---|---|---|
 | ✅ | **Air and breaches** | A hole in the hull vents the room and drags people with it; patch it and the air comes back | ✅✅✅✅✅✅ |
 | 🟡 | **Gas network** | Run pumps, valves, filters and canisters, and re-route the pipes (all but laying new pipe works) | ✅🟡🟡🟡⬜ |
-| 🟡 | **Power and light** | Start the generators, keep rooms lit, swap power cells and bulbs; a cut cable darkens a department until someone lays a new length | ✅✅✅✅✅✅🟡⬜⬜⬜ |
+| 🟡 | **Power and light** | Start the generators, keep rooms lit, swap power cells and bulbs; a cut cable darkens a department until someone lays a new length | ✅✅✅✅✅✅✅🟡⬜⬜ |
 | ✅ | **Supermatter engine** | Start a supermatter engine and keep it from blowing up | ✅✅ |
 | 🟡 | **Fire** | Plasma burns, people catch fire, firelocks close and extinguishers put it out (rolling on the floor doesn't yet) | ✅✅🟡 |
 | 🟡 | **Building and repair** | Build and take apart walls, floors, windows, furniture and machines, and craft from what you find | ✅✅✅🟡 |
 | ✅ | **Seeing the works** | See pipes and cables under the floor, and walls through walls | ✅✅ |
 | ✅ | **Doors and hacking** | Open doors with your ID, pry them when the power is out, or open the panel and cut wires | ✅✅✅✅ |
 | 🟡 | **Liquids on the floor** | Blood, drinks and water pool on the floor, people slip in them and track them around, and a mop cleans them up | ✅✅✅✅✅✅🟡🟡 |
-| 🟡 | **Chemistry** | Dispense, mix and inject chemicals that act in the bloodstream (few recipes yet) | 🟡🟡🟡🟡⬜⬜ |
+| 🟡 | **Chemistry** | Join as a Chemist, mix and heat eight medicines, pack them in pills and bottles, and heal people with them (the machines aren't on the maps yet) | ✅✅🟡🟡⬜⬜ |
 | ✅ | **Disposals** | Flush trash, or yourself, through the pipes | ✅✅ |
 | 🟡 | **Damage and explosions** | Bullets, bombs and pressure break walls, windows and furniture | — |
 
@@ -61,7 +61,7 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 | 🟡 | Gas network | Lay and re-route pipes |
 | 🟡 | Gas network | Re-lay a cut gas pipe |
 | ✅ | Power and light | Bring power online at round start: switch on the generators before the SMES drains |
-| ⬜ | Power and light | Fuel a generator (load sheets; it runs dry) |
+| ✅ | Power and light | Fuel a generator (load sheets; it runs dry) |
 | 🟡 | Power and light | Set up and aim a solar array (tracker or by hand) |
 | ✅ | Power and light | Check SMES and APC charge; set an APC's channels and breakers |
 | ✅ | Power and light | Lay cable with a coil; cut it with wirecutters |
@@ -93,10 +93,10 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 | ✅ | Liquids on the floor | Galoshes: no slipping while worn |
 | 🟡 | Liquids on the floor | Glass shards: breaking a window or bulb drops shards; pick them up or bag them |
 | ✅ | Liquids on the floor | Footprints: walking through blood leaves bloody footprints that also need mopping |
-| 🟡 | Chemistry | Dispense base reagents into a beaker from a chem dispenser |
+| ✅ | Chemistry | Dispense base reagents into a beaker from a chem dispenser |
 | 🟡 | Chemistry | Mix and heat reagents to make a medicine |
 | 🟡 | Chemistry | Package medicine into pills, bottles and syringes |
-| 🟡 | Chemistry | Medicine acts in the patient's bloodstream (metabolism, overdose) |
+| ✅ | Chemistry | Medicine acts in the patient's bloodstream (metabolism, overdose) |
 | ⬜ | Chemistry | Anyone: emergency medipen on a critical body |
 | ⬜ | Chemistry | Emergency medipen; painkiller and stimulant |
 | ✅ | Disposals | Disposal unit: put things in, pull the handle, flush them into the pipes |
@@ -202,7 +202,7 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 | 🟡 | **Medbay** | A medbay that knows who is hurt, fetches them and operates (treating the patients who reach it works) | 🟡⬜⬜⬜⬜⬜⬜⬜ |
 | 🟡 | **Cargo** | Order supplies, get them delivered and stamped, and sell goods to pay for more (no selling yet) | ✅✅✅✅🟡🟡🟡🟡⬜⬜⬜⬜⬜ |
 | 🟡 | **Cleaning and upkeep** | Join as the Janitor: mop, bag the trash, push the cart and replace the lights | ✅✅✅✅🟡 |
-| 🟡 | **Food and drink** | Grow it, cook it, pour it, and get drunk (only the drinks and getting drunk work) | ✅✅✅🟡🟡⬜⬜⬜⬜⬜⬜⬜⬜ |
+| 🟡 | **Food and drink** | Grow it, cook it, pour it, and get drunk (only the drinks and getting drunk work) | ✅✅✅🟡🟡🟡⬜⬜⬜⬜⬜⬜⬜ |
 | ✅ | **Pay and vending** | Get a paycheck on your ID and spend it at vending machines | ✅✅ |
 | 🟡 | **Maintenance tunnels** | Scavenge the tunnels for odd gear (only posters so far) | 🟡⬜ |
 | 🟡 | **Animals and bots** | Pet Ian, chase rats, fight space carp and let a Cleanbot do the mopping | ✅🟡🟡 |
@@ -263,7 +263,7 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 | ✅ | Food and drink | Drink it, and alcohol has an effect (drunk) |
 | 🟡 | Food and drink | Keep order: the bar's double-barrel shotgun loaded with beanbags |
 | ⬜ | Food and drink | Join as Chef; a kitchen on the map |
-| ⬜ | Food and drink | Eat food; hunger builds over the shift and food relieves it |
+| 🟡 | Food and drink | Eat food; hunger builds over the shift and food relieves it |
 | ⬜ | Food and drink | Cook: put ingredients in the microwave or oven, get a meal from a recipe |
 | ⬜ | Food and drink | Prepare ingredients: slice with a knife |
 | ⬜ | Food and drink | Join as Botanist; hydroponics on the map |
@@ -381,7 +381,7 @@ job worth playing, **full shift** what an SS13 player expects of it.
 |---|---|---|
 | Captain | ✅✅⬜ | ✅✅🟡🟡⬜⬜⬜ |
 | Security Officer | ✅✅✅✅🟡🟡⬜ | ✅🟡🟡⬜⬜ |
-| Station Engineer | ✅✅✅✅✅✅ | ✅✅✅✅✅🟡🟡🟡⬜⬜⬜⬜ |
+| Station Engineer | ✅✅✅✅✅✅ | ✅✅✅✅✅✅🟡🟡🟡⬜⬜⬜ |
 | Medical Doctor | ✅✅✅✅✅ | ✅✅⬜⬜⬜⬜⬜ |
 | Cargo Technician | ✅✅✅🟡🟡⬜ | ✅🟡⬜⬜⬜ |
 | Janitor | ✅✅🟡 | ✅✅✅✅✅✅✅✅🟡🟡 |
@@ -391,14 +391,14 @@ job worth playing, **full shift** what an SS13 player expects of it.
 | Chief Engineer | ✅⬜ | — |
 | Atmospheric Technician | ✅✅✅🟡🟡⬜ | — |
 | Chief Medical Officer | ⬜⬜ | — |
-| Chemist | 🟡🟡🟡🟡 | — |
+| Chemist | ✅✅🟡🟡 | — |
 | Paramedic | 🟡🟡⬜⬜ | — |
 | Quartermaster | ✅⬜⬜ | — |
 | Head of Personnel | 🟡⬜⬜⬜ | 🟡 |
 | Research Director | ⬜⬜ | — |
 | Scientist | 🟡⬜⬜ | — |
 | Bartender | ✅✅✅🟡 | 🟡 |
-| Cook | ⬜⬜⬜⬜ | — |
+| Cook | 🟡⬜⬜⬜ | — |
 | Botanist | ⬜⬜⬜⬜ | — |
 
 ## Not on the roadmap yet

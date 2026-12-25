@@ -129,6 +129,9 @@ namespace SS3D.Systems.Inventory.Containers
         /// <summary>The garment this client shows on <paramref name="type"/>, if any.</summary>
         public bool TryGetShownCloth(ClothType type, out Item item) => _shownClothes.TryGetValue(type, out item) && item != null;
 
+        /// <summary>Whether a suit's helmet is sweeping off <paramref name="type"/>: still seen, though its item is gone.</summary>
+        public bool IsSweepingOff(ClothType type) => _sweep != null && _sweep.IsRetracting(type);
+
         /// <summary>Server: the garment shown on <paramref name="type"/> right now, null for none.</summary>
         public Item ServerShownCloth(ClothType type)
         {
@@ -236,6 +239,7 @@ namespace SS3D.Systems.Inventory.Containers
                     if (suitHelmet)
                     {
                         _sweepingParts.Add(newData.Type);
+                        KeepBloodOnSuit(newData.ClothToDisplay);
                     }
                     else
                     {
@@ -262,6 +266,16 @@ namespace SS3D.Systems.Inventory.Containers
                     break;
             }
             RefreshOcclusion();
+        }
+
+        /// <summary>A suit's helmet is a new item each time it deploys, so the worn suit keeps its blood.</summary>
+        private void KeepBloodOnSuit(Item helmet)
+        {
+            if (TryGetShownCloth(ClothType.ExoSuit, out Item suit) && suit.TryGetComponent(out ClothSoot suitMarks)
+                && helmet.TryGetComponent(out ClothSoot helmetMarks))
+            {
+                helmetMarks.ClientKeepBloodOn(suitMarks);
+            }
         }
 
         private void LateUpdate()

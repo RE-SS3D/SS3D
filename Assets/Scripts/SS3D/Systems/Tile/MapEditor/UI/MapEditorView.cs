@@ -111,6 +111,7 @@ namespace SS3D.Systems.Tile.MapEditor.UI
             MapEditorTool.Dropper => "dropper",
             MapEditorTool.Delete => "delete",
             MapEditorTool.Room => "room",
+            MapEditorTool.Templates => "templates",
             _ => "select",
         };
 
@@ -251,6 +252,7 @@ namespace SS3D.Systems.Tile.MapEditor.UI
             AddToolButton(tools, MapEditorTool.Dropper, "Dropper", "3");
             AddToolButton(tools, MapEditorTool.Delete, "Delete", "4");
             AddToolButton(tools, MapEditorTool.Room, "Room", "5");
+            AddToolButton(tools, MapEditorTool.Templates, "Templates", "6");
             _toolBar.Add(tools);
 
             VisualElement history = CreateToolbarStrip(horizontal: true);
@@ -355,7 +357,7 @@ namespace SS3D.Systems.Tile.MapEditor.UI
 
             VisualElement search = new() { pickingMode = PickingMode.Position };
             search.AddToClassList("map-editor-search");
-            VisualElement searchIcon = CreateIconElement(_icons?.Search);
+            VisualElement searchIcon = MapEditorChrome.Icon(_icons?.Search);
             searchIcon.AddToClassList("map-editor-search-icon");
             search.Add(searchIcon);
             _searchField = new TextField { value = string.Empty };
@@ -369,10 +371,10 @@ namespace SS3D.Systems.Tile.MapEditor.UI
 
             VisualElement headerButtons = new() { pickingMode = PickingMode.Position };
             headerButtons.AddToClassList("map-editor-library-header__buttons");
-            Button collapseBtn = CreateHeaderIconButton(_icons?.PanelCollapse, "Minimize panel",
+            Button collapseBtn = MapEditorChrome.HeaderIconButton(_icons?.PanelCollapse, "Minimize panel",
                 () => TogglePaletteMode(PaletteMode.Min));
             collapseBtn.name = "palette-collapse-btn";
-            Button expandBtn = CreateHeaderIconButton(_icons?.PanelExpand, "Expand panel",
+            Button expandBtn = MapEditorChrome.HeaderIconButton(_icons?.PanelExpand, "Expand panel",
                 () => TogglePaletteMode(PaletteMode.Max));
             expandBtn.name = "palette-expand-btn";
             headerButtons.Add(collapseBtn);
@@ -453,8 +455,8 @@ namespace SS3D.Systems.Tile.MapEditor.UI
                 expandBtn.tooltip = _paletteMode == PaletteMode.Max ? "Restore panel" : "Expand panel";
 
             // The toast sits 12 px above the library and the room panel 10 px, whatever its size.
-            float height = PaletteHeight(_paletteMode);
-            _paletteRegion.style.height = height;
+            _paletteRegion.style.height = PaletteHeight(_paletteMode);
+            float height = _sidePanels?.DockHeight ?? PaletteHeight(_paletteMode);
             if (_toast != null)
                 _toast.style.bottom = 16f + height + 12f;
 
@@ -490,6 +492,9 @@ namespace SS3D.Systems.Tile.MapEditor.UI
             if (_searchField != null && _searchField.value != _vm.SearchText)
                 _searchField.SetValueWithoutNotify(_vm.SearchText ?? string.Empty);
 
+            // The templates' dock stands in the library's place while their tool is on (MapEditorTemplateDock).
+            _paletteRegion.style.display = _vm.ShowsTemplates ? DisplayStyle.None : DisplayStyle.Flex;
+            _toolButtons[MapEditorTool.Templates].parent.style.display = _vm.CanUseTemplates ? DisplayStyle.Flex : DisplayStyle.None;
             RebuildSubcategories();
             ApplyPaletteMode();
 
@@ -896,31 +901,10 @@ namespace SS3D.Systems.Tile.MapEditor.UI
             if (!string.IsNullOrEmpty(tooltip))
                 btn.tooltip = tooltip;
 
-            VisualElement iconElement = CreateIconElement(icon);
+            VisualElement iconElement = MapEditorChrome.Icon(icon);
             iconElement.AddToClassList("map-editor-icon-btn__icon");
             btn.Add(iconElement);
             return btn;
-        }
-
-        private static Button CreateHeaderIconButton(VectorImage icon, string tooltip, Action onClick)
-        {
-            Button btn = new(onClick);
-            btn.AddToClassList("map-editor-header-icon-btn");
-            btn.tooltip = tooltip;
-
-            VisualElement iconElement = CreateIconElement(icon);
-            iconElement.AddToClassList("map-editor-header-icon-btn__icon");
-            btn.Add(iconElement);
-            return btn;
-        }
-
-        private static VisualElement CreateIconElement(VectorImage icon)
-        {
-            VisualElement element = new() { pickingMode = PickingMode.Ignore };
-            element.AddToClassList("map-editor-vector-icon");
-            if (icon != null)
-                element.style.backgroundImage = new StyleBackground(icon);
-            return element;
         }
 
         private VisualElement CreatePopoverWindow(string title, Action onClose)

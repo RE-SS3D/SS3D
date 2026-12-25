@@ -48,8 +48,15 @@ namespace SS3D.Systems.Health
             return sameSide ? HealthConstants.SameSideLungDamageScale : HealthConstants.OppositeSideLungDamageScale;
         }
 
-        public static void TickOrganFunction(SystemicPools pools, List<OrganState> organs)
+        /// <param name="held">Epinephrine holds the body: while its heart still beats, being critical wears down neither heart nor brain.</param>
+        public static void TickOrganFunction(SystemicPools pools, List<OrganState> organs, bool held = false)
         {
+            if (held && GetStoredOrganFunction(organs, OrganType.Heart) > 0f)
+            {
+                UpdateCriticalFlags(organs);
+                return;
+            }
+
             if (pools.OxyDebt >= HealthConstants.CriticalOxyDebt)
             {
                 ApplyOrganDamage(organs, OrganType.Heart, HealthConstants.CriticalOxyHeartDrainPerTick);

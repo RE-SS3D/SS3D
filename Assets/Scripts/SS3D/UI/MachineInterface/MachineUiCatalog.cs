@@ -58,10 +58,17 @@ namespace SS3D.UI.MachineInterface
         public VisualTreeAsset GravityGeneratorTemplate { get; init; }
         public StyleSheet GravityGeneratorTemplateStyle { get; init; }
         public StyleSheet[] GravityGeneratorComponentStyles { get; init; }
+        public VisualTreeAsset GeneratorTemplate { get; init; }
+        public StyleSheet GeneratorTemplateStyle { get; init; }
+        public StyleSheet[] GeneratorComponentStyles { get; init; }
 
         public VisualTreeAsset ReagentDispenserTemplate { get; init; }
         public StyleSheet ReagentDispenserTemplateStyle { get; init; }
         public StyleSheet[] ReagentDispenserComponentStyles { get; init; }
+
+        public VisualTreeAsset ChemicalHeaterTemplate { get; init; }
+        public VisualTreeAsset ChemMasterTemplate { get; init; }
+        public StyleSheet ChemMachinesTemplateStyle { get; init; }
 
         public VisualTreeAsset DestinationTaggerTemplate { get; init; }
         public StyleSheet DestinationTaggerTemplateStyle { get; init; }
@@ -231,6 +238,19 @@ namespace SS3D.UI.MachineInterface
                 });
             }
 
+            if (assets.GeneratorTemplate != null)
+            {
+                MachineInterfaceRegistry.RegisterUi(new MachineInterfaceUiRegistration
+                {
+                    InterfaceId = MachineInterfaceIds.Generator,
+                    Template = assets.GeneratorTemplate,
+                    TemplateStyle = assets.GeneratorTemplateStyle,
+                    ComponentStyles = assets.GeneratorComponentStyles,
+                    ShellKind = MachineInterfaceShellKind.DiegeticDevice,
+                    CreateBinder = root => new GeneratorBinder(root),
+                });
+            }
+
             if (assets.ReagentDispenserTemplate != null)
             {
                 MachineInterfaceRegistry.RegisterUi(new MachineInterfaceUiRegistration
@@ -241,6 +261,33 @@ namespace SS3D.UI.MachineInterface
                     ComponentStyles = assets.ReagentDispenserComponentStyles,
                     ShellKind = MachineInterfaceShellKind.DiegeticDevice,
                     CreateBinder = root => new ReagentDispenserBinder(root),
+                });
+            }
+
+            // Both wear the dispenser's sheet, with a few parts of their own over it.
+            if (assets.ChemicalHeaterTemplate != null)
+            {
+                MachineInterfaceRegistry.RegisterUi(new MachineInterfaceUiRegistration
+                {
+                    InterfaceId = MachineInterfaceIds.ChemicalHeater,
+                    Template = assets.ChemicalHeaterTemplate,
+                    TemplateStyle = assets.ChemMachinesTemplateStyle,
+                    ComponentStyles = assets.ReagentDispenserComponentStyles,
+                    ShellKind = MachineInterfaceShellKind.DiegeticDevice,
+                    CreateBinder = root => new ChemicalHeaterBinder(root),
+                });
+            }
+
+            if (assets.ChemMasterTemplate != null)
+            {
+                MachineInterfaceRegistry.RegisterUi(new MachineInterfaceUiRegistration
+                {
+                    InterfaceId = MachineInterfaceIds.ChemMaster,
+                    Template = assets.ChemMasterTemplate,
+                    TemplateStyle = assets.ChemMachinesTemplateStyle,
+                    ComponentStyles = assets.ReagentDispenserComponentStyles,
+                    ShellKind = MachineInterfaceShellKind.DiegeticDevice,
+                    CreateBinder = root => new ChemMasterBinder(root),
                 });
             }
 

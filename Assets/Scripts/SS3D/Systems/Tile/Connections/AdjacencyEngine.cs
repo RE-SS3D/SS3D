@@ -56,7 +56,7 @@ namespace SS3D.Systems.Tile.Connections
         }
 
         /// <summary>
-        /// Queues the FurnitureBase connectors around a Turf cell that join the Turf beside them
+        /// Queues the FurnitureBase connectors on and around a Turf cell that join the Turf beside them
         /// (<see cref="IFollowsTurfNeighbours"/>), after a Turf object there was placed or cleared.
         /// </summary>
         public void QueueTurfFollowers(Vector3 worldPosition)
@@ -65,6 +65,22 @@ namespace SS3D.Systems.Tile.Connections
             foreach (PlacedTileObject neighbour in neighbours)
             {
                 if (neighbour != null && neighbour.TryGetComponent<IFollowsTurfNeighbours>(out _))
+                    QueueUpdate(neighbour);
+            }
+
+            // The grille under a window joins what the window joins.
+            if (_map.TryGetTileLocation(TileLayer.FurnitureBase, worldPosition, out ITileLocation under)
+                && under.TryGetPlacedObject(out PlacedTileObject own) && own != null
+                && own.TryGetComponent<IFollowsTurfNeighbours>(out _))
+                QueueUpdate(own);
+        }
+
+        /// <summary>Queues the hull walls around a cell whose plating came or went: it is what tells them their outside (<see cref="DualGrid.DualGridOutside"/>).</summary>
+        public void QueueHullWalls(Vector3 worldPosition)
+        {
+            foreach (PlacedTileObject neighbour in _map.GetNeighbourPlacedObjects(TileLayer.Turf, worldPosition))
+            {
+                if (neighbour != null && ShuttleHullRules.IsHull(neighbour))
                     QueueUpdate(neighbour);
             }
         }

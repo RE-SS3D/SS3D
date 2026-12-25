@@ -2,7 +2,7 @@
 
 > Status: active
 
-Referenced everywhere as a black box up to now — `area.md` §5 assumes each area has at most one APC, `rendering-lighting.md` assumes an APC that can drop offline and a backup battery that drains, `hacking-interface.md` §6 assumes "the actual power net topology already simulated," `crafting.md` assumes power "drawn from the machine's Area's APC," `shuttles.md` §7 assumes a shuttle has "its own APC, fed by the shuttle's own engine/generator," `ai-cyborgs.md` assumes a dock station "wired to its Area's APC." This doc is what all of those were pointing at. It doesn't relitigate any of them — it fills in what an APC actually is, what feeds it, and what happens when that feed is cut.
+Referenced everywhere as a black box up to now — `area.md` §5 assumes each area has at most one APC, `rendering-lighting.md` assumes an APC that can drop offline and a backup battery that drains, `hacking-interface.md` §6 assumes "the actual power net topology already simulated," `crafting.md` assumes power "drawn from the machine's Area's APC," `shuttles.md` §7 assumes a ship that makes its own power has "an APC in its Area, fed by a generator aboard," `ai-cyborgs.md` assumes a dock station "wired to its Area's APC." This doc is what all of those were pointing at. It doesn't relitigate any of them — it fills in what an APC actually is, what feeds it, and what happens when that feed is cut.
 
 ## 1. Design philosophy
 
@@ -20,6 +20,11 @@ Same test as always: is this genuinely good design, or a BYOND-era artifact? App
 ## 2. Generation
 
 **Portable generators and solar.** A **portable generator** is a fuel-burning machine you can wheel into place, bolt down with a wrench (`construction.md` §2) and wire up: load it with fuel sheets, switch it on, and it feeds whatever cable it sits on until the fuel runs out. With solar below, it's the station's baseline and backup source. The supermatter engine described next is the station's main engine.
+
+- **Fuel** is plasma sheets, loaded by hand, up to 50. A sheet lasts six minutes at the lowest power level, as in /tg/. A generator on the map starts with 15, so a slow start doesn't leave the station dark; one built from a frame starts empty. Cargo sells more.
+- **Four power levels**, 10 kW each. Twice the power burns twice the fuel.
+- **It takes its fuel back out** through the panel's eject button, only while it's off. When the fuel runs out it stops by itself, and a lamp on it warns beforehand.
+- **Heat** rises with the level but stays safe at all four. Behind the maintenance hatch sits a power limiter that a multitool takes out in a few seconds: that opens a fifth level, which gets hotter until the generator explodes. Turning it down or off in time saves it, and a multitool puts the limiter back. Anyone who looks at an overheating generator can see it is. /tg/ opens the level with an emag, which SS3D doesn't have yet, so a multitool does it (owner, 2026-12-25).
 
 **Supermatter engine.** A round starts with the station's main engine dark: a **supermatter crystal** sealed in its own chamber in Engineering, as on SS13's stations. The station's batteries hold it for only the first few minutes, as /tg/'s engineering SMES does, with the generators and solar as backup, so starting the crystal and keeping it running is Engineering's job at the start of every shift. That low starting charge is for maps with a supermatter; a map without one starts its batteries fuller, since its crew has no engine to start (owner, 2026-12-23). Three things about it are real, physical and readable:
 
@@ -147,7 +152,7 @@ No new permanent chrome, same discipline as every doc in this project.
 | Cable as physical object | Laid with cable coil, cut with wirecutters (§3); Map Editor placement (`creative-mode.md` §4) |
 | Backbone/APC network diagram | `hacking-interface.md` §3, §6 (network panel reads real topology) |
 | Electrocution | `health.md` §2 (per-limb burn damage, reused not redesigned) |
-| Shuttle power | `shuttles.md` §7 (shuttle's own generator/APC — a small-scale instance of §2 and §4 here) |
+| Shuttle power | `shuttles.md` §7 (most shuttles need no power; a ship that makes its own is a small-scale instance of §2 and §4 here) |
 | Borg recharge dock | `ai-cyborgs.md` (dock wired to its Area's APC) |
 | Supermatter cooling loop | `atmospherics.md` §6 (heat-exchange pipes, thermomachine) |
 | Supermatter blast and radiation | `explosives-destruction.md` §2; `health.md` §2 (irradiation); `armor.md` §3 (radiation suit) |

@@ -36,6 +36,8 @@ namespace SS3D.Systems.Assembly.Editor
             ("Assets/Content/WorldObjects/Furniture/Machines/Kitchen/TableBoozeDispenser.prefab", AssemblyNames.BoozeDispenser),
             ("Assets/Content/WorldObjects/Furniture/Machines/Kitchen/TableSodaDispenser.prefab", AssemblyNames.SodaDispenser),
             ("Assets/Content/WorldObjects/Furniture/Machines/Medical/ChemicalDispenser.prefab", AssemblyNames.ChemicalDispenser),
+            ("Assets/Content/WorldObjects/Furniture/Machines/Medical/ChemicalHeater.prefab", AssemblyNames.ChemicalHeater),
+            ("Assets/Content/WorldObjects/Furniture/Machines/Medical/ChemMaster.prefab", AssemblyNames.ChemMaster),
             ("Assets/Content/WorldObjects/Furniture/Machines/Medical/Cryotube.prefab", AssemblyNames.Cryotube),
             ("Assets/Content/WorldObjects/Furniture/Machines/Medical/SleeperBed.prefab", AssemblyNames.Sleeper),
         };

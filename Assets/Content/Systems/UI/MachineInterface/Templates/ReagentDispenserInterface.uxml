@@ -14,17 +14,26 @@
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Templates/ReagentDispenserInterface.uss" />
 
     <ss3d:DiegeticDeviceShell name="device-shell"
-        class="dispenser-interface"
+        class="device-cat--medical dispenser-interface"
         model-label="CD-2 · chemical dispenser"
-        power-ok="true"
-        style="align-self: center; margin-top: 24px;">
+        power-ok="true">
         <ui:VisualElement class="dispenser-titlerow">
             <ss3d:DeviceIdentityBlock name="identity" title="Chem dispenser" subtitle="Chem Dispenser" />
             <ss3d:GlanceableStatusChip name="status-chip" />
         </ui:VisualElement>
 
+        <ui:VisualElement name="tabs" class="dispenser-seg dispenser-tabs">
+            <ui:VisualElement name="tab-taps" class="dispenser-seg__item is-on">
+                <ui:Label class="dispenser-seg__text" text="Taps" />
+            </ui:VisualElement>
+            <ui:VisualElement name="tab-book" class="dispenser-seg__item">
+                <ui:Label class="dispenser-seg__text" text="Recipes" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
         <ui:VisualElement class="dispenser-columns">
             <ui:VisualElement class="dispenser-main">
+                <ui:VisualElement name="taps-page">
                 <ui:VisualElement class="panel-section" name="taps-section">
                     <ui:VisualElement class="panel-section__clip">
                         <ui:VisualElement class="panel-section__header">
@@ -67,18 +76,32 @@
                 </ui:VisualElement>
 
                 <ui:Label name="pour-words" class="dispenser-hint dispenser-pour" text="" />
+                </ui:VisualElement>
 
-                <ui:VisualElement class="panel-section" name="recipes-section">
+                <ui:VisualElement name="book-page">
+                <ui:VisualElement class="panel-section" name="medicine-section">
                     <ui:VisualElement class="panel-section__clip">
                         <ui:VisualElement class="panel-section__header">
-                            <ui:VisualElement class="dispenser-icon dispenser-icon--list" />
-                            <ui:Label class="panel-section__header-title" text="Recipes" />
+                            <ui:VisualElement class="dispenser-icon dispenser-icon--medkit" />
+                            <ui:Label class="panel-section__header-title" text="Medicine" />
                         </ui:VisualElement>
-                        <ui:VisualElement class="panel-section__content dispenser-split">
-                            <ui:Label class="dispenser-hint dispenser-grow" text="Later: record a run of presses, replay it in one" />
-                            <ss3d:SteelButton name="record-button" class="dispenser-button dispenser-button--record" text="Record" disabled="true" />
+                        <ui:VisualElement class="panel-section__content">
+                            <ui:VisualElement name="book-medicines" />
                         </ui:VisualElement>
                     </ui:VisualElement>
+                </ui:VisualElement>
+
+                <ui:VisualElement class="panel-section" name="steps-section">
+                    <ui:VisualElement class="panel-section__clip">
+                        <ui:VisualElement class="panel-section__header">
+                            <ui:VisualElement class="dispenser-icon dispenser-icon--beaker" />
+                            <ui:Label class="panel-section__header-title" text="To make them" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="panel-section__content">
+                            <ui:VisualElement name="book-steps" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                </ui:VisualElement>
                 </ui:VisualElement>
             </ui:VisualElement>
 

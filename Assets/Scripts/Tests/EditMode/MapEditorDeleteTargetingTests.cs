@@ -150,6 +150,23 @@ namespace SS3D.Tests.EditMode
             Assert.AreEqual(GlassPanelRules.Grille, MapEditorDeleteTargeting.GhostAssetOf(_targets));
         }
 
+        [Test]
+        public void ShuttleWindowAndGrille_ShowTheShuttleSet_AndPickingTheWindowTakesOnlyIt()
+        {
+            ITileLocation[] locations = CreateLocations();
+            PlaceOn(locations, TileLayer.Turf, TileObjectGenericType.Wall, GlassPanelRules.ShuttleWindow, Direction.North);
+            PlaceOn(locations, TileLayer.FurnitureBase, TileObjectGenericType.None, GlassPanelRules.Grille, Direction.North);
+
+            MapEditorDeleteTargeting.Resolve(
+                MapEditorSubcategory.WallsAndWindows, Direction.North, locations, _targets, GlassPanelRules.ShuttleSet);
+            Assert.AreEqual(GlassPanelRules.ShuttleSet, MapEditorDeleteTargeting.GhostAssetOf(_targets));
+
+            _targets.Clear();
+            MapEditorDeleteTargeting.Resolve(
+                MapEditorSubcategory.WallsAndWindows, Direction.North, locations, _targets, GlassPanelRules.ShuttleWindow);
+            CollectionAssert.AreEqual(new[] { GlassPanelRules.ShuttleWindow }, _targets.Select(target => target.AssetName).ToArray());
+        }
+
         /// <summary>
         /// The piece picked in the library is the one Delete takes from a shared cell (owner, 2026-12-04: "if I select
         /// only the grille ... I should be able to remove only the grille, same with the glass"); the set takes both.
@@ -214,7 +231,7 @@ namespace SS3D.Tests.EditMode
             scope switch
             {
                 MapEditorDeleteScope.FloorTurf => TurfIf(turfKind, TileObjectGenericType.Floor),
-                MapEditorDeleteScope.WallTurf => TurfIf(turfKind, TileObjectGenericType.Wall),
+                MapEditorDeleteScope.WallTurf => TurfIf(turfKind, TileObjectGenericType.Wall).Concat(Names(TileLayer.GlassPane)).ToArray(),
                 MapEditorDeleteScope.DoorTurf => TurfIf(turfKind, TileObjectGenericType.Door).Concat(Names(TileLayer.Firelock)).ToArray(),
                 MapEditorDeleteScope.WallMountFace => Names(TileLayer.WallMountLow, TileLayer.WallMountHigh),
                 MapEditorDeleteScope.FurnitureLayers => Names(TileLayer.FurnitureBase, TileLayer.FurnitureTop),

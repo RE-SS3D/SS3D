@@ -40,9 +40,9 @@ namespace SS3D.Tests.EditMode.Matter
             ("vomit", 18f, 18f, 373.15f, 273.15f, float.PositiveInfinity),
             ("urine", 18f, 18f, 373.15f, 273.15f, float.PositiveInfinity),
             ("feces", 18f, 18f, 373.15f, 273.15f, float.PositiveInfinity),
-            // Phase 3 added a toxin and an antitoxin for the body slice.
+            // Phase 3 added a toxin and an antitoxin for the body slice; the chemist makes antitoxin at 380 K, so it boils above that.
             ("toxin", 18f, 18f, 373.15f, 273.15f, float.PositiveInfinity),
-            ("antitoxin", 18f, 18f, 373.15f, 273.15f, float.PositiveInfinity),
+            ("antitoxin", 18f, 18f, 600f, 273.15f, float.PositiveInfinity),
             // The janitor's spray bottle (2026-12-22): water, as far as physics goes.
             ("space_cleaner", 18f, 18f, 373.15f, 273.15f, float.PositiveInfinity),
         };
@@ -62,8 +62,9 @@ namespace SS3D.Tests.EditMode.Matter
             var byId = new Dictionary<string, ReagentDefinition>();
             foreach (ReagentDefinition reagent in _registry.Definitions)
             {
-                // The bar's drinks are checked by DrinkContentTests.
-                if (reagent.Category != ReagentCategory.Drink || System.Array.Exists(Reagents, r => r.Id == reagent.Id))
+                // The bar's drinks are checked by DrinkContentTests, the chemist's reagents by MedicineContentTests.
+                if (System.Array.Exists(Reagents, r => r.Id == reagent.Id) || (reagent.Category != ReagentCategory.Drink
+                    && !System.Array.Exists(SS3D.Systems.Substances.Editor.MedicineSeeds.Chemicals, c => c.Id == reagent.Id)))
                 {
                     byId[reagent.Id] = reagent;
                 }

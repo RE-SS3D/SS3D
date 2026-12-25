@@ -174,8 +174,8 @@ namespace SS3D.Systems.Electricity.SystemsView
                     AreaId = room.AreaId,
                     ViewId = viewId,
                     CircuitViewId = room.Apc != null ? CircuitViewIdOf(room.Apc) : 0,
-                    Flags = (byte)((room.Apc != null ? RoomHasApc : 0) | (room.ApcBroken ? RoomApcBroken : 0)
-                        | (room.Apc == null || room.ApcBroken ? SystemsViewRoom.Hatched : 0)),
+                    Flags = room.NeedsNoPower ? RoomNeedsNoPower : (byte)((room.Apc != null ? RoomHasApc : 0)
+                        | (room.ApcBroken ? RoomApcBroken : 0) | (room.Apc == null || room.ApcBroken ? SystemsViewRoom.Hatched : 0)),
                 });
             }
 
@@ -250,7 +250,7 @@ namespace SS3D.Systems.Electricity.SystemsView
             }
 
             foreach (PowerSeenRoom room in _seenRooms.Values)
-                input.Rooms.Add(new PowerProblemRoom { AreaId = room.AreaId, Name = room.Name, HasApc = room.Apc != null });
+                input.Rooms.Add(new PowerProblemRoom { AreaId = room.AreaId, Name = room.Name, HasApc = room.Apc != null || room.NeedsNoPower });
             _issues = PowerProblemAnalyzer.Analyze(input);
         }
 
@@ -329,9 +329,9 @@ namespace SS3D.Systems.Electricity.SystemsView
             List<SystemsViewLiveRow> rows = new();
             List<SystemsViewLiveDevice> devices = new();
             IApcChannelSource apc = room.Apc != null && IsLive(room.Apc) ? room.Apc : null;
-            if (apc == null)
+            if (apc == null || room.NeedsNoPower)
             {
-                rows.Add(new SystemsViewLiveRow("APC", "none: nothing here gets power"));
+                rows.Add(new SystemsViewLiveRow("APC", room.NeedsNoPower ? "not needed: this room runs without power" : "none: nothing here gets power"));
             }
             else
             {
@@ -445,6 +445,7 @@ namespace SS3D.Systems.Electricity.SystemsView
 
                 if (!before.Equals(now))
                 {
+                    _analysisStale |= !before.RatedKw.Equals(now.RatedKw);
                     _seen[device] = now;
                     changed = true;
                 }
@@ -481,9 +482,9 @@ namespace SS3D.Systems.Electricity.SystemsView
                 {
                     changed = true;
                     _circuitsStale |= IsGrid(pair.Value.Kind) && !before.Key.Equals(pair.Value.Key);
-                    // A device that moved, or changed room or APC; a state change alone leaves the problems as they were.
+                    // A device that moved, or changed room, APC or rating; a state change alone leaves the problems as they were.
                     _analysisStale |= !before.Key.Equals(pair.Value.Key) || before.Room != pair.Value.Room
-                        || !ReferenceEquals(before.Apc, pair.Value.Apc);
+                        || !ReferenceEquals(before.Apc, pair.Value.Apc) || !before.RatedKw.Equals(pair.Value.RatedKw);
                 }
             }
 
@@ -524,7 +525,7 @@ namespace SS3D.Systems.Electricity.SystemsView
                     continue;
 
                 IApcChannelSource apc = info.Apc != null && IsLive(info.Apc) ? info.Apc : null;
-                _currentRooms[info.AreaId] = new PowerSeenRoom(info.AreaId, info.Name, apc, apc != null && Broken(apc));
+                _currentRooms[info.AreaId] = new PowerSeenRoom(info.AreaId, info.Name, apc, apc != null && Broken(apc), info.NeedsNoPower);
             }
 
             bool changed = _currentRooms.Count != _seenRooms.Count;
@@ -594,7 +595,8 @@ namespace SS3D.Systems.Electricity.SystemsView
             SystemsViewKey key = new(placed.WorldOrigin, DeviceSlot(placed.Layer, placed.Direction));
             ushort room = before is { } known && !_resolveLinks && known.Key.Equals(key) ? known.Room
                 : _world.TryGetRoomOf(device, out ushort areaId) ? areaId : (ushort)0;
-            seen = new PowerSeen(key, kind, state, placed.Direction, room, apc, before?.Name ?? NameOf(placed), placed);
+            seen = new PowerSeen(key, kind, state, placed.Direction, room, apc, before?.Name ?? NameOf(placed), placed,
+                device is IRatedPowerProducer rated ? rated.RatedPowerKw : 0f);
             return true;
         }
 

@@ -185,7 +185,7 @@ namespace EditorTests
             EditorWindow window = ScriptableObject.CreateInstance<EditorWindow>();
             window.Show();
             ulong submitted = ulong.MaxValue;
-            view.AreaApplyRequested += (_, _, _, _, _, bits) => submitted = bits;
+            view.AreaApplyRequested += (_, _, _, _, _, bits, _) => submitted = bits;
             try
             {
                 view.Build(window.rootVisualElement);
@@ -207,7 +207,7 @@ namespace EditorTests
             EditorWindow window = ScriptableObject.CreateInstance<EditorWindow>();
             window.Show();
             string submitted = null;
-            view.AreaApplyRequested += (_, _, _, ambience, _, _) => submitted = ambience;
+            view.AreaApplyRequested += (_, _, _, ambience, _, _, _) => submitted = ambience;
             try
             {
                 view.Build(window.rootVisualElement);
@@ -232,7 +232,7 @@ namespace EditorTests
             EditorWindow window = ScriptableObject.CreateInstance<EditorWindow>();
             window.Show();
             string submitted = null;
-            view.AreaApplyRequested += (_, _, _, _, lighting, _) => submitted = lighting;
+            view.AreaApplyRequested += (_, _, _, _, lighting, _, _) => submitted = lighting;
             try
             {
                 view.Build(window.rootVisualElement);

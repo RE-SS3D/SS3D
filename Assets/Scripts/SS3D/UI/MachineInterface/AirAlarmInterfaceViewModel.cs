@@ -71,7 +71,7 @@ namespace SS3D.UI.MachineInterface
 
         public string Subtitle { get; set; } = "Air Alarm";
 
-        public string ConnectionStatus { get; set; } = "WIRED · ATMOS NET · NO ZONE";
+        public string ConnectionStatus { get; set; } = MachineStatusLine.NoZone;
 
         public string DeviceCountText { get; set; } = "4 devices linked";
 

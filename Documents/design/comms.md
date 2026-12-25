@@ -142,7 +142,7 @@ Shape, size, position, and icon carry the distinction between modes, not color a
 
 ## 9. History / log
 
-Everything heard gets logged, including muffled lines the player only partially caught — flagged as "(partially heard)" rather than silently dropped, the way a real half-caught sentence would stick with you. Whisper content a player wasn't in range for is not backfilled into their log (they didn't hear it; the presence-only cue is what they get). The history is the **feed's own scrollback**: expand the feed and scroll back through the round, timestamped and filterable by channel, with a rough location tag on local-speech entries — this is where the exact-quote, investigation, and coordination use cases that made SS13's chat box valuable actually live. Once the PDA exists (`pda.md`, deferred) it can offer the same history as a tab.
+Everything heard gets logged, including muffled lines the player only partially caught — flagged as "(partially heard)" rather than silently dropped, the way a real half-caught sentence would stick with you. Whisper content a player wasn't in range for is not backfilled into their log (they didn't hear it; the presence-only cue is what they get). The history is the **feed's own scrollback**: expand the feed and scroll back through the round, timestamped and filterable by channel, with a rough location tag on local-speech entries — this is where the exact-quote, investigation, and coordination use cases that made SS13's chat box valuable actually live.
 
 ## 10. Voice compatibility
 
@@ -164,7 +164,7 @@ Nothing here assumes audio exists. If voice chat gets added later, it runs as an
 | OOC mute | `round-config.md` §2 |
 | Action lines in the feed and history | `action-messages.md` §5–§6 |
 | Announcements | `antagonist-content.md` §6, `round-end.md` |
-| History | The feed's scrollback; later a PDA tab (`pda.md`) |
+| History | The feed's scrollback |
 
 ## 12. Worked examples
 
@@ -193,5 +193,4 @@ Nothing here assumes audio exists. If voice chat gets added later, it runs as an
 - Lip sync, head-turning, voice portraits, or other animation-driven "who's speaking" cues
 - Announcing from a communications console (§8)
 - Separate urgent banners and routine notices for announcements (§8)
-- Comms history on the PDA (§9)
 

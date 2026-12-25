@@ -110,7 +110,7 @@ namespace SS3D.Systems.Tile.MapEditor.UI
             Label title = new(SystemsViewLegend.TitleFor(view).ToUpperInvariant()) { pickingMode = PickingMode.Ignore };
             title.AddToClassList("map-editor-systems-legend__title");
             header.Add(title);
-            header.Add(CreateHeaderIconButton(_systemsLegendOpen ? _icons?.PanelExpand : _icons?.PanelCollapse,
+            header.Add(MapEditorChrome.HeaderIconButton(_systemsLegendOpen ? _icons?.PanelExpand : _icons?.PanelCollapse,
                 _systemsLegendOpen ? "Hide legend" : "Show legend", () => SetSystemsLegendOpen(!_systemsLegendOpen)));
             _systemsLegend.Add(header);
             if (!_systemsLegendOpen)

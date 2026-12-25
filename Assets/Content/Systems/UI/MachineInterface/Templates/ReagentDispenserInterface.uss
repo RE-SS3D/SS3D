@@ -12,22 +12,19 @@
     -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/KodeMonoSDF.asset");
 }
 
-.dispenser-interface .diegetic-device-shell__model-label,
 .dispenser-interface .device-identity-block__title,
 .dispenser-interface .panel-section__header-title,
 .dispenser-interface .glanceable-status-chip__headline {
     -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
 }
 
-/* ── Chassis ── */
+/* ── The window: what is this device's own in the shared frame (Components/DiegeticDeviceShell.uss) ── */
 .dispenser-interface.diegetic-device-shell {
     width: 660px;
-    padding: 8px;
-    background-color: var(--ui-float);
-    border-color: var(--ui-panel-edge);
-    border-top-width: 3px;
-    border-top-color: var(--ui-cat-medical);
-    border-radius: var(--ui-panel-radius);
+}
+
+.dispenser-interface .diegetic-device-shell__model-group {
+    background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Beaker.png");
 }
 
 .dispenser-interface.dispenser-interface--drinks.diegetic-device-shell {
@@ -35,76 +32,14 @@
     border-top-color: var(--ui-cat-trade);
 }
 
-/* The bar's dispensers have 25 taps each: four to a row, so the panel stays about as tall as the chem one. */
-.dispenser-interface.dispenser-interface--drinks .dispenser-tile {
-    width: 24.2%;
-}
-
-.dispenser-interface .diegetic-device-shell__chassis-header {
-    padding: 0 0 6px 4px;
-}
-
-.dispenser-interface .diegetic-device-shell__model-group {
-    height: 20px;
-    padding-left: 24px;
-    background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Beaker.png");
-    background-size: 18px 18px;
-    background-position-x: left;
-    background-position-y: center;
-    background-repeat: no-repeat;
-    -unity-background-image-tint-color: var(--ui-cat-medical);
-}
-
 .dispenser-interface--drinks .diegetic-device-shell__model-group {
     background-image: url("project://database/Assets/Art/Icons/External/guard13007/soda-can.svg");
     -unity-background-image-tint-color: var(--ui-cat-trade);
 }
 
-.dispenser-interface .diegetic-device-shell__model-label {
-    font-size: 9px;
-    letter-spacing: 1px;
-    color: var(--ui-text);
-}
-
-/* Power is a lit symbol; words only when there is none. */
-.dispenser-interface .diegetic-device-shell__power-group {
-    min-width: 13px;
-    height: 13px;
-    margin-right: 6px;
-    background-image: url("project://database/Assets/Art/Icons/External/lord-berandas/power-button.svg");
-    -unity-background-scale-mode: scale-to-fit;
-    -unity-background-image-tint-color: var(--ui-ok);
-}
-
-.dispenser-interface .diegetic-device-shell__power-group .status-dot,
-.dispenser-interface .diegetic-device-shell__power-label {
-    display: none;
-}
-
-.dispenser-interface.diegetic-device-shell--unpowered .diegetic-device-shell__power-group {
-    background-image: none;
-}
-
-.dispenser-interface.diegetic-device-shell--unpowered .diegetic-device-shell__power-label {
-    display: flex;
-    margin-left: 0;
-    font-size: 9px;
-    letter-spacing: 0;
-    color: var(--ui-danger);
-}
-
-.dispenser-interface .diegetic-device-shell__close {
-    width: 20px;
-    height: 20px;
-    min-width: 20px;
-    border-radius: var(--ui-cell-radius);
-    color: var(--ui-text-dim);
-}
-
-.dispenser-interface .diegetic-device-shell__bezel {
-    padding: 4px;
-    background-color: rgb(0, 0, 0);
-    border-radius: var(--ui-panel-radius);
+/* The bar's dispensers have 25 taps each: four to a row, so the panel stays about as tall as the chem one. */
+.dispenser-interface.dispenser-interface--drinks .dispenser-tile {
+    width: 24.2%;
 }
 
 .dispenser-interface .diegetic-device-shell__screen {
@@ -279,6 +214,10 @@
     background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/ClipboardList.png");
 }
 
+.dispenser-interface .dispenser-icon--medkit {
+    background-image: url("project://database/Assets/Art/Icons/External/sbed/medical-pack.svg");
+}
+
 .dispenser-interface .dispenser-icon--beaker {
     background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Beaker.png");
 }
@@ -449,7 +388,6 @@
     background-color: var(--ui-warn);
 }
 
-/* ── Recipes, greyed until the chemistry slice ── */
 .dispenser-interface .dispenser-split {
     flex-direction: row;
     align-items: center;
@@ -493,10 +431,6 @@
 
 .dispenser-interface .dispenser-button--take .steel-button__control {
     background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/ArrowRight.png");
-}
-
-.dispenser-interface .dispenser-button--record .steel-button__control {
-    background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Plus.png");
 }
 
 /* ── The vessel: its volume as bands of each reagent's colour, then what's in it ── */
@@ -640,4 +574,52 @@
     color: var(--ui-text-faint);
     margin: 0;
     padding: 0;
+}
+
+/* ── Taps and Recipes: the chem dispenser's two tabs, and the book ── */
+.dispenser-interface .dispenser-tabs {
+    margin-bottom: 8px;
+}
+
+.dispenser-interface .dispenser-recipe {
+    margin-bottom: 4px;
+    padding: 4px 8px;
+    border-radius: var(--ui-cell-radius);
+    background-color: var(--ui-editor-field);
+}
+
+.dispenser-interface .dispenser-recipe__head {
+    flex-direction: row;
+    align-items: center;
+}
+
+.dispenser-interface .dispenser-recipe__name {
+    font-size: var(--ui-type-label);
+    color: var(--ui-text);
+    margin: 0 8px 0 0;
+    padding: 0;
+}
+
+.dispenser-interface .dispenser-recipe__does {
+    flex-grow: 1;
+    flex-basis: 0;
+    font-size: var(--ui-type-note);
+    color: var(--ui-text-faint);
+    margin: 0;
+    padding: 0;
+}
+
+.dispenser-interface .dispenser-recipe__heat {
+    font-size: var(--ui-type-note);
+    color: var(--ui-warn);
+    margin: 0;
+    padding: 0;
+}
+
+.dispenser-interface .dispenser-recipe__parts {
+    font-size: var(--ui-type-note);
+    color: var(--ui-text-dim);
+    margin: 2px 0 0 0;
+    padding: 0;
+    white-space: normal;
 }

@@ -61,6 +61,14 @@ namespace SS3D.Systems.Construction
             ("FancyCarpetRed", "FloorTileCarpet", "Red carpet tile", true),
             ("TileCarpetGrimy", "FloorTileCarpetGrimy", "Grimy carpet tile", true),
             ("TileLight", "FloorTileLight", "Light floor tile", false),
+            ("TileShuttleBlack", "FloorTileShuttleBlack", "Black shuttle floor tile", false),
+            ("TileShuttleBlue", "FloorTileShuttleBlue", "Blue shuttle floor tile", false),
+            ("TileShuttleGrey", "FloorTileShuttleGrey", "Grey shuttle floor tile", false),
+            ("TileShuttleGreyDark", "FloorTileShuttleGreyDark", "Dark shuttle floor tile", false),
+            ("TileShuttleOrange", "FloorTileShuttleOrange", "Orange shuttle floor tile", false),
+            ("TileShuttlePurple", "FloorTileShuttlePurple", "Purple shuttle floor tile", false),
+            ("TileShuttleRed", "FloorTileShuttleRed", "Red shuttle floor tile", false),
+            ("TileShuttleWhite", "FloorTileShuttleWhite", "White shuttle floor tile", false),
         };
 
         /// <summary>Floors a crowbar refuses, with why. They stay put instead of vanishing.</summary>

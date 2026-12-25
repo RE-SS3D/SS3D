@@ -1,4 +1,5 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:ss3d="SS3D.UI.MachineInterface.Components" editor-extension-mode="False">
+    <ui:Style src="project://database/Assets/Content/Systems/UI/Tokens/ui-tokens.uss" />
     <ui:Style src="project://database/Assets/Content/Systems/UI/Tokens/ss3d-tokens.uss" />
     <ui:Style src="project://database/Assets/Content/Systems/UI/Tokens/ss3d-typography.uss" />
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Tokens/diegetic-tokens.uss" />
@@ -21,12 +22,11 @@
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Templates/FilterUnitInterface.uss" />
 
     <ss3d:DiegeticDeviceShell name="device-shell"
-        class="diegetic-device-shell--filter"
+        class="device-cat--atmos diegetic-device-shell--filter"
         model-label="FLT-04 · gas filter unit"
-        power-ok="true"
-        style="align-self: center; margin-top: 24px;">
+        power-ok="true">
         <ss3d:ConnectionStatusRow name="connection-row"
-            status-text="WIRED · PIPE NET · PORT F1"
+            status-text="PIPE NET"
             readout-text="0 L/s" />
         <ss3d:DeviceIdentityBlock name="identity"
             title="FLT-04"

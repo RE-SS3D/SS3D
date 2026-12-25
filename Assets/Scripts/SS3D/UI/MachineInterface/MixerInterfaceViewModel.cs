@@ -20,7 +20,7 @@ namespace SS3D.UI.MachineInterface
 
         public string Subtitle { get; set; } = "Gas Mixer";
 
-        public string ConnectionStatus { get; set; } = "WIRED · PIPE NET · PORT M1";
+        public string ConnectionStatus { get; set; } = MachineStatusLine.PipeNet;
 
         public string FooterText { get; set; } = "SS3D Atmospherics — Mixer Unit Model MIX-11";
 

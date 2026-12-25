@@ -5,7 +5,7 @@ using UnityEngine.UIElements;
 namespace SS3D.UI.MachineInterface.WardTakahashi
 {
     /// <summary>The terminal's small pieces: text, icons, buttons and title bars.</summary>
-    internal static class WtParts
+    public static class WtParts
     {
         /// <summary>What <see cref="WtTyping"/> writes in one after another.</summary>
         public const string LineClass = "wt-line";

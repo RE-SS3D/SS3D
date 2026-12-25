@@ -31,10 +31,16 @@ namespace SS3D.UI.MachineInterface
         /// <summary>The gravity generator (Systems/Gravity GravityGenerator).</summary>
         public const string GravityGenerator = "engineering.gravity-generator";
 
+        /// <summary>A fuel generator (Systems/Electricity FuelPowerGenerator).</summary>
+        public const string Generator = "power.generator";
+
         public const string DestinationTagger = "sanitation.destination-tagger";
 
         /// <summary>The chem and drinks dispensers (Systems/Chemistry ReagentDispenser).</summary>
         public const string ReagentDispenser = "substances.reagent-dispenser";
+
+        public const string ChemicalHeater = "substances.chemical-heater";
+        public const string ChemMaster = "substances.chem-master";
 
         public const string OperativeUplink = "antag.operative-uplink";
         public const string HealthScanner = "medical.health-scanner";

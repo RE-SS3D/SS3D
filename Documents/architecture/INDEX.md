@@ -24,7 +24,7 @@ One row per gameplay domain that has, or should eventually have, a design doc. A
 | audio | [audio](../design/audio.md) | [audio-foundation](2026-07_audio-foundation.md) — in-progress; [ambience-and-impact-audio](../archive/architecture/2026-11_ambience-and-impact-audio.md) — shipped | [audio](systems/audio.md) — partial |
 | bots | [bots](../design/bots.md) | [cleanbot plan](../plans/cleanbot.plan.md) — in-progress | [bots](systems/bots.md) — partial |
 | cargo | [cargo](../design/cargo.md) | [cargo-first-pass](2026-11_cargo-first-pass.md) — in-progress | [cargo](systems/cargo.md) — partial |
-| chemistry | [chemistry](../design/chemistry.md) | [substances-foundation](../archive/architecture/2026-07_substances-foundation.md) — shipped; [liquid-transfer-foundation](../archive/plans/liquid-transfer-foundation.plan.md) — shipped; [matter-model](2026-12_matter-model.md) — in-progress | [substances](systems/substances.md) — partial; [chemistry](systems/chemistry.md) — partial |
+| chemistry | [chemistry](../design/chemistry.md) | [substances-foundation](../archive/architecture/2026-07_substances-foundation.md) — shipped; [liquid-transfer-foundation](../archive/plans/liquid-transfer-foundation.plan.md) — shipped; [matter-model](2026-12_matter-model.md) — in-progress; [chemist-medicines](../plans/chemist-medicines.plan.md) — planned | [substances](systems/substances.md) — partial; [chemistry](systems/chemistry.md) — partial |
 | paper | [paper](../design/paper.md) | [paper plan](../plans/paper.plan.md) — in-progress | [paper](systems/paper.md) — partial |
 | cleaning | [cleaning](../design/cleaning.md) | [floor-liquid-looks plan](../plans/floor-liquid-looks.plan.md) — in-progress | [cleaning](systems/cleaning.md) — partial |
 | combat | [combat](../design/combat.md) | [combat plan](../plans/combat_implementation_plan.md) — in-progress; [player-body-animation](../archive/architecture/2026-07_player-body-animation.md), [animation-polish](../archive/architecture/2026-07_animation-polish.md) — shipped; [humanoid-animation-pass](2026-11_humanoid-animation-pass.md) — shipped (reference); [procedural-humanoid-animation](2026-11_procedural-humanoid-animation.md) — in-progress | [combat](systems/combat.md) — partial |
@@ -43,6 +43,7 @@ One row per gameplay domain that has, or should eventually have, a design doc. A
 | gravity | [gravity](../design/gravity.md) | [zero-g-liquid](../plans/zero-g-liquid.plan.md) — in-progress; the rest built without an effort | [gravity](systems/gravity.md) — partial |
 | hacking-interface | [hacking-interface](../design/hacking-interface.md) | `Systems/Engineering/` (wire panel, first pass); [engineering-tools](../plans/engineering-tools.plan.md) — in-progress | [machine-interface](systems/machine-interface.md) — partial |
 | health | [health](../design/health.md) | [health plan](../plans/health_implementation_plan.md) — in-progress; [matter-model](2026-12_matter-model.md) — in-progress; [shock-and-downed](../plans/shock-and-downed.plan.md) — shipped (reference); [health-gitbook-parity](../archive/plans/health-gitbook-parity.plan.md) — shipped; [body-presentation-authority](../archive/architecture/2026-07_body-presentation-authority.md), [health-env-feel](../archive/architecture/2026-07_health-env-feel.md), [drag-and-zero-g](../archive/plans/drag-and-zero-g.plan.md) (dragging) — shipped | [health](systems/health.md) — partial; [health-gib](systems/health-gib.md) — partial; [liquids](systems/liquids.md) — partial; [dragging](systems/dragging.md) — partial |
+| hunger | [hunger](../design/hunger.md) | [hunger plan](../plans/hunger.plan.md) — in progress: remote-client check and hand test left | [hunger](systems/hunger.md) |
 | id-access | [id-access](../design/id-access.md) | none yet | [id-access](systems/id-access.md) — partial |
 | inventory-storage | [inventory-storage](../design/inventory-storage.md) | [inventory-storage-redesign](../archive/architecture/2026-07_inventory-storage-redesign.md) — shipped | [inventory](systems/inventory.md) — partial |
 | lobby | [lobby](../design/lobby.md) | [lobby-restyle](../plans/lobby-restyle.plan.md) — in-progress; [lobby-character-window](../archive/architecture/2026-11_lobby-character-window.md) — shipped; [lobby-uitk-redesign](../archive/architecture/2026-08_lobby-uitk-redesign.md) — shipped | [rounds-lobby](systems/rounds-lobby.md) — partial |
@@ -53,7 +54,7 @@ One row per gameplay domain that has, or should eventually have, a design doc. A
 | objectives | [objectives](../design/objectives.md) | none yet | none yet |
 | observer | [observer](../design/observer.md) | [entity-control plan](../archive/plans/entity-control.plan.md) — shipped; [ghost-jump-ability-bar](../plans/ghost-jump-ability-bar.plan.md) — in-progress | [entities](systems/entities.md) — partial (lobby Observe → ghost; jump, follow, darkness, Hide ghosts, pointing and Admin Interact on the [abilities](systems/abilities.md) bar; view-only machine screens in [machine-interface](systems/machine-interface.md); any living body can hold a player, but only an admin puts one in it), [npcs](systems/npcs.md) (a player in a creature) |
 | onboarding-tutorial | none yet | none yet | none yet |
-| pda | [pda](../design/pda.md) | none yet | [inventory](systems/inventory.md) — partial |
+| pda | [pda](../design/pda.md) | [pda-and-apps](2026-12_pda-and-apps.md) — in-progress | [computers](systems/computers.md) — partial |
 | persistence-save | [persistence-save](../design/persistence-save.md) | [persistence plan](../plans/persistence_architecture_design_2fe61864.plan.md) — in-progress; [object-setup-persistence](2026-11_object-setup-persistence.md) — shipped | [persistence](systems/persistence.md) — partial |
 | player-accounts | [player-accounts](../design/player-accounts.md) | none yet | none yet |
 | rd-material-economy | none yet | none yet | none yet |
@@ -61,7 +62,7 @@ One row per gameplay domain that has, or should eventually have, a design doc. A
 | round-config | [round-config](../design/round-config.md) | [lobby-uitk-redesign](../archive/architecture/2026-08_lobby-uitk-redesign.md) — shipped | [rounds-lobby](systems/rounds-lobby.md) — partial |
 | round-end | [round-end](../design/round-end.md) | [round-end-loop](../archive/architecture/2026-11_round-end-loop.md) — shipped | [rounds-lobby](systems/rounds-lobby.md) — partial |
 | sandbox-server | [sandbox-server](../design/sandbox-server.md) | [sandbox-server](2026-11_sandbox-server.md) — in-progress | [rounds-lobby](systems/rounds-lobby.md), [map-editor-creative-hooks](systems/map-editor-creative-hooks.md), [entities](systems/entities.md) — partial |
-| shuttles | [shuttles](../design/shuttles.md) | [shuttle plan](../plans/shuttle_system_design_a3dd2e04.plan.md) — planned | none yet |
+| shuttles | [shuttles](../design/shuttles.md) | [shuttle-templates](../plans/shuttle-templates.plan.md) (art, templates and loading; first) — planned; [shuttle plan](../plans/shuttle_system_design_a3dd2e04.plan.md) — planned | none yet |
 | stamina | [stamina](../design/stamina.md) | [inventory-storage-redesign](../archive/architecture/2026-07_inventory-storage-redesign.md) — shipped; [health-gitbook-parity](../archive/plans/health-gitbook-parity.plan.md) slice 4b (posture) — shipped | [stamina](systems/stamina.md) — partial |
 | surgery | [surgery](../design/surgery.md) — draft | none yet | none yet |
 | virology | [virology](../design/virology.md) | [health plan](../plans/health_implementation_plan.md) Phase 9 — pending (live scan built early) | [machine-interface](systems/machine-interface.md) (health scanner only) |
@@ -82,10 +83,11 @@ Infrastructure and gameplay maps, including the ones with no design doc (interac
 | [atmospherics](systems/atmospherics.md) | partial | ECS turf gas sim, pressure-driven wind/knockdown, loose items in wind, client VFX sync, host AOI |
 | [bots](systems/bots.md) | partial | The Cleanbot: finding and mopping mess, patrol beacons and the Patrol view, its controls and welder repair, doors for bots, building one |
 | [audio](systems/audio.md) | partial | SFX pool, occlusion, room tone, wind and sound needs air, personal audio cues, footfalls by floor and footwear; child map [audio-content](systems/audio-content.md) for clips |
-| [chemistry](systems/chemistry.md) | partial | Reagent dispensers (chem, drinks): a vessel slot, taps from the supply, an energy store |
+| [chemistry](systems/chemistry.md) | partial | Reagent dispensers (chem, drinks), the chemical heater and the ChemMaster: one vessel slot each, on the room's power |
 | [cleaning](systems/cleaning.md) | partial | Mop, bucket and sink, galoshes, dirty soles and footprints, slipping on wet floors, slippery items (banana peel), the feet-first slip launch, the push broom, light replacer, space cleaner spray and cleaner grenade |
 | [chat-audio-screens](systems/chat-audio-screens.md) | partial | Comms hub: local speech, radio/announce feed, compose |
 | [combat](systems/combat.md) | partial | Melee, ranged hitscan, armor absorption, combat feel, ion/laser/taser content; flamethrower fan and persistent napalm ([napalm](systems/combat-napalm.md)) |
+| [computers](systems/computers.md) | partial | Devices that run apps, PDAs and station computers: slots, power, screens, data disks; how to add an app |
 | [construction](systems/construction.md) | partial | Crew repair and rebuild: rule table, Construct X interactions, hull-hole ghost, floor tile kinds |
 | [core-subsystems](systems/core-subsystems.md) | partial | `SubSystems.Get<T>()`, bootstrap, world-readiness graph |
 | [crafting](systems/crafting.md) | stub | No system of its own; hand recipes live in [assembly](systems/assembly.md) |
@@ -105,6 +107,7 @@ Infrastructure and gameplay maps, including the ones with no design doc (interac
 | [furniture](systems/furniture.md) | partial | Airlocks, lockers, seats, vendors, jukebox; material-specific table, locker, machine and airlock damage |
 | [gamemodes-roles-traits](systems/gamemodes-roles-traits.md) | partial | Gamemodes, objectives, jobs, traits |
 | [health](systems/health.md) | partial | Body parts, damage, vitals, collapse; child maps [health-anatomy-map](systems/health-anatomy-map.md) and [health-gib](systems/health-gib.md) (gibbing: organ and limb items, server blood pools, client splats and rope guts) |
+| [hunger](systems/hunger.md) | partial | Hunger on the health tick, the slower walk, food eaten in bites with crumbs and sounds, the HUD alert |
 | [id-access](systems/id-access.md) | partial | Crew records, credentials, access gates |
 | [ingame-console](systems/ingame-console.md) | partial | Dev/admin console commands |
 | [inputs](systems/inputs.md) | partial | Input arbitration, default scheme, pointer authority |
@@ -173,6 +176,7 @@ Only work that is in flight, planned, or kept as standing reference. Everything 
 | [2026-12_admin-inspector](2026-12_admin-inspector.md) | in-progress |
 | [2026-12_matter-model](2026-12_matter-model.md) | in-progress |
 | [2026-12_map-lifecycle](2026-12_map-lifecycle.md) | in-progress |
+| [2026-12_pda-and-apps](2026-12_pda-and-apps.md) | in-progress |
 | [2026-11_project-infrastructure](2026-11_project-infrastructure.md) | shipped (reference) |
 | [2026-11_autonomous-dev-loop](2026-11_autonomous-dev-loop.md) | in-progress |
 | [2026-11_independent-review](2026-11_independent-review.md) | in-progress |
@@ -185,6 +189,7 @@ Only work that is in flight, planned, or kept as standing reference. Everything 
 | [persistence_architecture_design_2fe61864.plan](../plans/persistence_architecture_design_2fe61864.plan.md) | in-progress |
 | [shock-and-downed.plan](../plans/shock-and-downed.plan.md) | shipped (reference) |
 | [engineering-tools.plan](../plans/engineering-tools.plan.md) | in-progress |
+| [shuttle-templates.plan](../plans/shuttle-templates.plan.md) | planned |
 | [shuttle_system_design_a3dd2e04.plan](../plans/shuttle_system_design_a3dd2e04.plan.md) | planned |
 | [station_structural_damage.plan](../plans/station_structural_damage.plan.md) | in-progress |
 | [urp_lighting_look_plan_d42c32f5.plan](../plans/urp_lighting_look_plan_d42c32f5.plan.md) | in-progress |
@@ -194,6 +199,7 @@ Only work that is in flight, planned, or kept as standing reference. Everything 
 | [floor-liquid-looks.plan](../plans/floor-liquid-looks.plan.md) | in-progress |
 | [gameplay-ui-restyle.plan](../plans/gameplay-ui-restyle.plan.md) | in-progress |
 | [ghost-jump-ability-bar.plan](../plans/ghost-jump-ability-bar.plan.md) | in-progress |
+| [hunger.plan](../plans/hunger.plan.md) | in progress |
 | [lobby-restyle.plan](../plans/lobby-restyle.plan.md) | in-progress |
 | [main-menu-restyle.plan](../plans/main-menu-restyle.plan.md) | in-progress |
 | [meson-vision.plan](../plans/meson-vision.plan.md) | in-progress |

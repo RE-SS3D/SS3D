@@ -1,4 +1,5 @@
 using System;
+using SS3D.UI.MachineInterface.Bindings;
 
 namespace SS3D.UI.MachineInterface
 {
@@ -53,21 +54,11 @@ namespace SS3D.UI.MachineInterface
         /// <summary>A line under the charge about how it pours, the drinks one's chill; empty for none.</summary>
         public string PourWords { get; set; } = string.Empty;
 
-        public bool HasVessel { get; set; }
+        public VesselPanelModel Vessel { get; set; } = new();
 
-        public string VesselTitle { get; set; } = "Vessel";
+        /// <summary>The recipe book: the medicines, then what they are made from. Empty for the bar's.</summary>
+        public DispenserRecipeRow[] Medicines { get; set; } = Array.Empty<DispenserRecipeRow>();
 
-        public DispenserReagentRow[] Contents { get; set; } = Array.Empty<DispenserReagentRow>();
-
-        public float CapacityMl { get; set; }
-
-        public float VolumeMl { get; set; }
-
-        public string TemperatureWords { get; set; } = string.Empty;
-
-        public bool VesselFull { get; set; }
-
-        /// <summary>What the empty slot asks for.</summary>
-        public string EmptySlotWords { get; set; } = string.Empty;
+        public DispenserRecipeRow[] Steps { get; set; } = Array.Empty<DispenserRecipeRow>();
     }
 }

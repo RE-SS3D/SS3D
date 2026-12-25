@@ -523,6 +523,7 @@ namespace SS3D.Systems.Tile.MapEditor
             ["PosterVertical"] = "Lusty Xenomorph Poster",
             ["PosterHorizontal"] = "Rebels Poster",
             [GlassPanelRules.Set] = "Dual Grid Glass Panel + Grille",
+            [GlassPanelRules.ShuttleSet] = "Dual Grid Shuttle Window + Grille",
         };
 
         /// <summary>

@@ -4,12 +4,14 @@ using UnityEngine.UIElements;
 
 namespace SS3D.UI.MachineInterface.Components
 {
+    /// <summary>
+    /// The window of a device: its frame, its header and the screen its content goes in. DiegeticDeviceShell.uss is all the look a
+    /// new one needs; how to make one is in Documents/architecture/systems/machine-interface.md.
+    /// </summary>
     [UxmlElement]
     public partial class DiegeticDeviceShell : VisualElement
     {
         public event Action CloseClicked;
-
-        public const float DefaultWidth = 664f;
 
         private readonly VisualElement _chassisHeader;
         private readonly VisualElement _powerGroup;
@@ -25,7 +27,6 @@ namespace SS3D.UI.MachineInterface.Components
         private bool _powerOk = true;
         private bool _screenOff;
         private bool _readOnly;
-        private string _unpoweredText = "NO PWR";
 
         public DiegeticDeviceShell()
         {
@@ -158,17 +159,6 @@ namespace SS3D.UI.MachineInterface.Components
             }
         }
 
-        /// <summary>The header's words for a device without power.</summary>
-        public string UnpoweredText
-        {
-            get => _unpoweredText;
-            set
-            {
-                _unpoweredText = value;
-                ShowPowerReadout();
-            }
-        }
-
         /// <summary>Puts <paramref name="element"/> in the chassis header, before the power readout and close button.</summary>
         public void AddToHeader(VisualElement element)
         {
@@ -188,7 +178,7 @@ namespace SS3D.UI.MachineInterface.Components
             }
         }
 
-        /// <summary>The screen is a ghost's to look at only: VIEW ONLY in the header, no control on it can be pressed. Close still works.</summary>
+        /// <summary>The screen is only to look at, for a ghost or beside someone using it: VIEW ONLY in the header, no control on it can be pressed. Close still works.</summary>
         public bool ReadOnly
         {
             get => _readOnly;
@@ -212,7 +202,7 @@ namespace SS3D.UI.MachineInterface.Components
             bool ok = _powerOk && !_screenOff;
             EnableInClassList("diegetic-device-shell--unpowered", !ok);
             _powerDot.Tone = ok ? StatusTone.Success : StatusTone.Danger;
-            _powerLabel.text = ok ? "PWR OK" : _unpoweredText;
+            _powerLabel.text = ok ? "PWR OK" : "No power";
         }
 
         private static void DrawBolt(MeshGenerationContext context)

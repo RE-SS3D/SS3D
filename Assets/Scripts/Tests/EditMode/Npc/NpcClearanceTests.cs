@@ -50,6 +50,34 @@ namespace EditorTests.Npc
             Assert.AreEqual(0f, position.x, 0.01f);
         }
 
+        /// <summary>A pane between tiles (0, 0) and (1, 0), and nothing solid anywhere.</summary>
+        private static bool PaneEastOfOrigin(Vector2Int a, Vector2Int b) => a.y == 0 && b.y == 0 && Mathf.Min(a.x, b.x) == 0 && Mathf.Max(a.x, b.x) == 1;
+
+        [TestCase(0f, 1f, 0.1f)]
+        [TestCase(1f, -1f, 0.1f)]
+        [TestCase(0f, 1f, 0.9f, Description = "a move longer than its body")]
+        [TestCase(1f, -1f, 0.9f)]
+        public void PushedAtAGlassPane_StaysOnItsSide(float startX, float way, float move)
+        {
+            Vector3 position = new(startX, 0f, 0f);
+            for (int i = 0; i < 40; i++)
+            {
+                position = NpcClearance.Keep(position + new Vector3(way * move, 0f, 0f), Vector3.right * way, Radius, 0.03f,
+                    _ => true, PaneEastOfOrigin, position);
+                Assert.GreaterOrEqual((0.5f - position.x) * way, Radius - 0.001f, $"step {i}: its middle at {position.x}");
+            }
+        }
+
+        [Test]
+        public void PastTheEndOfAGlassPane_ItGoesThrough()
+        {
+            Vector3 position = new(0f, 0f, 1f);
+            for (int i = 0; i < 20; i++)
+                position = NpcClearance.Keep(position + (Vector3.right * 0.1f), Vector3.right, Radius, 0.03f, _ => true, PaneEastOfOrigin, position);
+
+            Assert.AreEqual(2f, position.x, 0.01f);
+        }
+
         [Test]
         public void ADoorShutOnIt_DoesntThrowItOut()
         {

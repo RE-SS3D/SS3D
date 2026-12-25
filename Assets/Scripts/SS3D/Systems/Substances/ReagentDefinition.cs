@@ -30,6 +30,21 @@ namespace SS3D.Systems.Substances
         [Tooltip("How strong a drink it is, on /tg/'s boozepwr scale: beer 25, whiskey 75, 0 for anything that makes nobody drunk.")]
         [SerializeField] private float _alcoholStrength;
 
+        [Tooltip("A medicine: used up at its own rate whatever state the liver is in, so a dose is worth the same in every patient.")]
+        [SerializeField] private bool _clearsWithoutLiver;
+
+        [Tooltip("While any is in the blood, a critical body's heart and brain stop failing (epinephrine).")]
+        [SerializeField] private bool _holdsCritical;
+
+        [Tooltip("mL in the blood from which it dulls pain, and hides it from the patient (morphine). 0: it doesn't.")]
+        [SerializeField] private float _painkillerFromMl;
+
+        [Tooltip("mL held in the blood that puts a body to sleep (chemistry.md §8). 0: it doesn't.")]
+        [SerializeField] private float _sedationMl;
+
+        [Tooltip("mL held in the blood that make a full trip (chemistry.md §8b). 0: it is no hallucinogen.")]
+        [SerializeField] private float _tripMl;
+
         [Header("Heat")]
         [Tooltip("J per mole per kelvin while frozen.")]
         [SerializeField] private float _solidHeatCapacity = 38f;
@@ -67,6 +82,11 @@ namespace SS3D.Systems.Substances
         public float OverdoseThresholdMl => _overdoseThresholdMl;
         public IReadOnlyList<ReagentBodyEffect> BodyEffects => _bodyEffects ?? Array.Empty<ReagentBodyEffect>();
         public float AlcoholStrength => _alcoholStrength;
+        public bool ClearsWithoutLiver => _clearsWithoutLiver;
+        public bool HoldsCritical => _holdsCritical;
+        public float PainkillerFromMl => _painkillerFromMl;
+        public float SedationMl => _sedationMl;
+        public float TripMl => _tripMl;
         public FloorLiquidTraits Floor => _floor;
         public float SolidHeatCapacity => _solidHeatCapacity;
         public float LiquidHeatCapacity => _liquidHeatCapacity;

@@ -23,7 +23,7 @@ namespace SS3D.Tests.AssetAudit
             "TableGlass", "TablePoker", "TableSteel", "TableWood", "TableFrameSteel", "TableFrameWood",
             // Seats (/tg/ chairs and sofas aren't dense)
             "PlasticChair", "PlasticChairBlue", "PlasticChairGrey", "OfficeChair", "OfficeChairBlue", "OfficeChairGrey",
-            "DinnerBooth",
+            "DinnerBooth", "ShuttleSeat", "ShuttleSeatCommand",
             // Flat on the floor, or small on a pipe
             "Vent", "AtmosInjector", "ScrubberIntake", "CargoPad", "AtmosMeter", "FloorDrain",
         };

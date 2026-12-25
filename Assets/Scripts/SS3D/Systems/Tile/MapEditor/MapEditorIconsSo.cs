@@ -46,6 +46,23 @@ namespace SS3D.Systems.Tile.MapEditor
             public const string ModeScripting = Root + "script.svg";
             public const string ModeSubstances = External + "lorc/erlenmeyer.svg";
 
+            // The Templates tool: its button, then what TemplateKind lists.
+            public const string Templates = External + "delapouite/stamper.svg";
+            public const string TemplateCommand = External + "delapouite/captain-hat-profile.svg";
+            public const string TemplateMedical = External + "delapouite/medicines.svg";
+            public const string TemplateSecurity = External + "lorc/handcuffs.svg";
+            public const string TemplateCargo = External + "delapouite/cargo-crate.svg";
+            public const string TemplateService = External + "delapouite/broom.svg";
+            public const string TemplateGeneral = Root + "grid.svg";
+            public const string TemplateEvacuation = External + "delapouite/exit-door.svg";
+            public const string TemplateMining = External + "delapouite/mining-helmet.svg";
+            public const string TemplateShuttle = External + "delapouite/space-shuttle.svg";
+            public const string TemplateOfficial = External + "delapouite/round-star.svg";
+            public const string TemplateSeats = External + "delapouite/office-chair.svg";
+            public const string TemplateRename = Root + "edit.svg";
+            public const string TemplateSaveOver = Root + "quicksave.svg";
+            public const string TemplateDoor = Root + "door.svg";
+
             // Spawn Points library slots (game-icons.net glyphs, tinted per spawn kind in USS).
             private const string External = "Assets/Art/Icons/External/";
             public const string SpawnAssistant = External + "delapouite/person.svg";
@@ -62,6 +79,7 @@ namespace SS3D.Systems.Tile.MapEditor
         [SerializeField] private VectorImage _dropper;
         [SerializeField] private VectorImage _delete;
         [SerializeField] private VectorImage _room;
+        [SerializeField] private VectorImage _templates;
         [SerializeField] private VectorImage _undo;
         [SerializeField] private VectorImage _redo;
         [SerializeField] private VectorImage _saveMap;
@@ -85,7 +103,7 @@ namespace SS3D.Systems.Tile.MapEditor
         [SerializeField] private VectorImage _modeItems;
         [SerializeField] private VectorImage _modeScripting;
         [SerializeField] private VectorImage _modeSubstances;
-        /// <summary>One per distinct <see cref="MapEditorSubTab.IconPath"/>; the baker fills it from the sub-tab table.</summary>
+        /// <summary>One per distinct <see cref="MapEditorSubTab.IconPath"/> and <c>TemplateKind.IconPaths</c>; the baker fills it from both.</summary>
         [SerializeField] private List<BakedIcon> _subTabIcons = new();
         [SerializeField] private VectorImage _spawnAssistant;
         [SerializeField] private VectorImage _spawnSecurity;
@@ -102,7 +120,7 @@ namespace SS3D.Systems.Tile.MapEditor
                 MapEditorTool.Dropper => Resolve(_dropper, Paths.Dropper),
                 MapEditorTool.Delete => Resolve(_delete, Paths.Delete),
                 MapEditorTool.Room => Resolve(_room, Paths.Room),
-
+                MapEditorTool.Templates => Resolve(_templates, Paths.Templates),
                 _ => null,
             };
 
@@ -184,6 +202,9 @@ namespace SS3D.Systems.Tile.MapEditor
         /// </summary>
         public VectorImage ShowUi => Resolve(_eyeOff, Paths.EyeOff);
         public VectorImage RealLighting => Resolve(_lightbulb, Paths.Lightbulb);
+
+        /// <summary>The icon at a path the baker lists: a sub-tab's or the Templates tool's.</summary>
+        public VectorImage At(string path) => ResolveBaked(path);
 
         private VectorImage ResolveBaked(string path)
         {

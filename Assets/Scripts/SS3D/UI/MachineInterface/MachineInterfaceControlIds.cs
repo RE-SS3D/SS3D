@@ -41,6 +41,17 @@ namespace SS3D.UI.MachineInterface
             public const byte Breaker = 0;
         }
 
+        public static class Generator
+        {
+            /// <summary>The wanted state.</summary>
+            public const byte Power = 0;
+
+            /// <summary>The wanted level, from 1.</summary>
+            public const byte Level = 1;
+
+            public const byte Eject = 2;
+        }
+
         public static class Disposal
         {
             public const byte Handle = 0;
@@ -60,6 +71,37 @@ namespace SS3D.UI.MachineInterface
 
             /// <summary>Take the vessel out into a free hand.</summary>
             public const byte TakeOut = 2;
+        }
+
+        public static class Heater
+        {
+            /// <summary>Move the target by this many degrees.</summary>
+            public const byte Step = 0;
+
+            /// <summary>On (1) or off (0).</summary>
+            public const byte Switch = 1;
+
+            /// <summary>Take the vessel out into a free hand.</summary>
+            public const byte TakeOut = 2;
+        }
+
+        public static class ChemMaster
+        {
+            /// <summary>Switch the reagent with this registry index in or out.</summary>
+            public const byte Pick = 0;
+
+            /// <summary>Bottles (1) or pills (0).</summary>
+            public const byte Bottles = 1;
+
+            /// <summary>Pick the size with this number.</summary>
+            public const byte Size = 2;
+
+            public const byte Make = 3;
+
+            public const byte Stop = 4;
+
+            /// <summary>Take the vessel out into a free hand.</summary>
+            public const byte TakeOut = 5;
         }
 
         public static class Tagger

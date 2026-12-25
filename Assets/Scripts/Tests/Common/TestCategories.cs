@@ -14,10 +14,19 @@ namespace SS3D.Tests
 
         public const string Medical = "Medical";
 
+        /// <summary>Getting hungry and eating (hunger.md).</summary>
+        public const string Hunger = "Hunger";
+
+        /// <summary>The Chemist's machines and what they make, end to end.</summary>
+        public const string Chemistry = "Chemistry";
+
         public const string EvaGear = "EvaGear";
 
         /// <summary>Meson goggles and the T-ray scanner (fov.md §6a, §6b).</summary>
         public const string Meson = "Meson";
+
+        /// <summary>Fuel generators: fuel, power levels, overheating (electricity.md §2).</summary>
+        public const string Generator = "Generator";
 
         public const string Atmos = "Atmos";
 

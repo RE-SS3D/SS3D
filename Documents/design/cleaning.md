@@ -90,7 +90,7 @@ Two kinds of mess, cleaned two ways:
 - **The skid is a 3D addition.** In /tg/ the peel stays on its tile. In 3D the peel shooting out from under the foot is part of what makes the fall read as a slip, the same as the feet-first launch. The cost is that the trap moves: a peel set in a doorway ends up a few metres past it, and the Clown has to set it again.
 - **A skidding peel slips nobody.** It squishes under whoever it passes, but only a body that walks onto a peel slips on it.
 - **Held or bagged, it's harmless.** A peel in a hand or a container slips nobody.
-- **Where peels come from.** Eating a banana leaves its peel, as in /tg/.
+- **Where peels come from.** Eating a banana leaves its peel (`hunger.md` §3), as in /tg/.
 
 **The wet floor sign** is an item you set down on the floor. It does nothing mechanical. It's a warning that reads from across a corridor, and examine names it. Set down, it faces along the way you are looking. Putting one out is the Janitor's courtesy, and walking past one at a run is the runner's choice. /tg/'s can also be worn over the suit (`code/modules/clothing/suits/wetfloor.dm`); ours can't be yet.
 
@@ -181,7 +181,7 @@ A wheeled cart that holds the Janitor's kit in fixed places, /tg/'s (`code/game/
 - **Soap** — the rest of the Clown's slipping kit. Banana peels and lube are in §3.
 - **The janicart**, /tg/'s ridden cleaner — nothing in the game is ridden yet.
 - **Drag smears** — a body dragged through blood leaves no streak behind it.
-- **Eating itself** — this doc only covers the peel it leaves (§3).
+- **Eating itself** — `hunger.md` §3; this doc only covers the peel it leaves (§3).
 - **Mixing space cleaner**, and the Janitor's backpack tank of it — chemistry has no ammonia yet.
 - **Holographic wet floor signs** — a projector that puts up signs from range.
 - **Shards that cut** someone who steps on them barefoot.

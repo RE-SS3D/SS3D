@@ -33,6 +33,12 @@ namespace SS3D.UI.MachineInterface
 
         public bool IsOpen => !string.IsNullOrEmpty(_openInterfaceId);
 
+        /// <summary>The open panel is this device's.</summary>
+        public bool IsOpenFor(IMachineInterfaceClientBridge bridge) => IsOpen && _clientBridge == bridge;
+
+        /// <summary>The pointer is over a screen worked with a mouse, so it is an arrow and not the game's dot.</summary>
+        public bool PointerIsOnMouseScreen { get; set; }
+
         /// <summary>
         /// The open screen is a ghost's to look at only (observer.md §3): it shows VIEW ONLY and sends no controls. The
         /// server refuses them anyway; this keeps the panel from showing a change that will never happen.

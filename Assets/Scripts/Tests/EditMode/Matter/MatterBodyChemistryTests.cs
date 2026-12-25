@@ -117,8 +117,8 @@ namespace SS3D.Tests.EditMode.Matter
             float withoutOverdose = BodyChemistry.Metabolise(under, _registry, 1f, 1f, pools).ToxinConcentration;
             float withOverdose = BodyChemistry.Metabolise(overdosed, _registry, 1f, 1f, pools).ToxinConcentration;
 
-            // The extra 10 mL clears 0.02 more; the overdose adds its 0.05.
-            Assert.That(withOverdose - withoutOverdose, Is.EqualTo(BodyChemistry.OverdoseToxinPerSecond - 0.02f).Within(1e-5f));
+            // The extra 10 mL clears nothing more; the overdose adds its share for each of them.
+            Assert.That(withOverdose - withoutOverdose, Is.EqualTo(BodyChemistry.OverdoseToxinPerMlSecond * 10f).Within(1e-5f));
         }
 
         [Test]

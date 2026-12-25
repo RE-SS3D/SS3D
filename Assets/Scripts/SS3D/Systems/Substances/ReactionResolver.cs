@@ -108,14 +108,30 @@ namespace SS3D.Systems.Substances
             return waits ? ReactionResult.Waiting : ReactionResult.Idle;
         }
 
-        private static bool Holds(List<MixtureEntry> mixture, ushort reagent) =>
+        /// <summary>The recipe <paramref name="mixture"/> has everything for but heat, the one that needs least; or null.</summary>
+        public RecipeRow WaitingForHeat(IReadOnlyList<MixtureEntry> mixture, float temperatureKelvin)
+        {
+            RecipeRow least = null;
+            foreach (RecipeRow row in _rows)
+            {
+                if (row.Rate.MinimumKelvin > temperatureKelvin && (least == null || row.Rate.MinimumKelvin < least.Rate.MinimumKelvin)
+                    && HasCatalyst(mixture, row) && TryGetBatches(mixture, row, out _))
+                {
+                    least = row;
+                }
+            }
+
+            return least;
+        }
+
+        private static bool Holds(IReadOnlyList<MixtureEntry> mixture, ushort reagent) =>
             MixtureOperations.GetVolume(mixture, reagent) > SubstanceConstants.VolumeEpsilonMl;
 
-        private static bool HasCatalyst(List<MixtureEntry> mixture, RecipeRow row) =>
+        private static bool HasCatalyst(IReadOnlyList<MixtureEntry> mixture, RecipeRow row) =>
             row.Catalyst == ReagentRegistry.None || Holds(mixture, row.Catalyst);
 
         /// <summary>How many batches the scarcest ingredient is enough for; false when one is missing.</summary>
-        private static bool TryGetBatches(List<MixtureEntry> mixture, RecipeRow row, out float batches)
+        private static bool TryGetBatches(IReadOnlyList<MixtureEntry> mixture, RecipeRow row, out float batches)
         {
             batches = float.PositiveInfinity;
             for (int i = 0; i < row.Ingredients.Count; i++)

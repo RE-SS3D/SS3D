@@ -10,6 +10,9 @@ namespace SS3D.Systems.Npc
 
         /// <summary>A door stands there, open or shut.</summary>
         bool IsDoor(Vector2Int cell);
+
+        /// <summary>Something stands between two tiles that share a side (a glass pane), though both are open.</summary>
+        bool IsSealed(Vector2Int cell, Vector2Int beside) => false;
     }
 
     /// <summary>
@@ -49,7 +52,7 @@ namespace SS3D.Systems.Npc
 
         public static bool CanStep(INpcArea area, Vector2Int from, Vector2Int to)
         {
-            if (!area.CanStand(to))
+            if (!area.CanStand(to) || IsSealedStep(area, from, to))
             {
                 return false;
             }
@@ -57,6 +60,23 @@ namespace SS3D.Systems.Npc
             Vector2Int step = to - from;
             return step.x == 0 || step.y == 0
                 || (area.CanStand(new Vector2Int(to.x, from.y)) && area.CanStand(new Vector2Int(from.x, to.y)));
+        }
+
+        /// <summary>
+        /// Whether a glass pane stands in the way of one step. A diagonal needs both ways round the corner clear, as
+        /// <c>GridPathfinder</c>.
+        /// </summary>
+        public static bool IsSealedStep(INpcArea area, Vector2Int from, Vector2Int to)
+        {
+            Vector2Int step = to - from;
+            if (step.x == 0 || step.y == 0)
+            {
+                return area.IsSealed(from, to);
+            }
+
+            Vector2Int sideX = new(to.x, from.y);
+            Vector2Int sideY = new(from.x, to.y);
+            return area.IsSealed(from, sideX) || area.IsSealed(sideX, to) || area.IsSealed(from, sideY) || area.IsSealed(sideY, to);
         }
 
         /// <summary>

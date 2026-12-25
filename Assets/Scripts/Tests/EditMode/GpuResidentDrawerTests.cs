@@ -53,6 +53,7 @@ namespace EditorTests
         [TestCase("STDefault")]
         [TestCase("StationFloorTile")]
         [TestCase("StationUnlit")]
+        [TestCase("StationScreen")]
         [TestCase("STTransparent")]
         [TestCase("StationGlass")]
         public void StationShader_HasADotsVariantInEveryPass(string name)
