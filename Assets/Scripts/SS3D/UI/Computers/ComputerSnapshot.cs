@@ -39,6 +39,9 @@ namespace SS3D.UI.Computers
 
         /// <summary>The app on the screen; empty on the home page.</summary>
         public string OpenApp;
+
+        /// <summary>Another number than before: it came up anew, even when it is the same app (<see cref="ComputerDevice.Opening"/>).</summary>
+        public int Opening;
         public byte[] AppData;
 
         /// <summary>Not sent: the device on this machine, for the screen to answer through.</summary>
@@ -83,6 +86,7 @@ namespace SS3D.UI.Computers
             }
 
             writer.WriteString(value.OpenApp);
+            writer.WriteInt32(value.Opening);
             writer.WriteUInt8ArrayAndSize(value.AppData ?? Array.Empty<byte>());
         }
 
@@ -115,6 +119,7 @@ namespace SS3D.UI.Computers
             }
 
             value.OpenApp = reader.ReadStringAllocated();
+            value.Opening = reader.ReadInt32();
             value.AppData = reader.ReadUInt8ArrayAndSizeAllocated();
             return value;
         }

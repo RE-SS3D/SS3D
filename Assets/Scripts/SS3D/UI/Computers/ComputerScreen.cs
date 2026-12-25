@@ -40,6 +40,7 @@ namespace SS3D.UI.Computers
         private ComputerSnapshot _device;
         private ComputerAppView _view;
         private string _openApp;
+        private int _opening;
         private string _theme;
         private bool _shown;
         private long _tappedAt = -ComputerTouch.TapMs;
@@ -119,7 +120,7 @@ namespace SS3D.UI.Computers
                     _glass.Add(new ComputerBoot(device, () => _typing.Play(_body)));
                 }
             }
-            else if (_openApp != device.OpenApp)
+            else if (_openApp != device.OpenApp || _opening != device.Opening)
             {
                 WhenTapWasSeen(Open);
             }
@@ -177,6 +178,7 @@ namespace SS3D.UI.Computers
         private void Open()
         {
             _openApp = _device.OpenApp;
+            _opening = _device.Opening;
             _view = ComputerAppHalves<ComputerAppView>.Create(_openApp);
             _view?.Attach(this, _device);
             Put(true);

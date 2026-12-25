@@ -23,6 +23,8 @@ Devices that run apps ([pda.md](../../design/pda.md) §2–4): the PDA and the s
 
 **One snapshot for every app.** `ComputerSnapshot` carries what every screen shows and the open app's part as bytes that only its two halves read. It is sent when something changed, at most five times a second plus once per request. Inputs come back through one RPC (`CmdInput`: app, action, number, text), dropped unless the sender's body may use the device (`MayUse`: a PDA in a hand or the ID slot, a computer in reach), the app is the open one, and the text is within its `MaxTextLength`.
 
+**Another card is another person.** When the card changes, the device brings the open app up again: `OnClosed` and `OnOpened` run, `ComputerDevice.Opening` goes up, and the screen makes a new view, so nothing half done passes to whoever is next. Notes, the Hub and Settings are the device's own and carry on (`ComputerApp.IsTheCards`).
+
 **The two kinds** (`ComputerKinds`) differ in four places, and an app needn't care:
 
 | | PDA | Station computer |
@@ -73,7 +75,7 @@ Devices that run apps ([pda.md](../../design/pda.md) §2–4): the PDA and the s
 
 1. **Create → SS3D → Computers → App** in `Assets/Content/Data/ComputerApps/Resources/ComputerApps/`. The asset sets the id, name, icon, size, the devices it runs on, who may download or open it, and its place on the home page.
 2. **Default or not:** *Comes With* names the devices that have it from the start; none means it must be installed. *Is System* keeps it from being removed.
-3. The server half, a `ComputerApp` in the folder of the system it shows. Subscribe in `OnInstalled`, unsubscribe in `OnRemoved`, call `Changed()` when what `Write` sends has changed, `Device.ServerAlert()` for a sound, and check everything `Input` is given.
+3. The server half, a `ComputerApp` in the folder of the system it shows. Subscribe in `OnInstalled`, unsubscribe in `OnRemoved`, call `Changed()` when what `Write` sends has changed, `Device.ServerAlert()` for a sound, and check everything `Input` is given. It starts again when the card changes; if nothing in it is the card's and that would lose something, override `IsTheCards`.
 4. The view, a `ComputerAppView` in `UI/Computers/Views/` (or any assembly that refers to it). `Read` mirrors `Write`; `Draw` fills a `ComputerPage` from `ComputerParts`, which look right in every theme; `Send` answers.
 
 - **Reaching an app from its system:** `device.TryGetApp(out MyApp app)`.

@@ -126,7 +126,7 @@ namespace EditorTests
             {
                 InterfaceId = "computer", DeviceName = "PDA", Kind = ComputerKinds.Pda, HasCard = true, UserName = "Ana", UserJob = "Doctor",
                 UserDepartment = "Medical", Theme = 3, Muted = true, LightOn = false, LightColour = 4, Charge = ComputerSnapshot.NoCell,
-                HasSignal = true, Starting = false, Apps = new[] { "notes", "settings" }, News = new[] { false, true }, OpenApp = "notes", AppData = new byte[] { 1, 0, 255 },
+                HasSignal = true, Starting = false, Apps = new[] { "notes", "settings" }, News = new[] { false, true }, OpenApp = "notes", Opening = 6, AppData = new byte[] { 1, 0, 255 },
             };
             Writer writer = new();
             writer.WriteComputerSnapshot(sent);

@@ -37,6 +37,8 @@ namespace SS3D.Systems.Computers.Apps
 
         public override string Id => AppId;
 
+        public override bool IsTheCards => false;
+
         public override int MaxTextLength => 40;
 
         private int Percent => _downloading == null ? 0 : Mathf.FloorToInt(100f * _done / _downloading.Size);

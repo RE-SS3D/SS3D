@@ -57,7 +57,7 @@ The card slot matters most:
 - **You can see whether a card is in it**, on the device itself: its top edge shows above the case (/tg/ draws an `id_overlay`).
 - **Taking the card out has a price.** A worn PDA with no card presents no ID, so doors, vendors and your name on examine all go with it (`id-access.md` §3).
 
-**The card inside is the PDA's identity.** Its name and job are what the screen shows, what messages are sent as, and what every access check on the device reads. Swap the card and the identity changes at once. /tg/ instead remembers a name until someone imprints a new one. Here the card alone decides, so there is no second identity to keep in step, and a stolen PDA works as §9 describes.
+**The card inside is the PDA's identity.** Its name and job are what the screen shows, what messages are sent as, and what every access check on the device reads. Swap the card and the identity changes at once. An app that is open starts again for the new card, so nothing half done passes to the next person; only the device's own apps (Notes, the Hub, Settings) carry on. /tg/ instead remembers a name until someone imprints a new one. Here the card alone decides, so there is no second identity to keep in step, and a stolen PDA works as §9 describes.
 
 **A PDA has a small light**, in a colour its user picks, weaker than a flashlight. It can be muted.
 

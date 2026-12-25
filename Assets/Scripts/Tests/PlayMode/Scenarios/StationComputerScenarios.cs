@@ -21,7 +21,7 @@ using UnityEngine.TestTools;
 
 namespace SS3D.Tests
 {
-    // Guards: a station computer opens for whoever stands at it, takes a card and a disk from the hand, copies apps to and from the disk, runs on the room's power, closes when they walk off, and shows each card only its own messages (pda.md §2–4) · Not cheaper because: reach, the hand's click, area power and the owner RPCs meet only on a placed machine in a running round
+    // Guards: a station computer opens for whoever stands at it, takes a card and a disk from the hand, copies apps to and from the disk, runs on the room's power, closes when they walk off, shows each card only its own messages, and starts an open app again for another card (pda.md §2–4) · Not cheaper because: reach, the hand's click, area power and the owner RPCs meet only on a placed machine in a running round
     [Category(TestCategories.Scenarios)]
     public class StationComputerScenarios : ScenarioFixture
     {
@@ -108,12 +108,18 @@ namespace SS3D.Tests
             Assert.AreEqual(2, shared.Conversations.Single().Lines.Count);
             Assert.IsTrue(computer.HasNews(MessagingApp.AppId));
 
+            Write(computer, bo, "hurry");
+            Assert.AreEqual(MessageRefusal.TooSoon, RefusalOn(shared));
+            int opening = computer.Opening;
             Item anasCard = computer.Slots.ItemIn(DeviceSlotKind.Card);
             computer.Slots.ServerTakeOut(DeviceSlotKind.Card, null);
             yield return WaitFor(() => computer.Card == null, "Ana takes her card");
             CrewRecord cy = ComputerDeviceScenarios.GiveCard(computer, "Cy Dale", "Assistant");
             yield return WaitFor(() => computer.Card != null, "the next one puts theirs in");
             Assert.IsEmpty(shared.Conversations, "and sees nothing of Ana's");
+            Assert.AreEqual(MessageRefusal.None, RefusalOn(shared));
+            Assert.Greater(computer.Opening, opening, "the app came up again");
+            Assert.AreEqual(MessagingApp.AppId, computer.OpenAppId);
             Assert.IsFalse(computer.HasNews(MessagingApp.AppId));
             yield return Hold(1.1f);
             Write(computer, bo, "who is this?");
@@ -124,6 +130,18 @@ namespace SS3D.Tests
             yield return WaitFor(() => computer.Card == null, "they take it");
             Assert.IsTrue(computer.Slots.Slot(DeviceSlotKind.Card).AddItem(anasCard));
             Assert.AreEqual(2, shared.Conversations.Single().Lines.Count, "Ana's are there when her card is back");
+
+            Assert.IsTrue(computer.ServerOpenApp(NotesApp.AppId));
+            opening = computer.Opening;
+            computer.Slots.ServerTakeOut(DeviceSlotKind.Card, null);
+            yield return WaitFor(() => computer.Card == null, "she takes it with a note half written");
+            Assert.AreEqual(opening, computer.Opening, "the notes are the computer's, so nothing of it is lost");
+        }
+
+        private static MessageRefusal RefusalOn(MessagingApp app)
+        {
+            using System.IO.BinaryReader reader = new(new System.IO.MemoryStream(ComputerSnapshots.DataOf(app)));
+            return MessagingReport.Read(reader).Refusal;
         }
 
         private static GameObject Place(string name)

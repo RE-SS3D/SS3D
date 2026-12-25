@@ -37,6 +37,7 @@ namespace SS3D.UI.Computers
                 Apps = apps,
                 News = news,
                 OpenApp = device.OpenAppId,
+                Opening = device.Opening,
                 AppData = DataOf(device.OpenApp != null && device.CanWork(device.Storage.Find(device.OpenAppId)) ? device.OpenApp : null),
             };
         }
