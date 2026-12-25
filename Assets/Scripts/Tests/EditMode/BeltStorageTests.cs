@@ -27,6 +27,7 @@ namespace SS3D.Tests.EditMode
         private const string CrowbarPath = Items + "Functional/Tools/Engineering/Crowbar.prefab";
         private const string WrenchPath = Items + "Functional/Tools/Engineering/Wrench.prefab";
         private const string ScannerPath = Items + "Functional/Tools/Medical/HealthScanner.prefab";
+        private const string AnalyzerPath = Items + "Functional/Tools/Engineering/GasAnalyzer.prefab";
         private const string PatchPath = Items + "Consumable/Chemical/Medications/BrutePatch.prefab";
         private const string MedkitPath = Items + "Functional/Storage/Objects/Medkits/Medkit.prefab";
         private const string LightTubePath = Items + "Functional/Parts/Lights/LightTube.prefab";
@@ -35,7 +36,7 @@ namespace SS3D.Tests.EditMode
         public void Toolbelt_TakesTools_AndTheNormalCrowbar_ButNothingElse()
         {
             AssertBelt(ToolbeltPath, SizeClass.Normal,
-                accepted: new[] { CrowbarPath, WrenchPath },
+                accepted: new[] { CrowbarPath, WrenchPath, AnalyzerPath },
                 refused: new[] { ScannerPath, PatchPath, MedkitPath, LightTubePath });
         }
 

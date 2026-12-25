@@ -68,6 +68,7 @@ namespace SS3D.Systems.Entities.Editor
         /// <summary>
         /// Two pockets on the torso, /tg/'s left and right: each one cell holding one Small item, no panel
         /// (Documents/design/inventory-storage.md §2; owner, 2026-12-16). The left is first on the body, so it is pocket 0.
+        /// They need a worn jumpsuit, as the belt does (owner, 2026-12-25).
         /// </summary>
         public static void SetUpPockets()
         {
@@ -76,6 +77,7 @@ namespace SS3D.Systems.Entities.Editor
             {
                 AttachedContainer[] pockets = torso.GetComponentsInChildren<AttachedContainer>(true)
                     .Where(c => c.Type == ContainerType.Pocket).ToArray();
+                AttachedContainer jumpsuit = torso.GetComponentsInChildren<AttachedContainer>(true).First(c => c.Type == ContainerType.Jumpsuit);
                 AttachedContainer left = pockets[0];
                 AttachedContainer right = pockets.Length > 1
                     ? pockets[1]
@@ -89,6 +91,7 @@ namespace SS3D.Systems.Entities.Editor
                     so.FindProperty("_size").vector2IntValue = Vector2Int.one;
                     so.FindProperty("_maxSizeClass").enumValueIndex = (int)SizeClass.Small;
                     so.ApplyModifiedPropertiesWithoutUndo();
+                    Reference<JumpsuitStorageCondition>(pocket, "_jumpsuitContainer", jumpsuit);
                 }
 
                 PrefabUtility.SaveAsPrefabAsset(torso, TorsoPath);

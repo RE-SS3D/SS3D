@@ -61,6 +61,9 @@ namespace SS3D.UI.MachineInterface
         public VisualTreeAsset GeneratorTemplate { get; init; }
         public StyleSheet GeneratorTemplateStyle { get; init; }
         public StyleSheet[] GeneratorComponentStyles { get; init; }
+        public VisualTreeAsset GasAnalyzerTemplate { get; init; }
+        public StyleSheet GasAnalyzerTemplateStyle { get; init; }
+        public StyleSheet[] GasAnalyzerComponentStyles { get; init; }
 
         public VisualTreeAsset ReagentDispenserTemplate { get; init; }
         public StyleSheet ReagentDispenserTemplateStyle { get; init; }
@@ -248,6 +251,19 @@ namespace SS3D.UI.MachineInterface
                     ComponentStyles = assets.GeneratorComponentStyles,
                     ShellKind = MachineInterfaceShellKind.DiegeticDevice,
                     CreateBinder = root => new GeneratorBinder(root),
+                });
+            }
+
+            if (assets.GasAnalyzerTemplate != null)
+            {
+                MachineInterfaceRegistry.RegisterUi(new MachineInterfaceUiRegistration
+                {
+                    InterfaceId = MachineInterfaceIds.GasAnalyzer,
+                    Template = assets.GasAnalyzerTemplate,
+                    TemplateStyle = assets.GasAnalyzerTemplateStyle,
+                    ComponentStyles = assets.GasAnalyzerComponentStyles,
+                    ShellKind = MachineInterfaceShellKind.DiegeticDevice,
+                    CreateBinder = root => new GasAnalyzerBinder(root),
                 });
             }
 

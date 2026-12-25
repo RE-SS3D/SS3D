@@ -19,9 +19,14 @@ namespace SS3D.UI.MachineInterface.Components
         /// </summary>
         public event Action<Vector2> ContextRequested;
 
+        /// <summary>
+        /// Asked on a left press while the slot shows its open button: true makes the press open that storage
+        /// (<see cref="OpenRequested"/>) instead of clicking or dragging the item. Hosts give it the open key.
+        /// </summary>
+        public Func<bool> OpenKeyHeld { get; set; }
+
         private readonly VisualElement _well;
         private readonly SlotLineShadow _lineShadow;
-        private readonly Image _iconUnder;
         private readonly SlotItemShadow _itemShadow;
         private readonly VisualElement _openButton;
         private readonly VisualElement _openButtonIcon;
@@ -40,7 +45,11 @@ namespace SS3D.UI.MachineInterface.Components
         private float _size = 48f;
         private Sprite _emptyIcon;
         private Sprite _itemIcon;
-        private bool _emptyIconUnderItem;
+        private bool _pressOpened;
+        private readonly SlotItemMotion _motion;
+        private bool _followsItem;
+        private object _shownItem;
+        private Sprite _shownSprite;
 
         public InventorySlot()
         {
@@ -68,13 +77,6 @@ namespace SS3D.UI.MachineInterface.Components
             // the well, so the line stays on top; the item's is in the well, over the fill and under the icon.
             _lineShadow = new SlotLineShadow();
 
-            // The empty glyph kept under the item, for a host that asks (EmptyIconUnderItem).
-            _iconUnder = new Image { pickingMode = PickingMode.Ignore };
-            _iconUnder.AddToClassList("inventory-slot__icon-under");
-            _iconUnder.AddToClassList("inventory-slot__icon--placeholder");
-            _iconUnder.style.display = DisplayStyle.None;
-            _well.Add(_iconUnder);
-
             _itemShadow = new SlotItemShadow();
             _itemShadow.style.display = DisplayStyle.None;
             _well.Add(_itemShadow);
@@ -88,6 +90,9 @@ namespace SS3D.UI.MachineInterface.Components
             _icon.AddToClassList("inventory-slot__icon");
             _icon.pickingMode = PickingMode.Ignore;
             _well.Add(_icon);
+
+            _motion = new SlotItemMotion(_icon, _itemShadow);
+            _well.Add(_motion.Ghost);
 
             _takeProgress = new VisualElement();
             _takeProgress.AddToClassList("inventory-slot__take-progress");
@@ -130,6 +135,10 @@ namespace SS3D.UI.MachineInterface.Components
             _well.Add(_openButton);
 
             RegisterCallback<PointerDownEvent>(OnSlotPointerDown);
+
+            // Ahead of the slot's own press and click handlers, and of its hosts'.
+            RegisterCallback<PointerDownEvent>(OnPressBeforeOthers, TrickleDown.TrickleDown);
+            RegisterCallback<ClickEvent>(OnClickBeforeOthers, TrickleDown.TrickleDown);
 
             // Host sizes to the slot and centers the chip; avoids UITK translate:-50% sticking to the
             // previous text width when SlotLabel changes (e.g. Head → Trucker Cap).
@@ -192,20 +201,6 @@ namespace SS3D.UI.MachineInterface.Components
             set
             {
                 _itemIcon = value;
-                ApplyIcon();
-            }
-        }
-
-        /// <summary>
-        /// Keeps <see cref="EmptyIcon"/> showing, dimmed as while empty, under the item the slot holds (the HUD's pockets,
-        /// owner 2026-12-16). Hosts place it with <c>inventory-slot__icon-under</c>.
-        /// </summary>
-        public bool EmptyIconUnderItem
-        {
-            get => _emptyIconUnderItem;
-            set
-            {
-                _emptyIconUnderItem = value;
                 ApplyIcon();
             }
         }
@@ -353,6 +348,62 @@ namespace SS3D.UI.MachineInterface.Components
             }
         }
 
+        /// <summary>
+        /// Says which item the slot shows now, after its icon was set: a different one than last time plays the old item out and
+        /// the new one in (<see cref="SlotItemMotion"/>). The first call only remembers, so a slot that opens full doesn't play.
+        /// </summary>
+        public void FollowItem(object item)
+        {
+            bool changed = _followsItem && !ReferenceEquals(item, _shownItem);
+            Sprite left = _shownItem != null ? _shownSprite : null;
+            _followsItem = true;
+            _shownItem = item;
+            _shownSprite = item != null ? _itemIcon : null;
+            if (!changed || panel == null)
+            {
+                return;
+            }
+
+            if (left != null && TryGetIconBox(out Rect box))
+            {
+                _motion.PlayLeave(left, box);
+            }
+
+            if (_shownSprite != null)
+            {
+                _motion.PlayArrive();
+            }
+            else
+            {
+                _motion.Settle();
+            }
+        }
+
+        private void OnPressBeforeOthers(PointerDownEvent evt)
+        {
+            if (evt.button != (int)MouseButton.LeftMouse)
+            {
+                return;
+            }
+
+            _pressOpened = ShowOpenButton && OpenKeyHeld != null && OpenKeyHeld();
+            if (_pressOpened)
+            {
+                evt.StopImmediatePropagation();
+                OpenRequested?.Invoke();
+            }
+        }
+
+        private void OnClickBeforeOthers(ClickEvent evt)
+        {
+            // The click the opening press ends in must not also take, equip or use the item.
+            if (_pressOpened && evt.button == (int)MouseButton.LeftMouse)
+            {
+                _pressOpened = false;
+                evt.StopImmediatePropagation();
+            }
+        }
+
         private void OnSlotPointerDown(PointerDownEvent evt)
         {
             // A right press while this slot holds a left-button drag capture belongs to that drag.
@@ -410,14 +461,19 @@ namespace SS3D.UI.MachineInterface.Components
         /// <summary>The item's shadow on the icon: the same box, so the sprite scales and centres the same way.</summary>
         private void FollowIcon()
         {
-            Rect icon = _icon.layout;
-            if (float.IsNaN(icon.width))
+            if (TryGetIconBox(out Rect box))
             {
-                return;
+                PlaceOver(_itemShadow, box.x, box.y, box.size);
             }
+        }
 
+        /// <summary>The icon's box as last laid out, in the well's padding box. False before it was ever shown.</summary>
+        private bool TryGetIconBox(out Rect box)
+        {
+            Rect icon = _icon.layout;
             IResolvedStyle wellStyle = _well.resolvedStyle;
-            PlaceOver(_itemShadow, icon.x - wellStyle.borderLeftWidth, icon.y - wellStyle.borderTopWidth, icon.size);
+            box = new Rect(icon.x - wellStyle.borderLeftWidth, icon.y - wellStyle.borderTopWidth, icon.width, icon.height);
+            return icon.width > 0f;
         }
 
         /// <summary>Puts an absolute shadow element over a box at (<paramref name="left"/>, <paramref name="top"/>) in its parent's padding box.</summary>
@@ -448,9 +504,6 @@ namespace SS3D.UI.MachineInterface.Components
             EnableInClassList("inventory-slot--filled", showsItem);
             _itemShadow.Sprite = showsItem ? _itemIcon : null;
             _itemShadow.style.display = showsItem ? DisplayStyle.Flex : DisplayStyle.None;
-            bool glyphUnder = showsItem && _emptyIconUnderItem && _emptyIcon != null;
-            _iconUnder.sprite = glyphUnder ? _emptyIcon : null;
-            _iconUnder.style.display = glyphUnder ? DisplayStyle.Flex : DisplayStyle.None;
             if (_unknown)
             {
                 _icon.style.display = DisplayStyle.None;

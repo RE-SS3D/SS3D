@@ -46,7 +46,6 @@ namespace SS3D.Systems.Interactions
         private RadialInteractionMenuView _menuView;
         private HeldItemMenuView _heldMenuView;
         private IInteractionMenuView _shownView;
-        private int _opens;
         private List<IInteraction> _interactions;
         private InteractionEvent _event;
         private Hand _initialHand;
@@ -179,11 +178,9 @@ namespace SS3D.Systems.Interactions
                 return;
             }
 
-            // Counted so a menu still animating its close can't reset this one's entries when it finishes (Disappear).
-            _opens++;
             _shownView = slot.HasValue ? _heldMenuView : _menuView;
 
-            // Disappear unsubscribes to avoid double-fires during close; the UiShell-backed view
+            // Disappear unsubscribes; the UiShell-backed view
             // is reused (unlike the old private UIDocument path that destroyed on hide), so each
             // show must re-bind or petal/close clicks silently no-op after the first close.
             BindMenuViewHandlers();
@@ -192,7 +189,7 @@ namespace SS3D.Systems.Interactions
             _leftButtonSuppress ??= _inputSystem.SuppressBinding("<Mouse>/leftButton");
 
             // A right button still down is what opened it (a press on the world or on an inventory slot): its release is a click
-            // that leaves the menu up, or the end of a look that takes it down. An open from a finished click (the gun's tap) has
+            // that leaves the menu up, or the end of a hold that picks or takes it down. An open from a finished click (the gun's tap) has
             // no release to wait for.
             _openedByButton = _controls.ViewInteractions.IsPressed();
             _openedAt = Time.unscaledTime;
@@ -269,6 +266,14 @@ namespace SS3D.Systems.Interactions
                 return;
             }
 
+            // Letting go on a verb runs it, with no click (owner, 2026-12-25). The action is also cancelled by being disabled (the
+            // escape menu, typing) with the button still down, which picks nothing.
+            Mouse mouse = Mouse.current;
+            if (mouse != null && !mouse.rightButton.isPressed && _shownView.TryPickOnRelease(mouse.position.ReadValue()))
+            {
+                return;
+            }
+
             ReleaseLeftButtonSuppression();
             Disappear();
         }
@@ -290,16 +295,8 @@ namespace SS3D.Systems.Interactions
             _shownView.InteractionSelected -= HandleInteractionSelected;
             _shownView.CloseRequested -= HandleCloseRequested;
 
-            // The wheel's close can still be animating when the row opens (or the other way round): only the menu that is
-            // still the latest may clear the entries and event the next one now uses.
-            int open = _opens;
-            _shownView.Hide(() =>
-            {
-                if (open == _opens)
-                {
-                    ResetInteractionsMenu();
-                }
-            });
+            _shownView.Hide();
+            ResetInteractionsMenu();
         }
 
         private void ResetInteractionsMenu()
@@ -375,7 +372,7 @@ namespace SS3D.Systems.Interactions
             return true;
         }
 
-        /// <summary>Binds the shown menu only, so a pick on the other (still closing) can't run.</summary>
+        /// <summary>Binds the shown menu only, so a pick on the other can't run.</summary>
         private void BindMenuViewHandlers()
         {
             // Idempotent: safe if already bound or if Disappear already cleared them.

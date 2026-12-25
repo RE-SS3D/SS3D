@@ -10,8 +10,6 @@
 LockerScenarios.PackedLocker_DraggedOpen_LosesItsItemsAtTheirOwnSize  # 5 of 20
 NestedStorageVisibilityScenarios.ShowingALockerAgain_KeepsItsStoredItemsHidden  # 4 of 20
 InteractionAnimationScenarios.QuickClicks_LandTheFirstMove_AndStartTheSecond  # 4 of 20, timing
-InteractionAnimationScenarios.PuttingBackBeforeItArrives_FreesTheHandForTheNextTake  # 4 of 20, timing
-InteractionAnimationScenarios.PocketTake_LandsWhenTheHandReachesThePocket_AndGrowsIn  # 1 of 20, same timing
 HandheldLightScenarios.UseSwitchesAHeldLight_AndAClickOnADroppedOnePicksItUp  # 7 of 20
 DamageableTankScenarios.ProjectileFloorFuelIgnition_LightsFuelAndOil_NeverIgnitesAirbornePlasma_AndPreservesTankBlast  # 3 of 20
 ArmWoundScenarios.DownedDummy_KeepsItsGun_WhenTheArmGoesSevere  # 3 of 20

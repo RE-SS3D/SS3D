@@ -1,10 +1,9 @@
 using System;
 using System.Collections.Generic;
-using DG.Tweening;
 using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
+using SS3D.Systems.Inputs;
 using SS3D.UI.Shell;
-using SS3D.UI.Shell.Animation;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -13,7 +12,7 @@ namespace SS3D.Systems.Interactions.UI
     /// <summary>
     /// UI Toolkit view for the held item menu: the UI bible's <c>#held</c> specimen (owner, 2026-12-14). What an item on you can
     /// do, in a row over the inventory slot it was right-clicked in (a hand, a gear or equipment slot, a storage cell): the
-    /// radial's black band unrolled into a bar of verb containers, its white wedge a lit container that slides to the verb
+    /// radial's black band unrolled into a bar of verb containers, its white wedge a lit container that moves to the verb
     /// under the pointer, its petals the same icon over name, and a caret pointing down at the slot. No hub: the item is
     /// right under it.
     /// <para>
@@ -32,8 +31,6 @@ namespace SS3D.Systems.Interactions.UI
     /// </summary>
     public sealed class HeldItemMenuView : IUiSurface, IInteractionMenuView
     {
-        private const float ShowDuration = 0.16f;
-        private const float SlideDuration = 0.16f;
         private const float CaretWidth = 24f;
         private const float CaretOverlap = 5f;
         private const string SliceOnClass = "held-item-menu__slice--on";
@@ -41,15 +38,6 @@ namespace SS3D.Systems.Interactions.UI
         private readonly StyleSheet _styleSheet;
         private readonly Sprite _missingIcon;
         private readonly int _maxVerbs;
-
-        // The radial's scale-in, from 90 % (the bible's held-pop), out of the caret.
-        private readonly PanelAnimator _animator = new(new PanelAnimatorConfig
-        {
-            Duration = ShowDuration,
-            OpenScaleFrom = 0.9f,
-            OpenTranslateYFrom = 0f,
-            Ease = Ease.OutCubic,
-        });
 
         private readonly List<Verb> _verbPool = new();
         private readonly List<Rect> _cells = new();
@@ -60,12 +48,10 @@ namespace SS3D.Systems.Interactions.UI
         private VisualElement _bar;
         private VisualElement _slice;
         private VisualElement _caret;
-        private Tweener _slide;
         private int _count;
         private Rect _slot;
         private Vector2 _barOrigin;
         private int _pointed = -1;
-        private Vector2 _sliceSpan;
 
         public HeldItemMenuView(StyleSheet styleSheet, Sprite missingIcon, int maxVerbs = 12)
         {
@@ -108,8 +94,6 @@ namespace SS3D.Systems.Interactions.UI
 
         public void Detach()
         {
-            KillSlide();
-            _animator.CancelImmediate();
             IsShown = false;
             _bar?.UnregisterCallback<GeometryChangedEvent>(OnBarLaidOut);
             _navigator.Clear();
@@ -139,30 +123,27 @@ namespace SS3D.Systems.Interactions.UI
             PopulateVerbs();
             PlaceOverSlot();
             SetOverlayInteractive(true);
-            _animator.PlayOpen(_menuRoot);
         }
 
-        public void Hide(Action onComplete = null)
+        public bool TryPickOnRelease(Vector2 screenPosition)
+        {
+            return IsShown && _overlayRoot?.panel != null
+                && TryPick(VerbAt(InputInterface.ScreenToPanel(_overlayRoot.panel, screenPosition)));
+        }
+
+        public void Hide()
         {
             IsShown = false;
             Point(-1);
 
             if (_menuRoot == null)
             {
-                onComplete?.Invoke();
                 return;
             }
 
-            // Lets go of the pointer now, not when the fade ends: the wheel can open under it in the meantime (its overlay is
-            // attached first, so this one sits on top and would take its pointer).
-            _overlayRoot.pickingMode = PickingMode.Ignore;
-            _animator.PlayClose(_menuRoot, onComplete: () =>
-            {
-                ClearVerbs();
-                _navigator.Clear();
-                SetOverlayInteractive(false);
-                onComplete?.Invoke();
-            });
+            ClearVerbs();
+            _navigator.Clear();
+            SetOverlayInteractive(false);
         }
 
         private void BuildMenuTree()
@@ -222,7 +203,6 @@ namespace SS3D.Systems.Interactions.UI
         private void SwitchLevel()
         {
             Point(-1);
-            KillSlide();
             PopulateVerbs();
             PlaceOverSlot();
         }
@@ -258,8 +238,7 @@ namespace SS3D.Systems.Interactions.UI
             PlaceOverSlot();
             if (_pointed >= 0 && TryGetCell(_pointed, out Rect cell))
             {
-                KillSlide();
-                SetSlice(new Vector2(cell.x, cell.width));
+                SetSlice(cell);
             }
         }
 
@@ -281,11 +260,18 @@ namespace SS3D.Systems.Interactions.UI
 
             evt.StopPropagation();
 
-            int verb = VerbAt(evt.position);
-            if (verb < 0)
+            if (!TryPick(VerbAt(evt.position)))
             {
                 CloseRequested?.Invoke();
-                return;
+            }
+        }
+
+        /// <summary>Runs <paramref name="verb"/>, opens it when it is a category, or goes back. False for -1, which is no verb.</summary>
+        private bool TryPick(int verb)
+        {
+            if (verb < 0)
+            {
+                return false;
             }
 
             int node = HeldItemMenuRules.NodeAt(verb, _navigator.IsAtRoot);
@@ -296,7 +282,7 @@ namespace SS3D.Systems.Interactions.UI
                     SwitchLevel();
                 }
 
-                return;
+                return true;
             }
 
             RadialSelectResult result = _navigator.Select(node);
@@ -308,11 +294,12 @@ namespace SS3D.Systems.Interactions.UI
             {
                 InteractionSelected?.Invoke(result.Interaction);
             }
+
+            return true;
         }
 
         /// <summary>
-        /// The verb at <paramref name="panelPosition"/>, measured from the bar's top-left corner in the overlay's own space: not
-        /// through the bar's transform, which is scaled up while the row opens.
+        /// The verb at <paramref name="panelPosition"/>, measured from the bar's top-left corner in the overlay's own space.
         /// </summary>
         private int VerbAt(Vector2 panelPosition)
         {
@@ -334,7 +321,7 @@ namespace SS3D.Systems.Interactions.UI
 
         /// <summary>
         /// Lights <paramref name="verb"/>'s container, or puts the light out off the bar, so what is lit is what a click does. It
-        /// fades in on its container and slides between two, taking each one's width.
+        /// moves at once and takes the container's width.
         /// </summary>
         private void Point(int verb)
         {
@@ -343,40 +330,18 @@ namespace SS3D.Systems.Interactions.UI
                 return;
             }
 
-            bool wasOn = _pointed >= 0;
             _pointed = verb;
             _slice.EnableInClassList(SliceOnClass, verb >= 0);
-            if (!TryGetCell(verb, out Rect cell))
+            if (TryGetCell(verb, out Rect cell))
             {
-                return;
-            }
-
-            Vector2 target = new(cell.x, cell.width);
-            KillSlide();
-            if (!wasOn)
-            {
-                SetSlice(target);
-                return;
-            }
-
-            _slide = DOTween.To(() => _sliceSpan, SetSlice, target, SlideDuration).SetEase(Ease.OutCubic).SetUpdate(true);
-        }
-
-        /// <param name="span">The lit container's left edge in the bar (x) and its width (y).</param>
-        private void SetSlice(Vector2 span)
-        {
-            _sliceSpan = span;
-            if (_slice != null)
-            {
-                _slice.style.translate = new Translate(span.x, 0f);
-                _slice.style.width = span.y;
+                SetSlice(cell);
             }
         }
 
-        private void KillSlide()
+        private void SetSlice(Rect cell)
         {
-            _slide?.Kill();
-            _slide = null;
+            _slice.style.translate = new Translate(cell.x, 0f);
+            _slice.style.width = cell.width;
         }
 
         /// <summary>
