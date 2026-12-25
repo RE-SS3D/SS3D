@@ -11,13 +11,13 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>It turns to where it moves, no faster than <see cref="MovementFeel.FacingTurnRate"/>.</summary>
         Movement,
 
-        /// <summary>A combat stance: it eases toward the aim's yaw.</summary>
+        /// <summary>A gun aimed: it eases toward the aim's yaw.</summary>
         Aim,
 
         /// <summary>A throw readying or being thrown: it eases round to the throw's yaw.</summary>
         Throw,
 
-        /// <summary>A held facing (an interaction, a throw's release): it eases round to the yaw quickly and stays on it.</summary>
+        /// <summary>A held facing (an interaction, a swing): it eases round to the yaw quickly and stays on it.</summary>
         Held,
 
         /// <summary>A standing body following the cursor it looks at (<c>HeadLookAim</c>): it eases round to the yaw, slower than a throw.</summary>

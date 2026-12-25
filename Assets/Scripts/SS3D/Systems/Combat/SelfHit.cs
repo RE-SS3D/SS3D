@@ -1,4 +1,5 @@
 using SS3D.Systems.Entities.Humanoid;
+using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Health;
 using SS3D.Systems.Inventory.Containers;
 using UnityEngine;
@@ -14,6 +15,18 @@ namespace SS3D.Systems.Combat
     {
         /// <summary>The click was not on one's own body.</summary>
         public const byte None = 0;
+
+        /// <summary>Client, at the click: <see cref="AimedAt"/>, and a swing at anything else turns the body to it.</summary>
+        public static byte FaceOrAim(Component swinger)
+        {
+            byte zone = AimedAt(swinger);
+            if (zone == None && swinger.TryGetComponent(out HumanoidController humanoid) && humanoid.TryGetCombatAim(out float yaw, out _, out _))
+            {
+                humanoid.FaceSwing(yaw, MeleeSwingAnimation.FacingSeconds);
+            }
+
+            return zone;
+        }
 
         /// <summary>Client: the zone of the swinger's own body under the cursor, as sent; <see cref="None"/> when it is not on it.</summary>
         public static byte AimedAt(Component swinger)

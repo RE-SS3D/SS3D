@@ -91,6 +91,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>The playing (or last) action's kind.</summary>
         public ProceduralAction ActionKind => _actions.Kind;
 
+        /// <summary>A swing plays now.</summary>
+        public bool IsSwinging => _actions.Current != null && _actions.Kind == ProceduralAction.Swing;
+
         /// <summary>The last <see cref="ProceduralCombatState.ActionSequence"/> the body has seen (and started, if it had the action).</summary>
         public int ActionSequence => _actions.Sequence;
 

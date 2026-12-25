@@ -105,6 +105,12 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         /// </summary>
         public const float LightSwingStartSeconds = 0.34f;
 
+        /// <summary>
+        /// How long the body faces what a swing was clicked at, seconds: round to it, past the strike, and most of the way to a
+        /// fist's next swing, so a walking fighter doesn't turn back and forth between blows.
+        /// </summary>
+        public const float FacingSeconds = 0.5f;
+
         /// <summary>The stun has already landed when a light swing plays, so it strikes as soon as the chop can.</summary>
         public const float LightSwingWindupSeconds = 0.06f;
 
