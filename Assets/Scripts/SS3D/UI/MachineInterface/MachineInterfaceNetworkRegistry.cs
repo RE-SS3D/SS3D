@@ -125,7 +125,8 @@ namespace SS3D.UI.MachineInterface
 
         private static string GetVentInterfaceId(VentInterfaceSnapshot snapshot) => snapshot.InterfaceId;
 
-        private static void Register<TSnapshot>(
+        /// <summary>A panel in another assembly adds its own snapshot with this, as it adds its look to <see cref="MachineInterfaceRegistry"/>.</summary>
+        public static void Register<TSnapshot>(
             Func<TSnapshot, string> getInterfaceId,
             Func<TSnapshot, IMachineInterfaceViewModel> toViewModel)
             where TSnapshot : struct

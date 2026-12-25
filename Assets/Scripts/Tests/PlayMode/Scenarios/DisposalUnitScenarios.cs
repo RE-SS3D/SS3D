@@ -350,6 +350,9 @@ namespace SS3D.Tests
             // Three throws in four drop in; twelve misses in a row is not chance.
             for (int attempt = 0; attempt < 12 && !unit.Contents.ContainsItem(mop); attempt++)
             {
+                // Out of the mouth first: a mop that bounced can come to rest standing in it, and never enters it again from there.
+                ItemLifecycle.ServerReleaseToWorld(mop, cell + (Vector3.back * 2f) + Vector3.up, Quaternion.identity);
+                yield return Hold(0.1f);
                 ItemLifecycle.ServerReleaseToWorld(mop, unit.transform.position + (Vector3.up * 1.9f), Quaternion.identity);
                 mop.ServerLaunch(Vector3.down * 4f, Vector3.zero);
                 yield return Hold(1.1f);

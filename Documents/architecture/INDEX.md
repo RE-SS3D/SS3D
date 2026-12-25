@@ -54,7 +54,7 @@ One row per gameplay domain that has, or should eventually have, a design doc. A
 | objectives | [objectives](../design/objectives.md) | none yet | none yet |
 | observer | [observer](../design/observer.md) | [entity-control plan](../archive/plans/entity-control.plan.md) — shipped; [ghost-jump-ability-bar](../plans/ghost-jump-ability-bar.plan.md) — in-progress | [entities](systems/entities.md) — partial (lobby Observe → ghost; jump, follow, darkness, Hide ghosts, pointing and Admin Interact on the [abilities](systems/abilities.md) bar; view-only machine screens in [machine-interface](systems/machine-interface.md); any living body can hold a player, but only an admin puts one in it), [npcs](systems/npcs.md) (a player in a creature) |
 | onboarding-tutorial | none yet | none yet | none yet |
-| pda | [pda](../design/pda.md) | none yet | [inventory](systems/inventory.md) — partial |
+| pda | [pda](../design/pda.md) | [pda-and-apps](2026-12_pda-and-apps.md) — in-progress | [computers](systems/computers.md) — partial |
 | persistence-save | [persistence-save](../design/persistence-save.md) | [persistence plan](../plans/persistence_architecture_design_2fe61864.plan.md) — in-progress; [object-setup-persistence](2026-11_object-setup-persistence.md) — shipped | [persistence](systems/persistence.md) — partial |
 | player-accounts | [player-accounts](../design/player-accounts.md) | none yet | none yet |
 | rd-material-economy | none yet | none yet | none yet |
@@ -87,6 +87,7 @@ Infrastructure and gameplay maps, including the ones with no design doc (interac
 | [cleaning](systems/cleaning.md) | partial | Mop, bucket and sink, galoshes, dirty soles and footprints, slipping on wet floors, slippery items (banana peel), the feet-first slip launch, the push broom, light replacer, space cleaner spray and cleaner grenade |
 | [chat-audio-screens](systems/chat-audio-screens.md) | partial | Comms hub: local speech, radio/announce feed, compose |
 | [combat](systems/combat.md) | partial | Melee, ranged hitscan, armor absorption, combat feel, ion/laser/taser content; flamethrower fan and persistent napalm ([napalm](systems/combat-napalm.md)) |
+| [computers](systems/computers.md) | partial | Devices that run apps, PDAs and station computers: slots, power, screens, data disks; how to add an app |
 | [construction](systems/construction.md) | partial | Crew repair and rebuild: rule table, Construct X interactions, hull-hole ghost, floor tile kinds |
 | [core-subsystems](systems/core-subsystems.md) | partial | `SubSystems.Get<T>()`, bootstrap, world-readiness graph |
 | [crafting](systems/crafting.md) | stub | No system of its own; hand recipes live in [assembly](systems/assembly.md) |
@@ -176,6 +177,7 @@ Only work that is in flight, planned, or kept as standing reference. Everything 
 | [2026-12_admin-inspector](2026-12_admin-inspector.md) | in-progress |
 | [2026-12_matter-model](2026-12_matter-model.md) | in-progress |
 | [2026-12_map-lifecycle](2026-12_map-lifecycle.md) | in-progress |
+| [2026-12_pda-and-apps](2026-12_pda-and-apps.md) | in-progress |
 | [2026-11_project-infrastructure](2026-11_project-infrastructure.md) | shipped (reference) |
 | [2026-11_autonomous-dev-loop](2026-11_autonomous-dev-loop.md) | in-progress |
 | [2026-11_independent-review](2026-11_independent-review.md) | in-progress |

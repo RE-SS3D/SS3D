@@ -577,6 +577,11 @@ namespace SS3D.UI.StoragePanel
             {
                 // Panel slot under the pointer owns the drop — including the source slot (cancel) and
                 // invalid targets. Never fall through to HUD or world.
+                if (targetSlot != _dragSourceSlot && InventoryDrop.TryDrop(_dragItem, targetSlot.BoundItem))
+                {
+                    return;
+                }
+
                 if (targetSlot != _dragSourceSlot
                     && targetPanel.Container.CanContainItemAtPosition(_dragItem, targetSlot.Position))
                 {
@@ -591,6 +596,7 @@ namespace SS3D.UI.StoragePanel
             {
                 if (hudTarget.Container != null
                     && hudTarget.Container != _dragSourceContainer
+                    && !InventoryDrop.TryDrop(_dragItem, hudTarget.GetItem?.Invoke())
                     && TryResolveHudDrop(_dragItem, hudTarget, out AttachedContainer dropContainer, out Vector2Int dropPosition))
                 {
                     _localInventory.ClientTransferItem(_dragItem, dropPosition, dropContainer);
@@ -675,15 +681,10 @@ namespace SS3D.UI.StoragePanel
                 return;
             }
 
-            Hand selectedHand = _localInventory.Hands != null ? _localInventory.Hands.SelectedHand : null;
-            Item held = _localInventory.HeldAfterPending(selectedHand);
-            if (ItemStorage.TryFindStoreTarget(_localInventory, held, slot.BoundItem, out AttachedContainer storage, out Vector2Int position))
+            if (!HeldItemUse.TryOn(_localInventory, slot.BoundItem))
             {
-                _localInventory.ClientTransferItem(held, position, storage);
-                return;
+                _localInventory.ClientInteractWithContainerSlot(panel.Container, slot.Position);
             }
-
-            _localInventory.ClientInteractWithContainerSlot(panel.Container, slot.Position);
         }
 
         /// <summary>Right press on a stored item: its interactions, as a row over the cell.</summary>
@@ -732,7 +733,7 @@ namespace SS3D.UI.StoragePanel
             (StoragePanelView targetPanel, StorageSlot targetSlot) = HitTestPanels(position);
             if (targetSlot != null && targetPanel != null && targetSlot != _dragSourceSlot)
             {
-                bool valid = targetPanel.Container.CanContainItemAtPosition(_dragItem, targetSlot.Position);
+                bool valid = InventoryDrop.Takes(_dragItem, targetSlot.BoundItem) || targetPanel.Container.CanContainItemAtPosition(_dragItem, targetSlot.Position);
                 targetSlot.SetDropState(valid ? SlotDropState.Valid : SlotDropState.Invalid);
                 _highlightedSlot = targetSlot;
                 return;
@@ -752,7 +753,7 @@ namespace SS3D.UI.StoragePanel
             }
 
             // Prefer the registered cell; for multi-slot wells (pockets) scan for a free/merge cell.
-            bool hudValid = TryResolveHudDrop(_dragItem, hudTarget, out _, out _);
+            bool hudValid = InventoryDrop.Takes(_dragItem, hudTarget.GetItem?.Invoke()) || TryResolveHudDrop(_dragItem, hudTarget, out _, out _);
             hudTarget.Element.EnableInClassList("inventory-slot--valid-drop", hudValid);
             hudTarget.Element.EnableInClassList("inventory-slot--invalid-drop", !hudValid);
             _highlightedHudElement = hudTarget.Element;

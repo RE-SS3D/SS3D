@@ -21,6 +21,7 @@
         "SS3D.Logging",
         "SS3D.Interactions",
         "SS3D.Tests.Common",
+        "SS3D.UI.Computers",
         "SS3D.UI.MachineInterface",
         "SS3D.UI.MainHud",
         "SS3D.UI.StoragePanel",
