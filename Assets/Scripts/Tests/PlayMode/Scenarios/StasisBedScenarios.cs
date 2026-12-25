@@ -63,8 +63,11 @@ namespace SS3D.Tests
 
             yield return Hold(0.5f);
             float held = health.Snapshot.Pools.BloodVolumeRatio;
+            float stained = Stains(dummy);
+            Assert.Greater(stained, 0f, "The wound stained the clothes over it");
             yield return Hold(3f);
             Assert.AreEqual(held, health.Snapshot.Pools.BloodVolumeRatio, 0.00001f, "No blood is lost in stasis");
+            Assert.AreEqual(stained, Stains(dummy), "Nor does any soak into the clothes");
 
             yield return Use(bed.gameObject, "OpenMachineInterfaceInteraction");
             MachineInterfaceSubSystem panels = SubSystems.Get<MachineInterfaceSubSystem>();
@@ -89,6 +92,10 @@ namespace SS3D.Tests
             yield return Hold(0.3f);
             Assert.IsFalse(StowRegistry.IsStowed(dummy.gameObject));
         }
+
+        private static float Stains(Entity body) => body.GetComponent<ClothesDisplayer>().ServerShownClothes()
+            .Where(shown => shown.Item != null).Select(shown => shown.Item.GetComponent<ClothSoot>())
+            .Where(cloth => cloth != null).Distinct().Sum(cloth => cloth.ServerStains.Sum());
 
         [UnityTest]
         public IEnumerator LyingDown_AndHoldingRun_GetsBackUp()
