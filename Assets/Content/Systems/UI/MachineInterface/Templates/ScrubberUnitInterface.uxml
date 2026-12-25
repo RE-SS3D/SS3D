@@ -25,8 +25,7 @@
         model-label="SCB-09 · atmospheric scrubber unit"
         power-ok="true">
         <ss3d:ConnectionStatusRow name="connection-row"
-            status-text="WIRED · PIPE NET · PORT S2"
-            readout-text="48 L/s" />
+            status-text="PIPE NET" />
         <ss3d:DeviceIdentityBlock name="identity"
             title="SCB-09"
             subtitle="Engineering Bay 3 — Atmospheric Scrubber" />

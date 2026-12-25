@@ -24,7 +24,7 @@
         model-label="PMP-22 · pipe pump unit"
         power-ok="true">
         <ss3d:ConnectionStatusRow name="connection-row"
-            status-text="WIRED · PIPE NET · PORT P1" />
+            status-text="PIPE NET" />
         <ss3d:DeviceIdentityBlock name="identity"
             title="PMP-22"
             subtitle="Engineering Bay 3 — Pipe Pump" />

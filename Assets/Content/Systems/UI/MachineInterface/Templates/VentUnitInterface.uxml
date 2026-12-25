@@ -25,7 +25,7 @@
         model-label="VT-14 · atmospheric vent unit"
         power-ok="true">
         <ss3d:ConnectionStatusRow name="connection-row"
-            status-text="WIRED · PIPE NET · PORT V3" />
+            status-text="PIPE NET" />
         <ss3d:DeviceIdentityBlock name="identity"
             title="VT-14"
             subtitle="Engineering Bay 3 — Atmospheric Vent" />

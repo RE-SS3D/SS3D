@@ -104,7 +104,7 @@ namespace SS3D.UI.MachineInterface.Bindings
             if (_connectionRow != null)
             {
                 _connectionRow.StatusText = model.ConnectionStatus;
-                _connectionRow.ReadoutText = model.ThroughputText;
+                _connectionRow.ReadoutText = string.Empty;
                 _connectionRow.DotTone = GetConnectionTone(model.Scenario);
             }
 

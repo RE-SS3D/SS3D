@@ -70,6 +70,7 @@ namespace EditorTests
 
             Assert.AreEqual(MachineStatusLine.AtmosNet, withRoom.ConnectionStatus);
             Assert.AreEqual(MachineStatusLine.NoZone, withoutRoom.ConnectionStatus);
+            Assert.AreEqual("0 devices linked", withoutRoom.DeviceCountText, "not the preview's sample count");
         }
     }
 }

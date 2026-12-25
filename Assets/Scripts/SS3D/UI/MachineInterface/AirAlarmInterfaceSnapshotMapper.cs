@@ -58,10 +58,7 @@ namespace SS3D.UI.MachineInterface
                 model.ConnectedDevices.Add(AirAlarmInterfaceSnapshotSerializer.ToConnectedDevice(deviceSnapshot));
             }
 
-            if (model.ConnectedDevices.Count > 0)
-            {
-                model.DeviceCountText = $"{model.ConnectedDevices.Count} devices linked";
-            }
+            model.DeviceCountText = $"{model.ConnectedDevices.Count} devices linked";
 
             return model;
         }

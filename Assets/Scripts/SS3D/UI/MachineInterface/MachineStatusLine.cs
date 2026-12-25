@@ -9,6 +9,7 @@ namespace SS3D.UI.MachineInterface
         public const string NoGridFeed = "WIRED · POWER NET · NO GRID FEED";
         public const string Powered = "WIRED · POWER NET";
         public const string Unpowered = "NO POWER";
+        public const string PipeNet = "PIPE NET";
         public const string AtmosNet = "ATMOS NET";
         public const string NoZone = "NO ZONE";
 
