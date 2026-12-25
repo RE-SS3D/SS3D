@@ -345,7 +345,7 @@ Settled with the owner in a grilling session, 2026-11-17.
     - Readers run on Sonnet, set by the launcher (`CLAUDE_CODE_SUBAGENT_MODEL`), not by the skill.
 41. **Every confirmed bug blocks, however small** (owner, 2026-12-25). Recent reviews traced real bugs and still filed
     them under **Smaller things**: hidden rooms lit through two doors in line (#2008), a card swap that leaves the last
-    user's messages on screen (#2015), a half-connected pump that reads "Empty" (#2017), and three wrong behaviours
+    user's messages on screen (#2015), a half-connected pump that reads "Empty" (#2017), and two wrong behaviours
     aboard shuttles (#2006). In #2016 a copied
     15-line helper blocked instead. The transcripts show the readers labelling these `note · confirmed`, so the final
     sort never questioned them. Item 4 also said "a defect players or saves will hit", with a gas leak and a lost save as
@@ -356,7 +356,10 @@ Settled with the owner in a grilling session, 2026-11-17.
       nothing calls, and the first review missed that.
     - A confirmed Correctness note has to name its case from that list, and the sort tries every confirmed note against
       items 4 and 5 instead of trusting the label.
-    - Debt accepted in the PR's own plan doesn't excuse its own bug, and a scoped re-run may promote a carried note.
+    - A limit the PR's own description or plan states counts as intended, so it is a **choice** and at most a note that
+      quotes it (owner, 2026-12-25). It has to name the very behaviour.
+    - Code nothing calls gets a note asking to remove it (owner, 2026-12-25).
+    - A scoped re-run may promote a carried note.
     - Item 5 also covers a test that makes the fixed call itself (#1982's seat test).
     A bug stays **fix required**, so more PRs will take a second round; the author's reply still settles a wrong one.
 
@@ -477,8 +480,9 @@ valid blocker is still found, and any new false-positive blockers.
     and #1994's failed map load, which the list wrongly gave as reachable. The 6 that aren't bugs stayed notes.
   - **Replay of #1994**, before the bar asked for a search of the callers: it found by itself that the failed-load code
     has no caller and kept it a note. It raised one blocker the first review had only mentioned: an unlisted map in the
-    Editor's `StationTemplates/` offers no walls. The trace holds, but the PR states that limit itself, so whether it is
-    a bug or a choice is the owner's call.
+    Editor's `StationTemplates/` offers no walls. The PR states that limit itself and the owner called it deliberate, so the
+    blocker was wrong. The bar now says so (**choice**), which also makes #2006's ragdoll at the edge a note. Neither
+    was replayed on the changed wording.
 
 ## Risks
 
