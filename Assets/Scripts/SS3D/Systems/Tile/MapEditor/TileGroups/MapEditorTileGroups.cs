@@ -25,6 +25,9 @@ namespace SS3D.Systems.Tile.MapEditor.TileGroups
         /// <summary>The list, what is shown, the held template, the draft or the choice about empty cells changed.</summary>
         public event Action Changed;
 
+        /// <summary>The builder let go of everything, or left the tool.</summary>
+        public event Action Dropped;
+
         public IReadOnlyList<TileGroupSummary> Groups { get; private set; } = Array.Empty<TileGroupSummary>();
 
         /// <summary>The server may change official templates.</summary>
@@ -122,6 +125,7 @@ namespace SS3D.Systems.Tile.MapEditor.TileGroups
             Held = null;
             Draft = null;
             Over = null;
+            Dropped?.Invoke();
             Changed?.Invoke();
         }
 

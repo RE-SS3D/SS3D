@@ -5,7 +5,7 @@ namespace SS3D.Systems.Tile
     /// <summary>
     /// The experimental glass panel and its grille are two pieces that may share a cell (owner, 2026-12-04: "the glass can
     /// stand on its own and the grille too"). The glass is a window on Turf, so air, sight and damage treat it like any
-    /// window, and it breaks first: damage hits Turf before FurnitureBase (<c>StructuralIntegrityRules.TryGetTarget</c>).
+    /// window, and it breaks first: damage hits Turf before FurnitureBase (<c>StructuralHitResolver.CollectPieces</c>).
     /// The grille stands on FurnitureBase, so it lets air and sight through, and the build check lets the two share a cell
     /// (<see cref="BuildChecker"/>). The map editor's set (<see cref="Set"/>) places both at once, and a wall painted over
     /// the grille clears it (<c>MapEditorPlacementRules.PaintsOverGrille</c>). Walls &amp; Windows' Delete takes the grille

@@ -30,6 +30,7 @@ namespace SS3D.Systems.Tile.MapEditor
             _editor = editor;
             _templates = templates;
             _templates.Changed += HandleChanged;
+            _templates.Dropped += Cancel;
             HandleChanged();
         }
 
@@ -84,17 +85,24 @@ namespace SS3D.Systems.Tile.MapEditor
         public void Dispose()
         {
             _templates.Changed -= HandleChanged;
+            _templates.Dropped -= Cancel;
             _overlay?.Dispose();
             _overlay = null;
         }
 
         private void HandleChanged()
         {
-            _dragging = false;
             _heldShownAt = null;
             _overlay ??= new MapEditorSelectionOverlay();
-            _overlay.ClearPreview();
-            _editor.RestoreDefaultPlacementHint();
+
+            // The server's list and previews arrive whenever they do: a box being dragged goes on unless a template is held now.
+            _dragging &= _templates.Held == null;
+            if (!_dragging)
+            {
+                _overlay.ClearPreview();
+                _editor.RestoreDefaultPlacementHint();
+            }
+
             ShowDraft();
         }
 

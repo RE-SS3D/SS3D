@@ -45,6 +45,7 @@ namespace SS3D.Tests.EditMode
             _service.Context.AssetResolver = name => _assets.TryGetValue(name, out GenericObjectSo asset) ? asset : null;
             Asset("Plenum", TileLayer.Plenum, TileObjectGenericType.Floor);
             Asset("Floor", TileLayer.Turf, TileObjectGenericType.Floor);
+            Asset("Wall", TileLayer.Turf, TileObjectGenericType.Wall);
         }
 
         [TearDown]
@@ -133,6 +134,51 @@ namespace SS3D.Tests.EditMode
             Assert.AreSame(room, RoomAboard());
             Assert.AreEqual("Bridge", RoomAboard().DisplayName);
             Assert.AreEqual("Command", RoomAboard().ParentTag);
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void FloorInAShuttlesHole_KeepsItsRoom_OnlyWhenItStays(bool keepUnderEmpty)
+        {
+            TileGroup shuttle = Shuttle(new TileGroupRoom { name = "Cockpit" });
+            shuttle.size = new Vector2Int(2, 1);
+            shuttle.cells = new[] { shuttle.cells[0], new TileGroupCell { cell = Vector2Int.right, kind = TileGroupCellKind.Empty } };
+            Vector2Int hole = TileGroup.TurnAt(shuttle.size, Aboard, 0).Cell(Vector2Int.right);
+            Assert.IsTrue(_service.Execute(new PlaceTileGroupCommand("Lobby", Shuttle(new TileGroupRoom { name = "Lobby" }),
+                new Vector3(hole.x, 0f, hole.y), 0, false)));
+            ushort lobby = _service.Context.Rooms.RoomAt(hole);
+            Assert.AreNotEqual(0, lobby);
+
+            Assert.IsTrue(_service.Execute(new PlaceTileGroupCommand("Shuttle", shuttle, new Vector3(Aboard.x, 0f, Aboard.y), 0, keepUnderEmpty)));
+
+            Assert.AreEqual(keepUnderEmpty ? lobby : 0, _service.Context.Rooms.RoomAt(hole));
+        }
+
+        [Test]
+        public void ARefusedRedo_StaysNext_SoLaterStepsStillFindTheRoom()
+        {
+            TileGroup shuttle = Shuttle(new TileGroupRoom { name = "Cockpit" });
+            shuttle.tiles = new[] { Saved("Plenum"), Saved("Wall") };
+            Place(shuttle);
+            AreaRecord room = RoomAboard();
+            Assert.IsTrue(_service.Execute(new EditAreaPropertiesCommand(_areas, room, "Bridge", "", "", "", 0, true)));
+            Assert.IsTrue(_service.Undo());
+            Assert.IsTrue(_service.Undo());
+
+            _service.Context.Map.IsBodyInCell = _ => true;
+            for (int i = 0; i < 2; i++)
+            {
+                Assert.IsFalse(_service.Redo());
+                Assert.AreEqual(2, _service.RedoDepth);
+                Assert.AreEqual(BuildFailMessages.Format(BuildFailReason.BodyInTheWay), _service.RedoRefusal);
+            }
+
+            _service.Context.Map.IsBodyInCell = _ => false;
+            Assert.IsTrue(_service.Redo());
+            Assert.IsNull(_service.RedoRefusal);
+            Assert.IsTrue(_service.Redo());
+            Assert.AreSame(room, RoomAboard());
+            Assert.AreEqual("Bridge", room.DisplayName);
         }
 
         private void Place(TileGroup shuttle) =>

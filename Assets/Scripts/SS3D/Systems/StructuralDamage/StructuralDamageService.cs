@@ -71,15 +71,17 @@ namespace SS3D.Systems.StructuralDamage
             _blastNoticeOrder.Clear();
         }
 
+        /// <summary>What a hit with no point lands on (<see cref="StructuralHitResolver.TryResolve"/>), and how whole it is.</summary>
         public bool TryGetIntegrity(TileCoord coord, out StructuralIntegrityStage stage, out float remaining, out float max)
         {
             stage = StructuralIntegrityStage.Intact;
             remaining = 0f;
             max = 0f;
 
-            if (!TryGetStructural(coord, out PlacedTileObject placed))
+            if (!StructuralHitResolver.TryResolve(_query, coord, default, Vector3.zero, out StructuralHitTarget target))
                 return false;
 
+            PlacedTileObject placed = target.Placed;
             max = StructuralIntegrityRules.ResolveMaxIntegrity(placed.tileObjectSO);
             EnsureInitialized(placed, max);
             stage = placed.IntegrityStage;
@@ -347,11 +349,6 @@ namespace SS3D.Systems.StructuralDamage
             Log.Information(nameof(StructuralDamageService),
                 "Structural Destroyed ({what}) at {coord} via {source} (force {force})",
                 Logs.Generic, what, coord, source, force);
-        }
-
-        private bool TryGetStructural(TileCoord coord, out PlacedTileObject placed)
-        {
-            return StructuralIntegrityRules.TryGetTarget(_query, coord, out placed);
         }
 
         private static void EnsureInitialized(PlacedTileObject placed, float max)

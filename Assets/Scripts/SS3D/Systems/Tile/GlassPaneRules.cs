@@ -8,8 +8,8 @@ namespace SS3D.Systems.Tile
     /// The glass pane (owner, 2026-12-24: "a glass panel that sits in an empty tile, in any of 4 directions"): thin glass on
     /// one side of an open tile, up to four to a tile, each its own object on <see cref="TileLayer.GlassPane"/> facing its
     /// side. It closes only that side: people, shots, air, liquids and blasts stop at it, sight passes, and whatever else
-    /// stands on the tile stays (<see cref="TileOccupancy.PaneEdges"/>). Never on a wall's, window's or door's tile
-    /// (<see cref="BuildChecker"/>). Panes that meet at a corner share its pin (<see cref="PieceFor"/>).
+    /// stands on the tile stays (<see cref="TileOccupancy.PaneEdges"/>). Never on a wall's, window's or door's tile, though a
+    /// firelock may share one (<see cref="BuildChecker"/>). Panes that meet at a corner share its pin (<see cref="PieceFor"/>).
     /// </summary>
     public static class GlassPaneRules
     {

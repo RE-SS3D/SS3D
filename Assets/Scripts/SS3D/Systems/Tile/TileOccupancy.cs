@@ -50,8 +50,8 @@ namespace SS3D.Systems.Tile
         public readonly bool IsShutDoor => IsDoor && BlockedEdges != 0;
 
         /// <summary>
-        /// Nobody walks through it: a wall, girder, window or empty window frame, or a shut door. The one "can a person pass this
-        /// tile" test; solid furniture is <see cref="BlocksWalker"/>, and a creature that flies may pass an empty frame
+        /// Nobody walks through it: a wall, girder, window or empty window frame, or a shut door. The one test for
+        /// whole tiles: a glass pane closes one side of an open tile, which <see cref="TileCrossing"/> answers. Solid furniture is <see cref="BlocksWalker"/>, and a creature that flies may pass an empty frame
         /// (<c>NavWalkability</c>).
         /// </summary>
         public readonly bool IsBarrier => HasWall || IsShutDoor;

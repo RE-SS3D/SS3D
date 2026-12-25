@@ -2,6 +2,7 @@ using EditorTests;
 using NUnit.Framework;
 using SS3D.Systems.Navigation;
 using SS3D.Systems.Npc;
+using SS3D.Systems.StructuralDamage;
 using SS3D.Systems.Tile;
 using SS3D.Systems.Tile.MapEditor;
 using System.Collections.Generic;
@@ -150,6 +151,73 @@ namespace SS3D.Tests.EditMode
             Assert.IsFalse(NpcLocalStep.CanStep(area, beyond, here), "nor from the far side");
             Assert.IsFalse(NpcLocalStep.CanStep(area, here, new Vector2Int(31, 31)), "nor round its end in one step");
             Assert.IsTrue(NpcLocalStep.CanStep(area, here, new Vector2Int(30, 31)), "its other sides are open");
+        }
+
+        [Test]
+        public void Reach_StopsAtAPane_FromEitherSide()
+        {
+            TileMapTestUtilities.MapContext context = OpenTile();
+            Place(context, Direction.East);
+            Vector2Int here = new(30, 30);
+            Vector2Int beyond = new(31, 30);
+            Vector2Int corner = new(31, 31);
+
+            Assert.IsFalse(Reaches(here, beyond));
+            Assert.IsFalse(Reaches(beyond, here), "nor from the far side");
+            Assert.IsTrue(Reaches(here, new Vector2Int(30, 31)), "its other sides are open");
+            Assert.IsTrue(Reaches(here, corner), "one way round the corner is open");
+
+            Place(context, Direction.North);
+            Assert.IsFalse(Reaches(here, corner), "both ways are closed");
+            Assert.IsFalse(Reaches(corner, here));
+
+            bool Reaches(Vector2Int from, Vector2Int to) => TileCrossing.IsOpen(from, to, _ => false,
+                (cell, beside) => TileCrossing.IsSealed(context.Query, context.Map.MapId, cell, beside));
+        }
+
+        [Test]
+        public void Hit_OnABarePipeBesideAPane_TakesWhatItMeets()
+        {
+            TileMapTestUtilities.MapContext context = OpenTile();
+            TileObjectSo pipe = TileMapTestUtilities.CreateTileSo(TileLayer.Disposal, "Pipe");
+            Assert.IsTrue(context.Map.PlaceTileObject(pipe, Cell, Direction.North, true, false, false, out _));
+            Place(context, Direction.East);
+            TileCoord coord = context.Query.WorldToTile(Cell, context.Map.MapId);
+            Assert.IsTrue(context.Query.TryGetOccupant(coord, TileLayer.GlassPane, Direction.East, out ITileOccupant pane));
+            GameObject glass = ((PlacedTileObject)pane).gameObject;
+            glass.SetActive(true);
+            BoxCollider box = glass.AddComponent<BoxCollider>();
+            box.size = new Vector3(0.1f, 2f, 1f);
+            glass.transform.rotation = Quaternion.identity;
+            box.center = Cell + new Vector3(0.45f, 1f, 0f) - glass.transform.position;
+            Physics.SyncTransforms();
+
+            Assert.AreEqual(TileLayer.GlassPane, LayerHit(Cell + Vector3.up, Vector3.right), "through the glass");
+            Assert.AreEqual(TileLayer.Disposal, LayerHit(Cell + Vector3.up, Vector3.down), "at the floor");
+            Assert.AreEqual(TileLayer.Disposal, LayerHit(default, Vector3.down), "a swing that met no surface");
+
+            TileLayer LayerHit(Vector3 point, Vector3 along)
+            {
+                Assert.IsTrue(StructuralHitResolver.TryResolve(context.Query, coord, point, along, out StructuralHitTarget target));
+                return target.Placed.Layer;
+            }
+        }
+
+        [Test]
+        public void ADamagedPane_ReportsWhatItHasLeft()
+        {
+            TileMapTestUtilities.MapContext context = OpenTile();
+            Place(context, Direction.East);
+            TileCoord coord = context.Query.WorldToTile(Cell, context.Map.MapId);
+            StructuralDamageService service = new(context.Query, context.Construction);
+            Assert.IsTrue(service.TryGetIntegrity(coord, out _, out float whole, out float max));
+            Assert.AreEqual(max, whole);
+
+            Assert.IsTrue(service.TryApplyStructuralDamage(coord, max * 0.3f, StructuralDamageSource.Console));
+
+            Assert.IsTrue(service.TryGetIntegrity(coord, out StructuralIntegrityStage stage, out float remaining, out _));
+            Assert.AreNotEqual(StructuralIntegrityStage.Destroyed, stage);
+            Assert.That(remaining, Is.GreaterThan(0f).And.LessThan(max));
         }
 
         private TileMapTestUtilities.MapContext OpenTile()

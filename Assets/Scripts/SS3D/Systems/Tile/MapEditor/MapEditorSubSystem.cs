@@ -1898,7 +1898,7 @@ namespace SS3D.Systems.Tile.MapEditor
                 return;
 
             if (!_commandService.Redo(UndoActor(conn)) && _commandService.RedoDepth > 0)
-                TargetToast(conn, "The next redo is someone else's change.");
+                TargetToast(conn, _commandService.RedoRefusal ?? "The next redo is someone else's change.");
             TargetSyncUndoState(conn, _commandService.UndoDepth, _commandService.RedoDepth, true);
             TargetRefreshAreaProperties(conn);
         }

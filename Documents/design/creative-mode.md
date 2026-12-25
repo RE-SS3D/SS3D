@@ -261,7 +261,7 @@ The editor's palette, fields and systems views (§4) are the one deliberate depa
 - **The full device vocabulary** — every device from every system doc; the palette grows as systems ship.
 - **Liquid pipes** — `atmospherics.md` §12.
 - **An in-game map pool or approval queue** — promotion is a file handoff (§9).
-- **A persistent stamp/template library** across sessions — copy-paste is session-scoped (§5).
+- **Copies kept across sessions** — copy-paste is session-scoped; what should last is saved as a template (§5).
 - **Map metadata beyond a name** — author, tags, thumbnails.
 - **Griefing prevention while editing** — server policy, not a mechanic.
 - **A disposals view** alongside Atmos and Power (§4).

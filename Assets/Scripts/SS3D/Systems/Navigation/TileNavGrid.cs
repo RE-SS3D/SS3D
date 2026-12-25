@@ -98,19 +98,7 @@ namespace SS3D.Systems.Navigation
         }
 
         /// <summary>A glass pane stands between two tiles that share a side, read now; false for tiles that share none.</summary>
-        public bool IsSealedNow(Vector2Int cell, Vector2Int beside)
-        {
-            Vector2Int step = beside - cell;
-            if (step.sqrMagnitude != 1)
-                return false;
-
-            Direction toward = GlassPaneRules.SideToward(step);
-            return HasPaneNow(cell, toward) || HasPaneNow(beside, TileHelper.GetOpposite(toward));
-        }
-
-        private bool HasPaneNow(Vector2Int cell, Direction side) =>
-            _query.TryGetOccupancy(new TileCoord(_map.MapId, cell), out TileOccupancy occupancy)
-            && (occupancy.PaneEdges & GlassPaneRules.Edge(side)) != 0;
+        public bool IsSealedNow(Vector2Int cell, Vector2Int beside) => TileCrossing.IsSealed(_query, _map.MapId, cell, beside);
 
         // A shut door on a floor that whoever is walking can open (bots.md §2).
         private bool IsOpenable(Vector2Int cell, bool hasCell, in TileOccupancy occupancy) =>

@@ -96,26 +96,6 @@ namespace SS3D.Systems.StructuralDamage
                     && (so.genericType == TileObjectGenericType.Wall || so.genericType == TileObjectGenericType.Door)));
         }
 
-        /// <summary>Direct-hit lookup prefers structural turf, then furniture; floors use the deferred blast-floor path.</summary>
-        public static bool TryGetTarget(ITileQueryService query, TileCoord coord, out PlacedTileObject placed)
-        {
-            placed = null;
-            if (query == null)
-                return false;
-
-            if (query.TryGetOccupant(coord, TileLayer.Turf, Direction.North, out ITileOccupant turf)
-                && turf is PlacedTileObject structure && IsStructural(structure))
-                placed = structure;
-            else if (query.TryGetOccupant(coord, TileLayer.FurnitureBase, Direction.North, out ITileOccupant furniture)
-                && furniture is PlacedTileObject table && IsStructural(table))
-                placed = table;
-            else if (query.TryGetOccupant(coord, TileLayer.FurnitureTop, Direction.North, out ITileOccupant top)
-                && top is PlacedTileObject machine && IsStructural(machine))
-                placed = machine;
-
-            return placed != null;
-        }
-
         public static bool IsBlastFloor(TileObjectSo so) => so != null && !so.indestructible
             && (so.layer == TileLayer.Plenum || (so.layer == TileLayer.Turf && so.genericType == TileObjectGenericType.Floor));
 

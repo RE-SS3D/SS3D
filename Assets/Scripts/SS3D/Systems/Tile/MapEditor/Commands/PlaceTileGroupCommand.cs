@@ -14,7 +14,7 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
     /// (<see cref="CellLanding"/>, which joins a wall it lands on). Its empty cells clear their tiles too, unless
     /// <see cref="MapEditorCommandDto.KeepUnderEmpty"/>. A shuttle brings its rooms. One undo takes it off and puts back what it replaced.
     /// </summary>
-    public sealed class PlaceTileGroupCommand : IMapEditorCommand, IReportsChange, IToastsResult
+    public sealed class PlaceTileGroupCommand : IMapEditorCommand, IReportsChange, IMayBeRefused, IToastsResult
     {
         private readonly string _name;
         private readonly TileGroup _group;
@@ -22,7 +22,7 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
         private readonly int _quarters;
         private readonly bool _keepUnderEmpty;
         private readonly CellLanding _landing = new();
-        private string _toast;
+        private int _missing;
 
         /// <summary>The rooms it brought, kept through an undo: a redo puts the same ones back, as later steps hold on to them.</summary>
         private IRoomMembershipChange _rooms;
@@ -40,7 +40,14 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
 
         public bool Changed { get; private set; }
 
-        string IToastsResult.Toast => _toast;
+        public string Refusal { get; private set; }
+
+        string IToastsResult.Toast => Refusal ?? _missing switch
+        {
+            0 => null,
+            1 => "Built without 1 object this map can't take.",
+            _ => $"Built without {_missing} objects this map can't take.",
+        };
 
         public MapEditorCommandDto ToDto() => new()
         {
@@ -55,13 +62,14 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
         public void Apply(MapEditorCommandContext ctx)
         {
             Changed = false;
-            _toast = null;
+            Refusal = null;
+            _missing = 0;
             if (ctx.Map == null || ctx.Construction == null)
                 return;
 
             if (_group == null)
             {
-                _toast = "That template is gone.";
+                Refusal = "That template is gone.";
                 return;
             }
 
@@ -75,7 +83,7 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
                 Vector2Int landing = turn.Cell(cell.cell);
                 if (!RpcInput.IsInStation(CellContents.WorldOf(landing)))
                 {
-                    _toast = "That is too far out to build.";
+                    Refusal = "That is too far out to build.";
                     return;
                 }
 
@@ -85,7 +93,7 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
                     plan.Decor[landing] = decor;
             }
 
-            int missing = AddTiles(ctx, plan, turn) + AddItems(ctx, plan, turn);
+            _missing = AddTiles(ctx, plan, turn) + AddItems(ctx, plan, turn);
             foreach (SpawnPointRecord record in _group.spawnPoints)
                 plan.SpawnPoints.Add(CellMarkers.Turned(record, turn));
             foreach (GasMarkerRecord record in _group.gasMarkers.RecordsFor(GasMarkerPersistenceContributor.CurrentGasIds(), out _))
@@ -93,7 +101,7 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
 
             if (CellLanding.BodyInTheWay(ctx, plan))
             {
-                _toast = BuildFailMessages.Format(BuildFailReason.BodyInTheWay);
+                Refusal = BuildFailMessages.Format(BuildFailReason.BodyInTheWay);
                 return;
             }
 
@@ -105,8 +113,6 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
                 _rooms = BringRooms(ctx.Rooms, turn);
 
             Changed = _landing.Changed || _rooms != null;
-            if (missing > 0)
-                _toast = missing == 1 ? "Built without 1 object this map can't take." : $"Built without {missing} objects this map can't take.";
         }
 
         public void Revert(MapEditorCommandContext ctx)
@@ -130,6 +136,10 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
             Dictionary<Vector2Int, ushort> cells = new();
             foreach (TileGroupCell cell in _group.cells)
             {
+                // What it leaves standing under its empty cells keeps its room too.
+                if (cell.kind == TileGroupCellKind.Empty && _keepUnderEmpty)
+                    continue;
+
                 bool walkable = cell.kind is not (TileGroupCellKind.Empty or TileGroupCellKind.Wall or TileGroupCellKind.Window);
                 cells[turn.Cell(cell.cell)] = cell.room > 0 && cell.room < rest ? cell.room : walkable ? rest : (ushort)0;
             }
