@@ -38,6 +38,7 @@
 .diegetic-device-shell--framed .diegetic-device-shell__model-group {
     flex-shrink: 0;
     height: 20px;
+    margin-right: 8px;
     padding-left: 24px;
     background-size: 18px 18px;
     background-position-x: left;
@@ -53,6 +54,8 @@
 
 /* Beside the readout, so it needs its own rule: the words of a powered device are hidden below. */
 .diegetic-device-shell--framed .diegetic-device-shell__view-only-label {
+    flex-shrink: 0;
+    white-space: nowrap;
     font-size: var(--ss3d-diegetic-header-type);
     letter-spacing: 0;
     color: var(--ui-text-dim);
@@ -90,7 +93,7 @@
 
 .diegetic-device-shell--framed .connection-status-row__readout {
     flex-shrink: 0;
-    margin-left: 6px;
+    margin-left: 12px;
     font-size: var(--ss3d-diegetic-header-type);
     color: var(--ui-text-faint);
 }

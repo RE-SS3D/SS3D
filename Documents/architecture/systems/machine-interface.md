@@ -76,7 +76,7 @@ UI Toolkit panels for station machines, networked via FishNet snapshots. Templat
 **Handheld devices:** put the controller on the item root (it is an `InteractionTargetNetworkBehaviour` on the item's NetworkObject), return no target interactions, and open from a source interaction via `ServerHandleOpenRequest(interactionEvent)` — the viewer resolves from the holding hand (`TryResolveViewerConnection`). Override `OnInterfaceTick` to refresh what the device reads (it runs on the 5 Hz electricity tick, so throttle it). Wire the component with a tier-B recipe (`MedicalItemPrefabSetup.SetupHealthScanner`).
 
 **Panel location labels:** prefabs author only the device kind (`_deviceKind`, e.g. "Atmospheric Vent"); never bake a room name into a prefab. Build the subtitle in the server snapshot with `MachineAreaLabel.ComposeForDevice(this, _deviceKind)` so the panel follows the room the device sits in, and falls back to the kind alone outside any room. Renaming a room shows on the next open/refresh.
-Connection-row text comes from `MachineStatusLine` (APC/SMES grid feed, vending power) — do not author invented node/port ids.
+Connection-row text comes from `MachineStatusLine` (APC/SMES grid feed, vending power) — do not author invented node/port ids. It sits in the header as a chip that is cut short when it doesn't fit, so write only what the player needs: the air alarm's is just its room.
 
 **UI Toolkit masking:** never combine `border-radius` and `overflow: hidden` on the same `VisualElement` (renders as a flat white block). Split painted and clipping layers — see `DiegeticDeviceShell` (`_screen` vs `_screenContent`) and `PanelSection` (`panel-section` vs `panel-section__clip`).
 

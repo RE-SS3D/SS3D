@@ -31,7 +31,7 @@
         power-ok="true"
         style="align-self: center; margin-top: 24px;">
         <ss3d:ConnectionStatusRow name="connection-row"
-            status-text="WIRED · ATMOS NET · ZONE ENGINEERING BAY 3"
+            status-text="ZONE ENGINEERING BAY 3"
             readout-text="4 devices linked" />
         <ss3d:DeviceIdentityBlock name="identity"
             title="AA-07"

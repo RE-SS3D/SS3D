@@ -68,8 +68,8 @@ namespace EditorTests
             AirAlarmInterfaceViewModel withRoom = AirAlarmInterfaceSnapshotMapper.ToViewModel(new AirAlarmInterfaceSnapshot { AreaName = "Medbay" });
             AirAlarmInterfaceViewModel withoutRoom = AirAlarmInterfaceSnapshotMapper.ToViewModel(new AirAlarmInterfaceSnapshot());
 
-            Assert.AreEqual("WIRED · ATMOS NET · ZONE MEDBAY", withRoom.ConnectionStatus);
-            Assert.AreEqual("WIRED · ATMOS NET · NO ZONE", withoutRoom.ConnectionStatus);
+            Assert.AreEqual("ZONE MEDBAY", withRoom.ConnectionStatus);
+            Assert.AreEqual("NO ZONE", withoutRoom.ConnectionStatus);
         }
     }
 }

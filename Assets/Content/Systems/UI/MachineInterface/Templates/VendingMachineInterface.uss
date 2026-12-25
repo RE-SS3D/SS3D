@@ -29,13 +29,17 @@
     -unity-background-image-tint-color: var(--ui-cat-trade);
 }
 
-/* Its header is quieter than the frame's: a dim name, plain chip text, and no room kept for "No power". */
+/* Its header is quieter than the frame's: a dim name, plain and tighter chip text, and no room kept for "No power". */
 .vending-interface .diegetic-device-shell__model-label {
     color: var(--ui-text-dim);
 }
 
 .vending-interface .connection-status-row__status {
     -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/KodeMonoSDF.asset");
+}
+
+.vending-interface .connection-status-row__readout {
+    margin-left: 6px;
 }
 
 .vending-interface .diegetic-device-shell__power-group {
