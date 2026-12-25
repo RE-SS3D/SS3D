@@ -223,6 +223,28 @@ namespace EditorTests
             Assert.AreEqual(("line 1", Conversation.MaxLines), (arrived.Lines[0].Words, arrived.Lines.Count));
         }
 
+        [Test]
+        public void AComputer_IsWorkedByTheFirstThere_ThenTheNextInLine()
+        {
+            TurnQueue<string> turns = new();
+            Assert.IsTrue(turns.Join("A"));
+            Assert.IsFalse(turns.Join("B"), "B watches");
+            Assert.IsFalse(turns.Join("C"));
+            Assert.IsTrue(turns.Join("A"), "opening it again costs A nothing");
+
+            Assert.IsFalse(turns.Leave("C", out _), "someone watching leaves A at it");
+            Assert.IsFalse(turns.Join("C"));
+            Assert.IsTrue(turns.Leave("A", out string next));
+            Assert.AreEqual("B", next);
+            Assert.IsFalse(turns.Join("A"), "back at the end of the line");
+            Assert.IsTrue(turns.Leave("B", out next));
+            Assert.AreEqual("C", next);
+            Assert.IsTrue(turns.Leave("C", out next));
+            Assert.AreEqual("A", next);
+            Assert.IsFalse(turns.Leave("A", out _), "nobody is left");
+            Assert.IsTrue(turns.Join("B"));
+        }
+
         [TestCase(0f, 5f, "5 m north")]
         [TestCase(5f, 0f, "5 m east")]
         [TestCase(-3f, -3f, "4 m south-west")]

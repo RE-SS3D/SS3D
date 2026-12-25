@@ -157,6 +157,57 @@ namespace SS3D.Tests.EditMode
             }, _asked);
         }
 
+        [TestCase(ComputerKinds.Pda, "Tap again to remove")]
+        [TestCase(ComputerKinds.Computer, "Click again to remove")]
+        public void ARunningDownload_LeavesAQuestionStanding(ComputerKinds kind, string question)
+        {
+            Show(HubApp.AppId, Hub(10), kind: kind);
+            Tap("On this device");
+            Tap("Notes");
+            Tap("Remove");
+            Show(HubApp.AppId, Hub(11), charge: 40, kind: kind);
+            Assert.IsTrue(Shown(question));
+            Tap(question);
+            CollectionAssert.AreEqual(new[] { $"hub {HubApp.Remove} 0 notes" }, _asked);
+        }
+
+        [TestCase(ComputerKinds.Pda)]
+        [TestCase(ComputerKinds.Computer)]
+        public void WhatArrivesWhileSomethingIsPressed_WaitsForIt(ComputerKinds kind)
+        {
+            Show(HubApp.AppId, Hub(10), kind: kind);
+            Tap("On this device");
+            Label name = Find("Notes");
+            Show(HubApp.AppId, Hub(11), kind: kind);
+            Assert.IsNull(name.panel, "with nothing pressed the page is drawn again");
+
+            name = Find("Notes");
+            Press(name);
+            Show(HubApp.AppId, Hub(12), kind: kind);
+            Assert.IsNotNull(name.panel);
+        }
+
+        private static byte[] Hub(int percent)
+        {
+            HubReport hub = new() { Capacity = 64, Used = 10, Free = 44, Downloading = "atmos", Percent = percent };
+            hub.Set("atmos", HubState.Downloading);
+            hub.Set(NotesApp.AppId, HubState.Installed);
+            using MemoryStream stream = new();
+            using (BinaryWriter writer = new(stream))
+            {
+                hub.Write(writer);
+            }
+
+            return stream.ToArray();
+        }
+
+        private static void Press(VisualElement under)
+        {
+            using PointerDownEvent press = PointerDownEvent.GetPooled(new Event { type = EventType.MouseDown, button = 0, clickCount = 1 });
+            press.target = under;
+            under.SendEvent(press);
+        }
+
         private static byte[] Notes(params string[] notes) => Notes(notes.Select((note, at) => (at + 1, note)).ToArray());
 
         private static byte[] Notes(params (int Id, string Text)[] notes)

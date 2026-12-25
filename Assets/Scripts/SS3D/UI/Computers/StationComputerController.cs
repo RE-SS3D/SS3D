@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using FishNet.Connection;
 using SS3D.Core.Behaviours;
 using SS3D.Interactions;
@@ -14,14 +13,14 @@ namespace SS3D.UI.Computers
     /// </summary>
     public sealed class StationComputerController : ComputerInterfaceBehaviour
     {
-        /// <summary>Server: who has it open, the first to come first.</summary>
-        private readonly List<NetworkConnection> _queue = new();
+        /// <summary>Server: who has it open.</summary>
+        private readonly TurnQueue<NetworkConnection> _turns = new();
 
         protected override bool IsConsole => Device.IsOn;
 
         public override void OnStopServer()
         {
-            _queue.Clear();
+            _turns.Clear();
             base.OnStopServer();
         }
 
@@ -33,26 +32,20 @@ namespace SS3D.UI.Computers
         }
 
         protected override bool MayUse(HumanInventory inventory, Hand hand) =>
-            hand.CanInteract(gameObject);
+            MachineInterfaceOperatorResolver.CanReach(inventory, hand, gameObject);
 
         protected override void SendOpenToViewer(NetworkConnection conn)
         {
             base.SendOpenToViewer(conn);
-            if (!_queue.Contains(conn))
-            {
-                _queue.Add(conn);
-            }
-
-            ServerSetViewOnly(conn, _queue[0] != conn);
+            ServerSetViewOnly(conn, !_turns.Join(conn));
         }
 
         protected override void OnViewerRemoved(NetworkConnection conn)
         {
             base.OnViewerRemoved(conn);
-            _queue.Remove(conn);
-            if (_queue.Count > 0 && IsViewOnly(_queue[0]))
+            if (_turns.Leave(conn, out NetworkConnection next))
             {
-                ServerSetViewOnly(_queue[0], false);
+                ServerSetViewOnly(next, false);
             }
         }
 

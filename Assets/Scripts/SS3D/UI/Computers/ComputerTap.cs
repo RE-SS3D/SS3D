@@ -28,6 +28,9 @@ namespace SS3D.UI.Computers
             }
         }
 
+        /// <summary>The first tap was made and it waits for the second.</summary>
+        public bool IsAsking => _asks != null && _asks.text == _question;
+
         /// <summary>The first tap only changes <paramref name="label"/> to <paramref name="question"/>; a second one soon after does it.</summary>
         public ComputerTap AskFirst(Label label, string question)
         {
@@ -44,8 +47,13 @@ namespace SS3D.UI.Computers
 
         public virtual void Tap()
         {
-            if (_asks == null || _asks.text == _question)
+            if (_asks == null || IsAsking)
             {
+                if (_asks != null)
+                {
+                    _asks.text = _name;
+                }
+
                 _tapped?.Invoke();
                 return;
             }

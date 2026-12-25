@@ -36,6 +36,9 @@ namespace SS3D.UI.Computers
             screen.RegisterCallback<DetachFromPanelEvent>(_ => ShowArrow(false));
         }
 
+        /// <summary>The button is down on the screen.</summary>
+        public bool IsPressed => _pointer >= 0;
+
         private static void ShowArrow(bool on)
         {
             if (SubSystems.TryGet(out MachineInterfaceSubSystem windows))

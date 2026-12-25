@@ -30,7 +30,7 @@ Devices that run apps ([pda.md](../../design/pda.md) §2–4): the PDA and the s
 | Power | its cell, billed each second (`ComputerPower`) | the room's, through `BasicPowerConsumer`; it starts again when power returns if someone still looks at it |
 | Signal | on the station only (`StationNetwork`) | always, and downloads run twice as fast |
 | Screen | `ComputerTouch`, `ComputerHome`: a tap ring, a short wait, lists pulled | `ComputerMouse`, `ComputerDesktop`: a click sound, icons picked and then opened, scrollbars |
-| Who works it | whoever holds or wears it | the first to open it; the rest watch in the machines' VIEW ONLY mode (`ServerSetViewOnly`), and the next in line takes over |
+| Who works it | whoever holds or wears it | the first to open it; the rest watch in the machines' VIEW ONLY mode (`ServerSetViewOnly`), and the next in line takes over (`TurnQueue`) |
 
 **An app's page is the same on both**, in smaller type on a computer. Settings, Notes, Messaging, the Hub and the Crew manifest have a desktop layout too, in `Views/<Name>View.Computer.cs`, made of `ComputerProgramParts` (tabs, tables, a status line) and `ComputerMenu`.
 
@@ -57,7 +57,7 @@ Devices that run apps ([pda.md](../../design/pda.md) §2–4): the PDA and the s
 - `Assets/Scripts/SS3D/Systems/Computers/ComputerApp.cs`, `ComputerAppDefinition.cs` — an app's server half and its data
 - `Assets/Scripts/SS3D/Systems/Computers/ComputerStorage.cs`, `ComputerAppAccess.cs`, `ComputerPower.cs`, `StationNetwork.cs` — /tg/'s rules for space, access, watts and signal, as plain code
 - `Assets/Scripts/SS3D/Systems/Computers/Apps/` — Notes, Settings and the Software Hub. The rest sit with their systems: `Systems/Roles/CrewManifestApp.cs`, `Systems/Comms/MessagingApp.cs`, `Systems/Economy/PayApp.cs`, `Systems/Cargo/SupplyRequestsApp.cs`, `Systems/Supermatter/SupermatterApp.cs`, `Systems/Atmospherics/AirScanApp.cs`, `Systems/Cleaning/CustodialLocatorApp.cs`
-- `Assets/Scripts/SS3D/Systems/Comms/Conversation.cs` — a private conversation as a device keeps it; `MessagingApp` finds the device holding a person's card
+- `Assets/Scripts/SS3D/Systems/Comms/Conversation.cs` — a private conversation as a device keeps it, and whose card began it (`Of`); `MessagingApp` finds the device holding a person's card, and on a computer shows each card only its own
 - `Assets/Scripts/SS3D/UI/Computers/ComputerAppView.cs`, `ComputerPage.cs`, `ComputerParts.cs` — an app's client half, and the rows, facts, buttons and fields it draws with
 - `Assets/Scripts/SS3D/UI/Computers/ComputerScreen.cs`, `ComputerTouch.cs`, `ComputerMouse.cs`, `PullList.cs` — the screen; taps, clicks, lists
 - `Assets/Content/Systems/UI/Computers/` — the layout, the styles, and a block of colours per theme in `Tokens/computer-tokens.uss`
@@ -96,6 +96,7 @@ Devices that run apps ([pda.md](../../design/pda.md) §2–4): the PDA and the s
 
 ## Pitfalls
 
+- **A page is never drawn again under a press.** `ComputerScreen` holds back what arrives while the button or finger is down, a list glides, or a button waits for its second tap (`IsBusy`), then shows the latest. A `Redraw` or `TurnPage` the app asks for itself comes at once.
 - **Don't redraw under someone typing.** A view with something half done returns true from `KeepsPage`, as Notes does.
 - **`Write` and `Read` must match**, field for field: the bytes carry no names. Give each app a round-trip test.
 - **Player text goes through `ComputerParts.Text`**, which never reads it as markup.

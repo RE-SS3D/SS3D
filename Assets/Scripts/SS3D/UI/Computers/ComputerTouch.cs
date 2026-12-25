@@ -46,6 +46,9 @@ namespace SS3D.UI.Computers
             screen.RegisterCallback<PointerCaptureOutEvent>(Lost);
         }
 
+        /// <summary>A finger is on the screen.</summary>
+        public bool IsPressed => _pointer >= 0;
+
         private void Down(PointerDownEvent evt)
         {
             if (evt.button != 0 || _pointer >= 0 || evt.target is not VisualElement under)

@@ -23,6 +23,9 @@ namespace SS3D.UI.Computers
 
         private const int LowCharge = 15;
 
+        /// <summary>How soon to look again whether what arrived can be shown.</summary>
+        private const long WaitMs = 50;
+
         private readonly WtGlowText _time = new("pda-bar__text");
         private readonly VisualElement _muted = ComputerParts.Icon("muted", "pda-bar__icon");
         private readonly VisualElement _signal = ComputerParts.Icon("signal", "pda-bar__icon");
@@ -41,6 +44,8 @@ namespace SS3D.UI.Computers
         private bool _shown;
         private long _tappedAt = -ComputerTouch.TapMs;
         private IVisualElementScheduledItem _turning;
+        private IVisualElementScheduledItem _arriving;
+        private Func<bool> _isPressed;
 
         public ComputerScreen()
         {
@@ -82,6 +87,11 @@ namespace SS3D.UI.Computers
         /// <summary>A page that a tap asked for is on its way.</summary>
         private bool IsTurning => _turning is { isActive: true };
 
+        /// <summary>Drawing the page again now would lose a press, a list still gliding, or a button waiting for its second tap.</summary>
+        private bool IsBusy => _isPressed()
+            || _body.Query<PullList>().Where(list => list.IsRunning).First() != null
+            || _body.Query<ComputerTap>().Where(tap => tap.IsAsking).First() != null;
+
         public void Show(in ComputerSnapshot device)
         {
             bool newApps = _device.Apps == null || !_device.Apps.SequenceEqual(device.Apps)
@@ -94,11 +104,13 @@ namespace SS3D.UI.Computers
                 if (IsComputer)
                 {
                     AddToClassList("pda--mouse");
-                    _ = new ComputerMouse(_glass);
+                    ComputerMouse mouse = new(_glass);
+                    _isPressed = () => mouse.IsPressed;
                 }
                 else
                 {
-                    _ = new ComputerTouch(_glass, () => _tappedAt = Now);
+                    ComputerTouch touch = new(_glass, () => _tappedAt = Now);
+                    _isPressed = () => touch.IsPressed;
                 }
 
                 Open();
@@ -111,13 +123,9 @@ namespace SS3D.UI.Computers
             {
                 WhenTapWasSeen(Open);
             }
-            else if (_view != null)
+            else if (_view != null ? _view.Take(device) : newApps)
             {
-                _view.Update(device);
-            }
-            else if (newApps)
-            {
-                Put(false);
+                ShowArrived();
             }
         }
 
@@ -128,6 +136,25 @@ namespace SS3D.UI.Computers
         internal void Redraw()
         {
             if (!IsTurning)
+            {
+                Put(false);
+            }
+        }
+
+        /// <summary>Shows what the server sent, as soon as nothing on the page is half done.</summary>
+        private void ShowArrived()
+        {
+            _arriving?.Pause();
+            if (IsBusy)
+            {
+                _arriving = schedule.Execute(ShowArrived);
+                _arriving.ExecuteLater(WaitMs);
+            }
+            else if (_view != null)
+            {
+                _view.ShowArrived();
+            }
+            else
             {
                 Put(false);
             }
@@ -157,6 +184,7 @@ namespace SS3D.UI.Computers
 
         private void Put(bool turned)
         {
+            _arriving?.Pause();
             List<float> offsets = turned ? null : _body.Query<PullList>().ToList().ConvertAll(list => list.Offset);
             _body.Clear();
             _leave.text = _view != null ? "Back" : "Exit";

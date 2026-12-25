@@ -13,7 +13,8 @@ namespace SS3D.Systems.Comms
     /// <summary>
     /// Text from one person's device to another's (pda.md §4; /tg/ <c>messenger_program.dm</c>). A person is reached at the
     /// device that holds their card. Both ends need a card and a signal; each keeps its own copy of what was said, and one
-    /// that is switched off still collects.
+    /// that is switched off still collects. A PDA shows all it kept to whoever carries it. A computer is everyone's, so it
+    /// shows each card only that card's own; in /tg/ the messenger doesn't run on one at all.
     /// </summary>
     public sealed class MessagingApp : ComputerApp
     {
@@ -42,10 +43,10 @@ namespace SS3D.Systems.Comms
 
         public override int MaxTextLength => MessageLength;
 
-        public override bool HasNews => _conversations.Exists(conversation => conversation.Unread);
+        public override bool HasNews => _conversations.Exists(conversation => conversation.Unread && IsShown(conversation));
 
-        /// <summary>The last written in first.</summary>
-        public IReadOnlyList<Conversation> Conversations => _conversations;
+        /// <summary>Those the device shows now, the last written in first.</summary>
+        public IReadOnlyList<Conversation> Conversations => _conversations.FindAll(IsShown);
 
         private CrewRecordId Owner => Device.Card != null ? Device.Card.BoundRecordId : default;
 
@@ -56,7 +57,7 @@ namespace SS3D.Systems.Comms
             // Without a card nobody can read what is on it.
             if (!Owner.IsNone)
             {
-                report.Conversations.AddRange(_conversations);
+                report.Conversations.AddRange(Conversations);
                 AddPeople(report.People);
             }
 
@@ -173,14 +174,16 @@ namespace SS3D.Systems.Comms
 
         private Conversation Keep(CrewRecordId with, bool mine, string time, string words, ComputerDevice other)
         {
-            Conversation conversation = Find(with) ?? new Conversation(with, string.Empty, string.Empty);
+            Conversation conversation = Find(with) ?? new Conversation(with, string.Empty, string.Empty) { Of = Owner };
             _conversations.Remove(conversation);
             _conversations.Insert(0, conversation);
             conversation.Add(mine, time, words, other.Card.OwnerName ?? string.Empty, other.Card.RoleName ?? string.Empty);
             return conversation;
         }
 
-        private Conversation Find(CrewRecordId with) => _conversations.Find(conversation => conversation.With == with);
+        private bool IsShown(Conversation conversation) => Device.Kind != ComputerKinds.Computer || conversation.Of == Owner;
+
+        private Conversation Find(CrewRecordId with) => _conversations.Find(conversation => conversation.With == with && IsShown(conversation));
 
         /// <summary>
         /// A device with this person's card, one with a signal; null when there is none. An unlisted one is found only by

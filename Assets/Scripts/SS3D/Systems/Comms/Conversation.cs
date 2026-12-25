@@ -27,6 +27,9 @@ namespace SS3D.Systems.Comms
 
         public bool Unread { get; set; }
 
+        /// <summary>Server: whose card was in the device when it began.</summary>
+        public CrewRecordId Of { get; set; }
+
         /// <summary>The oldest first.</summary>
         public IReadOnlyList<(bool Mine, string Time, string Words)> Lines => _lines;
 

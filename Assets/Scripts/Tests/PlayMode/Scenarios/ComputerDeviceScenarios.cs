@@ -203,7 +203,7 @@ namespace SS3D.Tests
             return MessagingReport.Read(reader).People.Select(person => person.Id).ToArray();
         }
 
-        private static CrewRecord GiveCard(ComputerDevice device, string name, string job)
+        internal static CrewRecord GiveCard(ComputerDevice device, string name, string job)
         {
             IdAccessSubSystem access = SubSystems.Get<IdAccessSubSystem>();
             CrewRecord record = access.CreateCrewRecord(name, job, IdAccessSubSystem.DepartmentForRole(job), AccessMask.None);

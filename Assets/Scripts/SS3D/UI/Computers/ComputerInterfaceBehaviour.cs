@@ -6,7 +6,6 @@ using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Systems.ActionMessages;
 using SS3D.Systems.Computers;
-using SS3D.Systems.Entities;
 using SS3D.Systems.Furniture;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.UI.MachineInterface;
@@ -82,20 +81,8 @@ namespace SS3D.UI.Computers
         }
 
         /// <summary>Server: whether the client's own body can act and may use the device.</summary>
-        protected bool IsOn(NetworkConnection conn, out Hand hand)
-        {
-            hand = null;
-            if (!SubSystems.TryGet(out EntitySubSystem entities)
-                || !entities.TryGetOwnedEntity(conn, out Entity body)
-                || !body.TryGetComponent(out HumanInventory inventory)
-                || inventory.Hands == null)
-            {
-                return false;
-            }
-
-            hand = inventory.Hands.SelectedHand;
-            return hand != null && hand.CanActNow() && MayUse(inventory, hand);
-        }
+        protected bool IsOn(NetworkConnection conn, out Hand hand) =>
+            MachineInterfaceOperatorResolver.TryResolveHand(conn, out HumanInventory inventory, out hand) && MayUse(inventory, hand);
 
         protected bool Accepts(NetworkConnection sender) =>
             sender != null && sender.IsValid && _requests.TryTake(sender.ClientId, Time.unscaledTimeAsDouble);

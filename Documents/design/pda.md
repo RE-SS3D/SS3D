@@ -143,7 +143,8 @@ Comms (`comms.md`) deliberately scopes to proximity-based local speech and chann
 - **A message goes to a person's PDA.** You pick a name from the crew, and it arrives at the device holding that person's card.
 - **The nuclear operatives aren't on that list**, nor on the crew manifest: a card in a Syndicate PDA is left out, as in /tg/ (`messenger.invisible`). An operative can write to the crew, which gives them away to that person, who can then answer.
 - **Both ends need a card and a signal.** With no card in it, a PDA can't send and nobody can reach it. The sender is told when a message couldn't be delivered.
-- **Conversations stay on the device**, on both sides. Whoever holds it can read and answer them.
+- **Conversations stay on the device**, on both sides. Whoever holds a PDA can read and answer them, with any card in it.
+- **A station computer shows a card only that card's own conversations**, as anyone can walk up to it. They stay on it, and are there when that card is back. In /tg/ the messenger runs only on PDAs, so a shared machine never holds anyone's messages.
 - **It is written on the device's screen**, not in the compose box, so writing one takes your attention off the room.
 
 ## 5. Crew manifest — the location question, deferred on purpose

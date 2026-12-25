@@ -12,6 +12,7 @@ namespace SS3D.UI.Computers
     {
         private ComputerScreen _screen;
         private byte[] _data = Array.Empty<byte>();
+        private bool _showsNoSignal;
 
         public abstract string Id { get; }
 
@@ -71,19 +72,24 @@ namespace SS3D.UI.Computers
         internal void Attach(ComputerScreen screen, in ComputerSnapshot device)
         {
             _screen = screen;
-            Take(device);
+            Keep(device);
         }
 
-        internal void Update(in ComputerSnapshot device)
+        /// <summary>Something arrived; true when the page has to show it (<see cref="ShowArrived"/>).</summary>
+        internal bool Take(in ComputerSnapshot device)
         {
             bool newData = !_data.AsSpan().SequenceEqual(device.AppData);
-            bool wasOut = HasNoSignal;
-            Take(device);
-            if (wasOut != HasNoSignal)
+            Keep(device);
+            return newData || ShowsDevice || _showsNoSignal != HasNoSignal;
+        }
+
+        internal void ShowArrived()
+        {
+            if (_showsNoSignal != HasNoSignal)
             {
                 Redraw();
             }
-            else if ((newData || ShowsDevice) && !KeepsPage)
+            else if (!KeepsPage)
             {
                 Refresh();
             }
@@ -92,7 +98,8 @@ namespace SS3D.UI.Computers
         internal ComputerPage Page()
         {
             ComputerPage page = new();
-            if (HasNoSignal)
+            _showsNoSignal = HasNoSignal;
+            if (_showsNoSignal)
             {
                 page.Body.Add(ComputerParts.Prompt("No signal"));
             }
@@ -104,7 +111,7 @@ namespace SS3D.UI.Computers
             return page;
         }
 
-        private void Take(in ComputerSnapshot device)
+        private void Keep(in ComputerSnapshot device)
         {
             Device = device;
             _data = device.AppData ?? Array.Empty<byte>();

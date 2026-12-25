@@ -5,9 +5,11 @@ using SS3D.Core;
 using SS3D.Data.Generated;
 using SS3D.Interactions;
 using SS3D.Systems.Area;
+using SS3D.Systems.Comms;
 using SS3D.Systems.Computers;
 using SS3D.Systems.Computers.Apps;
 using SS3D.Systems.Electricity;
+using SS3D.Systems.IdAccess;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
@@ -19,7 +21,7 @@ using UnityEngine.TestTools;
 
 namespace SS3D.Tests
 {
-    // Guards: a station computer opens for whoever stands at it, takes a card and a disk from the hand, copies apps to and from the disk, runs on the room's power and closes when they walk off (pda.md §2–3) · Not cheaper because: reach, the hand's click, area power and the owner RPCs meet only on a placed machine in a running round
+    // Guards: a station computer opens for whoever stands at it, takes a card and a disk from the hand, copies apps to and from the disk, runs on the room's power, closes when they walk off, and shows each card only its own messages (pda.md §2–4) · Not cheaper because: reach, the hand's click, area power and the owner RPCs meet only on a placed machine in a running round
     [Category(TestCategories.Scenarios)]
     public class StationComputerScenarios : ScenarioFixture
     {
@@ -81,6 +83,47 @@ namespace SS3D.Tests
 
             Teleport(Body, Body.transform.position + (Vector3.back * 3f));
             yield return WaitFor(() => !screen.IsScreenOpen, "it closes for someone who walks off");
+        }
+
+        [UnityTest]
+        public IEnumerator Computer_ShowsEachCardOnlyItsOwnMessages()
+        {
+            ChangesRoom = true;
+            ComputerDevice computer = Place("StationComputer").GetComponent<ComputerDevice>();
+            ComputerDevice theirs = SubSystems.Get<ItemSubSystem>().SpawnItem(Items.PDA, Body.transform.position + Vector3.up, Quaternion.identity).GetComponent<ComputerDevice>();
+            BasicPowerConsumer power = computer.GetComponent<BasicPowerConsumer>();
+            yield return WaitFor(() => power.PowerStatus == PowerStatus.Powered && theirs.Slots.Cell != null, "both have power");
+            CrewRecord ana = ComputerDeviceScenarios.GiveCard(computer, "Ana Lima", "Doctor");
+            CrewRecord bo = ComputerDeviceScenarios.GiveCard(theirs, "Bo Reis", "Miner");
+            yield return WaitFor(() => computer.Card != null && theirs.Card != null, "both have a card");
+            Assert.IsTrue(computer.TryGetApp(out MessagingApp shared));
+            Assert.IsTrue(theirs.TryGetApp(out MessagingApp to));
+            Assert.IsTrue(computer.ServerTurnOn() && computer.ServerOpenApp(MessagingApp.AppId));
+            Assert.IsTrue(theirs.ServerTurnOn() && theirs.ServerOpenApp(MessagingApp.AppId));
+            void Write(ComputerDevice on, CrewRecord with, string words) =>
+                on.ServerInput(MessagingApp.AppId, new ComputerInput(MessagingApp.Send, unchecked((int)with.Id.Value), words));
+
+            Write(computer, bo, "bring plasma");
+            Write(theirs, ana, "on my way");
+            Assert.AreEqual(2, shared.Conversations.Single().Lines.Count);
+            Assert.IsTrue(computer.HasNews(MessagingApp.AppId));
+
+            Item anasCard = computer.Slots.ItemIn(DeviceSlotKind.Card);
+            computer.Slots.ServerTakeOut(DeviceSlotKind.Card, null);
+            yield return WaitFor(() => computer.Card == null, "Ana takes her card");
+            CrewRecord cy = ComputerDeviceScenarios.GiveCard(computer, "Cy Dale", "Assistant");
+            yield return WaitFor(() => computer.Card != null, "the next one puts theirs in");
+            Assert.IsEmpty(shared.Conversations, "and sees nothing of Ana's");
+            Assert.IsFalse(computer.HasNews(MessagingApp.AppId));
+            yield return Hold(1.1f);
+            Write(computer, bo, "who is this?");
+            Assert.AreEqual("who is this?", shared.Conversations.Single().Lines.Single().Words, "theirs begins fresh");
+            CollectionAssert.AreEquivalent(new[] { ana.Id, cy.Id }, to.Conversations.Select(conversation => conversation.With));
+
+            computer.Slots.ServerTakeOut(DeviceSlotKind.Card, null);
+            yield return WaitFor(() => computer.Card == null, "they take it");
+            Assert.IsTrue(computer.Slots.Slot(DeviceSlotKind.Card).AddItem(anasCard));
+            Assert.AreEqual(2, shared.Conversations.Single().Lines.Count, "Ana's are there when her card is back");
         }
 
         private static GameObject Place(string name)
