@@ -17,12 +17,10 @@ namespace SS3D.Systems.Hallucinations
     /// happens on their own client, from <see cref="HealthSnapshot.Trip"/>; the server and everyone else know nothing of it.
     /// Bootstrapped by <c>SystemsBootstrap</c>, as the other personal effects are.
     /// </summary>
-    [ProcessScoped("a personal effect built once per process; it lets go of the body when the session ends")]
-    public sealed class HallucinationSubSystem : SubSystem
+    public sealed class HallucinationSubSystem : SubSystem, ISessionScoped
     {
         private const float PollSeconds = 0.5f;
 
-        // Gone with the session or the body: a destroyed one reads as null, and the next body starts the wait afresh.
         private HumanHealthController _body;
         private float _nextPoll;
         private float _nextAt = float.NaN;
@@ -30,8 +28,29 @@ namespace SS3D.Systems.Hallucinations
         protected override void OnAwake()
         {
             base.OnAwake();
+            SessionScope.Register(this);
             AddHandle(UpdateEvent.AddListener(HandleUpdate));
             AddHandle(LocalPlayerObjectChanged.AddListener(HandlePlayerObjectChanged));
+        }
+
+        protected override void OnDestroyed()
+        {
+            SessionScope.Unregister(this);
+            base.OnDestroyed();
+        }
+
+        StateScope ISessionScoped.Scope => StateScope.Session;
+
+        ResetExpect ISessionScoped.Expect => ResetExpect.Empty;
+
+        /// <summary>The session ended, and the body with it: a destroyed one reads as null, so one still here is a leak.</summary>
+        int ISessionScoped.ResetScopedState()
+        {
+            int held = _body != null ? 1 : 0;
+            _body = null;
+            _nextAt = float.NaN;
+            _nextPoll = 0f;
+            return held;
         }
 
         /// <summary>One sound that isn't there, from a random side.</summary>
