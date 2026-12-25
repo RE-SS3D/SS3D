@@ -1,6 +1,7 @@
 ﻿using System.Collections.Generic;
 using Coimbra.Services.Events;
 using Coimbra.Services.PlayerLoopEvents;
+using FishNet.Component.Transforming;
 using FishNet.Connection;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
@@ -43,9 +44,6 @@ public class Draggable : NetworkActor, IInteractionTarget, IGameObjectProvider, 
 
     public HandSide DraggerHand => _draggerHand.Value;
 
-    /// <summary>The map whose floor it was last moved onto, which it hangs under on every peer; -1 until it is first moved.</summary>
-    private readonly SyncVar<int> _deck = new(-1);
-
     public NetworkObject DraggerObject => _draggerObject.Value;
 
     /// <summary>Server: it has been let go of, or a shove or a hit has finished sliding it.</summary>
@@ -63,6 +61,14 @@ public class Draggable : NetworkActor, IInteractionTarget, IGameObjectProvider, 
     {
         base.OnStartNetwork();
         SceneRegistry<Draggable>.Register(this);
+    }
+
+    /// <summary>Client: each pose the server sends says what it is relative to, so a piece pushed aboard changes both at once.</summary>
+    public override void OnStartClient()
+    {
+        base.OnStartClient();
+        if (!IsServerInitialized && TryGetComponent(out NetworkTransform mover))
+            mover.SetSynchronizeParent(true);
     }
 
     public override void OnStopNetwork()
@@ -174,7 +180,6 @@ public class Draggable : NetworkActor, IInteractionTarget, IGameObjectProvider, 
     {
         base.OnAwake();
         _draggerObject.OnChange += OnDraggerObjectChanged;
-        _deck.OnChange += OnDeckChanged;
     }
 
     /// <summary>Server: it slides from a shove, while nobody drags it.</summary>
@@ -211,7 +216,8 @@ public class Draggable : NetworkActor, IInteractionTarget, IGameObjectProvider, 
 
     /// <summary>
     /// Server, whenever it is moved: loose furniture hangs under the shuttle whose floor it stands on, so it flies along, and
-    /// comes off it again. The tile it is registered on is another matter (<see cref="TileRelocation"/>).
+    /// comes off it again. Clients learn it from its poses (<see cref="OnStartClient"/>). The tile it is registered on is another matter
+    /// (<see cref="TileRelocation"/>).
     /// </summary>
     public void ServerFollowDeck()
     {
@@ -220,13 +226,6 @@ public class Draggable : NetworkActor, IInteractionTarget, IGameObjectProvider, 
 
         int deck = tiles.Maps.TryGetUnder(transform.position, out TileMap map) ? map.MapId : TileMapRegistry.StationId;
         TileRelocation.HangUnder(transform, deck);
-        _deck.Value = deck;
-    }
-
-    private void OnDeckChanged(int previous, int next, bool asServer)
-    {
-        if (!asServer && !IsServerInitialized)
-            TileRelocation.HangUnder(transform, next);
     }
 
     public void SetDrag(bool drag, Transform dragger)

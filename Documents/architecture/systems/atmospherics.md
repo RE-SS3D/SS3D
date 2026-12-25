@@ -97,6 +97,8 @@ Destroyed walls automatically produce wind, because wind is the air speed the ed
 
 ## Pitfalls
 
+- **One simulation holds every map** ([shuttles](shuttles.md)). A chunk's key repeats across maps, so tell chunks apart by index or by `TileCoord`. Edges join cells of one map; a dock is an `AtmosSeamFlow`, which evens out its two cells and has no flow, so felt wind there is about half.
+- **Reading the atlas or wind at a world position is wrong aboard.** Take a `MapPoint`: read at its `Position` (or chart place), and turn a direction back with `ToWorld`. The server's sent wind for a shuttle's deck is kept beside the atlas, which only the station's wind is in.
 - **A plain scrubber leaves plasma in the room, on purpose:** `ScrubberController._filterCo2` is the only filter on by default, as in /tg/ ([atmospherics.md](../../design/atmospherics.md) §4). Toxins is switched on by hand or by the air alarm's Contaminated mode.
 - **Pipe removals rebuild at most once per 5 ticks during a burst:** a blast's demolition clears pipes over seconds, and each rebuild re-floods every network it touches (~15 ms on Firststation's distro loop), so `AtmosPipeObserver.FlushPendingRebuilds` batches the cleared coords into one `GasPipeNetworkRegistry.RebuildAround` and waits `RemovalRebuildIntervalTicks` after the last one. A lone cut still rebuilds on the next tick and the Map Editor's `FlushTopology` forces it; anything else that needs fresh topology at once must force it too.
 - **A cut link is any value below 0, not -1:** `AtmosNeighbours` uses -2 for a link the cell's own edge cuts (a closed door). Test `< 0`.

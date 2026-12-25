@@ -103,6 +103,7 @@ of its own ragdoll included, shows the body at one render tick a fixed delay beh
 
 ## Pitfalls
 
+- **A body aboard a [shuttle](shuttles.md) is sent relative to it.** Anything new in the input, state, reconcile or timeline samples that is a position, direction or velocity must go through `BodyGridFrame`, and state kept in world terms must move in `GridRider`'s carry, or it drifts at the shuttle's speed.
 - **The owner lives a quarter second ahead of the world it sees, even with no lag:** it predicts its body ahead of the
   server by its queued inputs (up to `ServerInputQueueCap` ticks at 30 Hz) plus the round trip, but doors and the atmos
   atlas reach it where the server was. Anything the step collides with or is pushed by that changes in that window

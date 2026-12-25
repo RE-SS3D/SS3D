@@ -37,16 +37,16 @@ todos:
     status: completed
   - id: grid-visuals
     content: "blind, checked on the rig — vision, floor paint, scorch, gas, liquids and wall fades work on a turned, moving grid"
-    status: pending
+    status: completed
   - id: grid-picking-and-combat
     content: "blind — click picking, reach, bullets, thrown items and explosions between grids and from one to the other"
     status: completed
   - id: grid-tests
     content: "rig — one PlayMode scenario (fly, dock, breach, undock) and one MPPM pair (remote rider and bystander)"
-    status: pending
+    status: completed
   - id: system-docs
     content: "blind — new systems/shuttles map, INDEX, tile, entities, atmos and vision maps' Pitfalls"
-    status: pending
+    status: completed
 isProject: false
 ---
 
@@ -96,12 +96,12 @@ None open. Settled 2026-12-24: evacuation waits for this; shuttles turn freely; 
 | 7 | Loose items are children of the grid's root and move with it once a frame; those lying still are put back to sleep after each move | SS3D | The prototype: no drift in 60 s, so no physics scene per grid |
 | 8 | The parts of a grid are visible as a whole, judged by how far the body is from its hull (shown at 72 m, kept to 96 m) and sent nearest first over at most 2 s. The root itself is there for every client | adaptation | Per-object checks would spawn a passing shuttle in strips. Every client has every item, and one aboard is placed relative to the root; a root costs 480 B/s in flight |
 | 9 | While docked, the hatch is a link between two maps for walking, air, reach and sight; nothing else crosses | SS3D | `shuttles.md` §2 "a physical connection between two Areas" |
-| 10 | Shaders read a small list of grids (world to local, and where its data lies) and take the one the pixel belongs to | low-confidence | Settled in `grid-visuals`; a turned grid can't use the world-aligned textures |
+| 10 | Every map has its own place on one shared chart (`TileChart`), and the textures of vision, scorch, gas and liquids are laid out by it. A shader turns a pixel into the chart by the frame of the map it belongs to; large surfaces are one quad per map (`MapQuads`). Sight runs along the squares of the map the viewer stands on | SS3D | Built so in `grid-visuals`; a turned grid can't use world-aligned textures |
 | 11 | A shuttle's acceleration doesn't throw riders in this pass | adaptation | `shuttles.md` §5's inertial dampeners |
 | 12 | Every peer, the server too, draws a grid between held poses on its own clock. What is sent about anything aboard names the grid and is relative to it | adaptation | The prototype |
 | 13 | A body that steps off keeps the grid's frame until it is 4 m from the deck, then changes to the world's | adaptation | Changing moves the owner's view of the body by the grid's speed times the latency, so it happens away from the hull |
 | 14 | The owner decides floating itself while on or beside a grid; elsewhere it stays the server's call | adaptation | Waiting a round trip walked the body straight on past a turning deck's edge, then corrected it by 0.6 m |
-| 15 | One atmos simulation holds the chunks of every map, not one per grid | adaptation | Cells are found by map id and chunk, so grids share the tick, the ledger and the patches with no code of their own. Gas on a client is drawn for the station only until `grid-visuals`; wind aboard is kept apart from the atlas |
+| 15 | One atmos simulation holds the chunks of every map, not one per grid | adaptation | Cells are found by map id and chunk, so grids share the tick, the ledger and the patches with no code of their own. Wind aboard is kept apart from the atlas |
 | 16 | A room, a circuit and a disposal line never span two maps. Rooms aboard aren't painted or saved with the station; the APCs of a shuttle make them | adaptation | Maps never merge (decision 9 lets nothing but walking, air, reach and sight across) |
 | 17 | A hatch draws in within 3 m and 20° of a dock, over at most 2 s, to an exact whole-tile, quarter-turn fit. Anything built in the way ends it | taste | `shuttles.md` §3; the numbers are first guesses |
 | 18 | Across a docked hatch the two cells even out their gas; there is no flow over the edge, so felt wind on those two tiles is about half | adaptation | The solver's edges join cells of one map. Walls and doors still close the seam |
@@ -141,6 +141,7 @@ How to read them:
 - **A walk may be corrected by one tick of walking (0.13 m)**, on a deck in flight as at rest: one late input costs that. It came and went between runs, on the platform at rest too.
 - **A snap is a frame that leaves the body's path and comes back to it.** A change of speed isn't one. It is judged up to a second after the change of grid.
 - **Stepping off still costs a correction of about 3 m** (grid speed times latency). It is eased over half a second, out in space.
+- **The frame a body changes grids in can lose up to a tick of the grid's way** (0.3 m along it, once, at 14 frames a second): the grid carries a body once a frame, the body steps once a tick.
 - **A body coasting at 15 m/s jumps 0.5 m for each late input**, on a grid or not. The client's low frame rate brings it out here.
 - Four of the five items sleep in flight. The fifth, the toolbox, is authored kinematic.
 
@@ -158,20 +159,34 @@ All of it is one branch and one PR, a commit per todo (owner, 2026-12-24: as few
 
 How code finds its map after `map-aware-callers`: a placed object asks `TileMaps.MapOf(placed)`, a loose thing `TileUnder(world)`, a built part without a placed object `TileOf(part)`. The Growth check counts the reads of the station's map per file (`station-map`), so they only fall. What still reads the station's map, on purpose:
 
-- For good: the map editor, map files, perf and test automation.
-- Until its todo: floor decals, vision, blast flames, gas, and the look of a wall where two docked hulls meet (`grid-visuals`).
+- For good: the map editor and its overlays, map files, map validation, rounds, supply arrivals, the bounds rescue, console commands, perf and test automation.
+- Until shuttles can be authored: painted floors and floor decals.
 - Out of this plan: NPC navigation. NPCs stay on the station.
 
 Limits accepted in `grid-picking-and-combat`:
 
 - A shot at a shuttle flying past is judged where the server has it, so it misses by the latency times its speed.
 - An item being put down on a moving deck takes its route in world coordinates and lags behind the deck until it lies there.
-- Furniture pushed off a shuttle into open space stays on the shuttle's map.
+- Loose furniture hangs under the hull whose floor it stands on, so it flies along, but keeps the tile it was built on until it is bolted down again, and goes when that tile does, as loose furniture on the station does. What is still registered on a shuttle goes when that shuttle is removed, wherever it stands.
 - Cargo crates arrive on the station only.
+
+Limits accepted in `grid-visuals`:
+
+- Where two docked hulls meet, each draws its own walls; they don't join up.
+- Seen from the station, the fading edges of sight are slightly ragged on a turned hull. Mesons and T-rays show only the map you stand on.
+- When the chart is laid out anew, blood spray from an earlier burst aboard can end up in the wrong place. A burst sprays only its own map.
 
 ## Phase 3: rig
 
 **`grid-tests`**, plus screenshots of a turned grid for `grid-visuals`. *MPPM guards: a remote rider and a bystander see the same shuttle in the same place. Not cheaper because: client interpolation and prediction only run apart from the server in separate processes.*
+
+Result (2026-12-25, `mppm:shuttle-grid`, near and with lag, plus `scenarios:Shuttles`): all pass.
+
+- The bystander has the platform within 0.01 m of the rider's, turned alike.
+- A locker pushed aboard slides on without a jump or a turn and ends where the server has it. Its parent travels with each pose, since goals still queued in station coordinates were otherwise read as deck coordinates.
+- Leaving a flying platform can cost up to a tick of its travel in one frame (0.33 m at full speed); the test allows that.
+- The platform-step limits are about frame timing: on a machine busy with something else the lag phases can miss them.
+- `scenarios:ShuttleShots` records a square, a turned and a flying hull; square and turned look the same.
 
 ## Done when
 

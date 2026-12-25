@@ -114,6 +114,7 @@ Power circuit simulation, APC channel gating, SMES storage, and tile-linked elec
 
 ## Pitfalls
 
+- **A circuit never leaves its map.** Neighbours are looked up on the placed object's own map (`TileMaps.MapOf`), so a docked [shuttle](shuttles.md) gets no shore power.
 - **Power-cell light meshes are refreshed by charge writes:** APC, circuit and charger updates can call `PowerCellItem.Publish` every 0.2 s even while the displayed charge band is unchanged. Use `Mesh.GetBlendShapeIndex` instead of scanning names, cache the last applied index per renderer and mesh, and return before writing weights when it has not changed.
 
 - **Every device on a cable run lists every other as a neighbour:** `ElectricNeighbourLookup.GetNeighbours` floods a run, so its neighbour lists are cliques. `ElectricGraph` only needs the joined groups, so it keeps a union-find, not edges, and never calls it for an electric device. Clearing a device from the map must not flood either: `ElectricAdjacencyConnector` implements `IAdjacencyClearNeighbours` with its near neighbours only ([tile](tile.md) pitfalls).

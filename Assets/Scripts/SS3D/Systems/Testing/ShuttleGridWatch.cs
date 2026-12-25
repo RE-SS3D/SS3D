@@ -51,6 +51,11 @@ namespace SS3D.Systems.Testing
             {
                 _cargo[item.transform] = grid.Shown.PointToLocal(item.transform.position);
             }
+
+            foreach (Draggable furniture in grid.GetComponentsInChildren<Draggable>())
+            {
+                _cargo[furniture.transform] = grid.Shown.PointToLocal(furniture.transform.position);
+            }
         }
 
         public float RiderDrift { get; private set; }

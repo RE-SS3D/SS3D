@@ -67,6 +67,7 @@ Per-consumer power gating and **area-scoped APC cell drain** via [electricity](e
 
 ## Pitfalls
 
+- **Rooms aboard a shuttle are of their own map** and come from its APCs. They are neither painted nor saved, and never span a dock ([shuttles](shuttles.md)). Key by `TileCoord`: the same coordinates are a station room too.
 - **Floor stripes/decals drew the whole station:** `AreaFloorStripeView` / `FloorDecalView` used to spawn quads for every chunk. They now cull via `TileAoiVisibility` (Map Editor still shows all). Hit 2026-07-28 (Metastation).
 - **APC area only fills front/right at game start, left empty until remove/re-add:** `ApcController.OnStartServer` → `RegisterApc` → flood runs during `TileMap.Load` while later chunks are still unplaced. Missing plenums look unwalkable, so BFS never claims that side; live mutation rebuild is deferred. Fix: `PersistenceSubSystem` / legacy `TileSubSystem.Load` wrap load in `BeginDeferredAreaFlood` / `EndDeferredAreaFlood` (refloods after the full map exists, preserving AreaRecord metadata). Do not flood from `RegisterApc` while deferred. Tests: `DeferredFlood_*`, `FloodWithoutDefer_OnIncompleteMap_MissesUnplacedWestTiles`.
 - **Live structural clear must not reflood inside `OnTileCleared`:** `TileMap` notifies before occupant removal. `AreaSubSystem` sets `_pendingLiveBoundaryRecompute` and flushes on next `UpdateEvent` ([structural-destruction](structural-destruction.md)).

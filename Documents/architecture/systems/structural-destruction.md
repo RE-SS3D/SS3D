@@ -83,6 +83,7 @@ Blast floors and the hull beneath them now take independent accumulated damage: 
 
 ## Pitfalls
 
+- **A blast stays on the map it went off on** and passes on through a docked hatch only; a hull flying past takes nothing, and a shaped charge keeps to its own map ([shuttles](shuttles.md)). The epicentre and scorch marks name their map on the wire.
 - **Opening holes during BFS erases the blast's own path:** defer floor/plenum damage until traversal finishes. X4 must finish both radial and cone passes before applying their combined floor force.
 
 - **Orbiting camera position is not blast distance:** camera zoom can put it 15 m from a nearby explosion and suppress feedback. Use the audio listener, which follows the controlled body, before falling back to a camera.

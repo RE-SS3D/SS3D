@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using FishNet;
 using SS3D.Systems.Shuttles;
 using UnityEngine;
@@ -16,6 +17,7 @@ namespace SS3D.Systems.Testing
 
         private ShuttleGrid _grid;
         private float _angle;
+        private readonly Dictionary<uint, GridFrame> _flown = new();
 
         public Vector3 Centre { get; private set; }
 
@@ -25,6 +27,20 @@ namespace SS3D.Systems.Testing
         public float Speed { get; private set; }
 
         public static Vector3 StartFor(Vector3 centre) => centre + (Vector3.right * Radius);
+
+        /// <summary>Where the server had the grid at <paramref name="tick"/>, between two ticks too; false if it wasn't flying yet.</summary>
+        public bool TryGetFlown(double tick, out GridFrame frame)
+        {
+            uint before = (uint)tick;
+            frame = default;
+            if (!_flown.TryGetValue(before, out GridFrame from) || !_flown.TryGetValue(before + 1, out GridFrame to))
+            {
+                return false;
+            }
+
+            frame = GridFrame.Between(from, to, (float)(tick - before), (float)InstanceFinder.TimeManager.TickDelta);
+            return true;
+        }
 
         public void Fly(ShuttleGrid grid, Vector3 centre)
         {
@@ -42,7 +58,9 @@ namespace SS3D.Systems.Testing
             float seconds = (float)InstanceFinder.TimeManager.TickDelta;
             Speed = Mathf.MoveTowards(Speed, TargetSpeed, Acceleration * seconds);
             _angle += Speed * seconds / Radius;
-            _grid.ServerSetFrame(At(_angle), -_angle * Mathf.Rad2Deg);
+            GridFrame frame = new(At(_angle), -_angle * Mathf.Rad2Deg);
+            _flown[InstanceFinder.TimeManager.Tick] = frame;
+            _grid.ServerSetFrame(frame.Position, frame.Yaw);
         }
 
         private void OnDestroy()

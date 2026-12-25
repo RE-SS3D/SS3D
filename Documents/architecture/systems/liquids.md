@@ -111,6 +111,7 @@ Each floor tile near liquid has its own mesh of 11 × 11 cells (`FloorLiquidCell
 
 ## Pitfalls
 
+- **Floor liquid, prints and splats are kept in their map's coordinates** and drawn with its place (`MapQuads`, `_LiquidDeck`), so nothing is rewritten when a [shuttle](shuttles.md) moves. A client gives a world position to neither: use the map's frame.
 - **Foam on every shallow floor:** deep liquid's foam is where the scene lies close under the surface, and a shallow pool's own floor does. Foam also needs the scene closer than the floor seen along the view (`floorBelow`), so only what stands up through it foams.
 - **A level that starts at the edge saws it:** the shader cuts the edge where depth crosses `_EdgeDepth` within a cell. Under a centimetres-deep bank that crossing hugs the cell corners and the outline turns to teeth, and where the wobble cuts further in, the bank floats with nothing under it. So `LevelFrom` is past the furthest-in cut. In a room's corner a tile's mound alone sums under that, so without `HeldIn`'s mirrors a flooded room would sink to the floor in every corner.
 - **A deep flood took minutes to come to rest:** at 30 L a tile, differences of a few millilitres kept every tile awake, and the surge repeated each step up to eight times over them. Tiles within `FloorLiquidStepJob.LevelShare` (0.1 %) of each other count as level (2026-12-16, `FloorLiquidSettleTests`). A larger share rests sooner and leaves more of a slope across a big room.

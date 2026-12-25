@@ -27,12 +27,9 @@ namespace SS3D.Tests
     // on a live host
     [Category(TestCategories.Scenarios)]
     [Category(TestCategories.Shuttles)]
-    public class ShuttleScenarios : ScenarioFixture
+    public class ShuttleScenarios : ShuttleFixture
     {
         private const string Wrench = "772da386eb7b01745913050fee544c32";
-
-        /// <summary>The hull's walls stand this far from its middle; the room within is three tiles square.</summary>
-        private const int Wall = 2;
 
         /// <summary>Open space, far from the room.</summary>
         private static readonly Vector3 Away = new(40f, 0f, 40f);
@@ -43,27 +40,11 @@ namespace SS3D.Tests
         /// <summary>The middle of the hull's south wall, on its own map.</summary>
         private static readonly Vector3 HatchTile = new(0f, 0f, -Wall);
 
-        private ShuttleGrid _grid;
-        private TileMap _hull;
-
-        private static TileSubSystem Tiles => SubSystems.Get<TileSubSystem>();
-
         private static AtmosSimulation Air => SubSystems.Get<AtmosSubSystem>().Simulation;
 
-        private TileEdge Hatch => new(TileCoord.At(HatchTile, _hull.MapId), Direction.South);
+        private TileEdge Hatch => new(TileCoord.At(HatchTile, Hull.MapId), Direction.South);
 
         private static TileEdge Dock => new(TileCoord.At(DockTile, TileMapRegistry.StationId), Direction.West);
-
-        [UnityTearDown]
-        public IEnumerator RemoveShuttle()
-        {
-            if (_grid != null && _grid.IsSpawned)
-            {
-                _grid.ServerDespawn();
-            }
-
-            yield return null;
-        }
 
         [UnityTest]
         public IEnumerator Docked_PeopleFurnitureAndGasPassTheHatch_AndUndockingOpensBothSidesToSpace()
@@ -76,15 +57,15 @@ namespace SS3D.Tests
             SubSystems.Get<AtmosSubSystem>().DebugAddGas(Aboard(0, 1), AtmosConstants.Plasma, 60f);
             yield return Hold(0.5f);
 
-            Assert.AreEqual(DockRefusal.None, _grid.ServerDock(Hatch, Dock));
-            yield return WaitFor(() => _grid.ServerDockPhase == DockPhase.Docked, "the shuttle docks", 12f);
-            Assert.That(Vector3.Distance(_grid.Shown.PointToWorld(HatchTile), DockTile + Vector3.left), Is.LessThan(0.01f), "Hatch against dock");
+            Assert.AreEqual(DockRefusal.None, Grid.ServerDock(Hatch, Dock));
+            yield return WaitFor(() => Grid.ServerDockPhase == DockPhase.Docked, "the shuttle docks", 12f);
+            Assert.That(Vector3.Distance(Grid.Shown.PointToWorld(HatchTile), DockTile + Vector3.left), Is.LessThan(0.01f), "Hatch against dock");
             Assert.AreEqual(0f, Air.GetMoles(Station(-2, -1), AtmosConstants.Plasma), 0.001f, "Nothing passes the shut hatch");
 
             Tiles.CurrentMap.PlaceTileObject((TileObjectSo)Tiles.GetAsset("Locker"), new Vector3(0f, 0f, -1f), Direction.North, true, false,
                 false, out GameObject locker);
             Tiles.CurrentMap.ClearTileObject(DockTile, TileLayer.Turf, Direction.North);
-            _hull.ClearTileObject(HatchTile, TileLayer.Turf, Direction.North);
+            Hull.ClearTileObject(HatchTile, TileLayer.Turf, Direction.North);
             yield return WaitFor(() => Air.GetMoles(Station(0, 0), AtmosConstants.Plasma) > 0.1f, "the shuttle's plasma reaches the room", 10f);
 
             Teleport(Body, new Vector3(-1f, Body.transform.position.y, -1f));
@@ -95,24 +76,24 @@ namespace SS3D.Tests
             Draggable draggable = locker.GetComponent<Draggable>();
             yield return WaitFor(() => draggable.Dragged, "the drag starts");
 
-            yield return Walk(_grid.Shown.PointToWorld(new Vector3(0f, 0f, 1f)));
-            Assert.AreSame(_grid, Body.GetComponent<GridRider>().Grid, "Through the hatch, the body is aboard");
+            yield return Walk(Grid.Shown.PointToWorld(new Vector3(0f, 0f, 1f)));
+            Assert.AreSame(Grid, Body.GetComponent<GridRider>().Grid, "Through the hatch, the body is aboard");
             Assert.That(PressureAt(Station(0, 0)), Is.GreaterThan(80f), "The joined hatch holds the air");
             Body.GetComponent<HumanoidLivingController>().CmdReleaseDrag();
             yield return WaitFor(() => !draggable.Dragged, "the dragger lets go");
 
-            Vector3 lockerAt = _grid.Shown.PointToLocal(locker.transform.position);
-            Vector3 bodyAt = _grid.Shown.PointToLocal(Body.transform.position);
-            _grid.ServerUndock();
+            Vector3 lockerAt = Grid.Shown.PointToLocal(locker.transform.position);
+            Vector3 bodyAt = Grid.Shown.PointToLocal(Body.transform.position);
+            Grid.ServerUndock();
             yield return Fly(new Vector3(-2f, 0f, 0.5f), 15f, 3f);
-            Assert.That(Vector3.Distance(lockerAt, _grid.Shown.PointToLocal(locker.transform.position)), Is.LessThan(0.02f), "The locker flies along");
-            Assert.That(Vector3.Distance(bodyAt, _grid.Shown.PointToLocal(Body.transform.position)), Is.LessThan(0.3f), "and so does the body");
+            Assert.That(Vector3.Distance(lockerAt, Grid.Shown.PointToLocal(locker.transform.position)), Is.LessThan(0.02f), "The locker flies along");
+            Assert.That(Vector3.Distance(bodyAt, Grid.Shown.PointToLocal(Body.transform.position)), Is.LessThan(0.3f), "and so does the body");
 
             // Furniture keeps the tile it was built on until it is bolted down again.
             PlacedTileObject placed = locker.GetComponent<PlacedTileObject>();
-            Assert.AreSame(_hull, TileMaps.MapUnder(placed), "Loose, it stands on the shuttle's floor");
-            Assert.IsTrue(TileRelocation.TryRegisterAtWorkCell(_hull, placed, false, locker.transform.position), "It can be secured there");
-            Assert.AreEqual(_hull.MapId, placed.MapId, "and then belongs to the shuttle");
+            Assert.AreSame(Hull, TileMaps.MapUnder(placed), "Loose, it stands on the shuttle's floor");
+            Assert.IsTrue(TileRelocation.TryRegisterAtWorkCell(Hull, placed, false, locker.transform.position), "It can be secured there");
+            Assert.AreEqual(Hull.MapId, placed.MapId, "and then belongs to the shuttle");
             yield return WaitFor(() => PressureAt(Station(0, 0)) < 60f && PressureAt(Aboard(0, 0)) < 60f,
                 "with the hatch cut, the room and the shuttle both vent", 15f);
         }
@@ -124,18 +105,18 @@ namespace SS3D.Tests
             EntityInvincibility.SetServerBody(Body.NetworkObject, true);
             BuildShuttle(Away, 30f);
             yield return Hold(0.5f);
-            Teleport(Body, _grid.Shown.PointToWorld(new Vector3(-1f, Body.transform.position.y, 0f)));
-            Item wrench = SubSystems.Get<ItemSubSystem>().SpawnItem(Wrench, _grid.Shown.PointToWorld(new Vector3(1f, 1f, 1f)), Quaternion.identity);
-            yield return WaitFor(() => Body.GetComponent<GridRider>().Grid == _grid, "the body is aboard");
+            Teleport(Body, Grid.Shown.PointToWorld(new Vector3(-1f, Body.transform.position.y, 0f)));
+            Item wrench = SubSystems.Get<ItemSubSystem>().SpawnItem(Wrench, Grid.Shown.PointToWorld(new Vector3(1f, 1f, 1f)), Quaternion.identity);
+            yield return WaitFor(() => Body.GetComponent<GridRider>().Grid == Grid, "the body is aboard");
 
             // It falls while the deck is already moving off and turning under it.
             yield return Fly(new Vector3(2f, 0f, 1f), 30f, 1.5f);
-            Vector3 wrenchAt = _grid.Shown.PointToLocal(wrench.transform.position);
-            Vector3 bodyAt = _grid.Shown.PointToLocal(Body.transform.position);
+            Vector3 wrenchAt = Grid.Shown.PointToLocal(wrench.transform.position);
+            Vector3 bodyAt = Grid.Shown.PointToLocal(Body.transform.position);
             Assert.That(new Vector2(wrenchAt.x - 1f, wrenchAt.z - 1f).magnitude, Is.LessThan(0.6f), "The wrench lands on the deck below it");
             yield return Fly(new Vector3(6f, 0f, -3f), 120f, 4f);
-            Assert.That(Vector3.Distance(wrenchAt, _grid.Shown.PointToLocal(wrench.transform.position)), Is.LessThan(0.05f), "It lies still on the deck");
-            Assert.That(Vector3.Distance(bodyAt, _grid.Shown.PointToLocal(Body.transform.position)), Is.LessThan(0.3f), "The body stands still on the deck");
+            Assert.That(Vector3.Distance(wrenchAt, Grid.Shown.PointToLocal(wrench.transform.position)), Is.LessThan(0.05f), "It lies still on the deck");
+            Assert.That(Vector3.Distance(bodyAt, Grid.Shown.PointToLocal(Body.transform.position)), Is.LessThan(0.3f), "The body stands still on the deck");
 
             float station = PressureAt(Station(0, 0));
             float aboard = PressureAt(Aboard(0, 0));
@@ -147,7 +128,7 @@ namespace SS3D.Tests
                 damage.FlushBlastDemolition();
             }
 
-            Assert.IsFalse(TileMapRegistry.HasFloor(_hull, Vector3.zero), "The charge opens the hull");
+            Assert.IsFalse(TileMapRegistry.HasFloor(Hull, Vector3.zero), "The charge opens the hull");
             Assert.IsTrue(TileMapRegistry.HasFloor(Tiles.CurrentMap, Vector3.zero), "The station's tile of the same coordinates stays");
             yield return WaitFor(() => PressureAt(Aboard(1, 1)) < aboard * 0.5f, "the shuttle vents", 10f);
             Assert.That(PressureAt(Station(0, 0)), Is.EqualTo(station).Within(2f), "The station's air stays");
@@ -155,85 +136,11 @@ namespace SS3D.Tests
 
         private static TileCoord Station(int x, int z) => new(TileMapRegistry.StationId, x, z);
 
-        private TileCoord Aboard(int x, int z) => new(_hull.MapId, x, z);
-
         /// <summary>The hatch before there is a shuttle: only its place on the hull matters for the fit.</summary>
         private static TileEdge Hatch0() => new(TileCoord.At(HatchTile, TileMapRegistry.StationId), Direction.South);
 
         private static float PressureAt(TileCoord tile) =>
             AtmosAreaSampler.TrySampleTile(tile, Air, out AtmosAreaSample sample) ? sample.AveragePressureKpa : 0f;
-
-        /// <summary>A walled room of tiles under a grid's root, from the platform prefab without its own boxes.</summary>
-        private void BuildShuttle(Vector3 position, float yaw)
-        {
-            NetworkObject root = Object.Instantiate(ShuttlePrefab(), position, Quaternion.Euler(0f, yaw, 0f));
-            for (int i = root.transform.childCount - 1; i >= 0; i--)
-            {
-                Object.DestroyImmediate(root.transform.GetChild(i).gameObject);
-            }
-
-            _grid = root.GetComponent<ShuttleGrid>();
-            typeof(ShuttleGrid).GetField("_deck", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(_grid, default(Rect));
-            InstanceFinder.ServerManager.Spawn(root);
-            Assert.IsTrue(Tiles.TryGetMap(_grid.Id, out _hull), "The shuttle has its own map");
-            for (int x = -Wall; x <= Wall; x++)
-            {
-                for (int z = -Wall; z <= Wall; z++)
-                {
-                    Place("Plenum", x, z);
-                }
-            }
-
-            for (int x = -Wall; x <= Wall; x++)
-            {
-                for (int z = -Wall; z <= Wall; z++)
-                {
-                    Place(Mathf.Max(Mathf.Abs(x), Mathf.Abs(z)) == Wall ? "SteelWall" : "TileGrey", x, z);
-                }
-            }
-
-            Physics.SyncTransforms();
-        }
-
-        private void Place(string asset, int x, int z) =>
-            Assert.IsTrue(_hull.PlaceTileObject((TileObjectSo)Tiles.GetAsset(asset), new Vector3(x, 0f, z), Direction.North, true, false, false, out _),
-                $"{asset} places aboard at {x}, {z}");
-
-        private static NetworkObject ShuttlePrefab()
-        {
-            var prefabs = InstanceFinder.NetworkManager.SpawnablePrefabs;
-            for (int i = 0; i < prefabs.GetObjectCount(); i++)
-            {
-                NetworkObject prefab = prefabs.GetObject(true, i);
-                if (prefab != null && prefab.GetComponent<ShuttleGrid>() != null)
-                {
-                    return prefab;
-                }
-            }
-
-            Assert.Fail("A shuttle prefab is spawnable");
-            return null;
-        }
-
-        /// <summary>Flies the grid by <paramref name="move"/> and <paramref name="turn"/> degrees, a pose a tick, and lets it be shown at rest.</summary>
-        private IEnumerator Fly(Vector3 move, float turn, float seconds)
-        {
-            GridFrame from = _grid.Shown;
-            uint start = InstanceFinder.TimeManager.Tick;
-            float share = 0f;
-            void Step()
-            {
-                share = Mathf.Clamp01((float)InstanceFinder.TimeManager.TicksToTime(InstanceFinder.TimeManager.Tick - start) / seconds);
-                float eased = Mathf.SmoothStep(0f, 1f, share);
-                _grid.ServerSetFrame(from.Position + (move * eased), from.Yaw + (turn * eased));
-            }
-
-            InstanceFinder.TimeManager.OnTick += Step;
-            yield return Hold(seconds + 0.5f);
-            InstanceFinder.TimeManager.OnTick -= Step;
-            Assert.AreEqual(1f, share, "The flight is over");
-            Assert.That(Vector3.Distance(_grid.Shown.Position, from.Position + move), Is.LessThan(0.01f), "The grid is where it was flown to");
-        }
 
         /// <summary>Walks the host on its controller, so a wall or a step in the way stops it.</summary>
         private IEnumerator Walk(Vector3 to)

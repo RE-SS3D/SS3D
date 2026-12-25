@@ -29,7 +29,9 @@ namespace SS3D.Systems.Testing
     /// </list>
     /// Phases: <c>parked</c> (a walk on the platform at rest, what the others are held against), <c>stand</c>, <c>walk</c>,
     /// <c>stepoff</c> (a run off the front at rest, the baseline for <c>leave</c>), <c>settle</c> (a minute of flight with items and a ragdoll aboard), <c>leave</c> (a run off the front in flight) and
-    /// <c>board</c> (the platform scoops up a body floating at rest).
+    /// <c>board</c> (the platform scoops up a body floating at rest). <c>haul</c> slides a locker from the station's floor onto
+    /// the shuttle's (<see cref="ShuttleGridHaul"/>), and in <c>bystand</c> the client stands on a floor of the station's in the
+    /// middle of the circle and must see the platform where the server had it at that tick (<see cref="ShuttleGridBystander"/>).
     /// </summary>
     public sealed class ShuttleGridAutomation : IRemoteProofSteps
     {
@@ -46,7 +48,12 @@ namespace SS3D.Systems.Testing
         private const float MaxCorrection = 0.05f;
         private const float TickOfWalking = 0.14f;
         private const float MaxCargoDrift = 0.05f;
-        private const float MaxSnap = 0.1f;
+
+        /// <summary>
+        /// The grid carries a body once a frame and the body steps once a tick, so the frame it changes grids in can lose up to
+        /// a tick of the grid's way. Taking the server's word for it unsmoothed would be metres.
+        /// </summary>
+        private const float MaxCrossingSnap = ShuttleGridCircle.FullSpeed / 30f;
 
         /// <summary>1 cm at 60 frames a second and full speed; as a share of the step, so a slower editor is held to the same.</summary>
         private const float MaxStepShare = 0.06f;
@@ -101,7 +108,7 @@ namespace SS3D.Systems.Testing
             }
         }
 
-        private static string PathOf(string name) =>
+        internal static string PathOf(string name) =>
             Path.Combine(SS3D.Application.MultiplayerPlayModePlayer.ResultDirectory, $"shuttle-grid-{name}.txt");
 
         /// <summary>Two editors draw 14 frames a second here, and that is then what gets measured: neither side draws the scene.</summary>
@@ -186,8 +193,16 @@ namespace SS3D.Systems.Testing
             ShuttleGrid grid = Platform;
             ShuttleGridCircle circle = grid.GetComponent<ShuttleGridCircle>();
             SubSystems.Get<EntitySubSystem>().TryGetOwnedEntity(InstanceFinder.ClientManager.Connection, out Entity host);
-            circle.TargetSpeed = phase is "parked" or "stepoff" ? 0f : ShuttleGridCircle.FullSpeed;
+            circle.TargetSpeed = phase is "parked" or "stepoff" or "haul" ? 0f : ShuttleGridCircle.FullSpeed;
             yield return Wait(() => Mathf.Approximately(circle.Speed, circle.TargetSpeed), timeoutSeconds, "the platform's speed");
+
+            if (phase == "haul")
+            {
+                // Aboard, or the client is too far off to be sent the locker.
+                Put(rider, grid, RiderSpot);
+                yield return ShuttleGridHaul.Run(grid, label, timeoutSeconds);
+                yield break;
+            }
 
             bool leaves = phase is "leave" or "board" or "stepoff";
             EntityInvincibility.SetServer(rider.Owner.ClientId, !leaves);
@@ -211,6 +226,12 @@ namespace SS3D.Systems.Testing
             {
                 // In the platform's way, floating at rest: the client has the teleport well before it comes.
                 BodyMover.ServerTeleport(rider.gameObject, circle.Ahead(4f), Quaternion.identity);
+                yield return new WaitForSeconds(1.5f);
+            }
+            else if (phase == "bystand")
+            {
+                ShuttleGridBystander.LayFloor(circle.Centre);
+                BodyMover.ServerTeleport(rider.gameObject, circle.Centre, Quaternion.identity);
                 yield return new WaitForSeconds(1.5f);
             }
             else
@@ -245,12 +266,13 @@ namespace SS3D.Systems.Testing
                 + (seen.Length > 1 ? $" | {seen[1]}" : string.Empty);
             TestSignal.Emit(null, "ShuttleGridMeasured", report);
             List<string> failed = Judge(phase, label, values, watch, bytesPerSecond, cargo.Count);
-            if (failed.Count > 0)
+            if (phase == "bystand")
             {
-                // Every phase is measured before the run fails: the numbers are the point.
-                Write(PathOf($"{phase}-{label}-failed"), string.Join("; ", failed));
-                TestSignal.Emit(null, "ShuttleGridMissed", $"{phase} {label}: {string.Join("; ", failed)}");
+                ShuttleGridBystander.Judge(circle, label, failed);
+                ShuttleGridBystander.LiftFloor(circle.Centre);
             }
+
+            Miss(phase, label, failed);
 
             if (phase == "board" && Directory.GetFiles(SS3D.Application.MultiplayerPlayModePlayer.ResultDirectory, "shuttle-grid-*-failed.txt") is { Length: > 0 } missed)
             {
@@ -258,7 +280,19 @@ namespace SS3D.Systems.Testing
             }
         }
 
-        private static Dictionary<string, float> Values(string file) => File.ReadLines(file).First().Split(' ').Select(pair => pair.Split('='))
+        /// <summary>Every phase is measured before the run fails: the numbers are the point.</summary>
+        internal static void Miss(string phase, string label, List<string> failed)
+        {
+            if (failed.Count == 0)
+            {
+                return;
+            }
+
+            Write(PathOf($"{phase}-{label}-failed"), string.Join("; ", failed));
+            TestSignal.Emit(null, "ShuttleGridMissed", $"{phase} {label}: {string.Join("; ", failed)}");
+        }
+
+        internal static Dictionary<string, float> Values(string file) => File.ReadLines(file).First().Split(' ').Select(pair => pair.Split('='))
             .ToDictionary(pair => pair[0], pair => float.Parse(pair[1], CultureInfo.InvariantCulture));
 
         private static List<string> Judge(string phase, string label, Dictionary<string, float> client, ShuttleGridWatch server, float bytesPerSecond, int aboard)
@@ -274,6 +308,11 @@ namespace SS3D.Systems.Testing
 
             Expect(bytesPerSecond < MaxBytesPerSecond, "the platform costs more than 1 KB/s");
             Expect(client["gridStepShare"] < MaxStepShare, "the client saw the platform step");
+            if (phase == "bystand")
+            {
+                Expect(client["otherDrift"] < MaxStandDrift, "seen from the station, a standing rider drifted");
+            }
+
             if (phase == "stand")
             {
                 Expect(client["drift"] < MaxStandDrift, "the standing rider drifted on its own screen");
@@ -292,14 +331,15 @@ namespace SS3D.Systems.Testing
             if (phase == "settle")
             {
                 Expect(aboard == CargoIds.Length, "not every item is aboard");
-                Expect(client["cargoDrift"] < MaxCargoDrift && server.CargoDrift < MaxCargoDrift, "an item drifted");
+                Expect(client["cargo"] >= CargoIds.Length + 2, "the client has not everything aboard");
+                Expect(client["cargoDrift"] < MaxCargoDrift && server.CargoDrift < MaxCargoDrift, "an item or a locker drifted");
                 Expect(client["otherDrift"] < MaxCargoDrift && server.HostDrift < MaxCargoDrift, "the ragdoll drifted");
             }
 
             if (phase is "leave" or "board")
             {
                 Expect(client["changes"] >= 1f, "the rider never changed grids");
-                float allowed = Mathf.Max(MaxSnap, Values(RideFile("stepoff", label))["crossingSnap"]);
+                float allowed = Mathf.Max(MaxCrossingSnap, Values(RideFile("stepoff", label))["crossingSnap"]);
                 Expect(client["crossingSnap"] <= allowed, "the rider's own screen snapped");
             }
 

@@ -66,6 +66,9 @@ namespace SS3D.Systems.Shuttles
         /// <summary>Where this peer draws the grid now, and how it moves there: what everything aboard is relative to.</summary>
         public GridFrame Shown { get; private set; }
 
+        /// <summary>The server tick <see cref="Shown"/> is of.</summary>
+        public double ShownTick => _clock?.Tick ?? 0d;
+
         /// <summary>What names this grid on the wire, and its tile map; 0 is no grid.</summary>
         public ushort Id => (ushort)(ObjectId + 1);
 

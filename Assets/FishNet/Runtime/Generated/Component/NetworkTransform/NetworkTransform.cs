@@ -361,6 +361,12 @@ namespace FishNet.Component.Transforming
         [Tooltip("True to synchronize when this transform changes parent.")]
         [SerializeField]
         private bool _synchronizeParent;
+
+        // SS3D patch: every pose then names its parent, so a client changes both at once (loose furniture pushed onto a shuttle).
+        /// <summary>
+        /// Sets if to synchronize the parent, on this peer only.
+        /// </summary>
+        public void SetSynchronizeParent(bool value) => _synchronizeParent = value;
         /// <summary>
         /// How much to compress each transform property.
         /// </summary>

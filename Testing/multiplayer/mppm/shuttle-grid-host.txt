@@ -1,4 +1,4 @@
-# Guards: a client standing, walking, leaving and boarding a grid that flies at 10 m/s and turns at 30°/s keeps its place on the deck, with items and a ragdoll aboard, at no added lag and at a 150 ms round trip (shuttle-grids plan, Phase 1) · Not cheaper because: owner and server show the grid at different ticks, which only a real server and a separate client process over a delayed transport have
+# Guards: a client standing, walking, leaving and boarding a grid that flies at 10 m/s and turns at 30°/s keeps its place on the deck, with items, two hauled lockers and a ragdoll aboard, and a bystander sees the grid where it was at that tick, at no added lag and at a 150 ms round trip (shuttle-grids plan, Phase 1) · Not cheaper because: owner and server show the grid at different ticks, which only a real server and a separate client process over a delayed transport have
 # Main editor (host) side. Player2 runs shuttle-grid-client.txt. Each check_shuttle reports its numbers (ShuttleGridMeasured); the last one fails the run if any target was missed.
 wait_timeout 180
 wait_connected
@@ -10,13 +10,16 @@ wait_round Ongoing
 embark
 assert_embarked
 shuttle_platform
+check_shuttle haul near
 check_shuttle parked near
 check_shuttle stand near
 check_shuttle walk near
 walking_latency 75
 check_shuttle parked lag
+check_shuttle haul lag
 check_shuttle stand lag
 check_shuttle walk lag
+check_shuttle bystand lag
 check_shuttle settle lag
 check_shuttle stepoff lag
 check_shuttle leave lag

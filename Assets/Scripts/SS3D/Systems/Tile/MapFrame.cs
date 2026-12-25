@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using FishNet.Component.Transforming;
 using FishNet.Object;
 using UnityEngine;
 
@@ -62,7 +63,7 @@ namespace SS3D.Systems.Tile
         {
             // FishNet sends only a parent it was told of.
             if (!IsWorld && placed.TryGetComponent(out NetworkObject part) && part.NetworkBehaviours.Count > 0 && Root.TryGetComponent(out IMapRoot root))
-                part.SetParent(root.AsParent);
+                Hang(part, root);
             else
                 Adopt(placed);
 
@@ -71,7 +72,8 @@ namespace SS3D.Systems.Tile
 
         /// <summary>
         /// Hangs a part that stood on another map under this one's root, or under nothing in the world's frame, where it is.
-        /// A client gets here by itself, from the part's own synced tile: FishNet sends a parent only with the spawn.
+        /// A client gets here by itself, from the part's own synced tile: FishNet sends a parent only with the spawn, or with
+        /// each pose of a part that moves (<see cref="Hang"/>).
         /// </summary>
         public void Take(Transform part)
         {
@@ -79,7 +81,7 @@ namespace SS3D.Systems.Tile
             if (IsWorld && sent)
                 networked.UnsetParent();
             else if (!IsWorld && sent && Root.TryGetComponent(out IMapRoot root))
-                networked.SetParent(root.AsParent);
+                Hang(networked, root);
             else
                 part.SetParent(Root);
         }
@@ -91,6 +93,17 @@ namespace SS3D.Systems.Tile
         {
             if (!IsWorld)
                 placed.SetParent(Root);
+        }
+
+        /// <summary>
+        /// Server: from now on the part's poses name what they are relative to. Not before: FishNet warns of every parent that
+        /// isn't networked, and the station's parts hang under those.
+        /// </summary>
+        private static void Hang(NetworkObject part, IMapRoot root)
+        {
+            part.SetParent(root.AsParent);
+            if (part.TryGetComponent(out NetworkTransform mover))
+                mover.SetSynchronizeParent(true);
         }
 
         // The same either way round: a map only turns about the vertical.

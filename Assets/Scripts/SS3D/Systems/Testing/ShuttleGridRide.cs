@@ -39,6 +39,12 @@ namespace SS3D.Systems.Testing
             ShuttleGrid grid = SceneRegistry<ShuttleGrid>.All.First();
             SubSystems.Get<EntitySubSystem>().TryGetOwnedEntity(InstanceFinder.ClientManager.Connection, out Entity own);
             Entity host = SubSystems.Get<EntitySubSystem>().SpawnedPlayers.First(body => body != null && body != own);
+            if (phase == "haul")
+            {
+                yield return ShuttleGridHaul.Watch(grid, label);
+                yield break;
+            }
+
             (Key, bool, float)[] path = phase switch
             {
                 "parked" or "walk" => WalkPath,
@@ -52,6 +58,7 @@ namespace SS3D.Systems.Testing
             List<float> corrections = new();
             Vector3 before = own.transform.position;
             ShuttleGridWatch watch = new(grid, own, host);
+            ShuttleGridBystander bystander = phase == "bystand" ? new ShuttleGridBystander(grid, own, label) : null;
             GridRider rider = GridRider.Of(own.gameObject);
             void Before(uint client, uint server) => before = own.transform.position;
             void After(uint client, uint server)
@@ -64,7 +71,7 @@ namespace SS3D.Systems.Testing
             InstanceFinder.PredictionManager.OnPostReconcile += After;
             try
             {
-                yield return Press(path, own.GetComponent<HumanoidController>(), grid, follow.transform, watch);
+                yield return Press(path, own.GetComponent<HumanoidController>(), grid, follow.transform, watch, bystander);
             }
             finally
             {
@@ -77,11 +84,12 @@ namespace SS3D.Systems.Testing
                 $" reconciles={corrections.Count} visible={corrections.Count(c => c >= VisibleCorrection)} worst={corrections.DefaultIfEmpty(0f).Max():F4}");
             Debug.Log($"[shuttle-grid] {phase} {label}: {result}");
             ShuttleGridAutomation.WriteTrace(phase, label, "client", watch);
+            bystander?.Write();
             ShuttleGridAutomation.Write(ShuttleGridAutomation.RideFile(phase, label), result + "\n"
                 + FormattableString.Invariant($"rider ended at {grid.Shown.PointToLocal(own.transform.position)} on the deck, grid {rider.GridId}, strayed {watch.Strayed}"));
         }
 
-        private static IEnumerator Press((Key Key, bool Run, float Seconds)[] path, HumanoidController controller, ShuttleGrid grid, Transform camera, ShuttleGridWatch watch)
+        private static IEnumerator Press((Key Key, bool Run, float Seconds)[] path, HumanoidController controller, ShuttleGrid grid, Transform camera, ShuttleGridWatch watch, ShuttleGridBystander bystander)
         {
             InputSettings.BackgroundBehavior background = InputSystem.settings.backgroundBehavior;
             InputSettings.EditorInputBehaviorInPlayMode editor = InputSystem.settings.editorInputBehaviorInPlayMode;
@@ -104,6 +112,7 @@ namespace SS3D.Systems.Testing
                     while (Time.time < until)
                     {
                         yield return Frame(grid, camera, watch);
+                        bystander?.Frame();
                     }
                 }
 
