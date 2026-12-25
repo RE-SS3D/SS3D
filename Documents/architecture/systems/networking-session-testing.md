@@ -97,6 +97,7 @@ Run the smoke set after building (or one scenario with `run_smoketest.sh`):
 ```bash
 ./Testing/multiplayer/run_smoke_set.sh
 ./Testing/multiplayer/run_smoketest.sh observer-sync 2
+./Testing/multiplayer/run_smoketest.sh bottle-break 2   # on demand: a bottle bought at a vendor, broken, seen by a rejoined client
 ./Testing/multiplayer/tools/triage_run.sh latest
 ```
 
