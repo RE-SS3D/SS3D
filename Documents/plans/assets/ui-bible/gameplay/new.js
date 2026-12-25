@@ -1247,13 +1247,12 @@
         // items: a sprite, [sprite, 'holds' or 'open'] for one that holds things, or null. at: the panel's left and
         // bottom, and the slot's centre and top (2 px into its line), all px in the frame, up from its bottom. compact: no
         // header (the setting, on by default); hover: the cell pointed at.
-        const panel = (title, cols, items, weight, fill, [left, bottom, slotX, slotTop = 98], { point, compact = true, hover } = {}) => {
+        const panel = (title, cols, items, weight, fill, [left, bottom, slotX, slotTop = 98], { compact = true, hover } = {}) => {
             const p = dumped().k.find(k => within(k, 'storage-panel__title').x === 'Backpack');
             const cell = within(dumped().k[1], 'storage-slot'); // a filled one: the belt's first
             within(p, 'storage-panel__title').x = title;
             within(p, 'storage-panel__weight-value').x = weight;
             within(p, 'storage-panel__weight-fill').i.width = fill + '%';
-            if (point) within(p, 'storage-panel__weight-track').pseudo = 'Hover';
             const rows = [];
             for (let r = 0; r < items.length; r += cols) {
                 const line = copyOf(within(p, 'storage-panel__grid-row'));
@@ -1303,11 +1302,11 @@
             s('nested', 'a box in the backpack', [BACK],
                 [pack([TOOLBOX, 'open'], [706, OVER, X.back]), panel('Toolbox', 4, [CROWBAR, STEEL, ...none(6)], '3.2 / 10 KG', 32, [706, 286, 734, 262])],
                 'A box opened from inside a panel stacks above that whole panel, its tether reaching down to the box’s cell. The corner mark of an item that holds things is the same bare icon as on the strip, lit while its panel is open.'),
-            s('weight', 'weight, hovered', [BACK], [pack(null, [706, OVER, X.back], { point: true, compact: false })],
-                'With compact mode off: the bar is enough at a glance; pointing at it shows the numbers in its place.'),
+            s('weight', 'weight', [BACK], [pack(null, [706, OVER, X.back], { compact: false })],
+                'With compact mode off: the weight in numbers, the carried part in colour.'),
             s('full', 'compact mode off', [BELT, BACK],
                 [panel('Belt', 5, TOOLS, '1.8 / 6 KG', 30, [444, OVER, X.belt], { compact: false }), pack(null, [706, OVER, X.back], { compact: false })],
-                'Compact storage panels is on by default (Settings › Display › Interface): every other state is the grid alone, the slot’s open button, lit while its panel is open, closing it, and the panel dragging by its rim or an empty cell. Turned off, the line with the icon, name, weight bar and × comes back, and the panel drags by it.'),
+                'Compact storage panels is on by default (Settings › Display › Interface): every other state is the grid alone, the slot’s open button, lit while its panel is open, closing it, and the panel dragging by its rim or an empty cell. Turned off, the line with the icon, name, weight in numbers and × comes back, and the panel drags by it.'),
         ];
     };
 

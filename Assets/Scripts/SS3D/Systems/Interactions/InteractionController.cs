@@ -338,8 +338,9 @@ namespace SS3D.Systems.Interactions
                 return;
             }
 
-            // Ctrl+click drags (or lets go), in Help and Harm alike.
-            if (DragClickInput.TryHandle(this, _inputSystem, HoverCursor, TryFindViableEntry, TryRunEntry))
+            // Alt+click opens a container and Ctrl+click drags (or lets go), in Help and Harm alike.
+            if (OpenClickInput.TryHandle(_inputSystem, TryRunViableEntryOf)
+                || DragClickInput.TryHandle(this, _inputSystem, HoverCursor, TryFindViableEntry, TryRunEntry))
             {
                 return;
             }
@@ -594,12 +595,8 @@ namespace SS3D.Systems.Interactions
             OpenInteractionMenu();
         }
 
-        private void OpenInteractionMenu()
-        {
-            List<InteractionEntry> viableInteractions = InteractionDispatch.FilterRadialInteractions(
-                GetViableInteractionsFromSelection(out InteractionEvent interactionEvent));
-            _radialMenu.Open(viableInteractions, interactionEvent, RunPickedTargetInteraction);
-        }
+        private void OpenInteractionMenu() =>
+            WorldMenuInput.Open(this, _selectionSystem, _radialMenu, GetViableInteractionsFromSelection, RunPickedTargetInteraction);
 
         /// <summary>
         /// M: the menu of the body's own business at the cursor (<see cref="IMetabolismInteraction"/>, cleaning.md §2), which

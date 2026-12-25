@@ -103,6 +103,21 @@ namespace SS3D.UI.StoragePanel
             view.RefreshTether();
         }
 
+        /// <summary>
+        /// Once a frame, after the camera has moved: the tether of a panel with no slot follows its container in the world. The
+        /// panel itself stays put, so it doesn't swim with the camera while the player reads it.
+        /// </summary>
+        public void TrackWorld(StoragePanelView view)
+        {
+            if (view.Anchor != null || view.Container == null)
+            {
+                return;
+            }
+
+            view.WorldTip ??= new StoragePanelWorldTip(view.Container);
+            view.PointAtWorld(view.WorldTip.Find(_root));
+        }
+
         private void Place(StoragePanelView view)
         {
             Vector2 size = view.layout.size;
@@ -152,7 +167,7 @@ namespace SS3D.UI.StoragePanel
                 return false;
             }
 
-            Transform target = container.ContainerInteractive != null ? container.ContainerInteractive.transform : container.transform;
+            Transform target = WorldTarget(container);
             if (TryGetWorldBounds(target, out Bounds bounds))
             {
                 Vector3 min = bounds.min;
@@ -256,7 +271,11 @@ namespace SS3D.UI.StoragePanel
             return hasBounds;
         }
 
-        private static Camera ResolveGameplayCamera()
+        /// <summary>The object in the world a container belongs to: what the player clicks to open it.</summary>
+        internal static Transform WorldTarget(AttachedContainer container) =>
+            container.ContainerInteractive != null ? container.ContainerInteractive.transform : container.transform;
+
+        internal static Camera ResolveGameplayCamera()
         {
             if (SubSystems.TryGet(out CameraSubSystem cameras)
                 && cameras.PlayerCamera != null
