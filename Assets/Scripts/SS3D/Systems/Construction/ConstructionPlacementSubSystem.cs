@@ -8,7 +8,6 @@ using SS3D.Interactions;
 using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Assembly;
-using SS3D.Systems.Engineering;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Inputs;
@@ -543,9 +542,11 @@ namespace SS3D.Systems.Construction
                         ConstructionToolAudio.ServerPlayPlaced(action.Rule, action.Grid);
                         ServerPlayCompleteBurst(action.Grid + Vector3.up * 0.25f, action.Hands.transform.position,
                             AssemblyWorkCueClassifier.ClassifyVfx(action.Rule));
-                        if (action.Rule.Layer == TileLayer.Wire)
+                        if (tiles.CurrentMap.TryGetTileLocation(action.Rule.Layer, action.Grid, out ITileLocation built)
+                            && built.TryGetPlacedObject(out PlacedTileObject placed) && placed != null
+                            && placed.TryGetComponent(out IHandPlaced handPlaced))
                         {
-                            CableWork.ServerLaid(tiles.CurrentMap, action.Grid, action.Hands.GetComponentInParent<Entity>());
+                            handPlaced.ServerPlacedBy(action.Hands.GetComponentInParent<Entity>());
                         }
                     }
                 }

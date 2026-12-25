@@ -1,4 +1,3 @@
-using System.Globalization;
 using FishNet.Object;
 using SS3D.Core;
 using SS3D.Data.Generated;
@@ -6,17 +5,17 @@ using SS3D.Interactions;
 using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.ActionMessages;
-using SS3D.Systems.Assembly;
 using SS3D.Systems.Atmospherics.Pipes;
 using SS3D.Systems.Construction;
 using SS3D.Systems.Electricity;
+using SS3D.Systems.Engineering;
 using SS3D.Systems.Entities;
-using SS3D.Systems.Furniture;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Tile;
+using System.Globalization;
 using UnityEngine;
 
-namespace SS3D.Systems.Engineering
+namespace SS3D.Systems.Furniture
 {
     /// <summary>
     /// What hands do to a laid cable (electricity.md §6, /tg/ <c>cable.dm</c>): wirecutters take the tile's length out and hand
@@ -24,7 +23,7 @@ namespace SS3D.Systems.Engineering
     /// live run without insulated gloves shocks: it stops a cut, while a length just laid stays down.
     /// </summary>
     [RequireComponent(typeof(PlacedTileObject))]
-    public sealed class CableWork : InteractionTargetBehaviour
+    public sealed class CableWork : InteractionTargetBehaviour, IHandPlaced
     {
         public const float CutSeconds = 2f;
 
@@ -41,12 +40,8 @@ namespace SS3D.Systems.Engineering
         public bool IsOpen() => PipeCells.CellProblem(SubSystems.TryGet(out TileSubSystem tiles) ? tiles.CurrentMap : null,
             Placed.WorldOrigin, Placed.Layer) == PipeFitProblem.None;
 
-        /// <summary>Server: <paramref name="body"/> laid a cable on <paramref name="grid"/>; joining a live run shocks them.</summary>
-        public static void ServerLaid(TileMap map, Vector3 grid, Entity body)
-        {
-            if (PipeCells.TryGet(map, PipeCells.CellOf(grid), TileLayer.Wire, out PlacedTileObject cable))
-                ServerTouch(cable, body);
-        }
+        /// <summary>Server: <paramref name="body"/> laid this length; joining a live run shocks them.</summary>
+        public void ServerPlacedBy(Entity body) => ServerTouch(Placed, body);
 
         /// <summary>Server: takes the cable out for <paramref name="actor"/>, into <paramref name="hand"/>. False when a shock stopped it.</summary>
         public bool ServerCut(NetworkObject actor, Hand hand)
@@ -56,16 +51,7 @@ namespace SS3D.Systems.Engineering
             if (!Electrocution.IsInsulated(body) && ServerTouch(Placed, body) == ShockOutcome.Shocked)
                 return false;
 
-            Vector3 world = ConstructionApply.GridWorld(Placed);
-            if (!SubSystems.TryGet(out TileSubSystem tiles) || tiles.Construction == null
-                || !tiles.Construction.TryClearTile(world, Placed.Layer, Placed.Direction).Success)
-            {
-                return false;
-            }
-
-            ConstructionApply.GiveReturns(AssemblyNames.ElectricalCable, 1, hand, world);
-            AssemblyToolAudio.ServerPlayWirecutters(world);
-            return true;
+            return ConstructionApply.ServerTakeUpCable(Placed, hand);
         }
 
         /// <summary>Server: the multitool's line, e.g. "Supply 10.0 kW, demand 4.2 kW, stored 31.0 of 100.0 kWh".</summary>

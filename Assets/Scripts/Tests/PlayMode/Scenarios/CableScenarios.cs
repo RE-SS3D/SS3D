@@ -9,6 +9,7 @@ using SS3D.Systems.Construction;
 using SS3D.Systems.Electricity;
 using SS3D.Systems.Engineering;
 using SS3D.Systems.Entities.Humanoid;
+using SS3D.Systems.Furniture;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
