@@ -13,11 +13,12 @@ Humans get hungrier by a point a minute and walk slower for it in three steps; f
 
 - `Systems/Hunger/HungerState.cs` — every rule and number (scale, pace, stages, speeds, full), pure
 - `Systems/Hunger/HungerController.cs` — on `Human.prefab`; an `IHealthEffectModifier`, the synced stage and full flag, the lines to its owner
+- `Systems/Hunger/HungerPace.cs` — the synced stage with the one before it and the server tick it sets the pace from; a movement step reads `HungerController.SpeedFactorAt(seenTick)`
 - `Systems/Hunger/EdibleItemExtension.cs` — makes an item food: nutrition a bite, bites, what it leaves in the hand
 - `Systems/Hunger/EatInteraction.cs` — the Eat verb, a repeating use-key verb like `DrinkInteraction`
 - `Systems/Entities/Humanoid/EatingCrumbs.cs` — crumbs from the mouth on every peer, off the gesture's `OnInteractionAnimationPlayed`; they land on a plane at the body's feet, not on colliders; coloured by the food's `_foodColours`, or by `Systems/Hunger/CrumbColours.cs` from its icon when it has none
 - `Systems/Health/MouthAudio.cs` — the sounds of a bite, a gulp (`BodyReagents.ServerIngestFrom`, so the water cooler too) and the burp on getting full, sent by the server once each really happened
-- `Systems/Entities/Humanoid/HumanoidLivingController.cs` — `HungerSpeedFactor`, in the step's speed and in `LocomotionPlaybackRate`
+- `Systems/Entities/Humanoid/HumanoidLivingController.cs` — `HungerSpeedFactor` in `LocomotionPlaybackRate`, and the step's own factor by its seen tick
 - `UI/MainHud/AlertStackPresenter.cs` — feeds the HUD's alert stack from health and hunger; the chip's colours are in `AlertIconStack.uss` (`alert-chip--hunger`), `AlertSeverity.Serious` and `Good` being hunger's own
 - `Systems/Entities/Editor/HungerPrefabSetup.cs` — puts the controller on the human (**Run All Human Prefab Recipes**)
 
@@ -32,6 +33,7 @@ Humans get hungrier by a point a minute and walk slower for it in three steps; f
 ## Pitfalls
 
 - **Never use `SS3D.Systems.Entities` here:** Entities reads the speed factor, so it would add a folder cycle (`SystemsFolderCycleTests`).
+- **A stage that slowed the step at once pulled a walking owner back** up to 18 cm at 75 ms each way: the owner has already walked a quarter second at the old pace. The change is announced 0.2 s ahead and both sides step by the stage at the input's `SeenTick` ([body-network](body-network.md) Pitfalls). Never read `SpeedFactor` in a movement step.
 - **An alert that only follows the health snapshot never shows on a healthy body:** the snapshot doesn't change with hunger, so the HUD listens to `HungerController.Changed` too. `Changed` is raised by the server's own write, as FishNet may not call `OnChange` there.
 - **A line about the last bite can't name the food:** the narration is read after the item is deleted, so it has a line of its own.
 - **Crumbs take their colours as the gesture starts:** after the last bite the item is gone before its crumbs fall. In batchmode items have no icon, so tests see `CrumbColours.Plain`.
@@ -41,7 +43,7 @@ Humans get hungrier by a point a minute and walk slower for it in three steps; f
 
 ## Tests
 
-- EditMode `HungerStateTests`: stages, pace, full, and that the shipped prefabs carry the components.
+- EditMode `HungerStateTests`: stages, pace, the tick a new stage slows from, full, and that the shipped prefabs carry the components.
 - PlayMode `HungerScenarios` (`scenarios:Hunger`): hunger from the health tick, gait and HUD, bites, the peel, a full body refused, and what is heard.
 
 ## Depends on / Used by

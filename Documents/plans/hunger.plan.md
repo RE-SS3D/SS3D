@@ -33,7 +33,7 @@ todos:
     content: "rig — SS3D-Art's own eating, drinking and burping recordings instead of /tg/'s eatfood.ogg, played by Systems/Health/MouthAudio.cs"
     status: completed
   - id: tests
-    content: "rig — HungerScenarios (PlayMode, done) and a remote-client check (Verification below, left)"
+    content: "rig — HungerScenarios (PlayMode, done) and a remote-client check (Verification below, done 2026-12-25)"
     status: pending
   - id: docs
     content: "blind — new system map systems/hunger.md, INDEX rows, entities and main HUD maps, catalog CHF2 to partial or done, slice L6 detail, regenerate roadmap and wishlist"
@@ -127,4 +127,5 @@ Everything in hunger.md §9. Cooking (CHF3), slicing (CHF4) and growing (BOT1–
 - **Crumbs, coloured alerts and sounds** were added while building, at the owner's request (2026-12-24): [hunger.md](../design/hunger.md) §3–§5 states them, the [map](../architecture/systems/hunger.md) says where they live.
 - **The alert has a colour for each stage** and a green one while full, so `AlertSeverity` gained `Serious` and `Good`, and `IsFull` syncs beside the stage.
 - **Sounds come from the server**, unlike the crumbs, which each peer starts from the gesture: only the server knows that a gulp went down rather than being refused.
-- **Left:** the remote-client check, and the owner's word on how the three speeds feel.
+- **The remote-client check** (2026-12-25, two built players, 75 ms each way) found a walking owner pulled back up to 18 cm when its stage changed; `HungerPace` fixed it (2 cm at worst). Alerts, pace, feet, eating, fullness and a rejoin were right on both sides.
+- **Left:** the owner's word on how the three speeds feel.

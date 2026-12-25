@@ -26,6 +26,9 @@ namespace SS3D.Systems.Entities.Humanoid
         private HumanHealthController _healthController;
         private HungerController _hunger;
 
+        /// <summary>Hunger's share of this step's speed, as the owner knew it at the input (<see cref="HungerController.SpeedFactorAt"/>).</summary>
+        private float _stepHungerFactor = 1f;
+
         /// <summary>Seconds to run speed that <see cref="WalkAcceleration"/> is measured over.</summary>
         private const float TractionRampTime = 0.1f;
 
@@ -233,7 +236,7 @@ namespace SS3D.Systems.Entities.Humanoid
                 : 1f;
 
             return _movementSpeed * healthMultiplier * GaitSpeedFactor(facesAim, running) * exertionFactor * GearSpeedFactor
-                   * HungerSpeedFactor * WadeSpeedFactor * StationGravity.SpeedFactorAt(transform.position) * SeatedStep.SpeedFactor(gameObject);
+                   * _stepHungerFactor * WadeSpeedFactor * StationGravity.SpeedFactorAt(transform.position) * SeatedStep.SpeedFactor(gameObject);
         }
 
         /// <summary>

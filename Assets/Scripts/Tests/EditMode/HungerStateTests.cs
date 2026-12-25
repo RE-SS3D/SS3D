@@ -101,6 +101,20 @@ namespace SS3D.Tests.EditMode
         public void TheHumanGetsHungry() =>
             Assert.IsNotNull(AssetDatabase.LoadAssetAtPath<GameObject>(Human).GetComponent<HungerController>());
 
+        [Test]
+        public void ANewStageSetsThePace_OnceTheOwnerHasSeenItsTick()
+        {
+            HungerPace pace = default(HungerPace).ChangedTo(HungerStage.Slightly, 100).ChangedTo(HungerStage.Moderately, 200);
+            Assert.AreEqual(HungerStage.Moderately, pace.Stage, "the HUD needn't wait");
+            Assert.AreEqual(HungerStage.Slightly, pace.StageAt(199));
+            Assert.AreEqual(HungerStage.Moderately, pace.StageAt(200));
+        }
+
+        [TestCase(995u, 995u, TestName = "An honest seen tick is taken as it is")]
+        [TestCase(0u, 1000u - HungerPace.MaxTicksBack, TestName = "A claim to have seen nothing doesn't put off the slowdown")]
+        public void TheServerBoundsTheSeenTick(uint claimed, uint taken) =>
+            Assert.AreEqual(taken, HungerPace.BoundSeenTick(claimed, 1000));
+
         private static void Pass(ref HungerState state, int seconds)
         {
             for (int i = 0; i < seconds; i++)

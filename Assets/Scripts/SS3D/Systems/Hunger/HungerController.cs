@@ -1,4 +1,5 @@
 using System;
+using FishNet.Managing.Timing;
 using FishNet.Object.Synchronizing;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
@@ -16,7 +17,7 @@ namespace SS3D.Systems.Hunger
     // SS3D.Systems.Entities: Entities reads this, and a using back would add a folder cycle.
     public sealed class HungerController : NetworkActor, IHealthEffectModifier
     {
-        private readonly SyncVar<HungerStage> _stage = new();
+        private readonly SyncVar<HungerPace> _pace = new();
         private readonly SyncVar<bool> _isFull = new();
 
         private HumanHealthController _health;
@@ -25,13 +26,20 @@ namespace SS3D.Systems.Hunger
         /// <summary>This peer learned of a new stage, or that the body became full or can eat again.</summary>
         public event Action Changed;
 
-        public HungerStage Stage => _stage.Value;
+        public HungerStage Stage => _pace.Value.Stage;
 
         /// <summary>Ate to <see cref="HungerState.Full"/>, and can't eat until back at <see cref="HungerState.Neutral"/>.</summary>
         public bool IsFull => _isFull.Value;
 
         /// <summary>World speed scale: hunger slows a body on its feet, not one that crawls (hunger.md §2).</summary>
-        public float SpeedFactor => _health != null && _health.Snapshot.IsDowned ? 1f : HungerState.SpeedFactor(_stage.Value);
+        public float SpeedFactor => FactorOf(Stage);
+
+        /// <summary>
+        /// <see cref="SpeedFactor"/> for one movement step, by the stage at the latest server tick its owner had seen, so the
+        /// owner, its replays and the server step at the same pace while a stage changes (<see cref="HungerPace"/>).
+        /// </summary>
+        public float SpeedFactorAt(uint seenTick) =>
+            FactorOf(_pace.Value.StageAt(IsServerInitialized ? HungerPace.BoundSeenTick(seenTick, TimeManager.Tick) : seenTick));
 
         /// <summary>Server: the hunger itself, <see cref="HungerState.Full"/> to <see cref="HungerState.Max"/>.</summary>
         public int ServerValue => _state.Value;
@@ -40,7 +48,7 @@ namespace SS3D.Systems.Hunger
         {
             base.OnAwake();
             _health = GetComponent<HumanHealthController>();
-            _stage.OnChange += HandleStageChanged;
+            _pace.OnChange += HandlePaceChanged;
             _isFull.OnChange += HandleFullChanged;
         }
 
@@ -109,21 +117,27 @@ namespace SS3D.Systems.Hunger
             Publish();
         }
 
+        private float FactorOf(HungerStage stage) => _health != null && _health.Snapshot.IsDowned ? 1f : HungerState.SpeedFactor(stage);
+
         private void Publish()
         {
-            if (_stage.Value == _state.Stage && _isFull.Value == _state.IsFull)
+            if (Stage == _state.Stage && _isFull.Value == _state.IsFull)
             {
                 return;
             }
 
-            _stage.Value = _state.Stage;
+            if (Stage != _state.Stage)
+            {
+                _pace.Value = _pace.Value.ChangedTo(_state.Stage, TimeManager.Tick + TimeManager.TimeToTicks(HungerPace.NoticeSeconds, TickRounding.RoundUp));
+            }
+
             _isFull.Value = _state.IsFull;
 
             // FishNet may not call OnChange on the server's own write (HumanHealthController.PublishSnapshot).
             Changed?.Invoke();
         }
 
-        private void HandleStageChanged(HungerStage previous, HungerStage next, bool asServer) => RaiseOnClient();
+        private void HandlePaceChanged(HungerPace previous, HungerPace next, bool asServer) => RaiseOnClient();
 
         private void HandleFullChanged(bool previous, bool next, bool asServer) => RaiseOnClient();
 
