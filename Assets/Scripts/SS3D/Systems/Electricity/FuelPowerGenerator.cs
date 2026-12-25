@@ -130,6 +130,12 @@ namespace SS3D.Systems.Electricity
 
             if (isEnabled)
             {
+                // Switched on just before it blew up: this can arrive once the generator is already put away.
+                if (!gameObject.activeInHierarchy)
+                {
+                    return;
+                }
+
                 uint serverTick = IsServerInitialized ? TimeManager.Tick : TimeManager.LastPacketTick.LastRemoteTick;
                 bool late = serverTick > switchedTick && TimeManager.TicksToTime(serverTick - switchedTick) > StartClipLateSeconds;
                 _runningSound ??= StartCoroutine(PlayRunningSound(audio, !late));
