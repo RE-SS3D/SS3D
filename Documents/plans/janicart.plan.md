@@ -28,7 +28,7 @@ todos:
     status: completed
   - id: ride-scenarios
     content: "rig, PR A — PlayMode JanicartScenarios: key, ride, door, corridor reverse, stop at a person, F knocks the rider off, park at an angle and drag it out, get off beside a wall. A second client by hand, or an existing mppm scenario, for driving and late joining"
-    status: pending
+    status: in_progress
   - id: bag-hook
     content: "blind, PR B — the bag hook: hook on, put things in from the menu, anyone unhooks it, one shape while hooked (TrashBag.ShowAs). Reuses CartSlot. EditMode"
     status: pending
@@ -43,7 +43,7 @@ todos:
     status: pending
   - id: docs
     content: "blind, PR A and B — update-system-docs: a vehicles system map, INDEX, cleaning and furniture maps, JAN24 and L11 status, roadmap"
-    status: pending
+    status: in_progress
 ---
 
 # Janicart
@@ -166,3 +166,8 @@ PR B needs PR A's cart prefab, so its rig work comes after A lands.
 | The Characters layer doesn't take clicks on the cart | `ridden-vehicle`: read the interactions-runtime Pitfalls first; a layer of its own is a new decision. `Systems/Combat`'s structural hit resolvers skip that layer, so check that a ridden cart still takes damage |
 | The corner checks make it stick in corridors and doorways | `drive-rules`' EditMode corridor cases, then the first ride |
 | `HumanoidLivingController` passes the 900-line cap | the Class size check on `drive-step` |
+
+## Implementation notes
+
+- `JanicartScenarios` covers the key, the ride through an airlock, braking and getting off, stopping at a person and being shoved off. Not covered yet: reversing in a corridor, dragging it out from an angle, getting off beside a wall, and a second client (driving and late joining).
+- The rider doesn't flop with the cart as a chair's sitter does, or their feet leave the plates (`HoldsOntoSeat`).

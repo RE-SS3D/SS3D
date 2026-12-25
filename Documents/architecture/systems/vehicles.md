@@ -1,0 +1,52 @@
+> Code paths: Assets/Scripts/SS3D/Systems/Vehicles/, Assets/Content/Data/Vehicles/, Assets/Content/WorldObjects/Furniture/Generic/Janicart.prefab
+> Entry points: RiddenVehicle, VehicleStep, DriveRules, VehicleProfile, VehicleIgnition, SeatRegistry.TryGetVehicle
+> Status: partial
+> Verified: cbbeefc9c — 2026-12-25
+
+# Vehicles
+
+## Overview
+
+Things a player rides and drives. The janicart ([cleaning.md](../../design/cleaning.md) §4a) is the first and only one: it goes, steers, reverses, brakes, needs its key and passes airlocks. Its bag hook, floor buffer and vacuum aren't built ([janicart plan](../../plans/janicart.plan.md), PR B), and it has no motor sound. No map has one; it and its key come from the B menu.
+
+**A vehicle is a seat.** `RiddenVehicle` implements `IVehicle`, an `ISeat`, so getting on and off, a knockdown and a pull all run through `BodySeating` as for a chair ([furniture](furniture.md)). It answers no to `Rolls`, `Spins` and `ComesAlong`, so sprays, glide and chair bumps leave it alone.
+
+**The body does the moving.** While someone rides, their root is the vehicle's centre and they are drawn on the footplates behind it (`RiderOffset`). The predicted body step hands over to `VehicleStep.Take`, on owner, server and replays; `BodyMoveState.Drive` (speed, reverse latch) goes back in the reconcile. The vehicle follows the drawn body in `LateUpdate` on every peer, and stays where it was left.
+
+**What stops it.** Its controller, widened to `VehicleProfile.Radius` for the move, meets walls and furniture. `VehicleRoom` adds the rider's spot and the front corners, against fixed things only: bodies and loose furniture stand in different places for owner and server. People and creatures stop it by distance (`VehicleStep.StopAtOthers`). Ridden, its boxes go on the Characters layer; let go, `VehicleParking` nudges it out of walls before they turn solid.
+
+## Start here
+
+- `Systems/Vehicles/DriveRules.cs` — pure: turning toward the keys, speed, reversing, braking, stopping at a person
+- `Systems/Vehicles/VehicleStep.cs` — the driving part of the body's step, with and without gravity
+- `Systems/Vehicles/RiddenVehicle.cs` + `VehicleInteractions.cs` — who rides, the seat phases, Ride, Get off, Insert key, Take key
+- `Systems/Vehicles/VehicleIgnition.cs` — the key in its hidden slot, and the line that says there is none
+- `Systems/Vehicles/VehicleRoom.cs`, `VehicleParking.cs` — room for the rider and corners; the nudge on letting go
+- `Systems/Vehicles/VehicleSteering.cs` — bars and rear wheel, on each peer from the turn it sees
+- `Content/Data/Vehicles/JanicartProfile.asset` — speeds, turn rate, radius, corners and key, tunable while playing
+- `HumanSeatPoses.asset`, pose `Janicart` — how the rider stands ([entities-procedural-poses](entities-procedural-poses.md))
+- `Tools/export_janicart.py` — builds `Janicart.fbx` and `JanicartKey.fbx` from the `.blend`
+- Tests: `DriveRulesTests` (EditMode), `JanicartScenarios` (PlayMode)
+
+## Extension points
+
+- **Another ridden vehicle:** a prefab with `RiddenVehicle`, a `VehicleProfile` asset of its own, a rider's spot and a pose in the seat pose library. Leave the profile's key empty and the ignition off for one that needs none.
+
+## Pitfalls
+
+- **It couldn't pass any airlock:** an open one leaves only 0.81 m between its leaves, less than its tile. `VehicleProfile.Radius` must stay under 0.4 m, and the corners inside it. The janicart's model is wider and overlaps the door's edges by about 10 cm.
+- **The rider rode on in the air after a vent:** the controller climbed it and nothing brought it down. `VehicleStep.Slide` runs `BodyGround.Step` before each move.
+- **The rider's feet swung off the plates at speed:** the seated flop (`SeatFlop`) is for office chairs. `ProceduralBodyState.HoldsOntoSeat` turns it off for any `IVehicle`.
+- **A rider and the camera vanished:** a seat pose with a number that didn't parse loads as NaN with no error, and reaches the skeleton. Check a hand-written entry of `HumanSeatPoses.asset`: every rotation has length 1.
+- **It drives through a combat dummy:** a dummy's `HumanoidLivingController` is off, so it isn't solid to walkers either. Remove `CombatDummyBootstrap` and enable the controller to test against a person.
+
+## Depends on / Used by
+
+- **Depends on:** [body-network](body-network.md) (the predicted step), [entities](entities.md) (`BodySoftContact`), [furniture](furniture.md) (seats, airlocks), [dragging](dragging.md) (an empty one is pulled), [inventory](inventory.md) (the key's slot)
+- **Used by:** [cleaning](cleaning.md) (the janicart)
+
+## Related docs
+
+- Design: [cleaning.md](../../design/cleaning.md) §4a
+- Plan: [janicart](../../plans/janicart.plan.md)
+- Catalog: [expected-content-station.md](../../milestones/expected-content-station.md) (JAN24)
