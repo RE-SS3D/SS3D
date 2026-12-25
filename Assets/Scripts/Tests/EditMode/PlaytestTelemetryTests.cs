@@ -202,6 +202,23 @@ namespace SS3D.Tests.EditMode
             Assert.AreEqual(string.Empty, window.Summarise().WorstBreakdown, "a minute without hitches has no breakdown");
         }
 
+        [Test]
+        public void ClientFrameTimings_AveragesFrames_AndLeavesOutUnmeasuredGpuTime()
+        {
+            ClientFrameTimings timings = new();
+            timings.AddFrame(new FrameTiming { cpuMainThreadFrameTime = 10d, cpuMainThreadPresentWaitTime = 30d, cpuRenderThreadFrameTime = 4d, gpuFrameTime = 40d });
+            timings.AddFrame(new FrameTiming { cpuMainThreadFrameTime = 20d, cpuMainThreadPresentWaitTime = 10d, cpuRenderThreadFrameTime = 6d, gpuFrameTime = 0d });
+
+            ClientFrameTimings.Summary summary = timings.Summarise();
+            Assert.AreEqual(15f, summary.MainThreadMs, 0.001f);
+            Assert.AreEqual(20f, summary.PresentWaitMs, 0.001f);
+            Assert.AreEqual(5f, summary.RenderThreadMs, 0.001f);
+            Assert.AreEqual(40f, summary.GpuMs, 0.001f, "a frame the driver did not time is not a 0 ms frame");
+
+            timings.Clear();
+            Assert.AreEqual(0f, timings.Summarise().GpuMs, "nothing measured reads 0, not NaN");
+        }
+
         private struct FakeTop
         {
         }
