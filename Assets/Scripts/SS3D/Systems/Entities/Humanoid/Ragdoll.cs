@@ -293,11 +293,7 @@ namespace SS3D.Systems.Entities.Humanoid
             // FishNet may skip OnChange when the value is unchanged or on server assign.
             if (previous != state)
             {
-                if (applyImpulse)
-                {
-                    _push.NoteVehicle(gameObject);
-                }
-
+                _push.NoteVehicle(gameObject);
                 _presentation = state;
                 NotifyKnockdownIfChanged(state);
                 // A handler wrote a newer state, which applied itself (health lays a stunned Downed body back down).
@@ -393,11 +389,8 @@ namespace SS3D.Systems.Entities.Humanoid
         }
 
         /// <summary>Server: what the next ragdoll start pushes with (<see cref="RagdollPush"/>).</summary>
-        private void NotePush(Vector3? hitFrom, HumanBodyBones? hitBone, bool brace)
-        {
-            _knockdownPush = hitFrom.HasValue ? HitDirectionCode.Encode(transform.position, transform.rotation, hitFrom.Value) : HitDirectionCode.Unknown;
-            _push.Note(hitFrom, hitBone, brace);
-        }
+        private void NotePush(Vector3? hitFrom, HumanBodyBones? hitBone, bool brace) =>
+            _knockdownPush = _push.Note(transform, hitFrom, hitBone, brace);
 
         private void EnsureAnimatorCached()
         {

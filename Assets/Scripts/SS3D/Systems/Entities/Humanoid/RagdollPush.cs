@@ -25,12 +25,13 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>A shove's fall is still under extra gravity.</summary>
         public bool Snapping => _snapLeft > 0f;
 
-        /// <summary>What the next ragdoll start pushes with.</summary>
-        public void Note(Vector3? hitFrom, HumanBodyBones? hitBone, bool brace)
+        /// <summary>What the next ragdoll start pushes with; returns its flat direction, as the knockdown carries it.</summary>
+        public byte Note(Transform root, Vector3? hitFrom, HumanBodyBones? hitBone, bool brace)
         {
             _from = hitFrom;
             _bone = hitFrom.HasValue ? hitBone : null;
             _brace = brace;
+            return hitFrom.HasValue ? HitDirectionCode.Encode(root.position, root.rotation, hitFrom.Value) : HitDirectionCode.Unknown;
         }
 
         /// <summary>Before <paramref name="body"/> is let go of by what it rides: which way it mustn't fall.</summary>

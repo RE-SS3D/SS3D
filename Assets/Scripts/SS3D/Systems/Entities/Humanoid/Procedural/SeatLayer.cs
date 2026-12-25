@@ -24,8 +24,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
     /// </summary>
     internal sealed class SeatLayer
     {
-        /// <summary>A root that moves further than this in a frame, metres (squared), or turns more than <see cref="JumpDegrees"/>, jumped.</summary>
-        private const float JumpDistanceSquared = 0.04f;
+        /// <summary>A root that moves further than this in a frame, metres, or turns more than <see cref="JumpDegrees"/>, jumped.</summary>
+        private const float JumpDistance = 0.2f;
+        /// <summary>Once seated, one that a seat could have carried it at this speed, m/s, is no jump: a slow frame's drive isn't eased.</summary>
+        private const float FastestSeat = 6f;
         /// <remarks>Above a spinning seat's turn in a slow frame (540°/s at 9 fps), which is a turn, not a jump.</remarks>
         private const float JumpDegrees = 60f;
         /// <summary>A root jump that arrives after the seat's change gets at least this long to ease, seconds.</summary>
@@ -67,7 +69,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             ProceduralBodyState state = frame.State;
             bool seated = state.Seated && frame.Standing;
             Transform root = frame.Root;
-            bool jumped = _hasShown && ((root.position - _lastRoot).sqrMagnitude > JumpDistanceSquared
+            float carried = seated && _wasSeated && _transitionLeft <= 0f ? FastestSeat * dt : 0f;
+            bool jumped = _hasShown && (Vector3.Distance(root.position, _lastRoot) > Mathf.Max(JumpDistance, carried)
                 || Mathf.Abs(Mathf.DeltaAngle(root.eulerAngles.y, _lastYaw)) > JumpDegrees);
             _lastRoot = root.position;
             _lastYaw = root.eulerAngles.y;
