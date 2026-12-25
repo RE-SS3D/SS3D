@@ -6871,6 +6871,42 @@ MonoBehaviour:
     m_Key: examine.generator.hot
     m_Metadata:
       m_Items: []
+  - m_Id: 314147437021474824
+    m_Key: furniture.generic.janicart.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314147437021474825
+    m_Key: furniture.generic.janicart.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314147437021474826
+    m_Key: items.tools.janicart_key.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314147437021474827
+    m_Key: items.tools.janicart_key.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314147437021474828
+    m_Key: examine.device.vehicle_key_in
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314147437021474829
+    m_Key: examine.device.vehicle_key_none
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314147437021474830
+    m_Key: action.vehicle_no_key
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314147437021474831
+    m_Key: action.vehicle_has_key
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314147437021474832
+    m_Key: action.vehicle_no_room
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

@@ -1990,6 +1990,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 94de738e041473792b97292b190851d9
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Tools/Custodial/JanicartKey.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 94e742b04ab7518ab16e3b69aa2b25a1
     m_Address: Assets/Content/WorldObjects/Items/Functional/Generic/Identification/CargoPDA.prefab
     m_ReadOnly: 0
@@ -2017,6 +2022,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 976b4c775f1c32343b3f6af0c1e4bb3b
     m_Address: MedicalBelt
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 97831243cf906594da411fc00d07f7f2
+    m_Address: Assets/Content/WorldObjects/Furniture/Generic/Janicart.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

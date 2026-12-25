@@ -10,22 +10,22 @@ todos:
     status: completed
   - id: ridden-vehicle
     content: "blind, PR A — RiddenVehicle : NetworkActor, ISeat. Ride and get off; the cart follows the body in LateUpdate; parked place from its NetworkTransform; a nudge clear of walls on release (0.25 m at most); boxes on the Characters layer while ridden, and the solid ones end ahead of the footplates; wheel and handlebar angle derived on each peer. EditMode for the nudge's cap"
-    status: in_progress
+    status: completed
   - id: drive-step
-    content: "blind, PR A — a BodyCapabilities entry lets a rider move, and the predicted step drives through a new VehicleStep, outside HumanoidLivingController (it is about 900 lines, the class-size cap). Drive mode, speed and the reverse latch go in BodyMoveReconcile together; the controller's radius follows the mode; no wind while riding; the rider's spot and the two front corners are checked against fixed things, and a turn or move that puts one more than 10 cm in is undone; without gravity it can't be driven and coasts with its rider. Protocol-Bump: yes. EditMode"
-    status: pending
+    content: "blind, PR A — a BodyCapabilities entry lets a rider move, and the predicted step drives through a new VehicleStep, outside HumanoidLivingController (it is about 900 lines, the class-size cap). Drive mode, speed and the reverse latch go in BodyMoveReconcile together; the controller's radius follows the mode; no wind while riding; the rider's spot and the two front corners are checked against fixed things, and a turn or move that would put one in is held back or slides along the wall; without gravity it can't be driven and coasts with its rider. Protocol-Bump: yes. EditMode"
+    status: completed
   - id: contact-doors-slips
     content: "blind, PR A — BodySoftContact uses the sum of both radii and the rider's spot as a second point; airlock approach reach grows by the footprint's extra radius, and the doorway scan counts the ridden cart; a rider slips as if in galoshes (lube and ice only). EditMode (BodyMoveNetTests, AirLockProximityServiceTests, slip rule)"
-    status: pending
+    status: completed
   - id: vehicle-key
     content: "blind, PR A — VehicleIgnition (the key is a plain item the profile names): click puts it in, the rider's menu takes it out, no key means no drive with a line at most every 5 s, examine lines. EditMode (key gate)"
     status: completed
   - id: model-export
     content: "rig, PR A — Janicart.blend into SS3D-Art Entities/Vehicles (its own PR there), Tools/export_janicart.py in the style of export_janitorial_cart.py, FBX into Assets/Art/Models/Entities/Vehicles, art index rerun"
-    status: pending
+    status: in_progress
   - id: cart-prefab
-    content: "rig, PR A — tier-B recipe for the cart (profile, footprint boxes, Draggable, 300 integrity, no floor bolts), the key prefab made by hand, cart and key in the B menu, icons from the icon baker, the standing pose authored in the pose viewer's Objects tab"
-    status: pending
+    content: "rig, PR A — cart and key prefabs written by hand (profile, footprint box, Draggable, 300 integrity, no floor bolts), cart and key in the B menu, icons from the icon baker, the standing pose authored in the pose viewer's Objects tab"
+    status: in_progress
   - id: ride-scenarios
     content: "rig, PR A — PlayMode JanicartScenarios: key, ride, door, corridor reverse, stop at a person, F knocks the rider off, park at an angle and drag it out, get off beside a wall. A second client by hand, or an existing mppm scenario, for driving and late joining"
     status: pending

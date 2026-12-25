@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 53e943e96e124857951c936b265883da, type: 3}
+  m_Name: JanicartProfile
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Vehicles.VehicleProfile
+  _drive:
+    Speed: 3
+    TurnRate: 180
+    Acceleration: 6
+    Coast: 8
+    Brake: 15
+    ReverseShare: 0.5
+  _radius: 0.45
+  _stopDistance: 0.75
+  _corners: {x: 0.41, y: 0.37}
+  _riderRadius: 0.25
+  _steerAngle: 35
+  _key: {fileID: 11400000, guid: 157df3b951b19cc91f1513558f2e5933, type: 2}

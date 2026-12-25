@@ -7064,6 +7064,42 @@ MonoBehaviour:
     m_Localized: It's <k=danger>overheating</k>.
     m_Metadata:
       m_Items: []
+  - m_Id: 314147437021474824
+    m_Localized: Janicart
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314147437021474825
+    m_Localized: A cart a Janitor can ride. Its motor makes no sound.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314147437021474826
+    m_Localized: Janicart Key
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314147437021474827
+    m_Localized: A key to a janicart, on a fob.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314147437021474828
+    m_Localized: Its key is in it. Whoever rides it can take the key out.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314147437021474829
+    m_Localized: It has <k=warn>no key</k> in it. Click it with its key to put it in.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314147437021474830
+    m_Localized: 'The {2} has no key inserted!'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314147437021474831
+    m_Localized: 'There is already a key in the {2}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314147437021474832
+    m_Localized: 'There is no room to ride the {2} here.'
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

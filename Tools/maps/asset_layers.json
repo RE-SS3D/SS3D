@@ -211,6 +211,7 @@
     "95e25c7f38c565a9682dcc97875f127f": {"name": "AtmosPipesSurfaceGreen", "layer": "PipeSurface", "width": 1, "height": 1},
     "965406db7ca6b514e8c9f484f2975f35": {"name": "ShuttleAirlock", "layer": "Turf", "width": 1, "height": 1},
     "96f34e849ae8c5640a9343b5ef370179": {"name": "CivillianAirlockDouble", "layer": "Turf", "width": 2, "height": 1},
+    "97831243cf906594da411fc00d07f7f2": {"name": "Janicart", "layer": "FurnitureBase", "width": 1, "height": 1},
     "97e446697e74588e9258765c79759d4b": {"name": "PosterComrade", "layer": "WallMountLow", "width": 1, "height": 1},
     "98b45f2fa68cad36baa9ac3e73034051": {"name": "LockerClown", "layer": "FurnitureBase", "width": 1, "height": 1},
     "98ce0a84deb394b4bbd18f31f368317c": {"name": "LightBulbFixture", "layer": "WallMountHigh", "width": 1, "height": 1},
