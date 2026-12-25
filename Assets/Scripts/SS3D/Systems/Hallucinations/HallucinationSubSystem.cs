@@ -1,5 +1,6 @@
 using Coimbra.Services.Events;
 using Coimbra.Services.PlayerLoopEvents;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Systems.ActionMessages;
@@ -16,6 +17,7 @@ namespace SS3D.Systems.Hallucinations
     /// happens on their own client, from <see cref="HealthSnapshot.Trip"/>; the server and everyone else know nothing of it.
     /// Bootstrapped by <c>SystemsBootstrap</c>, as the other personal effects are.
     /// </summary>
+    [ProcessScoped("a personal effect built once per process; it lets go of the body when the session ends")]
     public sealed class HallucinationSubSystem : SubSystem
     {
         private const float PollSeconds = 0.5f;
