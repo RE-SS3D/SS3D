@@ -6,7 +6,7 @@ namespace SS3D.Systems.Interactions
         /// <summary>Not placing: the dot, a hand or the reticle decides.</summary>
         None = 0,
 
-        /// <summary>A click would put the held item down at the pointer (floor, table).</summary>
+        /// <summary>A click would put the held item down at the pointer (a table), or what the body drags or carries.</summary>
         Hover = 1,
 
         /// <summary>

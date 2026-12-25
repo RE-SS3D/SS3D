@@ -15,7 +15,7 @@ namespace SS3D.Systems.Interactions
         /// <summary>Something the cursor has no icon for, or nothing.</summary>
         None = 0,
 
-        /// <summary>Put the held item down there (floor, table): the placing cross.</summary>
+        /// <summary>Put the held item down there (a table), or what the body drags or carries: the placing cross.</summary>
         Place = 1,
 
         /// <summary>Operate the hovered object (<see cref="IUseInteraction"/>): the pressing finger.</summary>

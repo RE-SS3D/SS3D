@@ -9,6 +9,7 @@ using SS3D.Systems.Entities;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Utils;
 using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Tile;
 using UnityEngine;
 
 namespace SS3D.Systems.Inventory.Interactions
@@ -35,6 +36,28 @@ namespace SS3D.Systems.Inventory.Interactions
         /// <summary>How far the eye's LOS hit may land from the clicked point. Exact today; #192 / plan Q5 may add slack.</summary>
         public const float LineOfSightTolerance = 0.1f;
 
+        /// <summary>How far over and under the clicked point a table's top is looked for.</summary>
+        private const float TableTopSlack = 0.1f;
+
+        /// <summary>
+        /// Only surfaces like tables will drop on a plain click. Dropping onto the ground is possible through the interaction menu.
+        /// </summary>
+        public static DropInteraction For(InteractionEvent interactionEvent) =>
+            interactionEvent != null && interactionEvent.HasPoint && IsTableTop(interactionEvent.Point)
+                ? new DropInteraction()
+                : new MenuOnlyDropInteraction();
+
+        public static bool IsTableTop(Vector3 point)
+        {
+            if (!Physics.Raycast(point + (Vector3.up * TableTopSlack), Vector3.down, out RaycastHit hit, TableTopSlack * 2f, DefaultMask, QueryTriggerInteraction.Ignore))
+            {
+                return false;
+            }
+
+            PlacedTileObject placed = hit.collider.GetComponentInParent<PlacedTileObject>();
+            return placed != null && placed.tileObjectSO != null && placed.tileObjectSO.surfaceHeight > 0f;
+        }
+
         /// <summary>
         /// Distance from <paramref name="point"/> to where a ray from <paramref name="viewOrigin"/> toward it first hits
         /// the Default layer; infinity when it hits nothing. Also used by the server's rejection diagnostics (P1.9).
@@ -49,6 +72,8 @@ namespace SS3D.Systems.Inventory.Interactions
 
             return Vector3.Distance(point, hit.point);
         }
+
+        public InteractionId Id => InteractionId.Of<DropInteraction>();
 
         public int Priority => 5;
 
@@ -136,5 +161,9 @@ namespace SS3D.Systems.Inventory.Interactions
             Item held = hand.ItemInHand;
             return held != null && (source is not Item item || item == held);
         }
+    }
+
+    public sealed class MenuOnlyDropInteraction : DropInteraction, IMenuOnlyInteraction
+    {
     }
 }
