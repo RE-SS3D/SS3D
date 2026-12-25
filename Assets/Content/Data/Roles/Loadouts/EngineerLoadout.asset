@@ -35,6 +35,7 @@ MonoBehaviour:
     _new: 0
   PocketAssets:
   - {fileID: 11400000, guid: a30b28aad0e932646840f8eae651ef53, type: 2}
+  - {fileID: 11400000, guid: 18c0689983981c925a9a2618c4cf8b1e, type: 2}
   EquipmentContents:
   - Slot: 32768
     Items:

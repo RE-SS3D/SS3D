@@ -27,6 +27,8 @@ namespace SS3D.Tests
     {
         private static readonly Vector3 Cell = new(0f, 0f, -2f);
 
+        protected override string Job => "Engineer";
+
         private static TileSubSystem Tiles => SubSystems.Get<TileSubSystem>();
 
         [UnityTest]
@@ -76,7 +78,11 @@ namespace SS3D.Tests
         {
             StandAtCell();
             EmptyHands(Body);
-            Item analyzer = SubSystems.Get<ItemSubSystem>().SpawnItem(Items.GasAnalyzer, Body.transform.position, Quaternion.identity);
+            Item analyzer = Body.GetComponentsInChildren<AttachedContainer>()
+                .Where(container => container.Type == ContainerType.Pocket).SelectMany(container => container.Items)
+                .SingleOrDefault(item => item.Asset.Id == Items.GasAnalyzer);
+            Assert.IsNotNull(analyzer, "an engineer spawns with one in a pocket");
+            analyzer.Container.RemoveItem(analyzer);
             Assert.IsTrue(Body.GetComponent<Hands>().SelectedHand.Container.AddItem(analyzer));
             yield return Hold(0.5f);
         }

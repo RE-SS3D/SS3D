@@ -50,7 +50,7 @@ Crew kits (worn, then what spawns inside):
 | Captain | captain jumpsuit and cap, jackboots, headset, sunglasses, command backpack | backpack: flashlight, pinpointer, survival box |
 | Assistant | grey jumpsuit, HiTops, headset, backpack; toolbox in hand | backpack: survival box |
 | Security | security jumpsuit, jackboots, security headset, security HUD glasses, helmet, armor vest, security backpack; security pistol in hand; Security PDA/ID | backpack: flashlight, brute and burn patch, stun baton, survival box |
-| Engineer | engineering jumpsuit, hard hat, meson goggles, work boots, insulated gloves, headset, toolbelt, backpack | belt: screwdriver, wrench, wirecutters, multitool, welder, crowbar. Backpack: cable, steel sheets, flashlight, survival box |
+| Engineer | engineering jumpsuit, hard hat, meson goggles, work boots, insulated gloves, headset, toolbelt, backpack | belt: screwdriver, wrench, wirecutters, multitool, welder, crowbar. Pockets: T-ray scanner, gas analyzer. Backpack: cable, steel sheets, flashlight, survival box |
 | Doctor | medical jumpsuit, lab coat, HiTops, headset, medical belt, medical backpack; medkit in hand | belt: health scanner, one of each patch. Medkit: two brute patches, two burn patches, two gauze. Backpack: flashlight, defibrillator, survival box |
 | Janitor | janitor jumpsuit, HiTops, headset, backpack; hands empty | backpack: survival box. The tools are in the custodial locker, as on /tg/ |
 
