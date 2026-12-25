@@ -20,7 +20,7 @@ using UnityEngine.UIElements;
 
 namespace SS3D.Tests
 {
-    // Guards: a held gas analyzer reads the air, a canister, a tank and a pipe line by a plain click, follows the gas live and freezes when the holder leaves · Not cheaper because: the click goes through the live interaction pipeline and floor colliders, and the readings come from the running atmos simulation over a TargetRpc
+    // Guards: a held gas analyzer reads the air, a canister, a tank, a pipe line and a half-piped pump by a plain click, follows the gas live and freezes when the holder leaves · Not cheaper because: the click goes through the live interaction pipeline and floor colliders, and the readings come from the running atmos simulation over a TargetRpc
     [Category(TestCategories.Scenarios)]
     [Category(TestCategories.GasAnalyzer)]
     public sealed class GasAnalyzerScenarios : ScenarioFixture
@@ -32,7 +32,7 @@ namespace SS3D.Tests
         private static TileSubSystem Tiles => SubSystems.Get<TileSubSystem>();
 
         [UnityTest]
-        public IEnumerator Reads_TheAir_ACanister_ATank_AndAPipe()
+        public IEnumerator Reads_TheAir_ACanister_ATank_APipe_AndAPump()
         {
             ChangesRoom = true;
             yield return HoldAnalyzer();
@@ -72,6 +72,17 @@ namespace SS3D.Tests
             Scan(pipe.gameObject, pipe.transform.position);
             yield return WaitFor(() => Chip()?.Headline == "Nitrogen", "a pipe shows its line", 3f);
             Assert.That(float.Parse(Text("pressure")), Is.EqualTo(300f).Within(3f));
+
+            // Its back to the pipe and nothing in front: only the inlet has a line.
+            AtmosPumpController pump = Place("GasPump", Cell + Vector3.right, Direction.East).GetComponent<AtmosPumpController>();
+            yield return WaitFor(() => pump.InletJoined, "the pump joins the pipe behind it", 3f);
+            Assert.IsFalse(pump.OutletJoined, "its other side is loose");
+            Vector3 beside = Cell + Vector3.right + Vector3.forward;
+            Scan(FloorAt(beside), beside);
+            yield return WaitFor(() => Chip()?.Headline == "Breathable", "back to the air first", 3f);
+            Scan(pump.gameObject, pump.transform.position);
+            yield return WaitFor(() => Chip()?.Headline == "Nitrogen", "a pump with a loose side shows the line it has", 3f);
+            Assert.That(float.Parse(Text("pressure")), Is.EqualTo(300f).Within(3f));
         }
 
         private IEnumerator HoldAnalyzer()
@@ -109,9 +120,11 @@ namespace SS3D.Tests
             return hit.collider.gameObject;
         }
 
-        private static GameObject Place(string asset)
+        private static GameObject Place(string asset) => Place(asset, Cell, Direction.North);
+
+        private static GameObject Place(string asset, Vector3 cell, Direction facing)
         {
-            Assert.IsTrue(Tiles.CurrentMap.PlaceTileObject((TileObjectSo)Tiles.GetAsset(asset), Cell, Direction.North, true, false, false, out GameObject placed));
+            Assert.IsTrue(Tiles.CurrentMap.PlaceTileObject((TileObjectSo)Tiles.GetAsset(asset), cell, facing, true, false, false, out GameObject placed));
             Physics.SyncTransforms();
             return placed;
         }
