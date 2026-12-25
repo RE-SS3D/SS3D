@@ -46,6 +46,7 @@ UI Toolkit panels for station machines, networked via FishNet snapshots. Templat
 3. Prefab controller subclassing `MachineInterfaceBehaviour` (concrete TargetRpc snapshot types — FishNet does not support generic RPC parameters). Prefer Editor setup tools over hand-editing machine prefab YAML ([agent-first composition](../2026-07_agent-first-composition.md)). A verb of its own that opens the panel (as `WorkWiresInteraction`, `OpenUplinkInteraction` do) implements `IUseInteraction`, like `OpenMachineInterfaceInteraction`, so the game cursor shows the pressing finger over it and jabs it on the click ([interactions-runtime](interactions-runtime.md) Hover cursors); the base class is already an `IUseTarget`.
 4. Add paths to `MachineUiAssetPaths` + entry in `MachineUiCatalog.RegisterAll`; run **SS3D → Data → Rebuild All UI Catalogs** and commit the catalog asset (no Game.unity template wiring).
 5. Register snapshot in `MachineInterfaceNetworkRegistry`.
+   A window in an assembly of its own does both itself, from a `RuntimeInitializeOnLoadMethod`, and edits nothing here: `UI/Computers/ComputerUi.cs` ([computers](computers.md)).
 6. Add `IMachineOptimisticControlHandler` for client optimistic Apply* (register in `MachineOptimisticControlRegistry.EnsureRegistered`).
 7. Optional: dev harness scenario / editor preview.
 

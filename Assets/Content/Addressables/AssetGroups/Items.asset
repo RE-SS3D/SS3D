@@ -40,8 +40,18 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 02fea510945c501f896bb77fef323bac
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Generic/Identification/HeadOfSecurityPDA.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 032c982950231ffa7bd2cfcd68b71396
     m_Address: PipeItemSurfaceCyan
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 0330255339d5467681cdc669f0cfbc8b
+    m_Address: Assets/Content/WorldObjects/Items/Clothing/HeadsetHeadOfPersonnel.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -57,6 +67,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 0457ff6928c09cf5fb2f211be2dd4360
     m_Address: Gauze
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 04e520864afd40dc984c4fa4ad61556f
+    m_Address: Assets/Content/WorldObjects/Items/Clothing/HeadsetAtmospheric.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -220,6 +235,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 11c15e33b5a756568330d407caf9223f
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Generic/Identification/LawyerPDA.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 11c891facb726f1c1a6e4b9c6f405901
     m_Address: Assets/Content/WorldObjects/Structures/Doors/AirlockDoubleGlass.prefab
     m_ReadOnly: 0
@@ -232,6 +252,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 11f824c472e04854e95065dda095e8f4
     m_Address: Assets/Content/WorldObjects/Items/Cosmetic/BikeHorn/BikeHorn.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 1230f118cd114eaf82c704c67b62278b
+    m_Address: Assets/Content/WorldObjects/Items/Clothing/HeadsetQuartermaster.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -270,6 +295,16 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 15a0ee4777dc509881decd4f5e89f2e7
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Generic/Identification/SciencePDA.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 15c1205573f857e383a3f70f5712de22
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Generic/Identification/DetectivePDA.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 161f2a0e64483bfe7a3c617869f03dbe
     m_Address: Assets/Content/WorldObjects/Structures/Pipes/Atmospherics/SurfacePaint/AtmosPipesSurfaceYellow.prefab
     m_ReadOnly: 0
@@ -287,6 +322,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 17a32047357452918761f20f5489c101
     m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterCC64K.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 18841f18712c4b0da32eddc732ebc6bf
+    m_Address: Assets/Content/WorldObjects/Items/Clothing/HeadsetService.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -585,8 +625,18 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 2d8143acb6f65dc2a5a6d2ad61867ae0
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Generic/Identification/LibrarianPDA.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 2dba6d04d674f53eca17cdf7eaaba294
     m_Address: LaserRifle
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 2e4a2ac8f387506f906afa764b3f4065
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Generic/Identification/GeneticistPDA.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -610,6 +660,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 302da897a0a6e1448a5ede040a114263
+    m_Address: StationComputer
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 30794a01d5f4c174a9d20b2c632f2dca
     m_Address: Assets/Content/WorldObjects/Entities/Humanoids/Human/HumanBodyParts/HumanEarRight.prefab
     m_ReadOnly: 0
@@ -627,6 +682,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 326acc6e08196b9078728bd4a9c58b72
     m_Address: Assets/Content/WorldObjects/Structures/Doors/ScienceAirlockDouble.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 326b44b5d42e52d0b589c48d63517df5
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Generic/Identification/AtmosphericPDA.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1055,6 +1115,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 525cc90c09675bafa13173a92440407f
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Generic/Identification/WardenPDA.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 535ed7c02b5cbdc43ae2b234a963c5cc
     m_Address: Assets/Content/WorldObjects/Items/Clothing/ShoeJackboots.prefab
     m_ReadOnly: 0
@@ -1072,6 +1137,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 547ed798077752943bdf95b6b6bc6775
     m_Address: Assets/Content/WorldObjects/Structures/Floors/Tiles/Light/TileLight.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 548ddcafdaba4b0fac0e1f9e2734f48f
+    m_Address: Assets/Content/WorldObjects/Items/Clothing/HeadsetResearchDirector.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1117,6 +1187,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 570be97dbe1f3d64baa8efc94aadf9ba
     m_Address: StampClown
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 571ef4a0b18d4ad3915f78a122324577
+    m_Address: Assets/Content/WorldObjects/Items/Clothing/HeadsetSyndicate.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1235,6 +1310,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 5f157bea838fc5246989e0244ee894bc
+    m_Address: DataDisk
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 5f42939a572362841b8336638c4e3484
     m_Address: BananaPeel
     m_ReadOnly: 0
@@ -1275,6 +1355,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 63e569519b9247fcbde912cb9a9acb18
+    m_Address: Assets/Content/WorldObjects/Items/Clothing/HeadsetEngineering.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 64963df29d853dae7bf5ad269a6ff64f
     m_Address: Assets/Content/WorldObjects/Structures/Doors/SecurityAirlockDoubleGlass.prefab
     m_ReadOnly: 0
@@ -1292,6 +1377,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 665e86f3c5289837fa534029cf6abcd9
     m_Address: Assets/Content/WorldObjects/Items/Functional/Generic/FloorTileGreyDark.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 6683ed7d80a85e8cb5514abde52e13e7
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Generic/Identification/ClearPDA.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1345,6 +1435,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 6b58578bf5b943eeaef221371f344d05
+    m_Address: Assets/Content/WorldObjects/Items/Clothing/HeadsetCaptain.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 6beb3cec828fb03478e16fa2024c2c71
     m_Address: DisposalRotator
     m_ReadOnly: 0
@@ -1390,6 +1485,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 6ef423e8c543a1b44b06371bf903eac2
+    m_Address: DataDiskCargo
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 6f2976f635940684da7f7f4ed7855a8d
     m_Address: Assets/Content/WorldObjects/Furniture/Machines/Vendors/VendorSecTech.prefab
     m_ReadOnly: 0
@@ -1417,6 +1517,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 720b6d20ab6be65b8b70b2871bf001ca
     m_Address: Assets/Content/WorldObjects/Furniture/Machines/Atmospherics/Canisters/CanisterOxygen.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 7320244963cc5fe19090637b45cf9cb4
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Generic/Identification/ChiefMedicalOfficerPDA.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1450,6 +1555,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 764a8843a9b752e6b026522578782dda
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Generic/Identification/JanitorPDA.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 766d0be3a9516e441bf6ab03a5a35813
     m_Address: Assets/Content/WorldObjects/Items/Functional/Generic/FloorTileLight.prefab
     m_ReadOnly: 0
@@ -1467,6 +1577,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 781dd9024aaa53444bc3deeaa9708fbb
     m_Address: Assets/Content/WorldObjects/Items/Functional/Tools/Generic/FlashlightBlue.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 78d7c934e443488681d199b25ac27d8c
+    m_Address: Assets/Content/WorldObjects/Items/Clothing/HeadsetChiefMedicalOfficer.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1625,6 +1740,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 8501b3de04a05272b404cc0181d36d23
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Generic/Identification/ChiefEngineerPDA.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 852d57bdb0508494fb6047f36e813c69
     m_Address: Assets/Content/WorldObjects/Furniture/Machines/Generic/Tanks/FuelTank.prefab
     m_ReadOnly: 0
@@ -1690,6 +1810,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 8a24a591298b54c9b2a305802713b2dd
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Generic/Identification/CaptainPDA.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 8ae2f499d25bfcd41bf26b735c852ab1
     m_Address: Assets/Content/WorldObjects/Furniture/Flora/PottedPlants/PlantExotic.prefab
     m_ReadOnly: 0
@@ -1707,6 +1832,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 8b98c37dbf7251785a853a1daceeaa83
     m_Address: Assets/Content/WorldObjects/Furniture/Storage/Lockers/LockerBiohazardVirology.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 8c0e7d95828940ed93a1ddfc642b4bc2
+    m_Address: Assets/Content/WorldObjects/Items/Clothing/HeadsetChiefEngineer.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1800,6 +1930,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 9436a1262ad7446eb343b35c14329cc9
+    m_Address: Assets/Content/WorldObjects/Items/Clothing/HeadsetClown.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 947eeeb0447a659e3851a044b9a49616
     m_Address: WeldingMask
     m_ReadOnly: 0
@@ -1812,6 +1947,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 94aaf82bb6ab002418e01d9cc7c6eaaa
     m_Address: Assets/Content/WorldObjects/Entities/Humanoids/Human/HumanBodyParts/HumanFootLeft.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 94e742b04ab7518ab16e3b69aa2b25a1
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Generic/Identification/CargoPDA.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1875,6 +2015,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 9b290b3e572b57a0925551dde47f8853
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Generic/Identification/MinerPDA.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 9b8a1328991fc2846bc55a3d9a82e5c0
     m_Address: Assets/Content/WorldObjects/Structures/Floors/Tiles/Carpet/FancyCarpetRed.prefab
     m_ReadOnly: 0
@@ -1925,6 +2070,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 9e617a83fd93555eaf473ac6665060eb
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Generic/Identification/ResearchDirectorPDA.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 9e967cb4084bf064c8a0ca5f57a33b0c
     m_Address: Assets/Content/WorldObjects/Items/Functional/Tools/Botany/Hatchet.prefab
     m_ReadOnly: 0
@@ -1940,6 +2090,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 9f3789116928440283f9e1b7e504c5c6
+    m_Address: Assets/Content/WorldObjects/Items/Clothing/HeadsetScience.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: a019475d05ec8824494b0fa88e2282d8
     m_Address: Assets/Content/WorldObjects/Entities/Humanoids/Human/HumanOrgans/HumanLungLeft.prefab
     m_ReadOnly: 0
@@ -1952,6 +2107,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: a0be69e8e41b8f88eae0aa667df1f62c
     m_Address: PipeItemSupply
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a0cc328611630e444a5738428931e733
+    m_Address: DataDiskChiefEngineer
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1980,6 +2140,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a33cb763a8e553628ae5eed53e39695e
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Generic/Identification/ChefPDA.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: a374d5c1f2179e941858d3a238d40b13
     m_Address: Assets/Content/WorldObjects/Structures/Doors/CommandAirlockDoubleGlass.prefab
     m_ReadOnly: 0
@@ -1987,96 +2152,6 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: a38ee818c953a404787757d8d20d2851
     m_Address: Assets/Content/WorldObjects/Items/Clothing/HeadsetSecurity.prefab
-    m_ReadOnly: 0
-    m_SerializedLabels: []
-    FlaggedDuringContentUpdateRestriction: 0
-  - m_GUID: 6b58578bf5b943eeaef221371f344d05
-    m_Address: Assets/Content/WorldObjects/Items/Clothing/HeadsetCaptain.prefab
-    m_ReadOnly: 0
-    m_SerializedLabels: []
-    FlaggedDuringContentUpdateRestriction: 0
-  - m_GUID: 63e569519b9247fcbde912cb9a9acb18
-    m_Address: Assets/Content/WorldObjects/Items/Clothing/HeadsetEngineering.prefab
-    m_ReadOnly: 0
-    m_SerializedLabels: []
-    FlaggedDuringContentUpdateRestriction: 0
-  - m_GUID: ada495a30a70ae142baa0fcde30bfde3
-    m_Address: Assets/Content/WorldObjects/Items/Functional/Generic/FloorTileCarpetGrimy.prefab
-    m_ReadOnly: 0
-    m_SerializedLabels: []
-    FlaggedDuringContentUpdateRestriction: 0
-  - m_GUID: b7792f7b5f6440c6b1ba74a08de34ff7
-    m_Address: Assets/Content/WorldObjects/Items/Clothing/HeadsetMedical.prefab
-    m_ReadOnly: 0
-    m_SerializedLabels: []
-    FlaggedDuringContentUpdateRestriction: 0
-  - m_GUID: 9f3789116928440283f9e1b7e504c5c6
-    m_Address: Assets/Content/WorldObjects/Items/Clothing/HeadsetScience.prefab
-    m_ReadOnly: 0
-    m_SerializedLabels: []
-    FlaggedDuringContentUpdateRestriction: 0
-  - m_GUID: 9436a1262ad7446eb343b35c14329cc9
-    m_Address: Assets/Content/WorldObjects/Items/Clothing/HeadsetClown.prefab
-    m_ReadOnly: 0
-    m_SerializedLabels: []
-    FlaggedDuringContentUpdateRestriction: 0
-  - m_GUID: ab03301f08d64cdea8deae55d8ab36c6
-    m_Address: Assets/Content/WorldObjects/Items/Clothing/HeadsetMime.prefab
-    m_ReadOnly: 0
-    m_SerializedLabels: []
-    FlaggedDuringContentUpdateRestriction: 0
-  - m_GUID: dcbc3af0baaf4111ab52121d3b0cf4cb
-    m_Address: Assets/Content/WorldObjects/Items/Clothing/HeadsetHeadOfSecurity.prefab
-    m_ReadOnly: 0
-    m_SerializedLabels: []
-    FlaggedDuringContentUpdateRestriction: 0
-  - m_GUID: 04e520864afd40dc984c4fa4ad61556f
-    m_Address: Assets/Content/WorldObjects/Items/Clothing/HeadsetAtmospheric.prefab
-    m_ReadOnly: 0
-    m_SerializedLabels: []
-    FlaggedDuringContentUpdateRestriction: 0
-  - m_GUID: 8c0e7d95828940ed93a1ddfc642b4bc2
-    m_Address: Assets/Content/WorldObjects/Items/Clothing/HeadsetChiefEngineer.prefab
-    m_ReadOnly: 0
-    m_SerializedLabels: []
-    FlaggedDuringContentUpdateRestriction: 0
-  - m_GUID: 78d7c934e443488681d199b25ac27d8c
-    m_Address: Assets/Content/WorldObjects/Items/Clothing/HeadsetChiefMedicalOfficer.prefab
-    m_ReadOnly: 0
-    m_SerializedLabels: []
-    FlaggedDuringContentUpdateRestriction: 0
-  - m_GUID: 548ddcafdaba4b0fac0e1f9e2734f48f
-    m_Address: Assets/Content/WorldObjects/Items/Clothing/HeadsetResearchDirector.prefab
-    m_ReadOnly: 0
-    m_SerializedLabels: []
-    FlaggedDuringContentUpdateRestriction: 0
-  - m_GUID: 1230f118cd114eaf82c704c67b62278b
-    m_Address: Assets/Content/WorldObjects/Items/Clothing/HeadsetQuartermaster.prefab
-    m_ReadOnly: 0
-    m_SerializedLabels: []
-    FlaggedDuringContentUpdateRestriction: 0
-  - m_GUID: 0330255339d5467681cdc669f0cfbc8b
-    m_Address: Assets/Content/WorldObjects/Items/Clothing/HeadsetHeadOfPersonnel.prefab
-    m_ReadOnly: 0
-    m_SerializedLabels: []
-    FlaggedDuringContentUpdateRestriction: 0
-  - m_GUID: 18841f18712c4b0da32eddc732ebc6bf
-    m_Address: Assets/Content/WorldObjects/Items/Clothing/HeadsetService.prefab
-    m_ReadOnly: 0
-    m_SerializedLabels: []
-    FlaggedDuringContentUpdateRestriction: 0
-  - m_GUID: efd737058b0947f9b148f685b05ff9ae
-    m_Address: Assets/Content/WorldObjects/Items/Clothing/HeadsetSupply.prefab
-    m_ReadOnly: 0
-    m_SerializedLabels: []
-    FlaggedDuringContentUpdateRestriction: 0
-  - m_GUID: 571ef4a0b18d4ad3915f78a122324577
-    m_Address: Assets/Content/WorldObjects/Items/Clothing/HeadsetSyndicate.prefab
-    m_ReadOnly: 0
-    m_SerializedLabels: []
-    FlaggedDuringContentUpdateRestriction: 0
-  - m_GUID: bb29d0ab0e70465cab3322abd65f4f9e
-    m_Address: Assets/Content/WorldObjects/Items/Clothing/HeadsetCentCom.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -2190,6 +2265,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: ab03301f08d64cdea8deae55d8ab36c6
+    m_Address: Assets/Content/WorldObjects/Items/Clothing/HeadsetMime.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: abcc60752234e584d8d98c9dec03e7cc
     m_Address: Assets/Content/WorldObjects/Structures/Walls/SteelWallReinforced.prefab
     m_ReadOnly: 0
@@ -2227,6 +2307,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: ad50ad8d1de1a0cd5bf414794a4ccfa9
     m_Address: SupermatterMonitorConsole
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: ada495a30a70ae142baa0fcde30bfde3
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Generic/FloorTileCarpetGrimy.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -2325,6 +2410,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: b7792f7b5f6440c6b1ba74a08de34ff7
+    m_Address: Assets/Content/WorldObjects/Items/Clothing/HeadsetMedical.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: b7976a98a25be4543ba45f1d5e26c072
     m_Address: Assets/Content/WorldObjects/Furniture/Machines/Vendors/VendorHotDrinks.prefab
     m_ReadOnly: 0
@@ -2345,6 +2435,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: b9ccc31626875a7d89672ff27c549d07
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Generic/Identification/QuartermasterPDA.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: ba4dfde6c3af8af499759d44096b34bd
     m_Address: GravityGenerator
     m_ReadOnly: 0
@@ -2355,8 +2450,18 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: bac3c37563f751b0a0e7eaaeb64398dd
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Generic/Identification/EngineeringPDA.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: bafabc47401d80ecf9713c038311eeec
     m_Address: Stechkin
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: bb29d0ab0e70465cab3322abd65f4f9e
+    m_Address: Assets/Content/WorldObjects/Items/Clothing/HeadsetCentCom.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -2372,6 +2477,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: bbfcf87c20e87532a973edda6ea2615e
     m_Address: JumpsuitMedical
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: bca9dc0f88f251c499b64b2ee98c5e4e
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Generic/Identification/MedicalPDA.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -2505,6 +2615,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: c9f52f62e3835c62a8cfa3c288cfb13e
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Generic/Identification/ChaplainPDA.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: cac7a2399ea5a074aa980e320d45effe
     m_Address: RobotArm
     m_ReadOnly: 0
@@ -2610,6 +2725,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: d2ba589012165bb68b17535f016e086d
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Generic/Identification/ClownPDA.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: d32855055305ce5489c69379e2219a7d
     m_Address: Assets/Content/WorldObjects/Furniture/Machines/Engineering/PowerCellCharger.prefab
     m_ReadOnly: 0
@@ -2710,6 +2830,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: db39076e79395410b15e6bb36e979fa7
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Generic/Identification/VirologistPDA.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: db3cfce179d76313a8e4099a4bb08ede
     m_Address: Assets/Content/WorldObjects/Structures/Doors/MaintenanceAirlockGlass.prefab
     m_ReadOnly: 0
@@ -2717,6 +2842,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: db5d6b00f0009514e9fc40fd8c498d1a
     m_Address: Assets/Content/WorldObjects/Structures/Walls/DualGridSteelWindowFrame.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: dcbc3af0baaf4111ab52121d3b0cf4cb
+    m_Address: Assets/Content/WorldObjects/Items/Clothing/HeadsetHeadOfSecurity.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -2865,6 +2995,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e63c1bd8828f534eb9cdf36d0ddd5fd2
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Generic/Identification/SyndicatePDA.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: e6d7ccd34c8e7d949bcc695215e97030
     m_Address: Assets/Content/WorldObjects/Items/Functional/Parts/CircuitBoards/CircuitBoardBlender.prefab
     m_ReadOnly: 0
@@ -2900,6 +3035,16 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e8a8f620b5a75a64acb244cacb56b3a3
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Generic/Identification/ChemistPDA.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e9007ff26628517c8e1e7fb5e9fdb94a
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Generic/Identification/HeadOfPersonnelPDA.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: e9009aff81f29eb429148fd71961539f
     m_Address: Assets/Content/WorldObjects/Furniture/Generic/Surfaces/Tables/TableFrameSteel.prefab
     m_ReadOnly: 0
@@ -2915,8 +3060,18 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: ea1e03974434568c81c82168751beabb
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Generic/Identification/MimePDA.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: ea2f4524a3168f7dfa1b34a5c0002f35
     m_Address: Assets/Content/WorldObjects/Furniture/Machines/Atmospherics/Canisters/LargeTankOxygen.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: ea591ad25ac25782a0724604cb96cdc5
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Generic/Identification/BartenderPDA.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -2975,6 +3130,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: efd737058b0947f9b148f685b05ff9ae
+    m_Address: Assets/Content/WorldObjects/Items/Clothing/HeadsetSupply.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: f02e3e2d72289feb691a276a40de27f1
     m_Address: Assets/Content/WorldObjects/Structures/Pipes/Atmospherics/Devices/AtmosConnectorPort.prefab
     m_ReadOnly: 0
@@ -2982,6 +3142,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: f06ae1e942f5ab5408beab41f7d1258b
     m_Address: BiosuitJanitorHood
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: f0824ff63eca5273b86b38b9267240cb
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Generic/Identification/BotanistPDA.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -3127,6 +3292,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: fe9ad59f08d941644abcf5168ef88b16
     m_Address: DeliveryChute
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: febb5704a85754a3841e934a15e07daa
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Generic/Identification/RoboticistPDA.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

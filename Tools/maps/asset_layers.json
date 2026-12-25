@@ -64,6 +64,7 @@
     "2d7321c62433ad740a51515ed25c0a89": {"name": "DualGridSteelWindowReinforced", "layer": "Turf", "width": 1, "height": 1},
     "2e9ff944342c3694287104c9480b98a2": {"name": "DualGridGlassPanelGrille", "layer": "Turf", "width": 1, "height": 1},
     "30081abefa235d95a01c0de16d3c2410": {"name": "PosterTakeMeHome", "layer": "WallMountLow", "width": 1, "height": 1},
+    "302da897a0a6e1448a5ede040a114263": {"name": "StationComputer", "layer": "FurnitureBase", "width": 1, "height": 1},
     "30dd11872092fbff1aac7f0475c07bbc": {"name": "LockerReinforced", "layer": "FurnitureBase", "width": 1, "height": 1},
     "3133961f6b645ab7a46fb24918ca40aa": {"name": "PosterERPNo", "layer": "WallMountLow", "width": 1, "height": 1},
     "326acc6e08196b9078728bd4a9c58b72": {"name": "ScienceAirlockDouble", "layer": "Turf", "width": 2, "height": 1},

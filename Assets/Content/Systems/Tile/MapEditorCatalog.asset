@@ -373,6 +373,15 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - gas pipes
+  - AssetName: AtmosphericPDA
+    Mode: 2
+    Subcategory: 305
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - devices
   - AssetName: AtmosphericsAirlock
     Mode: 0
     Subcategory: 102
@@ -459,6 +468,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - food & drink
+  - AssetName: BartenderPDA
+    Mode: 2
+    Subcategory: 305
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - devices
   - AssetName: Beaker
     Mode: 2
     Subcategory: 307
@@ -522,6 +540,15 @@ MonoBehaviour:
     - item
     - materials & parts
   - AssetName: Boombox
+    Mode: 2
+    Subcategory: 305
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - devices
+  - AssetName: BotanistPDA
     Mode: 2
     Subcategory: 305
     Heading: 
@@ -667,6 +694,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - materials & parts
+  - AssetName: CaptainPDA
+    Mode: 2
+    Subcategory: 305
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - devices
   - AssetName: CardboardTube
     Mode: 2
     Subcategory: 300
@@ -684,6 +720,15 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - machines
+  - AssetName: CargoPDA
+    Mode: 2
+    Subcategory: 305
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - devices
   - AssetName: CargoPad
     Mode: 0
     Subcategory: 105
@@ -700,6 +745,24 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - subfloor
+  - AssetName: ChaplainPDA
+    Mode: 2
+    Subcategory: 305
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - devices
+  - AssetName: ChefPDA
+    Mode: 2
+    Subcategory: 305
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - devices
   - AssetName: ChemicalDispenser
     Mode: 0
     Subcategory: 105
@@ -708,6 +771,15 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - machines
+  - AssetName: ChemistPDA
+    Mode: 2
+    Subcategory: 305
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - devices
   - AssetName: ChemistryAirlock
     Mode: 0
     Subcategory: 102
@@ -740,6 +812,24 @@ MonoBehaviour:
     VariantLabel: Glass
     SearchTags:
     - doors
+  - AssetName: ChiefEngineerPDA
+    Mode: 2
+    Subcategory: 305
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - devices
+  - AssetName: ChiefMedicalOfficerPDA
+    Mode: 2
+    Subcategory: 305
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - devices
   - AssetName: CircuitBoardBlender
     Mode: 2
     Subcategory: 301
@@ -925,6 +1015,24 @@ MonoBehaviour:
     SearchTags:
     - item
     - tools
+  - AssetName: ClearPDA
+    Mode: 2
+    Subcategory: 305
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - devices
+  - AssetName: ClownPDA
+    Mode: 2
+    Subcategory: 305
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - devices
   - AssetName: CocktailShaker
     Mode: 2
     Subcategory: 307
@@ -983,6 +1091,33 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - machines
+  - AssetName: DataDisk
+    Mode: 2
+    Subcategory: 305
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - devices
+  - AssetName: DataDiskCargo
+    Mode: 2
+    Subcategory: 305
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - devices
+  - AssetName: DataDiskChiefEngineer
+    Mode: 2
+    Subcategory: 305
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - devices
   - AssetName: DeadRatBrown
     Mode: 2
     Subcategory: 304
@@ -1018,6 +1153,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - tools
+  - AssetName: DetectivePDA
+    Mode: 2
+    Subcategory: 305
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - devices
   - AssetName: DinnerBooth
     Mode: 0
     Subcategory: 104
@@ -1341,6 +1485,15 @@ MonoBehaviour:
     VariantLabel: Glass
     SearchTags:
     - doors
+  - AssetName: EngineeringPDA
+    Mode: 2
+    Subcategory: 305
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - devices
   - AssetName: EpinephrineMedipen
     Mode: 2
     Subcategory: 303
@@ -1574,6 +1727,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - tools
+  - AssetName: GeneticistPDA
+    Mode: 2
+    Subcategory: 305
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - devices
   - AssetName: GeneticsAirlock
     Mode: 0
     Subcategory: 102
@@ -1711,6 +1873,24 @@ MonoBehaviour:
     SearchTags:
     - item
     - tools
+  - AssetName: HeadOfPersonnelPDA
+    Mode: 2
+    Subcategory: 305
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - devices
+  - AssetName: HeadOfSecurityPDA
+    Mode: 2
+    Subcategory: 305
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - devices
   - AssetName: Headset
     Mode: 2
     Subcategory: 305
@@ -1936,6 +2116,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - clothing
+  - AssetName: JanitorPDA
+    Mode: 2
+    Subcategory: 305
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - devices
   - AssetName: JanitorialCart
     Mode: 0
     Subcategory: 104
@@ -2083,6 +2272,24 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - subfloor
+  - AssetName: LawyerPDA
+    Mode: 2
+    Subcategory: 305
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - devices
+  - AssetName: LibrarianPDA
+    Mode: 2
+    Subcategory: 305
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - devices
   - AssetName: LightBoxBulbs
     Mode: 2
     Subcategory: 307
@@ -2715,6 +2922,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - clothing
+  - AssetName: MedicalPDA
+    Mode: 2
+    Subcategory: 305
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - devices
   - AssetName: MedicalPatch
     Mode: 2
     Subcategory: 303
@@ -2804,6 +3020,24 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - machines
+  - AssetName: MimePDA
+    Mode: 2
+    Subcategory: 305
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - devices
+  - AssetName: MinerPDA
+    Mode: 2
+    Subcategory: 305
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - devices
   - AssetName: Mirror
     Mode: 0
     Subcategory: 103
@@ -3851,6 +4085,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - materials & parts
+  - AssetName: QuartermasterPDA
+    Mode: 2
+    Subcategory: 305
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - devices
   - AssetName: RadiationHood
     Mode: 2
     Subcategory: 302
@@ -3887,6 +4130,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - tools
+  - AssetName: ResearchDirectorPDA
+    Mode: 2
+    Subcategory: 305
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - devices
   - AssetName: RobotArm
     Mode: 2
     Subcategory: 301
@@ -3896,6 +4148,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - materials & parts
+  - AssetName: RoboticistPDA
+    Mode: 2
+    Subcategory: 305
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - devices
   - AssetName: SMES
     Mode: 0
     Subcategory: 105
@@ -3945,6 +4206,15 @@ MonoBehaviour:
     VariantLabel: Glass
     SearchTags:
     - doors
+  - AssetName: SciencePDA
+    Mode: 2
+    Subcategory: 305
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - devices
   - AssetName: ScrewdriverBlue
     Mode: 2
     Subcategory: 300
@@ -4363,6 +4633,14 @@ MonoBehaviour:
     SearchTags:
     - item
     - misc
+  - AssetName: StationComputer
+    Mode: 0
+    Subcategory: 105
+    Heading: General
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - machines
   - AssetName: Stechkin
     Mode: 2
     Subcategory: 306
@@ -4634,6 +4912,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - weapons
+  - AssetName: SyndicatePDA
+    Mode: 2
+    Subcategory: 305
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - devices
   - AssetName: Syringe
     Mode: 2
     Subcategory: 300
@@ -4931,6 +5218,15 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - machines
+  - AssetName: VirologistPDA
+    Mode: 2
+    Subcategory: 305
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - devices
   - AssetName: VirologyAirlock
     Mode: 0
     Subcategory: 102
@@ -4963,6 +5259,15 @@ MonoBehaviour:
     VariantLabel: Glass
     SearchTags:
     - doors
+  - AssetName: WardenPDA
+    Mode: 2
+    Subcategory: 305
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - devices
   - AssetName: WaterCooler
     Mode: 0
     Subcategory: 104

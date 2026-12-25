@@ -188,7 +188,7 @@ namespace SS3D.UI.MachineInterface.Components
             }
         }
 
-        /// <summary>The screen is a ghost's to look at only: VIEW ONLY in the header, no control on it can be pressed. Close still works.</summary>
+        /// <summary>The screen is only to look at, for a ghost or beside someone using it: VIEW ONLY in the header, no control on it can be pressed. Close still works.</summary>
         public bool ReadOnly
         {
             get => _readOnly;

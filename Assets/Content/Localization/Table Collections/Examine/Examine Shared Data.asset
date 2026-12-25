@@ -6267,6 +6267,326 @@ MonoBehaviour:
     m_Key: structures.floors.tiles.tile_light.desc
     m_Metadata:
       m_Items: []
+  - m_Id: 313846520627593216
+    m_Key: items.identification.captain_pda.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593217
+    m_Key: items.identification.captain_pda.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593218
+    m_Key: items.identification.head_of_personnel_pda.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593219
+    m_Key: items.identification.head_of_personnel_pda.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593220
+    m_Key: items.identification.head_of_security_pda.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593221
+    m_Key: items.identification.head_of_security_pda.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593222
+    m_Key: items.identification.chief_engineer_pda.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593223
+    m_Key: items.identification.chief_engineer_pda.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593224
+    m_Key: items.identification.chief_medical_officer_pda.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593225
+    m_Key: items.identification.chief_medical_officer_pda.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593226
+    m_Key: items.identification.research_director_pda.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593227
+    m_Key: items.identification.research_director_pda.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593228
+    m_Key: items.identification.quartermaster_pda.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593229
+    m_Key: items.identification.quartermaster_pda.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593230
+    m_Key: items.identification.warden_pda.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593231
+    m_Key: items.identification.warden_pda.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593232
+    m_Key: items.identification.detective_pda.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593233
+    m_Key: items.identification.detective_pda.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593234
+    m_Key: items.identification.engineering_pda.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593235
+    m_Key: items.identification.engineering_pda.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593236
+    m_Key: items.identification.atmospheric_pda.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593237
+    m_Key: items.identification.atmospheric_pda.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593238
+    m_Key: items.identification.medical_pda.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593239
+    m_Key: items.identification.medical_pda.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593240
+    m_Key: items.identification.chemist_pda.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593241
+    m_Key: items.identification.chemist_pda.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593242
+    m_Key: items.identification.geneticist_pda.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593243
+    m_Key: items.identification.geneticist_pda.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593244
+    m_Key: items.identification.virologist_pda.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593245
+    m_Key: items.identification.virologist_pda.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593246
+    m_Key: items.identification.science_pda.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593247
+    m_Key: items.identification.science_pda.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593248
+    m_Key: items.identification.roboticist_pda.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593249
+    m_Key: items.identification.roboticist_pda.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593250
+    m_Key: items.identification.cargo_pda.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593251
+    m_Key: items.identification.cargo_pda.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593252
+    m_Key: items.identification.miner_pda.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593253
+    m_Key: items.identification.miner_pda.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593254
+    m_Key: items.identification.bartender_pda.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593255
+    m_Key: items.identification.bartender_pda.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593256
+    m_Key: items.identification.chef_pda.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593257
+    m_Key: items.identification.chef_pda.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593258
+    m_Key: items.identification.botanist_pda.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593259
+    m_Key: items.identification.botanist_pda.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593260
+    m_Key: items.identification.janitor_pda.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593261
+    m_Key: items.identification.janitor_pda.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593262
+    m_Key: items.identification.chaplain_pda.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593263
+    m_Key: items.identification.chaplain_pda.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593264
+    m_Key: items.identification.lawyer_pda.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593265
+    m_Key: items.identification.lawyer_pda.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593266
+    m_Key: items.identification.librarian_pda.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593267
+    m_Key: items.identification.librarian_pda.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593268
+    m_Key: items.identification.clown_pda.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593269
+    m_Key: items.identification.clown_pda.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593270
+    m_Key: items.identification.mime_pda.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593271
+    m_Key: items.identification.mime_pda.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593272
+    m_Key: items.identification.syndicate_pda.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593273
+    m_Key: items.identification.syndicate_pda.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593274
+    m_Key: items.identification.clear_pda.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313846520627593275
+    m_Key: items.identification.clear_pda.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313875696073932812
+    m_Key: action.device_inserted
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313875696073932813
+    m_Key: action.device_swapped
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313875696073932814
+    m_Key: action.device_taken_out
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313875696073932815
+    m_Key: action.device_cell_removed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313875696073932816
+    m_Key: action.device_no_fit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313875696073932817
+    m_Key: action.device_cell_full
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313875696073932831
+    m_Key: action.device_access_denied
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313875696073932818
+    m_Key: action.device_cell_too_big
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313875696073932827
+    m_Key: examine.device.card_in
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313875696073932828
+    m_Key: examine.device.card_none
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313875696073932829
+    m_Key: examine.device.pen_in
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313875696073932830
+    m_Key: examine.device.cell_none
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313974354551341056
+    m_Key: items.functional.generic.data_disk.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313974354844942336
+    m_Key: items.functional.generic.data_disk.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313974365276176384
+    m_Key: items.functional.generic.data_disk_chief_engineer.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313974365276176385
+    m_Key: items.functional.generic.data_disk_chief_engineer.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313974372968529920
+    m_Key: items.functional.generic.data_disk_cargo.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313974372968529921
+    m_Key: items.functional.generic.data_disk_cargo.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313974390098067456
+    m_Key: furniture.machines.general.station_computer.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313974390098067457
+    m_Key: furniture.machines.general.station_computer.desc
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

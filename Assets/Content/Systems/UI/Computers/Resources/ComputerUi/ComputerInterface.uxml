@@ -1,0 +1,17 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:ss3d="SS3D.UI.MachineInterface.Components" xmlns:pc="SS3D.UI.Computers" editor-extension-mode="False">
+    <ui:Style src="project://database/Assets/Content/Systems/UI/Tokens/ui-tokens.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/Tokens/ss3d-tokens.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/Tokens/ss3d-typography.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Tokens/diegetic-tokens.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Tokens/diegetic-tones.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/DiegeticDeviceShell.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/StatusDot.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/Computers/Tokens/computer-tokens.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/Computers/ComputerIcons.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/Computers/ComputerScreen.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/Computers/ComputerDesktop.uss" />
+
+    <ss3d:DiegeticDeviceShell name="device-shell" class="diegetic-device-shell--computer" model-label="PDA" power-ok="true" style="align-self: center; margin-top: 24px;">
+        <pc:ComputerScreen name="computer-screen" />
+    </ss3d:DiegeticDeviceShell>
+</ui:UXML>

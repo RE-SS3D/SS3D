@@ -1,0 +1,156 @@
+/*
+ * The PDA's themes, sizes and type (UI bible, gameplay "pda-os"). A theme is a block of these colours; what else it changes
+ * is at the end of ComputerScreen.uss. UI Toolkit blends in linear space, so faint shades are written already mixed with
+ * what is behind them.
+ */
+:root {
+    --pda-type-bar: 31px;
+    --pda-type-row: 27px;
+    --pda-type-push: 25px;
+    --pda-type-now: 21px;
+    --pda-type-head: 19px;
+    --pda-type-brand: 33px;
+    --pda-type-boot: 15px;
+    --pda-type-frame: 13px;
+    --pda-type-close: 16px;
+    --pda-clear: rgba(0, 0, 0, 0);
+    --pda-outline: rgb(0, 0, 0);
+    --pda-frame: rgb(14, 14, 14);
+    --pda-frame-edge: rgb(68, 72, 79);
+    --pda-frame-text: rgb(242, 242, 240);
+    --pda-frame-dim: rgb(150, 150, 150);
+    --pda-frame-power: rgb(104, 196, 120);
+    --pda-frame-danger: rgb(255, 92, 80);
+}
+
+/* A computer's, whose mouse can pick out smaller things. */
+.pda--mouse {
+    --pda-type-row: 17px;
+    --pda-type-push: 17px;
+    --pda-type-now: 15px;
+    --pda-type-head: 15px;
+    --pda-type-label: 19px;
+    --pda-type-title: 21px;
+}
+
+.pda-theme--nanotrasen {
+    --pda-ink: rgb(126, 172, 238);
+    --pda-bg: rgb(17, 23, 34);
+    --pda-dim: rgb(140, 157, 184);
+    --pda-line: rgb(50, 68, 95);
+    --pda-live: rgb(222, 230, 238);
+    --pda-edge: rgb(68, 72, 79);
+    --pda-plate: rgb(36, 37, 40);
+    --pda-plate-lit: rgb(59, 60, 60);
+    --pda-back: rgb(21, 30, 45);
+    --pda-logo: rgb(36, 61, 101);
+    --pda-icon: rgb(255, 255, 255);
+    --pda-field: rgb(13, 17, 26);
+    --pda-danger: rgb(255, 92, 80);
+    --pda-label: rgb(222, 230, 238);
+    --pda-label-touched: rgb(17, 23, 34);
+    --pda-border: rgb(72, 98, 136);
+    --pda-title: rgb(85, 115, 160);
+    --pda-head: rgb(34, 47, 67);
+    --pda-card: rgb(30, 41, 58);
+    --pda-ring: rgb(222, 230, 238);
+    --pda-window: rgba(17, 23, 34, 0.96);
+    --pda-ring-fill: rgba(126, 172, 238, 0.45);
+    --pda-picked: rgba(126, 172, 238, 0.22);
+    --pda-glow: rgba(126, 172, 238, 0.6);
+}
+
+.pda-theme--dark {
+    --pda-ink: rgb(190, 192, 196);
+    --pda-bg: rgb(20, 20, 22);
+    --pda-dim: rgb(146, 148, 153);
+    --pda-line: rgb(67, 67, 70);
+    --pda-live: rgb(232, 232, 234);
+    --pda-edge: rgb(60, 60, 64);
+    --pda-plate: rgb(30, 30, 32);
+    --pda-plate-lit: rgb(51, 51, 54);
+    --pda-back: rgb(18, 18, 19);
+    --pda-logo: rgb(42, 42, 45);
+    --pda-icon: rgb(255, 255, 255);
+    --pda-field: rgb(15, 15, 16);
+    --pda-danger: rgb(255, 92, 80);
+    --pda-label: rgb(232, 232, 234);
+    --pda-label-touched: rgb(20, 20, 22);
+    --pda-border: rgb(105, 106, 109);
+    --pda-title: rgb(125, 127, 130);
+    --pda-head: rgb(47, 48, 50);
+    --pda-card: rgb(40, 41, 43);
+    --pda-ring: rgb(232, 232, 234);
+    --pda-window: rgba(20, 20, 22, 0.96);
+    --pda-ring-fill: rgba(190, 192, 196, 0.45);
+    --pda-picked: rgba(190, 192, 196, 0.22);
+    --pda-glow: rgba(255, 255, 255, 0.25);
+}
+
+.pda-theme--retro {
+    --pda-ink: rgb(0, 0, 128);
+    --pda-bg: rgb(192, 192, 192);
+    --pda-dim: rgb(72, 72, 72);
+    --pda-line: rgb(128, 128, 128);
+    --pda-live: rgb(0, 0, 0);
+    --pda-edge: rgb(0, 0, 0);
+    --pda-plate: rgb(192, 192, 192);
+    --pda-plate-lit: rgb(255, 255, 255);
+    --pda-back: rgb(0, 128, 128);
+    --pda-logo: rgb(0, 106, 106);
+    --pda-icon: rgb(255, 255, 255);
+    --pda-field: rgb(255, 255, 255);
+    --pda-danger: rgb(176, 0, 0);
+    --pda-label: rgb(255, 255, 255);
+    --pda-label-touched: rgb(192, 192, 192);
+    --pda-border: rgb(96, 96, 160);
+    --pda-title: rgb(73, 73, 152);
+    --pda-head: rgb(161, 161, 182);
+    --pda-card: rgb(169, 169, 184);
+    --pda-ring: rgb(0, 0, 0);
+    --pda-window: rgba(192, 192, 192, 0.96);
+    --pda-ring-fill: rgba(0, 0, 128, 0.45);
+    --pda-picked: rgba(0, 0, 128, 0.22);
+    --pda-glow: rgba(0, 0, 0, 0);
+}
+
+.pda-theme--terminal {
+    --pda-ink: rgb(41, 232, 124);
+    --pda-bg: rgb(8, 17, 11);
+    --pda-dim: rgb(84, 158, 114);
+    --pda-line: rgb(18, 82, 45);
+    --pda-live: rgb(190, 255, 215);
+    --pda-edge: rgb(44, 74, 56);
+    --pda-plate: rgb(11, 23, 15);
+    --pda-plate-lit: rgb(29, 63, 42);
+    --pda-back: rgb(8, 17, 11);
+    --pda-logo: rgb(15, 58, 34);
+    --pda-icon: rgb(41, 232, 124);
+    --pda-field: rgb(6, 13, 8);
+    --pda-danger: rgb(255, 92, 80);
+    --pda-label: rgb(190, 255, 215);
+    --pda-label-touched: rgb(8, 17, 11);
+    --pda-border: rgb(24, 124, 68);
+    --pda-title: rgb(28, 150, 81);
+    --pda-head: rgb(13, 51, 29);
+    --pda-card: rgb(12, 43, 25);
+    --pda-ring: rgb(190, 255, 215);
+    --pda-window: rgba(8, 17, 11, 0.96);
+    --pda-ring-fill: rgba(41, 232, 124, 0.45);
+    --pda-picked: rgba(41, 232, 124, 0.22);
+    --pda-glow: rgba(41, 232, 124, 0.9);
+}
+
+.pda .pda-field .unity-base-text-field__input {
+    --unity-cursor-color: var(--pda-live);
+    --unity-selection-color: var(--pda-title);
+}
+
+/* The light's colours, as ComputerLightColours has them. */
+.pda-lamp--off { background-color: rgb(30, 30, 30); }
+.pda-lamp--white { background-color: rgb(255, 255, 255); }
+.pda-lamp--warm { background-color: rgb(255, 217, 160); }
+.pda-lamp--red { background-color: rgb(255, 107, 107); }
+.pda-lamp--green { background-color: rgb(125, 255, 142); }
+.pda-lamp--blue { background-color: rgb(125, 180, 255); }
+.pda-lamp--violet { background-color: rgb(208, 139, 255); }

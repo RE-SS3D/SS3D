@@ -1,0 +1,62 @@
+using System.Collections.Generic;
+using System.IO;
+
+namespace SS3D.Systems.Cargo
+{
+    /// <summary>What the Supply requests app's screen is sent.</summary>
+    public sealed class SupplyRequestsReport
+    {
+        /// <summary>A card is in the device, so there is someone to ask for it.</summary>
+        public bool HasCard { get; set; }
+
+        /// <summary>Why the last request was refused; empty when it wasn't.</summary>
+        public string Refusal { get; set; } = string.Empty;
+
+        /// <summary>Everything Cargo sells, in the catalog's order.</summary>
+        public List<(string Id, string Category, string Name, int Cost, string Description)> Packs { get; } = new();
+
+        /// <summary>What was ordered with this card, the newest first. Seconds are how long until the crate comes.</summary>
+        public List<(int Id, string Name, int Cost, CargoOrderState State, int Seconds)> Orders { get; } = new();
+
+        public static SupplyRequestsReport Read(BinaryReader data)
+        {
+            SupplyRequestsReport report = new() { HasCard = data.ReadBoolean(), Refusal = data.ReadString() };
+            for (int left = data.ReadUInt16(); left > 0; left--)
+            {
+                report.Packs.Add((data.ReadString(), data.ReadString(), data.ReadString(), data.ReadInt32(), data.ReadString()));
+            }
+
+            for (int left = data.ReadUInt16(); left > 0; left--)
+            {
+                report.Orders.Add((data.ReadInt32(), data.ReadString(), data.ReadInt32(), (CargoOrderState)data.ReadByte(), data.ReadInt32()));
+            }
+
+            return report;
+        }
+
+        public void Write(BinaryWriter data)
+        {
+            data.Write(HasCard);
+            data.Write(Refusal);
+            data.Write((ushort)Packs.Count);
+            foreach ((string id, string category, string name, int cost, string description) in Packs)
+            {
+                data.Write(id);
+                data.Write(category);
+                data.Write(name);
+                data.Write(cost);
+                data.Write(description);
+            }
+
+            data.Write((ushort)Orders.Count);
+            foreach ((int id, string name, int cost, CargoOrderState state, int seconds) in Orders)
+            {
+                data.Write(id);
+                data.Write(name);
+                data.Write(cost);
+                data.Write((byte)state);
+                data.Write(seconds);
+            }
+        }
+    }
+}

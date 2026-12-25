@@ -10,7 +10,7 @@ namespace SS3D.UI.MachineInterface.WardTakahashi
     /// Writes a screen in, line by line from the top: text letter by letter, anything else at its turn. It only hides
     /// glyphs as they are drawn, so nothing moves and a reading may change while it is being written.
     /// </summary>
-    internal sealed class WtTyping
+    public sealed class WtTyping
     {
         private const float LineSeconds = 0.26f;
         private const float StaggerSeconds = 0.016f;

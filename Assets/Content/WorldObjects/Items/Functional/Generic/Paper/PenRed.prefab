@@ -284,10 +284,12 @@ MonoBehaviour:
   _tooHeavyToLift: 0
   _maxStackSize: 1
   _initialStackCount: 1
-  _startingTraits: []
+  _startingTraits:
+  - {fileID: 11400000, guid: a9f94a81bdab2db49bacf3f0b73882e3, type: 2}
   _rigidbody: {fileID: 8712720992454278083}
   AttachmentPoint: {fileID: 104152118591794821}
   AttachmentPointAlt: {fileID: 104152118591794821}
+  MirrorGripAcrossZ: 0
   _restRotation: {x: 90, y: 0, z: 0}
   _restsUpright: 0
   _overrideIconRotation: 0
