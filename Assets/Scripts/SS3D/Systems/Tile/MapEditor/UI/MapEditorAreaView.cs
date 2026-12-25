@@ -16,8 +16,9 @@ namespace SS3D.Systems.Tile.MapEditor.UI
 
         private string _areaName, _areaDepartment, _areaAmbience, _areaLighting;
         private ulong _areaAccess;
-        /// <summary>Position, room name, department, ambience override, lighting override (empty for none), access.</summary>
-        public event Action<Vector3, string, string, string, string, ulong> AreaApplyRequested;
+        private bool _areaNeedsNoPower;
+        /// <summary>Position, room name, department, ambience override, lighting override (empty for none), access, needs no power.</summary>
+        public event Action<Vector3, string, string, string, string, ulong, bool> AreaApplyRequested;
         public event Action<ushort> RoomPaletteSelected;
         private readonly Dictionary<ushort, string> _roomPaletteNames = new();
 
@@ -52,7 +53,7 @@ namespace SS3D.Systems.Tile.MapEditor.UI
             }
             else
             {
-                VisualElement icon = CreateIconElement(_icons?.GetSubcategoryIcon(MapEditorSubcategory.Rooms));
+                VisualElement icon = MapEditorChrome.Icon(_icons?.GetSubcategoryIcon(MapEditorSubcategory.Rooms));
                 icon.AddToClassList("map-editor-slot__icon");
                 icon.style.unityBackgroundImageTintColor = AreaDevSettings.GetColorForArea(id);
                 frame.Add(icon);
@@ -81,7 +82,7 @@ namespace SS3D.Systems.Tile.MapEditor.UI
         }
 
         public void ShowAreaProperties(Vector3 position, string roomName, string department, ulong access, string ambience = "",
-            string lighting = "")
+            string lighting = "", bool needsNoPower = false)
         {
             _areaPosition = position;
             _areaName = roomName;
@@ -89,6 +90,7 @@ namespace SS3D.Systems.Tile.MapEditor.UI
             _areaAmbience = ambience;
             _areaLighting = lighting;
             _areaAccess = access;
+            _areaNeedsNoPower = needsNoPower;
             OpenPopover("area");
         }
 
@@ -153,6 +155,9 @@ namespace SS3D.Systems.Tile.MapEditor.UI
                 DepartmentDefault, AmbienceProfileCatalog.Instance.ProfileIds, _areaAmbience);
             DropdownField lighting = MapEditorChrome.AddAreaFormDropdown(container, "Lighting", "area-lighting",
                 DepartmentDefault, LightProfiles.Ids, _areaLighting);
+            SwitchRow noPower = AddSwitchRow(container, "Needs no power", _areaNeedsNoPower, null);
+            noPower.name = "area-no-power";
+            noPower.tooltip = "Lights and machines here run without an APC, as on a shuttle";
             SwitchRow useDefault = AddSwitchRow(container, "Use department access", _areaAccess == 0, null);
             useDefault.name = "area-default-access";
             Label hint = new("All selected access levels are required. Department access applies when no override is selected.");
@@ -194,7 +199,7 @@ namespace SS3D.Systems.Tile.MapEditor.UI
                 }
                 AreaApplyRequested?.Invoke(_areaPosition, name.value, department.value,
                     ambience.index == 0 ? "" : ambience.value, lighting.index == 0 ? "" : lighting.value,
-                    useDefault.Value ? 0 : bits);
+                    useDefault.Value ? 0 : bits, noPower.Value);
             }) { text = "Apply room properties", name = "area-apply" };
             apply.AddToClassList("map-editor-action-btn");
             apply.AddToClassList("map-editor-action-btn--primary");

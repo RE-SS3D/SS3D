@@ -182,9 +182,7 @@ namespace SS3D.Systems.Bots
                 return true;
             }
 
-            // Diagonally it needs one of the two ways round the corner open.
-            return !IsBarrier(tile)
-                && (step.x == 0 || step.y == 0 || !IsBarrier(from + new Vector2Int(step.x, 0)) || !IsBarrier(from + new Vector2Int(0, step.y)));
+            return !IsBarrier(tile) && TileCrossing.IsOpen(from, tile, IsBarrier, _navigator.IsSealedNow);
         }
 
         public BotRoute RouteTo(Vector2Int from, Vector2Int mess, out Vector2Int stand)

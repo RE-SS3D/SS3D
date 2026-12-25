@@ -21,6 +21,9 @@ namespace SS3D.Tests.EditMode
         [TestCase("DualGridSteelWindowReinforced")]
         [TestCase("DualGridGlassPanelWindow")]
         [TestCase("DualGridGlassPanelGrille")]
+        [TestCase("DualGridShuttleWall")]
+        [TestCase("DualGridShuttleWindow")]
+        [TestCase("DualGridShuttleWindowGrille")]
         public void Wall_HasAMeshColliderOnItsRoot_AndACharacterOnlyBuffer(string name)
         {
             GameObject wall = AssetDatabase.LoadAssetAtPath<GameObject>(Walls + name + ".prefab");
@@ -50,6 +53,9 @@ namespace SS3D.Tests.EditMode
         [TestCase("DualGridSteelWindowReinforced")]
         [TestCase("DualGridGlassPanelWindow")]
         [TestCase("DualGridGlassPanelGrille")]
+        [TestCase("DualGridShuttleWall")]
+        [TestCase("DualGridShuttleWindow")]
+        [TestCase("DualGridShuttleWindowGrille")]
         [TestCase("DualGridSteelWindowFrame")]
         [TestCase("DualGridSteelWindowFrameReinforced")]
         [TestCase("DualGridGrille")]

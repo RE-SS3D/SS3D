@@ -40,6 +40,14 @@ namespace SS3D.Systems.Examine
         public const string GrenadeFuseFallback = "Its fuse is set to {0} seconds.";
         public const string GrenadePrimed = "examine.device.grenade_primed";
         public const string GrenadePrimedFallback = "<k=warn>It's primed!</k>";
+        public const string CardIn = "examine.device.card_in";
+        public const string CardInFallback = "{0} is in its card slot.";
+        public const string CardNone = "examine.device.card_none";
+        public const string CardNoneFallback = "Its card slot is empty.";
+        public const string PenIn = "examine.device.pen_in";
+        public const string PenInFallback = "{0} is in its pen slot.";
+        public const string CellNone = "examine.device.cell_none";
+        public const string CellNoneFallback = "It has <k=warn>no power cell</k>.";
 
         public static readonly (string Key, string English)[] All =
         {
@@ -53,6 +61,8 @@ namespace SS3D.Systems.Examine
             (LightReplacer, LightReplacerFallback),
             (GrenadeFuse, GrenadeFuseFallback), (GrenadePrimed, GrenadePrimedFallback),
             (SpraySpray, SpraySprayFallback), (SprayStream, SprayStreamFallback),
+            (CardIn, CardInFallback), (CardNone, CardNoneFallback),
+            (PenIn, PenInFallback), (CellNone, CellNoneFallback),
         };
 
         /// <summary>The power line for a device with a power consumer.</summary>

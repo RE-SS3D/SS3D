@@ -29,6 +29,10 @@ namespace AssetAudit
                 Dictionary<(Object Owner, string Key), int> seen = new();
                 foreach (IPersistentSetup setup in components)
                 {
+                    // No key: nothing of it is saved (a PDA's pen and cell slots), so it has nothing to clash with.
+                    if (string.IsNullOrEmpty(setup.SetupKey))
+                        continue;
+
                     Object owner = ((Component)setup).GetComponentInParent<ISetupRecordRoot>(true) as Object;
                     (Object, string) slot = (owner, setup.SetupKey);
                     seen[slot] = seen.TryGetValue(slot, out int count) ? count + 1 : 1;

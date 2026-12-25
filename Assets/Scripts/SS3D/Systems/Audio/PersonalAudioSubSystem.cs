@@ -251,6 +251,15 @@ namespace SS3D.Systems.Audio
             }
         }
 
+        /// <summary>A one-shot that only this player hears, such as the click of a computer's mouse.</summary>
+        public void PlayCue(string trackId, float volume)
+        {
+            if (Assets.TryGet(AssetDatabases.Sounds, trackId, out AudioClip clip))
+            {
+                _alertCueSource.PlayOneShot(clip, volume);
+            }
+        }
+
         private static void EnsurePlayingIfAudible(AudioSource source, string trackId, float targetIntensity)
         {
             if (targetIntensity <= 0f || source.isPlaying)

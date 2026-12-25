@@ -106,6 +106,10 @@ namespace SS3D.Tests.EditMode
         [TestCase("Identification/SecurityIDCard", false)]
         [TestCase("Identification/PDA", true)]
         [TestCase("Identification/SecurityPDA", true)]
+        [TestCase("Identification/CaptainPDA", true)]
+        [TestCase("Identification/ClownPDA", true)]
+        [TestCase("Identification/LibrarianPDA", true)]
+        [TestCase("Identification/ClearPDA", true)]
         public void IdSlotItem_HangsByItsWornPoint(string name, bool isPda)
         {
             GameObject torso = AssetDatabase.LoadAssetAtPath<GameObject>(

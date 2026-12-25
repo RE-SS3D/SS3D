@@ -9,7 +9,7 @@ namespace SS3D.UI.MachineInterface.Bindings
 {
     /// <summary>
     /// The reagent dispenser's panel (UI bible "Reagent dispensers"): taps on the left with the vessel's amounts, the charge
-    /// and the recipes spot; the vessel on the right. Tap tiles and amount buttons are rebuilt only when their content
+    /// or, on its own tab, the recipe book; the vessel on the right. Tap tiles and amount buttons are rebuilt only when their content
     /// changes, since the panel refreshes several times a second and a rebuilt button loses its click.
     /// </summary>
     public sealed class ReagentDispenserBinder : IMachineInterfaceBinder
@@ -36,24 +36,14 @@ namespace SS3D.UI.MachineInterface.Bindings
         private readonly VisualElement _chargeBar;
         private readonly Label _chargeHint;
         private readonly Label _pourWords;
-        private readonly VisualElement _recipes;
-        private readonly Label _vesselTitle;
-        private readonly VisualElement _vesselFilled;
-        private readonly VisualElement _vesselEmpty;
-        private readonly Label _emptyHint;
-        private readonly VisualElement _beakerGlass;
-        private readonly Label _beakerTotal;
-        private readonly Label _beakerUnit;
-        private readonly VisualElement _contentRows;
-        private readonly Label _temperature;
-        private readonly VisualElement _fullTag;
         private readonly SteelButton _takeOut;
+        private readonly VesselPanelView _vessel;
+        private readonly DispenserRecipeBookView _book;
 
         private readonly List<VisualElement> _tiles = new();
         private readonly List<VisualElement> _amountItems = new();
         private string _tapSignature;
         private string _amountSignature;
-        private string _contentSignature;
 
         public ReagentDispenserBinder(VisualElement root)
         {
@@ -70,18 +60,9 @@ namespace SS3D.UI.MachineInterface.Bindings
             _chargeFill = q.Q<VisualElement>("charge-fill");
             _chargeHint = q.Q<Label>("charge-hint");
             _pourWords = q.Q<Label>("pour-words");
-            _recipes = q.Q<VisualElement>("recipes-section");
-            _vesselTitle = q.Q<Label>("vessel-title");
-            _vesselFilled = q.Q<VisualElement>("vessel-filled");
-            _vesselEmpty = q.Q<VisualElement>("vessel-empty");
-            _emptyHint = q.Q<Label>("empty-hint");
-            _beakerGlass = q.Q<VisualElement>("beaker-glass");
-            _beakerTotal = q.Q<Label>("beaker-total");
-            _beakerUnit = q.Q<Label>("beaker-unit");
-            _contentRows = q.Q<VisualElement>("content-rows");
-            _temperature = q.Q<Label>("temperature");
-            _fullTag = q.Q<VisualElement>("full-tag");
             _takeOut = q.Q<SteelButton>("take-out-button");
+            _vessel = new VesselPanelView(q);
+            _book = new DispenserRecipeBookView(q);
 
             if (_shell != null)
             {
@@ -121,8 +102,8 @@ namespace SS3D.UI.MachineInterface.Bindings
             BindTaps(model);
             BindAmounts(model);
             BindCharge(model);
-            Show(_recipes, !model.Drinks);
-            BindVessel(model);
+            _book.Bind(model.Medicines, model.Steps);
+            _vessel.Bind(model.Vessel);
         }
 
         public void Disconnect()
@@ -136,6 +117,8 @@ namespace SS3D.UI.MachineInterface.Bindings
             {
                 _takeOut.Clicked -= HandleTakeOut;
             }
+
+            _book.Disconnect();
         }
 
         private void BindTaps(ReagentDispenserInterfaceViewModel model)
@@ -170,7 +153,7 @@ namespace SS3D.UI.MachineInterface.Bindings
             }
 
             _tapGrid.SetEnabled(model.TapsEnabled);
-            SetText(_tapsHint, model.TapsHint);
+            VesselPanelView.SetText(_tapsHint, model.TapsHint);
         }
 
         private VisualElement Tile(DispenserReagentRow tap, int index)
@@ -180,7 +163,7 @@ namespace SS3D.UI.MachineInterface.Bindings
             var edge = new DataColourFill(tap.Color);
             edge.AddToClassList("dispenser-tile__edge");
             tile.Add(edge);
-            tile.Add(Swatch(tap.Color));
+            tile.Add(VesselPanelView.Swatch(tap.Color));
             var label = new Label(tap.Name);
             label.AddToClassList("dispenser-tile__name");
             tile.Add(label);
@@ -224,9 +207,9 @@ namespace SS3D.UI.MachineInterface.Bindings
                 _amountItems[i].EnableInClassList(On, i == model.StepIndex);
             }
 
-            Show(_amountRow, _amountItems.Count > 0);
+            VesselPanelView.Show(_amountRow, _amountItems.Count > 0);
             _amountRow.SetEnabled(model.AmountsEnabled);
-            SetText(_amountsHint, model.AmountsHint);
+            VesselPanelView.SetText(_amountsHint, model.AmountsHint);
         }
 
         private void BindCharge(ReagentDispenserInterfaceViewModel model)
@@ -237,106 +220,9 @@ namespace SS3D.UI.MachineInterface.Bindings
             }
 
             _chargeBar?.EnableInClassList("dispenser-bar--low", model.ChargeLow);
-            SetText(_chargeHint, model.ChargeWords);
-            SetText(_pourWords, model.PourWords);
-            Show(_pourWords, !string.IsNullOrEmpty(model.PourWords));
-        }
-
-        private void BindVessel(ReagentDispenserInterfaceViewModel model)
-        {
-            SetText(_vesselTitle, model.VesselTitle);
-            Show(_vesselFilled, model.HasVessel);
-            Show(_vesselEmpty, !model.HasVessel);
-            SetText(_emptyHint, model.EmptySlotWords);
-            if (!model.HasVessel)
-            {
-                return;
-            }
-
-            SetText(_beakerTotal, ReagentDispenserInterfaceSnapshotMapper.Ml(model.VolumeMl));
-            SetText(_beakerUnit, "/ " + ReagentDispenserInterfaceSnapshotMapper.Ml(model.CapacityMl) + " mL");
-            SetText(_temperature, model.TemperatureWords);
-            Show(_fullTag, model.VesselFull);
-
-            var signature = new StringBuilder().Append(model.CapacityMl).Append(':');
-            foreach (DispenserReagentRow part in model.Contents)
-            {
-                signature.Append(part.Name).Append('=').Append(ReagentDispenserInterfaceSnapshotMapper.Ml(part.Ml)).Append(';');
-            }
-
-            // Nothing here is clickable, but rebuilding only on a change keeps the 5 Hz refresh cheap.
-            if (signature.ToString() == _contentSignature)
-            {
-                return;
-            }
-
-            _contentSignature = signature.ToString();
-            _beakerGlass?.Clear();
-            _contentRows?.Clear();
-            // Bottom up, the first part lowest; each band its share of the glass, never past its top in sum, since the
-            // glass doesn't clip (machine-interface Pitfalls: overflow and rounding on one element draw white).
-            float filled = 0f;
-            for (int i = 0; i < model.Contents.Length && _beakerGlass != null; i++)
-            {
-                var band = new DataColourFill(model.Contents[i].Color);
-                band.AddToClassList("dispenser-beaker__band");
-                band.EnableInClassList("dispenser-beaker__band--bottom", i == 0);
-                float share = model.CapacityMl > 0f ? Mathf.Clamp01(model.Contents[i].Ml / model.CapacityMl) * 100f : 0f;
-                share = Mathf.Min(share, Mathf.Max(0f, 100f - filled));
-                filled += share;
-                band.style.height = Length.Percent(share);
-                // The glass stacks from its bottom (justify flex-end), so each part goes above the last.
-                _beakerGlass.Insert(0, band);
-            }
-
-            if (_contentRows == null)
-            {
-                return;
-            }
-
-            if (model.Contents.Length == 0)
-            {
-                var empty = new Label("Empty");
-                empty.AddToClassList("dispenser-hint");
-                _contentRows.Add(empty);
-            }
-
-            foreach (DispenserReagentRow part in model.Contents)
-            {
-                var row = new VisualElement();
-                row.AddToClassList("dispenser-holds");
-                row.Add(Swatch(part.Color));
-                var name = new Label(part.Name);
-                name.AddToClassList("dispenser-holds__name");
-                row.Add(name);
-                var amount = new Label(ReagentDispenserInterfaceSnapshotMapper.Ml(part.Ml) + " mL");
-                amount.AddToClassList("dispenser-holds__n");
-                row.Add(amount);
-                _contentRows.Add(row);
-            }
-        }
-
-        private static VisualElement Swatch(Color32 color)
-        {
-            var swatch = new DataColourFill(color);
-            swatch.AddToClassList("dispenser-swatch");
-            return swatch;
-        }
-
-        private static void SetText(Label label, string text)
-        {
-            if (label != null)
-            {
-                label.text = text;
-            }
-        }
-
-        private static void Show(VisualElement element, bool shown)
-        {
-            if (element != null)
-            {
-                element.style.display = shown ? DisplayStyle.Flex : DisplayStyle.None;
-            }
+            VesselPanelView.SetText(_chargeHint, model.ChargeWords);
+            VesselPanelView.SetText(_pourWords, model.PourWords);
+            VesselPanelView.Show(_pourWords, !string.IsNullOrEmpty(model.PourWords));
         }
 
         private void HandleCloseRequested() => CloseRequested?.Invoke();

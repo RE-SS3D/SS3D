@@ -124,7 +124,8 @@ namespace SS3D.UI.MachineInterface
 
         /// <summary>
         /// Fills the scan's bloodstream list from a body's blood mix (<see cref="BodyReagents.Blood"/>): every reagent by its
-        /// display name, most first. Drinks with alcohol count together as alcohol: the blood holds that, not a cocktail.
+        /// display name, most first. Drinks with alcohol count together as alcohol: the blood holds that, not a
+        /// cocktail. One past its overdose line says so.
         /// </summary>
         public static void SetBloodstream(ref HealthScanSnapshot snapshot, IReadOnlyList<MixtureEntry> blood, ReagentRegistry registry)
         {
@@ -140,7 +141,8 @@ namespace SS3D.UI.MachineInterface
                     continue;
                 }
 
-                lines.Add((reagent != null ? reagent.DisplayName : "Unknown", entry.VolumeMl));
+                string name = reagent != null ? reagent.DisplayName : "Unknown";
+                lines.Add((reagent != null && entry.VolumeMl > reagent.OverdoseThresholdMl ? name + " (overdose)" : name, entry.VolumeMl));
             }
 
             if (alcoholMl > 0f)

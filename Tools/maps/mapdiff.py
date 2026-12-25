@@ -103,6 +103,10 @@ def fill_newer_fields(base, side, side_schema, table=None):
                 elif record == "setup":
                     entries = [e for e in base[key].get("setup") or [] if _setup_key_matches(name, e.get("key", ""))]
                     filled[key] = _set_setup(filled[key], name, entries)
+        elif record == "area":
+            for key, value in filled.items():
+                if key[0] == "area" and key in base and name in base[key]:
+                    filled[key] = {**value, name: base[key][name]}
         elif record == "spawn":
             base_by_cell = {}
             for key, value in base.items():

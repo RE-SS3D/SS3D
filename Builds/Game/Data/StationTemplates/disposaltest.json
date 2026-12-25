@@ -1,5 +1,5 @@
 {
-    "schemaVersion":9,
+    "schemaVersion":10,
     "envelopeType": "station-template",
     "createdAt": "2026-12-17T16:56:14.0000000Z",
     "gameVersion": "0.5.0",
@@ -18,7 +18,7 @@
         },
         {
             "contributorId": "spawn-points",
-            "payloadJson": "{\"records\":[{\"kind\":0,\"jobName\":\"Assistant\",\"antagonistCategory\":0,\"position\":{\"x\":5.0,\"y\":0.0,\"z\":-1.0},\"direction\":0},{\"kind\":0,\"jobName\":\"Engineer\",\"antagonistCategory\":0,\"position\":{\"x\":6.0,\"y\":0.0,\"z\":-1.0},\"direction\":0},{\"kind\":0,\"jobName\":\"Captain\",\"antagonistCategory\":0,\"position\":{\"x\":7.0,\"y\":0.0,\"z\":-1.0},\"direction\":0},{\"kind\":0,\"jobName\":\"Security\",\"antagonistCategory\":0,\"position\":{\"x\":5.0,\"y\":0.0,\"z\":-2.0},\"direction\":0},{\"kind\":0,\"jobName\":\"Doctor\",\"antagonistCategory\":0,\"position\":{\"x\":6.0,\"y\":0.0,\"z\":-2.0},\"direction\":0},{\"kind\":0,\"jobName\":\"Bartender\",\"antagonistCategory\":0,\"position\":{\"x\":7.0,\"y\":0.0,\"z\":-2.0},\"direction\":0},{\"kind\":0,\"jobName\":\"Janitor\",\"antagonistCategory\":0,\"position\":{\"x\":8.0,\"y\":0.0,\"z\":-2.0},\"direction\":0}]}"
+            "payloadJson": "{\"records\":[{\"kind\":0,\"jobName\":\"Assistant\",\"antagonistCategory\":0,\"position\":{\"x\":5.0,\"y\":0.0,\"z\":-1.0},\"direction\":0},{\"kind\":0,\"jobName\":\"Engineer\",\"antagonistCategory\":0,\"position\":{\"x\":6.0,\"y\":0.0,\"z\":-1.0},\"direction\":0},{\"kind\":0,\"jobName\":\"Captain\",\"antagonistCategory\":0,\"position\":{\"x\":7.0,\"y\":0.0,\"z\":-1.0},\"direction\":0},{\"kind\":0,\"jobName\":\"Security\",\"antagonistCategory\":0,\"position\":{\"x\":5.0,\"y\":0.0,\"z\":-2.0},\"direction\":0},{\"kind\":0,\"jobName\":\"Doctor\",\"antagonistCategory\":0,\"position\":{\"x\":6.0,\"y\":0.0,\"z\":-2.0},\"direction\":0},{\"kind\":0,\"jobName\":\"Bartender\",\"antagonistCategory\":0,\"position\":{\"x\":7.0,\"y\":0.0,\"z\":-2.0},\"direction\":0},{\"kind\":0,\"jobName\":\"Chemist\",\"antagonistCategory\":0,\"position\":{\"x\":8.0,\"y\":0.0,\"z\":-1.0},\"direction\":0},{\"kind\":0,\"jobName\":\"Janitor\",\"antagonistCategory\":0,\"position\":{\"x\":8.0,\"y\":0.0,\"z\":-2.0},\"direction\":0}]}"
         }
     ]
 }

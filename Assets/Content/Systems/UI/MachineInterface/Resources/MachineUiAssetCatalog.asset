@@ -254,6 +254,9 @@ MonoBehaviour:
   - {fileID: 7433441132597879392, guid: 5ccf999f5a348b5cba3c141450ec9a00, type: 3}
   - {fileID: 7433441132597879392, guid: c109b55996e99b766ac945222cdaf5d9, type: 3}
   - {fileID: 7433441132597879392, guid: 18953952b936d3e31b09d0b121fda12d, type: 3}
+  _chemicalHeaterTemplate: {fileID: 9197481963319205126, guid: c5d8e1618350375eabe50f00a15d756a, type: 3}
+  _chemMasterTemplate: {fileID: 9197481963319205126, guid: e7aecc9eca20d52ee86f597631be6f5c, type: 3}
+  _chemMachinesTemplateStyle: {fileID: 7433441132597879392, guid: 1e8d1c4448f46e93c85c76bbf382083a, type: 3}
   _destinationTaggerTemplate: {fileID: 9197481963319205126, guid: 3c84878158024cc4ca1c9c9e20addd56, type: 3}
   _destinationTaggerTemplateStyle: {fileID: 7433441132597879392, guid: 36d529351d1c07a47a7e8c0180e33f79, type: 3}
   _destinationTaggerComponentStyles:

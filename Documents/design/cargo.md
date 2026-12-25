@@ -21,7 +21,7 @@ Two rules fall out of this:
 
 A station-placed device in cargo bay with a machine screen (`main-hud.md` §4).
 
-**First pass: two pads instead of a shuttle.** In this pass there's no cargo shuttle. An approved order arrives, after a delay, as a crate on a **cargo pad** in the cargo bay. Goods go out the same way: staged on an **export pad** beside it and sent from the console (§7). The shuttle round trip (§6) and approval notifications on a PDA (§3) are a later pass. When the shuttle arrives it carries both directions, and the player's part doesn't change: order at the console, collect crates from the bay, stage exports and send them.
+**First pass: two pads instead of a shuttle.** In this pass there's no cargo shuttle. An approved order arrives, after a delay, as a crate on a **cargo pad** in the cargo bay. Goods go out the same way: staged on an **export pad** beside it and sent from the console (§7). The shuttle round trip (§6) is a later pass. When the shuttle arrives it carries both directions, and the player's part doesn't change: order at the console, collect crates from the bay, stage exports and send them.
 
 **Catalog, not stock.** Unlike a vending machine's finite stock count, the console lists supply packs as standing orders from an off-station supplier — always available, gated by credits rather than availability. Each entry shows a name, its manifest (what's actually in the crate), and a cost.
 
@@ -33,7 +33,7 @@ A station-placed device in cargo bay with a machine screen (`main-hud.md` §4).
 
 **Approval requires the console.** Consistent with this project's pattern of keeping authority actions physically located (the AI's upload console, round config's admin screen), granting or denying approval happens at the ordering console itself, not remotely.
 
-**Telling Cargo.** In the first pass the console announces a new request on the cargo radio channel (`comms.md` §6). Once the PDA exists (`pda.md`, deferred), it can also show a notification chip. Either way the approve/deny action only exists at the console.
+**Telling Cargo.** In the first pass the console announces a new request on the cargo radio channel (`comms.md` §6). A PDA with the supply requests app can ask for a pack (`pda.md` §3), but the approve/deny action only exists at the console.
 
 ## 4. The budget ledger
 
@@ -98,7 +98,7 @@ No new permanent chrome.
 - The console is the only screen — diegetic, on-demand, per §2.
 - Crate contents render via examine, not a panel (§5).
 - No persistent HUD readout, consistent with main HUD's minimal-chrome rule: the budget total shows at the console, and on the ID card of someone Cargo pays (`economy.md` §2).
-- A new request is a line on the cargo radio channel, and later a momentary PDA chip, not a standing icon (§3).
+- A new request is a line on the cargo radio channel, not a standing icon (§3).
 
 ## 10. Integration notes
 
@@ -107,7 +107,7 @@ No new permanent chrome.
 | Ordering console screen | Machine screen (`main-hud.md` §4) |
 | First-pass delivery and exports | Cargo pad and export pad in the cargo bay (§2, §7) |
 | Order approval gate | ID/access check (`id-access.md` §6) |
-| Approval-pending notification | Cargo radio channel (`comms.md` §6); later a PDA chip (`pda.md`) |
+| Approval-pending notification | Cargo radio channel (`comms.md` §6) |
 | Budget ledger | Same real-inspectable-transaction discipline as round config's admin log (`round-config.md` §5) and the AI's audit trail (`ai-cyborgs.md` §4) |
 | Crate as physical object | Existing heavy-object move convention; tool-possession-as-gate for prying a wooden crate (`surgery.md` §7) |
 | Crate label | Examine system (`examine.md` §5, §7): pack and orderer |

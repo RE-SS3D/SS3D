@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Operative
   m_EditorClassIdentifier: 
   _roleName: Operative
-  _pdaAsset: {fileID: 11400000, guid: 4773cbe0a88c809459547e0d0eff8d29, type: 2}
+  _pdaAsset: {fileID: 11400000, guid: e0d01a601dba5d7c8d5a668aafc9c52c, type: 2}
   _idCardAsset: {fileID: 11400000, guid: d4a76ab7d8dbea34cb528fc2b784fd70, type: 2}
   _permissions: []
   _startingAccessBits: 32768

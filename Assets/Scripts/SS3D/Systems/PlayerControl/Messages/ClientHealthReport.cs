@@ -44,5 +44,16 @@ namespace SS3D.Systems.PlayerControl.Messages
         /// Filter on 1 for frame rates from play alone.
         /// </summary>
         public float InRound;
+
+        /// <summary>Average main-thread time per frame, see <c>ClientFrameTimings</c>.</summary>
+        public float MainThreadMs;
+
+        /// <summary>Average time per frame the main thread waited to present.</summary>
+        public float PresentWaitMs;
+
+        public float RenderThreadMs;
+
+        /// <summary>Average graphics card time per frame; 0 when the driver does not measure it.</summary>
+        public float GpuMs;
     }
 }

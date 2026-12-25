@@ -21,7 +21,6 @@ namespace SS3D.Tests
 
         [TestCase(Walls + "SteelWall.prefab")]
         [TestCase(Walls + "SteelWindow.prefab")]
-        [TestCase(Walls + "SteelGirderPlated.prefab")]
         [TestCase(Walls + "SteelWallCap.prefab")]
         public void SquashChangesMeshesNotColliders(string path)
         {

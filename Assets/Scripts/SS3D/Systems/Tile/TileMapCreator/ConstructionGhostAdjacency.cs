@@ -27,6 +27,13 @@ namespace SS3D.Systems.Tile.TileMapCreator
             if (asset == null || asset.IsMultiTile || ghosts == null || ghosts.Count == 0)
                 return;
 
+            if (asset.layer == TileLayer.GlassPane)
+            {
+                foreach (ConstructionHologram ghost in ghosts)
+                    GlassPaneShape.ShapeGhost(map, ghost.Hologram, ghost.TargetPosition, ghost.Direction);
+                return;
+            }
+
             GhostCells.Clear();
             foreach (ConstructionHologram ghost in ghosts)
                 GhostCells.Add(TileCoord.At(ghost.TargetPosition));
@@ -88,7 +95,11 @@ namespace SS3D.Systems.Tile.TileMapCreator
                 return false;
 
             if (asset.genericType == TileObjectGenericType.Wall)
-                return JoinsWall(standing, fromStanding);
+            {
+                bool apart = standing.GenericType == TileObjectGenericType.Wall
+                    && ShuttleHullRules.IsHull(asset.NameString) != ShuttleHullRules.IsHull(standing.NameString);
+                return !apart && JoinsWall(standing, fromStanding);
+            }
 
             return Joins(asset, standing.GenericType, standing.SpecificType);
         }

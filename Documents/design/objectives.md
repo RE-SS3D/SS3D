@@ -72,8 +72,6 @@ Missing the departure fails it; dying in transit fails it. Getting aboard later 
 
 **A Notes panel in the Escape menu** keeps the list afterwards, present only for characters holding at least one objective record — non-antagonists never see it, so there's no empty state to stumble into or to give anyone away.
 
-**The PDA mirrors this later.** Once the PDA exists (`pda.md`, deferred), it gains a hidden objectives tab showing the same list.
-
 **Read-only, listing each held objective in plain language** with its current state (pending / complete / failed) styled the same way the alert stack and hacking interface tiers already use restrained status color rather than decoration. No progress bars, no hidden percentage — an objective is binary, and the tab says so plainly.
 
 **No new item, no uplink dependency.** This deliberately doesn't require an uplink or antag-item-acquisition system to exist first — objectives are assigned and read independent of how (or whether) an antagonist gets tools, which is its own, separate question, now designed in `antagonist-content.md` §4 (§12).
@@ -120,7 +118,7 @@ At round-end, each held objective's final state (§2) feeds the round-end summar
 | Steal-eligible item tag | Same pattern as size-class tagging (`inventory-storage.md` §4) |
 | Assassinate check | Death event, health/death system (`health.md` §4, `death-cloning-respawn.md`) |
 | Escape roster and arrival | `round-end.md` §3 |
-| Briefing and Notes panel | Escape menu; later the PDA (`pda.md`) |
+| Briefing and Notes panel | Escape menu |
 | Round-end summary read | `round-end.md` §5 (summary screen) |
 
 ## 12. Out of scope for this pass
@@ -128,7 +126,6 @@ At round-end, each held objective's final state (§2) feeds the round-end summar
 - **Sabotage, protect, and other archetypes** — plausible future entries in §2's shape, not designed here; sabotage in particular needs a real "did this succeed" state that structural-damage systems don't cleanly expose yet.
 - **Conversion and faction-growth objectives** (revolution, cult) — a team sharing one objective is in (§2), but a team that recruits mid-round is a later pass.
 - **Uplink or any antag-item-acquisition system** — `antagonist-content.md` §4.
-- **The PDA objectives tab** — waits on the PDA (§8).
 - **Exact steal-item roster and assassination-target pool composition per job/gamemode** — a content pass.
 - **Round-end reveal presentation** — sequencing, framing, narrative text — belongs to round-end/transition, not this doc.
 - **Admin override of an objective's state** — designed in `admin-tools.md` §6.

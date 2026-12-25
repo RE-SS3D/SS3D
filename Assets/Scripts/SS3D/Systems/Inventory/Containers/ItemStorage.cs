@@ -5,7 +5,7 @@ using UnityEngine;
 namespace SS3D.Systems.Inventory.Containers
 {
     /// <summary>
-    /// Storage that lives on an item (backpack grid, toolbelt, box, PDA card slot), as opposed to the equip slot or
+    /// Storage that lives on an item (backpack grid, toolbelt, box), as opposed to the equip slot or
     /// hand the item sits in. One rule for every inventory surface: the Main HUD wells and storage panel slots both
     /// decide here whether a slot shows its open button and whether a click with a held item stores it inside.
     /// </summary>
@@ -14,7 +14,8 @@ namespace SS3D.Systems.Inventory.Containers
         /// <summary>
         /// The storage container owned by <paramref name="item"/>. Prefers <see cref="AttachedContainer.HasUi"/> content
         /// grids; never <see cref="Item.Container"/>, which is where the item is stored, not storage on it. Containers of
-        /// items nested inside are skipped, and so are body equip mounts (<see cref="AttachedContainer.DisplayAsSlotInUI"/>).
+        /// items nested inside are skipped, and so are body equip mounts (<see cref="AttachedContainer.DisplayAsSlotInUI"/>)
+        /// and slots only their item's own verbs reach (<see cref="AttachedContainer.IsInteractive"/> off: a baton's cell).
         /// </summary>
         public static bool TryGetStorageOn(Item item, out AttachedContainer storage)
         {
@@ -38,7 +39,7 @@ namespace SS3D.Systems.Inventory.Containers
                     return true;
                 }
 
-                if (fallback == null && !candidate.DisplayAsSlotInUI)
+                if (fallback == null && candidate.IsInteractive && !candidate.DisplayAsSlotInUI)
                 {
                     fallback = candidate;
                 }
@@ -76,6 +77,16 @@ namespace SS3D.Systems.Inventory.Containers
 
             IStorageAccessGate gate = storage.GetComponentInParent<IStorageAccessGate>();
             return gate == null || gate.AllowsStorageAccess;
+        }
+
+        /// <summary>
+        /// Whether <paramref name="container"/> belongs to an item that keeps the inventory out of it: a device's slots, a
+        /// baton's cell, a shut crate. Asks the container's own item only, not what that item is in.
+        /// </summary>
+        public static bool IsShut(AttachedContainer container)
+        {
+            Item owner = container != null ? container.GetComponentInParent<Item>() : null;
+            return owner != null && owner.TryGetComponent(out IStorageAccessGate gate) && !gate.AllowsStorageAccess;
         }
     }
 }

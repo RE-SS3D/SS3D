@@ -5,7 +5,7 @@ namespace SS3D.Data.Persistence
     /// <c>Tools/maps/schema_fields.json</c> (SS3D/Maps/Regenerate Map Tool Tables): when a map saved by an older build
     /// is merged onto a newer one, a field the older build didn't know takes the newer side's value instead of reading
     /// as deleted. A field is named <c>record.field</c>: <c>object</c> is a placed tile object or item, <c>chunk</c> a
-    /// tile chunk, <c>spawn</c> a spawn point, and <c>setup.key</c> one entry of an object's setup; a key ending in
+    /// tile chunk, <c>spawn</c> a spawn point, <c>area</c> a room, and <c>setup.key</c> one entry of an object's setup; a key ending in
     /// <c>*</c> is every key starting with what comes before it.
     /// </summary>
     public static class SchemaHistory
@@ -53,6 +53,9 @@ namespace SS3D.Data.Persistence
                 + "is no longer written; a schema 8 save's is still read, and its cells take the SMES's megacell slots "
                 + "(SmesBattery.RestoreSetup). An older build ignores the parts container's key and gives the machine the "
                 + "mapped machine's parts."),
+            new(10, new[] { "area.needsNoPower" },
+                "A room can need no power (needsNoPower, a shuttle's): everything in it runs without an APC. Older saves "
+                + "have none: every room needs power. An older build ignores it, and the room is dark."),
         };
     }
 }

@@ -268,6 +268,7 @@ namespace SS3D.Tests.EditMode
             Assert.AreEqual("DualGridSteelWindow", WindowFrameRules.WindowOf(WindowFrameRules.Frame));
             Assert.IsNull(WindowFrameRules.FrameOf("SteelWindow"), "The classic window still breaks whole");
             Assert.IsNull(WindowFrameRules.FrameOf(GlassPanelRules.GlassPanel), "The glass panel's grille is its own piece");
+            Assert.IsNull(WindowFrameRules.FrameOf(GlassPanelRules.ShuttleWindow), "A shuttle window breaks whole");
         }
 
         [Test]

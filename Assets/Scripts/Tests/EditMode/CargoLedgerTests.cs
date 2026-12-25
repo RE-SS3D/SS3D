@@ -64,6 +64,16 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
+        public void ARequestFromAPda_WaitsForApproval_WhateverItCosts()
+        {
+            Assert.AreEqual(CargoRefusal.None, _ledger.TryRequest(_catalog.At(0), "Ada", 7, 10, out CargoOrder order));
+            Assert.AreEqual(CargoOrderState.Pending, order.State);
+            Assert.AreEqual(7, order.OrderedByRecord, "Its crate opens to the card that asked");
+            Assert.AreEqual(1000, _ledger.Balance);
+            Assert.AreEqual(CargoRefusal.NoSuchPack, _ledger.TryRequest(null, "Ada", 7, 10, out _));
+        }
+
+        [Test]
         public void OverThreshold_WaitsForApproval_AndDeductsOnlyWhenApproved()
         {
             Assert.AreEqual(CargoRefusal.None, _ledger.TryOrder(_catalog.At(1), "Ada", 10, out CargoOrder order));

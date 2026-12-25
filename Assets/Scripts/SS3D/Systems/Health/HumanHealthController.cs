@@ -340,7 +340,7 @@ namespace SS3D.Systems.Health
             ZoneDamageState state = _zones[index];
             WoundSeverity before = HealthSimulation.ApplyZoneHit(ref state, zone, brute, burn, bruteType);
             _zones[index] = state;
-            _shock = ShockSimulation.AddPain(_shock, ShockSimulation.HitPain(
+            _shock = ShockSimulation.AddPain(_shock, _modifiers, ShockSimulation.HitPain(
                 zone, brute, burn, incomingBrute - brute, incomingBurn - burn, before, state.Severity));
             OrganSimulation.ApplyZoneDamageToOrgans(zone, brute, burn, _organs, side);
 
@@ -689,7 +689,7 @@ namespace SS3D.Systems.Health
             WoundSeverity before = state.Severity;
             HealthSimulation.ApplySeverance(ref state);
             _zones[index] = state;
-            _shock = ShockSimulation.AddPain(_shock, ShockSimulation.TierSpikes(zone, before, WoundSeverity.Severed));
+            _shock = ShockSimulation.AddPain(_shock, _modifiers, ShockSimulation.TierSpikes(zone, before, WoundSeverity.Severed));
 
             _anatomy.ExecuteServerSeverance(zone);
             RpcApplySeveranceVisuals(zone);
@@ -729,7 +729,7 @@ namespace SS3D.Systems.Health
         public void TickHealth(float atmosphereO2 = 1f, float toxinIntake = HealthConstants.BaseToxinIntake)
         {
             if (this.RefuseOnClient()) return;
-            OrganSimulation.TickOrganFunction(_pools, _organs);
+            OrganSimulation.TickOrganFunction(_pools, _organs, _modifiers.Exists(modifier => modifier.HoldsCritical));
             _pools = HealthSimulation.TickPools(_pools, _zones, _organs, atmosphereO2, toxinIntake, HealthSimulation.IsToxinRecoveryStopped(_modifiers));
 
             if (_modifiers.Count > 0)
@@ -741,7 +741,7 @@ namespace SS3D.Systems.Health
                 _organs.CopyTo(_organBuffer);
                 for (int i = 0; i < _modifiers.Count; i++)
                 {
-                    _modifiers[i].ApplyTick(ref _pools, _organBuffer);
+                    BodyChange.Tick(_modifiers[i], ref _pools, _organBuffer, _zones, _organs);
                 }
             }
 
@@ -1024,7 +1024,7 @@ namespace SS3D.Systems.Health
         {
             if (this.RefuseOnClient()) return;
             HealthSnapshot snapshot = HealthSimulation.BuildSnapshot(_pools, _zones, _organs, _shock, _snapshot.Value.State);
-            snapshot = Drunkenness.Apply(HealthSimulation.ApplyUnsteady(snapshot, Time.time < _unsteadyUntil), _modifiers);
+            snapshot = Tripping.Apply(Drunkenness.Apply(HealthSimulation.ApplyUnsteady(snapshot, Time.time < _unsteadyUntil), _modifiers), _modifiers);
             snapshot.Environment = _environment;
             bool lostArmControl = _snapshot.Value.CanUseArms && !snapshot.CanUseArms;
             int dropArms = HealthSimulation.HeldItemDropMask(_snapshot.Value, snapshot, armDropHit);
