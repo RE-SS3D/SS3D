@@ -259,7 +259,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         {
             ProceduralCombatState state = GunHold(frame);
             weight *= _pistolBlend;
-            if (muzzle == null || weight <= 0.001f || !(state.DualWield || state.PistolOneHanded) || !state.Mode.IsCombat())
+            if (muzzle == null || weight <= 0.001f || !state.ReaimsGunHand || !state.Mode.IsCombat())
             {
                 return;
             }

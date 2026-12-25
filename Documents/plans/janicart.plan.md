@@ -130,6 +130,7 @@ From a self-grill of three question rounds, which ended with an empty frontier; 
 | 35 | The vacuum takes every loose item the bag accepts, IDs and small guns included; a refusal is silent | tg | `code/datums/components/vacuum.dm` |
 | 36 | Ridden, the cart's boxes sit on the Characters layer: walkers ignore them. That clicks and shots still reach them is checked in the build | adaptation | `BodySoftContact.ExcludedLayers` |
 | 37 | No motor sound | tg (Q6) | `code/modules/vehicles/pimpin_ride.dm` plays none; `components/vacuum.dm` rustles |
+| 38 | A rider aims a gun only as far round as arms and back reach; a one-handed gun leaves the other hand on the bars | adaptation (owner, 2026-12-25) | `combat.md` §3; `ISeat.TryGetAimArc`, `SeatedAim`. A 2D rider fires any way |
 
 ## 6. Phases
 
