@@ -11,15 +11,13 @@
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/StatusBadge.uss" />
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/PanelSection.uss" />
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/ToggleSwitch.uss" />
-    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/DeviceFrame.uss" />
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Templates/GravityGeneratorInterface.uss" />
 
     <!-- The UI bible's "Gravity generator" page (gameplay/new.js, define('gravity')), after /tg/'s GravityGenerator.jsx. -->
     <ss3d:DiegeticDeviceShell name="device-shell"
-        class="diegetic-device-shell--framed gravity-interface"
+        class="gravity-interface"
         model-label="GG-3 · gravity generator"
-        power-ok="true"
-        style="align-self: center; margin-top: 24px;">
+        power-ok="true">
         <ui:VisualElement class="gravity-titlerow">
             <ss3d:DeviceIdentityBlock name="identity" title="Gravity generator" subtitle="Gravity Generator" />
             <ss3d:GlanceableStatusChip name="status-chip" />

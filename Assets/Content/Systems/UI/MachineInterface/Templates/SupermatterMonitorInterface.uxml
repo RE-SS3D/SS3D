@@ -12,15 +12,13 @@
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/PanelSection.uss" />
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/GasMixBar.uss" />
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/DeviceFooter.uss" />
-    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/DeviceFrame.uss" />
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Templates/SupermatterMonitorInterface.uss" />
 
     <!-- The UI bible's approved card: Documents/plans/assets/ui-bible, #gameplay/reactor. -->
     <ss3d:DiegeticDeviceShell name="device-shell"
-        class="diegetic-device-shell--framed diegetic-device-shell--supermatter"
+        class="diegetic-device-shell--supermatter"
         model-label="SM-1 · supermatter monitor"
-        power-ok="true"
-        style="align-self: center; margin-top: 24px;">
+        power-ok="true">
 
         <ui:VisualElement class="sm-title-row">
             <ss3d:DeviceIdentityBlock name="identity"

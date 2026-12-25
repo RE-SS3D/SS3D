@@ -48,7 +48,7 @@ todos:
     content: "Phase 2: gameplay tokens into ui-tokens.uss, Disket Mono Bold / Kode Mono on the gameplay stylesheets, machine tokens replaced by the shared ones; the colours set from C# moved into USS classes"
     status: pending
   - id: port-machine-frame
-    content: "Phase 2: the machine shell's frame and header on every device window (Components/DeviceFrame.uss, 2026-12-25)"
+    content: "Phase 2: the machine shell's frame and header on every device window (Components/DiegeticDeviceShell.uss, 2026-12-25)"
     status: completed
   - id: port-machines
     content: "Phase 2: port the machine parts and the panels' insides, the cargo console among them; the frame around them is done"

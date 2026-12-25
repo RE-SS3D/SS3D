@@ -18,15 +18,11 @@
     -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
 }
 
-/* ── The window: what is this device's own in the shared frame (Components/DeviceFrame.uss) ── */
+/* ── The window: what is this device's own in the shared frame (Components/DiegeticDeviceShell.uss) ── */
 .vending-interface.diegetic-device-shell {
     width: 500px;
-    border-top-color: var(--ui-cat-trade);
-}
-
-.vending-interface .diegetic-device-shell__model-group {
-    background-image: url("project://database/Assets/Art/Icons/External/delapouite/shopping-cart.svg");
-    -unity-background-image-tint-color: var(--ui-cat-trade);
+    --device-color: var(--ui-cat-trade);
+    --device-icon: url("project://database/Assets/Art/Icons/External/delapouite/shopping-cart.svg");
 }
 
 /* Its header is quieter than the frame's: a dim name, plain and tighter chip text, and no room kept for "No power". */

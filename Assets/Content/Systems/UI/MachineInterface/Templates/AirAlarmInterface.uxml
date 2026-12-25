@@ -22,14 +22,12 @@
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/SteelButton.uss" />
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/StatusBadge.uss" />
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/DeviceFooter.uss" />
-    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/DeviceFrame.uss" />
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Templates/AirAlarmInterface.uss" />
 
     <ss3d:DiegeticDeviceShell name="device-shell"
-        class="diegetic-device-shell--framed diegetic-device-shell--air-alarm"
+        class="diegetic-device-shell--air-alarm"
         model-label="AA-07 · atmospheric alarm control unit"
-        power-ok="true"
-        style="align-self: center; margin-top: 24px;">
+        power-ok="true">
         <ss3d:ConnectionStatusRow name="connection-row"
             status-text="ZONE ENGINEERING BAY 3"
             readout-text="4 devices linked" />

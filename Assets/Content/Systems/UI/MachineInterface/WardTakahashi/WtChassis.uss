@@ -1,10 +1,6 @@
-/* What is the SMES's own in the frame it shares with other devices (Components/DeviceFrame.uss). */
+/* What is the SMES's own in the frame it shares with other devices (Components/DiegeticDeviceShell.uss). */
 .diegetic-device-shell.diegetic-device-shell--smes {
     width: 580px;
-    border-top-color: var(--ui-cat-power);
-}
-
-.diegetic-device-shell--smes .diegetic-device-shell__model-group {
-    background-image: url("project://database/Assets/Art/Icons/External/priorblue/battery-75.svg");
-    -unity-background-image-tint-color: var(--ui-cat-power);
+    --device-color: var(--ui-cat-power);
+    --device-icon: url("project://database/Assets/Art/Icons/External/priorblue/battery-75.svg");
 }

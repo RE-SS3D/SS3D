@@ -55,9 +55,30 @@ UI Toolkit panels for station machines, networked via FishNet snapshots. Templat
 
 **Vendors:** a stock entry names an item asset, which gives the card its name (`StringUtility.SpaceWords`) and icon; its `Tier` puts it on the standard, premium or contraband shelf (contraband shows once the Stock wire is pulsed), and `Price` / `PremiumPrice` override the vendor's `_price` / `_premiumPrice` where /tg/ prices the item itself (0 there is free). `_department` is who earns and whose staff buy cheaply. The snapshot carries only what is on the menu, at the viewer's prices, so a product's `Index` is its place in the stock, not on screen. A restricted vendor sets `_requiredAccessBits` to its `AccessLevel` bits. `DiegeticDeviceShell.AddToHeader` puts a panel's connection row in the header and `UnpoweredText` sets the dark screen's words.
 
-**Ward-Takahashi terminal (SMES):** `MachineUiCatalog` opens the SMES on `WardTakahashi/WtSmesScreen` through `WtSmesBinder`, a maker's own operating system inside the usual `DiegeticDeviceShell`. Its parts (`WtFrame`, `WtPort`, `WtReading`, `WtFlow`, `WtGlowText`, …) are separate from `Components/` and style only from `WardTakahashi.uss`, with its palette and type sizes in `Tokens/wt-tokens.uss`; `Components/DeviceFrame.uss` dresses the shell around it, and `WtChassis.uss` adds what is the SMES's own (width, accent, icon). It is the only SMES screen, on `SmesInterfaceViewModel` and the `Smes.*` control ids, so `SmesController` doesn't know what draws it. Text glow is a blurred copy (`filter: blur`), because `text-shadow` spreads no further than the font atlas's padding. Its header drags the window with `PanelDragManipulator` (`SS3D.UI.Shell`, shared with the map editor), applied to the template root because `MachineInterfaceHost` animates the shell's own `translate`. The drawing is the UI bible's `smes-wt`.
+**Ward-Takahashi terminal (SMES):** `MachineUiCatalog` opens the SMES on `WardTakahashi/WtSmesScreen` through `WtSmesBinder`, a maker's own operating system inside the usual `DiegeticDeviceShell`. Its parts (`WtFrame`, `WtPort`, `WtReading`, `WtFlow`, `WtGlowText`, …) are separate from `Components/` and style only from `WardTakahashi.uss`, with its palette and type sizes in `Tokens/wt-tokens.uss`; `Components/DiegeticDeviceShell.uss` dresses the shell around it, and `WtChassis.uss` adds what is the SMES's own (width, accent, icon). It is the only SMES screen, on `SmesInterfaceViewModel` and the `Smes.*` control ids, so `SmesController` doesn't know what draws it. Text glow is a blurred copy (`filter: blur`), because `text-shadow` spreads no further than the font atlas's padding. Its header drags the window with `PanelDragManipulator` (`SS3D.UI.Shell`, shared with the map editor), applied to the template root because `MachineInterfaceHost` animates the shell's own `translate`. The drawing is the UI bible's `smes-wt`.
 
-**Every window's frame:** `Components/DeviceFrame.uss`, on a shell with `diegetic-device-shell--framed`, is the bible's frame and header: the coloured top edge, the icon and name, a connection chip, the lit power symbol. Every device wears it, the [PDA and computers](computers.md) included; the wire panel is no device and draws its own. A new device adds the class and the sheet (after the component sheets, before its own), and its own sheet sets only its width, `border-top-color` and icon, from the bible's `SHELLS` (`ui-bible/gameplay/dress.js`); don't copy the frame or borrow another device's sheet for it. Its binder moves a `ConnectionStatusRow` into the header with `AddToHeader` and sets `UnpoweredText`. It rounds the screen's corners inside the bezel, and lets the scroll view do the clipping, because a rounded element that clips costs a mask; a layer that fills the screen to its edges (the SMES's start-up, the PDA's bars) rounds its own background. The frame sets no font or spacing inside the screen, so a panel that isn't redrawn yet looks as it did. `DeviceFrameTests` checks every layout in the catalog.
+**Every window's frame:** `DiegeticDeviceShell` is the bible's frame and header: the coloured top edge, the icon and name, a connection chip, the lit power symbol. Every device wears it, the [PDA and computers](computers.md) included; the wire panel is no device and draws its own. A new window starts from it with one sheet, `Components/DiegeticDeviceShell.uss`, which imports the tokens and parts the frame needs:
+
+```xml
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:ss3d="SS3D.UI.MachineInterface.Components">
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/DiegeticDeviceShell.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Templates/MyDeviceInterface.uss" />
+
+    <ss3d:DiegeticDeviceShell name="device-shell" class="diegetic-device-shell--my-device" model-label="MD-1 · my device">
+        <ss3d:ConnectionStatusRow name="connection-row" />
+    </ss3d:DiegeticDeviceShell>
+</ui:UXML>
+```
+
+```css
+.diegetic-device-shell.diegetic-device-shell--my-device {
+    width: 640px;
+    --device-color: var(--ui-cat-atmos);
+    --device-icon: url("project://database/Assets/Art/Icons/External/delapouite/valve.svg");
+}
+```
+
+Sheets for the parts it uses inside the screen go between the two. The colour and icon come from the bible's `SHELLS` (`ui-bible/gameplay/dress.js`); left out, they are its defaults, the access colour and a chip. Don't draw a frame in a device's sheet or borrow another device's sheet for it. The binder moves a `ConnectionStatusRow` into the header with `AddToHeader`, and sets `PowerOk`. The frame rounds the screen's corners inside the bezel, and lets the scroll view do the clipping, because a rounded element that clips costs a mask; a layer that fills the screen to its edges (the SMES's start-up, the PDA's bars) rounds its own background. The frame sets no font or spacing inside the screen, so a panel that isn't redrawn yet looks as it did. `DeviceFrameTests` checks every layout in the catalog.
 
 **Who may press:** a panel keeps its viewers wherever they go, so check `MachineInterfaceOperatorResolver.TryResolveOperator` (selected hand able to act, so not stunned or staggered, and in reach; not inside anything) on each press, and close whoever fails it in `OnInterfaceTick`, as the gravity generator does. A press that needs no hand should also pass `ViewerBypassesLocks`, so Admin Interact works it. A device that is carried asks `TryResolveHand` and adds its own rule, as the PDA does. Older panels keep their own copies (TECH_DEBT §1.39).
 
@@ -116,7 +137,7 @@ Dev harness: `MachineInterfaceDevHarness.cs`; editor previews via `SS3D → Mach
 
 - PlayMode: `VendingScenarios` (`--steps scenarios:Access`): locked on open, refused without the access, vends and hands over after a read, rechecked on take, locked again on walk-off.
 - EditMode: `MachineInterfaceSnapshotTests`, `OperativeUplinkTests` (rules, serializer, mapper, content), `GasPanelSnapshotTests`, `MachineInterfaceAccessReaderTests`, `AirAlarmInterfaceInteractionTests`.
-- EditMode: `DeviceFrameTests` (every device's window wears the shared frame, copies none of it, and its sheets import without errors).
+- EditMode: `DeviceFrameTests` (every device's window wears the shared frame, copies none of it, its sheets import without errors, and the frame's sheet brings all it needs).
 - EditMode: `GasCanisterTests` (canister panel round trip, burst mapping, optimistic stepper range).
 - EditMode: `StepperLimitTests` (MIN/MAX lands each atmos setting on its range's ends), `MachineInterfaceSnapshotTests.AirAlarmDevices_CarryRoomAndLinePressure_AndListThem`.
 - EditMode: `HealthScanSnapshotTests` (builder, thresholds, arrest flat line, round trip); `MatterBodyChemistryTests` (the bloodstream list).

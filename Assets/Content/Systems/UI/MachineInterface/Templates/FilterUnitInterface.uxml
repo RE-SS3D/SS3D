@@ -19,14 +19,12 @@
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/SteelButton.uss" />
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/StatusBadge.uss" />
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/DeviceFooter.uss" />
-    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/DeviceFrame.uss" />
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Templates/FilterUnitInterface.uss" />
 
     <ss3d:DiegeticDeviceShell name="device-shell"
-        class="diegetic-device-shell--framed diegetic-device-shell--filter"
+        class="diegetic-device-shell--filter"
         model-label="FLT-04 · gas filter unit"
-        power-ok="true"
-        style="align-self: center; margin-top: 24px;">
+        power-ok="true">
         <ss3d:ConnectionStatusRow name="connection-row"
             status-text="WIRED · PIPE NET · PORT F1"
             readout-text="0 L/s" />

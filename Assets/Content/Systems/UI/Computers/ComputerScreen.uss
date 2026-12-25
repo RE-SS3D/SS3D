@@ -4,10 +4,9 @@
  * ComputerDesktop.uss.
  */
 
-/* ── The window: the SMES's frame (MachineInterface/Components/DeviceFrame.uss), and what is this device's own in it ── */
-.diegetic-device-shell.diegetic-device-shell--computer { width: 788px; border-top-color: var(--ui-cat-access); }
-.diegetic-device-shell--computer .diegetic-device-shell__model-group { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/DeviceMobile.png"); -unity-background-image-tint-color: var(--ui-cat-access); }
-.diegetic-device-shell--computer.diegetic-device-shell--desktop .diegetic-device-shell__model-group { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/DesktopComputer.png"); }
+/* ── The window: what is this device's own in the shared frame (MachineInterface/Components/DiegeticDeviceShell.uss) ── */
+.diegetic-device-shell.diegetic-device-shell--computer { width: 788px; --device-icon: url("project://database/Assets/Art/Icons/Heroicons/Outline/DeviceMobile.png"); }
+.diegetic-device-shell.diegetic-device-shell--computer.diegetic-device-shell--desktop { --device-icon: url("project://database/Assets/Art/Icons/Heroicons/Outline/DesktopComputer.png"); }
 .diegetic-device-shell--computer .diegetic-device-shell__screen { padding: 0; background-color: var(--pda-outline); }
 .diegetic-device-shell--computer .diegetic-device-shell__screen-content { padding: 0; }
 
@@ -22,7 +21,7 @@
 .pda Label { margin: 0; padding: 0; white-space: nowrap; color: var(--pda-live); -unity-text-align: middle-left; }
 .pda .is-gone { display: none; }
 
-/* These fill the screen to its rounded corners (DeviceFrame.uss), so each rounds its own. */
+/* These fill the screen to its rounded corners (DiegeticDeviceShell.uss), so each rounds its own. */
 .pda-glass, .pda-boot { border-radius: var(--ui-cell-radius); }
 .pda-bar--top { border-top-left-radius: var(--ui-cell-radius); border-top-right-radius: var(--ui-cell-radius); }
 .pda-bar--bottom { border-bottom-left-radius: var(--ui-cell-radius); border-bottom-right-radius: var(--ui-cell-radius); }

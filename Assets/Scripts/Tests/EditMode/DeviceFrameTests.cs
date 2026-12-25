@@ -12,12 +12,11 @@ using UnityEngine.UIElements;
 
 namespace SS3D.Tests.EditMode
 {
-    /// <summary>Every device's window wears the one frame, Components/DeviceFrame.uss, and none brings its own.</summary>
+    /// <summary>Every device's window wears the one frame, which its shell brings (Components/DiegeticDeviceShell.uss), and none draws its own.</summary>
     public sealed class DeviceFrameTests
     {
         private const string Components = "Assets/Content/Systems/UI/MachineInterface/Components/";
-        private const string Frame = Components + "DeviceFrame.uss";
-        private const string Shell = Components + "DiegeticDeviceShell.uss";
+        private const string Frame = Components + "DiegeticDeviceShell.uss";
 
         // Every layout the machine UI registers, so a new device is checked without being listed here. The wire panel is no device: it has no shell.
         private static IEnumerable<string> DeviceLayouts()
@@ -37,18 +36,23 @@ namespace SS3D.Tests.EditMode
         public void TheCatalog_ListsTheDevices() => Assert.GreaterOrEqual(DeviceLayouts().Count(), 23);
 
         [TestCaseSource(nameof(DeviceLayouts))]
-        public void ItsWindow_WearsTheSharedFrame(string layout)
-        {
-            DiegeticDeviceShell shell = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(layout).CloneTree().Q<DiegeticDeviceShell>();
-            Assert.IsTrue(shell.ClassListContains("diegetic-device-shell--framed"), "add the class diegetic-device-shell--framed to its shell");
-            CollectionAssert.Contains(Sheets(layout), Frame);
-        }
+        public void ItsWindow_WearsTheSharedFrame(string layout) => CollectionAssert.Contains(Sheets(layout), Frame);
+
+        // Guards: a new window adds this one sheet, so a part dropped from it leaves that window half drawn while the older ones, which list the parts too, look right
+        [TestCase("Tokens/ui-tokens.uss")]
+        [TestCase("Tokens/ss3d-tokens.uss")]
+        [TestCase("Tokens/ss3d-typography.uss")]
+        [TestCase("MachineInterface/Tokens/diegetic-tokens.uss")]
+        [TestCase("MachineInterface/Tokens/diegetic-tones.uss")]
+        [TestCase("MachineInterface/Components/StatusDot.uss")]
+        [TestCase("MachineInterface/Components/ConnectionStatusRow.uss")]
+        public void TheFramesSheet_BringsAllItNeeds(string part) => CollectionAssert.Contains(Sheets(Frame), "Assets/Content/Systems/UI/" + part);
 
         // Guards: a device's own sheet growing a second frame, as the vending machine, dispensers and gravity generator had
         [TestCaseSource(nameof(DeviceLayouts))]
         public void ItsSheets_CopyNoFrame(string layout)
         {
-            string[] copies = Sheets(layout).Where(path => path != Frame && path != Shell)
+            string[] copies = Sheets(layout).Where(path => path != Frame)
                 .Where(path => File.ReadAllText(path) is var text
                     && (text.Contains("diegetic-device-shell__bezel") || text.Contains("diegetic-device-shell__close"))).ToArray();
             CollectionAssert.IsEmpty(copies);

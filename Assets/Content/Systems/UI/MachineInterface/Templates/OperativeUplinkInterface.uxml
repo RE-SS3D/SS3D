@@ -11,14 +11,12 @@
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/SteelButton.uss" />
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/InventorySlot.uss" />
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/DeviceFooter.uss" />
-    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/DeviceFrame.uss" />
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Templates/OperativeUplinkInterface.uss" />
 
     <ss3d:DiegeticDeviceShell name="device-shell"
-        class="diegetic-device-shell--framed uplink-interface"
+        class="uplink-interface"
         model-label="SYN-UL · encrypted telecrystal uplink"
-        power-ok="true"
-        style="align-self: center; margin-top: 24px;">
+        power-ok="true">
 
         <ui:VisualElement class="uplink__header">
             <ui:Label class="uplink__title font-titling" text="UPLINK" />

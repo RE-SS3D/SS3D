@@ -8,15 +8,13 @@
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/DiegeticDeviceShell.uss" />
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/StatusDot.uss" />
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/ConnectionStatusRow.uss" />
-    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/DeviceFrame.uss" />
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/WardTakahashi/WtChassis.uss" />
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/WardTakahashi/WardTakahashi.uss" />
 
     <ss3d:DiegeticDeviceShell name="device-shell"
-        class="diegetic-device-shell--framed diegetic-device-shell--smes diegetic-device-shell--wt"
+        class="diegetic-device-shell--smes diegetic-device-shell--wt"
         model-label="SMES-02"
-        power-ok="true"
-        style="align-self: center; margin-top: 24px;">
+        power-ok="true">
         <!-- The binder moves the connection row into the chassis header. -->
         <ss3d:ConnectionStatusRow name="connection-row" status-text="Power net" />
         <wt:WtSmesScreen name="wt-screen" />

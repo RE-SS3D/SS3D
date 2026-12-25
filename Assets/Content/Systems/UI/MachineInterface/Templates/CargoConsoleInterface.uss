@@ -1,15 +1,11 @@
 /* Supply ordering console. */
 
-/* The window: what is this device's own in the shared frame (Components/DeviceFrame.uss). */
+/* The window: what is this device's own in the shared frame (Components/DiegeticDeviceShell.uss). */
 .diegetic-device-shell.cargo-interface {
     width: 836px;
     padding-top: 6px;
-    border-top-color: var(--ui-dept-cargo);
-}
-
-.cargo-interface .diegetic-device-shell__model-group {
-    background-image: url("project://database/Assets/Art/Icons/External/delapouite/cargo-crate.svg");
-    -unity-background-image-tint-color: var(--ui-dept-cargo);
+    --device-color: var(--ui-dept-cargo);
+    --device-icon: url("project://database/Assets/Art/Icons/External/delapouite/cargo-crate.svg");
 }
 
 .cargo__colhead {

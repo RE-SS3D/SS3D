@@ -45,7 +45,6 @@ namespace SS3D.UI.MachineInterface.Bindings
             if (_shell != null)
             {
                 _shell.CloseClicked += HandleCloseRequested;
-                _shell.UnpoweredText = "No power";
                 if (_connectionRow != null)
                 {
                     _shell.AddToHeader(_connectionRow);
@@ -73,7 +72,7 @@ namespace SS3D.UI.MachineInterface.Bindings
             if (_shell != null)
             {
                 _shell.ModelLabel = model.ModelLabel;
-                // A canister draws no power; a burst one says so in its status, not as NO PWR.
+                // A canister draws no power; a burst one says so in its status, not as "No power".
                 _shell.PowerOk = true;
             }
 

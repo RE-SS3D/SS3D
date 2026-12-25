@@ -1,12 +1,8 @@
-/* The window: what is this device's own in the shared frame (Components/DeviceFrame.uss). */
+/* The window: what is this device's own in the shared frame (Components/DiegeticDeviceShell.uss). */
 .diegetic-device-shell.diegetic-device-shell--air-alarm {
     width: 676px;
-    border-top-color: var(--ui-cat-atmos);
-}
-
-.diegetic-device-shell--air-alarm .diegetic-device-shell__model-group {
-    background-image: url("project://database/Assets/Art/Icons/External/lorc/whirlwind.svg");
-    -unity-background-image-tint-color: var(--ui-cat-atmos);
+    --device-color: var(--ui-cat-atmos);
+    --device-icon: url("project://database/Assets/Art/Icons/External/lorc/whirlwind.svg");
 }
 
 #identity {
