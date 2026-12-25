@@ -124,7 +124,7 @@ namespace SS3D.Systems.Entities.Humanoid
         /// The Run key (Space) is down, on the body the local player controls. Polled, so it follows the input
         /// context: it reads false while typing, in a menu or in the Map Editor. Other players' bodies never read it.
         /// </summary>
-        private bool RunKeyHeld => _inputSubscribed && _inputSystem != null && _inputSystem.Run.IsPressed();
+        protected bool RunKeyHeld => _inputSubscribed && _inputSystem != null && _inputSystem.Run.IsPressed();
 
         /// <summary>
         /// Locomotion clip playback multiplier for slowdowns the blend tree's calibrated speeds do

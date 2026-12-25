@@ -85,7 +85,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         /// </summary>
         public BodyCapabilities Capabilities => StowRegistry.IsStowed(gameObject) ? BodyCapabilities.None()
             : _snapshot.State != BodyState.Seated ? BodyCapabilities.ForState(_snapshot.State)
-            : SeatRegistry.IsRolling(gameObject) ? BodyCapabilities.RollingSeat()
+            : SeatRegistry.IsRolling(gameObject) || SeatRegistry.TryGetVehicle(gameObject, out _) ? BodyCapabilities.RollingSeat()
             : SeatRegistry.IsSpinning(gameObject) ? BodyCapabilities.SpinningSeat()
             : BodyCapabilities.ForState(BodyState.Seated);
         public HumanoidCombatMode CombatMode => _snapshot.CombatMode;

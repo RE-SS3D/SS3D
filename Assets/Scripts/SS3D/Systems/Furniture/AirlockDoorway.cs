@@ -5,8 +5,10 @@ using SS3D.Core.Behaviours;
 using SS3D.Systems.ActionMessages;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Humanoid;
+using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Health;
 using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Vehicles;
 using UnityEngine;
 
 namespace SS3D.Systems.Furniture
@@ -102,7 +104,7 @@ namespace SS3D.Systems.Furniture
                 for (int i = 0; i < players.Count; i++)
                 {
                     Entity entity = players[i];
-                    if (entity is Human && Contains(volume, entity.transform.position))
+                    if (entity is Human && IsIn(volume, entity.transform))
                     {
                         AddBody(entity);
                     }
@@ -178,6 +180,11 @@ namespace SS3D.Systems.Furniture
             }
         }
 
+        /// <summary>A body stands in the doorway, or what it rides does: its root is then the vehicle's centre, and it stands behind that.</summary>
+        private static bool IsIn(Collider volume, Transform body) =>
+            Contains(volume, body.position, VehicleStep.ExtraRadius(body.gameObject))
+            || (SeatRegistry.TryGetVehicle(body.gameObject, out IVehicle vehicle) && Contains(volume, body.position + (body.rotation * vehicle.RiderOffset)));
+
         private void AddBody(Entity entity)
         {
             if (entity != null && !_bodies.Contains(entity))
@@ -186,21 +193,22 @@ namespace SS3D.Systems.Furniture
             }
         }
 
-        /// <summary>Whether a footprint point lies where the closed panels would be.</summary>
-        public static bool Contains(Collider volume, Vector3 footprint)
+        /// <summary>Whether a footprint point, <paramref name="extra"/> metres wider than a body, lies where the closed panels would be.</summary>
+        public static bool Contains(Collider volume, Vector3 footprint, float extra = 0f)
         {
+            float margin = BodyMargin + extra;
             Vector3 point = footprint + (Vector3.up * SampleHeight);
             if (volume is BoxCollider box)
             {
                 Vector3 local = box.transform.InverseTransformPoint(point) - box.center;
                 Vector3 half = box.size * 0.5f;
-                return Mathf.Abs(local.x) <= half.x + BodyMargin
-                    && Mathf.Abs(local.y) <= half.y + BodyMargin
-                    && Mathf.Abs(local.z) <= half.z + BodyMargin;
+                return Mathf.Abs(local.x) <= half.x + margin
+                    && Mathf.Abs(local.y) <= half.y + margin
+                    && Mathf.Abs(local.z) <= half.z + margin;
             }
 
             Vector3 closest = volume.ClosestPoint(point);
-            return (closest - point).sqrMagnitude <= BodyMargin * BodyMargin;
+            return (closest - point).sqrMagnitude <= margin * margin;
         }
     }
 }

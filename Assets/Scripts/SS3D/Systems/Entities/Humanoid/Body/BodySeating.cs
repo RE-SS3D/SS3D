@@ -1,4 +1,5 @@
 using SS3D.Core;
+using SS3D.Systems.Vehicles;
 using UnityEngine;
 
 namespace SS3D.Systems.Entities.Humanoid.Body
@@ -159,7 +160,9 @@ namespace SS3D.Systems.Entities.Humanoid.Body
                 return;
             }
 
-            _runHeldFor = runHeld ? _runHeldFor + deltaTime : 0f;
+            // On a vehicle the run key brakes first, and gets off once it has stopped.
+            bool moving = seat is IVehicle && _body.TryGetComponent(out HumanoidLivingController rider) && !DriveRules.MayGetOff(rider.StepVelocity.magnitude);
+            _runHeldFor = runHeld && !moving ? _runHeldFor + deltaTime : 0f;
             if (!runHeld)
             {
                 _standSent = false;

@@ -55,6 +55,15 @@ namespace SS3D.Systems.Vehicles
 
         public IVehicleRoom Room => _room ??= new VehicleRoom(this);
 
+        public Vector3 RiderOffset
+        {
+            get
+            {
+                Vector3 rider = transform.InverseTransformPoint(SitTransform.position);
+                return new Vector3(rider.x, 0f, rider.z);
+            }
+        }
+
         public bool MayDrive => _ignition == null || _ignition.HasKey;
 
         public bool Exists => this != null && isActiveAndEnabled

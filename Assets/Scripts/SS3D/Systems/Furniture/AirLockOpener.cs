@@ -573,7 +573,7 @@ namespace SS3D.Systems.Furniture
                 }
 
                 // A remote client's running body is tested where it is heading too, or the door opens late on its screen.
-                if (!IsPointInReach(approach.Here, ProximityPadding) && !IsPointInReach(approach.Ahead, ProximityPadding))
+                if (!IsPointInReach(approach.Here, ProximityPadding + approach.Extra) && !IsPointInReach(approach.Ahead, ProximityPadding + approach.Extra))
                 {
                     continue;
                 }

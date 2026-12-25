@@ -1,3 +1,4 @@
+using SS3D.Systems.Vehicles;
 using UnityEngine;
 
 namespace SS3D.Systems.Entities.Humanoid
@@ -83,6 +84,9 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>Seated in a fixed seat, how fast it spins, degrees a second (<see cref="Body.SeatRules.Spin"/>); 0 otherwise.</summary>
         public float SeatSpin;
 
+        /// <summary>Riding a vehicle, how it drives (<see cref="VehicleStep"/>); at rest otherwise.</summary>
+        public DriveState Drive;
+
         /// <summary>
         /// The walk this tick's input asks for, m/s (<see cref="BodyMoveStep.BraceFor"/>). Walking into the wind braces the
         /// body: the wind can't push it back past a share of this (<see cref="AtmosWind.BracedPush"/>). Set from the tick's own
@@ -115,6 +119,7 @@ namespace SS3D.Systems.Entities.Humanoid
             state.Inertia = default;
             state.ThrowTurnRate = 0f;
             state.LookTurnRate = 0f;
+            state.Drive = default;
         }
 
         /// <summary>The server placed the body (<see cref="BodyMover"/>, P4.6): it stands there at rest, with no coast or shove.</summary>

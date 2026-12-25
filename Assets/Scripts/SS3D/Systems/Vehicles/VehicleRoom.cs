@@ -30,9 +30,8 @@ namespace SS3D.Systems.Vehicles
         public int Blocked(Vector3 position, float yaw)
         {
             VehicleProfile profile = _vehicle.Profile;
-            Vector3 rider = _vehicle.transform.InverseTransformPoint(_vehicle.SitTransform.position);
             Vector2 corner = profile.Corners;
-            return Count(position, yaw, new Vector3(rider.x, 0f, rider.z), RiderBottom, RiderTop, profile.RiderRadius)
+            return Count(position, yaw, _vehicle.RiderOffset, RiderBottom, RiderTop, profile.RiderRadius)
                 + Count(position, yaw, new Vector3(-corner.x, 0f, corner.y), CornerBottom, CornerTop, CornerRadius)
                 + Count(position, yaw, new Vector3(corner.x, 0f, corner.y), CornerBottom, CornerTop, CornerRadius);
         }

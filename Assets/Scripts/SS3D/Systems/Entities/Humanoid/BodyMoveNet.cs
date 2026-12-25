@@ -2,6 +2,7 @@ using System;
 using FishNet.Object.Prediction;
 using SS3D.Core;
 using SS3D.Systems.Stamina;
+using SS3D.Systems.Vehicles;
 using UnityEngine;
 
 namespace SS3D.Systems.Entities.Humanoid
@@ -20,6 +21,9 @@ namespace SS3D.Systems.Entities.Humanoid
 
         /// <summary>The body faces its aim (a combat stance or a throw), so it strafes at the combat speeds.</summary>
         FacesAim = 1 << 2,
+
+        /// <summary>The run key is held: a ridden vehicle brakes (<see cref="VehicleStep"/>).</summary>
+        Brake = 1 << 3,
 
         /// <summary>The owner has no floor colliders under it yet (its map is still arriving): it walks without gravity.</summary>
         NoGravity = 1 << 4,
@@ -96,6 +100,9 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>A fixed seat's spin (<see cref="BodyMoveState.SeatSpin"/>), so a replay coasts on as the server's step did.</summary>
         public float SeatSpin;
 
+        /// <summary>A ridden vehicle's driving (<see cref="BodyMoveState.Drive"/>).</summary>
+        public DriveState Drive;
+
         /// <summary>The float and the outside pushes at the tick (P4.4): the owner never decides floating itself.</summary>
         public bool Floating;
 
@@ -128,6 +135,7 @@ namespace SS3D.Systems.Entities.Humanoid
             LookTurnRate = move.LookTurnRate,
             MovedShare = move.MovedShare,
             SeatSpin = move.SeatSpin,
+            Drive = move.Drive,
             Floating = move.Floating,
             CoastVelocity = move.CoastVelocity,
             Wind = move.Wind,
@@ -143,6 +151,7 @@ namespace SS3D.Systems.Entities.Humanoid
             move.LookTurnRate = LookTurnRate;
             move.MovedShare = MovedShare;
             move.SeatSpin = SeatSpin;
+            move.Drive = Drive;
             move.Floating = Floating;
             move.CoastVelocity = CoastVelocity;
             move.Wind = Wind;

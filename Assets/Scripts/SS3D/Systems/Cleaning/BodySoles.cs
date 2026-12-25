@@ -292,8 +292,14 @@ namespace SS3D.Systems.Cleaning
         /// Whether what the body wears on its feet holds on a floor that slips like <paramref name="slip"/>. Foam and a peel ask
         /// as water: galoshes hold on those three, not on lube or ice (cleaning.md §3).
         /// </summary>
+        /// <remarks>A rider's vehicle holds as galoshes do (/tg/ <c>pimpin_ride.dm</c>).</remarks>
         internal bool HoldsOn(FloorLiquidSlip slip)
         {
+            if (Galoshes.HoldOn(slip) && SeatRegistry.TryGetVehicle(gameObject, out _))
+            {
+                return true;
+            }
+
             ClothSoot shoe = Galoshes.HoldOn(slip) ? ServerFootwear(true) : null;
             return shoe != null && shoe.TryGetComponent(out Galoshes _);
         }

@@ -3,6 +3,7 @@ using FishNet.Transporting;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Health;
 using SS3D.Systems.Stamina;
+using SS3D.Systems.Vehicles;
 using UnityEngine;
 #pragma warning disable SS3D0015 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 namespace SS3D.Systems.Entities.Humanoid
@@ -283,6 +284,8 @@ namespace SS3D.Systems.Entities.Humanoid
                 input.Flags |= BodyMoveFlags.Run;
             }
 
+            input.Flags |= RunKeyHeld ? BodyMoveFlags.Brake : BodyMoveFlags.None;
+
             if (FacesAim)
             {
                 input.Flags |= BodyMoveFlags.FacesAim;
@@ -359,6 +362,11 @@ namespace SS3D.Systems.Entities.Humanoid
                 else if (input.Has(BodyMoveFlags.Halt))
                 {
                     BodyMoveStep.Stop(ref _move);
+                }
+                else if (SeatRegistry.TryGetVehicle(gameObject, out IVehicle vehicle))
+                {
+                    VehicleStep.Take(this, vehicle, _characterController, input, ref _move, deltaTime);
+                    if (sideEffects) ShowStanding();
                 }
                 else if (input.Has(BodyMoveFlags.Walks) && (!server || ServerMayWalk()) && (server || _characterController.enabled))
                 {
@@ -566,13 +574,16 @@ namespace SS3D.Systems.Entities.Humanoid
             _move.Rotation = transform.rotation;
             _move.Position = transform.position;
             _move.Movement = Vector3.zero;
-            if (sideEffects)
-            {
-                IntendedMovement = Vector3.zero;
-                TargetMovement = Vector3.zero;
-                PlaceMovementTarget();
-                PublishLocomotionVelocity(Vector3.zero, 0f);
-            }
+            if (sideEffects) ShowStanding();
+        }
+
+        /// <summary>The owner's body walks nowhere this step, whatever carries it.</summary>
+        private void ShowStanding()
+        {
+            IntendedMovement = Vector3.zero;
+            TargetMovement = Vector3.zero;
+            PlaceMovementTarget();
+            PublishLocomotionVelocity(Vector3.zero, 0f);
         }
 
         /// <summary>No walk this tick (a float, or the body can't move): the walk eases to rest, and the body turns only to an aim.</summary>

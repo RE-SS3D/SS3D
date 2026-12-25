@@ -1,4 +1,5 @@
 using SS3D.Systems.Entities.Humanoid.Body;
+using UnityEngine;
 
 namespace SS3D.Systems.Vehicles
 {
@@ -9,6 +10,9 @@ namespace SS3D.Systems.Vehicles
 
         /// <summary>The fixed things round it, for a pose it would take.</summary>
         IVehicleRoom Room { get; }
+
+        /// <summary>Where the rider stands, from its centre in its own space, on the floor.</summary>
+        Vector3 RiderOffset { get; }
 
         /// <summary>It has the key it needs.</summary>
         bool MayDrive { get; }
