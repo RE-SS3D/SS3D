@@ -100,6 +100,22 @@ namespace EditorTests
         }
 
         [Test]
+        public void ABlastThroughTheHatch_StrikesThePaneThatFacesIt()
+        {
+            TileObjectSo so = TileMapTestUtilities.CreateTileSo(TileLayer.GlassPane, GlassPaneRules.AssetName);
+            so.genericType = TileObjectGenericType.None;
+            PlaceResult pane = _aboard.Construction.TryPlaceTile(so, Hatch.Tile.Centre, Hatch.Outward, replaceExisting: false);
+            Assert.IsTrue(pane.Success);
+            _maps.Seams.Join(new TileSeam(Hatch, Dock));
+
+            Blast().Resolve(Dock.Tile, yield: 100f, falloff: 10f);
+
+            Assert.IsTrue(_station.Query.TryGetOccupancy(Hatch.Tile, out TileOccupancy hatch));
+            Assert.AreEqual(0, hatch.PaneEdges, "the glass in the hatch goes");
+            Assert.IsFalse(IsWhole(AboardWall), "and the blast goes on past it");
+        }
+
+        [Test]
         public void ABlastAboard_GoesOutIntoTheStation()
         {
             TileMapTestUtilities.PlaceAirtightWall(_station, new Vector3(1f, 0f, 0f));

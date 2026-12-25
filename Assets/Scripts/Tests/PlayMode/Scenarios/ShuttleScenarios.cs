@@ -8,10 +8,12 @@ using SS3D.Data;
 using SS3D.Data.Generated;
 using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
+using SS3D.Systems.Assembly;
 using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Atmospherics.Pipes;
 using SS3D.Systems.Cleaning;
 using SS3D.Systems.Combat;
+using SS3D.Systems.Electricity;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Firefighting;
@@ -32,7 +34,7 @@ namespace SS3D.Tests
     // for, a person walks and a locker is dragged through the open hatch, gas passes it, undocking opens both sides to space,
     // in flight body and item keep their place on the deck while a blast opens the hull and nothing on the station, a
     // limp body comes to rest on the moving deck, one thrown off it keeps the speed it had from it, and foam, a spray, a shell casing, a
-    // connector port and the sweep of loose items know the shuttle's deck from the station's · Not cheaper because: the grid's root, tiles, the character controller, the rope, atmos and blasts only meet
+    // connector port, a generator that blows up and the sweep of loose items know the shuttle's deck from the station's · Not cheaper because: the grid's root, tiles, the character controller, the rope, atmos and blasts only meet
     // on a live host
     [Category(TestCategories.Scenarios)]
     [Category(TestCategories.Shuttles)]
@@ -297,6 +299,30 @@ namespace SS3D.Tests
                 InstanceFinder.TimeManager.OnTick -= Step;
             }
         }
+
+        [UnityTest]
+        public IEnumerator Aboard_AGeneratorBlowsUp_WhereItStands()
+        {
+            ChangesRoom = true;
+            EntityInvincibility.SetServerBody(Body.NetworkObject, true);
+            BuildShuttle(Away, 33f);
+            Assert.IsFalse(Damaged(Aboard(Wall, 0)));
+            Place(AssemblyNames.PacManGenerator, 0, 0);
+            Assert.IsTrue(Tiles.CurrentMap.PlaceTileObject((TileObjectSo)Tiles.GetAsset(AssemblyNames.PacManGenerator), Vector3.zero, Direction.North,
+                true, false, false, out GameObject ashore));
+            FuelPowerGenerator aboard = Hull.GetComponentInChildren<FuelPowerGenerator>();
+            yield return Hold(0.5f);
+
+            typeof(FuelPowerGenerator).GetMethod("BlowUp", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(aboard, null);
+            SubSystems.Get<StructuralDamageSubSystem>().FlushBlastDemolition();
+            yield return WaitFor(() => aboard == null, "nothing is left of it", 3f);
+            Assert.IsTrue(Damaged(Aboard(Wall, 0)), "Its blast strikes the shuttle's wall");
+            Assert.IsTrue(ashore != null, "The generator on the station's tile of the same coordinates stays");
+            Assert.IsFalse(Damaged(Station(0, 0)), "and isn't hurt");
+        }
+
+        private static bool Damaged(TileCoord tile) =>
+            !SubSystems.Get<StructuralDamageSubSystem>().Service.TryGetIntegrity(tile, out _, out float left, out float max) || left < max;
 
         private static NetworkObject Floor(TileMap map)
         {
