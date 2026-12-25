@@ -1,42 +1,24 @@
 /*
- * A PDA's screen (UI bible, gameplay "pda-os"), and the frame of its window. Its colours and type sizes are the theme's,
+ * A PDA's screen (UI bible, gameplay "pda-os"). Its colours and type sizes are the theme's,
  * Tokens/computer-tokens.uss; a rule here names no colour. Nothing reacts to a pointer passing over it. A computer's differences are in
  * ComputerDesktop.uss.
  */
 
-/* ── The window's frame ── */
-.diegetic-device-shell.diegetic-device-shell--computer {
-    width: 788px;
-    padding: 8px;
-    background-color: var(--pda-frame);
-    border-color: var(--pda-outline);
-    border-top-width: 3px;
-    border-top-color: var(--pda-frame-edge);
-    border-radius: 6px;
-}
-
-.diegetic-device-shell--computer Label,
-.diegetic-device-shell--computer .pda-field TextElement {
-    -unity-text-generator: standard;
-    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/ChakraPetchSemiBoldSDF.asset");
-    letter-spacing: 0;
-}
-
-.diegetic-device-shell--computer .diegetic-device-shell__chassis-header { padding: 0 0 6px 4px; }
-.diegetic-device-shell--computer .diegetic-device-shell__model-label { font-size: var(--pda-type-frame); color: var(--pda-frame-text); }
-.diegetic-device-shell--computer .diegetic-device-shell__power-label { font-size: var(--pda-type-frame); color: var(--pda-frame-power); }
-.diegetic-device-shell--computer.diegetic-device-shell--unpowered .diegetic-device-shell__power-label { color: var(--pda-frame-danger); }
-.diegetic-device-shell--computer .diegetic-device-shell__close { width: 24px; height: 22px; font-size: var(--pda-type-close); color: var(--pda-frame-dim); }
-.diegetic-device-shell--computer .diegetic-device-shell__bezel { padding: 4px; background-color: var(--pda-outline); border-radius: 4px; }
+/* ── The window: the SMES's frame (MachineInterface/Components/DeviceFrame.uss), and what is this device's own in it ── */
+.diegetic-device-shell.diegetic-device-shell--computer { width: 788px; border-top-color: var(--ui-cat-access); }
+.diegetic-device-shell--computer .diegetic-device-shell__model-group { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/DeviceMobile.png"); -unity-background-image-tint-color: var(--ui-cat-access); }
+.diegetic-device-shell--computer.diegetic-device-shell--desktop .diegetic-device-shell__model-group { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/DesktopComputer.png"); }
 .diegetic-device-shell--computer .diegetic-device-shell__screen { padding: 0; background-color: var(--pda-outline); }
 .diegetic-device-shell--computer .diegetic-device-shell__screen-content { padding: 0; }
 
-/* Its light, as others see it. */
-.pda-lamp-led { width: 46px; height: 7px; margin-right: 10px; align-self: center; border-radius: 4px; }
+/* A PDA's light, as others see it. */
+.pda-lamp-led { width: 46px; height: 7px; margin-right: 6px; align-self: center; border-radius: 4px; }
+.diegetic-device-shell--desktop .pda-lamp-led { display: none; }
 
 /* ── The screen: two bars, and what is between them ── */
 .pda { width: 762px; height: 562px; flex-shrink: 0; overflow: hidden; }
 .pda-glass { flex-grow: 1; background-color: var(--pda-bg); }
+.pda Label, .pda .pda-field TextElement { -unity-text-generator: standard; -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/ChakraPetchSemiBoldSDF.asset"); letter-spacing: 0; }
 .pda Label { margin: 0; padding: 0; white-space: nowrap; color: var(--pda-live); -unity-text-align: middle-left; }
 .pda .is-gone { display: none; }
 

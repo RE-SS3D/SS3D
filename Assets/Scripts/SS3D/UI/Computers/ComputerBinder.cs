@@ -1,4 +1,5 @@
 using System;
+using SS3D.Systems.Computers;
 using SS3D.UI.MachineInterface;
 using SS3D.UI.MachineInterface.Components;
 using SS3D.UI.Shell;
@@ -6,7 +7,7 @@ using UnityEngine.UIElements;
 
 namespace SS3D.UI.Computers
 {
-    /// <summary>Puts a device's screen in the machines' window: its frame shows the name, the light and the power.</summary>
+    /// <summary>Puts a device's screen in the machines' window, in the SMES's frame: its header shows the name, a PDA's light and the power.</summary>
     public sealed class ComputerBinder : IMachineInterfaceBinder
     {
         public event Action CloseRequested;
@@ -47,6 +48,7 @@ namespace SS3D.UI.Computers
             }
 
             _shell.ModelLabel = device.DeviceName;
+            _shell.EnableInClassList("diegetic-device-shell--desktop", device.Kind == ComputerKinds.Computer);
             _lamp.RemoveFromClassList(_lampClass);
             _lampClass = ComputerParts.LampClass(device.LightOn ? device.LightColour : null);
             _lamp.AddToClassList(_lampClass);

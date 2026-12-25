@@ -11,16 +11,8 @@
     --pda-type-head: 19px;
     --pda-type-brand: 33px;
     --pda-type-boot: 15px;
-    --pda-type-frame: 13px;
-    --pda-type-close: 16px;
     --pda-clear: rgba(0, 0, 0, 0);
     --pda-outline: rgb(0, 0, 0);
-    --pda-frame: rgb(14, 14, 14);
-    --pda-frame-edge: rgb(68, 72, 79);
-    --pda-frame-text: rgb(242, 242, 240);
-    --pda-frame-dim: rgb(150, 150, 150);
-    --pda-frame-power: rgb(104, 196, 120);
-    --pda-frame-danger: rgb(255, 92, 80);
 }
 
 /* A computer's, whose mouse can pick out smaller things. */
@@ -148,6 +140,7 @@
 
 /* The light's colours, as ComputerLightColours has them. */
 .pda-lamp--off { background-color: rgb(30, 30, 30); }
+.pda-lamp-led.pda-lamp--off { background-color: rgb(6, 6, 6); }
 .pda-lamp--white { background-color: rgb(255, 255, 255); }
 .pda-lamp--warm { background-color: rgb(255, 217, 160); }
 .pda-lamp--red { background-color: rgb(255, 107, 107); }
