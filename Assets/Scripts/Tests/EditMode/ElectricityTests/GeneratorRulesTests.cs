@@ -82,6 +82,11 @@ namespace EditorTests.ElectricityTests
             Assert.AreEqual(86, GeneratorRules.NextHeat(90, true, 1, 1f), "down to the level's ceiling");
         }
 
+        [TestCase(199, false)]
+        [TestCase(200, true)]
+        public void Overheating_StartsAt200Heat(int heat, bool expected) =>
+            Assert.AreEqual(expected, GeneratorRules.Overheating(heat));
+
         [Test]
         public void Level_IsClampedByTheLimiter()
         {
