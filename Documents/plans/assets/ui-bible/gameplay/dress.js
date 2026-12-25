@@ -567,8 +567,7 @@ window.GpDress = (() => {
     function hud(root) {
         // The gear slots by name, in the capture's order. The two pockets sit side by side off the hands' right, /tg/'s
         // left and right pockets: each holds one item, shown in it like the belt's (owner, 2026-12-16: "the item sits in
-        // them as normal slots would do, no container panel"), with no line, and the pocket glyph stays under the item
-        // (owner, 2026-12-16: "remove the slot borders. keep the background icon on when theres items"). The capture
+        // them as normal slots would do, no container panel"), drawn as the other slots (owner, 2026-12-25). The capture
         // has one pocket, holding an item; the right pocket is its copy, emptied to the pocket glyph.
         all(root, '.hands-gear-strip__gear').forEach(gear => {
             const slots = [...gear.children].filter(e => e.classList.contains('inventory-slot'));
@@ -593,16 +592,6 @@ window.GpDress = (() => {
                 pic.style.webkitMaskRepeat = pic.style.maskRepeat = 'no-repeat';
                 pic.style.webkitMaskPosition = pic.style.maskPosition = 'center';
             };
-            // The glyph under the left pocket's item, as the empty pocket draws it (InventorySlot.EmptyIconUnderItem).
-            const item = pocket.querySelector('.inventory-slot__icon:not(.inventory-slot__icon--placeholder)');
-            if (item) {
-                const under = document.createElement('div');
-                under.className = 'u-Image unity-image inventory-slot__icon inventory-slot__icon--placeholder inventory-slot__icon-under';
-                const underPic = document.createElement('div');
-                toGlyph(underPic);
-                under.append(underPic);
-                item.before(under);
-            }
             const iconBox = right.querySelector('.inventory-slot__icon');
             if (!iconBox || iconBox.classList.contains('inventory-slot__icon--placeholder')) return;
             iconBox.classList.add('inventory-slot__icon--placeholder');
@@ -633,7 +622,7 @@ window.GpDress = (() => {
             const name = textOf(title);
             mark(title, /belt/i.test(name) ? 'belt' : /pack/i.test(name) ? 'backpack' : /tool/i.test(name) ? 'wrench' : 'box');
             // One line (2026-12-11, owner: icon, name and weight bar "on the same line to be very compact"): the bar
-            // moves up beside the name and the numbers into the bar, shown while it is pointed at. The slot count goes,
+            // moves up beside the name and the numbers take its place (owner, 2026-12-25: always the numbers). The slot count goes,
             // since the grid shows it, and so does the line naming a nested panel's origin, since the caret does.
             const track = panel.querySelector('.storage-panel__weight-track');
             track.append(panel.querySelector('.storage-panel__weight-value'));

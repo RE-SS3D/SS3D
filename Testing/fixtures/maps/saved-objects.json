@@ -260,6 +260,7 @@
     {"id": "93fe24ccecd13f763bc0838d8fe78134", "name": "FloorTileWhite"},
     {"id": "edfdfa7aba0ad7fcfbb7bc5d0acadc5a", "name": "FloorTileWood"},
     {"id": "852d57bdb0508494fb6047f36e813c69", "name": "FuelTank"},
+    {"id": "9164e2e04a1a44ab0814c98f1e61f226", "name": "GasAnalyzer"},
     {"id": "", "name": "GasMask"},
     {"id": "", "name": "GasPump"},
     {"id": "cb3c5f7550674ca4895c24c93c9a7eb4", "name": "GasPump"},

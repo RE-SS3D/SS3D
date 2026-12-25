@@ -79,6 +79,17 @@ namespace SS3D.Tests
             Assert.AreEqual(1, jumpsuit.ItemCount, "A second one replaces the first");
             Assert.AreEqual(Items.JumpsuitEngineer, Worn(jumpsuit));
 
+            // Both hang on the jumpsuit: a swap keeps them, and Strip deletes them instead of leaving them on the floor.
+            AttachedContainer pocket = inventory.Containers.First(container => container.ContainerType == ContainerType.Pocket);
+            Item pocketed = SubSystems.Get<ItemSubSystem>().SpawnItem(Items.Wirecutters, dummy.transform.position, Quaternion.identity);
+            Assert.IsTrue(pocket.AddItem(pocketed), "A pocket takes the wirecutters");
+            Edit(subject, CharacterInspectorKind.PutOnKey, InspectValue.Of(Items.JumpsuitGrey));
+            Assert.AreEqual(Items.JumpsuitGrey, Worn(jumpsuit));
+            Assert.AreEqual(pocket, pocketed.Container, "Swapping the jumpsuit keeps what is in the pocket");
+            Edit(subject, CharacterInspectorKind.StripKey, default);
+            yield return null;
+            Assert.IsTrue(pocketed == null || !pocketed.IsSpawned, "Strip deletes what was in the pocket");
+
             Edit(subject, CharacterInspectorKind.PutOnKey, InspectValue.Of(Items.Crowbar));
             Assert.IsTrue(inventory.Containers.Any(container => container.ContainerType == ContainerType.Hand && Worn(container) == Items.Crowbar),
                 "What no slot wears goes in an empty hand");

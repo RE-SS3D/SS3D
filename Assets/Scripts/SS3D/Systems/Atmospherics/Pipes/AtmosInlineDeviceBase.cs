@@ -9,7 +9,7 @@ namespace SS3D.Systems.Atmospherics.Pipes
     /// A device in a gap in a Surface run, moving gas between the network behind it and the one in
     /// front. Nothing here changes topology, so running or flipping one never rebuilds a network.
     /// </summary>
-    public abstract class AtmosInlineDeviceBase : AtmosPortControllerBase, IPipePortDevice
+    public abstract class AtmosInlineDeviceBase : AtmosPortControllerBase, IPipePortDevice, IPartlyPipedDevice
     {
         // Each cap closes the gap between a body shorter than its tile and the pipe at that port.
         [SerializeField]
@@ -68,6 +68,8 @@ namespace SS3D.Systems.Atmospherics.Pipes
             networkId = _outletId;
             return !_inletId.IsNone && !_outletId.IsNone;
         }
+
+        public GasPipeNetworkId AnyPortNetwork => _outletId.IsNone ? _inletId : _outletId;
 
         public bool HasPortToward(Direction direction) =>
             TileObject != null && AtmosDevicePipeResolver.HasInlinePortToward(TileObject.Direction, direction);

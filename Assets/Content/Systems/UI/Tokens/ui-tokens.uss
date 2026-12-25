@@ -145,6 +145,8 @@
     --ui-cat-power-soft: rgba(255, 204, 60, 0.035); /* a power panel's section header, */
     --ui-cat-power-line: rgba(255, 204, 60, 0.16);  /* and the line under it */
     --ui-cat-atmos: rgb(96, 204, 236);
+    --ui-cat-atmos-soft: rgba(96, 204, 236, 0.035); /* the same for an atmos panel */
+    --ui-cat-atmos-line: rgba(96, 204, 236, 0.16);
     --ui-cat-medical: rgb(70, 220, 190);
     --ui-cat-trade: rgb(240, 158, 90);
     /* Soft fills: a state as an area (a ready card, a notice, a working row). UI Toolkit blends in linear space, so a

@@ -336,9 +336,9 @@ namespace SS3D.Tests
             charge.GetComponent<Item>().Delete();
         }
 
-        // Owner request, 2026-11-30: taking an item out of storage reaches for it on the body and grows it into the hand.
+        // Owner request, 2026-12-25: taking an item out of storage is at once, with no reach; it still grows into the hand.
         [UnityTest]
-        public IEnumerator PocketTake_LandsWhenTheHandReachesThePocket_AndGrowsIn([Values] bool procedural,
+        public IEnumerator PocketTake_IsAtOnce_AndGrowsIn([Values] bool procedural,
             [Values(0.88f, 1.12f)] float height)
         {
             PlaceBody();
@@ -355,25 +355,15 @@ namespace SS3D.Tests
             Assert.IsTrue(pocket.AddItem(cutters), "The wirecutters go in a pocket");
             yield return Hold(0.5f);
             HumanoidReachIk reach = Body.GetComponent<HumanoidReachIk>();
-            float contact = BodyStorageSpots.Of(StorageSpot.Pocket).ContactSeconds;
 
             inventory.ClientInteractWithContainerSlot(pocket, pocket.PositionOf(cutters));
-            float clickedAt = Time.time;
-            Assert.IsTrue(inventory.Pending.IsPending(cutters), "The HUD knows the move is on its way");
-            yield return WaitFor(() => reach.IsReaching, "the hand reaches for the pocket", 0.2f);
-            Assert.AreEqual(StorageSpot.Pocket, reach.Spot);
-            Assert.AreNotSame(cutters, hand.ItemInHand, "It stays in the pocket until the hand gets there");
-
-            yield return WaitFor(() => hand.ItemInHand == cutters, "the wirecutters come out", contact + 0.4f);
-            Assert.That(Time.time - clickedAt, Is.InRange(contact - 0.05f, contact + 0.2f), "At the reach's contact");
+            Assert.IsFalse(inventory.Pending.IsPending(cutters), "Nothing waits for a hand");
+            yield return WaitFor(() => hand.ItemInHand == cutters, "the wirecutters come out", 0.2f);
+            Assert.IsFalse(reach.IsReaching, "No hand goes to the pocket first");
             Transform pivot = cutters.transform.parent;
             Assert.Less(pivot.localScale.x, 0.95f, "It comes out small");
-            yield return null;
-            Transform handBone = Body.GetComponent<Animator>().GetBoneTransform(hand.Side == HandSide.Left ? HumanBodyBones.LeftHand : HumanBodyBones.RightHand);
-            Assert.Less(Vector3.Distance(handBone.position, reach.Target), 0.2f, "The hand is at the pocket as it comes out");
             yield return Hold(0.3f);
             Assert.That(pivot.localScale.x, Is.EqualTo(1f).Within(1e-3f), "And grows to full size");
-            Assert.IsFalse(inventory.Pending.IsPending(cutters), "The move has landed");
             armature.localScale = bodyScale;
             state.ServerSetProceduralBody(true);
             cutters.Delete();
@@ -469,24 +459,24 @@ namespace SS3D.Tests
         }
 
         [UnityTest]
-        public IEnumerator KnockdownBeforeContact_LeavesTheItemInThePocket()
+        public IEnumerator KnockdownBeforeContact_DoesNotPutTheItemAway()
         {
             PlaceBody();
             HumanInventory inventory = Body.GetComponent<HumanInventory>();
             Hand hand = Body.GetComponent<Hands>().SelectedHand;
             AttachedContainer pocket = Pocket();
             Item cutters = SubSystems.Get<ItemSubSystem>().SpawnItem(Wirecutters, Body.transform.position, Quaternion.identity);
-            Assert.IsTrue(pocket.AddItem(cutters), "The wirecutters go in a pocket");
+            Assert.IsTrue(hand.Container.AddItem(cutters), "The wirecutters go in the hand");
             yield return Hold(0.5f);
 
-            inventory.ClientInteractWithContainerSlot(pocket, pocket.PositionOf(cutters));
+            Assert.IsTrue(pocket.TryFindPositionFor(cutters, out Vector2Int position));
+            inventory.ClientTransferItem(cutters, position, pocket);
             yield return Hold(0.05f);
             Ragdoll ragdoll = Body.GetComponent<Ragdoll>();
             ragdoll.ServerKnockdown(1f);
             yield return Hold(BodyStorageSpots.Of(StorageSpot.Pocket).ContactSeconds + 0.3f);
 
-            Assert.AreEqual(pocket, cutters.Container, "An interrupted take leaves it in the pocket");
-            Assert.AreNotSame(cutters, hand.ItemInHand);
+            Assert.AreNotEqual(pocket, cutters.Container, "An interrupted put-away never reaches the pocket");
             yield return WaitFor(() => ragdoll.Presentation == BodyPresentationState.Locomotion && !ragdoll.IsGettingUp, "the body gets up", 8f);
         }
 
@@ -511,33 +501,6 @@ namespace SS3D.Tests
             inventory.ClientInteractWithContainerSlot(pocket, from);
 
             yield return WaitFor(() => hand.ItemInHand == stored && held.Container == pocket, "both moves land", 1f);
-        }
-
-        // A take undone before the hand got there leaves the hand free for the next take.
-        [UnityTest]
-        public IEnumerator PuttingBackBeforeItArrives_FreesTheHandForTheNextTake()
-        {
-            PlaceBody();
-            HumanInventory inventory = Body.GetComponent<HumanInventory>();
-            Hand hand = Body.GetComponent<Hands>().SelectedHand;
-            AttachedContainer pocket = Pocket();
-            ItemSubSystem items = SubSystems.Get<ItemSubSystem>();
-            Item first = items.SpawnItem(Wirecutters, Body.transform.position, Quaternion.identity);
-            Item second = items.SpawnItem(Wirecutters, Body.transform.position, Quaternion.identity);
-            Assert.IsTrue(pocket.AddItem(first));
-            Assert.IsTrue(pocket.AddItem(second));
-            yield return Hold(0.5f);
-
-            Vector2Int slot = pocket.PositionOf(first);
-            inventory.ClientInteractWithContainerSlot(pocket, slot);
-            // Clicked again before the hand has it: back into the slot it is still leaving.
-            inventory.ClientInteractWithContainerSlot(pocket, slot);
-            Assert.IsNull(inventory.HeldAfterPending(hand), "The hand ends up empty");
-            inventory.ClientInteractWithContainerSlot(pocket, pocket.PositionOf(second));
-
-            yield return WaitFor(() => hand.ItemInHand == second && first.Container == pocket, "all three moves land", 1.5f);
-            first.Delete();
-            second.Delete();
         }
 
         // A cancelled put-away leaves the item its own size in the hand, at once.

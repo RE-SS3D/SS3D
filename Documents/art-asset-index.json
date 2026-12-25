@@ -1,10 +1,10 @@
 {
-  "generated_at": "2026-12-25T22:39:51.587227+00:00",
+  "generated_at": "2026-12-25T23:48:47.442516+00:00",
   "purpose": "Agent reference for locating SS3D art assets and determining import status.",
   "sources": {
     "in_game": {
       "root": "Assets/Art",
-      "file_count": 6131
+      "file_count": 6132
     },
     "ss3d_art": {
       "repo": "https://github.com/RE-SS3D/SS3D-Art",
@@ -13,11 +13,11 @@
     }
   },
   "summary": {
-    "in_game_files": 6131,
+    "in_game_files": 6132,
     "ss3d_art_files": 2592,
-    "unique_assets": 8306,
+    "unique_assets": 8307,
     "imported": 417,
-    "in_game_only": 5724,
+    "in_game_only": 5725,
     "ss3d_art_only": 2165,
     "available_for_import": 1949,
     "artwork_only": 216
@@ -73,10 +73,10 @@
     },
     {
       "path": "Models",
-      "in_game": 263,
+      "in_game": 264,
       "ss3d_art": 755,
       "imported": 136,
-      "in_game_only": 127,
+      "in_game_only": 128,
       "ss3d_art_only": 619
     },
     {
@@ -1939,10 +1939,10 @@
     },
     {
       "path": "Models/Items/Functional/Tools/Engineering",
-      "in_game": 9,
+      "in_game": 10,
       "ss3d_art": 11,
       "imported": 9,
-      "in_game_only": 0,
+      "in_game_only": 1,
       "ss3d_art_only": 2
     },
     {
@@ -3518,7 +3518,7 @@
     "svg": 4260,
     "png": 2258,
     "blend": 624,
-    "fbx": 452,
+    "fbx": 453,
     "ogg": 407,
     "wav": 200,
     "ttf": 31,
@@ -77297,6 +77297,17 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Tools/Engineering/Crowbars.blend",
       "import_target_path": "Assets/Art/Models/Items/Functional/Tools/Engineering/Crowbars.fbx",
       "status": "imported"
+    },
+    {
+      "name": "GasAnalyzer.fbx",
+      "stem": "gasanalyzer",
+      "extension": "fbx",
+      "category": "Models/Items/Functional/Tools/Engineering",
+      "in_game_path": "Assets/Art/Models/Items/Functional/Tools/Engineering/GasAnalyzer.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
     },
     {
       "name": "GeigerCounter.fbx",

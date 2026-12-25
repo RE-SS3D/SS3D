@@ -55,6 +55,9 @@ namespace SS3D.UI.MachineInterface
             Register<DestinationTaggerInterfaceSnapshot>(
                 snapshot => snapshot.InterfaceId,
                 DestinationTaggerInterfaceSnapshotMapper.ToViewModel);
+            Register<GasAnalyzerInterfaceSnapshot>(
+                snapshot => snapshot.InterfaceId,
+                GasAnalyzerInterfaceSnapshotMapper.ToViewModel);
             Register<MeterInterfaceSnapshot>(
                 snapshot => snapshot.InterfaceId,
                 MeterInterfaceSnapshotMapper.ToViewModel);

@@ -42,29 +42,29 @@ namespace SS3D.Systems.Inventory.Items
         }
 
         /// <summary>
-        /// Loose and on no rope. On the server, not held in place either (kinematic while loose: an item fixed to a
-        /// table or a wall); a client can't tell, as it keeps every item kinematic, so the server asks again.
+        /// Loose, on no rope and not fixed in place (<see cref="Item.Anchored"/>: an armed charge on a wall). Weight never refuses
+        /// it: a heavy item just barely moves (owner, 2026-12-25). Nor does a prefab that rests kinematic, as the toolboxes do:
+        /// <see cref="Item.ServerLaunch"/> sets it loose.
         /// </summary>
         public bool CanBeShovedBy(Transform shover)
         {
-            if (_item == null || shover == null || !IsLoose(_item) || _item.Dragged)
-            {
-                return false;
-            }
-
-            return !_item.IsServerInitialized || (_item.TryGetComponent(out Rigidbody body) && !body.isKinematic);
+            return _item != null && shover != null && IsLoose(_item) && !_item.Dragged && !_item.Anchored
+                && _item.TryGetComponent(out Rigidbody _);
         }
 
         public void ServerShove(Transform shover, Vector3 direction)
         {
-            if (_item == null || !_item.TryGetComponent(out Rigidbody body) || body.isKinematic)
+            if (_item == null || !_item.TryGetComponent(out Rigidbody body))
             {
                 return;
             }
 
             float speed = ShoveRules.ItemSpeed(body.mass);
             Vector3 change = (direction * speed) + (Vector3.up * (speed * ShoveRules.ItemLift));
-            _item.ServerLaunch(body.linearVelocity + change, body.angularVelocity);
+            // A kinematic body has no velocity of its own to add to.
+            Vector3 velocity = body.isKinematic ? Vector3.zero : body.linearVelocity;
+            Vector3 spin = body.isKinematic ? Vector3.zero : body.angularVelocity;
+            _item.ServerLaunch(velocity + change, spin);
         }
 
         private static bool IsLoose(Item item) => item.Holder.Kind == HolderKind.None;

@@ -1,0 +1,66 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:ss3d="SS3D.UI.MachineInterface.Components" editor-extension-mode="False">
+    <ui:Style src="project://database/Assets/Content/Systems/UI/Tokens/ui-tokens.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/Tokens/ss3d-tokens.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/Tokens/ss3d-typography.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Tokens/diegetic-tokens.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Tokens/diegetic-tones.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/DiegeticDeviceShell.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/StatusDot.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/DeviceIdentityBlock.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/GlanceableStatusChip.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/StatusBadge.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/PanelSection.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/ToggleSwitch.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Templates/GravityGeneratorInterface.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/GasMixBar.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/GasCompositionRow.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Templates/GasAnalyzerInterface.uss" />
+
+    <!-- What /tg/'s GasAnalyzer.tsx shows, in the UI bible's "Gravity generator" look: it shares that page's classes. -->
+    <ss3d:DiegeticDeviceShell name="device-shell"
+        class="device-cat--atmos gravity-interface gas-analyzer-interface"
+        model-label="GA-1 · gas analyzer"
+        power-ok="true">
+        <ui:VisualElement class="gravity-titlerow">
+            <ss3d:DeviceIdentityBlock name="identity" title="Gas Analyzer" subtitle="Air" />
+            <ss3d:GlanceableStatusChip name="status-chip" />
+        </ui:VisualElement>
+
+        <ui:VisualElement class="panel-section" name="reading-section">
+            <ui:VisualElement class="panel-section__clip">
+                <ui:VisualElement class="panel-section__header">
+                    <ui:VisualElement class="gravity-icon gas-analyzer-icon--pressure" />
+                    <ui:Label class="panel-section__header-title" text="Pressure" />
+                </ui:VisualElement>
+                <ui:VisualElement class="panel-section__content">
+                    <ui:VisualElement class="gravity-head">
+                        <ui:Label name="pressure" class="gravity-big" text="101.3" />
+                        <ui:Label class="gravity-big__unit" text="kPa" />
+                        <ui:VisualElement class="gravity-grow" />
+                        <ui:VisualElement name="live-tag" class="gravity-tag gravity-tag--ok">
+                            <ui:Label name="live-text" class="gravity-tag__text" text="Live" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                    <ui:VisualElement class="gas-analyzer-facts">
+                        <ui:Label name="temperature" class="gravity-hint gravity-grow" text="20.0 °C · 293 K" />
+                        <ui:Label name="amount" class="gravity-hint" text="104 mol in 2500 L" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <ui:VisualElement class="panel-section" name="gas-section">
+            <ui:VisualElement class="panel-section__clip">
+                <ui:VisualElement class="panel-section__header">
+                    <ui:VisualElement class="gravity-icon gas-analyzer-icon--gas" />
+                    <ui:Label class="panel-section__header-title" text="Gases" />
+                </ui:VisualElement>
+                <ui:VisualElement class="panel-section__content">
+                    <ss3d:GasMixBar name="mix-bar" class="gas-analyzer-mix" />
+                    <ui:VisualElement name="gas-list" />
+                    <ui:Label name="no-gas" class="gravity-hint gravity-hint--tight gravity-hidden" text="No gas" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ss3d:DiegeticDeviceShell>
+</ui:UXML>

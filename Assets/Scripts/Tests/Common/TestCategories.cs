@@ -30,6 +30,9 @@ namespace SS3D.Tests
 
         public const string Atmos = "Atmos";
 
+        /// <summary>The handheld gas analyzer (atmospherics.md §4).</summary>
+        public const string GasAnalyzer = "GasAnalyzer";
+
         public const string Access = "Access";
 
         /// <summary>Reach through walls, doors and wall mounts on real station geometry.</summary>

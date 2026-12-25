@@ -2030,6 +2030,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 9164e2e04a1a44ab0814c98f1e61f226
+    m_Address: GasAnalyzer
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 91f3f9d1de05e6c4fa795631c6cd838a
     m_Address: RobertRobustsCoffeeLiqueur
     m_ReadOnly: 0

@@ -238,6 +238,11 @@ MonoBehaviour:
     Tier: 0
     Price: 17
     PremiumPrice: 0
+  - Product: {fileID: 11400000, guid: d4f139654f9b20493936ebf5e44af251, type: 2}
+    Stock: 5
+    Tier: 0
+    Price: 22
+    PremiumPrice: 0
   - Product: {fileID: 11400000, guid: 987fd72575f43bd4ea5cb9bfb3968f9f, type: 2}
     Stock: 5
     Tier: 0

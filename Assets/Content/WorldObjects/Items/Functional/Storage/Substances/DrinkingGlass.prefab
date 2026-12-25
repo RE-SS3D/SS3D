@@ -511,7 +511,7 @@ MonoBehaviour:
   _tipAngle: 65
   _sloshSpeed: 2.5
   _throwsOut: 0
-  _shatterSpeed: 3
+  _shatterSpeed: 3.5
   _reach: 0.4
   _kick: {x: 0.5, y: 0.9}
   _knockSpeed: {x: 2, y: 3.5}

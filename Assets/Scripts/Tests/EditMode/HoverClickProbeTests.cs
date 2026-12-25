@@ -1,4 +1,6 @@
 using NUnit.Framework;
+using SS3D.Interactions;
+using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Entities.Dragging;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Interactions;
@@ -15,6 +17,16 @@ namespace SS3D.Tests.EditMode
         public void ADropPlaces()
         {
             Assert.AreEqual(HeldClick.Place, HoverClickProbe.Classify(new DropInteraction()));
+        }
+
+        // Owner, 2026-12-25: on the floor Drop is in the menu only. Same id, or the server would refuse a click on the edge.
+        [Test]
+        public void TheFloorsDropIsMenuOnlyAndTheSameInteraction()
+        {
+            IInteraction floor = new MenuOnlyDropInteraction();
+            Assert.IsInstanceOf<IMenuOnlyInteraction>(floor);
+            Assert.AreEqual(((IInteraction)new DropInteraction()).Id, floor.Id);
+            Assert.AreEqual(InteractionId.Of<DropInteraction>(), floor.Id);
         }
 
         [Test]
