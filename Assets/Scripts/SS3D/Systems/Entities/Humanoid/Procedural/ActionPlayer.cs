@@ -24,55 +24,18 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>The reload's Animator state: the action captured from it.</summary>
         public const string ReloadActionName = "Reload Rifle";
 
-        private const int MaxTimedMarks = 8;
-
-        // When the playing (or last) action passed each of its marks (Time.time; negative infinity before it has).
-        private readonly float[] _markTimes = new float[MaxTimedMarks];
-        private HumanoidAction _markedAction;
-        private Quaternion[] _actionSnapshot;
-        private Quaternion[] _actionOutput;
-        // The arms as the body showed them, the hold on the item too, before a still take (a drink's) began: it starts from
-        // there and returns there. From the bare stance, the hold letting go would drag the hand down through it.
-        private Quaternion[] _shown;
-        private bool _fromShown;
+        private readonly ActionPlayback _playback = new();
+        private readonly ActionPoseWriter _writer = new();
         private PreparedAction _action;
         // The playing action's arms as editable keys (HumanoidActionLibrary.TryGetClip), played in place of the take's arms.
         private ActionClip _clip;
         private ProceduralAction _actionKind;
-        private float _actionTime;
-        private float _actionWindupRate = 1f;
-        private float _actionFollowRate = 1f;
-        // A swing plays on its arm alone (PreparedAction.ArmChannels); a punch eases its windup by its variation.
-        private bool _actionArmOnly;
-        private bool _actionIsPunch;
-        private PunchVariation _punchVariation = PunchVariation.None;
-        private float _actionWeight;
-
-        /// <summary>How much of its arc the action makes over the stance: 1, or less for a light swing.</summary>
-        private float _actionAmplitude = 1f;
-        private float _actionSnapshotWeight;
-        private float _actionOwnershipAtStart;
         private float _swingAimAside;
         private int _actionSequence;
         private bool _actionSequenceSeen;
-        private bool _actionPassedMark;
-        private float _actionStartTime = float.NegativeInfinity;
-        private float _actionMarkTime = float.NegativeInfinity;
         private bool _actionHasTargetYaw;
         private float _actionTargetYaw;
-        private bool _actionMovedOut;
-        // A stagger cut the action off: it blends out quickly.
-        private bool _actionCutOff;
         private bool _throwCutOff;
-        // The spine's and chest's local turns the action wrote this frame.
-        private Quaternion _actionSpineLocal = Quaternion.identity;
-        private Quaternion _actionChestLocal = Quaternion.identity;
-        // Whole-body actions: the snapshot of the last frame's final pose a whole-body action blends in from.
-        private Quaternion[] _wholeSnapshot;
-        // World space: a body that turns to its target as the action starts (the facing hold snaps the root) turns over
-        // the blend rather than in one frame.
-        private Vector3 _wholeSnapshotHipsPosition;
-        private Quaternion _wholeSnapshotHipsRotation = Quaternion.identity;
 
         /// <summary>The held loop (kneel, wall work) that plays over the body.</summary>
         internal LoopPlayer Loop { get; } = new();
@@ -86,6 +49,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>The throw, posed in code rather than played from a captured clip.</summary>
         internal ThrowMotion Throw { get; } = new();
 
+        /// <summary>Fades out an action another one replaces without blending in from it.</summary>
+        internal ActionHandOver HandOver { get; } = new();
+
         /// <summary>The playing action, or null.</summary>
         internal PreparedAction Current => _action;
 
@@ -98,24 +64,24 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         internal ProceduralAction Kind => _actionKind;
 
         /// <summary>The playing action's time, seconds at natural speed (the windup runs faster or slower in real time).</summary>
-        internal float Clock => _actionTime;
+        internal float Clock => _playback.Time;
 
-        internal float WindupRate => _actionWindupRate;
+        internal float WindupRate => _playback.WindupRate;
 
         /// <summary>The playing (or last) swing plays on its arm alone, the torso staying on the aim.</summary>
-        internal bool ArmOnly => _actionArmOnly;
+        internal bool ArmOnly => _playback.ArmOnly;
 
         /// <summary>The playing (or last) action is a punch, which puts the fist on what it strikes (<see cref="StrikePull"/>).</summary>
-        internal bool IsPunch => _actionIsPunch;
+        internal bool IsPunch => _playback.IsPunch;
 
         /// <summary>How the playing (or last) punch differs from the take.</summary>
-        internal PunchVariation Punch => _punchVariation;
+        internal PunchVariation Punch => _playback.Punch;
 
         /// <summary>
         /// The time in the take the pose shows: the clock, eased before a punch's strike by its variation (not while held, so the
         /// viewer's timeline shows the take as keyed).
         /// </summary>
-        internal float PoseTime => _action != null && float.IsNaN(HeldTime) ? _punchVariation.Warp(_actionTime, _action.Mark) : _actionTime;
+        internal float PoseTime => _action != null && float.IsNaN(HeldTime) ? Punch.Warp(Clock, _action.Mark) : Clock;
 
         /// <summary>
         /// The viewer's timeline: the playing action, or held loop, holds at this time (seconds at natural speed) and stays until
@@ -124,9 +90,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         internal float HeldTime { get; set; } = float.NaN;
 
         /// <summary>When the playing (or last) action's clock started (<see cref="Time.time"/>).</summary>
-        internal float StartTime => _actionKind == ProceduralAction.Throw ? Throw.StartedAt : _actionStartTime;
+        internal float StartTime => _actionKind == ProceduralAction.Throw ? Throw.StartedAt : _playback.StartTime;
 
-        internal float MarkTime => _actionKind == ProceduralAction.Throw ? Throw.ReleasedAt : _actionMarkTime;
+        internal float MarkTime => _actionKind == ProceduralAction.Throw ? Throw.ReleasedAt : _playback.MarkTime;
 
         /// <summary>The last <see cref="ProceduralCombatState.ActionSequence"/> seen.</summary>
         internal int Sequence => _actionSequence;
@@ -140,9 +106,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         internal float TargetYaw => _actionTargetYaw;
 
         /// <summary>The spine's local turn the upper-body action wrote this frame.</summary>
-        internal Quaternion SpineLocal => _actionSpineLocal;
+        internal Quaternion SpineLocal => _writer.SpineLocal;
 
-        internal Quaternion ChestLocal => _actionChestLocal;
+        internal Quaternion ChestLocal => _writer.ChestLocal;
 
         /// <summary>
         /// <paramref name="bone"/>'s local turn as a clip keys it: the spine and chest as the action left them, before the body's
@@ -151,8 +117,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         internal Quaternion KeyedRotation(Transform bone) => _action == null || _action.WholeBody ? bone.localRotation
             : bone.name switch
             {
-                HumanoidBoneNames.Spine => _actionSpineLocal,
-                HumanoidBoneNames.Chest => _actionChestLocal,
+                HumanoidBoneNames.Spine => SpineLocal,
+                HumanoidBoneNames.Chest => ChestLocal,
                 _ => bone.localRotation,
             };
 
@@ -165,7 +131,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             Throw.LookAtTarget(frame);
             if (_action != null)
             {
-                CurrentClip(frame)?.PoseHead(frame.Rig, _actionWeight);
+                CurrentClip(frame)?.PoseHead(frame.Rig, _playback.Weight);
             }
 
             if (Loop.Current != null && Loop.Weight > 0f)
@@ -174,21 +140,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             }
         }
 
-        /// <summary>The chest reflected in the root's frame (the spine under it stays), the neck and head on their parents.</summary>
-        private static void MirrorTorso(ProceduralRig rig, float weight)
-        {
-            Transform chest = rig.Chest;
-            Quaternion toRoot = Quaternion.Inverse(rig.Root.rotation);
-            Quaternion right = toRoot * chest.parent.rotation * rig.MirrorLocalRotation(chest, chest.localRotation);
-            Quaternion mirrored = rig.Root.rotation * rig.MirrorRootRotation(chest, right);
-            chest.rotation = Quaternion.Slerp(chest.rotation, mirrored, weight);
-            rig.Neck.localRotation = Quaternion.Slerp(rig.Neck.localRotation, rig.MirrorLocalRotation(rig.Neck, rig.Neck.localRotation), weight);
-            rig.Head.localRotation = Quaternion.Slerp(rig.Head.localRotation, rig.MirrorLocalRotation(rig.Head, rig.Head.localRotation), weight);
-        }
-
         /// <summary>How much of the upper body the action holds now (0 with none, 1 once blended in).</summary>
-        internal float Ownership => Mathf.Max(Throw.Weight,
-            _action == null ? 0f : _actionWeight * Mathf.Lerp(_actionOwnershipAtStart, 1f, 1f - _actionSnapshotWeight));
+        internal float Ownership => Mathf.Max(Throw.Weight, _action == null ? 0f : _playback.Ownership);
 
         /// <summary>How much of the left arm the action holds now (<see cref="Frees"/>).</summary>
         internal float LeftArmOwnership => Frees(true) ? Throw.Weight : Ownership;
@@ -205,7 +158,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 return false;
             }
 
-            if (_actionArmOnly)
+            if (ArmOnly)
             {
                 return left != _action.Mirrored;
             }
@@ -231,7 +184,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
         /// <summary>The playing reload's time as a share of its clip, or -1 when the body is not reloading.</summary>
         internal float ReloadNormalizedTime => _action != null && _actionKind == ProceduralAction.Reload && _action.Source.Length > 0f
-            ? _actionTime / _action.Source.Length
+            ? Clock / _action.Source.Length
             : -1f;
 
         /// <summary>
@@ -240,29 +193,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// </summary>
         internal bool TryGetMarkTime(string markName, out float time)
         {
-            time = float.NegativeInfinity;
             if (_actionKind == ProceduralAction.Throw && markName == "Release")
             {
                 time = Throw.ReleasedAt;
                 return !float.IsNegativeInfinity(time);
             }
 
-            if (_markedAction == null)
-            {
-                return false;
-            }
-
-            IReadOnlyList<ActionMark> marks = _markedAction.Marks;
-            for (int i = 0; i < marks.Count && i < MaxTimedMarks; i++)
-            {
-                if (marks[i].Name == markName)
-                {
-                    time = _markTimes[i];
-                    return !float.IsNegativeInfinity(time);
-                }
-            }
-
-            return false;
+            return _playback.TryGetMarkTime(markName, out time);
         }
 
         /// <summary>Drops the playing action at once.</summary>
@@ -275,7 +212,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>A stagger cuts the playing action off.</summary>
         internal void CutOff()
         {
-            _actionCutOff = _action != null;
+            _playback.CutOff();
             _throwCutOff = Throw.Playing;
         }
 
@@ -316,55 +253,15 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             bool swinging = false;
             if (_action != null && !float.IsNaN(HeldTime))
             {
-                HoldAt(HeldTime);
-                swinging = _actionKind == ProceduralAction.Swing && !_actionArmOnly && _actionTime < _action.Source.BlendOutStart;
+                _playback.HoldAt(_action, HeldTime);
+                swinging = _actionKind == ProceduralAction.Swing && !ArmOnly && Clock < _action.Source.BlendOutStart;
             }
             else if (_action != null)
             {
-                HumanoidAction source = _action.Source;
-                // The clip's speed curve runs the action's clock faster or slower: its keys and marks keep their clip times.
-                float speed = _clip != null ? _clip.SpeedAt(_actionTime) : 1f;
-                _actionTime = Mathf.Min(ActionClock.Advance(_actionTime, dt * speed, _action.Mark, _actionWindupRate, _actionFollowRate), source.Length);
-                if (_action.HasMark && !_actionPassedMark && _actionTime >= _action.Mark)
-                {
-                    _actionPassedMark = true;
-                    _actionMarkTime = Time.time;
-                }
-
-                IReadOnlyList<ActionMark> marks = source.Marks;
-                for (int i = 0; i < marks.Count && i < MaxTimedMarks; i++)
-                {
-                    if (float.IsNegativeInfinity(_markTimes[i]) && _actionTime >= marks[i].Time)
-                    {
-                        _markTimes[i] = Time.time;
-                    }
-                }
-
-                _actionSnapshotWeight = Mathf.MoveTowards(_actionSnapshotWeight, 0f, dt / Mathf.Max(0.001f, source.BlendInSeconds));
-                bool leaving = _actionTime >= source.BlendOutStart;
-                float blendOut = source.BlendOutSeconds;
-                // A floor bend leaves for the walk at once when the body moves, as the controller's exit on Speed does.
-                _actionMovedOut |= _action.WholeBody && !leaving && frame.Motion.Velocity.magnitude > body.WholeBodyMoveExitSpeed;
-                if (_actionMovedOut)
-                {
-                    leaving = true;
-                    blendOut = Mathf.Min(blendOut, body.WholeBodyMoveExitSeconds);
-                }
-
-                if (_actionCutOff)
-                {
-                    leaving = true;
-                    blendOut = Mathf.Min(blendOut, body.StaggerCutSeconds);
-                }
-
-                if (leaving)
-                {
-                    _actionWeight = Mathf.MoveTowards(_actionWeight, 0f, dt / Mathf.Max(0.001f, blendOut));
-                }
-
+                bool leaving = _playback.Advance(frame, _action, _clip, dt);
                 // A swing on its arm alone leaves the torso on the aim.
-                swinging = _actionKind == ProceduralAction.Swing && !leaving && !_actionArmOnly;
-                if (_actionWeight <= 0f)
+                swinging = _actionKind == ProceduralAction.Swing && !leaving && !ArmOnly;
+                if (_playback.IsOver)
                 {
                     _action = null;
                 }
@@ -372,20 +269,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
             _swingAimAside = Mathf.MoveTowards(_swingAimAside, swinging ? 1f : 0f, dt * body.SwingAimStepAsideRate);
             Loop.Update(frame, dt, HeldTime);
-        }
-
-        /// <summary>
-        /// The viewer's hold: the clock at <paramref name="time"/>, blended in, and blended out as far as the take's own blend-out
-        /// would be by then at natural speed (never to nothing, so the action stays to be scrubbed back).
-        /// </summary>
-        private void HoldAt(float time)
-        {
-            HumanoidAction source = _action.Source;
-            _actionTime = Mathf.Clamp(time, 0f, source.Length);
-            _actionSnapshotWeight = 0f;
-            float outShare = source.BlendOutSeconds > 0f ? (_actionTime - source.BlendOutStart) / source.BlendOutSeconds : 0f;
-            _actionWeight = Mathf.Clamp(1f - outShare, 0.001f, 1f);
-            _actionPassedMark = _action.HasMark && _actionTime >= _action.Mark;
         }
 
         /// <summary>
@@ -400,80 +283,27 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 return;
             }
 
-            EnsureArrays(frame);
+            _writer.Ensure(frame);
             // A clip with its own timing plays the take on it (its length, marks, blends, the take's body through its time map).
             string clipName = kind == ProceduralAction.Interact
                 ? frame.Combat.ActionClip ?? InteractionAnimation.ActionName(frame.Combat.ActionVariant)
                 : source.Name;
             _clip = frame.ActionLibrary != null && frame.ActionLibrary.TryGetClip(clipName ?? source.Name, out ActionClip clip) ? clip : null;
             source = _clip != null ? _clip.Timed(source) : source;
-            BodyBones bones = frame.Bones;
             float ownership = Ownership;
+            bool dropsPose = Throw.Weight > 0f || (_action != null && _action.WholeBody);
             Throw.Stop();
             PreparedAction prepared = frame.Prepared.Prepare(frame, source, mirrored);
-            if (prepared.WholeBody)
+            if (dropsPose && !prepared.WholeBody)
             {
-                // A whole-body action blends in from the whole pose the body last showed.
-                System.Array.Copy(bones.FinalPose, _wholeSnapshot, bones.FinalPose.Length);
-                _wholeSnapshotHipsPosition = bones.FinalHipsWorldPosition;
-                _wholeSnapshotHipsRotation = bones.FinalHipsWorldRotation;
-            }
-            else
-            {
-                System.Array.Copy(_actionOutput, _actionSnapshot, _actionOutput.Length);
+                // The snapshot below holds the last upper-body action's pose, not a throw's or a floor bend's.
+                HandOver.Start();
             }
 
-            // Starting over another action's arms keeps what that one started from, if it was a still take too.
-            bool still = !prepared.WholeBody && source.BoneNames.Count == 0 && bones.HasFinalPose;
-            if (still && ownership <= 0f)
-            {
-                KeepShown(frame);
-                _fromShown = true;
-            }
-            else
-            {
-                _fromShown &= still;
-            }
-
+            _writer.Start(frame, prepared, ownership);
+            _playback.Start(frame, source, prepared, kind, ownership, blendsIn: !prepared.WholeBody || frame.Bones.HasFinalPose);
             _action = prepared;
             _actionKind = kind;
-            _actionOwnershipAtStart = ownership;
-            _actionSnapshotWeight = prepared.WholeBody && !bones.HasFinalPose ? 0f : 1f;
-            _actionWeight = 1f;
-            _actionTime = 0f;
-            _actionMovedOut = false;
-            _actionCutOff = false;
-            bool swing = _actionKind == ProceduralAction.Swing;
-            // A swing moves only the arm that swings it (the owner, 2026-12-08: "make it so it moves the arm it is using only").
-            _actionArmOnly = swing && !prepared.WholeBody;
-            _actionIsPunch = swing && source.Name == MeleeSwingAnimation.Punch.StateName;
-            // A light swing (the stun baton's Help stun) makes part of the chop's arc: a tap, not a blow.
-            _actionAmplitude = swing && frame.Combat.ActionVariant == MeleeSwingAnimation.LightSwingVariant
-                ? MeleeSwingAnimation.LightSwingAmplitude
-                : 1f;
-            _punchVariation = _actionIsPunch
-                ? PunchVariation.For(frame.Combat.ActionSequence ^ frame.Root.GetInstanceID(), frame.Body.PunchVariety)
-                : PunchVariation.None;
-            // A swing's windup stretches to the weapon's and a reach's to when the server lands it; a throw plays at clip speed, as
-            // the game's do.
-            _actionWindupRate = !prepared.HasMark ? 1f
-                : swing ? ActionClock.WindupRate(prepared.Mark, frame.Combat.ActionWindup)
-                : kind == ProceduralAction.Interact ? ActionClock.ReachRate(prepared.Mark, frame.Combat.ActionVariant)
-                : 1f;
-            // A punch snaps back quicker than the take does, each a little differently; a weapon's swing follows through as fast as
-            // it wound up, so a quick weapon (the stun baton) is quick all through.
-            _actionFollowRate = _actionIsPunch ? Mathf.Max(0.1f, frame.Body.PunchFollowThroughRate * _punchVariation.FollowThroughScale)
-                : swing ? Mathf.Max(1f, _actionWindupRate) : 1f;
-            _actionPassedMark = false;
-            // This frame advances the clock by a whole frame, as the Animator does on the frame its trigger is set.
-            _actionStartTime = Time.time - Time.deltaTime;
-            _actionMarkTime = float.NegativeInfinity;
-            _markedAction = source;
-            for (int i = 0; i < MaxTimedMarks; i++)
-            {
-                _markTimes[i] = float.NegativeInfinity;
-            }
-
             if (_actionKind == ProceduralAction.Throw || _actionKind == ProceduralAction.Interact)
             {
                 // The game fixes the throw's (or interaction's) yaw when it starts: from the feet to the target.
@@ -486,7 +316,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
             Strike.Forget();
             Reach.Forget();
-            if (swing)
+            if (_actionKind == ProceduralAction.Swing)
             {
                 Strike.Predict(frame, this);
             }
@@ -503,8 +333,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             heading.y = 0f;
             _actionHasTargetYaw = heading.sqrMagnitude > 0.0001f;
             _actionTargetYaw = _actionHasTargetYaw ? Quaternion.LookRotation(heading).eulerAngles.y : frame.Root.eulerAngles.y;
+            if (_action != null || Throw.Playing)
+            {
+                HandOver.Start();
+            }
+
             _action = null;
-            _markedAction = null;
+            _playback.ForgetMarks();
             _actionKind = ProceduralAction.Throw;
             _throwCutOff = false;
             Strike.Forget();
@@ -518,98 +353,15 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// </summary>
         internal void ApplyPose(ProceduralFrame frame, HumanoidKeyPose standing)
         {
-            EnsureArrays(frame);
-            Transform[] upper = frame.Bones.Upper;
+            _writer.Ensure(frame);
             if (_action == null || _action.WholeBody)
             {
                 // A whole-body action is written over everything later (ApplyWholeBody).
-                for (int b = 0; b < upper.Length; b++)
-                {
-                    _actionOutput[b] = upper[b].localRotation;
-                }
-
+                _writer.KeepStance(frame);
                 return;
             }
 
-            PreparedClip clip = CurrentClip(frame);
-            clip?.KeepStance();
-            Quaternion[] pose = _action.Scratch;
-            _action.Curve.Evaluate(PoseTime, pose, out _, out _);
-            int[] channels = _actionArmOnly ? _action.ArmChannels : _action.Channels;
-            for (int b = 0; b < upper.Length; b++)
-            {
-                Transform bone = upper[b];
-                Quaternion stance = bone.localRotation;
-                Quaternion rotation = channels[b] >= 0 ? pose[channels[b]] : stance;
-                if (_actionSnapshotWeight > 0f)
-                {
-                    rotation = Quaternion.Slerp(rotation, _actionSnapshot[b], _actionSnapshotWeight);
-                }
-
-                float reach = _actionWeight * _actionAmplitude;
-                if (reach < 1f)
-                {
-                    rotation = Quaternion.Slerp(stance, rotation, reach);
-                }
-
-                bone.localRotation = rotation;
-                _actionOutput[b] = rotation;
-            }
-
-            if (clip != null)
-            {
-                // A still take (a drink's) leaves the forearms to the stance, which walks and is not its own mirror.
-                if (_action.Source.BoneNames.Count == 0)
-                {
-                    clip.SetForearms(frame.Rig, standing);
-                }
-
-                BlendClip(frame, clip);
-
-                // The body stands turned a few degrees and a mirrored clip does not turn that over, so a left hand's drink
-                // ended beside the mouth: the torso under it goes to the mirror of the right hand's.
-                if (_action.Source.BoneNames.Count == 0 && _action.Mirrored)
-                {
-                    MirrorTorso(frame.Rig, _actionWeight);
-                }
-            }
-
-            _actionSpineLocal = frame.Rig.Spine.localRotation;
-            _actionChestLocal = frame.Rig.Chest.localRotation;
-        }
-
-        /// <summary>
-        /// Writes the clip's arms over the take's (the chest where the take or the stance put it), blended in from the snapshot and
-        /// out to the stance as the take's bones are.
-        /// </summary>
-        private void BlendClip(ProceduralFrame frame, PreparedClip clip)
-        {
-            clip.Pose(frame.Rig, PoseTime);
-            foreach (PreparedClip.Arm arm in clip.Arms)
-            {
-                for (int i = 0; i < arm.Moved.Length; i++)
-                {
-                    Transform bone = arm.Moved[i];
-                    int b = arm.UpperIndex[i];
-                    Quaternion rotation = bone.localRotation;
-                    if (_actionSnapshotWeight > 0f && b >= 0)
-                    {
-                        rotation = Quaternion.Slerp(rotation, _actionSnapshot[b], _actionSnapshotWeight);
-                    }
-
-                    if (_actionWeight < 1f)
-                    {
-                        Quaternion back = _fromShown && b >= 0 && IsArm(frame.Rig, bone) ? _shown[b] : arm.Stance[i];
-                        rotation = Quaternion.Slerp(back, rotation, _actionWeight);
-                    }
-
-                    bone.localRotation = rotation;
-                    if (b >= 0)
-                    {
-                        _actionOutput[b] = rotation;
-                    }
-                }
-            }
+            _writer.WriteUpper(frame, _action, CurrentClip(frame), _playback, PoseTime, standing);
         }
 
         /// <summary>
@@ -621,146 +373,27 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// </summary>
         internal void ApplyWholeBody(ProceduralFrame frame, bool reach)
         {
-            float floor = frame.Blends.FloorY - frame.Root.position.y;
             // Seated, the legs are the seat's: a floor bend, a kneel and wall work don't play, and an arm's action still reaches.
             bool seated = frame.State.Seated;
-            if (seated && _action != null && _action.WholeBody)
-            {
-                return;
-            }
-
             if (_action != null && _action.WholeBody)
             {
-                _action.Curve.Evaluate(_actionTime, _action.Scratch, out Vector3 hipsPosition, out Quaternion hipsRotation);
-                hipsPosition *= frame.Rig.BodyScale;
-                PreparedClip clip = CurrentClip(frame);
-                clip?.KeepStance();
-                BlendWholeBody(frame, _action, hipsPosition + (Vector3.up * floor), hipsRotation, _actionSnapshotWeight, _actionWeight);
-                if (clip != null)
+                if (seated)
                 {
-                    BlendWholeClip(frame, clip, PoseTime, _actionSnapshotWeight, _actionWeight);
+                    return;
                 }
+
+                _writer.WriteWhole(frame, _action, CurrentClip(frame), Clock, _playback.SnapshotWeight, _playback.Weight);
             }
 
-            PreparedAction loop = Loop.Current;
-            if (loop != null && Loop.Weight > 0f && !seated)
+            if (Loop.Current != null && Loop.Weight > 0f && !seated)
             {
-                loop.Curve.Evaluate(Loop.Clock, loop.Scratch, out Vector3 hipsPosition, out Quaternion hipsRotation);
-                hipsPosition *= frame.Rig.BodyScale;
                 PreparedClip clip = frame.Prepared.PrepareClip(frame, Loop.Clip, false);
-                clip?.KeepStance();
-                BlendWholeBody(frame, loop, hipsPosition + (Vector3.up * floor), hipsRotation, 0f, Loop.Weight);
-                if (clip != null)
-                {
-                    BlendWholeClip(frame, clip, Loop.Clock, 0f, Loop.Weight);
-                }
+                _writer.WriteWhole(frame, Loop.Current, clip, Loop.Clock, 0f, Loop.Weight);
             }
 
             if (reach)
             {
                 Reach.Apply(frame, this);
-            }
-        }
-
-        /// <summary>An edited clip's arms over a whole-body pose, by the same shares as the pose: from the snapshot, at its weight.</summary>
-        private void BlendWholeClip(ProceduralFrame frame, PreparedClip clip, float time, float snapshotWeight, float weight)
-        {
-            clip.Pose(frame.Rig, time);
-            Transform[] whole = frame.Bones.Whole;
-            foreach (PreparedClip.Arm arm in clip.Arms)
-            {
-                for (int i = 0; i < arm.Moved.Length; i++)
-                {
-                    Transform bone = arm.Moved[i];
-                    Quaternion rotation = bone.localRotation;
-                    int b = snapshotWeight > 0f ? System.Array.IndexOf(whole, bone) : -1;
-                    if (b >= 0)
-                    {
-                        rotation = Quaternion.Slerp(rotation, _wholeSnapshot[b], snapshotWeight);
-                    }
-
-                    if (weight < 1f)
-                    {
-                        rotation = Quaternion.Slerp(arm.Stance[i], rotation, weight);
-                    }
-
-                    bone.localRotation = rotation;
-                }
-            }
-        }
-
-        /// <summary>One whole-body pose (in the action's scratch, its hips in root space) over the body's, with the snapshot's share.</summary>
-        private void BlendWholeBody(ProceduralFrame frame, PreparedAction action, Vector3 hipsPosition, Quaternion hipsRotation,
-            float snapshotWeight, float weight)
-        {
-            ProceduralRig rig = frame.Rig;
-            Transform[] whole = frame.Bones.Whole;
-            Quaternion[] pose = action.Scratch;
-            int[] channels = action.WholeChannels;
-            for (int b = 0; b < whole.Length; b++)
-            {
-                Transform bone = whole[b];
-                Quaternion current = bone.localRotation;
-                Quaternion rotation = channels[b] >= 0 ? pose[channels[b]] : current;
-                if (snapshotWeight > 0f)
-                {
-                    rotation = Quaternion.Slerp(rotation, _wholeSnapshot[b], snapshotWeight);
-                }
-
-                bone.localRotation = weight < 1f ? Quaternion.Slerp(current, rotation, weight) : rotation;
-            }
-
-            if (snapshotWeight > 0f)
-            {
-                hipsPosition = Vector3.Lerp(hipsPosition, rig.ToRootSpace(_wholeSnapshotHipsPosition), snapshotWeight);
-                hipsRotation = Quaternion.Slerp(hipsRotation, rig.ToRootSpace(_wholeSnapshotHipsRotation), snapshotWeight);
-            }
-
-            if (weight < 1f)
-            {
-                hipsPosition = Vector3.Lerp(rig.ToRootSpace(rig.Hips.position), hipsPosition, weight);
-                hipsRotation = Quaternion.Slerp(rig.ToRootSpace(rig.Hips.rotation), hipsRotation, weight);
-            }
-
-            Transform root = frame.Root;
-            rig.Hips.SetPositionAndRotation(root.position + (root.rotation * hipsPosition), root.rotation * hipsRotation);
-        }
-
-        private void EnsureArrays(ProceduralFrame frame)
-        {
-            frame.Bones.Ensure(frame.Rig);
-            if (_actionSnapshot != null)
-            {
-                return;
-            }
-
-            Transform[] upper = frame.Bones.Upper;
-            _actionSnapshot = new Quaternion[upper.Length];
-            _actionOutput = new Quaternion[upper.Length];
-            _shown = new Quaternion[upper.Length];
-            for (int b = 0; b < upper.Length; b++)
-            {
-                _actionOutput[b] = upper[b].localRotation;
-            }
-
-            _wholeSnapshot = new Quaternion[frame.Bones.Whole.Length];
-        }
-
-        // The posture goes over the spine and chest after the action, so what they showed already has it.
-        private static bool IsArm(ProceduralRig rig, Transform bone) => bone != rig.Spine && bone != rig.Chest;
-
-        private void KeepShown(ProceduralFrame frame)
-        {
-            Transform[] upper = frame.Bones.Upper;
-            for (int b = 0; b < upper.Length; b++)
-            {
-                int whole = System.Array.IndexOf(frame.Bones.Whole, upper[b]);
-                if (whole >= 0 && IsArm(frame.Rig, upper[b]))
-                {
-                    _actionSnapshot[b] = frame.Bones.FinalPose[whole];
-                }
-
-                _shown[b] = _actionSnapshot[b];
             }
         }
 

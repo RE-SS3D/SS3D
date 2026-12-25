@@ -107,7 +107,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             }
 
             Transform item = _item.transform;
-            float weight = _procedural.CombatBlend * _procedural.CoverWeight;
+            float weight = _procedural.CombatBlend;
             if (weight <= 0f || item.parent == null)
             {
                 return;

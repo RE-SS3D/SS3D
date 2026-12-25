@@ -46,8 +46,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>Someone drags this body: lying, it does not crawl, however it is moved, and its loop holds.</summary>
         public bool Dragged;
         /// <summary>
-        /// The body hovers on a jetpack (the game's <c>LocomotionMode.Hovering</c>): no ground under it and no steps; the legs
-        /// keep the stance under the moving body while the rest poses as on the deck.
+        /// Nothing holds the body to a deck (open space, or gravity off): no steps, and the legs hang (<see cref="FloatPose"/>) while
+        /// the rest poses as on the deck.
+        /// </summary>
+        public bool Floating;
+        /// <summary>
+        /// A floating body flies on a jetpack (the game's <c>LocomotionMode.Hovering</c>): it is lifted higher off the deck.
         /// </summary>
         public bool Hovering;
 

@@ -58,16 +58,8 @@ namespace SS3D.Systems.Entities.Humanoid
         [SerializeField] private float _glowIntensity = 1.5f;
         [SerializeField] private Color _glowColor = new(0.55f, 0.8f, 1f);
 
-        /// <summary>
-        /// How fast the Animator's floating clip plays for a body hovering on the jetpack, against a tumbling body's 1: its legs,
-        /// which take that clip, only steady themselves (owner, 2026-12-20).
-        /// </summary>
-        private const float HoverFloatRate = 0.25f;
-
         private EvaGearController _gear;
         private HumanoidBodyStateMachine _body;
-        private Animator _animator;
-        private bool _hasFloatRate;
         private Transform _chest;
         /// <summary>Left flame, right flame, left halo, right halo; made on first use.</summary>
         private readonly MeshRenderer[] _flames = new MeshRenderer[4];
@@ -109,7 +101,7 @@ namespace SS3D.Systems.Entities.Humanoid
                 return;
             }
 
-            Animator animator = FindAnimator();
+            Animator animator = GetComponentInChildren<Animator>();
             if (animator == null || !animator.isHuman)
             {
                 return;
@@ -119,27 +111,6 @@ namespace SS3D.Systems.Entities.Humanoid
             // parent. Hanging the flames on any other bone lets them slide off the thrusters when the body bends to aim.
             Transform neck = animator.GetBoneTransform(HumanBodyBones.Neck);
             _chest = neck != null ? neck.parent : animator.GetBoneTransform(HumanBodyBones.Chest);
-        }
-
-        private Animator FindAnimator()
-        {
-            if (_animator == null)
-            {
-                _animator = GetComponent<Animator>();
-                _animator = _animator != null ? _animator : GetComponentInChildren<Animator>();
-                _hasFloatRate = _animator != null && System.Array.Exists(_animator.parameters, p => p.nameHash == Animations.Humanoid.FloatRate);
-            }
-
-            return _animator;
-        }
-
-        /// <summary>Slows the floating clip's legs while the body hovers, and puts them back at its normal rate when it doesn't.</summary>
-        private void SteadyHoverLegs(bool hovering)
-        {
-            if (FindAnimator() != null && _hasFloatRate)
-            {
-                _animator.SetFloat(Animations.Humanoid.FloatRate, hovering ? HoverFloatRate : 1f);
-            }
         }
 
         private void LateUpdate()
@@ -161,7 +132,6 @@ namespace SS3D.Systems.Entities.Humanoid
             }
 
             _wasOn = on;
-            SteadyHoverLegs(on && _body != null && _body.Snapshot.IsHovering);
             FindChest();
             Vector3 flat = new(_acceleration.x, 0f, _acceleration.z);
             float thrust = inUse ? flat.magnitude : 0f;

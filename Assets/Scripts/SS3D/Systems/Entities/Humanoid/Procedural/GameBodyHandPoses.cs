@@ -127,7 +127,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             // and arm turns; so is two guns when the item sets each hand's pose (else the one-handed's twice); lowered, the one aimed in.
             HeldItemSituation aim = !_procedural.GunHold.GunInOneHand ? HeldItemSituation.Aim
                 : _dualCustom && _procedural.GunHold.DualWield ? HeldItemSituation.AimDualWield : HeldItemSituation.AimOneHanded;
-            bool posed = PoseSituation(aim, _procedural.CombatBlend * _procedural.CoverWeight, hands: hands);
+            bool posed = PoseSituation(aim, _procedural.CombatBlend, hands: hands);
             posed |= PoseSituation(HeldItemSituation.ThrowOver, throwWeight * above, hands: hands);
             posed |= PoseSituation(HeldItemSituation.ThrowUnder, throwWeight * (1f - above), hands: hands);
             // A point poses the arm itself, so the item's arm turns for it come inside the gesture, after it (PointArmTurned).
