@@ -15,7 +15,7 @@ namespace SS3D.Systems.Vehicles
 {
     /// <summary>
     /// A vehicle's key (/tg/ <c>ridden.dm</c>): a click with it puts it in, whoever does it; it stays in when the rider gets
-    /// off; only a rider takes it out. It lies unseen in a container of its own, and goes when the vehicle does.
+    /// off; only a rider takes it out. It shows in the keyhole, where its container is, and goes when the vehicle does.
     /// </summary>
     public sealed class VehicleIgnition : InteractionTargetNetworkBehaviour, IStorageCondition, IExamineContentProvider
     {
@@ -23,7 +23,7 @@ namespace SS3D.Systems.Vehicles
         private RiddenVehicle _vehicle;
 
         [SerializeField]
-        [Tooltip("Holds the key: one place, nothing shown.")]
+        [Tooltip("Holds the key, one place, at the keyhole: the key hangs there as it stands in the lock.")]
         private AttachedContainer _slot;
 
         private float _nextWarning;
