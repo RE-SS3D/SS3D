@@ -1,4 +1,5 @@
 using SS3D.Systems.Tile;
+using UnityEngine;
 
 namespace SS3D.Systems.Atmospherics
 {
@@ -8,10 +9,12 @@ namespace SS3D.Systems.Atmospherics
     public sealed class AtmosTileObserver : ITileMutationObserver
     {
         private readonly AtmosSimulation _simulation;
+        private readonly AtmosScorch _scorch;
 
-        public AtmosTileObserver(AtmosSimulation simulation)
+        public AtmosTileObserver(AtmosSimulation simulation, AtmosScorch scorch = null)
         {
             _simulation = simulation;
+            _scorch = scorch;
         }
 
         public void OnChunkCreated(TileChunkRef chunk)
@@ -36,6 +39,24 @@ namespace SS3D.Systems.Atmospherics
         {
             _simulation.UpdateCell(coord);
             _simulation.ActivateRegion(coord, 1);
+        }
+
+        /// <summary>The map's cells stay, as space, and at once: a map that takes the id before the next tick would keep their air.</summary>
+        public void OnMapRemoved(int mapId)
+        {
+            foreach (TileChunkRef chunk in _simulation.Chunks)
+            {
+                if (chunk.MapId != mapId)
+                    continue;
+
+                for (int i = 0; i < AtmosConstants.ChunkSize * AtmosConstants.ChunkSize; i++)
+                {
+                    var local = new Vector2Int(i % AtmosConstants.ChunkSize, i / AtmosConstants.ChunkSize);
+                    _simulation.UpdateCell(new TileCoord(mapId, (chunk.ChunkKey * AtmosConstants.ChunkSize) + local));
+                }
+            }
+
+            _scorch?.RemoveMap(mapId);
         }
 
         /// <summary>A dock joined or cut: both its cells have other neighbours, and start from rest.</summary>

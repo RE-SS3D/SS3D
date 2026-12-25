@@ -136,6 +136,9 @@ namespace SS3D.Systems.Liquids
 
         void ITileMutationObserver.OnTileStateChanged(TileCoord coord) => _changed.Add(coord);
 
+        // Rare enough to look every tile up again rather than pick out the gone map's.
+        void ITileMutationObserver.OnMapRemoved(int mapId) => _remembered.Clear();
+
         public FloorLiquidTileKind KindAt(TileCoord tile)
         {
             bool found = TryGetOccupancy(tile, out TileOccupancy occupancy);

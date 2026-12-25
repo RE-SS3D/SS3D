@@ -19,10 +19,10 @@ A shuttle is a moving grid ([shuttles.md](../../design/shuttles.md) §2): one ne
 |---|---|
 | Built tile objects | FishNet children of the root from their spawn (`MapFrame.Place`): the spawn carries parent and local pose |
 | Bodies and ragdolls | `GridRider` (an `IGridPassenger`): carried each frame, stepped in the world, sent and reconciled relative to the grid through `BodyGridFrame` |
-| Loose items | `GridCargo`: children of the root on every peer, from a synced list; `GridRest` puts still ones back to sleep after each move |
+| Loose items | `GridCargo`: children of the root on every peer, from a synced list. `GridCargo` only names an item's deck; `ItemPlacementApplier.SetDeck` parents it while nothing holds it; `GridRest` puts still ones back to sleep after each move |
 | Loose furniture | `Draggable.ServerFollowDeck`: hangs under the hull whose floor it stands on, but stays registered on the tile it was built on until bolted down |
 
-**Docking** (`GridDocking`, `DockFit`): within 3 m and 20° of a dock the server draws the grid in to an exact whole-tile, quarter-turn fit, holds the clamps for 2 s, then joins a `TileSeam`. Maps never merge: air and blasts cross at the seam only (`TileSeams`), while bodies, reach, rays and sound go through the world as anywhere.
+**Docking** (`GridDocking`, `DockFit`): within 3 m and 20° of a dock the server draws the grid in to an exact whole-tile, quarter-turn fit, holds the clamps for 2 s, then joins a `TileSeam`. Maps never merge: air and blasts cross at the seam only (`TileSeams`; no air while a door on either side of it is shut), while bodies, reach, rays and sound go through the world as anywhere.
 
 ## Start here
 
@@ -42,7 +42,8 @@ A shuttle is a moving grid ([shuttles.md](../../design/shuttles.md) §2): one ne
 - **Moving one:** call `ServerSetFrame(position, yaw)` once a server tick. Speeds are worked out from the poses. It is ignored while docking or docked (`ServerDockPhase`).
 - **Something new that rides:** if it is a `NetworkObject` that stays put aboard, spawn it under the root. Otherwise implement `IGridPassenger`: `Carry` moves what is kept in world terms, `Rest` runs after the physics sync, `Leave` when the grid goes.
 - **A place in an RPC:** send a `GridPoint`, not a `Vector3`. SS3D0002 treats it as a client position, so it still needs the range check.
-- **State per tile:** key it by `TileCoord` in a `CellMap<T>` (SS3D0017), and drop it when the map goes (`ITileMutationObserver` through `TileMapRegistry.AddObserver`, which also covers maps added later).
+- **State per tile:** key it by `TileCoord` in a `CellMap<T>` (SS3D0017), and drop it in `ITileMutationObserver.OnMapRemoved` (through `TileMapRegistry.AddObserver`, which also covers maps added later). Nothing is said of a removed map's tiles one by one, and its id is used again.
+- **An interaction that lands later:** one that runs at its clip's contact frame keeps its hit in a `GridHit` (`Systems/Interactions/`) and moves the event there first, or it lands where the deck was.
 - **Something flat drawn on floors:** `MapQuads<T>`, in the map's own coordinates. For a texture of tiles use `TileChart` and `TileChart.hlsl`.
 
 ## Pitfalls
@@ -56,6 +57,7 @@ A shuttle is a moving grid ([shuttles.md](../../design/shuttles.md) §2): one ne
 - **Despawn the map before the root:** use `ServerDespawn`. The tiles hang under the root.
 - **The chart is per peer** and is laid out anew as maps grow. Never send chart coordinates, and rewrite what you wrote when `TileChart.Version` moves.
 - **A client at a low frame rate fails `mppm:shuttle-grid` on snap and step** (a 333 ms frame was seen). Rerun before looking for a cause.
+- **Never parent an item to a grid yourself.** The deck's list and the item's holder arrive in either order; two owners of the parent pulled an item out of the hand.
 
 ## Tests
 

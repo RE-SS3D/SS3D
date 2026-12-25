@@ -709,6 +709,8 @@ namespace SS3D.Systems.Area
             // Integrity Cracked changes airtightness for atmos, not Area boundaries (wall still present).
         }
 
+        public void OnMapRemoved(int mapId) => QueueLiveBoundaryRecompute();
+
         private void HandleUpdate(ref EventContext context, in UpdateEvent updateEvent)
         {
             // A big blast takes walls away over many frames: look at the rooms once, when it is done.

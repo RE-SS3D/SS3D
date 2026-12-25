@@ -115,6 +115,24 @@ namespace SS3D.Systems.Atmospherics
                     _gone.Add(coord);
             }
 
+            DropGone();
+        }
+
+        /// <summary>A map went out of play; the simulation keeps its cells, so <see cref="PruneMissing"/> wouldn't drop them.</summary>
+        public void RemoveMap(int mapId)
+        {
+            _gone.Clear();
+            foreach (TileCoord coord in _levels.Keys)
+            {
+                if (coord.MapId == mapId)
+                    _gone.Add(coord);
+            }
+
+            DropGone();
+        }
+
+        private void DropGone()
+        {
             foreach (TileCoord coord in _gone)
                 _levels.Remove(coord);
 

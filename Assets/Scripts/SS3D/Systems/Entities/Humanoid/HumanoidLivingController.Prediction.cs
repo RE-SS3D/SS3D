@@ -342,7 +342,7 @@ namespace SS3D.Systems.Entities.Humanoid
             BodyGridFrame.ToWorld(ref input);
             float deltaTime = (float)TimeManager.TickDelta;
             _carried = StowedStep.Take(transform, BodyRagdoll, ref _move); // before start: being carried isn't walking
-            BodyGridFrame.Follow(_rider, ref _move, transform.position, deltaTime);
+            if (BodyRagdoll == null || !BodyRagdoll.IsRagdollPhase) BodyGridFrame.Follow(_rider, ref _move, transform.position, deltaTime); // a ragdoll's bones change grids themselves
             Vector3 start = transform.position;
             float sprint = 0f;
             bool sideEffects = IsOwner && !state.ContainsReplayed();

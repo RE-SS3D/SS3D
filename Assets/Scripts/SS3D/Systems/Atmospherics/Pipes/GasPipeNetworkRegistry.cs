@@ -153,6 +153,23 @@ namespace SS3D.Systems.Atmospherics.Pipes
             _topologyVersion++;
         }
 
+        /// <summary>A map went out of play: its networks go with their gas, which has no tile left to spill on.</summary>
+        public void RemoveMap(int mapId)
+        {
+            var gone = new List<GasPipeNetworkId>();
+            foreach (KeyValuePair<GasPipeSegmentKey, GasPipeNetworkId> pair in _segmentNetworks)
+            {
+                if (pair.Key.Coord.MapId == mapId)
+                    gone.Add(pair.Value);
+            }
+
+            foreach (GasPipeNetworkId networkId in gone)
+                RemoveNetwork(networkId);
+
+            _pendingReleases.RemoveAll(release => release.Coord.MapId == mapId);
+            _topologyVersion++;
+        }
+
         public void RebuildAround(TileMap map, TileCoord coord) => RebuildAround(map, new[] { coord });
 
         /// <summary>

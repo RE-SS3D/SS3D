@@ -10,7 +10,8 @@ namespace SS3D.Systems.Inventory.Items
     /// <summary>
     /// The loose items aboard a grid: children of its root on every peer, so they go where it goes without a word on the
     /// wire. An item's <c>NetworkTransform</c> sends its local pose, so one at rest on a moving deck sends nothing. The server
-    /// decides what is aboard (<see cref="ServerFollow"/>), and clients parent from the synced list.
+    /// decides what is aboard (<see cref="ServerFollow"/>) and clients read the synced list. It only names an item's deck:
+    /// <see cref="ItemPlacementApplier"/> parents the item, so whatever holds it wins.
     /// </summary>
     [RequireComponent(typeof(ShuttleGrid))]
     public sealed class GridCargo : NetworkBehaviour, IGridPassenger
@@ -18,14 +19,11 @@ namespace SS3D.Systems.Inventory.Items
         /// <summary>The object ids of the items aboard.</summary>
         private readonly SyncList<int> _aboard = new();
 
-        /// <summary>Client: items on the list that aren't spawned here yet.</summary>
-        private readonly List<int> _awaited = new();
+        /// <summary>Client: the items on the list that this deck was named for, by object id. The others aren't spawned here yet.</summary>
+        private readonly Dictionary<int, Item> _taken = new();
 
         /// <summary>Server: the bodies of the items aboard, in the list's order.</summary>
         private readonly List<Rigidbody> _bodies = new();
-
-        /// <summary>Server: what each of them was a child of before (the map, for one it keeps), in the list's order.</summary>
-        private readonly List<Transform> _homes = new();
 
         private readonly GridRest _rest = new();
         private ShuttleGrid _grid;
@@ -55,7 +53,8 @@ namespace SS3D.Systems.Inventory.Items
             Vector3 change = Vector3.zero;
             if (from != null)
             {
-                from.GetComponent<GridCargo>().ServerRemove(item, body);
+                GridCargo cargo = from.GetComponent<GridCargo>();
+                cargo.ServerForgetAt(cargo._bodies.IndexOf(body));
                 change += from.Shown.VelocityAt(at);
             }
 
@@ -117,13 +116,13 @@ namespace SS3D.Systems.Inventory.Items
             {
                 if (transform.GetChild(i).TryGetComponent(out Item item))
                 {
-                    item.transform.SetParent(null, true);
+                    ItemPlacementApplier.SetDeck(item, null);
+                    ItemPlacementApplier.LetGo(item, transform);
                 }
             }
 
             _bodies.Clear();
-            _homes.Clear();
-            _awaited.Clear();
+            _taken.Clear();
             _rest.Clear();
         }
 
@@ -138,40 +137,48 @@ namespace SS3D.Systems.Inventory.Items
                 }
             }
 
-            for (int i = _awaited.Count - 1; i >= 0; i--)
+            if (IsClientInitialized && !IsServerInitialized)
             {
-                if (TryFind(_awaited[i], out Transform item))
+                TakeLateItems();
+            }
+        }
+
+        /// <summary>
+        /// Client: an item that spawned after it was listed, or spawned again, came with the pose the server had for it, which is
+        /// against the deck.
+        /// </summary>
+        private void TakeLateItems()
+        {
+            for (int i = 0; i < _aboard.Count; i++)
+            {
+                if (!_taken.TryGetValue(_aboard[i], out Item item) || item == null || item.Placement.Deck != transform)
                 {
-                    // It spawned with the pose the server had for it, which is against the deck.
-                    item.SetParent(transform, false);
-                    _awaited.RemoveAt(i);
+                    Take(_aboard[i], keepWorldPose: false);
                 }
             }
         }
 
         private void ServerAdd(Item item, Rigidbody body)
         {
-            _homes.Add(item.transform.parent);
-            item.transform.SetParent(transform, true);
+            ItemPlacementApplier.SetDeck(item, transform);
             _bodies.Add(body);
             _aboard.Add(item.ObjectId);
         }
 
-        private void ServerRemove(Item item, Rigidbody body)
-        {
-            int index = _bodies.IndexOf(body);
-            item.transform.SetParent(index >= 0 ? _homes[index] : null, true);
-            ServerForgetAt(index);
-        }
-
         private void ServerForgetAt(int index)
         {
-            if (index >= 0)
+            if (index < 0)
             {
-                _rest.Forget(_bodies[index]);
-                _bodies.RemoveAt(index);
-                _homes.RemoveAt(index);
-                _aboard.RemoveAt(index);
+                return;
+            }
+
+            Rigidbody body = _bodies[index];
+            _rest.Forget(body);
+            _bodies.RemoveAt(index);
+            _aboard.RemoveAt(index);
+            if (body != null && body.TryGetComponent(out Item item))
+            {
+                ItemPlacementApplier.SetDeck(item, null);
             }
         }
 
@@ -188,10 +195,9 @@ namespace SS3D.Systems.Inventory.Items
                     Take(newId, keepWorldPose: true);
                     break;
                 case SyncListOperation.RemoveAt:
-                    _awaited.Remove(oldId);
-                    if (TryFind(oldId, out Transform item) && item.parent == transform)
+                    if (_taken.Remove(oldId, out Item item) && item != null && item.Placement.Deck == transform)
                     {
-                        item.SetParent(null, true);
+                        ItemPlacementApplier.SetDeck(item, null);
                     }
 
                     break;
@@ -200,21 +206,12 @@ namespace SS3D.Systems.Inventory.Items
 
         private void Take(int id, bool keepWorldPose)
         {
-            if (TryFind(id, out Transform item))
+            if (ClientManager.Objects.Spawned.TryGetValue(id, out NetworkObject networkObject) && networkObject != null
+                && networkObject.TryGetComponent(out Item item))
             {
-                item.SetParent(transform, keepWorldPose);
+                ItemPlacementApplier.SetDeck(item, transform, keepWorldPose);
+                _taken[id] = item;
             }
-            else if (!_awaited.Contains(id))
-            {
-                _awaited.Add(id);
-            }
-        }
-
-        private bool TryFind(int id, out Transform item)
-        {
-            bool found = ClientManager.Objects.Spawned.TryGetValue(id, out NetworkObject networkObject) && networkObject != null;
-            item = found ? networkObject.transform : null;
-            return found;
         }
     }
 }

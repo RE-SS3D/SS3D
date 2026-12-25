@@ -26,12 +26,35 @@ namespace SS3D.Systems.Atmospherics
         public NativeArray<double> Vented;
         public int GasTypeCount;
 
-        /// <summary>Evens out the two cells of every seam; those that weren't level go into <paramref name="activate"/>.</summary>
-        public void MixAll(TileSeams seams, IReadOnlyDictionary<TileCoord, int> indices, HashSet<int> activate)
+        /// <summary>
+        /// The two cells of every seam that air passes. A shut door's cell keeps its gas, so its state doesn't tell: its edges
+        /// do, as between two tiles of one map.
+        /// </summary>
+        public static void FindOpen(TileSeams seams, IReadOnlyDictionary<TileCoord, int> indices, ITileQueryService query,
+            List<(int A, int B)> open)
         {
+            open.Clear();
             for (int i = 0; seams != null && i < seams.All.Count; i++)
             {
-                if (indices.TryGetValue(seams.All[i].A.Tile, out int a) && indices.TryGetValue(seams.All[i].B.Tile, out int b) && Mix(a, b))
+                TileSeam seam = seams.All[i];
+                if (indices.TryGetValue(seam.A.Tile, out int a) && indices.TryGetValue(seam.B.Tile, out int b)
+                    && !IsShut(seam.A, query) && !IsShut(seam.B, query))
+                {
+                    open.Add((a, b));
+                }
+            }
+        }
+
+        private static bool IsShut(TileEdge edge, ITileQueryService query) =>
+            query.TryGetOccupancy(edge.Tile, out TileOccupancy occupancy)
+            && (occupancy.BlockedEdges & (1 << AtmosNeighbourBuilder.DirectionToEdgeIndex(edge.Outward))) != 0;
+
+        /// <summary>Evens out the two cells of every open seam; those that weren't level go into <paramref name="activate"/>.</summary>
+        public void MixAll(List<(int A, int B)> open, HashSet<int> activate)
+        {
+            foreach ((int a, int b) in open)
+            {
+                if (Mix(a, b))
                 {
                     activate.Add(a);
                     activate.Add(b);

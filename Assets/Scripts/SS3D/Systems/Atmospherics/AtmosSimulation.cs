@@ -20,6 +20,7 @@ namespace SS3D.Systems.Atmospherics
         private readonly int _mapId;
         private readonly int _gasTypeCount;
         private readonly TileSeams _seams;
+        private readonly List<(int A, int B)> _openSeams = new();
 
         private readonly List<TileChunkRef> _chunks = new();
         private readonly Dictionary<TileCoord, int> _coordToIndex = new();
@@ -412,6 +413,7 @@ namespace SS3D.Systems.Atmospherics
             if (_cellCount == 0)
                 return;
 
+            AtmosSeamFlow.FindOpen(_seams, _coordToIndex, _query, _openSeams);
             MixSeams();
             RebuildActiveList();
             if (_activeCells.Length == 0)
@@ -744,7 +746,7 @@ namespace SS3D.Systems.Atmospherics
         {
             Moles = _molesRead, MolesWrite = _molesWrite, Cells = _cellMeta, CellsWrite = _cellMetaWrite,
             SpecificHeats = _specificHeats, Vented = Losses.Vented, GasTypeCount = _gasTypeCount,
-        }.MixAll(_seams, _coordToIndex, _pendingActivate);
+        }.MixAll(_openSeams, _pendingActivate);
 
         private void BuildWorkingSet() => new WorkingSetJob
         {
@@ -904,6 +906,8 @@ namespace SS3D.Systems.Atmospherics
                 _molesRead[baseIndex + gasId] = 0f;
                 _molesWrite[baseIndex + gasId] = 0f;
             }
+
+            if (_burnIntensity.IsCreated) _burnIntensity[cellIndex] = 0f;
         }
 
         private void SetMoles(int cellIndex, GasId gasId, float moles)

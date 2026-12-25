@@ -79,6 +79,8 @@ Most shuttles default to this. A route is an authored sequence of waypoints betw
 
 **Hull damage is per tile, exactly like the station's.** A shuttle's walls go through the same Intact → Damaged → Cracked → Destroyed stages as any station wall (`explosives-destruction.md` §3). One structural model for everything with walls, not a second hull-integrity pool for shuttles.
 
+**Blasts cross only at a docked hatch.** One aboard damages the shuttle, and the station only through the join; one beside a hull without a join damages its own side only.
+
 **Until collisions are in** (owner, 2026-12-24: they come after the helm), whatever is in a shuttle's way stops it, harmlessly.
 
 **Resolution on impact (later pass, with collisions):** relative velocity and mass at contact resolve to a real impact force, applied as structural force to the walls at the point of contact — the same way a blast applies it (`explosives-destruction.md` §2).

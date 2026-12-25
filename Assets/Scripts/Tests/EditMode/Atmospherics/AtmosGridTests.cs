@@ -27,6 +27,7 @@ namespace EditorTests.Atmospherics
         private TileMapTestUtilities.MapContext _station;
         private TileMapTestUtilities.MapContext _shuttle;
         private AtmosSimulation _simulation;
+        private AtmosScorch _scorch;
 
         [SetUp]
         public void SetUp()
@@ -46,7 +47,8 @@ namespace EditorTests.Atmospherics
 
             _maps.Add(station);
             _simulation = new AtmosSimulation(query, station.MapId, AtmosConstants.DefaultGasCount, seams: _maps.Seams);
-            var observer = new AtmosTileObserver(_simulation);
+            _scorch = new AtmosScorch();
+            var observer = new AtmosTileObserver(_simulation, _scorch);
             _maps.AddObserver(observer);
             _maps.Seams.Changed += observer.OnSeamChanged;
         }
@@ -140,16 +142,44 @@ namespace EditorTests.Atmospherics
         }
 
         [Test]
+        public void AShutDoorAtADock_KeepsTheAirApart_UntilItOpens()
+        {
+            BuildBothRooms();
+            Open(_station);
+            Open(_shuttle);
+            StubDoor door = PlaceDoor(_shuttle.Map, new Vector3(4f, 0f, 2f));
+            _maps.Seams.Join(Seam());
+            Tick(1);
+
+            // A shut door's own cell holds gas, and it is the cell on the dock.
+            TileCoord doorway = Seam().A.Tile;
+            TileCoord outside = Seam().B.Tile;
+            _simulation.DebugAddMoles(doorway, AtmosConstants.Plasma, 90f);
+            Assert.AreEqual(90f, _simulation.GetMoles(doorway, AtmosConstants.Plasma), 0.01f);
+            Tick(60);
+            Assert.AreEqual(0f, _simulation.GetMoles(outside, AtmosConstants.Plasma), "through a shut door");
+            Assert.AreEqual(0f, AtmosTestFixtures.SumGas(_simulation, 0, RoomSize, AtmosConstants.Plasma));
+
+            door.IsOpen = true;
+            _shuttle.Map.NotifyTileStateChanged(new Vector3(4f, 0f, 2f));
+            Tick(60);
+            Assert.Greater(AtmosTestFixtures.SumGas(_simulation, 0, RoomSize, AtmosConstants.Plasma), 1f, "none through the open door");
+        }
+
+        [Test]
         public void ARemovedMapsCells_AreSpace()
         {
             BuildBothRooms();
             Assert.Greater(_simulation.GetMoles(Middle(ShuttleId), AtmosConstants.Oxygen), 0f);
 
+            _scorch.Set(Middle(ShuttleId), 0.5f);
+            _scorch.Set(Middle(TileMapRegistry.StationId), 0.5f);
             _maps.Remove(ShuttleId);
-            _simulation.QueueCellRefresh(Middle(ShuttleId));
-            Tick(1);
 
             Assert.AreEqual(0f, _simulation.GetMoles(Middle(ShuttleId), AtmosConstants.Oxygen), "a map that takes the id next would inherit this air");
+            Assert.AreEqual(0f, _scorch.LevelAt(Middle(ShuttleId)), "or this char");
+            Assert.Greater(_simulation.GetMoles(Middle(TileMapRegistry.StationId), AtmosConstants.Oxygen), 0f);
+            Assert.Greater(_scorch.LevelAt(Middle(TileMapRegistry.StationId)), 0f);
         }
 
         [Test]
@@ -216,6 +246,25 @@ namespace EditorTests.Atmospherics
             Assert.AreEqual(1, registry.NetworkRecords.Count);
             Assert.IsTrue(registry.TryGetNetworkForSegment(onStation, out _, out stationNetwork));
             Assert.AreEqual(7f, stationNetwork.Moles[0]);
+        }
+
+        [Test]
+        public void ARemovedMapsPipes_GoWithIt()
+        {
+            var registry = new GasPipeNetworkRegistry(AtmosConstants.DefaultGasCount);
+            _maps.Add(_shuttle.Map);
+            GasPipeSegmentKey onStation = PlacePipe(_station.Map);
+            GasPipeSegmentKey onShuttle = PlacePipe(_shuttle.Map);
+            registry.AddAll(_station.Map);
+            registry.AddAll(_shuttle.Map);
+            _maps.AddObserver(new AtmosPipeObserver(_station.Map, registry));
+            Assert.IsTrue(registry.TryGetNetworkForSegment(onShuttle, out _, out _));
+
+            _maps.Remove(ShuttleId);
+
+            Assert.IsFalse(registry.TryGetNetworkForSegment(onShuttle, out _, out _));
+            Assert.IsTrue(registry.TryGetNetworkForSegment(onStation, out _, out _));
+            Assert.AreEqual(1, registry.NetworkCount);
         }
 
         [Test]
@@ -299,6 +348,21 @@ namespace EditorTests.Atmospherics
             so.genericType = TileObjectGenericType.Pipe;
             Assert.IsTrue(map.PlaceTileObject(so, new Vector3(3f, 0f, 5f), Direction.North, true, false, true, out GameObject placed));
             return GasPipeSegmentKey.From(placed.GetComponent<PlacedTileObject>());
+        }
+
+        private StubDoor PlaceDoor(TileMap map, Vector3 position)
+        {
+            var prefab = new GameObject("DoorPrefab", typeof(PlacedTileObject), typeof(StubDoor));
+            _objects.Add(prefab);
+            TileObjectSo so = TileMapTestUtilities.CreateTileSo(TileLayer.Turf, "TestDoor", prefab, "grid-test-door");
+            so.genericType = TileObjectGenericType.Door;
+            Assert.IsTrue(map.PlaceTileObject(so, position, Direction.North, true, false, true, out GameObject placed));
+            return placed.GetComponent<StubDoor>();
+        }
+
+        private sealed class StubDoor : MonoBehaviour, IDynamicTileOccupant
+        {
+            public bool IsOpen { get; set; }
         }
     }
 }

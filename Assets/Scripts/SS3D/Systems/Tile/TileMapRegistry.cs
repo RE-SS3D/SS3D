@@ -184,6 +184,8 @@ namespace SS3D.Systems.Tile
             Seams.CutAll(mapId);
             Chart.Invalidate();
             Chart.Publish();
+            foreach (ITileMutationObserver observer in _observers)
+                observer.OnMapRemoved(mapId);
         }
 
         public void AddClientPlaced(PlacedTileObject placed)

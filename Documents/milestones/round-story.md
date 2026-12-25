@@ -43,7 +43,7 @@ flowchart TD
 ```
 
 - **Traitor** builds on the operatives' uplink. It needs a draw that hides who was picked, objectives and an uplink a crew member can carry: a disguised handheld one until the PDA exists ([antagonist-content.md](../design/antagonist-content.md) §2–§4, [objectives.md](../design/objectives.md)).
-- **Evacuation** starts thin: a call, a countdown, a shuttle that appears docked, people board, it leaves, and the round ends when it reaches CentCom ([round-end.md](../design/round-end.md) §3, [shuttles.md](../design/shuttles.md)). It doesn't need a flying shuttle.
+- **Evacuation** starts thin: a call, a countdown, a shuttle that flies in and docks, people board, it leaves, and the round ends when it reaches CentCom ([round-end.md](../design/round-end.md) §3, [shuttles.md](../design/shuttles.md)). It flies itself, on the moving grids of [shuttle-grids.plan](../plans/shuttle-grids.plan.md); nobody steers it.
 
 ## Slices
 
@@ -63,7 +63,7 @@ flowchart TD
 ## Explicitly deferred
 
 - Revolution, a malfunctioning AI and the rest of the antagonist roster.
-- Shuttles that fly, and a shuttle as the operatives' gate.
+- Shuttles that players fly, and a shuttle as the operatives' gate.
 - Cloning (dropped) and respawning.
 - Persistence of station damage across rounds.
 
