@@ -87,15 +87,19 @@ namespace SS3D.Data.Generated
         public const string CargoPad = "f4aa7acbb13f64e4590bf2c7bcc955e6";
         public const string Catwalk = "a28267798293970468ab30803632a3f7";
         public const string ChemicalDispenser = "829e74fee2b909242821055cc2b096e0";
+        public const string ChemicalHeater = "2eb0bc26adcdc7c46a86040fb1710803";
         public const string ChemistryAirlock = "27b21cef08daec17cb2dd1b8ee0f44f1";
         public const string ChemistryAirlockDouble = "70c6614741c545b139266e90818692d3";
         public const string ChemistryAirlockDoubleGlass = "10cab8763a1ac4745a6c1ad180554cc1";
         public const string ChemistryAirlockGlass = "4e6ce5548d9592e03bce67dcb697d10d";
+        public const string ChemMaster = "5f3f1a835bd0340dbbb4353fee850ec5";
         public const string CircuitBoardBlender = "e6d7ccd34c8e7d949bcc695215e97030";
         public const string CircuitBoardBoozeDispenser = "846aeb3f68468c4469f336b4916bc2f6";
         public const string CircuitBoardCargoPad = "acd8b2c8c38979f49a95c3ac917e9ec8";
         public const string CircuitBoardCellCharger = "e7fcca7b6add12744978bd516a979e51";
         public const string CircuitBoardChemicalDispenser = "5a43a824779840f4680e855aefbef392";
+        public const string CircuitBoardChemicalHeater = "a2e8de46aa1f1cd42a3a3da6a7da3f38";
+        public const string CircuitBoardChemMaster = "c734048a0c93b309fb874e7833f52227";
         public const string CircuitBoardCryotube = "2225e369fa7a00b49b610f8aa75a61d7";
         public const string CircuitBoardEmitter = "f250066980a794f4692f28088e6130ea";
         public const string CircuitBoardGibber = "3f90d66ec74ce51448a00071d09c6958";
@@ -386,6 +390,8 @@ namespace SS3D.Data.Generated
         public const string PenRed = "412ddbfa35b43ea428cb93d2fd1e91a7";
         public const string PhasicScanningModule = "0a1bb8cc9fb363b43a79c8acd6f7df5e";
         public const string PicoManipulator = "de9da848c8dfbc24dadb8b100c704971";
+        public const string Pill = "346e4239b9647a1f3addc29bd4e39883";
+        public const string PillBottle = "be4313396422822269b8e93d95d4958d";
         public const string Pinpointer = "c59a799e3a7795440a35af8c11404df2";
         public const string PipeItemHeatExchange = "3f0e963ce414bc2cb963508e22982923";
         public const string PipeItemMixed = "2a0edd10adaf429e3aba34641fc610cc";
@@ -488,6 +494,7 @@ namespace SS3D.Data.Generated
         public const string RadiationSuit = "57c71315fda77c2fdbf84b0cc8989d34";
         public const string RapidPartExchangeDevice = "37be604e4ade5e345a807fcef4369ba1";
         public const string RapidPipeDispenser = "36d67562eac0bc74fb692a5feaf96aff";
+        public const string ReagentBottle = "91ebb3835df46df86b43d98085d29fc9";
         public const string RobotArm = "cac7a2399ea5a074aa980e320d45effe";
         public const string ScanningModule = "7f383f0fce761424b8753b2c658c2766";
         public const string ScienceAirlock = "c3da5210125827b9a9dabc7443118c6d";

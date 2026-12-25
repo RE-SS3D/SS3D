@@ -44,6 +44,7 @@ Every substance in the game, gases included, as one `ReagentRegistry` ([matter m
 
 ## Extension points
 
+- A medicine: a dose, reagent and recipe in `Editor/MedicineSeeds.cs`, then run the generator. Pills are [chemistry](chemistry.md)'s.
 - Add reagents/recipes via `ReagentRegistryGenerator` / registry asset; the hub's `SubstancesSubSystem` and `AtmosSubSystem` both hold `CoreReagentRegistry`. Set **Floor** on the asset too, or it pools like water in its own colour; the generator writes the reagent fields and gas forms and leaves **Floor** alone.
 - A new gas: a reagent with its gas form enabled. It takes the next gas index after the core four; atmos's arrays, panels, scrubbers and map editor pick it up. Adding or reordering reagents changes the content hash, so old clients are refused.
 - Code that holds an id string (`ReagentIds`) resolves it once at a `[ReagentIdBoundary]` (SS3D0010) and keeps the `ushort`; gameplay uses `CoreReagents`.

@@ -263,7 +263,7 @@ window.GpDress = (() => {
         vent: ['fan', 'atmos'], filter: ['filter', 'atmos'], mixer: ['pipe', 'atmos'], pump: ['valve', 'atmos'], meter: ['gauge', 'atmos'],
         'health-scanner': ['heartOrgan', 'medical'], vending: ['cart', 'trade'], uplink: ['skull', 'danger'], idc: ['card', 'access'],
         parts: ['chip', 'access'], cargo: ['crate', 'cargo'],
-        chem: ['beaker', 'medical'], bar: ['soda', 'trade'], grinder: ['mortar', 'medical'], press: ['pills', 'medical'], fab: ['gears', 'access'],
+        chem: ['beaker', 'medical'], bar: ['soda', 'trade'], grinder: ['mortar', 'medical'], master: ['pills', 'medical'], heater: ['thermo', 'medical'], fab: ['gears', 'access'],
         clone: ['dna', 'medical'], reactor: ['crystal', 'power'], gravity: ['orbit', 'power'], helm: ['wheel', 'access'], laws: ['robot', 'access'], airlock: ['door', 'access'],
     };
     const TITLES = {

@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 258fd2be52db41989bbd2891950925ba, type: 3}
+  m_Name: Recipe_Chem_mannitol
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Substances.RecipeDefinition
+  _id: mannitol
+  _mode: 0
+  _places: 1
+  _ingredients:
+  - ReagentId: sugar
+    Amount: 1
+    Unit: 0
+  - ReagentId: hydrogen
+    Amount: 1
+    Unit: 0
+  - ReagentId: water
+    Amount: 1
+    Unit: 0
+  _results:
+  - ReagentId: mannitol
+    Amount: 3
+    Unit: 0
+  _catalystReagentId: 
+  _minimumTemperatureKelvin: -Infinity
+  _maximumTemperatureKelvin: Infinity
+  _joulesPerBatch: 0
+  _needsFlame: 0
+  _sharePerSecond: 0
+  _flatBatchesPerSecond: 0
+  _scaleAtMinimum: 1
+  _rampKelvin: 0
