@@ -382,7 +382,7 @@ namespace SS3D.Systems.Npc
         private void Squeak(float now)
         {
             _lastSqueakAt = now;
-            PlaySound(_profile.SqueakSoundIds, 0.6f, maxRange: SqueakRange);
+            PlaySound(_profile.SqueakSoundIds, 0.6f, SoundPitch.Vary(), SqueakRange);
         }
 
         /// <summary>Server: it was gibbed or dusted, so neither its corpse item nor a machine's parts come of it.</summary>
