@@ -185,6 +185,10 @@ namespace EditorTests
 
             public Transform SitTransform { get; }
 
+            public Vector3 RootPosition => SitTransform.position;
+
+            public bool ComesAlong => false;
+
             public Transform Turns => SitTransform;
 
             public bool Rolls => false;
@@ -196,6 +200,8 @@ namespace EditorTests
             public Vector3 HipsPosition => SitTransform.position;
 
             public Quaternion Facing => SitTransform.rotation;
+
+            public Vector3[] ExitSpots(Vector3 spot) => new[] { spot };
 
             public void ServerOccupy(NetworkObject body)
             {

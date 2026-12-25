@@ -269,7 +269,7 @@ namespace SS3D.Systems.Entities.Humanoid
             }
 
             // A seat that can't come along (a booth) lets go of them: they're dragged out of it (owner, 2026-12-15).
-            if (_bodyState != null && SeatRegistry.TryGetSeatOf(gameObject, out ISeat seat) && !seat.Turns.TryGetComponent(out IDragTarget _))
+            if (_bodyState != null && SeatRegistry.TryGetSeatOf(gameObject, out ISeat seat) && !seat.ComesAlong)
             {
                 _bodyState.ServerGetOutOfSeat();
             }

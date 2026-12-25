@@ -21,6 +21,9 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         /// <summary>The seat's spot: on its surface under the hips, facing the way the sitter faces.</summary>
         Transform SitTransform { get; }
 
+        /// <summary>Where the sitter's root goes, on the floor: the spot itself, but a vehicle's centre, which its rider stands behind.</summary>
+        Vector3 RootPosition { get; }
+
         /// <summary>The object that follows the sitter round and along (the chair).</summary>
         Transform Turns { get; }
 
@@ -30,6 +33,9 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         /// <summary>The seat turns under its sitter (a chair, its top on a swivel); a booth or a bench holds still, and so does the sitter.</summary>
         bool Spins { get; }
 
+        /// <summary>It is pulled along when its sitter is (a chair); from any other they are pulled out.</summary>
+        bool ComesAlong { get; }
+
         /// <summary>Which whole-body pose the sitter takes (an entry of the seat pose library); the procedural pose when it has none.</summary>
         string PoseId { get; }
 
@@ -38,6 +44,9 @@ namespace SS3D.Systems.Entities.Humanoid.Body
 
         /// <summary>The way the sitter faces, about up.</summary>
         Quaternion Facing { get; }
+
+        /// <summary>Where the sitter steps off to from <paramref name="spot"/>, the seat's spot on the floor, best first.</summary>
+        Vector3[] ExitSpots(Vector3 spot);
 
         /// <summary>Server: <paramref name="body"/> starts sitting down here.</summary>
         void ServerOccupy(NetworkObject body);

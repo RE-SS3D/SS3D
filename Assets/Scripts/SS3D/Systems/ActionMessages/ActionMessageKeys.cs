@@ -167,6 +167,9 @@ namespace SS3D.Systems.ActionMessages
         public const string LightReplacerNothing = "action.light_replacer_nothing";
         public const string LightReplacerStatus = "action.light_replacer_status";
         public const string CartAlreadyHas = "action.cart_already_has";
+        public const string VehicleNoKey = "action.vehicle_no_key";
+        public const string VehicleHasKey = "action.vehicle_has_key";
+        public const string VehicleNoRoom = "action.vehicle_no_room";
         public const string SprayNotEnough = "action.spray_not_enough";
 
         public const string EatBite = "action.eat_bite";
@@ -228,6 +231,9 @@ namespace SS3D.Systems.ActionMessages
             { LightAlreadyInstalled, "There is already a working light there." },
             { LightReplacerEmpty, "Your light replacer is empty." },
             { CartAlreadyHas, "There is no room for another {2} on the cart." },
+            { VehicleNoKey, "The {2} has no key inserted!" },
+            { VehicleHasKey, "There is already a key in the {2}." },
+            { VehicleNoRoom, "There is no room to ride the {2} here." },
             { SprayNotEnough, "There isn't enough left in the bottle." },
             { LightReplacerFull, "Your light replacer is already full." },
             { LightReplacerNothing, "Your light replacer can use nothing in that." },

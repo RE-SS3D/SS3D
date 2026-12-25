@@ -4,22 +4,22 @@ overview: The first ridden vehicle, /tg/'s janicart. A janitor puts the key in, 
 todos:
   - id: drive-rules
     content: "blind, PR A — new Systems/Vehicles: DriveRules (pure): turn toward the keys at a limited rate, drive along the heading, coast, Space brakes, a blocked turn backs up and stays in reverse until the keys change, people within 0.75 m block, another ridden cart at both footprints. VehicleProfile asset (speed, turn rate, radius, rider's spot, pose id, key). EditMode (DriveRulesTests)"
-    status: pending
+    status: completed
   - id: seat-seam
-    content: "blind, PR A — ISeat gains RootPosition, its own exit spots, and whether it comes along when its sitter is dragged (replacing BodyDraggable's IDragTarget lookup). SeatAnchor answers as it behaves today. SeatRegistry.TryGetVehicle and a BodyCapabilities entry. EditMode (SeatRulesTests, exit order)"
-    status: pending
+    content: "blind, PR A — ISeat gains RootPosition, its own exit spots, and whether it comes along when its sitter is dragged (replacing BodyDraggable's IDragTarget lookup). SeatAnchor answers as it behaves today. SeatRegistry.TryGetVehicle. EditMode (SeatRulesTests)"
+    status: completed
   - id: ridden-vehicle
     content: "blind, PR A — RiddenVehicle : NetworkActor, ISeat. Ride and get off; the cart follows the body in LateUpdate; parked place from its NetworkTransform; a nudge clear of walls on release (0.25 m at most); boxes on the Characters layer while ridden, and the solid ones end ahead of the footplates; wheel and handlebar angle derived on each peer. EditMode for the nudge's cap"
-    status: pending
+    status: in_progress
   - id: drive-step
-    content: "blind, PR A — the predicted step drives through a new VehicleStep, outside HumanoidLivingController (it is about 900 lines, the class-size cap). Drive mode, speed and the reverse latch go in BodyMoveReconcile together; the controller's radius follows the mode; no wind while riding; the rider's spot and the two front corners are checked against fixed things, and a turn or move that puts one more than 10 cm in is undone; without gravity it can't be driven and coasts with its rider. Protocol-Bump: yes. EditMode"
+    content: "blind, PR A — a BodyCapabilities entry lets a rider move, and the predicted step drives through a new VehicleStep, outside HumanoidLivingController (it is about 900 lines, the class-size cap). Drive mode, speed and the reverse latch go in BodyMoveReconcile together; the controller's radius follows the mode; no wind while riding; the rider's spot and the two front corners are checked against fixed things, and a turn or move that puts one more than 10 cm in is undone; without gravity it can't be driven and coasts with its rider. Protocol-Bump: yes. EditMode"
     status: pending
   - id: contact-doors-slips
     content: "blind, PR A — BodySoftContact uses the sum of both radii and the rider's spot as a second point; airlock approach reach grows by the footprint's extra radius, and the doorway scan counts the ridden cart; a rider slips as if in galoshes (lube and ice only). EditMode (BodyMoveNetTests, AirLockProximityServiceTests, slip rule)"
     status: pending
   - id: vehicle-key
-    content: "blind, PR A — VehicleKey item and VehicleIgnition: click puts it in, the rider's menu takes it out, no key means no drive with a line at most every 5 s, examine lines. EditMode (key gate)"
-    status: pending
+    content: "blind, PR A — VehicleIgnition (the key is a plain item the profile names): click puts it in, the rider's menu takes it out, no key means no drive with a line at most every 5 s, examine lines. EditMode (key gate)"
+    status: completed
   - id: model-export
     content: "rig, PR A — Janicart.blend into SS3D-Art Entities/Vehicles (its own PR there), Tools/export_janicart.py in the style of export_janitorial_cart.py, FBX into Assets/Art/Models/Entities/Vehicles, art index rerun"
     status: pending
