@@ -8,7 +8,10 @@ using UnityEngine;
 
 namespace EditorTests
 {
-    /// <summary>A hit is heard as it lands: from where its clip starts, the blow comes at once.</summary>
+    /// <summary>
+    /// A hit is heard as it lands: its clip opens with the blow. Imports often come with up to a second of near silence first,
+    /// which sounded late (the owner, 2026-12-25); trim it off the file.
+    /// </summary>
     public class HitClipLeadInTests
     {
         private const float MaxWait = 0.03f;
@@ -45,10 +48,9 @@ namespace EditorTests
                 peak = Mathf.Max(peak, Mathf.Abs(sample));
             }
 
-            int start = (int)(HitClipLeadIn.Of(clipId) * clip.frequency) * clip.channels;
             int first = System.Array.FindIndex(samples, sample => Mathf.Abs(sample) >= 0.25f * peak);
-            float wait = (first - start) / (float)(clip.channels * clip.frequency);
-            Assert.That(wait, Is.InRange(-0.002f, MaxWait), $"{clip.name}: seconds from its start to its blow");
+            float wait = first / (float)(clip.channels * clip.frequency);
+            Assert.That(wait, Is.LessThan(MaxWait), $"{clip.name}: seconds of near silence to trim off its start");
         }
     }
 }

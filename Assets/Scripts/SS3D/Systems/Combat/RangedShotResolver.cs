@@ -309,7 +309,7 @@ namespace SS3D.Systems.Combat
             string clipId = clips[Random.Range(0, clips.Length)];
             float pitch = Random.Range(0.92f, 1.08f);
             SubSystems.GetOrNull<AudioSubSystem>()?.PlayAudioSource(
-                AudioType.Sfx, clipId, impactPoint, null, false, 0.95f, pitch, 6f, 50f, HitClipLeadIn.Of(clipId));
+                AudioType.Sfx, clipId, impactPoint, null, false, 0.95f, pitch, 6f, 50f);
         }
     }
 }

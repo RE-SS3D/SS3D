@@ -195,7 +195,7 @@ namespace SS3D.Systems.StructuralDamage
         {
             return SubSystems.TryGet(out AudioSubSystem audio)
                 ? audio.PlayAudioSourceLocal(AudioType.Sfx, clipId, position, null, false, volume,
-                    basePitch * Random.Range(0.92f, 1.08f), minRange, maxRange, HitClipLeadIn.Of(clipId))
+                    basePitch * Random.Range(0.92f, 1.08f), minRange, maxRange)
                 : null;
         }
     }
