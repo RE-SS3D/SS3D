@@ -2,7 +2,7 @@
 > Touches systems: docs governance (`.claude/skills/`, `CONTRIBUTING.md`, `.github/PULL_REQUEST_TEMPLATE.md`), CI (`.github/workflows/`, Phase 3 only)
 > Status: in-progress
 
-**Progress:** Phase 1 done (the `independent-review` skill). Phase 2 pilot run twice (v1 and the four-dimension v2) on RE-SS3D/SS3D#1529, #1530, #1532 and #1534, and marked by the owner. **Go**, owner, 2026-11-18: the skill is the loop's stage-5 gate (`2026-11_autonomous-dev-loop.md`); Phase 3 CI waits for the owner. EditMode for trusted authors' fork PRs merged separately (RE-SS3D/SS3D#1542, decision 22). Since 2026-11-30 the output is a review comment backed by a local briefing (decision 23). Since 2026-12-01 it sets a required **Independent review** check (decisions 27–29), which a develop-only push keeps (decision 32). Since 2026-12-04 the review takes a stand instead of asking the owner, and blocks unrelated work, stray files and new tech debt of a named kind (decisions 34–35). Since 2026-12-11 it blocks a PR for size only when too much of it goes unread, gameplay never blocks, and a waiver can't pass a bug (decision 39); the regression re-run for it is open. Since 2026-12-12 it reads with at most two readers and re-runs stay light (decision 40).
+**Progress:** Phase 1 done (the `independent-review` skill). Phase 2 pilot run twice (v1 and the four-dimension v2) on RE-SS3D/SS3D#1529, #1530, #1532 and #1534, and marked by the owner. **Go**, owner, 2026-11-18: the skill is the loop's stage-5 gate (`2026-11_autonomous-dev-loop.md`); Phase 3 CI waits for the owner. EditMode for trusted authors' fork PRs merged separately (RE-SS3D/SS3D#1542, decision 22). Since 2026-11-30 the output is a review comment backed by a local briefing (decision 23). Since 2026-12-01 it sets a required **Independent review** check (decisions 27–29), which a develop-only push keeps (decision 32). Since 2026-12-04 the review takes a stand instead of asking the owner, and blocks unrelated work, stray files and new tech debt of a named kind (decisions 34–35). Since 2026-12-11 it blocks a PR for size only when too much of it goes unread, gameplay never blocks, and a waiver can't pass a bug (decision 39); the regression re-run for it is open. Since 2026-12-12 it reads with at most two readers and re-runs stay light (decision 40). Since 2026-12-25 every confirmed bug blocks, however small (decision 41).
 
 # Independent review (Nov 2026)
 
@@ -343,6 +343,22 @@ Settled with the owner in a grilling session, 2026-11-17.
       1,500 new counted lines it runs inline with no sub-agents, and it builds on the earlier sources file.
     - **CI logs** are read only for a failure develop's latest run doesn't share.
     - Readers run on Sonnet, set by the launcher (`CLAUDE_CODE_SUBAGENT_MODEL`), not by the skill.
+41. **Every confirmed bug blocks, however small** (owner, 2026-12-25). Recent reviews traced real bugs and still filed
+    them under **Smaller things**: hidden rooms lit through two doors in line (#2008), a card swap that leaves the last
+    user's messages on screen (#2015), a half-connected pump that reads "Empty" (#2017), and three wrong behaviours
+    aboard shuttles (#2006). In #2016 a copied
+    15-line helper blocked instead. The transcripts show the readers labelling these `note · confirmed`, so the final
+    sort never questioned them. Item 4 also said "a defect players or saves will hit", with a gas leak and a lost save as
+    its examples, and readers took that as a severity bar. Decision 28 hit the same problem and only named the kind. So:
+    - Item 4 is now **a bug**, tested by whether it can be written as a bug report. Severity and rarity don't count, and
+      the ways a finding is *not* a bug are a closed list. Unreachable code stays a note, so
+      the trace has to start at a real input, command or event: #1994's note about a failed map load sat in a method
+      nothing calls, and the first review missed that.
+    - A confirmed Correctness note has to name its case from that list, and the sort tries every confirmed note against
+      items 4 and 5 instead of trusting the label.
+    - Debt accepted in the PR's own plan doesn't excuse its own bug, and a scoped re-run may promote a carried note.
+    - Item 5 also covers a test that makes the fixed call itself (#1982's seat test).
+    A bug stays **fix required**, so more PRs will take a second round; the author's reply still settles a wrong one.
 
 ## Phases
 
@@ -454,6 +470,16 @@ valid blocker is still found, and any new false-positive blockers.
   as the gameplay diff already did, which puts #1742 at about 2,200 unread: no split blocker. Its other blockers
   were waivable: the stray `NukeCart.prefab` collider change and the gib writing `Renderer.enabled` past
   `RendererHiding` (§1.40). It also asked for a hand-check of `CodeWarmup`'s background-thread JIT.
+- **2026-12-25, every confirmed bug blocks** (decision 41): a sort check and one replay, not the whole set.
+  - **Sort check:** two fresh agents sorted the same 18 past findings, stated neutrally and without the readers' labels,
+    one on the old bar and one on the new. The old bar already blocked 8, so the label did most of the harm. The new one
+    blocked 11: it added the lit hidden rooms (#2008, only suspected before), the ragdoll at a shuttle's edge (#2006)
+    and #1994's failed map load, which the list wrongly gave as reachable. The 6 that aren't bugs stayed notes.
+  - **Replay of #1994**, before the bar asked for a search of the callers: it found by itself that the failed-load code
+    has no caller and kept it a note. It raised one blocker the first review had only mentioned: an unlisted map in the
+    Editor's `StationTemplates/` offers no walls. The trace holds, but the PR states that limit itself, so whether it is
+    a bug or a choice is the owner's call.
+
 ## Risks
 
 - **Stale maps produce confident wrong findings.** The skill marks maps with code commits since

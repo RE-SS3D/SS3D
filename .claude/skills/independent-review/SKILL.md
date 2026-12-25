@@ -58,13 +58,16 @@ Every pass-1 brief carries this section word for word, plus the `AGENTS.md` hard
 
 ### Blockers
 
-Each kind names what makes it **confirmed**. Anything less is **suspected**: a suspected blocker becomes a request to hand-check, with its **Confirm by** step, and doesn't count toward the gate.
+Each kind names what makes it **confirmed**. Anything less is **suspected**: a suspected blocker becomes a request to hand-check, with its **Confirm by** step, and doesn't count toward the gate. When reading more code would settle it, read it: suspected is for what only a run, a second client or a map can show.
 
 1. **Server authority or ownership broken.** Confirmed when the call path from the client input to the server state is traced. A value that decides an outcome but is computed on a client from the client's own inputs, instead of on the server and replicated, is one ([networking-session](../../../Documents/architecture/systems/networking-session.md) Extension points; TECH_DEBT §1.42); predicting it from replicated state is not. Confirmed when the client-side computation and the input it reads are quoted.
 2. **A milestone gate broken:** something the current milestone's **Done when** depends on, including a **Done when** line of a gate doc the focus names. Confirmed when the gate line and the breaking code are quoted.
 3. **An `AGENTS.md` hard rule broken.** Confirmed when the rule and the diff line are quoted. Its **Scope** and **Gameplay** sections don't count here: bundling is judged by item 6 and gameplay fit is never a blocker, so a design-doc deviation or an unrecorded departure from SS13 is a noted item.
-4. **A defect players or saves will hit.** Confirmed when traced from a concrete trigger to the failure, e.g. a gas leak through a door half, or an object dropped from the next save. A wire or save change without its `Protocol-Bump: yes` trailer or schema bump is one: old clients or saves break.
-5. **A test that can't fail** without the change it claims to cover. Confirmed when the reason is traced.
+4. **A bug.** You can write it as a bug report: "do X, expect Y, get Z", where Y is what the PR promises, a doc states, the game did before, or is plain without a source (a pressurised pump doesn't read "Empty"), and Z is something a player, mapper or admin could notice. Confirmed when the code is traced from X to Z, starting at the input, command or system event that is X: search for the callers up to it, since a method nothing calls is unreachable. It doesn't need a run or a reproduction.
+   - **How bad it is doesn't matter.** Rare, brief, cosmetic, self-healing, map-editor-only, in a layout no shipped map has, or a one-line fix: each is still a blocker. Say how bad in the finding, so the author can judge the hurry.
+   - A wire or save change without its `Protocol-Bump: yes` trailer or schema bump is one: old clients or saves break.
+   - **Not a bug**, so a noted item at most: **unreachable** (no player, mapper, admin command or other system can do X in this build; name what is missing), **old** (develop does the same and the PR doesn't make it worse), **cost** (slower, with no measured hitch or documented budget broken), **choice** (it works as the PR intends, and the finding is that it should intend something else), **text** (a wrong comment, doc or PR line), **test gap** (no test covers it, and nothing is shown to go wrong).
+5. **A test that can't fail** without the change it claims to cover. Confirmed when the reason is traced, such as a test that makes the fixed call itself. That it also guards something else doesn't clear it.
 6. **Too large to review.** The PR is on the risk route and the unread runtime code (counted lines in `pr-<n>.unread.md` under `Assets/Scripts/SS3D/`, outside `Editor/`, `Tests/` and `Systems/Testing/`) passes **4,500 lines**, after the readers have taken their full budget (so about 7,500 lines of runtime code with two readers). Code nobody but the human approver reads is where bugs and poor architecture get in, so the review asks for a split it can read. Confirmed by the unread count. Raise **one** blocker that gives the count and proposes the split: along the deliveries from step 2 when there are several, else along the plan's steps or the systems touched. A bundle of unrelated work below this bar is a noted item.
 7. **Stray files:** files that belong to no delivery, such as repo-root notes and reports, research or scratch files, Unity reserialization of assets no delivery changes, or generated churn. Confirmed by listing them. One blocker lists them all; the fix is to delete them or move them to their own PR.
 8. **New tech debt of a named kind.** Confirmed when the finding quotes the rule (a TECH_DEBT §, a plan phase, the composition policy, a map's Extension points or Pitfalls) and the diff line that breaks it:
@@ -83,9 +86,10 @@ An answer in the PR's comments settles a noted item, not a blocker.
 
 ### Noted and dropped
 
+- **A confirmed finding that matches a bar item is never noted or dropped.** The cap below is for what is left after that.
 - **Noted:** the single most consequential remaining finding per dimension, so at most four. Gameplay findings and bundles of unrelated work below item 6 land here. Each ends "not a merge blocker". A judgement with no named rule behind it ("could be cleaner") is noted at most. That keeps re-runs converging.
 - **Dropped:** analyzer-enforced style, improvements with no concrete failure, and findings that rest only on an unverified map's claim.
-- **Accepted debt stays noted:** a finding that a touched map, effort, plan or TECH_DEBT entry already records as accepted or scheduled debt is a noted item that cites that record, not a blocker.
+- **Accepted debt stays noted:** a finding that a touched map, effort, plan or TECH_DEBT entry already records as accepted or scheduled debt is a noted item that cites that record, not a blocker. The record has to be on develop at the merge base and name this very failure: a limit the PR writes into its own plan doesn't accept its own bug.
 
 ## 1. Pin the PR
 
@@ -118,7 +122,7 @@ An answer in the PR's comments settles a noted item, not a blocker.
    - The diff files, the route and pass 1 cover only the PR's own new changes: `git diff <old head> <new head> -- <files>`, where `<files>` are the paths in the new head's merge-base diff, so code merged in from develop stays out.
    - A re-run is **light**. Up to **1,500** counted lines it takes the inline route, with no sub-agents; above that, step 4's routes apply to the new changes, and Gameplay stays inline.
    - Step 2 builds on the earlier `pr-<n>.sources.md`: add the maps and spec only for systems the new changes reach first, re-check CI on the new head, and keep the rest.
-   - The earlier blockers, requests and noted items become **carried findings**. Pass 2 marks each **resolved**, **still open** or **answered** (the author replied in the PR with a reason, or reported a hand-check).
+   - The earlier blockers, requests and noted items become **carried findings**. Pass 2 marks each **resolved**, **still open** or **answered** (the author replied in the PR with a reason, or reported a hand-check). A carried noted item that the bar calls a blocker becomes one now: an earlier round's bucket doesn't bind this one.
    - New findings come only from the new commits, so a re-run converges.
    - After a rebase (the old head isn't an ancestor), review the whole PR again.
 6. Write two diff files to `--out`, leaving serialized files out of both and listing their paths instead. On the risk route they hold the review set only.
@@ -173,7 +177,10 @@ Every reader works from the sources file and its diff file, with [The bar](#the-
   Impact: <the concrete failure: who sees what, when>
   Confirm by: <test, reproduction or file to check> (suspected only)
   Action: <smallest fix or next step>
+  Why a note: <confirmed D3 notes only: which "not a bug" case of bar item 4, and what shows it>
 ```
+
+A reader reports what a finding **is**; it doesn't weigh whether it is worth holding the PR for. A confirmed bug is a `blocker-candidate` however small.
 
 ## 4. Pass 2: the author's claims
 
@@ -187,7 +194,7 @@ Now read the PR body and the commit messages (`git log --format=%B <merge-base>.
 
 ## 5. Sort (dimension 4's call)
 
-Merge duplicates, then put every finding in one bucket of [The bar](#the-bar): blocker (confirmed or suspected), noted, or dropped. Each dimension's rating follows from what it kept. Done when every finding has a bucket and each dimension has a rating with a one-line reason.
+Merge duplicates, then put every finding in one bucket of [The bar](#the-bar): blocker (confirmed or suspected), noted, or dropped. Sort by what the finding says, not by the reader's label: readers tend to file small bugs as notes. Try every confirmed note against bar items 4 and 5, in any dimension, and keep it a note only when you can name its "not a bug" case. Read the code that would settle a suspected finding before you file it. Each dimension's rating follows from what it kept. Done when every finding has a bucket, every confirmed D3 note names its case, and each dimension has a rating with a one-line reason.
 
 ## 6. Write the briefing
 
@@ -263,7 +270,7 @@ Write `pr-<n>.comment.md` in `--out` from the briefing. It is the main output: s
   - The too-large blocker gives the unread count and names each proposed PR.
   - A suspected blocker becomes a request ("Could you hand-check …?") that the author answers in the PR.
 - **Decisions in this PR:** the accepted decisions, one bullet each: the choice, "fits" and the reason in a few words, and where to record it. A decision that doesn't fit already appears under **Before merge** or **Smaller things**.
-- **Smaller things (not blocking):** one line each, six at most: the noted items first, then the most useful dropped ones.
+- **Smaller things (not blocking):** one line each, six at most: the noted items first, then the most useful dropped ones. A line here that reads as "do X, get the wrong Z" is a bug in the wrong list: go back to step 5.
 - **Tests that would help:** the one or two cheapest missing tests, in a sentence.
 - **Not reviewed** (risk route only): the unread groups, one short line each, so the human reviewer knows where their read is the only one. When bar item 6 fires, the groups are already under **Before merge** as the proposed split.
 - **Footer:** a `<sub>` line saying this is an automated second opinion from a fresh read of the code and docs, that it approves nothing, and that the human reviewer decides. Add a note when CI didn't run.
