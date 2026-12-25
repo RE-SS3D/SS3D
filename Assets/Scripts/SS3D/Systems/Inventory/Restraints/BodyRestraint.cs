@@ -12,6 +12,7 @@ using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Health;
 using SS3D.Systems.Inputs;
+using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using UnityEngine;
@@ -29,7 +30,6 @@ namespace SS3D.Systems.Inventory.Restraints
     /// </summary>
     public sealed class BodyRestraint : InteractionTargetNetworkBehaviour
     {
-        private const int MaxRequestsPerSecond = 4;
         private const float SoundVolume = 0.5f;
         private const float SoundRange = 10f;
 
@@ -49,9 +49,7 @@ namespace SS3D.Systems.Inventory.Restraints
 
         private readonly SyncVar<bool> _cuffed = new();
         private readonly SyncVar<bool> _struggling = new();
-        private readonly RequestLimiter _limiter = new(MaxRequestsPerSecond);
 
-        private IInteraction[] _interactions;
         private HumanHealthController _health;
         private Ragdoll _ragdoll;
         private InputAction _key;
@@ -76,6 +74,9 @@ namespace SS3D.Systems.Inventory.Restraints
         public bool CanStruggle => IsCuffed && (_health == null || (_health.Snapshot.State != HealthState.Dead && _health.Snapshot.IsConscious))
             && (_ragdoll == null || !_ragdoll.IsKnockedDown);
 
+        /// <summary>Knocked down, Downed or not yet back up: it moves as it falls, crawls and rises, but isn't walking away.</summary>
+        public bool IsOffItsFeet => _ragdoll != null && (_ragdoll.IsDowned || !_ragdoll.TakesUprightPushes);
+
         /// <summary>Whether <paramref name="body"/>, a component on a body's root, is cuffed.</summary>
         public static bool Holds(Component body) => body != null && body.TryGetComponent(out BodyRestraint restraint) && restraint.IsCuffed;
 
@@ -87,9 +88,10 @@ namespace SS3D.Systems.Inventory.Restraints
 
         public override IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent)
         {
-            // Asked at the hover rate for every body: nothing to offer on the ones that wear none.
+            // Asked at the hover rate for every body: nothing to offer on the ones that wear none. New ones each time, as a timed
+            // step remembers where it began: a kept one refuses every later try once the prisoner has moved.
             return IsCuffed
-                ? _interactions ??= new IInteraction[] { new UncuffInteraction(this), new StruggleInteraction(this) }
+                ? new IInteraction[] { new UncuffInteraction(this), new StruggleInteraction(this) }
                 : System.Array.Empty<IInteraction>();
         }
 
@@ -109,7 +111,6 @@ namespace SS3D.Systems.Inventory.Restraints
                 _health.SnapshotChanged -= HandleHealthChanged;
             }
 
-            _limiter.Clear();
             base.OnStopServer();
         }
 
@@ -191,22 +192,35 @@ namespace SS3D.Systems.Inventory.Restraints
             _struggling.Value = struggling && IsCuffed;
         }
 
-        /// <summary>Server: the body starts working at its cuffs, as a step of one of its own hands.</summary>
-        public bool ServerStartStruggle()
+        /// <summary>
+        /// Owner: starts working at the cuffs, by the request the menu's "Struggle free" sends, so the Cancel key and the
+        /// server's checks treat both alike. False when there is nothing to start.
+        /// </summary>
+        public bool RequestStruggle()
         {
-            if (this.RefuseOnClient()) return false;
-            if (IsStruggling || !CanStruggle || !TryGetHand(out Hand hand))
+            if (this.RefuseOffClient()) return false;
+            if (!IsOwner || !TryGetComponent(out InteractionController interactions))
             {
                 return false;
             }
 
-            InteractionReference reference = hand.Interact(new InteractionEvent(hand, this), new StruggleInteraction(this));
-            if (Owner.IsValid)
+            Vector3 at = transform.position;
+            foreach (InteractionEntry entry in interactions.GetViableInteractionsFromTarget(gameObject, true, at, Vector3.up, out InteractionEvent own))
             {
-                TargetShowStruggle(Owner, reference.Id);
+                if (entry.Interaction is StruggleInteraction)
+                {
+                    own.Target = entry.Target;
+                    if (!interactions.BeginOwnerInteraction(entry.Interaction, own))
+                    {
+                        return false;
+                    }
+
+                    interactions.SendRunInteraction(NetworkObject, at, entry);
+                    return true;
+                }
             }
 
-            return true;
+            return false;
         }
 
         protected override void OnAwake()
@@ -233,44 +247,6 @@ namespace SS3D.Systems.Inventory.Restraints
             ServerCuffed = null;
             LocalBody = null;
             return found;
-        }
-
-        /// <summary>The ring over the owner's body, as a click on Struggle in the menu gives.</summary>
-        [TargetRpc]
-        private void TargetShowStruggle(NetworkConnection conn, int reference)
-        {
-            if (TryGetHand(out Hand hand))
-            {
-                hand.ClientInteract(new InteractionEvent(hand, this), new StruggleInteraction(this), new InteractionReference(reference));
-            }
-        }
-
-        // Owner-only (RequireOwnership); the server decides from its own state whether there is anything to struggle against.
-        [ServerRpc]
-        private void CmdResist(NetworkConnection conn = null)
-        {
-            if (conn != null && _limiter.TryTake(conn.ClientId, Time.realtimeSinceStartupAsDouble))
-            {
-                ServerStartStruggle();
-            }
-        }
-
-        private bool TryGetHand(out Hand found)
-        {
-            found = null;
-            if (TryGetComponent(out Hands hands))
-            {
-                foreach (Hand hand in hands.PlayerHands)
-                {
-                    if (hand != null)
-                    {
-                        found = hand;
-                        return true;
-                    }
-                }
-            }
-
-            return false;
         }
 
         /// <summary>Server: an arm came off, and the cuffs with it.</summary>
@@ -337,7 +313,7 @@ namespace SS3D.Systems.Inventory.Restraints
         {
             if (IsOwner && IsCuffed && !InputInterface.IsCapturingText)
             {
-                CmdResist();
+                RequestStruggle();
             }
         }
     }

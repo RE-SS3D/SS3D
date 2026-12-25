@@ -8,7 +8,7 @@ namespace SS3D.Systems.Inventory.Restraints
 {
     /// <summary>
     /// The steps that put cuffs on someone and take them off again: they run under any intent, are told to those near, and
-    /// stop when either of the two moves (/tg/'s <c>do_after</c> on a target).
+    /// stop when either of the two walks off (/tg/'s <c>do_after</c> on a target).
     /// </summary>
     public abstract class RestraintInteraction : DelayedInteraction, IInteraction, INarratedInteraction, IAnyIntentInteraction
     {
@@ -16,7 +16,7 @@ namespace SS3D.Systems.Inventory.Restraints
         protected const byte Public = 0;
 
         private string _line;
-        private Transform _other;
+        private BodyRestraint _other;
         private Vector3 _otherStart;
 
         protected RestraintInteraction(float seconds)
@@ -33,8 +33,8 @@ namespace SS3D.Systems.Inventory.Restraints
 
         public override bool Start(InteractionEvent interactionEvent, InteractionReference reference)
         {
-            _other = Body(interactionEvent) is { } body && !IsOwn(interactionEvent, body) ? body.transform : null;
-            _otherStart = _other != null ? _other.position : Vector3.zero;
+            _other = Body(interactionEvent) is { } body && !IsOwn(interactionEvent, body) ? body : null;
+            _otherStart = _other != null ? _other.transform.position : Vector3.zero;
             return base.Start(interactionEvent, reference);
         }
 
@@ -57,10 +57,27 @@ namespace SS3D.Systems.Inventory.Restraints
         }
 
         protected override DelayedCancelReason ResolveCannotInteractReason(InteractionEvent interactionEvent) =>
-            OtherMoved ? DelayedCancelReason.Moved : DelayedCancelReason.Interrupted;
+            OtherMoved() ? DelayedCancelReason.Moved : DelayedCancelReason.Interrupted;
 
-        protected bool OtherMoved =>
-            HasStarted && _other != null && !InteractionExtensions.CharacterMoveCheck(_otherStart, _other.position);
+        /// <summary>
+        /// The other one walked off since this step began. Someone off their feet can't get out of it that way: falling, crawling
+        /// and rising don't count, and only the reach check ends the step.
+        /// </summary>
+        protected bool OtherMoved()
+        {
+            if (!HasStarted || _other == null)
+            {
+                return false;
+            }
+
+            if (_other.IsOffItsFeet)
+            {
+                _otherStart = _other.transform.position;
+                return false;
+            }
+
+            return !InteractionExtensions.CharacterMoveCheck(_otherStart, _other.transform.position);
+        }
 
         protected static BodyRestraint Body(InteractionEvent interactionEvent) => interactionEvent.Target as BodyRestraint;
 

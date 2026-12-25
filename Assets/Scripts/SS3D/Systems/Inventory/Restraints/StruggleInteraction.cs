@@ -25,10 +25,17 @@ namespace SS3D.Systems.Inventory.Restraints
         public override string GetName(InteractionEvent interactionEvent) => "Struggle free";
 
         public override bool CanInteract(InteractionEvent interactionEvent) =>
-            _body != null && _body.CanStruggle && IsOwn(interactionEvent, _body);
+            _body != null && _body.CanStruggle && IsOwn(interactionEvent, _body)
+            && (HasStarted || !_body.IsStruggling);
 
         public override bool Start(InteractionEvent interactionEvent, InteractionReference reference)
         {
+            // Two asked for in one frame both pass the check above. A second one, cancelled, would hide that the first goes on.
+            if (_body.IsStruggling)
+            {
+                return false;
+            }
+
             _body.ServerSetStruggling(true);
             Say(Trying);
             return base.Start(interactionEvent, reference);

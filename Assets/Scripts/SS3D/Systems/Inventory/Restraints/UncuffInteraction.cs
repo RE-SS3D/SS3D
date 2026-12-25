@@ -26,7 +26,7 @@ namespace SS3D.Systems.Inventory.Restraints
         public override bool CanInteract(InteractionEvent interactionEvent) =>
             _body != null && _body.IsCuffed && interactionEvent.Source is Hand hand && hand.IsEmpty() && !IsOwn(interactionEvent, _body)
             && InteractionExtensions.RangeCheck(interactionEvent)
-            && !OtherMoved;
+            && !OtherMoved();
 
         public override bool Start(InteractionEvent interactionEvent, InteractionReference reference)
         {

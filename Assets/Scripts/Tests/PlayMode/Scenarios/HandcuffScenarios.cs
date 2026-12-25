@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Linq;
 using NUnit.Framework;
 using SS3D.Core;
 using SS3D.Interactions;
@@ -41,6 +42,17 @@ namespace SS3D.Tests
             Item cuffs = items.SpawnItemInContainer(ItemIds.Handcuffs, hand.Container);
             yield return Hold(0.2f);
 
+            // A client can name any item on its body as the source, so the pair itself has to be in the hand.
+            AttachedContainer pocket = Body.GetComponentsInChildren<AttachedContainer>()
+                .First(container => container.Type == ContainerType.Pocket && container.CanContainItem(cuffs));
+            hand.Container.RemoveItem(cuffs);
+            Assert.IsTrue(pocket.AddItem(cuffs));
+            InteractionEvent stowed = new(cuffs, restraint, dummy.transform.position, Vector3.up);
+            Assert.IsFalse(new CuffInteraction().CanInteract(stowed), "A pair in a pocket cuffs nobody");
+            pocket.RemoveItem(cuffs);
+            Assert.IsTrue(hand.Container.AddItem(cuffs));
+            yield return Hold(0.2f);
+
             Assert.IsNull(Run(dummy.gameObject, nameof(CuffInteraction)), "Held cuffs go on someone in reach");
             yield return Hold(1f);
             Assert.IsFalse(restraint.IsCuffed, "It takes its time");
@@ -60,7 +72,14 @@ namespace SS3D.Tests
             Body.GetComponent<HumanoidLivingController>().CmdReleaseDrag();
             yield return WaitFor(() => !drag.Dragged, "the dragger lets go");
 
-            hand.Interact(new InteractionEvent(hand, restraint, dummy.transform.position, Vector3.up), new UncuffInteraction(restraint));
+            InteractionController interactions = Body.GetComponent<InteractionController>();
+            Assert.IsNull(Run(dummy.gameObject, nameof(UncuffInteraction)), "The menu offers to take them off");
+            yield return Hold(0.6f);
+            interactions.CancelActiveDelayedInteraction();
+            yield return Hold(0.3f);
+            Teleport(dummy, Body.transform.position + (Vector3.back * 0.6f));
+            yield return Hold(0.3f);
+            Assert.IsNull(Run(dummy.gameObject, nameof(UncuffInteraction)), "and again, after the prisoner was moved");
             yield return WaitFor(() => !restraint.IsCuffed, "the cuffs come off", UncuffInteraction.Seconds + 2f);
             yield return WaitFor(() => hand.ItemInHand != null, "the pair is in the hand that took it off");
             Assert.IsTrue(hand.ItemInHand.TryGetComponent(out Handcuffs _));
@@ -77,10 +96,16 @@ namespace SS3D.Tests
             yield return Hold(0.3f);
             Assert.IsTrue(BodyRestraint.IsLocalPlayerCuffed, "The HUD's alert reads the local body");
 
-            Assert.IsTrue(restraint.ServerStartStruggle());
+            Assert.IsTrue(restraint.RequestStruggle());
+            yield return WaitFor(() => restraint.IsStruggling, "the resist key starts it");
+            Body.GetComponent<InteractionController>().CancelActiveDelayedInteraction();
+            yield return WaitFor(() => !restraint.IsStruggling, "the Cancel key stops it");
+
+            Assert.IsTrue(restraint.RequestStruggle());
             yield return Hold(2f);
             Assert.IsTrue(restraint.IsStruggling, "Hands that can't be used don't stop it");
-            Assert.IsFalse(restraint.ServerStartStruggle(), "One go at a time");
+            Assert.IsFalse(restraint.RequestStruggle(), "One go at a time");
+            Assert.IsNotNull(Run(Body.gameObject, nameof(StruggleInteraction)), "from the menu too");
 
             Teleport(Body, Body.transform.position + (Vector3.right * 1f));
             yield return WaitFor(() => !restraint.IsStruggling, "being moved ends it");
@@ -89,6 +114,27 @@ namespace SS3D.Tests
             restraint.ServerRelease();
             yield return Hold(0.3f);
             Assert.IsFalse(BodyRestraint.IsLocalPlayerCuffed);
+        }
+
+        [UnityTest]
+        public IEnumerator SomeoneOnTheFloor_CantCrawlOutOfTheCuffs()
+        {
+            Vector3 beside = Body.transform.position + (Vector3.back * 0.9f);
+            Body.transform.rotation = Quaternion.LookRotation(Vector3.back, Vector3.up);
+            Entity dummy = SubSystems.Get<EntitySubSystem>().ServerSpawnCombatDummy(beside, Quaternion.identity);
+            yield return Hold(0.5f);
+            BodyRestraint restraint = dummy.GetComponent<BodyRestraint>();
+            EmptyHands(Body);
+            SubSystems.Get<ItemSubSystem>().SpawnItemInContainer(ItemIds.Handcuffs, Body.GetComponent<Hands>().SelectedHand.Container);
+            yield return Hold(0.2f);
+
+            // Down for part of it, so the step sees them fall, lie and get up again.
+            Assert.IsNull(Run(dummy.gameObject, nameof(CuffInteraction)));
+            yield return Hold(0.3f);
+            dummy.GetComponent<Ragdoll>().ServerKnockdown(1.5f);
+            yield return WaitFor(() => restraint.IsOffItsFeet, "they go down", 2f);
+            Teleport(dummy, dummy.transform.position + (Vector3.right * 0.3f));
+            yield return WaitFor(() => restraint.IsCuffed, "the cuffs go on all the same", CuffInteraction.Seconds + 2f);
         }
 
         private string Run(GameObject target, string genericName) =>
