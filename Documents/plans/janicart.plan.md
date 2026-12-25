@@ -170,4 +170,5 @@ PR B needs PR A's cart prefab, so its rig work comes after A lands.
 ## Implementation notes
 
 - `JanicartScenarios` covers the key, the ride through an airlock, braking and getting off, stopping at a person and being shoved off. Not covered yet: reversing in a corridor, dragging it out from an angle, getting off beside a wall, and a second client (driving and late joining).
-- The rider doesn't flop with the cart as a chair's sitter does, or their feet leave the plates (`HoldsOntoSeat`).
+- The rider doesn't flop with the cart as a chair's sitter does, or their feet leave the plates. Their hands go with the bars (`ISeat.TryGetHandles`).
+- A rider knocked toward the cart falls off its side or back, never onto it (owner, 2026-12-25).

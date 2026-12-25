@@ -22,7 +22,8 @@ Things a player rides and drives. The janicart ([cleaning.md](../../design/clean
 - `Systems/Vehicles/RiddenVehicle.cs` + `VehicleInteractions.cs` — who rides, the seat phases, Ride, Get off, Insert key, Take key
 - `Systems/Vehicles/VehicleIgnition.cs` — the key in its hidden slot, and the line that says there is none
 - `Systems/Vehicles/VehicleRoom.cs`, `VehicleParking.cs` — room for the rider and corners; the nudge on letting go
-- `Systems/Vehicles/VehicleSteering.cs` — bars and rear wheel, on each peer from the turn it sees
+- `Systems/Vehicles/VehicleSteering.cs` — bars and, the other way, the rear wheel, on each peer from the turn it sees
+- `Systems/Vehicles/VehicleFall.cs` — which way a knocked-off rider falls; `RagdollPush` asks it
 - `Content/Data/Vehicles/JanicartProfile.asset` — speeds, turn rate, radius, corners and key, tunable while playing
 - `HumanSeatPoses.asset`, pose `Janicart` — how the rider stands ([entities-procedural-poses](entities-procedural-poses.md))
 - `Tools/export_janicart.py` — builds `Janicart.fbx` and `JanicartKey.fbx` from the `.blend`
@@ -32,11 +33,14 @@ Things a player rides and drives. The janicart ([cleaning.md](../../design/clean
 
 - **Another ridden vehicle:** a prefab with `RiddenVehicle`, a `VehicleProfile` asset of its own, a rider's spot and a pose in the seat pose library. Leave the profile's key empty and the ignition off for one that needs none.
 
+- **Hands on something that moves:** `ISeat.TryGetHandles` gives its pivot and its turn from rest. `SeatLayer.FollowHandles` keeps the hands where the authored pose holds it, on any seat (a yoke, a joystick). It must turn before the body poses: `VehicleSteering` runs at order 3, `ProceduralGameBody` at 5.
+
 ## Pitfalls
 
 - **It couldn't pass any airlock:** an open one leaves only 0.81 m between its leaves, less than its tile. `VehicleProfile.Radius` must stay under 0.4 m, and the corners inside it. The janicart's model is wider and overlaps the door's edges by about 10 cm.
 - **The rider rode on in the air after a vent:** the controller climbed it and nothing brought it down. `VehicleStep.Slide` runs `BodyGround.Step` before each move.
-- **The rider's feet swung off the plates at speed:** the seated flop (`SeatFlop`) is for office chairs. `ProceduralBodyState.HoldsOntoSeat` turns it off for any `IVehicle`.
+- **The rider's feet swung off the plates at speed:** the seated flop (`SeatFlop`) is for office chairs. `SeatLayer` skips it for a seat with handles (`ProceduralBodyState.HasSeatHandles`).
+- **A knocked-off rider got up on top of it:** the push from behind threw the ragdoll onto its box. The seat lets go before the ragdoll is pushed, so `RagdollPush.NoteVehicle` notes where the vehicle lies first, and `VehicleFall.Off` turns the push to the side or back.
 - **A rider and the camera vanished:** a seat pose with a number that didn't parse loads as NaN with no error, and reaches the skeleton. Check a hand-written entry of `HumanSeatPoses.asset`: every rotation has length 1.
 - **It drives through a combat dummy:** a dummy's `HumanoidLivingController` is off, so it isn't solid to walkers either. Remove `CombatDummyBootstrap` and enable the controller to test against a person.
 
