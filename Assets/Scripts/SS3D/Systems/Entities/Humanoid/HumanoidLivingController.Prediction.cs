@@ -25,7 +25,6 @@ namespace SS3D.Systems.Entities.Humanoid
     public partial class HumanoidLivingController
     {
         private readonly BodyWindSeen _windSeen = new();
-        private BodyDraggable _draggable;
         private Ragdoll _ragdoll;
         private TickHandlers _ticks;
         private GridRider _rider;
@@ -313,7 +312,7 @@ namespace SS3D.Systems.Entities.Humanoid
         /// </summary>
         private void ServerOnlyMovers(float deltaTime)
         {
-            if ((_draggable != null || TryGetComponent(out _draggable)) && _draggable.TryServerPull(deltaTime, out Vector3 pull))
+            if (TryGetComponent(out BodyDraggable draggable) && draggable.TryServerPull(deltaTime, out Vector3 pull))
             {
                 MoveController(pull);
             }
