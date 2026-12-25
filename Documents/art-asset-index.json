@@ -4,7 +4,7 @@
   "sources": {
     "in_game": {
       "root": "Assets/Art",
-      "file_count": 6061
+      "file_count": 6067
     },
     "ss3d_art": {
       "repo": "https://github.com/RE-SS3D/SS3D-Art",
@@ -13,13 +13,13 @@
     }
   },
   "summary": {
-    "in_game_files": 6061,
+    "in_game_files": 6067,
     "ss3d_art_files": 2517,
     "unique_assets": 8184,
-    "imported": 396,
+    "imported": 402,
     "in_game_only": 5677,
-    "ss3d_art_only": 2111,
-    "available_for_import": 1896,
+    "ss3d_art_only": 2105,
+    "available_for_import": 1890,
     "artwork_only": 215
   },
   "categories": [
@@ -80563,11 +80563,11 @@
       "stem": "burp1",
       "extension": "wav",
       "category": "Sound/Entities/Humanoids/Human/Vocal/Burp",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoids/Human/Vocal/Burp/Burp1.wav",
       "ss3d_art_path": "Assets/Sound/Entities/Humanoids/Human/Vocal/Burp/Burp1.wav",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/Entities/Humanoids/Human/Vocal/Burp/Burp1.wav",
       "import_target_path": "Assets/Art/Sound/Entities/Humanoids/Human/Vocal/Burp/Burp1.wav",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
       "name": "Burp10.wav",
@@ -80607,22 +80607,22 @@
       "stem": "burp2",
       "extension": "wav",
       "category": "Sound/Entities/Humanoids/Human/Vocal/Burp",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoids/Human/Vocal/Burp/Burp2.wav",
       "ss3d_art_path": "Assets/Sound/Entities/Humanoids/Human/Vocal/Burp/Burp2.wav",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/Entities/Humanoids/Human/Vocal/Burp/Burp2.wav",
       "import_target_path": "Assets/Art/Sound/Entities/Humanoids/Human/Vocal/Burp/Burp2.wav",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
       "name": "Burp3.wav",
       "stem": "burp3",
       "extension": "wav",
       "category": "Sound/Entities/Humanoids/Human/Vocal/Burp",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoids/Human/Vocal/Burp/Burp3.wav",
       "ss3d_art_path": "Assets/Sound/Entities/Humanoids/Human/Vocal/Burp/Burp3.wav",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/Entities/Humanoids/Human/Vocal/Burp/Burp3.wav",
       "import_target_path": "Assets/Art/Sound/Entities/Humanoids/Human/Vocal/Burp/Burp3.wav",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
       "name": "Burp4.wav",
@@ -80893,33 +80893,33 @@
       "stem": "drink",
       "extension": "ogg",
       "category": "Sound/Entities/Humanoids/Human/Vocal/Eat&Drink",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoids/Human/Vocal/Eat&Drink/Drink.ogg",
       "ss3d_art_path": "Assets/Sound/Entities/Humanoids/Human/Vocal/Eat&Drink/Drink.ogg",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/Entities/Humanoids/Human/Vocal/Eat&Drink/Drink.ogg",
       "import_target_path": "Assets/Art/Sound/Entities/Humanoids/Human/Vocal/Eat&Drink/Drink.ogg",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
       "name": "Eat1.ogg",
       "stem": "eat1",
       "extension": "ogg",
       "category": "Sound/Entities/Humanoids/Human/Vocal/Eat&Drink",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoids/Human/Vocal/Eat&Drink/Eat1.ogg",
       "ss3d_art_path": "Assets/Sound/Entities/Humanoids/Human/Vocal/Eat&Drink/Eat1.ogg",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/Entities/Humanoids/Human/Vocal/Eat&Drink/Eat1.ogg",
       "import_target_path": "Assets/Art/Sound/Entities/Humanoids/Human/Vocal/Eat&Drink/Eat1.ogg",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
       "name": "Eat2.ogg",
       "stem": "eat2",
       "extension": "ogg",
       "category": "Sound/Entities/Humanoids/Human/Vocal/Eat&Drink",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoids/Human/Vocal/Eat&Drink/Eat2.ogg",
       "ss3d_art_path": "Assets/Sound/Entities/Humanoids/Human/Vocal/Eat&Drink/Eat2.ogg",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/Entities/Humanoids/Human/Vocal/Eat&Drink/Eat2.ogg",
       "import_target_path": "Assets/Art/Sound/Entities/Humanoids/Human/Vocal/Eat&Drink/Eat2.ogg",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
       "name": "Gulp1.mp3",

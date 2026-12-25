@@ -33,6 +33,11 @@
     --ss3d-feedback-info-bg: rgba(74, 122, 159, 0.15);
     --ss3d-feedback-info-border: rgba(74, 122, 159, 0.4);
 
+    /* Hunger alert steps, apart at a glance (hunger.md §5) */
+    --ss3d-alert-yellow: #e6cf2e;
+    --ss3d-alert-orange: #e87a24;
+    --ss3d-alert-green: #55b84a;
+
     /* Ramp colors used by interaction tiers */
     --ss3d-ramp-green-300: #88b36a;
     --ss3d-ramp-green-400: #6fa055;

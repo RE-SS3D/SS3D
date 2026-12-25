@@ -121,9 +121,15 @@ namespace SS3D.Systems.Health
         public float ServerIngestFrom(SubstanceContainer vessel, float volumeMl)
         {
             MatterSite stomach = StomachSite;
-            return vessel != null && !stomach.IsNone
+            float drunk = vessel != null && !stomach.IsNone
                 ? vessel.TransferToSite(stomach, volumeMl, StomachRoomMl, BodyKelvin, MatterAccount.Metabolism)
                 : 0f;
+            if (drunk > SubstanceConstants.VolumeEpsilonMl)
+            {
+                MouthAudio.PlayDrink(this);
+            }
+
+            return drunk;
         }
 
         /// <summary>

@@ -115,7 +115,7 @@ This is the backlog the milestones draw from: the gap between what SS3D does tod
 
 ## Later
 
-Held back, so agents don't start them without the owner: door remote, Captain's antique laser, mindshield implant; criminal records, forensics; cryo, surgery; radio jammer, implants, reinforcements, lone operative, the station's self-destruct nuke; AI and cyborgs (bolting doors, cameras); flashbangs, PDA messaging; climbing tables, sleeping, hunger, temperature; encryption-key swaps; stack splitting. Source: /tg/station features outside the minimum Nuke Ops round.
+Held back, so agents don't start them without the owner: door remote, Captain's antique laser, mindshield implant; criminal records, forensics; cryo, surgery; radio jammer, implants, reinforcements, lone operative, the station's self-destruct nuke; AI and cyborgs (bolting doors, cameras); flashbangs, PDA messaging; climbing tables, sleeping, temperature; encryption-key swaps; stack splitting. Source: /tg/station features outside the minimum Nuke Ops round.
 
 ## Where /tg/ differs
 

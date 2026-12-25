@@ -237,7 +237,7 @@ A gunfight, where shock does the work:
 - Being gibbed by a bomb or a meat spike
 - A per-limb and organ readout on self-examine (§7: sentences only)
 - Genetic/DNA damage and radiation mutations
-- Nutrition/hunger specifics — already an existing alert, untouched here
+- Nutrition and hunger — `hunger.md`
 - Sedatives that put a patient to sleep, and drug interactions beyond the painkiller and stimulant in §6
 - Medical machines that heal a patient over time, starting with the **cryo pod**: a chilled tank that heals whoever lies in it. A later medical machine, and not `cryogenics.md`'s cryostorage, which only pauses a character leaving the round
 

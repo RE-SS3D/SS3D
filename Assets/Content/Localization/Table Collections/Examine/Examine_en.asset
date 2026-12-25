@@ -6451,6 +6451,10 @@ MonoBehaviour:
     m_Localized: A floor panel with a light under it, wired to the room's lighting.
     m_Metadata:
       m_Items: []
+  - m_Id: 313887111811346432
+    m_Localized: Someone has taken a bite out of it.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []
