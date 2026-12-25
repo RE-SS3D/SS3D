@@ -22,6 +22,7 @@ namespace EditorTests
         [TestCase("Assistant", "PDA", "PDAStandard")]
         [TestCase("Bartender", "BartenderPDA", "PDABartender")]
         [TestCase("Captain", "CaptainPDA", "PDACaptain")]
+        [TestCase("Chemist", "ChemistPDA", "PDAChemistry")]
         [TestCase("Doctor", "MedicalPDA", "PDAMedical")]
         [TestCase("Engineer", "EngineeringPDA", "PDAEngineer")]
         [TestCase("Janitor", "JanitorPDA", "PDAJanitor")]
