@@ -4,6 +4,7 @@ using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
+using SS3D.Systems.Electricity;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Rounds;
 using UnityEngine;
@@ -42,6 +43,19 @@ namespace SS3D.Systems.Engineering
         bool ServerFlingAt(Vector3 target);
     }
 
+    /// <summary>An APC with wiring: its channel wires act on its switches, its power and ID wires on what it reads back.</summary>
+    public interface IWiredApc : IWiredMachine
+    {
+        /// <summary>The channel is switched to On or Auto.</summary>
+        bool IsSwitchedOn(ApcControlFlags channel);
+
+        /// <summary>A channel wire was cut (Off), mended (Auto) or pulsed (flipped).</summary>
+        void ServerSwitchChannel(ApcControlFlags channel, bool on);
+
+        /// <summary>The short or the ID lock changed.</summary>
+        void ServerOnWiringChanged();
+    }
+
     public enum WireVerb : byte
     {
         Cut = 0,
@@ -68,12 +82,12 @@ namespace SS3D.Systems.Engineering
     }
 
     /// <summary>
-    /// The wires behind a machine's maintenance panel and what they do, after /tg/'s airlock and vending wires
+    /// The wires behind a machine's maintenance panel and what they do, after /tg/'s airlock, vending and APC wires
     /// (code/datums/wires). Cutting, mending and pulsing run here on the server through a <see cref="WireBoard"/>, which
     /// holds the rules; the machine reads the results (<see cref="HasWirePower"/>, <see cref="Bolted"/>,
     /// <see cref="AutoCloseEnabled"/>, <see cref="IdScanEnabled"/>...). First pass: backup power, bolts, open, timer,
     /// safeties and shock act on an airlock; shock, ID check, the feed, the speaker and extra stock act on a vending
-    /// machine. AI control has its wire and lamp but no effect yet.
+    /// machine; the power, channel and ID wires act on an APC. AI control has its wire and lamp but no effect yet.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class MachineWiring : NetworkBehaviour, IWireBoardHost
@@ -148,7 +162,7 @@ namespace SS3D.Systems.Engineering
 
         public int WireCount => WireSets.For(_kind).Count;
 
-        /// <summary>An airlock runs on main or backup power; cut (or pulse) both and the door is dead.</summary>
+        /// <summary>An airlock runs on main or backup power; cut (or pulse) both and the door is dead. An APC is dead with either out.</summary>
         public bool HasWirePower => !(_mainPowerOff.Value && _backupPowerOff.Value);
 
         public bool OnBackupOnly => _mainPowerOff.Value && !_backupPowerOff.Value;
@@ -170,6 +184,9 @@ namespace SS3D.Systems.Engineering
 
         public bool SpeakerMuted => Board.SpeakerMuted;
 
+        /// <summary>Server: an APC's ID wire was pulsed, so its controls answer to anyone for a while.</summary>
+        public bool LockHeldOpen => Board.LockHeldOpen;
+
         /// <summary>A vending machine's contraband is on its menu.</summary>
         public bool ExtraStockShown => Board.ExtraStock;
 
@@ -181,6 +198,9 @@ namespace SS3D.Systems.Engineering
         bool IWireBoardHost.DoorOpen => Airlock != null && Airlock.IsOpen;
 
         public bool IsCut(int index) => Board.IsCut(index);
+
+        /// <summary>Server: the wire that does <paramref name="job"/> is cut.</summary>
+        public bool IsJobCut(WireJob job) => Board.IsJobCut(job);
 
         public override void OnStartServer()
         {
@@ -249,6 +269,16 @@ namespace SS3D.Systems.Engineering
 
         string IWireBoardHost.PulseShut() => Airlock != null ? Airlock.ServerPulseShut() : string.Empty;
 
+        bool IWireBoardHost.ChannelOn(WireJob channel) => Machine is IWiredApc apc && apc.IsSwitchedOn(ChannelOf(channel));
+
+        void IWireBoardHost.SetChannel(WireJob channel, bool on)
+        {
+            if (Machine is IWiredApc apc)
+            {
+                apc.ServerSwitchChannel(ChannelOf(channel), on);
+            }
+        }
+
         void IWireBoardHost.ThrowingChanged(bool throwing)
         {
             if (throwing && _flinging == null && isActiveAndEnabled)
@@ -287,7 +317,20 @@ namespace SS3D.Systems.Engineering
             {
                 Airlock.ServerOnWiringChanged();
             }
+
+            if (Machine is IWiredApc apc)
+            {
+                apc.ServerOnWiringChanged();
+            }
         }
+
+        private static ApcControlFlags ChannelOf(WireJob job) => job switch
+        {
+            WireJob.Equipment => ApcControlFlags.Equipment,
+            WireJob.Lighting => ApcControlFlags.Lighting,
+            WireJob.Environment => ApcControlFlags.Environment,
+            _ => ApcControlFlags.None,
+        };
 
         private IEnumerator RunAfter(float seconds, Action then)
         {

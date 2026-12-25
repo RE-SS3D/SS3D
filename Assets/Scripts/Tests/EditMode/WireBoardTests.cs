@@ -5,7 +5,7 @@ using SS3D.Systems.Engineering;
 
 namespace SS3D.Tests.EditMode
 {
-    // Guards: what cutting, mending and pulsing each wire does (hacking-interface.md wire panel, after /tg/'s airlock and vending wires): power and backup, bolts, shock and when a touch shocks, timer (a mend shuts the door), safeties, open, the AI blink, the vending feed, speaker, stock and ID wires, pulses wearing off, the lamps and the state line · Not cheaper because: already the cheapest tier (plain C#, no scene)
+    // Guards: what cutting, mending and pulsing each wire does (hacking-interface.md wire panel, after /tg/'s airlock, vending and APC wires): power and backup, bolts, shock and when a touch shocks, timer (a mend shuts the door), safeties, open, the AI blink, the vending feed, speaker, stock and ID wires, the APC short, channel and ID wires, pulses wearing off, the lamps and the state line · Not cheaper because: already the cheapest tier (plain C#, no scene)
     public class WireBoardTests
     {
         // Airlock wire order (WireSets.For(Airlock)).
@@ -25,6 +25,11 @@ namespace SS3D.Tests.EditMode
         private const int Speaker = 2;
         private const int Stock = 3;
         private const int IdScan = 4;
+
+        // APC wire order (WireSets.For(Apc)); Power and Backup are its two power wires.
+        private const int Equipment = 2;
+        private const int Lighting = 3;
+        private const int ApcId = 5;
 
         private FakeHost _host;
         private WireBoard _board;
@@ -333,6 +338,71 @@ namespace SS3D.Tests.EditMode
             Assert.That(_board.StateLine(), Is.EqualTo("extra stock showing · sparking"));
         }
 
+        [Test]
+        public void EitherApcPowerWire_ShortsIt_UntilBothAreWhole()
+        {
+            Build(WireKind.Apc);
+            WireBoardResult cut = _board.Act(WireVerb.Cut, Backup, "pink");
+            Assert.That(cut.Message, Is.EqualTo("You snip the pink wire. The lights go out."));
+            Assert.That(cut.Shocks, Is.True);
+            Assert.That(_board.HasWirePower, Is.False);
+            Assert.That(_board.StateLine(), Is.EqualTo("shorted"));
+            Assert.That(_board.Lamps()[0], Is.EqualTo(WireLampTone.Danger));
+
+            Assert.That(_board.Act(WireVerb.Cut, Power, "red").Message, Is.EqualTo("You snip the red wire."), "the lights are out already");
+            _board.Act(WireVerb.Mend, Backup, "pink");
+            Assert.That(_board.HasWirePower, Is.False);
+            Assert.That(_board.Act(WireVerb.Mend, Power, "red").Message, Does.EndWith("The lights come back."));
+            Assert.That(_board.HasWirePower, Is.True);
+        }
+
+        [Test]
+        public void PulsingAnApcPowerWire_ShortsItForTwoMinutes()
+        {
+            Build(WireKind.Apc);
+            WireBoardResult pulse = _board.Act(WireVerb.Pulse, Power, "red");
+            Assert.That(pulse.Shocks, Is.False);
+            _host.Elapse(119f);
+            Assert.That(_board.HasWirePower, Is.False);
+            _host.Elapse(2f);
+            Assert.That(_board.HasWirePower, Is.True);
+        }
+
+        [Test]
+        public void ApcChannelWires_SwitchTheirOwnChannel()
+        {
+            Build(WireKind.Apc);
+            Assert.That(_board.Act(WireVerb.Cut, Lighting, "cyan").Message, Does.EndWith("The lights go out."));
+            Assert.That(_host.Off, Is.EquivalentTo(new[] { WireJob.Lighting }));
+            Assert.That(_board.IsJobCut(WireJob.Lighting), Is.True);
+            Assert.That(_board.IsJobCut(WireJob.Equipment), Is.False);
+            _board.Act(WireVerb.Mend, Lighting, "cyan");
+            Assert.That(_host.Off, Is.Empty);
+
+            _board.Act(WireVerb.Pulse, Equipment, "yellow");
+            Assert.That(_host.Off, Is.EquivalentTo(new[] { WireJob.Equipment }));
+            _board.Act(WireVerb.Pulse, Equipment, "yellow");
+            Assert.That(_host.Off, Is.Empty);
+        }
+
+        [Test]
+        public void TheApcIdWire_PulsedUnlocksForHalfAMinute_CutKillsTheReader()
+        {
+            Build(WireKind.Apc);
+            _board.Act(WireVerb.Pulse, ApcId, "blue");
+            Assert.That(_board.LockHeldOpen, Is.True);
+            Assert.That(_board.Lamps()[4], Is.EqualTo(WireLampTone.Warn));
+            _host.Elapse(31f);
+            Assert.That(_board.LockHeldOpen, Is.False);
+
+            _board.Act(WireVerb.Pulse, ApcId, "blue");
+            _board.Act(WireVerb.Cut, ApcId, "blue");
+            Assert.That(_board.LockHeldOpen, Is.False);
+            Assert.That(_board.IdScanEnabled, Is.False);
+            _board.Act(WireVerb.Mend, ApcId, "blue");
+            Assert.That(_board.IdScanEnabled, Is.True);
+        }
+
         private void Build(WireKind kind)
         {
             _host = new FakeHost();
@@ -367,6 +437,23 @@ namespace SS3D.Tests.EditMode
             public List<bool> Throwing { get; } = new();
 
             public int PendingTimers => _timers.Count;
+
+            /// <summary>The APC channels switched off.</summary>
+            public HashSet<WireJob> Off { get; } = new();
+
+            public bool ChannelOn(WireJob channel) => !Off.Contains(channel);
+
+            public void SetChannel(WireJob channel, bool on)
+            {
+                if (on)
+                {
+                    Off.Remove(channel);
+                }
+                else
+                {
+                    Off.Add(channel);
+                }
+            }
 
             public void After(float seconds, Action then) => _timers.Add((_now + seconds, then));
 

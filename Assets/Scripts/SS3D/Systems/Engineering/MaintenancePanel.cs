@@ -15,6 +15,12 @@ using AudioType = SS3D.Systems.Audio.AudioType;
 
 namespace SS3D.Systems.Engineering
 {
+    /// <summary>A machine whose maintenance hatch can't always be unscrewed (an APC with its cover open).</summary>
+    public interface IMaintenancePanelBlocker
+    {
+        bool BlocksPanel { get; }
+    }
+
     /// <summary>
     /// The screwed-on hatch over a machine's wiring. A screwdriver takes it off and puts it back (/tg/ <c>panel_open</c>);
     /// while it's off the wires behind it can be worked (<see cref="MachineWiring"/>). The hatch is shown by hiding its
@@ -47,6 +53,9 @@ namespace SS3D.Systems.Engineering
         private IInteraction[] _interactions;
 
         public bool IsOpen => _open.Value;
+
+        /// <summary>The machine keeps its hatch from being opened now.</summary>
+        public bool IsBlocked => TryGetComponent(out IMaintenancePanelBlocker blocker) && blocker.BlocksPanel;
 
         private void Awake() => _open.OnChange += OnOpenChanged;
 
@@ -145,7 +154,8 @@ namespace SS3D.Systems.Engineering
                 _panel = panel;
             }
 
-            public int Priority => 45;
+            // Above "Open interface" (60): a click with a screwdriver means the screws, as in /tg/.
+            public int Priority => 62;
 
             public string GetName(InteractionEvent interactionEvent) => _panel.IsOpen ? "Screw the panel shut" : "Open the maintenance panel";
 
@@ -153,7 +163,7 @@ namespace SS3D.Systems.Engineering
 
             public bool CanInteract(InteractionEvent interactionEvent)
             {
-                return _panel != null && IsHolding(interactionEvent, Items.ScrewdriverBlue) && InteractionExtensions.RangeCheck(interactionEvent);
+                return _panel != null && (_panel.IsOpen || !_panel.IsBlocked) && IsHolding(interactionEvent, Items.ScrewdriverBlue) && InteractionExtensions.RangeCheck(interactionEvent);
             }
 
             public bool Start(InteractionEvent interactionEvent, InteractionReference reference)

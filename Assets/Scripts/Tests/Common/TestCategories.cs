@@ -72,5 +72,8 @@ namespace SS3D.Tests
 
         /// <summary>Disposal units and their pipes: putting in, flushing, riding and coming out.</summary>
         public const string Disposal = "Disposal";
+
+        /// <summary>The APC: its cell, its wires, and what its room does without it.</summary>
+        public const string Power = "Power";
     }
 }

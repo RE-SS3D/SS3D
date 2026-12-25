@@ -32,7 +32,7 @@ namespace SS3D.UI.MachineInterface
         /// <c>HAS_SILICON_ACCESS</c>; observer.md §3). Read per viewer, so a screen built for an admin ghost shows the
         /// lock open while everyone else's shows it shut.
         /// </summary>
-        protected bool AccessGranted => _accessGranted.Value || ViewerBypassesLocks(ActingViewer);
+        protected bool AccessGranted => (_accessGranted.Value && ReaderWorks) || LockHeldOpen || ViewerBypassesLocks(ActingViewer);
 
         protected bool AccessScanning => _accessScanning.Value;
 
@@ -40,6 +40,12 @@ namespace SS3D.UI.MachineInterface
 
         protected virtual AccessMask RequiredAccess =>
             AccessMask.FromLevels(AccessLevel.Engineering);
+
+        /// <summary>The reader takes a card; without it nobody can unlock the controls (an APC's cut ID wire).</summary>
+        protected virtual bool ReaderWorks => true;
+
+        /// <summary>The controls are unlocked for everyone, card or not (an APC's pulsed ID wire).</summary>
+        protected virtual bool LockHeldOpen => false;
 
         protected abstract byte ReadIdControlId { get; }
 
@@ -68,6 +74,12 @@ namespace SS3D.UI.MachineInterface
             return true;
         }
 
+        /// <summary>Server: locks the controls again, as reading a card on an unlocked machine does.</summary>
+        protected void ServerLockControls()
+        {
+            _accessGranted.Value = false;
+        }
+
         private void HandleReadIdAction(NetworkConnection conn)
         {
             if (_accessScanning.Value)
@@ -88,6 +100,14 @@ namespace SS3D.UI.MachineInterface
             {
                 _accessGranted.Value = false;
                 _accessDenied.Value = false;
+                RefreshAllViewers();
+                return;
+            }
+
+            if (!ReaderWorks)
+            {
+                _accessDenied.Value = true;
+                ConsoleAudio.ServerPlay(ConsoleAudio.DeniedBeep, transform.position);
                 RefreshAllViewers();
                 return;
             }

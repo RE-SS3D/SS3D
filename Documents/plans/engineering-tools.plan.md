@@ -13,7 +13,7 @@ todos:
     status: pending
   - id: apc
     content: "PR 4: APC maintenance panel, wires, breaker reset, and the rule that the cover and the wire panel are never open together (the cover and cell swap are in power-cells.plan.md)"
-    status: pending
+    status: completed
   - id: wrench
     content: "PR 5: wrench to anchor and unanchor machines and lockers; connect canisters to ports"
     status: completed
@@ -36,11 +36,11 @@ The order comes from a survey of /tg/ (below). The tool work that matters most t
 
 | Tool | SS3D today |
 |---|---|
-| Screwdriver | Opens and closes airlock and vendor maintenance panels (`MaintenancePanel`) and machine panels, the nuke and the Syndicate bomb |
+| Screwdriver | Opens and closes airlock, vendor and APC maintenance panels (`MaintenancePanel`) and machine panels, the nuke and the Syndicate bomb |
 | Wrench | Bolts machines and lockers to the floor and frees them (`FloorBolts`); connects canisters to ports (`CanisterPortFastener`); takes chairs and tables apart; the Syndicate bomb's bolts |
 | Crowbar | Pries an unpowered airlock (instant, /tg/'s forced sound); construction steps; crates; wall panels |
-| Wirecutters | Cuts and mends airlock and vendor wires (wire panel); the nuke; the Syndicate bomb |
-| Multitool | Pulses airlock and vendor wires |
+| Wirecutters | Cuts and mends airlock, vendor and APC wires (wire panel); the nuke; the Syndicate bomb |
+| Multitool | Pulses airlock, vendor and APC wires |
 | Welder | Construction (seal, cut, repair walls, windows and plating); welds airlocks shut. Works only while lit, burns fuel and refills at a welding fuel tank (`WeldingTool`) |
 
 Cable exists as map-authored tile objects on `TileLayer.Wire` (`ElectricCableConnectivity`), but no player can lay or cut it. The `Cables` and `ElectricalCable` items exist but nothing uses them.
@@ -73,7 +73,7 @@ PRs 2–4 are covered by the design. PR 1 went past it in two places, both the o
 - **Multitool reading:** the multitool on a cable or grid machine reports what's on that run: supply, demand and stored charge. It's a short examine-style line, not a screen (`electricity.md` §8).
 - Floor tiles have to come up to reach cable. `construction.md` §4 already pries floor tiles with a crowbar.
 
-**APC (PR 4).** `electricity.md` §4.
+**APC (PR 4): built.** `electricity.md` §4. Built with one wire per channel as well, as /tg/ has, and without the AI wire. No breaker trips yet, so there is nothing to reset: the main breaker is a switch on the panel.
 - The screwdriver opens the APC's panel with the same `MaintenancePanel`.
 - Behind it is an APC wire set in the existing wire panel: main power, backup power, AI control and ID scan. This is /tg/'s APC wire set, without the duds.
 - A tripped breaker is reset by hand from the panel.
