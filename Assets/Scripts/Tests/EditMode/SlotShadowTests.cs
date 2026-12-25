@@ -33,5 +33,14 @@ namespace EditorTests
 
             Assert.That(fitted, Is.EqualTo(new Rect(0f, 12.5f, 50f, 25f)));
         }
+
+        // Icons with a transparent margin had their shadow stretched over the whole icon (owner, 2026-12-25).
+        [Test]
+        public void ItemShadowKeepsATrimmedSpritesMargins()
+        {
+            Rect part = SlotItemShadow.Trimmed(new Rect(10f, 20f, 50f, 50f), new Vector2(100f, 100f), new Rect(20f, 10f, 40f, 60f));
+
+            Assert.That(part, Is.EqualTo(new Rect(20f, 35f, 20f, 30f)));
+        }
     }
 }

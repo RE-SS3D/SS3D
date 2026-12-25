@@ -5,9 +5,10 @@ namespace SS3D.Systems.Interactions.UI
     /// <summary>
     /// The radial menu's wheel, from the UI bible's <c>#radial</c> specimen: a black ring with the verbs spread evenly round it,
     /// icon over name, and a white wedge turned to the verb the pointer points at. Which verb that is comes from the angle the
-    /// pointer sits at from the wheel's centre and nothing else (owner request 2026-12-05), so the pointer can be anywhere on
-    /// screen, as far from the ring as it likes; only the hub, the ring's hole, points at none. Pure, so the layout and the
-    /// picking are testable without a panel; the view only draws.
+    /// pointer sits at from the wheel's centre and nothing else (owner request 2026-12-05), so the pointer can be as far from the
+    /// ring as it likes. The hub, the ring's hole, points at none, and so does a direction more than <see cref="PickReach"/> away
+    /// from every verb (owner, 2026-12-25: a lone verb at the top was lit with the pointer below the wheel). Pure, so the layout
+    /// and the picking are testable without a panel; the view only draws.
     /// </summary>
     public static class RadialWheelRules
     {
@@ -24,9 +25,22 @@ namespace SS3D.Systems.Interactions.UI
         public const float MaxSpread = 60f;
 
         /// <summary>
-        /// A right press shorter than this is a click, which leaves the menu open; one held this long is the head look
-        /// (<c>HeadLookRules.HoldSeconds</c>, which this must stay equal to), which wants the menu gone when the button lets go,
-        /// as the hold-to-peek menu was.
+        /// How far off a verb, degrees either way, the pointer still picks it. Three verbs or more cover the whole circle with it;
+        /// one or two leave the directions nothing is drawn in empty.
+        /// </summary>
+        public const float PickReach = 60f;
+
+        /// <summary>
+        /// How far the pointer has to have moved since the menu opened for a release to pick, px: as far as from the centre to the
+        /// ring. A wheel pushed in from a screen edge opens with the pointer on its ring already, and holding the button also turns
+        /// the head, so a small look there would run whatever verb it ended on.
+        /// </summary>
+        public const float ReleaseTravel = HubRadius;
+
+        /// <summary>
+        /// A right press shorter than this is a click, which leaves the menu open; one held this long is a hold
+        /// (<c>HeadLookRules.HoldSeconds</c>, which this must stay equal to), which ends the menu when the button lets go: with
+        /// the verb under the pointer, or with nothing.
         /// </summary>
         public const float ClickSeconds = 0.2f;
 
@@ -48,8 +62,8 @@ namespace SS3D.Systems.Interactions.UI
 
         /// <summary>
         /// The verb the point <paramref name="offset"/> from the wheel's centre (panel space: x right, y down) points at: the
-        /// nearest of the <paramref name="count"/> by angle, each owning an equal slice of the whole circle. How far out the
-        /// point is does not matter, past the hub; the hub (and a wheel with no verbs) points at none.
+        /// nearest of the <paramref name="count"/> by angle, if it is within <see cref="PickReach"/>. How far out the point is does
+        /// not matter, past the hub; the hub (and a wheel with no verbs) points at none.
         /// </summary>
         /// <returns>The verb's index, or -1 for none.</returns>
         public static int VerbAt(Vector2 offset, int count)
@@ -65,22 +79,27 @@ namespace SS3D.Systems.Interactions.UI
             // Clockwise from straight up, as the verbs are laid out.
             float angle = (Mathf.Atan2(offset.x, -offset.y) * Mathf.Rad2Deg + 360f) % 360f;
             float slice = 360f / count;
-            return Mathf.FloorToInt((angle / slice) + 0.5f) % count;
+            int nearest = Mathf.FloorToInt((angle / slice) + 0.5f);
+
+            // The slack is for three verbs: their slices end exactly at the reach, and rounding must not open a gap there.
+            return Mathf.Abs(angle - (nearest * slice)) <= PickReach + 0.01f ? nearest % count : -1;
         }
 
         /// <summary>
-        /// The angle to turn the wedge to so it reaches <paramref name="target"/> the short way round from where it is:
-        /// <paramref name="current"/> plus the smallest turn, so a turn through straight up doesn't spin the long way.
+        /// The verb a held right button picks by letting go at <paramref name="offset"/> from the wheel's centre, having opened the
+        /// wheel at <paramref name="openedAt"/>: the one pointed at, but only on the ring itself. Further out the pointer is
+        /// looking somewhere, not at the menu.
         /// </summary>
-        public static float TurnTo(float current, float target)
+        /// <returns>The verb's index, or -1 for none.</returns>
+        public static int VerbReleasedOn(Vector2 offset, Vector2 openedAt, int count)
         {
-            float delta = (((target - current) % 360f) + 540f) % 360f - 180f;
-            return current + delta;
+            bool onRing = offset.magnitude <= Size * 0.5f;
+            return onRing && Vector2.Distance(offset, openedAt) >= ReleaseTravel ? VerbAt(offset, count) : -1;
         }
 
         /// <summary>
         /// Whether the menu stays open when the right button lets go, <paramref name="heldSeconds"/> after it opened it. A click
-        /// (a quick press and release) leaves the menu to be picked from; a longer hold was the look, and ends with it.
+        /// (a quick press and release) leaves the menu to be picked from; a longer hold picks what it lets go on, and ends with it.
         /// </summary>
         public static bool StaysOpenOnRelease(float heldSeconds) => heldSeconds < ClickSeconds;
     }

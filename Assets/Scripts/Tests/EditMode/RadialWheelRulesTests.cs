@@ -103,6 +103,45 @@ namespace EditorTests
             Assert.AreEqual(expected, RadialWheelRules.VerbAt(OnBand(degrees), 3));
         }
 
+        // Owner report, 2026-12-25: a wheel with one verb had it lit with the pointer below the wheel.
+        [TestCase(1, 0f, 0)]
+        [TestCase(1, 55f, 0)]
+        [TestCase(1, 305f, 0)]
+        [TestCase(1, 65f, -1)]
+        [TestCase(1, 180f, -1)]
+        [TestCase(1, 295f, -1)]
+        [TestCase(2, 55f, 0)]
+        [TestCase(2, 90f, -1)]
+        [TestCase(2, 125f, 1)]
+        [TestCase(2, 270f, -1)]
+        public void ADirectionNowhereNearAVerbPicksNone(int count, float degrees, int expected)
+        {
+            Assert.AreEqual(expected, RadialWheelRules.VerbAt(OnBand(degrees), count));
+        }
+
+        [Test]
+        public void ThreeVerbsOrMoreLeaveNoDirectionEmpty()
+        {
+            for (int count = 3; count <= 12; count++)
+            {
+                for (float degrees = 0f; degrees < 360f; degrees += 1f)
+                {
+                    Assert.That(RadialWheelRules.VerbAt(OnBand(degrees), count), Is.InRange(0, count - 1), $"{degrees} degrees of {count}");
+                }
+            }
+        }
+
+        [Test]
+        public void LettingGoPicksOnlyOnTheRingAndOnlyAfterThePointerMoved()
+        {
+            Vector2 up = OnBand(0f);
+            Assert.AreEqual(0, RadialWheelRules.VerbReleasedOn(up, Vector2.zero, 3));
+            Assert.AreEqual(-1, RadialWheelRules.VerbReleasedOn(Vector2.zero, up, 3), "The hub");
+            Assert.AreEqual(-1, RadialWheelRules.VerbReleasedOn(up * 4f, Vector2.zero, 3), "Far off the ring it was a look");
+            Assert.AreEqual(-1, RadialWheelRules.VerbReleasedOn(up, up, 3), "A wheel pushed in at an edge opens under a still pointer");
+            Assert.AreEqual(-1, RadialWheelRules.VerbReleasedOn(up, up + new Vector2(30f, 0f), 3), "and a small look there picks nothing");
+        }
+
         [Test]
         public void ThePointedVerbIsTheOneAtThePetalsOwnSpot()
         {
@@ -121,16 +160,6 @@ namespace EditorTests
         public void AWheelWithNoVerbsHasNothingToPick()
         {
             Assert.AreEqual(-1, RadialWheelRules.VerbAt(OnBand(0f), 0));
-        }
-
-        [TestCase(350f, 10f, 370f)]
-        [TestCase(10f, 350f, -10f)]
-        [TestCase(0f, 90f, 90f)]
-        [TestCase(90f, 90f, 90f)]
-        [TestCase(720f, 30f, 750f)]
-        public void TheWedgeTurnsTheShortWayRoundAndKeepsCounting(float current, float target, float expected)
-        {
-            Assert.AreEqual(expected, RadialWheelRules.TurnTo(current, target), 0.001f);
         }
 
         [Test]

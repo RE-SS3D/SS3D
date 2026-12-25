@@ -93,6 +93,7 @@ namespace SS3D.UI.StoragePanel
             EnableInClassList("storage-slot--empty", item == null);
             // Lit by the item, not its sprite: a stored item without one still fills its cell.
             EnableInClassList("inventory-slot--filled", item != null);
+            FollowItem(item);
         }
 
         /// <summary>
@@ -111,12 +112,6 @@ namespace SS3D.UI.StoragePanel
             bool showStack = count > 1;
             _stackLabel.text = showStack ? $"×{count}" : string.Empty;
             _stackLabel.style.display = showStack ? DisplayStyle.Flex : DisplayStyle.None;
-        }
-
-        public void SetDropState(SlotDropState state)
-        {
-            EnableInClassList("inventory-slot--valid-drop", state == SlotDropState.Valid);
-            EnableInClassList("inventory-slot--invalid-drop", state == SlotDropState.Invalid);
         }
 
         private void OnPointerDown(PointerDownEvent evt)

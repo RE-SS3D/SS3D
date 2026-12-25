@@ -115,6 +115,9 @@ namespace SS3D.Editor
             VisualTreeAsset generatorTemplate = LoadRequired<VisualTreeAsset>(MachineUiAssetPaths.GeneratorTemplate, missing);
             StyleSheet generatorStyle = LoadRequired<StyleSheet>(MachineUiAssetPaths.GeneratorTemplateStyle, missing);
             StyleSheet[] generatorComponents = LoadStyleSheets(MachineUiAssetPaths.GeneratorComponentStyles, missing);
+            VisualTreeAsset gasAnalyzerTemplate = LoadRequired<VisualTreeAsset>(MachineUiAssetPaths.GasAnalyzerTemplate, missing);
+            StyleSheet gasAnalyzerStyle = LoadRequired<StyleSheet>(MachineUiAssetPaths.GasAnalyzerTemplateStyle, missing);
+            StyleSheet[] gasAnalyzerComponents = LoadStyleSheets(MachineUiAssetPaths.GasAnalyzerComponentStyles, missing);
             VisualTreeAsset taggerTemplate = LoadRequired<VisualTreeAsset>(MachineUiAssetPaths.DestinationTaggerTemplate, missing);
             StyleSheet taggerStyle = LoadRequired<StyleSheet>(MachineUiAssetPaths.DestinationTaggerTemplateStyle, missing);
 
@@ -235,7 +238,10 @@ namespace SS3D.Editor
                 gravityComponents,
                 generatorTemplate,
                 generatorStyle,
-                generatorComponents);
+                generatorComponents,
+                gasAnalyzerTemplate,
+                gasAnalyzerStyle,
+                gasAnalyzerComponents);
 
             EditorUtility.SetDirty(catalog);
             AssetDatabase.SaveAssets();

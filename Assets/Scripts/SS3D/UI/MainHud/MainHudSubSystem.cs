@@ -109,7 +109,7 @@ namespace SS3D.UI.MainHud
         private StoragePanelHost _boundPanelHost;
 
         /// <summary>Every HUD well with the item it shows, for open buttons and right-click menus.</summary>
-        private readonly List<(InventorySlot Slot, Func<Item> Resolve)> _slotItems = new();
+        private readonly HudSlotItems _slotItems = new();
 
         private static readonly HandsGearStrip.GearSlot[] GearSlots =
             (HandsGearStrip.GearSlot[])Enum.GetValues(typeof(HandsGearStrip.GearSlot));
@@ -395,20 +395,13 @@ namespace SS3D.UI.MainHud
             {
                 slot.OpenButtonIcon = _icons.OpenStorage;
                 slot.OpenRequested += () => ToggleItemStorageNear(item(), slot);
+                slot.OpenKeyHeld = () => OpenClickInput.IsModifierHeld(_menuInput);
                 slot.ContextRequested += _ => ShowItemInteractions(item(), slot.worldBound);
-                _slotItems.Add((slot, item));
+                _slotItems.Add(slot, item);
             }
         }
 
-        /// <summary>Open buttons show on wells holding storage, lit while that storage's panel is open.</summary>
-        private void RefreshOpenButtons()
-        {
-            SubSystems.TryGet(out StoragePanelHost panelHost);
-            foreach ((InventorySlot slot, Func<Item> resolve) in _slotItems)
-            {
-                (slot.ShowOpenButton, slot.OpenButtonActive) = OpenButton.For(_inventory != null ? resolve() : null, panelHost);
-            }
-        }
+        private void RefreshOpenButtons() => _slotItems.Refresh(_inventory != null);
 
         /// <summary>Right-click on a well: the item's menu, as a row over the well, with the selected hand as source.</summary>
         private void ShowItemInteractions(Item item, Rect well)

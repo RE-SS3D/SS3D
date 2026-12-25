@@ -610,17 +610,20 @@ namespace SS3D.Systems.Roles
                 return false;
             }
 
+            // The pockets empty onto the floor as the old jumpsuit goes: what they held goes back under the new one.
+            List<(AttachedContainer Slot, Item Item)> hanging = DependentSlots.Hanging(inventory);
             Dictionary<ContainerType, AttachedContainer> outfit = new();
             foreach (KeyValuePair<ContainerType, AttachedContainer> slot in WornContainers(inventory))
             {
                 if (slot.Key is not (ContainerType.Identification or ContainerType.Pda))
                 {
-                    slot.Value.Purge();
                     outfit.Add(slot.Key, slot.Value);
                 }
             }
 
+            ItemLifecycle.ServerDeleteAll(outfit.Values.SelectMany(slot => slot.Items));
             SpawnLoadoutEquipment(outfit, role.Loadout);
+            DependentSlots.ServerPutBack(hanging);
             inventory.TriggerInventorySetup();
             return true;
         }

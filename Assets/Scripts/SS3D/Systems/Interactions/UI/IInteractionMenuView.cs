@@ -1,5 +1,6 @@
 using System;
 using SS3D.Interactions.Interfaces;
+using UnityEngine;
 
 namespace SS3D.Systems.Interactions.UI
 {
@@ -14,9 +15,17 @@ namespace SS3D.Systems.Interactions.UI
 
         event Action<IInteraction> InteractionSelected;
 
-        /// <summary>The menu is up: set as it is shown, cleared as its hide starts (before the animation ends).</summary>
+        /// <summary>The menu is up: set as it is shown, cleared as it is hidden.</summary>
         bool IsShown { get; }
 
-        void Hide(Action onComplete = null);
+        /// <summary>
+        /// The held button that opened the menu let go with the pointer at <paramref name="screenPosition"/>: picks what is under
+        /// it, as a click there would. A category opens and the menu stays up.
+        /// </summary>
+        /// <returns>False when the pointer is on nothing, which picks nothing and leaves the menu to be closed.</returns>
+        bool TryPickOnRelease(Vector2 screenPosition);
+
+        /// <summary>Takes the menu down at once.</summary>
+        void Hide();
     }
 }
