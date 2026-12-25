@@ -32,8 +32,9 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                 FixedStackWeight = fixedStackWeight;
             }
 
-            /// <summary>Asset path of the prefab, e.g. <c>Assets/Content/WorldObjects/Items/Clothing/Backpack.prefab</c>.</summary>
-            public string PrefabPath => ItemsRoot + Path + ".prefab";
+            /// <summary>Asset path of the prefab, e.g. <c>Assets/Content/WorldObjects/Items/Clothing/Backpack.prefab</c>.
+            /// A path that starts with <c>Assets/</c> is an item kept outside <see cref="ItemsRoot"/>.</summary>
+            public string PrefabPath => (Path.StartsWith("Assets/") ? Path : ItemsRoot + Path) + ".prefab";
         }
 
         /// <summary>Grid, ceiling and readout for a container that is not owned by <see cref="StorageContainerPrefabSetup"/>
@@ -79,8 +80,8 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             new("Consumable/Food/General/Fruit/Banana", SizeClass.Small, 0.2f),
             new("Consumable/Food/General/Fruit/BananaPeel", SizeClass.Tiny, 0.1f),
             // /tg/ deadmouse: a tiny item (npcs.md §8).
-            new("Consumable/Food/General/Vermin/DeadRatGrey", SizeClass.Tiny, 0.2f),
-            new("Consumable/Food/General/Vermin/DeadRatBrown", SizeClass.Tiny, 0.2f),
+            new("Assets/Content/WorldObjects/Entities/Creatures/Animals/Mammals/Rat/DeadRatGrey", SizeClass.Tiny, 0.2f),
+            new("Assets/Content/WorldObjects/Entities/Creatures/Animals/Mammals/Rat/DeadRatBrown", SizeClass.Tiny, 0.2f),
             // /tg/: both are normal (code/game/objects/items/mop.dm, reagent_containers/cups/_cup.dm).
             new("Functional/Tools/Custodial/Mop", SizeClass.Normal, 1.0f),
             new("Functional/Tools/Custodial/TrashBag", SizeClass.Normal, 0.5f),
