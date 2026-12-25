@@ -7165,6 +7165,15 @@ MonoBehaviour:
     m_Localized: Beer. In space.
     m_Metadata:
       m_Items: []
+  - m_Id: 314322874260697088
+    m_Localized: Booze-O-Mat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314322874294251520
+    m_Localized: A technological marvel, supposedly able to mix just the mixture
+      you'd like to drink the moment you ask for one.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

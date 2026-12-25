@@ -610,12 +610,8 @@ namespace SS3D.UI.MachineInterface
             string assetId = productStock.Product.PrefabAsset.Id;
             if (!TryPutInTakersHand(itemSystem, taker, assetId))
             {
-                // Hands full or out of reach: it drops into the slot.
-                Quaternion quaternion = Quaternion.Euler(
-                    Random.Range(0, 360),
-                    Random.Range(0, 360),
-                    Random.Range(0, 360));
-                itemSystem.SpawnItem(assetId, _dispensingTransform.position, quaternion);
+                // Hands full or out of reach: it is left at the slot, at rest, so an open cup or bottle keeps its drink.
+                itemSystem.SpawnItemAtRest(assetId, _dispensingTransform.position, _dispensingTransform.eulerAngles.y);
             }
 
             _trayItems.RemoveAt(trayIndex);

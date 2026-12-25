@@ -6967,6 +6967,14 @@ MonoBehaviour:
     m_Key: items.consumable.food.drinks.alcohol.space_beer.desc
     m_Metadata:
       m_Items: []
+  - m_Id: 314322874260697088
+    m_Key: furniture.machines.vendors.vendor_booze_o_mat.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314322874294251520
+    m_Key: furniture.machines.vendors.vendor_booze_o_mat.desc
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

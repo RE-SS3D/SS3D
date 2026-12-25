@@ -6,7 +6,7 @@ Use this index when implementing a feature that needs art. Most game-ready asset
 live in [RE-SS3D/SS3D-Art](https://github.com/RE-SS3D/SS3D-Art) but are not yet
 imported into Unity.
 
-**Generated:** 2026-12-25T22:18:56.252472+00:00
+**Generated:** 2026-12-25T22:39:51.587227+00:00
 
 ## When to use
 

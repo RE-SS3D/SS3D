@@ -1,6 +1,6 @@
 {
     "Version": 1,
-    "ExportedAt": "2026-12-25T22:18:00.1037688Z",
+    "ExportedAt": "2026-12-25T22:38:18.0135732Z",
     "Entries": [
         {
             "AssetPath": "Assets/Content/Data/Examine/String/Entities/Fauna/Cleanbot.asset",
@@ -568,6 +568,13 @@
             "DescriptionKey": "furniture.disposal_pipe_dispenser.desc",
             "EnName": "Disposal Pipe Dispenser",
             "EnDescription": "Dispenses pipes that will ultimately be used to move trash around."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Machines/Vendors/VendorBoozeOMat.asset",
+            "NameKey": "furniture.machines.vendors.vendor_booze_o_mat.name",
+            "DescriptionKey": "furniture.machines.vendors.vendor_booze_o_mat.desc",
+            "EnName": "Booze-O-Mat",
+            "EnDescription": "A technological marvel, supposedly able to mix just the mixture you'd like to drink the moment you ask for one."
         },
         {
             "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Machines/Vendors/VendorHotDrinks.asset",

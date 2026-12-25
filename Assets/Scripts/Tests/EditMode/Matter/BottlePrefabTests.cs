@@ -2,8 +2,11 @@ using System.Linq;
 using NUnit.Framework;
 using SS3D.Systems.Cleaning;
 using SS3D.Systems.Entities.Humanoid.Body;
+using SS3D.Systems.IdAccess;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Substances;
+using SS3D.Systems.Tile;
+using SS3D.UI.MachineInterface;
 using UnityEditor;
 using UnityEngine;
 
@@ -16,6 +19,7 @@ namespace SS3D.Tests.EditMode.Matter
     public sealed class BottlePrefabTests
     {
         private const string Folder = "Assets/Content/WorldObjects/Items/Consumable/Food/Drinks/Alcohol/";
+        private const string VendorPath = "Assets/Content/WorldObjects/Furniture/Machines/Vendors/VendorBoozeOMat.prefab";
         private const string RegistryPath = "Assets/Content/Systems/Substances/CoreReagentRegistry.asset";
 
         [TestCase("ChateauDeBatonPremiumCognac", "cognac", 750f)]
@@ -45,6 +49,31 @@ namespace SS3D.Tests.EditMode.Matter
             registry.Initialize();
             Assert.That(registry.TryGet(registry.IndexOf(reagentId), out ReagentDefinition drink), Is.True);
             Assert.That(drink.AlcoholStrength, Is.GreaterThan(0f));
+        }
+
+        /// <summary>/tg/'s boozeomat.dm stock and glassbottle.dm prices, for the bottles the game has.</summary>
+        [Test]
+        public void BoozeOMat_SellsTheEight_AtTgPrices()
+        {
+            using SerializedObject vendor = new(AssetDatabase.LoadAssetAtPath<GameObject>(VendorPath).GetComponent<VendingMachineController>());
+            Assert.That(vendor.FindProperty("_department").intValue, Is.EqualTo((int)Department.Service));
+            Assert.That(vendor.FindProperty("_price").intValue, Is.EqualTo(45));
+            Assert.That(vendor.FindProperty("_premiumPrice").intValue, Is.EqualTo(100));
+            Assert.That(vendor.FindProperty("_requiredAccessBits").ulongValue, Is.Zero, "anyone may buy, as on /tg/");
+
+            SerializedProperty stock = vendor.FindProperty("_productsToDispense");
+            string[] sold = Enumerable.Range(0, stock.arraySize).Select(stock.GetArrayElementAtIndex).Select(entry =>
+            {
+                var product = (ItemObjectSo)entry.FindPropertyRelative("Product").objectReferenceValue;
+                Assert.That(AssetDatabase.GUIDToAssetPath(product.PrefabAsset.Id), Is.EqualTo(Folder + product.name + ".prefab"));
+                return $"{product.name} x{entry.FindPropertyRelative("Stock").intValue} at {entry.FindPropertyRelative("Price").intValue}";
+            }).ToArray();
+            Assert.That(sold, Is.EqualTo(new[]
+            {
+                "ChateauDeBatonPremiumCognac x5 at 55", "OriginalFrenchWine x5 at 55", "DoublebeardBeardedSpecialWine x5 at 55",
+                "Tequilla x5 at 55", "TanguskaTripleDistilled x5 at 55", "RobertRobustsCoffeeLiqueur x5 at 55",
+                "MagmAle x6 at 50", "SpaceBeer x6 at 50",
+            }));
         }
 
         [TestCase("ChateauDeBatonPremiumCognac")]

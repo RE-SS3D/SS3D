@@ -2,11 +2,14 @@ using System.Collections;
 using NUnit.Framework;
 using SS3D.Core;
 using SS3D.Interactions;
+using SS3D.Systems.Cleaning;
 using SS3D.Systems.Economy;
 using SS3D.Systems.IdAccess;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Inventory.Items.Generic;
+using SS3D.Systems.Substances;
 using SS3D.Systems.Tile;
 using SS3D.UI.MachineInterface;
 using UnityEngine;
@@ -107,21 +110,10 @@ namespace SS3D.Tests
             VendingMachineController vendor = PlaceVendor("VendorJaniDrobe", out Vector3 cell);
             yield return WaitFor(() => ((SS3D.Systems.Engineering.IWiredMachine)vendor).WiringPowered, "the area's APC powers the vendor", 10f);
 
-            HumanInventory inventory = Body.GetComponent<HumanInventory>();
-            while (AccessCredentialResolver.TryResolveBoundRecord(inventory, out _, out IDCard jobCard))
-            {
-                jobCard.Delete();
-                yield return null;
-            }
-
-            EmptyHands(Body);
-            yield return Console.Expect("spawn IDCard hand", "spawned in hand");
-            IdAccessSubSystem idAccess = SubSystems.Get<IdAccessSubSystem>();
-            CrewRecord record = idAccess.CreateCrewRecord("Scenario", "Janitor", Department.Service, new AccessMask(AccessLevel.Service));
-            idAccess.BindIdCard(inventory.Hands.SelectedHand.ItemInHand.GetComponent<IDCard>(), record.Id);
+            yield return HoldServiceId();
             EconomySubSystem economy = SubSystems.Get<EconomySubSystem>();
-            economy.ServerOpenAccount(record.Id, record.Name, Department.Service, PayGrade.Crew, "scenario", Body.Owner);
-            Assert.IsTrue(economy.Bank.TryGetAccount(record.Id, out BankAccount account));
+            Assert.IsTrue(AccessCredentialResolver.TryResolveBoundRecord(Body.GetComponent<HumanInventory>(), out CrewRecordId id, out _));
+            Assert.IsTrue(economy.Bank.TryGetAccount(id, out BankAccount account));
             Assert.IsTrue(economy.TryGetBudget(Department.Service, out int budget));
             int balance = account.Balance;
 
@@ -139,6 +131,51 @@ namespace SS3D.Tests
             yield return Press(vendor, MachineInterfaceControlIds.Vending.TakeTrayItem);
             yield return WaitFor(() => vendor.TrayCount == 0, "the belt is handed over", 3f);
             Assert.AreEqual(balance - staffPrice, account.Balance, "Taking it costs nothing more");
+        }
+
+        // Guards: a bottle bought with no free hand is left whole, upright and full at the Booze-O-Mat's slot (economy.md §5) · Not cheaper because: where it comes to rest is the placed prefab's slot, its collider, the bottle's own and the physics between them
+        [UnityTest]
+        public IEnumerator BoozeOMat_LeavesABottleFullAtTheSlot_WhenTheHandIsTaken()
+        {
+            ChangesRoom = true;
+            const int cognac = 0;
+            VendingMachineController vendor = PlaceVendor("VendorBoozeOMat", out Vector3 cell);
+            yield return WaitFor(() => ((SS3D.Systems.Engineering.IWiredMachine)vendor).WiringPowered, "the area's APC powers the vendor", 10f);
+            yield return HoldServiceId();
+
+            Teleport(Body, new Vector3(cell.x, Body.transform.position.y, cell.z - 1.2f));
+            yield return Hold(0.5f);
+            yield return Open(vendor);
+            yield return ReadId(vendor, VendingIdState.Granted);
+            yield return Press(vendor, MachineInterfaceControlIds.Vending.SelectProduct, cognac);
+            yield return WaitFor(() => vendor.TrayCount == 1, "the bottle vends to the tray", 3f);
+            yield return Press(vendor, MachineInterfaceControlIds.Vending.TakeTrayItem);
+            yield return WaitFor(() => vendor.TrayCount == 0, "the bottle is handed over", 3f);
+            yield return Hold(1.5f);
+
+            BreakableBottle bottle = Object.FindAnyObjectByType<BreakableBottle>();
+            Assert.IsNotNull(bottle, "It stands at the slot");
+            Assert.IsNull(bottle.GetComponent<Item>().Container, "The hand held the ID");
+            Assert.AreEqual(750f, bottle.GetComponent<SubstanceContainer>().CurrentVolumeMl, 0.5f, "Nothing spilled");
+            Assert.Less(Vector3.Angle(bottle.transform.up, Vector3.up), 10f, "It stands upright");
+        }
+
+        /// <summary>Leaves the body holding only an ID of Service's staff, with a bank account behind it.</summary>
+        private IEnumerator HoldServiceId()
+        {
+            HumanInventory inventory = Body.GetComponent<HumanInventory>();
+            while (AccessCredentialResolver.TryResolveBoundRecord(inventory, out _, out IDCard jobCard))
+            {
+                jobCard.Delete();
+                yield return null;
+            }
+
+            EmptyHands(Body);
+            yield return Console.Expect("spawn IDCard hand", "spawned in hand");
+            IdAccessSubSystem idAccess = SubSystems.Get<IdAccessSubSystem>();
+            CrewRecord record = idAccess.CreateCrewRecord("Scenario", "Janitor", Department.Service, new AccessMask(AccessLevel.Service));
+            idAccess.BindIdCard(inventory.Hands.SelectedHand.ItemInHand.GetComponent<IDCard>(), record.Id);
+            SubSystems.Get<EconomySubSystem>().ServerOpenAccount(record.Id, record.Name, Department.Service, PayGrade.Crew, "scenario", Body.Owner);
         }
 
         private static VendingMachineController PlaceVendor(string soName, out Vector3 cell)

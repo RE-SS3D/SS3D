@@ -3165,6 +3165,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e31af400055fca7489e323f48bb7364c
+    m_Address: VendorBoozeOMat
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: e3c05b5b07421f033bd9baa5e5032c0d
     m_Address: Assets/Content/WorldObjects/Structures/Doors/GeneticsAirlockDouble.prefab
     m_ReadOnly: 0

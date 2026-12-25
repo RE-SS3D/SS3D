@@ -5580,6 +5580,14 @@ MonoBehaviour:
     SearchTags:
     - item
     - materials & parts
+  - AssetName: VendorBoozeOMat
+    Mode: 0
+    Subcategory: 105
+    Heading: Vendors
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - machines
   - AssetName: VendorHotDrinks
     Mode: 0
     Subcategory: 105

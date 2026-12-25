@@ -660,6 +660,7 @@ namespace SS3D.Data.Generated
         public const string TriphasicScanningModule = "a8090cd142fa22243830a0fcec51aa4f";
         public const string TruckerCap = "1ef3c21a685ec2d4e9f0876719839d5f";
         public const string UltraHighPowerMicroLaser = "073b0e853979abb40b9aa2051e5d62c3";
+        public const string VendorBoozeOMat = "e31af400055fca7489e323f48bb7364c";
         public const string VendorHotDrinks = "b7976a98a25be4543ba45f1d5e26c072";
         public const string VendorJaniDrobe = "d73260e3971e49945900c8b468c5626e";
         public const string VendorRobustSoftdrinks = "93faf7e7a5c67b9478c57a0d03340256";
