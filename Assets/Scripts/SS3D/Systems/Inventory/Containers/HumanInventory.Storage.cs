@@ -8,9 +8,9 @@ using UnityEngine;
 namespace SS3D.Systems.Inventory.Containers
 {
     /// <summary>
-    /// Moving an item between a hand and storage with a reach (2026-11-30): the owner plays the reach at the click, the server
+    /// Putting an item from a hand into storage with a reach (2026-11-30): the owner plays the reach at the click, the server
     /// moves the item when the hand gets there (<see cref="InteractionController.ServerRunReplaceableAction"/>) and the other
-    /// peers see the same reach (<see cref="StorageMovePlanner"/> says which transfers do). A second move asked for while one
+    /// peers see the same reach (<see cref="StorageMovePlanner"/> says which transfers do; taking out is at once). A second move asked for while one
     /// is reaching finishes the first at once, so shuffling items stays quick.
     /// </summary>
     public sealed partial class HumanInventory
@@ -34,8 +34,7 @@ namespace SS3D.Systems.Inventory.Containers
             }
 
             Pending.Add(item, from, to, move.ContactSeconds);
-            StorageMoveView.Show(this, item, move.Spot, move.Hand.Side == HandSide.Right, move.Storing, move.Point,
-                presents: !move.InPlainView);
+            StorageMoveView.Show(this, item, move.Spot, move.Hand.Side == HandSide.Right, move.Point, presents: !move.InPlainView);
             return true;
         }
 
@@ -60,10 +59,10 @@ namespace SS3D.Systems.Inventory.Containers
             bool right = move.Hand.Side == HandSide.Right;
             if (!IsClientInitialized)
             {
-                StorageMoveView.Show(this, item, move.Spot, right, move.Storing, move.Point, presents: false);
+                StorageMoveView.Show(this, item, move.Spot, right, move.Point, presents: false);
             }
 
-            RpcShowStorageMove(item, move.Spot, right, move.Storing, move.Point, !move.InPlainView);
+            RpcShowStorageMove(item, move.Spot, right, move.Point, !move.InPlainView);
         }
 
         /// <summary>A move was refused or cancelled: every peer drops what it was showing of it.</summary>
@@ -80,7 +79,7 @@ namespace SS3D.Systems.Inventory.Containers
         }
 
         [ObserversRpc(ExcludeOwner = true)]
-        private void RpcShowStorageMove(Item item, StorageSpot spot, bool rightHand, bool storing, Vector3 point, bool shrinks) =>
-            StorageMoveView.Show(this, item, spot, rightHand, storing, point, shrinks);
+        private void RpcShowStorageMove(Item item, StorageSpot spot, bool rightHand, Vector3 point, bool shrinks) =>
+            StorageMoveView.Show(this, item, spot, rightHand, point, shrinks);
     }
 }

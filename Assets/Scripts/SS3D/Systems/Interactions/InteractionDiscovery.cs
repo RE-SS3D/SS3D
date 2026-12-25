@@ -5,6 +5,7 @@ using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Selection;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -53,6 +54,19 @@ namespace SS3D.Systems.Interactions
         {
             IInteractionSource tool = source is Hand hand && hand.ItemInHand != null && hand.ItemInHand.gameObject == target ? hand.GetActiveTool() : null;
             return tool == null ? null : new InteractionEvent(tool, null, tool.GameObject.transform.position, Vector3.up);
+        }
+
+        /// <summary>
+        /// The item under the cursor when it is in one of <paramref name="body"/>'s own hands: a right click on it opens the menu
+        /// its hand's slot does (owner, 2026-12-25).
+        /// </summary>
+        public static bool TryGetOwnHeldItem(Component body, SelectionSubSystem selection, out Item item)
+        {
+            Selectable current = selection.GetCurrentSelectable();
+            Item pointed = current != null ? current.GetComponentInParent<Item>() : null;
+            item = pointed;
+            return pointed != null && body.TryGetComponent(out Hands hands)
+                && hands.PlayerHands.Any(hand => hand != null && hand.ItemInHand == pointed);
         }
 
         /// <summary>

@@ -256,6 +256,11 @@
     opacity: 1;
 }
 
+/* A well with an item says its name in the examine panel instead. */
+.main-hud--examine .inventory-slot--filled:hover .inventory-slot__label {
+    opacity: 0;
+}
+
 /* Dual wield: the other gun's well is outlined too, at the hover line; the active hand's rule below keeps the selected
    one white. */
 .main-hud .hands-gear-strip__hands--dual-wield .inventory-slot__well {
@@ -282,6 +287,23 @@
     border-width: 4px;
     border-color: rgba(242, 242, 240, 0.22);
     border-radius: 10px;
+}
+
+/* While an item is dragged: a well that can't take it is red, the one under the pointer that can is blue (StorageDropHighlight;
+   owner, 2026-12-25). As specific as the wells' own lines above and after them, so they outrank those, hover and active
+   hand included. */
+.main-hud .hands-gear-strip .inventory-slot.inventory-slot--invalid-drop .inventory-slot__well,
+.main-hud .equipment-grid__panel .inventory-slot.inventory-slot--invalid-drop .inventory-slot__well {
+    border-width: 2px;
+    border-color: var(--ui-danger);
+    background-color: var(--ui-danger-soft);
+}
+
+.main-hud .hands-gear-strip .inventory-slot.inventory-slot--valid-drop .inventory-slot__well,
+.main-hud .equipment-grid__panel .inventory-slot.inventory-slot--valid-drop .inventory-slot__well {
+    border-width: 2px;
+    border-color: var(--ui-info);
+    background-color: var(--ui-info-soft);
 }
 
 /* An item on its way elsewhere: half opacity and a dim-white line; the line's shadow fades with it. */

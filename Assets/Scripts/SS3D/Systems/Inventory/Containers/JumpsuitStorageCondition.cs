@@ -1,13 +1,14 @@
-﻿using SS3D.Core.Behaviours;
-using SS3D.Systems.Inventory.Containers;
+using SS3D.Core.Behaviours;
 using SS3D.Systems.Inventory.Items;
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
 namespace SS3D.Systems.Inventory.Containers
 {
-    public class BeltStorageCondition : Actor, IStorageCondition
+    /// <summary>
+    /// A slot that hangs on the jumpsuit, the belt and the two pockets: it takes nothing without one worn, and
+    /// <see cref="DependentSlots"/> drops what it holds when the jumpsuit comes off (inventory-storage.md §3).
+    /// </summary>
+    public class JumpsuitStorageCondition : Actor, IStorageCondition
     {
         [SerializeField]
         private AttachedContainer _jumpsuitContainer;

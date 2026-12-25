@@ -7,8 +7,10 @@ namespace SS3D.Tests.EditMode.Matter
     public sealed class ShatterRulesTests
     {
         // A drop from the hand meets the floor at about 4.4 m/s, a knock off a table at about 3.8; a set-down arrives near 1.
+        // A shove sends it off at about 3.1 (3 m/s and its hop), and it holds (owner, 2026-12-25).
         [TestCase(4.4f, false, true)]
         [TestCase(3.8f, false, true)]
+        [TestCase(3.2f, false, false)]
         [TestCase(1f, false, false)]
         [TestCase(0.5f, true, true)]
         public void Glass_BreaksOnAHardHitOrAThrow(float impact, bool thrown, bool breaks) =>

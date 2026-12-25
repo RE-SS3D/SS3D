@@ -12,8 +12,8 @@ namespace SS3D.UI.StoragePanel
     /// One on-demand storage panel (Documents/design/inventory-storage.md §6; the look is the UI bible's
     /// <c>#gameplay/storage</c>): the container's grid on the specimen's see-through fill and darker edge, hugging the grid,
     /// and a tether to the slot it was opened from. In compact mode (HudSettings, off by default) it is the grid alone,
-    /// and the slot's open button closes it; off, a 22 px line on top carries the container's icon, name, weight bar (the
-    /// numbers in its place while it is pointed at) and ×. StoragePanelHost owns one of these per open container, places
+    /// and the slot's open button closes it; off, a 22 px line on top carries the container's icon, name, weight in numbers
+    /// and ×. StoragePanelHost owns one of these per open container, places
     /// it (<see cref="StoragePanelLayout"/>) and can show several side by side.
     /// <para>
     /// The panel drags by its header, its rim or an empty cell (a cell with an item drags the item) with UITK pointer
@@ -69,7 +69,7 @@ namespace SS3D.UI.StoragePanel
         private readonly VisualElement _icon;
         private readonly Label _titleLabel;
         private readonly Label _weightLabel;
-        private readonly VisualElement _weightFill;
+        private readonly Label _capacityLabel;
         private readonly VisualElement _slotGrid;
         private readonly StoragePanelTether _tether;
         private readonly List<StorageSlot> _slots = new();
@@ -82,14 +82,18 @@ namespace SS3D.UI.StoragePanel
         private bool _dragMoved;
         private int _dragPointerId = PointerId.invalidPointerId;
         private Vector2 _dragStartPointer;
+        private Vector2? _worldPoint;
         private Vector2 _dragStartPosition;
         private string _iconClass;
 
         public AttachedContainer Container { get; private set; }
 
+        /// <summary>Whether the open key is down, for the slots (<see cref="InventorySlot.OpenKeyHeld"/>).</summary>
+        public Func<bool> OpenKeyHeld { get; set; }
+
         /// <summary>
         /// The slot this panel was opened from (a HUD well or a cell of another panel), which the tether points at. Null
-        /// when there is none on screen (a locker), and once that slot leaves the screen.
+        /// when there is none on screen (a locker), and once that slot leaves the screen: it points at the container then.
         /// </summary>
         public VisualElement Anchor
         {
@@ -112,6 +116,9 @@ namespace SS3D.UI.StoragePanel
 
         /// <summary>The slot's bound when the tether was last pointed at it.</summary>
         internal Rect TetheredTo { get; private set; }
+
+        /// <summary>What the tether points at while there is no slot; made by the layout.</summary>
+        internal StoragePanelWorldTip WorldTip { get; set; }
 
         /// <summary>The grid alone, the whole header gone (HudSettings' Compact storage panels, off by default).</summary>
         public bool Compact
@@ -140,18 +147,14 @@ namespace SS3D.UI.StoragePanel
             _titleLabel = new Label { pickingMode = PickingMode.Ignore };
             _titleLabel.AddToClassList("storage-panel__title");
 
-            // The bar takes what the name leaves; pointed at, the numbers show in its place (StoragePanel.uss).
-            VisualElement weightTrack = new();
-            weightTrack.AddToClassList("storage-panel__weight-track");
-            VisualElement weightLine = new() { pickingMode = PickingMode.Ignore };
-            weightLine.AddToClassList("storage-panel__weight-line");
-            _weightFill = new VisualElement { pickingMode = PickingMode.Ignore };
-            _weightFill.AddToClassList("storage-panel__weight-fill");
-            weightLine.Add(_weightFill);
+            VisualElement weight = new() { pickingMode = PickingMode.Ignore };
+            weight.AddToClassList("storage-panel__weight");
             _weightLabel = new Label { pickingMode = PickingMode.Ignore };
             _weightLabel.AddToClassList("storage-panel__weight-value");
-            weightTrack.Add(weightLine);
-            weightTrack.Add(_weightLabel);
+            _capacityLabel = new Label { pickingMode = PickingMode.Ignore };
+            _capacityLabel.AddToClassList("storage-panel__weight-capacity");
+            weight.Add(_weightLabel);
+            weight.Add(_capacityLabel);
 
             Button closeButton = new(() => CloseRequested?.Invoke()) { text = "×" };
             closeButton.AddToClassList("storage-panel__close");
@@ -159,7 +162,7 @@ namespace SS3D.UI.StoragePanel
 
             header.Add(_icon);
             header.Add(_titleLabel);
-            header.Add(weightTrack);
+            header.Add(weight);
             header.Add(closeButton);
 
             _slotGrid = new VisualElement();
@@ -201,6 +204,7 @@ namespace SS3D.UI.StoragePanel
         {
             _titleLabel.text = title;
             SetIcon(IconClass(title));
+            ShowWeight(4.2f, 20f);
             RebuildGrid(size);
             for (int i = 0; i < _slots.Count; i++)
             {
@@ -268,14 +272,14 @@ namespace SS3D.UI.StoragePanel
 
         /// <summary>
         /// Points the tether at the slot again, after the panel or the slot moved. Hidden while the slot is hidden or the
-        /// point is on the panel; gone for good once the slot has left the screen.
+        /// point is on the panel. With no slot, or once it has left the screen, it points at the container in the world.
         /// </summary>
         public void RefreshTether()
         {
             if (Anchor?.panel == null)
             {
                 Anchor = null;
-                _tether.Hide();
+                PointTether(_worldPoint);
                 return;
             }
 
@@ -290,12 +294,34 @@ namespace SS3D.UI.StoragePanel
 
             // In the panel's own units: its parent may be scaled (HudSettings), and the tether is drawn inside the panel. Through
             // the parent, less the HUD push just set, since the panel's own transform catches up only at the next layout.
-            Vector2 slotTopWorld = new(slot.center.x, slot.yMin);
-            Vector2 slotTop = parent != null
-                ? parent.WorldToLocal(slotTopWorld) - layout.position - _pushOffset
-                : this.WorldToLocal(slotTopWorld);
-            Vector2 point = new(slotTop.x, slotTop.y + StoragePanelPlacement.TetherReachPx);
-            _tether.PointAt(layout.size, point, new Vector2(resolvedStyle.borderLeftWidth, resolvedStyle.borderTopWidth));
+            VisualElement space = parent ?? this;
+            Vector2 slotTop = space.WorldToLocal(new Vector2(slot.center.x, slot.yMin));
+            PointTether(new Vector2(slotTop.x, slotTop.y + StoragePanelPlacement.TetherReachPx));
+        }
+
+        /// <summary>Points the tether at a spot in the world, given in the parent's space; null for none. Only while there is no slot.</summary>
+        internal void PointAtWorld(Vector2? point)
+        {
+            if (point == _worldPoint)
+            {
+                return;
+            }
+
+            _worldPoint = point;
+            RefreshTether();
+        }
+
+        /// <param name="point">In the parent's space.</param>
+        private void PointTether(Vector2? point)
+        {
+            if (point == null || !(layout.width > 0f))
+            {
+                _tether.Hide();
+                return;
+            }
+
+            Vector2 local = point.Value - layout.position - _pushOffset;
+            _tether.PointAt(layout.size, local, new Vector2(resolvedStyle.borderLeftWidth, resolvedStyle.borderTopWidth));
         }
 
         private void SetIcon(string iconClass)
@@ -430,7 +456,8 @@ namespace SS3D.UI.StoragePanel
 
                 for (int x = 0; x < size.x; x++)
                 {
-                    StorageSlot slot = new() { OpenButtonIcon = _openStorageIcon };
+                    StorageSlot slot = new() { OpenButtonIcon = _openStorageIcon, OpenKeyHeld = () => OpenKeyHeld != null && OpenKeyHeld() };
+                    SlotExamineHover.Wire(slot, () => slot.BoundItem);
                     slot.DragStarted += (s, pos) => SlotDragStarted?.Invoke(this, s, pos);
                     slot.DragMoved += (_, pos) => SlotDragMoved?.Invoke(pos);
                     slot.DragEnded += (s, pos) => SlotDragEnded?.Invoke(this, s, pos);
@@ -451,6 +478,9 @@ namespace SS3D.UI.StoragePanel
                 _slotGrid.Add(row);
             }
         }
+
+        /// <summary>The panel's cells, in rows.</summary>
+        internal IReadOnlyList<StorageSlot> Slots => _slots;
 
         /// <summary>Dims the slots whose item waits for the hand to move it.</summary>
         public void RefreshPending(PendingTransfers pending)
@@ -503,21 +533,19 @@ namespace SS3D.UI.StoragePanel
                 }
             }
 
-            RefreshWeightReadout();
+            ShowWeight(Container.Weight, Mathf.Max(0.01f, Container.MaxWeight));
         }
 
-        private void RefreshWeightReadout()
+        private void ShowWeight(float weight, float capacity)
         {
-            float weight = Container.Weight;
-            float capacity = Mathf.Max(0.01f, Container.MaxWeight);
-
-            _weightLabel.text = $"{weight:0.0} / {capacity:0.#} KG";
+            _weightLabel.text = $"{weight:0.0}";
+            _capacityLabel.text = $"/{capacity:0.#} KG";
 
             float pct = Mathf.Clamp01(weight / capacity);
-            _weightFill.style.width = new Length(pct * 100f, LengthUnit.Percent);
-            _weightFill.EnableInClassList("storage-panel__weight-fill--warning", pct >= 0.7f && pct < 0.9f);
-            _weightFill.EnableInClassList("storage-panel__weight-fill--danger", pct >= 0.9f);
-            _weightFill.EnableInClassList("storage-panel__weight-fill--full", pct >= 1f);
+            bool warning = pct >= 0.7f && pct < 0.9f;
+            bool danger = pct >= 0.9f;
+            _weightLabel.EnableInClassList("storage-panel__weight-value--warning", warning);
+            _weightLabel.EnableInClassList("storage-panel__weight-value--danger", danger);
         }
 
         /// <summary>

@@ -584,11 +584,13 @@ namespace SS3D.Tests
         }
 
         [UnityTest]
-        public IEnumerator TakingOffTheJumpsuit_DropsTheBelt()
+        public IEnumerator TakingOffTheJumpsuit_DropsTheBeltAndThePockets()
         {
             Item jumpsuit = Wear(JumpsuitGrey, ContainerType.Jumpsuit);
             Item belt = Wear(Toolbelt, ContainerType.Belt);
             Assert.AreEqual(Worn(ContainerType.Belt), belt.Container, "A belt goes on over a jumpsuit");
+            Item pocketed = Wear(EmergencyTank, ContainerType.Pocket);
+            Assert.AreEqual(Worn(ContainerType.Pocket), pocketed.Container, "A pocket takes a small item under a jumpsuit");
             Assert.IsTrue(jumpsuit.Container.CanRemoveItem(jumpsuit), "A worn belt doesn't lock the jumpsuit on");
 
             Worn(ContainerType.Jumpsuit).RemoveItem(jumpsuit);
@@ -597,6 +599,8 @@ namespace SS3D.Tests
             Assert.IsNull(belt.Container, "The belt falls off with the jumpsuit");
             Assert.IsNotNull(belt.GetComponent<PlacedItemObject>(), "and lies on the map, as anything dropped does");
             Assert.IsTrue(Worn(ContainerType.Belt).Empty);
+            Assert.IsNull(pocketed.Container, "What was in the pocket falls out with it");
+            Assert.IsFalse(Worn(ContainerType.Pocket).CanContainItem(pocketed), "and there is no pocket to put it back in");
         }
 
         [UnityTest]

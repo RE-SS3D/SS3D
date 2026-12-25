@@ -7,7 +7,8 @@ namespace SS3D.UI.StoragePanel
     /// <summary>
     /// The triangle from a storage panel to the slot it came from (owner, 2026-12-14, after the original demo): its point
     /// stays on the slot and its 22 px base rides the panel's edge facing it (<see cref="StoragePanelPlacement.TryGetTetherBase"/>),
-    /// so dragging the panel stretches it; in place it is the old 22 × 12 caret. A child of the panel, filled with Painter2D
+    /// so dragging the panel stretches it; in place it is the old 22 × 12 caret. A panel with no slot has it on its container in
+    /// the world (<see cref="StoragePanelWorldTip"/>). A child of the panel, filled with Painter2D
     /// in <c>--tether-color</c>, the panel's edge colour (StoragePanel.uss), its alpha and all. Takes no pointer.
     /// </summary>
     public sealed class StoragePanelTether : VisualElement
