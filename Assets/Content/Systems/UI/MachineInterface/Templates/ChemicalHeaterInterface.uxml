@@ -11,11 +11,12 @@
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/StatusBadge.uss" />
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/PanelSection.uss" />
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/SteelButton.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/DeviceFrame.uss" />
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Templates/ReagentDispenserInterface.uss" />
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Templates/ChemMachines.uss" />
 
     <ss3d:DiegeticDeviceShell name="device-shell"
-        class="dispenser-interface heater-interface"
+        class="diegetic-device-shell--framed dispenser-interface heater-interface"
         model-label="CH-2 · chemical heater"
         power-ok="true"
         style="align-self: center; margin-top: 24px;">

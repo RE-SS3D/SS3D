@@ -1,4 +1,5 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:ss3d="SS3D.UI.MachineInterface.Components" editor-extension-mode="False">
+    <ui:Style src="project://database/Assets/Content/Systems/UI/Tokens/ui-tokens.uss" />
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Tokens/diegetic-tokens.uss" />
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Tokens/diegetic-tones.uss" />
     <ui:Style src="project://database/Assets/Content/Systems/UI/Tokens/ss3d-typography.uss" />
@@ -8,9 +9,11 @@
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/ActionLog.uss" />
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/DeviceFooter.uss" />
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/TogglePill.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/DeviceFrame.uss" />
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Templates/IdConsoleInterface.uss" />
 
     <ss3d:DiegeticDeviceShell name="device-shell"
+        class="diegetic-device-shell--framed diegetic-device-shell--id-console"
         model-label="IDC-1 · crew credential editor"
         power-ok="true"
         style="align-self: center; margin-top: 24px;">

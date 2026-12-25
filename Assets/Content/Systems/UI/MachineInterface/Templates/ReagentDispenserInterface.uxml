@@ -11,10 +11,11 @@
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/StatusBadge.uss" />
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/PanelSection.uss" />
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/SteelButton.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/DeviceFrame.uss" />
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Templates/ReagentDispenserInterface.uss" />
 
     <ss3d:DiegeticDeviceShell name="device-shell"
-        class="dispenser-interface"
+        class="diegetic-device-shell--framed dispenser-interface"
         model-label="CD-2 · chemical dispenser"
         power-ok="true"
         style="align-self: center; margin-top: 24px;">

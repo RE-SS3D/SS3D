@@ -1,5 +1,16 @@
 @import url("../Tokens/diegetic-tokens.uss");
 
+/* The window: what is this device's own in the shared frame (Components/DeviceFrame.uss). */
+.diegetic-device-shell.diegetic-device-shell--id-console {
+    width: 640px;
+    border-top-color: var(--ui-cat-access);
+}
+
+.diegetic-device-shell--id-console .diegetic-device-shell__model-group {
+    background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Identification.png");
+    -unity-background-image-tint-color: var(--ui-cat-access);
+}
+
 .id-console__prompt {
     margin-bottom: 8px;
     white-space: normal;

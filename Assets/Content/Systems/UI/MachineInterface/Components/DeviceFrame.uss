@@ -1,18 +1,22 @@
 /*
- * The frame of a redrawn machine's window, as the UI bible draws it: laid over the shared DiegeticDeviceShell and scoped
- * under .diegetic-device-shell--framed, so the panels that aren't redrawn yet keep their look. The SMES and the PDA wear it.
+ * The frame of a device's window, as the UI bible draws it, laid over the shared DiegeticDeviceShell: the coloured top
+ * edge, the icon and name, the connection chip, the lit power symbol. Every device wears it, and it stops at the screen:
+ * nothing here may reach the panel inside, which brings its own fonts and spacing.
  * A device's own sheet adds three things: its width, its category's colour on the top edge, and its icon beside the name.
  */
 
 /* ── Fonts: Kode Mono for text, Disket Mono for titles ── */
-.diegetic-device-shell--framed Label,
-.diegetic-device-shell--framed Button {
+.diegetic-device-shell--framed .diegetic-device-shell__power-label,
+.diegetic-device-shell--framed .diegetic-device-shell__close,
+.diegetic-device-shell--framed .diegetic-device-shell__off-label,
+.diegetic-device-shell--framed .connection-status-row__readout {
     -unity-text-generator: standard;
     -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/KodeMonoSDF.asset");
 }
 
 .diegetic-device-shell--framed .diegetic-device-shell__model-label,
 .diegetic-device-shell--framed .connection-status-row__status {
+    -unity-text-generator: standard;
     -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
 }
 
@@ -32,6 +36,7 @@
 }
 
 .diegetic-device-shell--framed .diegetic-device-shell__model-group {
+    flex-shrink: 0;
     height: 20px;
     padding-left: 24px;
     background-size: 18px 18px;
@@ -53,9 +58,10 @@
     color: var(--ui-text-dim);
 }
 
-/* The connection line is a chip in the header. */
+/* The connection line is a chip in the header. A long one is cut short, so it never pushes the close button out. */
 .diegetic-device-shell--framed .connection-status-row {
-    flex-shrink: 0;
+    flex-shrink: 1;
+    min-width: 0;
     flex-direction: row;
     align-items: center;
     padding: 2px 8px;
@@ -65,7 +71,17 @@
     background-color: var(--ss3d-diegetic-header-chip);
 }
 
+.diegetic-device-shell--framed .connection-status-row__left {
+    flex-shrink: 1;
+    min-width: 0;
+}
+
 .diegetic-device-shell--framed .connection-status-row__status {
+    flex-shrink: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     font-size: var(--ss3d-diegetic-header-type);
     letter-spacing: 0;
     color: var(--ui-text-dim);
@@ -73,13 +89,17 @@
 }
 
 .diegetic-device-shell--framed .connection-status-row__readout {
-    display: none;
+    flex-shrink: 0;
+    margin-left: 6px;
+    font-size: var(--ss3d-diegetic-header-type);
+    color: var(--ui-text-faint);
 }
 
 /* Power is a lit symbol; words only when there is none. */
 .diegetic-device-shell--framed .diegetic-device-shell__power-group {
     /* Room for "No power", so the header chip stays put. */
     width: 62px;
+    flex-shrink: 0;
     justify-content: flex-end;
     height: 13px;
     margin-right: 6px;

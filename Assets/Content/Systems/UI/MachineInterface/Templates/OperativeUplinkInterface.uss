@@ -1,8 +1,14 @@
 /* Operative uplink — Claude Design "Operative Uplink" (Field diagnostic device prototype canvas), list layout. */
 
+/* The window: what is this device's own in the shared frame (Components/DeviceFrame.uss). */
 .diegetic-device-shell.uplink-interface {
-    width: 960px;
-    background-color: rgb(47, 40, 38);
+    width: 936px;
+    border-top-color: var(--ui-danger);
+}
+
+.uplink-interface .diegetic-device-shell__model-group {
+    background-image: url("project://database/Assets/Art/Icons/External/sbed/death-skull.svg");
+    -unity-background-image-tint-color: var(--ui-danger);
 }
 
 .uplink__colhead {

@@ -47,8 +47,11 @@ todos:
   - id: port-shared
     content: "Phase 2: gameplay tokens into ui-tokens.uss, Disket Mono Bold / Kode Mono on the gameplay stylesheets, machine tokens replaced by the shared ones; the colours set from C# moved into USS classes"
     status: pending
+  - id: port-machine-frame
+    content: "Phase 2: the machine shell's frame and header on every device window (Components/DeviceFrame.uss, 2026-12-25)"
+    status: completed
   - id: port-machines
-    content: "Phase 2: port the machine shell, parts and panels, the cargo console among them"
+    content: "Phase 2: port the machine parts and the panels' insides, the cargo console among them; the frame around them is done"
     status: pending
   - id: port-hud
     content: "Phase 2: port the HUD, storage, examine, the other overlays and the bug report dialog"
@@ -108,7 +111,7 @@ The Editor scripts that took the captures and dumps were one-off and are not in 
 
 ## Phase 2: the in-game port (pending)
 
-In the game so far (`GAMEPLAY_SURFACES`, 2026-12-23): the hands strip, EVA switches, equipment grid, intent module, zone reticle, storage panel, vitals column, held item menu, radial menu, speech bubbles, comms feed, vending machine, wire panel, the SMES as the Ward-Takahashi terminal, and the new screens marked built in Phase 3. The other machine panels, the alert stack, examine, the progress ring, respawn, round end and the bug report are redrawn but not ported. Not started in the bible: the gas canister panel and the disk pinpointer chip. The paper window is captured only.
+In the game so far (`GAMEPLAY_SURFACES`, 2026-12-23): the hands strip, EVA switches, equipment grid, intent module, zone reticle, storage panel, vitals column, held item menu, radial menu, speech bubbles, comms feed, vending machine, wire panel, the SMES as the Ward-Takahashi terminal, and the new screens marked built in Phase 3. Every device window wears the redrawn frame and header (2026-12-25; the disposal unit, destination tagger and gas canister, which the bible doesn’t draw, in the nearest category’s colour), but inside it the other machine panels are as shipped: their widths keep the old layout, and the bible’s narrower ones come with each panel’s port. Those panels, the alert stack, examine, the progress ring, respawn, round end and the bug report are redrawn but not ported. Not started in the bible: the gas canister panel and the disk pinpointer chip. The paper window is captured only.
 
 After the owner approves the cards. Per surface: rewrite its USS from the redraw's stylesheets, make `dress.js`'s changes in UXML and C# (icons as elements, the radial's new layout, the scanner's painters), write the motion with UiMotion and transitions with a reduced-motion setting, give labels explicit heights where the font asset's line box differs (UI Toolkit sizes them from the font), replace what USS can't say (`web-only` lines, `:last-child`, `:has`), move colours set in C# into classes, capture it in game, mark it ported then verified. Details are written when Phase 1 is approved.
 

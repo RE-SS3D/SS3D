@@ -30,6 +30,7 @@ namespace SS3D.UI.MachineInterface.Components
 
             Add(left);
             Add(_readoutLabel);
+            ReadoutText = string.Empty;
         }
 
         [UxmlAttribute]
@@ -43,7 +44,11 @@ namespace SS3D.UI.MachineInterface.Components
         public string ReadoutText
         {
             get => _readoutLabel.text;
-            set => _readoutLabel.text = value;
+            set
+            {
+                _readoutLabel.text = value;
+                _readoutLabel.style.display = string.IsNullOrEmpty(value) ? DisplayStyle.None : DisplayStyle.Flex;
+            }
         }
 
         [UxmlAttribute]

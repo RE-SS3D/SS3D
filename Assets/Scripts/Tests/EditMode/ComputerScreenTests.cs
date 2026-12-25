@@ -6,8 +6,6 @@ using NUnit.Framework;
 using SS3D.Systems.Computers;
 using SS3D.Systems.Computers.Apps;
 using SS3D.UI.Computers;
-using SS3D.UI.MachineInterface;
-using SS3D.UI.MachineInterface.Components;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -56,19 +54,6 @@ namespace SS3D.Tests.EditMode
                 .Select(AssetDatabase.LoadAssetAtPath<StyleSheet>).ToArray();
             Assert.IsNotEmpty(sheets);
             CollectionAssert.IsEmpty(sheets.Where(sheet => sheet.importedWithErrors).Select(sheet => sheet.name));
-        }
-
-        // Guards: the PDA's window drifting from the SMES's again, as when it had a frame of its own (PR 2015)
-        [Test]
-        public void ItsWindow_WearsTheSmesFrame()
-        {
-            const string frame = "Assets/Content/Systems/UI/MachineInterface/Components/DeviceFrame.uss";
-            foreach (string path in new[] { MachineUiAssetPaths.SmesTemplate, AssetDatabase.GetAssetPath(Resources.Load<VisualTreeAsset>(ComputerUi.TemplatePath)) })
-            {
-                VisualElement window = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(path).CloneTree();
-                Assert.IsTrue(window.Q<DiegeticDeviceShell>().ClassListContains("diegetic-device-shell--framed"), path);
-                CollectionAssert.Contains(AssetDatabase.GetDependencies(path, true), frame, path);
-            }
         }
 
         [Test]

@@ -15,7 +15,7 @@ Devices that run apps ([pda.md](../../design/pda.md) §2–4): the PDA and the s
 |---|---|---|
 | The device | `Systems/Computers/ComputerDevice.cs` | Server state: installed apps, the open one, theme, mute, light, on or off, and the bill to the cell. Raises `Changed` and `ShutDown` |
 | An app | a `ComputerAppDefinition` asset, a `ComputerApp` (server half) and a `ComputerAppView` (client half), joined by id | What the app keeps, answers and shows |
-| The window | `UI/Computers/`, its own assembly | `ComputerInterfaceBehaviour` sends the screen and takes its requests; `PdaInterfaceController` and `StationComputerController` say who may work it. `ComputerScreen` draws the bars, the home page and the open app. The frame around it is the SMES's (`MachineInterface/Components/DeviceFrame.uss`) |
+| The window | `UI/Computers/`, its own assembly | `ComputerInterfaceBehaviour` sends the screen and takes its requests; `PdaInterfaceController` and `StationComputerController` say who may work it. `ComputerScreen` draws the bars, the home page and the open app. The frame around it is the one every device wears (`MachineInterface/Components/DeviceFrame.uss`) |
 
 **Nothing lists the apps.** Definitions are every asset in a `Resources/ComputerApps` folder (`ComputerAppCatalog`), halves are found by type in any assembly (`ComputerAppHalves<T>`), and `ComputerAppTests` fails if one lacks another.
 

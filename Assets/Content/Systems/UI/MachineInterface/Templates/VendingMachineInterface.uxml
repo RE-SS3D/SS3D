@@ -16,10 +16,11 @@
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/ProductGrid.uss" />
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/DispenseTray.uss" />
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/ActionLog.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/DeviceFrame.uss" />
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Templates/VendingMachineInterface.uss" />
 
     <ss3d:DiegeticDeviceShell name="device-shell"
-        class="vending-interface"
+        class="diegetic-device-shell--framed vending-interface"
         model-label="VND-7"
         power-ok="true"
         style="align-self: center; margin-top: 24px;">

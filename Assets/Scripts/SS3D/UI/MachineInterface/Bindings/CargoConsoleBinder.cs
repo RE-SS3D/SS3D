@@ -105,6 +105,7 @@ namespace SS3D.UI.MachineInterface.Bindings
             if (_shell != null)
             {
                 _shell.CloseClicked += HandleCloseRequested;
+                _shell.UnpoweredText = "No power";
             }
 
             if (_catalogTab != null)

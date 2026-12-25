@@ -1,3 +1,13 @@
+/* The window: what is this device's own in the shared frame (Components/DeviceFrame.uss). */
+.diegetic-device-shell.diegetic-device-shell--mixer {
+    width: 616px;
+    border-top-color: var(--ui-cat-atmos);
+}
+
+.diegetic-device-shell--mixer .diegetic-device-shell__model-group {
+    background-image: url("project://database/Assets/Art/Icons/External/delapouite/pipes.svg");
+    -unity-background-image-tint-color: var(--ui-cat-atmos);
+}
 
 #identity,
 #status-chip {

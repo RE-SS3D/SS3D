@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/UI/MachineInterface/, Assets/Content/Systems/UI/MachineInterface/
 > Entry points: MachineInterfaceSubSystem, MachineInterfaceHost, MachineInterfaceRegistry, MachineUiAssetCatalog
 > Status: shipped
-> Verified: 07120be5b — 2026-12-21
+> Verified: 7dd1a8965 — 2026-12-25
 
 # Machine interface UI
 
@@ -43,7 +43,7 @@ UI Toolkit panels for station machines, networked via FishNet snapshots. Templat
 
 **New diegetic/modal machine checklist:**
 1. Add id in `MachineInterfaceIds`; control ids in `MachineInterfaceControlIds` if needed.
-2. Snapshot + FishNet serializer + view model + mapper + binder + UXML/USS.
+2. Snapshot + FishNet serializer + view model + mapper + binder + UXML/USS. The window wears the shared frame (**Every window's frame**, below).
 3. Prefab controller subclassing `MachineInterfaceBehaviour` (concrete TargetRpc snapshot types — FishNet does not support generic RPC parameters). Prefer Editor setup tools over hand-editing machine prefab YAML ([agent-first composition](../2026-07_agent-first-composition.md)). A verb of its own that opens the panel (as `WorkWiresInteraction`, `OpenUplinkInteraction` do) implements `IUseInteraction`, like `OpenMachineInterfaceInteraction`, so the game cursor shows the pressing finger over it and jabs it on the click ([interactions-runtime](interactions-runtime.md) Hover cursors); the base class is already an `IUseTarget`.
 4. Add paths to `MachineUiAssetPaths` + entry in `MachineUiCatalog.RegisterAll`; run **SS3D → Data → Rebuild All UI Catalogs** and commit the catalog asset (no Game.unity template wiring).
 5. Register snapshot in `MachineInterfaceNetworkRegistry`.
@@ -57,7 +57,7 @@ UI Toolkit panels for station machines, networked via FishNet snapshots. Templat
 
 **Ward-Takahashi terminal (SMES):** `MachineUiCatalog` opens the SMES on `WardTakahashi/WtSmesScreen` through `WtSmesBinder`, a maker's own operating system inside the usual `DiegeticDeviceShell`. Its parts (`WtFrame`, `WtPort`, `WtReading`, `WtFlow`, `WtGlowText`, …) are separate from `Components/` and style only from `WardTakahashi.uss`, with its palette and type sizes in `Tokens/wt-tokens.uss`; `Components/DeviceFrame.uss` dresses the shell around it, and `WtChassis.uss` adds what is the SMES's own (width, accent, icon). It is the only SMES screen, on `SmesInterfaceViewModel` and the `Smes.*` control ids, so `SmesController` doesn't know what draws it. Text glow is a blurred copy (`filter: blur`), because `text-shadow` spreads no further than the font atlas's padding. Its header drags the window with `PanelDragManipulator` (`SS3D.UI.Shell`, shared with the map editor), applied to the template root because `MachineInterfaceHost` animates the shell's own `translate`. The drawing is the UI bible's `smes-wt`.
 
-**A redrawn window's frame:** `Components/DeviceFrame.uss`, on a shell with `diegetic-device-shell--framed`, is the bible's frame and header: the coloured top edge, the icon and name, a connection chip, the lit power symbol. The SMES and the [PDA and computers](computers.md) wear it. The next device to be redrawn adds the class and the sheet, and sets only its width, `border-top-color` and icon; don't copy the frame into its own sheet, as the PDA first did.
+**Every window's frame:** `Components/DeviceFrame.uss`, on a shell with `diegetic-device-shell--framed`, is the bible's frame and header: the coloured top edge, the icon and name, a connection chip, the lit power symbol. Every device wears it, the [PDA and computers](computers.md) included; the wire panel is no device and draws its own. A new device adds the class and the sheet (after the component sheets, before its own), and its own sheet sets only its width, `border-top-color` and icon, from the bible's `SHELLS` (`ui-bible/gameplay/dress.js`); don't copy the frame or borrow another device's sheet for it. Its binder moves a `ConnectionStatusRow` into the header with `AddToHeader` and sets `UnpoweredText`. The frame stops at the screen: it sets no font or spacing inside, so a panel that isn't redrawn yet looks as it did. `DeviceFrameTests` checks every layout in the catalog.
 
 **Who may press:** a panel keeps its viewers wherever they go, so check `MachineInterfaceOperatorResolver.TryResolveOperator` (selected hand able to act, so not stunned or staggered, and in reach; not inside anything) on each press, and close whoever fails it in `OnInterfaceTick`, as the gravity generator does. A press that needs no hand should also pass `ViewerBypassesLocks`, so Admin Interact works it. A device that is carried asks `TryResolveHand` and adds its own rule, as the PDA does. Older panels keep their own copies (TECH_DEBT §1.39).
 
@@ -116,6 +116,7 @@ Dev harness: `MachineInterfaceDevHarness.cs`; editor previews via `SS3D → Mach
 
 - PlayMode: `VendingScenarios` (`--steps scenarios:Access`): locked on open, refused without the access, vends and hands over after a read, rechecked on take, locked again on walk-off.
 - EditMode: `MachineInterfaceSnapshotTests`, `OperativeUplinkTests` (rules, serializer, mapper, content), `GasPanelSnapshotTests`, `MachineInterfaceAccessReaderTests`, `AirAlarmInterfaceInteractionTests`.
+- EditMode: `DeviceFrameTests` (every device's window wears the shared frame, copies none of it, and its sheets import without errors).
 - EditMode: `GasCanisterTests` (canister panel round trip, burst mapping, optimistic stepper range).
 - EditMode: `StepperLimitTests` (MIN/MAX lands each atmos setting on its range's ends), `MachineInterfaceSnapshotTests.AirAlarmDevices_CarryRoomAndLinePressure_AndListThem`.
 - EditMode: `HealthScanSnapshotTests` (builder, thresholds, arrest flat line, round trip); `MatterBodyChemistryTests` (the bloodstream list).
