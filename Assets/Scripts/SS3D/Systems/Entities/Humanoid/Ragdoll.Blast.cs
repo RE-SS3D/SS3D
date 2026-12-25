@@ -6,7 +6,7 @@ namespace SS3D.Systems.Entities.Humanoid
     /// <summary>
     /// A blast is one velocity change, not a wind: the atmos field would overwrite it within a tick
     /// and caps it at <see cref="SS3D.Systems.Atmospherics.AtmosWind.MaxSpeed"/>. The server moves every body it hits: a
-    /// standing owned body in its movement step, any other with its own bones or controller.
+    /// standing body in its movement step, a ragdoll with its bones.
     /// </summary>
     public partial class Ragdoll
     {
@@ -15,8 +15,6 @@ namespace SS3D.Systems.Entities.Humanoid
 
         /// <summary>Upward speed per unit of planar speed: a body sliding on its limbs stops within a metre.</summary>
         private const float LaunchLift = 0.25f;
-
-        private Vector3 _blastShove;
 
         /// <param name="velocity">Planar velocity, from <see cref="SS3D.Systems.StructuralDamage.BlastPush"/>.</param>
         /// <param name="knockdown">Whether this blast floors the body; anything else only shoves an upright one.</param>
@@ -33,13 +31,16 @@ namespace SS3D.Systems.Entities.Humanoid
                 return;
             }
 
-            if (_deathRagdoll || !Owner.IsValid || _presentation != BodyPresentationState.Locomotion)
+            if (_currentState == RagdollState.Ragdoll)
             {
-                FeelBlast(velocity);
+                // Human.prefab ships this component disabled until something needs its updates.
+                enabled = true;
+                LaunchBones(velocity);
             }
-            else if (TryGetComponent(out HumanoidLivingController living))
+            // A Downed player's body holds still; one nobody owns slides.
+            else if ((_presentation == BodyPresentationState.Locomotion || !Owner.IsValid) && TryGetComponent(out HumanoidLivingController living))
             {
-                // Standing or floating, the server's step takes the shove (P4.4); the owner sees it with the reconcile.
+                // Standing or floating, the server's step takes the shove (P4.4, K2); the owner sees it with the reconcile.
                 living.ServerShove(velocity);
             }
         }
@@ -59,16 +60,6 @@ namespace SS3D.Systems.Entities.Humanoid
             }
         }
 
-        private void FeelBlast(Vector3 velocity)
-        {
-            // Human.prefab ships this component disabled until something needs its updates.
-            enabled = true;
-            if (_currentState == RagdollState.Ragdoll)
-                LaunchBones(velocity);
-            else
-                _blastShove = velocity;
-        }
-
         private void LaunchBones(Vector3 velocity)
         {
             if (!IsRagdollPhysicsAuthority()) return;
@@ -81,20 +72,6 @@ namespace SS3D.Systems.Entities.Humanoid
                 Rigidbody body = part.GetComponent<Rigidbody>();
                 if (!body.isKinematic) body.AddForce(velocity, ForceMode.VelocityChange);
             }
-        }
-
-        private void TickBlastShove(float seconds)
-        {
-            if (_blastShove == Vector3.zero) return;
-            if (!MovesUprightHere())
-            {
-                _blastShove = Vector3.zero;
-                return;
-            }
-
-            MoveUpright(_blastShove * seconds);
-            _blastShove *= Mathf.Exp(-BodyPushStep.ShoveDecayRate * seconds);
-            if (_blastShove.sqrMagnitude < 0.01f) _blastShove = Vector3.zero;
         }
     }
 }

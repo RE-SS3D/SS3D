@@ -13,8 +13,8 @@ using UnityEngine;
 namespace SS3D.Systems.Furniture
 {
     /// <summary>
-    /// Server-only index of airlocks by HashGrid cell. Ticks proximity from players outward
-    /// so cost scales with nearby doors, not station door count.
+    /// Server-only index of airlocks by HashGrid cell. Ticks proximity from players outward, and only a door someone is
+    /// at does its full check, so cost follows the people at doors, not the station's doors or its crew.
     /// </summary>
     public sealed class AirLockProximityService : MonoBehaviour, ISessionScoped
     {
@@ -28,6 +28,7 @@ namespace SS3D.Systems.Furniture
         private readonly HashSet<AirLockOpener> _pendingEmptyPass = new();
         private readonly HashSet<AirLockOpener> _visitedScratch = new();
         private readonly List<AirLockOpener> _nearbyScratch = new();
+        private readonly List<AirLockApproach> _people = new();
         private readonly List<AirLockOpener> _emptyPassScratch = new();
 
         public static AirLockProximityService Instance
@@ -65,6 +66,7 @@ namespace SS3D.Systems.Furniture
             _pendingEmptyPass.Clear();
             _visitedScratch.Clear();
             _nearbyScratch.Clear();
+            _people.Clear();
             _emptyPassScratch.Clear();
             return found;
         }
@@ -145,49 +147,26 @@ namespace SS3D.Systems.Furniture
             if (!SubSystems.TryGet(out EntitySubSystem entities))
                 return;
 
-            IReadOnlyList<Entity> players = entities.SpawnedPlayers;
             _visitedScratch.Clear();
-
-            if (players.Count > 0)
+            _people.Clear();
+            IReadOnlyList<Entity> players = entities.SpawnedPlayers;
+            for (int p = 0; p < players.Count; p++)
             {
-                using (NearbyTickPerformanceMarker.Auto())
-                {
-                    for (int p = 0; p < players.Count; p++)
-                    {
-                        Entity entity = players[p];
-                        if (entity == null)
-                            continue;
-
-                        CollectNearby(entity.transform.position, _nearbyScratch);
-                        for (int i = 0; i < _nearbyScratch.Count; i++)
-                        {
-                            AirLockOpener opener = _nearbyScratch[i];
-                            if (opener == null || !_visitedScratch.Add(opener))
-                                continue;
-
-                            opener.ServerUpdateProximityFromService(players);
-                            RefreshEmptyPassMembership(opener);
-                        }
-                    }
-                }
+                if (players[p] != null)
+                    _people.Add(new AirLockApproach(players[p]));
             }
 
-            // Bots open doors as they come to them, with anyone about or not (bots.md §2).
-            IReadOnlyList<IAirLockPasser> passers = SceneRegistry<IAirLockPasser>.All;
-            for (int p = 0; p < passers.Count; p++)
+            using (NearbyTickPerformanceMarker.Auto())
             {
-                if (!passers[p].Passing)
-                    continue;
+                for (int p = 0; p < _people.Count; p++)
+                    UpdateDoorsAt(_people[p]);
 
-                CollectNearby(passers[p].Position, _nearbyScratch);
-                for (int i = 0; i < _nearbyScratch.Count; i++)
+                // Bots open doors as they come to them, with anyone about or not (bots.md §2).
+                IReadOnlyList<IAirLockPasser> passers = SceneRegistry<IAirLockPasser>.All;
+                for (int p = 0; p < passers.Count; p++)
                 {
-                    AirLockOpener opener = _nearbyScratch[i];
-                    if (opener == null || !_visitedScratch.Add(opener))
-                        continue;
-
-                    opener.ServerUpdateProximityFromService(players);
-                    RefreshEmptyPassMembership(opener);
+                    if (passers[p].Passing)
+                        UpdateDoorsAt(new AirLockApproach(null, passers[p].Position + (Vector3.up * AirLockApproach.SampleHeight), Vector3.zero));
                 }
             }
 
@@ -207,9 +186,27 @@ namespace SS3D.Systems.Furniture
                     if (opener == null || _visitedScratch.Contains(opener))
                         continue;
 
-                    opener.ServerUpdateProximityFromService(players);
+                    opener.ServerUpdateProximityFromService(_people);
                     RefreshEmptyPassMembership(opener);
                 }
+            }
+        }
+
+        /// <summary>
+        /// The doors one person or bot is at: a glance at each door in the cells around them, and the full check only for one
+        /// they may be in reach of. A door they left is in the empty pass until it has noticed.
+        /// </summary>
+        private void UpdateDoorsAt(in AirLockApproach approach)
+        {
+            CollectNearby(approach.Here, _nearbyScratch);
+            for (int i = 0; i < _nearbyScratch.Count; i++)
+            {
+                AirLockOpener opener = _nearbyScratch[i];
+                if (!opener.TryGetProximity(out Bounds volume, out float reach) || !approach.MayReach(volume, reach) || !_visitedScratch.Add(opener))
+                    continue;
+
+                opener.ServerUpdateProximityFromService(_people);
+                RefreshEmptyPassMembership(opener);
             }
         }
 

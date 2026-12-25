@@ -49,6 +49,23 @@ namespace EditorTests
         }
 
         [Test]
+        public void Solve_ByAWeight_StartsFromThePoseAndEndsSolved()
+        {
+            TwoBoneChain chain = new(_upper, _lower, _end, Vector3.forward);
+            Vector3 target = new(0.1f, 0.35f, 0.2f);
+            // Bent away from the pole a solve lays the joint on.
+            chain.Solve(target, Vector3.right);
+            Vector3 joint = _lower.position;
+
+            chain.Solve(target, Vector3.forward, 0.01f);
+            Assert.That(Vector3.Distance(_lower.position, joint), Is.LessThan(0.02f), "Barely begun, the joint barely moves.");
+
+            chain.Solve(target, Vector3.forward, 1f);
+            Assert.That(Vector3.Distance(_lower.position, chain.JointFor(_upper.position, target, Vector3.forward)), Is.LessThan(0.001f));
+            Assert.That(Vector3.Distance(_end.position, target), Is.LessThan(0.001f));
+        }
+
+        [Test]
         public void JointFor_IsWhereSolvePutsTheJoint_AndMovesNothing()
         {
             TwoBoneChain chain = new(_upper, _lower, _end, Vector3.forward);

@@ -24,6 +24,15 @@ namespace EditorTests
         }
 
         [Test]
+        public void ALargeBody_StaysOneUntilItIsClearlySmaller()
+        {
+            const float justUnder = ProceduralDetail.LargeOnScreen * 0.95f;
+            Assert.IsTrue(ProceduralDetail.For(false, false, false, justUnder, true).Fingers);
+            Assert.IsFalse(ProceduralDetail.For(false, false, false, justUnder, false).Fingers);
+            Assert.IsFalse(ProceduralDetail.For(false, false, false, ProceduralDetail.LargeOnScreen * 0.8f, true).Fingers);
+        }
+
+        [Test]
         public void SmallAndUnseenBodies_PoseLess_ButAHostNeverSlowerThanTheTick()
         {
             Assert.AreEqual(ProceduralDetail.TickSeconds, ProceduralDetail.For(false, false, false, ProceduralDetail.SmallOnScreen).Interval);

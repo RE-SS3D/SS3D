@@ -41,8 +41,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// Hidden in the Item holds and Objects modes, where it stands between the camera and the hands; the Actions mode places
         /// it (<see cref="Override"/>) as what the action strikes or reaches for.
         /// </summary>
-        internal bool Visible => _dummyProcedural != null && (_viewer.HoldSetup.Active
-            ? _viewer.HoldSetup.ActionsMode && Override.HasValue
+        internal bool Visible => _dummyProcedural != null && (_viewer.Workbench.Active
+            ? _viewer.Workbench.Mode == ViewerMode.Actions && Override.HasValue
             : _showDummy && _viewer.Program == ViewerProgram.Manual);
 
         private BodyZone Zone => Override?.Zone ?? _dummyZone;

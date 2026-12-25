@@ -28,7 +28,7 @@ namespace SS3D.Systems.Entities.Humanoid
 
         public Vector3 WindSamplePosition => _hips != null && IsKnockedDown ? _hips.position : transform.position;
 
-        /// <summary>Server: the air's speed the body feels now, until the gust's hold runs out. An owned body's step eases toward it.</summary>
+        /// <summary>Server: the air's speed the body feels now, until the gust's hold runs out. The body's step eases toward it.</summary>
         public Vector3 ServerWindTarget => _wind.TargetAt(Time.time);
 
         /// <summary>Wind and shoves move the body's root: it stands, with its controller (P4.4).</summary>
@@ -54,31 +54,11 @@ namespace SS3D.Systems.Entities.Humanoid
             else if (_isKnockdownTimed && ZeroGravityRules.WindHoldsDown(wind.magnitude))
                 _knockdownTimer = Mathf.Max(_knockdownTimer, WindKnockdownHoldSeconds);
 
-            // The server's step pushes an owned body standing or floating (P4.4); lying, the server's bones feel it (Phase 5).
+            // The server's step pushes a body standing or floating (P4.4); lying, the server's bones feel it (Phase 5).
             _wind.Hold(wind, Time.time);
             // Human.prefab ships this component disabled until something needs its updates.
             enabled = true;
             return rush;
-        }
-
-        /// <summary>Eases the 5 Hz field and pushes an upright owner a little every frame.</summary>
-        private void TickWind(float seconds)
-        {
-            // An owned body's movement step takes the wind (P4.4); here only the server's for a body nobody owns.
-            if (!_wind.Ease(seconds, Time.time) || !MovesUprightHere()) return;
-            MoveUpright(AtmosWind.UprightPush(WindFelt) * seconds);
-        }
-
-        private bool MovesUprightHere() =>
-            _currentState == RagdollState.Walking && !Owner.IsValid && IsRagdollPhysicsAuthority() && _characterController != null;
-
-        private void MoveUpright(Vector3 motion)
-        {
-            // Nobody owns this body, so the server moves it. The controller stays on only for the move,
-            // so that it never adds a capsule to server raycasts or blocks a teleport.
-            _characterController.enabled = true;
-            _characterController.Move(motion);
-            _characterController.enabled = false;
         }
 
         private void FixedUpdate()

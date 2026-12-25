@@ -190,6 +190,26 @@ namespace FishNet.Managing.Server
         }
 
         /// <summary>
+        /// SS3D patch: <see cref="RetrieveOrderedSpawnedObjects"/> without the objects a connection sees only near its body.
+        /// Asking each of Firststation's ~11k about a new connection took ~50 ms of one tick, for the answer no.
+        /// </summary>
+        private List<NetworkObject> RetrieveOrderedForBodiless()
+        {
+            List<NetworkObject> cache = CollectionCaches<NetworkObject>.RetrieveList();
+            foreach (NetworkObject nob in Spawned.Values)
+            {
+                if (nob.NetworkObserver == null || !nob.NetworkObserver.OnlyNearBody)
+                    cache.Add(nob);
+            }
+
+            List<NetworkObject> sortedCache = SortRootAndNestedByInitializeOrder(cache);
+
+            CollectionCaches<NetworkObject>.Store(cache);
+
+            return sortedCache;
+        }
+
+        /// <summary>
         /// Returns spawned NetworkObjects as a list.
         /// Collection returned is a new cache and should be disposed of properly.
         /// </summary>
@@ -315,7 +335,8 @@ namespace FishNet.Managing.Server
         /// </summary>
         public void RebuildObservers(NetworkConnection connection, bool timedOnly = false)
         {
-            List<NetworkObject> nobCache = RetrieveOrderedSpawnedObjects();
+            // SS3D patch: a player who just connected has no body, so what shows only near one is left out.
+            List<NetworkObject> nobCache = connection.FirstObject == null ? RetrieveOrderedForBodiless() : RetrieveOrderedSpawnedObjects();
             List<NetworkConnection> connCache = CollectionCaches<NetworkConnection>.RetrieveList(connection);
 
             RebuildObservers(nobCache, connCache, timedOnly);

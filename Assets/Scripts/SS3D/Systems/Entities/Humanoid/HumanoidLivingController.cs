@@ -18,7 +18,6 @@ namespace SS3D.Systems.Entities.Humanoid
     [RequireComponent(typeof(Animator))]
     public partial class HumanoidLivingController : HumanoidController
     {
-
         [Header("Components")]
         [SerializeField] private CharacterController _characterController;
         [SerializeField] private StaminaController _staminaController;
@@ -160,8 +159,8 @@ namespace SS3D.Systems.Entities.Humanoid
             ResetPrediction();
         }
 
-        /// <summary>Only the owning peer simulates the CharacterController (<see cref="CharacterControllerOwnership"/>).</summary>
-        internal void ApplyCharacterControllerOwnership() => CharacterControllerOwnership.Apply(ref _characterController, this, IsOwner);
+        /// <summary>Only the owning peer simulates the CharacterController, while its walk is on (<see cref="CharacterControllerOwnership"/>).</summary>
+        internal void ApplyCharacterControllerOwnership() => CharacterControllerOwnership.Apply(ref _characterController, this, IsOwner && this != null && enabled);
 
         /// <summary>
         /// Server packs Floating SyncVar from full-map support so pure clients / remotes see deep space. A body someone owns
@@ -247,5 +246,4 @@ namespace SS3D.Systems.Entities.Humanoid
         private float GaitSpeedFactor(bool facesAim, bool running) => facesAim ? (running ? _combatRunSpeedFactor : _combatWalkSpeedFactor)
             : running ? _peacefulRunSpeedFactor : 1f;
     }
-
 }
