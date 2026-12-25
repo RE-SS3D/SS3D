@@ -137,7 +137,7 @@ namespace SS3D.Systems.Area
                 return false;
             }
 
-            if (!TryGetAreaForDevice(device.TileObject, out AreaRecord record))
+            if (!TryGetAreaForDevice(device.TileObject, out AreaRecord record) || record.NeedsNoPower)
             {
                 return false;
             }
@@ -943,15 +943,15 @@ namespace SS3D.Systems.Area
             }
 
             bool anyChanged = false;
-            // Indexed: this runs every electricity tick, and foreach over the IReadOnlyList boxes its enumerator.
-            IReadOnlyList<AreaRecord> areas = _registry.GetAllAreas();
+            IReadOnlyList<AreaRecord> areas = _registry.GetAllAreas(); // indexed: foreach boxes its enumerator every tick
             for (int i = 0; i < areas.Count; i++)
             {
                 AreaRecord record = areas[i];
-                if (record.Apc is not IApcChannelSource areaApc || record.Apc is not IElectricDevice)
+                if (record.NeedsNoPower || record.Apc is not IApcChannelSource areaApc || record.Apc is not IElectricDevice)
                 {
-                    if (HasAuthoredAreas && ApplyLightingStateChange(record.Id, AreaLightingState.Dark)) anyChanged = true;
-                    if (HasAuthoredAreas && ApplyEquipmentPowerChange(record.Id, false)) anyChanged = true;
+                    bool derives = HasAuthoredAreas || record.NeedsNoPower;
+                    if (derives && ApplyLightingStateChange(record.Id, AreaLightingStateDeriver.WithoutApc(record))) anyChanged = true;
+                    if (derives && ApplyEquipmentPowerChange(record.Id, record.NeedsNoPower)) anyChanged = true;
                     continue;
                 }
 

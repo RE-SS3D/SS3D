@@ -104,15 +104,6 @@ namespace SS3D.Systems.WorldReadiness
         /// </summary>
         public void NotifyStationTemplateRestoreBeginning() => ResetEpoch();
 
-        /// <summary>
-        /// Legacy map load (no PersistenceSubSystem) after area flood ends.
-        /// </summary>
-        public void NotifyLegacyMapLoadComplete()
-        {
-            NotifyTileMapLoaded();
-            NotifyAreasFlooded();
-        }
-
         private void HandleAfterRestore(PersistenceLayer layer)
         {
             if (layer != PersistenceLayer.StationTemplate)

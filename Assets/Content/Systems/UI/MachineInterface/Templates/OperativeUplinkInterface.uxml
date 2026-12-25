@@ -1,4 +1,5 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:ss3d="SS3D.UI.MachineInterface.Components" editor-extension-mode="False">
+    <ui:Style src="project://database/Assets/Content/Systems/UI/Tokens/ui-tokens.uss" />
     <ui:Style src="project://database/Assets/Content/Systems/UI/Tokens/ss3d-tokens.uss" />
     <ui:Style src="project://database/Assets/Content/Systems/UI/Tokens/ss3d-typography.uss" />
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Tokens/diegetic-tokens.uss" />
@@ -13,10 +14,9 @@
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Templates/OperativeUplinkInterface.uss" />
 
     <ss3d:DiegeticDeviceShell name="device-shell"
-        class="uplink-interface"
+        class="device-cat--danger uplink-interface"
         model-label="SYN-UL · encrypted telecrystal uplink"
-        power-ok="true"
-        style="align-self: center; margin-top: 24px;">
+        power-ok="true">
 
         <ui:VisualElement class="uplink__header">
             <ui:Label class="uplink__title font-titling" text="UPLINK" />

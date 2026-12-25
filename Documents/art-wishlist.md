@@ -61,7 +61,6 @@ Texture-only jobs: a new colour or pattern on a model the game already has. A go
 | Recolour | What it's for |
 |---|---|
 | Medical HUD glasses (from the in-game `GlassesSecurityHud`) | Medical Doctor: medical HUD: see who is hurt at a glance (DOC8) |
-| Plasma fuel sheet (from the in-game `SteelSheet`) | Station Engineer: fuel a generator (load sheets; it runs dry) (ENG2) |
 | Security belt (from the in-game `Toolbelt`) | Security Officer: security belt holding the baton and two pairs of cuffs (SEC10) |
 
 ## Already modelled, waiting for import
@@ -94,7 +93,6 @@ Importing is developer work, not art work; it's listed here so nobody models the
 | `hypospray` | SS3D-Art | Medical Doctor: emergency medipen; painkiller and stimulant (DOC11) |
 | `operationtable` | SS3D-Art | Medical Doctor: operate on a patient: fix a broken bone, internal bleeding or a failed organ on an operating table (DOC14) |
 | `pills` | SS3D-Art | Medical Doctor: emergency medipen; painkiller and stimulant (DOC11) |
-| `Processed Uranium.fbx` | *old Google Drive* | Station Engineer: fuel a generator (load sheets; it runs dry) (ENG2) |
 | `Rat-Unity` | SS3D-Art | pets and vermin: Ian the corgi wanders and can be petted; rats scurry from people, hostile rats bite (U41) |
 | `requestconsole` | SS3D-Art | captain: station announcement from a console (C4) |
 | `shuttle` | SS3D-Art | call the emergency shuttle and evacuate; the round ends when it reaches CentCom (U36) |

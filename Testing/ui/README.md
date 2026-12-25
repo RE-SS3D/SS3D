@@ -282,7 +282,7 @@ Before building, make sure `Game.unity` is not dirty: `BuildPlayer` opens a bloc
 **SS3D → Testing → Start Station Look-Dev Round** (`StationLookDev`, `Assets/Scripts/SS3D/Editor/Automation/LookDev/`)
 is a tool for tuning the station look from screenshots, not a test. It needs no venv or MCP, so it runs on Windows too.
 It enters Play Mode as Host and runs [`lookdev-round.txt`](lookdev-round.txt) through `AutomationSubSystem` (ready,
-start the round, embark) on the station that Application Settings' `EditorStationTemplate` names. Once the body is
+start the round, embark) on the server's selected map. Once the body is
 spawned and the camera follows it, it pulls the camera out to distance 15, 55° above the body, and turns the
 line-of-sight mask off. `StationLookDev.State` reads `Ready` four seconds later (about 30 s after the menu on
 classic-ministation, warm editor). A failed script, or no body after 7 minutes, sets `Failed` and

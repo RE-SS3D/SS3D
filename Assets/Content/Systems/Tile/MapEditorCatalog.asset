@@ -1378,6 +1378,30 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - walls & windows
+  - AssetName: DualGridShuttleWall
+    Mode: 0
+    Subcategory: 101
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - walls & windows
+  - AssetName: DualGridShuttleWindow
+    Mode: 0
+    Subcategory: 101
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - walls & windows
+  - AssetName: DualGridShuttleWindowGrille
+    Mode: 0
+    Subcategory: 101
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - walls & windows
   - AssetName: DualGridSteelWall
     Mode: 0
     Subcategory: 101
@@ -1701,6 +1725,78 @@ MonoBehaviour:
     SearchTags:
     - item
     - materials & parts
+  - AssetName: FloorTileShuttleBlack
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
+  - AssetName: FloorTileShuttleBlue
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
+  - AssetName: FloorTileShuttleGrey
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
+  - AssetName: FloorTileShuttleGreyDark
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
+  - AssetName: FloorTileShuttleOrange
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
+  - AssetName: FloorTileShuttlePurple
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
+  - AssetName: FloorTileShuttleRed
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
+  - AssetName: FloorTileShuttleWhite
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
   - AssetName: FloorTileWhite
     Mode: 2
     Subcategory: 301
@@ -1810,6 +1906,14 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - machines
+  - AssetName: GlassPane
+    Mode: 0
+    Subcategory: 101
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - walls & windows
   - AssetName: GlassReinforcedSheet
     Mode: 2
     Subcategory: 301
@@ -3460,6 +3564,15 @@ MonoBehaviour:
     VariantLabel: Exotic
     SearchTags:
     - furniture
+  - AssetName: PlasmaSheet
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
   - AssetName: PlasmaTank
     Mode: 2
     Subcategory: 307
@@ -4447,6 +4560,70 @@ MonoBehaviour:
     SearchTags:
     - item
     - weapons
+  - AssetName: ShuttleAirlock
+    Mode: 0
+    Subcategory: 102
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - doors
+  - AssetName: ShuttleConsole
+    Mode: 0
+    Subcategory: 105
+    Heading: Engineering
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - machines
+  - AssetName: ShuttleEngine
+    Mode: 0
+    Subcategory: 105
+    Heading: Engineering
+    Family: Shuttle Engine
+    VariantLabel: Standard
+    SearchTags:
+    - machines
+  - AssetName: ShuttleEngineCompressor
+    Mode: 0
+    Subcategory: 105
+    Heading: Engineering
+    Family: Shuttle Engine Compressor
+    VariantLabel: Standard
+    SearchTags:
+    - machines
+  - AssetName: ShuttleEngineCompressorDark
+    Mode: 0
+    Subcategory: 105
+    Heading: Engineering
+    Family: Shuttle Engine Compressor
+    VariantLabel: Dark
+    SearchTags:
+    - machines
+  - AssetName: ShuttleEngineDark
+    Mode: 0
+    Subcategory: 105
+    Heading: Engineering
+    Family: Shuttle Engine
+    VariantLabel: Dark
+    SearchTags:
+    - machines
+  - AssetName: ShuttleSeat
+    Mode: 0
+    Subcategory: 104
+    Heading: Seats
+    Family: Shuttle Seat
+    VariantLabel: Standard
+    SearchTags:
+    - furniture
+  - AssetName: ShuttleSeatCommand
+    Mode: 0
+    Subcategory: 104
+    Heading: Seats
+    Family: Shuttle Seat
+    VariantLabel: Command
+    SearchTags:
+    - furniture
   - AssetName: Sink
     Mode: 0
     Subcategory: 104
@@ -5159,6 +5336,70 @@ MonoBehaviour:
     Heading: 
     Family: 
     VariantLabel: 
+    SearchTags:
+    - floors
+  - AssetName: TileShuttleBlack
+    Mode: 0
+    Subcategory: 100
+    Heading: 
+    Family: Shuttle Floor
+    VariantLabel: Black
+    SearchTags:
+    - floors
+  - AssetName: TileShuttleBlue
+    Mode: 0
+    Subcategory: 100
+    Heading: 
+    Family: Shuttle Floor
+    VariantLabel: Blue
+    SearchTags:
+    - floors
+  - AssetName: TileShuttleGrey
+    Mode: 0
+    Subcategory: 100
+    Heading: 
+    Family: Shuttle Floor
+    VariantLabel: Grey
+    SearchTags:
+    - floors
+  - AssetName: TileShuttleGreyDark
+    Mode: 0
+    Subcategory: 100
+    Heading: 
+    Family: Shuttle Floor
+    VariantLabel: Grey Dark
+    SearchTags:
+    - floors
+  - AssetName: TileShuttleOrange
+    Mode: 0
+    Subcategory: 100
+    Heading: 
+    Family: Shuttle Floor
+    VariantLabel: Orange
+    SearchTags:
+    - floors
+  - AssetName: TileShuttlePurple
+    Mode: 0
+    Subcategory: 100
+    Heading: 
+    Family: Shuttle Floor
+    VariantLabel: Purple
+    SearchTags:
+    - floors
+  - AssetName: TileShuttleRed
+    Mode: 0
+    Subcategory: 100
+    Heading: 
+    Family: Shuttle Floor
+    VariantLabel: Red
+    SearchTags:
+    - floors
+  - AssetName: TileShuttleWhite
+    Mode: 0
+    Subcategory: 100
+    Heading: 
+    Family: Shuttle Floor
+    VariantLabel: White
     SearchTags:
     - floors
   - AssetName: TileWhite

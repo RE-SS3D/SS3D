@@ -315,7 +315,7 @@ namespace SS3D.Systems.Tile.MapEditor
         /// <summary>
         /// Whether placing <paramref name="tile"/> in <paramref name="cell"/> paints over the grille standing there
         /// (<see cref="GlassPanelRules"/>). The grille is a wall piece in the editor, so any wall placed on it takes
-        /// its place, as walls do each other. The glass panel stands on it instead, and other furniture still blocks a wall.
+        /// its place, as walls do each other. The glass panel and shuttle window stand on it instead, and other furniture still blocks a wall.
         /// </summary>
         public static bool PaintsOverGrille(TileMap map, TileObjectSo tile, Vector3 cell) =>
             KindOf(tile) == TurfKind.Wall && !tile.IsMultiTile && !GlassPanelRules.TakesGrille(tile.NameString)
@@ -473,6 +473,18 @@ namespace SS3D.Systems.Tile.MapEditor
             {
                 for (int x = Math.Min(start.x, end.x); x <= Math.Max(start.x, end.x); x++)
                     into.Add(new Vector3(x, 0f, z));
+            }
+        }
+
+        /// <summary>Adds every cell of the rectangle between two corner tiles.</summary>
+        public static void AddRectangle(ISet<Vector2Int> into, Vector2Int corner, Vector2Int oppositeCorner)
+        {
+            Vector2Int from = Vector2Int.Min(corner, oppositeCorner);
+            Vector2Int to = Vector2Int.Max(corner, oppositeCorner);
+            for (int y = from.y; y <= to.y; y++)
+            {
+                for (int x = from.x; x <= to.x; x++)
+                    into.Add(new Vector2Int(x, y));
             }
         }
 

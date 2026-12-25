@@ -93,7 +93,9 @@ window.MapEditorBible = (() => {
         ['construct', 'construct', 'Construct', '1'], ['select', 'select', 'Select', '2'], ['dropper', 'dropper', 'Dropper', '3'],
         ['delete', 'trash', 'Delete', '4'], ['room', 'room', 'Room', '5'],
     ];
-    const TOOL_BY_KEY = Object.fromEntries(TOOLS.map(t => [t[3], t[0]]));
+    // Redraw: the Templates tool (2026-12-24), its own button after Room.
+    const TOOLS_NOW = () => (R() ? [...TOOLS, ['templates', 'External/delapouite/stamper.svg', 'Templates', '6']] : TOOLS);
+    const toolByKey = k => (TOOLS_NOW().find(t => t[3] === k) || [])[0];
 
     // TileLayerCategoryMapping.AllCategories and their names; Scripts and Areas start hidden.
     const LAYERS = ['Subfloor', 'Turfs', 'Furniture', 'Wall mounts', 'Cables', 'Gas pipes', 'Disposals', 'Floor decals', 'Items', 'Scripts', 'Areas'];
@@ -407,8 +409,11 @@ window.MapEditorBible = (() => {
         object: null, contents: null, cSearch: '', cPick: 0, amount: '1', addInto: null,
         selection: null, toast: null, hideUI: false, sandbox: false,
         roomWall: null, roomFloor: null,
+        // Redraw, the Templates tool: the dock's tab and kind, what is held, the save form, and what was placed.
+        tpls: freshTemplates(), tplNext: 100, tplTab: 0, tplKind: null, held: null, heldRot: 0, ghostAt: [13, 8], tplDraw: false, tplForm: null, tplOver: null,
+        tplRename: null, tplName: '', tplDelete: null, tplSaveName: '', placed: [], unplaced: [], pan: [0, 0],
     });
-    let S = fresh();
+    let S = null; // fresh(), at the end of the file: the templates it copies are declared further down
 
     // The page's look: 'redraw' (the owner's changes, drawn by editor/map-editor-redraw.css) or 'game' (the shipped tree
     // and sheet). The look and the redraw's slot size outlive a scene change.
@@ -482,15 +487,15 @@ window.MapEditorBible = (() => {
     function screenOf(c, r, dy = 0) {
         const s = Math.pow(1.18, S.zoom);
         const a = S.rot * Math.PI / 2;
-        const px = c * TILE + TILE / 2 - 600;
-        const py = r * TILE + TILE / 2 + dy - 337.5;
+        const px = (c - S.pan[0]) * TILE + TILE / 2 - 600;
+        const py = (r - S.pan[1]) * TILE + TILE / 2 + dy - 337.5;
         return [1.6 * (600 + s * (px * Math.cos(a) - py * Math.sin(a))), 1.6 * (337.5 + s * (px * Math.sin(a) + py * Math.cos(a)))];
     }
     const tilePx = () => TILE * 1.6 * Math.pow(1.18, S.zoom);
 
     // ══ The tool bar, top centre (MapEditorView.BuildToolBar) ═════════════
     function buildToolBar() {
-        const tools = strip(true, TOOLS.map(([id, glyph, label, key]) => {
+        const tools = strip(true, TOOLS_NOW().map(([id, glyph, label, key]) => {
             const b = iconButton(glyph, { cls: 'map-editor-icon-btn--tool-' + id + (S.tool === id ? ' map-editor-icon-btn--active' : '') + (R() ? ' map-editor-icon-btn--coded' : ''), act: 'tool:' + id });
             b.append(Label('map-editor-icon-btn__key', key));
             return withHint(b, label, 'down', [key]);
@@ -942,8 +947,8 @@ window.MapEditorBible = (() => {
 
     // ══ The library, bottom (BuildBottomDock, MapEditorView.Palette, MapEditorSubcategoryStrip) ══
     // A slot's pitch. The redraw's slot is SLOT wide and 20 px taller, its name inside at the top, 6 px apart.
-    const slotW = () => (R() ? SLOT + 6 : 126);
-    const slotH = () => (R() ? SLOT + 26 : 153);
+    const slotW = () => (tplOn() ? Math.round(SLOT * 1.9) + 6 : R() ? SLOT + 6 : 126);
+    const slotH = () => (tplOn() ? Math.round(SLOT * 1.6) + 6 : R() ? SLOT + 26 : 153);
     // The game's library floats 16 px in from the screen's edges; the redraw's is docked to the bottom.
     const dockGap = () => (R() ? 0 : 16);
     // The redraw's tab row stands on the dock's top edge, outside it: what sits over the library clears it too.
@@ -953,7 +958,7 @@ window.MapEditorBible = (() => {
     const rowsPerPage = () => (S.size === 'max' ? Math.max(2, Math.min(R() ? 6 : 4, Math.floor((0.6 * H - 74) / slotH()))) : 1);
     // The library's chrome over the rows: the game's 10 padding + 34 header + 30 strip; the redraw's 2 edge + 12 padding
     // + 26 footer, and 30 for the folder row on a tab that has folders (its header stands above the dock).
-    const hasFolders = () => !S.search.trim() && !!headingsOf(PAL[S.mode].tabs[S.sub[S.mode]]);
+    const hasFolders = () => !tplOn() && !S.search.trim() && !!headingsOf(PAL[S.mode].tabs[S.sub[S.mode]]);
     const chromeH = () => (R() ? 40 + (hasFolders() ? 30 : 0) : 74);
     const paletteHeight = () => (S.size === 'min' ? (R() ? 14 : 44) : chromeH() + rowsPerPage() * slotH());
     const MODE_CLS = ['upper', 'lower', 'items', 'scripts'];
@@ -962,13 +967,14 @@ window.MapEditorBible = (() => {
 
     function buildLibrary() {
         const rail = VE('map-editor-mode-rail');
-        PAL.forEach((p, m) => rail.append(Button('map-editor-mode-tab map-editor-mode-tab--' + MODE_CLS[m] + (S.mode === m ? ' map-editor-mode-tab--active' : ''), p.mode, { act: 'mode:' + m })));
+        if (tplOn()) rail.append(...tplRail());
+        else PAL.forEach((p, m) => rail.append(Button('map-editor-mode-tab map-editor-mode-tab--' + MODE_CLS[m] + (S.mode === m ? ' map-editor-mode-tab--active' : ''), p.mode, { act: 'mode:' + m })));
         const searching = !!S.search.trim();
-        const subRow = VE('map-editor-subcat-row', {}, tabsOf(S.mode).map(([t, i]) =>
+        const subRow = VE('map-editor-subcat-row', {}, tplOn() ? tplSubTabs() : tabsOf(S.mode).map(([t, i]) =>
             Button('map-editor-subcat-tab' + (S.sub[S.mode] === i && !searching ? ' map-editor-subcat-tab--active' : ''), t.label,
                 { act: 'sub:' + i, style: R() ? { '--tab': hue(S.mode, i) } : null })));
         const search = VE('map-editor-search', {}, Icon('map-editor-search-icon', 'search'),
-            TextField('map-editor-search-field', S.search, { placeholder: 'Search every tab', field: 'search' }));
+            TextField('map-editor-search-field', S.search, { placeholder: tplOn() ? 'Search templates' : 'Search every tab', field: 'search' }));
         const head = Button('map-editor-header-icon-btn' + (S.size === 'min' ? ' map-editor-header-icon-btn--active' : ''), null, { name: 'palette-collapse-btn', act: 'size:min', title: S.size === 'min' ? 'Restore panel' : 'Minimize panel' });
         head.append(Icon('map-editor-header-icon-btn__icon', 'chevronDown'));
         const exp = Button('map-editor-header-icon-btn' + (S.size === 'max' ? ' map-editor-header-icon-btn--active' : ''), null, { name: 'palette-expand-btn', act: 'size:max', title: S.size === 'max' ? 'Restore panel' : 'Expand panel' });
@@ -991,12 +997,16 @@ window.MapEditorBible = (() => {
             show(body, false);
         }
         const row = R() ? 'map-editor-dock map-editor-dock--' : 'map-editor-bottom-row map-editor-bottom-row--';
-        return VE('map-editor-region map-editor-region--bottom ' + row + MODE_CLS[S.mode], { style: { height: paletteHeight() + 'px' } }, rail, library);
+        return VE('map-editor-region map-editor-region--bottom ' + row + (tplOn() ? 'templates map-editor-dock--' + TPL_TABS[S.tplTab].cls : MODE_CLS[S.mode]), { style: { height: paletteHeight() + 'px' } }, rail, library);
     }
 
     // Redraw: what the grid holds, counted ("11 OBJECTS", "23 RESULTS", "4 ROOMS").
     function countText() {
         const n = (count, one, many) => `${count} ${count === 1 ? one : many}`;
+        if (tplOn()) {
+            const found = tplItems().reduce((a, g) => a + (g[2] || []).filter(t => !t.add).length, 0);
+            return S.search.trim() ? n(found, 'RESULT', 'RESULTS') : S.tplTab === 1 ? n(found, 'SHUTTLE', 'SHUTTLES') : n(found, 'ROOM', 'ROOMS');
+        }
         if (S.search.trim()) return n(gridItems().reduce((a, g) => a + (g[2] ? g[2].length : 0), 0), 'RESULT', 'RESULTS');
         const t = PAL[S.mode].tabs[S.sub[S.mode]];
         if (t.label === 'Rooms') return n(ROOMS.length, 'ROOM', 'ROOMS');
@@ -1041,6 +1051,7 @@ window.MapEditorBible = (() => {
 
     // What the grid shows: one tab (or its open folder), or every tab's matches grouped under "MODE › TAB".
     function gridItems() {
+        if (tplOn()) return tplItems();
         const q = S.search.trim().toLowerCase();
         if (q) {
             const groups = [];
@@ -1070,7 +1081,9 @@ window.MapEditorBible = (() => {
         gridItems().forEach(([heading, id, list, message]) => {
             if (heading) rows.push(['heading', heading, HEADING_H, id]);
             if (message) rows.push(['message', message, MESSAGE_H]);
-            if (list) for (let i = 0; i < list.length; i += cols) rows.push(['slots', list.slice(i, i + cols), slotH()]);
+            // Redraw: the narrower New card on a row of templates can leave room for one more.
+            const first = tplOn() && list && list[0].add ? 1 + Math.floor((viewport.offsetWidth - Math.round(SLOT * 1.1) - 6) / slotW()) : cols;
+            if (list) for (let i = 0, n = first; i < list.length; i += n, n = cols) rows.push(['slots', list.slice(i, i + n), slotH()]);
         });
         // MapEditorPaletteRows.Paginate: a row that doesn't fit starts a page; a heading left at the foot of a page goes
         // with it, unless the heading opened that page (so in Normal size, one row, a search heading has a page alone).
@@ -1092,10 +1105,10 @@ window.MapEditorBible = (() => {
         });
         const pages = starts.map((st, k) => rows.slice(st, starts[k + 1] ?? rows.length));
         // A new tab, folder, search or width opens on the page holding the picked entry (PageHolding); a pick keeps its page.
-        const pageKey = `${S.mode}/${S.sub[S.mode]}|${currentFolder(PAL[S.mode].tabs[S.sub[S.mode]])}|${S.search}|${cols}|${rowsPerPage()}`;
+        const pageKey = (tplOn() ? `templates|${S.tplTab}|${S.tplKind}|` : '') + `${S.mode}/${S.sub[S.mode]}|${currentFolder(PAL[S.mode].tabs[S.sub[S.mode]])}|${S.search}|${cols}|${rowsPerPage()}`;
         if (pageKey !== S.pageKey) {
             S.pageKey = pageKey;
-            const holding = pages.findIndex(pg => pg.some(([kind, v]) => kind === 'slots' && v.some(e => e.key === S.picked)));
+            const holding = pages.findIndex(pg => pg.some(([kind, v]) => kind === 'slots' && v.some(e => e.key === (tplOn() ? S.showKey || S.held : S.picked))));
             S.page = Math.max(0, holding);
         }
         S.pageCount = pages.length;
@@ -1105,7 +1118,7 @@ window.MapEditorBible = (() => {
         pages[S.page].forEach(([kind, v, , id]) => {
             if (kind === 'heading') grid.append(Label('map-editor-grid-heading', v, { name: 'search-group-' + id, style: R() ? { '--tab': hue(...id.split('-').map(Number)) } : null }));
             else if (kind === 'message') grid.append(Label('map-editor-stub-message', v));
-            else grid.append(VE('map-editor-grid-row', {}, v.map(slot)));
+            else grid.append(VE('map-editor-grid-row', {}, v.map(tplOn() ? tplCard : slot)));
         });
         const pager = root.querySelector('.map-editor-pager');
         // Redraw: the pager stays (its arrows off on one page), so the slot size beside it doesn't move.
@@ -1222,7 +1235,7 @@ window.MapEditorBible = (() => {
             Label('map-editor-patrol-panel__title', 'PATROL BEACONS'),
             ScrollView('map-editor-patrol-panel__rows', {}, rows.length ? rows : Label('', 'Place beacons from the library in walking order: bots walk them as a loop.')));
         if (R()) own(panel, hueOf(3, 'Patrol'));
-        return show(panel, onTab && S.tool !== 'room');
+        return show(panel, onTab && S.tool !== 'room' && !tplOn());
     }
 
     // ══ The Select tool: corner brackets on the picked object (MapEditorSelectionBrackets) ══
@@ -1481,6 +1494,7 @@ window.MapEditorBible = (() => {
     // select's fill and edge for Select.
     function ghostSvg() {
         const cell = (c, r, fill, fo) => `<rect x="${c * T + 2}" y="${r * T + 2}" width="${T - 4}" height="${T - 4}" rx="3" fill="${fill}" fill-opacity="${fo}" stroke="${fill}" stroke-opacity="0.75" stroke-width="1.5"/>`;
+        if (tplOn()) return tplGhostSvg();
         let out = '';
         const [gx, gy, gw, gh] = [13, 11, 7, 3];
         if (S.selection) {
@@ -1518,11 +1532,386 @@ window.MapEditorBible = (() => {
             + `<mask id="me-lights"><rect width="1200" height="675" fill="#fff"/>${LIGHTS.map(([c, r]) => `<circle cx="${cx(c)}" cy="${r * T + 20}" r="150" fill="url(#me-light)"/>`).join('')}</mask>`
             + `<radialGradient id="me-vignette" cx="50%" cy="45%" r="75%"><stop offset="55%" stop-color="#000" stop-opacity="0"/><stop offset="100%" stop-color="#000" stop-opacity="0.55"/></radialGradient></defs>`
             + `<rect width="1200" height="675" fill="#05060a"/>${STATION.stars}`
-            + `<g transform="translate(600 337.5) rotate(${S.rot * 90}) scale(${s}) translate(-600 -337.5)">${station}${lights}`
+            + `<g transform="translate(600 337.5) rotate(${S.rot * 90}) scale(${s}) translate(${-600 - S.pan[0] * T} ${-337.5 - S.pan[1] * T})">${station}${placedSvg()}${lights}`
             + `${STATION.areas.replace('<g data-layer="Areas">', `<g data-layer="Areas"${S.layers.Areas ? '' : ' style="display:none"'}>`)}`
             + `${STATION.scripts.replace('<g data-layer="Scripts">', `<g data-layer="Scripts"${S.layers.Scripts || S.mode === 3 ? '' : ' style="display:none"'}>`)}`
             + `${viewSvg()}<g>${ghostSvg()}</g>${hotspotsSvg()}</g>`
             + '<rect width="1200" height="675" fill="url(#me-vignette)" pointer-events="none"/>';
+    }
+
+    // ══ Redraw: the Templates tool (prototype, owner 2026-12-24; Documents/plans/shuttle-templates.plan.md, PR 2) ══
+    // Saved pieces of a map, rooms and whole shuttles, in the library's place while the tool is on. The game's tile groups
+    // (TileGroup, MapEditorSubSystem.Groups) hold them; a group knows its kind per cell, so the pictures draw from that.
+    // # wall, W window, D door, A docking door, . floor, , plating, h seat, c console, H heater, E engine, k crate, t table,
+    // b bed, L locker, p plant, s sink, m machine, space nothing. Shuttles are laid out nose right.
+    const tplOn = () => R() && S.tool === 'templates';
+    const TPL_TABS = [
+        { label: 'Rooms', cls: 'rooms', kinds: [['Command', 'External/delapouite/captain-hat-profile.svg', '--ui-dept-command'], ['Medical', 'External/delapouite/medicines.svg', '--ui-dept-medical'], ['Security', 'External/lorc/handcuffs.svg', '--ui-dept-security'],
+            ['Engineering', 'settings', '--ui-dept-engineering'], ['Science', 'External/lorc/erlenmeyer.svg', '--ui-dept-science'], ['Cargo', 'External/delapouite/cargo-crate.svg', '--ui-dept-cargo'], ['Service', 'External/delapouite/broom.svg', '--ui-dept-service'], ['General', 'grid', '--ui-dept-civilian']] },
+        { label: 'Shuttles', cls: 'shuttles', kinds: [['Evacuation', 'External/delapouite/exit-door.svg', '--ui-code-coral'], ['Cargo', 'External/delapouite/cargo-crate.svg', '--ui-dept-cargo'],
+            ['Mining', 'External/delapouite/mining-helmet.svg', '--ui-code-amber'], ['Other', 'External/delapouite/space-shuttle.svg', '--ui-code-violet']] },
+    ];
+    const TPL_LIST = [
+        ['Standard', 1, 'Evacuation', true, ['   ##WW#WW#WW##WW##', 'EH##hhh.hhh.hhh#.L###', 'EH#............#..hc#', '  #hhh.hhh.hhh.#...cW', 'EH#............D..hcW', '  #hhh.hhh.hhh.#...cW',
+            'EH#............#..hc#', 'EH##hhh.hhh.hhh#.L###', '   ##A##WW#WW####WW#']],
+        ['Compact', 1, 'Evacuation', true, ['   #WW#WW##', 'EH##hh.hh.##', '  #.......cW', 'EH##hh.hh.##', '   ##A#WW##']],
+        ['Long Haul', 1, 'Evacuation', true, ['   ##WW#WW#WW#WW##WWW###WW#', 'EH##hhh.hhh.hhh.h#b.b.b#.L##', 'EH#..............D.....#..hc#', '  #hhh.hhh.hhh.h.#.....D...cW', '  #hhh.hhh.hhh.h.#L.m.s#...cW',
+            'EH#..............######D..hc#', 'EH##hhh.hhh.hhh.h#.kk.k#.L##', '   ##A##WW#WW#WW####D#####W#']],
+        ['Freight', 1, 'Cargo', true, ['  ###########W##', 'EH#kk.kk..k.#L##', 'EH#kk.......#.hc#', '  #.........D..cW', 'EH#..kk.kk..#.hc#', 'EH#..kk.kk.k#.L##', '  ####A######W##']],
+        ['Digger', 1, 'Mining', true, ['  ##W#WW##', 'EH#L.hh.c#', '  #.....cW', 'EH#kk.hh.#', '  ##A#WW##']],
+        ['Arrivals', 1, 'Other', true, ['  ##WW#WW#WW###', 'EH#hh.hh.hh.#c##', '  #.........D.cW', 'EH#hh.hh.hh.#c##', '  ##A#WW#WW####']],
+        ['Lifeboat', 1, 'Evacuation', false, ['  #WW###', 'EH#hh.cW', 'EH#hh.cW', '  #A####']],
+        ['Surgery', 0, 'Medical', true, ['##WWW###', '#L....s#', '#..b...D', '#m....s#', '##WWW###']],
+        ['Patient Ward', 0, 'Medical', true, ['####WW####', '#b.b..b.b#', '#........#', 'D........D', '#p.L..L.p#', '##########']],
+        ['Brig', 0, 'Security', true, ['###########', '#b.#b.#b.L#', '#..#..#...#', '#D###D##D##', '#.........D', '#ht.....tL#', '####WWW####']],
+        ['Checkpoint', 0, 'Security', false, ['##W#W##', '#L.th.#', 'D.....D', '#L.th.#', '##W#W##']],
+        ['Generator Room', 0, 'Engineering', true, ['#########', '#,m,m,m,#', '#,,,,,,,#', '#L,,,,,,D', '#########']],
+        ['Bar', 0, 'Service', true, ['###WW#WW###', '#mm.s....p#', '#ttttt.hth#', 'D......hth#', '#hh.hh....D', '#tt.tt.hth#', '#hh.hh..p.#', '###WW#WW###']],
+        ['Toilets', 0, 'General', true, ['#######', '#s.s.s#', '#.....D', '#D#D#D#', '#b#b#b#', '#######']],
+        ['Dormitory', 0, 'General', false, ['#########', '#bL#bL#b#', '#..#..#.#', '#D##D##D#', '#.......D', '#p..tt.p#', '##WW#WW##']],
+    ];
+    const padGrid = g => {
+        const w = Math.max(...g.map(l => l.length));
+        return g.map(l => l.padEnd(w));
+    };
+    const freshTemplates = () => TPL_LIST.map(([name, tab, kind, official, g], i) => ({ key: 'tpl/' + i, name, tab, kind, official, grid: padGrid(g), base: 0 }));
+    const tplKind = t => TPL_TABS[t.tab].kinds.find(k => k[0] === t.kind);
+    const tplHue = t => `var(${tplKind(t)[2]})`;
+    const tplSeats = t => t.grid.reduce((n, l) => n + l.split('h').length - 1, 0);
+    const tplBy = key => S.tpls.find(t => t.key === key);
+    // An official template can only be changed in the project; a player's build reads it.
+    const tplLocked = t => t.official && S.sandbox;
+
+    // A quarter turn clockwise per step.
+    function turnGrid(g, rot) {
+        for (let q = 0; q < rot; q++) g = [...g[0]].map((_, c) => g.map((l, r) => g[g.length - 1 - r][c]).join(''));
+        return g;
+    }
+
+    // A template from above, in 40 px tiles from 0, 0: the card's picture, the ghost and a placed copy.
+    function tplSvg(t, rot = 0) {
+        const g = turnGrid(t.grid, rot);
+        const ship = t.tab === 1;
+        const paint = `color-mix(in srgb, ${tplHue(t)} 34%, ${ship ? '#5d6672' : '#7f8287'})`;
+        const [hull, hullTop] = ship ? ['#5b626c', '#aab1ba'] : ['#30343a', '#5a6069'];
+        const at = (r, c) => (g[r] || '')[c] || ' ';
+        const plating = t.grid.some(l => l.includes(','));
+        const solid = ch => '#WDA'.includes(ch);
+        const turn = ((t.base || 0) + rot) % 4 * 90;
+        const things = {
+            h: '<rect x="9" y="8" width="22" height="24" rx="5" fill="#2f5f96" stroke="#10202f" stroke-width="2"/><rect x="7" y="7" width="8" height="26" rx="3" fill="#4b86c4" stroke="#10202f" stroke-width="2"/>',
+            c: '<rect x="12" y="3" width="22" height="34" rx="2" fill="#2b3340" stroke="#0f1319" stroke-width="2"/><rect x="16" y="7" width="9" height="26" fill="#7fc8ff"/>',
+            H: '<rect x="1" y="4" width="38" height="32" fill="#737b86" stroke="#23272d" stroke-width="2"/><path d="M10 9V31M17 9V31M24 9V31M31 9V31" stroke="#23272d" stroke-width="3"/>',
+            E: '<path d="M39 9L22 9L6 3V37L22 31L39 31Z" fill="#8c949e" stroke="#23272d" stroke-width="2"/><path d="M6 6L1 9V31L6 34Z" fill="#6fc3ff"/>',
+            k: '<rect x="5" y="5" width="30" height="30" rx="2" fill="#9a7148" stroke="#3a2916" stroke-width="2"/><path d="M5 14H35M5 26H35" stroke="#3a2916" stroke-width="2"/>',
+            t: '<rect x="2" y="2" width="36" height="36" rx="2" fill="#a3a9b1" stroke="#42474e" stroke-width="2"/>',
+            b: '<rect x="8" y="3" width="24" height="34" rx="3" fill="#dfe6ee" stroke="#5a6470" stroke-width="2"/><rect x="11" y="6" width="18" height="8" rx="2" fill="#fff" stroke="#9aa5b1"/><rect x="8" y="18" width="24" height="19" rx="2" fill="#6f97c4"/>',
+            L: '<rect x="7" y="4" width="26" height="32" rx="2" fill="#59626e" stroke="#1d2126" stroke-width="2"/><path d="M20 6V34" stroke="#1d2126" stroke-width="2"/>',
+            p: '<circle cx="20" cy="20" r="14" fill="#3f8f4a" stroke="#183a1d" stroke-width="2"/><circle cx="20" cy="20" r="6" fill="#6cc476"/>',
+            s: '<rect x="8" y="7" width="24" height="26" rx="6" fill="#e6eaee" stroke="#6d757f" stroke-width="2"/><circle cx="20" cy="20" r="5" fill="#a9c6e6"/>',
+            m: '<rect x="4" y="4" width="32" height="32" rx="3" fill="#4a4f57" stroke="#1d2024" stroke-width="2"/><rect x="10" y="10" width="20" height="8" fill="#7ee07a"/>',
+        };
+        let out = '';
+        g.forEach((line, r) => [...line].forEach((ch, c) => {
+            if (ch === ' ') return;
+            const across = solid(at(r, c - 1)) || solid(at(r, c + 1));
+            let b = '';
+            if (ch === '#') b = `<rect width="40" height="40" fill="${hull}"/><rect x="4" y="4" width="32" height="32" fill="${hullTop}"/>`;
+            else if (ch === 'W') b = `<rect width="40" height="40" fill="${hull}"/><rect ${across ? 'y="10" width="40" height="20"' : 'x="10" width="20" height="40"'} fill="#8fd4f2"/>`;
+            else {
+                const metal = 'EH'.includes(ch);
+                if (ch === ',' || (!metal && plating)) b = '<rect width="40" height="40" fill="#3d4147"/><rect x="2" y="2" width="36" height="36" fill="none" stroke="#2c2f34" stroke-width="2"/>';
+                else if (!metal) b = `<rect width="40" height="40" style="fill: ${paint}"/><path d="M0 20H40M20 0V40M0 .5H40M.5 0V40" stroke="#000" stroke-opacity="0.2"/>`;
+                if ('DA'.includes(ch)) {
+                    const dock = ch === 'A';
+                    b += `<g${across ? '' : ' transform="rotate(90 20 20)"'}><rect y="8" width="40" height="24" fill="${dock ? '#17191d' : '#8e949b'}"/><path d="M20 8V32" stroke="${dock ? '#6b727c' : '#3a3e44'}" stroke-width="2"/>`
+                        + `<rect x="3" y="12" width="34" height="4" fill="${dock ? '#ff4a3d' : '#d9b23a'}"/></g>`;
+                } else if (things[ch]) b += `<g transform="rotate(${turn} 20 20)">${things[ch]}</g>`;
+            }
+            out += `<g transform="translate(${c * T} ${r * T})">${b}</g>`;
+        }));
+        return out;
+    }
+
+    // The picture on a card or in the save form.
+    function tplPicture(t, cls) {
+        const [w, h] = [t.grid[0].length * T, t.grid.length * T];
+        const box = VE(cls);
+        box.innerHTML = `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid meet">${tplSvg(t)}</svg>`;
+        return box;
+    }
+
+    // What the dock lists: the open tab (or one kind of it), or with a search every template that matches.
+    const tplTabCount = (tab, kind) => S.tpls.filter(t => t.tab === tab && (!kind || t.kind === kind)).length;
+    function tplItems() {
+        const q = S.search.trim().toLowerCase();
+        const list = S.tpls.filter(t => (q ? [t.name, t.kind, TPL_TABS[t.tab].label].some(s => s.toLowerCase().includes(q)) : t.tab === S.tplTab && (!S.tplKind || t.kind === S.tplKind)));
+        const add = { key: 'tpl/new', add: true };
+        if (q) return list.length ? [[null, null, list]] : [[null, null, null, `No matches for "${S.search.trim()}" in any tab.`]];
+        return [[null, null, [add, ...list]]];
+    }
+
+    // Rooms and Shuttles down the rail; along the edge, the kinds the open one holds.
+    function tplRail() {
+        return TPL_TABS.map((t, i) => Button('map-editor-mode-tab map-editor-mode-tab--' + t.cls + (S.tplTab === i ? ' map-editor-mode-tab--active' : ''), t.label, { act: 'tpltab:' + i }));
+    }
+
+    function tplSubTabs() {
+        const tab = TPL_TABS[S.tplTab];
+        const searching = !!S.search.trim();
+        return [['All', null, null], ...tab.kinds].filter(([k, g]) => !g || tplTabCount(S.tplTab, k)).map(([k, g, c]) =>
+            Button('map-editor-subcat-tab' + (!searching && (S.tplKind || 'All') === k ? ' map-editor-subcat-tab--active' : ''), k, { act: 'tplkind:' + (g ? k : ''), style: { '--tab': c ? `var(${c})` : 'var(--cat)' } }));
+    }
+
+    // A card: name along the top (a star when official), the picture, the size and seats under it. The held one fills with
+    // its kind's colour; hovering shows its actions.
+    function tplCard(t) {
+        if (t.add) {
+            const b = Button('map-editor-template map-editor-template--create' + (S.tplForm || (!S.held && S.tplDraw) ? ' map-editor-template--active' : ''), null,
+                { act: 'tplnew', title: 'Save a piece of the map', style: { '--tab': 'var(--cat)' } });
+            b.append(Label('map-editor-template__plus', '+'), Label('map-editor-template__create-label', S.tplTab === 1 ? 'New shuttle' : 'New room'));
+            return b;
+        }
+        const held = S.held === t.key;
+        const card = VE('map-editor-template' + (held ? ' map-editor-template--active' : '') + (S.tplDelete === t.key ? ' map-editor-template--deleting' : ''), { act: 'tplhold:' + t.key, style: { '--tab': tplHue(t) } });
+        const renaming = S.tplRename === t.key;
+        const band = VE('map-editor-template__band', {}, Icon('map-editor-template__kind', tplKind(t)[1]),
+            renaming ? TextField('map-editor-template__rename', S.tplName, { field: 'tplName' }) : Label('map-editor-template__name', t.name),
+            t.official && !renaming && VE('map-editor-template__official', { tint: 'External/delapouite/round-star.svg', title: 'Official: ships with the game' }));
+        if (renaming) band.dataset.act = 'noop';
+        const seats = t.tab === 1 ? tplSeats(t) : 0;
+        const foot = VE('map-editor-template__foot', {}, Label('map-editor-template__size', `${t.grid[0].length} × ${t.grid.length}`),
+            t.tab === 1 && VE('map-editor-template__seats', { title: `${seats} seats` }, Icon('map-editor-template__seat-icon', 'External/delapouite/office-chair.svg'), Label('map-editor-template__seat-count', String(seats))));
+        const act = (glyph, verb, title, cls = '') => {
+            const b = Button('map-editor-template__action' + cls, null, { act: `${verb}:${t.key}`, title });
+            b.append(Icon('map-editor-template__action-icon', glyph));
+            return b;
+        };
+        const sure = S.tplDelete === t.key;
+        const actions = tplLocked(t) || renaming ? null : VE('map-editor-template__actions', {},
+            !sure && act('edit', 'tplrename', 'Rename'), !sure && act('quicksave', 'tplover', 'Save over: drag a new box'),
+            sure ? Button('map-editor-template__sure', 'Sure?', { act: 'tpldelete:' + t.key, title: 'Click again to delete' }) : act('trash', 'tpldelete', 'Delete', ' map-editor-template__action--danger'));
+        card.append(band, tplPicture(t, 'map-editor-template__picture'), foot);
+        if (actions) card.append(actions);
+        return card;
+    }
+
+    // ── Saving: a box on the map becomes a template ──
+    // The map with what was placed on it, by tile; its furniture as template letters.
+    const MAP_THINGS = { '5,3': 'b', '20,3': 'c', '18,5': 'h', '22,5': 'h', '19,4': 'L', '24,12': 'L', '7,13': 'm', '14,12': 'm', '4,12': 'L' };
+    function tileChar(c, r) {
+        for (let i = S.placed.length - 1; i >= 0; i--) {
+            const p = S.placed[i];
+            const ch = (turnGrid(p.t.grid, p.rot)[r - p.r] || '')[c - p.c];
+            if (ch && ch !== ' ') return [ch, p];
+        }
+        const thing = MAP_THINGS[c + ',' + r];
+        if (thing) return [thing, null];
+        const ch = (MAP[r] || '')[c] || ' ';
+        return ['mces'.includes(ch) ? '.' : ch === 'p' || ch === '+' ? ',' : ch, null];
+    }
+
+    // Reads the box; keeps the form's name when a box is dragged again.
+    function openTplForm([c, r, w, h]) {
+        const old = S.tplForm;
+        const over = S.tplOver && tplBy(S.tplOver);
+        const rows = [];
+        let from = null;
+        for (let y = r; y < r + h; y++) {
+            let line = '';
+            for (let x = c; x < c + w; x++) {
+                const [ch, p] = tileChar(x, y);
+                from = from || p;
+                line += ch === 'A' ? 'D' : ch;
+            }
+            rows.push(line);
+        }
+        const tab = over ? over.tab : old ? old.tab : from ? from.t.tab : S.tplTab;
+        const room = ROOMS.find(([, , , [rc, rr, rw, rh]]) => c < rc + rw && rc < c + w && r < rr + rh && rr < r + h);
+        const dept = room && TPL_TABS[0].kinds.some(k => k[0] === room[1]) ? room[1] : 'General';
+        const kinds = [old ? old.kinds[0] : dept, old ? old.kinds[1] : from && from.t.tab === 1 ? from.t.kind : 'Evacuation'];
+        if (over) kinds[tab] = over.kind;
+        S.tplForm = { at: [c, r], grid: rows, tab, kinds, base: from ? ((from.t.base || 0) + from.rot) % 4 : 0, over: over ? over.key : null, doors: outerDoors(rows), door: null };
+        S.tplForm.door = S.tplForm.doors.length === 1 ? 0 : null;
+        if (!old) S.tplSaveName = over ? over.name : '';
+        S.selection = [c, r, w, h];
+        S.tplDraw = false;
+        S.held = null;
+    }
+
+    // Doors with open space beside them, reached from the box's edge.
+    function outerDoors(g) {
+        const [w, h] = [g[0].length, g.length];
+        const seen = new Set();
+        const next = [];
+        for (let y = -1; y <= h; y++) for (let x = -1; x <= w; x++) if (x < 0 || y < 0 || x === w || y === h) next.push([x, y]);
+        while (next.length) {
+            const [x, y] = next.pop();
+            const k = x + ',' + y;
+            if (x < -1 || y < -1 || x > w || y > h || seen.has(k) || (g[y] && g[y][x] && g[y][x] !== ' ')) continue;
+            seen.add(k);
+            next.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]);
+        }
+        const doors = [];
+        g.forEach((l, y) => [...l].forEach((ch, x) => {
+            if (ch === 'D' && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => seen.has(`${x + dx},${y + dy}`))) doors.push([x, y]);
+        }));
+        return doors;
+    }
+
+    // The template the form would save.
+    function formTemplate() {
+        const f = S.tplForm;
+        const grid = f.grid.map((l, y) => [...l].map((ch, x) => (f.tab === 1 && f.door != null && f.doors[f.door][0] === x && f.doors[f.door][1] === y ? 'A' : ch)).join(''));
+        return { name: S.tplSaveName.trim(), tab: f.tab, kind: f.kinds[f.tab], official: false, grid, base: f.base };
+    }
+
+    const tplSame = () => S.tpls.find(t => t.name.toLowerCase() === S.tplSaveName.trim().toLowerCase());
+
+    function buildTplForm() {
+        const f = S.tplForm;
+        if (!tplOn() || !f) return null;
+        const t = formTemplate();
+        const colour = tplHue(t);
+        const same = tplSame();
+        const locked = same && tplLocked(same);
+        const pick = (label, glyph, on, act, c) => {
+            const b = Button('map-editor-template-form__pick' + (on ? ' map-editor-template-form__pick--on' : ''), null, { act, style: { '--tab': c } });
+            b.append(Icon('map-editor-template-form__pick-icon', glyph), Label('map-editor-template-form__pick-label', label));
+            return b;
+        };
+        const noDoor = f.tab === 1 && f.door == null;
+        const dock = f.tab === 1 && VE('map-editor-template-form__dock map-editor-template-form__dock--' + (!f.doors.length ? 'none' : noDoor ? 'pick' : 'ok'), {},
+            Icon('map-editor-template-form__dock-icon', 'door'),
+            Label('map-editor-template-form__dock-label', !f.doors.length ? 'No door on the hull' : noDoor ? `Click the docking door (${f.doors.length})` : 'Docking door'));
+        const save = Button('map-editor-action-btn map-editor-action-btn--primary map-editor-template-form__save' + (!t.name || noDoor || locked ? ' unity-disabled' : ''),
+            locked ? 'Official name' : same ? 'Replace' : 'Save', { act: 'tplsave' });
+        const panel = VE('map-editor-template-form map-editor-area-form', { name: 'template-form', style: { bottom: dockGap() + paletteHeight() + tabsAbove() + 10 + 'px' } },
+            VE('map-editor-template-form__header', {}, Label('map-editor-template-form__title', f.over ? 'Save over' : 'New template'),
+                Label('map-editor-template__size', `${f.grid[0].length} × ${f.grid.length}`), Button('map-editor-object-settings__close', '×', { title: 'Close', act: 'tplcancel' })),
+            tplPicture(t, 'map-editor-template-form__picture'),
+            VE('map-editor-template-form__row', {}, TPL_TABS.map((x, i) => pick(x.label.slice(0, -1), i ? 'External/delapouite/space-shuttle.svg' : 'room', f.tab === i, 'tplformtab:' + i, i ? 'var(--ui-code-violet)' : 'var(--ui-code-teal)'))),
+            VE('map-editor-template-form__row map-editor-template-form__row--kinds', {}, TPL_TABS[f.tab].kinds.map(([k, g, c]) => pick(k, g, f.kinds[f.tab] === k, 'tplformkind:' + k, `var(${c})`))),
+            dock,
+            VE('map-editor-template-form__save-row', {}, TextField('map-editor-area-field map-editor-template-form__name', S.tplSaveName, { placeholder: 'Name', field: 'tplSaveName' }), save));
+        return own(panel, colour);
+    }
+
+    // What the tool draws in the world: placed copies, the held one's ghost, and the doors to choose from.
+    const placedSvg = () => (R() ? S.placed.map(p => `<g transform="translate(${p.c * T} ${p.r * T})">${tplSvg(p.t, p.rot)}</g>`).join('') : '');
+
+    function tplGhostSvg() {
+        const t = S.held && tplBy(S.held);
+        if (t && !S.pop) {
+            const g = turnGrid(t.grid, S.heldRot);
+            const cells = g.map((l, r) => [...l].map((ch, c) => (ch === ' ' ? '' : `M${c * T} ${r * T}h${T}v${T}h${-T}z`)).join('')).join('');
+            const edge = g.map((l, r) => [...l].map((ch, c) => (ch === ' ' ? '' : [[0, -1, `M${c * T} ${r * T}h${T}`], [0, 1, `M${c * T} ${(r + 1) * T}h${T}`], [-1, 0, `M${c * T} ${r * T}v${T}`], [1, 0, `M${(c + 1) * T} ${r * T}v${T}`]]
+                .filter(([dx, dy]) => ((g[r + dy] || '')[c + dx] || ' ') === ' ').map(e => e[2]).join(''))).join('')).join('');
+            return `<g id="me-held" transform="translate(${S.ghostAt[0] * T} ${S.ghostAt[1] * T})" pointer-events="none"><g opacity="0.72">${tplSvg(t, S.heldRot)}</g>`
+                + `<path d="${cells}" style="fill: ${tplHue(t)}" opacity="0.16"/><path d="${edge}" style="stroke: ${tplHue(t)}" stroke-width="5" stroke-linecap="square" fill="none"/></g>`;
+        }
+        const f = S.tplForm;
+        if (!S.selection) return '';
+        const [c, r, w, h] = S.selection;
+        const col = f ? tplHue(formTemplate()) : 'var(--ui-code-violet)';
+        let out = box(c, r, w, h, `style="fill: ${col}; stroke: ${col}" fill-opacity="0.14" stroke-width="4"`);
+        if (f && f.tab === 1) f.doors.forEach(([x, y], i) => {
+            const on = f.door === i;
+            out += `<g class="me-dock-door${on ? ' is-on' : ''}" data-act="tpldoor:${i}" transform="translate(${(f.at[0] + x) * T} ${(f.at[1] + y) * T})"><rect x="-4" y="-4" width="48" height="48" rx="4"/>`
+                + (on ? '<path d="M10 21L17 28L31 12"/>' : '') + '</g>';
+        });
+        return out;
+    }
+
+    function tplHint() {
+        if (S.tplOver && !S.tplForm) return `Save over ${tplBy(S.tplOver).name} — drag a box`;
+        if (S.dragging && S.selection) return `${S.selection[2]} × ${S.selection[3]}`;
+        if (S.tplForm) return 'Drag again to change the box — Esc closes';
+        const t = S.held && tplBy(S.held);
+        if (t) return `${t.name} — click to place — R turns — Esc lets go`;
+        return 'Pick a template — or drag a box to save one';
+    }
+
+    // Clicks of the tool; false for a verb that isn't its own.
+    function tplAct(verb, arg) {
+        const calm = () => { S.tplDelete = null; S.tplRename = null; };
+        switch (verb) {
+            case 'noop': break;
+            case 'tpltab': S.tplTab = +arg; S.tplKind = null; S.search = ''; S.page = 0; calm(); break;
+            case 'tplkind': S.tplKind = arg || null; S.search = ''; S.page = 0; calm(); break;
+            case 'tplnew': calm(); S.held = null; S.tplForm = null; S.tplOver = null; S.selection = null; S.tplDraw = true; break;
+            case 'tplhold':
+                if (S.tplRename === arg) return true;
+                calm();
+                S.held = S.held === arg ? null : arg;
+                S.heldRot = 0;
+                S.tplForm = S.tplOver = S.selection = null;
+                S.tplDraw = false;
+                break;
+            case 'tplrename': S.tplDelete = null; S.tplRename = arg; S.tplName = tplBy(arg).name; S.focusNext = 'tplName'; break;
+            case 'tplover': calm(); S.held = null; S.tplForm = null; S.selection = null; S.tplOver = arg; S.tplDraw = true; break;
+            case 'tpldelete': {
+                S.tplRename = null;
+                if (S.tplDelete !== arg) { S.tplDelete = arg; break; }
+                const name = tplBy(arg).name;
+                S.tpls = S.tpls.filter(t => t.key !== arg);
+                if (S.held === arg) S.held = null;
+                if (S.tplKind && !tplTabCount(S.tplTab, S.tplKind)) S.tplKind = null;
+                S.tplDelete = null;
+                toast(`Deleted ${name}.`);
+                break;
+            }
+            case 'tplformtab': S.tplForm.tab = +arg; break;
+            case 'tplformkind': S.tplForm.kinds[S.tplForm.tab] = arg; break;
+            case 'tpldoor': S.tplForm.door = +arg; break;
+            case 'tplcancel': S.tplForm = S.tplOver = S.selection = null; S.tplDraw = false; break;
+            case 'tplsave': {
+                const t = formTemplate();
+                const same = tplSame();
+                const old = same || (S.tplForm.over && tplBy(S.tplForm.over));
+                if (old) S.tpls = S.tpls.map(x => (x === old ? { ...t, key: old.key, official: old.official } : x));
+                else S.tpls.push({ ...t, key: 'tpl/' + (S.tplNext++) });
+                S.tplTab = t.tab;
+                S.tplKind = null;
+                S.search = '';
+                S.held = null;
+                S.showKey = old ? old.key : S.tpls[S.tpls.length - 1].key;
+                S.pageKey = null;
+                S.tplForm = S.tplOver = S.selection = null;
+                toast(`Saved ${t.name}.`, 'success');
+                break;
+            }
+            default: return false;
+        }
+        render();
+        return true;
+    }
+
+    // Enter ends a rename; an empty or taken name keeps the old one.
+    function endRename(keep) {
+        const t = tplBy(S.tplRename);
+        const name = S.tplName.trim();
+        if (keep && t && name && !S.tpls.some(x => x !== t && x.name.toLowerCase() === name.toLowerCase())) t.name = name;
+        S.tplRename = null;
+        render();
+    }
+
+    // The held template's corner, so its middle sits under the pointer.
+    function ghostTo(e) {
+        const [c, r] = tileAt(...framePoint(e));
+        const g = turnGrid(tplBy(S.held).grid, S.heldRot);
+        S.ghostAt = [c - Math.floor(g[0].length / 2), r - Math.floor(g.length / 2)];
+        const el = document.getElementById('me-held');
+        if (el) el.setAttribute('transform', `translate(${S.ghostAt[0] * T} ${S.ghostAt[1] * T})`);
+    }
+
+    function placeHeld() {
+        S.placed.push({ t: { ...tplBy(S.held) }, rot: S.heldRot, c: S.ghostAt[0], r: S.ghostAt[1] });
+        S.unplaced = [];
+        S.undo++;
+        S.redo = 0;
+        S.saved = 'unsaved';
+        render();
     }
 
     // ══ The hint bar's text (MapEditorViewModel.UpdateHint, PlacementHint, RoomHint) ══
@@ -1534,6 +1923,7 @@ window.MapEditorBible = (() => {
     function hintText() {
         const tab = tabLabel();
         const e = S.picked && ENTRY[S.picked];
+        if (tplOn()) return tplHint();
         if (S.dragging && S.selection) {
             const [, , w, d] = S.selection;
             return `Select: ${w} × ${d} · ${w * d} tiles`;
@@ -1553,7 +1943,7 @@ window.MapEditorBible = (() => {
         if (S.tool === 'select') {
             if (S.selection) {
                 const n = S.selection[2] * S.selection[3];
-                return `${n === 1 ? '1 tile' : n + ' tiles'} — drag to move over what's there — Del empties — Shift adds — right-click lets go`;
+                return `${n === 1 ? '1 tile' : n + ' tiles'} — drag to move over what's there — Del empties — Shift adds — right-click lets go${R() ? ' — 6 saves a template' : ''}`;
             }
             if (S.object) return `Selected ${OBJECTS[S.object].title} on ${OBJECT_LAYER[S.object]}`;
             return 'Drag a box to select — click to inspect';
@@ -1577,8 +1967,10 @@ window.MapEditorBible = (() => {
 
     function render() {
         if (!mount) return;
-        const focus = document.activeElement && mount.contains(document.activeElement) && document.activeElement.dataset.field;
-        const caretAt = focus ? document.activeElement.selectionStart : 0;
+        if (!R() && S.tool === 'templates') S.tool = 'construct';
+        const focus = S.focusNext || document.activeElement && mount.contains(document.activeElement) && document.activeElement.dataset.field;
+        const caretAt = S.focusNext ? S.tplName.length : focus ? document.activeElement.selectionStart : 0;
+        S.focusNext = null;
         mount.textContent = '';
         const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
         svg.setAttribute('class', 'me-world');
@@ -1594,7 +1986,7 @@ window.MapEditorBible = (() => {
         const popLayer = VE('', { name: 'popover-layer', style: { position: 'absolute', left: '0', top: '0', right: '0', bottom: '0' } });
         const viewTools = buildViewTools();
         const hud = VE('', { name: 'hud-layer', style: { position: 'absolute', left: '0', top: '0', right: '0', bottom: '0' } },
-            hint, viewTools, buildToolBar(), buildCameraColumn(), buildLibrary(), buildRoomPanel(), buildPatrolPanel(), buildSettingsPanel(), popLayer);
+            hint, viewTools, buildToolBar(), buildCameraColumn(), buildLibrary(), buildRoomPanel(), buildPatrolPanel(), buildTplForm(), buildSettingsPanel(), popLayer);
         show(hud, !S.hideUI);
         const reveal = iconButton('eyeOff', { name: 'reveal-ui-btn', cls: 'map-editor-reveal-btn', title: 'Show UI', act: 'showui' });
         show(reveal, S.hideUI);
@@ -1703,21 +2095,37 @@ window.MapEditorBible = (() => {
     function act(a, e) {
         const [verb, ...rest] = a.split(':');
         const arg = rest.join(':');
+        if (tplAct(verb, arg)) return;
         switch (verb) {
-            case 'tool':
+            case 'tool': {
+                // Redraw: a box selected with Select goes with you to Templates, ready to save.
+                const box = R() && arg === 'templates' && S.tool === 'select' && S.selection;
+                if (arg !== S.tool) S.search = '';
                 S.tool = arg;
                 S.object = null;
                 S.selection = null;
+                S.held = S.tplForm = S.tplOver = S.tplRename = S.tplDelete = null;
+                S.tplDraw = false;
+                S.pageKey = null;
+                if (box) openTplForm(box);
                 if (arg === 'room' && !S.roomWall) {
                     S.roomWall = 'Steel Girder';
                     S.roomFloor = 'Fancy Carpet Red';
                 }
                 break;
+            }
             case 'undo': case 'redo': {
                 const from = verb;
                 if (S[from] <= 0) return;
                 S[from]--;
                 S[from === 'undo' ? 'redo' : 'undo']++;
+                const [off, onto] = from === 'undo' ? [S.placed, S.unplaced] : [S.unplaced, S.placed];
+                if (off.length) {
+                    const p = off.pop();
+                    onto.push(p);
+                    toast(`${from === 'undo' ? 'Undid' : 'Redid'}: place ${p.t.name}`);
+                    break;
+                }
                 toast(from === 'undo' ? 'Undid: place Grey × 14' : 'Redid: place Grey × 14');
                 break;
             }
@@ -1730,7 +2138,7 @@ window.MapEditorBible = (() => {
                 S.object = null;
                 break;
             case 'reallight': S.realLight = !S.realLight; break;
-            case 'reset': S.rot = 0; S.zoom = 0; break;
+            case 'reset': S.rot = 0; S.zoom = 0; S.pan = [0, 0]; break;
             case 'roomair': S.roomAir = !S.roomAir; break;
             case 'pause': S.paused = !S.paused; break;
             case 'step': toast('Ran atmospherics and power one tick.'); break;
@@ -1862,7 +2270,7 @@ window.MapEditorBible = (() => {
         const py = sy / 1.6 - 337.5;
         const wx = (px * Math.cos(a) + py * Math.sin(a)) / s + 600;
         const wy = (-px * Math.sin(a) + py * Math.cos(a)) / s + 337.5;
-        return [Math.floor(wx / T), Math.floor(wy / T)];
+        return [Math.floor(wx / T + S.pan[0]), Math.floor(wy / T + S.pan[1])];
     }
 
     // A point of the page in the frame's own pixels (the stage scales the frame to fit).
@@ -1913,21 +2321,31 @@ window.MapEditorBible = (() => {
             } else if (e.target.closest('.me-world')) {
                 e.preventDefault();
                 if (S.pop === 'liquid') S.liquid.litres = Math.max(1, Math.min(1000, Math.round(S.liquid.litres * (e.deltaY > 0 ? 0.8 : 1.25))));
-                else S.zoom = Math.max(-3, Math.min(4, S.zoom + (e.deltaY > 0 ? -1 : 1)));
+                else S.zoom = Math.max(R() ? -6 : -3, Math.min(4, S.zoom + (e.deltaY > 0 ? -1 : 1)));
                 render();
             }
         }, { passive: false });
         mount.addEventListener('pointerdown', e => {
             const slider = e.target.closest('[data-slide]');
             if (slider) return slideFrom(slider, e);
+            if (tplOn() && e.button === 0 && e.target.closest('.me-world') && !e.target.closest('[data-act]')) {
+                S.tplDelete = null;
+                if (!S.held) return boxSelect(e);
+                ghostTo(e);
+                return placeHeld();
+            }
             if (S.tool === 'select' && !S.view && e.target.closest('.me-world') && !e.target.closest('.me-hotspot')) boxSelect(e);
         });
+        // Redraw: the held template follows the pointer.
+        mount.addEventListener('pointermove', e => { if (tplOn() && S.held && e.target.closest('.me-world')) ghostTo(e); });
         mount.addEventListener('mouseenter', () => { hovering = true; });
         mount.addEventListener('mouseleave', () => { hovering = false; });
         document.addEventListener('keydown', onKey);
     }
 
     let hovering = false;
+    // Redraw: the arrow keys move the drawn world, a stand-in for the camera's own.
+    const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 
     function slideFrom(slider, e) {
         e.preventDefault();
@@ -1967,6 +2385,10 @@ window.MapEditorBible = (() => {
             S.dragged = false;
             window.removeEventListener('pointermove', set);
             window.removeEventListener('pointerup', up);
+            if (tplOn() && S.selection) {
+                if (S.selection[2] > 1 && S.selection[3] > 1) openTplForm(S.selection);
+                else S.selection = S.tplForm = null;
+            }
             render();
         };
         window.addEventListener('pointermove', set);
@@ -1977,6 +2399,7 @@ window.MapEditorBible = (() => {
     function onKey(e) {
         if (!hovering || !mount || !mount.isConnected) return;
         if (e.target.matches && e.target.matches('input, textarea')) {
+            if (S.tplRename && (e.key === 'Enter' || e.key === 'Escape')) return endRename(e.key === 'Enter');
             if (e.key === 'Escape') e.target.blur();
             return;
         }
@@ -1986,12 +2409,24 @@ window.MapEditorBible = (() => {
         else if (ctrl && k === 'y') act('redo');
         else if (ctrl && e.shiftKey && k === 'o') act('pop:maps');
         else if (ctrl && k === 's') act('pop:saveMenu');
-        else if (!ctrl && TOOL_BY_KEY[e.key]) act('tool:' + TOOL_BY_KEY[e.key]);
+        else if (!ctrl && toolByKey(e.key)) act('tool:' + toolByKey(e.key));
         else if (!ctrl && k === 'v' && S.picked && ENTRY[S.picked] && ENTRY[S.picked].variants) {
             const n = ENTRY[S.picked].variants.length;
             S.variant[S.picked] = ((S.variant[S.picked] ?? 0) + (e.shiftKey ? n - 1 : 1)) % n;
             render();
-        } else if (e.key === 'Delete' && S.selection) {
+        } else if (tplOn() && S.held && k === 'r') {
+            S.heldRot = (S.heldRot + (e.shiftKey ? 3 : 1)) % 4;
+            render();
+        } else if (R() && ARROWS[e.key]) {
+            S.pan = S.pan.map((v, i) => v + 2 * ARROWS[e.key][i]);
+            render();
+        } else if (tplOn() && e.key === 'Escape' && !S.pop) {
+            if (S.tplForm || S.tplOver || S.selection) act('tplcancel');
+            else {
+                S.held = S.tplDelete = null;
+                render();
+            }
+        } else if (e.key === 'Delete' && S.selection && !tplOn()) {
             toast(`Emptied ${S.selection[2] * S.selection[3]} tiles.`);
             render();
         } else if (e.key === 'Escape') {
@@ -2007,6 +2442,7 @@ window.MapEditorBible = (() => {
     // ══ Scenes: states worth looking at, one click each ════════════════════
     const key = (m, s, label) => findEntry(m, s, label).key;
     const tabIndex = (m, label) => PAL[m].tabs.findIndex(t => t.label === label);
+    const tplNamed = name => S.tpls.find(t => t.name === name);
     const SCENES = [
         ['Tools', [
             ['Construct', () => { S.picked = key(0, 0, 'Grey'); }],
@@ -2016,6 +2452,19 @@ window.MapEditorBible = (() => {
             ['Box select', () => { S.tool = 'select'; S.selection = [16, 2, 5, 3]; }],
             ['Delete', () => { S.tool = 'delete'; S.sub[0] = tabIndex(0, 'Furniture'); }],
             ['Room tool', () => { S.tool = 'room'; S.roomWall = 'Steel Wall'; S.roomFloor = 'Grey'; }],
+        ]],
+        ['Templates', [
+            ['Rooms', () => { S.tool = 'templates'; }],
+            ['Shuttles', () => { S.tool = 'templates'; S.tplTab = 1; }],
+            ['Placing a room', () => { S.tool = 'templates'; S.held = tplNamed('Checkpoint').key; S.ghostAt = [27, 5]; S.zoom = -2; }],
+            ['Placing a shuttle', () => { S.tool = 'templates'; S.tplTab = 1; S.held = tplNamed('Standard').key; S.ghostAt = [4, -9]; S.zoom = -3; S.pan = [0, -7]; }],
+            ['Saving a room', () => { S.tool = 'templates'; openTplForm([15, 1, 11, 7]); S.tplSaveName = 'Bridge'; }],
+            ['Saving a shuttle', () => { S.tool = 'templates'; S.tplTab = 1; S.zoom = -3; S.pan = [0, -7]; S.placed = [{ t: { ...tplNamed('Long Haul'), kind: 'Evacuation' }, rot: 0, c: 2, r: -8 }]; openTplForm([2, -8, 29, 8]); S.tplSaveName = 'Long Haul'; }],
+            ['Over from Select', () => { S.tool = 'select'; S.selection = [15, 1, 11, 7]; }],
+            ['Renaming', () => { S.tool = 'templates'; S.tplRename = tplNamed('Surgery').key; S.tplName = 'Surgery'; }],
+            ['Deleting', () => { S.tool = 'templates'; S.tplDelete = tplNamed('Patient Ward').key; }],
+            ['Expanded templates', () => { S.tool = 'templates'; S.size = 'max'; }],
+            ['Player build', () => { S.tool = 'templates'; S.sandbox = true; }],
         ]],
         ['Library', [
             ['Variants', () => { S.sub[0] = tabIndex(0, 'Doors'); S.picked = key(0, S.sub[0], 'Airlock'); S.variant[S.picked] = 1; }],
@@ -2146,5 +2595,6 @@ window.MapEditorBible = (() => {
     }
 
 
+    S = fresh();
     return { build, render, specimens, look };
 })();

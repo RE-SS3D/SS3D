@@ -20,7 +20,7 @@ namespace SS3D.Systems.Construction
     /// </para>
     /// <para>
     /// The experimental dual-grid walls are thinner and classic height: a mount on one comes in to its face
-    /// (<see cref="DualGridWallKit.FaceDepth"/>, against the classic face's <see cref="ClassicFaceDepth"/>), and a light
+    /// (<see cref="DualGridWallConnector.FaceDepthToward"/>, against the classic face's <see cref="ClassicFaceDepth"/>), and a light
     /// on one comes down as on a classic wall (<see cref="ClassicWallHeight.SetOnShortWall"/>).
     /// </para>
     /// <para>
@@ -98,8 +98,9 @@ namespace SS3D.Systems.Construction
             TileMap map = TileMaps.MapWithId(cell.MapId);
             MapFrame frame = map != null ? map.Frame : default;
             Vector2Int facing = Facing(frame);
-            DualGridWallKit dualGrid = DualGridKitAt(map, cell);
-            float inset = dualGrid != null && dualGrid.FaceDepth > 0f ? ClassicFaceDepth - dualGrid.FaceDepth : 0f;
+            DualGridWallConnector dualGrid = DualGridWallAt(map, cell);
+            float depth = dualGrid != null ? dualGrid.FaceDepthToward((Direction)(2 * Side(facing))) : 0f;
+            float inset = depth > 0f ? ClassicFaceDepth - depth : 0f;
             Standoff = (WallPanels.IsPanelledAt(cell, Side(facing)) ? PanelDepth : 0f) - inset;
             if (TryGetComponent(out ClassicWallHeight height))
             {
@@ -141,8 +142,8 @@ namespace SS3D.Systems.Construction
             ObservedMaps = maps;
         }
 
-        /// <summary>The kit of the dual-grid wall at <paramref name="cell"/>, or null when it isn't one.</summary>
-        private static DualGridWallKit DualGridKitAt(TileMap map, TileCoord cell)
+        /// <summary>The dual-grid wall at <paramref name="cell"/>, or null when it isn't one.</summary>
+        private static DualGridWallConnector DualGridWallAt(TileMap map, TileCoord cell)
         {
             if (map == null || !map.TryGetTileLocations(new Vector3(cell.Grid.x, 0f, cell.Grid.y), out ITileLocation[] locations)
                 || locations[(int)TileLayer.Turf] is not SingleTileLocation turf || turf.PlacedObject == null)
@@ -150,7 +151,7 @@ namespace SS3D.Systems.Construction
                 return null;
             }
 
-            return turf.PlacedObject.TryGetComponent(out DualGridWallConnector connector) ? connector.Kit : null;
+            return turf.PlacedObject.TryGetComponent(out DualGridWallConnector connector) && connector.Kit != null ? connector : null;
         }
 
         /// <summary>The way the mount faces on its map, snapped to a tile side (x east, y north).</summary>

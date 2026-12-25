@@ -1,22 +1,18 @@
 #pragma warning disable SS3D0016 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E-23)
-using Coimbra;
 using Cysharp.Threading.Tasks;
 using FishNet.Connection;
 using FishNet.Object;
-using SS3D.Application;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Data.AssetDatabases;
 using SS3D.Data.Management;
 using SS3D.Data.Persistence;
 using SS3D.Logging;
-using SS3D.Systems.Area;
 using SS3D.Systems.Persistence;
 using SS3D.Systems.StructuralDamage;
 using SS3D.Systems.Tile.FloorVisuals;
 using SS3D.Systems.Tile.SpawnPoints;
 using System;
-using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
@@ -63,8 +59,6 @@ namespace SS3D.Systems.Tile
         /// area of interest. It stands where it belongs and knows what it is by then.
         /// </summary>
         public event Action<PlacedTileObject> ClientPlacedObjectStarted;
-
-        public string SavePath => savePath;
 
         [ServerOrClient]
         protected override void OnStart()
@@ -359,170 +353,6 @@ namespace SS3D.Systems.Tile
         {
             if (this.RefuseOnClient()) return false;
             return _constructionService.TryPreviewTile(tileObjectSo, placePosition, dir, replaceExisting).CanBuild;
-        }
-
-        public void Save(string mapName, bool overwrite)
-        {
-            if (this.RefuseOnClient()) return;
-			Log.Debug(this, $"Saving station template {mapName}");
-
-            if (SubSystems.TryGet(out PersistenceSubSystem persistenceSubSystem))
-            {
-                persistenceSubSystem.SaveStationTemplate(mapName, overwrite);
-                return;
-            }
-
-            SavedTileMap mapSave = _currentMap.Save();
-            LocalStorage.SaveObject(legacySavePath + "/" + mapName, mapSave, overwrite);
-        }
-
-        public void Load()
-        {
-            if (this.RefuseOnClient()) return;
-            LoadAsync().Forget();
-        }
-
-        public async UniTask LoadAsync()
-        {
-            if (this.RefuseOnClient()) return;
-            string editorTemplate = UnityEngine.Application.isEditor
-                ? ScriptableSettings.GetOrFind<ApplicationSettings>().EditorStationTemplate?.Trim()
-                : null;
-
-            if (SubSystems.TryGet(out PersistenceSubSystem persistenceSubSystem))
-            {
-                // Editor playtests can pin a small template; a missing one falls back to most recent.
-                if (!string.IsNullOrEmpty(editorTemplate))
-                {
-                    Log.Debug(this, $"Loading editor station template {editorTemplate}");
-                    if (await persistenceSubSystem.LoadStationTemplateAsync(editorTemplate))
-                    {
-                        SyncFloorDecalsToClients();
-                        return;
-                    }
-
-                    Log.Warning(this, $"Editor station template '{editorTemplate}' not found; loading most recent");
-                }
-
-                Log.Debug(this, "Loading most recent station template");
-                if (!await persistenceSubSystem.LoadMostRecentStationTemplateAsync())
-                {
-                    NotifyEmptyMapReady();
-                }
-
-                SyncFloorDecalsToClients();
-                return;
-            }
-
-	        SavedTileMap mapSave = LocalStorage.LoadMostRecentObject<SavedTileMap>(legacySavePath);
-            await LoadLegacyMapAsync(mapSave);
-            SyncFloorDecalsToClients();
-        }
-
-        public void Load(string mapName)
-        {
-            if (this.RefuseOnClient()) return;
-            LoadAsync(mapName).Forget();
-        }
-
-        public async UniTask LoadAsync(string mapName)
-        {
-            if (this.RefuseOnClient()) return;
-            Log.Debug(this, $"Loading station template {mapName}");
-
-            if (SubSystems.TryGet(out PersistenceSubSystem persistenceSubSystem))
-            {
-                if (!await persistenceSubSystem.LoadStationTemplateAsync(mapName))
-                {
-                    NotifyEmptyMapReady();
-                }
-
-                SyncFloorDecalsToClients();
-                return;
-            }
-
-            SavedTileMap mapSave = LocalStorage.LoadObject<SavedTileMap>(legacySavePath + "/" + mapName);
-            await LoadLegacyMapAsync(mapSave);
-            SyncFloorDecalsToClients();
-        }
-
-        /// <summary>
-        /// Legacy flat-JSON load path (no PersistenceSubSystem). Still must defer area flood
-        /// until every tile object has been placed.
-        /// </summary>
-        private void LoadLegacyMap(SavedTileMap mapSave)
-        {
-            IEnumerator routine = LoadLegacyMapRoutine(mapSave, timeSlice: false);
-            while (routine.MoveNext())
-            {
-            }
-        }
-
-        private async UniTask LoadLegacyMapAsync(SavedTileMap mapSave)
-        {
-            IEnumerator routine = LoadLegacyMapRoutine(mapSave, timeSlice: true);
-            while (routine.MoveNext())
-                await UniTask.Yield();
-        }
-
-        private IEnumerator LoadLegacyMapRoutine(SavedTileMap mapSave, bool timeSlice)
-        {
-
-            if (SubSystems.TryGet(out AreaSubSystem areaSubSystem))
-            {
-                areaSubSystem.BeginDeferredAreaFlood();
-            }
-
-            WorldSimSuspension.Scope simsPaused = WorldSimSuspension.Begin("map load");
-
-            _currentMap?.BeginBulkMutation();
-
-            try
-            {
-                IEnumerator load = _currentMap.LoadRoutine(mapSave, invokeMapLoadedEvent: true, yieldFrames: timeSlice);
-                while (load.MoveNext())
-                    yield return load.Current;
-                if ((mapSave.hasAuthoredAreas || mapSave.savedAreas is { Length: > 0 }) &&
-                    SubSystems.TryGet(out AreaSubSystem restoredAreas))
-                {
-                    restoredAreas.BeginTemplateRestore(mapSave.savedAreas);
-                    restoredAreas.RestoreFromSave(mapSave.savedAreas, mapSave.hasAuthoredAreas);
-                }
-            }
-            finally
-            {
-                _currentMap?.EndBulkMutation();
-
-                simsPaused.Dispose();
-
-                if (SubSystems.TryGet(out AreaSubSystem areaAfterLoad))
-                {
-                    areaAfterLoad.EndDeferredAreaFlood();
-                }
-
-                if (SubSystems.TryGet(out WorldReadiness.WorldReadinessSubSystem readiness))
-                {
-                    readiness.NotifyLegacyMapLoadComplete();
-                }
-            }
-        }
-
-        private void NotifyEmptyMapReady()
-        {
-            // No template to load: whatever is built here is a new map.
-            if (_currentMap != null)
-                ExperimentalWallRules.UseDualGrid(_currentMap);
-
-            if (SubSystems.TryGet(out AreaSubSystem areaSubSystem))
-            {
-                // No BeginDeferred was paired; still signal flood-complete / empty ready.
-                areaSubSystem.EndDeferredAreaFlood();
-            }
-
-            if (SubSystems.TryGet(out WorldReadiness.WorldReadinessSubSystem readiness))
-            {
-                readiness.NotifyLegacyMapLoadComplete();
-            }
         }
 
         /// <summary>

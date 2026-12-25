@@ -42,6 +42,7 @@ namespace SS3D.Tests.EditMode
         }
 
         [TestCase(GlassPanelRules.GlassPanel)]
+        [TestCase(GlassPanelRules.ShuttleWindow)]
         [TestCase("DualGridSteelWindow")]
         [TestCase(WindowFrameRules.Frame)]
         public void GlassWalls_TakeLightsButNoLowMounts(string wallName)

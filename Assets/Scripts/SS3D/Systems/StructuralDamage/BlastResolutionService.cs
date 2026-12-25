@@ -215,8 +215,12 @@ namespace SS3D.Systems.StructuralDamage
                         continue;
                     }
 
-                    // Blocked edge: spend force on the neighbor structural turf; cascade if it clears.
-                    if (!_structural.TryApplyStructuralDamage(neighbor, nextForce, StructuralDamageSource.Blast))
+                    // The cell's own glass pane on this side took the blast with the cell and still stands.
+                    if ((from.Occupancy.PaneEdges & GlassPaneRules.Edge(direction)) != 0)
+                        continue;
+
+                    // Blocked edge: spend force on the neighbor's pane facing us, else on its structural turf; cascade if it clears.
+                    if (!StrikeBarrier(neighbor, to, TileHelper.GetOpposite(entering), nextForce))
                     {
                         continue;
                     }
@@ -280,6 +284,19 @@ namespace SS3D.Systems.StructuralDamage
         }
 
         private bool IsCut(TileCoord from, Direction direction) => _seams != null && _seams.Cuts(from, direction);
+
+        /// <param name="facing">The side of <paramref name="coord"/> the blast comes from.</param>
+        private bool StrikeBarrier(TileCoord coord, BlastCell cell, Direction facing, float force)
+        {
+            if ((cell.Occupancy.PaneEdges & GlassPaneRules.Edge(facing)) == 0)
+                return _structural.TryApplyStructuralDamage(coord, force, StructuralDamageSource.Blast);
+
+            // Only the pane: what stands behind it is hit when the blast gets in.
+            return _query.TryGetOccupant(coord, TileLayer.GlassPane, facing, out ITileOccupant occupant)
+                && occupant is PlacedTileObject pane
+                && _structural.TryApplyStructuralDamage(new StructuralHitTarget(pane, StructuralPiece.Whole), coord, force,
+                    StructuralDamageSource.Blast);
+        }
 
         private static readonly (Direction, Direction)[] Diagonals =
         {

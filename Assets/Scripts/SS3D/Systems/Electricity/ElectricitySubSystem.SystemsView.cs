@@ -172,7 +172,7 @@ namespace SS3D.Systems.Electricity
                 for (int i = 0; i < records.Count; i++)
                 {
                     AreaRecord record = records[i];
-                    into.Add(new PowerSystemsViewRoomInfo(record.Id.Value, record.DisplayName, record.Apc as IApcChannelSource));
+                    into.Add(new PowerSystemsViewRoomInfo(record.Id.Value, record.DisplayName, record.Apc as IApcChannelSource, record.NeedsNoPower));
                 }
             }
 

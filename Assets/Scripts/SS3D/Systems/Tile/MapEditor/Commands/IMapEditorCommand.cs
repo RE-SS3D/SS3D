@@ -17,6 +17,16 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
         bool Changed { get; }
     }
 
+    /// <summary>
+    /// A command the map can refuse, when someone stands where a wall would land. A refused redo stays next in line
+    /// (<see cref="MapEditorUndoStack.TryRedo"/>), as the steps after it count on what it built.
+    /// </summary>
+    public interface IMayBeRefused
+    {
+        /// <summary>Why the last <see cref="IMapEditorCommand.Apply"/> did nothing; null when it wasn't refused.</summary>
+        string Refusal { get; }
+    }
+
     /// <summary>A command whose builder hears how it went (a room's summary, why a move was refused); null says nothing.</summary>
     public interface IToastsResult
     {

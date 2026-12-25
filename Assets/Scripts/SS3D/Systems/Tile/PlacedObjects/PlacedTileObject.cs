@@ -170,7 +170,7 @@ namespace SS3D.Systems.Tile
         /// </summary>
         public bool BlocksReach =>
             _tileObjectSo != null &&
-            _tileObjectSo.genericType is TileObjectGenericType.Wall or TileObjectGenericType.Door &&
+            (_tileObjectSo.genericType is TileObjectGenericType.Wall or TileObjectGenericType.Door || _tileObjectSo.layer == TileLayer.GlassPane) &&
             !(TryGetComponent(out ISealableDoor door) && door.IsSealed);
 
         /// <summary>

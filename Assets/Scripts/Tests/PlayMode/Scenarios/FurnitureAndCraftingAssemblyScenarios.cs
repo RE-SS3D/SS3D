@@ -9,6 +9,7 @@ using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Assembly;
 using SS3D.Systems.Engineering;
+using SS3D.Systems.Electricity;
 using SS3D.Systems.Furniture;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Interactions.UI;
@@ -321,10 +322,12 @@ namespace SS3D.Tests
 
             GenericToggleInteractionTarget toggle = genTile.GetComponent<GenericToggleInteractionTarget>();
             Assert.IsNotNull(toggle);
-            if (!toggle.GetState())
-            {
-                toggle.Toggle();
-            }
+            FuelPowerGenerator generator = genTile.GetComponent<FuelPowerGenerator>();
+            Assert.AreEqual(0, generator.Sheets, "one built from a frame starts without fuel");
+            Assert.IsFalse(generator.MayTurnOn, "so it can't start");
+            Hand fuelHand = HoldNew(Items.PlasmaSheet);
+            Assert.AreEqual(10, generator.ServerLoadFuel(fuelHand.ItemInHand));
+            Assert.IsTrue(generator.ServerSetRunning(true));
 
             yield return Hold(0.15f);
             Assert.IsTrue(toggle.GetState(), "PacManGenerator is running");
@@ -346,6 +349,7 @@ namespace SS3D.Tests
             Assert.AreEqual(1, CountNearby(AssemblyNames.PacManGeneratorBoard), "Board returned on teardown");
             Assert.AreEqual(5, CountNearby(AssemblyNames.SteelSheet), "5 steel sheets returned on teardown");
             Assert.AreEqual(5, CountNearby(AssemblyNames.ElectricalCable), "5 cable parts returned on teardown");
+            Assert.AreEqual(9, CountNearby("PlasmaSheet"), "the fuel comes out too, less the sheet it was burning");
         }
 
         private static void AssertRadialGeometry(VisualElement root, bool expectSubmenu, float scale)

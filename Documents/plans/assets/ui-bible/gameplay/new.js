@@ -658,6 +658,13 @@
         ];
     });
 
+    // Only the frame: escape-shuttle.js fills the screen.
+    define('escape-shuttle', () => [
+        ['docked', 'docked'], ['authorizing', 'two IDs in', 'Play it: each Authorize is the next head\u2019s ID, and the third one launches the shuttle.'],
+        ['launching', 'launching', 'The third ID sets the timer to 10 seconds. Nothing can stop it now.'], ['transit', 'in transit'],
+        ['refused', 'no command access'], ['hacked', 'hacked', 'A cryptographic sequencer (emag) fills the list with garbage and launches in 10 seconds.'],
+    ].map(([id, label, note]) => state(id, label, [640, 512], shell('escape-shuttle', 'EVAC-1 \u00b7 escape shuttle console', { width: 580 }), { note })));
+
     define('helm', () => {
         const blip = (x, y, cls, name, vx, vy) => vars({ '--x': x + '%', '--y': y + '%', '--vx': String(vx || 0), '--vy': String(vy || 0) },
             box('n-blip ' + cls, box('n-blip__dot'), (vx || vy) && vars({ '--a': Math.atan2(vy, vx) + 'rad', '--l': Math.hypot(vx, vy) + 'px' }, box('n-blip__vector')), cap('n-blip__name', name)));

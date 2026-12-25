@@ -4583,10 +4583,22 @@
             summary: 'The breaker, the gravity charge as a number and a bar, which way it is moving and how long to full or empty, and the room’s power. Opens without power and without an ID, as /tg/’s.',
             calls: ['/tg/’s three rows (Power, Gravity Charge, Charge Mode) are all here, and its bar colours: good from 70 %, average from 30 %.',
                 'Added: the time to full or empty (the charge moves 1 % a second) and the room’s power beside the breaker, so a tripped breaker reads apart from a dead APC.'] },
-        { id: 'helm', group: 'Control and shared parts', name: 'Shuttle helm', layer: MI_DOC, status: 'drawn', fresh: true, design: 'shuttles.md §3–§5, §8 (later pass)',
+        { id: 'escape-shuttle', group: 'Control and shared parts', name: 'Escape shuttle console', layer: MI_DOC, status: 'drawn', fresh: true, design: '/tg/’s emergency shuttle console; round-end.md §3 (the countdowns)',
+            needs: 'The shuttle’s arrival and departure, a later part. Leaving early isn’t in round-end.md §3 yet.',
+            summary: 'The timer, the engines, and three command IDs to leave early. Nobody flies it.',
+            calls: ['The controls are /tg/’s and nothing more. Ours: the status bar (/tg/ says access denied in the chat) and what the timer counts to (leaves, arrives).',
+                'The buttons work only while docked. Three different command IDs set the timer to 10 seconds; after that nothing stops it.',
+                'Also /tg/’s, not visible here: each ID is announced to the station, and a person waits 5 seconds between presses.',
+                'Left out: hijacking. /tg/ does it on the console without a window.',
+                'The status bar has a colour and a motion per state: boarding green, launching orange, in transit blue, access denied flashing yellow, hacked red.',
+                'The rest of the screen is the monitor’s cyan. Five colours in `gameplay/escape-shuttle.css` turn it back to the SMES’s green.',
+                'The monitor’s loop is `gameplay/console-screens.js`, with the SMES terminal’s glow and afterglow. The game’s shuttle console plays the same frames as a flipbook (`StationScreen.shader`): after a change here, save the sheet over `ShuttleConsoleScreen.png`.'] },
+        { id: 'helm', group: 'Control and shared parts', name: 'Shuttle helm (flying)', layer: MI_DOC, status: 'drawn', fresh: true, design: 'shuttles.md §3–§5, §8 (later pass)',
             needs: 'Shuttles; manual flight and the helm are later passes of the shuttle plan.',
             summary: 'A sensor display of real objects with velocity lines, autopilot or manual, a docking guide, and warnings.',
-            calls: ['Thrust and heading are readouts: control is direct from the keys (§5), not clicked on screen.'] },
+            calls: ['Thrust and heading are readouts: control is direct from the keys (§5), not clicked on screen.',
+                'Not from SS13: the radar, manual flight, thrust and heading, the docking guide and the collision warning are all ours, for ships people fly later. The [escape shuttle](#gameplay/escape-shuttle) has its own console.',
+                '/tg/’s other shuttle consoles (mining, cargo) only pick a destination and depart. That one isn’t drawn.'] },
         { id: 'airlock', group: 'Control and shared parts', name: 'Airlock', layer: MI_DOC, status: 'drawn', fresh: true, design: 'id-access.md, ai-cyborgs.md §3; /tg/’s airlock control and airlock electronics',
             needs: 'Remote door control (bolts, electrify, emergency access, safety, speed as door settings) and who opens it: the AI and cyborgs, an admin, or a door remote. The door, its access check, its wires and its open/bolted map setting are in the game.',
             summary: 'A door’s own window: one tile per control, the power feeds from the APC beside them, and an Access tab for who may pass.',
@@ -4822,7 +4834,7 @@
         ['Atmospherics', 'var(--ui-cat-atmos)', { 'air-alarm': 'wind', scrubber: 'filter', vent: 'fan', filter: 'molecule', mixer: 'pipe', pump: 'valve', meter: 'gauge', canister: 'gas' }],
         ['Supply', 'var(--ui-cat-trade)', { vending: 'cart', 'cargo-console': 'crate', uplink: 'skull', fabricator: 'gears' }],
         ['Medical and chemistry', 'var(--ui-cat-medical)', { 'health-scanner': 'heartOrgan', 'chem-dispenser': 'beaker', grinder: 'mortar', 'chem-heater': 'thermo', 'chem-master': 'pills', 'cloning-pod': 'dna', defib: 'zap' }],
-        ['Control and shared parts', 'var(--ui-cat-access)', { 'machine-shell': 'chip', 'id-console': 'card', helm: 'wheel', airlock: 'door' }],
+        ['Control and shared parts', 'var(--ui-cat-access)', { 'machine-shell': 'chip', 'id-console': 'card', 'escape-shuttle': 'wheel', helm: 'wheel', airlock: 'door' }],
         ['Inventory and HUD', 'var(--ui-cat-items)', { 'main-hud': 'grid4', 'hands-strip': 'palm', 'eva-switches': 'mask', pinpointer: 'target', equipment: 'vest', intent: 'fist', alerts: 'warn',
             reticle: 'target', 'hud-notice': 'info', storage: 'backpack', 'examine-hover': 'eye', 'examine-window': 'search', 'held-menu': 'hand', vitals: 'heartOrgan', 'pile-picker': 'box', 'ooc-column': 'chat',
             'new-alerts': 'alert', 'surgery-chip': 'medkit', 'ability-bar': 'teleport', 'log-indicator': 'bug', 'quick-look': 'user', 'storage-move': 'swap' }],
@@ -5184,6 +5196,8 @@
             card.append(note);
         } else if (drawn) card.append(gpStage(s, states));
         else if (s.status !== 'not-porting') card.append(h('p', 'gp-empty', { text: 'Not drawn yet.' }));
+        const monitor = window.GpScreens.block(s.id);
+        if (monitor) card.append(monitor);
 
         if (s.ingame) {
             const img = document.createElement('img');
@@ -5522,6 +5536,25 @@
             look: [['Heater', '#gameplay/chem-heater'], ['ChemMaster', '#gameplay/chem-master'], ['Dispenser', '#gameplay/chem-dispenser']],
             decide: ['Should the dispenser show the recipes at all, or should chemists learn them?', 'Switches per reagent, or /tg/’s buffer you move reagents into?'],
             code: ['Not in the game. The plan is `Documents/plans/chemist-medicines.plan.md`.'],
+        },
+        {
+            id: 'map-editor-templates', rev: '2026-12-24', area: 'map editor',
+            title: 'Map editor: a Templates tool for rooms and shuttles',
+            asked: 'We just merged my tool to save room templates, We can expand that to house the shuttles too, I want a better UI for it and its own button on the top instead of being a sub-menu on the select tool',
+            changed: [
+                ['Where it is', 'A panel under the Select tool', 'Its own tool, after Room, key 6. Its templates take the library’s place while it is on'],
+                ['What it holds', 'Rooms', 'Rooms and Shuttles, the two tabs of the rail; the kinds each holds are sub-tabs in their own colours'],
+                ['A template', 'A small tile map, one px per tile', 'A card: name in its kind’s colour, a picture from above, the size; a shuttle’s seats. A star marks an official one'],
+                ['Placing', 'Hold and drop from the panel', 'Click a card, click the map. Its outline is the hull’s, so a shuttle doesn’t cover the space around it. R turns'],
+                ['Saving', 'A name field under Select', 'Drag a box: name, room or shuttle, kind. A shuttle needs a docking door: found when there is one, clicked on the map when there are several. A box drawn with Select comes along on 6'],
+                ['Changing one', 'Replace and Delete on the panel', 'Rename, save over and delete on the card itself; delete asks once. Official ones can’t be changed in a player build'],
+            ],
+            look: [['Map editor, “redraw”: the Templates row of scenes, or key 6 over the drawing', '#editor']],
+            decide: [
+                'A room’s kind is its department, read from the room the box covers. That is new: the plan only gave kinds to shuttles.',
+                'The star for official templates: white, at the end of the name.',
+            ],
+            code: ['Not in the game. The rules are at the end of `editor/map-editor-redraw.css`; the trees and the clicks are the Templates section of `map-editor.js`. Layouts are samples drawn for this page, not final shuttles. The pictures stand in for ones the game would render. Plan: `Documents/plans/shuttle-templates.plan.md`, PR 2.'],
         },
         {
             id: 'map-editor-library', rev: '2026-12-20', area: 'map editor',

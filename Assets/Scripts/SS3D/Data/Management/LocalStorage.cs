@@ -108,48 +108,6 @@ namespace SS3D.Data.Management
 
         }
 
-        private static bool TryLoadMostRecentFile(string path, [CanBeNull] out string file)
-        {
-            if (!TryGetDirectoryInfo(path, out DirectoryInfo directoryInfo))
-            {
-                file = null;
-                return false;
-            }
-
-            // Get all save files
-            FileInfo[] saveFiles = directoryInfo.GetFiles("*." + SaveExtension);
-
-            // Cycle through all save files and identify the most recent one
-            FileInfo mostRecentFile = null;
-            foreach (FileInfo fileInfo in saveFiles)
-            {
-                if (mostRecentFile == null)
-                {
-                    mostRecentFile = fileInfo;
-                }
-                else
-                {
-                    if (fileInfo.LastWriteTime > mostRecentFile.LastWriteTime)
-                    {
-                        mostRecentFile = fileInfo;
-                    }
-                }
-            }
-
-            // If theres a save file, load it, if not return null
-            if (mostRecentFile == null)
-            {
-	            file = null;
-	            return false;
-            }
-
-            Log.Debug(typeof(LocalStorage), $"Loaded the the most recent file at {path}");
-
-            file = File.ReadAllText(mostRecentFile.FullName);
-            return true;
-
-        }
-
         public static bool SaveObject(string fileName, object saveObject, bool overwrite = false)
         {
             string json = JsonUtility.ToJson(saveObject);
@@ -192,49 +150,6 @@ namespace SS3D.Data.Management
         {
             string fullPath = SaveFolder + fileName + "." + SaveExtension;
             return File.Exists(fullPath) ? File.GetLastWriteTimeUtc(fullPath) : DateTime.MinValue;
-        }
-
-        public static TSaveObject LoadMostRecentObject<TSaveObject>(string path)
-        {
-            bool mostRecentFileExists = TryLoadMostRecentFile(path, out string saveString);
-
-            if (!mostRecentFileExists)
-            {
-                return default;
-            }
-
-            TSaveObject saveObject = JsonUtility.FromJson<TSaveObject>(saveString);
-            return saveObject;
-
-        }
-
-        public static string GetMostRecentFileName(string path)
-        {
-            if (!TryGetDirectoryInfo(path, out DirectoryInfo directoryInfo))
-            {
-                return null;
-            }
-
-            FileInfo[] saveFiles = directoryInfo.GetFiles("*." + SaveExtension);
-            FileInfo mostRecentFile = null;
-
-            foreach (FileInfo fileInfo in saveFiles)
-            {
-                if (mostRecentFile == null || fileInfo.LastWriteTime > mostRecentFile.LastWriteTime)
-                {
-                    mostRecentFile = fileInfo;
-                }
-            }
-
-            if (mostRecentFile == null)
-            {
-                return null;
-            }
-
-            string fileName = mostRecentFile.Name;
-            return fileName.EndsWith("." + SaveExtension)
-                ? fileName[..^(SaveExtension.Length + 1)]
-                : fileName;
         }
 
         /// <summary>

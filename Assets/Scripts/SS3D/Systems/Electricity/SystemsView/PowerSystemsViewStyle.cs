@@ -140,6 +140,8 @@ namespace SS3D.Systems.Electricity.SystemsView
         /// <summary>A room's APC in plain words: "APC on Circuit 3", "no APC", "APC on no cable", "APC broken".</summary>
         public static string RoomPowerWords(SystemsViewStructure structure, SystemsViewRoom room)
         {
+            if ((room.Flags & RoomNeedsNoPower) != 0)
+                return "needs no power";
             if ((room.Flags & RoomHasApc) == 0)
                 return "no APC";
             if ((room.Flags & RoomApcBroken) != 0)

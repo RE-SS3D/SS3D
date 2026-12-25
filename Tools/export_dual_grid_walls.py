@@ -7,9 +7,14 @@ to Assets/Art/Models/Structures/Walls/DualGridWalls.fbx, one mesh per piece name
 centre; a quarter lies in the tile's north-east quadrant. The axes are baked so Unity reads +X east, +Z north and +Y
 up, like SteelWalls.fbx.
 
+The shuttle window's end at a door is cut here from the whole 'Shuttle Window End' as last saved, so edit that piece,
+save and export; the blend's own cut copies follow at the next split. The shuttle wall's outer side is cut the same way
+from 'Shuttle Wall Outside I' (ShuttleWall_Q_*_Outside), corners included; the blend holds no cut copies of it.
+
 Unity side: DualGridWallPrefabRecipe (SS3D -> Construction -> Run Content Prefab Recipes) loads these by name into the
 DualGridWallKit assets (SS3D.Systems.Tile.Connections.DualGrid).
 """
+import sys
 from pathlib import Path
 
 import bpy
@@ -20,12 +25,35 @@ PREFIX = 'DG_'
 root = Path(__file__).resolve().parents[1]
 destination = root / 'Assets/Art/Models/Structures/Walls/DualGridWalls.fbx'
 
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(root / 'Tools'))
+import split_wall_quarters as split  # noqa: E402
+
+for kit_name, spec in split.KITS.items():
+    if 'door_cap' not in spec:
+        continue
+    for quarter, bm in split.door_caps(spec).items():
+        fresh = split.finish_mesh(bm, split.TEMP + quarter, [bpy.data.materials.get(split.FRAME_MATERIAL)])
+        name = f'{PREFIX}{kit_name}_{quarter}'
+        old = bpy.data.meshes[name]
+        old.user_remap(fresh)
+        bpy.data.meshes.remove(old)
+        fresh.name = name
+
 kit = bpy.data.collections[KIT_COLLECTION]
 meshes = []
 for obj in kit.objects:
     for part in [obj] + list(obj.children):
         if part.type == 'MESH' and part.data.name.startswith(PREFIX) and part.data not in meshes:
             meshes.append(part.data)
+
+for kit_name, spec in split.KITS.items():
+    if 'outside' not in spec:
+        continue
+    if spec['outside']['edge'] not in bpy.data.objects:
+        raise RuntimeError(f"The blend has no '{spec['outside']['edge']}': reload the latest one from SS3D-Art")
+    for quarter, bm in split.outside_quarters(spec).items():
+        meshes.append(split.finish_mesh(bm, f'{PREFIX}{kit_name}_{quarter}', [bpy.data.materials.get(split.FRAME_MATERIAL)]))
 
 scene = bpy.data.scenes.new('DualGridExport')
 for mesh in meshes:

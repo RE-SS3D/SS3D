@@ -88,7 +88,7 @@ PUBLIC / DEDICATED SERVERS
   their own edits, and are rate-limited.
 
 If Config/ or Data/Maps/Official are missing next to the executable, maps and admin permissions
-will not load (host log: "No station templates found to load"). Re-download the release.
+will not load (the lobby says "No saved maps available"). Re-download the release.
 
 Updating a dedicated server by unzipping a newer release over it: replace GameServer/Data/Maps/Official/
 whole. Maps saved on the server stay in GameServer/Data/StationTemplates/.

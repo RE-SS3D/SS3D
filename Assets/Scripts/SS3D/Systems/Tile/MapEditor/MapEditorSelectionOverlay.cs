@@ -36,6 +36,7 @@ namespace SS3D.Systems.Tile.MapEditor
         private GameObject _root;
         private Layer _selection;
         private Layer _preview;
+        private Layer _marks;
 
         /// <summary>What a dragged set looks like.</summary>
         public enum PreviewStyle
@@ -86,6 +87,19 @@ namespace SS3D.Systems.Tile.MapEditor
                 new Color(0.65f, 1f, 0.68f, 1f), new Color(0.4f, 0.95f, 0.45f, 0.2f));
         }
 
+        /// <summary>Cells to choose one of (a shuttle's docking door): amber, the chosen one green.</summary>
+        public void ShowMarks(IReadOnlyCollection<Vector2Int> cells, Vector2Int? chosen)
+        {
+            if (!EnsureRoot())
+                return;
+
+            Fill(_marks ??= NewLayer("Marks"), cells,
+                cell => cell == chosen ? new Color(0.36f, 0.95f, 0.48f, 0.7f) : new Color(1f, 0.74f, 0.25f, 0.6f),
+                new Color(1f, 1f, 1f, 1f), new Color(1f, 0.74f, 0.25f, 0.24f));
+        }
+
+        public void ClearMarks() => Hide(_marks);
+
         public void ClearPreview() => Hide(_preview);
 
         public void ClearSelection() => Hide(_selection);
@@ -107,6 +121,7 @@ namespace SS3D.Systems.Tile.MapEditor
             _material = null;
             _selection = null;
             _preview = null;
+            _marks = null;
         }
 
         private bool EnsureRoot()

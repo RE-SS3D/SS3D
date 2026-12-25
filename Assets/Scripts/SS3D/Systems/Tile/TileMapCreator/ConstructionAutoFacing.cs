@@ -9,7 +9,8 @@ namespace SS3D.Systems.Tile.TileMapCreator
 {
     /// <summary>
     /// Which way the map editor's cursor ghost faces: a wall mount goes on the wall face under the cursor, a door lines up
-    /// with the wall it goes in, a booth beside a lone booth faces its way so the two join. The ghost turns only when that
+    /// with the wall it goes in, a booth beside a lone booth faces its way so the two join, a glass pane stands on the side
+    /// of the tile nearest the cursor. The ghost turns only when that
     /// answer changes, so R's manual choice stands until the cursor reaches another face or cell.
     /// </summary>
     internal sealed class ConstructionAutoFacing
@@ -104,6 +105,18 @@ namespace SS3D.Systems.Tile.TileMapCreator
                 return false;
             }
 
+            return TurnTo(hologram, position, wanted, isDoor);
+        }
+
+        /// <summary>Turns a glass pane's ghost to the side of the tile at <paramref name="position"/> nearest the cursor.</summary>
+        public bool ApplyPaneSide(ConstructionHologram hologram, Vector3 position, Camera camera)
+        {
+            Vector3 offset = TileHelper.GetPointedPosition(false, camera) - position;
+            return TurnTo(hologram, position, MapEditorPlacementRules.CardinalFrom(offset), acceptOpposite: false);
+        }
+
+        private bool TurnTo(ConstructionHologram hologram, Vector3 position, Direction wanted, bool acceptOpposite)
+        {
             Vector2Int cell = new(Mathf.RoundToInt(position.x), Mathf.RoundToInt(position.z));
             if (_hasApplied && _appliedCell == cell && _applied == wanted)
                 return false;
@@ -112,7 +125,7 @@ namespace SS3D.Systems.Tile.TileMapCreator
             _appliedCell = cell;
             _applied = wanted;
             Direction before = hologram.Direction;
-            return hologram.TrySetDirection(wanted, acceptOpposite: isDoor) && hologram.Direction != before;
+            return hologram.TrySetDirection(wanted, acceptOpposite) && hologram.Direction != before;
         }
 
         /// <summary>

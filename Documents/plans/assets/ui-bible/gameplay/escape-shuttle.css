@@ -1,0 +1,82 @@
+/*
+ * The escape shuttle's console (gameplay/escape-shuttle.js): the SMES terminal's rules (wt.css) in the cyan of the
+ * computer's own monitor. Drop the five colours below and it is the SMES's green.
+ */
+.gp .diegetic-device-shell__screen.wt-host.wt-host--escape { background: rgb(3, 13, 17) !important; }
+.wt.wt--escape {
+    --wt: rgb(90, 220, 245);
+    --wt-bg: rgb(3, 13, 17);
+    --wt-dim: rgb(78, 142, 158);
+    --wt-line: rgba(90, 220, 245, 0.26);
+    --wt-live: rgb(226, 250, 255);
+    height: 386px;
+}
+
+/* The bible lays everything out in columns, as UI Toolkit does (components.css): these are the rows. */
+.wt .es-time, .wt .es-slot, .wt .es-left, .wt .es-buttons { flex-direction: row; align-items: center; }
+.wt .es-label { flex-direction: row; align-items: center; gap: 5px; font-size: var(--wt-s, 10px); color: var(--wt-dim); }
+.wt .es-logo.wt-ic { width: 18px; height: 18px; margin-right: 8px; }
+.wt .wt-boot__logo.wt-ic { width: 52px; height: 52px; }
+
+.wt .es-time__clock, .wt .es-engines, .wt .es-slot__name, .wt .es-left__n { font-family: var(--wt-head, var(--ui-font-label)), monospace; color: var(--wt-live);
+    text-shadow: 0 0 3px color-mix(in srgb, var(--wt-bloom, var(--wt)) 70%, transparent), 0 0 12px color-mix(in srgb, var(--wt-bloom, var(--wt)) 60%, transparent); }
+
+/* ── The status bar: a colour and a motion for each state ── */
+.wt .es-status { --speed: 1.6s; position: relative; overflow: hidden; border-left: 4px solid var(--tone); background: color-mix(in srgb, var(--tone) 16%, var(--wt-bg)); }
+.wt .es-status > * { color: var(--tone); --wt-bloom: var(--tone); }
+.wt .es-status--docked { --tone: rgb(110, 240, 140); }
+.wt .es-status--launching { --tone: rgb(255, 166, 60); --speed: 0.5s; }
+.wt .es-status--transit { --tone: rgb(110, 175, 255); --speed: 0.9s; }
+.wt .es-status--refused { --tone: rgb(255, 222, 60); }
+.wt .es-status--hacked { --tone: rgb(255, 92, 80); }
+.wt .es-run { display: flex; flex: 1; flex-direction: row; align-items: center; justify-content: flex-end; column-gap: 7px; padding-right: 4px; }
+.wt .es-run i { width: 7px; height: 7px; border-top: 2px solid var(--tone); border-right: 2px solid var(--tone); rotate: 45deg; opacity: 0.2;
+    animation: wt-chevron var(--speed) calc(var(--speed) * (var(--i) / 8 - 1)) linear infinite; }
+
+/* Launching: warning stripes slide along the bar. */
+.wt .es-status--launching::before { content: ""; position: absolute; z-index: 0; inset: 0 -34px 0 0; opacity: 0.2; background: repeating-linear-gradient(135deg, var(--tone) 0 12px, transparent 12px 24px); animation: es-stripes 0.7s linear infinite; }
+/* Refused: the whole bar flashes, yellow with dark words, then dark with yellow words. */
+.wt .es-status--refused { animation: es-flash 0.6s steps(1) infinite; }
+.wt .es-status--refused > * { animation: es-flash-words 0.6s steps(1) infinite !important; }
+/* Hacked: the bar pulses and the words jump. */
+.wt .es-status--hacked { animation: es-pulse 0.8s ease-in-out infinite; }
+.wt .es-status--hacked .wt-status__text { animation: es-glitch 1.3s steps(1) infinite !important; }
+@keyframes es-stripes { to { transform: translateX(33.94px); } }
+@keyframes es-flash { 0% { background: var(--tone); } 50%, 100% { background: color-mix(in srgb, var(--tone) 16%, var(--wt-bg)); } }
+@keyframes es-flash-words { 0% { color: var(--wt-bg); text-shadow: none; } 50%, 100% { color: var(--tone); } }
+@keyframes es-pulse { 50% { background: color-mix(in srgb, var(--tone) 42%, var(--wt-bg)); } }
+@keyframes es-glitch { 0%, 100% { transform: none; } 62% { transform: translateX(5px); opacity: 0.5; } 66% { transform: translateX(-3px); } 70% { transform: none; } 84% { transform: skewX(-24deg); } 88% { transform: none; } }
+[data-motion="off"] .wt.wt--escape *, [data-motion="off"] .wt.wt--escape *::before { animation: none !important; }
+[data-motion="off"] .wt .es-run i { opacity: 1; }
+[data-motion="off"] .wt .es-status--refused { background: var(--tone); }
+[data-motion="off"] .wt .es-status--refused > * { color: var(--wt-bg); text-shadow: none; }
+
+/* ── The timer ── */
+.wt .es-time { display: flex; height: 82px; margin-bottom: 10px; }
+.wt .es-time__side { flex: 1; min-width: 0; row-gap: 6px; }
+.wt .es-time__side--end { align-items: flex-end; }
+.wt .es-time__clock { position: relative; width: 222px; height: 72px; align-items: center; line-height: 70px; font-size: 52px; border: 1px solid var(--wt-bloom, var(--wt)); }
+.wt .es-time__clock .wt-ghost { align-items: center; }
+.wt .es-engines { font-size: var(--wt-m, 15px); }
+.wt .es-engines:not(.is-on) { color: var(--wt-dim); text-shadow: none; }
+.wt .es-time.danger > *, .wt .es-time.danger .es-engines { color: var(--tone); }
+
+/* ── The three IDs ── */
+.wt .es-launch { height: 200px; }
+.wt .es-slot { display: flex; height: 30px; margin-bottom: 4px; padding: 0 10px; column-gap: 10px; border: 1px solid var(--wt-line); color: var(--wt-dim); }
+.wt .es-slot__n { font-size: var(--wt-s, 10px); }
+.wt .es-slot__name { flex: 1; font-size: var(--wt-m, 13px); }
+.wt .es-slot__job { font-size: var(--wt-s, 11px); }
+.wt .es-slot:not(.is-on) .es-slot__name { color: var(--wt-dim); text-shadow: none; opacity: 0.6; }
+.wt .es-slot.is-on { color: var(--tone); border-color: var(--tone); background: color-mix(in srgb, var(--tone) 12%, transparent); }
+.wt .es-slot.danger .es-slot__name { color: var(--tone); }
+
+.wt .es-left { display: flex; justify-content: space-between; height: 30px; padding: 0 2px; }
+.wt .es-left__n { position: relative; font-size: 18px; }
+.wt .es-left.danger .es-left__n { color: var(--tone); }
+
+.wt .es-buttons { display: flex; column-gap: 6px; }
+.wt .es-button { flex: 1; height: 30px; }
+.wt .es-button--main { flex: 1.5; background: var(--wt); color: var(--wt-bg); }
+.wt .es-button--main:hover { background: var(--wt-live); }
+.wt .es-button:disabled { opacity: 0.3; }

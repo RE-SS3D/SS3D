@@ -165,6 +165,9 @@ namespace SS3D.Data.Generated
         public const string DualGridGlassPanelGrille = "2e9ff944342c3694287104c9480b98a2";
         public const string DualGridGlassPanelWindow = "267e053defcc6c6458a3b3bdb88235aa";
         public const string DualGridGrille = "24b778f3fac2bb346b61bd0fa8058195";
+        public const string DualGridShuttleWall = "bd7ad32b91d28fe40b10bd40d4c6ec77";
+        public const string DualGridShuttleWindow = "e2c74fe17cc5b10489f97dd3206d0f6b";
+        public const string DualGridShuttleWindowGrille = "e9d5345dcaec9dc41a4bb500501c482d";
         public const string DualGridSteelWall = "f3526936ba85792448b61fb16d3c1986";
         public const string DualGridSteelWallReinforced = "07e8dac934d3a934b9f71f8a371b200f";
         public const string DualGridSteelWindow = "6cdd87b8b855f9e4caceea7498ab99e1";
@@ -216,6 +219,7 @@ namespace SS3D.Data.Generated
         public const string GeneticsAirlockGlass = "0f80140a583023498806daee19953c47";
         public const string Gibber = "ad055c3d74a711a4b9d9b31217883a03";
         public const string GlassesSecurityHud = "1ccc3cf742cb80680b05529457e5b64c";
+        public const string GlassPane = "b566156ce56745a47a1cba34f6492cf7";
         public const string GlassReinforcedSheet = "a1a7407e08bb2914c97f431063bf83e2";
         public const string GlassShard = "5cab1a9f6c7f74948b84d0d625319efe";
         public const string GlassSheet = "e2a06f02e6a7e0348bdc535344bfe1f3";
@@ -433,6 +437,7 @@ namespace SS3D.Data.Generated
         public const string PipeItemWaste = "b2aadd84f8e5ab8a6b4ff0d05ed3324e";
         public const string PlantEarth = "41d7af24659a0d3439668aeb4c46d9bc";
         public const string PlantExotic = "8ae2f499d25bfcd41bf26b735c852ab1";
+        public const string PlasmaSheet = "1aac90023f2158359b785d7941a039e2";
         public const string PlasmaTank = "e3fb39f0a84acf541b6ee828550a1708";
         public const string PlasticChair = "4a1bd08646e8e1f4a861960d9b7485f8";
         public const string PlasticChairBlue = "ad124dd2ec7d83344a20a44fad208ca0";

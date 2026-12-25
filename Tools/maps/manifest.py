@@ -5,7 +5,7 @@ Show dev maps is ticked) or `retired` (no file; the name was once official). Any
 not official, so it must not ship. The game reads the same file (SS3D.Data.Persistence.MapManifest).
 
     manifest.py check              print the manifest's problems; exit 1 when there are any
-    manifest.py package <Data dir> copy the shipped maps into <Data dir>/Maps/Official with official.json: the
+    manifest.py package <Data dir> copy the official templates into <Data dir>/Maps/Official/Templates, and the shipped maps into <Data dir>/Maps/Official with official.json: the
                                    manifest plus each map's sha256 and the sha256 of every revision git has of it
 
 A release keeps official maps in Data/Maps/Official/, which the updater replaces whole, and leaves
@@ -31,6 +31,9 @@ OFFICIAL_DIR = "Maps/Official"
 RELEASE_MANIFEST = "official.json"
 USER_DIR = "StationTemplates"
 LEGACY_DIR = "Tilemaps"
+# The map editor's official templates (rooms and shuttles), beside StationTemplates/; a release carries them in the
+# official maps' folder, so an update replaces them too (PersistencePaths.OfficialTemplates).
+TEMPLATES_DIR = "Templates"
 CLASSES = ("station", "dev", "retired")
 SHIPPED = ("station", "dev")
 # Updaters already in players' hands (Update_SS3D.ps1, update_ss3d.py before Dec 2026) refuse a release that lacks
@@ -184,10 +187,16 @@ def package(data_dir, folder=OFFICIAL):
         entry["revisions"] = sorted(known)
     (dest / RELEASE_MANIFEST).write_text(json.dumps(manifest, indent=1) + "\n", encoding="utf8")
 
+    source = folder.parent / TEMPLATES_DIR
+    templates = map_files(source) if source.is_dir() else []
+    for name in templates:
+        (dest / TEMPLATES_DIR).mkdir(exist_ok=True)
+        shutil.copy2(source / name, dest / TEMPLATES_DIR / name)
+
     user = pathlib.Path(data_dir) / USER_DIR
     user.mkdir(parents=True, exist_ok=True)
     (user / UPDATER_PLACEHOLDER).write_text(PLACEHOLDER_TEXT, encoding="utf8")
-    return [f"{OFFICIAL_DIR}/{name}" for name in names + [RELEASE_MANIFEST]] + [f"{USER_DIR}/{UPDATER_PLACEHOLDER}"]
+    return [f"{OFFICIAL_DIR}/{name}" for name in names + [RELEASE_MANIFEST] + [f"{TEMPLATES_DIR}/{name}" for name in templates]] + [f"{USER_DIR}/{UPDATER_PLACEHOLDER}"]
 
 
 def main(argv):

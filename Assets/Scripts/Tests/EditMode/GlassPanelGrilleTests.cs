@@ -35,34 +35,37 @@ namespace SS3D.Tests.EditMode
             _assets.Clear();
         }
 
-        [Test]
-        public void Grille_UnderTheGlassPanel_CanBeBuilt()
+        [TestCase(GlassPanelRules.GlassPanel)]
+        [TestCase(GlassPanelRules.ShuttleWindow)]
+        public void Grille_UnderItsGlass_CanBeBuilt(string glass)
         {
-            TileMapTestUtilities.MapContext context = CellWith(Wall(GlassPanelRules.GlassPanel));
+            TileMapTestUtilities.MapContext context = CellWith(Wall(glass));
 
             PreviewResult preview = context.Construction.TryPreviewTile(Grille(), Cell, Direction.North, replaceExisting: false);
 
             Assert.IsTrue(preview.CanBuild, string.Join(", ", preview.Failures));
         }
 
-        [Test]
-        public void GlassPanel_OverTheGrille_CanBeBuilt()
+        [TestCase(GlassPanelRules.GlassPanel)]
+        [TestCase(GlassPanelRules.ShuttleWindow)]
+        public void Glass_OverTheGrille_CanBeBuilt(string glass)
         {
             TileMapTestUtilities.MapContext context = CellWith(Grille());
 
             PreviewResult preview = context.Construction.TryPreviewTile(
-                Wall(GlassPanelRules.GlassPanel), Cell, Direction.North, replaceExisting: false);
+                Wall(glass), Cell, Direction.North, replaceExisting: false);
 
             Assert.IsTrue(preview.CanBuild, string.Join(", ", preview.Failures));
         }
 
-        [Test]
-        public void SetGhost_OverALoneGrille_CanBeBuilt()
+        [TestCase(GlassPanelRules.Set)]
+        [TestCase(GlassPanelRules.ShuttleSet)]
+        public void SetGhost_OverALoneGrille_CanBeBuilt(string set)
         {
             TileMapTestUtilities.MapContext context = CellWith(Grille());
 
             PreviewResult preview = context.Construction.TryPreviewTile(
-                Wall(GlassPanelRules.Set), Cell, Direction.North, replaceExisting: false);
+                Wall(set), Cell, Direction.North, replaceExisting: false);
 
             Assert.IsTrue(preview.CanBuild, string.Join(", ", preview.Failures));
         }
@@ -178,24 +181,41 @@ namespace SS3D.Tests.EditMode
             CollectionAssert.Contains(plan.Failures, BuildFailReason.NoWallsOnFurniture);
         }
 
-        [Test]
-        public void SetOverAnotherWall_PlacesTheGlassThenTheGrille_AndOneUndoTakesBoth()
+        [TestCase(GlassPanelRules.Set, GlassPanelRules.GlassPanel)]
+        [TestCase(GlassPanelRules.ShuttleSet, GlassPanelRules.ShuttleWindow)]
+        public void SetOverAnotherWall_PlacesTheGlassThenTheGrille_AndOneUndoTakesBoth(string set, string glass)
         {
             TileMapTestUtilities.MapContext context = CellWith(Wall("DualGridSteelWall"));
-            Wall(GlassPanelRules.GlassPanel);
+            Wall(glass);
             Grille();
             MapEditorCommandService service = CreateService(context);
 
             var commands = new List<IMapEditorCommand>();
-            Assert.IsTrue(MapEditorCommandFactory.TryCreatePlaceCommands(PlaceDto(GlassPanelRules.Set), service.Context, commands));
+            Assert.IsTrue(MapEditorCommandFactory.TryCreatePlaceCommands(PlaceDto(set), service.Context, commands));
             Assert.AreEqual(2, commands.Count, "the glass, then the grille");
             Assert.IsTrue(service.ExecuteCompound(commands));
-            Assert.AreEqual(GlassPanelRules.GlassPanel, OccupantName(context, TileLayer.Turf));
+            Assert.AreEqual(glass, OccupantName(context, TileLayer.Turf));
             Assert.AreEqual(GlassPanelRules.Grille, OccupantName(context, TileLayer.FurnitureBase));
 
             Assert.IsTrue(service.Undo());
             Assert.AreEqual("DualGridSteelWall", OccupantName(context, TileLayer.Turf));
             Assert.IsNull(OccupantName(context, TileLayer.FurnitureBase));
+        }
+
+        [Test]
+        public void ShuttleSet_OverAGlassPanelAndItsGrille_SwapsTheGlassAndKeepsTheGrille()
+        {
+            TileMapTestUtilities.MapContext context = CellWith(Wall(GlassPanelRules.GlassPanel), Grille());
+            Wall(GlassPanelRules.ShuttleWindow);
+            MapEditorCommandService service = CreateService(context);
+
+            var commands = new List<IMapEditorCommand>();
+            Assert.IsTrue(MapEditorCommandFactory.TryCreatePlaceCommands(
+                PlaceDto(GlassPanelRules.ShuttleSet), service.Context, commands));
+            Assert.AreEqual(1, commands.Count, "the grille is already there");
+            Assert.IsTrue(service.ExecuteCompound(commands));
+            Assert.AreEqual(GlassPanelRules.ShuttleWindow, OccupantName(context, TileLayer.Turf));
+            Assert.AreEqual(GlassPanelRules.Grille, OccupantName(context, TileLayer.FurnitureBase));
         }
 
         [Test]
@@ -233,14 +253,21 @@ namespace SS3D.Tests.EditMode
             Assert.IsTrue(GlassPanelRules.IsSet(GlassPanelRules.Set));
             Assert.IsTrue(GlassPanelRules.TakesGrille(GlassPanelRules.GlassPanel));
             Assert.IsTrue(GlassPanelRules.TakesGrille(GlassPanelRules.Set));
+            Assert.IsTrue(GlassPanelRules.TakesGrille(GlassPanelRules.ShuttleWindow));
+            Assert.IsTrue(GlassPanelRules.TakesGrille(GlassPanelRules.ShuttleSet));
+            Assert.AreEqual(GlassPanelRules.ShuttleWindow, GlassPanelRules.GlassOf(GlassPanelRules.ShuttleSet));
+            Assert.AreEqual(GlassPanelRules.ShuttleSet, GlassPanelRules.SetOf(GlassPanelRules.ShuttleWindow));
+            Assert.IsFalse(GlassPanelRules.TakesGrille("DualGridShuttleWall"));
             Assert.IsFalse(GlassPanelRules.TakesGrille("DualGridSteelWindow"));
+            Assert.IsFalse(GlassPanelRules.TakesGrille(null));
             Assert.IsFalse(GlassPanelRules.IsGrille(GlassPanelRules.GlassPanel));
         }
 
         [Test]
-        public void AllThreePieces_AreDualGridWalls_KeptToExperimentalMaps()
+        public void AllPieces_AreDualGridWalls_KeptToExperimentalMaps()
         {
-            foreach (string piece in new[] { GlassPanelRules.GlassPanel, GlassPanelRules.Grille, GlassPanelRules.Set })
+            foreach (string piece in new[] { GlassPanelRules.GlassPanel, GlassPanelRules.Grille, GlassPanelRules.Set,
+                         GlassPanelRules.ShuttleWindow, GlassPanelRules.ShuttleSet })
             {
                 Assert.IsTrue(ExperimentalWallRules.AllowedOn(piece, experimentalWallsMap: true), piece);
                 Assert.IsFalse(ExperimentalWallRules.AllowedOn(piece, experimentalWallsMap: false), piece);

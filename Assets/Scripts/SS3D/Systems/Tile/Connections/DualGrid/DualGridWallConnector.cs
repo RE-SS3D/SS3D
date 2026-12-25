@@ -15,7 +15,7 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
     /// where glass stops at a post, and which are airlocks: the wall keeps its shape there (an L beside a double door)
     /// and caps itself with Wall End, and the airlock adds no cap of its own (<see cref="DoorAdjacencyConnector"/>). Any
     /// other wall caps itself the same way against a glass panel (<see cref="DualGridWallKit.CapsAgainst"/>), whose see-through body
-    /// would show its open end. A wall with no side neighbour is a short straight wall capped at both ends, along its facing (north or east).
+    /// would show its open end, and against a girder (<see cref="MultiAdjacencyConnector"/>), plated or not. A wall with no side neighbour is a short straight wall capped at both ends, along its facing (north or east).
     /// A glass kit's pane is a child of its own (<see cref="SetPaneVisible"/>), and so are the panel shells, which
     /// the wall panelling sets per side (<see cref="SetPanels"/>). Only maps tagged
     /// <see cref="ExperimentalWallRules.MapTag"/> take these walls.
@@ -31,7 +31,8 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
 
         /// <summary>
         /// Low byte: a bit per direction for a connected side neighbour that is a wall of another kind. High byte: a bit
-        /// per direction for a connected side neighbour the wall caps itself against: a door, or a glass panel. One value, so a client applies both together.
+        /// per direction for a connected side neighbour the wall caps itself against: a door, a glass panel or a girder. Third
+        /// byte: a bit per corner that faces outside a shuttle (<see cref="DualGridOutside"/>). One value, so a client applies them together.
         /// </summary>
         [Tooltip("The child that draws the wall's panel shells (set by WallPanels per side); its mesh follows the frame's shape.")]
         [SerializeField]
@@ -39,10 +40,10 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
 
         private static readonly Dictionary<(Mesh Frame, Mesh Pane), Mesh> Shells = new();
 
-        private readonly SyncVar<ushort> _syncedNeighbourKinds = new();
+        private readonly SyncVar<uint> _syncedNeighbourKinds = new();
 
         private readonly DualGridWallResolver _resolver = new();
-        private ushort _neighbourKinds;
+        private uint _neighbourKinds;
         private bool _hasPendingNeighbourKinds;
         private byte _connections;
         private ushort _panelKey;
@@ -59,7 +60,9 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
 
         private byte OtherKinds => (byte)(_neighbourKinds & 0xFF);
 
-        private byte DoorSides => (byte)(_neighbourKinds >> 8);
+        private byte DoorSides => (byte)((_neighbourKinds >> 8) & 0xFF);
+
+        private byte OutsideCorners => (byte)((_neighbourKinds >> 16) & 0xFF);
 
         protected override void OnAwake()
         {
@@ -92,6 +95,18 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
             // After the byte, so a host's change callback applies the new byte with the new kinds.
             if (NetworkObject != null && NetworkObject.IsSpawned && IsServerInitialized)
                 PublishNeighbourKinds(_neighbourKinds);
+        }
+
+        /// <summary>How far the face on the wall's <paramref name="side"/> (north, east, south or west) stands from its centre: a hull's outside is thicker.</summary>
+        public float FaceDepthToward(Direction side)
+        {
+            if (_kit == null)
+                return 0f;
+
+            // The two corners on that side: the one that calls it north, and the one before it, which calls it east.
+            int first = (int)side / 2;
+            int both = (1 << first) | (1 << ((first + 3) % DualGridQuarterPicker.Corners));
+            return _kit.OutsideFaceDepth > 0f && (OutsideCorners & both) == both ? _kit.OutsideFaceDepth : _kit.FaceDepth;
         }
 
         /// <summary>Shows or hides the glass on this machine (nothing syncs it yet).</summary>
@@ -140,11 +155,17 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
             _resolver.Kit = _kit;
             _resolver.OtherKinds = OtherKinds;
             _resolver.DoorSides = DoorSides;
+            bool turned = _resolver.OutsideCorners != OutsideCorners;
+            _resolver.OutsideCorners = OutsideCorners;
             _resolver.LoneEastWest = PlacedObject != null && IsEastWest(PlacedObject.Direction);
 
             // Before the frame: the view then refreshes the damage overlays, which copy every renderer's mesh.
             ApplyPane(connections);
             base.ApplyEngineConnections(connections);
+
+            // What hangs on the wall moves with its face.
+            if (turned)
+                Construction.WallMountStandoff.RefreshCell(TileMaps.TileOf(transform));
         }
 
         /// <summary>
@@ -229,9 +250,9 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
 
         /// <summary>
         /// Server: for the connected side neighbours, which are not a dual-grid wall of this kit (low byte) and which
-        /// this wall caps itself against (high byte): doors, and glass panels.
+        /// this wall caps itself against (second byte): doors, and glass panels. For a hull wall, the corners facing outside too (third byte).
         /// </summary>
-        private ushort NeighbourKindsAround(byte connections)
+        private uint NeighbourKindsAround(byte connections)
         {
             Setup();
             TileMap map = TileMaps.MapOf(PlacedObject);
@@ -260,22 +281,27 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
                     otherKinds |= 1 << (int)direction;
 
                 // A wall caps itself against the glass panel like at an airlock: its end would show through the glass.
-                if (dualGrid && DualGridWallKit.CapsAgainst(_kit, other._kit))
+                // Against a girder too: its frame is open, and the wall's end is not closed on its own.
+                bool girder = neighbour != null && neighbour.TryGetComponent(out MultiAdjacencyConnector _);
+                if (girder || (dualGrid && DualGridWallKit.CapsAgainst(_kit, other._kit)))
                     capped |= 1 << (int)direction;
             }
 
-            return (ushort)(otherKinds | (capped << 8));
+            byte outside = _kit != null && _kit.HasOutside
+                ? DualGridOutside.CornersOf(map, PlacedObject, connections, IsEastWest(PlacedObject.Direction))
+                : (byte)0;
+            return (uint)(otherKinds | (capped << 8) | (outside << 16));
         }
 
         private static bool IsEastWest(Direction direction) => direction is Direction.East or Direction.West;
 
-        private void PublishNeighbourKinds(ushort kinds)
+        private void PublishNeighbourKinds(uint kinds)
         {
             _syncedNeighbourKinds.Value = kinds;
             _hasPendingNeighbourKinds = false;
         }
 
-        private void SyncNeighbourKinds(ushort _, ushort kinds, bool asServer)
+        private void SyncNeighbourKinds(uint _, uint kinds, bool asServer)
         {
             if (asServer)
                 return;
