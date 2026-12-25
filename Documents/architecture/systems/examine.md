@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/Systems/Examine/, Assets/Scripts/SS3D/UI/Examine/, Assets/Scripts/SS3D/Localization/
 > Entry points: ExamineSubSystem, ExamineOverlaySubSystem, ExamineContentResolver, ExamineKeywordFormatter, PresentedIdentity, CharacterExamineHealthBuilder, SearchInteraction, TakeFromCharacterInteraction
 > Status: partial
-> Verified: 07120be5b — 2026-12-21
+> Verified: 079566a72 — 2026-12-25
 
 # Examine
 
@@ -11,11 +11,11 @@ Hover tooltips and shift-hold detailed examine panels, range-gated off the [sele
 
 Glance examine (hover + Shift-hold) is **not** an `IInteraction` — `ExaminableBase` is read by `ExamineSubSystem` from the current selection. Opening another character's paperdoll **is** the **Search** interaction (`SearchInteraction` / `HandSearchExtension` on hand prefabs; icon `InteractionIcons.Search`).
 
-**Rendering is UI Toolkit** (`ExamineOverlaySubSystem`, `Assets/Scripts/SS3D/UI/Examine/`) — the previous uGUI trio has been deleted, not ported (Phase 0 purge). Surfaces: `GenericExamineHoverView`; `CharacterQuickLookView` / `CharacterExamineWindowView` (character paperdoll).
+**Rendering is UI Toolkit** (`ExamineOverlaySubSystem`, `Assets/Scripts/SS3D/UI/Examine/`) — the previous uGUI trio has been deleted, not ported (Phase 0 purge). Surfaces: `GenericExamineHoverView` (name, detail text, detail image) and `CharacterExamineWindowView` (the search window: `CharacterPaperdollGrid` in a `MachineWindow`). Their look is the UI bible's (`#gameplay/examine-hover`, `#gameplay/examine-window`) on `ui-tokens.uss`, in `Examine.uss` and `MachineWindow.uss`; change it in the bible first.
 
 **Hover hints:** the player can hide the name label that follows the cursor (Display tab "Hover hints", or the Toggle Hints key, H by default; `HoverHints.Enabled`, see [selection](selection.md)). Holding Shift still opens the detailed read, since that is asked for, and the Map Editor's cursor badge (`CursorLabelOverride`) still shows.
 
-**Built against the revised design** ([examine.md](../../design/examine.md), effort [2026-11_examine-and-action-feedback](../2026-11_examine-and-action-feedback.md) phases 1–4): keyword colours (`<k=good|warn|danger|dept:id>` markup in strings, `ExamineKeywordFormatter`), two range bands (`ExamineSection.Band`; beyond `ExamineConfig.CloseRange` the panel drops Close lines, the description and the image), a live panel (held examine re-resolves every 0.1 s; the cache serves hover), the bare-item fallback (`ItemFallbackExaminable`: `Item.Name`, size class, stack count, the item's providers), self-examine by pointing at your own model ("You are presenting…") or by clicking the vitals column's body icon (`VitalsHud.ExamineSelf` pins it through `ExamineSubSystem.ShowDetailedExamine`, [inventory](inventory.md) Main HUD), and Search hiding pockets on conscious targets. The examine cue and action lines are built too ([action-messages](action-messages.md)). Still to build: sound lines, the Actions history, failure reasons, organ condition and department colours (`ExamineKeywordFormatter.DepartmentColors` is empty). Medical scanner (numeric pools) stays out.
+**Built against the revised design** ([examine.md](../../design/examine.md), effort [2026-11_examine-and-action-feedback](../2026-11_examine-and-action-feedback.md) phases 1–4): keyword colours (`<k=good|warn|danger|dept:id|amount|size:x|temp:x|colour:x>` markup in strings, `ExamineKeywordFormatter`; a new kind is a row in its `KindColors`, and a line's wording lives twice: its `Examine…Keys` fallback and `Examine_en.asset`), two range bands (`ExamineSection.Band`; beyond `ExamineConfig.CloseRange` the panel drops Close lines, the description and the image), a live panel (held examine re-resolves every 0.1 s; the cache serves hover), the bare-item fallback (`ItemFallbackExaminable`: `Item.Name`, size class, stack count, the item's providers), self-examine by pointing at your own model ("You are presenting…") or by clicking the vitals column's body icon (`VitalsHud.ExamineSelf` pins it through `ExamineSubSystem.ShowDetailedExamine`, [inventory](inventory.md) Main HUD), and Search hiding pockets on conscious targets. The examine cue and action lines are built too ([action-messages](action-messages.md)). Still to build: sound lines, the Actions history, failure reasons and organ condition. Medical scanner (numeric pools) stays out.
 
 **Character examine** (design §7): no new `Human.prefab` component — `Human.asset` is `Type: CHARACTER`; overlay reads sibling `HumanInventory` / `HumanHealthController`. Do **not** reintroduce `CharacterExaminable` ([TECH_DEBT.md](../TECH_DEBT.md) §1.1).
 
@@ -73,6 +73,9 @@ Paths are under `Assets/Scripts/SS3D/Systems/` unless they start with `UI/` (`As
 - **Hover paperdoll blocks Search:** paperdoll is Search/Shift+Click-only; hover is name tooltip.
 - **Clothing pick hides CHARACTER:** walk ancestors via `CharacterExamineTargetUtility`.
 - **Zone severity for remote examine** reads synced `HealthDebugDetail` (name is historical) — do not expand `HealthSnapshot` just for examine lines.
+- **`word-spacing` is in hundredths of the font size**, whatever its unit says: `-20px` in `Examine.uss` takes 2 px off a gap at 10 px.
+- **Keyword colours fade with their label:** a `<color>` span takes the alpha of the label's own colour, so a label carrying keywords needs an opaque colour (`Examine.uss` uses a grey, not `--ui-text-dim`).
+- **Held detail is shown again every frame:** `GenericExamineHoverView.SetActivePanel` returns early for the plate already up; hiding and showing it would replay its entrance each frame.
 - **No `box-shadow` in USS:** UI Toolkit rejects it.
 - **The pick pass ignores the FOV mask:** selection still reports targets under the black, so anything showing hover information has to ask `VisionSubSystem.IsVisible`. Do not gate examine with `LineOfSight`: it stops at windows, which the FOV sees through, and at furniture, which it doesn't, so it would disagree with the screen.
 

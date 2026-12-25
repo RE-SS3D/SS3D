@@ -27,13 +27,17 @@ namespace SS3D.UI.MachineInterface.Components
             _header = new VisualElement();
             _header.AddToClassList("machine-window__header");
 
+            // Hidden unless a host's USS shows it and gives it a glyph (Examine.uss).
+            VisualElement icon = new() { pickingMode = PickingMode.Ignore };
+            icon.AddToClassList("machine-window__icon");
+
             _titleLabel = new Label("MACHINE");
             _titleLabel.AddToClassList("machine-window__title");
-            _titleLabel.AddToClassList("font-titling");
 
             _closeButton = new Button(OnCloseClicked) { text = "×" };
             _closeButton.AddToClassList("machine-window__close");
 
+            _header.Add(icon);
             _header.Add(_titleLabel);
             _header.Add(_closeButton);
 

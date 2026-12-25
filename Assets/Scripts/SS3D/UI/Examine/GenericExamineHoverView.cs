@@ -21,10 +21,12 @@ namespace SS3D.UI.Examine
         private VisualElement _root;
         private Label _hoverLabel;
         private VisualElement _textPanel;
+        private VisualElement _textHeader;
         private Label _textName;
         private Label _textDescription;
         private VisualElement _imagePanel;
         private Image _image;
+        private VisualElement _imageCaptionRow;
         private Label _imageCaption;
         private VisualElement _activePanel;
 
@@ -54,10 +56,12 @@ namespace SS3D.UI.Examine
         {
             _hoverLabel = null;
             _textPanel = null;
+            _textHeader = null;
             _textName = null;
             _textDescription = null;
             _imagePanel = null;
             _image = null;
+            _imageCaptionRow = null;
             _imageCaption = null;
             _activePanel = null;
             _root?.RemoveFromHierarchy();
@@ -72,7 +76,6 @@ namespace SS3D.UI.Examine
                 return;
             }
 
-            HideAll();
             _hoverLabel.text = name;
             SetActivePanel(_hoverLabel);
         }
@@ -84,9 +87,8 @@ namespace SS3D.UI.Examine
                 return;
             }
 
-            HideAll();
             _textName.text = name;
-            _textName.style.display = string.IsNullOrEmpty(name) ? DisplayStyle.None : DisplayStyle.Flex;
+            _textHeader.style.display = string.IsNullOrEmpty(name) ? DisplayStyle.None : DisplayStyle.Flex;
             _textDescription.text = description;
             _textDescription.style.display = string.IsNullOrEmpty(description) ? DisplayStyle.None : DisplayStyle.Flex;
             SetActivePanel(_textPanel);
@@ -99,7 +101,6 @@ namespace SS3D.UI.Examine
                 return;
             }
 
-            HideAll();
             _image.sprite = image;
             if (imageSize != Vector2.zero)
             {
@@ -108,7 +109,7 @@ namespace SS3D.UI.Examine
             }
 
             _imageCaption.text = caption;
-            _imageCaption.style.display = string.IsNullOrEmpty(caption) ? DisplayStyle.None : DisplayStyle.Flex;
+            _imageCaptionRow.style.display = string.IsNullOrEmpty(caption) ? DisplayStyle.None : DisplayStyle.Flex;
             SetActivePanel(_imagePanel);
         }
 
@@ -143,8 +144,16 @@ namespace SS3D.UI.Examine
 
         private void SetActivePanel(VisualElement panel)
         {
+            // The held detail is shown again every frame: only a plate that was not up rises in.
+            if (_activePanel == panel)
+            {
+                return;
+            }
+
+            HideAll();
             _activePanel = panel;
             panel.style.display = DisplayStyle.Flex;
+            UiMotion.Enter(panel);
         }
 
         private void HideAll()
@@ -170,24 +179,26 @@ namespace SS3D.UI.Examine
         {
             _hoverLabel = new Label();
             _hoverLabel.AddToClassList("examine-hover-name");
-            _hoverLabel.AddToClassList("font-body");
             _hoverLabel.pickingMode = PickingMode.Ignore;
 
             _textPanel = new VisualElement();
             _textPanel.AddToClassList("examine-detail-text");
             _textPanel.pickingMode = PickingMode.Ignore;
 
+            _textHeader = new VisualElement { pickingMode = PickingMode.Ignore };
+            _textHeader.AddToClassList("examine-detail-text__header");
+
             _textName = new Label();
             _textName.AddToClassList("examine-detail-text__name");
-            _textName.AddToClassList("font-titling");
             _textName.pickingMode = PickingMode.Ignore;
 
             _textDescription = new Label();
             _textDescription.AddToClassList("examine-detail-text__description");
-            _textDescription.AddToClassList("font-body");
             _textDescription.pickingMode = PickingMode.Ignore;
 
-            _textPanel.Add(_textName);
+            _textHeader.Add(BuildIcon("examine-detail-text__icon"));
+            _textHeader.Add(_textName);
+            _textPanel.Add(_textHeader);
             _textPanel.Add(_textDescription);
 
             _imagePanel = new VisualElement();
@@ -201,15 +212,25 @@ namespace SS3D.UI.Examine
 
             _imageCaption = new Label();
             _imageCaption.AddToClassList("examine-detail-image__caption");
-            _imageCaption.AddToClassList("font-body");
             _imageCaption.pickingMode = PickingMode.Ignore;
 
             _imagePanel.Add(_image);
-            _imagePanel.Add(_imageCaption);
+            _imageCaptionRow = new VisualElement { pickingMode = PickingMode.Ignore };
+            _imageCaptionRow.AddToClassList("examine-detail-image__caption-row");
+            _imageCaptionRow.Add(BuildIcon("examine-detail-image__icon"));
+            _imageCaptionRow.Add(_imageCaption);
+            _imagePanel.Add(_imageCaptionRow);
 
             _root.Add(_hoverLabel);
             _root.Add(_textPanel);
             _root.Add(_imagePanel);
+        }
+
+        private static VisualElement BuildIcon(string className)
+        {
+            VisualElement icon = new() { pickingMode = PickingMode.Ignore };
+            icon.AddToClassList(className);
+            return icon;
         }
     }
 }

@@ -53,7 +53,7 @@ namespace SS3D.Systems.Examine
             string departmentName = DepartmentDisplay.GetName(idCard.Department);
             if (!string.IsNullOrWhiteSpace(departmentName))
             {
-                sections.Add(new ExamineSection($"Department: {departmentName}"));
+                sections.Add(new ExamineSection($"Department: <k={ExamineKeywordFormatter.DepartmentPrefix}{idCard.Department.ToString().ToLowerInvariant()}>{departmentName}</k>"));
             }
 
             AppendAccount(idCard, sections);
@@ -67,10 +67,10 @@ namespace SS3D.Systems.Examine
                 return;
             }
 
-            sections.Add(new ExamineSection($"Account balance: {idCard.AccountBalance} cr"));
+            sections.Add(new ExamineSection($"Account balance: <k=amount>{idCard.AccountBalance} cr</k>"));
             if (SubSystems.TryGet(out EconomySubSystem economy) && economy.TryGetBudget(idCard.PayDepartment, out int budget))
             {
-                sections.Add(new ExamineSection($"{DepartmentDisplay.GetName(idCard.PayDepartment)} budget: {budget} cr"));
+                sections.Add(new ExamineSection($"{DepartmentDisplay.GetName(idCard.PayDepartment)} budget: <k=amount>{budget} cr</k>"));
             }
         }
     }

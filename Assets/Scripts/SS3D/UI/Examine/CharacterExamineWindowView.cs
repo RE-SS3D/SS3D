@@ -42,6 +42,7 @@ namespace SS3D.UI.Examine
         private VisualElement _root;
         private MachineWindow _window;
         private CharacterPaperdollGrid _grid;
+        private VisualElement _holdHint;
         private Label _holdHintLabel;
 
         private CharacterExamineSlot? _pendingTakeSlot;
@@ -114,6 +115,7 @@ namespace SS3D.UI.Examine
         {
             _window = null;
             _grid = null;
+            _holdHint = null;
             _holdHintLabel = null;
             _root?.RemoveFromHierarchy();
             _root = null;
@@ -141,6 +143,7 @@ namespace SS3D.UI.Examine
             IsOpen = true;
             SetVisible(true);
             PositionNearCursor(screenPosition);
+            UiMotion.Enter(_window);
             UpdateHoldHintIdle();
         }
 
@@ -158,8 +161,8 @@ namespace SS3D.UI.Examine
                 panelPos = InputInterface.ScreenToPanel(panel, screenPositionBottomLeft);
             }
 
-            // Pixel left/top (clear any percent/translate defaults) so drag ConvertToPixelPosition works.
-            _window.style.translate = new Translate(0, 0);
+            // Pixel left/top so drag ConvertToPixelPosition works. No inline translate: it would beat the entrance's.
+            _window.style.translate = StyleKeyword.Null;
             _window.style.left = panelPos.x + OpenOffsetX;
             _window.style.top = panelPos.y + OpenOffsetY;
             _window.style.right = StyleKeyword.Auto;
@@ -195,8 +198,7 @@ namespace SS3D.UI.Examine
             InventorySlot inventorySlot = _grid.GetSlot(slot);
             inventorySlot.AddToClassList("inventory-slot--drop-target");
             inventorySlot.SetTakeProgress(0.01f);
-            _holdHintLabel.text = HintFor(inventorySlot);
-            _holdHintLabel.style.display = DisplayStyle.Flex;
+            ShowHint(HintFor(inventorySlot));
         }
 
         public void ClearTakeProgress()
@@ -248,11 +250,16 @@ namespace SS3D.UI.Examine
                 WireTakeClick(slot, _grid.GetSlot(slot));
             }
 
+            _holdHint = new VisualElement { pickingMode = PickingMode.Ignore };
+            _holdHint.AddToClassList("character-examine-window__hint-row");
+            _holdHint.style.display = DisplayStyle.None;
+            VisualElement hintIcon = new() { pickingMode = PickingMode.Ignore };
+            hintIcon.AddToClassList("character-examine-window__hint-icon");
             _holdHintLabel = new Label();
             _holdHintLabel.AddToClassList("character-examine-window__hint");
-            _holdHintLabel.AddToClassList("font-arcade");
-            _holdHintLabel.style.display = DisplayStyle.None;
-            _window.Content.Add(_holdHintLabel);
+            _holdHint.Add(hintIcon);
+            _holdHint.Add(_holdHintLabel);
+            _window.Content.Add(_holdHint);
 
             _root.Add(_window);
         }
@@ -283,8 +290,7 @@ namespace SS3D.UI.Examine
 
             _pendingTakeSlot = slot;
             inventorySlot.AddToClassList("inventory-slot--drop-target");
-            _holdHintLabel.text = HintFor(inventorySlot);
-            _holdHintLabel.style.display = DisplayStyle.Flex;
+            ShowHint(HintFor(inventorySlot));
             TakeHoldStarted?.Invoke(slot);
         }
 
@@ -305,7 +311,13 @@ namespace SS3D.UI.Examine
 
         private static bool IsEmpty(InventorySlot slot) => slot.ItemIcon == null && !slot.Unknown;
 
-        private static string HintFor(InventorySlot slot) => IsEmpty(slot) ? $"Putting on: {slot.SlotLabel}" : $"Taking: {slot.SlotLabel}";
+        private static string HintFor(InventorySlot slot) => IsEmpty(slot) ? $"Putting on {slot.SlotLabel}" : $"Taking {slot.SlotLabel}";
+
+        private void ShowHint(string text)
+        {
+            _holdHintLabel.text = text;
+            _holdHint.style.display = DisplayStyle.Flex;
+        }
 
         private void CancelLocalTakeGesture()
         {
@@ -336,14 +348,13 @@ namespace SS3D.UI.Examine
 
             if (TakeAllowed && IsOpen && _progressSlot == null && _pendingTakeSlot == null)
             {
-                _holdHintLabel.text = HoldingItem?.Invoke() == true ? "Click a slot to take, or an empty one to put on" : "Click a slot to take";
-                _holdHintLabel.style.display = DisplayStyle.Flex;
+                ShowHint(HoldingItem?.Invoke() == true ? "Take or put on" : "Take");
                 return;
             }
 
             if (_progressSlot == null && _pendingTakeSlot == null)
             {
-                _holdHintLabel.style.display = DisplayStyle.None;
+                _holdHint.style.display = DisplayStyle.None;
             }
         }
 

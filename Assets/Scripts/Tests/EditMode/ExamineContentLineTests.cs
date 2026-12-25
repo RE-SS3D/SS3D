@@ -13,8 +13,8 @@ namespace EditorTests
         [Test]
         public void GunLinesCountRoundsOrChargesAndFlagEmpty()
         {
-            Assert.AreEqual("Rounds: 12.", RangedWeaponRoundsReadout.Line(energy: false, 12));
-            Assert.AreEqual("Charge: 3 shots.", RangedWeaponRoundsReadout.Line(energy: true, 3));
+            Assert.AreEqual("Rounds: 12.", ExamineKeywordFormatter.StripTags(RangedWeaponRoundsReadout.Line(energy: false, 12)));
+            Assert.AreEqual("Charge: 3 shots.", ExamineKeywordFormatter.StripTags(RangedWeaponRoundsReadout.Line(energy: true, 3)));
             Assert.AreEqual("Magazine empty.", ExamineKeywordFormatter.StripTags(RangedWeaponRoundsReadout.Line(false, 0)));
             StringAssert.Contains("<k=warn>empty</k>", RangedWeaponRoundsReadout.Line(true, 0));
         }

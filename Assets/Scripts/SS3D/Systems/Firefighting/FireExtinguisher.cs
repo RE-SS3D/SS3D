@@ -52,7 +52,6 @@ namespace SS3D.Systems.Firefighting
 
         private const string ExamineSafetyOn = "examine.extinguisher.safety_on";
         private const string ExamineSafetyOff = "examine.extinguisher.safety_off";
-        private const string ExamineWater = "examine.extinguisher.water";
         private const string ExamineEmpty = "examine.extinguisher.empty";
 
         [SerializeField]
@@ -183,13 +182,17 @@ namespace SS3D.Systems.Firefighting
 
         public void AppendSections(IExaminable examinable, List<ExamineSection> sections)
         {
-            string safety = _safetyOff.Value
+            string line = _safetyOff.Value
                 ? ExamineText.Get(ExamineSafetyOff, "The safety is off.")
                 : ExamineText.Get(ExamineSafetyOn, "The safety is on.");
-            string water = _water.Value < ExtinguisherSpray.WaterPerSpray
-                ? ExamineText.Get(ExamineEmpty, "It's <k=warn>empty</k>.")
-                : ExamineText.Get(ExamineWater, "Sprays left: {0}.", _water.Value / ExtinguisherSpray.WaterPerSpray);
-            sections.Add(new ExamineSection(safety + " " + water, ExamineBand.Close));
+
+            // Says when it has run dry, not how many sprays are left (owner, 2026-12-25).
+            if (_water.Value < ExtinguisherSpray.WaterPerSpray)
+            {
+                line += " " + ExamineText.Get(ExamineEmpty, "It's <k=warn>empty</k>.");
+            }
+
+            sections.Add(new ExamineSection(line, ExamineBand.Close));
         }
 
         private bool TryFindHolder(out Hands hands, out Hand hand)

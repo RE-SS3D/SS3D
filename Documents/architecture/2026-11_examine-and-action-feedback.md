@@ -24,7 +24,7 @@ Bring shipped examine up to the revised design, then build action messages on to
 
 ## Decisions
 
-1. **Keyword colour is inline semantic markup.** Localized strings carry `<k=good>`, `<k=warn>`, `<k=danger>` or `<k=dept:<id>>` around a word. One formatter maps tags to `ss3d-tokens` colours at render (`--ss3d-feedback-success|warning|danger`, department colours from the visual brief) and emits UITK rich text. An unknown or missing tag renders as plain text, so the word still carries the meaning (`examine.md` §3). Translators move the tag with the word. Rejected: per-line tone (cannot colour one word in a sentence) and structured runs (every provider builds segments by hand).
+1. **Keyword colour is inline semantic markup.** Localized strings carry `<k=good>`, `<k=warn>`, `<k=danger>` or `<k=dept:<id>>` around a word. One formatter maps tags to `ui-tokens` colours at render (`--ui-ok`, `--ui-warn`, `--ui-danger`, department colours from the visual brief) and emits UITK rich text. An unknown or missing tag renders as plain text, so the word still carries the meaning (`examine.md` §3). Translators move the tag with the word. Rejected: per-line tone (cannot colour one word in a sentence) and structured runs (every provider builds segments by hand).
 2. **Range bands on the section.** `ExamineSection` gains `Band { Any, Close }`. Providers mark fine print `Close` per `examine.md` §2/§7. The overlay drops `Close` lines when the local player is beyond one tunable (`ExamineConfig.CloseRange`), which replaces `DetailedImageRange`. Client-side: the data is already on every client, so server enforcement buys nothing.
 3. **Live while held.** While the examine key is held, the one examined target's content rebuilds on a 0.1 s throttle, reusing the visibility-poll tick. The cache serves hover only. Rejected: provider `Changed` events (ten existing providers to retrofit, and a forgotten event goes stale silently).
 4. **Resolver fallback for bare items.** An `Item` with no `ExaminableBase` resolves to `Item.Name` plus the generic lines (size class from `Item._sizeClass`; stack count, close band, when `MaxStackSize > 1`). Prefabs add an examinable only for real flavour or a provider. Guarded by an EditMode test and an AssetAudit test (see Tests).
@@ -98,7 +98,7 @@ Recorded limit: Search's hidden slots are hidden in the UI only until [TECH_DEBT
 Found while building phases 1–4:
 
 - **Vitals column, not a press-and-hold.** The column shipped 2026-12-14. Clicking its body icon pins the self readout, which replaces Decision 5's press-and-hold. Pointing at your own model still works.
-- **Department colours.** `<k=dept:…>` tags are written (ID card role, presented job) but render plain until the visual brief returns a palette (`ExamineKeywordFormatter.DepartmentColors`).
+- **Department colours: done 2026-12-25.** `<k=dept:…>` takes the `--ui-dept-*` tokens, alongside new tags for amounts, item sizes, temperatures and liquid colours (`ExamineKeywordFormatter.KindColors`).
 - **Short look wording.** With no ID, a character reads "Unknown crew member in engineering jumpsuit" (outer suit, else jumpsuit, item name lower-cased); the design's article ("an … in an …") would need per-locale grammar.
 - **Organ condition** waits on extraction/surgery: organ items carry no condition yet.
 - **Action lines live in the Examine table** (`action.` keys) rather than a separate ActionMessages table, so one seed and one keyword audit cover both.

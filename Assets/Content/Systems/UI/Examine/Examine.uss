@@ -1,13 +1,212 @@
-/* Examine overlay UI: generic hover/detail (all examinables) + character paperdoll grid, shared by
-   the hover quick-look preview and the full examine window. */
+/* Examine, from the UI bible (Documents/plans/assets/ui-bible/index.html#gameplay/examine-hover and
+   #gameplay/examine-window, ported 2026-12-25): the name and the detail plates at the cursor, and the search window with
+   the paperdoll grid. The window's own frame is MachineWindow.uss. */
+
+@import url("../Tokens/ui-tokens.uss");
+
+/* == The plates at the cursor == */
+
+/* word-spacing counts in hundredths of the font size, whatever its unit says: -20px takes 2 px off a gap at 10 px. */
+
+.examine-hover-name,
+.examine-detail-text,
+.examine-detail-image {
+    position: absolute;
+    background-color: var(--ui-float);
+    border-width: var(--ui-hairline);
+    border-color: var(--ui-panel-edge);
+    border-radius: var(--ui-cell-radius);
+}
+
+/* They rise in as they show (UiMotion's ui-enter classes, looked here); going from one thing to the next only changes
+   the text. */
+.examine-hover-name.ui-enter,
+.examine-detail-text.ui-enter,
+.examine-detail-image.ui-enter {
+    opacity: 0;
+    translate: 0 7px;
+}
+
+.examine-hover-name.ui-enter.ui-enter--in,
+.examine-detail-text.ui-enter.ui-enter--in,
+.examine-detail-image.ui-enter.ui-enter--in {
+    opacity: 1;
+    translate: 0 0;
+    transition-property: opacity, translate;
+    transition-duration: 0.16s, 0.16s;
+    transition-timing-function: ease-out-cubic, ease-out-cubic;
+}
+
+.examine-hover-name {
+    margin: 0;
+    padding: 4px 9px;
+    font-size: var(--ui-type-note);
+    color: var(--ui-text);
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/KodeMonoSDF.asset");
+    word-spacing: -20px;
+    -unity-text-generator: standard;
+}
+
+.examine-detail-text {
+    flex-direction: column;
+    max-width: 320px;
+    padding: 6px 10px 8px 10px;
+}
+
+.examine-detail-text__header {
+    flex-direction: row;
+    align-items: center;
+    padding: 2px 0;
+    margin-bottom: 5px;
+}
+
+.examine-detail-text__icon,
+.examine-detail-image__icon {
+    width: 12px;
+    height: 12px;
+    flex-shrink: 0;
+    margin-right: 4px;
+    background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Search.png");
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.examine-detail-text__icon {
+    -unity-background-image-tint-color: var(--ui-info);
+}
+
+.examine-detail-image__icon {
+    -unity-background-image-tint-color: var(--ui-text-dim);
+}
+
+.examine-detail-text__name {
+    flex-shrink: 1;
+    margin: 0;
+    padding: 0;
+    font-size: var(--ui-type-note);
+    white-space: normal;
+    color: var(--ui-text);
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+    word-spacing: -20px;
+    -unity-text-generator: standard;
+}
+
+/* Its good, warn and danger words are coloured by ExamineKeywordFormatter. The dim text is the bible's 55 % white made
+   opaque, here and in the caption: a <color> span takes the label's alpha, so on --ui-text-dim those words fade too. */
+.examine-detail-text__description {
+    margin: 0;
+    padding: 0;
+    font-size: var(--ui-type-note);
+    white-space: normal;
+    color: rgb(150, 150, 150);
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/KodeMonoSDF.asset");
+    word-spacing: -20px;
+    -unity-text-generator: standard;
+}
+
+.examine-detail-image {
+    flex-direction: column;
+    align-items: center;
+    padding: 6px;
+}
+
+.examine-detail-image__image {
+    width: 260px;
+    height: 175px;
+}
+
+.examine-detail-image__caption-row {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    max-width: 100%;
+    margin-top: 4px;
+}
+
+.examine-detail-image__caption {
+    flex-shrink: 1;
+    margin: 0;
+    padding: 0;
+    font-size: var(--ui-type-note);
+    white-space: normal;
+    color: rgb(150, 150, 150);
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/KodeMonoSDF.asset");
+    word-spacing: -20px;
+    -unity-text-generator: standard;
+}
+
+/* == The search window == */
+
+/* 244 px hugs the three-slot grid. */
+.machine-window.character-examine-window {
+    width: 244px;
+    background-color: var(--ui-hud-panel);
+}
+
+.character-examine-window.ui-enter {
+    opacity: 0;
+    translate: 0 7px;
+}
+
+.character-examine-window.ui-enter.ui-enter--in {
+    opacity: 1;
+    translate: 0 0;
+    transition-property: opacity, translate;
+    transition-duration: 0.18s, 0.18s;
+    transition-timing-function: ease-out-cubic, ease-out-cubic;
+}
+
+.character-examine-window .machine-window__icon {
+    display: flex;
+    background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/User.png");
+    -unity-background-image-tint-color: var(--ui-cat-access);
+}
+
+.character-examine-window .machine-window__content {
+    align-items: center;
+    /* The slots' names sit above their wells, which the content's own overflow: hidden would clip. */
+    overflow: visible;
+}
+
+.character-examine-window__hint-row {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    max-width: 100%;
+    margin-top: 4px;
+}
+
+.character-examine-window__hint-icon {
+    width: 13px;
+    height: 13px;
+    flex-shrink: 0;
+    margin-right: 4px;
+    background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Hand.png");
+    -unity-background-scale-mode: scale-to-fit;
+    -unity-background-image-tint-color: var(--ui-info);
+}
+
+.character-examine-window__hint {
+    flex-shrink: 1;
+    margin: 0;
+    padding: 0;
+    font-size: var(--ui-type-note);
+    white-space: normal;
+    color: var(--ui-info);
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+    -unity-text-generator: standard;
+}
+
+/* == The paperdoll grid == */
 
 .character-paperdoll-grid {
     flex-direction: column;
+    align-items: center;
     overflow: visible;
 }
 
 .character-paperdoll-grid__row {
     flex-direction: row;
+    justify-content: center;
     overflow: visible;
 }
 
@@ -17,184 +216,87 @@
     margin-bottom: 2px;
 }
 
-.character-paperdoll-grid__row > .inventory-slot:hover {
-    z-index: 10;
+.character-paperdoll-grid__hand-row {
+    margin-top: 2px;
 }
 
-/* Hover chip above the well — same pattern as Main HUD inventory slots (MainHud.uss). */
+/* A frame: a faint tint in a 2 px line; pointed at, both brighten. The tints are the bible's 7 % and 14 % white as they
+   come out here, since UI Toolkit blends in linear space. */
+.character-paperdoll-grid .inventory-slot__well,
+.character-paperdoll-grid .inventory-slot--unknown .inventory-slot__well {
+    background-color: var(--ui-section-faint);
+    border-width: var(--ui-hairline);
+    border-color: var(--ui-cell-edge);
+    border-radius: var(--ui-frame-radius);
+    transition-property: background-color, border-color;
+    transition-duration: 0.09s;
+}
+
+.character-paperdoll-grid .inventory-slot:hover .inventory-slot__well,
+.character-paperdoll-grid .inventory-slot--unknown:hover .inventory-slot__well {
+    background-color: rgba(255, 255, 255, 0.04);
+    border-color: var(--ui-cell-edge-hover);
+}
+
+.character-paperdoll-grid .inventory-slot__icon--placeholder {
+    opacity: 0.48;
+}
+
+/* Something is in there, but not what (examine.md, section 5). */
+.character-paperdoll-grid .inventory-slot__unknown-glyph {
+    font-size: 14px;
+    color: var(--ui-text-dim);
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+    -unity-text-generator: standard;
+}
+
+/* The slot being taken from, or put into: asked for, then under way with the spinner. */
+.character-paperdoll-grid .inventory-slot--drop-target .inventory-slot__well,
+.character-paperdoll-grid .inventory-slot--drop-target:hover .inventory-slot__well,
+.character-paperdoll-grid .inventory-slot--taking .inventory-slot__well,
+.character-paperdoll-grid .inventory-slot--taking:hover .inventory-slot__well {
+    border-color: var(--ui-info);
+    background-color: var(--ui-info-soft);
+}
+
+.character-paperdoll-grid .inventory-slot__take-progress {
+    border-top-color: var(--ui-info);
+    border-right-color: var(--ui-info);
+}
+
+/* The name of what is pointed at, on the slot's top edge. */
 .character-paperdoll-grid .inventory-slot__label-host {
     position: absolute;
     /* Wider than the well on both sides, so a long name fits: a Label measures its text at most as wide as its parent. */
     left: -160px;
     right: -160px;
     bottom: 100%;
-    margin-top: 0;
-    margin-bottom: var(--ss3d-space-2);
     height: auto;
     min-height: auto;
-    z-index: 1;
+    margin-top: 0;
+    margin-bottom: -4px;
 }
 
 .character-paperdoll-grid .inventory-slot__label {
     max-width: none;
     flex-shrink: 0;
+    margin: 0;
+    padding: 1px 6px;
+    font-size: var(--ui-type-note);
     white-space: nowrap;
     opacity: 0;
-    background-color: var(--ss3d-surface-hud);
-    color: var(--ss3d-text-secondary);
-    border-radius: var(--ss3d-radius-sm);
-    border-width: 1px;
-    border-color: var(--ss3d-border-subtle);
-    padding: 2px 8px;
+    color: var(--ui-text);
+    background-color: var(--ui-float);
+    border-width: var(--ui-hairline);
+    border-color: var(--ui-panel-edge);
+    border-radius: var(--ui-cell-radius);
     transition-property: opacity;
-    transition-duration: var(--ss3d-duration-fast);
+    transition-duration: 0.08s;
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/KodeMonoSDF.asset");
+    word-spacing: -20px;
+    -unity-text-generator: standard;
 }
 
 .character-paperdoll-grid .inventory-slot:hover .inventory-slot__label {
     opacity: 1;
-}
-
-.character-paperdoll-grid__hand-row {
-    margin-top: 2px;
-}
-
-/* Hover quick-look preview */
-
-.character-quicklook {
-    position: absolute;
-    width: 220px;
-    border-radius: var(--ss3d-radius-md);
-    border-width: 1px;
-    border-color: var(--ss3d-border-subtle);
-    background-color: var(--ss3d-surface-panel);
-}
-
-.character-quicklook__clip {
-    flex-direction: column;
-    align-items: center;
-    /* No border-radius here — outer .character-quicklook paints the radius; combining
-       radius + overflow:hidden on one element whites out the panel (UITK masking pitfall). */
-    overflow: hidden;
-    padding: var(--ss3d-space-3);
-}
-
-.character-quicklook__name {
-    font-size: 13px;
-    letter-spacing: var(--ss3d-space-1);
-    -unity-text-align: middle-center;
-    margin-bottom: var(--ss3d-space-2);
-}
-
-.character-quicklook__grid {
-    align-items: center;
-}
-
-/* Full examine window — beat .machine-window { width: 380px } so the chrome hugs the 3-slot grid
-   (3×64 + margins + content padding), not empty horizontal space.
-   Semi-transparent panel chrome only — do not use opacity (would fade slot wells too). */
-.machine-window.character-examine-window {
-    width: 244px;
-    background-color: rgba(23, 26, 30, 0.75);
-}
-
-.character-examine-window .machine-window__header {
-    background-color: rgba(35, 38, 43, 0.75);
-}
-
-.character-examine-window .machine-window__content {
-    align-items: center;
-    /* Labels sit above wells (bottom: 100%); default content overflow:hidden would clip them. */
-    overflow: visible;
-}
-
-.character-examine-window .character-paperdoll-grid {
-    align-items: center;
-}
-
-.character-examine-window .character-paperdoll-grid__row {
-    justify-content: center;
-}
-
-.character-examine-window__hint {
-    margin-top: var(--ss3d-space-2);
-    font-size: 10px;
-    letter-spacing: 1px;
-    color: var(--ss3d-accent-rust);
-    -unity-text-align: middle-center;
-}
-
-.character-examine-window .machine-window__title {
-    letter-spacing: 1px;
-    font-size: 15px;
-    white-space: normal;
-}
-
-/* Hold-to-take affordance — a modifier on the shared InventorySlot component's well. */
-
-.inventory-slot--drop-target .inventory-slot__well {
-    border-color: var(--ss3d-feedback-info);
-    background-color: var(--ss3d-feedback-info-bg);
-}
-
-.inventory-slot--taking .inventory-slot__well {
-    border-color: var(--ss3d-feedback-info);
-    background-color: var(--ss3d-feedback-info-bg);
-}
-
-/* Generic hover/detail (replaces the condemned uGUI ExamineUI/ExamineDetailedView/ExamineImageDetailedView) */
-
-.examine-hover-name {
-    position: absolute;
-    font-size: 12px;
-    color: var(--ss3d-text-primary);
-    background-color: var(--ss3d-surface-panel);
-    border-radius: var(--ss3d-radius-sm);
-    border-width: 1px;
-    border-color: var(--ss3d-border-subtle);
-    padding: 3px 8px;
-}
-
-.examine-detail-text {
-    position: absolute;
-    flex-direction: column;
-    max-width: 320px;
-    background-color: var(--ss3d-surface-panel);
-    border-radius: var(--ss3d-radius-md);
-    border-width: 1px;
-    border-color: var(--ss3d-border-subtle);
-    padding: var(--ss3d-space-3);
-}
-
-.examine-detail-text__name {
-    font-size: 14px;
-    letter-spacing: 1px;
-    margin-bottom: var(--ss3d-space-1);
-}
-
-.examine-detail-text__description {
-    font-size: 12px;
-    white-space: normal;
-}
-
-.examine-detail-image {
-    position: absolute;
-    flex-direction: column;
-    align-items: center;
-    background-color: var(--ss3d-surface-panel);
-    border-radius: var(--ss3d-radius-md);
-    border-width: 1px;
-    border-color: var(--ss3d-border-subtle);
-    padding: var(--ss3d-space-3);
-}
-
-.examine-detail-image__image {
-    width: 260px;
-    height: 175px;
-}
-
-.examine-detail-image__caption {
-    margin-top: var(--ss3d-space-1);
-    font-size: 12px;
-    white-space: normal;
-    -unity-text-align: middle-center;
 }

@@ -89,12 +89,14 @@ namespace SS3D.Systems.Liquids
 
         private static string Name(ReagentDefinition reagent)
         {
+            (string key, string fallback) = SubstanceContainerExaminable.DescribeColor(reagent.Color);
             if (reagent.Floor.IsKnownBySight)
             {
-                return reagent.DisplayName.ToLowerInvariant();
+                // Named, in the colour it lies there in.
+                string colour = key.Substring(key.LastIndexOf('.') + 1);
+                return $"<k={ExamineKeywordFormatter.ColourPrefix}{colour}>{reagent.DisplayName.ToLowerInvariant()}</k>";
             }
 
-            (string key, string fallback) = SubstanceContainerExaminable.DescribeColor(reagent.Color);
             return ExamineText.Get(ExamineLiquidKeys.Unknown, ExamineLiquidKeys.UnknownFallback, ExamineText.Get(key, fallback));
         }
     }
