@@ -70,6 +70,12 @@ namespace SS3D.Systems.Substances.Editor
 
         private const string Mug = "Assets/Content/WorldObjects/Items/Functional/Storage/Substances/Mug.prefab";
         private const string SodaCan = "Assets/Content/WorldObjects/Items/Consumable/Food/Drinks/Soda/SodaCanGeneric.prefab";
+        private const string ColaCan = "Assets/Content/WorldObjects/Items/Consumable/Food/Drinks/Soda/SodaCanCola.prefab";
+        private const string BeepsSodaCan = "Assets/Content/WorldObjects/Items/Consumable/Food/Drinks/Soda/SodaCanBeepsSoda.prefab";
+        private const string BeepyLimeCan = "Assets/Content/WorldObjects/Items/Consumable/Food/Drinks/Soda/SodaCanBeepyLime.prefab";
+        private const string LaughterCan = "Assets/Content/WorldObjects/Items/Consumable/Food/Drinks/Soda/SodaCanCannedLaughter.prefab";
+        private const string PurpleTeaCan = "Assets/Content/WorldObjects/Items/Consumable/Food/Drinks/Soda/SodaCanDukePurpleTea.prefab";
+        private const string TonicCan = "Assets/Content/WorldObjects/Items/Consumable/Food/Drinks/Soda/SodaCanTonic.prefab";
         private const string CannedAir = "Assets/Content/WorldObjects/Items/Consumable/Food/Drinks/Soda/SodaCanCannedAir.prefab";
         private const string FuelTank = "Assets/Content/WorldObjects/Furniture/Machines/Generic/Tanks/FuelTank.prefab";
         private const string WaterTank = "Assets/Content/WorldObjects/Furniture/Machines/Generic/Tanks/WaterTank.prefab";
@@ -92,7 +98,14 @@ namespace SS3D.Systems.Substances.Editor
         private static readonly Target[] Targets =
         {
             new(Mug, 300f, null, 0f, true),
-            new(SodaCan, 330f, "space_cola", 330f, true),
+            // The base can first: its variants inherit how it pours, and each names its own drink.
+            new(SodaCan, 330f, "soda_water", 330f, true),
+            new(ColaCan, 330f, "space_cola", 330f, true),
+            new(BeepsSodaCan, 330f, "beeps_soda", 330f, true),
+            new(BeepyLimeCan, 330f, "lemon_lime", 330f, true),
+            new(LaughterCan, 330f, "laughter", 330f, true),
+            new(PurpleTeaCan, 330f, "tea", 330f, true),
+            new(TonicCan, 330f, "tonic_water", 330f, true),
             new(CannedAir, 330f, "oxygen", 330f),
             new(FuelTank, 5000f, "welding_fuel", 5000f),
             new(Beaker, 50f, null, 0f, true),

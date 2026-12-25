@@ -114,6 +114,9 @@ namespace SS3D.Systems.Substances.Editor
             new("tea", "Tea", "#101000", 0.9f, 0f),
             new("tomato_juice", "Tomato Juice", "#731008", 0.9f, 0f),
             new("tonic_water", "Tonic Water", "#dcebf0", 0.35f, 0f),
+            // Only in a can: /tg/'s laughter, and SS3D's own soda. Neither dispenser pours them.
+            new("laughter", "Laughter", "#ff4dd2", 0.9f, 0f),
+            new("beeps_soda", "Beep's Soda", "#b5651d", 0.9f, 0f),
             // Cocktails.
             new("gin_and_tonic", "Gin and Tonic", "#cae7ec", 0.4f, 20f),
             new("rum_and_coke", "Rum and Coke", "#3e1b00", 0.9f, 30f),
