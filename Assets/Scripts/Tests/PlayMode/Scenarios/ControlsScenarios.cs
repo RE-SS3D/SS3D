@@ -106,7 +106,8 @@ namespace SS3D.Tests
             {
                 input.ResetBindingOverrides();
                 Assert.IsTrue(input.Rebind(RowId(input, "Point"), "<Keyboard>/n").Accepted);
-                Assert.IsTrue(input.Rebind(RowId(input, "Mouse Rotation"), "<Keyboard>/k").Accepted);
+                // A key with a job of its own would swap: that job would land on the middle button this clicks.
+                Assert.IsTrue(input.Rebind(RowId(input, "Mouse Rotation"), "<Keyboard>/f7").Accepted);
                 Hands hands = Body.GetComponent<Hands>();
                 Transform view = Camera.main.transform;
                 Vector2 spot = Camera.main.WorldToScreenPoint(Body.transform.position + Body.transform.forward);
@@ -126,9 +127,17 @@ namespace SS3D.Tests
                 InputSystem.QueueStateEvent(mouse, new MouseState { position = spot, delta = new Vector2(40f, 0f) });
                 yield return Hold(0.5f);
                 Assert.Less(Mathf.Abs(Mathf.DeltaAngle(before, view.eulerAngles.y)), 1f, "The mouse alone does not turn the view");
-                yield return Hold(keyboard, Key.K);
-                InputSystem.QueueStateEvent(mouse, new MouseState { position = spot, delta = new Vector2(40f, 0f) });
-                yield return WaitFor(() => Mathf.Abs(Mathf.DeltaAngle(before, view.eulerAngles.y)) > 10f, "K and a mouse move turn the view");
+                yield return Hold(keyboard, Key.F7);
+                // The default camera snaps on the first move; the alternative controls, a saved choice, turn a little with each.
+                for (int move = 0; move < 120 && Turned() <= 10f; move++)
+                {
+                    InputSystem.QueueStateEvent(mouse, new MouseState { position = spot, delta = new Vector2(40f, 0f) });
+                    yield return null;
+                }
+
+                yield return WaitFor(() => Turned() > 10f, "F7 and a mouse move turn the view");
+
+                float Turned() => Mathf.Abs(Mathf.DeltaAngle(before, view.eulerAngles.y));
             }
             finally
             {
