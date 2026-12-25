@@ -81,7 +81,6 @@ namespace SS3D.Systems.Entities.Humanoid
         private Ragdoll _ragdoll;
         private HumanHealthController _health;
         private HumanoidBodyStateMachine _bodyState;
-        private CharacterController _characterController;
         private Transform _hips;
         private Transform _head;
         private Rigidbody[] _bones;
@@ -352,10 +351,6 @@ namespace SS3D.Systems.Entities.Humanoid
                 _ragdoll.ServerWakeRagdoll();
                 _limbLift.Watch(_draggerObject.transform, Time.deltaTime);
             }
-            else if (IsOnController() && !Owner.IsValid)
-            {
-                StepController(Time.deltaTime);
-            }
         }
 
         private void FixedUpdate()
@@ -580,24 +575,7 @@ namespace SS3D.Systems.Entities.Humanoid
             || HumanoidSpaceSupport.IsUnsupportedAt(position);
 
         /// <summary>
-        /// Nobody owns the body (SSD or a corpse-to-be): the server slides it on its controller, so walls and doors stop it,
-        /// with the controller on only for the move (see Ragdoll.MoveUpright), and leaves it as it found it.
-        /// </summary>
-        private void StepController(float seconds)
-        {
-            if (_characterController == null)
-            {
-                return;
-            }
-
-            bool wasEnabled = _characterController.enabled;
-            _characterController.enabled = true;
-            _characterController.Move(PullStep(seconds));
-            _characterController.enabled = wasEnabled;
-        }
-
-        /// <summary>
-        /// Server, from the step of a body an owner steps (P4.5): the rope's move on its controller this tick, turning it after
+        /// Server, from the body's step, owned (P4.5) or not (<see cref="UnownedStep"/>): the rope's move on its controller this tick, turning it after
         /// the dragger. The step runs on the tick, with every stepped body back at its stepped root, so the tether reads where
         /// the dragger's step left it, not where a frame drew it.
         /// </summary>
@@ -705,7 +683,6 @@ namespace SS3D.Systems.Entities.Humanoid
             _ragdoll = GetComponent<Ragdoll>();
             _health = GetComponent<HumanHealthController>();
             _bodyState = GetComponent<HumanoidBodyStateMachine>();
-            _characterController = GetComponent<CharacterController>();
             Animator animator = GetComponent<Animator>();
             _hips = animator != null && animator.isHuman ? animator.GetBoneTransform(HumanBodyBones.Hips) : null;
             _head = animator != null && animator.isHuman ? animator.GetBoneTransform(HumanBodyBones.Head) : null;
