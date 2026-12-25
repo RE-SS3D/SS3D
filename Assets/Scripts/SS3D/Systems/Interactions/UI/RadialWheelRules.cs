@@ -31,10 +31,11 @@ namespace SS3D.Systems.Interactions.UI
         public const float PickReach = 60f;
 
         /// <summary>
-        /// How far the pointer has to have moved since the menu opened for a release to pick, px: a wheel pushed in from a screen
-        /// edge opens with the pointer on its ring already.
+        /// How far the pointer has to have moved since the menu opened for a release to pick, px: as far as from the centre to the
+        /// ring. A wheel pushed in from a screen edge opens with the pointer on its ring already, and holding the button also turns
+        /// the head, so a small look there would run whatever verb it ended on.
         /// </summary>
-        public const float ReleaseTravel = 8f;
+        public const float ReleaseTravel = HubRadius;
 
         /// <summary>
         /// A right press shorter than this is a click, which leaves the menu open; one held this long is a hold

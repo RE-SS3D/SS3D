@@ -139,6 +139,7 @@ namespace EditorTests
             Assert.AreEqual(-1, RadialWheelRules.VerbReleasedOn(Vector2.zero, up, 3), "The hub");
             Assert.AreEqual(-1, RadialWheelRules.VerbReleasedOn(up * 4f, Vector2.zero, 3), "Far off the ring it was a look");
             Assert.AreEqual(-1, RadialWheelRules.VerbReleasedOn(up, up, 3), "A wheel pushed in at an edge opens under a still pointer");
+            Assert.AreEqual(-1, RadialWheelRules.VerbReleasedOn(up, up + new Vector2(30f, 0f), 3), "and a small look there picks nothing");
         }
 
         [Test]

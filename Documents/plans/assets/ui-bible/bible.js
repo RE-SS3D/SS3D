@@ -4304,7 +4304,6 @@
             changed: [
                 ['Panel', 'Opaque #171a1e, a raised header band', 'The specimen’s fill (`--ui-panel`, 55 %) and darker edge, hugging its grid: a backpack goes from 344 × 372 to 206 × 178 px'],
                 ['Header', 'Three lines: name, count and ×; “Weight” and the number; the bar', 'None by default: compact mode, a setting on by default, is the grid alone and the slot’s open button closes the panel (owner, 2026-12-14). Off, one 22 px line: icon, name, weight, × (owner, 2026-12-11)'],
-                ['Weight numbers', 'Always shown', 'In the bar’s place while it is pointed at'],
                 ['Slot count, breadcrumb', '“12 slots”, the origin’s name', 'Gone: the grid shows the count, the tether the origin'],
                 ['Weight', 'A bar: blue, amber, red', 'Numbers only, the carried part in `--ui-info`, `--ui-warn` or `--ui-danger` (owner, 2026-12-25)'],
                 ['Slots', '72 px raised wells, 8 px apart', 'The specimen’s cells, 2 px apart, at 48 px: an item stays 42 px, only the room around it goes. Empty: the outline alone; occupied: lit with the panel’s edge colour, half of it under the pointer (owner, 2026-12-14, after the original demo; the HUD’s slots too)'],

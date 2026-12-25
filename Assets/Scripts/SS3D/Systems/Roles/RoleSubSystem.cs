@@ -610,31 +610,20 @@ namespace SS3D.Systems.Roles
                 return false;
             }
 
-            // The pockets empty onto the floor as the old jumpsuit goes (DependentSlots): what they held goes back under the new one.
-            List<(AttachedContainer Pocket, Item Item)> pocketed = inventory.Containers
-                .Where(container => container.ContainerType == ContainerType.Pocket)
-                .SelectMany(pocket => pocket.Items.Select(item => (pocket, item)))
-                .ToList();
-
+            // The pockets empty onto the floor as the old jumpsuit goes: what they held goes back under the new one.
+            List<(AttachedContainer Slot, Item Item)> hanging = DependentSlots.Hanging(inventory);
             Dictionary<ContainerType, AttachedContainer> outfit = new();
             foreach (KeyValuePair<ContainerType, AttachedContainer> slot in WornContainers(inventory))
             {
                 if (slot.Key is not (ContainerType.Identification or ContainerType.Pda))
                 {
-                    slot.Value.Purge();
                     outfit.Add(slot.Key, slot.Value);
                 }
             }
 
+            ItemLifecycle.ServerDeleteAll(outfit.Values.SelectMany(slot => slot.Items));
             SpawnLoadoutEquipment(outfit, role.Loadout);
-            foreach ((AttachedContainer pocket, Item item) in pocketed)
-            {
-                if (item != null && item.Container == null)
-                {
-                    pocket.AddItem(item);
-                }
-            }
-
+            DependentSlots.ServerPutBack(hanging);
             inventory.TriggerInventorySetup();
             return true;
         }
