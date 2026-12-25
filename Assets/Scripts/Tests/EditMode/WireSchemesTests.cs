@@ -8,7 +8,7 @@ namespace SS3D.Tests.EditMode
     // Guards: the wire sets and how a round deals them out (hacking-interface.md, /tg/ wire_color_directory): every machine in a group shares one colouring per round, colours never repeat within a set, the node rows are true shuffles, groups and rounds deal differently, and a blank group falls back to the generic one · Not cheaper because: already the cheapest tier (plain C#, no scene)
     public class WireSchemesTests
     {
-        private static readonly WireKind[] Kinds = { WireKind.Airlock, WireKind.Vending };
+        private static readonly WireKind[] Kinds = { WireKind.Airlock, WireKind.Vending, WireKind.Apc };
 
         [Test]
         public void EachWireSet_HasOneWirePerJob_AndFitsThePanel([ValueSource(nameof(Kinds))] WireKind kind)

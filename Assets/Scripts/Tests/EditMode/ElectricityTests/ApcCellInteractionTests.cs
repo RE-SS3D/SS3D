@@ -49,10 +49,11 @@ namespace EditorTests
         [Test]
         public void PryCover_NeedsAClosedCover_ACrowbar_AndAnActor()
         {
-            Assert.IsTrue(PowerCellRules.CanPryCover(coverOpen: false, holdingCrowbar: true, actorCanAct: true));
-            Assert.IsFalse(PowerCellRules.CanPryCover(coverOpen: true, holdingCrowbar: true, actorCanAct: true), "already open");
-            Assert.IsFalse(PowerCellRules.CanPryCover(coverOpen: false, holdingCrowbar: false, actorCanAct: true), "no crowbar");
-            Assert.IsFalse(PowerCellRules.CanPryCover(coverOpen: false, holdingCrowbar: true, actorCanAct: false));
+            Assert.IsTrue(PowerCellRules.CanPryCover(coverOpen: false, wirePanelOpen: false, holdingCrowbar: true, actorCanAct: true));
+            Assert.IsFalse(PowerCellRules.CanPryCover(coverOpen: true, wirePanelOpen: false, holdingCrowbar: true, actorCanAct: true), "already open");
+            Assert.IsFalse(PowerCellRules.CanPryCover(coverOpen: false, wirePanelOpen: true, holdingCrowbar: true, actorCanAct: true), "the wire panel is open");
+            Assert.IsFalse(PowerCellRules.CanPryCover(coverOpen: false, wirePanelOpen: false, holdingCrowbar: false, actorCanAct: true), "no crowbar");
+            Assert.IsFalse(PowerCellRules.CanPryCover(coverOpen: false, wirePanelOpen: false, holdingCrowbar: true, actorCanAct: false));
         }
 
         [Test]

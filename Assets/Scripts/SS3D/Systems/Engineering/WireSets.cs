@@ -9,6 +9,7 @@ namespace SS3D.Systems.Engineering
     {
         Airlock = 0,
         Vending = 1,
+        Apc = 2,
     }
 
     /// <summary>Insulation colours. The panel draws them; the order is the wire bay's palette.</summary>
@@ -42,6 +43,9 @@ namespace SS3D.Systems.Engineering
         Speaker = 10,
         Contraband = 11,
         IdScan = 12,
+        Equipment = 13,
+        Lighting = 14,
+        Environment = 15,
     }
 
     /// <summary>What a status lamp shows. Off is dark; the rest are the bible's ok / warn / danger tones.</summary>
@@ -105,14 +109,38 @@ namespace SS3D.Systems.Engineering
             new(WireColour.Brown, WireJob.Dud, string.Empty),
         };
 
+        // /tg/ code/datums/wires/apc.dm, less the AI wire: nothing here controls an APC from afar yet.
+        private static readonly WireSpec[] Apc =
+        {
+            new(WireColour.Red, WireJob.Power, "Power 1"),
+            new(WireColour.Pink, WireJob.Backup, "Power 2"),
+            new(WireColour.Yellow, WireJob.Equipment, "Equipment"),
+            new(WireColour.Cyan, WireJob.Lighting, "Lighting"),
+            new(WireColour.Green, WireJob.Environment, "Environment"),
+            new(WireColour.Blue, WireJob.IdScan, "ID"),
+            new(WireColour.White, WireJob.Dud, string.Empty),
+        };
+
         private static readonly string[] AirlockLamps = { "Power", "AI link", "Check wiring", "Timer", "Fast close" };
 
         private static readonly string[] VendingLamps = { "Charge", "Feed", "Extra stock", "ID check", "Speaker" };
 
-        public static IReadOnlyList<WireSpec> For(WireKind kind) => kind == WireKind.Vending ? Vending : Airlock;
+        private static readonly string[] ApcLamps = { "Short", "Equipment", "Lighting", "Environment", "ID reader" };
+
+        public static IReadOnlyList<WireSpec> For(WireKind kind) => kind switch
+        {
+            WireKind.Vending => Vending,
+            WireKind.Apc => Apc,
+            _ => Airlock,
+        };
 
         /// <summary>The status lamps down the panel's right side, top to bottom.</summary>
-        public static IReadOnlyList<string> LampLabels(WireKind kind) => kind == WireKind.Vending ? VendingLamps : AirlockLamps;
+        public static IReadOnlyList<string> LampLabels(WireKind kind) => kind switch
+        {
+            WireKind.Vending => VendingLamps,
+            WireKind.Apc => ApcLamps,
+            _ => AirlockLamps,
+        };
 
         public static string ColourName(WireColour colour) => colour.ToString().ToLowerInvariant();
     }

@@ -66,6 +66,12 @@ The parts, as on /tg/ (`code/modules/power/supermatter/`, `singularity/emitter.d
 
 The object every other doc already assumes exists (`APC-ENG-03` in the lighting doc's worked example). Physically mounted to a wall within its Area, with two things that open: a **cover** (crowbar) that exposes its cell, and a **wire panel** (screwdriver) that exposes its breaker and wires. Only one is open at a time. Neither is locked: anyone holding the tool can open it, matching the "physical possession is the gate" precedent already set for every other tool interaction in this project (`surgery.md` §7). Prying the cover takes a couple of seconds and stops if the engineer moves or is hurt, so sabotage has a visible window. A broken APC has its cover knocked off.
 
+**The wires**, after /tg/ `code/datums/wires/apc.dm`. Engineers know them by sight; everyone else finds out by trying (`hacking-interface.md` §8).
+- **Two power wires.** Cut either and the APC is shorted: it feeds nothing and its cell stops charging until both are whole. A pulse shorts it for two minutes. Cutting one shocks bare hands.
+- **Equipment, lighting and environment.** Each cuts its own channel. While the wire is cut the panel's switch for that channel does nothing. Mending puts the channel on Auto, and a pulse flips it. (/tg/ lets the switch override a cut wire.)
+- **ID.** A pulse unlocks the panel for anyone for 30 seconds. Cut, the reader is dead and the panel stays locked; mending brings the reader back, still locked. (/tg/ unlocks it on a mend.)
+- **A dud.** /tg/'s AI wire waits until something can control an APC from afar.
+
 **Three channels**, each set on the panel to **Off**, **On** or **Auto**, as in /tg/, and separately shed under load:
 - **Lighting** — feeds the Key-tier fixtures `rendering-lighting.md` already defines.
 - **Equipment** — powers machines, fabricators, and anything else drawing from the Area per `area.md` §5 and `crafting.md` §3.

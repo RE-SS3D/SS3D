@@ -14,6 +14,12 @@ using AudioType = SS3D.Systems.Audio.AudioType;
 
 namespace SS3D.Systems.Electricity
 {
+    /// <summary>An APC's wire panel, as its cover sees it: the two are never open together (electricity.md §4).</summary>
+    public interface IApcWirePanel
+    {
+        bool WirePanelOpen { get; }
+    }
+
     /// <summary>
     /// The cover over an APC's power cell (/tg/ <c>opened</c>). A crowbar pries it open, a hand or a crowbar shuts it, and while
     /// it is open the cell can be taken out and a new one put in. A broken APC's cover is knocked off for good (/tg/ <c>atom_break</c>)
@@ -39,6 +45,9 @@ namespace SS3D.Systems.Electricity
         // The cell moves only through this machine's own interactions. The inventory's container commands would
         // skip the cover and the pry.
         public bool AllowsStorageAccess => false;
+
+        /// <summary>The wire panel is open, so the cover stays shut (/tg/ <c>crowbar_act</c>).</summary>
+        public bool WirePanelOpen => TryGetComponent(out IApcWirePanel wires) && wires.WirePanelOpen;
 
         public AttachedContainer CellSlot => _cellSlot;
 

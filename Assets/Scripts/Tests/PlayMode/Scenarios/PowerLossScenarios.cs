@@ -22,6 +22,7 @@ namespace SS3D.Tests
 {
     // Guards: a shot-up or blown-off APC leaves its room on the fixtures' own emergency cells, then dark · Not cheaper because: the shots run the server fire path into the live APC, and the fixtures read their area's APC through the area registry and electricity tick
     [Category(TestCategories.Scenarios)]
+    [Category(TestCategories.Power)]
     [Category(TestCategories.Combat)]
     public class PowerLossScenarios : ScenarioFixture
     {

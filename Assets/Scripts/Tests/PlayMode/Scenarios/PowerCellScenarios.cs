@@ -26,6 +26,7 @@ namespace SS3D.Tests
 {
     // Guards: an APC's power cell is a real item behind a crowbar-pried cover, its panel goes dark without it, and the charger takes and gives one · Not cheaper because: the slot, the cover and the cell are networked prefabs wired by recipes, and the room's lights read the cell through the live APC, area registry and electricity tick
     [Category(TestCategories.Scenarios)]
+    [Category(TestCategories.Power)]
     public class PowerCellScenarios : ScenarioFixture
     {
         private static TileSubSystem Tiles => SubSystems.Get<TileSubSystem>();

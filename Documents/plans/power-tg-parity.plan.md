@@ -4,7 +4,7 @@ overview: What /tg/station's power cells and charging do that SS3D doesn't yet. 
 todos:
   - id: apc-wires
     content: "APC wire panel: the wires electricity.md §4 describes"
-    status: pending
+    status: completed
   - id: apc-repair
     content: "Repair, rebuild and take apart an APC (ENG6)"
     status: pending
@@ -23,7 +23,7 @@ The sparse /tg/ copy used had no APC wire datum, random events or energy guns, s
 
 | /tg/ has | SS3D now | /tg/ source |
 |---|---|---|
-| APC wires to cut and pulse | None, though [electricity.md](../design/electricity.md) §4 describes them | `code/datums/wires/apc.dm` |
+| APC wires to cut and pulse | Built: [electricity.md](../design/electricity.md) §4 | `code/datums/wires/apc.dm` |
 | Repair, rebuild and take apart an APC | A broken APC stays broken (ENG6) | `code/modules/power/apc/apc_tool_act.dm` |
 
 ## Later: each needs another system first

@@ -24,6 +24,9 @@ GameObject:
   - component: {fileID: 2728738507427774926}
   - component: {fileID: 7060074557507134006}
   - component: {fileID: 6718957881725114784}
+  - component: {fileID: 3584058182322226935}
+  - component: {fileID: 1121460354438393116}
+  - component: {fileID: 9192148413616694012}
   m_Layer: 0
   m_Name: APC
   m_TagString: Untagged
@@ -189,6 +192,9 @@ MonoBehaviour:
   - {fileID: 8822334455667788992}
   - {fileID: 2728738507427774926}
   - {fileID: 6718957881725114784}
+  - {fileID: 3584058182322226935}
+  - {fileID: 1121460354438393116}
+  - {fileID: 9192148413616694012}
   - {fileID: 2066353262380075715}
   InitializedParentNetworkBehaviour: {fileID: 0}
   InitializedNestedNetworkObjects: []
@@ -327,6 +333,7 @@ MonoBehaviour:
   _sparksOnBreak: 1
   _throwsHardware: 1
   _ownerDescribesDamage: 0
+  _debrisKind: 3
 --- !u!114 &7060074557507134006
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -355,6 +362,59 @@ MonoBehaviour:
   _addedNetworkObject: {fileID: -5633820156739102180}
   _networkObjectCache: {fileID: -5633820156739102180}
   _cellSlot: {fileID: 2066353262380075715}
+--- !u!114 &3584058182322226935
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5287103069661579500}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 12781cf7cdea09044b1ce2988caa68b6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Engineering.MaintenancePanel
+  _componentIndexCache: 5
+  _addedNetworkObject: {fileID: -5633820156739102180}
+  _networkObjectCache: {fileID: -5633820156739102180}
+  _covers: []
+  _shapeRenderer: {fileID: 0}
+  _openShapeName: 
+--- !u!114 &1121460354438393116
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5287103069661579500}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4c7282de52f6cad49954bd6ac1562b1d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Engineering.MachineWiring
+  _componentIndexCache: 6
+  _addedNetworkObject: {fileID: -5633820156739102180}
+  _networkObjectCache: {fileID: -5633820156739102180}
+  _kind: 2
+  _wireGroup: apc
+  _panel: {fileID: 3584058182322226935}
+--- !u!114 &9192148413616694012
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5287103069661579500}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2f5da7ec4fcccff41817ffca2dc4ab35, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.UI.MachineInterface::SS3D.UI.MachineInterface.WirePanelController
+  _componentIndexCache: 7
+  _addedNetworkObject: {fileID: -5633820156739102180}
+  _networkObjectCache: {fileID: -5633820156739102180}
+  _title: APC
+  _deviceKind: APC
 --- !u!1 &8025410490753897461
 GameObject:
   m_ObjectHideFlags: 0
@@ -399,7 +459,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 25696236470760b41b375e9b6939444c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Inventory.Containers.AttachedContainer
-  _componentIndexCache: 5
+  _componentIndexCache: 8
   _addedNetworkObject: {fileID: -5633820156739102180}
   _networkObjectCache: {fileID: -5633820156739102180}
   _saveContents: 0

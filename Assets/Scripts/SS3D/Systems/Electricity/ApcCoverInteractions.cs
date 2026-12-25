@@ -37,6 +37,7 @@ namespace SS3D.Systems.Electricity
             _cover != null
             && PowerCellRules.CanPryCover(
                 _cover.IsOpen,
+                _cover.WirePanelOpen,
                 ConstructionTool.Is(interactionEvent?.Source as Item, ConstructionToolKind.Crowbar),
                 PowerCellInteractionContext.ActorCanAct(interactionEvent))
             && InteractionExtensions.RangeCheck(interactionEvent);
