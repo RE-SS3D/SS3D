@@ -54,7 +54,6 @@ The sparse /tg/ copy used had no APC wire datum, random events or energy guns, s
 - A cut channel comes back 5% past its threshold, so it doesn't flicker.
 - The APC cover is not ID-locked, and prying it takes 2 seconds.
 - The cell charger takes a cell while it has no power.
-- A plasma sheet lasts 180 seconds at a generator's first level. /tg/'s `time_per_sheet` is 180 too, but counts two-second machine ticks, so there it is six minutes.
 - A multitool behind the open hatch takes a generator's limiter out, since there is no emag. `FuelPowerGenerator` already takes one (`IEmaggable`) for when there is.
 - Uranium fuel (the SUPERPACMAN) and upgrading a generator with better parts aren't built.
 - An SMES starts full, at /tg/'s 50 MJ, unless the map sets its charge (`SmesController.Setup.cs` `chargePercent`; Firststation sets its own). On the small `classic-ministation` that is about two hours without a generator (estimated from prefab ratings); larger maps draw more. Starting it partly charged ([ENG1](../milestones/expected-content-station.md), decision 8) stays with that slice.

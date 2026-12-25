@@ -22,8 +22,8 @@ namespace SS3D.Systems.Electricity
         /// <summary>/tg/ <c>pre_loaded</c>: what a mapped generator starts a round with.</summary>
         public const int MappedSheets = 15;
 
-        /// <summary>/tg/ <c>time_per_sheet</c>: seconds one sheet lasts at the first power level.</summary>
-        public const float SecondsPerSheet = 180f;
+        /// <summary>Seconds one sheet lasts at the first power level: /tg/ <c>time_per_sheet</c>, 180 of its two-second machine ticks.</summary>
+        public const float SecondsPerSheet = 360f;
 
         /// <summary>Few enough sheets that the low-fuel lamp is lit.</summary>
         public const int LowSheets = 5;

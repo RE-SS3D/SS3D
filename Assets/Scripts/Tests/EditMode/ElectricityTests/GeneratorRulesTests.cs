@@ -11,12 +11,12 @@ namespace EditorTests.ElectricityTests
         private const string PacManPath = "Assets/Content/WorldObjects/Furniture/Machines/Engineering/PacManGenerator.prefab";
 
         [Test]
-        public void Fuel_LastsThreeMinutesASheet_AndTwiceThePowerBurnsTwiceTheFuel()
+        public void Fuel_LastsSixMinutesASheet_AndTwiceThePowerBurnsTwiceTheFuel()
         {
-            Assert.AreEqual(1f, GeneratorRules.SheetsBurnt(1, 180f), 0.001f);
-            Assert.AreEqual(4f, GeneratorRules.SheetsBurnt(4, 180f), 0.001f);
-            Assert.AreEqual(15 * 180f, GeneratorRules.SecondsLeft(15, 0f, 1), 0.01f, "a mapped generator runs 45 minutes");
-            Assert.AreEqual(450f, GeneratorRules.SecondsLeft(9, 1f, 4), 0.01f, "the sheet it is burning counts");
+            Assert.AreEqual(1f, GeneratorRules.SheetsBurnt(1, 360f), 0.001f);
+            Assert.AreEqual(4f, GeneratorRules.SheetsBurnt(4, 360f), 0.001f);
+            Assert.AreEqual(15 * 360f, GeneratorRules.SecondsLeft(15, 0f, 1), 0.01f, "a mapped generator runs 90 minutes");
+            Assert.AreEqual(900f, GeneratorRules.SecondsLeft(9, 1f, 4), 0.01f, "the sheet it is burning counts");
         }
 
         [Test]
