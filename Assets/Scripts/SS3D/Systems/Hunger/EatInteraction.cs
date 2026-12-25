@@ -30,14 +30,14 @@ namespace SS3D.Systems.Hunger
         public Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Get(InteractionIcons.Eat);
 
         public bool CanInteract(InteractionEvent interactionEvent) =>
-            TryGetHeldFood(interactionEvent, out EdibleItemExtension food) && food.BitesLeft > 0
+            interactionEvent.TryGetHeldTarget(out EdibleItemExtension food) && food.BitesLeft > 0
             && interactionEvent.Source.GetActorComponent<HungerController>() != null;
 
         public bool Start(InteractionEvent interactionEvent, InteractionReference reference)
         {
             _line = null;
             HungerController body = interactionEvent.Source.GetActorComponent<HungerController>();
-            if (body == null || !TryGetHeldFood(interactionEvent, out _food) || _food.BitesLeft == 0)
+            if (body == null || !interactionEvent.TryGetHeldTarget(out _food) || _food.BitesLeft == 0)
             {
                 return false;
             }
@@ -68,15 +68,6 @@ namespace SS3D.Systems.Hunger
                 refused ? InteractionNarration.ActorOf(interactionEvent) : null,
                 _line == ActionMessageKeys.EatBite ? _food.NetworkObject : null);
             return true;
-        }
-
-        // The event's target is food in the acting body's active hand.
-        private static bool TryGetHeldFood(InteractionEvent interactionEvent, out EdibleItemExtension food)
-        {
-            food = null;
-            return interactionEvent?.Target is IGameObjectProvider target && target.GameObject != null
-                && target.GameObject.TryGetComponent(out food)
-                && interactionEvent.Source?.GetActorComponent<IHandsController>()?.GetActiveInteractionSource()?.GameObject == food.gameObject;
         }
     }
 }
