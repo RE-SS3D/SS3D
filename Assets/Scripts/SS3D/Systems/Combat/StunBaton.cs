@@ -269,7 +269,7 @@ namespace SS3D.Systems.Combat
             else if (SubSystems.TryGet(out AudioSubSystem audio))
             {
                 string clip = Sparks.SoundIds[Random.Range(0, Sparks.SoundIds.Length)];
-                audio.PlayAudioSource(AudioType.Sfx, clip, position, null, false, SparkVolume, Random.Range(0.92f, 1.08f), 1f, 12f);
+                audio.PlayAudioSource(AudioType.Sfx, clip, position, null, false, SparkVolume, SoundPitch.Vary(), 1f, 12f);
             }
         }
 

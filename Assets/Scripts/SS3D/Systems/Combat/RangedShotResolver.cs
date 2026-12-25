@@ -276,7 +276,7 @@ namespace SS3D.Systems.Combat
                 ? CombatAudioTrackIds.SoundsFor(profile.SoundSet).Fire
                 : CombatAudioTrackIds.FireFor(profile.VisualStyle);
             string clipId = clips[Random.Range(0, clips.Length)];
-            float pitch = Random.Range(0.95f, 1.05f);
+            float pitch = SoundPitch.Vary();
             SubSystems.GetOrNull<AudioSubSystem>()?.PlayAudioSource(
                 AudioType.Sfx, clipId, position, null, false, 1f, pitch, 14f, 90f);
         }
@@ -292,7 +292,7 @@ namespace SS3D.Systems.Combat
 
             SubSystems.GetOrNull<AudioSubSystem>()?.PlayAudioSource(
                 AudioType.Sfx, weapon != null && weapon.Profile.VisualStyle != RangedVisualStyle.Ballistic
-                    ? CombatAudioTrackIds.EnergyReady : CombatAudioTrackIds.GunEmpty, position, null, false, 1f, 1f, 8f, 40f);
+                    ? CombatAudioTrackIds.EnergyReady : CombatAudioTrackIds.GunEmpty, position, null, false, 1f, SoundPitch.Vary(), 8f, 40f);
         }
 
         /// <summary>Server: a round striking a surface, or (<paramref name="living"/>) a body.</summary>
@@ -307,7 +307,7 @@ namespace SS3D.Systems.Combat
                 ? living ? CombatAudioTrackIds.BulletFleshHit : CombatAudioTrackIds.SurfaceHit
                 : living ? CombatAudioTrackIds.EnergyFleshHit : CombatAudioTrackIds.EnergyHit;
             string clipId = clips[Random.Range(0, clips.Length)];
-            float pitch = Random.Range(0.92f, 1.08f);
+            float pitch = SoundPitch.Vary();
             SubSystems.GetOrNull<AudioSubSystem>()?.PlayAudioSource(
                 AudioType.Sfx, clipId, impactPoint, null, false, 0.95f, pitch, 6f, 50f);
         }

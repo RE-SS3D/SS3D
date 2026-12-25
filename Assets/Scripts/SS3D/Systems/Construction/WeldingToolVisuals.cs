@@ -160,7 +160,7 @@ namespace SS3D.Systems.Construction
 
             audio.PlayAudioSourceLocal(AudioType.Sfx,
                 lit ? CombatAudioTrackIds.FlameIgnite : CombatAudioTrackIds.FlameExtinguish, transform.position, null, false,
-                _volume, Random.Range(0.97f, 1.03f), ClickMinRange, ClickMaxRange);
+                _volume, SoundPitch.Vary(), ClickMinRange, ClickMaxRange);
         }
     }
 }

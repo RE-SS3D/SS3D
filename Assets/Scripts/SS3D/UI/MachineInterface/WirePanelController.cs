@@ -353,7 +353,7 @@ namespace SS3D.UI.MachineInterface
 
             if (sound != null && SubSystems.TryGet(out AudioSubSystem audio))
             {
-                audio.PlayAudioSource(AudioType.Sfx, sound, transform.position, NetworkObject, false, verb == WireVerb.Pulse ? 0.35f : 0.7f, 1f, 1f, 6f);
+                audio.PlayAudioSource(AudioType.Sfx, sound, transform.position, NetworkObject, false, verb == WireVerb.Pulse ? 0.35f : 0.7f, SoundPitch.Vary(), 1f, 6f);
             }
         }
 

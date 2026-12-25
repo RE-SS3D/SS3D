@@ -20,6 +20,9 @@ namespace SS3D.Systems.Health
         /// <summary>Stand-in groan: the gasp clip pitched down until real groan clips are sourced.</summary>
         public const float GroanPitch = 0.72f;
 
+        /// <summary>A Critical body's repeated gasps sit a little lower than the first one.</summary>
+        private const float WeakGaspPitch = 0.95f;
+
         private const float BodyFallVolume = 0.6f;
         private const float HelpUpVolume = 0.5f;
 
@@ -66,7 +69,7 @@ namespace SS3D.Systems.Health
             }
 
             Vector3 position = body.transform.position;
-            float pitch = Random.Range(0.92f, 1.08f);
+            float pitch = SoundPitch.Vary();
             if (HitSoundBody != body || HitSoundFrame != Time.frameCount)
             {
                 string[] flesh = Combat.CombatAudioTrackIds.FleshHit;
@@ -92,14 +95,14 @@ namespace SS3D.Systems.Health
             // A scream also resets the ambient timer, so a groan doesn't follow straight after.
             _nextAmbientVocalTime = Time.time + AmbientVocalMinSeconds;
             string[] screams = HealthAudioTrackIds.MaleScreams;
-            Play(position, screams[Random.Range(0, screams.Length)], 0.85f, Random.Range(0.95f, 1.05f));
+            Play(position, screams[Random.Range(0, screams.Length)], 0.85f, SoundPitch.VaryVoice());
         }
 
         /// <summary>Server: a body hitting the floor, as /tg/'s <c>bodyfall</c> plays when one falls over.</summary>
         public void PlayBodyFall(Vector3 position)
         {
             string[] falls = HealthAudioTrackIds.BodyFall;
-            Play(position, falls[Random.Range(0, falls.Length)], BodyFallVolume, Random.Range(0.92f, 1.08f));
+            Play(position, falls[Random.Range(0, falls.Length)], BodyFallVolume, SoundPitch.Vary());
         }
 
         /// <summary>Server: someone pulling a body to its feet, /tg/'s <c>thudswoosh</c> from <c>help_shake_act</c>.</summary>
@@ -118,11 +121,11 @@ namespace SS3D.Systems.Health
             if (enteredVacuum)
             {
                 string[] choke = HealthAudioTrackIds.Choke;
-                Play(position, choke[Random.Range(0, choke.Length)], 0.8f, Random.Range(0.95f, 1.05f));
+                Play(position, choke[Random.Range(0, choke.Length)], 0.8f, SoundPitch.VaryVoice());
             }
             else if (enteredCritical)
             {
-                Play(position, HealthAudioTrackIds.MaleGasp, 0.8f, Random.Range(0.95f, 1.05f));
+                Play(position, HealthAudioTrackIds.MaleGasp, 0.8f, SoundPitch.VaryVoice());
             }
 
             if (snapshot.State != _previousState)
@@ -146,12 +149,12 @@ namespace SS3D.Systems.Health
             _nextAmbientVocalTime = Time.time + Random.Range(AmbientVocalMinSeconds, AmbientVocalMaxSeconds);
             if (vocal == AmbientVocal.Groan)
             {
-                Play(position, HealthAudioTrackIds.MaleGasp, 0.55f, GroanPitch * Random.Range(0.95f, 1.05f));
+                Play(position, HealthAudioTrackIds.MaleGasp, 0.55f, GroanPitch * SoundPitch.VaryVoice());
             }
             else
             {
                 string[] choke = HealthAudioTrackIds.Choke;
-                Play(position, choke[Random.Range(0, choke.Length)], 0.6f, Random.Range(0.9f, 1.0f));
+                Play(position, choke[Random.Range(0, choke.Length)], 0.6f, WeakGaspPitch * SoundPitch.VaryVoice());
             }
         }
 

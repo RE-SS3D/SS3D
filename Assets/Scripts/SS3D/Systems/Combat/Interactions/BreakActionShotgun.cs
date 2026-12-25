@@ -256,7 +256,7 @@ namespace SS3D.Systems.Combat.Interactions
         private void PlaySound(string clipId, float volume)
         {
             SubSystems.GetOrNull<AudioSubSystem>()?.PlayAudioSource(
-                AudioType.Sfx, clipId, transform.position, null, false, volume, Random.Range(0.95f, 1.05f), 2f, 16f);
+                AudioType.Sfx, clipId, transform.position, null, false, volume, SoundPitch.Vary(), 2f, 16f);
         }
     }
 }
