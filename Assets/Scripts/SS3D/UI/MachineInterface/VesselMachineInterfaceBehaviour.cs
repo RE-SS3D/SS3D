@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using FishNet.Connection;
 using SS3D.Systems.Chemistry;
-using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Inventory.Containers;
 using UnityEngine;
 
@@ -27,7 +26,7 @@ namespace SS3D.UI.MachineInterface
             {
                 // A ghost watching from up to 15 m has no hands to operate it with; its range is GhostMachineViewer's.
                 // An admin ghost's presses fail the same check, so Admin Interact can't work it: that needs a hand.
-                if (!IsGhostViewer(conn) && !TryGetOperator(conn, out _))
+                if (!IsGhostViewer(conn) && !MachineInterfaceOperatorResolver.TryResolveOperator(conn, gameObject, out _))
                 {
                     ServerCloseForViewer(conn);
                 }
@@ -40,7 +39,8 @@ namespace SS3D.UI.MachineInterface
 
         protected override bool ApplyActionControl(byte controlId, int value)
         {
-            if (!TryGetOperator(LastControlConnection, out HumanInventory inventory) || !ServerPress(controlId, value, inventory))
+            if (!MachineInterfaceOperatorResolver.TryResolveOperator(LastControlConnection, gameObject, out HumanInventory inventory)
+                || !ServerPress(controlId, value, inventory))
             {
                 return false;
             }
@@ -73,20 +73,6 @@ namespace SS3D.UI.MachineInterface
             }
 
             return null;
-        }
-
-        /// <summary>The viewer, if they can still work the machine: hand in reach and usable, and not inside anything.</summary>
-        private bool TryGetOperator(NetworkConnection conn, out HumanInventory inventory)
-        {
-            if (conn == null || !MachineInterfaceOperatorResolver.TryResolveInventory(conn, out inventory)
-                || inventory.Hands == null || inventory.Hands.SelectedHand == null)
-            {
-                inventory = null;
-                return false;
-            }
-
-            Hand hand = inventory.Hands.SelectedHand;
-            return hand.CanUseHand && hand.CanInteract(gameObject) && !StowRegistry.IsStowed(inventory.gameObject);
         }
     }
 }

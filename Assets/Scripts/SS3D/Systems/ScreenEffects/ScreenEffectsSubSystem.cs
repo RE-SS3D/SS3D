@@ -649,8 +649,9 @@ namespace SS3D.Systems.ScreenEffects
                 saturation -= heavy * 35f;
             }
 
-            // A dying body's red cue shows through a trip.
-            _trip.Intensity.Override(_currentIntensity[ScreenEffectType.Trip] * (1f - dying));
+            // The cues that a body is hurt show through a trip (main-hud.md §5): dying clears it, the others mostly.
+            float hurt = Mathf.Max(dying, 0.7f * Mathf.Max(lowOxygen, Mathf.Max(bloodLoss, shock)));
+            _trip.Intensity.Override(_currentIntensity[ScreenEffectType.Trip] * (1f - Mathf.Clamp01(hurt)));
             _trip.active = _trip.Intensity.value > 0f;
             ApplyLensDistortion(lens, squeeze, heavy);
 

@@ -14,6 +14,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
         private Vector3 _reachHandRoot;
         private bool _hasReachHand;
+        // From contact on, where the hand got to goes with the body: walking on, the reach would else pull back after it.
+        private Vector3 _landedRoot;
+        private bool _landed;
         // A standing reach's contact pose on the torso: the spine's and chest's local turns there and the hand off the chest
         // (in the chest's frame).
         private Quaternion _reachSpineLocal = Quaternion.identity;
@@ -35,7 +38,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         }
 
         /// <summary>The playing action reaches for nothing.</summary>
-        internal void Forget() => _hasReachHand = false;
+        internal void Forget()
+        {
+            _hasReachHand = false;
+            _landed = false;
+        }
 
         /// <summary>
         /// Where the interaction's hand (its item display, where a held item sits) will be at contact, in root space: the
@@ -102,6 +109,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// From the interaction's start to contact the hand is carried from the captured path toward the target, by at most
         /// <see cref="ProceduralBodySettings.MaxReach"/>, the torso leaning from the spine to take a share of it; after contact
         /// the correction eases off. The hand keeps its turn, so what it holds moves with it.
+        /// A standing reach's lean is worked out for the whole correction and taken by the reach's weight. Taken as each frame's hand
+        /// needs it, all of it came in the one frame the arm ran out (the chest turned 35° in it, the owner's log, 2026-12-24).
+        /// A whole-body action bends by itself on the way, so it leans as it needs.
         /// </summary>
         internal void Apply(ProceduralFrame frame, ActionPlayer actions)
         {
@@ -121,7 +131,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
             ProceduralRig rig = frame.Rig;
             TwoBoneChain arm = action.Mirrored ? rig.ArmLeft : rig.ArmRight;
-            Vector3 offset = ReachCorrection(PredictedContactHand(frame, actions), Target(frame, arm), body.MaxReach) * weight;
+            Vector3 whole = ReachCorrection(PredictedContactHand(frame, actions), Aim(frame, actions, arm), body.MaxReach);
+            Vector3 offset = whole * weight;
             if (offset.sqrMagnitude < 1e-8f)
             {
                 return;
@@ -133,7 +144,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             // takes its share of the rest, then leans on as far as the arm still cannot reach (a reach's arm is often near
             // straight at contact), within the lean limit; a whole-body action crouches toward anything still beyond.
             // The arm solves the rest.
-            Vector3 rest = offset;
+            Vector3 rest = action.WholeBody ? offset : whole;
             if (action.WholeBody && offset.y < 0f)
             {
                 Vector3 sink = new(0f, Mathf.Max(offset.y, -body.MaxReachCrouch), 0f);
@@ -141,14 +152,21 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 rest -= sink;
             }
 
+            Vector3 leanGoal = action.WholeBody ? goal : goal - offset + whole;
+            Quaternion upright = rig.Spine.rotation;
             float leanLeft = body.MaxReachLean;
             leanLeft -= LeanBy(rig, arm.Upper.position, rest * body.ReachLeanShare, leanLeft);
             float armReach = arm.Length * ReachArmExtension;
-            LeanUntilReachable(rig, arm, goal, armReach, leanLeft);
+            LeanUntilReachable(rig, arm, leanGoal, armReach, leanLeft);
             if (action.WholeBody)
             {
-                CrouchToward(frame, arm, goal, armReach, body.MaxReachCrouch);
+                MoveHipsKeepingFeet(frame, MissingReach(arm, goal, armReach, body.MaxReachCrouch));
             }
+            else
+            {
+                rig.Spine.rotation = Quaternion.Slerp(upright, rig.Spine.rotation, weight);
+            }
+
 
             arm.Shift(goal);
             arm.End.rotation = hand;
@@ -163,6 +181,23 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 ProceduralDebugLines.Cross(reach, 0.04f, new Color(0.3f, 0.9f, 1f));
                 ProceduralDebugLines.Add(reach, target, new Color(0.3f, 0.9f, 1f));
             }
+        }
+
+        /// <summary>Where the hand goes this frame: the target, and from contact on the same place on the body.</summary>
+        private Vector3 Aim(ProceduralFrame frame, ActionPlayer actions, TwoBoneChain arm)
+        {
+            if (actions.Clock < actions.Current.Mark)
+            {
+                return Target(frame, arm);
+            }
+
+            if (!_landed)
+            {
+                _landed = true;
+                _landedRoot = frame.Rig.ToRootSpace(Target(frame, arm));
+            }
+
+            return frame.Root.position + (frame.Root.rotation * _landedRoot);
         }
 
         /// <summary>Where the hand goes: the interaction's point, or for a shove <see cref="ProceduralBodySettings.ShoveStandoff"/> short of it.</summary>
@@ -250,24 +285,16 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             rig.Spine.rotation = Quaternion.AngleAxis(most * fraction, axis) * rig.Spine.rotation;
         }
 
-        /// <summary>
-        /// For a goal still out of reach (a whole-body action's, a punch's): moves the hips toward it by what is missing (up to
-        /// <paramref name="maxCrouch"/>) and bends the legs so the feet stay where they were.
-        /// </summary>
-        internal static void CrouchToward(ProceduralFrame frame, TwoBoneChain arm, Vector3 goal, float armReach, float maxCrouch)
+        /// <summary>The way from the shoulder to <paramref name="goal"/> that the arm cannot reach, at most <paramref name="most"/> metres.</summary>
+        internal static Vector3 MissingReach(TwoBoneChain arm, Vector3 goal, float armReach, float most)
         {
             Vector3 toGoal = goal - arm.Upper.position;
             float beyond = toGoal.magnitude - armReach;
-            if (beyond <= 0.002f || maxCrouch <= 0f)
-            {
-                return;
-            }
-
-            MoveHipsKeepingFeet(frame, Vector3.ClampMagnitude(toGoal.normalized * beyond, maxCrouch));
+            return beyond <= 0.002f || most <= 0f ? Vector3.zero : Vector3.ClampMagnitude(toGoal.normalized * beyond, most);
         }
 
         /// <summary>Moves the hips (and all above them) by <paramref name="move"/>, the legs bending so the feet stay where they were.</summary>
-        private static void MoveHipsKeepingFeet(ProceduralFrame frame, Vector3 move)
+        internal static void MoveHipsKeepingFeet(ProceduralFrame frame, Vector3 move)
         {
             if (move.sqrMagnitude < 1e-8f)
             {

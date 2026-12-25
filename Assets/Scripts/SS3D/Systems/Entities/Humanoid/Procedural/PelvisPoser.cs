@@ -8,6 +8,15 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
     /// </summary>
     internal sealed class PelvisPoser
     {
+        /// <summary>Seconds the bob and sway take to join the stride clock again after it was moved.</summary>
+        private const float ClockJumpSeconds = 0.2f;
+
+        /// <summary>A stride clock this far (a share of the stride) from where its rate takes it was moved.</summary>
+        private const float ClockJump = 0.01f;
+
+        private JumpFade _stepWave;
+        private JumpFade _strideWave;
+        private float _phase;
         private float _reachDrop;
         private float _reachDropSmoothing;
         private SecondOrderFloat _hipsWeight;
@@ -21,6 +30,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _feetYaw = rootYaw;
             _feetYawSpeed = 0f;
             _hipsWeight.Reset(hipsHeight);
+            _stepWave.Reset();
+            _strideWave.Reset();
         }
 
         /// <summary>Places and turns the hips; returns the pelvis yaw so the spine can counter it.</summary>
@@ -34,8 +45,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             float idleTime = frame.Blends.IdleTime;
             float runBlend = gait.RunBlend;
             float midStance = 1f - (gait.DutyFactor * 0.5f);
-            float stepWave = Mathf.Cos(2f * Mathf.PI * 2f * (gait.Phase - midStance));
-            float strideWave = Mathf.Cos(2f * Mathf.PI * (gait.Phase - midStance));
+            // A catch-up or first step moves the stride clock at once; the hips cross over to where it went.
+            bool clockMoved = ClockMoved(gait, dt);
+            float stepWave = _stepWave.Step(Mathf.Cos(2f * Mathf.PI * 2f * (gait.Phase - midStance)), clockMoved, ClockJumpSeconds, dt);
+            float strideWave = _strideWave.Step(Mathf.Cos(2f * Mathf.PI * (gait.Phase - midStance)), clockMoved, ClockJumpSeconds, dt);
 
             // A baked cycle's share of the pose bobs, sways, rolls and turns its hips by itself.
             float giveWay = 1f - (stances.CycleShare * body.CycleTakesOver);
@@ -51,7 +64,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             // stance's own turns the pelvis.
             float stanceStagger = (frame.Measure.Left.AnkleRoot.z - frame.Measure.Right.AnkleRoot.z) * (1f - moveBlend);
             float yaw = giveWay * Mathf.Clamp((leftAhead - rightAhead - stanceStagger) * body.PelvisYawPerMetre, -body.MaxPelvisYaw, body.MaxPelvisYaw);
-            float roll = giveWay * body.PelvisRoll * (ProceduralMath.SwingArc(gait.Left) - ProceduralMath.SwingArc(gait.Right));
+            float roll = giveWay * body.PelvisRoll * (gait.Left.StrideArc - gait.Right.StrideArc);
             // The hips turn partway toward where the feet face, so in a turn they trail behind the planted feet. Not
             // behind a snap: the feet were taken round at once, and hips left behind would cross the legs.
             _feetYaw += gait.SnapTurned;
@@ -86,6 +99,14 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 * root.rotation * stances.PoseHipsRotation;
             rig.Hips.SetPositionAndRotation(hips, rotation);
             return yaw;
+        }
+
+        /// <summary>The gait set its stride clock this frame, rather than running it on from the last.</summary>
+        private bool ClockMoved(GaitGenerator gait, float dt)
+        {
+            float expected = gait.IsMoving ? _phase + (gait.StrideFrequency * dt) : _phase;
+            _phase = gait.Phase;
+            return Mathf.Abs(Mathf.DeltaAngle(expected * 360f, gait.Phase * 360f)) > ClockJump * 360f;
         }
 
         /// <summary>How far the hips must sink for a leg to reach <paramref name="ankle"/> (0 when it already can).</summary>

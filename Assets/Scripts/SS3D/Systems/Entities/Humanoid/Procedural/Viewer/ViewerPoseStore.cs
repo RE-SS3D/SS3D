@@ -150,31 +150,17 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 to.RemoveOneHanded(item);
             }
 
-            if (from.TryGetThrowGrip(item, out HandGrip throwGrip))
+            foreach (ViewerHoldContext hold in ViewerOwnGrips.Holds)
             {
-                to.SetThrowGrip(item, throwGrip);
-            }
-            else
-            {
-                to.RemoveThrowGrip(item);
-            }
-
-            if (from.TryGetThrowUnderGrip(item, out HandGrip underGrip))
-            {
-                to.SetThrowUnderGrip(item, underGrip);
-            }
-            else
-            {
-                to.RemoveThrowUnderGrip(item);
-            }
-
-            if (from.TryGetPointGrip(item, out HandGrip pointGrip))
-            {
-                to.SetPointGrip(item, pointGrip);
-            }
-            else
-            {
-                to.RemovePointGrip(item);
+                HeldItemSituation situation = ViewerOwnGrips.SituationOf(hold);
+                if (from.TryGetGrip(item, situation, out HandGrip grip))
+                {
+                    to.SetGrip(item, situation, grip);
+                }
+                else
+                {
+                    to.RemoveGrip(item, situation);
+                }
             }
 
             if (from.TryGetDualWield(item, out HeldItemDualWield dual))

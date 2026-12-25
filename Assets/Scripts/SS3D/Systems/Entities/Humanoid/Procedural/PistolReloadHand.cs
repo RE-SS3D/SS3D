@@ -87,7 +87,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 target = Vector3.Lerp(target, belt, fetch);
             }
 
-            arm.Solve(Vector3.Lerp(arm.End.position, target, weight), frame.ElbowPole(bodySide));
+            arm.Solve(target, frame.ElbowPole(bodySide), weight);
             if (axes.IsValid)
             {
                 // Fingers up round the magazine's base, then forward over the slide's rear; the palm toward the gun.

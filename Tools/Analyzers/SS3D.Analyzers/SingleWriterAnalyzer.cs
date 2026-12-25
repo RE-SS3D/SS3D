@@ -25,7 +25,8 @@ namespace SS3D.Analyzers
     /// </para>
     /// <para>
     /// A body's colliders and the lights it wears or holds go on and off only through <c>BodyPhysics</c> and
-    /// <c>BodyLight</c>, which share them between reasons (contributor-scale debt K1, K3). Furniture and effects switch
+    /// <c>BodyLight</c>, which share them between reasons (contributor-scale debt K1, K3), its CharacterController only
+    /// through <c>CharacterControllerOwnership</c> (K2), and its Animator and layer weights through <c>BodyAnimator</c> (F4). Furniture and effects switch
     /// their own, so <see cref="AnalyzeBodyState"/> looks only at code that belongs to the body.
     /// </para>
     /// </summary>
@@ -35,6 +36,7 @@ namespace SS3D.Analyzers
         private const string AttributeName = "SS3D.Attributes.SingleWriterAttribute";
 
         private const string BodyPhysicsType = "SS3D.Systems.Entities.Humanoid.Body.BodyPhysics";
+        private const string BodyAnimatorType = "SS3D.Systems.Entities.Humanoid.Body.BodyAnimator";
 
         /// <summary>Calls that change the SyncType or collection they are called on.</summary>
         private static readonly ImmutableHashSet<string> Mutators = ImmutableHashSet.Create(
@@ -103,6 +105,10 @@ namespace SS3D.Analyzers
             BodyPhysicsType,
             "SS3D.Systems.Entities.Humanoid.Procedural.Viewer.ViewerTwinRagdoll");
 
+        /// <summary>Who switches a body's CharacterController: the one rule for it (K2), which also switches it for a single move.</summary>
+        private static readonly ImmutableArray<string> BodyControllers = ImmutableArray.Create(
+            "SS3D.Systems.Entities.Humanoid.CharacterControllerOwnership");
+
         /// <summary>Items with a light of their own, dark while their holder is stowed. A new one is added here.</summary>
         private static readonly ImmutableArray<string> HeldLights = ImmutableArray.Create(
             "SS3D.Systems.Inventory.Items.Generic.HandheldLightVisuals",
@@ -111,23 +117,18 @@ namespace SS3D.Analyzers
 
         private static readonly ImmutableArray<string> BodyLights = ImmutableArray.Create("SS3D.Systems.Entities.Humanoid.Body.BodyLight");
 
-        /// <summary>Who switches a body's Animator on or off. Today's writers, frozen (K4); <c>AnimationOrchestrator</c> becomes the only one (F4). A door's Animator is no body's: its owner is <c>AirlockPanelMotion</c>.</summary>
+        /// <summary>Who switches a body's Animator on or off. <c>BodyAnimator</c> (F4), and the lobby's and the animation viewer's own bodies. A door's Animator is no body's: its owner is <c>AirlockPanelMotion</c>.</summary>
         private static readonly ImmutableArray<string> AnimatorEnabled = ImmutableArray.Create(
-            "SS3D.Systems.Entities.Humanoid.AnimationOrchestrator",
-            "SS3D.Systems.Entities.Humanoid.Ragdoll",
-            "SS3D.Systems.Entities.Humanoid.RagdollPoseBlend",
-            "SS3D.Systems.Entities.Humanoid.Procedural.ProceduralHumanoidAnimator",
+            BodyAnimatorType,
             "SS3D.Systems.Entities.Character.OfflineHumanoid",
             "SS3D.Systems.Entities.Humanoid.Procedural.Viewer.ProceduralAnimationViewer",
             "SS3D.Systems.Entities.Humanoid.Procedural.Viewer.ViewerTwinFloor",
             "SS3D.Systems.Inventory.Containers.Editor.HumanReferencePose",
             "SS3D.Systems.Furniture.AirlockPanelMotion");
 
-        /// <summary>Who sets an Animator layer weight. Today's writers, frozen (K4); <c>AnimationOrchestrator</c> becomes the only one (F4).</summary>
+        /// <summary>Who sets an Animator layer weight. <c>BodyAnimator</c> (F4), and the animation viewer on its twin.</summary>
         private static readonly ImmutableArray<string> LayerWeights = ImmutableArray.Create(
-            "SS3D.Systems.Entities.Humanoid.AnimationOrchestrator",
-            "SS3D.Systems.Entities.Humanoid.Ragdoll",
-            "SS3D.Systems.Entities.Humanoid.RagdollPoseBlend",
+            BodyAnimatorType,
             "SS3D.Systems.Entities.Humanoid.Procedural.Viewer.ViewerClipCapture",
             "SS3D.Systems.Entities.Humanoid.Procedural.Viewer.ViewerDownedCapture",
             "SS3D.Systems.Entities.Humanoid.Procedural.Viewer.ViewerHits",
@@ -150,8 +151,7 @@ namespace SS3D.Analyzers
                 ("UnityEngine.Renderer", "forceRenderingOff", RenderingOff),
                 ("UnityEngine.Renderer", "enabled", RendererEnabled),
                 // The body's and items' local state (K4): kinematic bones and the Animator. A table entry can't see
-                // whether a component is under a body or item root, so each list holds every writer SS3D has, and F4
-                // shrinks the Animator's to one. Most writers of Collider.enabled and Light.enabled are furniture and
+                // whether a component is under a body or item root, so each list holds every writer SS3D has. Most writers of Collider.enabled and Light.enabled are furniture and
                 // effects, so the body's are checked by where the writing code lives (AnalyzeBodyState). Animator.enabled is Behaviour.enabled, matched by the type it is reached through.
                 ("UnityEngine.Rigidbody", "isKinematic", Kinematic),
                 ("UnityEngine.Animator", "enabled", AnimatorEnabled),
@@ -259,7 +259,7 @@ namespace SS3D.Analyzers
             }
         }
 
-        /// <summary>A body's collider or light switched by the body's own code; the CharacterController is its movement's.</summary>
+        /// <summary>A body's collider, controller or light switched by the body's own code.</summary>
         private static bool AnalyzeBodyState(OperationAnalysisContext context, ISymbol member, ITypeSymbol receiver)
         {
             if (member?.Name != "enabled" || receiver == null || !IsBodyCode(WriterOf(context)))
@@ -273,7 +273,13 @@ namespace SS3D.Analyzers
                 return true;
             }
 
-            if (DerivesFrom(receiver, "UnityEngine.Collider") && !DerivesFrom(receiver, "UnityEngine.CharacterController"))
+            if (DerivesFrom(receiver, "UnityEngine.CharacterController"))
+            {
+                CheckWriter(context, BodyControllers, "CharacterController.enabled", "CharacterControllerOwnership");
+                return true;
+            }
+
+            if (DerivesFrom(receiver, "UnityEngine.Collider"))
             {
                 CheckWriter(context, BodyColliders, "Collider.enabled", "BodyPhysics");
                 return true;

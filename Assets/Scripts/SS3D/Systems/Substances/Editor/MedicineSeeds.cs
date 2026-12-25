@@ -199,11 +199,12 @@ namespace SS3D.Systems.Substances.Editor
             // No harm and no overdose, as /tg/'s: only the trip, about four minutes of it for 10 mL.
             "lsd" => new Dose { Rate = 0.01f, TripMl = 10f },
 
-            "sulfuric_acid" => Poison(0.04f),
-            "fluorine" or "radium" => Poison(0.03f),
-            "mercury" => new Dose { Effects = new[] { (BodyPool.Toxin, 0.03f), (BodyPool.Brain, 0.5f) } },
-            "chlorine" or "bromine" or "phenol" or "acetone" or "ammonia" or "diethylamine" or "welding_fuel" or "oil" => Poison(0.015f),
-            "lithium" => Poison(0.01f),
+            // A healthy body clears 0.03 toxin a second meanwhile, so these are well above what a dose peaks at (plan §5b).
+            "sulfuric_acid" => Poison(0.25f),
+            "fluorine" or "radium" => Poison(0.2f),
+            "mercury" => new Dose { Effects = new[] { (BodyPool.Toxin, 0.2f), (BodyPool.Brain, 0.5f) } },
+            "chlorine" or "bromine" or "phenol" or "acetone" or "ammonia" or "diethylamine" or "welding_fuel" or "oil" => Poison(0.1f),
+            "lithium" => Poison(0.07f),
             _ => null,
         };
 

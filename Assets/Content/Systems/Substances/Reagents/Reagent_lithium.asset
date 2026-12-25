@@ -25,7 +25,7 @@ MonoBehaviour:
   _overdoseThresholdMl: 1000
   _bodyEffects:
   - Pool: 0
-    PerMlSecond: 0.0005
+    PerMlSecond: 0.0035
     StopsToxinRecovery: 0
     ToxinPerRemoved: 0
   _alcoholStrength: 0

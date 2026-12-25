@@ -8,7 +8,7 @@ namespace SS3D.Systems.Entities.Humanoid
     /// <summary>
     /// The cartoon float of a body with no gravity (design gravity.md §2): /tg/ bobs a floating mob's sprite up and down,
     /// 2 pixels up over a second and back over the next (<c>DO_FLOATING_ANIM</c> in <c>movetype_handler</c>), standing as it
-    /// is, arms down. Here the Animator holds the standing idle (its Floating state) and this lifts and lowers the hips over the
+    /// is, arms down. Here the body stands in its idle, its legs hanging (<see cref="Procedural.FloatPose"/>), and this lifts and lowers the hips over the
     /// same two seconds, with a lazy side-to-side wobble, and the arms sway a little out of step with the bob and with each
     /// other, the forearms trailing the upper arms, so the whole body bobs like a ghost. It eases in and out as floating
     /// starts and ends. Presentation only, from the synced <see cref="BodyAnimationSnapshot.IsFloating"/>, so every peer sees it;

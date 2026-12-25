@@ -1,5 +1,5 @@
 > Code paths: Assets/Scripts/SS3D/Systems/Chemistry/
-> Entry points: VesselMachine, ReagentDispenser, ChemicalHeater, ChemMaster, DispenserVerbs
+> Entry points: VesselMachine, ReagentDispenser, ChemicalHeater, ChemMaster, VesselMachineVerbs
 > Status: partial
 > Verified: 3fbae7eb5 — 2026-12-24
 
@@ -26,7 +26,7 @@ The machines that make and move reagents ([chemistry.md](../../design/chemistry.
 - `ChemicalHeater.cs`, `HeaterRules.cs`; `ChemMaster.cs`, `ChemMasterRules.cs`: each machine and its pure rules
 - `ReagentDispenser.cs`: the taps (`[ReagentIdBoundary]` `ResolveTaps`, once per registry), `ServerDispense`, `ServerRecharge`
 - `DispenserRules.cs`: pure arithmetic (pour, affordable mL, recharge), tested offline
-- `DispenserInteractions.cs`: `DispenserVerbs.For`, Put in and Take out; the panel narrates with `action.dispense` and `action.dispenser_drained` (`DispenserLines`)
+- `VesselMachineVerbs.cs`: `VesselMachineVerbs.For`, Put in and Take out; the panel narrates with `action.dispense` and `action.dispenser_drained` (`DispenserLines`)
 - `Editor/DispenserPrefabSetup.cs`: the prefab recipe (its own editor asmdef, for `NetworkPrefabBehaviours`)
 
 ## Extension points
@@ -37,7 +37,7 @@ The machines that make and move reagents ([chemistry.md](../../design/chemistry.
 ## Pitfalls
 
 - **Items spawn by asset id, not by name:** `ItemSubSystem.SpawnItem` with a prefab's name spawns nothing. Give a machine an `ObjectAssetReference`, as `ChemMaster` has. Hit 2026-12-24.
-- **A heated recipe needs its ingredients to stay in the beaker:** an open vessel boils off what passes its boiling point, so ethanol was gone before morphine's 480 K. It boils at 520 K here. `MedicineContentTests` makes every heated recipe.
+- **A heated recipe needs its ingredients to stay in the beaker:** an open vessel boils off what passes its boiling point. One in a machine's slot counts as stowed (`IMatterStowable`) and doesn't, but a hot beaker taken out does, so ethanol boils at 520 K here, past morphine's 480 K. A test vessel needs the stowed marker too, or it boils where a real one wouldn't. `MedicineContentTests` makes every heated recipe.
 - **This folder can't live under `Substances`:** Inventory depends on Substances (`Item.cs`), so a machine there that uses slots and hands makes a folder cycle (`SystemsFolderCycleTests`). Nothing may depend on `Chemistry`.
 - **`Log.Error` is silent in EditMode:** it goes through Serilog, unconfigured outside play, so `LogAssert.Expect` never sees it. Assert the outcome instead.
 - **The chem model's `ChemicalDispenserContainer` is its reservoir, not a vessel:** the canister in the ring, with a window onto red liquid. The vessel stands on the drip tray in front of it, like a cup under a coffee machine's spout. With the slot at the canister's pivot, a beaker sat hidden inside the ring. The 2023 import also left a loose copy of the canister at the prefab root; `DispenserPrefabSetup` deletes that copy and keeps the model's own. Hit 2026-12-19.

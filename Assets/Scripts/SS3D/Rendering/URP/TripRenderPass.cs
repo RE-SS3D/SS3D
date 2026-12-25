@@ -51,7 +51,8 @@ namespace SS3D.Rendering.URP
             fresh |= RenderingUtils.ReAllocateHandleIfNeeded(ref _trails[1], wanted, FilterMode.Bilinear, TextureWrapMode.Clamp, name: "Trip1");
 
             float now = Time.unscaledTime;
-            float since = now - _drawnAt;
+            // Capped: before the first frame it is endless, and a shader given infinity can smear it into the trails.
+            float since = Mathf.Min(now - _drawnAt, StaleSeconds * 2f);
             _drawnAt = now;
             TextureHandle before = renderGraph.ImportTexture(_trails[_newest]);
             _newest = 1 - _newest;

@@ -80,9 +80,9 @@ namespace SS3D.Tests.EditMode.Matter
             Assert.That(heater.Made, Is.EqualTo(Index("morphine")));
             Assert.That(heater.Waiting, Is.Null);
 
-            // The water it leaves boils away, cooling the beaker while it does; then the heater holds what is left.
+            // In the slot nothing boils off, so the water it leaves stays for the chemist to separate.
             Run(heater, beaker, 300);
-            Assert.That(beaker.GetVolume(Index("water")), Is.Zero.Within(0.01f));
+            Assert.That(beaker.GetVolume(Index("water")), Is.EqualTo(10f).Within(0.05f));
             Assert.That(beaker.GetVolume(Index("morphine")), Is.EqualTo(5f).Within(0.05f));
             Assert.That(beaker.TemperatureKelvin, Is.EqualTo(480.15f).Within(0.5f));
         }
@@ -223,6 +223,7 @@ namespace SS3D.Tests.EditMode.Matter
             ChemicalHeater heater = go.AddComponent<ChemicalHeater>();
             heater.GetComponent<MachinePowerConsumer>().PowerStatus = PowerStatus.Powered;
             beaker = Vessel(50f, mix);
+            beaker.gameObject.AddComponent<InSlot>();
             PrivateFields.Set(heater, "_vessel", beaker);
             return heater;
         }
@@ -296,6 +297,12 @@ namespace SS3D.Tests.EditMode.Matter
             public void ExposeFlame(Vector3 world, float kelvin)
             {
             }
+        }
+
+        // A beaker in a machine's slot counts as stowed, as Item says of one in any container.
+        private sealed class InSlot : MonoBehaviour, IMatterStowable
+        {
+            public bool IsStowed => true;
         }
 
         private sealed class Stomach : IIngestor

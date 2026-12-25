@@ -1,5 +1,6 @@
 using SS3D.Data.AssetDatabases;
 using SS3D.Systems.Combat;
+using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using UnityEngine;
 
@@ -10,6 +11,7 @@ namespace SS3D.Systems.Health
     /// <see cref="EvaGearController"/> derives whether the helmet is deployed from the wearer's
     /// <c>Head</c> slot; this extension supplies the helmet asset and persists armor integrity and
     /// seal breach/wear in memory across retract/deploy cycles so toggling never repairs or unbreaches it.
+    /// The suit's <see cref="ClothSoot"/> keeps the helmet's soot and blood, so toggling never cleans it either.
     /// </summary>
     public sealed class IntegratedHelmetItemExtension : MonoBehaviour
     {
@@ -37,7 +39,7 @@ namespace SS3D.Systems.Health
 
         public float SavedSealWear => _savedSealWear;
 
-        /// <summary>Server: snapshots the helmet's current armor integrity and seal breach/wear onto this suit.</summary>
+        /// <summary>Server: snapshots the helmet's current armor integrity, seal breach/wear, soot and stains onto this suit.</summary>
         public void ServerCaptureState(Item helmet)
         {
             if (helmet == null)
@@ -57,9 +59,15 @@ namespace SS3D.Systems.Health
                 _savedSealWear = seal.ServerWear;
                 _hasSavedState = true;
             }
+
+            if (TryGetComponent(out ClothSoot suitMarks) && helmet.TryGetComponent(out ClothSoot helmetMarks))
+            {
+                suitMarks.ServerKeepMarksOf(helmetMarks);
+                _hasSavedState = true;
+            }
         }
 
-        /// <summary>Server: restores previously captured armor integrity and seal state onto a freshly deployed helmet.</summary>
+        /// <summary>Server: restores previously captured armor integrity, seal state, soot and stains onto a freshly deployed helmet.</summary>
         public void ServerApplyState(Item helmet)
         {
             if (!_hasSavedState || helmet == null)
@@ -75,6 +83,11 @@ namespace SS3D.Systems.Health
             if (helmet.TryGetComponent(out SealedGearItemExtension seal))
             {
                 seal.ServerSetSealState(_savedBreached, _savedSealWear);
+            }
+
+            if (TryGetComponent(out ClothSoot suitMarks) && helmet.TryGetComponent(out ClothSoot helmetMarks))
+            {
+                suitMarks.ServerReturnMarksTo(helmetMarks);
             }
         }
     }

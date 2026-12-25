@@ -15,7 +15,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
         public bool IsSwinging { get; internal set; }
         /// <summary>True for a stride step while moving, false for a standing correction step.</summary>
-        public bool IsGaitStep { get; internal set; }
+        public bool IsGaitStep { get; private set; }
         /// <summary>The foot is in a stumble step: forced by a stagger, it lands where the push sent it, wherever the body goes.</summary>
         public bool IsStumbling => IsSwinging && IsStumble;
 
@@ -59,6 +59,36 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>How high the foot was when a swing in the air was turned into this one; the lift eases down from it.</summary>
         internal float SwingLiftFrom;
 
+        /// <summary>How far through its swing a correction step was when the walk took it over; 0 for a step that began as a stride's.</summary>
+        private float _joinedStrideAt;
+        /// <summary>The <see cref="StrideArc"/> a stride step showed when another step (a stumble) replaced it in the air.</summary>
+        private float _arcLeft;
+
+        /// <summary>
+        /// How high the foot's stride step is in its swing, 0 to 1; 0 for a planted foot or a correction step. A step that joins or
+        /// leaves the stride part way through its swing eases into or out of it, as the hips and chest roll by it.
+        /// </summary>
+        public float StrideArc
+        {
+            get
+            {
+                if (!IsSwinging)
+                {
+                    return 0f;
+                }
+
+                if (!IsGaitStep)
+                {
+                    return _arcLeft * (1f - ProceduralMath.SmoothStep(0f, 0.5f, SwingProgress));
+                }
+
+                float joined = _joinedStrideAt > 0f
+                    ? ProceduralMath.SmoothStep(_joinedStrideAt, Mathf.Lerp(_joinedStrideAt, 1f, 0.6f), SwingProgress)
+                    : 1f;
+                return Mathf.Sin(SwingProgress * Mathf.PI) * joined;
+            }
+        }
+
         /// <summary>Where the swing will land (equals the plant while planted).</summary>
         public Vector3 TargetPoint { get; internal set; }
         public float TargetYaw { get; internal set; }
@@ -73,6 +103,22 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>0..1 through the current swing; 0 while planted.</summary>
         public float SwingProgress { get; internal set; }
         public int StepCount { get; internal set; }
+
+        /// <summary>The foot leaves the floor, or turns a swing in the air into this one: a stride step (<paramref name="gaitStep"/>) or another.</summary>
+        internal void StartSwing(bool gaitStep)
+        {
+            _arcLeft = StrideArc;
+            _joinedStrideAt = 0f;
+            IsSwinging = true;
+            IsGaitStep = gaitStep;
+        }
+
+        /// <summary>The walk starts while the foot is in a correction step: the step becomes the stride's first.</summary>
+        internal void JoinStride()
+        {
+            IsGaitStep = true;
+            _joinedStrideAt = SwingProgress;
+        }
 
         /// <summary>The foot taken round <paramref name="pivot"/> with the body, its plant and its swing too, by <paramref name="degrees"/> (<paramref name="round"/>).</summary>
         internal void CarryRound(Vector3 pivot, Quaternion round, float degrees)

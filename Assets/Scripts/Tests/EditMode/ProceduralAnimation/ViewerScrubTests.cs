@@ -10,7 +10,7 @@ namespace EditorTests
 {
     /// <summary>
     /// A number's scrub (<see cref="ViewerScrub"/>): a pixel of drag is one step of the precision the number is shown at, and a
-    /// scrub held on the Item holds history (<see cref="ViewerHoldHistory.Hold"/>) is one undo step, none when it was put back or
+    /// scrub held on the Item holds history (<see cref="ViewerUndo{T}.Hold"/>) is one undo step, none when it was put back or
     /// cancelled.
     /// </summary>
     public class ViewerScrubTests
@@ -47,7 +47,7 @@ namespace EditorTests
         public void HeldScrub_IsOneUndoStep_AndNoneWhenPutBack()
         {
             ViewerHoldEdit edit = CreateEdit();
-            ViewerHoldHistory history = new();
+            ViewerUndo<ViewerHoldSnapshot> history = new();
             Grip(edit, history, 0.1f, "grip", 0f, false);
             Assert.AreEqual(1, history.UndoCount);
 
@@ -84,7 +84,7 @@ namespace EditorTests
             Assert.IsFalse(history.TryCancelHold(out _), "Steps no longer held could be cancelled.");
         }
 
-        private static void Grip(ViewerHoldEdit edit, ViewerHoldHistory history, float x, string label, float now, bool join)
+        private static void Grip(ViewerHoldEdit edit, ViewerUndo<ViewerHoldSnapshot> history, float x, string label, float now, bool join)
         {
             ViewerHoldSnapshot before = Snap(edit);
             edit.SetGrip(false, new ItemGrip(new Vector3(x, 0f, 0f), Quaternion.identity));
