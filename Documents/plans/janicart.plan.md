@@ -102,7 +102,7 @@ From a self-grill of three question rounds, which ended with an empty frontier; 
 | 9 | Taking the key out is in the cart's menu, not alt-click | adaptation | `ridden.dm` `click_alt` |
 | 10 | Spawned from the B menu for now; mappers place it later with its key. Not sold by cargo, and a lost key isn't replaced | SS3D / tg | owner, 2026-12-25 (Q1); `_maps/map_files/MetaStation/MetaStation.dmm`; `cargo/packs/service.dm` |
 | 11 | Riding, the body's root is the cart's centre and the rider is drawn 0.6 m behind it | adaptation | `riding_vehicle.dm` janicart offsets: one shared tile, the rider drawn 12 px off |
-| 12 | A 0.45 m circle collides, the same on owner, server and replays, and the model's front corners are probed | adaptation (Q5) | a one-tile doorway is 1 m clear, so the 1.02 m wide model grazes its frame by a centimetre |
+| 12 | A 0.36 m circle collides, the same on owner, server and replays, and the model's front corners are probed | adaptation (Q5) | measured in Unity: an open airlock leaves 0.81 m between its leaves, so the 1.02 m wide model overlaps them by 10 cm a side, and a wall beside it by up to 15 cm |
 | 13 | A turn or move that puts the rider in something fixed, or a front corner more than 10 cm in, is undone. Bodies, loose furniture and items don't count | adaptation (Q5) | owner, 2026-12-25; keeps owner and server in agreement |
 | 14 | A standing person within 0.75 m stops the cart; the cart isn't pushed by them, and they drift clear at 0.7 m. Lying people are rolled over | tg | `/obj/vehicle` `density = TRUE`; `BodySoftContact.cs` |
 | 15 | Doors open to the rider's access, from 0.2 m further out than for a walker | tg | `riding.dm` `vehicle_bump`; `AirLockOpener.cs` |

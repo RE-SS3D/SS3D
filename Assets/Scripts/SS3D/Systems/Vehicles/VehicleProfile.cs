@@ -19,16 +19,16 @@ namespace SS3D.Systems.Vehicles
         };
 
         [SerializeField]
-        [Tooltip("The circle round its centre that walls and furniture stop, metres.")]
-        private float _radius = 0.45f;
+        [Tooltip("The circle round its centre that walls and furniture stop, metres. An open airlock leaves 0.4 m either side of its middle.")]
+        private float _radius = 0.36f;
 
         [SerializeField]
         [Tooltip("How near its centre a standing person stops it, metres.")]
         private float _stopDistance = 0.75f;
 
         [SerializeField]
-        [Tooltip("The front corners kept out of walls: half their distance apart, and how far ahead of the centre. As far inside the model as it may clip.")]
-        private Vector2 _corners = new(0.41f, 0.37f);
+        [Tooltip("The front corners kept out of walls: half their distance apart, and how far ahead of the centre. Narrower than the circle, so a cart a little beside a doorway slides into it.")]
+        private Vector2 _corners = new(0.24f, 0.37f);
 
         [SerializeField]
         [Tooltip("The room its rider needs where they stand, metres.")]
