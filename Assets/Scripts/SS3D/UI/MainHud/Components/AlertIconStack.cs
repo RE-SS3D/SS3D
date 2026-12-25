@@ -39,13 +39,16 @@ namespace SS3D.UI.MainHud.Components
     /// <summary>
     /// How urgently a hazard reads: hidden, a plain amber warning, or a pulsing red critical.
     /// <see cref="AlertHazard.Dying"/> and <see cref="AlertHazard.CardiacArrest"/> never use
-    /// <see cref="Warning"/> — they either aren't happening or they're critical.
+    /// <see cref="Warning"/> — they either aren't happening or they're critical. Only <see cref="AlertHazard.Hunger"/> uses
+    /// <see cref="Serious"/>, an orange step between the two, and <see cref="Good"/>, a green state that is no hazard (full).
     /// </summary>
     public enum AlertSeverity
     {
         None,
         Warning,
         Critical,
+        Serious,
+        Good,
     }
 
     /// <summary>
@@ -174,6 +177,9 @@ namespace SS3D.UI.MainHud.Components
             public AlertHazard Hazard { get; }
 
             private readonly VisualElement _box;
+            private readonly VisualElement _glyph;
+            private readonly Label _label;
+            private readonly string _name;
             private Tween _borderTween;
             private float _borderPulse;
             private AlertSeverity _severity;
@@ -181,13 +187,15 @@ namespace SS3D.UI.MainHud.Components
             public AlertChip(AlertHazard hazard, string label, Sprite icon)
             {
                 Hazard = hazard;
+                _name = label;
                 AddToClassList("alert-chip");
+                EnableInClassList("alert-chip--hunger", hazard == AlertHazard.Hunger);
                 style.display = DisplayStyle.None;
 
                 _box = new VisualElement();
                 _box.AddToClassList("alert-chip__box");
 
-                VisualElement glyph = new();
+                VisualElement glyph = _glyph = new VisualElement();
                 glyph.AddToClassList("alert-chip__glyph");
                 glyph.pickingMode = PickingMode.Ignore;
                 if (icon != null)
@@ -197,7 +205,7 @@ namespace SS3D.UI.MainHud.Components
 
                 _box.Add(glyph);
 
-                Label chipLabel = new(label);
+                Label chipLabel = _label = new Label(label);
                 chipLabel.AddToClassList("alert-chip__label");
                 chipLabel.AddToClassList("font-arcade");
                 chipLabel.pickingMode = PickingMode.Ignore;
@@ -223,6 +231,9 @@ namespace SS3D.UI.MainHud.Components
                 _severity = severity;
                 style.display = severity == AlertSeverity.None ? DisplayStyle.None : DisplayStyle.Flex;
                 EnableInClassList("alert-chip--critical", severity == AlertSeverity.Critical);
+                EnableInClassList("alert-chip--serious", severity == AlertSeverity.Serious);
+                EnableInClassList("alert-chip--good", severity == AlertSeverity.Good);
+                _label.text = severity == AlertSeverity.Good ? "Full" : _name;
 
                 if (severity == AlertSeverity.Critical)
                 {
@@ -234,7 +245,7 @@ namespace SS3D.UI.MainHud.Components
                 }
             }
 
-            // Pulses only the box's rounded border color. UITK has no CSS keyframe equivalent, so DOTween
+            // Pulses the box's rounded border color, and hunger's icon with it (owner, 2026-12-24). UITK has no CSS keyframe equivalent, so DOTween
             // drives it the same way MainHudView drives show/hide.
             private void StartBorderPulse()
             {
@@ -260,7 +271,8 @@ namespace SS3D.UI.MainHud.Components
                 _borderTween?.Kill();
                 _borderTween = null;
                 _borderPulse = 0f;
-                // Drop inline overrides so USS warning/critical border-color applies again.
+                // Drop inline overrides so USS colors apply again.
+                _glyph.style.opacity = StyleKeyword.Null;
                 _box.style.borderTopColor = StyleKeyword.Null;
                 _box.style.borderRightColor = StyleKeyword.Null;
                 _box.style.borderBottomColor = StyleKeyword.Null;
@@ -269,6 +281,11 @@ namespace SS3D.UI.MainHud.Components
 
             private void ApplyBorderColor(Color color)
             {
+                if (Hazard == AlertHazard.Hunger)
+                {
+                    _glyph.style.opacity = color.a;
+                }
+
                 _box.style.borderTopColor = color;
                 _box.style.borderRightColor = color;
                 _box.style.borderBottomColor = color;

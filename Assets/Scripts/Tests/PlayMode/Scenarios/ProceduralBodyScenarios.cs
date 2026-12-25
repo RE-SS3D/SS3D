@@ -60,7 +60,8 @@ namespace SS3D.Tests
             state.ServerSetProceduralBody(true);
             ProceduralGameBody body = null;
             yield return WaitFor(() => (body = state.GetComponent<ProceduralGameBody>()) != null && body.Procedural != null, "the procedural body attaches");
-            yield return WaitFor(() => body.Procedural.CoverWeight >= 0.999f, "the procedural body covers the standing body", 1f);
+            PosedFrames posed = new(body);
+            yield return WaitFor(() => body.HidesAnimatorPose && posed.Count >= PosedFrames.Drawn, "the procedural body draws the standing body", 1f);
             found(body);
         }
 
@@ -121,6 +122,7 @@ namespace SS3D.Tests
             int frames = 0;
             int grounded = 0;
             int covered = 0;
+            PosedFrames posed = new(body);
             float travelled = 0f;
             try
             {
@@ -131,6 +133,7 @@ namespace SS3D.Tests
                 while (elapsed < 3.2f)
                 {
                     InputSystem.QueueStateEvent(keyboard, new KeyboardState(elapsed < 1.6f ? Key.W : Key.S));
+                    int posedBefore = posed.Count;
                     yield return null;
                     elapsed += Time.deltaTime;
                     travelled += Vector3.Distance(Body.transform.position, last);
@@ -143,7 +146,7 @@ namespace SS3D.Tests
 
                     frames++;
                     grounded += Mathf.Min(OverFloor(left), OverFloor(right)) < 0.11f ? 1 : 0;
-                    covered += body.Covered ? 1 : 0;
+                    covered += body.HidesAnimatorPose && posed.Count > posedBefore ? 1 : 0;
                 }
             }
             finally
@@ -170,11 +173,11 @@ namespace SS3D.Tests
 
             ragdoll.ServerKnockdown(1f);
             yield return WaitFor(() => body.Procedural.FloorPhase == ProceduralFloorPhase.Ragdolled, "the procedural body shows the ragdoll", 0.5f);
-            Assert.IsTrue(body.Covered, "The ragdoll is the procedural body's (it shows the bones as the ragdoll leaves them)");
+            Assert.IsTrue(body.HidesAnimatorPose, "The ragdoll is the procedural body's (it shows the bones as the ragdoll leaves them)");
             yield return WaitFor(() => !ragdoll.IsKnockedDown, "the body recovers", 4f);
             yield return WaitFor(() => body.Procedural.FloorPhase == ProceduralFloorPhase.GettingUp, "the procedural body plays the get-up", 1f);
             yield return WaitFor(() => !ragdoll.IsGettingUp, "the game hands control back", 4f);
-            yield return WaitFor(() => body.Procedural.FloorPhase == ProceduralFloorPhase.None && body.Covered, "the procedural body stands", 2f);
+            yield return WaitFor(() => body.Procedural.FloorPhase == ProceduralFloorPhase.None && body.HidesAnimatorPose, "the procedural body stands", 2f);
         }
 
         private const string Taser = "b35a2498ed516c0ad8a703bd70069a85";
@@ -228,8 +231,8 @@ namespace SS3D.Tests
             taser.GetComponent<RangedWeaponItemExtension>().GetMuzzleWorldPose(out Vector3 muzzle, out Vector3 forward);
             float aimError = Vector3.Angle(forward, aim - muzzle);
             float gripGap = Vector3.Distance(animator.GetBoneTransform(HumanBodyBones.LeftHand).position, animator.GetBoneTransform(HumanBodyBones.RightHand).position);
-            Debug.Log($"[ProceduralBodyScenarios] {side} hand pistol: muzzle {aimError:F1}° off the game's aim point (procedural's own {body.Procedural.AimErrorDegrees:F1}), aim point {Body.transform.InverseTransformPoint(aim)}, hands {gripGap:F3} m apart, covered {body.Covered}");
-            Assert.IsTrue(body.Covered, "The procedural body draws the pistol stance");
+            Debug.Log($"[ProceduralBodyScenarios] {side} hand pistol: muzzle {aimError:F1}° off the game's aim point (procedural's own {body.Procedural.AimErrorDegrees:F1}), aim point {Body.transform.InverseTransformPoint(aim)}, hands {gripGap:F3} m apart, covered {body.HidesAnimatorPose}");
+            Assert.IsTrue(body.HidesAnimatorPose, "The procedural body draws the pistol stance");
             // An absolute bar: the Animator it replaces measured about 11° off here.
             Assert.Less(aimError, MaxMuzzleError, "The procedural body points the gun at the game's aim point");
             aiming = false;
@@ -261,7 +264,7 @@ namespace SS3D.Tests
             yield return Hold(1.3f);
 
             Transform hand = Body.GetComponent<Animator>().GetBoneTransform(HumanBodyBones.RightHand);
-            Assert.IsTrue(body.Covered, "The procedural body draws the rifle stance");
+            Assert.IsTrue(body.HidesAnimatorPose, "The procedural body draws the rifle stance");
             float aimed = Vector3.Distance(hand.position, rifle.transform.position);
             Body.GetComponent<HumanoidCombatController>().RequestAttack(AnimationTriggerId.Reload);
             float taken = 0f;
@@ -298,8 +301,10 @@ namespace SS3D.Tests
             Assert.IsNotNull(dummy, "The dummy's procedural body is on");
             Assert.IsFalse(dummy.IsOwner, "The host does not own the dummy");
             ProceduralGameBody body = null;
-            yield return WaitFor(() => (body = dummy.GetComponent<ProceduralGameBody>()) != null && body.Procedural != null && body.Procedural.CoverWeight >= 0.999f,
-                "the dummy is drawn by the procedural body", 2f);
+            yield return WaitFor(() => (body = dummy.GetComponent<ProceduralGameBody>()) != null && body.HidesAnimatorPose,
+                "the dummy's procedural body is on", 2f);
+            PosedFrames posed = new(body);
+            yield return WaitFor(() => posed.Count >= PosedFrames.Drawn, "the dummy is drawn by the procedural body", 2f);
             yield return null;
             Heights heights = Measure(dummy.GetComponent<Animator>());
             Assert.That(Mathf.Min(heights.LeftFoot, heights.RightFoot), Is.LessThan(0.12f), "The dummy stands on the floor");

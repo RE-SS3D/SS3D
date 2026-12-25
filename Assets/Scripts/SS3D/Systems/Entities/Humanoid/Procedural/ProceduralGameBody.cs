@@ -24,24 +24,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
     /// </summary>
     /// <remarks>
     /// Coverage: the procedural body draws every state it has (locomotion, stances and aim, actions and reactions, injured
-    /// movement, dragging, sitting (<see cref="SeatLayer"/>), Downed and the ragdoll). The few it has no clip for (floating, the jump and
-    /// the quarter turns, the stab, downward and kick swings nothing calls, and the emote while not limping) show the Animator's pose, fading over
-    /// <see cref="CoverFadeSeconds"/> either way. Its floor states follow <c>Ragdoll</c>, which moves the root itself.
+    /// movement, dragging, sitting (<see cref="SeatLayer"/>), floating (<see cref="FloatPose"/>), Downed and the ragdoll). Its floor states follow <c>Ragdoll</c>, which moves the root itself.
     /// </remarks>
     [DefaultExecutionOrder(5)]
     public sealed partial class ProceduralGameBody : MonoBehaviour
     {
-        private const float CoverFadeSeconds = 0.2f;
-
-        /// <summary>The Animator states the procedural body has no clip for, per layer: Base, Upper Body, Additive, Full Body Override.</summary>
-        private static readonly int[][] UncoveredStates =
-        {
-            Hashes("Floating", "Jump", "Turn Left 90", "Turn Right 90", "Injured Jump", "Injured Turn Left 90", "Injured Turn Right 90"),
-            Hashes("Attack Stab", "Attack Downward", "Attack Kick"),
-            Hashes(),
-            Hashes("Emote"),
-        };
-
         private ProceduralAnimationSettings _settings;
         private ProceduralHumanoidAnimator _procedural;
         private Animator _gameAnimator;
@@ -58,14 +45,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private GameBodyOffHandGun _offHand;
         private GameBodyGunSwitch _gunSwitch;
         private Camera _view;
-        /// <summary>Time since the procedural body's inputs were last read.</summary>
-        private float _waitedSeconds;
 
         /// <summary>The procedural animator this body put over the Animator (null until it could).</summary>
         public ProceduralHumanoidAnimator Procedural => _procedural;
-
-        /// <summary>The Animator state the procedural body draws this frame (group 2's coverage).</summary>
-        public bool Covered { get; private set; }
 
         /// <summary>
         /// What the foot and floor probes stand on: everything but bodies, items, the ceiling and the vision occluders (the
@@ -87,8 +69,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 existing.Dispose(true);
             }
         }
-
-        private static int[] Hashes(params string[] names) => System.Array.ConvertAll(names, Animator.StringToHash);
 
         private void Awake()
         {
@@ -116,7 +96,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _procedural.Configure(_settings.KeyPoses, _settings.Actions);
             _procedural.DebugDraw = false;
             _procedural.GroundMask = GroundMask;
-            _procedural.CoverWeight = 0f;
             _held = new GameBodyHeldItem(gameObject, _procedural, _hands, _settings);
             _offHand = new GameBodyOffHandGun(_procedural, _hands, _settings);
             _gunSwitch = new GameBodyGunSwitch(_procedural, _hands, _settings);
@@ -126,6 +105,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             }
 
             SubscribeActions();
+#if UNITY_EDITOR
+            if (!UnityEngine.Application.isBatchMode)
+            {
+                gameObject.AddComponent<PoseJumpRecorder>().Watch(_procedural);
+            }
+#endif
         }
 
         private void OnDestroy()
@@ -154,7 +139,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 return;
             }
 
-            _waitedSeconds += Time.deltaTime;
             // Between full poses the body shows its last one, so its inputs wait for the next. A knockdown does not: the
             // body must take it this frame, or it would write its held pose over the ragdoll.
             ProceduralPresentation presentation = PresentationOf(_ragdoll);
@@ -163,8 +147,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 return;
             }
 
-            float waited = _waitedSeconds;
-            _waitedSeconds = 0f;
             BodyAnimationSnapshot snapshot = _state != null ? _state.Snapshot : BodyAnimationSnapshot.Default;
             _gunSwitch.RestoreItems();
             _held.Track();
@@ -172,7 +154,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             ProceduralCombatState combat = BuildCombat(snapshot);
             FillActions(ref combat, snapshot);
             _procedural.Combat = combat;
-            bool hasIntent = MovementIntent(out Vector3 intended);
+            // Adrift, the keys do not say where the body goes: it does not turn its chest that way.
+            bool adrift = snapshot.IsFloating && !snapshot.IsHovering;
+            bool hasIntent = MovementIntent(out Vector3 intended) && !adrift;
             _procedural.BodyState = new ProceduralBodyState
             {
                 Presentation = presentation,
@@ -184,11 +168,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 HasIntent = hasIntent,
                 IntendedVelocity = intended,
                 Dragged = snapshot.IsBeingDragged,
+                Floating = snapshot.IsFloating,
                 Hovering = snapshot.IsHovering,
             };
             ReadSeat();
-            Covered = IsCovered(snapshot);
-            _procedural.CoverWeight = Mathf.MoveTowards(_procedural.CoverWeight, Covered ? 1f : 0f, waited / CoverFadeSeconds);
             SetDetail();
         }
 
@@ -217,7 +200,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             Camera view = dedicated ? null : PlayerView();
             float share = view != null ? ProceduralDetail.ScreenShare(view, transform.position) : -1f;
             bool driven = _controller != null && _controller.IsOwner && _controller.enabled;
-            ProceduralDetail.Level level = ProceduralDetail.For(driven, dedicated, server, share);
+            ProceduralDetail.Level level = ProceduralDetail.For(driven, dedicated, server, share, _procedural.Fingers);
             _procedural.UpdateInterval = level.Interval;
             _procedural.Fingers = level.Fingers;
         }
@@ -237,8 +220,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             return _view;
         }
 
-        /// <summary>The procedural pose covers the whole body, so nothing the game writes to the bones before it shows.</summary>
-        public bool HidesAnimatorPose => Covered && _procedural != null && _procedural.CoverWeight >= 0.999f && isActiveAndEnabled;
+        /// <summary>The procedural body poses the whole body, so nothing the game writes to the bones before it shows.</summary>
+        public bool HidesAnimatorPose => isActiveAndEnabled && _procedural != null && _procedural.enabled && _procedural.Problem == null;
 
         /// <summary>
         /// Where the body means to go: on its owner from the input (sent on to the other peers), elsewhere as the owner sent
@@ -307,48 +290,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         }
 
         /// <summary>
-        /// Everything but floating (a body hovering on a jetpack is covered: it is upright and in control), and the Animator states the procedural body has no clip for. A ragdoll is
-        /// covered with the Animator off: the procedural body shows the bones as the ragdoll leaves them. A dragging body is
-        /// covered too: <see cref="HumanoidDragHold"/> poses its grip on top.
-        /// </summary>
-        private bool IsCovered(BodyAnimationSnapshot snapshot)
-        {
-            if (snapshot.IsHovering)
-            {
-                // The Animator plays its floating clip underneath, and the procedural body takes only its legs.
-                return _gameAnimator.enabled;
-            }
-
-            if (snapshot.IsFloating)
-            {
-                return false;
-            }
-
-            if (!_gameAnimator.enabled)
-            {
-                return true;
-            }
-
-            for (int layer = 0; layer < UncoveredStates.Length && layer < _gameAnimator.layerCount; layer++)
-            {
-                if (layer > 0 && _gameAnimator.GetLayerWeight(layer) < 0.01f)
-                {
-                    continue;
-                }
-
-                if (Contains(UncoveredStates[layer], _gameAnimator.GetCurrentAnimatorStateInfo(layer).shortNameHash)
-                    || (_gameAnimator.IsInTransition(layer) && Contains(UncoveredStates[layer], _gameAnimator.GetNextAnimatorStateInfo(layer).shortNameHash)))
-                {
-                    return false;
-                }
-            }
-
-            return true;
-        }
-
-        private static bool Contains(int[] hashes, int hash) => System.Array.IndexOf(hashes, hash) >= 0;
-
-        /// <summary>
         /// Once the arms are posed: the held item's fingers and arm turns for what the body does, then the item moved to the grip
         /// for it (<see cref="GameBodyHeldItem.Hang"/>) and a second gun to its hand, the other hand to its grip on the item, the
         /// free hand of a pistol reload, and the fade when what is aimed changes. Recorded into the pose a body that poses less
@@ -394,7 +335,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 return;
             }
 
-            float weight = _procedural.CombatBlend * _procedural.CoverWeight;
+            float weight = _procedural.CombatBlend;
             _held.Reaim(gun.Muzzle, weight);
             if (gun.DualWield)
             {

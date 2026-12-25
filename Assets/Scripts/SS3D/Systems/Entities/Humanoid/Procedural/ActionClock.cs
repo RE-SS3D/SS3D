@@ -29,11 +29,21 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// The rate interaction <paramref name="clip"/>'s take plays at up to its contact, <paramref name="contactTime"/> into it. A
         /// reach (<see cref="InteractionAnimation.UsesReachIk"/>) is sped up so the hand gets there when the server lands it, sooner
         /// than the take's own contact (<see cref="InteractionAnimation.ReachPace"/>); the rest play at natural speed.
+        /// <paramref name="landsIn"/>: seconds until the server lands it, when another take shows it (a floor bend's, on a walking
+        /// body); 0 for the clip's own.
         /// </summary>
-        public static float ReachRate(float contactTime, int clip)
+        public static float ReachRate(float contactTime, int clip, float landsIn = 0f)
         {
-            return InteractionAnimation.UsesReachIk(clip) ? WindupRate(contactTime, InteractionAnimation.ContactSeconds(clip)) : 1f;
+            return InteractionAnimation.UsesReachIk(clip)
+                ? WindupRate(contactTime, landsIn > 0f ? landsIn : InteractionAnimation.ContactSeconds(clip))
+                : 1f;
         }
+
+        /// <summary>
+        /// Seconds a reach blends in over, eased: half as long again as its take's <paramref name="blendIn"/>, as an eased blend is
+        /// that much faster in its middle, and always over before the contact <paramref name="contactSeconds"/> in.
+        /// </summary>
+        public static float ReachBlendIn(float blendIn, float contactSeconds) => Mathf.Min(blendIn * 1.5f, contactSeconds * 0.9f);
 
         /// <summary>
         /// The action time after <paramref name="deltaTime"/> real seconds from <paramref name="time"/>: at

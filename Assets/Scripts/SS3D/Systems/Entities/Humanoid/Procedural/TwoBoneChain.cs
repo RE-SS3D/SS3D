@@ -101,7 +101,34 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         }
 
         /// <summary>
-        /// Where <see cref="Solve"/> would put the middle joint for the limb's root at <paramref name="root"/>, its end at
+        /// Takes the limb <paramref name="weight"/> of the way from its pose to the solved one, joint by joint. Solving for a target
+        /// part of the way there would lay the joint on the pole at once, however small the weight, so an arm that starts to reach
+        /// would pop at the elbow.
+        /// </summary>
+        public void Solve(Vector3 target, Vector3 poleDirection, float weight)
+        {
+            Quaternion upper = Upper.localRotation;
+            Quaternion lower = Lower.localRotation;
+            Solve(target, poleDirection);
+            BlendFrom(upper, lower, weight);
+        }
+
+        /// <summary>
+        /// Leaves the limb <paramref name="weight"/> of the way from these local rotations of its two bones to the ones it has.
+        /// </summary>
+        public void BlendFrom(Quaternion upperLocal, Quaternion lowerLocal, float weight)
+        {
+            if (weight >= 1f)
+            {
+                return;
+            }
+
+            Upper.localRotation = Quaternion.Slerp(upperLocal, Upper.localRotation, weight);
+            Lower.localRotation = Quaternion.Slerp(lowerLocal, Lower.localRotation, weight);
+        }
+
+        /// <summary>
+        /// Where <see cref="Solve(Vector3, Vector3)"/> would put the middle joint for the limb's root at <paramref name="root"/>, its end at
         /// <paramref name="target"/> and the pole <paramref name="poleDirection"/>, the bones as long as they are now; moves
         /// nothing. A pole along the limb bends the way the joint bends now.
         /// </summary>
@@ -132,7 +159,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>
         /// Moves <see cref="End"/> to <paramref name="target"/> from the pose the bones are in: the joint bends in the plane it
         /// already bends in and the upper bone swings, so a target on the end changes nothing. For moving a limb a little that
-        /// was posed some other way (a captured stance): <see cref="Solve"/> lays it on the pole and the hinge instead, which
+        /// was posed some other way (a captured stance): <see cref="Solve(Vector3, Vector3)"/> lays it on the pole and the hinge instead, which
         /// jumps there however small the move. Leaves the end bone's own rotation to the caller.
         /// </summary>
         public void Shift(Vector3 target)

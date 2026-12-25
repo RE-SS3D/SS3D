@@ -23,7 +23,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         Floating = 5,
         /// <summary>
         /// Floating under a worn jetpack's control (armor.md §3): <see cref="BodyAnimationSnapshot.IsFloating"/> stays set, but
-        /// the body is upright and in control: no floating clip, arms and aim as on the deck, legs still.
+        /// the body is upright and in control: it goes where the keys point, and floats higher.
         /// </summary>
         Hovering = 6,
     }

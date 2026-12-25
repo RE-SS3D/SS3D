@@ -86,10 +86,11 @@ namespace SS3D.Systems.Audio
         /// Volume, pitch, and ranges are optional.
         /// </summary>
         public void PlayAudioSource(AudioType audioType, string audioClipId, Vector3 position, NetworkObject parent,
-            bool isLooping = false, float volume = 0.7f, float pitch = 1f, float minRange = 1f, float maxRange = 500f)
+            bool isLooping = false, float volume = 0.7f, float pitch = 1f, float minRange = 1f, float maxRange = 500f,
+            float startTime = 0f)
         {
             if (this.RefuseOnClient()) return;
-            RpcPlayAudioSource(audioType, audioClipId, position, parent, isLooping, volume, pitch, minRange, maxRange);
+            RpcPlayAudioSource(audioType, audioClipId, position, parent, isLooping, volume, pitch, minRange, maxRange, startTime);
         }
 
         /// <summary>
@@ -118,9 +119,10 @@ namespace SS3D.Systems.Audio
 
         [ObserversRpc]
         public void RpcPlayAudioSource(AudioType type, string audioClipID, Vector3 position, NetworkObject parent,
-            bool isLooping = false, float volume = 0.7f, float pitch = 1f, float minRange = 1f, float maxRange = 500f)
+            bool isLooping = false, float volume = 0.7f, float pitch = 1f, float minRange = 1f, float maxRange = 500f,
+            float startTime = 0f)
         {
-            PlayAudioSourceLocal(type, audioClipID, position, parent, isLooping, volume, pitch, minRange, maxRange);
+            PlayAudioSourceLocal(type, audioClipID, position, parent, isLooping, volume, pitch, minRange, maxRange, startTime);
         }
 
         /// <summary>

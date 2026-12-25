@@ -59,7 +59,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         public ViewerLoadout Loadout { get; private set; }
         public ViewerAim Aim { get; private set; }
         public ViewerItemPositioning ItemPositioning { get; private set; }
-        public ViewerHoldSetup HoldSetup { get; private set; }
+        public ViewerWorkbench Workbench { get; private set; }
         public ViewerSwings Swings { get; private set; }
         public ViewerThrows Throws { get; private set; }
         public ViewerInteractions Interactions { get; private set; }
@@ -182,7 +182,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             Loadout = new ViewerLoadout(this);
             Aim = new ViewerAim(this);
             ItemPositioning = new ViewerItemPositioning(this);
-            HoldSetup = new ViewerHoldSetup(this);
+            Workbench = new ViewerWorkbench(this);
             Swings = new ViewerSwings(this);
             Throws = new ViewerThrows(this);
             Interactions = new ViewerInteractions(this);
@@ -255,7 +255,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             Time.timeScale = 1f;
             _poseStore?.Dispose();
             // The action clips being edited stop playing in place of the saved ones (the library asset outlives Play mode).
-            HoldSetup?.Actions.Editor.Edits.Shutdown();
+            Workbench?.Actions.Editor.Edits.Shutdown();
         }
 
         private void Update()
@@ -309,7 +309,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             DriveProcedural();
             Twin.Drive(dt);
             Twin.DriveTurnLean();
-            HoldSetup.Tick();
+            Workbench.Tick();
             View.Update();
 
             Clock.EndFrame();
@@ -325,7 +325,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             Guns.Track();
             Hits.Track();
             ItemPositioning.DrawGizmos();
-            HoldSetup.DrawGizmos();
+            Workbench.DrawGizmos();
         }
 
         private void OnGUI()
@@ -396,7 +396,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             bool hip = oneHanded && !pistol;
             bool offHandBusy = pistol && (Loadout.OffHandBusy || oneHanded);
             HeldItemPose held = ItemPositioning.HeldPose;
-            bool twin = oneHanded && HoldSetup.Posing.TwinMuzzle != null;
+            bool twin = oneHanded && Workbench.Holds.Posing.TwinMuzzle != null;
             bool secondary = held != null && held.HasSecondary && !hip && !offHandBusy;
             ProceduralCombatState state = new()
             {
@@ -410,8 +410,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 HasAimPoint = Aim.HasAim,
                 AimPoint = Aim.LanePoint + ViewerScene.LaneOffset(ViewerScene.ProceduralLaneX),
                 Muzzle = mode == HumanoidCombatMode.Ranged ? Loadout.ProceduralMuzzle : null,
-                OffHandMuzzle = twin ? HoldSetup.Posing.TwinMuzzle : null,
-                DualOffset = twin ? HoldSetup.Grips.DualOffset : Vector3.zero,
+                OffHandMuzzle = twin ? Workbench.Holds.Posing.TwinMuzzle : null,
+                DualOffset = twin ? Workbench.Holds.Grips.DualOffset : Vector3.zero,
                 PrimaryGrip = held != null && held.Anchor != HeldItemAnchor.PrimaryHand && !hip && !ItemPositioning.HangFromHand ? ItemPositioning.PrimaryGrip : null,
                 SecondaryGrip = secondary ? ItemPositioning.SecondaryGrip : null,
                 PrimaryFingers = held?.PrimaryFingers,
@@ -421,7 +421,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 GripBaseRight = ItemPositioning.FingerBaseFor(false, twin && Loadout.WeaponInLeftHand),
             };
             Actions.Drive(ref state);
-            HoldSetup.Stage.DriveThrowReady(ref state);
+            Workbench.Holds.Stage.DriveThrowReady(ref state);
             _proceduralAnimator.Combat = state;
             DriveProceduralBody();
         }

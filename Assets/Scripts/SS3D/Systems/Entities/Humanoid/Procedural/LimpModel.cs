@@ -141,7 +141,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
             FootState bad = frame.LimpSign < 0f ? frame.Gait.Left : frame.Gait.Right;
             FootState good = frame.LimpSign < 0f ? frame.Gait.Right : frame.Gait.Left;
-            return _limp * frame.Blends.MoveBlend * frame.Body.LimpHipsSeeSaw * (ProceduralMath.SwingArc(good) - ProceduralMath.SwingArc(bad));
+            return _limp * frame.Blends.MoveBlend * frame.Body.LimpHipsSeeSaw * (good.StrideArc - bad.StrideArc);
         }
 
         /// <summary>
@@ -158,7 +158,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             FootState bad = frame.LimpSign < 0f ? frame.Gait.Left : frame.Gait.Right;
             FootState good = frame.LimpSign < 0f ? frame.Gait.Right : frame.Gait.Left;
             return -frame.LimpSign * _limp * frame.Blends.MoveBlend * frame.Body.LimpLean
-                * (ProceduralMath.SwingArc(good) - ProceduralMath.SwingArc(bad));
+                * (good.StrideArc - bad.StrideArc);
         }
 
         /// <summary>A foot of <paramref name="shape"/>'s shape standing where <paramref name="placed"/> stands.</summary>

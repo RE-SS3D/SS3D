@@ -11,11 +11,5 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             float t = Mathf.Clamp01((value - from) / Mathf.Max(1e-5f, to - from));
             return t * t * (3f - (2f * t));
         }
-
-        /// <summary>How high a foot's stride step is in its swing, 0 to 1; 0 for a planted foot or a correction step.</summary>
-        public static float SwingArc(FootState foot)
-        {
-            return foot.IsSwinging && foot.IsGaitStep ? Mathf.Sin(foot.SwingProgress * Mathf.PI) : 0f;
-        }
     }
 }

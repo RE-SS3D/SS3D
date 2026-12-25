@@ -6587,6 +6587,10 @@ MonoBehaviour:
     m_Key: furniture.machines.general.station_computer.desc
     m_Metadata:
       m_Items: []
+  - m_Id: 313887111811346432
+    m_Key: examine.food.bitten
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

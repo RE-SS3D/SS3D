@@ -167,8 +167,25 @@ namespace SS3D.Systems.ActionMessages
         public const string CartAlreadyHas = "action.cart_already_has";
         public const string SprayNotEnough = "action.spray_not_enough";
 
+        public const string EatBite = "action.eat_bite";
+        public const string EatLastBite = "action.eat_last_bite";
+        public const string TooFull = "action.too_full";
+        public const string HungerSlight = "action.hunger_slight";
+        public const string HungerModerate = "action.hunger_moderate";
+        public const string HungerVery = "action.hunger_very";
+        public const string HungerGone = "action.hunger_gone";
+        public const string HungerFull = "action.hunger_full";
+
         private static readonly Dictionary<string, string> English = new()
         {
+            { EatBite, "{0} takes a bite of the {2}." },
+            { EatLastBite, "{0} finishes eating." },
+            { TooFull, "You're too full to eat." },
+            { HungerSlight, "You feel a little hungry." },
+            { HungerModerate, "You are hungry. Your legs feel heavy." },
+            { HungerVery, "You are starving. You can barely keep up." },
+            { HungerGone, "You no longer feel hungry." },
+            { HungerFull, "You are full." },
             { ExamineCue, "{0} looks you over." },
             { TakeBlind, "{0} is reaching into your pockets!" },
             { TakeOpen, "{0} is trying to take your {2}!" },

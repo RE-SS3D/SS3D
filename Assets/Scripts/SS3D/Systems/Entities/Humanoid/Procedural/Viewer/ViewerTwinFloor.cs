@@ -307,7 +307,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
             Vector3 rootBefore = _viewer.Twin.Body.transform.position;
             float yawBefore = _viewer.Twin.Body.transform.eulerAngles.y;
-            _twinPoseBlend.Begin(_viewer.Twin.Animator, _twinArmature, _twinHips, _viewer.Twin.Body.transform, target, intoDowned ? FullBodyOverrideLayer : 0, intoDowned);
+            _viewer.Twin.Animator.enabled = false;
+            _twinPoseBlend.Begin(BodyAnimator.Of(_viewer.Twin.Animator), _twinArmature, _twinHips, _viewer.Twin.Body.transform, target, intoDowned ? FullBodyOverrideLayer : 0, intoDowned);
             Vector3 moved = _viewer.Twin.Body.transform.position - rootBefore;
             moved.y = 0f;
             _twinRootOffset += moved;

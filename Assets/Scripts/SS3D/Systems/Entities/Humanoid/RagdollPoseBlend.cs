@@ -1,3 +1,4 @@
+using SS3D.Systems.Entities.Humanoid.Body;
 using UnityEngine;
 
 namespace SS3D.Systems.Entities.Humanoid
@@ -36,26 +37,19 @@ namespace SS3D.Systems.Entities.Humanoid
         /// frame's hips land on the current hips; otherwise the blend drags the body across the floor.
         /// </summary>
         /// <param name="turnToMatch">Also turn the root about Y so the frame's head points where the body's head points.</param>
-        public void Begin(Animator animator, Transform armatureRoot, Transform hips, Transform root, string stateName, int layer,
+        public void Begin(BodyAnimator animator, Transform armatureRoot, Transform hips, Transform root, string stateName, int layer,
             bool turnToMatch)
         {
             _elapsed = 0f;
             Capture(_from);
             Vector3 currentHips = hips.position;
-            Quaternion currentHipsRotation = hips.rotation;
             Vector3 currentHipsUp = hips.up;
             Vector3 targetHips = CaptureTarget(animator, armatureRoot, hips, stateName, layer, out Vector3 targetHipsUp);
-            if (turnToMatch)
-            {
-                TurnRoot(root, currentHipsUp, targetHipsUp, ref targetHips);
-            }
-
-            Vector3 offset = currentHips - targetHips;
+            Quaternion turn = turnToMatch ? TurnOf(currentHipsUp, targetHipsUp) : Quaternion.identity;
+            Vector3 offset = currentHips - (root.position + turn * (targetHips - root.position));
             offset.y = 0f;
-            root.position += offset;
-            // Moving the root moved the bones with it: put the hips back and record the start pose again.
-            hips.position = currentHips;
-            hips.rotation = currentHipsRotation;
+            // The root's move leaves the hips where they are: record the start pose again from under them.
+            BodyMover.SlipUnder(root, hips, root.position + offset, turn * root.rotation);
             Capture(_from);
         }
 
@@ -71,9 +65,7 @@ namespace SS3D.Systems.Entities.Humanoid
                 return;
             }
 
-            hips.GetPositionAndRotation(out Vector3 hipsPosition, out Quaternion hipsRotation);
-            root.position += offset;
-            hips.SetPositionAndRotation(hipsPosition, hipsRotation);
+            BodyMover.SlipUnder(root, hips, root.position + offset, root.rotation);
             Capture(_from);
             int hipsIndex = System.Array.IndexOf(_bones, hips);
             if (hipsIndex >= 0)
@@ -82,19 +74,17 @@ namespace SS3D.Systems.Entities.Humanoid
             }
         }
 
-        private static void TurnRoot(Transform root, Vector3 currentHipsUp, Vector3 targetHipsUp, ref Vector3 targetHips)
+        /// <summary>The turn about Y that brings the target's head round to where the body's points.</summary>
+        private static Quaternion TurnOf(Vector3 currentHipsUp, Vector3 targetHipsUp)
         {
             Vector3 from = Vector3.ProjectOnPlane(targetHipsUp, Vector3.up);
             Vector3 to = Vector3.ProjectOnPlane(currentHipsUp, Vector3.up);
             if (from.sqrMagnitude < 0.01f || to.sqrMagnitude < 0.01f)
             {
-                return;
+                return Quaternion.identity;
             }
 
-            Quaternion turn = Quaternion.AngleAxis(Vector3.SignedAngle(from, to, Vector3.up), Vector3.up);
-            Vector3 pivot = root.position;
-            root.rotation = turn * root.rotation;
-            targetHips = pivot + turn * (targetHips - pivot);
+            return Quaternion.AngleAxis(Vector3.SignedAngle(from, to, Vector3.up), Vector3.up);
         }
 
         /// <summary>
@@ -104,7 +94,7 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <param name="layer">The state's layer: 0 for the get-up clips, Full Body Override for Downed.</param>
         /// <param name="hipsUp">World up axis of the hips in that frame (it points at the head when lying).</param>
         /// <returns>World position of the hips in that frame, for the current root.</returns>
-        private Vector3 CaptureTarget(Animator animator, Transform armatureRoot, Transform hips, string stateName, int layer,
+        private Vector3 CaptureTarget(BodyAnimator animator, Transform armatureRoot, Transform hips, string stateName, int layer,
             out Vector3 hipsUp)
         {
             Vector3 originalArmaturePosition = armatureRoot.localPosition;
@@ -112,15 +102,7 @@ namespace SS3D.Systems.Entities.Humanoid
             // Evaluate the state through the Animator. These are humanoid muscle clips:
             // AnimationClip.SampleAnimation leaves the bones in the avatar's T-pose, which the blend
             // then passed through. Only the sampled state's layer is weighted, so its pose alone lands on the bones.
-            animator.enabled = true;
-            for (int otherLayer = 1; otherLayer < animator.layerCount; otherLayer++)
-            {
-                animator.SetLayerWeight(otherLayer, otherLayer == layer ? 1f : 0f);
-            }
-
-            animator.Play(stateName, layer, 0f);
-            animator.Update(0f);
-            animator.enabled = false;
+            animator.SampleStart(stateName, layer);
             Vector3 targetHipsPosition = hips.position;
             Quaternion targetHipsRotation = hips.rotation;
             hipsUp = hips.up;
