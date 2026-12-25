@@ -17,7 +17,7 @@ runs side by side, and regular public playtests try out whatever is new.
 |------|---------------------------|----------|
 | [A working station](#a-working-station) | Keep air, power, fire and structure in check, and take apart, rebuild or sabotage any of it | 5 of 12 done, 7 partial |
 | [Bodies and senses](#bodies-and-senses) | Move, fight, carry and get hurt as a physical body, and know only what you can see and hear | 3 of 10 done, 7 partial |
-| [Crew life](#crew-life) | Hold a job other people rely on, get paid, eat, drink, trade and keep the place running | 2 of 10 done, 8 partial |
+| [Crew life](#crew-life) | Hold a job other people rely on, get paid, eat, drink, trade and keep the place running | 2 of 11 done, 8 partial |
 | [The story of a round](#the-story-of-a-round) | Traitors and operatives, arrests, disasters, and an evacuation that ends it | 2 of 9 done, 4 partial |
 | [Playing together](#playing-together) | Download a release, join a server that's always up, and build your own station | 3 of 8 done, 4 partial |
 
@@ -207,6 +207,7 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 | 🟡 | **Maintenance tunnels** | Scavenge the tunnels for odd gear (only posters so far) | 🟡⬜ |
 | 🟡 | **Animals and bots** | Pet Ian, chase rats, fight space carp and let a Cleanbot do the mopping | ✅🟡🟡 |
 | 🟡 | **Heads of staff** | Lead a department (not yet) | 🟡🟡⬜⬜⬜⬜⬜ |
+| ⬜ | **Riding the janicart** | Drive the janitor's cart round the station, cleaning as you go (not yet) | ⬜ |
 
 <details><summary>Everything in this goal, piece by piece</summary>
 
@@ -284,6 +285,7 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 | ⬜ | Heads of staff | Head role: Command plus all Engineering access, Command and Engineering channels |
 | ⬜ | Heads of staff | Head role: Command plus all Medical access, Command and Medical channels |
 | ⬜ | Heads of staff | Join as Quartermaster with cargo-budget approval access |
+| ⬜ | Riding the janicart | Ride the janicart: put the key in, drive it, hook a trash bag on, fit a floor buffer or a vacuum |
 
 </details>
 
