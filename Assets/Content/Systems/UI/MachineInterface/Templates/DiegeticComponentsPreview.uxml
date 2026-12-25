@@ -17,8 +17,7 @@
 
     <ss3d:DiegeticDeviceShell name="device-shell"
         model-label="FDU-2 · field diagnostic unit"
-        power-ok="true"
-        style="align-self: center; margin-top: 24px;">
+        power-ok="true">
         <ss3d:ConnectionStatusRow name="connection-row"
             status-text="WIRED · DATA CABLE · PORT J1"
             readout-text="BATT 84%" />

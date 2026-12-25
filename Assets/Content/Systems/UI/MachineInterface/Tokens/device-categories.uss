@@ -1,0 +1,11 @@
+/*
+ * What a device's window is about, as the UI bible sorts them (SHELLS, ui-bible/gameplay/dress.js): the colour of its top
+ * edge and icon. A device puts one of these classes on its DiegeticDeviceShell; without one it is an access device.
+ */
+.diegetic-device-shell { --device-color: var(--ui-cat-access); }
+.device-cat--power { --device-color: var(--ui-cat-power); }
+.device-cat--atmos { --device-color: var(--ui-cat-atmos); }
+.device-cat--medical { --device-color: var(--ui-cat-medical); }
+.device-cat--trade { --device-color: var(--ui-cat-trade); }
+.device-cat--cargo { --device-color: var(--ui-dept-cargo); }
+.device-cat--danger { --device-color: var(--ui-danger); }

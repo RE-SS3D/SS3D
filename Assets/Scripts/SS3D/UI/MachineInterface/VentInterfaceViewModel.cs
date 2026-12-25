@@ -18,7 +18,7 @@ namespace SS3D.UI.MachineInterface
 
         public string Subtitle { get; set; } = "Atmospheric Vent";
 
-        public string ConnectionStatus { get; set; } = "WIRED · PIPE NET · PORT V3";
+        public string ConnectionStatus { get; set; } = MachineStatusLine.PipeNet;
 
         public string FooterText { get; set; } = "SS3D Atmospherics — Vent Unit Model VT-14";
 

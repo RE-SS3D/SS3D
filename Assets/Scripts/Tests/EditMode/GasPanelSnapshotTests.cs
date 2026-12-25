@@ -105,7 +105,7 @@ namespace EditorTests
             Assert.AreEqual("STALLED", model.StatusBadgeText);
             Assert.AreEqual("100% · FULL", model.FilterOutlet.CapacityText);
             Assert.IsTrue(model.FilterOutlet.Warn);
-            Assert.IsFalse(model.ChassisPowerOk);
+            Assert.IsTrue(model.ChassisPowerOk, "it has power, so the header doesn't say \"No power\"");
         }
 
         [Test]
@@ -122,6 +122,7 @@ namespace EditorTests
             Assert.AreEqual("Inlet 1 · 20%", model.Inlet1.Label);
             Assert.AreEqual("Inlet 2 · 80%", model.Inlet2.Label);
             Assert.IsEmpty(model.Inlet2.Segments);
+            Assert.IsTrue(model.ChassisPowerOk, "it has power, so the header doesn't say \"No power\"");
         }
 
         [TestCase(101.3f, 0f, MeterScenario.Nominal)]
