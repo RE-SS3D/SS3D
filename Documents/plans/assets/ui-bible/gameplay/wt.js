@@ -49,6 +49,7 @@
         ok: 'Heroicons/Outline/CheckCircle.png', warn: 'Heroicons/Outline/ExclamationCircle.png', danger: 'Heroicons/Outline/XCircle.png',
         steady: 'Heroicons/Outline/MinusCircle.png', down: 'Heroicons/Outline/ArrowSmDown.png', bolt: 'Heroicons/Outline/LightningBolt.png',
         target: 'Heroicons/Outline/Adjustments.png', lock: 'Heroicons/Outline/LockClosed.png', card: 'Heroicons/Outline/Identification.png',
+        shuttle: 'External/lorc/rocket.svg', engine: 'Heroicons/Outline/Fire.png',
     };
     const icon = (name, cls = '') => {
         const e = el('span', 'wt-ic ' + cls);
@@ -174,7 +175,7 @@
     }
 
     // Each line writes itself in, top to bottom.
-    const LINES = '.wt-top > *, .wt-status > *:not(.wt-status__cursor), .wt-frame__title, .wt-reading > *, .wt-live > *, .wt-bar, .wt-rate > *, .wt-footer > *, .wt-prompt > *';
+    const LINES = '.wt-top > *, .wt-status > *:not(.wt-status__cursor), .wt-frame__title, .wt-reading > *, .wt-live > *, .wt-bar, .wt-rate > *, .wt-footer > *, .wt-prompt > *, .es-time > *, .es-slot, .es-left, .es-buttons > *';
     function typeIn(root, delay, lines = LINES) {
         root.querySelectorAll(lines).forEach((e, i) => { e.style.animation = `wt-type 0.26s ${(delay + i * 0.016).toFixed(3)}s steps(9) both`; });
     }
@@ -227,7 +228,7 @@
         redraw();
         root.redraw = redraw;
         applyLook(root);
-        const start = boot();
+        const start = boot(logo('wt-boot__logo'), 'WARD-TAKAHASHI', ['PWR-OS 2.1', 'ROM CHECK .......... OK', 'CELL BANK .......... OK', 'POWER BUS .......... OK']);
         start.addEventListener('click', () => typeIn(body, 0));
         return add(root, body, start);
     }
@@ -281,6 +282,8 @@
 
     // The start-up, the writing-in and the afterglow, for other devices' screens (gameplay/pda-os.js).
     window.WtFx = { el, add, button, boot, typeIn, linger };
+    // For the other terminals (escape-shuttle.js).
+    window.WtParts = { el, add, button, icon, withIcon, frame, linger, typeIn, boot, applyLook };
 
     // The SMES's frame in every state; the screen says what differs.
     const nominal = window.GP_TREES.smes.find(x => x.id === 'nominal');

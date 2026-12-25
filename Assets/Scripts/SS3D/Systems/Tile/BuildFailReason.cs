@@ -31,6 +31,9 @@ namespace SS3D.Systems.Tile
         TileBlocksWalls,
         /// <summary>A tabletop machine on a tile with no table (<see cref="TileObjectSo.tabletop"/>). Map editor only; a machine frame builds one on the floor.</summary>
         NeedsTable,
+        /// <summary>A glass pane on a wall's, window's or door's tile (<see cref="GlassPaneRules"/>).</summary>
+        NoPaneInWalls,
+        NoWallsOnPane,
     }
 
     /// <summary>
@@ -59,6 +62,8 @@ namespace SS3D.Systems.Tile
                 BuildFailReason.WallSetNotForThisMap => "This map uses the other set of walls",
                 BuildFailReason.TileBlocksWalls => "Nothing solid can be built here",
                 BuildFailReason.NeedsTable => "Goes on a table: place one here first",
+                BuildFailReason.NoPaneInWalls => "Glass panes go on open floor, not in walls or doorways",
+                BuildFailReason.NoWallsOnPane => "A glass pane stands here",
                 _ => "Cannot place here",
             };
 

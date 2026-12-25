@@ -2031,3 +2031,12 @@ table.gp-changed td:nth-child(2) {
     font-size: 13px;
     color: var(--pg-faint);
 }
+
+/* A computer's idle monitor (gameplay/console-screens.js), under its screen's drawing. */
+.gp-monitor { margin: 18px 0; }
+.gp-monitor__row { display: flex; flex-wrap: wrap; align-items: center; gap: 28px; padding: 20px; border: 1px solid var(--pg-line); background: #2a2d31; }
+.gp-monitor__machine { position: relative; flex: 0 0 auto; width: 378px; }
+.gp-monitor__machine img { display: block; width: 100%; }
+.gp-monitor__machine canvas { position: absolute; }
+.gp-monitor__screen { flex: 0 1 auto; width: 480px; min-width: 0; }
+.gp-monitor > .chip-btn { margin-top: 10px; }

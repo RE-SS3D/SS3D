@@ -46,6 +46,8 @@ A drawing's bar picks the view (**new**, **old**, **side by side**, **overlay**,
 | `gameplay/new.js`, `new.css` | Screens the game didn't have when they were drawn, from the same parts | New screens |
 | `gameplay/wt.*` | The SMES's Ward-Takahashi terminal, and the screen effects other devices borrow (`WtFx`: start-up, typed lines, glow, afterglow) | `UI/MachineInterface/WardTakahashi/` |
 | `gameplay/pda-os.*` | The home screen of the PDA (a touchscreen, large icons) and of computers (a mouse, small icons), its themes and its apps, on those effects, in the machines’ window | New screens |
+| `gameplay/escape-shuttle.js`, `.css` | The escape shuttle's console, on the SMES terminal's parts (`wt.js`) | Not built |
+| `gameplay/console-screens.js` | The loops computers play on their monitors while nobody uses them, frame by frame | A flipbook texture on the monitor's material |
 | `gameplay/render.js` | Draws a tree, or one element of it | Nothing |
 | `gameplay/ss13.js`, `ss13.css` | How /tg/station does the same job | Nothing |
 | `editor/map-editor.css`, `uss2css.py` | The shipped `MapEditor.uss` as CSS, rule for rule, made by the script (rerun it when the USS changes; it overwrites the CSS) | `MapEditor.uss`, rule for rule |

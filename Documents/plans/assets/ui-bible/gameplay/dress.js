@@ -264,7 +264,7 @@ window.GpDress = (() => {
         'health-scanner': ['heartOrgan', 'medical'], vending: ['cart', 'trade'], uplink: ['skull', 'danger'], idc: ['card', 'access'],
         parts: ['chip', 'access'], cargo: ['crate', 'cargo'],
         chem: ['beaker', 'medical'], bar: ['soda', 'trade'], grinder: ['mortar', 'medical'], master: ['pills', 'medical'], heater: ['thermo', 'medical'], fab: ['gears', 'access'],
-        clone: ['dna', 'medical'], reactor: ['crystal', 'power'], gravity: ['orbit', 'power'], helm: ['wheel', 'access'], laws: ['robot', 'access'], airlock: ['door', 'access'],
+        clone: ['dna', 'medical'], reactor: ['crystal', 'power'], gravity: ['orbit', 'power'], helm: ['wheel', 'access'], 'escape-shuttle': ['wheel', 'access'], laws: ['robot', 'access'], airlock: ['door', 'access'],
     };
     const TITLES = {
         Room: ['gauge', 'atmos'], 'Room gas': ['gas', 'atmos'], Controls: ['sliders', 'atmos'], ID: ['card', 'access'], Mode: ['sliders', 'atmos'],

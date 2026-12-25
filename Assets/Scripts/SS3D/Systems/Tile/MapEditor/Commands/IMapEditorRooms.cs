@@ -1,3 +1,4 @@
+using SS3D.Systems.Tile.MapEditor.TileGroups;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -20,11 +21,24 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
         /// Call it once the floors stand where they are going to, as the retiring reads them.
         /// </summary>
         IRoomMembershipChange Assign(IReadOnlyDictionary<Vector2Int, ushort> rooms);
+
+        /// <summary>What <paramref name="room"/> is, for a template to bring along; false when there is none.</summary>
+        bool TryDescribe(ushort room, out TileGroupRoom described);
+
+        /// <summary>
+        /// Makes <paramref name="rooms"/> and gives each cell the one it names (counted from 1).
+        /// A name still on the map after that gets a number, so a shuttle placed over itself keeps its rooms' names. Null when
+        /// nothing changed.
+        /// </summary>
+        IRoomMembershipChange Bring(IReadOnlyList<TileGroupRoom> rooms, IReadOnlyDictionary<Vector2Int, ushort> cells);
     }
 
-    /// <summary>One <see cref="IMapEditorRooms.Assign"/>, to take back.</summary>
+    /// <summary>One <see cref="IMapEditorRooms.Assign"/> or <see cref="IMapEditorRooms.Bring"/>, to take back and do again.</summary>
     public interface IRoomMembershipChange
     {
         void Undo();
+
+        /// <summary>Does it again after <see cref="Undo"/>, with the same rooms: later steps in the history hold on to them.</summary>
+        void Redo();
     }
 }

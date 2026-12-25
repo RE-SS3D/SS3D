@@ -29,7 +29,7 @@ namespace SS3D.Systems.Admin.Inspector
         /// <summary>The layers top to bottom, as the map editor stacks them.</summary>
         private static readonly TileLayer[] TopDown =
         {
-            TileLayer.Firelock, TileLayer.FurnitureTop, TileLayer.FurnitureBase, TileLayer.WallMountHigh, TileLayer.WallMountLow,
+            TileLayer.Firelock, TileLayer.GlassPane, TileLayer.FurnitureTop, TileLayer.FurnitureBase, TileLayer.WallMountHigh, TileLayer.WallMountLow,
             TileLayer.Turf, TileLayer.PipeSurface, TileLayer.Wire, TileLayer.Disposal, TileLayer.PipeManifold, TileLayer.PipeLeft,
             TileLayer.PipeMiddle, TileLayer.PipeRight, TileLayer.Plenum,
         };
@@ -185,7 +185,8 @@ namespace SS3D.Systems.Admin.Inspector
             TileLayer.Plenum => "grid4",
             TileLayer.Turf => "hatch",
             TileLayer.Wire => "plug",
-            TileLayer.FurnitureBase or TileLayer.FurnitureTop or TileLayer.WallMountHigh or TileLayer.WallMountLow or TileLayer.Firelock => "cube",
+            TileLayer.FurnitureBase or TileLayer.FurnitureTop or TileLayer.WallMountHigh or TileLayer.WallMountLow or TileLayer.Firelock
+                or TileLayer.GlassPane => "cube",
             _ => "pipe",
         };
 
@@ -199,6 +200,7 @@ namespace SS3D.Systems.Admin.Inspector
             TileLayer.FurnitureTop => "On top",
             TileLayer.WallMountHigh or TileLayer.WallMountLow => string.Concat("Wall, ", placed.Direction.ToString().ToLowerInvariant()),
             TileLayer.Firelock => "Firelock",
+            TileLayer.GlassPane => string.Concat("Pane, ", placed.Direction.ToString().ToLowerInvariant()),
             _ => "Pipe",
         };
 

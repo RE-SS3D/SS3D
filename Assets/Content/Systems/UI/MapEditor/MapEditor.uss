@@ -1159,77 +1159,17 @@
     color: var(--ui-tool-room);
 }
 
-/* The select tool's tile groups: the same panel in the tool's colour. */
-.map-editor-tile-group-panel {
-    border-color: var(--ui-tool-select);
-}
-
-.map-editor-tile-group-panel__title {
-    color: var(--ui-tool-select);
-}
-
-.map-editor-tile-group-panel__saved {
-    flex-shrink: 1;
-}
-
-.map-editor-tile-group-save {
-    flex-direction: row;
-    align-items: center;
-    flex-shrink: 0;
-    margin-top: 4px;
-    margin-bottom: 6px;
-}
-
-.map-editor-tile-group-save__name {
-    flex-grow: 1;
-    flex-basis: 0;
-    margin: 0;
-}
-
-.map-editor-tile-group-save > .map-editor-action-btn {
-    height: 30px;
-}
-
-.map-editor-tile-group-row {
-    flex-direction: row;
-    align-items: center;
-    flex-shrink: 0;
-    height: 42px;
-    margin-bottom: 3px;
-    padding: 3px 5px;
-    background-color: var(--ui-editor-field);
+/* The select tool's one choice, over the library. */
+.map-editor-select-panel {
+    position: absolute;
+    left: 16px;
+    bottom: 368px;
+    width: 288px;
+    padding: 4px 12px;
+    background-color: var(--ui-editor-panel);
     border-width: var(--ui-hairline);
-    border-color: transparent;
-}
-
-.map-editor-tile-group-row:hover {
-    border-color: var(--ui-line-frame-hover);
-}
-
-.map-editor-tile-group-row--held,
-.map-editor-tile-group-row--held:hover {
     border-color: var(--ui-tool-select);
-}
-
-.map-editor-tile-group-row__picture {
-    width: 34px;
-    height: 34px;
-    flex-shrink: 0;
-    margin-right: 8px;
-}
-
-.map-editor-area-form .map-editor-tile-group-row__name {
-    flex-grow: 1;
-    flex-shrink: 1;
-    margin: 0;
-    color: var(--ui-text);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.map-editor-area-form .map-editor-tile-group-row__size {
-    margin: 0 6px;
+    border-radius: var(--ui-panel-radius);
 }
 
 .map-editor-patrol-panel__rows {
@@ -2275,7 +2215,7 @@
 
 /* ── Colour coding ────────────────────────────────────────────────────────
  * Tools: what a click does. The active tool's outline, every tool's hotkey mark (dim until active) and the hint bar's
- * edge take the tool's colour: construct green, select and dropper blue, delete red, room amber.
+ * edge take the tool's colour: construct green, select and dropper blue, delete red, room amber, templates violet.
  * Categories: which layer you build on. Each category tab's stripe, the open sub-tab's underline and the picked slot's
  * outline take the category's colour: upper sky, lower orange, items lime, substances rose, scripts violet.
  * MapEditorView sets the classes: --tool-* on each tool cell, map-editor-root--tool-* on the root, and
@@ -2349,6 +2289,20 @@
     border-color: var(--ui-tool-room);
 }
 
+.map-editor-icon-btn--tool-templates .map-editor-icon-btn__key {
+    color: var(--ui-tool-templates);
+}
+
+.map-editor-icon-btn--tool-templates.map-editor-icon-btn--active,
+.map-editor-icon-btn--tool-templates.map-editor-icon-btn--active:hover,
+.map-editor-icon-btn--tool-templates.map-editor-icon-btn--active:hover:active {
+    border-color: var(--ui-tool-templates);
+}
+
+.map-editor-root--tool-templates .map-editor-hint {
+    border-color: var(--ui-tool-templates);
+}
+
 .map-editor-mode-tab--upper {
     border-color: var(--ui-cat-upper);
 }
@@ -2417,6 +2371,602 @@
 .map-editor-bottom-row--scripts .map-editor-slot--active .map-editor-slot__icon-frame,
 .map-editor-bottom-row--scripts .map-editor-slot--active:hover .map-editor-slot__icon-frame {
     border-color: var(--ui-cat-scripts);
+}
+
+/* ── Templates: the dock of saved rooms and shuttles, and the form that saves one ──
+ * A card is 228 x 192 with a 6 px gap (MapEditorTemplateDock counts them). A kind's colour comes as a class per part:
+ * tpl-fill (an area), tpl-ink (an icon) and tpl-edge (a border), from MapEditorTemplateLook. */
+.map-editor-template,
+.map-editor-template:active,
+.map-editor-template:focus {
+    background-color: var(--ui-editor-button);
+}
+
+.map-editor-template {
+    width: 228px;
+    height: 192px;
+    margin: 0 6px 6px 0;
+    padding: 0;
+    flex-direction: column;
+    align-items: stretch;
+    flex-shrink: 0;
+    border-width: 1px;
+    border-color: var(--ui-panel-edge);
+    border-radius: 0;
+    overflow: hidden;
+}
+
+.map-editor-template:hover {
+    background-color: var(--ui-editor-button-hover);
+    border-color: var(--ui-editor-cell-edge-hover);
+}
+
+.map-editor-template__edge {
+    height: 3px;
+    flex-shrink: 0;
+}
+
+.map-editor-template__wash {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    opacity: 0.14;
+}
+
+.map-editor-template__band {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    height: 24px;
+    padding: 0 7px;
+}
+
+.map-editor-template__band-fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    opacity: 0.12;
+}
+
+.map-editor-template--active .map-editor-template__band-fill {
+    opacity: 1;
+}
+
+.map-editor-template__kind {
+    width: 14px;
+    height: 14px;
+    margin-right: 6px;
+    flex-shrink: 0;
+}
+
+.map-editor-template__text,
+.map-editor-area-form .map-editor-template__text {
+    margin: 0;
+    padding: 0;
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+    font-size: var(--ui-type-label);
+    white-space: nowrap;
+    color: var(--ui-text);
+}
+
+.map-editor-template .map-editor-template__name {
+    flex-grow: 1;
+    flex-shrink: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.map-editor-template__official {
+    width: 13px;
+    height: 13px;
+    margin-left: 6px;
+    flex-shrink: 0;
+    -unity-background-image-tint-color: var(--ui-text);
+}
+
+.map-editor-template--active .map-editor-template__name {
+    color: var(--ui-text-on-light);
+}
+
+.map-editor-template--active .map-editor-template__kind,
+.map-editor-template--active .map-editor-template__official {
+    -unity-background-image-tint-color: var(--ui-text-on-light);
+}
+
+.map-editor-template__picture {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    margin: 8px 10px 2px 10px;
+}
+
+.map-editor-template__foot {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+    height: 22px;
+    padding: 0 8px;
+}
+
+.map-editor-template__text.map-editor-template__size,
+.map-editor-template__text.map-editor-template__seat-count {
+    color: var(--ui-text-dim);
+}
+
+.map-editor-template__seats {
+    flex-direction: row;
+    align-items: center;
+}
+
+.map-editor-template__seat-icon {
+    width: 14px;
+    height: 14px;
+    margin-right: 5px;
+    -unity-background-image-tint-color: var(--ui-text-dim);
+}
+
+/* The actions, over the picture's corner while the card is hovered, or a delete waits for its second click. */
+.map-editor-template__actions {
+    position: absolute;
+    top: 27px;
+    right: 0;
+    flex-direction: row;
+    background-color: var(--ui-editor-panel);
+    display: none;
+}
+
+.map-editor-template:hover .map-editor-template__actions,
+.map-editor-template--deleting .map-editor-template__actions {
+    display: flex;
+}
+
+.map-editor-template__action,
+.map-editor-template__action:active,
+.map-editor-template__action:focus {
+    background-color: transparent;
+}
+
+.map-editor-template__action {
+    width: 26px;
+    height: 26px;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    align-items: center;
+    justify-content: center;
+    border-width: 0;
+    border-radius: 0;
+}
+
+.map-editor-template__action:hover {
+    background-color: var(--ui-editor-button-hover);
+}
+
+.map-editor-template__action-icon {
+    width: 14px;
+    height: 14px;
+    -unity-background-image-tint-color: var(--ui-text);
+}
+
+.map-editor-template__action--danger .map-editor-template__action-icon {
+    -unity-background-image-tint-color: var(--ui-danger);
+}
+
+.map-editor-template__sure,
+.map-editor-template__sure:hover,
+.map-editor-template__sure:active,
+.map-editor-template__sure:focus {
+    height: 26px;
+    min-height: 0;
+    margin: 0;
+    padding: 0 12px;
+    border-width: 0;
+    border-radius: 0;
+    background-color: var(--ui-danger);
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+    font-size: var(--ui-type-label);
+    color: var(--ui-text-on-light);
+}
+
+.map-editor-template__rename {
+    flex-grow: 1;
+    height: 20px;
+    margin: 0;
+}
+
+.map-editor-template__rename > .unity-base-field__input {
+    min-height: 0;
+    padding: 0 5px;
+    border-width: 1px;
+    border-radius: 0;
+    border-color: var(--ui-line-active);
+    background-color: var(--ui-editor-field);
+    font-size: var(--ui-type-body);
+    color: var(--ui-text);
+}
+
+.map-editor-template--create {
+    width: 132px;
+    align-items: center;
+    justify-content: center;
+}
+
+.map-editor-template--create .map-editor-template__edge {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+}
+
+.map-editor-template__text.map-editor-template__plus {
+    margin-bottom: 6px;
+    scale: 3 3;
+}
+
+/* The empty-tiles switch at the strip's right end. */
+.map-editor-template-clear {
+    width: 262px;
+    height: 28px;
+    margin: 0 10px 0 0;
+    padding: 0;
+    flex-shrink: 0;
+}
+
+/* The save form, over the dock at the left, in its kind's colour. */
+.map-editor-template-form {
+    position: absolute;
+    left: 16px;
+    bottom: 368px;
+    width: 384px;
+    padding: 0 12px 12px 12px;
+    background-color: var(--ui-editor-panel);
+    border-width: 0 1px 1px 1px;
+    border-color: var(--ui-panel-edge);
+}
+
+.map-editor-template-form__edge {
+    height: 3px;
+    margin: 0 -12px 5px -12px;
+}
+
+.map-editor-template-form__header,
+.map-editor-template-form__row,
+.map-editor-template-form__save-row,
+.map-editor-template-form__dock {
+    flex-direction: row;
+    align-items: center;
+}
+
+.map-editor-area-form .map-editor-template-form__title {
+    flex-grow: 1;
+    font-size: var(--ui-type-state);
+}
+
+.map-editor-template-form__header .map-editor-template__size {
+    margin-right: 8px;
+}
+
+.map-editor-template-form__picture {
+    height: 150px;
+    margin: 6px 0 8px 0;
+    padding: 8px;
+    flex-shrink: 0;
+    background-color: var(--ui-editor-field);
+}
+
+.map-editor-template-form__row {
+    margin-bottom: 6px;
+}
+
+.map-editor-template-form__row--kinds {
+    flex-wrap: wrap;
+    margin-bottom: 2px;
+}
+
+.map-editor-template-form__pick,
+.map-editor-template-form__pick:active,
+.map-editor-template-form__pick:focus {
+    background-color: var(--ui-editor-button);
+}
+
+.map-editor-template-form__pick {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    height: 28px;
+    min-height: 0;
+    margin: 0 4px 4px 0;
+    padding: 0 7px 0 5px;
+    border-width: 0 0 0 4px;
+    border-radius: 0;
+}
+
+.map-editor-template-form__pick:hover {
+    background-color: var(--ui-editor-button-hover);
+}
+
+.map-editor-template-form__pick--use {
+    flex-grow: 1;
+    flex-basis: 0;
+    height: 34px;
+}
+
+.map-editor-template-form__pick-fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.map-editor-template-form__pick-icon,
+.map-editor-template-form__dock-icon {
+    width: 16px;
+    height: 16px;
+    margin-right: 5px;
+}
+
+.map-editor-template-form__pick--on .map-editor-template-form__pick-icon {
+    -unity-background-image-tint-color: var(--ui-text-on-light);
+}
+
+.map-editor-template-form__pick--on .map-editor-template-form__pick-label {
+    color: var(--ui-text-on-light);
+}
+
+.map-editor-template-form__dock {
+    height: 28px;
+    margin: 2px 0 6px 0;
+    padding: 0 8px;
+}
+
+.map-editor-template-form__dock--ok {
+    background-color: var(--ui-ok-soft);
+}
+
+.map-editor-template-form__dock--ok .map-editor-template-form__dock-icon {
+    -unity-background-image-tint-color: var(--ui-ok);
+}
+
+.map-editor-template-form__dock--ok .map-editor-template-form__dock-label {
+    color: var(--ui-ok);
+}
+
+.map-editor-template-form__dock--pick {
+    background-color: var(--ui-warn-soft);
+}
+
+.map-editor-template-form__dock--pick .map-editor-template-form__dock-icon {
+    -unity-background-image-tint-color: var(--ui-warn);
+}
+
+.map-editor-template-form__dock--pick .map-editor-template-form__dock-label {
+    color: var(--ui-warn);
+}
+
+.map-editor-template-form__dock--none {
+    background-color: var(--ui-danger-soft);
+}
+
+.map-editor-template-form__dock--none .map-editor-template-form__dock-icon {
+    -unity-background-image-tint-color: var(--ui-danger);
+}
+
+.map-editor-template-form__dock--none .map-editor-template-form__dock-label {
+    color: var(--ui-danger);
+}
+
+.map-editor-template-form__save-row {
+    margin-top: 4px;
+}
+
+.map-editor-template-form__name {
+    flex-grow: 1;
+    flex-shrink: 1;
+    height: 34px;
+    margin: 0 6px 0 0;
+}
+
+.map-editor-template-form__save {
+    height: 34px;
+    padding: 0 16px;
+}
+
+.map-editor-tpl-fill--command {
+    background-color: var(--ui-dept-command);
+}
+
+.map-editor-tpl-ink--command {
+    -unity-background-image-tint-color: var(--ui-dept-command);
+}
+
+.map-editor-mode-tab.map-editor-tpl-edge--command,
+.map-editor-subcat-tab.map-editor-tpl-edge--command,
+.map-editor-template.map-editor-tpl-edge--command,
+.map-editor-template.map-editor-tpl-edge--command:hover,
+.map-editor-template-form__pick.map-editor-tpl-edge--command {
+    border-color: var(--ui-dept-command);
+}
+
+.map-editor-tpl-fill--medical {
+    background-color: var(--ui-dept-medical);
+}
+
+.map-editor-tpl-ink--medical {
+    -unity-background-image-tint-color: var(--ui-dept-medical);
+}
+
+.map-editor-mode-tab.map-editor-tpl-edge--medical,
+.map-editor-subcat-tab.map-editor-tpl-edge--medical,
+.map-editor-template.map-editor-tpl-edge--medical,
+.map-editor-template.map-editor-tpl-edge--medical:hover,
+.map-editor-template-form__pick.map-editor-tpl-edge--medical {
+    border-color: var(--ui-dept-medical);
+}
+
+.map-editor-tpl-fill--security {
+    background-color: var(--ui-dept-security);
+}
+
+.map-editor-tpl-ink--security {
+    -unity-background-image-tint-color: var(--ui-dept-security);
+}
+
+.map-editor-mode-tab.map-editor-tpl-edge--security,
+.map-editor-subcat-tab.map-editor-tpl-edge--security,
+.map-editor-template.map-editor-tpl-edge--security,
+.map-editor-template.map-editor-tpl-edge--security:hover,
+.map-editor-template-form__pick.map-editor-tpl-edge--security {
+    border-color: var(--ui-dept-security);
+}
+
+.map-editor-tpl-fill--engineering {
+    background-color: var(--ui-dept-engineering);
+}
+
+.map-editor-tpl-ink--engineering {
+    -unity-background-image-tint-color: var(--ui-dept-engineering);
+}
+
+.map-editor-mode-tab.map-editor-tpl-edge--engineering,
+.map-editor-subcat-tab.map-editor-tpl-edge--engineering,
+.map-editor-template.map-editor-tpl-edge--engineering,
+.map-editor-template.map-editor-tpl-edge--engineering:hover,
+.map-editor-template-form__pick.map-editor-tpl-edge--engineering {
+    border-color: var(--ui-dept-engineering);
+}
+
+.map-editor-tpl-fill--science {
+    background-color: var(--ui-dept-science);
+}
+
+.map-editor-tpl-ink--science {
+    -unity-background-image-tint-color: var(--ui-dept-science);
+}
+
+.map-editor-mode-tab.map-editor-tpl-edge--science,
+.map-editor-subcat-tab.map-editor-tpl-edge--science,
+.map-editor-template.map-editor-tpl-edge--science,
+.map-editor-template.map-editor-tpl-edge--science:hover,
+.map-editor-template-form__pick.map-editor-tpl-edge--science {
+    border-color: var(--ui-dept-science);
+}
+
+.map-editor-tpl-fill--cargo {
+    background-color: var(--ui-dept-cargo);
+}
+
+.map-editor-tpl-ink--cargo {
+    -unity-background-image-tint-color: var(--ui-dept-cargo);
+}
+
+.map-editor-mode-tab.map-editor-tpl-edge--cargo,
+.map-editor-subcat-tab.map-editor-tpl-edge--cargo,
+.map-editor-template.map-editor-tpl-edge--cargo,
+.map-editor-template.map-editor-tpl-edge--cargo:hover,
+.map-editor-template-form__pick.map-editor-tpl-edge--cargo {
+    border-color: var(--ui-dept-cargo);
+}
+
+.map-editor-tpl-fill--service {
+    background-color: var(--ui-dept-service);
+}
+
+.map-editor-tpl-ink--service {
+    -unity-background-image-tint-color: var(--ui-dept-service);
+}
+
+.map-editor-mode-tab.map-editor-tpl-edge--service,
+.map-editor-subcat-tab.map-editor-tpl-edge--service,
+.map-editor-template.map-editor-tpl-edge--service,
+.map-editor-template.map-editor-tpl-edge--service:hover,
+.map-editor-template-form__pick.map-editor-tpl-edge--service {
+    border-color: var(--ui-dept-service);
+}
+
+.map-editor-tpl-fill--general {
+    background-color: var(--ui-dept-civilian);
+}
+
+.map-editor-tpl-ink--general {
+    -unity-background-image-tint-color: var(--ui-dept-civilian);
+}
+
+.map-editor-mode-tab.map-editor-tpl-edge--general,
+.map-editor-subcat-tab.map-editor-tpl-edge--general,
+.map-editor-template.map-editor-tpl-edge--general,
+.map-editor-template.map-editor-tpl-edge--general:hover,
+.map-editor-template-form__pick.map-editor-tpl-edge--general {
+    border-color: var(--ui-dept-civilian);
+}
+
+.map-editor-tpl-fill--evacuation {
+    background-color: var(--ui-code-coral);
+}
+
+.map-editor-tpl-ink--evacuation {
+    -unity-background-image-tint-color: var(--ui-code-coral);
+}
+
+.map-editor-mode-tab.map-editor-tpl-edge--evacuation,
+.map-editor-subcat-tab.map-editor-tpl-edge--evacuation,
+.map-editor-template.map-editor-tpl-edge--evacuation,
+.map-editor-template.map-editor-tpl-edge--evacuation:hover,
+.map-editor-template-form__pick.map-editor-tpl-edge--evacuation {
+    border-color: var(--ui-code-coral);
+}
+
+.map-editor-tpl-fill--mining {
+    background-color: var(--ui-code-amber);
+}
+
+.map-editor-tpl-ink--mining {
+    -unity-background-image-tint-color: var(--ui-code-amber);
+}
+
+.map-editor-mode-tab.map-editor-tpl-edge--mining,
+.map-editor-subcat-tab.map-editor-tpl-edge--mining,
+.map-editor-template.map-editor-tpl-edge--mining,
+.map-editor-template.map-editor-tpl-edge--mining:hover,
+.map-editor-template-form__pick.map-editor-tpl-edge--mining {
+    border-color: var(--ui-code-amber);
+}
+
+.map-editor-tpl-fill--shuttle {
+    background-color: var(--ui-code-violet);
+}
+
+.map-editor-tpl-ink--shuttle {
+    -unity-background-image-tint-color: var(--ui-code-violet);
+}
+
+.map-editor-mode-tab.map-editor-tpl-edge--shuttle,
+.map-editor-subcat-tab.map-editor-tpl-edge--shuttle,
+.map-editor-template.map-editor-tpl-edge--shuttle,
+.map-editor-template.map-editor-tpl-edge--shuttle:hover,
+.map-editor-template-form__pick.map-editor-tpl-edge--shuttle {
+    border-color: var(--ui-code-violet);
+}
+
+.map-editor-tpl-fill--rooms {
+    background-color: var(--ui-code-teal);
+}
+
+.map-editor-tpl-ink--rooms {
+    -unity-background-image-tint-color: var(--ui-code-teal);
+}
+
+.map-editor-mode-tab.map-editor-tpl-edge--rooms,
+.map-editor-subcat-tab.map-editor-tpl-edge--rooms,
+.map-editor-template.map-editor-tpl-edge--rooms,
+.map-editor-template.map-editor-tpl-edge--rooms:hover,
+.map-editor-template-form__pick.map-editor-tpl-edge--rooms {
+    border-color: var(--ui-code-teal);
 }
 
 /* The Select tool's Settings panel: a placed object's setup, a row per field, grouped by component. */

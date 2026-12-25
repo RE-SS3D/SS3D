@@ -16,25 +16,23 @@ namespace SS3D.Systems.Tile.MapEditor.TileGroups
         /// <summary>The most cells a group may reach along one side; a selection of scattered cells could span the map.</summary>
         public const int MaxSide = 128;
 
-        /// <summary>The group standing on <paramref name="cells"/>; null, with the reason, when it can't be saved.</summary>
-        public static TileGroup Capture(MapEditorCommandContext ctx, IReadOnlyCollection<Vector2Int> cells, string name, out string refusal)
+        /// <summary>
+        /// The group standing on <paramref name="cells"/>; null, with the reason, when it can't be saved. A shuttle takes what
+        /// <see cref="TileGroupOutline"/> leaves of them and needs one door out: <paramref name="dock"/>, or its only one.
+        /// </summary>
+        public static TileGroup Capture(MapEditorCommandContext ctx, IReadOnlyCollection<Vector2Int> cells, string name, out string refusal,
+            TileGroupUse use = TileGroupUse.Room, string kind = null, Vector2Int? dock = null)
         {
-            refusal = null;
-            HashSet<Vector2Int> selected = new(cells);
-            if (ctx?.Map == null || selected.Count == 0)
-            {
-                refusal = "Select the tiles to save first.";
+            TileGroupOutline outline = TileGroupOutline.Read(ctx, cells, use, out refusal);
+            if (outline == null)
                 return null;
-            }
 
-            Vector2Int corner = selected.Aggregate(Vector2Int.Min);
-            Vector2Int size = selected.Aggregate(Vector2Int.Max) - corner + Vector2Int.one;
-            if (size.x > MaxSide || size.y > MaxSide)
-            {
-                refusal = $"That selection is too spread out to save ({MaxSide} tiles across at most).";
+            Vector2Int corner = outline.Corner;
+            TileGroupDock docking = default;
+            if (use == TileGroupUse.Shuttle && !TryPickDock(outline, dock, out docking, out refusal))
                 return null;
-            }
 
+            HashSet<Vector2Int> selected = new(outline.Kinds.Keys);
             List<SavedPlacedTileObject> tiles = new();
             foreach (PlacedTileObject placed in CellContents.OccupantsOf(ctx, selected))
             {
@@ -50,14 +48,12 @@ namespace SS3D.Systems.Tile.MapEditor.TileGroups
             }
 
             GridTurn toGroup = GridTurn.By(-corner);
-            HashSet<Vector2Int> withItems = new();
             List<SavedPlacedItemObject> items = new();
             foreach (PlacedItemObject placed in ctx.Map.PlacedItems)
             {
                 if (placed == null || !selected.Contains(CellContents.CellOf(placed.transform.position)))
                     continue;
 
-                withItems.Add(CellContents.CellOf(placed.transform.position));
                 items.Add(new SavedPlacedItemObject
                 {
                     id = SavedAssetLookup.IdOf(ctx.ResolveAsset(placed.NameString)),
@@ -68,28 +64,24 @@ namespace SS3D.Systems.Tile.MapEditor.TileGroups
                 });
             }
 
+            RoomsOf rooms = new(use == TileGroupUse.Shuttle ? ctx.Rooms : null);
             List<TileGroupCell> saved = new();
-            foreach (Vector2Int cell in selected)
+            foreach (KeyValuePair<Vector2Int, TileGroupCellKind> cell in outline.Kinds)
             {
-                TileGroupCellKind kind = TileGroup.KindAt(ctx.Map, cell);
-                if (kind == TileGroupCellKind.Empty && withItems.Contains(cell))
-                    kind = TileGroupCellKind.Floor;
-
-                ctx.Map.TryGetFloorDecalId(CellContents.WorldOf(cell), out ushort decal);
-                ctx.Map.TryGetFloorPaint(CellContents.WorldOf(cell), out ushort paint);
-                saved.Add(new TileGroupCell { cell = cell - corner, kind = kind, decal = decal, paint = paint });
-            }
-
-            if (saved.TrueForAll(cell => cell.kind == TileGroupCellKind.Empty))
-            {
-                refusal = "There is nothing on those tiles to save.";
-                return null;
+                ctx.Map.TryGetFloorDecalId(CellContents.WorldOf(cell.Key), out ushort decal);
+                ctx.Map.TryGetFloorPaint(CellContents.WorldOf(cell.Key), out ushort paint);
+                saved.Add(new TileGroupCell { cell = cell.Key - corner, kind = cell.Value, decal = decal, paint = paint, room = rooms.IndexAt(cell.Key) });
             }
 
             return new TileGroup
             {
                 name = name,
-                size = size,
+                size = outline.Size,
+                use = use,
+                kind = TemplateKind.Get(use, kind).Id,
+                seats = outline.Seats,
+                dock = docking,
+                rooms = rooms.Found.ToArray(),
                 cells = saved.ToArray(),
                 tiles = tiles.ToArray(),
                 items = items.ToArray(),
@@ -103,6 +95,52 @@ namespace SS3D.Systems.Tile.MapEditor.TileGroups
                     gasIds = GasMarkerPersistenceContributor.CurrentGasIds()?.ToArray(),
                 },
             };
+        }
+
+        private static bool TryPickDock(TileGroupOutline outline, Vector2Int? wanted, out TileGroupDock dock, out string refusal)
+        {
+            dock = default;
+            refusal = outline.Doors.Count == 0 ? "A shuttle needs a door on its hull to dock by." : "Pick the door the shuttle docks by.";
+            foreach (TileGroupDock door in outline.Doors)
+            {
+                if (wanted == null ? outline.Doors.Count > 1 : door.cell != wanted)
+                    continue;
+
+                dock = new TileGroupDock { cell = door.cell - outline.Corner, outward = door.outward };
+                refusal = null;
+                return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>The rooms the saved cells are in, numbered from 1 as they turn up.</summary>
+        private sealed class RoomsOf
+        {
+            private readonly IMapEditorRooms _rooms;
+            private readonly Dictionary<ushort, ushort> _numbers = new();
+
+            public RoomsOf(IMapEditorRooms rooms) => _rooms = rooms;
+
+            public List<TileGroupRoom> Found { get; } = new();
+
+            public ushort IndexAt(Vector2Int cell)
+            {
+                ushort room = _rooms?.RoomAt(cell) ?? 0;
+                if (room == 0)
+                    return 0;
+
+                if (_numbers.TryGetValue(room, out ushort number))
+                    return number;
+
+                if (!_rooms.TryDescribe(room, out TileGroupRoom described))
+                    return 0;
+
+                Found.Add(described);
+                number = (ushort)Found.Count;
+                _numbers[room] = number;
+                return number;
+            }
         }
     }
 }
