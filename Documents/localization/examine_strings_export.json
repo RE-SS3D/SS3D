@@ -1,6 +1,6 @@
 {
     "Version": 1,
-    "ExportedAt": "2026-12-25T20:56:27.2820396Z",
+    "ExportedAt": "2026-12-25T22:18:00.1037688Z",
     "Entries": [
         {
             "AssetPath": "Assets/Content/Data/Examine/String/Entities/Fauna/Cleanbot.asset",
@@ -1499,6 +1499,62 @@
             "DescriptionKey": "items.medical.pill_bottle.desc",
             "EnName": "Pill bottle",
             "EnDescription": "A plastic bottle for up to ten pills."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/Drinks/Alcohol/ChateauDeBatonPremiumCognac.asset",
+            "NameKey": "items.consumable.food.drinks.alcohol.chateau_de_baton_premium_cognac.name",
+            "DescriptionKey": "items.consumable.food.drinks.alcohol.chateau_de_baton_premium_cognac.desc",
+            "EnName": "Chateau de Baton premium cognac",
+            "EnDescription": "A sweet and strongly alcoholic drink, made after numerous distillations and years of maturing. Classy."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/Drinks/Alcohol/DoublebeardBeardedSpecialWine.asset",
+            "NameKey": "items.consumable.food.drinks.alcohol.doublebeard_bearded_special_wine.name",
+            "DescriptionKey": "items.consumable.food.drinks.alcohol.doublebeard_bearded_special_wine.desc",
+            "EnName": "Doublebeard's bearded special wine",
+            "EnDescription": "A faint aura of unease surrounds the bottle."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/Drinks/Alcohol/MagmAle.asset",
+            "NameKey": "items.consumable.food.drinks.alcohol.magm_ale.name",
+            "DescriptionKey": "items.consumable.food.drinks.alcohol.magm_ale.desc",
+            "EnName": "Magm-Ale",
+            "EnDescription": "A true dwarf's drink of choice."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/Drinks/Alcohol/OriginalFrenchWine.asset",
+            "NameKey": "items.consumable.food.drinks.alcohol.original_french_wine.name",
+            "DescriptionKey": "items.consumable.food.drinks.alcohol.original_french_wine.desc",
+            "EnName": "Original French wine",
+            "EnDescription": "A dark red with a blank label. The bottle insists it's the original."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/Drinks/Alcohol/RobertRobustsCoffeeLiqueur.asset",
+            "NameKey": "items.consumable.food.drinks.alcohol.robert_robusts_coffee_liqueur.name",
+            "DescriptionKey": "items.consumable.food.drinks.alcohol.robert_robusts_coffee_liqueur.desc",
+            "EnName": "Robert Robust's coffee liqueur",
+            "EnDescription": "A widely known coffee-flavoured liqueur. In production since 1936, HONK."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/Drinks/Alcohol/SpaceBeer.asset",
+            "NameKey": "items.consumable.food.drinks.alcohol.space_beer.name",
+            "DescriptionKey": "items.consumable.food.drinks.alcohol.space_beer.desc",
+            "EnName": "Space beer",
+            "EnDescription": "Beer. In space."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/Drinks/Alcohol/TanguskaTripleDistilled.asset",
+            "NameKey": "items.consumable.food.drinks.alcohol.tanguska_triple_distilled.name",
+            "DescriptionKey": "items.consumable.food.drinks.alcohol.tanguska_triple_distilled.desc",
+            "EnName": "Tunguska triple distilled",
+            "EnDescription": "Aah, vodka. Prime choice of drink AND fuel across the galaxy."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/Drinks/Alcohol/Tequilla.asset",
+            "NameKey": "items.consumable.food.drinks.alcohol.tequilla.name",
+            "DescriptionKey": "items.consumable.food.drinks.alcohol.tequilla.desc",
+            "EnName": "Tequila",
+            "EnDescription": "Made from premium petroleum distillates and other fine quality ingredients!"
         },
         {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/Drinks/CaffeLatte.asset",

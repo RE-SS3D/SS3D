@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-25T20:57:56.584660+00:00",
+  "generated_at": "2026-12-25T22:18:56.252472+00:00",
   "purpose": "Game-ready SS3D-Art assets not yet imported into Assets/Art/.",
-  "count": 1950,
+  "count": 1949,
   "assets": [
     {
       "name": "HumanAnimRig.ma",
@@ -8471,15 +8471,6 @@
       "ss3d_art_path": "Assets/Models/Items/Consumable/Food/Drinks/Milk.blend",
       "import_target_path": "Assets/Art/Models/Items/Consumable/Food/Drinks/Milk.fbx",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/Drinks/Milk.blend"
-    },
-    {
-      "name": "Alcohol.blend",
-      "stem": "alcohol",
-      "extension": "blend",
-      "category": "Models/Items/Consumable/Food/Drinks/Alcohol",
-      "ss3d_art_path": "Assets/Models/Items/Consumable/Food/Drinks/Alcohol/Alcohol.blend",
-      "import_target_path": "Assets/Art/Models/Items/Consumable/Food/Drinks/Alcohol/Alcohol.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/Drinks/Alcohol/Alcohol.blend"
     },
     {
       "name": "ManlyDorf.blend",

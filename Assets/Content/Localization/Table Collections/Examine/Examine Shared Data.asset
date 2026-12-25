@@ -6903,6 +6903,70 @@ MonoBehaviour:
     m_Key: items.consumable.food.drinks.robust_coffee.desc
     m_Metadata:
       m_Items: []
+  - m_Id: 314317754680651776
+    m_Key: items.consumable.food.drinks.alcohol.chateau_de_baton_premium_cognac.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314317754714206208
+    m_Key: items.consumable.food.drinks.alcohol.chateau_de_baton_premium_cognac.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314317756937187328
+    m_Key: items.consumable.food.drinks.alcohol.original_french_wine.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314317756937187329
+    m_Key: items.consumable.food.drinks.alcohol.original_french_wine.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314317758497468416
+    m_Key: items.consumable.food.drinks.alcohol.doublebeard_bearded_special_wine.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314317758497468417
+    m_Key: items.consumable.food.drinks.alcohol.doublebeard_bearded_special_wine.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314317760024195072
+    m_Key: items.consumable.food.drinks.alcohol.tequilla.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314317760024195073
+    m_Key: items.consumable.food.drinks.alcohol.tequilla.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314317761546727424
+    m_Key: items.consumable.food.drinks.alcohol.tanguska_triple_distilled.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314317761546727425
+    m_Key: items.consumable.food.drinks.alcohol.tanguska_triple_distilled.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314317763081842688
+    m_Key: items.consumable.food.drinks.alcohol.robert_robusts_coffee_liqueur.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314317763081842689
+    m_Key: items.consumable.food.drinks.alcohol.robert_robusts_coffee_liqueur.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314317764625346560
+    m_Key: items.consumable.food.drinks.alcohol.magm_ale.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314317764625346561
+    m_Key: items.consumable.food.drinks.alcohol.magm_ale.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314317766173044736
+    m_Key: items.consumable.food.drinks.alcohol.space_beer.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314317766173044737
+    m_Key: items.consumable.food.drinks.alcohol.space_beer.desc
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

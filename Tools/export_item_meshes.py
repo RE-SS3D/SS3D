@@ -101,6 +101,7 @@ ITEMS = {
     'DukePurpleTea': ('Items/Consumable/Food/Drinks/DukePurpleTea', 'DukePurpleTea', [], []),
     'HotCocoa': ('Items/Consumable/Food/Drinks/HotCocoa', 'HotCocoa', [], []),
     'RobustCoffee': ('Items/Consumable/Food/Drinks/RobustCoffee', 'RobustCoffee', [], []),
+    'Alcohol': ('Items/Consumable/Food/Drinks/Alcohol/Alcohol', None, [], []),
 }
 
 # Cups modelled full, by the palette cells (32 to a side, from the bottom left) their liquid is painted from. The liquid is
@@ -112,6 +113,23 @@ FILLED_CUPS = {
     'DukePurpleTea': {'liquid': {(4, 21)}, 'floats': None},
     'HotCocoa': {'liquid': {(2, 29)}, 'floats': ('HotCocoaMarshmallows', {(14, 30), (15, 30), (14, 31), (15, 31)})},
 }
+
+# One FBX of many bottles, each with the broken one that stands BROKEN_BESIDE metres in front of it in the source. A bottle is
+# centred on its own middle and stands this tall in metres, the real one at 1.5 times (substances.md, Vessel sizes); its
+# broken one keeps its place and scale beside it, so the two swap without a jump.
+BOTTLES = {
+    'Alcohol': {
+        'ChateauDeBatonPremiumCognac': 0.39,
+        'OriginalFrenchWine': 0.45,
+        'DoublebeardBeardedSpecialWine': 0.45,
+        'Tequilla': 0.33,
+        'TanguskaTripleDistilled': 0.45,
+        'RobertRobustsCoffeeLiqueur': 0.39,
+        'MagmAle': 0.345,
+        'SpaceBeer': 0.345,
+    },
+}
+BROKEN_BESIDE = 0.5
 
 # Exported once per state, each the main object with that shape-key mix under its own name: a trash bag's fill, the
 # /tg/ icon's steps, and a wet floor sign folded up as it hangs on the janitorial cart. The top (a bag's knot) stays where
@@ -242,6 +260,19 @@ def empty_cup(main, cup):
 for name in wanted:
     relative, main_name, extras, joins = ITEMS[name]
     bpy.ops.wm.open_mainfile(filepath=str(source / 'Assets/Models' / (relative + '.blend')))
+    if name in BOTTLES:
+        kept = []
+        for bottle, height in BOTTLES[name].items():
+            whole, broken = bpy.data.objects[bottle], bpy.data.objects[bottle + 'Broken']
+            points = [whole.matrix_world @ v.co for v in whole.data.vertices]
+            low, high = (Vector([pick(p[i] for p in points) for i in range(3)]) for pick in (min, max))
+            for obj, centre in ((whole, (low + high) / 2), (broken, (low + high) / 2 - Vector((0, BROKEN_BESIDE, 0)))):
+                obj.data = obj.data.copy()
+                bake(obj, centre)
+                obj.data.transform(Matrix.Scale(height / (high - low).z, 4))
+                kept.append(obj)
+        export(relative, name, kept)
+        continue
     main = bpy.data.objects[main_name]
     if name in STATES:
         copies = states(main, name)

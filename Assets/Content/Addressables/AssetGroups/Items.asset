@@ -205,6 +205,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 0d7a0370ec2c854449e4a20fa7e601b2
+    m_Address: SpaceBeer
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 0d81aa4af6cd79046816e8ed260f0ce3
     m_Address: StampRD
     m_ReadOnly: 0
@@ -395,6 +400,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 1c99ecf4ab50c7d4690c8e9991d2f3c6
+    m_Address: MagmAle
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 1cacaf5444f18ce04bc8c1ccf53553f2
     m_Address: Assets/Content/WorldObjects/Structures/Doors/ExternalAirlock.prefab
     m_ReadOnly: 0
@@ -525,6 +535,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 25553fe0a43dd884ab938bb84b5343ac
+    m_Address: OriginalFrenchWine
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 255de64ffc3237d49b37fe96108f8dac
     m_Address: PaperBin
     m_ReadOnly: 0
@@ -577,6 +592,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 28b51865c4d37d44894c55b2f6782ac6
     m_Address: PaperBundle
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 2966f1e1972793147b5d25cf6df3270a
+    m_Address: ChateauDeBatonPremiumCognac
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1635,6 +1655,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 75ed0b8e422c9174d9c3b24cc94417a2
+    m_Address: DoublebeardBeardedSpecialWine
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 76276b8d33bd5a378c8a6f3de4c8bb22
     m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterEat.prefab
     m_ReadOnly: 0
@@ -1945,6 +1970,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 8c99f14eca94b5f428e25bc0c689f323
+    m_Address: TanguskaTripleDistilled
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 8ce2ca379efdf4944ab901d6d07dc5e4
     m_Address: Assets/Content/WorldObjects/Items/Functional/Generic/FloorTileShuttleBlack.prefab
     m_ReadOnly: 0
@@ -1997,6 +2027,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 91ebb3835df46df86b43d98085d29fc9
     m_Address: ReagentBottle
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 91f3f9d1de05e6c4fa795631c6cd838a
+    m_Address: RobertRobustsCoffeeLiqueur
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -3377,6 +3412,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: f4aa7acbb13f64e4590bf2c7bcc955e6
     m_Address: CargoPad
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: f5939b5e358d4934eb12df14d49179ea
+    m_Address: Tequilla
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

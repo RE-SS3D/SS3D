@@ -7099,6 +7099,72 @@ MonoBehaviour:
       about to enjoy is extremely hot.'
     m_Metadata:
       m_Items: []
+  - m_Id: 314317754680651776
+    m_Localized: Chateau de Baton premium cognac
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314317754714206208
+    m_Localized: A sweet and strongly alcoholic drink, made after numerous distillations
+      and years of maturing. Classy.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314317756937187328
+    m_Localized: Original French wine
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314317756937187329
+    m_Localized: A dark red with a blank label. The bottle insists it's the original.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314317758497468416
+    m_Localized: Doublebeard's bearded special wine
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314317758497468417
+    m_Localized: A faint aura of unease surrounds the bottle.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314317760024195072
+    m_Localized: Tequila
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314317760024195073
+    m_Localized: Made from premium petroleum distillates and other fine quality ingredients!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314317761546727424
+    m_Localized: Tunguska triple distilled
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314317761546727425
+    m_Localized: Aah, vodka. Prime choice of drink AND fuel across the galaxy.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314317763081842688
+    m_Localized: Robert Robust's coffee liqueur
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314317763081842689
+    m_Localized: A widely known coffee-flavoured liqueur. In production since 1936,
+      HONK.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314317764625346560
+    m_Localized: Magm-Ale
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314317764625346561
+    m_Localized: A true dwarf's drink of choice.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314317766173044736
+    m_Localized: Space beer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314317766173044737
+    m_Localized: Beer. In space.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

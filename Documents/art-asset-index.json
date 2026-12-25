@@ -1,10 +1,10 @@
 {
-  "generated_at": "2026-12-25T20:57:56.584660+00:00",
+  "generated_at": "2026-12-25T22:18:56.252472+00:00",
   "purpose": "Agent reference for locating SS3D art assets and determining import status.",
   "sources": {
     "in_game": {
       "root": "Assets/Art",
-      "file_count": 6130
+      "file_count": 6131
     },
     "ss3d_art": {
       "repo": "https://github.com/RE-SS3D/SS3D-Art",
@@ -13,13 +13,13 @@
     }
   },
   "summary": {
-    "in_game_files": 6130,
+    "in_game_files": 6131,
     "ss3d_art_files": 2592,
     "unique_assets": 8306,
-    "imported": 416,
+    "imported": 417,
     "in_game_only": 5724,
-    "ss3d_art_only": 2166,
-    "available_for_import": 1950,
+    "ss3d_art_only": 2165,
+    "available_for_import": 1949,
     "artwork_only": 216
   },
   "categories": [
@@ -73,11 +73,11 @@
     },
     {
       "path": "Models",
-      "in_game": 262,
+      "in_game": 263,
       "ss3d_art": 755,
-      "imported": 135,
+      "imported": 136,
       "in_game_only": 127,
-      "ss3d_art_only": 620
+      "ss3d_art_only": 619
     },
     {
       "path": "Sound",
@@ -1667,11 +1667,11 @@
     },
     {
       "path": "Models/Items/Consumable/Food/Drinks/Alcohol",
-      "in_game": 0,
+      "in_game": 1,
       "ss3d_art": 4,
-      "imported": 0,
+      "imported": 1,
       "in_game_only": 0,
-      "ss3d_art_only": 4
+      "ss3d_art_only": 3
     },
     {
       "path": "Models/Items/Consumable/Food/General/Dairy",
@@ -3517,8 +3517,8 @@
   "extensions": {
     "svg": 4260,
     "png": 2258,
-    "blend": 625,
-    "fbx": 451,
+    "blend": 624,
+    "fbx": 452,
     "ogg": 407,
     "wav": 200,
     "ttf": 31,
@@ -74483,15 +74483,15 @@
       "status": "imported"
     },
     {
-      "name": "Alcohol.blend",
+      "name": "Alcohol.fbx",
       "stem": "alcohol",
-      "extension": "blend",
+      "extension": "fbx",
       "category": "Models/Items/Consumable/Food/Drinks/Alcohol",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Items/Consumable/Food/Drinks/Alcohol/Alcohol.fbx",
       "ss3d_art_path": "Assets/Models/Items/Consumable/Food/Drinks/Alcohol/Alcohol.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/Drinks/Alcohol/Alcohol.blend",
       "import_target_path": "Assets/Art/Models/Items/Consumable/Food/Drinks/Alcohol/Alcohol.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
       "name": "ManlyDorf.blend",

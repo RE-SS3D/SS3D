@@ -90,6 +90,8 @@ namespace SS3D.Systems.Substances.Editor
             new("whiskey", "Whiskey", "#b4a287", 0.9f, 75f),
             new("wine", "Wine", "#7e4043", 0.9f, 35f),
             new("yuyake", "Yuyake", "#f54040", 0.9f, 40f),
+            // Only in its own bottle: SS3D's own, a darker wine of the same strength.
+            new("french_wine", "French Wine", "#5b1a24", 0.9f, 35f),
             // Soft drinks and mixers; water and Space Cola are core reagents.
             new("coffee", "Coffee", "#482000", 0.9f, 0f),
             new("cream", "Cream", "#dfd7af", 0.9f, 0f),

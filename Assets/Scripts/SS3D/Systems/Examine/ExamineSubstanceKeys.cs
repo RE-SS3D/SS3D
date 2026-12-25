@@ -23,6 +23,12 @@ namespace SS3D.Systems.Examine
         public const string FillFull = "examine.substance.fill.full";
         public const string FillFullFallback = "It's full.";
 
+        // A broken bottle: its own name, and /tg/'s broken_bottle description.
+        public const string BrokenName = "examine.substance.broken.name";
+        public const string BrokenNameFallback = "{0} (broken)";
+        public const string BrokenDescription = "examine.substance.broken.description";
+        public const string BrokenDescriptionFallback = "A bottle with a sharp broken bottom.";
+
         public const string PoursAtATime = "examine.substance.pours";
         public const string PoursAtATimeFallback = "Pours {0} at a time.";
 
