@@ -32,6 +32,10 @@ damaged, dragged, or examined — no special ragdoll state, no despawn, no invul
 about the world's physics or interaction rules cares that nobody's controlling it, the same way
 nothing changes about an unconscious character's physical presence either.
 
+In a chair on wheels it still rolls when pushed or bumped, but doesn't turn. **One exception, to be
+fixed:** a character whose player drops out while drifting in space stops there, where SS13's keeps
+drifting.
+
 **A real, diegetic tell.** The character's idle animation changes — posture slackens, head-tracking
 and idle fidgets stop — and examining them says they're **asleep and unresponsive** (`examine.md`
 §5). Anyone looking at a disconnected character can tell something's wrong without consulting a

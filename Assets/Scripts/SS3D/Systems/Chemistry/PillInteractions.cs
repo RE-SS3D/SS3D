@@ -9,17 +9,6 @@ using UnityEngine;
 
 namespace SS3D.Systems.Chemistry
 {
-    /// <summary>What a pill's verbs say. Keys in the Examine table's <c>action.</c> range, as <see cref="PourLines"/>'s.</summary>
-    public static class PillLines
-    {
-        public const string Trying = "action.pill_trying";
-        public const string Swallowed = "action.pill_swallowed";
-        public const string Given = "action.pill_given";
-        public const string StomachFull = "action.pill_stomach_full";
-        public const string Dissolved = "action.pill_dissolved";
-        public const string NoRoom = "action.pill_no_room";
-    }
-
     /// <summary>
     /// Swallows the held pill, or gives it to someone else after <see cref="OtherSeconds"/>, warned as it starts and cancelled if
     /// either of you moves, as an injection is. The unconscious can be given one, the dead can't. All of it goes down or none.
@@ -55,7 +44,7 @@ namespace SS3D.Systems.Chemistry
             IIngestor own = interactionEvent.Source.GetActorComponent<IIngestor>();
             body = null;
             self = false;
-            if (HeldVessel.TryGetHeldTarget(interactionEvent, out _))
+            if (interactionEvent.TryGetHeldTarget(out Pill _))
             {
                 body = own;
             }
@@ -72,7 +61,7 @@ namespace SS3D.Systems.Chemistry
         public override bool CanInteract(InteractionEvent interactionEvent)
         {
             return TryGetPill(interactionEvent, out _) && TryGetBody(interactionEvent, out IIngestor body, out _) && body.CanSwallow
-                   && (HeldVessel.TryGetHeldTarget(interactionEvent, out _) || InteractionExtensions.RangeCheck(interactionEvent))
+                   && (interactionEvent.TryGetHeldTarget(out Pill _) || InteractionExtensions.RangeCheck(interactionEvent))
                    && !OtherBodyMoved();
         }
 

@@ -41,21 +41,21 @@ namespace EditorTests
             GameObject bottle = CreateItem("Bottle");
             GameObject other = CreateItem("Other");
 
-            Assert.IsFalse(library.TryGetThrowGrip(bottle, out _));
+            Assert.IsFalse(library.TryGetGrip(bottle, HeldItemSituation.ThrowOver, out _));
 
-            library.SetThrowGrip(bottle, new HandGrip { Position = Vector3.up });
-            library.SetThrowGrip(bottle, new HandGrip { Position = Vector3.right });
+            library.SetGrip(bottle, HeldItemSituation.ThrowOver, new HandGrip { Position = Vector3.up });
+            library.SetGrip(bottle, HeldItemSituation.ThrowOver, new HandGrip { Position = Vector3.right });
 
             Assert.AreEqual(1, library.ThrowGrips.Count, "setting it again replaces it");
-            Assert.IsTrue(library.TryGetThrowGrip(bottle, out HandGrip grip));
+            Assert.IsTrue(library.TryGetGrip(bottle, HeldItemSituation.ThrowOver, out HandGrip grip));
             Assert.AreEqual(Vector3.right, grip.Position);
             Assert.IsTrue(library.TryGetThrowGripByName("Bottle(Clone)", out _), "a spawned copy finds its prefab's grip");
             Assert.IsTrue(library.TryGetThrowGripByName("Bottle (Clone)", out _));
             Assert.IsFalse(library.TryGetThrowGripByName("Other", out _));
-            Assert.IsFalse(library.TryGetThrowGrip(other, out _));
+            Assert.IsFalse(library.TryGetGrip(other, HeldItemSituation.ThrowOver, out _));
 
-            Assert.IsTrue(library.RemoveThrowGrip(bottle));
-            Assert.IsFalse(library.RemoveThrowGrip(bottle));
+            Assert.IsTrue(library.RemoveGrip(bottle, HeldItemSituation.ThrowOver));
+            Assert.IsFalse(library.RemoveGrip(bottle, HeldItemSituation.ThrowOver));
             Assert.AreEqual(0, library.ThrowGrips.Count);
         }
 
@@ -68,20 +68,20 @@ namespace EditorTests
 
             Assert.IsFalse(library.TryGetThrowGripByName("Grenade(Clone)", true, out _), "neither");
 
-            library.SetThrowGrip(prefab, new HandGrip { Position = Vector3.up });
+            library.SetGrip(prefab, HeldItemSituation.ThrowOver, new HandGrip { Position = Vector3.up });
             Assert.IsTrue(library.TryGetThrowGripByName("Grenade(Clone)", true, out HandGrip fallback));
             Assert.AreEqual(Vector3.up, fallback.Position, "from below with only a grip from above: that one");
 
-            library.SetThrowUnderGrip(prefab, new HandGrip { Position = Vector3.forward });
+            library.SetGrip(prefab, HeldItemSituation.ThrowUnder, new HandGrip { Position = Vector3.forward });
             Assert.IsTrue(library.TryGetThrowGripByName("Grenade(Clone)", true, out HandGrip under));
             Assert.AreEqual(Vector3.forward, under.Position);
             Assert.IsTrue(library.TryGetThrowGripByName("Grenade(Clone)", false, out HandGrip over));
             Assert.AreEqual(Vector3.up, over.Position, "from above is not changed by it");
 
-            library.SetThrowUnderGrip(prefab, new HandGrip { Position = Vector3.right });
+            library.SetGrip(prefab, HeldItemSituation.ThrowUnder, new HandGrip { Position = Vector3.right });
             Assert.AreEqual(1, library.ThrowUnderGrips.Count, "set replaces");
-            Assert.IsTrue(library.RemoveThrowUnderGrip(prefab));
-            Assert.IsFalse(library.RemoveThrowUnderGrip(prefab));
+            Assert.IsTrue(library.RemoveGrip(prefab, HeldItemSituation.ThrowUnder));
+            Assert.IsFalse(library.RemoveGrip(prefab, HeldItemSituation.ThrowUnder));
         }
 
 
@@ -91,20 +91,20 @@ namespace EditorTests
             HeldItemPoseLibrary library = CreateLibrary();
             GameObject bottle = CreateItem("Bottle");
 
-            Assert.IsFalse(library.TryGetPointGrip(bottle, out _));
+            Assert.IsFalse(library.TryGetGrip(bottle, HeldItemSituation.Point, out _));
 
-            library.SetPointGrip(bottle, new HandGrip { Position = Vector3.up });
-            library.SetPointGrip(bottle, new HandGrip { Position = Vector3.right });
+            library.SetGrip(bottle, HeldItemSituation.Point, new HandGrip { Position = Vector3.up });
+            library.SetGrip(bottle, HeldItemSituation.Point, new HandGrip { Position = Vector3.right });
 
             Assert.AreEqual(1, library.PointGrips.Count, "setting it again replaces it");
-            Assert.IsTrue(library.TryGetPointGrip(bottle, out HandGrip grip));
+            Assert.IsTrue(library.TryGetGrip(bottle, HeldItemSituation.Point, out HandGrip grip));
             Assert.AreEqual(Vector3.right, grip.Position);
             Assert.IsTrue(library.TryGetPointGripByName("Bottle(Clone)", out _), "a spawned copy finds its prefab's grip");
             Assert.IsFalse(library.TryGetPointGripByName("Other", out _));
-            Assert.IsFalse(library.TryGetThrowGrip(bottle, out _), "a point grip is not a throw grip");
+            Assert.IsFalse(library.TryGetGrip(bottle, HeldItemSituation.ThrowOver, out _), "a point grip is not a throw grip");
 
-            Assert.IsTrue(library.RemovePointGrip(bottle));
-            Assert.IsFalse(library.RemovePointGrip(bottle));
+            Assert.IsTrue(library.RemoveGrip(bottle, HeldItemSituation.Point));
+            Assert.IsFalse(library.RemoveGrip(bottle, HeldItemSituation.Point));
             Assert.AreEqual(0, library.PointGrips.Count);
         }
 

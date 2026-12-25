@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Interactions;
 using SS3D.Systems.Substances;
@@ -20,7 +21,7 @@ namespace SS3D.Systems.Chemistry
 
         /// <summary>The use key on the pill in your hand: swallow it.</summary>
         public override IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent) =>
-            HeldVessel.TryGetHeldTarget(interactionEvent, out _)
+            interactionEvent.TryGetHeldTarget(out Pill _)
                 ? new IInteraction[] { new SwallowPillInteraction(0f) }
                 : System.Array.Empty<IInteraction>();
 

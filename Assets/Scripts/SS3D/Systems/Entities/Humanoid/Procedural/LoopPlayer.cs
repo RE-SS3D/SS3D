@@ -12,6 +12,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private PreparedAction _loop;
         private ActionClip _clip;
         private float _loopTime;
+        /// <summary>The blend, running evenly; <see cref="Weight"/> is it eased.</summary>
         private float _loopWeight;
 
         /// <summary>The held loop playing, or null.</summary>
@@ -24,7 +25,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         public float Clock => _loopTime;
 
         /// <summary>How much of the body the held loop holds now (0 to 1).</summary>
-        public float Weight => _loop == null ? 0f : _loopWeight;
+        public float Weight => _loop == null ? 0f : ProceduralMath.SmoothStep(0f, 1f, _loopWeight);
 
         /// <summary>
         /// The held loop the state asks for (kneel, wall work): blends in over its blend time from whatever the body is doing,

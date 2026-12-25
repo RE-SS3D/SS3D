@@ -30,7 +30,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private Quaternion _poseHipsRotation = Quaternion.identity;
         private float _moveAngle;
         private bool _pistolCaptured;
-        private HumanoidKeyPose _stanceFrom;
+        /// <summary>What the cross-fade comes from: one stance, or the mix that showed when a fade was interrupted, and each one's share.</summary>
+        private readonly List<HumanoidKeyPose> _fromPoses = new();
+        private readonly List<float> _fromShares = new();
+        private StanceMeasure _measureFrom;
+        /// <summary>The stances' measure this frame, before the limp's own goes on top.</summary>
+        private StanceMeasure _measure;
         private HumanoidKeyPose _stanceTo;
         private float _stanceBlend = 1f;
         private float _combatBlend;
@@ -104,10 +109,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         public StanceMeasure Restart(ProceduralFrame frame)
         {
             RefreshPoses();
-            _stanceFrom = _standing;
+            _fromPoses.Clear();
+            _fromShares.Clear();
             _stanceTo = _standing;
             _stanceBlend = 1f;
-            return Measure(frame, _standing);
+            _measure = Measure(frame, _standing);
+            return _measure;
         }
 
         /// <summary>Measures the key poses again (after the library's poses were captured or replaced).</summary>
@@ -129,7 +136,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             HumanoidKeyPose target = PoseFor(frame);
             if (target != _stanceTo)
             {
-                _stanceFrom = _stanceTo;
+                FadeFromShown();
                 _stanceTo = target;
                 _stanceBlend = 0f;
             }
@@ -138,9 +145,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _stanceBlend = Mathf.MoveTowards(_stanceBlend, 1f, rate);
             // Settled in a stance (almost every frame of almost every body), there is nothing to blend.
             float blend = StanceWeight;
-            frame.Measure = blend >= 1f
+            _measure = blend >= 1f
                 ? Measure(frame, _stanceTo)
-                : StanceMeasure.Lerp(Measure(frame, _stanceFrom), Measure(frame, _stanceTo), blend);
+                : StanceMeasure.Lerp(_measureFrom, Measure(frame, _stanceTo), blend);
+            frame.Measure = _measure;
             frame.Gait.SetIdleStance(frame.Measure.Left.AnkleRoot, frame.Measure.Right.AnkleRoot);
 
             bool combat = state.Mode.IsCombat();
@@ -184,6 +192,38 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         }
 
         /// <summary>
+        /// The next cross-fade starts from the mix the body shows now, not from the stance it was on its way to: a stance changed
+        /// again before it settled (a quick tap of the aim) would jump there first.
+        /// </summary>
+        private void FadeFromShown()
+        {
+            float shown = StanceWeight;
+            if (shown >= 1f)
+            {
+                _fromPoses.Clear();
+                _fromShares.Clear();
+            }
+
+            for (int i = 0; i < _fromShares.Count; i++)
+            {
+                _fromShares[i] *= 1f - shown;
+            }
+
+            int index = _fromPoses.IndexOf(_stanceTo);
+            if (index >= 0)
+            {
+                _fromShares[index] += shown;
+            }
+            else
+            {
+                _fromPoses.Add(_stanceTo);
+                _fromShares.Add(shown);
+            }
+
+            _measureFrom = _measure;
+        }
+
+        /// <summary>
         /// Writes the stance's key pose: the cross-fade between the two stances, each carried toward its walking poses
         /// as the body moves (the Animator's held upper body shifts over its walk and strafe clips), mixed by the
         /// direction of travel. A stance without walking poses keeps its own; a missing direction uses the forward one.
@@ -218,7 +258,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _mixPoses.Clear();
             _mixWeights.Clear();
             float stance = StanceWeight;
-            AddToMix(frame, _stanceFrom, 1f - stance);
+            for (int i = 0; stance < 1f && i < _fromPoses.Count; i++)
+            {
+                AddToMix(frame, _fromPoses[i], (1f - stance) * _fromShares[i]);
+            }
+
             AddToMix(frame, _stanceTo, stance);
             frame.Rig.ApplyPoseMix(_mixPoses, _mixWeights, out _poseHipsPosition, out _poseHipsRotation);
             bool injured = MixInjured(frame, injuredBlend);

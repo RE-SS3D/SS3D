@@ -39,7 +39,7 @@ namespace SS3D.Systems.Entities.Editor
         {
             ProceduralAnimationViewer viewer = (ProceduralAnimationViewer)target;
             // The hold mode replaces the weapon grips below; decided before its toggle can change it mid-event (IMGUI control count).
-            bool holdsActive = viewer.HoldSetup != null && viewer.HoldSetup.Active;
+            bool holdsActive = viewer.Workbench != null && viewer.Workbench.Active;
             ViewerHoldEditorTools.DrawInspector(viewer);
             EditorGUILayout.Space();
             if (!holdsActive)
@@ -232,7 +232,7 @@ namespace SS3D.Systems.Entities.Editor
             }
 
             ProceduralAnimationViewer viewer = SceneViewer;
-            if (viewer.HoldSetup != null && viewer.HoldSetup.Active)
+            if (viewer.Workbench != null && viewer.Workbench.Active)
             {
                 // The Item holds mode is edited in its panel (the Game view), which has its own gizmo: no Scene view handle,
                 // and Unity's own tool comes back if Item positioning hid it.

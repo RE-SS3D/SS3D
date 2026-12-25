@@ -6547,6 +6547,10 @@ MonoBehaviour:
     m_Localized: A machine circuit board for building a ChemMaster.
     m_Metadata:
       m_Items: []
+  - m_Id: 313887111811346432
+    m_Localized: Someone has taken a bite out of it.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

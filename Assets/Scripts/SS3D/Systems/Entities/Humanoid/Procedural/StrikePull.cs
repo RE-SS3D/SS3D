@@ -131,7 +131,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// Puts the fist on the target: the take's path carried by <paramref name="weight"/> of <paramref name="offset"/> (from
         /// where the take strikes to the target), stopping on the target where the take reaches on past it. The torso bows forward
         /// from the spine as far as the arm still cannot reach (<see cref="ProceduralBodySettings.MaxPunchLean"/>), and the hips
-        /// sink toward what is left (<see cref="ProceduralBodySettings.MaxPunchCrouch"/>, the feet staying put). The fist turns
+        /// sink toward what is left (<see cref="ProceduralBodySettings.MaxPunchCrouch"/>, the feet staying put). Both are worked out
+        /// for the target itself and come in with <paramref name="weight"/> over the whole windup: worked out for the fist's place
+        /// each frame, they were nothing until it outran the arm and then came all at once, a frame before the strike. The fist turns
         /// from the take's line onto the punch's, and the punch's variation turns the elbow about that line and rolls the fist.
         /// </summary>
         private void Punch(ProceduralFrame frame, ActionPlayer actions, TwoBoneChain arm, Transform anchor, Vector3 offset, float weight)
@@ -148,16 +150,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             Vector3 goalTip = hand.position + tipOffWrist + (offset * weight);
             goalTip -= along * Mathf.Max(0f, Vector3.Dot(goalTip - target, along));
 
-            Quaternion turn = Quaternion.Slerp(Quaternion.identity, Quaternion.FromToRotation(takeLine, punchLine), weight);
-            turn = Quaternion.AngleAxis(variation.FistRoll * weight, along) * turn;
+            Quaternion ontoLine = Quaternion.FromToRotation(takeLine, punchLine);
+            Quaternion turn = Quaternion.AngleAxis(variation.FistRoll * weight, along) * Quaternion.Slerp(Quaternion.identity, ontoLine, weight);
             Vector3 goal = goalTip - (turn * tipOffWrist);
             float armReach = arm.Length * ReachSolver.ReachArmExtension;
-            BowToward(frame, arm, goal, armReach, body.MaxPunchLean);
-            if (!frame.State.Seated)
-            {
-                ReachSolver.CrouchToward(frame, arm, goal, armReach, body.MaxPunchCrouch);
-            }
-
+            Vector3 strikeGoal = target - (Quaternion.AngleAxis(variation.FistRoll, along) * ontoLine * tipOffWrist);
+            LungeToward(frame, arm, strikeGoal, armReach, weight);
 
             Quaternion wrist = hand.localRotation;
             // Shifted from the pose the swing left: solving it afresh lays the upper arm on a pole and rolls it over.
@@ -171,12 +169,28 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         }
 
         /// <summary>
+        /// <paramref name="weight"/> of the bow and the crouch that bring <paramref name="goal"/> within reach. The crouch is what
+        /// the whole bow leaves, so the two add up to the reach at full weight.
+        /// </summary>
+        private static void LungeToward(ProceduralFrame frame, TwoBoneChain arm, Vector3 goal, float armReach, float weight)
+        {
+            Transform spine = frame.Rig.Spine;
+            Quaternion upright = spine.rotation;
+            BowToward(frame, arm, goal, armReach, frame.Body.MaxPunchLean);
+            Quaternion bowed = spine.rotation;
+            // Seated, the hips are the seat's.
+            Vector3 sink = frame.State.Seated ? Vector3.zero : ReachSolver.MissingReach(arm, goal, armReach, frame.Body.MaxPunchCrouch);
+            spine.rotation = Quaternion.Slerp(upright, bowed, weight);
+            ReachSolver.MoveHipsKeepingFeet(frame, sink * weight);
+        }
+
+        /// <summary>
         /// Bows the torso forward from the spine, about the level line across the way to <paramref name="goal"/>, by the least
         /// that brings the shoulder within <paramref name="armReach"/> of it, up to <paramref name="maxDegrees"/>; when no bow in
         /// that range reaches, by the bow that brings the shoulder nearest. A goal that bowing brings no nearer (above the
         /// shoulder) bows nothing.
         /// </summary>
-        internal static void BowToward(ProceduralFrame frame, TwoBoneChain arm, Vector3 goal, float armReach, float maxDegrees)
+        private static void BowToward(ProceduralFrame frame, TwoBoneChain arm, Vector3 goal, float armReach, float maxDegrees)
         {
             Transform spine = frame.Rig.Spine;
             Vector3 pivot = spine.position;

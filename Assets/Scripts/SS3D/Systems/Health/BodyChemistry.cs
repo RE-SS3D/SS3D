@@ -23,7 +23,7 @@ namespace SS3D.Systems.Health
         public const float MetabolisedMinMlPerSecond = 0.05f;
 
         /// <summary>Toxin a second for each mL of a reagent past its overdose threshold: a little over sickens, far over kills.</summary>
-        public const float OverdoseToxinPerMlSecond = 0.002f;
+        public const float OverdoseToxinPerMlSecond = 0.0026f;
 
         /// <summary>The most the stomach holds, in mL; more is refused.</summary>
         public const float StomachCapacityMl = 1000f;
@@ -136,7 +136,10 @@ namespace SS3D.Systems.Health
                 IReadOnlyList<ReagentBodyEffect> effects = reagent.BodyEffects;
                 for (int e = 0; e < effects.Count; e++)
                 {
-                    pools = Act(pools, effects[e], entry.VolumeMl * seconds, ref change);
+                    // Past its line a medicine clears no more toxin, or an antitoxin overdose would cure itself.
+                    bool clearsToxin = effects[e].Pool == BodyPool.Toxin && effects[e].PerMlSecond < 0f;
+                    float working = clearsToxin ? Math.Min(entry.VolumeMl, reagent.OverdoseThresholdMl) : entry.VolumeMl;
+                    pools = Act(pools, effects[e], working * seconds, ref change);
                 }
 
                 overdoseMl += Math.Max(0f, entry.VolumeMl - reagent.OverdoseThresholdMl);

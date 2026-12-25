@@ -202,27 +202,41 @@ namespace SS3D.Tests.EditMode.Matter
             Assert.That(PeakToxin("morphine", 60f), Is.GreaterThan(HealthConstants.CriticalToxinConcentration));
         }
 
-        [TestCase("sulfuric_acid", 0.2f)]
-        [TestCase("fluorine", 0.15f)]
-        [TestCase("phenol", 0.075f)]
-        public void RawChemicals_Poison(string id, float fiveMl)
+        [Test]
+        public void AnAntitoxinOverdose_PoisonsToo()
         {
-            Inject(id, 5f);
-            Run(120);
-            Assert.That(_pools.ToxinConcentration, Is.EqualTo(fiveMl).Within(fiveMl * 0.15f));
+            Assert.That(PeakToxin("antitoxin", 30f), Is.Zero);
+            Assert.That(PeakToxin("antitoxin", 100f), Is.InRange(0.3f, 0.7f));
+            Assert.That(PeakToxin("antitoxin", 150f), Is.GreaterThan(HealthConstants.CriticalToxinConcentration));
         }
 
-        // Toxin at its worst with the liver clearing its usual share alongside.
+        [TestCase("sulfuric_acid", 5f, 0.15f, 0.3f)]
+        [TestCase("fluorine", 5f, 0.05f, 0.2f)]
+        [TestCase("phenol", 10f, 0.05f, 0.2f)]
+        [TestCase("lithium", 25f, 0.3f, 0.7f)]
+        public void ALittleRawChemical_Sickens(string id, float ml, float from, float to) =>
+            Assert.That(PeakToxin(id, ml), Is.InRange(from, to));
+
+        [Test]
+        public void ALotOfARawChemical_IsCritical([Values("sulfuric_acid", "fluorine", "mercury", "phenol", "lithium")] string id) =>
+            Assert.That(PeakToxin(id, 50f), Is.GreaterThan(HealthConstants.CriticalToxinConcentration));
+
+        // Toxin at its worst in a healthy body, whose own recovery runs alongside as on the server.
         private float PeakToxin(string id, float ml)
         {
             SetUp();
+            foreach (OrganType type in new[] { OrganType.Liver, OrganType.LeftLung, OrganType.RightLung })
+            {
+                _organs.Add(Organ(type, 100f));
+            }
+
             Inject(id, ml);
             float peak = 0f;
             for (int i = 0; i < 200; i++)
             {
+                _pools = HealthSimulation.TickPools(_pools, _zones, _organs);
                 Run(1);
                 peak = System.Math.Max(peak, _pools.ToxinConcentration);
-                _pools.ToxinConcentration = System.Math.Max(0f, _pools.ToxinConcentration - 0.02f);
             }
 
             return peak;

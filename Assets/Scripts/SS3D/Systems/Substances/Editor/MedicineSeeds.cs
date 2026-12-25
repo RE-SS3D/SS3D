@@ -189,11 +189,12 @@ namespace SS3D.Systems.Substances.Editor
             "mannitol" => new Dose { Medicine = true, Rate = 0.03f, OverdoseMl = 15f, Effects = new[] { (BodyPool.Brain, -3f) } },
             "morphine" => new Dose { Medicine = true, Rate = 0.01f, OverdoseMl = 30f, PainkillerFromMl = 2f, SedationMl = 10f },
 
-            "sulfuric_acid" => Poison(0.04f),
-            "fluorine" or "radium" => Poison(0.03f),
-            "mercury" => new Dose { Effects = new[] { (BodyPool.Toxin, 0.03f), (BodyPool.Brain, 0.5f) } },
-            "chlorine" or "bromine" or "phenol" or "acetone" or "ammonia" or "diethylamine" or "welding_fuel" or "oil" => Poison(0.015f),
-            "lithium" => Poison(0.01f),
+            // A healthy body clears 0.03 toxin a second meanwhile, so these are well above what a dose peaks at (plan §5b).
+            "sulfuric_acid" => Poison(0.25f),
+            "fluorine" or "radium" => Poison(0.2f),
+            "mercury" => new Dose { Effects = new[] { (BodyPool.Toxin, 0.2f), (BodyPool.Brain, 0.5f) } },
+            "chlorine" or "bromine" or "phenol" or "acetone" or "ammonia" or "diethylamine" or "welding_fuel" or "oil" => Poison(0.1f),
+            "lithium" => Poison(0.07f),
             _ => null,
         };
 

@@ -17,8 +17,8 @@ namespace SS3D.Systems.Entities.Editor
         internal static void DrawInspector(ProceduralAnimationViewer viewer)
         {
             EditorGUILayout.LabelField("Item holds", EditorStyles.boldLabel);
-            ViewerHoldSetup hold = viewer.HoldSetup;
-            if (!Application.isPlaying || hold == null)
+            ViewerWorkbench bench = viewer.Workbench;
+            if (!Application.isPlaying || bench == null)
             {
                 EditorGUILayout.HelpBox("Enter Play Mode and switch the panel's Mode to Item holds (or tick the box here) to set up how items are held.", MessageType.Info);
                 return;
@@ -26,13 +26,14 @@ namespace SS3D.Systems.Entities.Editor
 
             // What is drawn follows the state at the start of this event, not what a click in it changes: IMGUI needs the
             // same controls in the Layout event and in the click's, or it throws.
-            bool active = hold.Active;
+            bool active = bench.Active;
+            ViewerHoldSetup hold = bench.Holds;
             ViewerHoldEdit edit = hold.Edit;
-            bool hasStatus = !string.IsNullOrEmpty(hold.Status);
+            bool hasStatus = !string.IsNullOrEmpty(bench.Status);
             bool toggled = EditorGUILayout.ToggleLeft("Item holds mode (the body stands holding one item at a time)", active);
             if (toggled != active)
             {
-                hold.Active = toggled;
+                bench.Active = toggled;
             }
 
             if (!active || edit == null)
@@ -62,19 +63,19 @@ namespace SS3D.Systems.Entities.Editor
                         }
                     }
 
-                    int dirty = hold.DirtyCount();
+                    int dirty = bench.DirtyCount();
                     using (new EditorGUI.DisabledScope(dirty == 0))
                     {
                         if (GUILayout.Button($"Save all ({dirty})"))
                         {
-                            hold.SaveAll();
+                            bench.SaveAll();
                         }
                     }
                 }
 
                 if (hasStatus)
                 {
-                    EditorGUILayout.LabelField(hold.Status, EditorStyles.wordWrappedMiniLabel);
+                    EditorGUILayout.LabelField(bench.Status, EditorStyles.wordWrappedMiniLabel);
                 }
             }
         }

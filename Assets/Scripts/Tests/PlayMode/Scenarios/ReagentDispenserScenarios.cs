@@ -22,6 +22,7 @@ namespace SS3D.Tests
     // (liquid-transfer-foundation PR3) · Not cheaper because: the dispensers are their real prefabs on the room's APC, the vessel
     // goes in through the server interaction pipeline, the panel's presses are its ServerRpcs, and the reaction is the substances tick
     [Category(TestCategories.Scenarios)]
+    [Category(TestCategories.Chemistry)]
     public class ReagentDispenserScenarios : ScenarioFixture
     {
         private static readonly Vector3 MachineCell = new(1f, 0f, -2f);

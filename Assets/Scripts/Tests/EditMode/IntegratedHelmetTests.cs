@@ -82,6 +82,48 @@ namespace EditorTests
             Assert.That(suit.SavedSealWear, Is.EqualTo(45f).Within(0.001f));
         }
 
+        [Test]
+        public void RedeployedHelmet_KeepsItsSootAndBlood_UntilTheSuitIsWashed()
+        {
+            IntegratedHelmetItemExtension suit = Spawn(HardsuitPath).GetComponent<IntegratedHelmetItemExtension>();
+            ClothSoot suitMarks = suit.GetComponent<ClothSoot>();
+            ClothSoot worn = Spawn(HelmetPath).GetComponent<ClothSoot>();
+            worn.ClientKeepBloodOn(suitMarks);
+            worn.ServerLevels[(int)BodyZone.Head] = 0.6f;
+            worn.ServerStains[(int)BodyZone.Head] = 0.4f;
+            worn.ClientBloodSlots(32)[0] = new Vector4(0f, 0.1f, 0.2f, 1.5f);
+
+            suit.ServerCaptureState(worn.GetComponent<Item>());
+            Object.DestroyImmediate(worn.gameObject);
+            ClothSoot redeployed = Redeploy(suit, suitMarks);
+
+            Assert.That(redeployed.ServerLevels[(int)BodyZone.Head], Is.EqualTo(0.6f), "the soot is still on it");
+            Assert.That(redeployed.ServerStains[(int)BodyZone.Head], Is.EqualTo(0.4f), "and the wearer's blood");
+            Assert.That(redeployed.Blood, Is.Not.Null, "and the blood");
+            Assert.That(redeployed.Blood[0].w, Is.EqualTo(1.5f));
+            Assert.That(suitMarks.Blood, Is.Null, "the helmet's blood doesn't show on the suit");
+
+            Object.DestroyImmediate(redeployed.gameObject);
+            suitMarks.ServerWash();
+            suitMarks.ClientForgetBlood();
+            ClothSoot washed = Redeploy(suit, suitMarks);
+            Assert.That(washed.ServerLevels[(int)BodyZone.Head], Is.Zero, "washing the suit washes the helmet in it");
+            Assert.That(washed.ServerStains[(int)BodyZone.Head], Is.Zero);
+            Assert.That(washed.Blood, Is.Null);
+        }
+
+        private ClothSoot Redeploy(IntegratedHelmetItemExtension suit, ClothSoot suitMarks)
+        {
+            GameObject helmet = Spawn(HelmetPath);
+            suit.ServerApplyState(helmet.GetComponent<Item>());
+            ClothSoot marks = helmet.GetComponent<ClothSoot>();
+            marks.ClientKeepBloodOn(suitMarks);
+            return marks;
+        }
+
+        private GameObject Spawn(string path) =>
+            (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(path), _scene);
+
         private static void SetSyncVar<T>(object target, string fieldName, T value)
         {
             object syncVar = target.GetType().GetField(fieldName, AnyInstance).GetValue(target);

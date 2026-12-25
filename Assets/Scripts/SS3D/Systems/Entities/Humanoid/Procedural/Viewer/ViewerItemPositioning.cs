@@ -419,7 +419,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             _secondaryGrip.gameObject.SetActive(_heldPose.HasSecondary);
             PlaceGripMarker(_secondaryGrip, _heldPose.Secondary, mirror ? OtherHand : null);
             // A readied or thrown item sits in its throw grip, whatever stance holds it (the Item holds mode's throw).
-            _viewer.HoldSetup.Posing.ApplyThrowGrip(_heldItemRoot, _primaryHandLeft, _heldPrefab);
+            _viewer.Workbench.Holds.Posing.ApplyThrowGrip(_heldItemRoot, _primaryHandLeft, _heldPrefab);
         }
 
         /// <summary>

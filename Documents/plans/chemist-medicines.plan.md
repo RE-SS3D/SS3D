@@ -105,7 +105,7 @@ Parts are mL. Every batch makes as much as it uses.
 
 **Taps (25):** aluminium, bromine, carbon, chlorine, copper, ethanol, fluorine, hydrogen, iodine, iron, lithium, mercury, nitrogen, oxygen, phosphorus, potassium, radium, silicon, sodium, stable plasma, sugar, sulfur, sulfuric acid, water, welding fuel. The three precursors leave the taps and stay in the registry for tests.
 
-**Fire:** welding fuel left in a beaker lights at 57 °C, oil at 207 °C, ethanol and acetone at 227 °C (both raised from life, or making them would burn). Ethanol also boils at 247 °C instead of 78 °C: it would be gone from the open beaker long before morphine's 207 °C (found in the heater test). A correct recipe leaves no fuel, and the heater warns when the target is past any of them. Nothing else new burns.
+**Fire:** welding fuel left in a beaker lights at 57 °C, oil at 207 °C, ethanol and acetone at 227 °C (both raised from life, or making them would burn). Ethanol also boils at 247 °C instead of 78 °C: an open beaker at morphine's 207 °C would lose it. A correct recipe leaves no fuel, and the heater warns when the target is past any of them. Nothing else new burns.
 
 ## 5b. Doses
 
@@ -122,9 +122,9 @@ Parts are mL. Every batch makes as much as it uses.
 | Mannitol | 3 % brain function | 3 % | 15 mL | 10 mL heals about 27 % |
 | Morphine | from 2 mL in the blood: halves incoming shock, and hides the patient's own Shock and Bleeding alerts and shock effects | 1 % | 30 mL | up to 10 mL never sleeps; 15 mL sleeps from 12 s to 2 min; 30 mL from 4 s to just over 3 min |
 
-**Overdose** adds 0.002 toxin a second for each mL over the line, instead of today's flat 0.05. With a healthy liver clearing it, 50 mL of morphine peaks near 0.25 toxin (sick) and 60 mL near 0.8 (critical); 45 mL of epinephrine barely shows. The health scanner marks a reagent that is over its line.
+**Overdose** adds 0.0026 toxin a second for each mL over the line, instead of today's flat 0.05. With a healthy liver clearing it, 50 mL of morphine peaks near 0.25 toxin (sick) and 60 mL near 0.8 (critical); 45 mL of epinephrine barely shows. The health scanner marks a reagent that is over its line.
 
-**Raw chemicals**, toxin per mL: sulfuric acid 0.04; fluorine, mercury, radium 0.03; chlorine, bromine, phenol, acetone, ammonia, diethylamine, welding fuel, oil 0.015; lithium 0.01. So 5 mL of acid is 0.2 (sick) and 50 mL is 2.0 (deadly); critical is 0.75. Mercury also costs 0.5 % brain function per mL. Ethanol makes drunk (strength 65). The rest do nothing.
+**Raw chemicals**, toxin per mL before the body's own recovery (0.03 a second in a healthy one): sulfuric acid 0.25; fluorine, mercury, radium 0.2; chlorine, bromine, phenol, acetone, ammonia, diethylamine, welding fuel, oil 0.1; lithium 0.07. So an injected 5 mL of acid peaks near 0.2 (sick), 10 mL past critical (0.75), and 50 mL kills. The first numbers forgot that recovery and poisoned nobody (PR #2003 review). Mercury also costs 0.5 % brain function per mL. Ethanol makes drunk (strength 65). The rest do nothing.
 
 ## 5c. Panels
 
