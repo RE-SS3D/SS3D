@@ -9,7 +9,7 @@ namespace SS3D.Data.Persistence
         /// <summary>
         /// The format version this build writes. <see cref="SchemaHistory"/> says what each version added; raise both together.
         /// </summary>
-        public const int CurrentSchemaVersion = 9;
+        public const int CurrentSchemaVersion = 10;
 
         /// <summary>
         /// A template saved by a newer build: it still loads, but settings that build added may be missing here.

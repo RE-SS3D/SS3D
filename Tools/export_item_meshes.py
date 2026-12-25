@@ -10,7 +10,7 @@ main object's space. Shape keys are flattened to the mix the source shows. Objec
 Unity-side recipes read these FBXs: SS3D -> Combat -> Run Content Prefab Recipes (guns, stun baton)
 SS3D -> Health -> Run Medical Item Recipes (gauze, defibrillator) and SS3D -> Inventory -> Run Content
 Prefab Recipes (pinpointer, banana, banana peel, mop, bucket), SS3D -> Substances -> Run Content Prefab Recipes
-(beakers, drinking glass, cocktail shaker, dropper, syringe), SS3D -> NPC -> Run Cleanbot Recipes (proximity sensor, robot arm) and
+(beakers, reagent bottle, drinking glass, cocktail shaker, dropper, syringe), SS3D -> NPC -> Run Cleanbot Recipes (proximity sensor, robot arm) and
 SS3D -> Assembly -> Run Content Prefab Recipes (RPED).
 """
 import sys
@@ -73,6 +73,12 @@ ITEMS = {
     'BeakerLarge': ('Items/Functional/Storage/Substances/Beakers', 'BeakerLarge', [], []),
     'DrinkingGlass': ('Items/Functional/Storage/Substances/DrinkingGlass', 'DrinkingGlass', [], []),
     'CocktailShaker': ('Items/Functional/Storage/Substances/CocktailShaker', 'CocktailShaker', [], ['CocktailShakerTop', 'CocktailShakerCap']),
+    'ReagentBottle': ('Items/Functional/Storage/Substances/ReagentBottle', 'ReagentBottle', [], ['ReagentBottleLid']),
+    'Pill': ('Items/Consumable/Chemical/Medications/Pills', 'Pill1A', [], []),
+    'PillBottle': ('Items/Consumable/Chemical/Medications/Pills', 'PillBottleOrange', [], ['PillBottleTopOrange']),
+    # Two machines, exported as an item is: their prefabs stand the centred mesh on its feet.
+    'ChemicalHeater': ('Furniture/Machines/Medical/ChemicalHeaterV2', 'ChemicalHeater', [], ['ChemicalHeaterDoor']),
+    'ChemMaster': ('Furniture/Machines/Medical/ChemMaster3000', 'ChemMaster3000', [], []),
     # The graduated one of the blend's three, stood up as the other vessels are.
     'Dropper': ('Items/Functional/Tools/Medical/Dropper', 'DropperV2', [], []),
     'Syringe': ('Items/Functional/Tools/Medical/Syringe', 'Syringe', [], []),

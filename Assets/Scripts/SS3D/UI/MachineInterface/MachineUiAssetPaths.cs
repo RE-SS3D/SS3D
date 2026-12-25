@@ -147,6 +147,16 @@ namespace SS3D.UI.MachineInterface
             "Assets/Content/Systems/UI/MachineInterface/Components/GasCompositionRow.uss",
         }).ToArray();
 
+        public const string ChemicalHeaterTemplate =
+            "Assets/Content/Systems/UI/MachineInterface/Templates/ChemicalHeaterInterface.uxml";
+
+        public const string ChemMasterTemplate =
+            "Assets/Content/Systems/UI/MachineInterface/Templates/ChemMasterInterface.uxml";
+
+        /// <summary>The heater's and the ChemMaster's own parts; the rest of their look is the dispenser's sheet.</summary>
+        public const string ChemMachinesTemplateStyle =
+            "Assets/Content/Systems/UI/MachineInterface/Templates/ChemMachines.uss";
+
         public const string ReagentDispenserTemplate =
             "Assets/Content/Systems/UI/MachineInterface/Templates/ReagentDispenserInterface.uxml";
 

@@ -22,8 +22,11 @@ namespace SS3D.Data.Persistence
         public static string MapManifest => OfficialMaps + "/" + Persistence.MapManifest.FileName;
         /// <summary>The manifest a release generates, with each official file's hash and earlier revisions.</summary>
         public static string OfficialRevisions => OfficialMaps + "/" + Persistence.MapManifest.ReleaseFileName;
-        /// <summary>The map editor's saved tile groups, shared by every map.</summary>
+        /// <summary>The map editor's saved templates (rooms and shuttles), shared by every map. Gitignored.</summary>
         public const string TileGroups = "/TileGroups";
+        /// <summary>The templates that ship with the game: committed, and written only from the Unity Editor. A release carries
+        /// them beside the official maps, so the updater replaces them with those.</summary>
+        public static string OfficialTemplates => UnityEngine.Application.isEditor ? "/Templates" : PlayerOfficialMaps + "/Templates";
         public const string ServerMeta = "/ServerMeta";
         public const string ServerMetaPermissions = ServerMeta + "/permissions";
         public const string RoundHistory = ServerMeta + "/round-history";

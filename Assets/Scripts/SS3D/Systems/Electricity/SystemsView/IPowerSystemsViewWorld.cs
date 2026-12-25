@@ -65,8 +65,12 @@ namespace SS3D.Systems.Electricity.SystemsView
         public readonly string Name;
         public readonly IApcChannelSource Apc;
 
-        public PowerSystemsViewRoomInfo(ushort areaId, string name, IApcChannelSource apc)
+        /// <summary>Everything in it runs without an APC (a shuttle's room).</summary>
+        public readonly bool NeedsNoPower;
+
+        public PowerSystemsViewRoomInfo(ushort areaId, string name, IApcChannelSource apc, bool needsNoPower = false)
         {
+            NeedsNoPower = needsNoPower;
             AreaId = areaId;
             Name = name;
             Apc = apc;

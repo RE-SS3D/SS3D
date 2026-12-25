@@ -35,6 +35,8 @@ namespace SS3D.Systems.Assembly
         public const string BoozeDispenser = "TableBoozeDispenser";
         public const string SodaDispenser = "TableSodaDispenser";
         public const string ChemicalDispenser = "ChemicalDispenser";
+        public const string ChemicalHeater = "ChemicalHeater";
+        public const string ChemMaster = "ChemMaster";
         public const string Cryotube = "Cryotube";
         public const string Sleeper = "SleeperBed";
 
@@ -53,6 +55,8 @@ namespace SS3D.Systems.Assembly
         public const string BoozeDispenserBoard = "CircuitBoardBoozeDispenser";
         public const string SodaDispenserBoard = "CircuitBoardSodaDispenser";
         public const string ChemicalDispenserBoard = "CircuitBoardChemicalDispenser";
+        public const string ChemicalHeaterBoard = "CircuitBoardChemicalHeater";
+        public const string ChemMasterBoard = "CircuitBoardChemMaster";
         public const string CryotubeBoard = "CircuitBoardCryotube";
         public const string SleeperBoard = "CircuitBoardSleeper";
 
@@ -84,6 +88,7 @@ namespace SS3D.Systems.Assembly
         public const string SteelReinforcedSheet = "SteelReinforcedSheet";
         public const string WoodLog = "WoodLog";
         public const string WoodPlank = "WoodPlank";
+        public const string Beaker = "Beaker";
         public const string Capacitor = "Capacitor";
         public const string MicroLaser = "MicroLaser";
         public const string MatterBin = "MatterBin";
@@ -118,6 +123,7 @@ namespace SS3D.Systems.Assembly
                 ElectricalCable => "cable",
                 GlassSheet => count == 1 ? "glass sheet" : "glass sheets",
                 GlassReinforcedSheet => count == 1 ? "reinforced glass sheet" : "reinforced glass sheets",
+                Beaker => count == 1 ? "beaker" : "beakers",
                 SteelSheet => count == 1 ? "steel sheet" : "steel sheets",
                 SteelReinforcedSheet => count == 1 ? "reinforced steel sheet" : "reinforced steel sheets",
                 WoodLog => count == 1 ? "wood log" : "wood logs",
@@ -139,6 +145,8 @@ namespace SS3D.Systems.Assembly
                 BoozeDispenserBoard => "booze dispenser circuit board",
                 SodaDispenserBoard => "soda dispenser circuit board",
                 ChemicalDispenserBoard => "chem dispenser circuit board",
+                ChemicalHeaterBoard => "chemical heater circuit board",
+                ChemMasterBoard => "ChemMaster circuit board",
                 CryotubeBoard => "cryotube circuit board",
                 SleeperBoard => "sleeper circuit board",
                 PowerCellCharger => "cell charger",
@@ -155,6 +163,8 @@ namespace SS3D.Systems.Assembly
                 BoozeDispenser => "booze dispenser",
                 SodaDispenser => "soda dispenser",
                 ChemicalDispenser => "chem dispenser",
+                ChemicalHeater => "chemical heater",
+                ChemMaster => "ChemMaster",
                 Cryotube => "cryotube",
                 Sleeper => "sleeper",
                 TableFrameSteel => "steel table frame",

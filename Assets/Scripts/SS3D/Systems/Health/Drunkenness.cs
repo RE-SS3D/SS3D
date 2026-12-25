@@ -116,7 +116,7 @@ namespace SS3D.Systems.Health
         public static Vector3 Stray(Vector3 intent, float level, float time) =>
             level > SwaysFrom ? Quaternion.Euler(0f, DriftDegrees(level, time), 0f) * intent : intent;
 
-        /// <summary><paramref name="snapshot"/> with how drunk the body is, and out cold if it passed out.</summary>
+        /// <summary><paramref name="snapshot"/> with how drunk the body is, whether its pain is dulled, and out cold if it passed out.</summary>
         public static HealthSnapshot Apply(HealthSnapshot snapshot, List<IHealthEffectModifier> modifiers)
         {
             bool passedOut = false;
@@ -125,6 +125,7 @@ namespace SS3D.Systems.Health
                 // Whole levels: the snapshot goes out when it changes, and nothing needs finer.
                 snapshot.Drunk = Math.Max(snapshot.Drunk, Mathf.Round(modifiers[i].Drunk));
                 passedOut |= modifiers[i].PassedOut;
+                snapshot.PainDulled |= modifiers[i].DullsPain;
             }
 
             if (passedOut)

@@ -74,9 +74,9 @@ namespace SS3D.Tests.EditMode.Matter
             Assert.AreEqual(1, model.StepIndex);
             Assert.AreEqual(0.86f, model.ChargeFraction, 0.001f);
             Assert.AreEqual("860 mL left · refills 3 mL a second", model.ChargeWords);
-            Assert.AreEqual("Beaker", model.VesselTitle);
-            Assert.AreEqual("22 °C · room temperature", model.TemperatureWords);
-            Assert.IsFalse(model.VesselFull);
+            Assert.AreEqual("Beaker", model.Vessel.Title);
+            Assert.AreEqual("22 °C · room temperature", model.Vessel.TemperatureWords);
+            Assert.IsFalse(model.Vessel.Full);
             Assert.AreEqual("Chem dispenser", model.Title);
             Assert.AreEqual(string.Empty, model.PourWords);
         }
@@ -137,7 +137,7 @@ namespace SS3D.Tests.EditMode.Matter
             Assert.AreEqual("Full", model.StatusHeadline);
             Assert.AreEqual("Take it out", model.StatusWords);
             Assert.IsFalse(model.TapsEnabled);
-            Assert.IsTrue(model.VesselFull);
+            Assert.IsTrue(model.Vessel.Full);
             Assert.AreEqual("The beaker is full", model.TapsHint);
         }
 
@@ -157,7 +157,7 @@ namespace SS3D.Tests.EditMode.Matter
             Assert.IsFalse(model.AmountsEnabled);
             Assert.AreEqual(-1, model.StepIndex);
             Assert.AreEqual("Put a vessel in first", model.TapsHint);
-            Assert.AreEqual("Vessel", model.VesselTitle);
+            Assert.AreEqual("Vessel", model.Vessel.Title);
         }
 
         [Test]
@@ -176,10 +176,10 @@ namespace SS3D.Tests.EditMode.Matter
             Assert.AreEqual("Drinks dispenser", model.Title);
             Assert.AreEqual("BD-1 · drinks dispenser", model.ModelLabel);
             Assert.AreEqual("Pours chilled, at 1.4 °C", model.PourWords);
-            Assert.AreEqual("1.4 °C · chilled", model.TemperatureWords);
+            Assert.AreEqual("1.4 °C · chilled", model.Vessel.TemperatureWords);
             Assert.AreEqual("1000 mL left", model.ChargeWords, "a full store doesn't say it refills");
-            Assert.AreEqual("Drinking glass", model.VesselTitle);
-            Assert.AreEqual("A glass, a mug, a shaker", model.EmptySlotWords);
+            Assert.AreEqual("Drinking glass", model.Vessel.Title);
+            Assert.AreEqual("A glass, a mug, a shaker", model.Vessel.EmptyWords);
         }
 
         private static ReagentDispenserInterfaceViewModel Map(ReagentDispenserInterfaceSnapshot snapshot) =>

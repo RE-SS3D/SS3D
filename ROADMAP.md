@@ -41,7 +41,7 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 | ✅ | **Seeing the works** | See pipes and cables under the floor, and walls through walls | ✅✅ |
 | ✅ | **Doors and hacking** | Open doors with your ID, pry them when the power is out, or open the panel and cut wires | ✅✅✅✅ |
 | 🟡 | **Liquids on the floor** | Blood, drinks and water pool on the floor, people slip in them and track them around, and a mop cleans them up | ✅✅✅✅✅✅🟡🟡 |
-| 🟡 | **Chemistry** | Dispense, mix and inject chemicals that act in the bloodstream (few recipes yet) | 🟡🟡🟡🟡⬜⬜ |
+| 🟡 | **Chemistry** | Join as a Chemist, mix and heat eight medicines, pack them in pills and bottles, and heal people with them (the machines aren't on the maps yet) | ✅✅🟡🟡⬜⬜ |
 | ✅ | **Disposals** | Flush trash, or yourself, through the pipes | ✅✅ |
 | 🟡 | **Damage and explosions** | Bullets, bombs and pressure break walls, windows and furniture | — |
 
@@ -93,10 +93,10 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 | ✅ | Liquids on the floor | Galoshes: no slipping while worn |
 | 🟡 | Liquids on the floor | Glass shards: breaking a window or bulb drops shards; pick them up or bag them |
 | ✅ | Liquids on the floor | Footprints: walking through blood leaves bloody footprints that also need mopping |
-| 🟡 | Chemistry | Dispense base reagents into a beaker from a chem dispenser |
+| ✅ | Chemistry | Dispense base reagents into a beaker from a chem dispenser |
 | 🟡 | Chemistry | Mix and heat reagents to make a medicine |
 | 🟡 | Chemistry | Package medicine into pills, bottles and syringes |
-| 🟡 | Chemistry | Medicine acts in the patient's bloodstream (metabolism, overdose) |
+| ✅ | Chemistry | Medicine acts in the patient's bloodstream (metabolism, overdose) |
 | ⬜ | Chemistry | Anyone: emergency medipen on a critical body |
 | ⬜ | Chemistry | Emergency medipen; painkiller and stimulant |
 | ✅ | Disposals | Disposal unit: put things in, pull the handle, flush them into the pipes |
@@ -391,7 +391,7 @@ job worth playing, **full shift** what an SS13 player expects of it.
 | Chief Engineer | ✅⬜ | — |
 | Atmospheric Technician | ✅✅✅✅🟡🟡 | — |
 | Chief Medical Officer | ⬜⬜ | — |
-| Chemist | 🟡🟡🟡🟡 | — |
+| Chemist | ✅✅🟡🟡 | — |
 | Paramedic | 🟡🟡⬜⬜ | — |
 | Quartermaster | ✅⬜⬜ | — |
 | Head of Personnel | 🟡⬜⬜⬜ | 🟡 |

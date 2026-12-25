@@ -129,6 +129,8 @@ namespace EditorTests
         [TestCase("DualGridSteelWallReinforced", true)]
         [TestCase("DualGridSteelWindowReinforced", true)]
         [TestCase(GlassPanelRules.GlassPanel, false)]
+        [TestCase("DualGridShuttleWall", true)]
+        [TestCase(GlassPanelRules.ShuttleWindow, true)]
         public void DualGridPiecesOffTheLadder_TakeNoDeconstructionStep(string name, bool reinforced)
         {
             TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_objects);

@@ -5,7 +5,8 @@ namespace SS3D.Systems.Npc
 {
     /// <summary>
     /// Keeps a creature's body out of solid tiles: its middle never enters one, and its nose and tail ease out of one it has
-    /// swung into. Asks the tile grid, not physics, so walls, windows and shut doors stop it and tables don't (npcs.md §4).
+    /// swung into. Asks the tile grid, not physics, so walls, windows and shut doors stop it and tables don't (npcs.md §4). A
+    /// glass pane stands between two open tiles, so it holds the body off that side alone.
     /// </summary>
     public static class NpcClearance
     {
@@ -18,15 +19,98 @@ namespace SS3D.Systems.Npc
         private const float TailRadius = 0.15f;
 
         /// <param name="maxTrim">The most the nose and tail may move the body now; in a corridor it can't fit both.</param>
-        public static Vector3 Keep(Vector3 position, Vector3 forward, float radius, float maxTrim, Func<Vector2Int, bool> isOpen)
+        /// <param name="isSealed">Whether a glass pane stands between two tiles that share a side; null: there are none.</param>
+        /// <param name="from">Where its middle was before this move: the side of a pane it stays on.</param>
+        public static Vector3 Keep(Vector3 position, Vector3 forward, float radius, float maxTrim, Func<Vector2Int, bool> isOpen,
+            Func<Vector2Int, Vector2Int, bool> isSealed = null, Vector3? from = null)
         {
-            Vector3 trim = PushOut(position, position + (forward * NoseAhead), NoseRadius, isOpen)
-                + PushOut(position, position - (forward * TailBehind), TailRadius, isOpen);
+            // Off the panes first, so the nose and tail are trimmed to the side it really is on.
+            Vector3 start = from ?? position;
+            position += PushOffPanes(start, position, radius, isSealed);
+            Vector3 nose = position + (forward * NoseAhead);
+            Vector3 tail = position - (forward * TailBehind);
+            Vector3 trim = PushOut(position, nose, NoseRadius, isOpen) + PushOut(position, tail, TailRadius, isOpen)
+                + PushOffPanes(position, nose, NoseRadius, isSealed) + PushOffPanes(position, tail, TailRadius, isSealed);
             position += Vector3.ClampMagnitude(trim, maxTrim);
 
             // The middle last, so no trim carries it into a wall; twice, for the corner between two.
-            position += PushOut(position, position, radius, isOpen);
-            return position + PushOut(position, position, radius, isOpen);
+            for (int i = 0; i < 2; i++)
+            {
+                position += PushOut(position, position, radius, isOpen);
+                position += PushOffPanes(start, position, radius, isSealed);
+            }
+
+            return position;
+        }
+
+        /// <summary>
+        /// How far to move a circle so it clears every pane it overlaps or was carried through on its way from
+        /// <paramref name="side"/>.
+        /// </summary>
+        private static Vector3 PushOffPanes(Vector3 side, Vector3 at, float radius, Func<Vector2Int, Vector2Int, bool> isSealed)
+        {
+            if (isSealed == null)
+            {
+                return Vector3.zero;
+            }
+
+            Vector3 moved = at;
+            int minX = Mathf.RoundToInt(Mathf.Min(side.x, at.x) - radius), maxX = Mathf.RoundToInt(Mathf.Max(side.x, at.x) + radius);
+            int minZ = Mathf.RoundToInt(Mathf.Min(side.z, at.z) - radius), maxZ = Mathf.RoundToInt(Mathf.Max(side.z, at.z) + radius);
+            for (int x = minX; x <= maxX; x++)
+            {
+                for (int z = minZ; z <= maxZ; z++)
+                {
+                    Vector2Int cell = new(x, z);
+                    if (x < maxX && isSealed(cell, new Vector2Int(x + 1, z)))
+                    {
+                        PushOffPane(ref moved.x, ref moved.z, side.x, side.z, x + HalfTile, z, radius);
+                    }
+
+                    if (z < maxZ && isSealed(cell, new Vector2Int(x, z + 1)))
+                    {
+                        PushOffPane(ref moved.z, ref moved.x, side.z, side.x, z + HalfTile, x, radius);
+                    }
+                }
+            }
+
+            return moved - at;
+        }
+
+        /// <summary>
+        /// One pane, a tile long, on the line <paramref name="line"/>: <c>across</c> runs through it and <c>along</c> beside it.
+        /// </summary>
+        private static void PushOffPane(ref float across, ref float along, float sideAcross, float sideAlong, float line, float middle, float radius)
+        {
+            float hand = sideAcross >= line ? 1f : -1f;
+            if ((across - line) * hand < 0f)
+            {
+                // The far side: straight through the pane, or round its end, which is fine.
+                float crossedAt = Mathf.Lerp(sideAlong, along, (line - sideAcross) / (across - sideAcross));
+                if (Mathf.Abs(crossedAt - middle) <= HalfTile)
+                {
+                    across = line + (hand * radius);
+                    return;
+                }
+            }
+
+            float dAcross = across - line;
+            float dAlong = along - Mathf.Clamp(along, middle - HalfTile, middle + HalfTile);
+            float distance = Mathf.Sqrt((dAcross * dAcross) + (dAlong * dAlong));
+            if (distance >= radius)
+            {
+                return;
+            }
+
+            if (distance <= 0.0001f)
+            {
+                across = line + (hand * radius);
+                return;
+            }
+
+            float scale = (radius - distance) / distance;
+            across += dAcross * scale;
+            along += dAlong * scale;
         }
 
         /// <summary>How far to move a circle so it clears every solid tile it overlaps.</summary>

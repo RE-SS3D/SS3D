@@ -251,6 +251,13 @@ namespace SS3D.Systems.ActionMessages
             }
         }
 
+        /// <summary>Client: a line only the local player reads, about their own <paramref name="body"/>, that no server sent (a hallucination).</summary>
+        public void ShowFeeling(string key, NetworkObject body)
+        {
+            if (this.RefuseOffClient()) return;
+            RaiseLine(key, null, body, null, ActionVisibility.TargetOnly, float.NaN);
+        }
+
         [TargetRpc]
         private void TargetLine(NetworkConnection connection, string key, NetworkObject actor, NetworkObject target, NetworkObject item, byte level,
             float amountMl) =>

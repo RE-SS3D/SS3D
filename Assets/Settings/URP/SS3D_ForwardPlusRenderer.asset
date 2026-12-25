@@ -112,6 +112,20 @@ MonoBehaviour:
   m_EditorClassIdentifier: SS3D.Rendering.URP::SS3D.Rendering.URP.SelectionPickRendererFeature
   m_Active: 1
   _selectionShader: {fileID: 4800000, guid: bcd9cf75c1aa43247b53d2014cfde501, type: 3}
+--- !u!114 &-750329566749149248
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ad91a5abd3953dac8f7fb180cd53367, type: 3}
+  m_Name: TripRendererFeature
+  m_EditorClassIdentifier: SS3D.Rendering.URP::SS3D.Rendering.URP.TripRendererFeature
+  m_Active: 1
+  _shader: {fileID: 4800000, guid: 7e48d8cfcf1334542b09f25e0379440b, type: 3}
 --- !u!114 &11400000
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -146,7 +160,8 @@ MonoBehaviour:
   - {fileID: -6234567890123456789}
   - {fileID: -1301564243132305280}
   - {fileID: 4526057738103989767}
-  m_RendererFeatureMap: b40c71618abf661d6dc57abbd793e549b20caf1e17af438fcd16f0a28d236b8a9d746509580606cea9a5a735369dff2beb7e223d895d7aa980b0bf8337eaefed07a6986088c9cf3e
+  - {fileID: -750329566749149248}
+  m_RendererFeatureMap: b40c71618abf661d6dc57abbd793e549b20caf1e17af438fcd16f0a28d236b8a9d746509580606cea9a5a735369dff2beb7e223d895d7aa980b0bf8337eaefed07a6986088c9cf3ec0b771053c4b96f5
   m_UseNativeRenderPass: 0
   xrSystemData: {fileID: 0}
   postProcessData: {fileID: 11400000, guid: 41439944d30ece34e96484bdb6645b55, type: 2}

@@ -164,6 +164,15 @@ namespace SS3D.UI.MachineInterface
         private StyleSheet[] _reagentDispenserComponentStyles;
 
         [SerializeField]
+        private VisualTreeAsset _chemicalHeaterTemplate;
+
+        [SerializeField]
+        private VisualTreeAsset _chemMasterTemplate;
+
+        [SerializeField]
+        private StyleSheet _chemMachinesTemplateStyle;
+
+        [SerializeField]
         private VisualTreeAsset _destinationTaggerTemplate;
 
         [SerializeField]
@@ -275,6 +284,9 @@ namespace SS3D.UI.MachineInterface
                 ReagentDispenserTemplate = _reagentDispenserTemplate,
                 ReagentDispenserTemplateStyle = _reagentDispenserTemplateStyle,
                 ReagentDispenserComponentStyles = _reagentDispenserComponentStyles,
+                ChemicalHeaterTemplate = _chemicalHeaterTemplate,
+                ChemMasterTemplate = _chemMasterTemplate,
+                ChemMachinesTemplateStyle = _chemMachinesTemplateStyle,
                 DestinationTaggerTemplate = _destinationTaggerTemplate,
                 DestinationTaggerTemplateStyle = _destinationTaggerTemplateStyle,
                 DestinationTaggerComponentStyles = _destinationTaggerComponentStyles,
@@ -397,6 +409,9 @@ namespace SS3D.UI.MachineInterface
             VisualTreeAsset reagentDispenserTemplate,
             StyleSheet reagentDispenserTemplateStyle,
             StyleSheet[] reagentDispenserComponentStyles,
+            VisualTreeAsset chemicalHeaterTemplate,
+            VisualTreeAsset chemMasterTemplate,
+            StyleSheet chemMachinesTemplateStyle,
             VisualTreeAsset gravityGeneratorTemplate,
             StyleSheet gravityGeneratorTemplateStyle,
             StyleSheet[] gravityGeneratorComponentStyles,
@@ -467,6 +482,9 @@ namespace SS3D.UI.MachineInterface
             _reagentDispenserTemplate = reagentDispenserTemplate;
             _reagentDispenserTemplateStyle = reagentDispenserTemplateStyle;
             _reagentDispenserComponentStyles = reagentDispenserComponentStyles;
+            _chemicalHeaterTemplate = chemicalHeaterTemplate;
+            _chemMasterTemplate = chemMasterTemplate;
+            _chemMachinesTemplateStyle = chemMachinesTemplateStyle;
             _gravityGeneratorTemplate = gravityGeneratorTemplate;
             _gravityGeneratorTemplateStyle = gravityGeneratorTemplateStyle;
             _gravityGeneratorComponentStyles = gravityGeneratorComponentStyles;

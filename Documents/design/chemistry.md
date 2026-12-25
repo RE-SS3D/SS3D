@@ -20,6 +20,8 @@ A reagent record: name, category (medicinal, toxic, industrial/precursor, cataly
 
 **A reagent is one substance in every state.** Most reagents are liquids; some also have a gas form, and that gas is the same substance in the air (`atmospherics.md` §3), not a separate thing. A liquid above its boiling point boils into its gas, taking heat with it; its gas meets a cold enough room and condenses back onto the floor; a puddle that dries up goes into the air rather than vanishing, where the reagent has a gas form. Below its freezing point a liquid is frozen: it stays put and doesn't pour, but it's still the same reagent in the same container or on the same floor. This is /tg/'s precedent, where water vapour is a real gas that wets floors and condenses, and SS14's, where puddles evaporate. Only an open container lets its contents boil off or take in condensation; every container, open or sealed, trades heat with the room (§5). Matter never appears or vanishes on its own: what leaves a container, a floor, a body or the air arrives somewhere, or goes to space, the walls, a fire or a body's chemistry. A liquid boils only as fast as heat reaches it, taking its latent heat from the air around it, so a kettle-sized spill in a warm room steams off slowly and one on a fire flashes off; a spill warms or cools the room it lies in; water vapour fogs the air faintly and beads back onto a cold floor. A sealed can doesn't boil off. Breathing a gas the body knows, such as plasma, carries it into the blood, where it acts as the reagent does.
 
+**What is a gas at room temperature stays dissolved in a vessel.** Oxygen, nitrogen, hydrogen, chlorine and fluorine pour from the chem dispenser and sit in an open beaker as part of the mix; they leave as gas only once the mix is spilled. /tg/ keeps them in beakers the same way, and most of its medicine needs them (`code/modules/reagents/chemistry/machinery/chem_dispenser.dm`). **Powders pour.** Carbon, iron, salt, ash and sugar are fine powders that pour and mix like a liquid; only what has been chilled below its own freezing point is stuck.
+
 **Color is diegetic partial information, not full identification.** A player can always see a beaker holds a clear blue liquid — that's a property of the world, not hidden — but "clear blue liquid" and "this is antitoxin" are two different facts. The first is free; the second needs §7.
 
 ## 3. Containers and transfer
@@ -43,6 +45,8 @@ Beakers, bottles, syringes, patches, and pill casings are the physical vessels r
 **Condition-gated recipes** additionally require a real physical state at the moment of mixing — most commonly a temperature threshold (needs a heater actually running under the container) or the presence of a catalyst reagent that participates but isn't consumed. This is deliberately scoped narrow: not every recipe needs a condition, only the ones where "this actually requires heat" is a meaningful, teachable fact rather than busywork. A heater is a powered device drawing from its Area's APC exactly like a fabricator (`area.md` §5) — no separate power model for it. **A heat requirement doesn't care where the heat came from** — an external heater and the residual warmth left in a container by a prior exothermic reaction (§5) satisfy the identical check, since both are just the container's actual temperature at the moment of the pour.
 
 **Resolution order on a pour:** two reagents flagged incompatible go first, as a bad mix (§6) → else the first recipe whose ingredients, catalyst and temperature are all there runs and applies its thermal profile (§5), then the mix is looked at again → a recipe that only lacks heat waits, and runs once the container is warm enough.
+
+**Medicine follows /tg/'s recipes**, by the same names and parts (`code/modules/reagents/chemistry/recipes/medicine.dm`, `cat2_medicines.dm`, `others.dm`), without pH, purity or overheating. What a chemist can do badly is leave spare fuel in a beaker that is then heated (§5), leave the wrong leftovers in a dose, or give too much. Three things differ: a batch always makes as much as it used, since matter doesn't appear or vanish (§2), so morphine leaves water behind for the chemist to separate; and ash forms a little cooler than in /tg/, below the point where oil catches fire; and ethanol boils at 247 °C instead of 78 °C, or an open beaker hot enough for morphine (207 °C) would lose it (no SS13 precedent: /tg/ reagents don't boil off). Nothing boils off while the beaker sits in the heater.
 
 ### 4a. Drinks
 
@@ -93,6 +97,7 @@ A reagent's visible property (§2's color) is always free. Its name and effects 
 
 - **Chemical analyzer** — a handheld tool, Tier 2 action on a container. Resolves instantly (no minigame), consistent with this project's stance that gating information behind a device beats gating it behind a puzzle.
 - **Before analysis**, examine shows only color, approximate volume, and state — enough to reason about ("don't drink the unlabeled orange stuff"), not enough to know exactly what it does.
+- **A label is a claim, not an analysis.** What a ChemMaster packed says its main reagent and size (§10), and nothing about what else is in it. A poisoned pill is possible, as in /tg/.
 - **After analysis**, the container's contents are legible the same way any other identified item is — full name, and on hover/examine, its known effect category.
 
 This mirrors the hacking interface's crew/engineer/hacker discovery split in spirit (`hacking-interface.md` §3–4) without needing three separate views — chemistry only needed the one axis: analyzed or not.
@@ -103,8 +108,25 @@ This is the integration point the rest of the doc exists to set up. Once a reage
 
 - **Metabolism.** Each reagent in the bloodstream depletes at its own rate. While present, it continuously applies its defined effect.
 - **Medicinal reagents** subtract directly from the brute, burn, or toxin pools `health.md` §2 already tracks — this is what antitoxin (already name-checked there, never defined) turns out to be: a reagent whose effect is "reduce toxin pool per tick while present," nothing more exotic.
-- **Overdose is not a separate exotic state.** Crossing a reagent's dose threshold routes into the same toxin pool everything else poisons through — "too much of a good thing" and "poison" are mechanically the same event, the "one shared mechanism" principle already used elsewhere in this project rather than a parallel overdose system.
+- **Healing from the blood is shared out.** A medicine that heals wounds or burns heals every hurt body part at once, each in proportion to how hurt it is, where a patch or a dressing heals the one it is put on. It never reopens a wound that was bandaged. A severed limb gets nothing.
+- **Organ side effects are left out.** /tg/'s libital harms the liver, its aiuri the eyes and its multiver the lungs. Organs don't recover by themselves here, so the right dose would maim; overdose is the price of too much instead.
+- **Raw chemicals are poison.** The acid, the halogens, the heavy metals, fuel and the half-made steps of a medicine all poison whoever swallows them, as in /tg/.
+- **Medicine doesn't need a working liver.** It is used up at its own rate in any patient, so a dose is worth the same in all of them and sleep always ends. Poisons and drink are cleared by the liver.
+- **Overdose is not a separate exotic state.** It grows with how far over the line the dose is: a little over makes someone sick, far over kills. That goes for antitoxin too: past its line it clears no more toxin. Crossing a reagent's dose threshold routes into the same toxin pool everything else poisons through — "too much of a good thing" and "poison" are mechanically the same event, the "one shared mechanism" principle already used elsewhere in this project rather than a parallel overdose system.
 - **Sedation resolves surgery's deferred item.** A sedative reagent doesn't touch brain function (that's organ damage, and sedation isn't damage) — it pushes a separate, reversible consciousness-suppression value that gates against the same unconscious/critical threshold check `health.md` §4 already defines for brain function. Cross the threshold from either source and the character is unconscious; only the recoverability differs, and that difference is exactly correct — sedation wears off, brain damage doesn't. This is what makes surgery's "already unconscious or restrained" precondition (`surgery.md` §6) satisfiable through chemistry without inventing anything new there.
+
+**The medicines**, by /tg/'s names (`cat2_medicine_reagents.dm`, `medicine_reagents.dm`). A mL of medicine counts as one /tg/ unit; a mL of drink as a fifth of one (§8a), because glasses here are larger.
+
+| Medicine | What it does | Too much |
+|---|---|---|
+| Libital | Heals wounds | over 30 mL |
+| Aiuri | Heals burns | over 30 mL |
+| Antitoxin | Clears toxin and shortens irradiation (`health.md` §2). It is what /tg/'s multiver recipe makes, without multiver's purge of other medicine | over 30 mL |
+| Convermol | Clears oxygen debt, and leaves a fifth of it behind as toxin | over 35 mL |
+| Epinephrine | Holds a dying patient: while it is in the blood a critical patient's heart and brain stop failing. It cures nothing and doesn't restart a stopped heart | over 30 mL |
+| Saline-glucose | Restores blood volume slowly, where a transfusion does it at once | over 60 mL |
+| Mannitol | Heals the brain. It does nothing while the heart is stopped, so it can't stretch the time a defibrillator has | over 15 mL |
+| Morphine | A painkiller (`health.md` §6) at any dose. Above about 10 mL the patient grows drowsy, then sleeps for a minute or more, and wakes by themselves | over 30 mL |
 
 ### 8a. Alcohol
 
@@ -128,9 +150,21 @@ Drink raises one level, how drunk the body is, on /tg/'s scale and with its thre
 - **Holding the use key drinks gulp after gulp** (§3), so nobody clicks a glass empty.
 - **The blood keeps room for an injection**, so a drunk can always be treated.
 
+### 8b. Hallucinogens
+
+LSD is /tg/'s mindbreaker toxin (`code/modules/reagents/chemistry/reagents/toxin_reagents.dm`, the drug in its `lsd` pill): one part each of silicon, hydrogen and antitoxin, no heat. It does no damage and has no overdose; more of it only lasts longer. A 10 mL pill creeps up over about half a minute and lasts a few minutes (owner, 2026-12-24: sights, sounds and lines).
+
+- **Sights.** The whole view melts: it flows and swirls like a liquid, rings run outward, bands of rainbow colour drift over everything, outlines glow and whatever moves leaves a trail. It is far stronger than the drunk's sway (§8a) on purpose (owner, 2026-12-24). It bends least in the middle, around the body, so its player can still walk, and the HUD stays straight and keeps its colours. A click still lands where the cursor really is, not where the thing seems to be.
+- **Being hurt still shows.** Low oxygen, blood loss, shock and dying thin the trip out as they worsen, so the warnings on screen show through (`main-hud.md` §5).
+- **It can be slipped to someone**, by syringe, in a pill or in a drink, as any reagent can. That suits a game of deception, and the health scanner gives it away.
+- **Sounds that aren't there.** Every 20 to 80 seconds, twice as often at the height of it, the tripping player alone hears something nearby (a door, a shot, a distant blast, breaking glass) or reads a line such as "You feel a tiny prick!" The odds and the words are /tg/'s (`code/modules/hallucination/`).
+- **Nobody else notices anything**, and nothing false is ever said about another player's actions.
+- **Left out for now:** /tg/'s false people, items and fires, which need things in the world only one player sees. The health scanner has no special line: it lists LSD and its amount like any reagent in the blood.
+
 ## 9. Delivery methods
 
 - **Ingestion** (drinks, pills) — slowest onset; enters the bloodstream at a metabolism-gated rate rather than instantly, giving food/drink a real, if minor, timing cost.
+- **Pills** — swallowed at once by yourself; giving one to someone else takes 3 seconds, they're warned as it starts, and either of you moving stops it, as with a syringe (/tg/'s `applicator.dm`). An unconscious patient can be given one, a dead one can't. A pill can also be dissolved in any open vessel that has liquid in it. It goes through the stomach, so it is the wrong tool for a dying patient: that is what the syringe is for.
 - **Injection** (syringe) — a Tier 2 targeted action against an exposed zone; fastest onset, direct to bloodstream. Into yourself it's at once; into someone else it takes 3 seconds, they're warned as it starts, and either of you moving stops it (/tg/'s `CHEM_INTERACT_DELAY(3 SECONDS)`). No more goes in than the blood has room for. Thick clothing over the zone blocks a needle, as in /tg/ (`try_inject`).
 - **Patches** (transdermal) — applied to a zone, delivers passively over time. Sits in the same family as bandages and burn dressings in the health doc's field-treatment tier (§6 there) — a zone-applied item with a gradual effect, not a new interaction pattern.
 - **IV** — a container attached and left running, continuous delivery over time. Reuses the existing "Blood transfusion / IV" field-treatment entry health §6 already names without defining the mechanism; the furniture/attachment specifics are out of scope (§13).
@@ -139,9 +173,10 @@ Drink raises one level, how drunk the body is, on /tg/'s scale and with its thre
 
 - **Chem dispenser** — the wall-mounted source of base reagents. Reuses the diegetic device-screen pattern (`hacking-interface.md` §2): a tap list of base reagents with an amount selector, dispensing into the one container placed in it (taken back out by hand or from the screen; putting another in hands the first one back, /tg/'s `replace_beaker`). A press pours at once. No ID check: the chemistry room's door is the gate, as on /tg/ (owner, 2026-12-19). Each unit dispensed costs energy from the machine's own store, which its Area's APC refills slowly (`area.md` §5): /tg/'s cell, 100 J a unit from 100 kJ refilled at 300 W, so a run of heavy use leaves it recharging for a while. The amounts on offer are the placed container's own (§3). The bar's soda and booze dispensers are the same machine with a drinks list, and serve drinks cold. /tg/'s `chem_dispenser` and its `/drinks` subtype (`code/modules/reagents/chemistry/machinery/chem_dispenser.dm`).
 - **Reagent grinder** — same diegetic-screen family, a small machine that extracts reagent from an inserted item (a plant, a piece of food). Assumes those source items already exist as holdable objects; doesn't design botany or food itself.
-- **Pill press** — same family again, packages a measured reagent volume into a pill casing rather than a beaker. No new interaction beyond selecting a fill amount and confirming.
+- **Chemical heater** — brings the vessel placed in it to a temperature the chemist sets, heating or cooling, and holds it there until switched off. Its chamber keeps the heat in while it runs. It names the recipe in the vessel that is still waiting for heat, and warns when something in it would catch fire before the target. It draws from its Area's APC (§4). /tg/'s `chem_heater.dm`, without the pH buffers.
+- **ChemMaster** — packs what is in a placed vessel into pills or bottles of a chosen size. The chemist picks which of its reagents go in and the rest stay behind, so it is also how a mix is separated; /tg/ does this by moving reagents into the machine's own buffer (`chem_master.dm`). A run of pills comes out in one pill bottle. What it makes is labelled with its main reagent and size (§7). It replaces the pill press this section named before: /tg/ has one machine for both.
 
-None of these three invent a new machine-interaction pattern — they're all the fabricator/FDU screen wearing a chemistry-specific reagent list instead of a parts list.
+None of these invent a new machine-interaction pattern — they're all the fabricator/FDU screen wearing a chemistry-specific reagent list instead of a parts list.
 
 **Water cooler** — a drinks point, not a dispenser: it serves the water of the jug set in its socket, and the jug owns that water (it is filled at a sink, carried over and set on top). A plain click with an empty hand drinks one gulp (50 mL) straight from the spout, with no cup, and a click with a vessel fills it by its pour amount. /tg/'s `water_cooler` hands out paper cups instead (`code/modules/reagents/reagent_dispenser.dm`); SS3D skips the cup. The jug moves only through the cooler's own verbs: anyone can set one on or take it off from the radial menu, and a jug in hand can't be drunk from. A dry jug is swapped for a filled one, or refilled where it stands by pouring a vessel onto the cooler, which pours into the jug.
 
@@ -154,7 +189,7 @@ No new permanent chrome — same discipline as every other doc in this project.
 - **Container temperature is a free diegetic property, same as color.** Hold-examine shows a qualitative read — cool, warm, hot, frosted — without needing analysis (§7) to unlock it, and a hot or frosted container renders that state visibly on the object itself (steam, condensation, frost), the same "let the world carry the information" rule the rest of this project already follows.
 - **Active bloodstream reagents** extend the existing organ-status readout (`health.md` §7) with a short list of what's currently metabolizing and roughly how much dose remains — same interaction, more revealed, no new panel.
 - **Two new alert-stack entries**, following the existing hidden-until-relevant pattern: an overdose warning (toxin pool rising from dose rather than injury) and a sedation/unconscious-risk warning as the suppression value approaches the threshold in §8.
-- **Dispenser, grinder, and pill press** are diegetic device screens only, rendered on the machine itself — no separate chemistry panel.
+- **Dispenser, heater, ChemMaster and grinder** are diegetic device screens only, rendered on the machine itself — no separate chemistry panel.
 
 ## 12. Worked examples
 

@@ -112,6 +112,10 @@ namespace EditorTests
             AssertDrops(AssemblyNames.WindowFrameReinforced, (AssemblyNames.SteelSheet, 1));
             AssertDrops(GlassPanelRules.Grille, (AssemblyNames.SteelRod, 1));
             AssertDrops(GlassPanelRules.GlassPanel, (AssemblyNames.GlassShard, 1));
+            AssertDrops("DualGridShuttleWall", (AssemblyNames.SteelReinforcedSheet, 1), (AssemblyNames.SteelSheet, 1));
+            AssertDrops(GlassPanelRules.ShuttleWindow, (AssemblyNames.GlassShard, 1), (AssemblyNames.SteelRod, 1),
+                (AssemblyNames.SteelSheet, 1));
+            Assert.IsTrue(StructuralSalvageRules.IsWallWithGirderCore("DualGridShuttleWall"));
         }
 
         [Test]

@@ -27,6 +27,10 @@ namespace SS3D.Systems.Area
             return AreaLightingState.Dark;
         }
 
+        /// <summary>A room with no APC to light it: dark, unless it needs no power, where only the wall switch counts.</summary>
+        public static AreaLightingState WithoutApc(AreaRecord room) =>
+            room.NeedsNoPower && room.LightingSwitchOn ? AreaLightingState.Normal : AreaLightingState.Dark;
+
         /// <summary>
         /// Whether the area's machines are running: the Equipment channel is on, and either the grid covers
         /// the load or the APC's cell has charge. A low cell cuts the channel first (ApcLoadShedding).

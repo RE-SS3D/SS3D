@@ -29,6 +29,7 @@ namespace SS3D.Systems.Tile.MapEditor
             TileLayer.PipeLeft,
             TileLayer.PipeRight,
             TileLayer.Firelock,
+            TileLayer.GlassPane,
             TileLayer.Turf,
             TileLayer.Disposal,
             TileLayer.Wire,

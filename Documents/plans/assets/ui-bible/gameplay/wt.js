@@ -49,6 +49,7 @@
         ok: 'Heroicons/Outline/CheckCircle.png', warn: 'Heroicons/Outline/ExclamationCircle.png', danger: 'Heroicons/Outline/XCircle.png',
         steady: 'Heroicons/Outline/MinusCircle.png', down: 'Heroicons/Outline/ArrowSmDown.png', bolt: 'Heroicons/Outline/LightningBolt.png',
         target: 'Heroicons/Outline/Adjustments.png', lock: 'Heroicons/Outline/LockClosed.png', card: 'Heroicons/Outline/Identification.png',
+        shuttle: 'External/lorc/rocket.svg', engine: 'Heroicons/Outline/Fire.png',
     };
     const icon = (name, cls = '') => {
         const e = el('span', 'wt-ic ' + cls);
@@ -144,15 +145,15 @@
             withIcon('lock', button('wt-footer__lock', 'LOCK TERMINAL', () => { s.access = 'locked'; redraw(); }))));
     }
 
-    function boot() {
+    function boot(mark = logo('wt-boot__logo'), brand = 'WARD-TAKAHASHI',
+        lines = ['PWR-OS 2.1', 'ROM CHECK .......... OK', 'CELL BANK .......... OK', 'POWER BUS .......... OK']) {
         const screen = el('div', 'wt-boot');
-        add(screen, logo('wt-boot__logo'), el('span', 'wt-boot__brand', 'WARD-TAKAHASHI'));
-        ['PWR-OS 2.1', 'ROM CHECK .......... OK', 'CELL BANK .......... OK', 'POWER BUS .......... OK']
-            .forEach((line, i) => {
-                const l = el('span', 'wt-boot__line', line);
-                l.style.animationDelay = (0.04 + i * 0.07) + 's';
-                screen.append(l);
-            });
+        add(screen, mark, el('span', 'wt-boot__brand', brand));
+        lines.forEach((line, i) => {
+            const l = el('span', 'wt-boot__line', line);
+            l.style.animationDelay = (0.04 + i * 0.07) + 's';
+            screen.append(l);
+        });
         screen.append(bar(1, 'wt-boot__bar'));
         // A click skips it.
         screen.addEventListener('click', () => screen.remove());
@@ -174,9 +175,9 @@
     }
 
     // Each line writes itself in, top to bottom.
-    const LINES = '.wt-top > *, .wt-status > *:not(.wt-status__cursor), .wt-frame__title, .wt-reading > *, .wt-live > *, .wt-bar, .wt-rate > *, .wt-footer > *, .wt-prompt > *';
-    function typeIn(root, delay) {
-        root.querySelectorAll(LINES).forEach((e, i) => { e.style.animation = `wt-type 0.26s ${(delay + i * 0.016).toFixed(3)}s steps(9) both`; });
+    const LINES = '.wt-top > *, .wt-status > *:not(.wt-status__cursor), .wt-frame__title, .wt-reading > *, .wt-live > *, .wt-bar, .wt-rate > *, .wt-footer > *, .wt-prompt > *, .es-time > *, .es-slot, .es-left, .es-buttons > *';
+    function typeIn(root, delay, lines = LINES) {
+        root.querySelectorAll(lines).forEach((e, i) => { e.style.animation = `wt-type 0.26s ${(delay + i * 0.016).toFixed(3)}s steps(9) both`; });
     }
 
     function terminal(stateId) {
@@ -227,7 +228,7 @@
         redraw();
         root.redraw = redraw;
         applyLook(root);
-        const start = boot();
+        const start = boot(logo('wt-boot__logo'), 'WARD-TAKAHASHI', ['PWR-OS 2.1', 'ROM CHECK .......... OK', 'CELL BANK .......... OK', 'POWER BUS .......... OK']);
         start.addEventListener('click', () => typeIn(body, 0));
         return add(root, body, start);
     }
@@ -256,7 +257,7 @@
         ['s', 'm', 'l'].forEach((k, i) => set('--wt-' + k, sizes && sizes[i] + 'px'));
         root.classList.toggle('wt--bitmap', !!sizes);
     }
-    const repaint = () => document.querySelectorAll('.wt').forEach(root => { applyLook(root); root.redraw(); });
+    const repaint = () => document.querySelectorAll('.wt-host .wt').forEach(root => { applyLook(root); root.redraw(); });
 
     // The stage's row of chips (bible.js, gpStage).
     window.WtLook = {
@@ -278,6 +279,11 @@
             return [add(el('div', 'cmp-bar'), el('span', 'cmp-bar__label', 'font'), add(el('div', 'cmp-bar__group'), ...fonts), note)];
         },
     };
+
+    // The start-up, the writing-in and the afterglow, for other devices' screens (gameplay/pda-os.js).
+    window.WtFx = { el, add, button, boot, typeIn, linger };
+    // For the other terminals (escape-shuttle.js).
+    window.WtParts = { el, add, button, icon, withIcon, frame, linger, typeIn, boot, applyLook };
 
     // The SMES's frame in every state; the screen says what differs.
     const nominal = window.GP_TREES.smes.find(x => x.id === 'nominal');

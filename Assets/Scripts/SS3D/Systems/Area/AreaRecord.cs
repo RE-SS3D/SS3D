@@ -40,6 +40,12 @@ namespace SS3D.Systems.Area
         /// </summary>
         public IdAccess.AccessMask DefaultRequiredAccess;
 
+        /// <summary>
+        /// Everything in the room runs without an APC, a cable or a cell, as a shuttle's areas do in SS13
+        /// (<see cref="Electricity.UnmeteredRooms"/>). An APC standing here serves nothing.
+        /// </summary>
+        public bool NeedsNoPower;
+
         // Future: NormalFixtures[], EmergencyFixtures[]
     }
 }
