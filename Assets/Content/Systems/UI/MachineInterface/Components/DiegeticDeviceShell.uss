@@ -30,7 +30,7 @@
     border-radius: var(--ui-panel-radius);
 }
 
-/* ── Fonts: Kode Mono for text, Disket Mono for titles. Two classes, to win over .font-arcade and the row's own sheet ── */
+/* ── Fonts: Kode Mono for text, Disket Mono for titles. The header's words take two classes throughout, to win over .font-arcade and the row's own sheet ── */
 .diegetic-device-shell .diegetic-device-shell__power-label,
 .diegetic-device-shell .diegetic-device-shell__close,
 .diegetic-device-shell .diegetic-device-shell__off-label,
@@ -69,7 +69,7 @@
     -unity-background-image-tint-color: var(--device-color);
 }
 
-.diegetic-device-shell__model-label {
+.diegetic-device-shell .diegetic-device-shell__model-label {
     font-size: var(--ss3d-diegetic-header-type);
     letter-spacing: 1px;
     color: var(--ui-text);
@@ -135,7 +135,7 @@
     display: none;
 }
 
-.diegetic-device-shell__power-label {
+.diegetic-device-shell .diegetic-device-shell__power-label {
     display: none;
     font-size: var(--ss3d-diegetic-header-type);
     letter-spacing: 0;
@@ -143,7 +143,7 @@
 }
 
 /* It wears the power words' class too, so it comes after them. */
-.diegetic-device-shell__view-only-label {
+.diegetic-device-shell .diegetic-device-shell__view-only-label {
     flex-shrink: 0;
     white-space: nowrap;
     margin-left: 6px;
@@ -154,7 +154,7 @@
     background-image: none;
 }
 
-.diegetic-device-shell--unpowered .diegetic-device-shell__power-label {
+.diegetic-device-shell.diegetic-device-shell--unpowered .diegetic-device-shell__power-label {
     display: flex;
 }
 
