@@ -315,7 +315,9 @@ namespace SS3D.Systems.Vision
 
                 // A step at a time from both sides, the far one first: whichever reaches a tile first has it. Most rooms
                 // are joined by nothing but the door, and need no near side.
-                if (!joined)
+                if (joined)
+                    AddSidesPastDoors(kinds, size, opening);
+                else
                     _nearSide.Clear();
                 int far = 0;
                 int near = 0;
@@ -344,13 +346,36 @@ namespace SS3D.Systems.Vision
             if (!_yours.TryGetValue(side.x + (side.y * size), out int steps))
                 return true;
 
-            // The other side, past a second door straight behind this one.
-            Vector2Int other = opening - direction;
-            while (Inside(size, other) && IsDoorway(kinds[other.x + (other.y * size)]))
-                other -= direction;
-
+            Vector2Int other = PastDoors(kinds, size, opening, -direction);
             return Inside(size, other) && _yours.TryGetValue(other.x + (other.y * size), out int otherSteps)
                 && otherSteps <= steps;
+        }
+
+        /// <summary>The first tile in <paramref name="direction"/> that isn't an open door: past a second one straight behind this.</summary>
+        private static Vector2Int PastDoors(SightTileKind[] kinds, int size, Vector2Int opening, Vector2Int direction)
+        {
+            Vector2Int tile = opening + direction;
+            while (Inside(size, tile) && IsDoorway(kinds[tile.x + (tile.y * size)]))
+                tile += direction;
+
+            return tile;
+        }
+
+        /// <summary>Your floor on the other side of a second door touches that door, not this one: it is the near side too.</summary>
+        private void AddSidesPastDoors(SightTileKind[] kinds, int size, Vector2Int opening)
+        {
+            foreach (Vector2Int direction in Cardinals)
+            {
+                // Only straight back from the far side, not along the wall past the other half of a double door.
+                Vector2Int far = opening + direction;
+                if (!_room.Contains(far.x + (far.y * size)))
+                    continue;
+
+                Vector2Int side = PastDoors(kinds, size, opening, -direction);
+                int index = side.x + (side.y * size);
+                if (Inside(size, side) && _yours.ContainsKey(index) && _inRoom.Add(index))
+                    _nearSide.Add(index);
+            }
         }
 
         /// <summary>
@@ -370,11 +395,12 @@ namespace SS3D.Systems.Vision
             for (int i = 0; i < _compartment.Count; i++)
             {
                 Vector2Int cell = new(_compartment[i] % size, _compartment[i] / size);
+                int steps = _yours[_compartment[i]] + 1;
                 foreach (Vector2Int direction in Cardinals)
                 {
                     Vector2Int next = cell + direction;
                     int index = next.x + (next.y * size);
-                    if (Inside(size, next) && kinds[index] == SightTileKind.Clear && _yours.TryAdd(index, _yours[_compartment[i]] + 1))
+                    if (Inside(size, next) && kinds[index] == SightTileKind.Clear && _yours.TryAdd(index, steps))
                         _compartment.Add(index);
                 }
             }
