@@ -97,10 +97,10 @@ namespace SS3D.Systems.Health
         }
 
         /// <summary>Server: antitoxin also flushes radiation (health.md §2).</summary>
-        public void ServerApplyAntitoxin()
+        public void ServerApplyAntitoxin(float reduction = RadiationSimulation.AntitoxinLoadReduction)
         {
             if (this.RefuseOnClient()) return;
-            RadiationSimulation.ApplyAntitoxin(ref _state);
+            RadiationSimulation.ApplyAntitoxin(ref _state, reduction);
             Publish();
         }
 

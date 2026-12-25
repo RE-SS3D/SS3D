@@ -87,6 +87,8 @@ namespace SS3D.Systems.Substances.Editor
 
         /// <summary>Water itself: its vapour is atmos gas 4 at /tg/'s tuned heat (Decision 74), not the real 33.6.</summary>
         private static readonly Heat WaterVapourHeat = new(38f, 75.3f, 50.694052f, 6010f, 40650f);
+        private static readonly Heat PowderHeat = new(25f, 30f, 20f, 8000f, 200000f);
+        private static readonly Heat ColdGasHeat = new(30f, 50f, 30f, 1000f, 10000f);
         private static readonly Heat TestHeat = new(38f, 75f, 34f, 6000f, 40000f);
 
         /// <summary>
@@ -123,9 +125,9 @@ namespace SS3D.Systems.Substances.Editor
             new("vomit", "Vomit", ReagentCategory.Organic, new Color(0.88f, 0.82f, 0.4f, 0.95f), 18f, 18f, 373.15f, 273.15f, float.PositiveInfinity, WaterHeat),
             new("urine", "Urine", ReagentCategory.Organic, new Color(0.9f, 0.78f, 0.2f, 0.5f), 18f, 18f, 373.15f, 273.15f, float.PositiveInfinity, WaterHeat),
             new("feces", "Feces", ReagentCategory.Organic, new Color(0.3f, 0.19f, 0.08f, 1f), 18f, 18f, 373.15f, 273.15f, float.PositiveInfinity, WaterHeat),
-            // Phase 3's body slice: a plain poison and its cure, both watery.
+            // Phase 3's body slice: a plain poison and its cure, both watery; the cure boils above the 380 K it is made at.
             new("toxin", "Toxin", ReagentCategory.Toxic, new Color(0.25f, 0.45f, 0.1f, 0.7f), 18f, 18f, 373.15f, 273.15f, float.PositiveInfinity, WaterHeat),
-            new("antitoxin", "Antitoxin", ReagentCategory.Medicinal, new Color(0.3f, 0.8f, 0.65f, 0.6f), 18f, 18f, 373.15f, 273.15f, float.PositiveInfinity, WaterHeat),
+            new("antitoxin", "Antitoxin", ReagentCategory.Medicinal, new Color(0.3f, 0.8f, 0.65f, 0.6f), 18f, 18f, 600f, 273.15f, float.PositiveInfinity, WaterHeat),
             // /tg/'s space_cleaner, #A5F0EE: what the janitor's spray bottle holds. Watery, and it doesn't slip.
             new("space_cleaner", "Space Cleaner", ReagentCategory.Industrial, new Color(0.647f, 0.941f, 0.933f, 0.5f), 18f, 18f, 373.15f, 273.15f, float.PositiveInfinity, WaterHeat),
         };
@@ -141,8 +143,6 @@ namespace SS3D.Systems.Substances.Editor
             ["water"] = (0.01f, 1000f, System.Array.Empty<ReagentBodyEffect>()),
             // 10 mL drunk peaks at about 0.5 toxin after half a minute (sick, short of critical); 30 mL at about 3.8.
             ["toxin"] = (0.05f, 1000f, new[] { new ReagentBodyEffect(BodyPool.Toxin, 0.01f) }),
-            // 10 mL clears about 0.4 toxin over its minute or so, as the medkit's antitoxin does at once.
-            ["antitoxin"] = (0.05f, 30f, new[] { new ReagentBodyEffect(BodyPool.Toxin, -0.002f) }),
             // Poisonous to drink, as /tg/'s is, a third as much as the plain toxin.
             ["space_cleaner"] = (0.05f, 1000f, new[] { new ReagentBodyEffect(BodyPool.Toxin, 0.0033f) }),
             // Breathed in (Decision 102): any plasma in the air builds, as in /tg/, as nothing recovers while it is in the blood.
@@ -195,6 +195,12 @@ namespace SS3D.Systems.Substances.Editor
                 recipeAssets.Add(CreateMix(mix));
             }
 
+            foreach (MedicineSeeds.Recipe recipe in MedicineSeeds.Recipes)
+            {
+                recipeAssets.Add(CreateRecipe($"Chem_{recipe.Id}", recipe.Id, 0f, System.Array.ConvertAll(recipe.From, part => Ml(part.Id, part.Parts)),
+                    System.Array.ConvertAll(recipe.Makes, part => Ml(part.Id, part.Parts)),
+                    recipe.MinimumKelvin > 0f ? recipe.MinimumKelvin : float.NegativeInfinity));
+            }
 
             ReagentRegistry registry = AssetDatabase.LoadAssetAtPath<ReagentRegistry>(RegistryPath);
             if (registry == null)
@@ -267,8 +273,8 @@ namespace SS3D.Systems.Substances.Editor
             visual.FindPropertyRelative("GroundPool").floatValue = profile.GroundPool;
         }
 
-        // The core reagents keep their places; the drinks follow. All of them are watery, so a drink warms, chills and freezes
-        // as water does.
+        // The core reagents keep their places; the drinks and then the chemist's follow. Every drink is watery, so it warms,
+        // chills and freezes as water does.
         private static IEnumerable<ReagentSeed> AllSeeds()
         {
             foreach (ReagentSeed seed in CoreReagents)
@@ -287,13 +293,32 @@ namespace SS3D.Systems.Substances.Editor
                 yield return new ReagentSeed(drink.Id, drink.DisplayName, ReagentCategory.Drink, colour, 18f, 18f, 373.15f, 273.15f,
                     float.PositiveInfinity, WaterHeat);
             }
+
+            foreach (MedicineSeeds.Chemical chemical in MedicineSeeds.Chemicals)
+            {
+                if (!ColorUtility.TryParseHtmlString(chemical.Colour, out Color colour))
+                {
+                    Debug.LogError($"[ReagentRegistryGenerator] {chemical.Id}'s colour {chemical.Colour} isn't one.");
+                }
+
+                (float mlPerMole, float opacity, Heat heat) = chemical.Matter switch
+                {
+                    MedicineSeeds.Matter.Gas => (22.4f, 0.35f, ColdGasHeat),
+                    MedicineSeeds.Matter.Powder => (10f, 1f, PowderHeat),
+                    _ => (18f, 0.6f, WaterHeat),
+                };
+                colour.a = opacity;
+                yield return new ReagentSeed(chemical.Id, chemical.DisplayName, chemical.Category, colour, chemical.MolarMass, mlPerMole,
+                    chemical.BoilK, chemical.FreezeK, chemical.FlashK, heat);
+            }
         }
 
         private static void WriteDrink(SerializedObject serialized, string reagentId)
         {
             DrinkSeeds.Drink drink = System.Array.Find(DrinkSeeds.Drinks, d => d.Id == reagentId);
-            serialized.FindProperty("_alcoholStrength").floatValue = drink.AlcoholStrength;
-            if (drink.AlcoholStrength > 0f)
+            float strength = reagentId == "ethanol" ? MedicineSeeds.EthanolStrength : drink.AlcoholStrength;
+            serialized.FindProperty("_alcoholStrength").floatValue = strength;
+            if (strength > 0f)
             {
                 serialized.FindProperty("_metabolismRate").floatValue = SS3D.Systems.Health.Drunkenness.AlcoholMetabolismRate;
             }
@@ -316,6 +341,20 @@ namespace SS3D.Systems.Substances.Editor
             (float metabolism, float overdoseMl, ReagentBodyEffect[] effects) = BodySeeds.TryGetValue(reagentId, out var seed)
                 ? seed
                 : (0.05f, 1000f, System.Array.Empty<ReagentBodyEffect>());
+            MedicineSeeds.Dose dose = MedicineSeeds.DoseOf(reagentId);
+            if (dose != null)
+            {
+                metabolism = dose.Rate;
+                overdoseMl = dose.OverdoseMl;
+                effects = System.Array.ConvertAll(dose.Effects,
+                    effect => new ReagentBodyEffect(effect.Pool, effect.PerMl * dose.Rate) { ToxinPerRemoved = dose.ToxinPerRemoved });
+            }
+
+            serialized.FindProperty("_clearsWithoutLiver").boolValue = dose is { Medicine: true };
+            serialized.FindProperty("_holdsCritical").boolValue = dose is { HoldsCritical: true };
+            serialized.FindProperty("_painkillerFromMl").floatValue = dose?.PainkillerFromMl ?? 0f;
+            serialized.FindProperty("_sedationMl").floatValue = dose?.SedationMl ?? 0f;
+            serialized.FindProperty("_tripMl").floatValue = dose?.TripMl ?? 0f;
             serialized.FindProperty("_metabolismRate").floatValue = metabolism;
             serialized.FindProperty("_overdoseThresholdMl").floatValue = overdoseMl;
             SerializedProperty array = serialized.FindProperty("_bodyEffects");
@@ -326,6 +365,7 @@ namespace SS3D.Systems.Substances.Editor
                 element.FindPropertyRelative("Pool").enumValueIndex = (int)effects[i].Pool;
                 element.FindPropertyRelative("PerMlSecond").floatValue = effects[i].PerMlSecond;
                 element.FindPropertyRelative("StopsToxinRecovery").boolValue = effects[i].StopsToxinRecovery;
+                element.FindPropertyRelative("ToxinPerRemoved").floatValue = effects[i].ToxinPerRemoved;
             }
         }
 

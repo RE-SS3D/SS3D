@@ -402,6 +402,20 @@
 .gp .gn.n-pills { flex-direction: row; flex-wrap: wrap; justify-content: center; column-gap: 8px; row-gap: 6px; padding: 6px 0; }
 .gp .gn.n-pill { width: 40px; height: 17px; border: 2px solid var(--ui-cell-edge); border-radius: 9px; }
 .gp .gn.n-pill.is-on { border-color: transparent; background: linear-gradient(90deg, var(--ui-text) 0 50%, var(--ui-cat-medical) 50% 100%); animation: n-pop 240ms ease-out both; } /* web-only: gradient */
+.gp .gn.n-recipe { row-gap: 2px; padding: 5px 8px; border-radius: var(--ui-cell-radius); background-color: var(--ui-editor-field); }
+.gp .gn.n-recipe__head { column-gap: 8px; align-items: center; min-height: 18px; }
+.gp .gn.n-recipe__does { flex: 1 1 0; --gp-fs: 10px; color: var(--ui-text-faint); }
+.gp .gn.n-recipe__parts { --gp-fs: 11px; color: var(--ui-text-dim); white-space: normal; }
+.gp .gn.n-heatread { align-items: baseline; column-gap: 8px; }
+.gp .gn.n-heatread__now { --gp-fs: 26px; }
+.gp .gn.n-heatread__words { color: var(--ui-text-dim); }
+.gp .gn.n-heat { position: relative; height: 12px; margin: 4px 0 8px; border-radius: 6px; background-color: var(--ui-viewport); }
+.gp .gn.n-heat__fill { position: absolute; left: 0; top: 0; bottom: 0; width: var(--at); border-radius: 6px; background-color: var(--ui-warn); }
+.gp .gn.n-heat--cold > .n-heat__fill { background-color: var(--ui-text-faint); }
+.gp .gn.n-heat__mark { position: absolute; left: var(--to); top: -4px; bottom: -4px; width: 3px; border-radius: 1px; background-color: var(--ui-text); }
+.gp .gn.n-heatset { align-items: center; column-gap: 6px; min-height: 28px; }
+.gp .gn.n-heatset__name { width: 64px; --gp-fs: 10px; color: var(--ui-text-dim); }
+.gp .gn.n-heatset__n { width: 64px; text-align: center; --gp-fs: 14px; }
 .gp .gn.n-sum { justify-content: center; align-items: baseline; column-gap: 5px; }
 .gp .gn.n-sum__n { --gp-fs: 18px; }
 .gp .gn.n-sum__words { color: var(--ui-text-dim); }

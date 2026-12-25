@@ -14,7 +14,7 @@ namespace SS3D.Systems.Chemistry.Editor
     /// <summary>
     /// Makes the chem and drinks dispensers work (liquid-transfer-foundation PR3): a slot for one vessel where the model
     /// holds it, the <see cref="ReagentDispenser"/> with its taps and its panel, and machine power on the Equipment channel. The
-    /// bar's taps are /tg/'s (<see cref="DrinkSeeds"/>); the chem ones are still the owner's starter list.
+    /// taps are /tg/'s (<see cref="DrinkSeeds"/>, <see cref="MedicineSeeds"/>).
     /// </summary>
     public static class DispenserPrefabSetup
     {
@@ -35,8 +35,6 @@ namespace SS3D.Systems.Chemistry.Editor
         private const float IdleKw = 0.05f;
         private const float RechargingKw = 0.35f;
 
-        public static readonly string[] ChemTaps = { "water", "precursor_a", "precursor_b", "heat_precursor" };
-
         // /tg/'s soda dispenser: 274.5 K, where ice doesn't melt and water doesn't freeze.
         public const float DrinksKelvin = 274.5f;
 
@@ -46,7 +44,7 @@ namespace SS3D.Systems.Chemistry.Editor
         public static int SetupAll()
         {
             // On the drip tray in front of the reservoir, as a cup under a coffee machine's spout.
-            Setup(ChemPath, ChemTaps, 0f, new Vector3(-0.24f, 1.107f, 0.195f), string.Empty);
+            Setup(ChemPath, MedicineSeeds.Taps, 0f, new Vector3(-0.24f, 1.107f, 0.195f), string.Empty);
             SetupDrinks();
             return 3;
         }

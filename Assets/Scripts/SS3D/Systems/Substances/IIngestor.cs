@@ -6,6 +6,9 @@ namespace SS3D.Systems.Substances
     /// </summary>
     public interface IIngestor
     {
+        /// <summary>It can swallow at all: the unconscious can be given a pill, the dead can't.</summary>
+        bool CanSwallow { get; }
+
         /// <summary>Server: mL the stomach has room for now.</summary>
         float StomachRoomMl { get; }
 

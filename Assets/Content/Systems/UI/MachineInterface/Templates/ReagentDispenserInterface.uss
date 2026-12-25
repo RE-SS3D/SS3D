@@ -279,6 +279,10 @@
     background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/ClipboardList.png");
 }
 
+.dispenser-interface .dispenser-icon--medkit {
+    background-image: url("project://database/Assets/Art/Icons/External/sbed/medical-pack.svg");
+}
+
 .dispenser-interface .dispenser-icon--beaker {
     background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Beaker.png");
 }
@@ -449,7 +453,6 @@
     background-color: var(--ui-warn);
 }
 
-/* ── Recipes, greyed until the chemistry slice ── */
 .dispenser-interface .dispenser-split {
     flex-direction: row;
     align-items: center;
@@ -493,10 +496,6 @@
 
 .dispenser-interface .dispenser-button--take .steel-button__control {
     background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/ArrowRight.png");
-}
-
-.dispenser-interface .dispenser-button--record .steel-button__control {
-    background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Plus.png");
 }
 
 /* ── The vessel: its volume as bands of each reagent's colour, then what's in it ── */
@@ -640,4 +639,52 @@
     color: var(--ui-text-faint);
     margin: 0;
     padding: 0;
+}
+
+/* ── Taps and Recipes: the chem dispenser's two tabs, and the book ── */
+.dispenser-interface .dispenser-tabs {
+    margin-bottom: 8px;
+}
+
+.dispenser-interface .dispenser-recipe {
+    margin-bottom: 4px;
+    padding: 4px 8px;
+    border-radius: var(--ui-cell-radius);
+    background-color: var(--ui-editor-field);
+}
+
+.dispenser-interface .dispenser-recipe__head {
+    flex-direction: row;
+    align-items: center;
+}
+
+.dispenser-interface .dispenser-recipe__name {
+    font-size: var(--ui-type-label);
+    color: var(--ui-text);
+    margin: 0 8px 0 0;
+    padding: 0;
+}
+
+.dispenser-interface .dispenser-recipe__does {
+    flex-grow: 1;
+    flex-basis: 0;
+    font-size: var(--ui-type-note);
+    color: var(--ui-text-faint);
+    margin: 0;
+    padding: 0;
+}
+
+.dispenser-interface .dispenser-recipe__heat {
+    font-size: var(--ui-type-note);
+    color: var(--ui-warn);
+    margin: 0;
+    padding: 0;
+}
+
+.dispenser-interface .dispenser-recipe__parts {
+    font-size: var(--ui-type-note);
+    color: var(--ui-text-dim);
+    margin: 2px 0 0 0;
+    padding: 0;
+    white-space: normal;
 }

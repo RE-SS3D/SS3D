@@ -12,6 +12,7 @@ using SS3D.Systems.Audio;
 using SS3D.Systems.BugReports;
 using SS3D.Systems.Comms;
 using SS3D.Systems.Furniture;
+using SS3D.Systems.Hallucinations;
 using SS3D.Systems.Inputs;
 using SS3D.Systems.Npc;
 using SS3D.Systems.PlayerControl;
@@ -113,6 +114,7 @@ namespace SS3D.Systems.Bootstrap
             EnsureSubSystem<AmbienceSubSystem>();
             EnsureSubSystem<AmbientLoopSubSystem>();
             EnsureSubSystem<PersonalAudioSubSystem>();
+            EnsureSubSystem<HallucinationSubSystem>();
             EnsureSubSystem<AutomationSubSystem>();
             if (MultiplayerPlayModePlayer.IsQuickplay)
             {

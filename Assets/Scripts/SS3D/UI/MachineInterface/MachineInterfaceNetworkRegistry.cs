@@ -43,6 +43,12 @@ namespace SS3D.UI.MachineInterface
             Register<ReagentDispenserInterfaceSnapshot>(
                 snapshot => snapshot.InterfaceId,
                 ReagentDispenserInterfaceSnapshotMapper.ToViewModel);
+            Register<ChemicalHeaterInterfaceSnapshot>(
+                snapshot => snapshot.InterfaceId,
+                ChemicalHeaterInterfaceSnapshotMapper.ToViewModel);
+            Register<ChemMasterInterfaceSnapshot>(
+                snapshot => snapshot.InterfaceId,
+                ChemMasterInterfaceSnapshotMapper.ToViewModel);
             Register<DestinationTaggerInterfaceSnapshot>(
                 snapshot => snapshot.InterfaceId,
                 DestinationTaggerInterfaceSnapshotMapper.ToViewModel);

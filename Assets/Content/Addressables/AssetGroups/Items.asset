@@ -645,6 +645,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 2eb0bc26adcdc7c46a86040fb1710803
+    m_Address: ChemicalHeater
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 2f5c3782e596b0a4e981f89c89725f33
     m_Address: DestinationTagger
     m_ReadOnly: 0
@@ -717,6 +722,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 33cf8c913dfb584985916b4db19e0537
     m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterRock.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 346e4239b9647a1f3addc29bd4e39883
+    m_Address: Pill
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1315,6 +1325,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 5f3f1a835bd0340dbbb4353fee850ec5
+    m_Address: ChemMaster
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 5f42939a572362841b8336638c4e3484
     m_Address: BananaPeel
     m_ReadOnly: 0
@@ -1885,6 +1900,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 91ebb3835df46df86b43d98085d29fc9
+    m_Address: ReagentBottle
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 929f49ae54d4b4ec9b7f95ee1486d091
     m_Address: Assets/Content/WorldObjects/Structures/Doors/GeneticsAirlockDoubleGlass.prefab
     m_ReadOnly: 0
@@ -2137,6 +2157,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: a2da6f1c2f11eb25cb406cb9cdd343c0
     m_Address: Assets/Content/WorldObjects/Furniture/Storage/Lockers/LockerTools.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a2e8de46aa1f1cd42a3a3da6a7da3f38
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Parts/CircuitBoards/CircuitBoardChemicalHeater.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -2495,6 +2520,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: be4313396422822269b8e93d95d4958d
+    m_Address: PillBottle
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: be5174cd6c3daf64a9739aff0f747a91
     m_Address: Assets/Content/WorldObjects/Furniture/Machines/Atmospherics/Scrubber/Scrubber.prefab
     m_ReadOnly: 0
@@ -2587,6 +2617,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: c71be2e1ee61bd041b09ccd18bcc25af
     m_Address: Janibelt
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: c734048a0c93b309fb874e7833f52227
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Parts/CircuitBoards/CircuitBoardChemMaster.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

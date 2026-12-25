@@ -52,6 +52,12 @@ namespace SS3D.Systems.Health
         /// <summary>How drunk the body is, on /tg/'s scale, in whole levels (<see cref="Drunkenness"/>).</summary>
         public float Drunk;
 
+        /// <summary>How hard the body is tripping, 0–1 in steps of 0.05 (<see cref="Tripping"/>).</summary>
+        public float Trip;
+
+        /// <summary>A painkiller is at work: the patient's own shock and bleeding cues are hidden (health.md §6). Onlookers and scanners aren't fooled.</summary>
+        public bool PainDulled;
+
         public bool IsDowned => State == HealthState.Downed;
 
         public bool IsZoneDisabled(BodyZone zone) => (DisabledZoneMask & (1 << (int)zone)) != 0;
@@ -144,6 +150,8 @@ namespace SS3D.Systems.Health
             CanSprint = true,
             IsUnsteady = false,
             Drunk = 0f,
+            Trip = 0f,
+            PainDulled = false,
         };
 
         // A synced struct: without IEquatable, FishNet's SyncVar compare boxes it and reflects over every field each tick.

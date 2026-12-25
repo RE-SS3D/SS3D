@@ -1,0 +1,120 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:ss3d="SS3D.UI.MachineInterface.Components" editor-extension-mode="False">
+    <ui:Style src="project://database/Assets/Content/Systems/UI/Tokens/ui-tokens.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/Tokens/ss3d-tokens.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/Tokens/ss3d-typography.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Tokens/diegetic-tokens.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Tokens/diegetic-tones.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/DiegeticDeviceShell.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/StatusDot.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/DeviceIdentityBlock.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/GlanceableStatusChip.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/StatusBadge.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/PanelSection.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/SteelButton.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Templates/ReagentDispenserInterface.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Templates/ChemMachines.uss" />
+
+    <ss3d:DiegeticDeviceShell name="device-shell"
+        class="dispenser-interface chemmaster-interface"
+        model-label="CM-3000 · ChemMaster"
+        power-ok="true"
+        style="align-self: center; margin-top: 24px;">
+        <ui:VisualElement class="dispenser-titlerow">
+            <ss3d:DeviceIdentityBlock name="identity" title="ChemMaster" subtitle="ChemMaster" />
+            <ss3d:GlanceableStatusChip name="status-chip" />
+        </ui:VisualElement>
+
+        <ui:VisualElement class="dispenser-columns">
+            <ui:VisualElement class="dispenser-main">
+                <ui:VisualElement class="panel-section" name="pick-section">
+                    <ui:VisualElement class="panel-section__clip">
+                        <ui:VisualElement class="panel-section__header">
+                            <ui:VisualElement class="dispenser-icon dispenser-icon--list" />
+                            <ui:Label class="panel-section__header-title" text="Goes in" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="panel-section__content">
+                            <ui:VisualElement name="pick-rows" />
+                            <ui:Label class="dispenser-hint" text="What is off stays in the beaker" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+
+                <ui:VisualElement class="panel-section" name="make-section">
+                    <ui:VisualElement class="panel-section__clip">
+                        <ui:VisualElement class="panel-section__header">
+                            <ui:VisualElement class="dispenser-icon dispenser-icon--pills" />
+                            <ui:Label class="panel-section__header-title" text="Make" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="panel-section__content">
+                            <ui:VisualElement class="dispenser-split">
+                                <ui:VisualElement name="kind-row" class="dispenser-seg chemmaster-kinds" />
+                                <ui:VisualElement name="size-row" class="dispenser-seg" />
+                            </ui:VisualElement>
+                            <ui:Label class="dispenser-hint" text="mL in each" />
+                            <ui:VisualElement class="heater-reading">
+                                <ui:Label name="make-sum" class="heater-reading__now" text="×4" />
+                                <ui:Label name="make-words" class="heater-reading__words" text="" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+
+                <ui:VisualElement class="panel-section" name="run-section">
+                    <ui:VisualElement class="panel-section__clip">
+                        <ui:VisualElement class="panel-section__header">
+                            <ui:VisualElement class="dispenser-icon dispenser-icon--pills" />
+                            <ui:Label class="panel-section__header-title" text="Making" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="panel-section__content">
+                            <ui:VisualElement name="run-pips" class="chemmaster-pips" />
+                            <ui:VisualElement class="dispenser-bar">
+                                <ui:VisualElement name="run-fill" class="dispenser-bar__fill" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+
+                <ui:VisualElement class="dispenser-actions">
+                    <ss3d:SteelButton name="make-button" class="dispenser-button dispenser-button--make" text="Make" />
+                    <ss3d:SteelButton name="stop-button" class="dispenser-button dispenser-button--stop" text="Stop" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <ui:VisualElement class="dispenser-side">
+                <ui:VisualElement class="panel-section" name="vessel-section">
+                    <ui:VisualElement class="panel-section__clip">
+                        <ui:VisualElement class="panel-section__header">
+                            <ui:VisualElement class="dispenser-icon dispenser-icon--beaker" />
+                            <ui:Label name="vessel-title" class="panel-section__header-title" text="Vessel" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="panel-section__content">
+                            <ui:VisualElement name="vessel-filled" class="dispenser-vessel">
+                                <ui:VisualElement class="dispenser-beaker">
+                                    <ui:VisualElement name="beaker-glass" class="dispenser-beaker__glass" />
+                                    <ui:VisualElement class="dispenser-beaker__total">
+                                        <ui:Label name="beaker-total" class="dispenser-beaker__n" text="0" />
+                                        <ui:Label name="beaker-unit" class="dispenser-beaker__unit" text="/ 50 mL" />
+                                    </ui:VisualElement>
+                                </ui:VisualElement>
+                                <ui:VisualElement class="dispenser-temp">
+                                    <ui:VisualElement class="dispenser-icon dispenser-icon--thermo" />
+                                    <ui:Label name="temperature" class="dispenser-temp__text" text="22 °C · room temperature" />
+                                </ui:VisualElement>
+                                <ui:VisualElement class="dispenser-actions">
+                                    <ss3d:SteelButton name="take-out-button" class="dispenser-button dispenser-button--take" text="Take out" />
+                                </ui:VisualElement>
+                            </ui:VisualElement>
+                            <ui:VisualElement name="vessel-empty" class="dispenser-empty-slot">
+                                <ui:VisualElement class="dispenser-empty">
+                                    <ui:VisualElement class="dispenser-empty__icon" />
+                                    <ui:Label class="dispenser-empty__text" text="No vessel" />
+                                </ui:VisualElement>
+                                <ui:Label name="empty-hint" class="dispenser-hint" text="Use an open vessel on the machine: a beaker, a glass, a mug" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ss3d:DiegeticDeviceShell>
+</ui:UXML>

@@ -143,6 +143,9 @@
         // Organ tick dynamics (1 Hz).
         // Mild pre-arrest hypoxia drain on brain; most brain loss is post-arrest (defib window).
         public const float CardiacArrestBrainDrainPerTick = 2.5f;
+        /// <summary>Share of a hit's pain a dulled body still feels (morphine).</summary>
+        public const float DulledPainShare = 0.5f;
+
         public const float CriticalOxyBrainDrainPerTick = 0.5f;
         public const float CriticalOxyHeartDrainPerTick = 1.5f;
         public const float CriticalBloodHeartDrainPerTick = 1f;

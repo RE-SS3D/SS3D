@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using SS3D.Systems.Health;
 using SS3D.Systems.Substances;
 
 namespace SS3D.Systems.ActionMessages
@@ -32,6 +33,7 @@ namespace SS3D.Systems.ActionMessages
         public const string ResetFireAlarm = "action.reset_fire_alarm";
         public const string ShockedBy = "action.shocked_by";
         public const string ShockFelt = "action.shock_felt";
+        public const string DrowsyFelt = Sedation.DrowsyLine;
         public const string SlippedOn = "action.slipped_on";
         public const string SlippedOnFloor = "action.slipped_on_floor";
         public const string MopIsDry = "action.mop_is_dry";
@@ -206,6 +208,17 @@ namespace SS3D.Systems.ActionMessages
             { PullFireAlarm, "{0} pulls the fire alarm!" },
             { ResetFireAlarm, "{0} resets the fire alarm." },
             { ShockedBy, "{0} was shocked by the {1}!" },
+            { DrowsyFelt, "You feel drowsy." },
+            { Tripping.ComesOnLine, "The colours seem brighter than they were." },
+
+            // Hallucinations (chemistry.md §8b), in /tg/'s words: HallucinationRules.Lines picks among them.
+            { "action.false_prick", "You feel a tiny prick!" },
+            { "action.false_ducts", "You hear something squeezing through the ducts..." },
+            { "action.false_itch_arm", "Your arm itches." },
+            { "action.false_itch_back", "Your back itches." },
+            { "action.false_cold", "You feel cold." },
+            { "action.false_wet", "You feel wet." },
+            { "action.false_faint", "You feel faint." },
             { ShockFelt, "You feel a powerful shock coursing through your body!" },
             { SlippedOn, "{0} slips on the {1}!" },
             { SlippedOnFloor, "{0} slips on the wet floor!" },
@@ -230,6 +243,12 @@ namespace SS3D.Systems.ActionMessages
             { PourLines.IsSealed, "The {2} is sealed." },
             { PourLines.IsFrozen, "It's frozen solid." },
             { PourLines.StomachFull, "You can't drink any more." },
+            { PillLines.Trying, "{0} is trying to give you a pill." },
+            { PillLines.Swallowed, "You swallow the pill." },
+            { PillLines.Given, "{0} gives {1} a pill." },
+            { PillLines.StomachFull, "There's no room for it in the stomach." },
+            { PillLines.Dissolved, "The pill dissolves in the {2}." },
+            { PillLines.NoRoom, "The {2} has no room for it." },
             { ThrowsUp, "{0} throws up!" },
             { Pees, "{0} pees on the floor." },
             { Poops, "{0} poops on the floor." },

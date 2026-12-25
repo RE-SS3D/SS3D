@@ -135,6 +135,8 @@ namespace SS3D.Systems.Audio.Editor
             { "CircuitBoardBoozeDispenser", ItemCollisionMaterial.Plastic },
             { "CircuitBoardSodaDispenser", ItemCollisionMaterial.Plastic },
             { "CircuitBoardChemicalDispenser", ItemCollisionMaterial.Plastic },
+            { "CircuitBoardChemicalHeater", ItemCollisionMaterial.Plastic },
+            { "CircuitBoardChemMaster", ItemCollisionMaterial.Plastic },
             { "CircuitBoardCryotube", ItemCollisionMaterial.Plastic },
             { "CircuitBoardSleeper", ItemCollisionMaterial.Plastic },
             { "ElectricalCable", ItemCollisionMaterial.Plastic },
@@ -176,6 +178,9 @@ namespace SS3D.Systems.Audio.Editor
             { "DrinkingGlass", ItemCollisionMaterial.Glass },
             { "Dropper", ItemCollisionMaterial.Glass },
             { "Syringe", ItemCollisionMaterial.Plastic },
+            { "ReagentBottle", ItemCollisionMaterial.Glass },
+            { "Pill", ItemCollisionMaterial.Plastic },
+            { "PillBottle", ItemCollisionMaterial.Plastic },
             { "CocktailShaker", ItemCollisionMaterial.Metal },
             { "Mop", ItemCollisionMaterial.Plastic },
             // The janitor's other things.

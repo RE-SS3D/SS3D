@@ -160,6 +160,9 @@ namespace SS3D.Systems.Substances
         /// <summary>Server: whether <see cref="SubstancesSubSystem"/> trades its heat on the matter tick.</summary>
         internal bool HeatAwake { get; set; }
 
+        /// <summary>Server: in a chamber that keeps its heat in (a running chemical heater), so it trades none with the air.</summary>
+        internal bool Insulated { get; set; }
+
         /// <summary>Server: its slot among the ledger's containers (<see cref="ContainerReservoirs"/>); -1 while unregistered.</summary>
         internal int LedgerSlot { get; set; } = -1;
 
@@ -729,47 +732,18 @@ namespace SS3D.Systems.Substances
                 return false;
             }
 
-            bool settle = Mathf.Abs(TemperatureKelvin - airKelvin) <= ContainerHeat.SleepKelvin;
-            ledger.PostHeatLink(Site, cell, ContainerHeat.Conductance(_capacityMl.Value), deltaTime, settle);
+            bool settle = !Insulated && Mathf.Abs(TemperatureKelvin - airKelvin) <= ContainerHeat.SleepKelvin;
+            if (!Insulated)
+            {
+                ledger.PostHeatLink(Site, cell, ContainerHeat.Conductance(_capacityMl.Value), deltaTime, settle);
+            }
+
             if (_isOpen.Value && !(TryGetComponent(out IMatterStowable stowable) && stowable.IsStowed))
             {
-                BoilOff(ledger, cell, deltaTime);
+                ContainerBoil.Off(this, Registry, ledger, cell, deltaTime);
             }
 
             return !settle;
-        }
-
-        /// <summary>
-        /// Server: what is above its boiling point boils off into <paramref name="air"/> as on a floor (Decision 71): at the
-        /// floor's rate, at most what its heat above the boiling point turns to vapour. One with no gas form goes to the structure.
-        /// </summary>
-        private void BoilOff(MatterLedger ledger, MatterSite air, float deltaTime)
-        {
-            ReagentRegistry registry = Registry;
-            if (registry == null || _heatCapacity <= 0f)
-            {
-                return;
-            }
-
-            _moving.Clear();
-            foreach (MixtureEntry entry in Entries)
-            {
-                _moving.Add(entry);
-            }
-
-            foreach (MixtureEntry entry in _moving)
-            {
-                if (!registry.TryGet(entry.Reagent, out ReagentDefinition reagent) || _heatJoules / _heatCapacity <= reagent.BoilingPointKelvin)
-                {
-                    continue;
-                }
-
-                float rate = reagent.VolumeMlToMoles((MatterPhase.BoilShare * entry.VolumeMl + MatterPhase.BoilLitres * 1000f) * deltaTime);
-                float moles = MatterPhase.BoilMoles(rate, _heatJoules / _heatCapacity, reagent.BoilingPointKelvin, _heatCapacity,
-                    reagent.LatentHeatOfVaporisation);
-                MatterPhase.Boil(ledger, Site, reagent.HasGasForm ? air : MatterSite.External(MatterAccount.Structure), entry.Reagent,
-                    moles, reagent.BoilingPointKelvin, reagent.LatentHeatOfVaporisation);
-            }
         }
 
         /// <summary>Server, for the ledger: the moles of <paramref name="reagent"/> it holds.</summary>
