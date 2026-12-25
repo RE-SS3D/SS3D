@@ -16,27 +16,25 @@ using AudioType = SS3D.Systems.Audio.AudioType;
 namespace SS3D.Systems.Electricity
 {
     /// <summary>
-    /// Script for the pacman generator, handling light and noise when turning it on and off. 
+    /// The pacman generator: its switch, output, lights and noise. What it burns and how hot it runs is in
+    /// <c>FuelPowerGenerator.Fuel</c>, its map setup in <c>FuelPowerGenerator.Setup</c>.
     /// </summary>
     public partial class FuelPowerGenerator : BasicElectricDevice, IRatedPowerProducer, IToggleGate
     {
-        [SerializeField]
+        [SerializeField, Tooltip("kW at the first power level; each level adds as much again.")]
         private float _powerProduction = 10f;
 
         [SerializeField]
         private SkinnedMeshRenderer _skinnedMeshRenderer;
         private const string OnBlendShapeName = "On";
         private const string OutputBlendShapeName = "Output";
-        private const string LowFuel = "LowFuel";
-        public float PowerProduction => _enabled.Value ? _onPowerProduction : 0f;
+        private const string LowFuelBlendShapeName = "LowFuel";
+        public float PowerProduction => _enabled.Value ? RatedPowerKw : 0f;
 
-        /// <summary>It only starts bolted to the floor, as on /tg/.</summary>
-        public bool MayTurnOn => !FloorAnchor.IsLoose(this);
+        /// <summary>It only starts bolted to the floor and with fuel in it, as on /tg/.</summary>
+        public bool MayTurnOn => !FloorAnchor.IsLoose(this) && _fuelState.Value != GeneratorFuelState.Empty;
 
         private readonly SyncVar<bool> _enabled = new(false); // If the generator is working.
-        private float _onPowerProduction = 10f;
-
-        private bool _ratingCaptured;
 
         /// <summary>
         /// A client that hears the switch-on later than this (a late joiner, or one coming back into range, from the
@@ -64,19 +62,19 @@ namespace SS3D.Systems.Electricity
         {
             base.OnAwake();
             _enabled.OnChange += SyncGeneratorToggle;
+            _fuelState.OnChange += (_, _, asServer) =>
+            {
+                if (!asServer) ShowLowFuel();
+            };
         }
 
-        /// <summary>
-        /// What it gives while running, off or on: the prefab's output, until starting copies it aside (toggling then
-        /// writes the serialized field to 0 while it is off).
-        /// </summary>
-        public float RatedPowerKw => _ratingCaptured ? _onPowerProduction : _powerProduction;
+        /// <summary>What it gives while running, off or on: its power level times the prefab's output.</summary>
+        public float RatedPowerKw => _powerProduction * PowerLevel;
 
         public override void OnStartServer()
         {
             base.OnStartServer();
-            _onPowerProduction = _powerProduction;
-            _ratingCaptured = true;
+            StartFuel();
             // OnToggle is raised on the server only; subscribing in OnStartClient never ran on a dedicated server.
             GetComponent<GenericToggleInteractionTarget>().OnToggle += HandleGeneratorToggle;
         }
@@ -86,21 +84,19 @@ namespace SS3D.Systems.Electricity
             if (TryGetComponent(out GenericToggleInteractionTarget toggle))
                 toggle.OnToggle -= HandleGeneratorToggle;
 
+            StopFuel();
             base.OnStopServer();
         }
 
         public override void OnStartClient()
         {
             base.OnStartClient();
-            _onPowerProduction = _powerProduction;
-            _ratingCaptured = true;
-            HandlePowerGenerated(false);
+            ShowLowFuel();
         }
 
         private void HandleGeneratorToggle(bool isEnabled)
         {
             _enabled.Value = isEnabled;
-            _powerProduction = isEnabled ? _onPowerProduction : 0f;
         }
 
         private void SyncGeneratorToggle(bool oldValue, bool newValue, bool asServer)
@@ -114,7 +110,6 @@ namespace SS3D.Systems.Electricity
             }
 
             HandleLights(newValue);
-            HandlePowerGenerated(newValue);
             GetComponent<MachineVibrate>().Enable = newValue;
         }
 
@@ -199,9 +194,19 @@ namespace SS3D.Systems.Electricity
             }
         }
 
-        private void HandlePowerGenerated(bool isEnabled)
+        /// <summary>The model's low-fuel lamp.</summary>
+        private void ShowLowFuel()
         {
-            _powerProduction = isEnabled ? _onPowerProduction : 0f; 
+            if (_skinnedMeshRenderer == null || _skinnedMeshRenderer.sharedMesh == null)
+            {
+                return;
+            }
+
+            int shape = _skinnedMeshRenderer.sharedMesh.GetBlendShapeIndex(LowFuelBlendShapeName);
+            if (shape != -1)
+            {
+                _skinnedMeshRenderer.SetBlendShapeWeight(shape, _fuelState.Value == GeneratorFuelState.Fine ? 0f : 100f);
+            }
         }
     }
 }

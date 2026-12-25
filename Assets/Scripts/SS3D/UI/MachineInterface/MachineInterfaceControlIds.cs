@@ -41,6 +41,17 @@ namespace SS3D.UI.MachineInterface
             public const byte Breaker = 0;
         }
 
+        public static class Generator
+        {
+            /// <summary>The wanted state.</summary>
+            public const byte Power = 0;
+
+            /// <summary>The wanted level, from 1.</summary>
+            public const byte Level = 1;
+
+            public const byte Eject = 2;
+        }
+
         public static class Disposal
         {
             public const byte Handle = 0;

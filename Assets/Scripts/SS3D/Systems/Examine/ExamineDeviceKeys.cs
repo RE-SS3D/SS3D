@@ -19,6 +19,13 @@ namespace SS3D.Systems.Examine
         public const string CellChargerCharge = "examine.cellcharger.charge";
         public const string CellChargerChargeFallback = "Current charge: {0}%.";
 
+        public const string GeneratorFuel = "examine.generator.fuel";
+        public const string GeneratorFuelFallback = "Plasma sheets loaded: {0}.";
+        public const string GeneratorRunning = "examine.generator.running";
+        public const string GeneratorRunningFallback = "It's <k=good>running</k>, set to {0} kW.";
+        public const string GeneratorOff = "examine.generator.off";
+        public const string GeneratorOffFallback = "It isn't running.";
+
         public const string JanitorialCart = "examine.device.janitorial_cart";
         public const string JanitorialCartFallback = "It is carrying: {0}.";
         public const string LightReplacer = "examine.device.light_replacer";
@@ -37,6 +44,7 @@ namespace SS3D.Systems.Examine
             (Powered, PoweredFallback), (Unpowered, UnpoweredFallback),
             (ApcCoverState, ApcCoverStateFallback),
             (PowerCellCharge, PowerCellChargeFallback),
+            (GeneratorFuel, GeneratorFuelFallback), (GeneratorRunning, GeneratorRunningFallback), (GeneratorOff, GeneratorOffFallback),
             (CellChargerCharge, CellChargerChargeFallback),
             (JanitorialCart, JanitorialCartFallback),
             (LightReplacer, LightReplacerFallback),

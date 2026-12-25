@@ -21,6 +21,11 @@ Same test as always: is this genuinely good design, or a BYOND-era artifact? App
 
 **Portable generators and solar.** A **portable generator** is a fuel-burning machine you can wheel into place, bolt down with a wrench (`construction.md` §2) and wire up: load it with fuel sheets, switch it on, and it feeds whatever cable it sits on until the fuel runs out. With solar below, it's the station's baseline and backup source. The supermatter engine described next is the station's main engine.
 
+- **Fuel** is plasma sheets, loaded by hand, up to 50. A sheet lasts three minutes at the lowest power level. A generator on the map starts with 15, so a slow start doesn't leave the station dark; one built from a frame starts empty. Cargo sells more.
+- **Four power levels**, 10 kW each. Twice the power burns twice the fuel.
+- **It takes its fuel back out** through the panel's eject button, only while it's off. When the fuel runs out it stops by itself, and a lamp on it warns beforehand.
+- **Heat** rises with the level but stays safe at all four. Behind the maintenance hatch sits a power limiter that a multitool takes out in a few seconds: that opens a fifth level, which gets hotter until the generator explodes. Turning it down or off in time saves it, and a multitool puts the limiter back. /tg/ opens this level with an emag, which SS3D doesn't have yet.
+
 **Supermatter engine.** A round starts with the station's main engine dark: a **supermatter crystal** sealed in its own chamber in Engineering, as on SS13's stations. The station's batteries hold it for only the first few minutes, as /tg/'s engineering SMES does, with the generators and solar as backup, so starting the crystal and keeping it running is Engineering's job at the start of every shift. That low starting charge is for maps with a supermatter; a map without one starts its batteries fuller, since its crew has no engine to start (owner, 2026-12-23). Three things about it are real, physical and readable:
 
 - **Feeding it.** Emitters fire beams into the crystal and energize it. The more energy it holds, the more it gives off: arcs of electricity that **tesla coils** around the chamber catch and feed into the cable network (§3), plus heat and waste gas into the chamber's air.

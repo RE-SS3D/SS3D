@@ -146,6 +146,15 @@ namespace SS3D.UI.MachineInterface
         private StyleSheet[] _gravityGeneratorComponentStyles;
 
         [SerializeField]
+        private VisualTreeAsset _generatorTemplate;
+
+        [SerializeField]
+        private StyleSheet _generatorTemplateStyle;
+
+        [SerializeField]
+        private StyleSheet[] _generatorComponentStyles;
+
+        [SerializeField]
         private VisualTreeAsset _reagentDispenserTemplate;
 
         [SerializeField]
@@ -260,6 +269,9 @@ namespace SS3D.UI.MachineInterface
                 GravityGeneratorTemplate = _gravityGeneratorTemplate,
                 GravityGeneratorTemplateStyle = _gravityGeneratorTemplateStyle,
                 GravityGeneratorComponentStyles = _gravityGeneratorComponentStyles,
+                GeneratorTemplate = _generatorTemplate,
+                GeneratorTemplateStyle = _generatorTemplateStyle,
+                GeneratorComponentStyles = _generatorComponentStyles,
                 ReagentDispenserTemplate = _reagentDispenserTemplate,
                 ReagentDispenserTemplateStyle = _reagentDispenserTemplateStyle,
                 ReagentDispenserComponentStyles = _reagentDispenserComponentStyles,
@@ -387,7 +399,10 @@ namespace SS3D.UI.MachineInterface
             StyleSheet[] reagentDispenserComponentStyles,
             VisualTreeAsset gravityGeneratorTemplate,
             StyleSheet gravityGeneratorTemplateStyle,
-            StyleSheet[] gravityGeneratorComponentStyles)
+            StyleSheet[] gravityGeneratorComponentStyles,
+            VisualTreeAsset generatorTemplate,
+            StyleSheet generatorTemplateStyle,
+            StyleSheet[] generatorComponentStyles)
         {
             _panelSettings = panelSettings;
             _machineWindowStyle = machineWindowStyle;
@@ -455,6 +470,9 @@ namespace SS3D.UI.MachineInterface
             _gravityGeneratorTemplate = gravityGeneratorTemplate;
             _gravityGeneratorTemplateStyle = gravityGeneratorTemplateStyle;
             _gravityGeneratorComponentStyles = gravityGeneratorComponentStyles;
+            _generatorTemplate = generatorTemplate;
+            _generatorTemplateStyle = generatorTemplateStyle;
+            _generatorComponentStyles = generatorComponentStyles;
         }
 #endif
     }

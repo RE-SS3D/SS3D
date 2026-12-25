@@ -70,6 +70,7 @@ namespace SS3D.Tests.EditMode
         [TestCase("C4", HoldStyle.Briefcase)]
         [TestCase("JumpsuitGrey", HoldStyle.Briefcase)]
         [TestCase("SteelSheet", HoldStyle.Briefcase)]
+        [TestCase("PlasmaSheet", HoldStyle.Briefcase)]
         [TestCase("SteelRod", HoldStyle.ShoulderCarry)]
         [TestCase("Backpack", HoldStyle.Briefcase)]
         [TestCase("BackpackMedical", HoldStyle.Briefcase)]

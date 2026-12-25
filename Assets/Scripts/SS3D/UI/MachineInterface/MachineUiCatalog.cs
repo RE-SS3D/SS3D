@@ -58,6 +58,9 @@ namespace SS3D.UI.MachineInterface
         public VisualTreeAsset GravityGeneratorTemplate { get; init; }
         public StyleSheet GravityGeneratorTemplateStyle { get; init; }
         public StyleSheet[] GravityGeneratorComponentStyles { get; init; }
+        public VisualTreeAsset GeneratorTemplate { get; init; }
+        public StyleSheet GeneratorTemplateStyle { get; init; }
+        public StyleSheet[] GeneratorComponentStyles { get; init; }
 
         public VisualTreeAsset ReagentDispenserTemplate { get; init; }
         public StyleSheet ReagentDispenserTemplateStyle { get; init; }
@@ -228,6 +231,19 @@ namespace SS3D.UI.MachineInterface
                     ComponentStyles = assets.GravityGeneratorComponentStyles,
                     ShellKind = MachineInterfaceShellKind.DiegeticDevice,
                     CreateBinder = root => new GravityGeneratorBinder(root),
+                });
+            }
+
+            if (assets.GeneratorTemplate != null)
+            {
+                MachineInterfaceRegistry.RegisterUi(new MachineInterfaceUiRegistration
+                {
+                    InterfaceId = MachineInterfaceIds.Generator,
+                    Template = assets.GeneratorTemplate,
+                    TemplateStyle = assets.GeneratorTemplateStyle,
+                    ComponentStyles = assets.GeneratorComponentStyles,
+                    ShellKind = MachineInterfaceShellKind.DiegeticDevice,
+                    CreateBinder = root => new GeneratorBinder(root),
                 });
             }
 
