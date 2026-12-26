@@ -1,8 +1,12 @@
-/* What is the SMES's own in the frame it shares with other devices (Components/DiegeticDeviceShell.uss). */
-.diegetic-device-shell.diegetic-device-shell--smes {
+/* What is a terminal's own in the frame it shares with other devices (Components/DiegeticDeviceShell.uss). */
+.diegetic-device-shell.diegetic-device-shell--wt {
     width: 580px;
 }
 
 .diegetic-device-shell--smes .diegetic-device-shell__model-group {
     background-image: url("project://database/Assets/Art/Icons/External/priorblue/battery-75.svg");
+}
+
+.diegetic-device-shell--apc .diegetic-device-shell__model-group {
+    background-image: url("project://database/Assets/Art/Icons/External/sbed/electric.svg");
 }

@@ -82,6 +82,31 @@ namespace SS3D.Systems.Tile.TileMapCreator
             ApplyToRenderers(placedItem.gameObject, IsGroupVisible(TileLayerCategory.Items));
         }
 
+        /// <summary>A renderer's own materials, whether or not it is dimmed now.</summary>
+        public static void GetMaterials(Renderer renderer, List<Material> materials)
+        {
+            if (!OriginalMaterials.TryGetValue(renderer, out Material[] originals))
+            {
+                renderer.GetSharedMaterials(materials);
+                return;
+            }
+
+            materials.Clear();
+            materials.AddRange(originals);
+        }
+
+        /// <summary>Gives a renderer other materials of its own, as many as it has. A dimmed one stays dimmed and shows them once it is back.</summary>
+        public static void SetMaterials(Renderer renderer, List<Material> materials)
+        {
+            if (OriginalMaterials.TryGetValue(renderer, out Material[] originals))
+            {
+                materials.CopyTo(originals);
+                return;
+            }
+
+            renderer.SetSharedMaterials(materials);
+        }
+
         private static void EnsureDefaultVisibility()
         {
             foreach (TileLayerCategory category in TileLayerCategoryMapping.AllCategories)

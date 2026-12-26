@@ -50,6 +50,8 @@
         steady: 'Heroicons/Outline/MinusCircle.png', down: 'Heroicons/Outline/ArrowSmDown.png', bolt: 'Heroicons/Outline/LightningBolt.png',
         target: 'Heroicons/Outline/Adjustments.png', lock: 'Heroicons/Outline/LockClosed.png', card: 'Heroicons/Outline/Identification.png',
         shuttle: 'External/lorc/rocket.svg', engine: 'Heroicons/Outline/Fire.png',
+        equipment: 'Heroicons/Outline/Chip.png', fan: 'External/delapouite/computer-fan.svg', auto: 'Heroicons/Outline/Refresh.png',
+        off: 'Heroicons/Outline/X.png', unlock: 'Heroicons/Outline/LockOpen.png', charge: 'Heroicons/Outline/LightningBolt.png',
     };
     const icon = (name, cls = '') => {
         const e = el('span', 'wt-ic ' + cls);
@@ -282,8 +284,8 @@
 
     // The start-up, the writing-in and the afterglow, for other devices' screens (gameplay/pda-os.js).
     window.WtFx = { el, add, button, boot, typeIn, linger };
-    // For the other terminals (escape-shuttle.js).
-    window.WtParts = { el, add, button, icon, withIcon, frame, linger, typeIn, boot, applyLook };
+    // For the other terminals (apc-wt.js, escape-shuttle.js).
+    window.WtParts = { el, add, button, icon, withIcon, frame, linger, typeIn, boot, applyLook, value, bar, logo };
 
     // The SMES's frame in every state; the screen says what differs.
     const nominal = window.GP_TREES.smes.find(x => x.id === 'nominal');

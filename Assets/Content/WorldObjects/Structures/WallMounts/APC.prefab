@@ -24,6 +24,7 @@ GameObject:
   - component: {fileID: 2728738507427774926}
   - component: {fileID: 7060074557507134006}
   - component: {fileID: 6718957881725114784}
+  - component: {fileID: 4416820937551204873}
   m_Layer: 0
   m_Name: APC
   m_TagString: Untagged
@@ -81,6 +82,11 @@ MeshRenderer:
   m_RendererPriority: 0
   m_Materials:
   - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
+  - {fileID: 2100000, guid: df3d2904abc840ad89b08c180a48b019, type: 2}
+  - {fileID: 2100000, guid: 901b8148afd81824a839e57a69460a99, type: 2}
+  - {fileID: 2100000, guid: ebd2090bbf1540758ae99c45ffbc6997, type: 2}
+  - {fileID: 2100000, guid: ebd2090bbf1540758ae99c45ffbc6997, type: 2}
+  - {fileID: 2100000, guid: ebd2090bbf1540758ae99c45ffbc6997, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -322,8 +328,8 @@ MonoBehaviour:
   _addedNetworkObject: {fileID: -5633820156739102180}
   _networkObjectCache: {fileID: -5633820156739102180}
   _maxIntegrity: 20
-  _emissiveRenderers:
-  - {fileID: 5864608339448331312}
+  _emissiveRenderers: []
+  _darkensGlow: 0
   _sparksOnBreak: 1
   _throwsHardware: 1
   _ownerDescribesDamage: 0
@@ -426,3 +432,29 @@ MonoBehaviour:
   _startFilter: {fileID: 0}
   _maxSizeClass: 1
   _maxWeight: 1
+--- !u!114 &4416820937551204873
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5287103069661579500}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f276146e7a074b668e58321c0e432f48, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.UI.MachineInterface::SS3D.UI.MachineInterface.ApcIndicators
+  _body: {fileID: 5864608339448331312}
+  _screenSlot: 1
+  _lockSlot: 2
+  _equipmentSlot: 3
+  _lightingSlot: 5
+  _environmentSlot: 4
+  _screenCharged: {fileID: 2100000, guid: df3d2904abc840ad89b08c180a48b019, type: 2}
+  _screenCharging: {fileID: 2100000, guid: 4d306900c1704ea7b9942f3b24763e8e, type: 2}
+  _screenNotCharging: {fileID: 2100000, guid: e4eb30b3eb204f70ab33aff3d857b995, type: 2}
+  _off: {fileID: 2100000, guid: 4bfa1d1a23c9d114fab06e1d1fc48183, type: 2}
+  _red: {fileID: 2100000, guid: 901b8148afd81824a839e57a69460a99, type: 2}
+  _yellow: {fileID: 2100000, guid: 1d0853ab2e1c22449b2f711fb095c90a, type: 2}
+  _green: {fileID: 2100000, guid: 1d33d952282ce444380e4f2624482cc6, type: 2}
+  _blue: {fileID: 2100000, guid: ebd2090bbf1540758ae99c45ffbc6997, type: 2}
