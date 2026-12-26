@@ -313,7 +313,7 @@ namespace EditorTests
             HashSet<string> reachable = new(StringComparer.Ordinal)
             {
                 AssemblyNodes.HullHole,
-                AssemblyNodes.BarePlating,
+                AssemblyNodes.BarePlating, AssemblyNodes.OpenUnderfloor,
                 AssemblyNodes.ClearFloor,
                 AssemblyNodes.FloorTurf,
                 AssemblyNodes.Wreckage,

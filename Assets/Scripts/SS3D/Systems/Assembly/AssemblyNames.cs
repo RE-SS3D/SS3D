@@ -82,6 +82,9 @@ namespace SS3D.Systems.Assembly
         public const string FloorTileWood = "FloorTileWood";
         public const string FloorTileCarpet = "FloorTileCarpet";
         public const string ElectricalCable = "ElectricalCable";
+
+        /// <summary>The cable tile a length of <see cref="ElectricalCable"/> is laid as.</summary>
+        public const string CableTile = "Cables";
         public const string GlassSheet = "GlassSheet";
         public const string GlassReinforcedSheet = "GlassReinforcedSheet";
         public const string SteelSheet = "SteelSheet";

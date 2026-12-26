@@ -55,6 +55,22 @@ namespace SS3D.Systems.Assembly
             },
             new AssemblyStepRule
             {
+                GenericName = "ConstructionLayCable",
+                Clip = InteractionClip.Kneel,
+                Verb = "Lay cable",
+                FromNode = AssemblyNodes.OpenUnderfloor,
+                Requirement = AssemblyRequirementKind.Item,
+                ItemAssetName = AssemblyNames.ElectricalCable,
+                Count = 1,
+                Seconds = 0.5f,
+                Outcome = AssemblyOutcomeKind.PlaceTile,
+                ResultAssetName = AssemblyNames.CableTile,
+                Layer = TileLayer.Wire,
+                IsCellAction = true,
+                Priority = 35,
+            },
+            new AssemblyStepRule
+            {
                 GenericName = "ConstructionPryTile",
                 Clip = InteractionClip.Kneel,
                 Verb = "Pry tile",

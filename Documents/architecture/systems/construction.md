@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/Systems/Construction/ (editor recipes in Editor/ and Editor/Content/)
 > Entry points: TileAssemblyHost, ConstructionRecipes, ConstructionPlacementSubSystem, ConstructionApply, ConstructionFloorTiles
 > Status: partial
-> Verified: 29d6743e7 — 2026-12-14
+> Verified: 08a41ece7 — 2026-12-25
 
 # Construction
 
@@ -12,7 +12,7 @@ Crew repair and rebuild with a welder, a crowbar and stacks of steel sheets, gla
 - **On an object:** weld or repair, plate or glaze a girder, weld seams, cut seams, pull a plate, lift a pane, dismantle a girder/window frame, pry a floor tile.
 - **On the cell under the hovered floor or plating** (`AssemblyStepRule.ActsOnCell`): "Construct girder" (plain click, priority 35), "Build machine frame" (radial second choice, priority 34, faces builder, places loose `AssemblyFrame` on `FurnitureBase`), "Lay floor tile", "Clear wreckage".
 - **Machine frame weld-apart:** `ConstructionWeldMachineFrame` lives directly on `AssemblyNodes.FrameEmpty` (`RequiresUnanchored`, `RequiresEmptyStorage`), handled by `FrameAssembly` itself in [assembly](assembly.md).
-- **Hull holes only** (`IsCellAction`): an empty cell has nothing to hover, so `ConstructionPlacementSubSystem` shows a plating ghost and runs the step through its own ServerRpc, timer, and `AssemblyEngine.TryExecute(TileAssemblyHost.ForCell(...))`.
+- **Hull holes and cable** (`IsCellAction`): an empty cell has nothing to hover, and cable wants its shape shown before it goes down, so `ConstructionPlacementSubSystem` shows a ghost of the result and runs the step through its own ServerRpc, timer, and `AssemblyEngine.TryExecute(TileAssemblyHost.ForCell(...))`.
 
 Wall stages are tile identity, not per-object state: `SteelGirder` → `SteelGirderPlated` → `SteelWall`, or girder → `SteelWindow`. A step replaces the tile, so stages sync, save and reach late joiners. On a map tagged `experimental_walls` ([tile](tile.md) dual-grid walls) the ladder ends in `DualGridSteelWall` / `DualGridSteelWindow` instead (`ConstructionApply.ResultNameFor` → `ExperimentalWallRules.ForMap`), and the deconstruction steps take those under their classic names (`ExperimentalWallRules.ClassicFor`). The reinforced dual-grid walls are refused like the classic ones, and the experimental glass panel is listed in `NotDeconstructible`. A dual-grid window whose glass broke stands as its empty frame (`WindowFrameRules`): glass sheets glaze it back into the window (`GlazeFrame`, the girder's cost and time) and a welder dismantles it for two steel sheets (`DismantleFrame`). The reinforced frame takes no glass, since no step builds a reinforced window; a welder cuts it away in 20 s instead (`DismantleFrameReinforced`, the one step on a reinforced tile, owner 2026-12-06), so the breach it leaves can be sealed. A stage step carries the wall's setup (`ObjectSetup.Capture`) into the next stage, so a panelled frame keeps its panels when glazed; the steps that would drop panelling refuse panelled walls instead. Materials are checked at start and spent only at completion; a cancelled step costs time, never sheets. Each laid floor has its own tile item (`ConstructionFloorTiles`): prying returns the floor's kind, and that kind lays the same floor back. Floors with no tile item refuse the crowbar.
 
@@ -44,6 +44,7 @@ Feedback: a UI Toolkit progress ring on every delayed interaction (`DelayedProgr
 - **New floor tile:** add a `Kinds` row (and run the recipes menu to build the item) or a `NotPryable` row with a reason. **New wall tile:** a deconstruction rule, `TileObjectSo.reinforced`, or a `NotDeconstructible` row. `ConstructionCoverageTests` fails until one is done.
 - **New tool or material:** a `ConstructionInput` value plus the marker's kind; markers are added by `ConstructionItemRecipe`, never by hand on the prefab.
 - **New welder job outside the assembly graph:** derive it from `WelderInteraction` (`PipeRepair`, `AirLockWeldInteraction`). It is offered to a held welder, refuses to start with the flame out, cancels when the flame goes out, and shows the welding cue; the job says only what there is to weld and what a finished weld does. `WelderInteractionTests` fails for a job that checks for a welder itself. Assembly steps get the same from `AssemblyInputInfo.SwitchedOff`.
+- **A placed object that needs to know who placed it** (cable shocks whoever joins it to a live run): implement `IHandPlaced` on its prefab; `ServerPlacedBy` gets the body, so Construction needn't know why.
 - **Stage prefabs:** built by `GirderStageRecipe` from the girder, never edited as YAML. Their meshes are the 2.585 m classic ones; `GirderStageRecipe.FitToWalls` brings them (and the loose `SteelGirderUnbolted`) to the 2.0 m dual-grid walls with the local Y scale on `GirderShape` / `SteelWallSheets`, which can be tuned on the prefab (rerun it after, so the collider and sight blocker follow). Girders join walls and each other; a dual-grid wall caps its end against a girder (`DualGridWallConnector.NeighbourKindsAround`), because the girder is open and the wall's own end isn't closed.
 - **A system that `Assembly` depends on and needs its tool sounds or item spawner** (disposal building does): use `ConstructionToolAudio` and `ConstructionDrops`, the forwarding facades, so it adds no folder cycle; ask what a hand holds through `HeldItems` and `ConstructionTool.Is`.
 
@@ -62,7 +63,7 @@ Feedback: a UI Toolkit progress ring on every delayed interaction (`DelayedProgr
 ## Tests
 
 - EditMode: `ConstructionRecipesTests` (every name resolves, prefabs match recipes, every rule has a clip), `ConstructionCoverageTests` (floors, tile items, walls), `ConstructionFloorHullTests`, `ConstructionLadderTests`, `ConstructionDeconstructionTests`, `PosterTests` (faces, walls, refusals, every poster kind and prefab, both ripped posters and which one each poster leaves, saving the kinds)
-- PlayMode: `scenarios:Construction` (`ConstructionScenarios`): weld cracked plating and re-tile, patch a hull hole in magboots and hold air, clear wreckage and rebuild a wall that blocks air, `PosterScenarios` (hang, wirecutters and re-hang, rip to a remnant that wirecutters clear, diagonal refused, the cursor picks a hung poster over its wall)
+- PlayMode: `scenarios:Cable` (`CableScenarios`: lay, read, cut, shock, the ghost and the cursor's pick) and `scenarios:Construction` (`ConstructionScenarios`): weld cracked plating and re-tile, patch a hull hole in magboots and hold air, clear wreckage and rebuild a wall that blocks air, `PosterScenarios` (hang, wirecutters and re-hang, rip to a remnant that wirecutters clear, diagonal refused, the cursor picks a hung poster over its wall)
 - Outstanding: a separate-client multiplayer check of the ghost, ring, cancel reasons, stage swaps, wreckage and work poses
 
 ## Depends on / Used by

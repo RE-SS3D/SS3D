@@ -1,6 +1,7 @@
 using SS3D.Core;
 using SS3D.Data.Persistence;
 using SS3D.Systems.Assembly;
+using SS3D.Systems.Entities;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.StructuralDamage;
@@ -9,6 +10,13 @@ using UnityEngine;
 
 namespace SS3D.Systems.Construction
 {
+    /// <summary>A placed object that acts on whoever set it down by hand (a live cable shocks them).</summary>
+    public interface IHandPlaced
+    {
+        /// <summary>Server: <paramref name="body"/> just finished the step that placed this.</summary>
+        void ServerPlacedBy(Entity body);
+    }
+
     /// <summary>
     /// Server-side tile mutation helpers invoked by <see cref="TileAssemblyHost"/> via <see cref="AssemblyEngine"/>:
     /// applies the tile outcome and hands back returns. Material spending and completion audio are handled by
@@ -165,6 +173,24 @@ namespace SS3D.Systems.Construction
         /// </summary>
         public static void GiveReturns(string itemName, int count, Hand hand, Vector3 world) =>
             AssemblyItemSpawner.GiveOrDrop(itemName, count, hand, world);
+
+        /// <summary>Server: the way back from <see cref="ConstructionStep.LayCable"/>: snips <paramref name="cable"/> out and hands its length back. False when it is already gone.</summary>
+        public static bool ServerTakeUpCable(PlacedTileObject cable, Hand hand)
+        {
+            Vector3 world = GridWorld(cable);
+            if (!SubSystems.TryGet(out TileSubSystem tiles) || tiles.Construction == null
+                // A cut cable lives to the end of the frame, and clearing an empty layer succeeds: two cuts would hand back two lengths.
+                || !tiles.CurrentMap.TryGetTileLocation(cable.Layer, world, out ITileLocation location)
+                || !location.TryGetPlacedObject(out PlacedTileObject laid) || laid != cable
+                || !tiles.Construction.TryClearTile(world, cable.Layer, cable.Direction).Success)
+            {
+                return false;
+            }
+
+            GiveReturns(AssemblyNames.ElectricalCable, 1, hand, world);
+            AssemblyToolAudio.ServerPlayWirecutters(world);
+            return true;
+        }
 
         /// <summary>
         /// The tile a step places: the floor matching the held tile item, else the rule's result in the current map's wall
