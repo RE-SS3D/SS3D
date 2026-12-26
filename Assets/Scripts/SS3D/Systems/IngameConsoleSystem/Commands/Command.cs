@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using SS3D.Permissions;
 
 namespace SS3D.Systems.IngameConsoleSystem.Commands
@@ -47,5 +48,9 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands
             CommandResult.Error($"{Name} has subcommands; this should not be reached");
 
         public bool HasSubcommands => Subcommands != null && Subcommands.Count > 0;
+
+        /// <summary>The mode called <paramref name="name"/>, in any case; null when there is none.</summary>
+        public Subcommand FindSubcommand(string name) =>
+            Subcommands?.FirstOrDefault(mode => string.Equals(mode.Name, name, StringComparison.OrdinalIgnoreCase));
     }
 }

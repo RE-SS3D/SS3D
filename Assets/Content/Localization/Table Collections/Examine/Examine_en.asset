@@ -7258,6 +7258,365 @@ MonoBehaviour:
     m_Localized: A bottle with a sharp broken bottom.
     m_Metadata:
       m_Items: []
+  - m_Id: 314551290976870407
+    m_Localized: '{0} gives {1} a hug.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314551290976870408
+    m_Localized: '{0} gives {1} a pat on the head.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314551290976870409
+    m_Localized: '{0} tries to get {1} back up.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314551290976870410
+    m_Localized: '{0} helps {1} up.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590029086269440
+    m_Localized: Clown Suit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590029153378304
+    m_Localized: A striped shirt, red trousers and blue braces. Honk.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590035180593152
+    m_Localized: Cultist Robes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590035209953280
+    m_Localized: Heavy dark red robes with a leather belt. They smell faintly of
+      candle smoke.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590077949911040
+    m_Localized: Atmospheric Technician's Jumpsuit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590077949911041
+    m_Localized: A yellow jumpsuit with blue trim, worn by atmospheric technicians.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590084065206272
+    m_Localized: White Jumpsuit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590084086177792
+    m_Localized: A plain white jumpsuit. It won't stay that way.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590089052233728
+    m_Localized: Botanist's Jumpsuit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590089081593856
+    m_Localized: A bright green jumpsuit with blue trim. It hides grass stains well.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590094727127040
+    m_Localized: Cargo Technician's Uniform
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590094752292864
+    m_Localized: A brown vest over a grey shirt and trousers, worn by cargo technicians.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590099609296896
+    m_Localized: CentCom Officer's Uniform
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590099609296897
+    m_Localized: A green uniform with gold braid, worn by officers of Central Command.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590105628123136
+    m_Localized: Chemist's Jumpsuit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590105657483264
+    m_Localized: A white jumpsuit with orange shoulders, worn by chemists.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590111202353152
+    m_Localized: Rose Shirt and Trousers
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590111227518976
+    m_Localized: A rose-coloured shirt tucked into dark trousers.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590117095350272
+    m_Localized: Maroon Shirt and Khakis
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590117124710400
+    m_Localized: A maroon shirt tucked into khaki trousers.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590133830623232
+    m_Localized: Zipped Grey Jumpsuit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590133830623233
+    m_Localized: A grey jumpsuit that zips up the front.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590152939872256
+    m_Localized: Dress Shirt and Slacks
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590152939872257
+    m_Localized: A pale pink dress shirt with lavender slacks.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590167141785600
+    m_Localized: Geneticist's Jumpsuit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590167343112192
+    m_Localized: A white jumpsuit with blue shoulders, worn by geneticists.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590195960848384
+    m_Localized: Head of Security's Uniform
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590196036345856
+    m_Localized: A dark red uniform with gold epaulettes, worn by the Head of Security.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590226721873920
+    m_Localized: Head of Security's Short-Sleeved Uniform
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590226721873921
+    m_Localized: A dark red short-sleeved shirt with gold epaulettes and black trousers,
+      worn by the Head of Security.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590241053810688
+    m_Localized: Janitor's Purple-Sleeved Jumpsuit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590241053810689
+    m_Localized: A grey jumpsuit with purple sleeves and cuffs, worn by janitors.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590246904864768
+    m_Localized: Shaft Miner's Overalls
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590246904864769
+    m_Localized: Orange overalls over a purple shirt, worn by shaft miners.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590259621994496
+    m_Localized: Laborer's Overalls
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590259768795136
+    m_Localized: Orange overalls over a blue shirt, for getting the job done.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590276965441536
+    m_Localized: Prison Jumpsuit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590276965441537
+    m_Localized: A bright orange jumpsuit with short legs. It is hard to miss, which
+      is the point.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590298578690048
+    m_Localized: Quartermaster's Uniform
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590298914234368
+    m_Localized: A dark brown vest over a grey shirt and trousers, worn by the Quartermaster.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590324218470400
+    m_Localized: Quartermaster's Orange Uniform
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590324218470401
+    m_Localized: An orange-brown vest over a grey shirt and trousers, worn by the
+      Quartermaster.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590337103372288
+    m_Localized: Scientist's Yellow-Trimmed Jumpsuit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590337199841280
+    m_Localized: A white jumpsuit with yellow shoulders, worn by scientists.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590344904777728
+    m_Localized: Scientist's Jumpsuit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590344942526464
+    m_Localized: A white jumpsuit with purple shoulders, worn by scientists.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590352278364160
+    m_Localized: Security Officer's Black Jumpsuit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590352278364161
+    m_Localized: A black jumpsuit with red armbands, worn by security officers.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590358183944192
+    m_Localized: Security Officer's Red Jumpsuit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590358183944193
+    m_Localized: A red jumpsuit with black knee pads, worn by security officers.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590364626395136
+    m_Localized: Security Officer's Uniform
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590364626395137
+    m_Localized: A red short-sleeved shirt with gold shoulder tabs and black trousers,
+      worn by security officers.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590454497746944
+    m_Localized: Virologist's Jumpsuit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590454497746945
+    m_Localized: A white jumpsuit with green shoulders, worn by virologists.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590459694489600
+    m_Localized: Warden's Uniform
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590459694489601
+    m_Localized: A dark red uniform with grey epaulettes and a silver badge, worn
+      by the Warden.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590473615384576
+    m_Localized: Yellow Jumpsuit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590473653133312
+    m_Localized: A plain yellow jumpsuit.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590481219657728
+    m_Localized: Chef's Hat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590481219657729
+    m_Localized: A tall white hat, the mark of whoever runs the kitchen.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590497250287616
+    m_Localized: Red Garrison Cap
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590497283842048
+    m_Localized: A red garrison cap with a gold badge.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590508373581824
+    m_Localized: Old Hardsuit Helmet
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590508411330560
+    m_Localized: An olive hardsuit helmet whose suit is long gone. It no longer seals.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590522122510336
+    m_Localized: Clown Mask
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590522122510337
+    m_Localized: A white face with a red nose. A hose fitting at the back takes internals.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590535972102144
+    m_Localized: Glasses
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590535972102145
+    m_Localized: A pair of thick-rimmed glasses.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590560638803968
+    m_Localized: Round Glasses
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590560638803969
+    m_Localized: Small round glasses with pale blue lenses.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590581081841664
+    m_Localized: Budget Insulated Gloves
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590581086035968
+    m_Localized: Cheap yellow gloves that look just like the insulated kind. They
+      aren't.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590597393489920
+    m_Localized: Black Gloves
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590597393489921
+    m_Localized: A pair of black gloves.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590602422460416
+    m_Localized: Latex Gloves
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590602422460417
+    m_Localized: A pair of thin latex gloves.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590607652757504
+    m_Localized: Grey Boots
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590607677923328
+    m_Localized: A pair of plain grey boots.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590612312629248
+    m_Localized: Heavy Orange Boots
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590612312629249
+    m_Localized: A pair of chunky orange boots with glowing soles.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590617182216192
+    m_Localized: Black Sneakers
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590617198993408
+    m_Localized: A pair of black sneakers with white toes.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590621762396160
+    m_Localized: Clown Shoes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590621762396161
+    m_Localized: Oversized red and yellow shoes, standard issue for clowns.
+    m_Metadata:
+      m_Items: []
   - m_Id: 314615675280076800
     m_Localized: Apple
     m_Metadata:

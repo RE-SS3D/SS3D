@@ -443,6 +443,10 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             return part;
         }
 
+        /// <summary>
+        /// The source mesh on the target's bones, in the target's bind space. The two spaces can differ in scale (the
+        /// Syndicate suit's is 0.87 of Human's), so the body sliders' offsets are carried over with the vertices.
+        /// </summary>
         internal static Mesh AdaptMesh(SkinnedMeshRenderer source, SkinnedMeshRenderer target)
         {
             var mesh = UnityEngine.Object.Instantiate(source.sharedMesh);
@@ -459,20 +463,25 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             var vertices = mesh.vertices;
             var normals = mesh.normals;
             var transforms = source.bones.Select((b, i) => target.sharedMesh.bindposes[map[i]].inverse * source.sharedMesh.bindposes[i]).ToArray();
+            // How each vertex goes from one bind space to the other: its bones' moves, blended by weight.
+            var carry = new Matrix4x4[vertices.Length];
             int start = 0;
             for (int i = 0; i < vertices.Length; i++)
             {
-                Vector3 v = Vector3.zero, n = Vector3.zero;
                 for (int j = start; j < start + counts[i]; j++)
                 {
                     BoneWeight1 w = weights[j];
-                    if (w.weight > 0f)
-                    { v += transforms[w.boneIndex].MultiplyPoint3x4(vertices[i]) * w.weight; n += transforms[w.boneIndex].MultiplyVector(normals[i]) * w.weight; }
+                    for (int cell = 0; cell < 16; cell++) carry[i][cell] += transforms[w.boneIndex][cell] * w.weight;
                     w.boneIndex = map[w.boneIndex];
                     weights[j] = w;
                 }
-                vertices[i] = v; normals[i] = n.normalized;
                 start += counts[i];
+            }
+            CarryBlendShapes(mesh, carry, normals);
+            for (int i = 0; i < vertices.Length; i++)
+            {
+                vertices[i] = carry[i].MultiplyPoint3x4(vertices[i]);
+                normals[i] = carry[i].MultiplyVector(normals[i]).normalized;
             }
             mesh.vertices = vertices; mesh.normals = normals;
             using (var perVertex = new Unity.Collections.NativeArray<byte>(counts, Unity.Collections.Allocator.Temp))
@@ -481,6 +490,34 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             mesh.bindposes = target.sharedMesh.bindposes;
             mesh.RecalculateBounds();
             return mesh;
+        }
+
+        /// <summary>
+        /// Rewrites the blend shapes with each vertex's offsets carried over by its matrix. <paramref name="normals"/> are
+        /// the mesh's own, before the move: a normal is unit length again after it, so its offset loses the scale too.
+        /// </summary>
+        private static void CarryBlendShapes(Mesh mesh, Matrix4x4[] carry, Vector3[] normals)
+        {
+            float[] scale = normals.Select((n, i) => Mathf.Max(carry[i].MultiplyVector(n).magnitude, 1e-6f)).ToArray();
+            var frames = new System.Collections.Generic.List<(string Name, float Weight, Vector3[] Move, Vector3[] Turn, Vector3[] Tangent)>();
+            for (int shape = 0; shape < mesh.blendShapeCount; shape++)
+            {
+                for (int frame = 0; frame < mesh.GetBlendShapeFrameCount(shape); frame++)
+                {
+                    var move = new Vector3[carry.Length];
+                    var turn = new Vector3[carry.Length];
+                    var tangent = new Vector3[carry.Length];
+                    mesh.GetBlendShapeFrameVertices(shape, frame, move, turn, tangent);
+                    for (int i = 0; i < carry.Length; i++)
+                    {
+                        move[i] = carry[i].MultiplyVector(move[i]);
+                        turn[i] = carry[i].MultiplyVector(turn[i]) / scale[i];
+                    }
+                    frames.Add((mesh.GetBlendShapeName(shape), mesh.GetBlendShapeFrameWeight(shape, frame), move, turn, tangent));
+                }
+            }
+            mesh.ClearBlendShapes();
+            foreach (var frame in frames) mesh.AddBlendShapeFrame(frame.Name, frame.Weight, frame.Move, frame.Turn, frame.Tangent);
         }
     }
 }

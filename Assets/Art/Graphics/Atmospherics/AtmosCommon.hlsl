@@ -3,6 +3,7 @@
 
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
+#include "Assets/Content/Resources/Simple Toon/Shaders/TileChart.hlsl"
 
 TEXTURE2D(_AtmosPressure);
 SAMPLER(sampler_AtmosPressure);
@@ -247,7 +248,7 @@ float4 AtmosDebugColor(float3 worldPos)
     if (_AtmosDebugView == 0)
         return float4(0, 0, 0, -1);
 
-    float2 worldXZ = worldPos.xz;
+    float2 worldXZ = TileChart_From(worldPos.xz);
     float2 atlasUV = AtmosWorldToAtlasUV(worldXZ);
     bool inside = AtmosIsAtlasUVValid(atlasUV);
 
@@ -617,7 +618,7 @@ bool AtmosComputeSlabMarch(
     AtmosComputeScatterRay(uvScreen, deviceDepth, isSky, rayOrigin, rayDir, tScene);
 
     float2 planeXZ = AtmosComputeWorldXZOnPlane(uvScreen, 0.0);
-    float planeFire = AtmosSampleFire(planeXZ);
+    float planeFire = AtmosSampleFire(TileChart_From(planeXZ));
     float volumeHeight = max(_AtmosVolumeHeight, 1e-3) * (1.0 + planeFire * _AtmosFireHeightBoost);
     // Gas stays in the room: above the wall tops a ray would cross wall columns and find nothing there.
     if (_AtmosCeilingHeight > 0.0)
@@ -743,7 +744,7 @@ void AtmosEvaluateScatter(
         // The atlas is read at the step's middle; only the height keeps the jitter. At the edge of a gas (a
         // doorway, a spreading leak, a wall) a jittered read put neighbouring pixels on either side of it, which
         // read as speckle; the height jitter still hides the steps of the march.
-        float2 sampleXZ = AtmosWarpXZ((rayOrigin + rayDir * (tEnter + stepLength * (i + 0.5))).xz);
+        float2 sampleXZ = AtmosWarpXZ(TileChart_From((rayOrigin + rayDir * (tEnter + stepLength * (i + 0.5))).xz));
 
         float2 atlasUV = AtmosWorldToAtlasUV(sampleXZ);
         if (!AtmosIsAtlasUVValid(atlasUV))
@@ -803,7 +804,7 @@ float3 AtmosEvaluateGlow(float2 uvScreen, float deviceDepth, bool isSky)
             continue;
 
         // Atlas read at the step's middle, as in the scatter march: no speckle at the edge of the burning gas.
-        float2 sampleXZ = AtmosWarpXZ((rayOrigin + rayDir * (tEnter + stepLength * (i + 0.5))).xz);
+        float2 sampleXZ = AtmosWarpXZ(TileChart_From((rayOrigin + rayDir * (tEnter + stepLength * (i + 0.5))).xz));
 
         float2 atlasUV = AtmosWorldToAtlasUV(sampleXZ);
         if (!AtmosIsAtlasUVValid(atlasUV))
@@ -896,7 +897,7 @@ float2 AtmosEvaluateDistortionOffset(float2 uvScreen, float deviceDepth, bool is
         if (AtmosIsSampleOccluded(samplePos))
             continue;
 
-        float2 sampleXZ = AtmosWarpXZ(samplePos.xz);
+        float2 sampleXZ = AtmosWarpXZ(TileChart_From(samplePos.xz));
 
         float weight;
         float2 offset;

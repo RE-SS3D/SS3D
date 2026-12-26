@@ -415,12 +415,12 @@ namespace SS3D.Tests
             Draggable drag = crate.GetComponent<Draggable>();
             PlacedTileObject placed = crate.GetComponent<PlacedTileObject>();
             Vector3 aside = new[] { Vector3.right, Vector3.left, Vector3.back }.Select(step => padCell + step)
-                .First(cell => TileRelocation.CanStandOn(Tiles.CurrentMap, placed, TileRelocation.CellAt(cell)));
+                .First(cell => TileRelocation.CanStandOn(Tiles.CurrentMap, placed, TileRelocation.CellAt(Tiles.CurrentMap, cell)));
             drag.ServerSetDrag(true, Body.transform);
             Assert.IsTrue(drag.Dragged, "It drags");
             crate.transform.position = aside;
             drag.ServerSetDrag(false, Body.transform);
-            Assert.AreEqual(TileRelocation.CellAt(aside), placed.WorldOrigin, "It is registered where it was left");
+            Assert.AreEqual(TileRelocation.CellAt(Tiles.CurrentMap, aside), placed.WorldOrigin, "It is registered where it was left");
 
             SupplyCrate next = SupplyCrateSpawner.ServerDeliver(reference, padCell, padCell, 0f);
             Assert.IsNotNull(next, "The pad is free again");
@@ -456,7 +456,7 @@ namespace SS3D.Tests
                 ItemReference(nameof(SS3D.Data.Generated.Items.SupplyCrate)), padCell, padCell, 0f);
 
             Assert.IsNotNull(crate, "It still arrives");
-            Assert.AreNotEqual(TileRelocation.CellAt(padCell), crate.GetComponent<PlacedTileObject>().WorldOrigin,
+            Assert.AreNotEqual(TileRelocation.CellAt(Tiles.CurrentMap, padCell), crate.GetComponent<PlacedTileObject>().WorldOrigin,
                 "Beside the pad, not on the body");
         }
 

@@ -74,21 +74,22 @@ namespace SS3D.Systems.Tile.Connections
 
         public void UpdateAllConnections()
         {
-            TileMap map = SubSystems.GetOrNull<TileSubSystem>()?.CurrentMap;
+            PlacedTileObject placed = GetComponent<PlacedTileObject>();
+            TileMap map = TileMaps.MapOf(placed);
             if (map == null)
                 return;
 
-            map.AdjacencyEngine.QueueCascadeFrom(GetComponent<PlacedTileObject>());
+            map.AdjacencyEngine.QueueCascadeFrom(placed);
             map.AdjacencyEngine.ProcessQueue();
         }
 
         public bool UpdateSingleConnection(Direction dir, PlacedTileObject neighbourObject, bool updateNeighbour)
         {
-            TileMap map = SubSystems.GetOrNull<TileSubSystem>()?.CurrentMap;
+            PlacedTileObject placed = GetComponent<PlacedTileObject>();
+            TileMap map = TileMaps.MapOf(placed);
             if (map == null)
                 return false;
 
-            PlacedTileObject placed = GetComponent<PlacedTileObject>();
             map.AdjacencyEngine.QueueUpdate(placed);
 
             if (updateNeighbour && neighbourObject != null && neighbourObject.TryGetComponent<IEngineDrivenAdjacency>(out _))

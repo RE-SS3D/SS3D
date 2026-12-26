@@ -759,6 +759,9 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             BumpTrigger(AnimationTriggerId.Flinch, variant, FlinchCode(struck), hitDirection);
         }
 
+        /// <summary>Server: the body shows a hug, a pat or a shake (<see cref="TouchCode"/>); nothing it does is cut off.</summary>
+        public void ServerTouch(byte touchCode, Vector3 from) => BumpTrigger(AnimationTriggerId.Flinch, 0, touchCode, HitDirectionFrom(from));
+
         private static byte FlinchCode(bool struck) => struck ? MeleeSwingAnimation.StruckFlinchCode : (byte)0;
 
         private byte HitDirectionFrom(Vector3? hitFrom) => hitFrom.HasValue

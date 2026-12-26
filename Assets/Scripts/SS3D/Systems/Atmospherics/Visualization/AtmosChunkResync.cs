@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using UnityEngine;
 
 namespace SS3D.Systems.Atmospherics.Visualization
 {
@@ -14,7 +13,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
     /// </summary>
     public sealed class AtmosChunkResync
     {
-        private readonly Dictionary<int, Queue<Vector2Int>> _pending = new();
+        private readonly Dictionary<int, Queue<int>> _pending = new();
         // Clients whose whole station has gone out: another "on" is ignored until an "off" (End).
         private readonly HashSet<int> _done = new();
         // Clients to send the whole station again once a new simulation is up (a station template restore).
@@ -31,15 +30,15 @@ namespace SS3D.Systems.Atmospherics.Visualization
         public bool IsStarted(int clientId) => _pending.ContainsKey(clientId) || _done.Contains(clientId);
 
         /// <summary>
-        /// Queues every one of <paramref name="chunks"/> for <paramref name="clientId"/>. Ignored while its resync runs or
+        /// Queues every one of <paramref name="chunks"/> (indices in <see cref="AtmosSimulation.Chunks"/>) for <paramref name="clientId"/>. Ignored while its resync runs or
         /// after it finished: only an <see cref="End"/> (Room air off) lets the next "on" send the station again.
         /// </summary>
-        public void Begin(int clientId, IEnumerable<Vector2Int> chunks)
+        public void Begin(int clientId, IEnumerable<int> chunks)
         {
             if (IsStarted(clientId))
                 return;
 
-            Queue<Vector2Int> queue = new(chunks ?? Array.Empty<Vector2Int>());
+            Queue<int> queue = new(chunks ?? Array.Empty<int>());
             if (queue.Count == 0)
                 _done.Add(clientId);
             else
@@ -81,7 +80,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
         /// Hands out at most <paramref name="max"/> chunks in all, taking turns between clients so one large station
         /// doesn't hold another client's back. A client whose queue empties is done. Returns how many were sent.
         /// </summary>
-        public int Drain(int max, Action<int, Vector2Int> send)
+        public int Drain(int max, Action<int, int> send)
         {
             if (send == null || max <= 0 || _pending.Count == 0)
                 return 0;
@@ -93,7 +92,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
                 _clientIds.AddRange(_pending.Keys);
                 _clientIds.Sort();
                 int clientId = _clientIds[_next++ % _clientIds.Count];
-                Queue<Vector2Int> queue = _pending[clientId];
+                Queue<int> queue = _pending[clientId];
                 send(clientId, queue.Dequeue());
                 sent++;
                 if (queue.Count == 0)

@@ -403,6 +403,9 @@ MonoBehaviour:
   LightFalloff:
     m_OverrideState: 1
     m_Value: 1
+  OcclusionBounce:
+    m_OverrideState: 1
+    m_Value: 0.4
 --- !u!114 &-2029555300511868848
 MonoBehaviour:
   m_ObjectHideFlags: 3
@@ -456,6 +459,9 @@ MonoBehaviour:
   LightFalloff:
     m_OverrideState: 1
     m_Value: 1
+  OcclusionBounce:
+    m_OverrideState: 1
+    m_Value: 0.4
 --- !u!114 &-995569616902299717
 MonoBehaviour:
   m_ObjectHideFlags: 3

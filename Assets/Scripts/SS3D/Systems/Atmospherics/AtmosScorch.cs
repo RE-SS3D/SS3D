@@ -115,6 +115,24 @@ namespace SS3D.Systems.Atmospherics
                     _gone.Add(coord);
             }
 
+            DropGone();
+        }
+
+        /// <summary>A map went out of play; the simulation keeps its cells, so <see cref="PruneMissing"/> wouldn't drop them.</summary>
+        public void RemoveMap(int mapId)
+        {
+            _gone.Clear();
+            foreach (TileCoord coord in _levels.Keys)
+            {
+                if (coord.MapId == mapId)
+                    _gone.Add(coord);
+            }
+
+            DropGone();
+        }
+
+        private void DropGone()
+        {
             foreach (TileCoord coord in _gone)
                 _levels.Remove(coord);
 
@@ -177,6 +195,11 @@ namespace SS3D.Systems.Atmospherics
         }
 
         public static int Pack(int x, int z) => (x << 16) | (z & 0xFFFF);
+
+        /// <summary>A cell's name on the wire: its map above its packed tile, so the station's are the packed tile alone.</summary>
+        public static long KeyOf(TileCoord coord) => ((long)coord.MapId << 32) | (uint)Pack(coord.Grid.x, coord.Grid.y);
+
+        public static TileCoord FromKey(long key) => new((int)(key >> 32), Unpack((int)key));
 
         public static Vector2Int Unpack(int packed) => new(packed >> 16, (short)(packed & 0xFFFF));
 

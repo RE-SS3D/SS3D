@@ -4,6 +4,7 @@ using SS3D.Rendering.URP;
 using SS3D.Systems.Combat.Interactions;
 using SS3D.Systems.Furniture;
 using SS3D.Systems.Health;
+using SS3D.Systems.Shuttles;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -88,6 +89,10 @@ namespace SS3D.Systems.Combat
             if (door != null)
             {
                 instance.transform.SetParent(leaf, true);
+            }
+            else if (ShuttleGrid.TryGet(GridPoint.At(point).Grid, out ShuttleGrid grid))
+            {
+                instance.transform.SetParent(grid.transform, true);
             }
 
             Material material = null;

@@ -1,8 +1,9 @@
 """Export the whole human from HumanTemporary.blend: the outfit garments go to their own files (OUTFIT_FILES: the
-department sets in Jobs/ and the four hardsuit sets, which their Unity importers read one file each), picked by mesh
-name, so a garment can sit in any collection; everything else (body, dismemberment pieces, organs, gore, hair, brows,
-the starter clothing) goes to Assets/Art/Models/Entities/Humanoids/Human/Human.fbx. Every file holds the same 49-bone
-HumanArmature.
+department sets in Jobs/ and the four hardsuit sets, which their Unity importers read one file each), hair and
+beards to one file per style (HAIR_FILES), and the jumpsuits' folded forms and the gib chunks to one each
+(STATIC_FILES), all picked by mesh name, so a mesh can sit in any collection; everything else (body, dismemberment
+pieces, organs, gore, brows, the starter clothing) goes to Assets/Art/Models/Entities/Humanoids/Human/Human.fbx. The
+HAIR_FILES and STATIC_FILES hold only meshes; every other file holds the same 49-bone HumanArmature.
 
 Normally run through export_human_to_unity.py, which also checks the result and imports it into Unity. On its own,
 headless on the saved blend (the blend is read, never saved):
@@ -12,7 +13,8 @@ headless on the saved blend (the blend is read, never saved):
 Files are written at their project paths under --root (default: this checkout).
 
 What the export does to a copy in memory, so the game can use the meshes raw:
-  * Names: drops the blend's sort prefixes ("00 Body - ", "02 ", "03 ") and applies RENAME.
+  * Names: the blend's "Kind - Name" becomes the name the game knows the mesh by (RENAME, else the name without
+    "Body - " or a two-digit sort prefix).
   * Splits every "Shoes - " and "Gloves - " mesh into "<name> Left" and "<name> Right" by island, because
     each foot and hand is its own clothing slot.
   * Removes the blend-only shape bones (belly, waist, breast_L ...), moving their weights to the game bone
@@ -24,7 +26,10 @@ What the export does to a copy in memory, so the game can use the meshes raw:
     vertices the other way. Prefabs show many of these meshes unskinned (world items, hair styles, organs,
     ears), so their local vertex data must not move between exports. Meshes not in the table keep their
     blend origin and rotation with scale applied; split halves get their bounds centre as origin.
-Leaves out the World and Reference collections, and any object whose name says REFERENCE ONLY.
+  * Writes the HAIR_FILES styles and the STATIC_FILES unskinned and without the armature, each style under the name its
+    prefab knows it by.
+Leaves out the World, Reference and To Review collections (with the collections inside them), and any object whose
+name says REFERENCE ONLY.
 """
 
 import argparse
@@ -50,12 +55,11 @@ OUTFIT_FILES = {
     "Assets/Art/Models/Items/Clothing/Jobs/Engineering.fbx": (
         "GogglesMeson", "GogglesMesonFolded", "HardHatYellow", "ShoeWorkBoots", "ShoeWorkBootsFolded", "WeldingMask"),
     "Assets/Art/Models/Items/Clothing/Jobs/Janitor.fbx": (
-        "BiosuitJanitor", "BiosuitJanitorFolded", "BiosuitJanitorPreview", "BiosuitJanitorHood",
-        "BiosuitJanitorHoodWorld"),
+        "BiosuitJanitor", "BiosuitJanitorFolded", "BiosuitJanitorHood", "BiosuitJanitorHoodWorld"),
     "Assets/Art/Models/Items/Clothing/Jobs/Medical.fbx": (
         "JumpsuitMedical", "JumpsuitMedicalFolded", "LabCoat", "LabCoatFolded", "BackpackMedical"),
     "Assets/Art/Models/Items/Clothing/Jobs/RadiationGear.fbx": (
-        "RadiationSuit", "RadiationSuitFolded", "RadiationSuitPreview", "RadiationHood", "RadiationHoodWorld"),
+        "RadiationSuit", "RadiationSuitFolded", "RadiationHood", "RadiationHoodWorld"),
     "Assets/Art/Models/Items/Clothing/Jobs/Security.fbx": (
         "ArmorVestSecurity", "BackpackSecurity", "CapSecurity", "GlassesSecurityHud", "HelmetSecurity"),
     "Assets/Art/Models/Items/Clothing/Jobs/Syndicate.fbx": (
@@ -70,6 +74,79 @@ OUTFIT_FILES = {
     "Assets/Art/Models/Items/Clothing/Medical/MedicalHardsuit.fbx": (
         "MedicalHardsuit", "MedicalHardsuitHelmet", "MedicalHardsuitItem", "MedicalMagboots", "MedicalMagbootsItem"),
 }
+# The same, for files that hold only unskinned meshes: the folded forms of the jumpsuits worn straight from Human.fbx, which
+# their prefabs show on the floor and in the hand, and the chunks a gib throws (GibVfxCatalog.asset).
+STATIC_FILES = {
+    "Assets/Art/Models/Items/Clothing/JumpsuitsFolded.fbx": (
+        "JumpsuitAtmosTechAltFolded", "JumpsuitBotanyAltFolded", "JumpsuitBotanyFolded", "JumpsuitCargoAltFolded",
+        "JumpsuitCentComFolded", "JumpsuitChemistFolded", "JumpsuitClassicBrownFolded", "JumpsuitClassicRedFolded",
+        "JumpsuitClownFolded", "JumpsuitCultistRobesFolded", "JumpsuitDressShirtFolded",
+        "JumpsuitEngineeringFolded", "JumpsuitGeneticsFolded", "JumpsuitGreyAltFolded", "JumpsuitGreyFolded",
+        "JumpsuitHeadOfSecurityAltFolded", "JumpsuitHeadOfSecurityFolded", "JumpsuitJanitorAltFolded",
+        "JumpsuitMinerFolded", "JumpsuitOverallsFolded", "JumpsuitPrisonerFolded", "JumpsuitQuartermasterFolded",
+        "JumpsuitQuartermasterOrangeFolded", "JumpsuitSciencePurpleFolded", "JumpsuitScienceYellowFolded",
+        "JumpsuitSecurityAltFolded", "JumpsuitSecurityFolded", "JumpsuitSecurityRedAltFolded",
+        "JumpsuitSecurityUniformFolded", "JumpsuitVirologyFolded", "JumpsuitWardenFolded", "JumpsuitWhiteFolded",
+        "JumpsuitYellowFolded"),
+    "Assets/Art/Models/Entities/Humanoids/Human/GibChunks.fbx": (
+        "GibChunkBrain1", "GibChunkBrain2", "GibChunkBrain3",
+        "GibChunkMeat1", "GibChunkMeat2", "GibChunkMeat3", "GibChunkMeat4", "GibChunkMeat5"),
+}
+HAIR_FOLDER = "Assets/Art/Models/Entities/Humanoids/Human/Hair/"
+# Each hair and beard style: exported name -> (its file, the mesh's name in it); the three Long Hair lengths share one
+# file. The style prefabs hang these off the head bone with no bones of their own, which a mesh in Human.fbx can't do
+# (it is skinned), and find the mesh by that name, so it keeps its old spelling whatever the blend calls it.
+HAIR_FILES = {
+    "Beard - Amish": ("Facial/Amish", "02 Beard - Danish Full1"),
+    "Beard - Cabron": ("Facial/Cabron", "02 Beard - Cabron"),
+    "Beard - Chaplin": ("Facial/Chaplin", "02 Beard - Chaplin"),
+    "Beard - Dali": ("Facial/Dali", "02 Beard - Cabron3"),
+    "Beard - Danish Full": ("Facial/DanishFull", "Beard - Danish Full"),
+    "Beard - Danish Mustache": ("Facial/DanishMustache", "02 Beard - Danish Mustache"),
+    "Beard - Freeman": ("Facial/Freeman", "group2"),
+    "Beard - Frenchie": ("Facial/Frenchie", "02 Beard - Cabron5"),
+    "Beard - Fu Manchu": ("Facial/FuManchu", "02 Beard - Cabron6"),
+    "Beard - Full": ("Facial/Full", "02 Beard - Full"),
+    "Beard - Fuller": ("Facial/Fuller", "02 Beard - Fuller"),
+    "Beard - Goatee": ("Facial/Goatee", "02 Beard - Goatee"),
+    "Beard - Mayor": ("Facial/Mayor", "group7"),
+    "Beard - Mustache": ("Facial/Mustache", "02 Beard - Moustache"),
+    "Beard - Mutton Chops": ("Facial/MuttonChops", "group5"),
+    "Beard - Plumber": ("Facial/Plumber", "02 Beard - Cabron1"),
+    "Beard - Saxon Thegn's Stache": ("Facial/SaxonThegnsStache", "02 Beard - Saxon Thegn's Stache"),
+    "Beard - Usual Mike": ("Facial/UsualMike", "02 Beard - Usual Mike"),
+    "Hair - Afro": ("Head/Afro", "03 Hair - Afro"),
+    "Hair - Afro 2": ("Head/Afro2", "Afro"),
+    "Hair - Anime": ("Head/Anime", "Hair - Anime"),
+    "Hair - Balding 1": ("Head/Balding1", "03 Hair - Balding 1"),
+    "Hair - Balding 2": ("Head/Balding2", "03 Hair - Balding 2"),
+    "Hair - Beep": ("Head/Beep", "Hair - Beep"),
+    "Hair - Big CEO": ("Head/BigCEO", "Big CEO"),
+    "Hair - Clown": ("Head/Clown", "Hair - Clown"),
+    "Hair - Crew Cut": ("Head/CrewCut", "03 Hair - Crew Cut"),
+    "Hair - Dyhr": ("Head/Dyhr", "03 Hair - Dyhr"),
+    "Hair - Emo": ("Head/Emo", "03 Hair - Emo"),
+    "Hair - Fancy Kid": ("Head/FancyKid", "03 Hair - Fancy Kid"),
+    "Hair - Fry": ("Head/Fry", "Hair - Fry"),
+    "Hair - Grizzly Outlaw": ("Head/GrizzlyOutlaw", "GrizzlyOutlaw"),
+    "Hair - Hipster Ponytail 2": ("Head/HipsterPonytail2", "HipsterPonytail2"),
+    "Hair - Long Hair Long": ("Head/LongHair", "LongHairLong"),
+    "Hair - Long Hair Medium": ("Head/LongHair", "LongHairMedium"),
+    "Hair - Long Hair Short": ("Head/LongHair", "LongHairShort"),
+    "Hair - Mane": ("Head/Mane", "03 Hair - Mane"),
+    "Hair - Mohawk": ("Head/Mohawk", "03 Hair - Mohawk"),
+    "Hair - Mohawk Alternative": ("Head/MohawkAlternative", "03 Hair - Mohawk Alternative"),
+    "Hair - Mullet": ("Head/Mullet", "03 Hair - Mullet"),
+    "Hair - Poofy Bangs Short": ("Head/PoofyBangsShort", "03 Hair - Poofy Bans short"),
+    "Hair - Short Hair": ("Head/ShortHair", "03 Hair - Short Hair"),
+    "Hair - Short Messy": ("Head/ShortMessy", "03 Hair - Short Messy"),
+    "Hair - Simple 1": ("Head/Simple1", "03 Hair - Simple"),
+    "Hair - Simple 2": ("Head/Simple2", "03 Hair - Simple 02"),
+    "Hair - Simple 3": ("Head/Simple3", "03 Hair - Simple 03"),
+    "Hair - Simple Hime": ("Head/SimpleHime", "03 Hair - Simple Hime"),
+}
+# Styles that Human.fbx holds as well, skinned: Human.prefab wears them until a character's own are on.
+ALSO_IN_HUMAN = ("Beard - Danish Full", "Hair - Fry")
 FRAMES = os.path.join(HERE, "mesh_frames.json")
 ARMATURE = "HumanArmature"
 BODY = "Human COMPLETE"
@@ -81,12 +158,45 @@ GAME_BONES = (
     "c_middle1_r c_middle2_r c_middle3_r c_index1_r c_index2_r c_index3_r hold.r forearm_twist_r "
     "shoulder_l upper_arm_l forearm_l hand_l c_thumb1_l c_thumb2_l c_thumb3_l c_ring1_l c_ring2_l c_ring3_l "
     "c_middle1_l c_middle2_l c_middle3_l c_index1_l c_index2_l c_index3_l hold.l forearm_twist_l").split()
-SKIP_COLLECTIONS = {"World", "Reference"}
+SKIP_COLLECTIONS = {"World", "Reference", "To Review"}  # with every collection inside them
 REFERENCE_MARK = "REFERENCE ONLY"  # in an object name: kept in the blend for placement, never exported
-# Blend name -> exported name. The two department backpacks are the blend's own backpacks, exported under their
-# garment names, so they land in their outfit files (OUTFIT_FILES) and editing them updates the game's items.
-RENAME = {"Misc - Backpack": "Back - Backpack", "Shoes - Rubber boots": "Shoes - Rubber Boots",
-          "Misc - Backpack Security": "BackpackSecurity", "Misc - Backpack Medical": "BackpackMedical"}
+# Blend name -> exported name, where the game knows a mesh by another name. The blend names everything "Kind - Name",
+# with " Folded" on the static form an item takes on the floor or in the hand; Unity's prefabs and importers find each
+# mesh by its exported name, so rename in the blend freely, but keep the right-hand side here. The garments' exported
+# names also put them in their outfit files (OUTFIT_FILES).
+RENAME = {
+    "Body - Human Complete": "Human COMPLETE",
+    "Jumpsuit - Captain": "JumpsuitCaptain", "Jumpsuit - Captain Folded": "JumpsuitCaptainFolded",
+    "Jumpsuit - Medical": "JumpsuitMedical", "Jumpsuit - Medical Folded": "JumpsuitMedicalFolded",
+    "Jumpsuit - Syndicate": "JumpsuitSyndicate", "Jumpsuit - Syndicate Folded": "JumpsuitSyndicateFolded",
+    "Jumpsuit - Botany Folded": "JumpsuitBotanyFolded", "Jumpsuit - Engineer Folded": "JumpsuitEngineeringFolded",
+    "Jumpsuit - Grey Folded": "JumpsuitGreyFolded", "Jumpsuit - Security Folded": "JumpsuitSecurityFolded",
+    "Outerwear - Body Armor": "Jumpsuit - Body Armor",
+    "Outerwear - Janitor Biosuit": "BiosuitJanitor", "Outerwear - Janitor Biosuit Folded": "BiosuitJanitorFolded",
+    "Outerwear - Lab Coat": "LabCoat", "Outerwear - Lab Coat Folded": "LabCoatFolded",
+    "Outerwear - Radiation Suit": "RadiationSuit", "Outerwear - Radiation Suit Folded": "RadiationSuitFolded",
+    "Outerwear - Security Armor Vest": "ArmorVestSecurity", "Outerwear - Syndicate Armor Vest": "ArmorVestSyndicate",
+    "Headwear - Captain Cap": "CapCaptain", "Headwear - Security Cap": "CapSecurity",
+    "Headwear - Security Helmet": "HelmetSecurity", "Headwear - Welding Mask": "WeldingMask",
+    "Headwear - Yellow Hard Hat": "HardHatYellow",
+    "Headwear - Janitor Biosuit Hood": "BiosuitJanitorHood",
+    "Headwear - Janitor Biosuit Hood Folded": "BiosuitJanitorHoodWorld",
+    "Headwear - Radiation Hood": "RadiationHood", "Headwear - Radiation Hood Folded": "RadiationHoodWorld",
+    "Eyewear - Meson Goggles": "GogglesMeson", "Eyewear - Meson Goggles Folded": "GogglesMesonFolded",
+    "Eyewear - Security Glasses": "GlassesSecurityHud",
+    "Facewear - Gas Mask": "Facewear - GasMask",
+    "Backpack - Generic": "Back - Backpack", "Backpack - Paramedic Pack": "Misc - Backpack Paramedic Pack",
+    "Backpack - Command": "BackpackCommand", "Backpack - Medical": "BackpackMedical",
+    "Backpack - Security": "BackpackSecurity",
+    "Gloves - Syndicate": "GloveSyndicate",
+    "Shoes - Hi Tops": "Shoes - HiTops", "Shoes - Syndicate Boots": "ShoeSyndicateBoots",
+    "Shoes - Work Boots": "ShoeWorkBoots", "Shoes - Work Boots Folded": "ShoeWorkBootsFolded",
+}
+for crew in ("Atmos", "Engineer", "Medical", "Syndicate"):
+    RENAME.update({
+        f"Hardsuit - {crew}": f"{crew}Hardsuit", f"Hardsuit - {crew} Folded": f"{crew}HardsuitItem",
+        f"Headwear - {crew} Hardsuit Helmet": f"{crew}HardsuitHelmet",
+        f"Shoes - {crew} Magboots": f"{crew}Magboots", f"Shoes - {crew} Magboots Folded": f"{crew}MagbootsItem"})
 SPLIT_PREFIXES = ("Shoes - ", "Gloves - ")
 
 
@@ -99,12 +209,42 @@ def parse_args():
 
 def export_name(name):
     name = re.sub(r"^\d\d ", "", name)
-    name = re.sub(r"^Body - ", "", name)
-    return RENAME.get(name, name)
+    if name in RENAME:
+        return RENAME[name]
+    kind, _, rest = name.partition(" - ")
+    if kind == "Body":
+        return rest
+    if kind == "Body Part":
+        return f"Human {rest}"
+    if chunk := re.fullmatch(r"Gore - (Brain|Meat) Chunk (\d)", name):
+        return f"GibChunk{chunk[1]}{chunk[2]}"
+    if kind == "Jumpsuit" and rest.endswith(" Folded"):  # Clown Folded -> JumpsuitClownFolded
+        return kind + "".join(word[0].upper() + word[1:] for word in rest.split())
+    if kind == "Gore":  # Ear Left -> Human Ear Gore Left
+        return "Human {} Gore {}".format(*rest.rsplit(" ", 1))
+    if kind == "Organ":  # Lung Left -> HumanLungLeft
+        return "Human" + rest.replace(" ", "")
+    if headset := re.fullmatch(r"Earwear - Headset (.+) (Left|Right)", name):  # Head of Security Left -> HeadOfSecurity L
+        return f"Earwear - Headset {headset[1].title().replace(' ', '')} {headset[2][0]}"
+    return name
+
+
+def blend_name(name):
+    """The blend's name for a garment the game knows as name."""
+    return next((blend for blend, exported in RENAME.items() if exported == name), name)
+
+
+def skipped_collections():
+    names = set()
+    for c in bpy.data.collections:
+        if c.name in SKIP_COLLECTIONS:
+            names.update([c.name], (k.name for k in c.children_recursive))
+    return names
 
 
 def skipped(o):
-    return any(c.name in SKIP_COLLECTIONS for c in o.users_collection) or REFERENCE_MARK in o.name.upper()
+    names = skipped_collections()
+    return any(c.name in names for c in o.users_collection) or REFERENCE_MARK in o.name.upper()
 
 
 def unhide_all():
@@ -321,30 +461,45 @@ def reframe(o, frame, split):
 
 
 def target_files(objs):
-    """The project path each mesh is written to: the outfit file that lists its exported name, else Human.fbx."""
-    by_name = {name: rel for rel, names in OUTFIT_FILES.items() for name in names}
+    """The project path each mesh is written to: the file whose table lists its exported name, else Human.fbx."""
+    by_name = {name: rel for rel, names in (OUTFIT_FILES | STATIC_FILES).items() for name in names}
+    by_name.update({name: f"{HAIR_FOLDER}{file}.fbx" for name, (file, _) in HAIR_FILES.items()})
     files = {}
     for o in objs:
         files.setdefault(by_name.get(export_name(o.name), HUMAN_FILE), []).append(o)
+        if export_name(o.name) in ALSO_IN_HUMAN:
+            files.setdefault(HUMAN_FILE, []).append(o)
     missing = sorted(set(by_name) - {export_name(o.name) for o in objs})
     if missing:
-        raise SystemExit(f"export: the outfit files need meshes the blend lacks: {missing} "
-                         "(run merge_old_fbx_into_blend.py)")
+        raise SystemExit(f"export: the game's files need meshes the blend lacks: {missing} (if one was renamed, add it "
+                         "to RENAME; merge_old_fbx_into_blend.py adds missing outfit meshes)")
     return files
 
 
-def write(arm, objs, path):
+def write(objs, path):
     for o in bpy.context.selected_objects:
         o.select_set(False)
-    arm.select_set(True)
     for o in objs:
         o.select_set(True)
-    bpy.context.view_layer.objects.active = arm
+    bpy.context.view_layer.objects.active = objs[0]
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     bpy.ops.export_scene.fbx(
         filepath=path, use_selection=True, object_types={'ARMATURE', 'MESH'},
         use_mesh_modifiers=False, mesh_smooth_type='FACE', add_leaf_bones=False, bake_anim=False,
         use_armature_deform_only=False, apply_scale_options='FBX_SCALE_UNITS')
+
+
+def write_static(objs, path):
+    """The meshes alone, each hair style under the name its prefab finds it by."""
+    names = [o.name for o in objs]
+    for o in objs:
+        file_name = HAIR_FILES[o.name][1] if o.name in HAIR_FILES else o.name
+        o.name = file_name
+        if o.name != file_name:
+            raise SystemExit(f"export: name {file_name!r} is taken by another object")
+    write(objs, path)
+    for o, name in zip(objs, names):
+        o.name = name
 
 
 def main():
@@ -375,6 +530,9 @@ def main():
             split.update(h.name for h in halves)
     stripped = strip_shape_bones(arm, objs)
     parts = copy_body_weights(objs)
+    for o in objs:
+        if o.name in HAIR_FILES and o.name not in ALSO_IN_HUMAN:
+            o.modifiers.clear()
     bones = set(arm.data.bones.keys())
     filled = {o.name: n for o in objs if (n := fill_unweighted(o, bones))}
     frames = json.load(open(FRAMES))
@@ -383,7 +541,11 @@ def main():
     if absent:
         raise SystemExit(f"export: the game uses meshes the blend lacks: {absent} (run merge_old_fbx_into_blend.py)")
     for rel, members in sorted(files.items()):
-        write(arm, members, os.path.join(args.root, rel))
+        path = os.path.join(args.root, rel)
+        if rel in STATIC_FILES or rel.startswith(HAIR_FOLDER):
+            write_static(members, path)
+        else:
+            write([arm, *members], path)
     print(f"export: removed shape bones {stripped}")
     print(f"export: body weights copied to {parts}")
     print(f"export: filled unweighted vertices {filled or 'none'}")

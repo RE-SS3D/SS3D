@@ -67,6 +67,7 @@ namespace UnityEngine
     [System.AttributeUsage(System.AttributeTargets.Field)]
     public sealed class SerializeField : System.Attribute { }
 }
+namespace SS3D.Systems.Shuttles { public struct GridPoint { } }
 namespace UnityEngine.UI { public class Image : UnityEngine.MonoBehaviour { } }
 namespace UnityEngine.UIElements
 {

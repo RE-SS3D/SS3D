@@ -62,6 +62,8 @@ MonoBehaviour:
     Sprite: {fileID: 21300000, guid: f3f61edf99c54a868f2268ab47aff3bb, type: 3}
   - Id: Miner
     Sprite: {fileID: 21300000, guid: 6ee5b23cb0e549a39e9549c44ef01cdd, type: 3}
+  - Id: Nurse
+    Sprite: {fileID: 21300000, guid: ba71473aef534e8697c74093cf64e466, type: 3}
   - Id: Quartermaster
     Sprite: {fileID: 21300000, guid: f750062eecb54388930c669941753d64, type: 3}
   - Id: ResearchDirector
@@ -172,12 +174,8 @@ MonoBehaviour:
     Prefab: {fileID: 6793198358031448300, guid: cb50b3cf25512c26eaf0b22d20430ed3, type: 3}
   - Id: humanfacehairplumber
     Prefab: {fileID: 8070953990705255276, guid: 0da368e1dd21bb8dabf6d1644cbd6001, type: 3}
-  - Id: humanfacehairrancher
-    Prefab: {fileID: 9216100666676801364, guid: f17496a154990eff18d1d8a12da116a4, type: 3}
   - Id: humanfacehairsaxonthegnsstache
     Prefab: {fileID: 635031097315189270, guid: d6e1fa515c3b5ae51836affa0f739a0f, type: 3}
-  - Id: humanfacehairshadow
-    Prefab: {fileID: 823367508023123951, guid: 068e7168e5707aafa97851c27550eda2, type: 3}
   - Id: humanfacehairusualmike
     Prefab: {fileID: 6973182298544123702, guid: b333359d12caadb87ae21e87095ffc0e, type: 3}
   _eyebrowStyles:
@@ -224,12 +222,8 @@ MonoBehaviour:
     Sprite: {fileID: 21300000, guid: d42ae5b8689ee5241b2a09eed1dfd047, type: 3}
   - Id: beard-humanfacehairplumber
     Sprite: {fileID: 21300000, guid: b157f3a030fb89fbba50474ddafea8fc, type: 3}
-  - Id: beard-humanfacehairrancher
-    Sprite: {fileID: 21300000, guid: aecccee339c06f44bb40fd03a4270b8a, type: 3}
   - Id: beard-humanfacehairsaxonthegnsstache
     Sprite: {fileID: 21300000, guid: a207360f12865040688413cc8e15837e, type: 3}
-  - Id: beard-humanfacehairshadow
-    Sprite: {fileID: 21300000, guid: e3be630c0454cc6319f079e351e8cb68, type: 3}
   - Id: beard-humanfacehairusualmike
     Sprite: {fileID: 21300000, guid: 7eae4a1f6d75615a2a92d732ef7c3d14, type: 3}
   - Id: beard-none

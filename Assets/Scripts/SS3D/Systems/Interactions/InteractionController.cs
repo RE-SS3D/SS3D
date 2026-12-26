@@ -19,6 +19,7 @@ using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Combat;
 using SS3D.Systems.Screens;
 using SS3D.Systems.Selection;
+using SS3D.Systems.Shuttles;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Inventory.Interactions;
@@ -433,16 +434,16 @@ namespace SS3D.Systems.Interactions
         /// <summary>
         /// Starts a delayed take of the item in <paramref name="slot"/> from <paramref name="victim"/>
         /// into the active hand. Paperdoll slots are not Discover targets — this bypasses
-        /// <see cref="CmdRunInteraction"/> name resolution.
+        /// <see cref="CmdRunInteraction"/> name resolution. An empty slot takes the active hand's item instead, or <paramref name="dropped"/>.
         /// </summary>
-        public void RequestTakeFromCharacter(HumanInventory victim, CharacterExamineSlot slot)
+        public void RequestTakeFromCharacter(HumanInventory victim, CharacterExamineSlot slot, Item dropped = null)
         {
             if (!IsOwner || victim == null || victim.NetworkObject == null)
             {
                 return;
             }
 
-            CmdStartTakeFromCharacter(victim.NetworkObject, (byte)slot);
+            CmdStartTakeFromCharacter(victim.NetworkObject, (byte)slot, dropped != null, dropped != null ? dropped.NetworkObject : null);
         }
 
         /// <summary>
@@ -466,40 +467,11 @@ namespace SS3D.Systems.Interactions
 
         [AuthorityCheck(AuthorityKind.Revalidated)]
         [ServerRpc(RequireOwnership = true)]
-        private void CmdStartTakeFromCharacter(NetworkObject victimObject, byte slotByte)
+        private void CmdStartTakeFromCharacter(NetworkObject victimObject, byte slotByte, bool isDrop, NetworkObject droppedObject)
         {
-            if (victimObject == null
-                || !Enum.IsDefined(typeof(CharacterExamineSlot), (int)slotByte))
-            {
-                TargetRejectTakeFromCharacter(Owner);
-                return;
-            }
-
-            CharacterExamineSlot slot = (CharacterExamineSlot)slotByte;
-            Hands hands = GetComponent<Hands>();
-            Hand hand = hands?.SelectedHand;
-            if (hand == null)
-            {
-                TargetRejectTakeFromCharacter(Owner);
-                return;
-            }
-
-            HumanInventory victimInventory = victimObject.GetComponent<HumanInventory>();
-            if (victimInventory == null)
-            {
-                victimInventory = victimObject.GetComponentInChildren<HumanInventory>();
-            }
-
-            HumanInventory takerInventory = GetComponent<HumanInventory>();
-            if (takerInventory == null)
-            {
-                takerInventory = GetComponentInChildren<HumanInventory>();
-            }
-
-            // A filled slot is a take, an empty one with something in hand a put (inventory-storage.md §9).
-            if (victimInventory == null
-                || !CharacterLootUtility.IsOtherCharacter(takerInventory, victimInventory)
-                || !CharacterSlotInteractions.TryCreate(hand, victimInventory, slot, out CharacterSlotInteractions.Request request))
+            // A filled slot is a take, an empty one with something in hand or dropped on it a put (inventory-storage.md §9).
+            if (!CharacterSlotInteractions.TryCreateRequested(this, victimObject, slotByte, isDrop, droppedObject,
+                    out Hand hand, out HumanInventory victimInventory, out CharacterSlotInteractions.Request request))
             {
                 TargetRejectTakeFromCharacter(Owner);
                 return;
@@ -514,7 +486,7 @@ namespace SS3D.Systems.Interactions
 
             InteractionReference reference = hand.Interact(interactionEvent, request.Interaction);
             TrackActiveInteraction(hand, reference, request.Interaction);
-            TargetTakeFromCharacterStarted(Owner, (byte)slot, request.Interaction.ClientDelay, reference.Id);
+            TargetTakeFromCharacterStarted(Owner, slotByte, request.Interaction.ClientDelay, reference.Id);
             TakeFromCharacterWarning.ServerWarn(NetworkObject, victimInventory, request.Blind, request.Item, request.IsPut);
         }
 
@@ -860,7 +832,7 @@ namespace SS3D.Systems.Interactions
         {
             if (this.RefuseOffClient()) return;
             HoverCursor.Confirm(CursorConfirmRules.ForInteraction(entry.Interaction));
-            CmdRunInteraction(target, point, entry.Id.InteractionId.Value, entry.Id.TargetComponentIndex, EyePosition());
+            CmdRunInteraction(target, GridPoint.At(point), entry.Id.InteractionId.Value, entry.Id.TargetComponentIndex, EyePosition());
         }
 
         /// <summary>The body's eye on this peer: <see cref="Entity.ViewPoint"/>, else the root.</summary>
@@ -876,7 +848,7 @@ namespace SS3D.Systems.Interactions
         /// </summary>
         [AuthorityCheck(AuthorityKind.Revalidated)]
         [ServerRpc]
-        private void CmdRunInteraction(NetworkObject target, Vector3 point, uint interactionId, int targetComponentIndex, Vector3 clientEye)
+        private void CmdRunInteraction(NetworkObject target, GridPoint point, uint interactionId, int targetComponentIndex, Vector3 clientEye)
         {
             if (!RpcInput.IsInStation(point)
                 || !InteractionDispatch.TryValidateInteractionTarget(target, out GameObject targetGameObject))
@@ -923,7 +895,7 @@ namespace SS3D.Systems.Interactions
         /// Confirms an interaction issued by a client. Sent to the owner only.
         /// </summary>
         [TargetRpc(RunLocally = true)]
-        private void TargetExecuteClientInteraction(NetworkConnection conn, NetworkObject target, Vector3 point, uint interactionId, int targetComponentIndex, int referenceId)
+        private void TargetExecuteClientInteraction(NetworkConnection conn, NetworkObject target, GridPoint point, uint interactionId, int targetComponentIndex, int referenceId)
         {
             if (!IsOwner)
             {
@@ -944,7 +916,6 @@ namespace SS3D.Systems.Interactions
                 {
                     Log.Warning(this, "Observer failed to resolve interaction {interactionId} at target index {targetIndex}",
                         Logs.Generic, id.InteractionId, targetComponentIndex);
-
                     return;
                 }
 

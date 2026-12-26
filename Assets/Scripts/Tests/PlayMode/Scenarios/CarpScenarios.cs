@@ -135,16 +135,16 @@ namespace SS3D.Tests
 
             NpcActor carp = SpawnCarp(at);
             yield return Hold(0.3f);
-            blasts.ResolveBlast(TileCoord.At(carp.transform.position), 20f, 20f);
+            blasts.ResolveBlast(TileCoord.At(carp.transform.position, TileMapRegistry.StationId), 20f, 20f);
             Assert.IsFalse(carp.IsDead, "Force 20 leaves a 40 HP carp alive");
-            blasts.ResolveBlast(TileCoord.At(carp.transform.position), 120f, 120f);
+            blasts.ResolveBlast(TileCoord.At(carp.transform.position, TileMapRegistry.StationId), 120f, 120f);
             yield return WaitFor(() => carp == null, "a strong blast bursts it", 2f);
 
             NpcActor corpse = SpawnCarp(at);
             yield return Hold(0.3f);
             corpse.Health.ServerApplyHit(new CreatureHit(1000f, 0f, 0f, 0f, at));
             Assert.IsTrue(corpse.IsDead);
-            blasts.ResolveBlast(TileCoord.At(corpse.transform.position), 120f, 120f);
+            blasts.ResolveBlast(TileCoord.At(corpse.transform.position, TileMapRegistry.StationId), 120f, 120f);
             yield return WaitFor(() => corpse == null, "and a corpse too", 2f);
         }
 
@@ -176,7 +176,7 @@ namespace SS3D.Tests
             before = second.Health.ServerHealth;
             for (float t = 0f; t < 10f && second.Health.ServerHealth >= before; t += Time.deltaTime)
             {
-                TileCoord tile = TileCoord.At(second.transform.position);
+                TileCoord tile = TileCoord.At(second.transform.position, TileMapRegistry.StationId);
                 AtmosSubSystem atmos = SubSystems.Get<AtmosSubSystem>();
                 if (!atmos.TryGetCellDebugInfo(tile, out AtmosCellDebugInfo info) || info.BurnIntensity <= 0f)
                 {

@@ -78,6 +78,9 @@ A row lists what else is under the mouse (the item, what holds it, the tile), so
 - **Hold** — pause the countdown, waiting for someone.
 - **Extend** — add time to the running round's timer (`round-end.md` §2).
 - **Cancel** — stop a countdown that's running.
+- **Evacuation** — call or recall the shuttle, or skip a countdown so it docks or leaves now
+  (`round-end.md` §3). An automatic call can't be recalled by an admin either; ending the round is the
+  way out. SS14 gives admins the same controls (`dockemergencyshuttle`, `launchemergencyshuttle`).
 - **End round** — `round-end.md` §2's "an admin ends it"; the reveal and summary still run.
 - **Hold / release the summary** — keep the end-of-round summary up while people talk, then let the return to the lobby go on.
 - **Force end** — go back to the lobby now, skipping the summary.
@@ -110,6 +113,7 @@ No new permanent chrome for ordinary players — this entire doc is admin-facing
 - The admin toolkit itself is a real, deliberately-designed panel, the same out-of-fiction carve-out lobby's job browser and the Map Editor's palette already claim (`lobby.md` §1, `creative-mode.md` §1) — not diegetic, and not apologizing for it.
 - The Admin help channel in the Chat tab (§3) is the only player-facing footprint. Once the PDA exists, it can mirror it as a tab (`pda.md`).
 - Stealth observation reuses observer's existing camera and UI wholesale (`observer.md` §3) — no separate admin-camera interface to build.
+- The F12 console opens for anyone, because a few of its commands are for everyone (`help`, `quit`, `reconnect`). It suggests only the commands your role can run, as /tg/ hands the admin verbs to admins alone (`add_admin_verbs`), and the server checks the role again. Which character a player is shows beside their ckey only from Administrator up: to anyone else it would give people away.
 
 ## 9. Worked examples
 

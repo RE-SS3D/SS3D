@@ -73,8 +73,8 @@ namespace SS3D.Systems.Chemistry.Editor
                 nameKey, descKey, meshes);
         }
 
-        // /tg/'s kit (/datum/outfit/job/bartender) as far as it is in the game: vest and sunglasses. The bow tie, the service
-        // clothes and headset and the beanbags aren't yet, so the plain ones stand in. The shaker and glass are ours: /tg/'s
+        // /tg/'s kit (/datum/outfit/job/bartender) as far as it is in the game: shirt and slacks, vest and sunglasses. The bow
+        // tie and beanbags aren't yet; black sneakers stand in for laced shoes. The shaker and glass are ours: /tg/'s
         // stand on the bar.
         private static void SetupJob()
         {
@@ -83,7 +83,7 @@ namespace SS3D.Systems.Chemistry.Editor
             SerializedProperty worn = so.FindProperty("EquipmentAssets._list");
             (ContainerType Slot, string Item)[] outfit =
             {
-                (ContainerType.Jumpsuit, "JumpsuitGrey"), (ContainerType.ShoeLeft, "ShoeHiTops"), (ContainerType.EarLeft, "Headset"),
+                (ContainerType.Jumpsuit, "JumpsuitDressShirt"), (ContainerType.ShoeLeft, "ShoeSneakersBlack"), (ContainerType.EarLeft, "Headset"),
                 (ContainerType.Glasses, "Sunglasses"), (ContainerType.ExoSuit, "ArmorVestSecurity"), (ContainerType.Bag, "Backpack"),
             };
             worn.arraySize = outfit.Length;

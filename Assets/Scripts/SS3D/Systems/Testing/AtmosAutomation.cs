@@ -186,8 +186,8 @@ namespace SS3D.Systems.Testing
 
         private static bool IsAirAcross(AtmosSimulation simulation, TileCoord coord, int x, int z)
         {
-            var east = new TileCoord(simulation.MapId, coord.Grid.x + x, coord.Grid.y + z);
-            var west = new TileCoord(simulation.MapId, coord.Grid.x - x, coord.Grid.y - z);
+            var east = coord.Offset(x, z);
+            var west = coord.Offset(-x, -z);
             if (!simulation.TryGetCellIndex(east, out int a) || !simulation.TryGetCellIndex(west, out int b)) return false;
             AtmosCellMeta metaA = simulation.CellMeta[a];
             AtmosCellMeta metaB = simulation.CellMeta[b];

@@ -326,7 +326,7 @@ namespace SS3D.Tests
         private void Swing(Vector3 target)
         {
             CombatInteractionNetwork combat = Body.GetComponent<CombatInteractionNetwork>();
-            typeof(CombatInteractionNetwork).GetField("_meleeAimPoint", Private).SetValue(combat, target);
+            typeof(CombatInteractionNetwork).GetField("_meleeAimPoint", Private).SetValue(combat, SS3D.Systems.Shuttles.GridPoint.At(target));
             typeof(CombatInteractionNetwork).GetField("_hasMeleeAimRay", Private).SetValue(combat, true);
             object[] swing = { null, null };
             Assert.IsTrue((bool)typeof(CombatInteractionNetwork).GetMethod("TryCreateMeleeHitInteraction", Private)

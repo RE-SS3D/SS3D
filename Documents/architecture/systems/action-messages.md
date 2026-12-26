@@ -44,6 +44,7 @@ Consumers: the examine cue (holding examine on someone within `CueRange`, one pe
 
 - **The Interactions assembly can't reference Systems:** narration goes out through the static `InteractionNarration.ServerNarrated` event, which `ActionMessageSubSystem` subscribes to in `OnStartServer`. Raising it before the hub has started drops the line silently.
 - **Don't filter Public lines with server `LineOfSight`:** it disagrees with the FOV at windows and furniture ([examine](examine.md) Pitfalls). The client's `VisionSubSystem.IsVisible` decides.
+- **"You" is opt-in:** a line names the viewer by their own name unless its key is in `ActionMessageKeys.NamesViewerAsYou` (the point, and the help lines: hug, pat, shake, helped up). Word such a line so it reads with a name and with "you".
 - **Lines live in the Examine table** under `action.` keys, not a separate ActionMessages table, so the Examine keyword audit covers them. A new key reads its English template until `ExamineIdentificationKeySetup.AddExamineFeedbackKeys` has written it into the table.
 - **Rich text is only for the names a line colours.** The chip's line label parses tags, so any other text that goes through `ActionLine.Text` must not carry player-authored `<`; `ActionNameColours` is the one place that wraps a name. Any new width measure of an action line has to `Strip` first. A gesture chip's icon slot (28 px) is in the USS padding and in `FitChipWidth`'s `padX`: change both together.
 

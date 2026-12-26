@@ -1,0 +1,23 @@
+{
+    "name": "SS3D.UI.DevConsole",
+    "rootNamespace": "SS3D.UI.DevConsole",
+    "references": [
+        "SS3D.Core",
+        "Coimbra",
+        "SS3D.Systems",
+        "SS3D.Permissions",
+        "SS3D.UI.Shell",
+        "FishNet.Runtime",
+        "GameKit.Dependencies",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

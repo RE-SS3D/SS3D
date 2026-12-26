@@ -846,6 +846,13 @@ namespace SS3D.Systems.Entities.Humanoid
                 return;
             }
 
+            if (trigger == AnimationTriggerId.Flinch && TouchCode.TryDecode(attackWindup, out _, out _))
+            {
+                // A hug, a pat or a shake: the procedural body shows it, the Animator has no such clip.
+                OnOneShotStarted?.Invoke(trigger, attackVariant, attackWindup);
+                return;
+            }
+
             if (trigger == AnimationTriggerId.AttackSwing)
             {
                 _animator.SetInteger(Animations.Humanoid.AttackVariant, MeleeSwingAnimation.ClipVariant(attackVariant & 0x3));

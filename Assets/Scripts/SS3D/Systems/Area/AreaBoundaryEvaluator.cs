@@ -35,20 +35,18 @@ namespace SS3D.Systems.Area
             return !IsTurfWall(query, coord);
         }
 
-        /// <summary>Ids of the areas that own at least one walkable tile on the map; empty for no map.</summary>
-        public static HashSet<ushort> CollectWalkableAreaIds(TileMap map, ITileQueryService query)
+        /// <summary>Ids of the areas that own at least one walkable tile on any of the maps.</summary>
+        public static HashSet<ushort> CollectWalkableAreaIds(IEnumerable<TileMap> maps, ITileQueryService query)
         {
             HashSet<ushort> spatial = new();
-            if (map == null)
-                return spatial;
-
+            foreach (TileMap map in maps)
             foreach (TileChunk chunk in map.GetAllChunks())
                 for (int y = 0; y < TileConstants.ChunkSize; y++)
                     for (int x = 0; x < TileConstants.ChunkSize; x++)
                     {
                         ushort id = chunk.GetAreaId(x, y);
                         if (id == AreaId.None || spatial.Contains(id)) continue;
-                        TileCoord coord = query.WorldToTile(chunk.GetWorldPosition(x, y), map.MapId);
+                        TileCoord coord = TileCoord.At(chunk.GetWorldPosition(x, y), map.MapId);
                         if (IsWalkable(query, coord)) spatial.Add(id);
                     }
             return spatial;

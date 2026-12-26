@@ -1,0 +1,121 @@
+/*
+ * The F12 console (gameplay/dev-console.js). Out of fiction like the admin inspector: its near-solid plate and red top
+ * edge, hanging from the top of the screen. Ports to its own USS; what can't is marked web-only.
+ */
+.gp .con-host { position: absolute; left: 0; top: 0; right: 0; bottom: 0; align-items: center; }
+.gp .con { position: relative; width: 960px; transition: translate 160ms ease-out; }
+.gp .con.is-closed { translate: 0 -110%; }
+.gp .con-panel {
+    border: 2px solid var(--ui-panel-edge); border-top: 3px solid var(--ui-danger); border-radius: 0 0 12px 12px;
+    background-color: var(--ui-float);
+}
+.gp .con-grow { flex: 1 1 0; }
+.gp .con-ic { width: 13px; height: 13px; flex: 0 0 auto; color: var(--ui-text-dim); }
+.gp .con-key {
+    padding: 1px 5px; border: 1px solid var(--ui-cell-edge); border-radius: 4px; background-color: var(--ui-editor-field);
+    font-size: 11px; color: var(--ui-text-dim);
+}
+
+/* ── Header ── */
+.gp .con-head { flex-direction: row; align-items: center; column-gap: 7px; padding: 6px 8px 5px 12px; }
+.gp .con-head__icon { width: 16px; height: 16px; color: var(--ui-danger); }
+.gp .con-head__title { font-family: var(--ui-font-label), monospace; font-size: 13px; }
+.gp .con-role { flex-direction: row; align-items: center; column-gap: 4px; margin-left: 4px; font-size: 11px; color: var(--ui-text-faint); }
+.gp .con-role .con-ic { width: 11px; height: 11px; color: var(--ui-text-faint); }
+.gp .con-btn { width: 24px; height: 24px; align-items: center; justify-content: center; border-radius: var(--ui-cell-radius); background-color: transparent; cursor: pointer; }
+.gp .con-btn:hover { background-color: var(--ui-editor-button-hover); }
+.gp .con-btn:hover .con-ic { color: var(--ui-text); }
+.gp .con-btn--tall .con-ic { rotate: 90deg; }
+.gp .con.is-tall .con-btn--tall .con-ic { rotate: -90deg; }
+
+/* ── What ran, oldest first ── */
+.gp .con-log {
+    height: 250px; padding: 2px 8px 6px; overflow-x: hidden; overflow-y: auto; transition: height 160ms ease-out;
+    user-select: text; scrollbar-width: thin; scrollbar-color: var(--ui-text-faint) transparent; /* web-only: a ScrollView in game */
+}
+.gp .con-log > :first-child { margin-top: auto; } /* the last answer sits on the line. USS: the content's justify-content, flex-end */
+.gp .con.is-tall .con-log { height: 560px; }
+.gp .con-log * { user-select: text; } /* web-only: selectable labels in game */
+.gp .con-entry { padding: 3px 6px 4px; border-left: 2px solid var(--ui-ok); border-radius: 3px; margin-top: 4px; background-color: var(--ui-editor-field); }
+.gp .con-entry.is-bad { border-left-color: var(--ui-danger); background-color: var(--ui-danger-soft); }
+.gp .con-entry.is-waiting { border-left-color: var(--ui-text-faint); }
+.gp .con-entry__head { flex-direction: row; align-items: center; column-gap: 5px; min-height: 20px; }
+.gp .con-entry__mark { width: 9px; height: 9px; rotate: -90deg; color: var(--ui-text-faint); }
+.gp .con-entry__typed { display: block; font-size: 14px; white-space: pre; cursor: pointer; }
+.gp .con-entry__typed:hover { text-decoration: underline; text-decoration-color: var(--ui-text-faint); }
+.gp .con-entry__acts { flex-direction: row; visibility: hidden; }
+.gp .con-entry:hover .con-entry__acts { visibility: visible; }
+.gp .con-entry__acts .con-btn { width: 20px; height: 20px; }
+.gp .con-entry__acts .con-ic { width: 12px; height: 12px; }
+.gp .con-entry__time { font-size: 11px; color: var(--ui-text-faint); }
+.gp .con-text { display: block; min-height: 1.45em; }
+.gp .con-cols { flex-direction: row; column-gap: 14px; padding-left: 14px; }
+.gp .con-cols__name { display: block; width: 372px; flex: 0 0 auto; color: var(--ui-text); }
+.gp .con-cols__note { display: block; flex: 1 1 0; }
+.gp .con-entry__answer { padding-left: 14px; font-size: 13px; line-height: 1.45; white-space: pre-wrap; color: var(--ui-text-dim); }
+.gp .con-entry.is-bad .con-entry__answer { color: var(--ui-danger); }
+
+/* ── The line ── the letters are drawn by the coloured copy; the field on top holds the caret, its own text clear ── */
+.gp .con-line {
+    flex-direction: row; align-items: center; column-gap: 8px; height: 36px; margin: 0 8px; padding: 0 8px 0 10px;
+    border: var(--ui-hairline) solid var(--ui-line-frame); border-radius: var(--ui-frame-radius); background-color: rgba(0, 0, 0, 0.5); cursor: text;
+}
+.gp .con-line:focus-within { border-color: var(--ui-line-active); } /* web-only: C# toggles a class */
+.gp .con-line__mark { font-size: 15px; color: var(--ui-danger); }
+.gp .con-line__field { position: relative; flex: 1 1 0; height: 100%; overflow: hidden; }
+.gp .con-line__paint, .gp .con-line__input { position: absolute; left: 0; top: 0; right: 0; bottom: 0; font-family: var(--ui-font-text), monospace; font-size: 15px; letter-spacing: 0; }
+.gp .con-line__paint { display: block; line-height: 32px; white-space: pre; }
+.gp .con-line__input { display: block; width: 100%; height: 32px; padding: 0; background: none; outline: none; color: transparent; caret-color: var(--ui-text); user-select: text; }
+.gp .con-line__input::selection { background: rgba(86, 178, 255, 0.35); }
+.gp .con-line__ghost { display: inline; color: var(--ui-text-faint); }
+.gp .con-line__state { flex-direction: row; align-items: center; column-gap: 6px; }
+.gp .con-line__state.is-ready .con-ic { color: var(--ui-ok); }
+.gp .con-line__state.is-bad .con-ic { color: var(--ui-danger); }
+
+/* What a word is. */
+.gp .con-w { display: inline; }
+.gp .con-w--command { color: var(--ui-text); }
+.gp .con-w--target { color: var(--ui-cat-medical); }
+.gp .con-w--number { color: var(--ui-cat-power); }
+.gp .con-w--choice { color: var(--ui-cat-access); }
+.gp .con-w--item { color: var(--ui-cat-items); }
+.gp .con-w--text, .gp .con-w--part { color: var(--ui-text); }
+.gp .con-w--bad { color: var(--ui-danger); text-decoration: underline; }
+
+/* ── Under it: the keys, or the command's arguments ── */
+.gp .con-strip { flex-direction: row; align-items: center; column-gap: 14px; height: 28px; padding: 0 12px; font-size: 12px; color: var(--ui-text-faint); }
+.gp .con-hint { flex-direction: row; align-items: center; column-gap: 5px; }
+.gp .con-sig { flex-direction: row; align-items: center; column-gap: 8px; }
+.gp .con-sig__name { color: var(--ui-text-dim); }
+.gp .con-sig__arg { padding: 1px 6px; border-radius: 4px; color: var(--ui-text-dim); }
+.gp .con-sig__arg.is-optional { color: var(--ui-text-faint); }
+.gp .con-sig__arg.is-on { color: var(--ui-text); background-color: var(--ui-editor-button-pressed); }
+.gp .con-strip__takes { display: block; flex-shrink: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ui-text-faint); }
+.gp .con-strip__bad { flex-direction: row; align-items: center; column-gap: 5px; color: var(--ui-danger); }
+.gp .con-strip__bad .con-ic { color: var(--ui-danger); }
+.gp .con-strip.is-refused { animation: con-refused 240ms ease-out; }
+@keyframes con-refused { 0%, 100% { translate: 0 0; } 30% { translate: 5px 0; } 65% { translate: -4px 0; } }
+
+/* ── The list, hanging under the panel so it never covers the log ── */
+.gp .con-pop {
+    display: none; position: absolute; left: 8px; right: 8px; top: 100%; margin-top: 3px; max-height: 236px; padding: 4px;
+    border: 2px solid var(--ui-panel-edge); border-radius: 8px; background-color: var(--ui-float);
+    overflow-x: hidden; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--ui-text-faint) transparent;
+}
+.gp .con-pop.is-open { display: flex; }
+.gp .con.is-closed .con-pop { display: none; }
+.gp .con-row { flex-direction: row; align-items: center; column-gap: 8px; height: 28px; padding: 0 8px; border-radius: var(--ui-cell-radius); cursor: pointer; }
+.gp .con-row:hover { background-color: var(--ui-editor-button); }
+.gp .con-row.is-first { background-color: var(--ui-editor-button); }
+.gp .con-row.is-picked { background-color: var(--ui-editor-button-pressed); }
+.gp .con-row--Admin .con-ic { color: var(--ui-danger); }
+.gp .con-row--Debug .con-ic { color: var(--ui-info); }
+.gp .con-row--Session .con-ic { color: var(--ui-warn); }
+.gp .con-row__name { display: block; font-size: 14px; white-space: pre; color: rgba(255, 255, 255, 0.72); }
+.gp .con-row__name b { display: inline; font-weight: normal; color: var(--ui-text); text-decoration: underline; text-underline-offset: 3px; }
+.gp .con-row__args { display: block; flex-shrink: 1; overflow: hidden; text-overflow: ellipsis; font-size: 12px; white-space: nowrap; color: var(--ui-text-faint); }
+.gp .con-row__note { display: block; flex-shrink: 1; max-width: 480px; overflow: hidden; text-overflow: ellipsis; font-size: 12px; white-space: nowrap; color: var(--ui-text-dim); }
+
+/* web-only: the way back in after closing it here */
+.gp .con-reopen { display: none; position: absolute; top: 14px; flex-direction: row; align-items: center; column-gap: 7px; padding: 6px 12px; border-radius: 8px; background-color: var(--ui-float); font: 12px var(--ui-font-text), monospace; color: var(--ui-text-dim); cursor: pointer; }
+.gp .con.is-closed + .con-reopen { display: flex; }

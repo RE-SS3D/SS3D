@@ -6,7 +6,7 @@ using UnityEngine;
 namespace SS3D.Systems.Entities.Humanoid.Procedural
 {
     /// <summary>
-    /// The actions done with the held item itself, drinking it and opening a can, and the clip an item does them with, in the
+    /// The actions done with the held item itself (<see cref="HeldItemGestures"/>: drinking it, opening a can), and the clip an item does them with, in the
     /// game and in the viewer: its own once the action library holds one ("Interact Drink SodaCanBeepsSoda"), else the one its
     /// kind shares, the soda cans' or, for a cup its prefab says is drunk by the handle (<see cref="ItemHoldStyle.DrunkByHandle"/>), the mug's.
     /// </summary>
@@ -15,7 +15,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private const string Mug = "Mug";
 
         /// <summary><paramref name="interaction"/>, an <see cref="InteractionAnimation"/> index, is done with the held item.</summary>
-        internal static bool Plays(int interaction) => interaction == InteractionAnimation.Drink || interaction == InteractionAnimation.OpenCan;
+        internal static bool Plays(int interaction) => !InteractionAnimation.TouchesSomeone(interaction) && HeldItemGestures.TryGet(interaction, out _);
 
         /// <summary>Whether the item, a prefab or a spawned copy, is drunk from as the mug is.</summary>
         internal static bool ByHandle(GameObject item) => item.TryGetComponent(out ItemHoldStyle hold) && hold.DrunkByHandle;

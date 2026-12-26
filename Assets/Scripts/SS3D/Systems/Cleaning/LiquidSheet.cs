@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Coimbra;
+using SS3D.Systems.Tile;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -55,7 +56,7 @@ namespace SS3D.Systems.Cleaning
         private readonly Dictionary<Vector2Int, int> _index = new();
         private readonly Dictionary<Vector2Int, (Vector2 Middle, float Radius)> _blobs = new();
         private readonly Mesh _mesh;
-        private readonly RenderParams _render;
+        private RenderParams _render;
         private readonly float[] _depths;
         private readonly Vector3[] _positions;
         private readonly Vector3[] _normals;
@@ -147,7 +148,6 @@ namespace SS3D.Systems.Cleaning
             _render = new RenderParams(material)
             {
                 matProps = shine,
-                worldBounds = bounds,
                 shadowCastingMode = ShadowCastingMode.Off,
                 receiveShadows = true,
             };
@@ -156,10 +156,11 @@ namespace SS3D.Systems.Cleaning
         /// <summary>When the last of it is gone (s).</summary>
         public float Gone { get; }
 
-        public Bounds Bounds => _render.worldBounds;
+        /// <summary>The box round it, on the map its tiles are of.</summary>
+        public Bounds Bounds => _mesh.bounds;
 
-        /// <summary>Draws it this frame, <paramref name="age"/> seconds on.</summary>
-        public void Draw(float age)
+        /// <summary>Draws it this frame, <paramref name="age"/> seconds on, where the map its tiles are of is now.</summary>
+        public void Draw(float age, MapFrame frame)
         {
             // It lies still between running out and the first of it going.
             bool moves = _built < _grown || age > _firstEnds - _look.FadeSeconds;
@@ -168,7 +169,8 @@ namespace SS3D.Systems.Cleaning
                 Build(age);
             }
 
-            Graphics.RenderMesh(_render, _mesh, 0, Matrix4x4.identity);
+            _render.worldBounds = frame.ToWorld(_mesh.bounds);
+            Graphics.RenderMesh(_render, _mesh, 0, frame.Matrix);
         }
 
         public void Dispose()

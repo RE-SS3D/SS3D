@@ -1,10 +1,10 @@
 {
-  "generated_at": "2026-12-26T20:17:30.878954+00:00",
+  "generated_at": "2026-12-26T22:39:35.997361+00:00",
   "purpose": "Agent reference for locating SS3D art assets and determining import status.",
   "sources": {
     "in_game": {
       "root": "Assets/Art",
-      "file_count": 6159
+      "file_count": 6169
     },
     "ss3d_art": {
       "repo": "https://github.com/RE-SS3D/SS3D-Art",
@@ -13,11 +13,11 @@
     }
   },
   "summary": {
-    "in_game_files": 6159,
+    "in_game_files": 6169,
     "ss3d_art_files": 2605,
-    "unique_assets": 8326,
+    "unique_assets": 8336,
     "imported": 438,
-    "in_game_only": 5731,
+    "in_game_only": 5741,
     "ss3d_art_only": 2157,
     "available_for_import": 1941,
     "artwork_only": 216
@@ -65,18 +65,18 @@
     },
     {
       "path": "Icons",
-      "in_game": 4860,
+      "in_game": 4868,
       "ss3d_art": 0,
       "imported": 0,
-      "in_game_only": 4860,
+      "in_game_only": 4868,
       "ss3d_art_only": 0
     },
     {
       "path": "Models",
-      "in_game": 288,
+      "in_game": 290,
       "ss3d_art": 756,
       "imported": 157,
-      "in_game_only": 131,
+      "in_game_only": 133,
       "ss3d_art_only": 599
     },
     {
@@ -1115,18 +1115,18 @@
     },
     {
       "path": "Icons/Lobby/Jobs/Job Symbols",
-      "in_game": 31,
+      "in_game": 41,
       "ss3d_art": 0,
       "imported": 0,
-      "in_game_only": 31,
+      "in_game_only": 41,
       "ss3d_art_only": 0
     },
     {
       "path": "Icons/Lobby/Styles",
-      "in_game": 57,
+      "in_game": 55,
       "ss3d_art": 0,
       "imported": 0,
-      "in_game_only": 57,
+      "in_game_only": 55,
       "ss3d_art_only": 0
     },
     {
@@ -1291,18 +1291,18 @@
     },
     {
       "path": "Models/Entities/Humanoids/Human/Hair/Facial",
-      "in_game": 19,
+      "in_game": 18,
       "ss3d_art": 0,
       "imported": 0,
-      "in_game_only": 19,
+      "in_game_only": 18,
       "ss3d_art_only": 0
     },
     {
       "path": "Models/Entities/Humanoids/Human/Hair/Head",
-      "in_game": 24,
+      "in_game": 27,
       "ss3d_art": 0,
       "imported": 0,
-      "in_game_only": 24,
+      "in_game_only": 27,
       "ss3d_art_only": 0
     },
     {
@@ -3532,9 +3532,9 @@
   ],
   "extensions": {
     "svg": 4260,
-    "png": 2262,
+    "png": 2270,
     "blend": 604,
-    "fbx": 488,
+    "fbx": 490,
     "ogg": 407,
     "wav": 200,
     "ttf": 31,
@@ -69274,6 +69274,28 @@
       "status": "in_game_only"
     },
     {
+      "name": "AI.png",
+      "stem": "ai",
+      "extension": "png",
+      "category": "Icons/Lobby/Jobs/Job Symbols",
+      "in_game_path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/AI.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "AI_PDA.png",
+      "stem": "ai_pda",
+      "extension": "png",
+      "category": "Icons/Lobby/Jobs/Job Symbols",
+      "in_game_path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/AI_PDA.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
       "name": "Assistant.png",
       "stem": "assistant",
       "extension": "png",
@@ -69406,6 +69428,17 @@
       "status": "in_game_only"
     },
     {
+      "name": "Cultist.png",
+      "stem": "cultist",
+      "extension": "png",
+      "category": "Icons/Lobby/Jobs/Job Symbols",
+      "in_game_path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/Cultist.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
       "name": "Detective.png",
       "stem": "detective",
       "extension": "png",
@@ -69472,6 +69505,17 @@
       "status": "in_game_only"
     },
     {
+      "name": "Ian.png",
+      "stem": "ian",
+      "extension": "png",
+      "category": "Icons/Lobby/Jobs/Job Symbols",
+      "in_game_path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/Ian.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
       "name": "Janitor.png",
       "stem": "janitor",
       "extension": "png",
@@ -69527,6 +69571,17 @@
       "status": "in_game_only"
     },
     {
+      "name": "NT_Official.png",
+      "stem": "nt_official",
+      "extension": "png",
+      "category": "Icons/Lobby/Jobs/Job Symbols",
+      "in_game_path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/NT_Official.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
       "name": "Nurse.png",
       "stem": "nurse",
       "extension": "png",
@@ -69549,11 +69604,33 @@
       "status": "in_game_only"
     },
     {
+      "name": "Random.png",
+      "stem": "random",
+      "extension": "png",
+      "category": "Icons/Lobby/Jobs/Job Symbols",
+      "in_game_path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/Random.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
       "name": "ResearchDirector.png",
       "stem": "researchdirector",
       "extension": "png",
       "category": "Icons/Lobby/Jobs/Job Symbols",
       "in_game_path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/ResearchDirector.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Revolutionary.png",
+      "stem": "revolutionary",
+      "extension": "png",
+      "category": "Icons/Lobby/Jobs/Job Symbols",
+      "in_game_path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/Revolutionary.png",
       "ss3d_art_path": null,
       "github_url": null,
       "import_target_path": null,
@@ -69593,6 +69670,28 @@
       "status": "in_game_only"
     },
     {
+      "name": "Spy.png",
+      "stem": "spy",
+      "extension": "png",
+      "category": "Icons/Lobby/Jobs/Job Symbols",
+      "in_game_path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/Spy.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Syndicate.png",
+      "stem": "syndicate",
+      "extension": "png",
+      "category": "Icons/Lobby/Jobs/Job Symbols",
+      "in_game_path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/Syndicate.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
       "name": "Virologist.png",
       "stem": "virologist",
       "extension": "png",
@@ -69609,6 +69708,17 @@
       "extension": "png",
       "category": "Icons/Lobby/Jobs/Job Symbols",
       "in_game_path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/Warden.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Wizard.png",
+      "stem": "wizard",
+      "extension": "png",
+      "category": "Icons/Lobby/Jobs/Job Symbols",
+      "in_game_path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/Wizard.png",
       "ss3d_art_path": null,
       "github_url": null,
       "import_target_path": null,
@@ -69791,33 +69901,11 @@
       "status": "in_game_only"
     },
     {
-      "name": "beard-humanfacehairrancher.png",
-      "stem": "beard-humanfacehairrancher",
-      "extension": "png",
-      "category": "Icons/Lobby/Styles",
-      "in_game_path": "Assets/Art/Icons/Lobby/Styles/beard-humanfacehairrancher.png",
-      "ss3d_art_path": null,
-      "github_url": null,
-      "import_target_path": null,
-      "status": "in_game_only"
-    },
-    {
       "name": "beard-humanfacehairsaxonthegnsstache.png",
       "stem": "beard-humanfacehairsaxonthegnsstache",
       "extension": "png",
       "category": "Icons/Lobby/Styles",
       "in_game_path": "Assets/Art/Icons/Lobby/Styles/beard-humanfacehairsaxonthegnsstache.png",
-      "ss3d_art_path": null,
-      "github_url": null,
-      "import_target_path": null,
-      "status": "in_game_only"
-    },
-    {
-      "name": "beard-humanfacehairshadow.png",
-      "stem": "beard-humanfacehairshadow",
-      "extension": "png",
-      "category": "Icons/Lobby/Styles",
-      "in_game_path": "Assets/Art/Icons/Lobby/Styles/beard-humanfacehairshadow.png",
       "ss3d_art_path": null,
       "github_url": null,
       "import_target_path": null,
@@ -71606,6 +71694,17 @@
       "status": "in_game_only"
     },
     {
+      "name": "DanishFull.fbx",
+      "stem": "danishfull",
+      "extension": "fbx",
+      "category": "Models/Entities/Humanoids/Human/Hair/Facial",
+      "in_game_path": "Assets/Art/Models/Entities/Humanoids/Human/Hair/Facial/DanishFull.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
       "name": "DanishMustache.fbx",
       "stem": "danishmustache",
       "extension": "fbx",
@@ -71727,33 +71826,11 @@
       "status": "in_game_only"
     },
     {
-      "name": "Rancher.fbx",
-      "stem": "rancher",
-      "extension": "fbx",
-      "category": "Models/Entities/Humanoids/Human/Hair/Facial",
-      "in_game_path": "Assets/Art/Models/Entities/Humanoids/Human/Hair/Facial/Rancher.fbx",
-      "ss3d_art_path": null,
-      "github_url": null,
-      "import_target_path": null,
-      "status": "in_game_only"
-    },
-    {
       "name": "SaxonThegnsStache.fbx",
       "stem": "saxonthegnsstache",
       "extension": "fbx",
       "category": "Models/Entities/Humanoids/Human/Hair/Facial",
       "in_game_path": "Assets/Art/Models/Entities/Humanoids/Human/Hair/Facial/SaxonThegnsStache.fbx",
-      "ss3d_art_path": null,
-      "github_url": null,
-      "import_target_path": null,
-      "status": "in_game_only"
-    },
-    {
-      "name": "Shadow.fbx",
-      "stem": "shadow",
-      "extension": "fbx",
-      "category": "Models/Entities/Humanoids/Human/Hair/Facial",
-      "in_game_path": "Assets/Art/Models/Entities/Humanoids/Human/Hair/Facial/Shadow.fbx",
       "ss3d_art_path": null,
       "github_url": null,
       "import_target_path": null,
@@ -71793,6 +71870,17 @@
       "status": "in_game_only"
     },
     {
+      "name": "Anime.fbx",
+      "stem": "anime",
+      "extension": "fbx",
+      "category": "Models/Entities/Humanoids/Human/Hair/Head",
+      "in_game_path": "Assets/Art/Models/Entities/Humanoids/Human/Hair/Head/Anime.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
       "name": "Balding1.fbx",
       "stem": "balding1",
       "extension": "fbx",
@@ -71809,6 +71897,17 @@
       "extension": "fbx",
       "category": "Models/Entities/Humanoids/Human/Hair/Head",
       "in_game_path": "Assets/Art/Models/Entities/Humanoids/Human/Hair/Head/Balding2.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Beep.fbx",
+      "stem": "beep",
+      "extension": "fbx",
+      "category": "Models/Entities/Humanoids/Human/Hair/Head",
+      "in_game_path": "Assets/Art/Models/Entities/Humanoids/Human/Hair/Head/Beep.fbx",
       "ss3d_art_path": null,
       "github_url": null,
       "import_target_path": null,
@@ -71875,6 +71974,17 @@
       "extension": "fbx",
       "category": "Models/Entities/Humanoids/Human/Hair/Head",
       "in_game_path": "Assets/Art/Models/Entities/Humanoids/Human/Hair/Head/FancyKid.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Fry.fbx",
+      "stem": "fry",
+      "extension": "fbx",
+      "category": "Models/Entities/Humanoids/Human/Hair/Head",
+      "in_game_path": "Assets/Art/Models/Entities/Humanoids/Human/Hair/Head/Fry.fbx",
       "ss3d_art_path": null,
       "github_url": null,
       "import_target_path": null,

@@ -277,9 +277,10 @@ namespace SS3D.Systems.ActionMessages
             // What you do to yourself is not done to you by someone, which the crowd cap ranks higher.
             bool aimedAtViewer = target != null && target != actor && target.IsOwner;
             bool gesture = ActionMessageKeys.IsGesture(key);
+            string targetName = aimedAtViewer && ActionMessageKeys.NamesViewerAsYou(key) ? "you" : Name(target);
             string text = gesture
-                ? FormatColoured(key, Name(actor), aimedAtViewer && ActionMessageKeys.NamesViewerAsYou(key) ? "you" : Name(target), Name(item))
-                : Format(key, Name(actor), Name(target), Name(item), AmountText(amountMl));
+                ? FormatColoured(key, Name(actor), targetName, Name(item))
+                : Format(key, Name(actor), targetName, Name(item), AmountText(amountMl));
             ClientLineReceived?.Invoke(new ActionLine(text, actorEntity, visibility, aimedAtViewer, ActionMessageKeys.IsHostile(key), gesture));
         }
 

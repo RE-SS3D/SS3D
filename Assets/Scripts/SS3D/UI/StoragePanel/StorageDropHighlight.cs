@@ -18,7 +18,7 @@ namespace SS3D.UI.StoragePanel
         private const float RefreshSeconds = 0.2f;
 
         private readonly IReadOnlyCollection<StoragePanelView> _panels;
-        private readonly IReadOnlyList<HudDropTarget> _hudTargets;
+        private readonly IEnumerable<HudDropTarget> _hudTargets;
         private readonly Func<Item, HudDropTarget, bool> _fitsHud;
         private readonly HashSet<VisualElement> _rejecting = new();
 
@@ -29,9 +29,9 @@ namespace SS3D.UI.StoragePanel
         private float _nextRefresh;
 
         /// <param name="panels">The open panels, live.</param>
-        /// <param name="hudTargets">The HUD's wells, live.</param>
+        /// <param name="hudTargets">The HUD's wells and the open Search view's slots, live.</param>
         /// <param name="fitsHud">Whether a drop on that well would take the item.</param>
-        public StorageDropHighlight(IReadOnlyCollection<StoragePanelView> panels, IReadOnlyList<HudDropTarget> hudTargets, Func<Item, HudDropTarget, bool> fitsHud)
+        public StorageDropHighlight(IReadOnlyCollection<StoragePanelView> panels, IEnumerable<HudDropTarget> hudTargets, Func<Item, HudDropTarget, bool> fitsHud)
         {
             _panels = panels;
             _hudTargets = hudTargets;

@@ -758,10 +758,8 @@ namespace SS3D.Systems.ScreenEffects
                 return;
             }
 
-            Vector3 position = _heatProbe.position;
             // Walls and vacuum keep the last reading: a doorway step shouldn't drop the effect for a frame.
-            if (AtmosCellVisualEncoding.TryReadTemperature(snapshot.TemperatureData, snapshot.MaskData,
-                    snapshot.AtlasBounds, position.x, position.z, out float kelvin))
+            if (AtmosCellVisualEncoding.TryReadTemperature(snapshot, _heatProbe.position, out float kelvin))
             {
                 _targetIntensity[ScreenEffectType.Scorching] = ScorchingIntensity(kelvin);
             }

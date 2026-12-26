@@ -35,9 +35,7 @@ namespace SS3D.Systems.Entities.Humanoid
         private bool _isKnockdownTimed;
         /// <summary>How many seconds are left before the ragdoll expires</summary>
         private float _knockdownTimer; 
-        /// <summary>
-        /// Determines how much higher than the lowest point character will be during AlignToHips(). This var prevent character from getting stuck in the floor 
-        /// </summary>
+        /// <summary>How far above its lowest point AlignToHips() stands the body, so it doesn't stick in the floor.</summary>
         private const float AlignmentYDelta = 0.0051f;
         /// <summary>The root follows the hips once they are this far from it (metres); closer, it stays put so the ragdoll can sleep.</summary>
         private const float RootFollowEpsilon = 0.001f;
@@ -196,12 +194,7 @@ namespace SS3D.Systems.Entities.Humanoid
             _ragdollPartsCached = true;
         }
 
-        private void OnDisable()
-        {
-            // Do not Recover() here. Ownership transfer and NetworkBehaviour teardown during
-            // death disable this component and would stand the corpse back up into a walk cycle.
-        }
-
+        // No OnDisable that Recovers: ownership transfer and teardown at death disable this, and would stand the corpse up.
         private void Update()
 		{
             long started = Stopwatch.GetTimestamp();
@@ -388,6 +381,13 @@ namespace SS3D.Systems.Entities.Humanoid
             }
         }
 
+        /// <summary>Server: someone shook this body: seconds off a knockdown that ends by itself.</summary>
+        public void ServerShortenKnockdown(float seconds)
+        {
+            if (this.RefuseOnClient()) return;
+            _knockdownTimer = Mathf.Max(0f, _knockdownTimer - seconds);
+        }
+
         /// <summary>Server: what the next ragdoll start pushes with (<see cref="RagdollPush"/>).</summary>
         private void NotePush(Vector3? hitFrom, HumanBodyBones? hitBone, bool brace) =>
             _knockdownPush = _push.Note(transform, hitFrom, hitBone, brace);
@@ -571,7 +571,7 @@ namespace SS3D.Systems.Entities.Humanoid
                 _hips.TryGetComponent(out _hipsBody);
             }
 
-            _muscles.Tick(Time.deltaTime, _hipsBody != null ? _hipsBody.linearVelocity.magnitude : 0f);
+            _muscles.Tick(Time.deltaTime, _hipsBody != null ? _hipsBody.linearVelocity.magnitude : 0f, GridRider.Of(gameObject).Frame);
             AlignToHips();
             if (_downedFall.Settle(_hips, Time.deltaTime))
             {

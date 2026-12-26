@@ -182,8 +182,8 @@ namespace SS3D.Tests
             yield return Hold(0.3f);
             Assert.IsTrue(look.Bloodied, "The person has blood on them");
 
-            Assert.IsTrue(CleanerFoam.ServerBurst(here, out float floor, out Vector2Int[] tiles, out byte[] steps, out byte[] walled), "Foam spreads");
-            CleanerFoamView.Play(floor, tiles, steps, walled);
+            Assert.IsTrue(CleanerFoam.ServerBurst(here, out float floor, out int mapId, out Vector2Int[] tiles, out byte[] steps, out byte[] walled), "Foam spreads");
+            CleanerFoamView.Play(floor, mapId, tiles, steps, walled);
             yield return WaitFor(() => !look.Bloodied, "the foam washes the person");
             yield return WaitFor(() => !IsBloody(held), "and what they hold");
             yield return WaitFor(() => !IsBloody(loose), "and what lies in it");

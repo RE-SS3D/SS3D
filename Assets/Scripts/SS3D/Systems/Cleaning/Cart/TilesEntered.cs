@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using SS3D.Systems.Tile;
 using UnityEngine;
 
 namespace SS3D.Systems.Cleaning
@@ -12,15 +13,15 @@ namespace SS3D.Systems.Cleaning
         /// <summary>This near a seam (m) it is on both sides of it.</summary>
         public const float SeamReach = 0.15f;
 
-        private readonly List<Vector2Int> _on = new();
-        private readonly List<Vector2Int> _now = new();
-        private readonly List<Vector2Int> _entered = new();
+        private readonly List<TileCoord> _on = new();
+        private readonly List<TileCoord> _now = new();
+        private readonly List<TileCoord> _entered = new();
 
         /// <summary>It isn't followed any more: where it is next seen is where it starts.</summary>
         public void Forget() => _on.Clear();
 
-        /// <summary>It is at <paramref name="position"/> now. Gives the tiles it wasn't on before; none for where it starts. The list is reused by the next call.</summary>
-        public IReadOnlyList<Vector2Int> MoveTo(Vector3 position)
+        /// <summary>It is at <paramref name="position"/> of a map now. Gives the tiles it wasn't on before; none for where it starts. The list is reused by the next call.</summary>
+        public IReadOnlyList<TileCoord> MoveTo(Vector3 position, int mapId = TileMapRegistry.StationId)
         {
             _now.Clear();
             _entered.Clear();
@@ -30,7 +31,7 @@ namespace SS3D.Systems.Cleaning
             {
                 for (int z = Mathf.RoundToInt(position.z - SeamReach); z <= ahead; z++)
                 {
-                    Vector2Int tile = new(x, z);
+                    TileCoord tile = new(mapId, new Vector2Int(x, z));
                     _now.Add(tile);
                     if (_on.Count > 0 && !_on.Contains(tile))
                     {

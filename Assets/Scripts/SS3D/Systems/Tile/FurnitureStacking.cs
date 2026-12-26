@@ -70,9 +70,9 @@ namespace SS3D.Systems.Tile
                 return;
 
             Transform standing = machine.transform;
-            Vector3 at = standing.position;
+            Vector3 at = map.Frame.ToMap(standing.position);
             at.y = machine.tileObjectSO.GetPlacedWorldPosition(Vector3.zero).y + HeightAt(map, machine.tileObjectSO, position);
-            standing.position = at;
+            standing.position = map.Frame.ToWorld(at);
         }
 
         private static TileObjectSo On(ITileLocation[] locations, TileLayer layer) => On(locations[(int)layer]);

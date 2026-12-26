@@ -363,6 +363,27 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         [Tooltip("Furthest a whole-body reach (a floor bend) sinks its hips for a target below its hand, or carries them toward one "
             + "the lean cannot reach, metres; the legs bend and the feet stay put.")]
         public float MaxReachCrouch = 0.25f;
+        [Tooltip("How far the middles of two bodies are apart in a hug, metres: its clip closes the arms round someone there, and from "
+            + "further off the body steps in to them.")]
+        public float HugDistance = 0.34f;
+        [Tooltip("As the hug's distance, for a pat on the head.")]
+        public float PatDistance = 0.37f;
+        [Tooltip("Furthest a hug or a pat steps in, metres.")]
+        public float MaxHugStep = 1.25f;
+        [Tooltip("Furthest a hug or a pat sinks for someone lower (seated), metres.")]
+        public float MaxHugSink = 0.3f;
+        [Tooltip("How far a hugged body leans in to the hugger, degrees.")]
+        public float HuggedLeanDegrees = 8f;
+        [Tooltip("How far a hugged body's head tilts past the hugger's, degrees.")]
+        public float HuggedHeadDegrees = 16f;
+        [Tooltip("How far a patted head nods at each pat, degrees.")]
+        public float PatNodDegrees = 14f;
+        [Tooltip("The nod's spring: how fast the head goes down under a pat and comes back.")]
+        public SpringShape PatNodSpring = new(4.5f, 0.5f, 0f);
+        [Tooltip("How far the hips give under a pat or a hug, metres.")]
+        public float TouchDip = 0.015f;
+        [Tooltip("How far a shaken body on the floor rocks to each side, degrees.")]
+        public float ShakeRockDegrees = 10f;
         [Tooltip("A whole-body one-shot (a floor bend) leaves for the walk as soon as the body moves faster than this, m/s "
             + "(the controller's exit on Speed).")]
         public float WholeBodyMoveExitSpeed = 0.1f;

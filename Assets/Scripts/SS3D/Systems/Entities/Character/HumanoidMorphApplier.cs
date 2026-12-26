@@ -73,6 +73,39 @@ namespace SS3D.Systems.Entities.Character
             }
         }
 
+        /// <summary>
+        /// Gives <paramref name="style"/>, hair or a beard just spawned on <paramref name="root"/>, the shape-key weights
+        /// the body under <paramref name="root"/> already has.
+        /// </summary>
+        public static void CopyWeights(GameObject root, GameObject style)
+        {
+            SkinnedMeshRenderer[] body = root.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+            foreach (SkinnedMeshRenderer renderer in style.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                Mesh mesh = renderer.sharedMesh;
+                for (int i = 0; mesh != null && i < mesh.blendShapeCount; i++)
+                {
+                    renderer.SetBlendShapeWeight(i, BodyWeight(body, mesh.GetBlendShapeName(i)));
+                }
+            }
+        }
+
+        // Every part of the body has the same weights; the other styles don't count, the new one is among them.
+        private static float BodyWeight(SkinnedMeshRenderer[] body, string shapeName)
+        {
+            foreach (SkinnedMeshRenderer renderer in body)
+            {
+                int index = renderer.sharedMesh != null ? renderer.sharedMesh.GetBlendShapeIndex(shapeName) : -1;
+                if (index >= 0 && !HumanoidStyleApplier.IsHeadHair(renderer.transform)
+                    && !HumanoidStyleApplier.IsFacialStyle(renderer.transform))
+                {
+                    return renderer.GetBlendShapeWeight(index);
+                }
+            }
+
+            return 0f;
+        }
+
         private static void SetWeight(SkinnedMeshRenderer renderer, string shapeName, float normalized01)
         {
             Mesh mesh = renderer.sharedMesh;

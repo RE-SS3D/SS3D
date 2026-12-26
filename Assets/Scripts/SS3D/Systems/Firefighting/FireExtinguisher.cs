@@ -270,11 +270,10 @@ namespace SS3D.Systems.Firefighting
             LayerMask cover = LayerMask.GetMask("Default", "Walls");
             if (SubSystems.TryGet(out AtmosSubSystem atmos) && atmos.Simulation != null)
             {
-                ExtinguisherSpray.CollectTiles(origin, direction, _tiles);
-                foreach (Vector2Int tile in _tiles)
+                foreach (TileMap map in SubSystems.Get<TileSubSystem>().Maps.All)
                 {
-                    if (!IsSheltered(origin, new Vector3(tile.x, origin.y, tile.y), cover))
-                        ExtinguisherSpray.Cool(atmos.LedgerSite, new TileCoord(atmos.Simulation.MapId, tile));
+                    if (map != null)
+                        ServerCool(atmos, map, origin, direction, cover);
                 }
             }
 
@@ -285,6 +284,19 @@ namespace SS3D.Systems.Firefighting
                     point.y = origin.y;
                     return ExtinguisherSpray.Reaches(origin, direction, point) && !IsSheltered(origin, point, cover);
                 });
+            }
+        }
+
+        /// <summary>One map's tiles in the spray: a shuttle's lie across the station's grid at any angle.</summary>
+        private void ServerCool(AtmosSubSystem atmos, TileMap map, Vector3 origin, Vector3 direction, LayerMask cover)
+        {
+            ExtinguisherSpray.CollectTiles(map.Frame.ToMap(origin), map.Frame.DirectionToMap(direction), _tiles);
+            foreach (Vector2Int cell in _tiles)
+            {
+                var tile = new TileCoord(map.MapId, cell);
+                Vector3 at = TileMaps.CentreOf(tile, origin.y);
+                if (TileMaps.TileUnder(at).Equals(tile) && !IsSheltered(origin, at, cover))
+                    ExtinguisherSpray.Cool(atmos.LedgerSite, tile);
             }
         }
 

@@ -3,6 +3,7 @@ using System.Linq;
 using FishNet.Component.Observing;
 using NUnit.Framework;
 using SS3D.Systems.Networking;
+using SS3D.Systems.Shuttles;
 using SS3D.Systems.Tile;
 using UnityEditor;
 using UnityEngine;
@@ -48,6 +49,36 @@ namespace EditorTests
             for (int tick = 0; tick < ObserverPacer.MostTicks; tick++)
                 sent = ObserverPacer.SliceEnd(window, sent);
             Assert.AreEqual(window.Count, sent, "a whole window is there within MostTicks");
+        }
+
+        [Test]
+        public void MovingGrid_ComesNearWhole_AndStaysALittleFurther()
+        {
+            Assert.IsTrue(NearGrids.IsNear(NearGrids.ShowMetres, already: false));
+            Assert.IsFalse(NearGrids.IsNear(NearGrids.ShowMetres + 1f, already: false));
+            Assert.IsTrue(NearGrids.IsNear(NearGrids.KeepMetres, already: true));
+            Assert.IsFalse(NearGrids.IsNear(NearGrids.KeepMetres + 1f, already: true));
+
+            // All of it must be there by the time it is as near as the furthest station tile a client has.
+            const float approach = 10f;
+            const float sending = ObserverPacer.MostTicks / 30f;
+            Assert.GreaterOrEqual(NearGrids.ShowMetres, (3 * TileChunk.ChunkSize) + (approach * sending));
+
+            ShuttleGrid grid = new GameObject("Grid").AddComponent<ShuttleGrid>();
+            try
+            {
+                NearGrids near = new();
+                ShuttleGrid[] grids = { grid };
+                Assert.IsTrue(near.Update(grids, new Vector3(NearGrids.ShowMetres - 1f, 0f, 0f)), "it came near");
+                Assert.IsFalse(near.Update(grids, new Vector3(NearGrids.KeepMetres - 1f, 0f, 0f)), "it was near already");
+                Assert.IsTrue(near.Contains(grid));
+                near.Update(grids, new Vector3(NearGrids.KeepMetres + 1f, 0f, 0f));
+                Assert.IsFalse(near.Contains(grid));
+            }
+            finally
+            {
+                Object.DestroyImmediate(grid.gameObject);
+            }
         }
 
         [Test]

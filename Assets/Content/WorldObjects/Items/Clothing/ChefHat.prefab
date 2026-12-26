@@ -1,0 +1,130 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1001 &7795897896328254465
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: -8219830496143806192, guid: 1ef3c21a685ec2d4e9f0876719839d5f, type: 3}
+      propertyPath: key
+      value: 
+      objectReference: {fileID: 11400000, guid: 8a053dda4c92d9b4ba484cb006d4a365, type: 2}
+    - target: {fileID: -1938953542191470901, guid: 1ef3c21a685ec2d4e9f0876719839d5f, type: 3}
+      propertyPath: _name
+      value: Chef's Hat
+      objectReference: {fileID: 0}
+    - target: {fileID: -1938953542191470901, guid: 1ef3c21a685ec2d4e9f0876719839d5f, type: 3}
+      propertyPath: _asset
+      value: 
+      objectReference: {fileID: 11400000, guid: 7081547a3d5ea5b46bd1fb10807c7dac, type: 2}
+    - target: {fileID: -1938953542191470901, guid: 1ef3c21a685ec2d4e9f0876719839d5f, type: 3}
+      propertyPath: _restsUpright
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -1938953542191470901, guid: 1ef3c21a685ec2d4e9f0876719839d5f, type: 3}
+      propertyPath: _restRotation.x
+      value: 342.62
+      objectReference: {fileID: 0}
+    - target: {fileID: -1938953542191470901, guid: 1ef3c21a685ec2d4e9f0876719839d5f, type: 3}
+      propertyPath: _restRotation.y
+      value: 3.62
+      objectReference: {fileID: 0}
+    - target: {fileID: -1938953542191470901, guid: 1ef3c21a685ec2d4e9f0876719839d5f, type: 3}
+      propertyPath: _restRotation.z
+      value: 336.64
+      objectReference: {fileID: 0}
+    - target: {fileID: -1921154974467191097, guid: 1ef3c21a685ec2d4e9f0876719839d5f, type: 3}
+      propertyPath: <AssetPathHash>k__BackingField
+      value: 2105686939792317243
+      objectReference: {fileID: 0}
+    - target: {fileID: 1113522479252378066, guid: 1ef3c21a685ec2d4e9f0876719839d5f, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0.044662684
+      objectReference: {fileID: 0}
+    - target: {fileID: 1629795439574854430, guid: 1ef3c21a685ec2d4e9f0876719839d5f, type: 3}
+      propertyPath: _clothMeshes._list.Array.data[0]._value
+      value: 
+      objectReference: {fileID: 4061747447163253314, guid: f553c8289710b5e4dab99c3bcbbb802e, type: 3}
+    - target: {fileID: 2601952054522247362, guid: 1ef3c21a685ec2d4e9f0876719839d5f, type: 3}
+      propertyPath: m_Name
+      value: ChefHat
+      objectReference: {fileID: 0}
+    - target: {fileID: 4049302817993054162, guid: 1ef3c21a685ec2d4e9f0876719839d5f, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: 4061747447163253314, guid: f553c8289710b5e4dab99c3bcbbb802e, type: 3}
+    - target: {fileID: 4265292753834228148, guid: 1ef3c21a685ec2d4e9f0876719839d5f, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4265292753834228148, guid: 1ef3c21a685ec2d4e9f0876719839d5f, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4265292753834228148, guid: 1ef3c21a685ec2d4e9f0876719839d5f, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4265292753834228148, guid: 1ef3c21a685ec2d4e9f0876719839d5f, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.96853465
+      objectReference: {fileID: 0}
+    - target: {fileID: 4265292753834228148, guid: 1ef3c21a685ec2d4e9f0876719839d5f, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0.15420692
+      objectReference: {fileID: 0}
+    - target: {fileID: 4265292753834228148, guid: 1ef3c21a685ec2d4e9f0876719839d5f, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.0000042468314
+      objectReference: {fileID: 0}
+    - target: {fileID: 4265292753834228148, guid: 1ef3c21a685ec2d4e9f0876719839d5f, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0.19534805
+      objectReference: {fileID: 0}
+    - target: {fileID: 4265292753834228148, guid: 1ef3c21a685ec2d4e9f0876719839d5f, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4265292753834228148, guid: 1ef3c21a685ec2d4e9f0876719839d5f, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4265292753834228148, guid: 1ef3c21a685ec2d4e9f0876719839d5f, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4961538390409228241, guid: 1ef3c21a685ec2d4e9f0876719839d5f, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: 4061747447163253314, guid: f553c8289710b5e4dab99c3bcbbb802e, type: 3}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 2601952054522247362, guid: 1ef3c21a685ec2d4e9f0876719839d5f, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 2179852485714184238}
+  m_SourcePrefab: {fileID: 100100000, guid: 1ef3c21a685ec2d4e9f0876719839d5f, type: 3}
+--- !u!1 &5200367080447749315 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 2601952054522247362, guid: 1ef3c21a685ec2d4e9f0876719839d5f, type: 3}
+  m_PrefabInstance: {fileID: 7795897896328254465}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &2179852485714184238
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5200367080447749315}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: af1cb403db6a7d445bf9193d6771dbe3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Utils::SS3D.Utils.IconFraming
+  _zoom: 1.75
+  _offset: {x: 0, y: 0}
+  _fieldOfView: 0

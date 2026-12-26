@@ -21,12 +21,12 @@ The renderer is Forward+, so on every tier each pixel is lit by every fixture in
 ([Lighting path](#lighting-path-forward)). Every tier also turns the GPU Resident Drawer on
 (`m_GPUResidentDrawerMode: 1`, 2026-12-08); it is not a tier trade ([rendering](rendering.md)).
 
-| Tier | AO | Fixture shadows (atlas, per light, filter) | AO cost at 1440p |
+| Tier | AO | Fixture shadows (atlas, per light, filter) | AO cost at 2160p |
 |---|---|---|---|
 | Low | off: binds white | off (pipeline) | 0 |
-| Medium | half resolution, 12 samples, 8 px blur | off (pipeline); atlas kept at 2048, 256 px, soft Low | 0.45 ms |
-| High | half resolution, 16 samples, 8 px blur (full until 2026-12-23) | off (pipeline); atlas kept at 4096, 512 px, soft High | 0.48 ms |
-| Ultra | full resolution, 12 samples (16 until 2026-12-23), 6 px blur | off (pipeline); atlas kept at 4096, 512 px, soft High | 1.36 ms |
+| Medium | half resolution, 12 samples, 8 px blur | off (pipeline); atlas kept at 2048, 256 px, soft Low | 0.46 ms |
+| High | half resolution, 12 samples, 8 px blur (16 until 2026-12-25) | off (pipeline); atlas kept at 4096, 512 px, soft High | 0.50 ms |
+| Ultra | half resolution, 16 samples, 8 px blur (full until 2026-12-25) | off (pipeline); atlas kept at 4096, 512 px, soft High | 0.45 ms |
 
 Low also trades outside its URP asset (owner, 2026-12-23: it may look worse):
 
@@ -62,7 +62,30 @@ with AO minus without (RTX 3070, D3D11).
 of the view has AO in it, and a cluttered room saves less than the test scene. To check a change to either pass, render
 old and new back to back: images taken across a script reload differ slightly on their own (cause not found).
 
-The tables below, and the AO cost column above, predate this change.
+### Grain on curved cloth (2026-12-25)
+
+The noise tile cancels on flat surfaces, but a lab coat still showed grain (owner), 7 to 10 times the room's. Three
+causes, three fixes:
+
+- **Slope compensation was 8.** A surface seen edge-on (a sleeve's rim) counted up to √8 times its share, so one sample
+  darkened a pixel by a big step. It is 1 now, which halves the raw noise; intensity 1.5 puts most of the darkness back.
+- **The blur's edge test unbalanced the tile.** On a curved surface it rejects some samples, so the four tile positions
+  along a line no longer weigh the same. `CortaoBlur` averages each position on its own, then the four averages. The normal
+  test is looser (power 4, was 8) and the plane test tighter (100, was 48), so chest shadow does not smear onto a sleeve.
+- **AO darkened every colour alike.** `Station_BouncedOcclusion` fills it back in on pale surfaces, as light bouncing
+  between them would. `StationShading.OcclusionBounce` sets how much: 0.4; at 1 the contact shadow under a person vanishes
+  on a white floor.
+
+Grain is the RMS change of the lit coat as the picture slides under the pattern (person in a test room, 1080p). Cost is
+the AO passes at 2160p (RTX 3070, D3D11), each pass dispatched 20 extra times to time it; the tiers differ by less
+than the spread between runs.
+
+| Tier | Grain at 6 m | Grain at 11 m (default zoom) | AO cost |
+|---|---|---|---|
+| High | 0.0097 → 0.0043 | 0.0155 → 0.0052 | 0.58 → 0.50 ms |
+| Ultra | 0.0064 → 0.0040 | 0.0094 → 0.0050 | 2.03 → 0.45 ms |
+
+The tables below predate both changes.
 
 ### Measured cost
 

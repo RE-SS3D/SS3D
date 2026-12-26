@@ -14,7 +14,8 @@ namespace SS3D.Editor
     /// <c>HumanoidStyleApplier</c>). This copies the FBX in, imports it without materials or animation, and builds a
     /// prefab whose mesh child is moved into head space. The head pivot is read from <c>Human.fbx</c>, whose hair meshes
     /// are the reference fit. Styles that already have a prefab are skipped. Run it, then rebuild the lobby catalog
-    /// and bake the style thumbnails.
+    /// and bake the style thumbnails. All of these files are now exported from the human blend instead
+    /// (<c>HAIR_FILES</c> in <c>Tools/human/export_human.py</c>), each under the mesh name its prefab already uses.
     /// </summary>
     public static class HairStyleImportSetup
     {
@@ -24,7 +25,7 @@ namespace SS3D.Editor
         private const string ModelRoot = "Assets/Art/Models/Entities/Humanoids/Human/Hair/";
         private const string PrefabRoot = "Assets/Content/WorldObjects/Entities/Humanoids/Human/HumanHair/";
         private const string ReferenceModel = "Assets/Art/Models/Entities/Humanoids/Human/Human.fbx";
-        private const string ReferenceMesh = "Hair - Anime";
+        private const string ReferenceMesh = "Hair - Fry";
         private const string HairMaterial = PrefabRoot + "HumanHair.mat";
 
         /// <summary>The game's style layer (the existing hair prefabs).</summary>
@@ -46,7 +47,7 @@ namespace SS3D.Editor
         /// authored back to front (its cap mirrors ShortHair's across the art origin), so it turns 180° about the art
         /// origin's vertical. BigCEO and GrizzlyOutlaw sit about 2 cm low and a little forward, so the scalp shows
         /// through from above; the offset (metres in head space: x right, y up, z forward) is the smallest that clears
-        /// the head in the preview booth.
+        /// the head in the preview booth. Only a first import needs this: the human blend has these styles already moved.
         /// </summary>
         private static readonly Dictionary<string, (bool TurnAround, Vector3 Offset)> Fits = new()
         {
@@ -106,35 +107,6 @@ namespace SS3D.Editor
             return $"Made {made} style prefabs from {pending.Count} models; skipped {skipped.Count} ({string.Join(", ", skipped)}).";
         }
 
-        [MenuItem("SS3D/Data/Rebuild Imported Hair Style Prefabs")]
-        public static void RebuildMenu() => Debug.Log("[HairImport] " + Rebuild());
-
-        /// <summary>
-        /// Rebuilds the prefabs of the imported models listed in <see cref="Fits"/>, overwriting them in place so each
-        /// GUID (and so its catalog entry and index) stays. Run after changing <see cref="Fits"/>, then re-bake the
-        /// style thumbnails.
-        /// </summary>
-        public static string Rebuild()
-        {
-            if (!TryHeadPivot(out Vector3 pivot)) return "No '" + ReferenceMesh + "' in " + ReferenceModel;
-            Material material = AssetDatabase.LoadAssetAtPath<Material>(HairMaterial);
-            if (material == null) return "No hair material at " + HairMaterial;
-
-            int made = 0;
-            foreach ((string source, string prefix, string prefabs, string child) in Kinds)
-            {
-                if (!Directory.Exists(ModelRoot + source)) continue;
-                foreach (string model in Directory.GetFiles(ModelRoot + source, "*.fbx").OrderBy(f => f))
-                {
-                    if (!Fits.ContainsKey(Path.GetFileNameWithoutExtension(model))) continue;
-                    made += BuildPrefabs(model.Replace('\\', '/'), prefix, PrefabRoot + prefabs + "/", child, pivot, material, true);
-                }
-            }
-
-            AssetDatabase.SaveAssets();
-            return $"Rebuilt {made} style prefabs.";
-        }
-
         /// <summary>"Scholar_s Lushious Locks" → "ScholarsLushiousLocks", "Afro 2" → "Afro2".</summary>
         public static string CleanName(string file)
         {
@@ -179,8 +151,7 @@ namespace SS3D.Editor
         /// a mesh at art-space transform T sits at Rx(+90) · Translate(offset - pivot - sideways offset) · Fit · T under
         /// the root, where Fit turns the style around when <see cref="Fits"/> says so.
         /// </summary>
-        private static int BuildPrefabs(string model, string prefix, string folder, string childName, Vector3 pivot, Material material,
-            bool overwrite = false)
+        private static int BuildPrefabs(string model, string prefix, string folder, string childName, Vector3 pivot, Material material)
         {
             GameObject source = AssetDatabase.LoadAssetAtPath<GameObject>(model);
             if (source == null) return 0;
@@ -205,7 +176,7 @@ namespace SS3D.Editor
             {
                 string name = parts.Count == 1 ? Path.GetFileNameWithoutExtension(model) : CleanName(part.name);
                 string path = folder + prefix + name + ".prefab";
-                if (!overwrite && File.Exists(path)) continue;
+                if (File.Exists(path)) continue;
                 Matrix4x4 art = turn * part.localToWorldMatrix;
                 // Variants are laid out on whole metres along X; the worn one sits on the centre line.
                 float sideways = Mathf.Round(art.MultiplyPoint3x4(mesh.bounds.center).x);
@@ -227,8 +198,10 @@ namespace SS3D.Editor
                 child.transform.localPosition = local.GetColumn(3);
                 child.transform.localRotation = local.rotation;
                 child.transform.localScale = local.lossyScale;
-                child.AddComponent<MeshFilter>().sharedMesh = mesh;
-                child.AddComponent<MeshRenderer>().sharedMaterials = Enumerable.Repeat(material, mesh.subMeshCount).ToArray();
+                // Skinned with no bones: it hangs off the head as it is, and the face's sliders reach it.
+                SkinnedMeshRenderer renderer = child.AddComponent<SkinnedMeshRenderer>();
+                renderer.sharedMesh = mesh;
+                renderer.sharedMaterials = Enumerable.Repeat(material, mesh.subMeshCount).ToArray();
                 Directory.CreateDirectory(Path.GetDirectoryName(prefabPath));
                 PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
                 return true;

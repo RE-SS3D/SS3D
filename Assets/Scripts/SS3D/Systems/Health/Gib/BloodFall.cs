@@ -82,6 +82,12 @@ namespace SS3D.Systems.Health
                     continue;
                 }
 
+                // Hair and beards hang off the head with no bones of their own: the blood keeps the body's shape.
+                if (skin.sharedMesh.bindposeCount == 0)
+                {
+                    continue;
+                }
+
                 int place = body.Places.Count;
                 if (body.Skins.Count <= place)
                 {

@@ -128,6 +128,20 @@ namespace SS3D.Systems.Health
             CharacterAppearance appearance = _appearance.Value;
             Transform model = _model != null ? _model : transform;
             BodyPartBones bones = model.GetComponentInChildren<BodyPartBones>(true);
+
+            // A head shows what its body did: its own styles, or none at all for a body with no look set (a dummy),
+            // whose hair group is off. Before the sliders: the styles hang off the head bone and its mesh doesn't, so they
+            // can't copy them from it.
+            Transform head = BodyPartBones.FindBone(model, "head");
+            if (head != null)
+            {
+                ReplaceDefaultStyles();
+                if (appearance.IsSet)
+                {
+                    ApplyStyles(head, appearance);
+                }
+            }
+
             if (appearance.IsSet)
             {
                 // The height scales the part about its first bone, so a part put where the body's bone was stays there.
@@ -145,18 +159,6 @@ namespace SS3D.Systems.Health
             }
 
             Paint(model, appearance);
-
-            // A head shows what its body did: its own styles, or none at all for a body with no look set (a dummy),
-            // whose hair group is off.
-            Transform head = BodyPartBones.FindBone(model, "head");
-            if (head != null)
-            {
-                ReplaceDefaultStyles();
-                if (appearance.IsSet)
-                {
-                    ApplyStyles(head, appearance);
-                }
-            }
         }
 
         // Skin and eye colour, and blood, on every material of the part's own renderers (not the styles grown on it).

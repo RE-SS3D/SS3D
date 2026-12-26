@@ -78,7 +78,7 @@ namespace SS3D.Tests.EditMode
             Assert.Less(Quaternion.Angle(sent.RootRotation, received.RootRotation), 0.2f);
             Assert.AreEqual((sent.AimYaw, sent.AimPitch, sent.VelX, sent.VelZ, sent.Intent),
                 (received.AimYaw, received.AimPitch, received.VelX, received.VelZ, received.Intent));
-            Assert.LessOrEqual(length, 38, "the rotation packs to 4 bytes");
+            Assert.LessOrEqual(length, 39, "the rotation packs to 4 bytes, and no grid to 1");
         }
 
         [Test]

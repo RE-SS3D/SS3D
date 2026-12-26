@@ -22,12 +22,6 @@ namespace SS3D.UI.Lobby
 
         private static readonly JobPriority[] Priorities = { JobPriority.High, JobPriority.Medium, JobPriority.Low, JobPriority.Never };
 
-        /// <summary>A job with no pictogram of its own uses its department's symbol (canvas note on icons).</summary>
-        private static readonly Dictionary<string, string> IconAliases = new()
-        {
-            { "Security", "SecurityOfficer" },
-        };
-
         private readonly CharacterWindowModel _model;
         private readonly LobbyAssetCatalog _catalog;
         private readonly ScrollView _scroll;
@@ -217,7 +211,7 @@ namespace SS3D.UI.Lobby
         /// <summary>A job's pictogram tinted in its department colour, or the department symbol when it has none.</summary>
         internal static VisualElement JobIcon(LobbyAssetCatalog catalog, string job, Department department)
         {
-            string id = IconAliases.TryGetValue(job, out string alias) ? alias : job.Replace(" ", "");
+            string id = JobRoster.IconIdOf(job);
             VisualElement icon;
             if (catalog != null && catalog.TryGetJobIcon(id, out Sprite sprite) && sprite != null)
             {

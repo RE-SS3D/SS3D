@@ -6,22 +6,22 @@ What it adds from the old Human.fbx, ClothingTemporary.fbx and HumanHair.fbx, re
   Gore        the ear and eye gore caps
   Organs      the in-body organs
   Underwear   tee, tanktop, boxers, briefs
-  Accessories sunglasses, gas mask, trucker cap, both headset pairs, the in-game toolbelt
-  Hair        Beard - Danish Full
+  Eyewear, Facewear, Hats, Waist  sunglasses, gas mask, trucker cap, the in-game toolbelt
+  Beards      Beard - Danish Full
 It also copies back the Hat and Mask shape keys Hair - Fry had in the game, and weights any hair or brow mesh
 with no weights 100% to the head bone (Brow - Circles had none).
 
-From the department outfit files (Jobs/*.fbx and the Syndicate hardsuit), it adds every mesh to the blend's
-collection for its kind (TYPE_COLLECTIONS: Jumpsuits, Backpacks, Shoes, Gloves, the rest Accessories);
-export_human.py writes each back to its file by name (OUTFIT_FILES). The skinned garments are rebound to
+From the department outfit files (Jobs/*.fbx and the hardsuits), it adds each mesh OUTFIT_FILES lists, under its blend
+name (export_human.RENAME), to the blend's collection for its kind (KIND_COLLECTIONS: Jumpsuits, Outerwear, Shoes ...);
+export_human.py writes each back to its file under the game's name. The skinned garments are rebound to
 HumanArmature; the folded and floor meshes stay static. Each added garment then gets:
   * its weights copied again, from the blend's own fixed object its weights first came from (WEIGHT_SOURCES), so
     it bends like the body and the starter clothing;
   * for garments over the whole body (BODY_GARMENTS), the jumpsuit fixes: jaw keys that move nothing, no finger
     weights on the sleeves, no toe weights or foot spikes on the cuffs.
 
-The security and medical backpacks are not imported: they are the blend's own Misc - Backpack Security and
-Medical, which export_human.py exports under the garment names (RENAME), so editing them reaches the game. A copy an
+The department backpacks are not imported: they are the blend's own Backpack - Command, Medical and Security,
+which export_human.py exports under the garment names (RENAME), so editing them reaches the game. A copy an
 earlier run added is deleted, and an earlier run's Outfits collections are emptied into the type collections and
 removed.
 
@@ -71,41 +71,36 @@ SOURCES = {
     "Assets/Art/Models/Items/Clothing/ClothingTemporary.fbx": {
         "Underwear": ["Underwear Top - Tee", "Underwear Top - Tanktop", "Underwear Bottom - Boxers",
                       "Underwear Bottom - Briefs"],
-        "Accessories": ["Eyewear - Sunglasses", "Facewear - GasMask", "Headwear - Trucker Cap",
-                        "Earwear - Headset Left", "Earwear - Headset Right",
-                        "Earwear - Security Headset Left", "Earwear - Security Headset Right",
-                        "Waist - Toolbelt"],
+        "Eyewear": ["Eyewear - Sunglasses"],
+        "Facewear": ["Facewear - GasMask"],
+        "Hats": ["Headwear - Trucker Cap"],
+        "Waist": ["Waist - Toolbelt"],
     },
     "Assets/Art/Models/Entities/Humanoids/Human/HumanHair.fbx": {
-        "Hair": ["Beard - Danish Full"],
+        "Beards": ["Beard - Danish Full"],
     },
 }
 # Shape keys an in-game mesh had that the blend's copy lacks, copied back by vertex position.
-RESTORE_KEYS = {"03 Hair - Fry": ("Assets/Art/Models/Entities/Humanoids/Human/HumanHair.fbx", "Hair - Fry")}
+RESTORE_KEYS = {"Hair - Fry": ("Assets/Art/Models/Entities/Humanoids/Human/HumanHair.fbx", "Hair - Fry")}
 COLLECTION_COLOURS ={"Body Parts": "COLOR_02", "Gore": "COLOR_01", "Organs": "COLOR_01", "Underwear": "COLOR_04"}
 # Materials the old files named differently from the blend; all map to the same Unity material.
 MATERIAL_ALIASES = {"Cut": "Meat"}
 SUFFIX = re.compile(r"\.\d{3}$")
 
-# The collection each outfit garment goes to, by name prefix (first match wins); the rest go to Accessories with the
-# blend's other hats, eyewear and masks.
-TYPE_COLLECTIONS = (
-    ("SyndicateHardsuitHelmet", "Accessories"), ("SyndicateHardsuit", "Jumpsuits"), ("SyndicateMagboots", "Shoes"),
-    ("AtmosHardsuitHelmet", "Accessories"), ("AtmosHardsuit", "Jumpsuits"), ("AtmosMagboots", "Shoes"),
-    ("EngineerHardsuitHelmet", "Accessories"), ("EngineerHardsuit", "Jumpsuits"), ("EngineerMagboots", "Shoes"),
-    ("MedicalHardsuitHelmet", "Accessories"), ("MedicalHardsuit", "Jumpsuits"), ("MedicalMagboots", "Shoes"),
-    ("Jumpsuit", "Jumpsuits"), ("LabCoat", "Jumpsuits"), ("ArmorVest", "Jumpsuits"),
-    ("Backpack", "Backpacks"), ("Shoe", "Shoes"), ("Glove", "Gloves"))
+# The collection each outfit garment goes to, by the kind its blend name starts with.
+KIND_COLLECTIONS = {"Jumpsuit": "Jumpsuits", "Hardsuit": "Hardsuits", "Backpack": "Backpacks"}  # the rest: the kind itself
 OLD_OUTFITS = "Outfits"  # where an earlier version of this script put them
 # The object each garment's weights were first copied from (Tools/clothing/clothing_manifest.json, last in commit
 # 262a741eb), by its name in this blend. The rest kept their own weights or are 100% head.
 WEIGHT_SOURCES = {
-    "JumpsuitCaptain": "Jumpsuit - Grey", "JumpsuitMedical": "Jumpsuit - Grey", "JumpsuitSyndicate": "Jumpsuit - Grey",
-    "LabCoat": "Jumpsuit - Lab Coat", "ArmorVestSyndicate": "Jumpsuit - Body Armor", "BackpackCommand": "Misc - Backpack",
-    "ShoeWorkBoots": "Shoes - Jackboots", "ShoeSyndicateBoots": "Shoes - Jackboots", "GloveSyndicate": "Gloves - Insulated",
+    "Jumpsuit - Captain": "Jumpsuit - Grey", "Jumpsuit - Medical": "Jumpsuit - Grey", "Jumpsuit - Syndicate": "Jumpsuit - Grey",
+    "Outerwear - Lab Coat": "Jumpsuit - Lab Coat", "Outerwear - Syndicate Armor Vest": "Outerwear - Body Armor",
+    "Backpack - Command": "Backpack - Generic", "Shoes - Work Boots": "Shoes - Jackboots",
+    "Shoes - Syndicate Boots": "Shoes - Jackboots", "Gloves - Syndicate": "Gloves - Insulated",
 }
 # Garments over the whole body, which get the fixes the blend's jumpsuits had.
-BODY_GARMENTS = {"JumpsuitCaptain", "JumpsuitMedical", "JumpsuitSyndicate", "LabCoat", "ArmorVestSecurity", "ArmorVestSyndicate"}
+BODY_GARMENTS = {"Jumpsuit - Captain", "Jumpsuit - Medical", "Jumpsuit - Syndicate", "Outerwear - Lab Coat",
+                 "Outerwear - Security Armor Vest", "Outerwear - Syndicate Armor Vest"}
 JAW_KEYS = ("Jaw Wide", "Jaw Thin")
 MAX_INFLUENCES = 4  # Unity's default skin weights per vertex
 
@@ -179,13 +174,21 @@ def rebind(o, arm, col, static=False):
     for c in list(o.users_collection):
         c.objects.unlink(o)
     col.objects.link(o)
-    o.hide_set(True)
+    bpy.context.view_layer.update()
+    if o.name in bpy.context.view_layer.objects:  # not when its collection is unticked in the Outliner
+        o.hide_set(True)
+
+
+def game_names():
+    """The name the game knows each exported blend object by."""
+    return {export_human.export_name(o.name) for o in bpy.data.objects if not export_human.skipped(o)}
 
 
 def import_missing(arm):
     added = []
+    have = game_names()
     for rel, groups in SOURCES.items():
-        wanted = {name: col for col, names in groups.items() for name in names if name not in bpy.data.objects}
+        wanted = {name: col for col, names in groups.items() for name in names if name not in have}
         if not wanted:
             continue
         before = snapshot()
@@ -202,7 +205,7 @@ def import_missing(arm):
             if o not in keep.values():
                 bpy.data.objects.remove(o, do_unlink=True)
         for base, o in keep.items():
-            o.name = base
+            o.name = export_human.blend_name(base)
             rebind(o, arm, collection(wanted[base]))
             added.append(base)
         remove_unused(before)
@@ -251,7 +254,7 @@ def restore_keys():
 
 def rig_unweighted_head_meshes(arm):
     fixed = []
-    for name in ("Hair", "Brows"):
+    for name in ("Hair", "Beards", "Brows"):
         col = bpy.data.collections.get(name)
         for o in (col.objects if col else []):
             if o.type != 'MESH' or any(v.groups for v in o.data.vertices):
@@ -267,7 +270,8 @@ def rig_unweighted_head_meshes(arm):
 # ---------------------------------------------------------------- outfits
 
 def type_collection(name):
-    return collection(next((c for prefix, c in TYPE_COLLECTIONS if name.startswith(prefix)), "Accessories"))
+    kind = name.partition(" - ")[0]
+    return collection(KIND_COLLECTIONS.get(kind, kind))
 
 
 def exported_by_others():
@@ -276,11 +280,12 @@ def exported_by_others():
 
 
 def import_outfits(arm):
-    """Every mesh of each outfit file the blend lacks, into its type collection. A garment that one of the blend's own
-    objects exports as is not imported."""
-    taken = exported_by_others()
+    """Every mesh OUTFIT_FILES lists that no blend object exports as, into the collection for its kind."""
+    have = game_names()
     added = []
-    for rel in export_human.OUTFIT_FILES:
+    for rel, names in export_human.OUTFIT_FILES.items():
+        if have.issuperset(names):
+            continue
         before = snapshot()
         for o in bpy.context.selected_objects:
             o.select_set(False)
@@ -289,19 +294,17 @@ def import_outfits(arm):
         keep = {}
         for o in new:
             base = SUFFIX.sub("", o.name)
-            if base in taken:
-                continue
-            if o.type == 'MESH' and base not in keep and (base == o.name or base not in bpy.data.objects):
+            if o.type == 'MESH' and base in names and base not in have and base not in keep:
                 keep[base] = o
         for o in new:
             if o not in keep.values():
                 bpy.data.objects.remove(o, do_unlink=True)
         for base, o in keep.items():
-            o.name = base
+            o.name = export_human.blend_name(base)
             if o.data.shape_keys:  # the files store every key at 100%; the blend keeps them at 0, as Unity does
                 for key in o.data.shape_keys.key_blocks:
                     key.value = 0.0
-            rebind(o, arm, type_collection(base), static=not any(m.type == 'ARMATURE' for m in o.modifiers))
+            rebind(o, arm, type_collection(o.name), static=not any(m.type == 'ARMATURE' for m in o.modifiers))
             added.append(o)
         remove_unused(before)
     return added
@@ -309,7 +312,7 @@ def import_outfits(arm):
 
 def drop_copies():
     """Deletes an object named like what another object exports as: a copy an earlier run imported (BackpackSecurity
-    next to Misc - Backpack Security). The export would refuse both."""
+    next to Backpack - Security). The export would refuse both."""
     report = []
     for name in sorted(exported_by_others()):
         copy = bpy.data.objects.get(name)
@@ -331,7 +334,7 @@ def sort_old_outfits():
     moved = []
     for col in list(outfits.children) + [outfits]:
         for o in list(col.objects):
-            target = type_collection(o.name)
+            target = type_collection(export_human.blend_name(o.name))
             if o.name not in target.objects:
                 target.objects.link(o)
             col.objects.unlink(o)
