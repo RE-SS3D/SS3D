@@ -6,11 +6,14 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
     /// <summary>
     /// An action's time as the game plays a swing (<c>AnimationOrchestrator.BeginSwingTempo</c>): the windup is stretched
     /// so the strike lands when the server resolves the hit, within <see cref="MeleeSwingAnimation"/>'s clamp. A weapon's
-    /// follow-through plays as fast as its windup did, never slower than the clip (the Animator plays it at natural speed), and a
-    /// punch's at <see cref="ProceduralBodySettings.PunchFollowThroughRate"/>.
+    /// follow-through plays at <see cref="ProceduralBodySettings.SwingFollowThroughRate"/> (the Animator plays it at natural
+    /// speed), and a punch's at <see cref="ProceduralBodySettings.PunchFollowThroughRate"/>.
     /// </summary>
     public static class ActionClock
     {
+        /// <summary>The fastest a reach's take plays up to its contact: faster reads as a twitch.</summary>
+        public const float MaxReachRate = 2.5f;
+
         /// <summary>
         /// The windup's playback rate for a strike <paramref name="strikeTime"/> into the action and a weapon windup of
         /// <paramref name="windupSeconds"/> (0 or less: natural speed).
@@ -35,7 +38,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         public static float ReachRate(float contactTime, int clip, float landsIn = 0f)
         {
             return InteractionAnimation.UsesReachIk(clip)
-                ? WindupRate(contactTime, landsIn > 0f ? landsIn : InteractionAnimation.ContactSeconds(clip))
+                ? Mathf.Min(MaxReachRate, WindupRate(contactTime, landsIn > 0f ? landsIn : InteractionAnimation.ContactSeconds(clip)))
                 : 1f;
         }
 
@@ -44,6 +47,14 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// that much faster in its middle, and always over before the contact <paramref name="contactSeconds"/> in.
         /// </summary>
         public static float ReachBlendIn(float blendIn, float contactSeconds) => Mathf.Min(blendIn * 1.5f, contactSeconds * 0.9f);
+
+        /// <summary>
+        /// Seconds a swing blends in over: its take's <paramref name="blendIn"/>, cut short so the whole blow shows as it lands,
+        /// <paramref name="strikeSeconds"/> in. A <paramref name="punch"/> takes all of its short windup: blended in sooner, the
+        /// hips it throws forward stop with a jerk.
+        /// </summary>
+        public static float SwingBlendIn(float blendIn, float strikeSeconds, bool punch = false) =>
+            Mathf.Min(blendIn, punch ? strikeSeconds : strikeSeconds * 0.8f);
 
         /// <summary>
         /// The action time after <paramref name="deltaTime"/> real seconds from <paramref name="time"/>: at
@@ -65,6 +76,18 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             }
 
             return time + (deltaTime * followRate);
+        }
+
+        /// <summary>
+        /// Holds a blow at its contact: <paramref name="time"/> has just passed <paramref name="strikeTime"/> at
+        /// <paramref name="followRate"/> and goes back to it for <paramref name="pauseSeconds"/>, less what already went by.
+        /// Returns the seconds left to hold.
+        /// </summary>
+        public static float PauseAtStrike(ref float time, float strikeTime, float followRate, float pauseSeconds)
+        {
+            float past = followRate > 0f ? Mathf.Max(0f, time - strikeTime) / followRate : 0f;
+            time = strikeTime + (Mathf.Max(0f, past - pauseSeconds) * followRate);
+            return Mathf.Max(0f, pauseSeconds - past);
         }
     }
 }

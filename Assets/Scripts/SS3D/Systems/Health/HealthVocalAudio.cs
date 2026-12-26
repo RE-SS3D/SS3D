@@ -70,7 +70,8 @@ namespace SS3D.Systems.Health
             if (HitSoundBody != body || HitSoundFrame != Time.frameCount)
             {
                 string[] flesh = Combat.CombatAudioTrackIds.FleshHit;
-                audio.PlayAudioSource(AudioType.Sfx, flesh[Random.Range(0, flesh.Length)], position, null, false, 0.75f, pitch);
+                string clip = flesh[Random.Range(0, flesh.Length)];
+                audio.PlayAudioSource(AudioType.Sfx, clip, position, null, false, 0.75f, pitch);
             }
 
             HitSoundBody = null;

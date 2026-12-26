@@ -17,6 +17,7 @@ using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Stamina;
 using SS3D.Systems.StructuralDamage;
 using SS3D.Systems.Tile;
+using SS3D.Utils;
 using UnityEngine;
 
 namespace SS3D.Systems.Combat.Interactions
@@ -31,6 +32,9 @@ namespace SS3D.Systems.Combat.Interactions
 
         /// <summary>What the hand held when the swing began (<see cref="ServerBeginSwing"/>); null for a fist.</summary>
         private Item _swung;
+
+        /// <summary>The zone of the swinger's own body the swing was clicked on (<see cref="SelfHit"/>); null for one at anything else.</summary>
+        private BodyZone? _selfZone;
 
         public MeleeHitInteraction(MeleeWeaponProfile profile)
         {
@@ -84,11 +88,18 @@ namespace SS3D.Systems.Combat.Interactions
             return ResolveHand(interactionEvent?.Source) != null;
         }
 
+        /// <summary>Whether <paramref name="hand"/>'s body may hit or shove at all (<see cref="DownedFireRules.MayStrike"/>).</summary>
+        internal static bool MayStrike(Hand hand)
+        {
+            HumanHealthController health = hand.GetComponentInParent<HumanHealthController>();
+            return health == null || DownedFireRules.MayStrike(health.Snapshot);
+        }
+
         /// <summary>Gate for starting a new Harm swing (not for continuing windup).</summary>
         public bool CanStartSwing(IInteractionSource source)
         {
             Hand hand = ResolveHand(source);
-            if (hand == null || !hand.CanUseHand)
+            if (hand == null || !hand.CanUseHand || !MayStrike(hand))
             {
                 return false;
             }
@@ -116,7 +127,7 @@ namespace SS3D.Systems.Combat.Interactions
         /// lengthen with exertion (stamina.md §3, "performance degrades hard"). Returns the
         /// effective (exertion-scaled) windup seconds so callers can align connect timing.
         /// </summary>
-        public float ServerBeginSwing(Hand hand)
+        public float ServerBeginSwing(Hand hand, byte selfZone = SelfHit.None)
         {
             if (PeerGuard.RefuseOnClient(this)) return 0f;
             if (hand == null)
@@ -125,6 +136,7 @@ namespace SS3D.Systems.Combat.Interactions
             }
 
             _swung = hand.ItemInHand;
+            _selfZone = SelfHit.Decode(selfZone, hand.Side);
             StaminaController stamina = hand.GetComponentInParent<StaminaController>();
             TryConsumeSwingStamina(stamina);
 
@@ -132,7 +144,7 @@ namespace SS3D.Systems.Combat.Interactions
             float windupSeconds = _profile.WindupSeconds * multiplier;
             float recoverySeconds = _profile.RecoverySeconds * multiplier;
             float cycleSeconds = windupSeconds + recoverySeconds;
-            GetOrCreateRecoveryTracker(hand).BeginSwingCycle(windupSeconds, recoverySeconds);
+            MeleeRecoveryTracker.On(hand).BeginSwingCycle(windupSeconds, recoverySeconds);
             CombatInteractionNetwork combat = hand.GetComponentInParent<CombatInteractionNetwork>();
             combat?.ServerNotifyMeleeRecovery(hand, cycleSeconds);
             return windupSeconds;
@@ -157,6 +169,8 @@ namespace SS3D.Systems.Combat.Interactions
             // The weapon's own sound stands in for the body's generic flesh hit.
             MeleeAudio.ServerPlayHit(profile, health.transform.position);
             HealthVocalAudio.NoteHitSoundPlayed(health);
+            Ragdoll ragdoll = health.GetComponentInParent<Ragdoll>();
+            bool corpse = HitKnockback.IsCorpse(ragdoll);
             health.ApplyDamage(zone, profile.ToDamagePacket(side));
             if (profile.StaminaDamage > 0f)
             {
@@ -167,9 +181,14 @@ namespace SS3D.Systems.Combat.Interactions
                 }
             }
 
-            Ragdoll ragdoll = health.GetComponentInParent<Ragdoll>();
             if (ragdoll == null)
             {
+                return;
+            }
+
+            if (corpse)
+            {
+                HitKnockback.ServerApplyToCorpse(ragdoll, health.NotedHitFrom, health.NotedHitBone, HitPushShoveShare);
                 return;
             }
 
@@ -219,19 +238,20 @@ namespace SS3D.Systems.Combat.Interactions
         }
 
         /// <summary>
-        /// Connect-frame resolve: living zone first, else structural turf. Used by Harm primary
+        /// Connect-frame resolve: living zone first, then a loose item the aim meets, else structural turf. Used by Harm primary
         /// (controller-scheduled) and by DelayedInteraction StartDelayed for discovered Hits.
         /// </summary>
         public void ServerApplyConnect(Hand hand, CombatInteractionNetwork combat)
         {
             if (PeerGuard.RefuseOnClient(this)) return;
-            if (hand == null || !hand.CanUseHand)
+            if (hand == null || !hand.CanUseHand || !MayStrike(hand))
             {
                 return;
             }
 
             MeleeWeaponProfile profile = ProfileAtConnect(_profile, hand, _swung);
             bool landed = false;
+            Item struck = null;
             if (TryResolveConnectHit(hand, out LivingTarget target) && target.Creature != null)
             {
                 MeleeWeaponProfile creatureProfile = ResolveLivingConnect(profile, hand, _swung, target.Creature.Root.gameObject);
@@ -244,10 +264,23 @@ namespace SS3D.Systems.Combat.Interactions
             else if (target.Human != null)
             {
                 HumanHealthController health = target.Human;
-                health.ServerNoteHitFrom(hand.transform.position);
+                HitSide side = HitSide.Center;
+                // One's own blow comes from nowhere, so it pushes nobody.
+                if (!_selfZone.HasValue)
+                {
+                    health.ServerNoteHitFrom(hand.transform.position, target.HitPoint);
+                    side = ZoneTargetResolver.LateralSide(health, target.HitPoint);
+                }
+
                 MeleeWeaponProfile livingProfile = ResolveLivingConnect(profile, hand, _swung, health.gameObject);
-                ServerApplyLivingHit(livingProfile, health, target.Zone, ZoneTargetResolver.LateralSide(health, target.HitPoint));
+                ServerApplyLivingHit(livingProfile, health, target.Zone, side);
                 landed = true;
+            }
+            else if (TryResolveItemConnect(hand, out struck) && !struck.TryGetComponent(out BreakableDevice _))
+            {
+                // The item takes the swing instead of the wall behind it.
+                landed = true;
+                PlayKnock(profile, struck);
             }
             else if (profile.ResolveStructuralForce() > 0f && TryResolveDeviceConnect(hand, out BreakableDevice device, out RaycastHit deviceHit))
             {
@@ -259,7 +292,7 @@ namespace SS3D.Systems.Combat.Interactions
                     device.ServerTouchFlame(profile.FlameKelvin);
                 }
             }
-            else if (TryResolveStructuralConnect(hand, out TileCoord structuralCoord, out RaycastHit? contact, out Vector3 aim))
+            else if (struck == null && TryResolveStructuralConnect(hand, out TileCoord structuralCoord, out RaycastHit? contact, out Vector3 aim))
             {
                 float force = profile.ResolveStructuralForce();
                 if (force > 0f
@@ -269,6 +302,21 @@ namespace SS3D.Systems.Combat.Interactions
                 {
                     landed = true;
                 }
+            }
+
+            // A tank the blow burst is gone already.
+            if (struck != null && struck.IsSpawned)
+            {
+                if (!landed)
+                {
+                    // A device that is broken already, or that the blow can't hurt, has no sound of its own.
+                    PlayKnock(profile, struck);
+                }
+
+                landed = true;
+                Transform swinger = hand.HandsController is Component body ? body.transform : hand.transform;
+                Vector3 blow = MeleeItemHit.ServerStrike(struck, swinger);
+                combat?.ObserversNotifyItemStruck(struck.NetworkObject, blow);
             }
 
             if (profile.FlameKelvin > 0f)
@@ -290,6 +338,10 @@ namespace SS3D.Systems.Combat.Interactions
                 MeleeAudio.ServerPlayMiss(hand.transform.position);
             }
         }
+
+        /// <summary>Server: a blow on an item. Nobody to stun: a baton's plain knock, not its crack.</summary>
+        private static void PlayKnock(in MeleeWeaponProfile profile, Item struck) =>
+            MeleeAudio.ServerPlayHit(StunBatonRules.AsClub(profile), struck.transform.position);
 
         /// <summary>
         /// Server: the profile a swing has as it lands. An item that hits by its state (<see cref="IMeleeProfileSource"/>) is
@@ -374,15 +426,21 @@ namespace SS3D.Systems.Combat.Interactions
         // so that swings could not land on walls from well over a metre away; the owner (2026-12-05) wanted every hand
         // interaction to share one reach, so a swing reaches as far as a door or a container does.
 
-        private static bool TryResolveConnectHit(Hand hand, out LivingTarget target)
+        private bool TryResolveConnectHit(Hand hand, out LivingTarget target)
         {
             target = default;
+            HumanHealthController selfHealth = hand.GetComponentInParent<HumanHealthController>();
+            if (_selfZone.HasValue && selfHealth != null)
+            {
+                target = LivingTarget.ForHuman(selfHealth, _selfZone.Value, selfHealth.transform.position, null);
+                return true;
+            }
+
             if (!TryBuildConnectAimRay(hand, out Ray aimRay))
             {
                 return false;
             }
 
-            HumanHealthController selfHealth = hand.GetComponentInParent<HumanHealthController>();
             if (!ZoneTargetResolver.TryResolveLivingTarget(aimRay, selfHealth, ZoneTargetResolver.DefaultMaxRayDistance,
                     out LivingTarget resolved))
             {
@@ -397,6 +455,27 @@ namespace SS3D.Systems.Combat.Interactions
             }
 
             target = resolved;
+            return true;
+        }
+
+        /// <summary>The loose item the aim meets first, if it is within melee reach of the shoulder.</summary>
+        private static bool TryResolveItemConnect(Hand hand, out Item item)
+        {
+            item = null;
+            Entity entity = hand.GetComponentInParent<Entity>();
+            if (entity == null || !TryBuildConnectAimRay(hand, out Ray aimRay)
+                || !MeleeItemHit.TryFind(aimRay, MeleeAimRayLength, entity.transform, out Item found, out Collider surface))
+            {
+                return false;
+            }
+
+            RangeLimit reach = hand.GetInteractionRange();
+            if (!ReachLead.InReach(hand, hand.ReachOrigin, shoulder => reach.IsInRange(shoulder, surface.NearestPoint(shoulder))))
+            {
+                return false;
+            }
+
+            item = found;
             return true;
         }
 
@@ -578,16 +657,6 @@ namespace SS3D.Systems.Combat.Interactions
         private static MeleeRecoveryTracker GetRecoveryTracker(Hand hand)
         {
             hand.TryGetComponent(out MeleeRecoveryTracker tracker);
-            return tracker;
-        }
-
-        private static MeleeRecoveryTracker GetOrCreateRecoveryTracker(Hand hand)
-        {
-            if (!hand.TryGetComponent(out MeleeRecoveryTracker tracker))
-            {
-                tracker = hand.gameObject.AddComponent<MeleeRecoveryTracker>();
-            }
-
             return tracker;
         }
     }

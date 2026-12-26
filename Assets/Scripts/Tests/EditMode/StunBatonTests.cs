@@ -254,9 +254,9 @@ namespace EditorTests
             Assert.IsFalse(baton.IsRecharging, "no cooldown");
         }
 
-        // The Help stun takes someone alive (/tg/ stuns living mobs only): a living creature, not a dead one.
+        // The Help stun doesn't ask whether its target is alive (the owner, 2026-12-25).
         [Test]
-        public void TheHelpStun_TakesALivingCreature_NotADeadOne()
+        public void TheHelpStun_TakesACreature_AliveOrDead()
         {
             GameObject go = new("StunBatonTestCreature");
             _objects.Add(go);
@@ -268,7 +268,7 @@ namespace EditorTests
             Assert.AreSame(creature, found);
 
             creature.Dead = true;
-            Assert.IsFalse(BatonStunInteraction.TryResolveVictim(onCreature, hand, out _, out _), "a dead creature");
+            Assert.IsTrue(BatonStunInteraction.TryResolveVictim(onCreature, hand, out _, out _), "a dead creature");
         }
 
         [Test]

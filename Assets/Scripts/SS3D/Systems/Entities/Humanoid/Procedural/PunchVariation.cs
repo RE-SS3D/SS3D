@@ -10,8 +10,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
     /// </summary>
     public readonly struct PunchVariation
     {
-        /// <summary>The windup's ease at full variety lies between the inverse of this and this.</summary>
-        public const float MaxWindupEase = 1.6f;
+        /// <summary>
+        /// The windup's ease at full variety lies between the inverse of this and this. Little, as a fist lands in 0.1 s: held back
+        /// more (1.3 and up), it crosses most of its way in one frame.
+        /// </summary>
+        public const float MaxWindupEase = 1.15f;
 
         /// <summary>The follow-through's speed at full variety lies this share either side of the setting's.</summary>
         public const float FollowThroughSpread = 0.25f;

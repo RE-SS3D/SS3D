@@ -490,7 +490,7 @@ namespace SS3D.Tests
 
             // The HUD's right-click menu acts for the hand.
             InteractionEvent byHand = new(Inventory.Hands.SelectedHand, null, Inventory.Hands.SelectedHand.transform.position, Vector3.up);
-            Assert.IsTrue(InteractionDiscovery.InHandEntries(byHand, pack.gameObject, null, false, IntentType.Help)
+            Assert.IsTrue(InteractionDiscovery.InHandEntries(byHand, pack.gameObject, null, false)
                 .Any(entry => entry.Interaction is StoreInteraction), "The HUD's menu offers it");
 
             Assert.IsNull(controller.RunInteractionForTesting(pack.gameObject, pack.transform.position, "StoreInteraction", IntentType.Help));

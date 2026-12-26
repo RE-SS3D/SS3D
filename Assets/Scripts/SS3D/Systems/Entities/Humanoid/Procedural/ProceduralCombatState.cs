@@ -60,6 +60,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// when this starts, the action playing is cut off, and no action or held loop starts until it ends.
         /// </summary>
         public bool Staggered;
+        /// <summary>The hit was a melee blow: the body holds a moment as it gives way (<see cref="ProceduralBodySettings.HitPauseSeconds"/>).</summary>
+        public bool FlinchHolds;
         /// <summary>The hit has a direction; without it a hit comes from the front.</summary>
         public bool HasHitDirection;
         /// <summary>Which way the hit travels, world space: it pushes the body this way.</summary>
@@ -71,6 +73,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// toward it, an interaction turns the torso toward it and puts the hand on it at contact.
         /// </summary>
         public bool HasActionTarget;
+        /// <summary>A swing strikes something at <see cref="ActionTarget"/>, not the floor or the air: it holds at its contact.</summary>
+        public bool ActionConnects;
         /// <summary>
         /// World point the action reaches for: the aimed zone of a swing, where a throw lands, the item or surface an
         /// interaction touches. The game's bridge fills what it knows (<c>ProceduralGameBody.Actions</c>).
@@ -94,8 +98,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         public Transform StrikePoint;
         public HumanoidCombatMode Mode;
         /// <summary>
-        /// Harm without an aimed gun: the body stands in the Peaceful pose (<see cref="HumanoidCombatModeExtensions.ShownStance"/>)
-        /// but its torso and head follow the aim, more heavily than a combat stance's (<see cref="ProceduralBodySettings.HarmPitchShare"/>,
+        /// A swing in Harm without an aimed gun: the body stands in the Peaceful pose (<see cref="HumanoidCombatModeExtensions.ShownStance"/>)
+        /// but its torso and head turn to the aim until the swing is over (all through Harm until the owner, 2026-12-25), more heavily than a combat stance's (<see cref="ProceduralBodySettings.HarmPitchShare"/>,
         /// <see cref="ProceduralBodySettings.HarmHeadLookWeight"/>), and do not lead into the walk.
         /// </summary>
         public bool FollowsAim;

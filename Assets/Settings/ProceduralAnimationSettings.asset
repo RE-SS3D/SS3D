@@ -222,7 +222,12 @@ MonoBehaviour:
     SupportHandOffset: {x: 0.045, y: -0.035, z: 0.01}
     PistolArmFreedom: 0.35
     SwingAimStepAsideRate: 6
-    PunchFollowThroughRate: 1.4
+    PunchFollowThroughRate: 1.7
+    SwingFollowThroughRate: 3
+    HitPauseSeconds: 0.05
+    HitPauseLeadSeconds: 0.04
+    PunchBlendOutSeconds: 0.18
+    SwingBlendOutSeconds: 0.1
     MaxStrikePull: 0.5
     StrikePullRecoverySeconds: 0.4
     SwingTargetReach: 1.2

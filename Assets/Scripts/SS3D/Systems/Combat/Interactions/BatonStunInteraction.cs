@@ -18,6 +18,7 @@ namespace SS3D.Systems.Combat.Interactions
     /// (<see cref="StunBaton.ServerOnLivingConnect"/>); while the baton is still charging it only says so (/tg/
     /// <c>wait_desc</c>). It is instant, as /tg/'s click is: no windup, and the body shows it with a light swing, a tap of the
     /// baton (<see cref="HumanoidBodyStateMachine.ServerPlayLightSwing"/>).
+    /// It doesn't ask whether the target is alive (the owner, 2026-12-25): the dead take the hit and its arcs, but don't spasm.
     /// </summary>
     public sealed class BatonStunInteraction : IInteraction, IIntentRestrictedInteraction
     {
@@ -76,9 +77,10 @@ namespace SS3D.Systems.Combat.Interactions
                 human.ServerNoteHitFrom(hand.transform.position);
                 MeleeHitInteraction.ServerApplyLivingHit(stun, human, BodyZone.Chest);
             }
-            else
+            else if (!MeleeHitInteraction.ServerApplyCreatureHit(stun, creature, hand.transform.position))
             {
-                MeleeHitInteraction.ServerApplyCreatureHit(stun, creature, hand.transform.position);
+                // A corpse takes nothing, but the baton still cracks.
+                MeleeAudio.ServerPlayHit(stun, creature.Root.position);
             }
 
             return false;
@@ -93,14 +95,14 @@ namespace SS3D.Systems.Combat.Interactions
             }
 
             Hand hand = HeldItems.GetActingHand(interactionEvent);
-            return hand != null && hand.CanActNow() && hand.ItemInHand == _baton.Item ? hand : null;
+            return hand != null && hand.CanActNow() && MeleeHitInteraction.MayStrike(hand) && hand.ItemInHand == _baton.Item ? hand : null;
         }
 
         /// <summary>The baton's own melee profile, whose stamina drain and knockdown the stun lands.</summary>
         private MeleeWeaponProfile BaseProfile() =>
             _baton.TryGetComponent(out MeleeWeaponItemExtension melee) ? melee.Profile : MeleeWeaponProfile.StunBaton;
 
-        /// <summary>A living body that isn't the actor's own: a person, or a creature that isn't dead.</summary>
+        /// <summary>A body that isn't the actor's own, alive or dead: a person or a creature.</summary>
         internal static bool TryResolveVictim(InteractionEvent interactionEvent, Hand hand, out HumanHealthController human,
             out ICreatureHealth creature)
         {
@@ -121,11 +123,11 @@ namespace SS3D.Systems.Combat.Interactions
             human = entity != null ? entity.GetComponentInChildren<HumanHealthController>() : null;
             if (human != null)
             {
-                return human.Snapshot.State != HealthState.Dead;
+                return true;
             }
 
             creature = target.GetComponentInParent<ICreatureHealth>();
-            return creature != null && !creature.IsDead;
+            return creature != null;
         }
 
         private void WarnCharging(Entity attacker)
