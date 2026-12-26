@@ -3,6 +3,7 @@ using NUnit.Framework;
 using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Atmospherics.Jobs;
 using SS3D.Systems.Electricity;
+using SS3D.Systems.Liquids;
 using SS3D.Systems.Tile;
 using UnityEditor;
 using UnityEngine;
@@ -68,6 +69,16 @@ namespace EditorTests.Atmospherics
             Assert.IsFalse(AtmosIgnition.TryExpose(AtmosTestFixtures.Ledgered(simulation), center, Sparks.Temperature));
             simulation.TryGetCellTemperature(center, out float after);
             Assert.AreEqual(before, after);
+        }
+
+        // Without a height it is a tile on fire: a lit cigarette broke the tank in the smoker's survival box (owner, 2026-12-26).
+        [Test]
+        public void Ember_LightsPlasma_ButReachesNothingOnItsTile([Values(-1f, 0f, 2f)] float liquidHeight)
+        {
+            using AtmosSimulation simulation = PlasmaRoom(plasmaPerCell: 2f, out _, out TileCoord center);
+
+            Assert.IsTrue(AtmosIgnition.TryExpose(AtmosTestFixtures.Ledgered(simulation), center, 1000f, AtmosIgnition.NoFlame));
+            Assert.IsFalse(FloorLiquidHeat.FlameReaches(AtmosIgnition.NoFlame, liquidHeight));
         }
 
         [Test]

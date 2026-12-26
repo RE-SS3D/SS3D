@@ -26,6 +26,12 @@ namespace SS3D.Systems.Atmospherics
         public const float OpenFlameTemperature = 700f;
 
         /// <summary>
+        /// The flame height of a point of heat with no flame, a cigarette's ember: it lights what is in the air, but no spilled
+        /// liquid, and nothing that could burst.
+        /// </summary>
+        public const float NoFlame = float.PositiveInfinity;
+
+        /// <summary>
         /// Every exposure, whether or not it caught: a spark, a flame or a blast touching a tile, with its heat. What else
         /// burns on a tile listens (floor liquid: FloorLiquidHazards), and checks it is the simulation it tracks. The last
         /// argument is the world height of a small open flame (a welder's), null for what engulfs its tile. Such a flame is a

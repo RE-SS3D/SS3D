@@ -1,4 +1,5 @@
 using SS3D.Interactions;
+using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Entities.Dragging;
 using SS3D.Systems.Entities.Humanoid;
@@ -103,6 +104,15 @@ namespace SS3D.Systems.Interactions
 
             return false;
         }
+
+        /// <summary>
+        /// Whether the interaction acts on something the acting body carries: held, worn or packed. That turns as the body does,
+        /// so it gives no direction to turn to: turning to a cigarette at each puff spun the smoker round (owner, 2026-12-26).
+        /// </summary>
+        public static bool ActsOnCarriedItem(InteractionEvent interactionEvent) =>
+            interactionEvent.Target is IGameObjectProvider provider && provider.GameObject != null
+            && provider.GameObject.TryGetComponent(out Item item)
+            && HeldBy.IsCarriedBy(interactionEvent.Source.GetActorComponent<Hands>(), item);
 
         /// <summary>
         /// Owner: holds the body facing <paramref name="targetPoint"/> until contact and a moment past it, unless it is

@@ -257,6 +257,39 @@ namespace SS3D.Tests.EditMode
             Assert.IsNull(Click(_smoke, from));
         }
 
+        [Test]
+        public void WhatTheBodyCarries_GivesItNoDirectionToTurnTo([Values] From from,
+            [Values("SelectedHand", "OtherHand", "Mouth", "Pocket")] string where)
+        {
+            if (where != "SelectedHand")
+            {
+                Hold(_right, _lighter);
+            }
+
+            Put(_smoke, where switch
+            {
+                "SelectedHand" => _right.Container,
+                "OtherHand" => _left.Container,
+                "Mouth" => _mouth,
+                _ => CreateContainer(_left.transform.parent.gameObject, "Pocket", ContainerType.Pocket),
+            });
+            _smoke.GetComponent<Item>().Source = _right;
+
+            Assert.IsTrue(InteractionFacing.ActsOnCarriedItem(ClickOn(_smoke, from)), "Each puff would turn it further");
+        }
+
+        [Test]
+        public void WhatLiesAboutOrAnotherCarries_IsTurnedTo([Values] From from, [Values] bool inAnothersMouth)
+        {
+            Hold(_right, _lighter);
+            if (inAnothersMouth)
+            {
+                Put(_smoke, _othersMouth);
+            }
+
+            Assert.IsFalse(InteractionFacing.ActsOnCarriedItem(ClickOn(_smoke, from)));
+        }
+
         // What a plain click runs: the pipeline's default among what the clicked thing itself offers.
         private IInteraction Click(IInteractionTarget target, From from) =>
             Offered(target, from).Where(interaction => interaction is not IMenuOnlyInteraction)
@@ -266,10 +299,12 @@ namespace SS3D.Tests.EditMode
         // What its menu lists.
         private IInteraction[] Offered(IInteractionTarget target, From from)
         {
-            IInteractionSource source = from == From.Hand ? _right : _right.ItemInHand;
-            InteractionEvent click = new InteractionEvent(source, null, ((Component)target).transform.position, Vector3.up).WithTarget(target);
+            InteractionEvent click = ClickOn(target, from);
             return target.CreateTargetInteractions(click).Where(interaction => interaction.CanInteract(click)).ToArray();
         }
+
+        private InteractionEvent ClickOn(IInteractionTarget target, From from) =>
+            new InteractionEvent(from == From.Hand ? _right : _right.ItemInHand, null, ((Component)target).transform.position, Vector3.up).WithTarget(target);
 
         // The light a world click on a body offers, through the lookup the click and the server share.
         private LightSmokeInteraction LightOffered(GameObject body) =>

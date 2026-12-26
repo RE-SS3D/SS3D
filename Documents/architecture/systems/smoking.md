@@ -39,6 +39,8 @@ Cigars, cigarettes, a Zippo and a pack ([smoking.md](../../design/smoking.md)). 
 - **Lighting someone else's needs its own gesture:** the lighting clips bring the flame to one's own lips or other hand. `LightSmokeInteraction.Clip` holds the light out (`InteractionClip.HoldOut`) when another body carries the smoke, and `HoldOutPoint` stops the hand where the flame meets the end of it; aimed at the smoke itself, the fist went into their face. `InteractionClip.Reach` is no use there: it takes effect at once and goes to no point.
 - **A smoke in the mouth shows nothing without `MouthPresenter`:** the clothes displayer skips an item without a `Cloth`, with no error.
 - **A gesture mirrors with the selected hand:** lighting with the smoke's hand selected swaps the arms, so the lighter's hand plays the smoke's part. Accepted.
+- **An ember is not a fire:** `Smokable` warms its tile with `AtmosSubSystem.ServerExposeEmber`. `ServerExposeHeat` without `openFlame` means the whole tile burns: it heated the oxygen tank in the smoker's survival box until it broke, throwing scraps, a few seconds after lighting up (fixed 2026-12-26).
+- **A gesture with a carried item turns the body nowhere** (`InteractionFacing.ActsOnCarriedItem`): the item turns with the body, so each puff of a held key turned the smoker further round (fixed 2026-12-26).
 - **Don't draw the trail as a ribbon or as puffs:** a wide ribbon that turns on screen folds into a fan of bright lines, and overlapping puffs read as beads. `TobaccoTrail.shader` has neither because its pieces add up exactly; that holds only while neighbours share the width, age and metres where they meet.
 - **The smoke follows the station's light**, so a preview without a lamp shows it nearly black.
 

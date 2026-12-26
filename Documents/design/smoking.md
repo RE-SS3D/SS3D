@@ -25,7 +25,7 @@ Cigars, cigarettes, the lighter and the pack: what they do, how they burn away, 
 - **It gets shorter as it burns**, the ember and ash moving down it, for everyone to see. At the end only the butt is left, on the floor.
 - **The ember is dull red, and flares while it is pulled on.**
 - **It needs air.** Without oxygen it can't be lit, and a burning one goes out. What is left of it can be lit again.
-- **It is hot.** A burning one lights plasma in the air of its tile, wherever it is held or lies, as in /tg/ (`heat = 1000`). It does not set off spilled fuel; an open flame does (§4).
+- **It is hot.** A burning one lights plasma in the air of its tile, wherever it is held or lies, as in /tg/ (`heat = 1000`). It does not set off spilled fuel, which an open flame does (§4), and it does not heat tanks.
 
 **Between the lips.** A smoke is worn in the mask slot, as in /tg/, so it can't share a face with a mask. It hangs from the mouth, both hands are free, and it is pulled on by itself every 10 seconds.
 

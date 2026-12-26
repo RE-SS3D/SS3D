@@ -233,7 +233,7 @@ namespace SS3D.Systems.Smoking
             }
         }
 
-        // The ember warms its tile, so plasma there catches (never spilled fuel, which wants a flame), and dies without oxygen.
+        // Plasma in the air round the ember catches (never spilled fuel or a tank, which want a flame), and it dies without oxygen.
         // Put away in a pocket or a bag it lights nothing.
         private void ServerBurnHere(Entity carrier)
         {
@@ -253,7 +253,7 @@ namespace SS3D.Systems.Smoking
 
             if ((carrier != null || Item.Container == null) && SubSystems.TryGet(out AtmosSubSystem atmos))
             {
-                atmos.ServerExposeHeat(at, EmberKelvin);
+                atmos.ServerExposeEmber(at, EmberKelvin);
             }
         }
 
