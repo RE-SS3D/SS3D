@@ -7,6 +7,7 @@ using SS3D.Interactions;
 using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Atmospherics.Canisters;
 using SS3D.Systems.Combat;
+using SS3D.Systems.Combat.Interactions;
 using SS3D.Systems.Electricity;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Firefighting;
@@ -20,6 +21,7 @@ using SS3D.Systems.StructuralDamage;
 using SS3D.Systems.Substances;
 using SS3D.Systems.Tile;
 using UnityEngine;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.TestTools;
 
 namespace SS3D.Tests
@@ -466,6 +468,54 @@ namespace SS3D.Tests
             yield return WaitFor(() => large.GetComponent<GasCanister>().LeakFlow > 0f, "the large tank leaks", 3f);
             yield return Hold(1f);
             Assert.Less(Vector3.Distance(large.transform.position, stood), 0.001f, "and doesn't move");
+        }
+
+        // Guards: a bullet hole and its dent stay on a gas tank that flies off and a canister that slides, also when the notice comes after it moved (BulletHoleMark, BulletHoleDecalSpawner, BulletHoleDent) · Not cheaper because: the dent is placed by a GPU readback some frames after the shot, while the live server moves the vessel
+        [UnityTest]
+        public IEnumerator BulletHoles_StayOnVesselsThatMove()
+        {
+            Assert.IsTrue(BulletHoleDecalSpawner.IsSupported, "holes are drawn here");
+            ChangesRoom = true;
+            EmptyHands(Body);
+            MakeCritical(Body);
+            RangedWeaponItemExtension gun = SubSystems.Get<ItemSubSystem>()
+                .SpawnItem(Items.M4, new Vector3(-2f, 0.3f, 2f), Quaternion.identity).GetComponent<RangedWeaponItemExtension>();
+
+            Vector3 at = new(1f, 0f, 1f);
+            GameObject tank = SubSystems.Get<ItemSubSystem>().SpawnItem(Items.OxygenTank, at + (Vector3.up * 0.1f), Quaternion.identity).gameObject;
+            yield return Hold(0.6f);
+            yield return ShootAndFollow(tank, gun);
+
+            GameObject canister = Place("CanisterNitrogen", at, Direction.North);
+            yield return Hold(0.25f);
+            yield return ShootAndFollow(canister, gun);
+        }
+
+        private static IEnumerator ShootAndFollow(GameObject vessel, RangedWeaponItemExtension gun)
+        {
+            Physics.SyncTransforms();
+            Vector3 middle = vessel.GetComponentInChildren<Renderer>().bounds.center;
+            Assert.IsTrue(Physics.Raycast(middle + Vector3.right, Vector3.left, out RaycastHit hit, 1.2f, ~0, QueryTriggerInteraction.Ignore));
+            Assert.IsTrue(hit.collider.transform.IsChildOf(vessel.transform), $"the shot hits {vessel.name}, not {hit.collider.name}");
+            BulletHoleMark mark = BulletHoleMark.At(hit.point, hit.normal);
+            Assert.AreEqual(vessel.transform, mark.Surface != null ? mark.Surface.transform : null, "it knows what it hit");
+            Vector3 from = vessel.transform.position;
+            Pierce(vessel, hit.point, hit.normal);
+
+            // The notice reaches a client late, with the vessel already on its way.
+            yield return WaitFor(() => Vector3.Distance(vessel.transform.position, from) > 0.1f, $"{vessel.name} moves off", 3f);
+            BulletHoleDecalSpawner.Spawn(mark, gun);
+            DecalProjector hole = vessel.GetComponentInChildren<DecalProjector>();
+            Assert.IsNotNull(hole, "the hole is on the vessel");
+            Transform dent = null;
+            yield return WaitFor(() => (dent = hole.transform.Find("Dent")) != null, "the dent stands on it", 3f);
+            Vector3 there = vessel.transform.InverseTransformPoint(dent.position);
+            Assert.Less(Vector3.Distance(dent.position, vessel.transform.TransformPoint(mark.Point)), 0.12f, "where the shot went in");
+
+            yield return Hold(1f);
+            Assert.Greater(Vector3.Distance(vessel.transform.position, from), 0.5f, $"{vessel.name} went some way");
+            Assert.IsTrue(dent != null && dent.gameObject.activeInHierarchy && dent.GetComponent<Renderer>().enabled, "the dent is still drawn");
+            Assert.Less(Vector3.Distance(vessel.transform.InverseTransformPoint(dent.position), there), 0.001f, "and rides along");
         }
 
         private static float OxygenAround(TileCoord middle)

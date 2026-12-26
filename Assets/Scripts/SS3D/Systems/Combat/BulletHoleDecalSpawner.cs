@@ -13,7 +13,7 @@ namespace SS3D.Systems.Combat
 {
     /// <summary>
     /// Spawns capped URP bullet-hole decals on non-living ranged impacts (walls/floors/props), with the dent and the hot
-    /// glow the firing gun's <see cref="ShotEffects"/> asks for. A hole on an airlock leaf rides the leaf and ends at the
+    /// glow the firing gun's <see cref="ShotEffects"/> asks for. A hole on something that moves rides it. A hole on an airlock leaf rides the leaf and ends at the
     /// doorway with it (<see cref="DoorwayClip.Attach(DecalProjector)"/>).
     /// </summary>
     public static class BulletHoleDecalSpawner
@@ -31,7 +31,7 @@ namespace SS3D.Systems.Combat
 
         private static GameObject FloorDecalPrefab;
         private static Material DecalMaterialTemplate;
-        // Each hole with its own material, freed even when the hole went first with the door it rode.
+        // Each hole with its own material, freed even when the hole went first with what it rode.
         private static readonly List<(GameObject Decal, Material Material)> ActiveDecals = new();
 
         /// <summary>False without a graphics device (dedicated server): its build strips shaders.</summary>
@@ -49,11 +49,35 @@ namespace SS3D.Systems.Combat
             }
         }
 
+        /// <summary>The hole of a shot from <paramref name="weapon"/> (null when it is not known here).</summary>
+        public static void Spawn(BulletHoleMark mark, RangedWeaponItemExtension weapon)
+        {
+            if (EnergyWeaponVfx.PreviewStyle is not (null or RangedVisualStyle.Ballistic)
+                || !mark.TryPlace(out Vector3 point, out Vector3 normal, out Transform rides))
+            {
+                return;
+            }
+
+            ShotEffects effects = null;
+            Vector3 shot = Vector3.zero;
+            if (weapon != null)
+            {
+                effects = weapon.GetComponent<ShotEffects>();
+                // The way the tracer is drawn here: from this client's muzzle.
+                weapon.GetMuzzleWorldPose(out Vector3 muzzle, out _);
+                shot = point - muzzle;
+            }
+
+            Spawn(point, normal, effects, shot, rides);
+        }
+
         /// <summary>
         /// <paramref name="effects"/> is the gun's, or null: then the hole is cold and flat. <paramref name="shot"/> is the way
         /// the bullet flew, or zero when not known: then it counts as square on.
+        /// <paramref name="rides"/> is the moving object it is on, or null.
         /// </summary>
-        public static void Spawn(Vector3 point, Vector3 normal, ShotEffects effects = null, Vector3 shot = default)
+        public static void Spawn(Vector3 point, Vector3 normal, ShotEffects effects = null, Vector3 shot = default,
+            Transform rides = null)
         {
             if (!IsSupported)
             {
@@ -76,7 +100,8 @@ namespace SS3D.Systems.Combat
             }
 
             bool vertical = Mathf.Abs(Vector3.Dot(normal, Vector3.up)) < 0.5f;
-            float depth = vertical ? WallVolumeDepth : FloorVolumeDepth;
+            // A deep box on a loose tank would paint the floor and walls it passes.
+            float depth = vertical && rides == null ? WallVolumeDepth : FloorVolumeDepth;
 
             // Sit just outside the face; pivot at depth/2 so the box straddles the surface
             // (same convention as floor blood — avoids half-clipped stamps).
@@ -84,8 +109,9 @@ namespace SS3D.Systems.Combat
                 point + normal * SurfaceOutwardOffset,
                 BloodDecalSpawner.RotationOntoSurface(normal, Random.Range(0f, 360f)));
 
-            DoorwayClip door = LeafDoorAt(point, normal, out Transform leaf);
-            if (door != null)
+            Transform leaf = rides;
+            DoorwayClip door = rides == null ? LeafDoorAt(point, normal, out leaf) : null;
+            if (leaf != null)
             {
                 instance.transform.SetParent(leaf, true);
             }
@@ -116,7 +142,7 @@ namespace SS3D.Systems.Combat
                     if (effects.Dent > 0f)
                     {
                         Vector3 way = Vector3.Dot(shot.normalized, -normal) > 0.1f ? shot.normalized : -normal;
-                        BulletHoleDent.Attach(projector, mask, size, depth, point, normal, way, effects);
+                        BulletHoleDent.Attach(projector, mask, size, depth, point, normal, way, effects, rides);
                     }
                     else if (effects.HotHoles)
                     {

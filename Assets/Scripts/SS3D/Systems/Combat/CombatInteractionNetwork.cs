@@ -370,7 +370,7 @@ namespace SS3D.Systems.Combat
             RangedShotOutcome shot = RangedShotResolver.ServerResolve(weapon, aimRay, firePosition, shooter, extraSpreadDegrees);
             if (shot.LeavesBulletHole)
             {
-                ObserversNotifyBulletHole(shot.ImpactPoint, shot.ImpactNormal, offHand);
+                ObserversNotifyBulletHole(BulletHoleMark.At(shot.ImpactPoint, shot.ImpactNormal), offHand);
             }
 
             if (!offHand)
@@ -497,22 +497,10 @@ namespace SS3D.Systems.Combat
         }
 
         [ObserversRpc(RunLocally = true)]
-        private void ObserversNotifyBulletHole(Vector3 impactPoint, Vector3 impactNormal, bool offHand)
+        private void ObserversNotifyBulletHole(BulletHoleMark mark, bool offHand)
         {
-            if (EnergyWeaponVfx.PreviewStyle is null or RangedVisualStyle.Ballistic)
-            {
-                ShotEffects effects = null;
-                Vector3 shot = Vector3.zero;
-                if (TryGetFiringWeapon(offHand, out RangedWeaponItemExtension weapon))
-                {
-                    effects = weapon.GetComponent<ShotEffects>();
-                    // The way the tracer is drawn here: from this client's muzzle.
-                    weapon.GetMuzzleWorldPose(out Vector3 muzzle, out _);
-                    shot = impactPoint - muzzle;
-                }
-
-                BulletHoleDecalSpawner.Spawn(impactPoint, impactNormal, effects, shot);
-            }
+            TryGetFiringWeapon(offHand, out RangedWeaponItemExtension weapon);
+            BulletHoleDecalSpawner.Spawn(mark, weapon);
         }
 
         [TargetRpc]

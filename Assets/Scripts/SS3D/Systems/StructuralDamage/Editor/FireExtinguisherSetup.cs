@@ -1,8 +1,6 @@
 #if UNITY_EDITOR
 using System.Linq;
 using SS3D.Data.AssetDatabases;
-using SS3D.Systems.Atmospherics.Canisters;
-using SS3D.Systems.Audio;
 using SS3D.Systems.Combat;
 using SS3D.Systems.Combat.Editor;
 using SS3D.Systems.Construction;
@@ -37,9 +35,6 @@ namespace SS3D.Systems.StructuralDamage.Editor
         private const string HoseChild = "Hose";
         private const string WallPoint = "WallPoint";
         private const float CabinetMaxIntegrity = 10f;
-
-        /// <summary>As the full-size gas tanks (<c>GasTankSetup</c>).</summary>
-        private const float BottleMaxIntegrity = 16f;
 
         /// <summary>Where the extinguisher's middle hangs, as the source file has it.</summary>
         private static readonly Vector3 HangsAt = new(-0.005f, 1.436f, 0.371f);
@@ -87,29 +82,10 @@ namespace SS3D.Systems.StructuralDamage.Editor
                     "Assets/Content/Data/Examine/String/Items/Functional/Tools/Generic/FireExtinguisher.asset", "Fire Extinguisher",
                     "A steel bottle of water under pressure. Take the safety off, aim at the fire and squeeze. Any water tank refills it.");
             });
-            WirePuncture();
             MeleePrefabSetup.EnsureWeapon(ExtinguisherPrefab, MeleeWeaponProfile.FireExtinguisher);
             ImportedItemPrefab.Register(reference, ExtinguisherPrefab, "FireExtinguisher", "Assets/Content/Data/TileMap/Resources/Items/Functional/Devices");
             return reference;
         }
-
-        /// <summary>Gives the bottle a casing that rounds and blades hole, and its jets. Safe to run on its own.</summary>
-        public static void WirePuncture() => FireSafetySetup.Edit(ExtinguisherPrefab, root =>
-        {
-            FireSafetySetup.Ensure<ExtinguisherLeak>(root);
-            SerializedObject casing = new(FireSafetySetup.Ensure<BreakableDevice>(root));
-            casing.FindProperty("_maxIntegrity").floatValue = BottleMaxIntegrity;
-            casing.FindProperty("_sparksOnBreak").boolValue = false;
-            casing.FindProperty("_throwsHardware").boolValue = false;
-            casing.FindProperty("_ownerDescribesDamage").boolValue = true;
-            casing.FindProperty("_debrisKind").enumValueIndex = (int)DebrisKind.Metal;
-            casing.ApplyModifiedPropertiesWithoutUndo();
-            FireSafetySetup.Ensure<ExtinguisherDamageLink>(root);
-            FireSafetySetup.Ensure<CanisterLeakVfx>(root);
-            SerializedObject loop = new(FireSafetySetup.Ensure<AmbientLoopSource>(root));
-            loop.FindProperty("_kind").enumValueIndex = (int)AmbientLoopKind.GasLeak;
-            loop.ApplyModifiedPropertiesWithoutUndo();
-        });
 
         /// <summary>
         /// Takes the hose and its horn, one loose piece of the model, out of <paramref name="mesh"/> into a mesh of its own,

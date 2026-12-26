@@ -54,14 +54,17 @@ namespace SS3D.Systems.Combat
         /// Replaces <paramref name="flat"/>, the hole decal of a hit at <paramref name="point"/>, with a dent once the surface is
         /// found. <paramref name="shot"/> is the way the bullet flew; <paramref name="mask"/> is the hole's shape,
         /// <paramref name="holeSize"/> metres across, whose decal reaches <paramref name="depth"/> metres in. The flat hole stays
-        /// where no dent can be made.
+        /// where no dent can be made. <paramref name="rides"/> is the moving object the decal is a child of, or null.
         /// </summary>
         public static void Attach(DecalProjector flat, Texture mask, float holeSize, float depth, Vector3 point, Vector3 normal,
-            Vector3 shot, ShotEffects look)
+            Vector3 shot, ShotEffects look, Transform rides = null)
         {
+            // The surface is found where it is now and told of some frames later, when a flying tank has moved on.
+            Matrix4x4 asShot = flat.transform.worldToLocalMatrix;
+
             // Look for the surface along the bullet's path, unless it only grazed.
             Vector3 way = Vector3.Dot(shot, -normal) > 0.5f ? shot : -normal;
-            BulletHoleSurface.Find(point, normal, way, (found, at, facing) =>
+            BulletHoleSurface.Find(point, normal, way, rides, (found, at, facing) =>
             {
                 // The hole may have been trimmed or the gun despawned meanwhile.
                 if (flat == null || look == null)
@@ -71,7 +74,9 @@ namespace SS3D.Systems.Combat
 
                 if (found && mask != null && LoadMaterials())
                 {
-                    Stand(flat.transform, mask, holeSize, at, facing, shot, look);
+                    Matrix4x4 moved = flat.transform.localToWorldMatrix * asShot;
+                    Stand(flat.transform, mask, holeSize, moved.MultiplyPoint3x4(at), moved.MultiplyVector(facing).normalized,
+                        moved.MultiplyVector(shot).normalized, look);
                     // The dent paints the hole inside its rim: the flat decal under it would show past it.
                     flat.enabled = false;
                 }
