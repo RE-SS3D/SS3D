@@ -178,8 +178,9 @@ namespace SS3D.Systems.Combat.Interactions
         public void AppendSections(IExaminable examinable, List<ExamineSection> sections)
         {
             BreakActionChambers chambers = Chambers;
-            sections.Add(new ExamineSection(ExamineText.Get(ExamineWeaponKeys.Shells, ExamineWeaponKeys.ShellsFallback,
-                chambers.Count(ChamberState.Live), chambers.Count(ChamberState.Spent)), ExamineBand.Close));
+            int live = chambers.Count(ChamberState.Live);
+            sections.Add(new ExamineSection(ExamineText.GetAmount(ExamineWeaponKeys.Shells, ExamineWeaponKeys.ShellsFallback, live <= 0,
+                live, chambers.Count(ChamberState.Spent)), ExamineBand.Close));
             if (chambers.IsOpen)
             {
                 sections.Add(new ExamineSection(ExamineText.Get(ExamineWeaponKeys.BrokenOpen, ExamineWeaponKeys.BrokenOpenFallback),

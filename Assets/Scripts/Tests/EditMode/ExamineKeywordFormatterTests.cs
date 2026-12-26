@@ -2,21 +2,22 @@ using System.IO;
 using System.Linq;
 using NUnit.Framework;
 using SS3D.Systems.Examine;
+using UnityEngine;
 
 namespace EditorTests
 {
     public class ExamineKeywordFormatterTests
     {
-        private const string TokensPath = "Assets/Content/Systems/UI/Tokens/ss3d-tokens.uss";
+        private const string TokensPath = "Assets/Content/Systems/UI/Tokens/ui-tokens.uss";
 
         [Test]
         public void KnownTagsBecomeColourSpans()
         {
             Assert.AreEqual(
-                "Seal: <color=#b94848>breached</color>.",
+                "Seal: <color=#f2584a>breached</color>.",
                 ExamineKeywordFormatter.Format("Seal: <k=danger>breached</k>."));
             Assert.AreEqual(
-                "<color=#4a8f5c>powered</color>, <color=#c9a227>panel open</color>",
+                "<color=#5cd67a>powered</color>, <color=#ffbc40>panel open</color>",
                 ExamineKeywordFormatter.Format("<k=good>powered</k>, <k=warn>panel open</k>"));
         }
 
@@ -27,28 +28,45 @@ namespace EditorTests
         }
 
         [Test]
-        public void DepartmentTagWithoutPaletteRendersPlain()
+        public void DepartmentTagTakesTheDepartmentsColour()
         {
-            Assert.AreEqual("Engineer", ExamineKeywordFormatter.Format("<k=dept:engineering>Engineer</k>"));
+            Assert.AreEqual("<color=#ffcc3c>Engineer</color>", ExamineKeywordFormatter.Format("<k=dept:engineering>Engineer</k>"));
+            Assert.AreEqual("Clown", ExamineKeywordFormatter.Format("<k=dept:circus>Clown</k>"));
             Assert.IsTrue(ExamineKeywordFormatter.IsKnownTag("dept:engineering"));
             Assert.IsFalse(ExamineKeywordFormatter.IsKnownTag("dept:"));
+        }
+
+        /// <summary>Every tagged word the substance and item lines use has a colour.</summary>
+        [Test]
+        public void SubstanceAndItemWordsAreColoured()
+        {
+            foreach ((string key, string english) in ExamineSubstanceKeys.All.Concat(ExamineItemKeys.All))
+            {
+                foreach (string tag in ExamineKeywordFormatter.EnumerateTags(english))
+                {
+                    StringAssert.StartsWith("<color=", ExamineKeywordFormatter.Format($"<k={tag}>word</k>"), key);
+                }
+            }
+
+            Assert.AreEqual("The liquid looks <color=#56b2ff>blue</color>.",
+                ExamineKeywordFormatter.Format("The liquid looks <k=colour:blue>blue</k>."));
         }
 
         [Test]
         public void NestedTagsCloseInOrder()
         {
             Assert.AreEqual(
-                "<color=#c9a227>low and <color=#b94848>leaking</color></color>",
+                "<color=#ffbc40>low and <color=#f2584a>leaking</color></color>",
                 ExamineKeywordFormatter.Format("<k=warn>low and <k=danger>leaking</k></k>"));
             Assert.AreEqual(
-                "a <color=#b94848>b</color> c",
+                "a <color=#f2584a>b</color> c",
                 ExamineKeywordFormatter.Format("a <k=unknown><k=danger>b</k></k> c"));
         }
 
         [Test]
         public void MalformedMarkupNeverLeaksTags()
         {
-            Assert.AreEqual("<color=#b94848>dead</color>", ExamineKeywordFormatter.Format("<k=danger>dead"));
+            Assert.AreEqual("<color=#f2584a>dead</color>", ExamineKeywordFormatter.Format("<k=danger>dead"));
             Assert.AreEqual("dead", ExamineKeywordFormatter.Format("dead</k>"));
             Assert.AreEqual("broken <k=danger", ExamineKeywordFormatter.Format("broken <k=danger"));
         }
@@ -77,14 +95,15 @@ namespace EditorTests
                 ExamineKeywordFormatter.EnumerateTags("<k=warn>a</k> <k=danger>b</k>").ToArray());
         }
 
-        /// <summary>Rich text cannot read USS variables, so the formatter copies the hex values.</summary>
-        [Test]
-        public void ColoursMatchFeedbackTokens()
+        /// <summary>Rich text cannot read USS variables, so the formatter copies the values.</summary>
+        [TestCase("--ui-ok", ExamineKeywordFormatter.GoodColor)]
+        [TestCase("--ui-warn", ExamineKeywordFormatter.WarnColor)]
+        [TestCase("--ui-danger", ExamineKeywordFormatter.DangerColor)]
+        public void ColoursMatchStateTokens(string token, string hex)
         {
-            string tokens = File.ReadAllText(TokensPath);
-            StringAssert.Contains($"--ss3d-feedback-success: {ExamineKeywordFormatter.GoodColor};", tokens);
-            StringAssert.Contains($"--ss3d-feedback-warning: {ExamineKeywordFormatter.WarnColor};", tokens);
-            StringAssert.Contains($"--ss3d-feedback-danger: {ExamineKeywordFormatter.DangerColor};", tokens);
+            Assert.IsTrue(ColorUtility.TryParseHtmlString(hex, out Color parsed));
+            Color32 colour = parsed;
+            StringAssert.Contains($"{token}: rgb({colour.r}, {colour.g}, {colour.b});", File.ReadAllText(TokensPath));
         }
     }
 }

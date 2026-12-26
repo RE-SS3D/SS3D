@@ -17,10 +17,8 @@ namespace SS3D.UI.MachineInterface.WardTakahashi
         private readonly WtFlow _flow;
         private readonly WtGlowText _state = new("wt-port__state");
         private readonly WtSegmentBar _bar = new();
-        private readonly Button _switch;
-        private readonly Label _switchText;
+        private readonly WtSwitch _switch;
         private readonly WtLiveNumber _limit = new("wt-port__limit");
-        private bool _on;
 
         public WtPort(string icon, string title, WtFlow flow)
             : base("wt-frame--port", icon, title)
@@ -35,7 +33,7 @@ namespace SS3D.UI.MachineInterface.WardTakahashi
             _bar.AddToClassList(WtParts.LineClass);
             Add(_bar);
 
-            (_switch, _switchText) = WtParts.IconButton("power", string.Empty, "wt-port__switch", () => Switched?.Invoke(!_on));
+            _switch = new WtSwitch("power", string.Empty, "wt-port__switch", () => Switched?.Invoke(!_switch.IsOn));
             VisualElement target = WtParts.Box("wt-port__target", WtParts.LineClass);
             target.Add(WtParts.Icon("target"));
             target.Add(WtParts.Text("TARGET"));
@@ -51,15 +49,13 @@ namespace SS3D.UI.MachineInterface.WardTakahashi
 
         public void Set(bool on, bool live, string state, float currentKw, float limitKw, StatusTone tone)
         {
-            _on = on;
             _current.Set($"{currentKw:0.0}", tone);
             _flow.Set(live, tone);
             _state.Text = state;
             WtParts.ApplyTone(_state, tone);
             _state.EnableInClassList("wt-port__state--off", !on);
             _bar.Set(limitKw > 0f ? currentKw / limitKw : 0f, tone);
-            _switchText.text = on ? "ON" : "OFF";
-            _switch.EnableInClassList("wt-port__switch--on", on);
+            _switch.Set(on, "power", on ? "ON" : "OFF");
             _limit.Set($"{limitKw:0} kW");
         }
 

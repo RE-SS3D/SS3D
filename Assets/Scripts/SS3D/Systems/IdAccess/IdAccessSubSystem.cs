@@ -114,6 +114,17 @@ namespace SS3D.Systems.IdAccess
                 return noCredential;
             }
 
+            return CheckRecord(recordId, requiredAccess, device, needsAll);
+        }
+
+        /// <summary>One card on its own, whatever else its holder carries: an ID swiped at a machine.</summary>
+        public AccessCheckResult CheckCard(IDCard card, AccessMask requiredAccess, IAuthLogDevice device)
+        {
+            return CheckRecord(card != null ? card.BoundRecordId : default, requiredAccess, device, needsAll: true);
+        }
+
+        private AccessCheckResult CheckRecord(CrewRecordId recordId, AccessMask requiredAccess, IAuthLogDevice device, bool needsAll)
+        {
             if (!_records.TryGetValue(recordId, out CrewRecord record))
             {
                 var noCredential = AccessCheckResult.Fail(AccessCheckFailureReason.NoCredential);

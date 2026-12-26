@@ -369,8 +369,9 @@ namespace SS3D.Systems.Atmospherics.Canisters
                 return;
             }
 
-            sections.Add(new ExamineSection(ExamineText.Get(ExamineCanisterKeys.Gauge, ExamineCanisterKeys.GaugeFallback,
-                Mathf.RoundToInt(_pressureKpa.Value)), ExamineBand.Close));
+            int gaugeKpa = Mathf.RoundToInt(_pressureKpa.Value);
+            sections.Add(new ExamineSection(ExamineText.GetAmount(ExamineCanisterKeys.Gauge, ExamineCanisterKeys.GaugeFallback,
+                gaugeKpa <= 0, gaugeKpa), ExamineBand.Close));
             if (_valveOpen.Value)
             {
                 sections.Add(new ExamineSection(ExamineText.Get(ExamineCanisterKeys.ValveOpen,

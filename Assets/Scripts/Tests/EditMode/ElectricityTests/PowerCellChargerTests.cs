@@ -165,7 +165,17 @@ namespace EditorTests
             charger.AppendSections(null, loaded);
 
             Assert.AreEqual(2, loaded.Count);
-            Assert.AreEqual("Current charge: 50%.", loaded[1].Text);
+            Assert.AreEqual("Current charge: 50%.", ExamineKeywordFormatter.StripTags(loaded[1].Text));
+        }
+
+        [TestCase(0f, "<k=warn>0%</k>")]
+        [TestCase(1f, "<k=warn>20%</k>")]
+        [TestCase(2.5f, "<k=amount>50%</k>")]
+        public void Examine_AnEmptyOrLowCellReadsAsAWarning(float stored, string reading)
+        {
+            List<ExamineSection> sections = new();
+            NewCell(stored).AppendSections(null, sections);
+            StringAssert.Contains(reading, sections[0].Text);
         }
 
         [Test]

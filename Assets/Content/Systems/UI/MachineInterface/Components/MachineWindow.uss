@@ -1,11 +1,15 @@
+/* A plain window: a floating plate, its name over a rule, a close button (UI bible, gameplay/skin.css and layout.css,
+   ported 2026-12-25). A host that wants a glyph before the name shows and draws machine-window__icon (Examine.uss). */
+
+@import url("../../Tokens/ui-tokens.uss");
 
 .machine-window {
     position: absolute;
     width: 380px;
-    background-color: var(--ss3d-surface-panel);
-    border-radius: var(--ss3d-radius-md);
-    border-width: 1px;
-    border-color: var(--ss3d-border-accent);
+    background-color: var(--ui-float);
+    border-radius: var(--ui-panel-radius);
+    border-width: var(--ui-hairline);
+    border-color: var(--ui-panel-edge);
     padding: 0;
 }
 
@@ -17,41 +21,59 @@
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    background-color: var(--ss3d-surface-elevated);
+    background-color: transparent;
     border-bottom-width: 1px;
-    border-bottom-color: var(--ss3d-border-subtle);
-    padding: var(--ss3d-space-2) var(--ss3d-space-3);
-    border-top-left-radius: var(--ss3d-radius-md);
-    border-top-right-radius: var(--ss3d-radius-md);
+    border-bottom-color: var(--ui-cell-edge);
+    padding: 4px 4px 4px 10px;
+}
+
+.machine-window__icon {
+    display: none;
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+    margin-right: 4px;
+    -unity-background-scale-mode: scale-to-fit;
 }
 
 .machine-window__title {
-    font-size: 13px;
-    letter-spacing: 2px;
-    color: var(--ss3d-text-primary);
     flex-grow: 1;
+    flex-shrink: 1;
+    margin: 0 12px 0 0;
+    padding: 0;
+    font-size: var(--ui-type-note);
+    white-space: normal;
+    color: var(--ui-text);
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+    -unity-text-generator: standard;
 }
 
 .machine-window__close {
-    width: 24px;
-    height: 24px;
-    min-width: 24px;
-    padding: 0;
+    width: 22px;
+    height: 22px;
+    min-width: 22px;
+    flex-shrink: 0;
     margin: 0;
-    border-width: 0;
+    padding: 0;
+    border-width: var(--ui-hairline);
+    border-color: transparent;
+    border-radius: var(--ui-cell-radius);
     background-color: transparent;
-    color: var(--ss3d-text-tertiary);
+    color: var(--ui-text-dim);
     font-size: 14px;
-    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/KodeMonoSDF.asset");
+    -unity-text-generator: standard;
 }
 
 .machine-window__close:hover {
-    color: var(--ss3d-feedback-danger);
-    background-color: var(--ss3d-feedback-danger-bg);
+    border-color: var(--ui-danger);
+    background-color: transparent;
+    color: var(--ui-text);
 }
 
 .machine-window__content {
-    padding: var(--ss3d-space-4);
+    padding: 8px;
     flex-grow: 1;
     overflow: hidden;
 }

@@ -7,38 +7,38 @@ namespace SS3D.Systems.Examine
     public static class ExamineSubstanceKeys
     {
         public const string Empty = "examine.substance.empty";
-        public const string EmptyFallback = "Empty.";
+        public const string EmptyFallback = "<k=warn>Empty</k>.";
 
         // How full it is, as a share of what it holds: a 5 L bucket with 100 mL is a splash, not "a large amount".
         public const string FillSplash = "examine.substance.fill.splash";
-        public const string FillSplashFallback = "It holds just a splash.";
+        public const string FillSplashFallback = "It holds just a <k=warn>splash</k>.";
         public const string FillQuarter = "examine.substance.fill.quarter";
-        public const string FillQuarterFallback = "It's about a quarter full.";
+        public const string FillQuarterFallback = "It's about <k=amount>a quarter</k> full.";
         public const string FillHalf = "examine.substance.fill.half";
-        public const string FillHalfFallback = "It's about half full.";
+        public const string FillHalfFallback = "It's about <k=amount>half</k> full.";
         public const string FillThreeQuarters = "examine.substance.fill.three_quarters";
-        public const string FillThreeQuartersFallback = "It's about three-quarters full.";
+        public const string FillThreeQuartersFallback = "It's about <k=amount>three-quarters</k> full.";
         public const string FillNearlyFull = "examine.substance.fill.nearly_full";
-        public const string FillNearlyFullFallback = "It's nearly full.";
+        public const string FillNearlyFullFallback = "It's <k=good>nearly full</k>.";
         public const string FillFull = "examine.substance.fill.full";
-        public const string FillFullFallback = "It's full.";
+        public const string FillFullFallback = "It's <k=good>full</k>.";
 
         public const string PoursAtATime = "examine.substance.pours";
-        public const string PoursAtATimeFallback = "Pours {0} at a time.";
+        public const string PoursAtATimeFallback = "Pours <k=amount>{0}</k> at a time.";
 
         public const string Feels = "examine.substance.feels";
         public const string FeelsFallback = "Feels {0}.";
 
         public const string TempFrozen = "examine.substance.temp.frozen";
-        public const string TempFrozenFallback = "frosted / bitterly cold";
+        public const string TempFrozenFallback = "<k=temp:frozen>frosted / bitterly cold</k>";
         public const string TempCold = "examine.substance.temp.cold";
-        public const string TempColdFallback = "cold";
+        public const string TempColdFallback = "<k=temp:cold>cold</k>";
         public const string TempCool = "examine.substance.temp.cool";
-        public const string TempCoolFallback = "cool";
+        public const string TempCoolFallback = "<k=temp:cool>cool</k>";
         public const string TempWarm = "examine.substance.temp.warm";
-        public const string TempWarmFallback = "warm";
+        public const string TempWarmFallback = "<k=temp:warm>warm</k>";
         public const string TempHot = "examine.substance.temp.hot";
-        public const string TempHotFallback = "hot";
+        public const string TempHotFallback = "<k=temp:hot>hot</k>";
         public const string TempScalding = "examine.substance.temp.scalding";
         public const string TempScaldingFallback = "<k=danger>scalding</k>";
 
@@ -46,21 +46,21 @@ namespace SS3D.Systems.Examine
         public const string LooksFallback = "The liquid looks {0}.";
 
         public const string ColorClear = "examine.substance.color.clear";
-        public const string ColorClearFallback = "clear";
+        public const string ColorClearFallback = "<k=colour:clear>clear</k>";
         public const string ColorMurky = "examine.substance.color.murky";
-        public const string ColorMurkyFallback = "murky";
+        public const string ColorMurkyFallback = "<k=colour:murky>murky</k>";
         public const string ColorRed = "examine.substance.color.red";
-        public const string ColorRedFallback = "reddish";
+        public const string ColorRedFallback = "<k=colour:red>reddish</k>";
         public const string ColorOrange = "examine.substance.color.orange";
-        public const string ColorOrangeFallback = "orange";
+        public const string ColorOrangeFallback = "<k=colour:orange>orange</k>";
         public const string ColorYellow = "examine.substance.color.yellow";
-        public const string ColorYellowFallback = "yellow";
+        public const string ColorYellowFallback = "<k=colour:yellow>yellow</k>";
         public const string ColorGreen = "examine.substance.color.green";
-        public const string ColorGreenFallback = "green";
+        public const string ColorGreenFallback = "<k=colour:green>green</k>";
         public const string ColorBlue = "examine.substance.color.blue";
-        public const string ColorBlueFallback = "blue";
+        public const string ColorBlueFallback = "<k=colour:blue>blue</k>";
         public const string ColorPurple = "examine.substance.color.purple";
-        public const string ColorPurpleFallback = "purple";
+        public const string ColorPurpleFallback = "<k=colour:purple>purple</k>";
 
         public const string Labelled = "examine.substance.labelled";
         public const string LabelledFallback = "Labelled “{0}”.";

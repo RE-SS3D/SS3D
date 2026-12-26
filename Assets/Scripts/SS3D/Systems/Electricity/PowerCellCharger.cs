@@ -160,7 +160,8 @@ namespace SS3D.Systems.Electricity
             PowerCellItem cell = Cell;
             if (cell != null)
             {
-                sections.Add(new ExamineSection(ExamineText.Get(ExamineDeviceKeys.CellChargerCharge, ExamineDeviceKeys.CellChargerChargeFallback, cell.Percent)));
+                sections.Add(new ExamineSection(ExamineText.GetAmount(ExamineDeviceKeys.CellChargerCharge, ExamineDeviceKeys.CellChargerChargeFallback,
+                    ExamineText.IsLow(cell.Percent, 100f), cell.Percent)));
             }
         }
 

@@ -1,0 +1,22 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:ss3d="SS3D.UI.MachineInterface.Components" xmlns:wt="SS3D.UI.MachineInterface.WardTakahashi" editor-extension-mode="False">
+    <ui:Style src="project://database/Assets/Content/Systems/UI/Tokens/ui-tokens.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/Tokens/ss3d-tokens.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/Tokens/ss3d-typography.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Tokens/diegetic-tokens.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Tokens/diegetic-tones.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Tokens/wt-tokens.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/DiegeticDeviceShell.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/StatusDot.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/ConnectionStatusRow.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/WardTakahashi/WtChassis.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/WardTakahashi/WardTakahashi.uss" />
+
+    <ss3d:DiegeticDeviceShell name="device-shell"
+        class="device-cat--power diegetic-device-shell--apc diegetic-device-shell--wt"
+        model-label="APC-7 · area power controller"
+        power-ok="true">
+        <!-- The binder moves the connection row into the chassis header. -->
+        <ss3d:ConnectionStatusRow name="connection-row" status-text="Power net" />
+        <wt:WtApcScreen name="wt-screen" />
+    </ss3d:DiegeticDeviceShell>
+</ui:UXML>

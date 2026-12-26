@@ -35,7 +35,7 @@ Screen-space, not world-space. The zone-targeting reticle already proved the pat
 
 Floating world-space labels — nameplates hovering above objects — were the alternative, and they fail because legibility depends on camera angle: the player turns the camera freely, and from some angles labels overlap. A fixed screen-space panel reads the same regardless of where the object sits on screen, doesn't fight for room with nearby geometry or other floating labels in a crowded space, and matches every other on-demand surface this project has built — the vitals column, the alert stack, the zone-label chip, the diegetic device screens. One shared visual grammar, not two competing ones.
 
-**Keywords are colour-coded by what they mean for the reader.** A fixed palette of four meanings, learned once and read on any object at a glance:
+**Keywords are colour-coded by what they mean for the reader.** A fixed palette, learned once and read on any object at a glance. State comes first:
 
 | Colour | Meaning | Examples |
 |---|---|---|
@@ -43,6 +43,16 @@ Floating world-space labels — nameplates hovering above objects — were the a
 | Amber | Degraded, needs attention | damaged, low, panel open, unpowered |
 | Red | Danger | breached, armed, bleeding, dead, broken |
 | Department colour | The job on a presented ID only (`id-access.md` §3) | Engineer, Security |
+
+**Facts are colour-coded by kind** (owner, 2026-12-25), so the eye finds the one it wants in a column of lines:
+
+| Fact | Colour |
+|---|---|
+| An amount (rounds, charge, fuel, pressure, money, a stack, a tank or a vessel's level) | Blue; amber when empty, and a charge or a tank already below a quarter; a full vessel is green |
+| An air alarm's readings | Each by its own limit, as on its panel: green within, amber past it, red for plasma. With its warnings switched off, plain amounts |
+| Item size | Its own five steps, tiny to huge: sky, teal, white, orange, violet; never red, as big isn't dangerous |
+| Temperature by touch | Cold blues to warm oranges; scalding is red, since it burns |
+| A liquid's colour | The word in that colour, in a vessel or on the floor; one too dark to read there, such as oil, stays plain |
 
 Everything else stays neutral. **Locked and unlocked are neutral** — whether a lock is good news depends on who's reading, and examine is the same for everyone (§1 rule 2). **The word always carries the meaning on its own**; colour speeds the read, it never replaces it.
 

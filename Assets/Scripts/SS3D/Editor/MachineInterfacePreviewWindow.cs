@@ -2,6 +2,7 @@
 using SS3D.UI.MachineInterface;
 using SS3D.UI.MachineInterface.Bindings;
 using SS3D.UI.MachineInterface.Components;
+using SS3D.UI.MachineInterface.WardTakahashi;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -11,7 +12,7 @@ namespace SS3D.Editor
 {
     public class MachineInterfacePreviewWindow : EditorWindow
     {
-        private ApcPowerControllerBinder _binder;
+        private WtApcBinder _binder;
         private TemplateContainer _panel;
         private VisualElement _root;
         private ApcInterfaceViewModel _model = ApcInterfaceViewModel.CreateNominal();
@@ -22,7 +23,7 @@ namespace SS3D.Editor
         {
             MachineInterfacePreviewWindow window = GetWindow<MachineInterfacePreviewWindow>();
             window.titleContent = new GUIContent("APC Power Controller");
-            window.minSize = new Vector2(1040, 720);
+            window.minSize = new Vector2(640, 620);
             window.Show();
         }
 
@@ -88,7 +89,7 @@ namespace SS3D.Editor
             _panel.style.marginTop = 16;
             _root.Add(_panel);
 
-            _binder = new ApcPowerControllerBinder(_panel);
+            _binder = new WtApcBinder(_panel);
             _binder.Bind(_model);
         }
 

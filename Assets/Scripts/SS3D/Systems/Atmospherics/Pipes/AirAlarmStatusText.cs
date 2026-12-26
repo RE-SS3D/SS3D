@@ -1,3 +1,4 @@
+using SS3D.Systems.Examine;
 using System.Collections.Generic;
 
 namespace SS3D.Systems.Atmospherics.Pipes
@@ -111,6 +112,23 @@ namespace SS3D.Systems.Atmospherics.Pipes
             }
 
             return string.Join(", ", names);
+        }
+
+        /// <summary>
+        /// A reading in its examine colour, as the panel shows it: green within its limits, amber past one of
+        /// <paramref name="limits"/>, red for plasma. An alarm that keeps no limits gives plain amounts.
+        /// </summary>
+        public static string TagReading(string reading, bool hasLimits, AirAlarmState state, AirAlarmState limits)
+        {
+            string tag = ExamineKeywordFormatter.Amount;
+            if (hasLimits)
+            {
+                bool isPast = (state & limits) != 0;
+                tag = !isPast ? ExamineKeywordFormatter.Good
+                    : limits == AirAlarmState.HighPlasma ? ExamineKeywordFormatter.Danger : ExamineKeywordFormatter.Warn;
+            }
+
+            return $"<k={tag}>{reading}</k>";
         }
 
         private static string WithOthers(string advice, AirAlarmState state, AirAlarmState covered)
