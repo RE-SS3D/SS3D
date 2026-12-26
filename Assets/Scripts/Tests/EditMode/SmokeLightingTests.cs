@@ -239,6 +239,27 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
+        public void AShutLighter_IsOfferedToBeLit_OnlyInTheOpen([Values] bool inPocket)
+        {
+            LeaveIn(_lighter, inPocket);
+
+            Assert.AreEqual(!inPocket, Offered(_lighter, From.Hand).Any(interaction => interaction is ToggleInteraction));
+            _lighter.Toggle();
+            Assert.AreEqual(!inPocket, _lighter.IsBurning, "nor does it light when asked to");
+        }
+
+        [Test]
+        public void ABurningLighterPutAway_CanStillBeShut()
+        {
+            LeaveIn(_lighter, true);
+            PrivateFields.Set(_lighter, "_isLit", true);
+
+            Assert.IsTrue(Offered(_lighter, From.Hand).Any(interaction => interaction is ToggleInteraction));
+            _lighter.Toggle();
+            Assert.IsFalse(_lighter.IsBurning);
+        }
+
+        [Test]
         public void ASmokeInAPocketOrLyingAbout_IsLit([Values] From from, [Values] bool inPocket)
         {
             Hold(_right, _lighter);

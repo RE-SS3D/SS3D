@@ -6,6 +6,7 @@ using SS3D.Core;
 using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems;
+using SS3D.Systems.Entities;
 using SS3D.Systems.Health;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
@@ -49,7 +50,10 @@ namespace SS3D.Tests.EditMode.Matter
             SubSystems.Unregister(_substances);
             foreach (GameObject go in _objects)
             {
-                Object.DestroyImmediate(go);
+                if (go != null)
+                {
+                    Object.DestroyImmediate(go);
+                }
             }
 
             _objects.Clear();
@@ -149,6 +153,40 @@ namespace SS3D.Tests.EditMode.Matter
             Assert.Less(SmokeDose.FlammableMl(Smoke(30f, ("nicotine", 15f), ("water", 15f)).Contents.Entries, _substances.Registry), SmokeDose.GoesOffFromMl);
             Assert.Less(SmokeDose.FlammableMl(Smoke(30f, ("nicotine", 15f), ("welding_fuel", 4f)).Contents.Entries, _substances.Registry), SmokeDose.GoesOffFromMl);
             Assert.GreaterOrEqual(SmokeDose.FlammableMl(Smoke(30f, ("nicotine", 15f), ("welding_fuel", 6f)).Contents.Entries, _substances.Registry), SmokeDose.GoesOffFromMl);
+        }
+
+        [Test]
+        public void ASoakedSmokeHeldIntoAWall_GoesOffOnItsHoldersTile()
+        {
+            Smokable smoke = Smoke(30f, ("nicotine", 15f), ("welding_fuel", 6f));
+            smoke.gameObject.AddComponent<Item>().Init("Cigarette", 1f, new List<Trait>());
+            GameObject holder = HandWith(smoke.Item).HandsController.gameObject;
+            if (!holder.TryGetComponent(out Entity _))
+            {
+                holder.AddComponent<Entity>();
+            }
+
+            holder.transform.position = new Vector3(2f, 0f, 3f);
+            smoke.transform.position = new Vector3(2.7f, 1.2f, 3f);
+            var blasts = new List<Vector3>();
+            void Note(SubstanceContainer container, HazardKind hazard, Vector3 position)
+            {
+                Assert.AreEqual(HazardKind.SmallBlast, hazard);
+                blasts.Add(position);
+            }
+
+            SubstanceContainer.HazardOccurred += Note;
+            try
+            {
+                Assert.IsFalse(smoke.ServerLight(null));
+            }
+            finally
+            {
+                SubstanceContainer.HazardOccurred -= Note;
+            }
+
+            Assert.AreEqual(1, blasts.Count);
+            Assert.Less(Vector3.Distance(blasts[0], new Vector3(2f, 1.2f, 3f)), 0.001f, "Inside the wall it would shield them");
         }
 
         // The dip among what the pipeline finds, as the client and the server both ask it.

@@ -85,7 +85,33 @@ namespace EditorTests.Atmospherics
         }
 
         [Test]
-        public void DirtyChunkTracker_TellsOfSmoke_EveryTwoStepsAndAsTheLastOfItGoes()
+        public void DirtyChunkTracker_MarksChunkDirtyWhenSmokeThickensOrGoes_UnderThePressureEpsilon()
+        {
+            TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_instantiated);
+            using var simulation = AtmosTestFixtures.CreateSealedRoomSimulation(context, 2, out int mapId);
+            TileCoord coord = AtmosTestFixtures.InteriorCoord(mapId, 2);
+
+            using var tracker = new AtmosDirtyChunkTracker();
+            var buffer = new List<int>();
+            int MarkedBy(GasId gas, float moles)
+            {
+                simulation.DebugAddMoles(coord, gas, moles);
+                tracker.Update(simulation);
+                tracker.ConsumeDirtyChunks(buffer);
+                return buffer.Count;
+            }
+
+            tracker.Update(simulation);
+            tracker.ConsumeDirtyChunks(buffer);
+
+            // A tenth of a mole is about 0.1 kPa in a cell: as much of any other gas goes unnoticed, so only the haze can tell.
+            Assert.AreEqual(0, MarkedBy(AtmosConstants.Nitrogen, 0.1f), "as much nitrogen");
+            Assert.AreEqual(1, MarkedBy(AtmosConstants.TobaccoSmoke, 0.1f), "it thickens");
+            Assert.AreEqual(1, MarkedBy(AtmosConstants.TobaccoSmoke, -0.1f), "it goes");
+        }
+
+        [Test]
+        public void SmokeHaze_IsWorthSending_EveryTwoStepsAndAsTheLastOfItGoes()
         {
             Assert.IsFalse(AtmosCellVisualEncoding.HazeMoved(Smoke(0.10f), Smoke(0.11f)), "a step");
             Assert.IsTrue(AtmosCellVisualEncoding.HazeMoved(Smoke(0.10f), Smoke(0.12f)), "two");

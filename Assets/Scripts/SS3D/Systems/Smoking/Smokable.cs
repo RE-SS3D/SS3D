@@ -150,7 +150,7 @@ namespace SS3D.Systems.Smoking
 
             if (Contents != null && SmokeDose.FlammableMl(Contents.Entries, SubstanceContainer.Registry) >= SmokeDose.GoesOffFromMl)
             {
-                ServerGoOff(actor);
+                ServerGoOff(actor, at);
                 return false;
             }
 
@@ -305,12 +305,13 @@ namespace SS3D.Systems.Smoking
             Contents.RemoveVolume(MatterAccount.Fire, burntMl - inhaledMl);
         }
 
-        // Soaked in fuel, it blows up in the hands or the face that lit it (/tg/ spark_act).
-        private void ServerGoOff(NetworkObject actor)
+        // Soaked in fuel, it blows up in the hands or the face it was lit in (/tg/ spark_act): on their tile, or a wall it is held
+        // into would shield them from it.
+        private void ServerGoOff(NetworkObject actor, Vector3 at)
         {
             Narrate(SmokingLines.GoesOff, actor, null);
             Contents.Empty(MatterAccount.Fire);
-            ContainerHazards.Raise(Contents, HazardKind.SmallBlast);
+            ContainerHazards.Raise(Contents, HazardKind.SmallBlast, at);
             Item.Delete();
         }
 

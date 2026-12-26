@@ -34,8 +34,7 @@ namespace SS3D.Systems.Smoking
         public void Toggle()
         {
             if (this.RefuseOnClient()) return;
-            CarriedFlame.IsInTheOpen(Item, out Vector3 at);
-            _isLit.Value = !_isLit.Value && SmokeAirCheck.CanBurnAt(at);
+            _isLit.Value = !_isLit.Value && CanBurn(out _);
         }
 
         public override IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent) => new IInteraction[]
@@ -50,9 +49,14 @@ namespace SS3D.Systems.Smoking
         public void GetSourceInteractions(IInteractionTarget[] targets, List<InteractionEntry> interactions, InteractionEvent context) =>
             LightSmokeInteraction.AddFor(Item, targets, interactions);
 
+        // Put away it can only be shut: lit there, it would go out again at once.
         private bool CanSwitch(InteractionEvent interactionEvent) =>
-            HeldItems.IsItemInActorHands(interactionEvent.Source, Item)
-            || (!HeldBy.AnotherBodyThan(interactionEvent.Source, Item) && InteractionExtensions.RangeCheck(interactionEvent));
+            (_isLit.Value || CarriedFlame.IsInTheOpen(Item, out _))
+            && (HeldItems.IsItemInActorHands(interactionEvent.Source, Item)
+                || (!HeldBy.AnotherBodyThan(interactionEvent.Source, Item) && InteractionExtensions.RangeCheck(interactionEvent)));
+
+        // Not put away, and with air to burn in.
+        private bool CanBurn(out Vector3 at) => CarriedFlame.IsInTheOpen(Item, out at) && SmokeAirCheck.CanBurnAt(at);
 
         private void Update()
         {
@@ -62,7 +66,7 @@ namespace SS3D.Systems.Smoking
             }
 
             // Put away, or without air, it shuts.
-            if (!CarriedFlame.IsInTheOpen(Item, out Vector3 at) || !SmokeAirCheck.CanBurnAt(at))
+            if (!CanBurn(out Vector3 at))
             {
                 _isLit.Value = false;
                 return;

@@ -66,7 +66,7 @@ Everything here comes from what is pulled into the lungs. A smoke that burns awa
 
 ## 4. The lighter
 
-**Use it to flip it open and light it, use it again to shut it.** With an unlit smoke in a hand or between the lips, using a burning lighter lights that first. It gives a little light, and shuts by itself when it is put away or there is no oxygen.
+**Use it to flip it open and light it, use it again to shut it.** With an unlit smoke in a hand or between the lips, using a burning lighter lights that first. It gives a little light, and shuts by itself when it is put away or there is no oxygen. Put away, it can only be shut, not lit.
 
 **Its flame is an open flame**: it sets off plasma and spilled fuel around the person holding it. It never runs dry.
 
