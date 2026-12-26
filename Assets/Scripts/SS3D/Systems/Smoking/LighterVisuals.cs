@@ -41,7 +41,7 @@ namespace SS3D.Systems.Smoking
 
         [Header("Glow (/tg/ light range 2, power 1.3)")]
         [SerializeField] private float _glowRange = 2.4f;
-        [SerializeField] private float _glowIntensity = 1f;
+        [SerializeField] private float _glowIntensity = 0.3f;
         [SerializeField] private Color _glowColor = new(1f, 0.68f, 0.35f);
 
         [SerializeField, Range(0f, 1f)] private float _volume = 0.5f;

@@ -527,6 +527,6 @@ MonoBehaviour:
   _flameLength: 0.13
   _flameRadius: 0.021
   _glowRange: 2.4
-  _glowIntensity: 1
+  _glowIntensity: 0.3
   _glowColor: {r: 1, g: 0.68, b: 0.35, a: 1}
   _volume: 0.5
