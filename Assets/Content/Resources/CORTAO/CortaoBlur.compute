@@ -8,6 +8,10 @@
 // gets the same total weight, so on an open surface the noise cancels exactly. A
 // Gaussian only fades it and leaves dots. Needs a radius of 2 or more.
 //
+// On curved cloth the edge test below rejects some samples, which would leave the four
+// positions along the line with uneven totals and let the noise through as grain. So each
+// position is averaged on its own first, and then the four averages are.
+//
 // Edge-aware through the packed depth/normal buffer: samples off the centre
 // pixel's tangent plane (plane distance relative to depth) or with a different
 // normal are rejected, so occlusion does not bleed across silhouettes or from
@@ -34,6 +38,10 @@ float _CortaoBlurNormalPower;
 // blur from that copy instead of reading every sample from the textures again.
 #define CORTAO_BLUR_GROUP 8
 #define CORTAO_BLUR_MAX_RADIUS 16 // the range of QualityLevelSettings.BlurRadius
+#define CORTAO_BLUR_PHASES int4(0, 1, 2, 3) // positions along the 4-pixel noise tile
+// How much weight a position needs before its average counts in full: lower cancels more noise but
+// lets a few barely accepted samples smear an edge.
+#define CORTAO_BLUR_PHASE_SUPPORT 0.3
 #define CORTAO_BLUR_LINE (CORTAO_BLUR_GROUP + 2 * CORTAO_BLUR_MAX_RADIUS)
 
 groupshared float CortaoBlurOcclusion[CORTAO_BLUR_LINE * CORTAO_BLUR_GROUP];
@@ -136,16 +144,16 @@ void CortaoBlur(uint3 groupId : SV_GroupID, uint3 localId : SV_GroupThreadID, ui
     float planeStep = dot(_CortaoBlurDirection.xy * inverseResolution * _CortaoUnprojectParams.xy, centerNormal.xy);
 
     float plateau = float(clamp(2 * radius - 2, 1, 4));
-    float occlusionSum = centerOcclusion * plateau;
-    float weightSum = plateau;
+    float4 occlusionSum = 0.0; // one lane per position in the noise tile
+    float4 weightSum = 0.0;
 
     [loop]
     for (int offset = -radius; offset <= radius; offset++)
     {
         float4 surface = CortaoBlurSurface[centerTexel + offset];
-        if (offset == 0 || surface.w == 0.0)
+        if (surface.w == 0.0)
         {
-            continue; // the centre is counted above; sky and off-screen texels have no surface
+            continue; // sky and off-screen texels have no surface
         }
 
         float planeDistance = abs((planeCenter + planeStep * float(offset)) * surface.w * inverseCenterDepth - planeCenter);
@@ -153,9 +161,12 @@ void CortaoBlur(uint3 groupId : SV_GroupID, uint3 localId : SV_GroupThreadID, ui
         weight *= exp2(-planeDistance * _CortaoBlurDepthSensitivity
             + log2(max(dot(surface.xyz, centerNormal), 1e-6)) * _CortaoBlurNormalPower);
 
-        occlusionSum += CortaoBlurOcclusion[centerTexel + offset] * weight;
-        weightSum += weight;
+        float4 phaseWeight = float4((offset & 3) == CORTAO_BLUR_PHASES) * weight;
+        occlusionSum += CortaoBlurOcclusion[centerTexel + offset] * phaseWeight;
+        weightSum += phaseWeight;
     }
 
-    _CortaoOcclusionOutput[center] = occlusionSum / weightSum;
+    // The centre always counts, so at least one position has weight.
+    float4 share = weightSum / (weightSum + CORTAO_BLUR_PHASE_SUPPORT);
+    _CortaoOcclusionOutput[center] = dot(occlusionSum / max(weightSum, 1e-6), share) / dot(share, 1.0);
 }
