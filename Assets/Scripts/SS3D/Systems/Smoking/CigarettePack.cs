@@ -39,8 +39,8 @@ namespace SS3D.Systems.Smoking
             new IInteraction[] { new TakeCigaretteInteraction(this, HeldItems.GetHeldItem(interactionEvent) == Item) };
 
         public void AppendSections(IExaminable examinable, List<ExamineSection> sections) =>
-            sections.Add(new ExamineSection(ExamineText.Get(ExamineSmokingKeys.CigarettesLeft, ExamineSmokingKeys.CigarettesLeftFallback,
-                Left.ToString()), ExamineBand.Close));
+            sections.Add(new ExamineSection(ExamineText.GetAmount(ExamineSmokingKeys.CigarettesLeft, ExamineSmokingKeys.CigarettesLeftFallback,
+                Left == 0, Left.ToString()), ExamineBand.Close));
 
         /// <summary>Server: one goes into <paramref name="hand"/>. The line to say when it didn't, else null.</summary>
         internal string ServerTake(Hand hand)

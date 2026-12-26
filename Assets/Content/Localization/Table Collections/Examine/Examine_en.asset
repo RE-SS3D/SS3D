@@ -7366,7 +7366,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 314377272525135883
-    m_Localized: 'Cigarettes left: {0}.'
+    m_Localized: 'Cigarettes left: <k=amount>{0}</k>.'
     m_Metadata:
       m_Items: []
   - m_Id: 314590029086269440

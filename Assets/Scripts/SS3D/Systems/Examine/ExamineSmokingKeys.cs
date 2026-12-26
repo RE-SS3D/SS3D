@@ -10,7 +10,7 @@ namespace SS3D.Systems.Examine
         public const string HalfSmoked = "examine.smoke.half_smoked";
         public const string HalfSmokedFallback = "It has gone out half smoked.";
         public const string CigarettesLeft = "examine.smoke.cigarettes_left";
-        public const string CigarettesLeftFallback = "Cigarettes left: {0}.";
+        public const string CigarettesLeftFallback = "Cigarettes left: <k=amount>{0}</k>.";
 
         public static IEnumerable<(string Key, string English)> All
         {
