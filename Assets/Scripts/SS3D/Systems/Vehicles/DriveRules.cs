@@ -133,6 +133,8 @@ namespace SS3D.Systems.Vehicles
 
             float along = Mathf.Cos(Mathf.DeltaAngle(yaw, goal) * Mathf.Deg2Rad);
             float wanted = state.Reversing ? Mathf.Min(0f, along) * spec.Speed * spec.ReverseShare : Mathf.Max(0f, along) * spec.Speed;
+            // Backing off a doorpost, it doesn't push on into it.
+            wanted = Vector3.Dot(nudge, Heading(goal)) < -1e-4f ? 0f : wanted;
             bool slowing = Mathf.Abs(wanted) < Mathf.Abs(state.Speed) || wanted * state.Speed < 0f;
             state.Speed = Mathf.MoveTowards(state.Speed, wanted, (slowing ? spec.Coast : spec.Acceleration) * deltaTime);
             return yaw;

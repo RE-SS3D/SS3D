@@ -17,7 +17,7 @@ namespace SS3D.Tests.EditMode.Vehicles
         private static readonly DriveSpec Spec = new() { Speed = 3f, TurnRate = 180f, Acceleration = 6f, Coast = 8f, Brake = 15f, ReverseShare = 0.5f };
 
         [Test]
-        public void ItGoesThroughAheadAndBacking([Values(0f, 10f, 20f, 30f, 40f, -40f)] float keys, [Values(-0.2f, 0f, 0.1f, 0.2f)] float off, [Values] bool back)
+        public void ItGoesThroughAheadAndBacking([Values(0f, 10f, 20f, 30f, 40f, 45f, -40f)] float keys, [Values(-0.2f, 0f, 0.1f, 0.2f)] float off, [Values] bool back)
         {
             Doorway doorway = new(0.405f);
             // The line the keys point along meets the middle of the opening this far off it.
@@ -26,6 +26,19 @@ namespace SS3D.Tests.EditMode.Vehicles
             float seconds = Drive(doorway, ref position, back ? keys + 180f : keys, keys, most, back);
             Assert.Less(seconds, most, "stuck at " + position);
             Assert.Less(Mathf.Abs(position.x), 0.5f, "through the opening, not round it");
+        }
+
+        /// <summary>
+        /// The station's doorways have posts standing out from the wall: with a front corner in behind one, it couldn't go
+        /// sideways to the opening and stood there.
+        /// </summary>
+        [Test]
+        public void ItBacksOffAPostItsCornerIsBehind([Values(10f, 20f, 30f)] float keys, [Values(-1f, 1f)] float side)
+        {
+            Doorway doorway = new(0.405f, true);
+            Vector3 position = new(-0.392f * side, 0f, -0.844f);
+            float seconds = Drive(doorway, ref position, 0f, keys * side, 3f, false);
+            Assert.Less(seconds, 3f, "stuck at " + position);
         }
 
         [Test]
@@ -78,8 +91,13 @@ namespace SS3D.Tests.EditMode.Vehicles
         private sealed class Doorway : IVehicleRoom
         {
             private readonly float _half;
+            private readonly bool _posts;
 
-            public Doorway(float half) => _half = half;
+            public Doorway(float half, bool posts = false)
+            {
+                _half = half;
+                _posts = posts;
+            }
 
             public int Blocked(Vector3 position, float yaw) =>
                 Count(position, yaw, new Vector3(0f, 0f, -0.42f), 0.25f)
@@ -88,7 +106,9 @@ namespace SS3D.Tests.EditMode.Vehicles
 
             public bool Clear(Vector3 position, float yaw) => Free(position, Radius - 0.02f) && Blocked(position, yaw) == 0;
 
-            public bool Free(Vector3 at, float radius) => Out(at, 1f).magnitude >= radius && Out(at, -1f).magnitude >= radius;
+            public bool Free(Vector3 at, float radius) =>
+                Out(at, 1f).magnitude >= radius && Out(at, -1f).magnitude >= radius
+                && (!_posts || (OutOfPost(at, 1f).magnitude >= radius && OutOfPost(at, -1f).magnitude >= radius));
 
             public Vector3 Slide(Vector3 from, Vector3 motion)
             {
@@ -99,6 +119,8 @@ namespace SS3D.Tests.EditMode.Vehicles
                     {
                         Vector3 away = Out(from, side);
                         from += away.magnitude < Radius ? away.normalized * (Radius - away.magnitude) : Vector3.zero;
+                        away = _posts ? OutOfPost(from, side) : Vector3.zero;
+                        from += away != Vector3.zero && away.magnitude < Radius ? away.normalized * (Radius - away.magnitude) : Vector3.zero;
                     }
                 }
 
@@ -112,8 +134,12 @@ namespace SS3D.Tests.EditMode.Vehicles
             private Vector3 Out(Vector3 at, float side)
             {
                 float x = Mathf.Max(at.x * side, _half) * side;
-                return new Vector3(at.x - x, 0f, at.z - Mathf.Clamp(at.z, -HalfDepth, HalfDepth));
+                float deep = _posts ? 0.42f : HalfDepth;
+                return new Vector3(at.x - x, 0f, at.z - Mathf.Clamp(at.z, -deep, deep));
             }
+
+            private static Vector3 OutOfPost(Vector3 at, float side) =>
+                new(at.x - (Mathf.Clamp(at.x * side, 0.5f, 0.6f) * side), 0f, at.z - Mathf.Clamp(at.z, -HalfDepth, HalfDepth));
         }
     }
 }

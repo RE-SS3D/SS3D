@@ -28,6 +28,10 @@ namespace SS3D.Systems.Vehicles
         private const float ShiftCost = 0.12f;
         private const float TurnCost = 0.05f;
 
+        /// <summary>What a doorway saves over following a wall, so keys halfway between take the door; and how close its sides are, metres.</summary>
+        private const float GapGain = 0.2f;
+        private const float GapSide = 0.3f;
+
         /// <summary>
         /// Where along the way the keys point it must fit for that to be open, metres; and, once it goes along an axis, to leave
         /// it: further, or beside a corner it would turn off and back again every step.
@@ -40,6 +44,9 @@ namespace SS3D.Systems.Vehicles
         private static readonly float[] Ahead = { -0.12f, 0.1f, 0.3f, 0.5f };
 
         private static readonly float[] TurnShares = { 1f, 0.5f, 0.25f };
+
+        /// <summary>How far it would give ground to get sideways past something, metres.</summary>
+        private static readonly float[] BackOff = { 0.05f, 0.1f, 0.15f };
 
         /// <summary>It fits a little further along <paramref name="toward"/>, pointing that way, or away from it <paramref name="back"/>.
         /// <paramref name="far"/>: a good way further.</summary>
@@ -77,12 +84,18 @@ namespace SS3D.Systems.Vehicles
 
                     float cost = (off / MostOff) + (TurnCost * turn) + (ShiftCost * steps / ShiftSteps);
                     float side = (toRight ? steps : -steps) * ShiftStep;
-                    if (cost < best && Fits(room, position + (right * side), axis, back, Ahead))
+                    Vector3 at = position + (right * side);
+                    if (cost - GapGain >= best || !Fits(room, at, axis, back, Ahead))
+                    {
+                        continue;
+                    }
+
+                    cost -= IsGap(room, at, axis, back) ? GapGain : 0f;
+                    if (cost < best)
                     {
                         best = cost;
                         toward = axis;
                         shift = side;
-                        break;
                     }
                 }
             }
@@ -92,29 +105,67 @@ namespace SS3D.Systems.Vehicles
 
         /// <summary>
         /// One step of lining up: the new heading, and <paramref name="nudge"/>, the move that goes with it. Where it can't turn on
-        /// the spot it turns less, or gives a little ground first.
+        /// the spot it turns less; a corner caught behind a door's post, it backs off until it is free to go sideways.
         /// </summary>
         public static float LineUp(IVehicleRoom room, Vector3 position, float yaw, float toward, float shift, bool back, float turnRate, float deltaTime, out Vector3 nudge)
         {
+            float pointing = Pointing(toward, back);
             float most = ShiftSpeed * deltaTime;
             Vector3 side = DriveRules.Heading(toward + 90f) * Mathf.Clamp(shift, -most, most);
-            Vector3 away = DriveRules.Heading(toward) * -most;
-            foreach (float share in TurnShares)
+            Vector3 away = -DriveRules.Heading(toward);
+            nudge = side;
+            if (TryTurn(room, position, yaw, pointing, turnRate * deltaTime, side, false, out float turned))
             {
-                float turned = DriveRules.Turn(yaw, Pointing(toward, back), turnRate * share * deltaTime);
-                for (int i = 0; i < 4; i++)
+                return turned;
+            }
+
+            nudge = Vector3.zero;
+            if (Mathf.Abs(Mathf.DeltaAngle(yaw, pointing)) > 1f && TryTurn(room, position, yaw, pointing, turnRate * deltaTime, nudge, false, out turned))
+            {
+                return turned;
+            }
+
+            nudge = away * most;
+            turned = DriveRules.Turn(yaw, pointing, turnRate * deltaTime);
+            foreach (float distance in BackOff)
+            {
+                if (room.Clear(position + side + (away * distance), turned))
                 {
-                    bool backs = i > 1;
-                    nudge = (i % 2 == 0 ? side : Vector3.zero) + (backs ? away : Vector3.zero);
-                    if (room.Clear(position + nudge, turned) || (!backs && DriveRules.MayStand(room, position, yaw, position + nudge, turned)))
-                    {
-                        return turned;
-                    }
+                    return room.Clear(position + nudge, turned) ? turned : yaw;
                 }
             }
 
-            nudge = side;
+            if (TryTurn(room, position, yaw, pointing, turnRate * deltaTime, nudge, true, out turned))
+            {
+                return turned;
+            }
+
+            nudge = Vector3.zero;
             return yaw;
+        }
+
+        /// <summary>The most of a turn it has room for after <paramref name="move"/>; <paramref name="clear"/>: only into free room.</summary>
+        private static bool TryTurn(IVehicleRoom room, Vector3 position, float yaw, float pointing, float most, Vector3 move, bool clear, out float turned)
+        {
+            foreach (float share in TurnShares)
+            {
+                turned = DriveRules.Turn(yaw, pointing, most * share);
+                if (room.Clear(position + move, turned) || (!clear && DriveRules.MayStand(room, position, yaw, position + move, turned)))
+                {
+                    return true;
+                }
+            }
+
+            turned = yaw;
+            return false;
+        }
+
+        /// <summary>It is shut a little to either side of <paramref name="at"/>: a doorway, not the length of a wall.</summary>
+        private static bool IsGap(IVehicleRoom room, Vector3 at, float toward, bool back)
+        {
+            Vector3 beside = DriveRules.Heading(toward + 90f) * GapSide;
+            at += DriveRules.Heading(toward) * Ahead[Ahead.Length - 1];
+            return !room.Clear(at + beside, Pointing(toward, back)) && !room.Clear(at - beside, Pointing(toward, back));
         }
 
         private static float Pointing(float toward, bool back) => back ? toward + 180f : toward;
