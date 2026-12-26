@@ -98,12 +98,15 @@ namespace SS3D.Systems.Atmospherics.Canisters
             if (step <= PunctureThrust.WallGap)
                 return;
 
+            Vector3 braked = next;
             foreach (RaycastHit hit in body.SweepTestAll(next.normalized, step + PunctureThrust.WallGap, QueryTriggerInteraction.Ignore))
             {
                 // What it touches already is the solver's; what can be knocked away should be hit at full speed.
                 if (hit.distance > 0f && (hit.rigidbody == null || hit.rigidbody.isKinematic))
-                    body.linearVelocity += PunctureThrust.Brake(next, hit.normal, hit.distance, step);
+                    braked += PunctureThrust.Brake(braked, next, hit.normal, hit.distance, step);
             }
+
+            body.linearVelocity += braked - next;
         }
     }
 }

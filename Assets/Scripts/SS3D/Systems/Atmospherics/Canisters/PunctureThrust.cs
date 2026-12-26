@@ -153,13 +153,15 @@ namespace SS3D.Systems.Atmospherics.Canisters
             StationBounds.UnderWallTops(middle, velocity, Physics.gravity, WallTopClearance);
 
         /// <summary>
-        /// The change of velocity (m/s) that ends a physics step <paramref name="step"/> metres long at
-        /// <paramref name="velocity"/> just short of the surface <paramref name="distance"/> ahead; the speed along it stays.
+        /// The change of <paramref name="velocity"/> (m/s) that ends a physics step just short of the surface
+        /// <paramref name="distance"/> ahead; the speed along it stays. The step was swept at <paramref name="swept"/>,
+        /// <paramref name="step"/> metres long. A floor or a wall is several colliders: what one of them already took off
+        /// <paramref name="velocity"/> isn't taken again for the next, which would throw the vessel back.
         /// </summary>
-        public static Vector3 Brake(Vector3 velocity, Vector3 normal, float distance, float step)
+        public static Vector3 Brake(Vector3 velocity, Vector3 swept, Vector3 normal, float distance, float step)
         {
-            float into = Mathf.Max(0f, -Vector3.Dot(velocity, normal));
-            return normal * (into * (1f - Mathf.Clamp01((distance - WallGap) / step)));
+            float allowed = Mathf.Max(0f, -Vector3.Dot(swept, normal)) * Mathf.Clamp01((distance - WallGap) / step);
+            return normal * Mathf.Max(0f, -Vector3.Dot(velocity, normal) - allowed);
         }
 
         /// <summary>Whether a strong <paramref name="push"/> gets the vessel nowhere. A weak one just lets it come to rest.</summary>

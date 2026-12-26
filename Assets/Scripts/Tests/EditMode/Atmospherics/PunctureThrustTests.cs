@@ -186,10 +186,63 @@ namespace EditorTests.Atmospherics
             const float seconds = 0.02f;
             Vector3 fast = new(-16f, 0f, 3f);
             float step = fast.magnitude * seconds;
-            Vector3 braked = fast + PunctureThrust.Brake(fast, Vector3.right, 0.1f, step);
+            Vector3 braked = fast + PunctureThrust.Brake(fast, fast, Vector3.right, 0.1f, step);
             Assert.AreEqual(3f, braked.z, 1e-4f);
             Assert.That(-braked.x * seconds, Is.InRange(0.05f, 0.1f));
-            Assert.AreEqual(Vector3.zero, PunctureThrust.Brake(fast, Vector3.left, 0.1f, step), "flying off a surface isn't braked");
+            Assert.Less(PunctureThrust.Brake(braked, fast, Vector3.right, 0.1f, step).magnitude, 1e-4f, "a second collider in the same wall takes nothing more");
+            Assert.AreEqual(Vector3.zero, PunctureThrust.Brake(fast, fast, Vector3.left, 0.1f, step), "flying off a surface isn't braked");
+        }
+
+        // The floor tile and the plenum just under it, whole and across a seam; two wall tiles side by side.
+        [TestCase(0f, -4f, 0.03f, 0f, TestName = "Landing_StopsAtTheFloor")]
+        [TestCase(0f, -4f, 0.03f, 0.5f, TestName = "Landing_StopsAtAFloorSeam")]
+        [TestCase(-16f, 0f, 0.1f, 0.5f, TestName = "Flight_StopsAtAWallSeam")]
+        public void HoledVessel_AheadOfSeveralColliders_StopsWithoutTurningBack(float x, float y, float gap, float seam)
+        {
+            Vector3 origin = new(300f, 300f, 300f);
+            Vector3 way = new Vector3(x, y, 0f).normalized;
+            Vector3 along = Vector3.forward;
+            foreach (float below in new[] { 0f, 0.014f })
+            {
+                foreach (float side in new[] { -0.5f, 0.5f })
+                {
+                    Transform box = Vessel();
+                    box.gameObject.AddComponent<BoxCollider>();
+                    box.position = origin + (way * (0.05f + gap + 0.5f + below)) + (along * (side - 0.5f + seam));
+                }
+            }
+
+            Transform vessel = Vessel();
+            vessel.position = origin;
+            vessel.gameObject.AddComponent<BoxCollider>().size = Vector3.one * 0.1f;
+            Rigidbody body = vessel.gameObject.AddComponent<Rigidbody>();
+            body.linearVelocity = new Vector3(x, y, 0f);
+            Physics.SyncTransforms();
+            // High above the station it may not climb, so its jet only adds what gravity does.
+            var jets = new PunctureJets();
+            jets.Add(new Jet(body, Holes((Vector3.zero, Vector3.up))));
+            jets.ApplyForces();
+
+            float closing = Vector3.Dot(body.linearVelocity + (Physics.gravity * Time.fixedDeltaTime), way) * Time.fixedDeltaTime;
+            Assert.That(closing, Is.InRange(gap - (2f * PunctureThrust.WallGap), gap), "metres it covers in the step");
+        }
+
+        private sealed class Jet : IPunctureJet
+        {
+            public Jet(Rigidbody body, IReadOnlyList<CanisterHole> holes)
+            {
+                JetBody = body;
+                Holes = holes;
+            }
+
+            public Rigidbody JetBody { get; }
+
+            public float JetKilograms => 1f;
+
+            /// <summary>All but empty: it is still a jet, and hardly pushes.</summary>
+            public float GaugeKpa => 0.001f;
+
+            public IReadOnlyList<CanisterHole> Holes { get; }
         }
 
         [TestCase(OxygenTank)]
