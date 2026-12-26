@@ -25,6 +25,7 @@ namespace SS3D.Tests
     public class AimedGunSwingScenarios : ScenarioFixture
     {
         private const string M4 = "b25f51097d8c9b35ba76f8697fefa2ca";
+        private const string Toolbox = "264ea51d92067c14ebc6633999afac78";
         private const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
 
         /// <summary>Longer than an improvised weapon's windup, so a swing the server took has landed.</summary>
@@ -58,16 +59,45 @@ namespace SS3D.Tests
             InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
             InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
             _mouse = InputSystem.AddDevice<Mouse>("AimedGunSwingScenarioMouse");
+            Func<Vector3> chest = () => dummy.transform.position + (Vector3.up * 1.2f);
             yield return SetStance(HumanoidCombatMode.Ranged);
-            yield return Swing(dummy);
+            yield return Swing(chest);
             Assert.AreEqual(0f, Brute(health), "a swing sent with the gun aimed is refused and does nothing");
 
             yield return SetStance(HumanoidCombatMode.Melee);
-            yield return Swing(dummy);
+            yield return Swing(chest);
             Assert.Greater(Brute(health), 0f, "the same swing with the gun lowered lands, so the test can see one");
 
             controller.RequestToggleIntent();
             EmptyHands(Body);
+        }
+
+        // Guards: a hit leaving a toolbox where it was, as it rests kinematic and only a shove used to set it loose (MeleeItemHit, ItemShove.ServerKnock) · Not cheaper because: the launch is the server's on a spawned item, and the hit finds it along the swinger's synced aim
+        [UnityTest]
+        public IEnumerator ASwingAtAToolbox_KnocksItAway()
+        {
+            EmptyHands(Body);
+            InteractionController controller = Body.GetComponent<InteractionController>();
+            if (controller.CurrentIntent != IntentType.Harm)
+            {
+                controller.RequestToggleIntent();
+            }
+
+            // At chest height, where it stays until something sets it loose.
+            Vector3 ahead = Body.transform.forward;
+            Vector3 place = Body.transform.position + (ahead * 0.8f) + (Vector3.up * 1.1f);
+            Item toolbox = SubSystems.Get<ItemSubSystem>().SpawnItem(Toolbox, place, Quaternion.identity);
+            yield return Hold(0.5f);
+            Assert.Less(Vector3.Distance(place, toolbox.transform.position), 0.05f, "the toolbox rests kinematic, where it was put");
+
+            InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            _mouse = InputSystem.AddDevice<Mouse>("AimedGunSwingScenarioMouse");
+            yield return Swing(() => place);
+            Assert.Greater(Vector3.Dot(toolbox.transform.position - place, ahead), 0.2f, "the punch knocks it away from the puncher");
+
+            ItemLifecycle.ServerDelete(toolbox);
+            controller.RequestToggleIntent();
         }
 
         private IEnumerator SetStance(HumanoidCombatMode stance)
@@ -78,26 +108,26 @@ namespace SS3D.Tests
         }
 
         /// <summary>
-        /// The server's swing RPC with the cursor on the dummy's chest, until the swing has landed: the owner's client keeps
+        /// The server's swing RPC with the cursor on <paramref name="target"/>, until the swing has landed: the owner's client keeps
         /// sending where its cursor aims while the swing runs, and the hit resolves along that.
         /// </summary>
-        private IEnumerator Swing(Entity dummy)
+        private IEnumerator Swing(Func<Vector3> target)
         {
             Camera camera = Camera.main;
             Assert.IsNotNull(camera, "The host has a player camera");
             CombatInteractionNetwork combat = Body.GetComponent<CombatInteractionNetwork>();
-            PointAt(camera, dummy);
-            typeof(CombatInteractionNetwork).GetMethod("CmdRunMeleeSwing", Private).Invoke(combat, null);
+            PointAt(camera, target());
+            typeof(CombatInteractionNetwork).GetMethod("CmdRunMeleeSwing", Private).Invoke(combat, new object[] { SelfHit.None });
             for (float start = Time.time; Time.time - start < SwingSeconds;)
             {
-                PointAt(camera, dummy);
+                PointAt(camera, target());
                 yield return null;
             }
         }
 
-        private void PointAt(Camera camera, Entity dummy)
+        private void PointAt(Camera camera, Vector3 target)
         {
-            InputSystem.QueueStateEvent(_mouse, new MouseState { position = camera.WorldToScreenPoint(dummy.transform.position + (Vector3.up * 1.2f)) });
+            InputSystem.QueueStateEvent(_mouse, new MouseState { position = camera.WorldToScreenPoint(target) });
             InputSystem.Update();
             _mouse.MakeCurrent();
         }
