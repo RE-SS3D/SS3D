@@ -42,7 +42,7 @@ Humans get hungrier by a point a minute and walk slower for it in three steps; f
 - **Crumbs take their colours as the gesture starts:** after the last bite the item is gone before its crumbs fall. In batchmode items have no icon, so tests see `CrumbColours.Plain`.
 - **The picture is graded, the HUD isn't:** an unlit crumb drawn in its icon's own colour comes out washed out, so `CrumbColours.BeforeGrading` undoes the gameplay profile's contrast and tint first. Retune it with the profile. A test camera shows this only with `renderPostProcessing` on.
 - **A recording's quiet opening sounds like lag:** `Drink` is near silent for its first 0.3 s, so it was heard late though it played as the gesture started. `MouthAudio.LeadIn` skips it.
-- **Bites taken aren't saved:** bitten food loads whole from a map save.
+- **Bites taken aren't saved:** bitten food loads whole from a map save. Nor are an egg carton's eggs: it fills itself, so it loads with all twelve.
 - **A hand through a bucket shows once it empties:** grip its outside wall, not its middle.
 - **The bucket jumps in the hand on the last bite** when its grips differ from the full one's: the leftover is a prefab of its own. Set the same grips on `Popcorn` and `PopcornBucket`, `SpaceFries` and `SpaceFriesBucket`. The steaks also have a left-hand grip of their own (`AttachmentPointAlt`), so change both hands. Holds are set in the procedural viewer ([entities](entities.md), Authoring).
 

@@ -68,7 +68,7 @@ The speeds are starting values for playtests to tune.
 | Steak | 3 | 7 | 21 |
 | A cooked meal (guide for the kitchen) | 4 | 5 | 20 |
 
-A snack buys back one stage and a cooked meal two, which is what makes the Cook worth the walk. From very hungry to full takes 40: two meals or four donk pockets.
+A donk pocket or a cooked patty buys back one stage (10) and a cooked meal two, which is what makes the Cook worth the walk. A snack such as chips or a cookie buys back less than one (4 to 8). From very hungry to full takes 40: two meals or four donk pockets.
 
 **The order of the numbers follows /tg/** (nutriment and vitamins in `code/modules/food_and_drinks/food/` and `code/modules/hydroponics/grown/`): snacks and raw produce are small, cooking a piece of meat at least doubles what it is worth, and a whole loaf feeds as much as a meal. The amounts are ours, as /tg/'s run on its own scale. Raw meat, eggs and dough can be eaten, as there, but do no harm yet (§9).
 

@@ -92,7 +92,7 @@ MonoBehaviour:
   _componentIndexCache: 0
   _addedNetworkObject: {fileID: 57976260605683709}
   _networkObjectCache: {fileID: 57976260605683709}
-  _saveContents: 1
+  _saveContents: 0
   _automaticContainerSetUp: 1
   ContainerInteractive: {fileID: 7199567936746149742}
   ContainerItemDisplay: {fileID: 8335951833256467957}

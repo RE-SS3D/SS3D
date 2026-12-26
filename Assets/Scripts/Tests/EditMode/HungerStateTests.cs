@@ -153,6 +153,7 @@ namespace SS3D.Tests.EditMode
             AttachedContainer container = carton.GetComponentInChildren<AttachedContainer>(true);
             Assert.AreEqual(12, container.Size.x * container.Size.y);
             Assert.AreEqual(12, container.Displays.Distinct().Count(cup => cup != null));
+            Assert.IsNull(container.SetupKey, "it fills itself, so its eggs aren't saved");
 
             Item egg = AssetDatabase.LoadAssetAtPath<Item>(Food + "Meat/Egg.prefab");
             Assert.IsNotNull(egg.transform.Find(container.GetComponent<ContainerItemDisplay>().ItemPoint), "an egg stands in its cup by this point");
