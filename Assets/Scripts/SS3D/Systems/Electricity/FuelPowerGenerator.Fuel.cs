@@ -196,7 +196,7 @@ namespace SS3D.Systems.Electricity
 
         public void AppendSections(IExaminable examinable, List<ExamineSection> sections)
         {
-            sections.Add(new ExamineSection(ExamineText.Get(ExamineDeviceKeys.GeneratorFuel, ExamineDeviceKeys.GeneratorFuelFallback, Sheets)));
+            sections.Add(new ExamineSection(ExamineText.GetAmount(ExamineDeviceKeys.GeneratorFuel, ExamineDeviceKeys.GeneratorFuelFallback, Sheets <= 0, Sheets)));
             sections.Add(new ExamineSection(IsRunning
                 ? ExamineText.Get(ExamineDeviceKeys.GeneratorRunning, ExamineDeviceKeys.GeneratorRunningFallback, RatedPowerKw.ToString("0"))
                 : ExamineText.Get(ExamineDeviceKeys.GeneratorOff, ExamineDeviceKeys.GeneratorOffFallback)));

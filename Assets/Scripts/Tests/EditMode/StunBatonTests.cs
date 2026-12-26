@@ -344,7 +344,7 @@ namespace EditorTests
             List<ExamineSection> loaded = new();
             baton.AppendSections(null, loaded);
             StringAssert.Contains("switched on", loaded[0].Text);
-            Assert.AreEqual("It is 50% charged.", loaded[1].Text);
+            Assert.AreEqual("It is 50% charged.", ExamineKeywordFormatter.StripTags(loaded[1].Text));
         }
 
         [Test]
