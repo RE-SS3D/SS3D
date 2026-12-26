@@ -21,7 +21,7 @@ todos:
     content: "blind, PR A — VehicleIgnition (the key is a plain item the profile names): click puts it in, the rider's menu takes it out, no key means no drive with a line at most every 5 s, examine lines. EditMode (key gate)"
     status: completed
   - id: model-export
-    content: "rig, PR A — Tools/export_janicart.py in the style of export_janitorial_cart.py, FBX into Assets/Art/Models/Entities/Vehicles, art index rerun. Janicart.blend goes to SS3D-Art Entities/Vehicles in a PR there, not open yet"
+    content: "rig, PR A — Tools/export_janicart.py in the style of export_janitorial_cart.py, FBX into Assets/Art/Models/Entities/Vehicles, art index rerun. Janicart.blend goes to SS3D-Art Entities/Vehicles in RE-SS3D/SS3D-Art#252"
     status: completed
   - id: cart-prefab
     content: "rig, PR A — cart and key prefabs written by hand (profile, footprint box, Draggable, 300 integrity, no floor bolts), cart and key in the B menu, icons from the icon baker, the standing pose authored in the pose viewer's Objects tab"
