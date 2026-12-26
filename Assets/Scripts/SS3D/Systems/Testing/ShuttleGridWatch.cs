@@ -28,6 +28,7 @@ namespace SS3D.Systems.Testing
         private readonly List<float> _gridErrors = new();
         private float _gridErrorWorst;
         private float _gridErrorAt;
+        private float _hostDriftAt;
         private readonly List<float> _gridShares = new();
         private Vector3? _riderAt;
         private Vector3 _hostAt;
@@ -94,7 +95,12 @@ namespace SS3D.Systems.Testing
                 float seconds = Time.deltaTime;
                 (_frames, _seconds, _longest) = (_frames + 1, _seconds + seconds, Mathf.Max(_longest, seconds));
                 RiderDrift = Mathf.Max(RiderDrift, Vector3.Distance(onDeck, _riderAt.Value));
-                HostDrift = Mathf.Max(HostDrift, Vector3.Distance(host, _hostAt));
+                float hostDrift = Vector3.Distance(host, _hostAt);
+                if (hostDrift > HostDrift)
+                {
+                    (HostDrift, _hostDriftAt) = (hostDrift, _seconds);
+                }
+
                 foreach ((Transform item, Vector3 at) in _cargo)
                 {
                     float drift = item != null ? Vector3.Distance(_grid.Shown.PointToLocal(item.position), at) : float.PositiveInfinity;
@@ -194,7 +200,7 @@ namespace SS3D.Systems.Testing
             float worst = _gridErrors.Count > 0 ? _gridErrors[^1] : 0f;
             float usual = _gridErrors.Count > 0 ? _gridErrors[(int)(_gridErrors.Count * 0.95f)] : 0f;
             return FormattableString.Invariant($"frames={_frames} fps={_frames / Mathf.Max(_seconds, 0.001f):F1} longestFrame={_longest:F3} ")
-                + FormattableString.Invariant($"drift={RiderDrift:F4} otherDrift={HostDrift:F4} cargo={_cargo.Count} cargoDrift={CargoDrift:F4} ")
+                + FormattableString.Invariant($"drift={RiderDrift:F4} otherDrift={HostDrift:F4} otherDriftAt={_hostDriftAt:F2} cargo={_cargo.Count} cargoDrift={CargoDrift:F4} ")
                 + FormattableString.Invariant($"gridStepError={usual:F4} gridStepWorst={worst:F4} gridStepAt={_gridErrorAt:F2} gridStepShare={share:F4} snap={Snap:F3} snapAt={SnapAt:F2} crossingSnap={CrossingSnap:F3} changes={Changes} changedAt={ChangedAt:F2}");
         }
     }

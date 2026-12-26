@@ -38,6 +38,11 @@ namespace SS3D.Systems.Testing
         private const float StandSeconds = 8f;
         private const float SettleSeconds = 60f;
 
+        /// <summary>
+        /// A limp body lies still well within this (2.8 to 6 s over 30 knockdowns in flight). Its drift is measured from then on.
+        /// </summary>
+        private const float MaxRestSeconds = 15f;
+
         /// <summary>The rider's spot, in the platform's coordinates: a walk ahead (+Z) has 10 m of deck.</summary>
         private static readonly Vector3 RiderSpot = new(0f, 0f, -4f);
         private static readonly Vector3 HostSpot = new(-4f, 0f, 3f);
@@ -210,6 +215,7 @@ namespace SS3D.Systems.Testing
                 yield break;
             }
 
+            float rested = 0f;
             bool leaves = phase is "leave" or "board" or "stepoff";
             EntityInvincibility.SetServer(rider.Owner.ClientId, !leaves);
             if (leaves)
@@ -224,8 +230,11 @@ namespace SS3D.Systems.Testing
             if (phase == "settle")
             {
                 EntityInvincibility.SetServer(host.Owner.ClientId, false);
-                host.GetComponent<Ragdoll>().ServerKnockdown(SettleSeconds * 3f);
-                yield return new WaitForSeconds(5f);
+                Ragdoll ragdoll = host.GetComponent<Ragdoll>();
+                ragdoll.ServerKnockdown(SettleSeconds * 3f);
+                float from = Time.time;
+                yield return new WaitUntil(() => ragdoll.IsResting || Time.time - from > MaxRestSeconds);
+                rested = Time.time - from;
             }
 
             if (phase == "board")
@@ -272,11 +281,16 @@ namespace SS3D.Systems.Testing
             Dictionary<string, float> values = Values(file);
             List<Rigidbody> cargo = grid.GetComponentsInChildren<Item>().Select(item => item.GetComponent<Rigidbody>()).ToList();
             string report = $"{phase} {label}: client {seen[0]} | server {watch.Report()} " + FormattableString.Invariant(
-                $"bytes/s={bytesPerSecond:F0} aboard={cargo.Count} asleep={cargo.Count(body => body.IsSleeping())} speed={circle.Speed:F1} setupFrame={setupFrame:F3} strayed={watch.Strayed}")
+                $"bytes/s={bytesPerSecond:F0} aboard={cargo.Count} asleep={cargo.Count(body => body.IsSleeping())} speed={circle.Speed:F1} setupFrame={setupFrame:F3} rested={rested:F1} strayed={watch.Strayed}")
                 + (seen.Length > 1 ? $" | {seen[1]}" : string.Empty);
             TestSignal.Emit(null, "ShuttleGridMeasured", report);
             bool hitch = Mathf.Max(setupFrame, watch.LongestFrame) > ServerHitchSeconds;
             List<string> failed = Judge(phase, label, values, watch, hitch, bytesPerSecond, cargo.Count);
+            if (rested >= MaxRestSeconds)
+            {
+                failed.Add("the ragdoll never came to rest");
+            }
+
             if (phase == "bystand")
             {
                 ShuttleGridBystander.Judge(circle, label, hitch, failed);
