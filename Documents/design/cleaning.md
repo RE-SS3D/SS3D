@@ -129,7 +129,7 @@ A wheeled cart that holds the Janitor's kit in fixed places, /tg/'s (`code/game/
 - **Your hands are free**: use, carry or throw anything while riding, as in /tg/. A gun aimed in one hand leaves the other on the bars, and you can't aim one behind you (`combat.md` §3).
 - **A trash bag hooks on** the side and swells there as it fills, against the cart, not into it. Anyone can hook one on, put things in it from the menu, or take it off, whoever is riding.
 - **One upgrade fits under it**, and a screwdriver takes it out. The **floor buffer** cleans every tile it passes over: stains, litter and whole pools of blood or other mess, with the small things lying there and the faces of people lying there (`code/datums/elements/cleaning.dm`). Its brush spins up as the cart moves and runs down when it stops. It adds no water and takes none: a wet floor stays wet, in the doorways beside it too, and a flood is still a job for the mop. The **vacuum** sucks up every loose thing the hooked bag can hold, wanted or not (`code/datums/components/vacuum.dm`), so mind the ID on the floor. Both work whenever the cart moves, pulled along too. /tg/ prints them at a lathe, which the game doesn't have yet.
-- **Without a rider** it is dragged and shoved like other loose furniture. Broken, it takes its key, bag and upgrade with it, and all that is in the bag but the nuke disk, which turns up elsewhere on the station.
+- **Without a rider** it is dragged and shoved like other loose furniture. Broken, it takes its key, bag and upgrade with it.
 
 ## 5. Trash bags and the disposal unit
 
