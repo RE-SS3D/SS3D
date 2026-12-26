@@ -85,15 +85,17 @@ namespace SS3D.Tests
 
             // At chest height, where it stays until something sets it loose.
             Vector3 ahead = Body.transform.forward;
-            Vector3 place = Body.transform.position + (ahead * 0.8f) + (Vector3.up * 1.1f);
-            Item toolbox = SubSystems.Get<ItemSubSystem>().SpawnItem(Toolbox, place, Quaternion.identity);
+            Vector3 place = Body.transform.position + (ahead * 0.55f) + Vector3.up;
+            Item toolbox = SubSystems.Get<ItemSubSystem>().SpawnItem(Toolbox, place, Quaternion.LookRotation(ahead));
             yield return Hold(0.5f);
             Assert.Less(Vector3.Distance(place, toolbox.transform.position), 0.05f, "the toolbox rests kinematic, where it was put");
 
             InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
             InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
             _mouse = InputSystem.AddDevice<Mouse>("AimedGunSwingScenarioMouse");
-            yield return Swing(() => place);
+            // Its pivot is 11 cm short of its colliders, so a cursor there passes under the box.
+            Vector3 middle = Middle(toolbox);
+            yield return Swing(() => middle);
             Assert.Greater(Vector3.Dot(toolbox.transform.position - place, ahead), 0.2f, "the punch knocks it away from the puncher");
 
             ItemLifecycle.ServerDelete(toolbox);
@@ -130,6 +132,19 @@ namespace SS3D.Tests
             InputSystem.QueueStateEvent(_mouse, new MouseState { position = camera.WorldToScreenPoint(target) });
             InputSystem.Update();
             _mouse.MakeCurrent();
+        }
+
+        /// <summary>The middle of the item's enabled colliders; a disabled one's bounds are empty, at the origin.</summary>
+        private static Vector3 Middle(Item item)
+        {
+            Collider[] solid = Array.FindAll(item.GetComponentsInChildren<Collider>(), collider => collider.enabled);
+            Bounds bounds = solid[0].bounds;
+            foreach (Collider collider in solid)
+            {
+                bounds.Encapsulate(collider.bounds);
+            }
+
+            return bounds.center;
         }
 
         private static float Brute(HumanHealthController health)
