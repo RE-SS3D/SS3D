@@ -131,6 +131,7 @@ From a self-grill of three question rounds, which ended with an empty frontier; 
 | 36 | Ridden, the cart's boxes sit on the Characters layer: walkers ignore them. That clicks and shots still reach them is checked in the build | adaptation | `BodySoftContact.ExcludedLayers` |
 | 37 | No motor sound | tg (Q6) | `code/modules/vehicles/pimpin_ride.dm` plays none; `components/vacuum.dm` rustles |
 | 38 | A rider aims a gun only as far round as arms and back reach; a one-handed gun leaves the other hand on the bars | adaptation (owner, 2026-12-25) | `combat.md` §3; `ISeat.TryGetAimArc`, `SeatedAim`. A 2D rider fires any way |
+| 39 | A vehicle lines itself up with a doorway it meets off its middle or at an angle; walls stay solid | adaptation (owner, 2026-12-25) | `cleaning.md` §4a; `WayRound`. A 2D cart moves a tile at a time and never meets a door at an angle |
 
 ## 6. Phases
 

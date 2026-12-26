@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/Systems/Vehicles/, Assets/Content/Data/Vehicles/, Assets/Content/WorldObjects/Furniture/Generic/Janicart.prefab
 > Entry points: RiddenVehicle, VehicleStep, DriveRules, VehicleProfile, VehicleIgnition, SeatRegistry.TryGetVehicle
 > Status: partial
-> Verified: cbbeefc9c — 2026-12-25
+> Verified: 57f250df1 — 2026-12-25
 
 # Vehicles
 
@@ -11,13 +11,14 @@ Things a player rides and drives. The janicart ([cleaning.md](../../design/clean
 
 **A vehicle is a seat.** `RiddenVehicle` implements `IVehicle`, an `ISeat`, so getting on and off, a knockdown and a pull all run through `BodySeating` as for a chair ([furniture](furniture.md)). It answers no to `Rolls`, `Spins` and `ComesAlong`, so sprays, glide and chair bumps leave it alone.
 
-**The body does the moving.** While someone rides, their root is the vehicle's centre and they are drawn on the footplates behind it (`RiderOffset`). The predicted body step hands over to `VehicleStep.Take`, on owner, server and replays; `BodyMoveState.Drive` (speed, reverse latch) goes back in the reconcile. The vehicle follows the drawn body in `LateUpdate` on every peer, and stays where it was left.
+**The body does the moving.** While someone rides, their root is the vehicle's centre and they are drawn on the footplates behind it (`RiderOffset`). The predicted body step hands over to `VehicleStep.Take`, on owner, server and replays; `BodyMoveState.Drive` (speed, reverse latch, the way it lines up along) goes back in the reconcile. The vehicle follows the drawn body in `LateUpdate` on every peer, and stays where it was left.
 
 **What stops it.** Its controller, widened to `VehicleProfile.Radius` for the move, meets walls and furniture. `VehicleRoom` adds the rider's spot and the front corners, against fixed things only: bodies and loose furniture stand in different places for owner and server. People and creatures stop it by distance (`VehicleStep.StopAtOthers`). Ridden, its boxes go on the Characters layer; let go, `VehicleParking` nudges it out of walls before they turn solid.
 
 ## Start here
 
 - `Systems/Vehicles/DriveRules.cs` — pure: turning toward the keys, speed, reversing, braking, stopping at a person
+- `Systems/Vehicles/WayRound.cs` — pure: finds the doorway it meets off its middle or at an angle and lines up with it, for every ridden vehicle
 - `Systems/Vehicles/VehicleStep.cs` — the driving part of the body's step, with and without gravity
 - `Systems/Vehicles/RiddenVehicle.cs` + `VehicleInteractions.cs` — who rides, the seat phases, Ride, Get off, Insert key, Take key
 - `Systems/Vehicles/VehicleIgnition.cs` — the key, shown in the keyhole, and the line that says there is none
@@ -27,7 +28,7 @@ Things a player rides and drives. The janicart ([cleaning.md](../../design/clean
 - `Content/Data/Vehicles/JanicartProfile.asset` — speeds, turn rate, radius, corners and key, tunable while playing
 - `HumanSeatPoses.asset`, pose `Janicart` — how the rider stands, fingers closed round the bars ([entities-procedural-poses](entities-procedural-poses.md))
 - `Tools/export_janicart.py` — builds `Janicart.fbx` and `JanicartKey.fbx` from the `.blend`
-- Tests: `DriveRulesTests`, `AimLimitTests` (EditMode), `JanicartScenarios` (PlayMode)
+- Tests: `DriveRulesTests`, `WayRoundTests`, `AimLimitTests` (EditMode), `JanicartScenarios` (PlayMode)
 
 ## Extension points
 
@@ -40,6 +41,8 @@ Things a player rides and drives. The janicart ([cleaning.md](../../design/clean
 ## Pitfalls
 
 - **It couldn't pass any airlock:** an open one leaves only 0.81 m between its leaves, less than its tile. `VehicleProfile.Radius` must stay under 0.4 m, and the corners inside it. The janicart's model is wider and overlaps the door's edges by about 10 cm.
+- **It stuck in doorways met at an angle:** `WayRound` turns it to the opening and moves it sideways, only into free room. Doorposts stand out from the wall, so a front corner beside one blocks the way sideways and it backs off first (`WayRound.LineUp`). `VehicleRoom.Clear` is the test for free.
+- **It wavered beside a doorway:** the way the keys point opens and shuts every step next to a corner. `DriveState.LinesUp` keeps it on its way until the keys' way is open for a metre. Keep that latch in the predicted state, or owner and server disagree.
 - **The rider rode on in the air after a vent:** the controller climbed it and nothing brought it down. `VehicleStep.Slide` runs `BodyGround.Step` before each move.
 - **The rider's feet swung off the plates at speed:** the seated flop (`SeatFlop`) is for office chairs. `SeatLayer` skips it for a seat with handles (`ProceduralBodyState.HasSeatHandles`).
 - **A knocked-off rider got up on top of it:** the push from behind threw the ragdoll onto its box. The seat lets go before the ragdoll is pushed, so `RagdollPush.NoteVehicle` notes where the vehicle lies first, and `VehicleFall.Off` turns the push to the side or back.
