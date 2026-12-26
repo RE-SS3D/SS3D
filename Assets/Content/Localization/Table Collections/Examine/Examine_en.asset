@@ -7258,6 +7258,15 @@ MonoBehaviour:
     m_Localized: A bottle with a sharp broken bottom.
     m_Metadata:
       m_Items: []
+  - m_Id: 314617073465847808
+    m_Localized: Communications console
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314617073516179456
+    m_Localized: The bridge's line to CentCom. A Command ID calls the evacuation
+      shuttle here, or recalls it while it is on its way.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

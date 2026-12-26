@@ -41,9 +41,6 @@ namespace SS3D.Systems.Evacuation
         private TileGroup _template;
         private bool _templateRead;
 
-        /// <summary>The phase, the countdown or the recall lock changed, on the server and on clients.</summary>
-        public event Action Changed;
-
         public EvacPhase Phase => _phase.Value;
 
         /// <summary>Until the next phase, in whole seconds.</summary>
@@ -62,22 +59,6 @@ namespace SS3D.Systems.Evacuation
 
         /// <summary>Server: the crew can walk aboard.</summary>
         public bool ServerAtDock => _shuttle is { AtDock: true };
-
-        public override void OnStartNetwork()
-        {
-            base.OnStartNetwork();
-            _phase.OnChange += HandlePhaseChanged;
-            _secondsLeft.OnChange += HandleSecondsChanged;
-            _recallLocked.OnChange += HandleLockChanged;
-        }
-
-        public override void OnStopNetwork()
-        {
-            _phase.OnChange -= HandlePhaseChanged;
-            _secondsLeft.OnChange -= HandleSecondsChanged;
-            _recallLocked.OnChange -= HandleLockChanged;
-            base.OnStopNetwork();
-        }
 
         public override void OnStartServer()
         {
@@ -393,12 +374,6 @@ namespace SS3D.Systems.Evacuation
             _secondsLeft.Value = Mathf.CeilToInt(_machine.SecondsLeft);
             _recallLocked.Value = _machine.RecallLocked;
         }
-
-        private void HandlePhaseChanged(EvacPhase previous, EvacPhase next, bool asServer) => Changed?.Invoke();
-
-        private void HandleSecondsChanged(int previous, int next, bool asServer) => Changed?.Invoke();
-
-        private void HandleLockChanged(bool previous, bool next, bool asServer) => Changed?.Invoke();
 
         private sealed class Arrival : IEvacuationResult
         {
