@@ -16,7 +16,8 @@ Cigars, cigarettes, a Zippo and a pack ([smoking.md](../../design/smoking.md)). 
 - `Systems/Smoking/Smokable.cs` — the smoke itself, on the server: burning, the pull, the breath, coughs, its heat, its butt
 - `Systems/Smoking/SmokeDrag.cs` — how long a pull lasts and how strong its breath is, pure
 - `Systems/Smoking/SmokeDose.cs` — how much of it is gone, what that gives off and what makes it go off when lit, pure
-- `Systems/Smoking/DipSmokeInteraction.cs` — dips an unlit one in an open vessel, offered by the smoke in the hand
+- `Systems/Smoking/DipSmokeInteraction.cs` — dips an unlit one in an open vessel or a puddle, offered by the smoke in the hand
+- `Systems/Inventory/Items/ItemStateIcons.cs` / `Systems/Smoking/SmokingIconPaint.cs` — the inventory icons that follow the state: the lighter open with a flame, a smoke glowing and as short as it is, in eight lengths
 - `Systems/Smoking/SmokerBody.cs` — a body's mouth (the mask slot), its hands, and what burns in them
 - `Systems/Smoking/LightSmokeInteraction.cs`, `PuffInteraction.cs`, `SmokeMouthInteractions.cs` — the verbs
 - `Systems/Smoking/Lighter.cs`, `CigarettePack.cs` — and `LighterVisuals`, `CigarettePackVisuals` for their lids, flame and sounds
@@ -40,7 +41,7 @@ Cigars, cigarettes, a Zippo and a pack ([smoking.md](../../design/smoking.md)). 
 - **The source of a click in the world is the held item, not the hand:** `Source is Hand` and `HeldBy.BodyOf` are false there, true for the use key and a hand's slot. The smoking verbs ask for the acting hand (`HeldItems.GetActingHand`, `GetHeldItem`) and what it can get at (`SmokerBody.CanGetAt`: loose or in an open locker within reach, or carried at any depth).
 - **The head part has an Animator of its own**, without a skeleton, so `GetComponentInParent<Animator>` from the mask slot is not the body's. A presenter that finds no head puts the smoke in the slot's spot by the neck, with no error, and no breath leaves the lips. Check placement by running `Present` on `Human.prefab`, never by placing a smoke on the head yourself.
 - **Hand and head are posed late in the frame:** the Animator keeps evaluating under the procedural body, so anything that reads where a held item is before that body's `LateUpdate` gets the Animator's pose, centimetres away. `SmokableVisuals`, `LighterVisuals` and `SmokeCloud` run at 1000 and later.
-- **A flame drawn as a child of the item gets into its icon** as a solid white shape: the icon is a picture of a copy of the item as it is then, with its materials swapped. `LighterVisuals` takes it off in `IIconPose.PoseForIcon`.
+- **A flame drawn as a child of the item gets into its icon** as a solid white shape: the icon is a picture of a copy of the item as it is then, with its materials swapped. `LighterVisuals` takes it off in `IIconPose.PoseForIcon` and puts a plain one there (`SmokingIconPaint`). The copy only knows what is in serialized fields, so the state its icon shows is one (`_iconLit`), and property blocks are lost to the swap.
 - **Lighting someone else's needs its own gesture:** the lighting clips bring the flame to one's own lips or other hand. `LightSmokeInteraction.Clip` holds the light out (`InteractionClip.HoldOut`) when another body carries the smoke, and `HoldOutPoint` (`IHeldOutInteraction`, which `InteractionFacing` reads) stops the hand where the flame meets the end of it; aimed at the smoke itself, the fist went into their face. `InteractionClip.Reach` is no use there: it takes effect at once and goes to no point.
 - **Nothing in `ActionMessages` or `Interactions` may name a type of this folder:** smoking uses both, and `SystemsFolderCycleTests` counts folders that use each other. Its line keys are in `ActionMessages/SmokingLines.cs`.
 - **A smoke in the mouth shows nothing without `MouthPresenter`:** the clothes displayer skips an item without a `Cloth`, with no error.
@@ -53,7 +54,7 @@ Cigars, cigarettes, a Zippo and a pack ([smoking.md](../../design/smoking.md)). 
 ## Tests
 
 - EditMode `SmokeDragTests` (the pull and its breath), `BurningMeshTests` (the shape at each length), `SmokeDoseTests` (what a burning one gives off), `Matter/SmokeContentsTests` (what the shipped ones hold, dipping, and what reaches the blood, through a server's ledger), `SmokeLightingTests` (what a click and the menu offer on smokes, lighters and packs, wherever they are), `MouthPresenterTests` (both smokes on the lips of `Human.prefab`), `SmokingFrameOrderTests` (they show after the body is posed).
-- Not covered: the verbs over the network, and the smoke's look, which is judged by eye.
+- Not covered: the icons, dipping in a puddle, the verbs over the network, and the smoke's look, which is judged by eye.
 
 ## Depends on / Used by
 

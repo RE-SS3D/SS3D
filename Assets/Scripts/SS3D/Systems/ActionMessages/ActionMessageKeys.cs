@@ -260,6 +260,7 @@ namespace SS3D.Systems.ActionMessages
             { SmokingLines.Coughs, "{0} coughs." },
             { SmokingLines.PackEmpty, "The {2} is empty." },
             { SmokingLines.Dipped, "You dip your smoke in the {2}. It soaks up {3}." },
+            { SmokingLines.DippedInPuddle, "You dip your smoke in the puddle. It soaks up {3}." },
             { SmokingLines.GoesOff, "{0} lights a smoke, and it blows up!" },
             { Addiction.CravesSmoke1, "You feel like having a smoke." },
             { Addiction.CravesSmoke2, "You're getting jittery. You could really use a smoke." },

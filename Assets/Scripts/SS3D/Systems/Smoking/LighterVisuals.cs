@@ -19,6 +19,9 @@ namespace SS3D.Systems.Smoking
     [RequireComponent(typeof(Lighter))]
     public sealed class LighterVisuals : MonoBehaviour, IIconPose
     {
+        /// <summary>The icon's flame against the real one, across and along: a slot is small.</summary>
+        private static readonly Vector2 IconFlameSize = new(1f, 0.6f);
+
         private const string OpenSoundId = "5166d139e96fd0e418fd36d2a6474bf8";
         private const string StrikeSoundId = "174bc2267c929d544ad7759efa5f84aa";
         private const string CloseSoundId = "da404e49cb9530a4e8b16a5a1f131a6d";
@@ -55,16 +58,22 @@ namespace SS3D.Systems.Smoking
         private bool _stateSeen;
         private bool _shownLit;
         private bool _struck;
+        [SerializeField, HideInInspector] private bool _iconLit;
         private float _litFor;
         private float _open;
 
-        /// <summary>Shut, without the flame.</summary>
+        /// <summary>Open with a flame on the wick while it burns, else shut.</summary>
         public void PoseForIcon()
         {
-            _lid.localRotation = Quaternion.identity;
+            _lid.localRotation = Quaternion.Euler(_iconLit ? _lidOpens : 0f, 0f, 0f);
             for (int i = _wick.childCount - 1; i >= 0; i--)
             {
                 DestroyImmediate(_wick.GetChild(i).gameObject);
+            }
+
+            if (_iconLit)
+            {
+                SmokingIconPaint.AddFlame(_wick, _flameLength * IconFlameSize.y, _flameRadius * IconFlameSize.x);
             }
         }
 
@@ -91,6 +100,12 @@ namespace SS3D.Systems.Smoking
                 _struck = lit;
                 _litFor = lit ? _strikeAfter : 0f;
                 _open = lit ? 1f : 0f;
+            }
+
+            if (lit != _iconLit)
+            {
+                _iconLit = lit;
+                ItemStateIcons.Show(_item, lit ? 1 : 0);
             }
 
             if (lit != _shownLit)

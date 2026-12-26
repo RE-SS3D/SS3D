@@ -69,6 +69,14 @@ namespace SS3D.Systems.Health
             return line;
         }
 
+        /// <summary>
+        /// Hooks the body as badly as can be, so that the next tick brings it to <paramref name="stage"/> of withdrawal and says
+        /// so; 0 gets it over it (the console).
+        /// </summary>
+        public void Set(AddictionKind kind, int stage) => _states[(int)kind - 1] = stage <= 0
+            ? default
+            : new AddictionState { Points = Addiction.Most, SecondsWithout = (stage * Addiction.StageSeconds) - 0.5f, IsHooked = true };
+
         /// <summary>Gets the body over all of it at once (an admin's full heal).</summary>
         public void Clear() => Clear(keepStates: false);
 

@@ -22,7 +22,7 @@ Cigars, cigarettes, the lighter and the pack: what they do, how they burn away, 
 | Cigar | 11 minutes | about 22 seconds | A cigar butt |
 
 - **It burns from the moment it is lit**, in a hand, between the lips or on the floor, and faster while someone pulls on it. Time left alone and time pulled add up.
-- **It gets shorter as it burns**, the ember and ash moving down it, for everyone to see. At the end only the butt is left, on the floor.
+- **It gets shorter as it burns**, the ember and ash moving down it, for everyone to see. At the end only the butt is left, on the floor. Its picture in a hand or a slot follows it, lit and shorter, and a burning lighter's shows it open with its flame (owner, 2026-12-26).
 - **The ember is dull red, and flares while it is pulled on.**
 - **It needs air.** Without oxygen it can't be lit, and a burning one goes out. What is left of it can be lit again.
 - **It is hot.** A burning one lights plasma in the air of its tile, wherever it is held or lies, as in /tg/ (`heat = 1000`). It does not set off spilled fuel, which an open flame does (§4), and it does not heat tanks.
@@ -41,7 +41,7 @@ Everything here comes from what is pulled into the lungs. A smoke that burns awa
 
 ### 2b. What is in it
 
-- **Dipping.** An unlit smoke used on an open vessel soaks up what is in it, as in /tg/ (`cigarettes.dm`, `dip`): up to 15 mL beside its tobacco. It is smoked along with the nicotine, in the same shares, so a cigarette can carry a medicine, a poison or a drink's worth of vodka. Nothing about the smoke gives it away. A health scanner does, once it is in the blood.
+- **Dipping.** An unlit smoke used on an open vessel, or on a puddle on the floor (owner, 2026-12-26), soaks up what is in it, as in /tg/ (`cigarettes.dm`, `dip`): up to 15 mL beside its tobacco. It is smoked along with the nicotine, in the same shares, so a cigarette can carry a medicine, a poison or a drink's worth of vodka. Nothing about the smoke gives it away. A health scanner does, once it is in the blood.
 - **Soaked in something that burns, it goes off in the smoker's face** when it is lit, and is gone. It takes at least 5 mL of it.
 - **Syndicate cigarettes** come in a pack from the operative's uplink (`antagonist-content.md` §4), /tg/'s price and mix: 10 mL of nicotine and 15 mL of omnizine (`chemistry.md` §8), which heals. They burn in a third of the time, and nothing that is pulled on is lost to the air. Their red and black pack is the only thing that tells them apart.
 
@@ -53,7 +53,7 @@ Everything here comes from what is pulled into the lungs. A smoke that burns awa
 | **Light for someone** | With a burning light in hand, click the smoke in their mouth or hand, or click them anywhere for the one between their lips | You hold the light out to it, and it is lit |
 | **Smoke** | Use the lit smoke in your hand, or the one in your mask slot | One puff. Hold the use key to keep pulling: the longer the pull, the bigger the breath out |
 | **Put in mouth / Take out** | Use an unlit smoke in your hand, or with an empty hand pick it from the menu of one lying about, in a pocket or in a bag. Take it out from the mask slot | It moves to the lips, or from them into the hand |
-| **Dip** | Click an open vessel with an unlit smoke in hand | It soaks up what it can hold (§2b) |
+| **Dip** | Click an open vessel or a puddle with an unlit smoke in hand | It soaks up what it can hold (§2b) |
 | **Put out** | From the right-click menu | You drop it and tread on it: only the butt is left |
 
 - **A light is anything small that burns**: the lighter, a lit welding tool, or another lit smoke.

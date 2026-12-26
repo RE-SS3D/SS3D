@@ -16,6 +16,7 @@ using SS3D.Systems.Examine;
 using SS3D.Systems.Health;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Liquids;
 using SS3D.Systems.Substances;
 using UnityEngine;
 using AudioType = SS3D.Systems.Audio.AudioType;
@@ -115,7 +116,7 @@ namespace SS3D.Systems.Smoking
             new PutOutSmokeInteraction(this),
         };
 
-        /// <summary>A lit smoke lights the one between a clicked body's lips; an unlit one is dipped in a clicked vessel.</summary>
+        /// <summary>A lit smoke lights the one between a clicked body's lips; an unlit one is dipped in a clicked vessel or puddle.</summary>
         public void GetSourceInteractions(IInteractionTarget[] targets, List<InteractionEntry> interactions, InteractionEvent context)
         {
             LightSmokeInteraction.AddFor(Item, targets, interactions);
@@ -129,6 +130,12 @@ namespace SS3D.Systems.Smoking
                         interactions.Add(new InteractionEntry(target, dip));
                     }
                 }
+            }
+
+            var inPuddle = new DipSmokeInteraction(this, null);
+            if (inPuddle.CanInteract(context))
+            {
+                interactions.Add(InteractionEntry.SourceOnly(inPuddle));
             }
         }
 
@@ -179,6 +186,16 @@ namespace SS3D.Systems.Smoking
         {
             if (this.RefuseOnClient() || _isLit.Value || vessel == null || Contents == null) return 0f;
             return vessel.TransferVolume(Contents, SoakRoomMl);
+        }
+
+        /// <summary>Server: soaks up as much of what lies wet on the floor at <paramref name="point"/> as it can hold. Returns the mL it took.</summary>
+        public float ServerSoak(Vector3 point)
+        {
+            if (this.RefuseOnClient() || _isLit.Value || Contents == null || !SubSystems.TryGet(out FloorLiquidSubSystem liquids)) return 0f;
+            using (Contents.BatchPut())
+            {
+                return liquids.Moves.Scoop(point, Contents.Site, SoakRoomMl * 0.001f).Total * 1000f;
+            }
         }
 
         /// <summary>Server: <paramref name="smoker"/> takes a puff, or goes on with the one they are taking.</summary>

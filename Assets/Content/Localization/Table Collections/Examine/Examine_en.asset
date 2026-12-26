@@ -7361,6 +7361,10 @@ MonoBehaviour:
     m_Localized: You dip your smoke in the {2}. It soaks up {3}.
     m_Metadata:
       m_Items: []
+  - m_Id: 314377272525136016
+    m_Localized: You dip your smoke in the puddle. It soaks up {3}.
+    m_Metadata:
+      m_Items: []
   - m_Id: 314377272525136002
     m_Localized: '{0} lights a smoke, and it blows up!'
     m_Metadata:

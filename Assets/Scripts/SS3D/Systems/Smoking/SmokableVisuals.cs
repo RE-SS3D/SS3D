@@ -18,8 +18,14 @@ namespace SS3D.Systems.Smoking
     /// </remarks>
     [DefaultExecutionOrder(1000)]
     [RequireComponent(typeof(Smokable))]
-    public sealed class SmokableVisuals : MonoBehaviour
+    public sealed class SmokableVisuals : MonoBehaviour, IIconPose
     {
+        /// <summary>Lengths its icon is drawn in as it burns down.</summary>
+        private const int IconLengths = 8;
+
+        private static readonly Color IconEmber = new(1f, 0.42f, 0.08f);
+        private static readonly Color IconAsh = new(0.27f, 0.26f, 0.26f);
+
         private static readonly int EmissionId = Shader.PropertyToID("_EmissionColor");
         private static readonly int ColorId = Shader.PropertyToID("_Color");
 
@@ -64,6 +70,8 @@ namespace SS3D.Systems.Smoking
         private float _shownBurnt = -1f;
         private float _pull;
         private bool _headless;
+        [SerializeField, HideInInspector] private bool _iconLit;
+        [SerializeField, HideInInspector] private int _iconBurnt;
 
         /// <summary>The point the lips hold, its Z out of the mouth.</summary>
         public Transform MouthSocket => _mouthSocket;
@@ -104,6 +112,35 @@ namespace SS3D.Systems.Smoking
             _renderer.SetPropertyBlock(_block, _emberSlot);
         }
 
+        /// <summary>As short as it has burnt, its end glowing while it is lit and grey once it is out.</summary>
+        public void PoseForIcon()
+        {
+            if (!_iconLit && _iconBurnt == 0)
+            {
+                return;
+            }
+
+            ShowBurnt(_iconBurnt / (float)IconLengths, _iconLit, 0f);
+
+            // Framed as if it were whole, or the picture would zoom in on it and make it fat instead of short.
+            _shaped.bounds = _burning.bounds;
+            Material[] materials = _renderer.sharedMaterials;
+            materials[_emberSlot] = SmokingIconPaint.Glow(_iconLit ? IconEmber : IconAsh);
+            _renderer.sharedMaterials = materials;
+            _renderer.SetPropertyBlock(null, _emberSlot);
+        }
+
+        private void ShowIcon(bool lit)
+        {
+            int burnt = Mathf.FloorToInt(_state.Burnt * IconLengths);
+            if (lit != _iconLit || burnt != _iconBurnt)
+            {
+                _iconLit = lit;
+                _iconBurnt = burnt;
+                ItemStateIcons.Show(_item, (burnt * 2) + (lit ? 1 : 0));
+            }
+        }
+
         private float FrontAt(float burnt) => Mathf.Lerp(_shape.Front, _shape.Rear + _shortest, burnt);
 
         private void Awake()
@@ -130,13 +167,14 @@ namespace SS3D.Systems.Smoking
 
         private void LateUpdate()
         {
-            // A copy that never spawns (the inventory icon's preview clone) stays whole and cold.
+            // A copy that never spawns (the inventory icon's preview clone) stays as it was posed.
             if (_headless || !_state.IsSpawned || !_state.IsClientInitialized)
             {
                 return;
             }
 
             bool lit = _state.IsLit;
+            ShowIcon(lit);
             if (!lit && _state.Burnt <= 0f)
             {
                 return;

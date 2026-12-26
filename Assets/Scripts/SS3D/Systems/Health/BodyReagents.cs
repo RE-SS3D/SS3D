@@ -401,19 +401,38 @@ namespace SS3D.Systems.Health
             return definition.MolesToVolumeMl(moles);
         }
 
-        private void SendAll(MatterLedger ledger, MatterSite site, List<MixtureEntry> entries, MatterAccount to)
+        /// <summary>Server: puts the body in a stage of withdrawal (<see cref="BodyAddictions.Set"/>), with none of the drug left in it to stop that.</summary>
+        public void ServerSetAddiction(AddictionKind kind, int stage)
+        {
+            MatterLedger ledger = Ledger;
+            if (ledger != null && stage > 0)
+            {
+                SendAll(ledger, StomachSite, _stomach, MatterAccount.Admin, kind);
+                SendAll(ledger, BloodSite, _blood, MatterAccount.Admin, kind);
+            }
+
+            Addictions.Set(kind, stage);
+        }
+
+        // All of it, or only the drugs of a kind.
+        private void SendAll(MatterLedger ledger, MatterSite site, List<MixtureEntry> entries, MatterAccount to, AddictionKind only = AddictionKind.None)
         {
             for (int i = entries.Count - 1; i >= 0; i--)
             {
                 MixtureEntry entry = entries[i];
                 ReagentDefinition definition = Registry?.Get(entry.Reagent);
+                if (only != AddictionKind.None && (definition == null || definition.Addiction != only))
+                {
+                    continue;
+                }
+
                 if (definition != null)
                 {
                     ledger.TransferNow(site, MatterSite.External(to), entry.Reagent, definition.VolumeMlToMoles(entry.VolumeMl));
                 }
-            }
 
-            entries.Clear();
+                entries.RemoveAll(left => left.Reagent == entry.Reagent);
+            }
         }
 
         private float VolumeOf(BodyPart part, ushort reagent)

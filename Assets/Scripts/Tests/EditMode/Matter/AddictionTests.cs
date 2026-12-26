@@ -63,6 +63,20 @@ namespace SS3D.Tests.EditMode.Matter
             Assert.That(_lines, Is.EqualTo(new[] { Addiction.CravesSmoke1, Addiction.CravesSmoke2, Addiction.CravesSmoke3 }));
         }
 
+        [TestCase(1, 0.15f)]
+        [TestCase(2, 0.35f)]
+        [TestCase(3, 0.6f)]
+        public void TheConsole_PutsABodyStraightIntoAStage_AndTakesItOutAgain(int stage, float shake)
+        {
+            _body.Set(AddictionKind.Nicotine, stage);
+            Run(1);
+            Assert.That((_body.Stage, _body.Shake, _lines.Count), Is.EqualTo((stage, shake, 1)));
+
+            _body.Set(AddictionKind.Nicotine, 0);
+            Run(1);
+            Assert.That((_body.Stage, _body.Shake, _body[AddictionKind.Nicotine].IsHooked), Is.EqualTo((0, 0f, false)));
+        }
+
         [Test]
         public void AnyOfIt_EndsTheWithdrawalAtOnce()
         {

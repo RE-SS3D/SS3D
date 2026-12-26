@@ -15,6 +15,7 @@ namespace SS3D.Systems.ActionMessages
         public const string Coughs = Addiction.CoughsLine;
         public const string PackEmpty = "action.cigarette_pack_empty";
         public const string Dipped = "action.smoke_dipped";
+        public const string DippedInPuddle = "action.smoke_dipped_puddle";
         public const string GoesOff = "action.smoke_goes_off";
     }
 }
