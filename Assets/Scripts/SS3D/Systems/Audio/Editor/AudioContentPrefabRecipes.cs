@@ -263,6 +263,7 @@ namespace SS3D.Systems.Audio.Editor
             "DeadRatGrey", "DeadRatBrown",
             // Smokes weigh nothing.
             "Cigar", "CigarButt", "Cigarette", "CigaretteButt", "CigarettePack",
+            "SyndicateCigarette", "SyndicateCigarettePack",
             // Rubber.
             "ShoeGaloshes",
             // The janitor's clothes and belt.

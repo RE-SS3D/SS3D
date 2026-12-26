@@ -1,18 +1,22 @@
 > Code paths: Assets/Scripts/SS3D/Systems/Smoking/, Assets/Resources/Smoking/
 > Entry points: Smokable, Lighter, CigarettePack, SmokeCloud
 > Status: partial
-> Verified: c28731a2e — 2026-12-25
+> Verified: 2e9c8b51a — 2026-12-26
 
 # Smoking
 
 ## Overview
 
-Cigars, cigarettes, a Zippo and a pack ([smoking.md](../../design/smoking.md)). The server keeps what has burnt and who pulls; each client shows it: the mesh shrinks, the ember glows, and a cloud of smoke of its own reacts to wind, walls and bodies. Built: the five verbs, the mask slot, the seven gestures from SS3D-Art's smoking set. Not built: anything tobacco does to the body, fuel, other smokes. Nothing on the maps or in crates holds them yet.
+Cigars, cigarettes, a Zippo and a pack ([smoking.md](../../design/smoking.md)). The server keeps what has burnt and who pulls; each client shows it: the mesh shrinks, the ember glows, and a cloud of smoke of its own reacts to wind, walls and bodies. Built: the verbs, the mask slot, the seven gestures from SS3D-Art's smoking set, and what tobacco does to the body ([plan](../../plans/smoking-effects.plan.md)). Not built: fuel, other smokes. Only the operative's uplink sells any (the Syndicate's pack); nothing on the maps or in crates holds them yet.
+
+**What it holds:** each smoke is a closed `SubstanceContainer` with its nicotine and room for a dip. It burns away with the length: `Smokable.ServerGiveOff` moves, twice a second, what was pulled on into the smoker's blood through `IInhaler` ([health](health.md)'s `BodyReagents`) and writes the rest off to `MatterAccount.Fire`. What nicotine, omnizine and withdrawal then do is health's and [substances](substances.md)'s.
 
 ## Start here
 
 - `Systems/Smoking/Smokable.cs` — the smoke itself, on the server: burning, the pull, the breath, coughs, its heat, its butt
 - `Systems/Smoking/SmokeDrag.cs` — how long a pull lasts and how strong its breath is, pure
+- `Systems/Smoking/SmokeDose.cs` — how much of it is gone, what that gives off and what makes it go off when lit, pure
+- `Systems/Smoking/DipSmokeInteraction.cs` — dips an unlit one in an open vessel, offered by the smoke in the hand
 - `Systems/Smoking/SmokerBody.cs` — a body's mouth (the mask slot), its hands, and what burns in them
 - `Systems/Smoking/LightSmokeInteraction.cs`, `PuffInteraction.cs`, `SmokeMouthInteractions.cs` — the verbs
 - `Systems/Smoking/Lighter.cs`, `CigarettePack.cs` — and `LighterVisuals`, `CigarettePackVisuals` for their lids, flame and sounds
@@ -25,6 +29,7 @@ Cigars, cigarettes, a Zippo and a pack ([smoking.md](../../design/smoking.md)). 
 
 ## Extension points
 
+- **Another brand:** duplicate the cigarette's prefab and change its **Initial Mixture**, **Inhaled Share**, **Lung Wear** and burning times, as `SyndicateCigarette` does. Leave 15 mL of room over the mix, or it can't be dipped.
 - **Another smoke:** duplicate the cigarette's prefab, give it its mesh and butt, and set **Alone Seconds**, **Pull Seconds**, the visuals' tip and shortest length, and its **MouthSocket**. It lies along Z in its blend's export, the lit end at +Z, and its mesh must be readable.
 - **Another light:** implement `ISmokeLight` and call `LightSmokeInteraction.AddFor` from the item's source interactions, as `WeldingTool` does.
 - **Retune the smoke:** the constants at the top of `SmokeTrail` and `SmokeCloud`; the shaders hold how it breaks up. `SmokeCloud.Step` runs it without frames, for a look outside Play.
@@ -46,12 +51,12 @@ Cigars, cigarettes, a Zippo and a pack ([smoking.md](../../design/smoking.md)). 
 
 ## Tests
 
-- EditMode `SmokeDragTests` (the pull and its breath), `BurningMeshTests` (the shape at each length), `SmokeLightingTests` (what a click and the menu offer on smokes, lighters and packs, wherever they are), `MouthPresenterTests` (both smokes on the lips of `Human.prefab`), `SmokingFrameOrderTests` (they show after the body is posed).
+- EditMode `SmokeDragTests` (the pull and its breath), `BurningMeshTests` (the shape at each length), `SmokeDoseTests` (what a burning one gives off), `Matter/SmokeContentsTests` (what the shipped ones hold, dipping, and what reaches the blood, through a server's ledger), `SmokeLightingTests` (what a click and the menu offer on smokes, lighters and packs, wherever they are), `MouthPresenterTests` (both smokes on the lips of `Human.prefab`), `SmokingFrameOrderTests` (they show after the body is posed).
 - Not covered: the verbs over the network, and the smoke's look, which is judged by eye.
 
 ## Depends on / Used by
 
-- **Depends on:** [interactions-framework](interactions-framework.md), [inventory](inventory.md) (hands, mask slot, presenters), [atmospherics](atmospherics.md) (heat, oxygen, wind), [rendering](rendering.md) (station light, the fires' colours), [action-messages](action-messages.md), [examine](examine.md), [audio](audio.md)
+- **Depends on:** [health](health.md) (`IInhaler`, coughs), [substances](substances.md) (its contents, `ContainerHazards`), [interactions-framework](interactions-framework.md), [inventory](inventory.md) (hands, mask slot, presenters), [atmospherics](atmospherics.md) (heat, oxygen, wind), [rendering](rendering.md) (station light, the fires' colours), [action-messages](action-messages.md), [examine](examine.md), [audio](audio.md)
 - **Used by:** [construction](construction.md) (the welding tool lights smokes)
 
 ## Related docs

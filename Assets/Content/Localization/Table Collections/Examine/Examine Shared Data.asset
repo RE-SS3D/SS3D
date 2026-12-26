@@ -7157,6 +7157,66 @@ MonoBehaviour:
     m_Key: action.cigarette_pack_empty
     m_Metadata:
       m_Items: []
+  - m_Id: 314377272525136001
+    m_Key: action.smoke_dipped
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525136002
+    m_Key: action.smoke_goes_off
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525136003
+    m_Key: action.craves_smoke_1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525136004
+    m_Key: action.craves_smoke_2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525136005
+    m_Key: action.craves_smoke_3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525136006
+    m_Key: action.craves_drink_1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525136007
+    m_Key: action.craves_drink_2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525136008
+    m_Key: action.craves_drink_3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525136009
+    m_Key: action.craves_opioid_1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525136010
+    m_Key: action.craves_opioid_2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525136011
+    m_Key: action.craves_opioid_3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525136012
+    m_Key: action.over_smoke
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525136013
+    m_Key: action.over_drink
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525136014
+    m_Key: action.over_opioid
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525136015
+    m_Key: items.smoking.syndicate_cigarette_pack.desc
+    m_Metadata:
+      m_Items: []
   - m_Id: 314377272525135881
     m_Key: examine.smoke.lit
     m_Metadata:

@@ -72,6 +72,8 @@ namespace SS3D.Tests.EditMode.Matter
             // Bodies: the breath's swap, what the blood clears, and what a body makes to bleed and excrete.
             "Health/HealthEnvironmentExposure.cs", "Health/BodyReagents.cs", "Health/Gib/GibPools.cs", "Health/Gib/HumanGibbing.cs",
             "Cleaning/BodyWaste.cs",
+            // What a smoke gives off that nobody breathes in.
+            "Smoking/Smokable.cs",
             // The supermatter: the crystal's waste, and the body it turns to ash.
             "Supermatter/SupermatterTurfExchange.cs", "Health/Gib/HumanDusting.cs",
         };

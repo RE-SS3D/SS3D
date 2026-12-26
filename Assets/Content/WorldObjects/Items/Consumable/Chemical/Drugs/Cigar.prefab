@@ -53,6 +53,7 @@ GameObject:
   - component: {fileID: 323426826254249921}
   - component: {fileID: 3152967287103215587}
   - component: {fileID: 896229464523125979}
+  - component: {fileID: 5120934477210886431}
   m_Layer: 10
   m_Name: Cigar
   m_TagString: Untagged
@@ -389,11 +390,8 @@ MonoBehaviour:
   _aloneSeconds: 660
   _pullSeconds: 22
   _butt: {fileID: 11400000, guid: d67372fd0d5f1cf44a428bccddbd005c, type: 2}
-  _coughSoundIds:
-  - 791ab8e71b2c2d5428b3b57e187774f0
-  - 9b24b233c624e424fa6cf5d1bf779b99
-  - 067c57ace596da3429caee50a330b686
-  - 15d76b590a5512f49b16f5c3d9ff232f
+  _inhaledShare: 0.5
+  _lungWear: 20
 --- !u!114 &896229464523125979
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -451,3 +449,29 @@ Transform:
   m_Children: []
   m_Father: {fileID: 93945561432043526}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &5120934477210886431
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3969530706517246485}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1a85f26fb7523bc4fadefb445dc09f8c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Substances.SubstanceContainer
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 6810177589324280848}
+  _networkObjectCache: {fileID: 0}
+  _initialMixture:
+  - ReagentId: nicotine
+    VolumeMl: 25
+  _defaultVolumeMl: 40
+  _poursByHand: 0
+  _refillable: 0
+  _drainable: 0
+  _startsOpen: 0
+  _drinkGulpMl: 0
+  _transferStepsMl: 32000000
+  _defaultStepIndex: 0

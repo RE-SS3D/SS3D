@@ -81,6 +81,8 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             new("Consumable/Chemical/Drugs/Cigarette", SizeClass.Tiny, 0.1f),
             new("Consumable/Chemical/Drugs/CigaretteButt", SizeClass.Tiny, 0.1f),
             new("Consumable/Chemical/Drugs/CigarettePack", SizeClass.Tiny, 0.1f),
+            new("Consumable/Chemical/Drugs/SyndicateCigarette", SizeClass.Tiny, 0.1f),
+            new("Consumable/Chemical/Drugs/SyndicateCigarettePack", SizeClass.Tiny, 0.1f),
             new("Functional/Generic/ZippoLighter", SizeClass.Tiny, 0.1f),
             new("Consumable/Food/General/Snacks/DonkPocket", SizeClass.Tiny, 0.2f),
             // /tg/: grown produce is small, the peel tiny (code/modules/hydroponics/grown/banana.dm).

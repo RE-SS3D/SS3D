@@ -677,6 +677,8 @@ namespace SS3D.Data.Generated
         public const string SurvivalBox = "0a62e47a8ebe56147929293b02be7e27";
         public const string SyndicateBomb = "4f33f4e24e81db98f94f16cd4bfe04c1";
         public const string SyndicateBombBeacon = "3f4cb34ca7d313d9497131616ada230b";
+        public const string SyndicateCigarette = "d7d493f988934564a14a75052d96f923";
+        public const string SyndicateCigarettePack = "3cc63ea064b841dfab60dbe0f60075f2";
         public const string SyndicateHardsuit = "e5e035169e67c766b8bc119007b84634";
         public const string SyndicateHardsuitHelmet = "9ae653f88306f6f55bc8000fcbfc2b67";
         public const string SyndicateMagboots = "2ba59995b958400888f44509d7530731";

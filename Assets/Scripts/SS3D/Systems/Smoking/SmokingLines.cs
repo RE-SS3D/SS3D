@@ -1,3 +1,5 @@
+using SS3D.Systems.Health;
+
 namespace SS3D.Systems.Smoking
 {
     /// <summary>The action lines of smoking (action-messages.md); their English is in <c>ActionMessageKeys</c>.</summary>
@@ -10,7 +12,9 @@ namespace SS3D.Systems.Smoking
         public const string BurntOut = "action.smoke_burnt_out";
         public const string BigCloud = "action.smoke_big_cloud";
         public const string InFace = "action.smoke_in_face";
-        public const string Coughs = "action.smoke_coughs";
+        public const string Coughs = Addiction.CoughsLine;
         public const string PackEmpty = "action.cigarette_pack_empty";
+        public const string Dipped = "action.smoke_dipped";
+        public const string GoesOff = "action.smoke_goes_off";
     }
 }

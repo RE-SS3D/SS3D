@@ -84,6 +84,7 @@ GameObject:
   - component: {fileID: 1428612783165603679}
   - component: {fileID: 5450138284698961542}
   - component: {fileID: 6699151432079767164}
+  - component: {fileID: 5120934477210886431}
   m_Layer: 10
   m_Name: Cigarette
   m_TagString: Untagged
@@ -420,11 +421,8 @@ MonoBehaviour:
   _aloneSeconds: 360
   _pullSeconds: 10
   _butt: {fileID: 11400000, guid: 22fbee0220b49db46a191970971b1120, type: 2}
-  _coughSoundIds:
-  - 791ab8e71b2c2d5428b3b57e187774f0
-  - 9b24b233c624e424fa6cf5d1bf779b99
-  - 067c57ace596da3429caee50a330b686
-  - 15d76b590a5512f49b16f5c3d9ff232f
+  _inhaledShare: 0.5
+  _lungWear: 10
 --- !u!114 &6699151432079767164
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -451,3 +449,29 @@ MonoBehaviour:
   _lightRange: 1.1
   _lightIntensity: {x: 0.12, y: 0.45}
   _smokeScale: 1
+--- !u!114 &5120934477210886431
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3969530706517246485}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1a85f26fb7523bc4fadefb445dc09f8c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Substances.SubstanceContainer
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 6810177589324280848}
+  _networkObjectCache: {fileID: 0}
+  _initialMixture:
+  - ReagentId: nicotine
+    VolumeMl: 15
+  _defaultVolumeMl: 30
+  _poursByHand: 0
+  _refillable: 0
+  _drainable: 0
+  _startsOpen: 0
+  _drinkGulpMl: 0
+  _transferStepsMl: 32000000
+  _defaultStepIndex: 0

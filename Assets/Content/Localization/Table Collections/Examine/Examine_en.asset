@@ -7357,6 +7357,66 @@ MonoBehaviour:
     m_Localized: The {2} is empty.
     m_Metadata:
       m_Items: []
+  - m_Id: 314377272525136001
+    m_Localized: You dip your smoke in the {2}. It soaks up {3}.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525136002
+    m_Localized: '{0} lights a smoke, and it blows up!'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525136003
+    m_Localized: You feel like having a smoke.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525136004
+    m_Localized: You're getting jittery. You could really use a smoke.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525136005
+    m_Localized: You can't take it! You need a smoke!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525136006
+    m_Localized: You could do with a drink.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525136007
+    m_Localized: Your hands are shaking. You need a drink.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525136008
+    m_Localized: You can't stop shaking! You need a drink!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525136009
+    m_Localized: You ache all over.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525136010
+    m_Localized: You ache, and you can't get warm.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525136011
+    m_Localized: Everything hurts, and your stomach turns.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525136012
+    m_Localized: You no longer feel you need a smoke.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525136013
+    m_Localized: You no longer feel you need a drink.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525136014
+    m_Localized: The aches are gone.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525136015
+    m_Localized: An obscure brand of cigarettes.
+    m_Metadata:
+      m_Items: []
   - m_Id: 314377272525135881
     m_Localized: It is lit.
     m_Metadata:

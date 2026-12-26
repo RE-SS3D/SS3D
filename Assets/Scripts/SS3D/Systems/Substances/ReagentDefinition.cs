@@ -45,6 +45,15 @@ namespace SS3D.Systems.Substances
         [Tooltip("mL held in the blood that make a full trip (chemistry.md §8b). 0: it is no hallucinogen.")]
         [SerializeField] private float _tripMl;
 
+        [Tooltip("A stimulant (nicotine): while any is in the blood, the body gets up sooner and doesn't shake (smoking.md §2a).")]
+        [SerializeField] private bool _isStimulant;
+
+        [Tooltip("What using it up gets a body hooked on (chemistry.md §8c). A drink's is alcohol, whatever this says.")]
+        [SerializeField] private AddictionKind _addiction;
+
+        [Tooltip("mL used up that get a clean body hooked. A drink's follows from its strength.")]
+        [SerializeField] private float _hooksAfterMl;
+
         [Header("Heat")]
         [Tooltip("J per mole per kelvin while frozen.")]
         [SerializeField] private float _solidHeatCapacity = 38f;
@@ -87,6 +96,11 @@ namespace SS3D.Systems.Substances
         public float PainkillerFromMl => _painkillerFromMl;
         public float SedationMl => _sedationMl;
         public float TripMl => _tripMl;
+        public bool IsStimulant => _isStimulant;
+        public AddictionKind Addiction => _alcoholStrength > 0f ? AddictionKind.Alcohol : _addiction;
+
+        /// <summary>For a drink, /tg/'s 150 less its boozepwr, at least 50, in units of 5 mL (<c>alcohol_reagents.dm</c>).</summary>
+        public float HooksAfterMl => _alcoholStrength > 0f ? Mathf.Max(50f, 150f - _alcoholStrength) * 5f : _hooksAfterMl;
         public FloorLiquidTraits Floor => _floor;
         public float SolidHeatCapacity => _solidHeatCapacity;
         public float LiquidHeatCapacity => _liquidHeatCapacity;

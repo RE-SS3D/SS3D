@@ -13,8 +13,10 @@ using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Audio;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Examine;
+using SS3D.Systems.Health;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Substances;
 using UnityEngine;
 using AudioType = SS3D.Systems.Audio.AudioType;
 using Random = UnityEngine.Random;
@@ -23,8 +25,9 @@ namespace SS3D.Systems.Smoking
 {
     /// <summary>
     /// A cigar or a cigarette (smoking.md, /tg/ <c>cigarettes.dm</c>): lit from a flame, it burns down by itself, faster while
-    /// someone pulls on it, and leaves a butt. It is smoked from a hand or from between the lips (the mask slot). The server holds
-    /// what has burnt and who pulls; each client shows it through <see cref="SmokableVisuals"/>.
+    /// someone pulls on it, and leaves a butt. It is smoked from a hand or from between the lips (the mask slot). What it holds, the
+    /// tobacco's nicotine and what it was dipped in, burns with it, and what is pulled on reaches the smoker's blood. The server
+    /// holds what has burnt and who pulls; each client shows it through <see cref="SmokableVisuals"/>.
     /// </summary>
     public sealed class Smokable : InteractionTargetNetworkBehaviour, IExamineContentProvider, IInteractionSourceExtension, ISmokeLight, IInventoryUseTarget
     {
@@ -37,7 +40,7 @@ namespace SS3D.Systems.Smoking
         /// <summary>How long each repeat of a held puff pulls: past the next repeat, so the pull has no gaps.</summary>
         private const float HeldPuffSeconds = 1.25f;
 
-        /// <summary>Seconds between the ember's heat on its tile and its looks at the air.</summary>
+        /// <summary>Seconds between the ember's heat on its tile, its looks at the air and what it gives the smoker.</summary>
         private const float EmberSeconds = 0.5f;
 
         /// <summary>/tg/'s <c>heat</c> of a lit cigarette.</summary>
@@ -64,18 +67,21 @@ namespace SS3D.Systems.Smoking
         [SerializeField, Tooltip("What is left of it.")]
         private ObjectAssetReference _butt;
 
-        [Header("Sounds")]
-        [SerializeField, Tooltip("Coughs, by audio asset id; one is picked at random.")]
-        private string[] _coughSoundIds = Array.Empty<string>();
+        [Header("The smoker")]
+        [SerializeField, Range(0f, 1f), Tooltip("The share of what burns under a pull that reaches the lungs; the rest is lost to the air.")]
+        private float _inhaledShare = 0.5f;
+        [SerializeField, Tooltip("% of their function the lungs lose to a whole one, all of it pulled on.")]
+        private float _lungWear = 10f;
 
         private readonly SyncVar<bool> _isLit = new();
         private readonly SyncVar<bool> _isPulled = new();
         private readonly SyncVar<byte> _burnt = new();
 
         private readonly SmokeDrag _drag = new();
+        private readonly SmokeDose _dose = new();
         private Item _item;
+        private SubstanceContainer _contents;
         private Entity _smoker;
-        private float _burntShare;
         private float _sinceEmber;
         private float _nextLipPuff;
 
@@ -94,6 +100,12 @@ namespace SS3D.Systems.Smoking
 
         public Item Item => _item != null ? _item : _item = GetComponent<Item>();
 
+        /// <summary>What it holds: nicotine, and what it soaked up.</summary>
+        public SubstanceContainer Contents => _contents != null ? _contents : _contents = GetComponent<SubstanceContainer>();
+
+        /// <summary>mL it could still soak up: less as it gets shorter.</summary>
+        public float SoakRoomMl => Contents != null ? Mathf.Max(0f, (Contents.CapacityMl * (1f - Burnt)) - Contents.CurrentVolumeMl) : 0f;
+
         public override IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent) => new IInteraction[]
         {
             new LightSmokeInteraction(this, HeldItems.GetHeldItem(interactionEvent)),
@@ -103,9 +115,22 @@ namespace SS3D.Systems.Smoking
             new PutOutSmokeInteraction(this),
         };
 
-        /// <summary>A lit smoke lights the one between a clicked body's lips.</summary>
-        public void GetSourceInteractions(IInteractionTarget[] targets, List<InteractionEntry> interactions, InteractionEvent context) =>
+        /// <summary>A lit smoke lights the one between a clicked body's lips; an unlit one is dipped in a clicked vessel.</summary>
+        public void GetSourceInteractions(IInteractionTarget[] targets, List<InteractionEntry> interactions, InteractionEvent context)
+        {
             LightSmokeInteraction.AddFor(Item, targets, interactions);
+            foreach (IInteractionTarget target in targets)
+            {
+                if (target is SubstanceContainer vessel && vessel != Contents)
+                {
+                    var dip = new DipSmokeInteraction(this, vessel);
+                    if (dip.CanInteract(context.WithTarget(target)))
+                    {
+                        interactions.Add(new InteractionEntry(target, dip));
+                    }
+                }
+            }
+        }
 
         public void AppendSections(IExaminable examinable, List<ExamineSection> sections)
         {
@@ -119,13 +144,19 @@ namespace SS3D.Systems.Smoking
             }
         }
 
-        /// <summary>Server: lights it, unless there is nothing here to burn in. True when it burns.</summary>
+        /// <summary>Server: lights it, unless there is nothing here to burn in. True when it burns; soaked in something that burns, it goes off.</summary>
         public bool ServerLight(NetworkObject actor)
         {
             if (this.RefuseOnClient() || _isLit.Value) return false;
             if (!SmokeAirCheck.CanBurnAt(transform.position))
             {
                 Warn(SmokingLines.NoAir, actor);
+                return false;
+            }
+
+            if (Contents != null && SmokeDose.FlammableMl(Contents.Entries, SubstanceContainer.Registry) >= SmokeDose.GoesOffFromMl)
+            {
+                ServerGoOff(actor);
                 return false;
             }
 
@@ -141,6 +172,13 @@ namespace SS3D.Systems.Smoking
             }
 
             return true;
+        }
+
+        /// <summary>Server: soaks up as much of what pours from <paramref name="vessel"/> as it can hold. Returns the mL it took.</summary>
+        public float ServerSoak(SubstanceContainer vessel)
+        {
+            if (this.RefuseOnClient() || _isLit.Value || vessel == null || Contents == null) return 0f;
+            return vessel.TransferVolume(Contents, SoakRoomMl);
         }
 
         /// <summary>Server: <paramref name="smoker"/> takes a puff, or goes on with the one they are taking.</summary>
@@ -211,10 +249,11 @@ namespace SS3D.Systems.Smoking
                 ServerExhale(strength);
             }
 
-            _burntShare += Time.deltaTime * ((1f / _aloneSeconds) + (_drag.IsPulling ? 1f / _pullSeconds : 0f));
-            _burnt.Value = (byte)Mathf.Clamp(Mathf.FloorToInt(_burntShare * 255f), 0, 255);
-            if (_burntShare >= 1f && !_drag.IsPulling && !_drag.HoldsBreath)
+            _dose.Burn(Time.deltaTime * ((1f / _aloneSeconds) + (_drag.IsPulling ? 1f / _pullSeconds : 0f)), _drag.IsPulling);
+            _burnt.Value = (byte)Mathf.Clamp(Mathf.FloorToInt(_dose.Burnt * 255f), 0, 255);
+            if (_dose.Burnt >= 1f && !_drag.IsPulling && !_drag.HoldsBreath)
             {
+                ServerGiveOff();
                 Warn(SmokingLines.BurntOut, carrier != null ? carrier.NetworkObject : null);
                 ServerPutOut();
                 return;
@@ -229,8 +268,38 @@ namespace SS3D.Systems.Smoking
             if (_sinceEmber >= EmberSeconds)
             {
                 _sinceEmber = 0f;
+                ServerGiveOff();
                 ServerBurnHere(carrier);
             }
+        }
+
+        // What has burnt since the last time leaves with its share of what the smoke holds: what was pulled on, in part, into the
+        // smoker's blood, and the rest into the air as nothing anyone breathes.
+        private void ServerGiveOff()
+        {
+            SmokeDose.Burning burning = _dose.Take();
+            if (Contents == null || burning.OfContents <= 0f)
+            {
+                return;
+            }
+
+            float burntMl = Contents.CurrentVolumeMl * burning.OfContents;
+            float inhaledMl = 0f;
+            if (burning.Pulled > 0f && _smoker != null && _smoker.TryGetComponent(out IInhaler lungs))
+            {
+                inhaledMl = lungs.ServerInhaleFrom(Contents, burntMl * burning.Pulled * _inhaledShare, burning.PulledOfWhole * _lungWear);
+            }
+
+            Contents.RemoveVolume(MatterAccount.Fire, burntMl - inhaledMl);
+        }
+
+        // Soaked in fuel, it blows up in the hands or the face that lit it (/tg/ spark_act).
+        private void ServerGoOff(NetworkObject actor)
+        {
+            Narrate(SmokingLines.GoesOff, actor, null);
+            Contents.Empty(MatterAccount.Fire);
+            ContainerHazards.Raise(Contents, HazardKind.SmallBlast);
+            Item.Delete();
         }
 
         // Plasma in the air round the ember catches (never spilled fuel or a tank, which want a flame), and it dies without oxygen.
@@ -287,11 +356,7 @@ namespace SS3D.Systems.Smoking
         {
             Narrate(SmokingLines.Coughs, body.NetworkObject, null);
             RpcBreath(body.NetworkObject, 60, true);
-            if (_coughSoundIds.Length > 0 && SubSystems.TryGet(out AudioSubSystem audio))
-            {
-                audio.PlayAudioSource(AudioType.Sfx, _coughSoundIds[Random.Range(0, _coughSoundIds.Length)], body.transform.position,
-                    body.NetworkObject, false, 0.6f, Random.Range(0.95f, 1.05f), 1f, 12f);
-            }
+            MouthAudio.PlayCough(body);
         }
 
         // The nearest body ahead that faces the smoker (/tg/ long_exhale: face to face on the next tile).
