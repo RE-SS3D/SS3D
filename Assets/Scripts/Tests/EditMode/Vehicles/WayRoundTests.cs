@@ -22,8 +22,9 @@ namespace SS3D.Tests.EditMode.Vehicles
             Doorway doorway = new(0.405f);
             // The line the keys point along meets the middle of the opening this far off it.
             Vector3 position = new(off - (Mathf.Tan(keys * Mathf.Deg2Rad) * 1.9f), 0f, -1.9f);
-            float seconds = Drive(doorway, ref position, back ? keys + 180f : keys, keys, 6f, back);
-            Assert.Less(seconds, 6f, "stuck at " + position);
+            float most = back ? 5f : 3.5f;
+            float seconds = Drive(doorway, ref position, back ? keys + 180f : keys, keys, most, back);
+            Assert.Less(seconds, most, "stuck at " + position);
             Assert.Less(Mathf.Abs(position.x), 0.5f, "through the opening, not round it");
         }
 

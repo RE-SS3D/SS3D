@@ -17,10 +17,15 @@ namespace SS3D.Systems.Vehicles
         private const float MostOff = 50f;
 
         private const float ShiftStep = 0.07f;
+        /// <summary>How many of those it looks to either side, and to the side the keys lean to, where the driver is headed anyway.</summary>
         private const int ShiftSteps = 5;
+        private const int LeanSteps = 11;
 
-        /// <summary>What a full shift, and a full turn from the heading, cost against an axis that is <see cref="MostOff"/> away.</summary>
-        private const float ShiftCost = 0.3f;
+        /// <summary>Keys less than this off an axis, degrees, don't lean.</summary>
+        private const float LeastLean = 3f;
+
+        /// <summary>What a full shift (<see cref="ShiftSteps"/>), and a quarter turn from the heading, cost against an axis that is <see cref="MostOff"/> away.</summary>
+        private const float ShiftCost = 0.12f;
         private const float TurnCost = 0.05f;
 
         /// <summary>Where along the way the keys point it must fit for that to be open, metres.</summary>
@@ -46,7 +51,8 @@ namespace SS3D.Systems.Vehicles
             float best = float.MaxValue;
             for (int axis = 0; axis < 360; axis += 90)
             {
-                float off = Mathf.Abs(Mathf.DeltaAngle(keys, axis));
+                float lean = Mathf.DeltaAngle(axis, keys);
+                float off = Mathf.Abs(lean);
                 if (off > MostOff)
                 {
                     continue;
@@ -54,11 +60,17 @@ namespace SS3D.Systems.Vehicles
 
                 float turn = Mathf.Abs(Mathf.DeltaAngle(yaw, Pointing(axis, back))) / 90f;
                 Vector3 right = DriveRules.Heading(axis + 90f);
-                for (int i = 0; i <= 2 * ShiftSteps; i++)
+                for (int i = 0; i <= 2 * LeanSteps; i++)
                 {
                     int steps = (i + 1) / 2;
+                    bool toRight = i % 2 == 1;
+                    if (steps > ShiftSteps && (off < LeastLean || toRight != lean > 0f))
+                    {
+                        continue;
+                    }
+
                     float cost = (off / MostOff) + (TurnCost * turn) + (ShiftCost * steps / ShiftSteps);
-                    float side = (i % 2 == 1 ? steps : -steps) * ShiftStep;
+                    float side = (toRight ? steps : -steps) * ShiftStep;
                     if (cost < best && Fits(room, position + (right * side), axis, back, Ahead))
                     {
                         best = cost;
