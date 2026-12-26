@@ -36,7 +36,13 @@ namespace SS3D.Systems.Atmospherics.Canisters
         public const int MaxHoles = 4;
 
         /// <summary>Flow (moles/s) that draws a handheld tank's directional gas jet at full intensity.</summary>
-        public const float FullJetMolesPerSecond = 20f;
+        public const float FullJetMolesPerSecond = 100f;
+
+        /// <summary>
+        /// Share of its gas each hole lets out per second, more as the casing wears: a shot tank loses nine tenths of its
+        /// pressure in about 5 s.
+        /// </summary>
+        public const float HoleLeakRate = 0.3f;
 
         /// <summary>Minimum remaining gas moles required for an explosive overpressure rupture.</summary>
         public const float MinExplosiveMoles = 0.5f;
@@ -121,7 +127,7 @@ namespace SS3D.Systems.Atmospherics.Canisters
             {
                 int count = Mathf.Min(holes, MaxHoles);
                 float wearBoost = 1f + (1f - clamped) * 1.5f;
-                holeRate = count * 0.018f * wearBoost;
+                holeRate = count * HoleLeakRate * wearBoost;
             }
 
             float reliefRate = 0f;

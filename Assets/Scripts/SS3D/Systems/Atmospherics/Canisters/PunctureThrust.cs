@@ -11,22 +11,28 @@ namespace SS3D.Systems.Atmospherics.Canisters
     /// </summary>
     public static class PunctureThrust
     {
-        /// <summary>Thrust of one hole per kPa over the room's pressure: about a 5 cm² hole.</summary>
-        public const float NewtonsPerKpa = 0.5f;
+        /// <summary>Thrust of one hole per kPa over the room's pressure: about a 9 cm² hole.</summary>
+        public const float NewtonsPerKpa = 0.9f;
 
         /// <summary>The most a handheld vessel accelerates (m/s²), approached and never reached, so more pressure always pushes harder.</summary>
-        public const float AccelerationLimit = 60f;
+        public const float AccelerationLimit = 108f;
 
         /// <summary>A handheld vessel's jet no longer speeds it up past this (m/s).</summary>
-        public const float MaxFlightSpeed = 9f;
+        public const float MaxFlightSpeed = 16f;
 
         /// <summary>Turn (rad/s²) per m/s² of push and metre of lever, and how fast the air stops the turning (per second).</summary>
-        public const float SpinPerLever = 6f;
+        public const float SpinPerLever = 5.2f;
         public const float SpinDamping = 4f;
+
+        /// <summary>The fastest a holed vessel turns (rad/s). Unity stops any body at 7 unless told otherwise.</summary>
+        public const float MaxSpin = 9.1f;
 
         /// <summary>How steeply a vessel under gravity climbs on its jet (1 is 45°), and the turn per m/s² of push that does it.</summary>
         public const float ClimbSlope = 0.8f;
         public const float TipPerPush = 6f;
+
+        /// <summary>A push this far off the centre of mass (m) is left to spin its vessel: <see cref="Tip"/> would stop the spin.</summary>
+        public const float FreeSpinLever = 0.05f;
 
         /// <summary>
         /// A jet strong enough to lift its vessel that moves it slower than this (m/s) for this many physics steps is holding it
@@ -45,6 +51,9 @@ namespace SS3D.Systems.Atmospherics.Canisters
         /// <summary>A canister's slide (m/s) per atmosphere past its grip: 1.7 for a full one with one hole.</summary>
         public const float SlideSpeedPerAtmosphere = 0.05f;
         public const float MaxSlideSpeed = 2.5f;
+
+        /// <summary>A flying vessel's middle stays this far under the lowest wall top (m), so it can't come to lie on a wall.</summary>
+        public const float WallTopClearance = 0.1f;
 
         private const float MinKilograms = 0.1f;
 
@@ -78,6 +87,16 @@ namespace SS3D.Systems.Atmospherics.Canisters
                 push += one;
                 turn += Vector3.Cross(vessel.TransformPoint(holes[i].LocalPoint) - centreOfMass, one) * SpinPerLever;
             }
+        }
+
+        /// <summary>
+        /// How much of <see cref="Tip"/> a vessel gets: all of it for a push through the centre of mass, none from
+        /// <see cref="FreeSpinLever"/> out. A spinning jet never points one way long enough to pin its vessel.
+        /// </summary>
+        public static float TipShare(Vector3 push, Vector3 turn)
+        {
+            float free = push.magnitude * SpinPerLever * FreeSpinLever;
+            return free > 0f ? Mathf.Clamp01(1f - (turn.magnitude / free)) : 0f;
         }
 
         /// <summary>
@@ -115,12 +134,20 @@ namespace SS3D.Systems.Atmospherics.Canisters
                 return push;
 
             push *= Mathf.Clamp01(1f - (Vector3.Dot(velocity, push / size) / MaxFlightSpeed));
-            bool atTop = position.y >= StationBounds.LowWallTop
-                || StationBounds.UnderWallTops(position, velocity, Physics.gravity).y < velocity.y;
+            bool atTop = position.y >= StationBounds.LowWallTop - WallTopClearance
+                || UnderWallTops(position, velocity).y < velocity.y;
             push.y = gravity && !atTop ? Mathf.Max(Mathf.Abs(push.y), ClimbSlope * new Vector2(push.x, push.z).magnitude) : 0f;
 
             return push;
         }
+
+        /// <summary>
+        /// <paramref name="velocity"/> less any climb that would carry a vessel whose centre of mass is at <paramref name="middle"/>
+        /// over the walls. The ceiling is half a metre above them, room enough to lie on one, and a bounce or a tumble throws a
+        /// vessel up as well as its jet does.
+        /// </summary>
+        public static Vector3 UnderWallTops(Vector3 middle, Vector3 velocity) =>
+            StationBounds.UnderWallTops(middle, velocity, Physics.gravity, WallTopClearance);
 
         /// <summary>Whether a strong <paramref name="push"/> gets the vessel nowhere. A weak one just lets it come to rest.</summary>
         public static bool IsStalled(Vector3 push, Vector3 velocity) =>

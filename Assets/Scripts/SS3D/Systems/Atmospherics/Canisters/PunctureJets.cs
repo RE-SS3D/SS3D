@@ -48,6 +48,10 @@ namespace SS3D.Systems.Atmospherics.Canisters
             if (body == null || body.isKinematic || gauge <= 0f)
                 return 0;
 
+            Vector3 velocity = PunctureThrust.UnderWallTops(body.worldCenterOfMass, body.linearVelocity);
+            if (velocity.y < body.linearVelocity.y)
+                body.linearVelocity = velocity;
+
             if (stalled < 0)
             {
                 body.AddTorque(body.angularVelocity * -PunctureThrust.SpinDamping, ForceMode.Acceleration);
@@ -57,14 +61,18 @@ namespace SS3D.Systems.Atmospherics.Canisters
             PunctureThrust.Flight(jet.Holes, body.transform, body.worldCenterOfMass, gauge, jet.JetKilograms,
                 out Vector3 push, out Vector3 turn);
             if (body.useGravity)
-                turn += PunctureThrust.Tip(push, body.linearVelocity.sqrMagnitude > 0.01f ? body.linearVelocity : body.transform.right);
+            {
+                turn += PunctureThrust.Tip(push, body.linearVelocity.sqrMagnitude > 0.01f ? body.linearVelocity : body.transform.right)
+                    * PunctureThrust.TipShare(push, turn);
+            }
 
-            push = PunctureThrust.Limit(push, body.position, body.linearVelocity, body.useGravity);
+            push = PunctureThrust.Limit(push, body.worldCenterOfMass, velocity, body.useGravity);
             if (push == Vector3.zero && turn == Vector3.zero)
                 return 0;
 
             // Fast and small: it would pass through a wall between two steps.
             body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+            body.maxAngularVelocity = PunctureThrust.MaxSpin;
             body.AddForce(push, ForceMode.Acceleration);
             body.AddTorque(turn - (body.angularVelocity * PunctureThrust.SpinDamping), ForceMode.Acceleration);
             if (!PunctureThrust.IsStalled(push, body.linearVelocity))

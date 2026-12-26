@@ -76,8 +76,11 @@ namespace EditorTests.Atmospherics
             Vector3 up = Vector3.up * 30f;
             Assert.Greater(PunctureThrust.Limit(up, Vector3.up * 0.3f, Vector3.zero, true).y, 0f);
             Assert.AreEqual(0f, PunctureThrust.Limit(up, Vector3.up * 1.5f, Vector3.up * 6f, true).y, "it would clear the walls");
+            Vector3 bounced = PunctureThrust.UnderWallTops(Vector3.up * 1.5f, new Vector3(4f, 8f, 0f));
+            Assert.AreEqual(4f, bounced.x);
+            Assert.Less(1.5f + (bounced.y * bounced.y / (2f * -Physics.gravity.y)), StationBounds.LowWallTop, "nor does a bounce take it over them");
             Assert.AreEqual(0f, PunctureThrust.Limit(up, Vector3.zero, Vector3.zero, false).y, "in space it stays on the deck's plane");
-            Assert.AreEqual(0f, PunctureThrust.Limit(Vector3.right * 20f, Vector3.zero, Vector3.right * 9f, true).magnitude, 1e-4f);
+            Assert.AreEqual(0f, PunctureThrust.Limit(Vector3.right * 20f, Vector3.zero, Vector3.right * PunctureThrust.MaxFlightSpeed, true).magnitude, 1e-4f);
             Assert.Greater(PunctureThrust.Limit(Vector3.down * 20f, Vector3.zero, Vector3.zero, true).y, -Physics.gravity.y, "hole up, it kicks off the deck");
         }
 
@@ -105,6 +108,10 @@ namespace EditorTests.Atmospherics
             Assert.Greater(PunctureThrust.Tip(down, Vector3.up).magnitude, 1f, "even with no way to choose");
             Assert.AreEqual(Vector3.zero, PunctureThrust.Tip(new Vector3(10f, 8f, 0f), Vector3.right));
             Assert.AreEqual(Vector3.zero, PunctureThrust.Tip(Vector3.zero, Vector3.right));
+
+            Assert.AreEqual(1f, PunctureThrust.TipShare(down, Vector3.zero), "a centred hole's jet is tipped");
+            float lever = PunctureThrust.FreeSpinLever * PunctureThrust.SpinPerLever * down.magnitude;
+            Assert.AreEqual(0f, PunctureThrust.TipShare(down, Vector3.up * (lever * 2f)), "an offset one keeps spinning");
         }
 
         [Test]
@@ -171,6 +178,24 @@ namespace EditorTests.Atmospherics
             Assert.Less(before - canister.Contents.TotalMoles, firstFlow);
             Assert.Less(canister.LeakFlow, firstJet, "a weaker spray");
             Assert.Less(slide.magnitude, firstSlide.magnitude, "a weaker push");
+        }
+
+        [TestCase(OxygenTank)]
+        [TestCase("Assets/Content/WorldObjects/Items/Functional/Generic/Tanks/EmergencyOxygenTank.prefab")]
+        [TestCase("Assets/Content/WorldObjects/Items/Functional/Generic/Tanks/PlasmaTank.prefab")]
+        public void HoledHandheldTank_IsAllButEmpty_WithinTenSeconds(string prefab)
+        {
+            using AtmosSimulation air = Room(out TileCoord cell);
+            AtmosLedgerSite cells = AtmosTestFixtures.Ledgered(air);
+            TileCoord away = new(cell.MapId, 500, 500);
+            GasTankItemExtension tank = Spawn(prefab).GetComponent<GasTankItemExtension>();
+            tank.ServerInitialize();
+            float whole = tank.Contents.TotalMoles;
+            tank.ServerPuncture(tank.transform.position + (Vector3.right * 0.1f), Vector3.right);
+            for (float t = 0f; t < 10f; t += AtmosConstants.TickInterval)
+                tank.ServerTickAt(cells, away, AtmosConstants.TickInterval);
+
+            Assert.Less(tank.Contents.TotalMoles, whole * 0.1f);
         }
 
         [Test]
