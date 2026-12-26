@@ -70,6 +70,9 @@ namespace SS3D.Systems.Testing
         /// <summary>The same, up to a second after the rider changed grids: what stepping on or off costs.</summary>
         public float CrossingSnap { get; private set; }
 
+        /// <summary>This peer's longest frame (seconds).</summary>
+        public float LongestFrame => _longest;
+
         /// <summary>How often the rider went to another grid, or the world.</summary>
         public int Changes { get; private set; }
 

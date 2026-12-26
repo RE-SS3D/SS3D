@@ -57,6 +57,9 @@ namespace SS3D.Systems.Testing
 
         /// <summary>1 cm at 60 frames a second and full speed; as a share of the step, so a slower editor is held to the same.</summary>
         private const float MaxStepShare = 0.06f;
+
+        /// <summary>A server frame this long is a hitch: the poses stop, and the client's clock then hurries for a second or so.</summary>
+        private const float ServerHitchSeconds = 0.3f;
         private const float MaxBytesPerSecond = 1024f;
 
         private static readonly string[] CargoIds = { Items.Wrench, Items.Crowbar, Items.ToolboxBlue, Items.Beaker, Items.FireExtinguisher };
@@ -307,7 +310,8 @@ namespace SS3D.Systems.Testing
             }
 
             Expect(bytesPerSecond < MaxBytesPerSecond, "the platform costs more than 1 KB/s");
-            Expect(client["gridStepShare"] < MaxStepShare, "the client saw the platform step");
+            float allowedShare = server.LongestFrame > ServerHitchSeconds ? GridClock.MaxLean + MaxStepShare : MaxStepShare;
+            Expect(client["gridStepShare"] < allowedShare, "the client saw the platform step");
             if (phase == "bystand")
             {
                 Expect(client["otherDrift"] < MaxStandDrift, "seen from the station, a standing rider drifted");

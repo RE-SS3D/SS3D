@@ -113,6 +113,38 @@ namespace SS3D.Tests.EditMode
             Assert.AreEqual(new Vector3(20f, 0f, 0f), Root.position);
         }
 
+        /// <summary>
+        /// Stepping off a shuttle with lag (2026-12-26 trace): 4.5 m to make up, and 0.56 m back a third of a second later. The
+        /// second one stopped the fade dead, from 28 to 15 m/s in a frame.
+        /// </summary>
+        [Test]
+        public void AJumpDuringAFade_KeepsTheFadesSpeed_AndBothFadeOut()
+        {
+            const float Tick = 1f / 30f;
+            const int SecondJump = 10;
+            BodyRootSmoother smoother = new();
+            Step(smoother, Root, Vector3.zero);
+            Vector3 stepped = Vector3.zero;
+            Vector3 drawn = Vector3.zero;
+            float lastStep = 0f;
+            float harshest = 0f;
+            for (int tick = 0; tick < 40; tick++)
+            {
+                smoother.BeginStep(Root);
+                stepped += tick switch { 0 => Vector3.forward * 4.5f, SecondJump => Vector3.back * 0.56f, _ => Vector3.zero };
+                Root.position = stepped;
+                smoother.Absorb(Root);
+                smoother.EndStep(Root);
+                smoother.Draw(Root, 1f, Tick);
+                float step = Root.position.z - drawn.z;
+                harshest = Mathf.Max(harshest, Mathf.Abs(step - lastStep));
+                (drawn, lastStep) = (Root.position, step);
+            }
+
+            Assert.Less(harshest, 0.2f, "The fade never jerks: its own start is 0.1 m a tick, stopping it dead was 0.41.");
+            Assert.AreEqual(3.94f, drawn.z, 1e-3f, "Both jumps are faded out.");
+        }
+
         [Test]
         public void BodyMoverPlace_MovesARootUnderAnEnabledCharacterController()
         {

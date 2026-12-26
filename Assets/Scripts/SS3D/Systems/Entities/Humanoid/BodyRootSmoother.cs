@@ -29,8 +29,9 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>How long a jump taken over (<see cref="Absorb"/>) takes to fade (seconds).</summary>
         private const float AbsorbSeconds = 0.5f;
 
-        /// <summary>What is left to fade of the jumps taken over, and since when.</summary>
+        /// <summary>What there was to fade of the jumps taken over, how fast that was changing (metres a second), and since when.</summary>
         private Vector3 _absorbed;
+        private Vector3 _absorbedSpeed;
         private float _absorbedFor;
         private bool _restarted;
 
@@ -74,18 +75,42 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>
         /// Before the step: a reconcile moved the root for no fault of the owner's (it changed grids, which peers show at
         /// different ticks). The step runs from where the server says, and the draw gets there over half a second.
+        /// A jump during a fade goes on at the speed the fade had: stopping it there would brake the body in one frame.
         /// </summary>
         public void Absorb(Transform root)
         {
             if (!_restarted && _easing && (root.position - _fromPosition).sqrMagnitude > AbsorbMetres * AbsorbMetres)
             {
+                Vector3 speed = OffsetSpeed;
                 _absorbed = Offset + _fromPosition - root.position;
+                _absorbedSpeed = speed;
                 _absorbedFor = 0f;
                 _fromPosition = root.position;
             }
         }
 
-        private Vector3 Offset => _absorbed * (1f - Mathf.SmoothStep(0f, 1f, _absorbedFor / AbsorbSeconds));
+        private float Faded => Mathf.Clamp01(_absorbedFor / AbsorbSeconds);
+
+        /// <summary>A cubic from the offset and speed the fade began with to none of either (a smooth step when it began at rest).</summary>
+        private Vector3 Offset
+        {
+            get
+            {
+                float t = Faded;
+                float left = 1f - t;
+                return (_absorbed * ((1f + (2f * t)) * left * left)) + (_absorbedSpeed * (AbsorbSeconds * t * left * left));
+            }
+        }
+
+        private Vector3 OffsetSpeed
+        {
+            get
+            {
+                float t = Faded;
+                float left = 1f - t;
+                return (_absorbed * (-6f * t * left / AbsorbSeconds)) + (_absorbedSpeed * (left * (1f - (3f * t))));
+            }
+        }
 
         /// <summary>After the step: frames draw from the pose it started at to where it left the root.</summary>
         public void EndStep(Transform root)
@@ -109,6 +134,7 @@ namespace SS3D.Systems.Entities.Humanoid
             _easing = false;
             _drew = false;
             _absorbed = Vector3.zero;
+            _absorbedSpeed = Vector3.zero;
         }
 
         /// <summary>
@@ -122,6 +148,7 @@ namespace SS3D.Systems.Entities.Humanoid
             _drew = false;
             _restarted = true;
             _absorbed = Vector3.zero;
+            _absorbedSpeed = Vector3.zero;
         }
 
         /// <summary>The grid the body is on moved the root: the step's poses move with it, so the easing goes on aboard.</summary>
@@ -134,6 +161,7 @@ namespace SS3D.Systems.Entities.Humanoid
             _drawnPosition = shift.Point(_drawnPosition);
             _drawnRotation = shift.Rotation(_drawnRotation);
             _absorbed = shift.Direction(_absorbed);
+            _absorbedSpeed = shift.Direction(_absorbedSpeed);
         }
 
         /// <summary>Each frame: draws the root <paramref name="share"/> (0–1) of the way through the last step.</summary>

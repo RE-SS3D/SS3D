@@ -21,7 +21,9 @@ namespace SS3D.Systems.Shuttles
         private const float AverageSeconds = 0.5f;
         private const float Gain = 0.03f;
         private const float HurryGain = 0.08f;
-        private const float MaxLean = 0.25f;
+
+        /// <summary>The most it runs fast or slow while it catches up (share of real speed).</summary>
+        public const float MaxLean = 0.25f;
 
         private readonly float _delay;
         private bool _running;
