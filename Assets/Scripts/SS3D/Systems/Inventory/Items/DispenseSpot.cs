@@ -4,56 +4,27 @@ using UnityEngine;
 namespace SS3D.Systems.Inventory.Items
 {
     /// <summary>
-    /// Where a machine puts goods nobody took in hand. They stand on the floor before its slot, clear of its front (a slot may be
-    /// a hole in it, half a metre up) and of what stands there already; or they start in the open before it, to be flung.
+    /// How goods a machine hands out fit where they go: how much room one takes standing, how it stands on a spot, and where one
+    /// starts to be flung out of the slot. Which spot is free is <c>AssemblyDropSpots</c>' to say.
     /// </summary>
     public static class DispenseSpot
     {
-        // Metres to each side of the machine's middle that goods may reach, so they stay on its own tile.
-        private const float SideReach = 0.48f;
         private const float Gap = 0.04f;
-        private const int Rows = 4;
+        private const float MinHalfWidth = 0.03f;
         private const float MaxHalfWidth = 0.4f;
-
-        // The height above the floor that has to be clear: over the floor itself, up to a tall bottle's neck.
-        private const float ClearFrom = 0.04f;
-        private const float ClearTo = 0.35f;
 
         // How high a flung item starts at least: over the floor whichever way up it is.
         private const float FlingHeight = 0.6f;
 
-        /// <summary>
-        /// Where <paramref name="prefab"/> stands at rest, turned <paramref name="yawDegrees"/>, before <paramref name="machine"/>'s
-        /// slot: the nearest clear spot, or right before the slot when there is none.
-        /// </summary>
-        public static Vector3 Standing(Item prefab, Transform machine, Vector3 slot, float yawDegrees)
-        {
-            Bounds size = SizeOf(prefab, ItemPlacement.WorldRotation(prefab, yawDegrees));
-            float half = Mathf.Clamp(Mathf.Max(size.extents.x, size.extents.z), 0.03f, MaxHalfWidth);
-            float step = (2f * half) + Gap;
-            Vector3 outward = Outward(machine, slot);
-            Vector3 side = Vector3.Cross(Vector3.up, outward);
-            Vector3 first = BeforeFront(machine, slot, outward, half + Gap);
-            first.y = machine.position.y + 0.01f - size.min.y;
-            float slotSide = Vector3.Dot(first - machine.position, side);
-            int columns = Mathf.CeilToInt(2f * SideReach / step);
-            for (int row = 0; row < Rows; row++)
-            {
-                for (int i = 0; i <= 2 * columns; i++)
-                {
-                    // Before the slot, then one step to each side, then two.
-                    int column = (i + 1) / 2 * (i % 2 == 0 ? -1 : 1);
-                    Vector3 spot = first + (((outward * row) + (side * column)) * step);
-                    bool onTile = column == 0 || Mathf.Abs(slotSide + (column * step)) + half <= SideReach;
-                    if (onTile && IsClear(spot, half, machine))
-                    {
-                        return spot;
-                    }
-                }
-            }
+        /// <summary>The space <paramref name="prefab"/> takes about its pivot, at rest and turned <paramref name="yawDegrees"/>.</summary>
+        public static Bounds AtRest(Item prefab, float yawDegrees) => SizeOf(prefab, ItemPlacement.WorldRotation(prefab, yawDegrees));
 
-            return first;
-        }
+        /// <summary>Half the width of floor something of <paramref name="size"/> needs, whichever way it lies.</summary>
+        public static float HalfWidth(Bounds size) => Mathf.Clamp(Mathf.Max(size.extents.x, size.extents.z), MinHalfWidth, MaxHalfWidth);
+
+        /// <summary>Where the pivot goes for something of <paramref name="size"/> to stand on <paramref name="ground"/>, centred over it.</summary>
+        public static Vector3 StandOn(Vector3 ground, Bounds size) =>
+            ground + new Vector3(-size.center.x, 0.01f - size.min.y, -size.center.z);
 
         /// <summary>Where <paramref name="prefab"/> starts when it is flung out of the slot: touching neither machine nor floor, whichever way up it is.</summary>
         public static Vector3 Flung(Item prefab, Transform machine, Vector3 slot)
@@ -65,7 +36,8 @@ namespace SS3D.Systems.Inventory.Items
             return start;
         }
 
-        private static Vector3 Outward(Transform machine, Vector3 slot) =>
+        /// <summary>The way the machine's slot faces.</summary>
+        public static Vector3 Outward(Transform machine, Vector3 slot) =>
             machine.InverseTransformPoint(slot).z < 0f ? -machine.forward : machine.forward;
 
         /// <summary>The slot moved out until <paramref name="distance"/> clear of the machine's front.</summary>
@@ -81,13 +53,6 @@ namespace SS3D.Systems.Inventory.Items
 
             float now = Vector3.Dot(slot - machine.position, outward);
             return slot + (outward * Mathf.Max(0f, front + distance - now));
-        }
-
-        private static bool IsClear(Vector3 spot, float half, Transform machine)
-        {
-            Vector3 centre = new(spot.x, machine.position.y + ((ClearFrom + ClearTo) * 0.5f), spot.z);
-            Vector3 extents = new(half, (ClearTo - ClearFrom) * 0.5f, half);
-            return !Physics.CheckBox(centre, extents, Quaternion.identity, Physics.AllLayers, QueryTriggerInteraction.Ignore);
         }
 
         /// <summary>The space the prefab's model takes about its pivot, turned <paramref name="rotation"/>.</summary>

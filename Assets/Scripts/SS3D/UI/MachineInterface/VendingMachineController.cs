@@ -3,6 +3,7 @@ using FishNet.Object;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Data.Generated;
+using SS3D.Systems.Assembly;
 using SS3D.Systems.Audio;
 using SS3D.Systems.Combat;
 using SS3D.Systems.Economy;
@@ -622,16 +623,28 @@ namespace SS3D.UI.MachineInterface
             {
                 // Hands full or out of reach: it is stood before the slot, clear of what is there, so an open cup or bottle keeps its drink.
                 float yaw = _dispensingTransform.eulerAngles.y;
-                Vector3 spot = CommandResolver.TryResolveItemAsset(assetId, out Item prefab, out _)
-                    ? DispenseSpot.Standing(prefab, transform, _dispensingTransform.position, yaw)
-                    : _dispensingTransform.position;
-                itemSystem.SpawnItemAtRest(assetId, spot, yaw);
+                itemSystem.SpawnItemAtRest(assetId, StandingSpot(assetId, yaw), yaw);
             }
 
             _trayItems.RemoveAt(trayIndex);
             PushLog($"{trayEntry.Name} taken from tray");
             RefreshAllViewers();
             return true;
+        }
+
+        /// <summary>The first free spot on the floor before the machine or beside it, or the slot when all of it is walled in.</summary>
+        private Vector3 StandingSpot(string assetId, float yaw)
+        {
+            Vector3 slot = _dispensingTransform.position;
+            if (!CommandResolver.TryResolveItemAsset(assetId, out Item prefab, out _))
+            {
+                return slot;
+            }
+
+            Bounds size = DispenseSpot.AtRest(prefab, yaw);
+            Vector3 front = transform.position + DispenseSpot.Outward(transform, slot);
+            AssemblyDropSpots spots = AssemblyDropSpots.ForGoods(transform, front, DispenseSpot.HalfWidth(size));
+            return spots.TryNext(out Vector3 ground) ? DispenseSpot.StandOn(ground, size) : slot;
         }
 
         /// <summary>Puts the item in the taker's selected hand if it is empty and can reach the slot.</summary>
