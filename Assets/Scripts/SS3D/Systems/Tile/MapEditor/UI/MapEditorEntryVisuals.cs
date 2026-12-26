@@ -66,7 +66,7 @@ namespace SS3D.Systems.Tile.MapEditor.UI
             {
                 icon.style.backgroundImage = new StyleBackground(floorDecal.Texture);
             }
-            else if (isSpawn && icons?.GetSpawnIcon(entry.AssetName) is VectorImage spawnIcon)
+            else if (isSpawn && icons?.GetSpawnIcon(entry.AssetName) is Background spawnIcon && spawnIcon != default)
             {
                 icon.style.backgroundImage = new StyleBackground(spawnIcon);
                 bool hostile = MapEditorSpawnCatalog.TryDecode(entry.AssetName, out SpawnPointKind kind, out _, out _)
