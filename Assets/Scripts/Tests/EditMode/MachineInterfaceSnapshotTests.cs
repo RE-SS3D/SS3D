@@ -200,6 +200,7 @@ namespace EditorTests
 
         [TestCase(AccessLevel.None, "Needs a crew ID")]
         [TestCase(AccessLevel.Security, "Needs a Security ID")]
+        [TestCase(AccessLevel.Command | AccessLevel.Bar, "Needs a Command or Bar ID")]
         public void VendingSnapshotMapper_NamesTheAccessTheMachineAsksFor(AccessLevel required, string expected)
         {
             VendingInterfaceSnapshot snapshot = CreateVendingSnapshot();

@@ -1,9 +1,12 @@
 using System.Linq;
+using System.Reflection;
 using NUnit.Framework;
 using SS3D.Systems.Cleaning;
 using SS3D.Systems.Entities.Humanoid.Body;
+using SS3D.Systems.Examine;
 using SS3D.Systems.IdAccess;
 using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Roles;
 using SS3D.Systems.Substances;
 using SS3D.Systems.Tile;
 using SS3D.UI.MachineInterface;
@@ -59,7 +62,10 @@ namespace SS3D.Tests.EditMode.Matter
             Assert.That(vendor.FindProperty("_department").intValue, Is.EqualTo((int)Department.Service));
             Assert.That(vendor.FindProperty("_price").intValue, Is.EqualTo(45));
             Assert.That(vendor.FindProperty("_premiumPrice").intValue, Is.EqualTo(100));
-            Assert.That(vendor.FindProperty("_requiredAccessBits").ulongValue, Is.Zero, "anyone may buy, as on /tg/");
+            AccessMask needed = new(vendor.FindProperty("_requiredAccessBits").ulongValue);
+            Assert.That(needed, Is.EqualTo(AccessMask.FromLevels(AccessLevel.Bar, AccessLevel.Command)), "either will do");
+            Assert.That(AccessOf("Bartender").HasAny(needed) && AccessOf("Captain").HasAny(needed), Is.True);
+            Assert.That(AccessOf("Janitor").HasAny(needed) || AccessOf("Assistant").HasAny(needed), Is.False, "other Service staff are refused");
 
             SerializedProperty stock = vendor.FindProperty("_productsToDispense");
             string[] sold = Enumerable.Range(0, stock.arraySize).Select(stock.GetArrayElementAtIndex).Select(entry =>
@@ -101,6 +107,34 @@ namespace SS3D.Tests.EditMode.Matter
             Assert.That(prefab.GetComponent<Collider>(), Is.Null, "each half brings its own collider");
         }
 
+        // What a peer gets, whether it saw the bottle break or joined later: the synced flag's change and nothing else.
+        [Test]
+        public void ABrokenFlag_ShowsTheBrokenBottle_AndSaysSo()
+        {
+            GameObject spawned = Object.Instantiate(Load("SpaceBeer"));
+            try
+            {
+                BreakableBottle bottle = spawned.GetComponent<BreakableBottle>();
+                PrivateFields.Set(bottle, "_item", spawned.GetComponent<Item>());
+                PrivateFields.Set(bottle, "_wholeName", "Space beer");
+                Assert.That(bottle.ExamineName("Space beer"), Is.EqualTo("Space beer"));
+                Assert.That(bottle.Describe("A beer."), Is.EqualTo("A beer."));
+
+                PrivateFields.Set(bottle, "_isBroken", true);
+                typeof(BreakableBottle).GetMethod("HandleBrokenChanged", BindingFlags.Instance | BindingFlags.NonPublic)
+                    .Invoke(bottle, new object[] { false, true, false });
+
+                Assert.That(((GameObject)PrivateFields.Get(bottle, "_whole")).activeSelf, Is.False);
+                Assert.That(((GameObject)PrivateFields.Get(bottle, "_broken")).activeSelf, Is.True);
+                Assert.That(spawned.GetComponent<Item>().Name, Is.EqualTo("Space beer (broken)"));
+                Assert.That(bottle.Describe("A beer."), Is.EqualTo(ExamineSubstanceKeys.BrokenDescriptionFallback));
+            }
+            finally
+            {
+                Object.DestroyImmediate(spawned);
+            }
+        }
+
         // Its collider is the shape that is drawn.
         private static Mesh MeshOf(GameObject part)
         {
@@ -110,6 +144,9 @@ namespace SS3D.Tests.EditMode.Matter
             Assert.That(solid.convex, Is.True);
             return mesh;
         }
+
+        private static AccessMask AccessOf(string role) =>
+            AssetDatabase.LoadAssetAtPath<RoleData>($"Assets/Content/Data/Roles/{role}.asset").StartingAccess;
 
         private static GameObject Load(string name)
         {

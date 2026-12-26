@@ -17,7 +17,7 @@ MonoBehaviour:
   _idCardAsset: {fileID: 11400000, guid: d4a76ab7d8dbea34cb528fc2b784fd70, type: 2}
   _permissions:
   - {fileID: 11400000, guid: 921240e0c27686d4eaf2ff761944c5eb, type: 2}
-  _startingAccessBits: 98368
+  _startingAccessBits: 229440
   _loadout: {fileID: 11400000, guid: 2d89d748128817434acdbc60937d8ec9, type: 2}
   _antagonistCategory: 
   _description: 'Runs the bar: mixes drinks from the booze and soda dispensers, and

@@ -141,7 +141,7 @@ namespace SS3D.Tests
             Assert.AreEqual(balance - staffPrice, account.Balance, "Taking it costs nothing more");
         }
 
-        // Guards: a bottle bought with no free hand is left whole, upright and full at the Booze-O-Mat's slot (economy.md §5) · Not cheaper because: where it comes to rest is the placed prefab's slot, its collider, the bottle's own and the physics between them
+        // Guards: the Booze-O-Mat refuses Service's ID without Bar (id-access.md §6), and a bottle bought with no free hand is left whole, upright and full at the Booze-O-Mat's slot (economy.md §5) · Not cheaper because: where it comes to rest is the placed prefab's slot, its collider, the bottle's own and the physics between them
         [UnityTest]
         public IEnumerator BoozeOMat_LeavesABottleFullAtTheSlot_WhenTheHandIsTaken()
         {
@@ -154,6 +154,8 @@ namespace SS3D.Tests
             Teleport(Body, new Vector3(cell.x, Body.transform.position.y, cell.z - 1.2f));
             yield return Hold(0.5f);
             yield return Open(vendor);
+            yield return ReadId(vendor, VendingIdState.Denied);
+            yield return HoldServiceId(AccessLevel.Bar);
             yield return ReadId(vendor, VendingIdState.Granted);
             yield return Press(vendor, MachineInterfaceControlIds.Vending.SelectProduct, cognac);
             yield return WaitFor(() => vendor.TrayCount == 1, "the bottle vends to the tray", 3f);
@@ -176,7 +178,7 @@ namespace SS3D.Tests
             const int bought = 3;
             VendingMachineController vendor = PlaceVendor(vendorName, out Vector3 cell);
             yield return WaitFor(() => ((SS3D.Systems.Engineering.IWiredMachine)vendor).WiringPowered, "the area's APC powers the vendor", 10f);
-            yield return HoldServiceId();
+            yield return HoldServiceId(AccessLevel.Bar);
             HashSet<Item> before = new(Object.FindObjectsByType<Item>(FindObjectsSortMode.None));
 
             Teleport(Body, new Vector3(cell.x, Body.transform.position.y, cell.z - 1.2f));
@@ -278,8 +280,8 @@ namespace SS3D.Tests
             }
         }
 
-        /// <summary>Leaves the body holding only an ID of Service's staff, with a bank account behind it.</summary>
-        private IEnumerator HoldServiceId()
+        /// <summary>Leaves the body holding only an ID of Service's staff, and of whatever else it opens, with a bank account behind it.</summary>
+        private IEnumerator HoldServiceId(AccessLevel alsoOpens = AccessLevel.None)
         {
             HumanInventory inventory = Body.GetComponent<HumanInventory>();
             while (AccessCredentialResolver.TryResolveBoundRecord(inventory, out _, out IDCard jobCard))
@@ -291,7 +293,7 @@ namespace SS3D.Tests
             EmptyHands(Body);
             yield return Console.Expect("spawn IDCard hand", "spawned in hand");
             IdAccessSubSystem idAccess = SubSystems.Get<IdAccessSubSystem>();
-            CrewRecord record = idAccess.CreateCrewRecord("Scenario", "Janitor", Department.Service, new AccessMask(AccessLevel.Service));
+            CrewRecord record = idAccess.CreateCrewRecord("Scenario", "Janitor", Department.Service, new AccessMask(AccessLevel.Service | alsoOpens));
             idAccess.BindIdCard(inventory.Hands.SelectedHand.ItemInHand.GetComponent<IDCard>(), record.Id);
             SubSystems.Get<EconomySubSystem>().ServerOpenAccount(record.Id, record.Name, Department.Service, PayGrade.Crew, "scenario", Body.Owner);
         }

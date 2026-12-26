@@ -82,7 +82,7 @@ namespace SS3D.UI.MachineInterface
             return model;
         }
 
-        /// <summary>"Needs a Security ID", or "Needs a crew ID" for a machine open to everyone aboard.</summary>
+        /// <summary>"Needs a Security ID", "Needs a Command or Bar ID" where either will do, or "Needs a crew ID" for a machine open to everyone aboard.</summary>
         private static string DescribeAccess(ulong requiredBits)
         {
             AccessMask required = new(requiredBits);
@@ -95,7 +95,7 @@ namespace SS3D.UI.MachineInterface
                 }
             }
 
-            return names.Count == 0 ? "Needs a crew ID" : $"Needs a {string.Join(" + ", names)} ID";
+            return names.Count == 0 ? "Needs a crew ID" : $"Needs a {string.Join(" or ", names)} ID";
         }
 
         private static VendingTrayItemSnapshot GetTrayItem(VendingInterfaceSnapshot snapshot, int index)

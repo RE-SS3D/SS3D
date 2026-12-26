@@ -238,10 +238,25 @@ namespace SS3D.Tests
             EmptyHands(Body);
             Assert.IsTrue(Hand.Container.AddItem(thrown), "it is picked up as any item");
             yield return Hold(0.3f);
-            Assert.IsNotNull(Controller.RunInteractionForTesting(thrown.gameObject, thrown.transform.position, "DrinkInteraction", IntentType.Help),
-                "and never drunk from");
+            Assert.IsTrue(beer.Locked, "breaking locks it for good");
+
+            SubstanceContainer wine = resting.GetComponent<SubstanceContainer>();
             Assert.IsFalse(resting.GetComponent<BreakableBottle>().IsBroken, "one set down stays whole");
-            Assert.AreEqual(750f, resting.GetComponent<SubstanceContainer>().CurrentVolumeMl, 0.5f, "and full");
+            Assert.AreEqual(750f, wine.CurrentVolumeMl, 0.5f, "and full");
+
+            // The broken one is empty as well, which alone stops a drink: so the lock is tried on the full one.
+            EmptyHands(Body);
+            Assert.IsTrue(Hand.Container.AddItem(resting));
+            yield return Hold(0.3f);
+            string refusal = Controller.RunInteractionForTesting(resting.gameObject, resting.transform.position, "DrinkInteraction", IntentType.Help);
+            Assert.IsNull(refusal, "the whole one is drunk from: " + refusal);
+            yield return Hold(0.3f);
+            PrivateFields.Set(wine, "_locked", true);
+            float left = wine.CurrentVolumeMl;
+            Assert.Greater(left, 0f);
+            Assert.IsNotNull(Controller.RunInteractionForTesting(resting.gameObject, resting.transform.position, "DrinkInteraction", IntentType.Help),
+                "and never once locked, with drink left in it");
+            Assert.AreEqual(left, wine.CurrentVolumeMl, 0.5f);
         }
 
         [UnityTest]

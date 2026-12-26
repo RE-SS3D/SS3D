@@ -7183,6 +7183,14 @@ MonoBehaviour:
       you'd like to drink the moment you ask for one.
     m_Metadata:
       m_Items: []
+  - m_Id: 314450019364548608
+    m_Localized: '{0} (broken)'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314450019402297344
+    m_Localized: A bottle with a sharp broken bottom.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

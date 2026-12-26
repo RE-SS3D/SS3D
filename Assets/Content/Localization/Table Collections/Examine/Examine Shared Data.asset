@@ -6983,6 +6983,14 @@ MonoBehaviour:
     m_Key: furniture.machines.vendors.vendor_booze_o_mat.desc
     m_Metadata:
       m_Items: []
+  - m_Id: 314450019364548608
+    m_Key: examine.substance.broken.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314450019402297344
+    m_Key: examine.substance.broken.description
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

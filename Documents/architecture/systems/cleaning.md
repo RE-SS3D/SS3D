@@ -49,7 +49,7 @@ What feet do on a dirty floor ([cleaning.md](../../design/cleaning.md) §2, §3)
 - `Systems/Cleaning/Interactions/` — `MopFloorInteraction`, `WetMopInteraction`, `FillAtSinkInteraction`, `EmptyIntoSinkInteraction`, `ThrowOutInteraction`
 - `Systems/Cleaning/Sink.cs`, `MopBucket.cs`, `Galoshes.cs` — on `Sink.prefab`, `Bucket.prefab`, `ShoeGaloshes.prefab`
 - `Systems/Inventory/Containers/Editor/JanitorPrefabSetup.cs` — builds the mop and bucket and wires the sink, on **SS3D → Inventory → Run Content Prefab Recipes**
-- `Systems/Cleaning/BreakableBottle.cs` — a bottle's broken self: the synced swap, name and description
+- `Systems/Cleaning/BreakableBottle.cs` — a bottle's broken self: the synced swap, name and description (`BottlePrefabTests`)
 - `Systems/Cleaning/Spillable.cs` — the bucket's tip, throw, knock and bump spills, the spill when its holder falls, and throwing out its contents
 - `Systems/Cleaning/BodyWaste.cs`, `HandWasteExtension.cs`, `WasteAim.cs`, `Interactions/PeeInteraction.cs`, `PoopInteraction.cs` — throwing up, and peeing and pooping where M aims them
 - `Systems/Entities/Editor/BodyWastePrefabSetup.cs` — puts `BodyWaste` on `Human.prefab` and `HandWasteExtension` on both hands, from **SS3D → Entities → Run All Human Prefab Recipes**

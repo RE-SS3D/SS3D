@@ -77,6 +77,7 @@ namespace SS3D.Systems.Examine
             (Empty, EmptyFallback),
             (FillSplash, FillSplashFallback), (FillQuarter, FillQuarterFallback), (FillHalf, FillHalfFallback),
             (FillThreeQuarters, FillThreeQuartersFallback), (FillNearlyFull, FillNearlyFullFallback), (FillFull, FillFullFallback),
+            (BrokenName, BrokenNameFallback), (BrokenDescription, BrokenDescriptionFallback),
             (PoursAtATime, PoursAtATimeFallback),
             (Labelled, LabelledFallback),
             (Feels, FeelsFallback),

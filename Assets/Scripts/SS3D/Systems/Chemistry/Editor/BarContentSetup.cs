@@ -111,7 +111,7 @@ namespace SS3D.Systems.Chemistry.Editor
             SerializedObject data = new(role);
             data.FindProperty("_roleName").stringValue = Bartender;
             data.FindProperty("_startingAccessBits").longValue =
-                (long)(ulong)(AccessLevel.Service | AccessLevel.Maintenance | AccessLevel.Crew);
+                (long)(ulong)(AccessLevel.Service | AccessLevel.Bar | AccessLevel.Maintenance | AccessLevel.Crew);
             data.FindProperty("_loadout").objectReferenceValue = loadout;
             data.FindProperty("_description").stringValue =
                 "Runs the bar: mixes drinks from the booze and soda dispensers, and keeps the crew's one place to unwind in order.";
