@@ -7,9 +7,11 @@
 
 ## Overview
 
-Cigars, cigarettes, a Zippo and a pack ([smoking.md](../../design/smoking.md)). The server keeps what has burnt and who pulls; each client shows it: the mesh shrinks, the ember glows, and a cloud of smoke of its own reacts to wind, walls and bodies. Built: the verbs, the mask slot, the seven gestures from SS3D-Art's smoking set, and what tobacco does to the body ([plan](../../plans/smoking-effects.plan.md)). Not built: fuel, other smokes. Only the operative's uplink sells any (the Syndicate's pack); nothing on the maps or in crates holds them yet.
+Cigars, cigarettes, a Zippo and a pack ([smoking.md](../../design/smoking.md)). The server keeps what has burnt and who pulls; each client shows it: the mesh shrinks, the ember glows, and a cloud of smoke of its own reacts to wind, walls and bodies. Built: the verbs, the mask slot, the seven gestures from SS3D-Art's smoking set, what tobacco does to the body ([plan](../../plans/smoking-effects.plan.md)), and the haze in a room full of smokers. Not built: fuel, other smokes. Only the operative's uplink sells any (the Syndicate's pack); nothing on the maps or in crates holds them yet.
 
 **What it holds:** each smoke is a closed `SubstanceContainer` with its nicotine and room for a dip. It burns away with the length: `Smokable.ServerGiveOff` moves, twice a second, what was pulled on into the smoker's blood through `IInhaler` ([health](health.md)'s `BodyReagents`) and writes the rest off to `MatterAccount.Fire`. What nicotine, omnizine and withdrawal then do is health's and [substances](substances.md)'s.
+
+**The smoky room** ([design](../../design/smoking.md) §6a) is a real gas, `AtmosConstants.TobaccoSmoke`, apart from the smoke each client draws. The same half-second step puts it in the smoker's tile (`SmokeAirCheck.GiveSmoke`); atmos spreads it, scrubbers take a small share a tick, and [atmospherics](atmospherics.md) sends and draws it as a haze. `SmokeCough` in [health](health.md) makes people cough in it.
 
 ## Start here
 
@@ -33,6 +35,7 @@ Cigars, cigarettes, a Zippo and a pack ([smoking.md](../../design/smoking.md)). 
 - **Another brand:** duplicate the cigarette's prefab and change its **Initial Mixture**, **Inhaled Share**, **Lung Wear** and burning times, as `SyndicateCigarette` does. Leave 15 mL of room over the mix, or it can't be dipped.
 - **Another smoke:** duplicate the cigarette's prefab, give it its mesh and butt, and set **Alone Seconds**, **Pull Seconds**, the visuals' tip and shortest length, and its **MouthSocket**. It lies along Z in its blend's export, the lit end at +Z, and its mesh must be readable.
 - **Another light:** implement `ISmokeLight` and call `LightSmokeInteraction.AddFor` from the item's source interactions, as `WeldingTool` does.
+- **Retune the smoky room:** **Smoke Moles** on each smoke's prefab is what a whole one leaves; `AtmosPortConstants.ScrubberSmokeShare` is how fast a scrubber clears it; **Tobacco smoke** on the renderer asset's Atmos feature is from how many moles it shows, how thick, how patchy and its colour; `SmokeCough` holds the coughs. `atmos gas smoke 25` in the F12 console fills a room at once. In a 5×5 room with one scrubber, one smoker settles near 0.05 mol a tile and four near 0.55; it shows from 0.06 and makes people cough from 0.3.
 - **Retune the smoke:** the constants at the top of `SmokeTrail` and `SmokeCloud`; the shaders hold how it breaks up. `SmokeCloud.Step` runs it without frames, for a look outside Play.
 - **Where it sits:** the prefab's `Attachment` for the hand, its `MouthSocket` (Z out of the mouth) for the point the lips hold (deep enough that the face hides the whole blunt end: 2.2 cm in from where the cigar reaches its full width), `MouthPresenter` on the head for the lips. The hand meets those lips in the four "Interact Smoke" clips of `HumanActions.asset`, so move their hand points with them. The `Attachment` lands on the hold's grip point (Soda in `HoldGuidePoses.json`), also during a gesture, not where the `hold.r` bone rests: measured from the bone, a smoke misses the lips by 6 cm.
 
@@ -49,16 +52,18 @@ Cigars, cigarettes, a Zippo and a pack ([smoking.md](../../design/smoking.md)). 
 - **An ember is not a fire:** `Smokable` warms its tile with `AtmosSubSystem.ServerExposeEmber`. `ServerExposeHeat` without `openFlame` means the whole tile burns: it heated the oxygen tank in the smoker's survival box until it broke, throwing scraps, a few seconds after lighting up (fixed 2026-12-26).
 - **A gesture with a carried item turns the body nowhere** (`InteractionFacing.ActsOnCarriedItem`): the item turns with the body, so each puff of a held key turned the smoker further round (fixed 2026-12-26).
 - **Don't draw the trail as a ribbon or as puffs:** a wide ribbon that turns on screen folds into a fan of bright lines, and overlapping puffs read as beads. `TobaccoTrail.shader` has neither because its pieces add up exactly; that holds only while neighbours share the width, age and metres where they meet.
+- **Don't light the haze by what is under the pixel:** a wall has no floor under it, and the haze in front of one glowed in a dark room. `AtmosTobaccoLight` reads the light on the floor below the smoke instead.
+- **A preview of the haze needs the registry's gas looks** (`GasVisualProfileBuilder.Build(registry)`): with `CoreDefaults`, plain air shows as white fog.
 - **The smoke follows the station's light**, so a preview without a lamp shows it nearly black.
 
 ## Tests
 
-- EditMode `SmokeDragTests` (the pull and its breath), `BurningMeshTests` (the shape at each length), `SmokeDoseTests` (what a burning one gives off), `Matter/SmokeContentsTests` (what the shipped ones hold, dipping, and what reaches the blood, through a server's ledger), `SmokeLightingTests` (what a click and the menu offer on smokes, lighters and packs, wherever they are), `MouthPresenterTests` (both smokes on the lips of `Human.prefab`), `SmokingFrameOrderTests` (they show after the body is posed).
+- EditMode `SmokeDragTests` (the pull and its breath), `BurningMeshTests` (the shape at each length), `SmokeDoseTests` (what a burning one gives off), `SmokeCoughTests` (coughs in a smoky room), atmospherics' `ScrubberFilterTests` and `AtmosDirtyChunkTrackerTests` (the haze cleared and sent), `Matter/SmokeContentsTests` (what the shipped ones hold, dipping, and what reaches the blood, through a server's ledger), `SmokeLightingTests` (what a click and the menu offer on smokes, lighters and packs, wherever they are), `MouthPresenterTests` (both smokes on the lips of `Human.prefab`), `SmokingFrameOrderTests` (they show after the body is posed).
 - Not covered: the icons, dipping in a puddle, the verbs over the network, and the smoke's look, which is judged by eye.
 
 ## Depends on / Used by
 
-- **Depends on:** [health](health.md) (`IInhaler`, coughs), [substances](substances.md) (its contents, `ContainerHazards`), [interactions-framework](interactions-framework.md), [inventory](inventory.md) (hands, mask slot, presenters), [atmospherics](atmospherics.md) (heat, oxygen, wind), [rendering](rendering.md) (station light, the fires' colours), [action-messages](action-messages.md), [examine](examine.md), [audio](audio.md)
+- **Depends on:** [health](health.md) (`IInhaler`, coughs), [substances](substances.md) (its contents, `ContainerHazards`), [interactions-framework](interactions-framework.md), [inventory](inventory.md) (hands, mask slot, presenters), [atmospherics](atmospherics.md) (heat, oxygen, wind, the gas it leaves), [rendering](rendering.md) (station light, the fires' colours), [action-messages](action-messages.md), [examine](examine.md), [audio](audio.md)
 - **Used by:** [construction](construction.md) (the welding tool lights smokes)
 
 ## Related docs

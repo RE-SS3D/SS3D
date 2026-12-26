@@ -32,6 +32,7 @@ namespace SS3D.Tests.EditMode
             Assert.AreEqual(0.4f, burning.OfContents, 1e-4f);
             Assert.AreEqual(0.75f, burning.Pulled, 1e-4f);
             Assert.AreEqual(0.3f, burning.PulledOfWhole, 1e-4f);
+            Assert.AreEqual(0.4f, burning.OfWhole, 1e-4f, "all of it makes smoke");
             Assert.AreEqual(0f, dose.Take().OfContents, "nothing burnt since");
         }
 

@@ -392,6 +392,7 @@ MonoBehaviour:
   _butt: {fileID: 11400000, guid: d67372fd0d5f1cf44a428bccddbd005c, type: 2}
   _inhaledShare: 0.5
   _lungWear: 20
+  _smokeMoles: 6
 --- !u!114 &896229464523125979
 MonoBehaviour:
   m_ObjectHideFlags: 0

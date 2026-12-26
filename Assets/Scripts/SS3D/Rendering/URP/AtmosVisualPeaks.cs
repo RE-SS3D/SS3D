@@ -39,7 +39,8 @@ namespace SS3D.Rendering.URP
 
         public bool Fire;
 
-        public bool Steam;
+        /// <summary>Enough steam or tobacco smoke to show.</summary>
+        public bool Haze;
 
         /// <summary>Burning, or hot enough to glow with something in the air that does.</summary>
         public bool Glows;
@@ -48,14 +49,14 @@ namespace SS3D.Rendering.URP
         public static AtmosVisualPeaks Unknown => new()
         {
             OpenGas = float.MaxValue, PooledGas = float.MaxValue, Fog = float.MaxValue, HotFog = float.MaxValue, Heat = 1f,
-            Fire = true, Steam = true, Glows = true,
+            Fire = true, Haze = true, Glows = true,
         };
 
-        /// <summary>Whether gas or steam shows (AtmosScatter.shader).</summary>
+        /// <summary>Whether gas, steam or smoke shows (AtmosScatter.shader).</summary>
         /// <param name="amountStart">The renderer's scatter amount start: less of a drifting gas is clear.</param>
         /// <param name="fogScale">Overpressure, in atmospheres, at which fog is full.</param>
         public readonly bool Scatters(float amountStart, float fogScale) =>
-            Steam || OpenGas > amountStart || PooledGas > VisiblePool || Fog > VisibleFog * fogScale;
+            Haze || OpenGas > amountStart || PooledGas > VisiblePool || Fog > VisibleFog * fogScale;
 
         /// <summary>Whether heat or fire bends the picture (AtmosDistortion.shader).</summary>
         /// <param name="fogScale">Overpressure, in atmospheres, at which fog is full.</param>
@@ -70,7 +71,7 @@ namespace SS3D.Rendering.URP
             HotFog = Mathf.Max(HotFog, other.HotFog);
             Heat = Mathf.Max(Heat, other.Heat);
             Fire |= other.Fire;
-            Steam |= other.Steam;
+            Haze |= other.Haze;
             Glows |= other.Glows;
         }
     }

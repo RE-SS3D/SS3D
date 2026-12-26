@@ -28,11 +28,15 @@ namespace SS3D.Systems.Smoking
             /// <summary>The share of the whole smoke that burnt under a pull.</summary>
             public readonly float PulledOfWhole;
 
-            public Burning(float ofContents, float pulled, float pulledOfWhole)
+            /// <summary>The share of the whole smoke that burnt, pulled on or not.</summary>
+            public readonly float OfWhole;
+
+            public Burning(float ofContents, float pulled, float pulledOfWhole, float ofWhole)
             {
                 OfContents = ofContents;
                 Pulled = pulled;
                 PulledOfWhole = pulledOfWhole;
+                OfWhole = ofWhole;
             }
         }
 
@@ -59,7 +63,7 @@ namespace SS3D.Systems.Smoking
                 return default;
             }
 
-            var burning = new Burning(Mathf.Clamp01(burnt / (1f - _given)), Mathf.Clamp01(_pulled / burnt), _pulled);
+            var burning = new Burning(Mathf.Clamp01(burnt / (1f - _given)), Mathf.Clamp01(_pulled / burnt), _pulled, burnt);
             _given = Burnt;
             _pulled = 0f;
             return burning;

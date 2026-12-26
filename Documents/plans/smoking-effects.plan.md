@@ -35,6 +35,9 @@ todos:
   - id: lung-wear
     content: "blind — SmokeDose also says how much a pull wears the lungs; applied on the health tick through OrganSimulation.ApplyLungDamage, which already stops at 75 %"
     status: completed
+  - id: smoky-room
+    content: "blind — tobacco_smoke as the sixth core gas, given off by Smokable; the haze channel and its look; scrubbers take it slowly; Health/SmokeCough.cs"
+    status: completed
   - id: tests
     content: "blind — SmokeDoseTests, AddictionTests, OrganRecoveryTests, SmokeContentsTests (the shipped mixes, dipping), the scanner's line in HealthScanSnapshotTests"
     status: completed
@@ -42,7 +45,7 @@ todos:
     content: "blind — smoking, health, chemistry and stamina maps, INDEX, the PR text"
     status: completed
   - id: hand-test
-    content: "rig — owner: a baton on a smoker, two cigarettes then three minutes without, a dipped smoke, one lit after a bath in welding fuel; a second client sees the shaking"
+    content: "rig — owner: a baton on a smoker, two cigarettes then three minutes without, a dipped smoke, one lit after a bath in welding fuel; a second client sees the shaking; three or four smokers in a closed room, then atmos gas smoke 25"
     status: pending
 ---
 
@@ -109,6 +112,10 @@ None of these blocks the build; it follows the recommendation.
 | 19 | Heart, lungs and liver mend at 3 % a minute, above 0 % and out of Critical | tg | `_organ.dm` `on_life`; not the brain, which mannitol heals (chemistry.md §8) |
 | 20 | No faster mending on a full stomach | taste | /tg/ adds up to 4 times for satiety; left until hunger wants a reward |
 | 21 | 10 % lung wear a cigarette, floor 75 % | taste | question 3 |
+| 22 | A room with many smokers turns hazy, and people cough in it | owner | 2026-12-26; /tg/ has only wisps |
+| 23 | The haze is a gas in the station's air, not an effect of its own: doors, breaches, scrubbers and latecomers then need no code | SS3D | smoking.md §6a |
+| 24 | Scrubbers take it with the CO₂ filter, 5 % of their tile a tick | taste | taken as other gases are, no room would ever fill |
+| 25 | It harms nobody and gives no nicotine | taste | the bartender didn't choose to smoke |
 
 ## Phases
 
@@ -149,6 +156,10 @@ Each part leaves the game working, in the order the owner agreed.
 
 `organ-recovery`, `lung-wear`. Recovery first: without it a smoker's lungs would stay worn for the round.
 
+### Part 6: the smoky room
+
+`smoky-room`. Asked for once parts 1 to 5 were in. It adds a gas, so it changes the reagents' hash and what a chunk of air sends: old clients are refused.
+
 ## Done when
 
 | Check | Lane | Tier |
@@ -159,6 +170,8 @@ Each part leaves the game working, in the order the owner agreed.
 | Hooked at 10 mL and not at 9; stages at 1, 2 and 3 minutes; one puff ends it; over it in about 4 minutes, at most 9 | blind | EditMode |
 | A hurt lung gains 3 % a minute; a stopped one, a Critical body and a dead one gain nothing | blind | EditMode |
 | A whole cigarette costs 10 % and a chain of them stops at 75 % | blind | EditMode |
+| Coughs start at 0.3 mol of smoke a tile, come more often up to 0.8, and half as often for those hooked; a scrubber leaves most of the smoke each tick | blind | EditMode |
+| Several smokers turn a closed room hazy, and nobody is hidden in it | rig | hand test |
 | A stunned smoker is up sooner; withdrawal shakes and coughs, seen by a second client | rig | hand test |
 
 ## Risks

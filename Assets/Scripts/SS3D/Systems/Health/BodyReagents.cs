@@ -344,10 +344,21 @@ namespace SS3D.Systems.Health
             }
         }
 
-        // For want of a smoke: seen and heard by everyone near.
+        // For want of a smoke, or for too much of it in the air: seen and heard by everyone near.
         private void Cough(float seconds)
         {
-            if (_health != null && _health.Snapshot.IsConscious && Random.value < seconds / Addictions.CoughEverySeconds)
+            if (_health == null || !_health.Snapshot.IsConscious)
+            {
+                return;
+            }
+
+            float often = 1f / Addictions.CoughEverySeconds;
+            if (!_health.Snapshot.Environment.OnInternals)
+            {
+                often += SmokeCough.PerSecond(SmokeCough.MolesAt(transform.position), Addictions[AddictionKind.Nicotine].IsHooked);
+            }
+
+            if (Random.value < seconds * often)
             {
                 MouthAudio.PlayCough(this);
                 InteractionNarration.Raise(new InteractionNarration(Addiction.CoughsLine, 0, _health.NetworkObject, null, null));

@@ -37,6 +37,7 @@ namespace SS3D.Tests.EditMode.Matter
             Assert.That(_registry.GasIndexOf("carbon_dioxide"), Is.EqualTo(AtmosConstants.CarbonDioxide.Value));
             Assert.That(_registry.GasIndexOf("plasma"), Is.EqualTo(AtmosConstants.Plasma.Value));
             Assert.That(_registry.GasIndexOf("water"), Is.EqualTo(AtmosConstants.WaterVapour.Value), "water vapour (Decision 74)");
+            Assert.That(_registry.GasIndexOf("tobacco_smoke"), Is.EqualTo(AtmosConstants.TobaccoSmoke.Value), "what cigarettes give off (smoking.md §6a)");
             Assert.That(_registry.GetGas(AtmosConstants.WaterVapour.Value).GasForm.Condenses, Is.True);
             Assert.That(_registry.GetGas(AtmosConstants.Plasma.Value).GasForm.Condenses, Is.False, "plasma never condenses");
         }

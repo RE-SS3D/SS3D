@@ -74,6 +74,10 @@ namespace SS3D.Systems.Smoking
         [SerializeField, Tooltip("% of their function the lungs lose to a whole one, all of it pulled on.")]
         private float _lungWear = 10f;
 
+        [Header("The room")]
+        [SerializeField, Min(0f), Tooltip("Moles of smoke a whole one leaves in the air of the room. A tile shows a haze from about 0.06.")]
+        private float _smokeMoles = 3f;
+
         private readonly SyncVar<bool> _isLit = new();
         private readonly SyncVar<bool> _isPulled = new();
         private readonly SyncVar<byte> _burnt = new();
@@ -270,7 +274,7 @@ namespace SS3D.Systems.Smoking
             _burnt.Value = (byte)Mathf.Clamp(Mathf.FloorToInt(_dose.Burnt * 255f), 0, 255);
             if (_dose.Burnt >= 1f && !_drag.IsPulling && !_drag.HoldsBreath)
             {
-                ServerGiveOff();
+                ServerGiveOff(carrier);
                 Warn(SmokingLines.BurntOut, carrier != null ? carrier.NetworkObject : null);
                 ServerPutOut();
                 return;
@@ -285,16 +289,17 @@ namespace SS3D.Systems.Smoking
             if (_sinceEmber >= EmberSeconds)
             {
                 _sinceEmber = 0f;
-                ServerGiveOff();
+                ServerGiveOff(carrier);
                 ServerBurnHere(carrier);
             }
         }
 
-        // What has burnt since the last time leaves with its share of what the smoke holds: what was pulled on, in part, into the
-        // smoker's blood, and the rest into the air as nothing anyone breathes.
-        private void ServerGiveOff()
+        // What has burnt since the last time leaves its smoke in the room, and takes its share of what the tobacco holds: what was
+        // pulled on, in part, into the smoker's blood, and the rest is lost.
+        private void ServerGiveOff(Entity carrier)
         {
             SmokeDose.Burning burning = _dose.Take();
+            SmokeAirCheck.GiveSmoke(EmberAt(carrier), burning.OfWhole * _smokeMoles);
             if (Contents == null || burning.OfContents <= 0f)
             {
                 return;
@@ -323,12 +328,7 @@ namespace SS3D.Systems.Smoking
         // Put away in a pocket or a bag it lights nothing.
         private void ServerBurnHere(Entity carrier)
         {
-            Vector3 at = transform.position;
-            if (carrier != null)
-            {
-                at = new Vector3(carrier.transform.position.x, at.y, carrier.transform.position.z);
-            }
-
+            Vector3 at = EmberAt(carrier);
             if (!SmokeAirCheck.CanBurnAt(at))
             {
                 _isLit.Value = false;
@@ -341,6 +341,13 @@ namespace SS3D.Systems.Smoking
             {
                 atmos.ServerExposeEmber(at, EmberKelvin);
             }
+        }
+
+        // On its smoker's own tile, never through a wall the ember pokes into.
+        private Vector3 EmberAt(Entity carrier)
+        {
+            Vector3 at = transform.position;
+            return carrier != null ? new Vector3(carrier.transform.position.x, at.y, carrier.transform.position.z) : at;
         }
 
         private void ServerExhale(float strength)

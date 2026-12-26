@@ -85,6 +85,15 @@ namespace EditorTests.Atmospherics
         }
 
         [Test]
+        public void DirtyChunkTracker_TellsOfSmoke_EveryTwoStepsAndAsTheLastOfItGoes()
+        {
+            Assert.IsFalse(AtmosCellVisualEncoding.HazeMoved(Smoke(0.10f), Smoke(0.11f)), "a step");
+            Assert.IsTrue(AtmosCellVisualEncoding.HazeMoved(Smoke(0.10f), Smoke(0.12f)), "two");
+            Assert.IsTrue(AtmosCellVisualEncoding.HazeMoved(Smoke(0.01f), Smoke(0f)), "the last of it");
+            Assert.IsTrue(AtmosCellVisualEncoding.HazeMoved(0, 1), "any step of vapour");
+        }
+
+        [Test]
         public void DirtyChunkTracker_MarksChunkDirtyWhenTemperatureChangesMeaningfully()
         {
             TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_instantiated);
@@ -261,6 +270,8 @@ namespace EditorTests.Atmospherics
             Assert.AreEqual(1, AtmosChunkPatch.Count(cells));
             Assert.IsTrue(AtmosChunkPatch.IsSet(cells, 17));
         }
+
+        private static ushort Smoke(float moles) => (ushort)(AtmosCellVisualEncoding.EncodeSmoke(moles) << 8);
 
         private static int Local(TileCoord coord) => coord.Grid.y * AtmosConstants.ChunkSize + coord.Grid.x;
 

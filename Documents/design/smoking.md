@@ -81,7 +81,18 @@ Everything here comes from what is pulled into the lungs. A smoke that burns awa
 - **Rings** hold their shape as they drift and open, until something breaks them.
 - **It meets the world.** Moving air in the room carries it, and a leak draws it along. Someone walking through it drags it after them and breaks its rings; a thrown item cuts through it. Blown at a wall, it spreads along it.
 - **It is lit by the room**: pale under a lamp, dim in a dark corridor.
-- **It is a look only.** It touches no gas, sets off nothing, and each player sees their own version of the same breath.
+- **What you see leave a smoke is a look only.** It sets off nothing, and each player sees their own version of the same breath. What it leaves in the air is real (§6a).
+
+### 6a. The smoky room
+
+Every smoke leaves some of itself in the air of the room, as a gas (owner, 2026-12-26). /tg/'s smokes only show wisps; a room there never fills.
+
+- **It takes company.** One smoker in a room with a working scrubber leaves next to nothing. Three or four in a small closed bar turn it hazy within a few minutes, and a cigar counts for two cigarettes.
+- **It behaves as air does:** it drifts through open doors, stays behind shut ones and leaves through a breach. Everyone sees the same haze, and someone who walks in later finds it there.
+- **Scrubbers clear it slowly,** with the carbon dioxide they always take. Once people stop, a small room halves its smoke every minute and a half or so. Without a working scrubber it stays, so a smoky bar is also a sign that nobody looks after the air.
+- **It hides nobody.** It hangs in slow, uneven banks, lit by the room, and at its thickest the floor and the people still show through.
+- **Thick smoke makes people cough** (owner, 2026-12-26), where everyone near sees and hears it: every 40 seconds or so once a few people have smoked the room full, every 10 at its worst. Someone hooked on nicotine is used to it and coughs half as often. An air tank on internals keeps it out; a mask alone doesn't, as with any gas (`armor.md` §3).
+- **It does no harm.** The smoke in the air gives no nicotine and wears nobody's lungs, so a bar full of smokers doesn't hook or hurt the bartender.
 
 ## 7. Where this departs from SS13
 
@@ -91,6 +102,8 @@ Everything here comes from what is pulled into the lungs. A smoke that burns awa
 | It can be smoked from the hand. /tg/ smokes only a worn one | The hand going up to the lips is most of the look |
 | Lit by hand gestures with a light in the other hand, instead of clicking one item with the other | Both hands show what is going on; it takes the same two items |
 | Rings | Fun |
+| The smoke fills the room, and makes everyone in it cough. In /tg/ it is a picture above the smoker, and only a breath in the face does | A room full of smokers should look like one (owner, 2026-12-26) |
+| Those hooked cough half as often in a smoky room. A /tg/ smoker never coughs from a breath of smoke | A room thick with it gets to them too |
 | No mood from a smoke, and no smoker quirk | SS3D has neither system, and the owner wants both left out (2026-12-26) |
 | Lungs lose a tenth to a whole cigarette, never below three quarters. /tg/ takes about a third, and has no floor | A cigarette here can be smoked in seconds, and nothing treats lungs yet but time |
 | Syndicate smoke in the face makes someone cough, as any does. In /tg/ it also blurs and blinds | Nothing blinds anyone here yet |
@@ -101,6 +114,7 @@ Everything here comes from what is pulled into the lungs. A smoke that burns awa
 | Smoking element | Touches existing / needed system |
 |---|---|
 | Heat and oxygen | `atmospherics.md` (what ignites, what needs air) |
+| The smoky room | `atmospherics.md` §3 (the gas), §4 (scrubbers) |
 | Mask slot | `inventory-storage.md` |
 | Hold to repeat | The drinking verb (`chemistry.md` §8a) |
 | Lines to those nearby | `action-messages.md` |
@@ -115,4 +129,5 @@ Everything here comes from what is pulled into the lungs. A smoke that burns awa
 - Rolled smokes, and /tg/'s other brands: each is only another mix (§2b)
 - Matches, pipes, vapes, ashtrays and cigar cases
 - Fuel in the lighter, and hitting someone with a lit one
+- Nicotine or lung wear from other people's smoke, and smoke alarms
 - Vending machines and crates that sell them
