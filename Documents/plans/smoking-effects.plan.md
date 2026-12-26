@@ -18,7 +18,7 @@ todos:
     content: "blind — a knockdown passes 1.5 times as fast with nicotine in the blood"
     status: completed
   - id: shaking
-    content: "blind — HealthSnapshot.Shake (0–1), and ShockJitterView shaking for it as well as for a shock; nicotine keeps it at 0"
+    content: "blind — HealthSnapshot.Shake (0–1), and TremorView trembling for it (first ShockJitterView, too harsh for it: owner, 2026-12-26); nicotine keeps it at 0"
     status: completed
   - id: dipping
     content: "blind — DipSmokeInteraction on an open vessel; what burns goes off when it is lit"

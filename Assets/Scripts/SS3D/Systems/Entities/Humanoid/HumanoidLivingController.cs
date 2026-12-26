@@ -120,7 +120,7 @@ namespace SS3D.Systems.Entities.Humanoid
             base.OnStartClient();
             ApplyCharacterControllerOwnership();
             EatingCrumbs.AddTo(gameObject);
-            ShockJitterView.AddTo(gameObject);
+            TremorView.AddTo(gameObject);
         }
 
         protected override void OnAwake()

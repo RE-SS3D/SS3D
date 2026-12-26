@@ -23,8 +23,8 @@ namespace SS3D.Systems.Health
         public static float KnockdownPaceOf(Component body) =>
             body.TryGetComponent(out HumanHealthController health) && health.Snapshot.Stimulated ? StimulatedKnockdownPace : 1f;
 
-        /// <summary>0–1: how hard a body shakes, with <paramref name="shock"/> left of an electric one.</summary>
-        public static float ShakeOf(in HealthSnapshot snapshot, float shock) => snapshot.Stimulated ? 0f : Math.Max(shock, snapshot.Shake);
+        /// <summary>0–1: how hard a body trembles from going without. An electric shock shakes it by itself (<c>ShockJitterView</c>).</summary>
+        public static float ShakeOf(in HealthSnapshot snapshot) => snapshot.Stimulated ? 0f : snapshot.Shake;
 
         /// <summary><paramref name="snapshot"/> with what the blood does to the nerves; a dead body has none.</summary>
         public static HealthSnapshot Apply(HealthSnapshot snapshot, List<IHealthEffectModifier> modifiers)

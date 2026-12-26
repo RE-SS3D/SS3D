@@ -153,11 +153,10 @@ namespace SS3D.Tests.EditMode.Matter
             var modifiers = new List<IHealthEffectModifier> { new Nerved { Shake = 0.37f, Withdrawal = 2 } };
             HealthSnapshot shaking = Nerves.Apply(HealthSnapshot.Default, modifiers);
             Assert.That((shaking.Shake, shaking.Withdrawal, shaking.Stimulated), Is.EqualTo((0.35f, 2, false)));
-            Assert.That(Nerves.ShakeOf(shaking, 0.8f), Is.EqualTo(0.8f), "the worse of the two");
-            Assert.That(Nerves.ShakeOf(shaking, 0f), Is.EqualTo(0.35f));
+            Assert.That(Nerves.ShakeOf(shaking), Is.EqualTo(0.35f));
 
             modifiers.Add(new Nerved { Stimulates = true });
-            Assert.That(Nerves.ShakeOf(Nerves.Apply(HealthSnapshot.Default, modifiers), 0.8f), Is.Zero);
+            Assert.That(Nerves.ShakeOf(Nerves.Apply(HealthSnapshot.Default, modifiers)), Is.Zero);
 
             HealthSnapshot dead = HealthSnapshot.Default;
             dead.State = HealthState.Dead;

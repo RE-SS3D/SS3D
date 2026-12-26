@@ -178,7 +178,7 @@ A body that has used up enough of a drug starts to need it. The rule is /tg/'s (
 - **It starts a minute after the last of the drug has left the blood**, and gets worse at two and at three minutes. Any of the drug stops it at once: a single puff, a sip, a small dose.
 - **Withdrawal tires you.** Stamina comes back a tenth slower at first, then a fifth, then three tenths. This stands in for /tg/'s mood penalty, which SS3D has no system for. It is a nuisance, never a danger: no withdrawal does harm.
 - **It passes.** Going without wears the addiction off, faster the worse it feels: about four minutes for someone barely hooked, at most nine for the heaviest user. Each player reads when a craving sets in, when it gets worse and when they are over it.
-- **Others see the shaking and hear the coughs**, and the health scanner names the addiction.
+- **Others see the shaking and hear the coughs**, and the health scanner names the addiction. It is a tremble of the hands and head that comes and goes, with a shiver through the shoulders now and then, not the jolts of an electric shock (owner, 2026-12-26).
 - **It belongs to the body.** A new body starts clean.
 - **Left out:** hallucinations and seizures from alcohol, since both would do harm or need systems of their own, and addiction to hallucinogens, which here do no damage and have no overdose (§8b).
 
