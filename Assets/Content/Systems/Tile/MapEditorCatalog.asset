@@ -88,6 +88,15 @@ MonoBehaviour:
     VariantLabel: Glass
     SearchTags:
     - doors
+  - AssetName: Apple
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
   - AssetName: ArmorVestSecurity
     Mode: 2
     Subcategory: 302
@@ -450,6 +459,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - clothing
+  - AssetName: Baguette
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
   - AssetName: Banana
     Mode: 2
     Subcategory: 304
@@ -539,6 +557,24 @@ MonoBehaviour:
     SearchTags:
     - item
     - materials & parts
+  - AssetName: BoneloafCooked
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
+  - AssetName: BoneloafRaw
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
   - AssetName: Boombox
     Mode: 2
     Subcategory: 305
@@ -566,6 +602,24 @@ MonoBehaviour:
     SearchTags:
     - item
     - tools
+  - AssetName: BreadLoaf
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
+  - AssetName: BreadSlice
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
   - AssetName: BrutePatch
     Mode: 2
     Subcategory: 303
@@ -584,6 +638,24 @@ MonoBehaviour:
     SearchTags:
     - item
     - misc
+  - AssetName: BurgerPattyCooked
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
+  - AssetName: BurgerPattyRaw
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
   - AssetName: BurnPatch
     Mode: 2
     Subcategory: 303
@@ -846,6 +918,15 @@ MonoBehaviour:
     VariantLabel: Glass
     SearchTags:
     - doors
+  - AssetName: Cherry
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
   - AssetName: ChiefEngineerPDA
     Mode: 2
     Subcategory: 305
@@ -864,6 +945,33 @@ MonoBehaviour:
     SearchTags:
     - item
     - devices
+  - AssetName: Chips
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
+  - AssetName: ChocolateBar
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
+  - AssetName: ChocolateChipCookie
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
   - AssetName: CircuitBoardBlender
     Mode: 2
     Subcategory: 301
@@ -1363,6 +1471,24 @@ MonoBehaviour:
     SearchTags:
     - item
     - food & drink
+  - AssetName: DoughFlat
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
+  - AssetName: DoughRound
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
   - AssetName: DrinkingGlass
     Mode: 2
     Subcategory: 307
@@ -1381,6 +1507,24 @@ MonoBehaviour:
     SearchTags:
     - item
     - tools
+  - AssetName: DrumstickCooked
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
+  - AssetName: DrumstickRaw
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
   - AssetName: DualGridGlassPanelGrille
     Mode: 0
     Subcategory: 101
@@ -1478,6 +1622,24 @@ MonoBehaviour:
     SearchTags:
     - walls & windows
   - AssetName: DukePurpleTea
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
+  - AssetName: Egg
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
+  - AssetName: EggCarton
     Mode: 2
     Subcategory: 304
     Heading: 
@@ -1851,6 +2013,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - materials & parts
+  - AssetName: FourNoRaisins
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
   - AssetName: FuelTank
     Mode: 0
     Subcategory: 105
@@ -2508,6 +2679,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - devices
+  - AssetName: Lemon
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
   - AssetName: LibrarianPDA
     Mode: 2
     Subcategory: 305
@@ -2613,6 +2793,15 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - wall mounts
+  - AssetName: Lime
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
   - AssetName: Locker
     Mode: 0
     Subcategory: 104
@@ -3368,6 +3557,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - weapons
+  - AssetName: Orange
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
   - AssetName: OriginalFrenchWine
     Mode: 2
     Subcategory: 304
@@ -3721,6 +3919,15 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - subfloor
+  - AssetName: Popcorn
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
   - AssetName: PortableDefibrillator
     Mode: 2
     Subcategory: 303
@@ -4259,6 +4466,15 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - wall mounts
+  - AssetName: Potato
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
   - AssetName: PowerCell
     Mode: 2
     Subcategory: 301
@@ -4330,6 +4546,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - devices
+  - AssetName: Pumpkin
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
   - AssetName: PushBroom
     Mode: 2
     Subcategory: 300
@@ -4870,6 +5095,24 @@ MonoBehaviour:
     SearchTags:
     - item
     - tools
+  - AssetName: SpaceFries
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
+  - AssetName: SpaceTwinkie
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
   - AssetName: Stamp
     Mode: 2
     Subcategory: 307
@@ -5013,6 +5256,24 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - machines
+  - AssetName: SteakCooked
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
+  - AssetName: SteakRaw
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
   - AssetName: Stechkin
     Mode: 2
     Subcategory: 306
@@ -5588,6 +5849,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - tools
+  - AssetName: Tortilla
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
   - AssetName: TrashBag
     Mode: 2
     Subcategory: 300

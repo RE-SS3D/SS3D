@@ -13,12 +13,14 @@ Prefab Recipes (pinpointer, banana, banana peel, mop, bucket), SS3D -> Substance
 (beakers, reagent bottle, drinking glass, cocktail shaker, dropper, syringe), SS3D -> NPC -> Run Cleanbot Recipes (proximity sensor, robot arm) and
 SS3D -> Assembly -> Run Content Prefab Recipes (RPED).
 """
+import random
 import sys
-from math import radians
+from math import atan2, cos, pi, radians, sin
 from pathlib import Path
 import bmesh
 import bpy
-from mathutils import Matrix, Vector
+from mathutils import Euler, Matrix, Vector
+from mathutils.bvhtree import BVHTree
 
 # name: (source .blend under Assets/Models, main object, extra objects kept as their own mesh, objects joined into main)
 ITEMS = {
@@ -105,6 +107,33 @@ ITEMS = {
     'Alcohol': ('Items/Consumable/Food/Drinks/Alcohol/Alcohol', None, [], []),
 }
 
+# Food: one FBX a source file, under the source's own name. Each mesh is centred on its own middle and named for its item,
+# with the objects that make it up.
+FOOD = {
+    'Fruit/Apples': {'Apple': ['Apple']},
+    'Fruit/Cherries': {'Cherry': ['Cherry']},
+    'Fruit/LemonLimeOrange': {'Lemon': ['Lemon'], 'Lime': ['Lime'], 'Orange': ['Orange']},
+    'Fruit/Pumpkin': {'Pumpkin': ['Pumpkin']},
+    'Grain/Baguette': {'Baguette': ['Baguette']},
+    'Grain/Bread': {'BreadLoaf': ['BreadLoaf'], 'BreadSlice': ['BreadSlice']},
+    'Grain/Dough': {'DoughRound': ['DoughRound'], 'DoughFlat': ['DoughFlat']},
+    'Grain/Tortilla': {'Tortilla': ['Tortilla']},
+    'Dessert/Cookies': {'ChocolateChipCookie': ['ChocolateChipCookie']},
+    'Meat/Drumsticks': {name: [name] for name in ('BoneloafRaw', 'BoneloafCooked', 'DrumstickRaw', 'DrumstickCooked')},
+    'Meat/Eggs': {'Egg': ['Egg']},
+    # The source misspells the cooked one.
+    'Meat/MeatPatty': {'BurgerPattyRaw': ['BurgerPattyRaw'], 'BurgerPattyCooked': ['BurgerPattCooked']},
+    'Meat/Steaks': {name: [name + part for part in ('1', '2', '3', 'Bone')] for name in ('SteakRaw', 'SteakCooked')},
+    'Snacks/4NoRaisins': {'4NoRaisins': ['4NoRaisins']},
+    'Snacks/Chips': {'Chips': ['Chips']},
+    'Snacks/ChocolateBar': {'ChocolateBar': ['ChocolateBar']},
+    'Snacks/Popcorn': {'Popcorn': ['PopcornBucket']},
+    'Snacks/SpaceFries': {'SpaceFries': ['SpaceFryBucket']},
+    'Snacks/SpaceTwinkie': {'SpaceTwinkie': ['SpaceTwinkie']},
+    'Vegetables/Potatos': {'Potato': ['Potato']},
+}
+ITEMS.update({path.split('/')[1]: ('Items/Consumable/Food/General/' + path, None, [], []) for path in FOOD})
+
 # Cups modelled full, by the palette cells (32 to a side, from the bottom left) their liquid is painted from. The liquid is
 # left out, since the game draws what a cup holds (LiquidSurface), and what floats on it becomes a mesh of its own. The cup
 # keeps its axis at the origin, where the game's liquid stands, whichever side its handle is on. 'inside_out': the walls under
@@ -152,6 +181,13 @@ STATES = {
 # and the borg's hanging arm lies flat.
 TURNED = {'BucketHandle': -90, 'EngineerBorgArmR': -33, 'DropperV2': 90, 'Syringe': 90}
 
+# What a carton's lid turns on and its eggs stand on, kept as objects of their own at their places in it.
+CARTON = {'Eggs': ('EggCartonBottom', 'EggCartonTop', [f'EggSlot{i}' for i in range(1, 13)])}
+# Always the same handful of popcorn and fries, so a second export changes nothing.
+FILL_SEED = 13
+POPCORN = 25
+FRIES = (5, 4)
+
 args = sys.argv[sys.argv.index('--') + 1:]
 source = Path(args[0])
 wanted = args[1:] or list(ITEMS)
@@ -185,14 +221,14 @@ def top_of(obj):
     return max((obj.matrix_world @ v.co).z for v in obj.data.vertices)
 
 
-def export(relative, name, kept):
+def export(relative, name, kept, types=frozenset({'MESH'})):
     bpy.ops.object.select_all(action='DESELECT')
     for obj in kept:
         obj.select_set(True)
     bpy.context.view_layer.objects.active = kept[0]
     destination = root / 'Assets/Art/Models' / (str(Path(relative).parent / name) + '.fbx')
     destination.parent.mkdir(parents=True, exist_ok=True)
-    bpy.ops.export_scene.fbx(filepath=str(destination), use_selection=True, object_types={'MESH'},
+    bpy.ops.export_scene.fbx(filepath=str(destination), use_selection=True, object_types=set(types),
         axis_forward='-Z', axis_up='Y', apply_unit_scale=True, bake_space_transform=True,
         use_mesh_modifiers=True, add_leaf_bones=False, bake_anim=False, path_mode='STRIP')
     print('EXPORTED', destination.relative_to(root))
@@ -258,6 +294,117 @@ def empty_cup(main, cup):
     return floating
 
 
+def scatter(source, matrices):
+    """A copy of one of source, picked at random, at each of matrices."""
+    copies = []
+    for matrix in matrices:
+        copy = random.choice(source).copy()
+        copy.data = copy.data.copy()
+        copy.parent = None
+        bpy.context.scene.collection.objects.link(copy)
+        # Turned about its own middle.
+        middle = sum((v.co for v in copy.data.vertices), Vector()) / len(copy.data.vertices)
+        copy.data.transform(Matrix.Translation(-middle))
+        copy.matrix_world = matrix
+        copies.append(copy)
+    return copies
+
+
+def inside_of(bucket):
+    """How far the bucket's inner wall is from its axis, by height and heading; above the rim, as at the rim."""
+    tree = BVHTree.FromPolygons([bucket.matrix_world @ v.co for v in bucket.data.vertices],
+                                [tuple(p.vertices) for p in bucket.data.polygons])
+
+    def reach(z, heading):
+        while True:
+            hit = tree.ray_cast(Vector((0, 0, z)), Vector((cos(heading), sin(heading), 0)))
+            if hit[0] is not None:
+                return hit[3]
+            z -= 0.01
+
+    return reach
+
+
+def popcorn():
+    """Popcorn heaped in the bucket's mouth: pieces pushed apart and in from the walls as they sink, until they settle."""
+    reach, size, floor = inside_of(bpy.data.objects['PopcornBucket']), 0.027, 0.195
+    spots = [Vector((random.uniform(-0.06, 0.06), random.uniform(-0.05, 0.05), floor + 0.15 * i / POPCORN)) for i in range(POPCORN)]
+    for _ in range(400):
+        for spot in spots:
+            spot.z = max(floor, spot.z - 0.002)
+        for i, spot in enumerate(spots):
+            for other in spots[:i]:
+                apart = spot - other
+                if 0 < apart.length < 1.8 * size:
+                    push = apart.normalized() * (1.8 * size - apart.length) / 2
+                    spot += push
+                    other -= push
+            flat = spot.xy
+            if flat.length > 0:
+                most = reach(spot.z, atan2(flat.y, flat.x)) - size
+                if flat.length > most:
+                    spot.xy = flat.normalized() * most
+    turns = [Euler([random.uniform(0, 2 * pi) for _ in range(3)]).to_matrix().to_4x4() for _ in spots]
+    return scatter([bpy.data.objects[f'Popcorn{i}'] for i in (1, 2, 3)], [Matrix.Translation(s) @ t for s, t in zip(spots, turns)])
+
+
+def fries():
+    """Fries stood in the bucket, a little apart at the foot and leaning out with its walls."""
+    fry = bpy.data.objects['SpaceFry']
+    half = fry.dimensions.z / 2
+    matrices = []
+    for column in range(FRIES[0]):
+        for row in range(FRIES[1]):
+            foot = Vector(((column + 0.5) / FRIES[0] * 2 - 1, (row + 0.5) / FRIES[1] * 2 - 1))
+            foot += Vector((random.uniform(-0.05, 0.05), random.uniform(-0.05, 0.05)))
+            z = random.uniform(0.035, 0.085)
+            low = Vector((foot.x * 0.062, foot.y * 0.054, z))
+            lean = Vector((foot.x * 0.030 + random.uniform(-0.008, 0.008), foot.y * 0.026 + random.uniform(-0.008, 0.008), 2 * half))
+            turn = lean.to_track_quat('Z', 'Y').to_matrix().to_4x4() @ Matrix.Rotation(random.uniform(0, 2 * pi), 4, 'Z')
+            matrices.append(Matrix.Translation(low + lean / 2) @ turn)
+    return scatter([fry], matrices)
+
+
+FILLS = {'Popcorn': popcorn, 'SpaceFries': fries}
+
+
+def middle_of(objects):
+    points = [obj.matrix_world @ v.co for obj in objects for v in obj.data.vertices]
+    return Vector([(min(p[i] for p in points) + max(p[i] for p in points)) / 2 for i in range(3)])
+
+
+def merge(objects, name):
+    """Joins objects into one mesh called name, centred on its own middle."""
+    centre = middle_of(objects)
+    for obj in objects:
+        obj.data = obj.data.copy()
+        flatten(obj)
+        bake(obj, centre)
+        apply_modifiers(obj)
+    bpy.ops.object.select_all(action='DESELECT')
+    for obj in objects:
+        obj.select_set(True)
+    bpy.context.view_layer.objects.active = objects[0]
+    if len(objects) > 1:
+        bpy.ops.object.join()
+    objects[0].name = objects[0].data.name = name
+    return objects[0]
+
+
+def carton(name):
+    """The carton, shut, about its own middle: the lid on its hinge and an empty where each egg stands."""
+    bottom, top, slots = CARTON[name]
+    bottom, top, slots = bpy.data.objects[bottom], bpy.data.objects[top], [bpy.data.objects[slot] for slot in slots]
+    centre = middle_of([bottom, top])
+    places = [(obj, obj.matrix_world.translation - centre) for obj in [top] + slots]
+    bake(top, top.matrix_world.translation.copy())
+    bake(bottom, centre)
+    for obj, place in places:
+        obj.parent = None
+        obj.matrix_world = Matrix.Translation(place)
+    return [bottom, top] + slots
+
+
 for name in wanted:
     relative, main_name, extras, joins = ITEMS[name]
     bpy.ops.wm.open_mainfile(filepath=str(source / 'Assets/Models' / (relative + '.blend')))
@@ -273,6 +420,20 @@ for name in wanted:
                 obj.data.transform(Matrix.Scale(height / (high - low).z, 4))
                 kept.append(obj)
         export(relative, name, kept)
+        continue
+    food = next((meshes for path, meshes in FOOD.items() if path.split('/')[1] == name), None)
+    if food:
+        random.seed(FILL_SEED)
+        kept = []
+        for item, parts in food.items():
+            objects = [bpy.data.objects[part] for part in parts]
+            if item in FILLS:
+                objects += FILLS[item]()
+                bpy.context.view_layer.update()
+            kept.append(merge(objects, item))
+        if name in CARTON:
+            kept += carton(name)
+        export(relative, name, kept, {'MESH', 'EMPTY'} if name in CARTON else {'MESH'})
         continue
     main = bpy.data.objects[main_name]
     if name in STATES:

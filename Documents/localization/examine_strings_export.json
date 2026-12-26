@@ -1,6 +1,6 @@
 {
     "Version": 1,
-    "ExportedAt": "2026-12-25T22:38:18.0135732Z",
+    "ExportedAt": "2026-12-26T18:02:01.0810575Z",
     "Entries": [
         {
             "AssetPath": "Assets/Content/Data/Examine/String/Entities/Fauna/Cleanbot.asset",
@@ -92,6 +92,13 @@
             "DescriptionKey": "furniture.drain.desc",
             "EnName": "Floor drain",
             "EnDescription": "A grate in the floor. Liquid runs to it and away."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Generic/Janicart.asset",
+            "NameKey": "furniture.generic.janicart.name",
+            "DescriptionKey": "furniture.generic.janicart.desc",
+            "EnName": "Janicart",
+            "EnDescription": "A cart a Janitor can ride. Its motor makes no sound."
         },
         {
             "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Generic/JanitorialCart.asset",
@@ -1648,6 +1655,20 @@
             "EnDescription": "Tonic water."
         },
         {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/General/Dessert/ChocolateChipCookie.asset",
+            "NameKey": "items.consumable.food.general.dessert.chocolate_chip_cookie.name",
+            "DescriptionKey": "items.consumable.food.general.dessert.chocolate_chip_cookie.desc",
+            "EnName": "Chocolate Chip Cookie",
+            "EnDescription": "COOKIE!!!"
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/General/Fruit/Apple.asset",
+            "NameKey": "items.consumable.food.general.fruit.apple.name",
+            "DescriptionKey": "items.consumable.food.general.fruit.apple.desc",
+            "EnName": "Apple",
+            "EnDescription": "It's a little piece of Eden."
+        },
+        {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/General/Fruit/Banana.asset",
             "NameKey": "items.food.banana.name",
             "DescriptionKey": "items.food.banana.desc",
@@ -1662,11 +1683,207 @@
             "EnDescription": "A banana peel. Watch your step."
         },
         {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/General/Fruit/Cherry.asset",
+            "NameKey": "items.consumable.food.general.fruit.cherry.name",
+            "DescriptionKey": "items.consumable.food.general.fruit.cherry.desc",
+            "EnName": "Cherry",
+            "EnDescription": "Great for toppings!"
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/General/Fruit/Lemon.asset",
+            "NameKey": "items.consumable.food.general.fruit.lemon.name",
+            "DescriptionKey": "items.consumable.food.general.fruit.lemon.desc",
+            "EnName": "Lemon",
+            "EnDescription": "When life gives you lemons, make lemonade."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/General/Fruit/Lime.asset",
+            "NameKey": "items.consumable.food.general.fruit.lime.name",
+            "DescriptionKey": "items.consumable.food.general.fruit.lime.desc",
+            "EnName": "Lime",
+            "EnDescription": "It's so sour, your face will twist."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/General/Fruit/Orange.asset",
+            "NameKey": "items.consumable.food.general.fruit.orange.name",
+            "DescriptionKey": "items.consumable.food.general.fruit.orange.desc",
+            "EnName": "Orange",
+            "EnDescription": "It's a tangy fruit."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/General/Fruit/Pumpkin.asset",
+            "NameKey": "items.consumable.food.general.fruit.pumpkin.name",
+            "DescriptionKey": "items.consumable.food.general.fruit.pumpkin.desc",
+            "EnName": "Pumpkin",
+            "EnDescription": "It's large and scary."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/General/Grain/Baguette.asset",
+            "NameKey": "items.consumable.food.general.grain.baguette.name",
+            "DescriptionKey": "items.consumable.food.general.grain.baguette.desc",
+            "EnName": "Baguette",
+            "EnDescription": "Bon appetit!"
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/General/Grain/BreadLoaf.asset",
+            "NameKey": "items.consumable.food.general.grain.bread_loaf.name",
+            "DescriptionKey": "items.consumable.food.general.grain.bread_loaf.desc",
+            "EnName": "Bread Loaf",
+            "EnDescription": "Some plain old earthen bread."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/General/Grain/BreadSlice.asset",
+            "NameKey": "items.consumable.food.general.grain.bread_slice.name",
+            "DescriptionKey": "items.consumable.food.general.grain.bread_slice.desc",
+            "EnName": "Bread Slice",
+            "EnDescription": "A slice of home."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/General/Grain/DoughFlat.asset",
+            "NameKey": "items.consumable.food.general.grain.dough_flat.name",
+            "DescriptionKey": "items.consumable.food.general.grain.dough_flat.desc",
+            "EnName": "Flat Dough",
+            "EnDescription": "A flattened dough."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/General/Grain/DoughRound.asset",
+            "NameKey": "items.consumable.food.general.grain.dough_round.name",
+            "DescriptionKey": "items.consumable.food.general.grain.dough_round.desc",
+            "EnName": "Dough",
+            "EnDescription": "A piece of dough."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/General/Grain/Tortilla.asset",
+            "NameKey": "items.consumable.food.general.grain.tortilla.name",
+            "DescriptionKey": "items.consumable.food.general.grain.tortilla.desc",
+            "EnName": "Tortilla",
+            "EnDescription": "The base for all your burritos."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/General/Meat/BoneloafCooked.asset",
+            "NameKey": "items.consumable.food.general.meat.boneloaf_cooked.name",
+            "DescriptionKey": "items.consumable.food.general.meat.boneloaf_cooked.desc",
+            "EnName": "Boneloaf",
+            "EnDescription": "A thick cut of meat, cooked on the bone. Hold it by both ends."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/General/Meat/BoneloafRaw.asset",
+            "NameKey": "items.consumable.food.general.meat.boneloaf_raw.name",
+            "DescriptionKey": "items.consumable.food.general.meat.boneloaf_raw.desc",
+            "EnName": "Raw Boneloaf",
+            "EnDescription": "A thick cut of raw meat, still on the bone."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/General/Meat/BurgerPattyCooked.asset",
+            "NameKey": "items.consumable.food.general.meat.burger_patty_cooked.name",
+            "DescriptionKey": "items.consumable.food.general.meat.burger_patty_cooked.desc",
+            "EnName": "Patty",
+            "EnDescription": "The Nanotrasen patty is the patty for you and me!"
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/General/Meat/BurgerPattyRaw.asset",
+            "NameKey": "items.consumable.food.general.meat.burger_patty_raw.name",
+            "DescriptionKey": "items.consumable.food.general.meat.burger_patty_raw.desc",
+            "EnName": "Raw Patty",
+            "EnDescription": "I'm.....NOT REAAADDYY."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/General/Meat/DrumstickCooked.asset",
+            "NameKey": "items.consumable.food.general.meat.drumstick_cooked.name",
+            "DescriptionKey": "items.consumable.food.general.meat.drumstick_cooked.desc",
+            "EnName": "Drumstick",
+            "EnDescription": "A juicy drumstick, cooked to perfection."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/General/Meat/DrumstickRaw.asset",
+            "NameKey": "items.consumable.food.general.meat.drumstick_raw.name",
+            "DescriptionKey": "items.consumable.food.general.meat.drumstick_raw.desc",
+            "EnName": "Raw Drumstick",
+            "EnDescription": "A raw drumstick. Remember to wash your hands!"
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/General/Meat/Egg.asset",
+            "NameKey": "items.consumable.food.general.meat.egg.name",
+            "DescriptionKey": "items.consumable.food.general.meat.egg.desc",
+            "EnName": "Egg",
+            "EnDescription": "An egg!"
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/General/Meat/EggCarton.asset",
+            "NameKey": "items.consumable.food.general.meat.egg_carton.name",
+            "DescriptionKey": "items.consumable.food.general.meat.egg_carton.desc",
+            "EnName": "Egg Carton",
+            "EnDescription": "A carton for containing eggs."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/General/Meat/SteakCooked.asset",
+            "NameKey": "items.consumable.food.general.meat.steak_cooked.name",
+            "DescriptionKey": "items.consumable.food.general.meat.steak_cooked.desc",
+            "EnName": "Steak",
+            "EnDescription": "A piece of hot spicy meat."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/General/Meat/SteakRaw.asset",
+            "NameKey": "items.consumable.food.general.meat.steak_raw.name",
+            "DescriptionKey": "items.consumable.food.general.meat.steak_raw.desc",
+            "EnName": "Raw Steak",
+            "EnDescription": "A slab of raw meat."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/General/Snacks/Chips.asset",
+            "NameKey": "items.consumable.food.general.snacks.chips.name",
+            "DescriptionKey": "items.consumable.food.general.snacks.chips.desc",
+            "EnName": "Chips",
+            "EnDescription": "Commander Riker's What-The-Crisps."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/General/Snacks/ChocolateBar.asset",
+            "NameKey": "items.consumable.food.general.snacks.chocolate_bar.name",
+            "DescriptionKey": "items.consumable.food.general.snacks.chocolate_bar.desc",
+            "EnName": "Chocolate Bar",
+            "EnDescription": "Such, sweet, fattening food."
+        },
+        {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/General/Snacks/DonkPocket.asset",
             "NameKey": "items.consumable.food.general.snacks.donk_pocket.name",
             "DescriptionKey": "items.consumable.food.general.snacks.donk_pocket.desc",
             "EnName": "Donk Pocket",
             "EnDescription": "A pocket of donk. Recommend to warm it before consuming."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/General/Snacks/FourNoRaisins.asset",
+            "NameKey": "items.consumable.food.general.snacks.four_no_raisins.name",
+            "DescriptionKey": "items.consumable.food.general.snacks.four_no_raisins.desc",
+            "EnName": "4no Raisins",
+            "EnDescription": "Best raisins in the universe. Not sure why."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/General/Snacks/Popcorn.asset",
+            "NameKey": "items.consumable.food.general.snacks.popcorn.name",
+            "DescriptionKey": "items.consumable.food.general.snacks.popcorn.desc",
+            "EnName": "Popcorn",
+            "EnDescription": "Now let's find some cinema."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/General/Snacks/SpaceFries.asset",
+            "NameKey": "items.consumable.food.general.snacks.space_fries.name",
+            "DescriptionKey": "items.consumable.food.general.snacks.space_fries.desc",
+            "EnName": "Space Fries",
+            "EnDescription": "AKA: French Fries, Freedom Fries, etc."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/General/Snacks/SpaceTwinkie.asset",
+            "NameKey": "items.consumable.food.general.snacks.space_twinkie.name",
+            "DescriptionKey": "items.consumable.food.general.snacks.space_twinkie.desc",
+            "EnName": "Space Twinkie",
+            "EnDescription": "Guaranteed to survive longer than you will."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/General/Vegetables/Potato.asset",
+            "NameKey": "items.consumable.food.general.vegetables.potato.name",
+            "DescriptionKey": "items.consumable.food.general.vegetables.potato.desc",
+            "EnName": "Potato",
+            "EnDescription": "Boil 'em! Mash 'em! Stick 'em in a stew!"
         },
         {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/General/Vermin/DeadRat.asset",
@@ -2824,6 +3041,27 @@
             "EnDescription": "A grenade of foaming space cleaner, for cleaning a wide area in a hurry."
         },
         {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Tools/Custodial/JanicartBuffer.asset",
+            "NameKey": "items.tools.janicart_buffer.name",
+            "DescriptionKey": "items.tools.janicart_buffer.desc",
+            "EnName": "Floor Buffer Upgrade",
+            "EnDescription": "A floor buffer that fits under a janicart. It cleans every bit of floor the cart goes over."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Tools/Custodial/JanicartKey.asset",
+            "NameKey": "items.tools.janicart_key.name",
+            "DescriptionKey": "items.tools.janicart_key.desc",
+            "EnName": "Janicart Key",
+            "EnDescription": "A key to a janicart, on a fob."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Tools/Custodial/JanicartVacuum.asset",
+            "NameKey": "items.tools.janicart_vacuum.name",
+            "DescriptionKey": "items.tools.janicart_vacuum.desc",
+            "EnName": "Vacuum Upgrade",
+            "EnDescription": "A vacuum that fits under a janicart. It puts whatever lies on the floor in the trash bag on the cart."
+        },
+        {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Tools/Custodial/LightReplacer.asset",
             "NameKey": "items.tools.light_replacer.name",
             "DescriptionKey": "items.tools.light_replacer.desc",
@@ -2871,6 +3109,13 @@
             "DescriptionKey": "items.tools.engineering.crowbar.desc",
             "EnName": "Crowbar",
             "EnDescription": "Prys stuff open."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Tools/Engineering/GasAnalyzer.asset",
+            "NameKey": "items.tools.gas_analyzer.name",
+            "DescriptionKey": "items.tools.gas_analyzer.desc",
+            "EnName": "Gas Analyzer",
+            "EnDescription": "A handheld scanner that reads the gas in a room, a canister, a tank or a pipe."
         },
         {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Tools/Engineering/GeigerCounter.asset",

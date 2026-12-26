@@ -49,9 +49,26 @@ The speeds are starting values for playtests to tune.
 |---|---|---|---|
 | Banana | 2 | 3 | 6 |
 | Donk pocket | 2 | 5 | 10 |
+| Cherry | 1 | 2 | 2 |
+| Egg | 1 | 3 | 3 |
+| Lemon, lime, potato, bread slice, tortilla, chocolate chip cookie, raw patty | 2 | 2 | 4 |
+| Apple, orange, Space Twinkie | 2 | 3 | 6 |
+| Dough, flat dough, raw drumstick, 4no Raisins | 3 | 2 | 6 |
+| Popcorn | 8 | 1 | 8 |
+| Raw steak, raw boneloaf, chips, space fries, chocolate bar | 4 | 2 | 8 |
+| Patty | 2 | 5 | 10 |
+| Pumpkin | 6 | 2 | 12 |
+| Drumstick | 3 | 4 | 12 |
+| Baguette | 4 | 4 | 16 |
+| Bread loaf | 5 | 4 | 20 |
+| Steak, boneloaf | 4 | 5 | 20 |
 | A cooked meal (guide for the kitchen) | 4 | 5 | 20 |
 
 A snack buys back one stage and a cooked meal two, which is what makes the Cook worth the walk. From very hungry to full takes 40: two meals or four donk pockets.
+
+**The order of the numbers follows /tg/** (nutriment and vitamins in `code/modules/food_and_drinks/food/` and `code/modules/hydroponics/grown/`): snacks and raw produce are small, cooking a piece of meat at least doubles what it is worth, and a whole loaf feeds as much as a meal. The amounts are ours, as /tg/'s run on its own scale. Raw meat, eggs and dough can be eaten, as there, but do no harm yet (§9).
+
+**Eggs come in a carton of twelve**, as /tg/'s egg box does (`code/game/objects/items/storage/fancy.dm`). It holds only eggs, one in each cup, and its lid swings up while someone looks inside.
 
 ## 4. Being full
 

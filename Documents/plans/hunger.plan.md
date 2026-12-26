@@ -104,7 +104,7 @@ The alert cue plays when the alert appears, not when it turns critical. That is 
 
 - **Half-eaten food and saves.** A map save stores no bite count, so bitten food loads whole. Accepted; no schema bump.
 - **Drunk and starving stack** with every other slowdown. The floor today is about 0.8 × 0.8 (hardsuit) × 0.85 (shock) = 0.54. If playtests find it miserable, soften the very hungry step first.
-- **Little food exists.** Only donk pockets (cargo, and what mappers place) and bananas can be eaten until the kitchen is built. In a 60 minute round each player wants roughly 30 to 60 nutrition, so maps need three to six snacks a head or a vending machine that sells food. That is a mapping task to raise when this ships.
+- **Little food exists.** Until the kitchen is built, food is what cargo sells (donk pockets) and what mappers place (31 foods, [hunger.md](../design/hunger.md) §3). In a 60 minute round each player wants roughly 30 to 60 nutrition, so maps need three to six snacks a head or a vending machine that sells food. That is a mapping task to raise when this ships.
 - **Prefab merges.** `Human.prefab` is shared by many branches: rerun the recipe after a merge instead of resolving it by hand.
 
 ## Verification

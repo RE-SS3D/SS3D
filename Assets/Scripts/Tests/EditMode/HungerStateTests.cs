@@ -1,5 +1,8 @@
+using System.Linq;
 using NUnit.Framework;
 using SS3D.Systems.Hunger;
+using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Inventory.Items;
 using UnityEditor;
 using UnityEngine;
 
@@ -78,6 +81,35 @@ namespace SS3D.Tests.EditMode
 
         [TestCase("Snacks/DonkPocket.prefab", 2, 5, null)]
         [TestCase("Fruit/Banana.prefab", 2, 3, "BananaPeel")]
+        [TestCase("Fruit/Apple.prefab", 2, 3, null)]
+        [TestCase("Fruit/Cherry.prefab", 1, 2, null)]
+        [TestCase("Fruit/Lemon.prefab", 2, 2, null)]
+        [TestCase("Fruit/Lime.prefab", 2, 2, null)]
+        [TestCase("Fruit/Orange.prefab", 2, 3, null)]
+        [TestCase("Fruit/Pumpkin.prefab", 6, 2, null)]
+        [TestCase("Grain/Baguette.prefab", 4, 4, null)]
+        [TestCase("Grain/BreadLoaf.prefab", 5, 4, null)]
+        [TestCase("Grain/BreadSlice.prefab", 2, 2, null)]
+        [TestCase("Grain/DoughRound.prefab", 3, 2, null)]
+        [TestCase("Grain/DoughFlat.prefab", 3, 2, null)]
+        [TestCase("Grain/Tortilla.prefab", 2, 2, null)]
+        [TestCase("Dessert/ChocolateChipCookie.prefab", 2, 2, null)]
+        [TestCase("Meat/BoneloafRaw.prefab", 4, 2, null)]
+        [TestCase("Meat/BoneloafCooked.prefab", 4, 5, null)]
+        [TestCase("Meat/DrumstickRaw.prefab", 3, 2, null)]
+        [TestCase("Meat/DrumstickCooked.prefab", 3, 4, null)]
+        [TestCase("Meat/Egg.prefab", 1, 3, null)]
+        [TestCase("Meat/BurgerPattyRaw.prefab", 2, 2, null)]
+        [TestCase("Meat/BurgerPattyCooked.prefab", 2, 5, null)]
+        [TestCase("Meat/SteakRaw.prefab", 4, 2, null)]
+        [TestCase("Meat/SteakCooked.prefab", 4, 5, null)]
+        [TestCase("Snacks/FourNoRaisins.prefab", 3, 2, null)]
+        [TestCase("Snacks/Chips.prefab", 4, 2, null)]
+        [TestCase("Snacks/ChocolateBar.prefab", 4, 2, null)]
+        [TestCase("Snacks/Popcorn.prefab", 8, 1, null)]
+        [TestCase("Snacks/SpaceFries.prefab", 4, 2, null)]
+        [TestCase("Snacks/SpaceTwinkie.prefab", 2, 3, null)]
+        [TestCase("Vegetables/Potato.prefab", 2, 2, null)]
         public void TheShippedFoodCanBeEaten(string path, int bites, int nutrition, string leftover)
         {
             EdibleItemExtension food = AssetDatabase.LoadAssetAtPath<GameObject>(Food + path).GetComponent<EdibleItemExtension>();
@@ -95,6 +127,18 @@ namespace SS3D.Tests.EditMode
             {
                 Assert.Greater(crumb.r, crumb.b * 1.5f, $"{crumb} is tan");
             }
+        }
+
+        [Test]
+        public void TheEggCartonHasACupForEachOfItsEggs()
+        {
+            GameObject carton = AssetDatabase.LoadAssetAtPath<GameObject>(Food + "Meat/EggCarton.prefab");
+            AttachedContainer container = carton.GetComponentInChildren<AttachedContainer>(true);
+            Assert.AreEqual(12, container.Size.x * container.Size.y);
+            Assert.AreEqual(12, container.Displays.Distinct().Count(cup => cup != null));
+
+            Item egg = AssetDatabase.LoadAssetAtPath<Item>(Food + "Meat/Egg.prefab");
+            Assert.IsNotNull(egg.transform.Find(container.GetComponent<ContainerItemDisplay>().ItemPoint), "an egg stands in its cup by this point");
         }
 
         [Test]

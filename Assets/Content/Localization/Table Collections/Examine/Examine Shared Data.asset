@@ -7059,6 +7059,246 @@ MonoBehaviour:
     m_Key: examine.substance.broken.description
     m_Metadata:
       m_Items: []
+  - m_Id: 314615675280076800
+    m_Key: items.consumable.food.general.fruit.apple.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615675317825536
+    m_Key: items.consumable.food.general.fruit.apple.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615677289148416
+    m_Key: items.consumable.food.general.fruit.cherry.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615677289148417
+    m_Key: items.consumable.food.general.fruit.cherry.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615679235305472
+    m_Key: items.consumable.food.general.fruit.lemon.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615679235305473
+    m_Key: items.consumable.food.general.fruit.lemon.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615681160491008
+    m_Key: items.consumable.food.general.fruit.lime.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615681160491009
+    m_Key: items.consumable.food.general.fruit.lime.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615682775298048
+    m_Key: items.consumable.food.general.fruit.orange.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615682775298049
+    m_Key: items.consumable.food.general.fruit.orange.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615684964724736
+    m_Key: items.consumable.food.general.fruit.pumpkin.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615684964724737
+    m_Key: items.consumable.food.general.fruit.pumpkin.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615687103819776
+    m_Key: items.consumable.food.general.grain.baguette.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615687103819777
+    m_Key: items.consumable.food.general.grain.baguette.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615689398104064
+    m_Key: items.consumable.food.general.grain.bread_loaf.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615689398104065
+    m_Key: items.consumable.food.general.grain.bread_loaf.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615691377815552
+    m_Key: items.consumable.food.general.grain.bread_slice.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615691377815553
+    m_Key: items.consumable.food.general.grain.bread_slice.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615693307195392
+    m_Key: items.consumable.food.general.grain.dough_round.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615693311389696
+    m_Key: items.consumable.food.general.grain.dough_round.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615695278518272
+    m_Key: items.consumable.food.general.grain.dough_flat.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615695278518273
+    m_Key: items.consumable.food.general.grain.dough_flat.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615697207898112
+    m_Key: items.consumable.food.general.grain.tortilla.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615697207898113
+    m_Key: items.consumable.food.general.grain.tortilla.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615699330215936
+    m_Key: items.consumable.food.general.dessert.chocolate_chip_cookie.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615699330215937
+    m_Key: items.consumable.food.general.dessert.chocolate_chip_cookie.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615701486088192
+    m_Key: items.consumable.food.general.meat.boneloaf_raw.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615701486088193
+    m_Key: items.consumable.food.general.meat.boneloaf_raw.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615703860064256
+    m_Key: items.consumable.food.general.meat.boneloaf_cooked.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615703860064257
+    m_Key: items.consumable.food.general.meat.boneloaf_cooked.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615705852358656
+    m_Key: items.consumable.food.general.meat.drumstick_raw.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615705852358657
+    m_Key: items.consumable.food.general.meat.drumstick_raw.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615707853041664
+    m_Key: items.consumable.food.general.meat.drumstick_cooked.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615707853041665
+    m_Key: items.consumable.food.general.meat.drumstick_cooked.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615709790810112
+    m_Key: items.consumable.food.general.meat.egg.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615709790810113
+    m_Key: items.consumable.food.general.meat.egg.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615711569195008
+    m_Key: items.consumable.food.general.meat.burger_patty_raw.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615711569195009
+    m_Key: items.consumable.food.general.meat.burger_patty_raw.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615713456631808
+    m_Key: items.consumable.food.general.meat.burger_patty_cooked.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615713456631809
+    m_Key: items.consumable.food.general.meat.burger_patty_cooked.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615715406983168
+    m_Key: items.consumable.food.general.meat.steak_raw.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615715406983169
+    m_Key: items.consumable.food.general.meat.steak_raw.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615717357334528
+    m_Key: items.consumable.food.general.meat.steak_cooked.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615717357334529
+    m_Key: items.consumable.food.general.meat.steak_cooked.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615719269937152
+    m_Key: items.consumable.food.general.snacks.four_no_raisins.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615719269937153
+    m_Key: items.consumable.food.general.snacks.four_no_raisins.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615721199316992
+    m_Key: items.consumable.food.general.snacks.chips.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615721199316993
+    m_Key: items.consumable.food.general.snacks.chips.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615723132891136
+    m_Key: items.consumable.food.general.snacks.chocolate_bar.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615723132891137
+    m_Key: items.consumable.food.general.snacks.chocolate_bar.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615725087436800
+    m_Key: items.consumable.food.general.snacks.popcorn.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615725087436801
+    m_Key: items.consumable.food.general.snacks.popcorn.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615726723215360
+    m_Key: items.consumable.food.general.snacks.space_fries.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615726723215361
+    m_Key: items.consumable.food.general.snacks.space_fries.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615728384159744
+    m_Key: items.consumable.food.general.snacks.space_twinkie.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615728384159745
+    m_Key: items.consumable.food.general.snacks.space_twinkie.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615730498088960
+    m_Key: items.consumable.food.general.vegetables.potato.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615730498088961
+    m_Key: items.consumable.food.general.vegetables.potato.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615732989505536
+    m_Key: items.consumable.food.general.meat.egg_carton.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615732989505537
+    m_Key: items.consumable.food.general.meat.egg_carton.desc
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

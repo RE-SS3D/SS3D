@@ -1,13 +1,13 @@
 > Code paths: Assets/Scripts/SS3D/Systems/Hunger/
 > Entry points: HungerController, EdibleItemExtension, EatInteraction
 > Status: partial
-> Verified: 442f796e7 — 2026-12-24
+> Verified: dbd2fc433 — 2026-12-26
 
 # Hunger
 
 ## Overview
 
-Humans get hungrier by a point a minute and walk slower for it in three steps; food is eaten in bites to fix it ([hunger.md](../../design/hunger.md)). The server keeps the number and steps it on the health tick, so it stops for the dead and in stasis. Peers learn only the stage and whether the body is full. Built: hunger, the donk pocket and the banana. Not built: cooking, thirst, any other penalty.
+Humans get hungrier by a point a minute and walk slower for it in three steps; food is eaten in bites to fix it ([hunger.md](../../design/hunger.md)). The server keeps the number and steps it on the health tick, so it stops for the dead and in stasis. Peers learn only the stage and whether the body is full. Built: hunger, and 31 foods under `Items/Consumable/Food/General` (fruit, grain, dessert, meat, snacks, vegetables). Not built: cooking, thirst, any other penalty.
 
 ## Start here
 
@@ -24,7 +24,9 @@ Humans get hungrier by a point a minute and walk slower for it in three steps; f
 
 ## Extension points
 
-- **New food:** add `EdibleItemExtension` to the item's prefab in the Editor and set its bites and nutrition (one point is a minute). Crumbs match its icon; set `_foodColours` when that mostly shows a wrapper, as the donk pocket does. No recipe.
+- **New food:** add `EdibleItemExtension` to the item's prefab in the Editor and set its bites and nutrition (one point is a minute). Crumbs match its icon; set `_foodColours` when that mostly shows a wrapper, as the donk pocket does. No recipe. A model from SS3D-Art goes in `FOOD` in `Tools/export_item_meshes.py`, which writes one FBX a blend file, at the blend's own folder. Then add the item to `ItemSizeWeightTable`, `AudioContentPrefabRecipes`, the table in hunger.md §3 and `HungerStateTests`.
+- **A bucket of something:** the popcorn and the fries are scattered into their buckets by the exporter (`FILLS`, always from the same seed) and joined to them, so each is one mesh and one draw call.
+- **The egg carton** (`Meat/EggCarton.prefab`) is an ordinary container: `EggCarton.asset` lets in only items with the `Egg` trait, `ContainerItemDisplay` hangs each egg by its `CartonPoint` at the `EggSlot1`–`12` children, and `EggCartonController` swings the `Lid`.
 - **New eating, drinking or burping sound:** put it beside the others in `Vocal/Eat&Drink` or `Vocal/Burp`, [register it](audio-content.md) and add its id to its set in `MouthAudio`; if it opens quietly, give it a `LeadIn` too, or it is heard after the gesture starts. `MouthAudioTests` fails until you do.
 - **Retune:** the constants in `HungerState`; `SecondsPerPoint` is the pace.
 - **Another penalty:** read `HungerController.Stage`. The design wants the owner to agree each one first (hunger.md §9).
@@ -43,7 +45,8 @@ Humans get hungrier by a point a minute and walk slower for it in three steps; f
 
 ## Tests
 
-- EditMode `HungerStateTests`: stages, pace, the tick a new stage slows from, full, and that the shipped prefabs carry the components.
+- EditMode `HungerStateTests`: stages, pace, the tick a new stage slows from, full, and that the shipped prefabs carry the components and their nutrition; the egg carton's cups, filter and contents.
+- PlayMode `EggCartonScenarios` (`scenarios:Hunger`): a carton spawns with an egg in each cup, takes only eggs, and its lid opens.
 - PlayMode `HungerScenarios` (`scenarios:Hunger`): hunger from the health tick, gait and HUD, bites, the peel, a full body refused, and what is heard.
 
 ## Depends on / Used by
