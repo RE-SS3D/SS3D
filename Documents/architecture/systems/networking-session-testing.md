@@ -139,6 +139,7 @@ Testing/ui/validate.sh --steps mppm:blast          # blast shoves, throws and re
 Testing/ui/validate.sh --steps mppm:breach-budget  # atmos tick cost and traffic on atmostest, logged
 Testing/ui/validate.sh --steps mppm:wind-door      # a client runs at an opening airlock, calm and into a draught: no snap
 Testing/ui/validate.sh --steps mppm:wind-door-lag  # the same at 75 ms each way
+Testing/ui/validate.sh --steps mppm:janicart       # a client rides under lag, leaves, and rejoins to see the host riding
 Testing/ui/validate.sh --steps mppm:peer-parity    # at 75 ms each way, a client reads the server's gear, stance, fire rate and wading speed
 Testing/ui/validate.sh --steps mppm:creature-control # a remote player in a rat walks it and stops; its death leaves a ghost
 ```

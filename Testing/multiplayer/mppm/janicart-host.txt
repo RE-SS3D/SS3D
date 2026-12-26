@@ -1,0 +1,16 @@
+# Guards: at 75 ms each way a remote client rides, drives and leaves a janicart without being pulled about, and once it has left and rejoined sees the host riding it, with its key, bag, buffer, shake and turning brush · Not cheaper because: the ride is predicted by its owner, so only a second process with lag can disagree with the server, and only one that joins late can miss the cart's state
+# Main editor (host) side. Player2 runs janicart-client.txt.
+wait_timeout 120
+wait_connected
+wait_clients 1
+use_station testroom Extended
+ready
+start_round
+wait_round Ongoing
+embark
+assert_embarked
+wait_players 2
+walking_latency 75
+check_janicart
+check_janicart_ridden
+wait_seconds 2

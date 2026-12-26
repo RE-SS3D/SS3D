@@ -31,7 +31,7 @@ Things a player rides and drives. The janicart ([cleaning.md](../../design/clean
 - `Content/Data/Vehicles/JanicartProfile.asset` — speeds, turn rate, radius, corners and key, tunable while playing
 - `HumanSeatPoses.asset`, pose `Janicart` — how the rider stands, fingers closed round the bars ([entities-procedural-poses](entities-procedural-poses.md))
 - `Tools/export_janicart.py` — builds `Janicart.fbx`, `JanicartKey.fbx` and the two upgrades' models from the `.blend`
-- Tests: `DriveRulesTests`, `WayRoundTests`, `AimLimitTests` (EditMode), `JanicartScenarios` (PlayMode)
+- Tests: `DriveRulesTests`, `WayRoundTests`, `AimLimitTests` (EditMode), `JanicartScenarios` (PlayMode), `mppm:janicart` (a remote client drives under lag, leaves, and rejoins to a cart the host rides)
 
 ## Extension points
 
