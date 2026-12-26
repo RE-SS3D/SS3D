@@ -7072,6 +7072,124 @@ MonoBehaviour:
     m_Localized: It's <k=danger>overheating</k>.
     m_Metadata:
       m_Items: []
+  - m_Id: 314297109875961856
+    m_Localized: Caffe latte
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314297109909516288
+    m_Localized: Espresso under steamed milk, with a fern poured into the foam.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314297111377522688
+    m_Localized: Duke Purple tea
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314297111377522689
+    m_Localized: A proper mug of Duke Purple, with the bag left in. Sully it at your
+      peril.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314297112606453760
+    m_Localized: Hot cocoa
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314297112606453761
+    m_Localized: Dutch hot cocoa, made in Space South America. The marshmallows are
+      extra.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314297114732965888
+    m_Localized: Robust coffee
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314297114753937408
+    m_Localized: 'A tall cup of station roast, lidded. Careful: the beverage you''re
+      about to enjoy is extremely hot.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314317754680651776
+    m_Localized: Chateau de Baton premium cognac
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314317754714206208
+    m_Localized: A sweet and strongly alcoholic drink, made after numerous distillations
+      and years of maturing. Classy.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314317756937187328
+    m_Localized: Original French wine
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314317756937187329
+    m_Localized: A dark red with a blank label. The bottle insists it's the original.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314317758497468416
+    m_Localized: Doublebeard's bearded special wine
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314317758497468417
+    m_Localized: A faint aura of unease surrounds the bottle.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314317760024195072
+    m_Localized: Tequila
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314317760024195073
+    m_Localized: Made from premium petroleum distillates and other fine quality ingredients!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314317761546727424
+    m_Localized: Tunguska triple distilled
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314317761546727425
+    m_Localized: Aah, vodka. Prime choice of drink AND fuel across the galaxy.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314317763081842688
+    m_Localized: Robert Robust's coffee liqueur
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314317763081842689
+    m_Localized: A widely known coffee-flavoured liqueur. In production since 1936,
+      HONK.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314317764625346560
+    m_Localized: Magm-Ale
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314317764625346561
+    m_Localized: A true dwarf's drink of choice.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314317766173044736
+    m_Localized: Space beer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314317766173044737
+    m_Localized: Beer. In space.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314322874260697088
+    m_Localized: Booze-O-Mat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314322874294251520
+    m_Localized: A technological marvel, supposedly able to mix just the mixture
+      you'd like to drink the moment you ask for one.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314450019364548608
+    m_Localized: '{0} (broken)'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314450019402297344
+    m_Localized: A bottle with a sharp broken bottom.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

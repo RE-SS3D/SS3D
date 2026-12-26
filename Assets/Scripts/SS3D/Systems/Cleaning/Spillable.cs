@@ -19,6 +19,7 @@ namespace SS3D.Systems.Cleaning
     /// throw out what's in it (<see cref="ThrowOutInteraction"/>) when it's a bucket or a water jug (<c>_throwsOut</c>); a cup only pours out. Everyone sees the liquid fly (<see cref="LiquidDrops"/>),
     /// and the server pours it where it comes down. Stored, it is still. A glass one (<c>_shatterSpeed</c> over 0) breaks
     /// instead on a hard hit (<see cref="ShatterRules"/>): all of it spills, and sometimes a glass shard lies where it was.
+    /// A bottle (<see cref="BreakableBottle"/>) keeps its drink until it lands when thrown, and leaves its broken self behind.
     /// Nothing spills from it while it is sealed (<see cref="SubstanceContainer.IsOpen"/>): a can's tab opens it.
     /// </summary>
     [RequireComponent(typeof(Item), typeof(SubstanceContainer))]
@@ -73,6 +74,7 @@ namespace SS3D.Systems.Cleaning
         private readonly List<HumanoidLivingController> _left = new();
 
         private Item _item;
+        private BreakableBottle _bottle;
         private SubstanceContainer _container;
         private Rigidbody _rigidbody;
         private bool _thrown;
@@ -89,6 +91,7 @@ namespace SS3D.Systems.Cleaning
         private void Awake()
         {
             _item = GetComponent<Item>();
+            _bottle = GetComponent<BreakableBottle>();
             _container = GetComponent<SubstanceContainer>();
             _rigidbody = GetComponent<Rigidbody>();
         }
@@ -170,7 +173,15 @@ namespace SS3D.Systems.Cleaning
 
             _heldIn = null;
 
-            if (Vector3.Angle(transform.up, Vector3.up) > _tipAngle)
+            // Broken, it holds nothing to spill and lies as any item does.
+            if (_shattered)
+            {
+                return;
+            }
+
+            // A bottle's neck is narrow: spinning through the air it keeps its drink for where it breaks.
+            bool flying = _thrown && _bottle != null;
+            if (!flying && Vector3.Angle(transform.up, Vector3.up) > _tipAngle)
             {
                 Spill(1f);
             }
@@ -210,7 +221,7 @@ namespace SS3D.Systems.Cleaning
         }
 
         // Server: it breaks where it is. Everything in it splashes out, one time in three a shard lies in its place
-        // (ShatterRules.ShardChance), the glass's sound plays where it was, and it is gone. Anything that can't flow out (a
+        // (ShatterRules.ShardChance), the glass's sound plays where it was, and it is gone, or a broken bottle stays. Anything that can't flow out (a
         // frozen remainder) goes with it: UnregisterContainer declares it on delete, so the ledger still balances.
         private void Shatter()
         {
@@ -225,6 +236,12 @@ namespace SS3D.Systems.Cleaning
 
             CleaningSounds.ServerPlay(CleaningSounds.GlassBreak[Random.Range(0, CleaningSounds.GlassBreak.Length)], at, null, 0.6f,
                 Random.Range(1.05f, 1.2f));
+            if (_bottle != null)
+            {
+                _bottle.ServerBreak();
+                return;
+            }
+
             _item.Delete();
         }
 

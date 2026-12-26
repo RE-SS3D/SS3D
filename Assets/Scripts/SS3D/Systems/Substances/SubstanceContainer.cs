@@ -384,6 +384,14 @@ namespace SS3D.Systems.Substances
             }
         }
 
+        /// <summary>Server: it broke, and never holds or gives anything again. What is still in it (a frozen remainder) goes with it.</summary>
+        public void ServerRuin()
+        {
+            if (this.RefuseOnClient()) return;
+            Empty(MatterAccount.Space);
+            _locked.Value = true;
+        }
+
         /// <summary>Server: sets the step it pours (<see cref="PourSteps"/>), clamped to its list. Returns the mL it now pours.</summary>
         public int ServerSetStep(int index)
         {

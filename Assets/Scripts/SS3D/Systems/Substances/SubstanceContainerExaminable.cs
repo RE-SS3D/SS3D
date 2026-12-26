@@ -24,7 +24,8 @@ namespace SS3D.Systems.Substances
 
         public void AppendSections(IExaminable examinable, List<ExamineSection> sections)
         {
-            if (_container == null)
+            // Locked, it is no vessel any more (a broken bottle): there is nothing to say of what it holds.
+            if (_container == null || _container.Locked)
             {
                 return;
             }

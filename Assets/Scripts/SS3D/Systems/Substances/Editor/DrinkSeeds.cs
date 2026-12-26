@@ -90,6 +90,8 @@ namespace SS3D.Systems.Substances.Editor
             new("whiskey", "Whiskey", "#b4a287", 0.9f, 75f),
             new("wine", "Wine", "#7e4043", 0.9f, 35f),
             new("yuyake", "Yuyake", "#f54040", 0.9f, 40f),
+            // Only in its own bottle: SS3D's own, a darker wine of the same strength.
+            new("french_wine", "French Wine", "#5b1a24", 0.9f, 35f),
             // Soft drinks and mixers; water and Space Cola are core reagents.
             new("coffee", "Coffee", "#482000", 0.9f, 0f),
             new("cream", "Cream", "#dfd7af", 0.9f, 0f),
@@ -114,6 +116,12 @@ namespace SS3D.Systems.Substances.Editor
             new("tea", "Tea", "#101000", 0.9f, 0f),
             new("tomato_juice", "Tomato Juice", "#731008", 0.9f, 0f),
             new("tonic_water", "Tonic Water", "#dcebf0", 0.35f, 0f),
+            // Only in a cup from the Hot Drinks vendor. /tg/'s latte is a bright orange; this is the brown of the cup's own art.
+            new("cafe_latte", "Caffe Latte", "#995c30", 0.9f, 0f),
+            new("hot_coco", "Hot Cocoa", "#3b240e", 0.9f, 0f),
+            // Only in a can: /tg/'s laughter, and SS3D's own soda. Neither dispenser pours them.
+            new("laughter", "Laughter", "#ff4dd2", 0.9f, 0f),
+            new("beeps_soda", "Beep's Soda", "#b5651d", 0.9f, 0f),
             // Cocktails.
             new("gin_and_tonic", "Gin and Tonic", "#cae7ec", 0.4f, 20f),
             new("rum_and_coke", "Rum and Coke", "#3e1b00", 0.9f, 30f),

@@ -209,10 +209,25 @@ MonoBehaviour:
   _networkObjectCache: {fileID: 1871071288925904272}
   _powerConsumer: {fileID: 8320483876716032414}
   _productsToDispense:
-  - Product: {fileID: 11400000, guid: be837baab1848a14d944ab050bfebc15, type: 2}
+  - Product: {fileID: 11400000, guid: 34109810ad09e0d45be64a677dcdbd77, type: 2}
     Stock: 6
     Tier: 0
     Price: 0
+    PremiumPrice: 0
+  - Product: {fileID: 11400000, guid: 4a468933b5b432349b7478eb86d84b1f, type: 2}
+    Stock: 6
+    Tier: 0
+    Price: 0
+    PremiumPrice: 0
+  - Product: {fileID: 11400000, guid: 4e525eac8cfa4fd48aa5032e17ee9629, type: 2}
+    Stock: 6
+    Tier: 0
+    Price: 0
+    PremiumPrice: 0
+  - Product: {fileID: 11400000, guid: b0575010d2c860e44904b279d774f6ee, type: 2}
+    Stock: 3
+    Tier: 0
+    Price: 60
     PremiumPrice: 0
   _requiredAccessBits: 0
   _department: 7
@@ -378,6 +393,7 @@ MonoBehaviour:
   _networkObjectCache: {fileID: 1871071288925904272}
   _covers:
   - {fileID: 5223262861450433750}
+  _insides: []
   _shapeRenderer: {fileID: 0}
   _openShapeName: 
 --- !u!114 &3961538505020312936
@@ -505,6 +521,7 @@ MonoBehaviour:
   _addedNetworkObject: {fileID: 1871071288925904272}
   _networkObjectCache: {fileID: 0}
   _dragger: {fileID: 0}
+  _turnsToPull: 0
 --- !u!114 &6135335884965880941
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -521,6 +538,7 @@ MonoBehaviour:
   _addedNetworkObject: {fileID: 1871071288925904272}
   _networkObjectCache: {fileID: 0}
   _boltedByDefault: 1
+  _wrenchSeconds: 2
 --- !u!1 &3671711954327816294
 GameObject:
   m_ObjectHideFlags: 0

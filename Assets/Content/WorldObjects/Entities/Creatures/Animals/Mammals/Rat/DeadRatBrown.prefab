@@ -48,9 +48,9 @@ GameObject:
   - component: {fileID: 3938643034119177363}
   - component: {fileID: 2116669238397401909}
   - component: {fileID: 4409328410246831102}
-  - component: {fileID: 7830268104900143686}
+  - component: {fileID: 5109672025094661085}
   m_Layer: 10
-  m_Name: DeadRatGrey
+  m_Name: DeadRatBrown
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -79,7 +79,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 3969530706517246485}
-  m_Mesh: {fileID: 4300000, guid: 40cabb23fa63fadd1b17e7b7fd152688, type: 2}
+  m_Mesh: {fileID: 4300000, guid: e719efff33cf85333ac11d8b35c550b7, type: 2}
 --- !u!23 &3398613710840100553
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -105,7 +105,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: -5614197349033242372, guid: ab3b00dc3cf74456b82563532410b0ea, type: 3}
+  - {fileID: -5614197349033242372, guid: f091343480564df3b3b46ef62df0dd3f, type: 3}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -188,7 +188,7 @@ MonoBehaviour:
   _teleportThreshold: 1
   <PrefabId>k__BackingField: 165
   <SpawnableCollectionId>k__BackingField: 0
-  <AssetPathHash>k__BackingField: 57022597802518497
+  <AssetPathHash>k__BackingField: 7998090420176570136
   SceneId: 0
   SerializedTransformProperties:
     Position: {x: 0, y: 0, z: 0}
@@ -275,7 +275,7 @@ MonoBehaviour:
   _componentIndexCache: 1
   _addedNetworkObject: {fileID: 6810177589324280848}
   _networkObjectCache: {fileID: 6810177589324280848}
-  _asset: {fileID: 11400000, guid: b256d9a4d96f597369d48d6417db82b4, type: 2}
+  _asset: {fileID: 11400000, guid: beea98a1b5e1a9f8c9a1373da3dbd7a8, type: 2}
   _name: Dead Rat
   _weight: 0.2
   _sizeClass: 0
@@ -286,6 +286,7 @@ MonoBehaviour:
   _rigidbody: {fileID: 2748903352563225919}
   AttachmentPoint: {fileID: 8693672357343424519}
   AttachmentPointAlt: {fileID: 8693672357343424519}
+  MirrorGripAcrossZ: 0
   _restRotation: {x: 0, y: 0, z: 0}
   _restsUpright: 1
   _overrideIconRotation: 0
@@ -315,7 +316,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   key: {fileID: 11400000, guid: 8a9f69a4406acc26b91a9f99cc3f0d78, type: 2}
---- !u!65 &7830268104900143686
+--- !u!65 &5109672025094661085
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
