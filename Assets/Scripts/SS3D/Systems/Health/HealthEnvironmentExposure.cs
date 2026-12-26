@@ -55,14 +55,8 @@ namespace SS3D.Systems.Health
         /// <summary>Server: the moles of tobacco smoke in the tile a body stands in (smoking.md §6a); none where no air is simulated.</summary>
         public static float TobaccoSmokeMolesAt(Vector3 position)
         {
-            if (!SubSystems.TryGet(out AtmosSubSystem atmos) || atmos.Simulation == null
-                || !SubSystems.TryGet(out TileSubSystem tiles) || tiles.CurrentMap == null)
-            {
-                return 0f;
-            }
-
-            TileCoord coord = tiles.QueryService.WorldToTile(position, tiles.CurrentMap.MapId);
-            return atmos.Simulation.TryGetGasMoles(coord, AtmosConstants.TobaccoSmoke, out float moles) ? moles : 0f;
+            return SubSystems.TryGet(out AtmosSubSystem atmos) && atmos.Simulation != null
+                && atmos.Simulation.TryGetGasMoles(TileMaps.TileUnder(position), AtmosConstants.TobaccoSmoke, out float moles) ? moles : 0f;
         }
 
         /// <summary>

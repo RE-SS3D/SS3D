@@ -38,13 +38,12 @@ namespace SS3D.Systems.Smoking
         private static bool TryGetTile(Vector3 position, out AtmosSubSystem atmos, out TileCoord coord)
         {
             coord = default;
-            if (!SubSystems.TryGet(out atmos) || atmos.Simulation == null
-                || !SubSystems.TryGet(out TileSubSystem tiles) || tiles.CurrentMap == null)
+            if (!SubSystems.TryGet(out atmos) || atmos.Simulation == null)
             {
                 return false;
             }
 
-            coord = tiles.QueryService.WorldToTile(position, tiles.CurrentMap.MapId);
+            coord = TileMaps.TileUnder(position);
             return true;
         }
     }
