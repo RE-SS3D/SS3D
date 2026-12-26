@@ -811,7 +811,12 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Cleaning.CartSlot
   _takes: {fileID: 11400000, guid: 109b0a2ed10e1954baf9df56450b7a98, type: 2}
-  _shownAs: {fileID: 4300000, guid: 6339d07db680b0c4ea18fbd61a22b1a9, type: 2}
+  _shownAs: {fileID: 0}
+  _bagShapes:
+  - {fileID: 4300000, guid: bd60ef20a8bc6d143acaf629d1e9f35d, type: 2}
+  - {fileID: 4300000, guid: 6339d07db680b0c4ea18fbd61a22b1a9, type: 2}
+  - {fileID: 4300000, guid: f8a358974e954c61b02c7112c0697770, type: 2}
+  - {fileID: 4300000, guid: 8a3cb9ccc15645629fb7408343c1fa91, type: 2}
 --- !u!1 &731656467726724409
 GameObject:
   m_ObjectHideFlags: 0

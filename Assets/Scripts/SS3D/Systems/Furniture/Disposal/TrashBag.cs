@@ -53,7 +53,7 @@ namespace SS3D.Systems.Furniture.Disposal
 
         private readonly SyncVar<byte> _fill = new();
         private readonly SyncVar<byte> _gather = new();
-        private Mesh _shownAs;
+        private Mesh[] _shownAs;
 
         public AttachedContainer Contents => _contents != null ? _contents : _contents = GetComponentInChildren<AttachedContainer>();
 
@@ -128,10 +128,13 @@ namespace SS3D.Systems.Furniture.Disposal
             }
         }
 
-        /// <summary>This peer only: the shape it keeps however full it is, where it has to fit in something; null for its own.</summary>
-        public void ShowAs(Mesh shape)
+        /// <summary>
+        /// This peer only: the shapes it has as it fills, where it has to fit in something, the last one from there on; null for
+        /// its own.
+        /// </summary>
+        public void ShowAs(Mesh[] shapes)
         {
-            _shownAs = shape;
+            _shownAs = shapes;
             Show(_fill.Value);
         }
 
@@ -148,7 +151,7 @@ namespace SS3D.Systems.Furniture.Disposal
                 return;
             }
 
-            Mesh mesh = _shownAs != null ? _shownAs : _fillMeshes[fill];
+            Mesh mesh = _shownAs is { Length: > 0 } ? _shownAs[Mathf.Min(fill, _shownAs.Length - 1)] : _fillMeshes[fill];
             filter.sharedMesh = mesh;
             if (TryGetComponent(out BoxCollider box))
             {

@@ -2,6 +2,7 @@ using System.Linq;
 using NUnit.Framework;
 using SS3D.Data.Generated;
 using SS3D.Systems.Cleaning;
+using SS3D.Systems.Furniture.Disposal;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Liquids;
@@ -102,14 +103,25 @@ namespace SS3D.Tests.EditMode.Vehicles
         }
 
         [Test]
-        public void TheHook_HoldsOneTrashBag_InOneShape()
+        public void TheHook_HoldsOneTrashBag_ThatGrowsWithItsKnotOnTheRing()
         {
             CartSlot hook = Cart().BagSlot;
             GameObject bag = AssetDatabase.LoadAssetAtPath<GameObject>(AssetDatabase.GUIDToAssetPath(Items.TrashBag));
 
             Assert.IsTrue(hook.Takes(bag.GetComponent<Item>()));
             Assert.AreEqual(Vector2Int.one, hook.Container.Size);
-            Assert.IsNotNull(Reference(hook, "_shownAs"), "or a full bag swells into the cart");
+            SerializedProperty here = new SerializedObject(hook).FindProperty("_bagShapes");
+            SerializedProperty own = new SerializedObject(bag.GetComponent<TrashBag>()).FindProperty("_fillMeshes");
+            Assert.AreEqual(own.arraySize, here.arraySize, "One for each of the bag's own");
+            float width = 0f;
+            for (int fill = 0; fill < here.arraySize; fill++)
+            {
+                Bounds shape = ((Mesh)here.GetArrayElementAtIndex(fill).objectReferenceValue).bounds;
+                Bounds itsOwn = ((Mesh)own.GetArrayElementAtIndex(fill).objectReferenceValue).bounds;
+                Assert.AreEqual(itsOwn.max.y, shape.max.y, 0.005f, "The knot stays on the ring");
+                Assert.Greater(shape.size.x, width, "It grows as it fills");
+                width = shape.size.x;
+            }
         }
 
         private static Janicart Cart() =>
