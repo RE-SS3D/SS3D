@@ -5,16 +5,15 @@ using UnityEngine;
 
 namespace SS3D.Systems.Inventory.Containers
 {
-    /// <summary>On each peer, one storage move as seen: the reach to the spot and, putting away, the item going into it.</summary>
+    /// <summary>On each peer, one put-away as seen: the reach to the spot and the item going into it.</summary>
     internal static class StorageMoveView
     {
         /// <summary>
-        /// Reaches <paramref name="body"/>'s hand to the spot (<paramref name="point"/> for a container in the world). Putting
-        /// away, <paramref name="item"/> shrinks into it (where this peer <paramref name="presents"/> it) and the hand tucks
-        /// it in instead of tossing it.
+        /// Reaches <paramref name="body"/>'s hand to the spot (<paramref name="point"/> for a container in the world).
+        /// <paramref name="item"/> shrinks into it (where this peer <paramref name="presents"/> it) and the hand tucks it in
+        /// instead of tossing it.
         /// </summary>
-        public static void Show(Component body, Item item, StorageSpot spot, bool rightHand, bool storing, Vector3 point,
-            bool presents = true)
+        public static void Show(Component body, Item item, StorageSpot spot, bool rightHand, Vector3 point, bool presents = true)
         {
             float contact = BodyStorageSpots.Of(spot).ContactSeconds;
             if (body.TryGetComponent(out HumanoidReachIk reach))
@@ -27,11 +26,6 @@ namespace SS3D.Systems.Inventory.Containers
                 {
                     reach.ReachForStorage(spot, rightHand, contact);
                 }
-            }
-
-            if (!storing)
-            {
-                return;
             }
 
             if (body.TryGetComponent(out HumanoidHandRelease release))

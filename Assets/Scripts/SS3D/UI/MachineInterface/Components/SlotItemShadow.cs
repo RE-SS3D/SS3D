@@ -61,6 +61,20 @@ namespace SS3D.UI.MachineInterface.Components
             return new Rect(box.center - (fitted * 0.5f), fitted);
         }
 
+        /// <summary>
+        /// Where the part of a sprite that is on its texture goes, with the whole sprite at <paramref name="whole"/>. A sprite
+        /// imported with a Tight mesh, as the item icons are, keeps only what its transparent margins leave, and the icon's Image
+        /// draws that in its place within the whole.
+        /// </summary>
+        /// <param name="whole">The whole sprite's place, y down.</param>
+        /// <param name="size">The whole sprite's size, in texture pixels.</param>
+        /// <param name="kept">The part on the texture, in the whole sprite's pixels, y up.</param>
+        public static Rect Trimmed(Rect whole, Vector2 size, Rect kept)
+        {
+            Vector2 scale = whole.size / size;
+            return new Rect(whole.x + (kept.x * scale.x), whole.yMax - (kept.yMax * scale.y), kept.width * scale.x, kept.height * scale.y);
+        }
+
         private void Draw(MeshGenerationContext context)
         {
             Rect box = contentRect;
@@ -72,7 +86,7 @@ namespace SS3D.UI.MachineInterface.Components
             Texture2D texture = _sprite.texture;
             Rect source = _sprite.textureRect;
             Rect uv = new(source.x / texture.width, source.y / texture.height, source.width / texture.width, source.height / texture.height);
-            Rect place = Fit(_sprite.rect.size, box);
+            Rect place = Trimmed(Fit(_sprite.rect.size, box), _sprite.rect.size, new Rect(_sprite.textureRectOffset, source.size));
             Color tint = resolvedStyle.color;
             tint.a = 1f - Mathf.Pow(1f - tint.a, 1f / Copies);
 

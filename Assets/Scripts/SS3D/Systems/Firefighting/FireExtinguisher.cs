@@ -30,10 +30,11 @@ namespace SS3D.Systems.Firefighting
     /// <summary>
     /// A handheld fire extinguisher (design/atmospherics.md §5, /tg/ <c>/obj/item/extinguisher</c>). Use (E) takes its safety
     /// off, which takes the other hand for the horn, and puts it back on; with it off, a click in Help sprays toward the cursor and a click on a water tank refills it.
+    /// The right button aims it (<see cref="ICarriedAimTool"/>): the body and the horn follow the cursor, and a click only sprays.
     /// In Harm it's a club. The server owns the water, the safety and the pace.
     /// </summary>
     public sealed class FireExtinguisher : InteractionTargetNetworkBehaviour, IToggleable, IInteractionSourceExtension,
-        IOpenSpaceSource, IExamineContentProvider, IOccupiesBothHands
+        IOpenSpaceSource, IExamineContentProvider, IOccupiesBothHands, ICarriedAimTool
     {
         /// <summary>The reagent a tank must hold to refill it.</summary>
         public const string WaterId = "water";
@@ -52,7 +53,6 @@ namespace SS3D.Systems.Firefighting
 
         private const string ExamineSafetyOn = "examine.extinguisher.safety_on";
         private const string ExamineSafetyOff = "examine.extinguisher.safety_off";
-        private const string ExamineWater = "examine.extinguisher.water";
         private const string ExamineEmpty = "examine.extinguisher.empty";
 
         [SerializeField]
@@ -67,9 +67,15 @@ namespace SS3D.Systems.Firefighting
         private Item _item;
         private IInteraction[] _interactions;
         private ExtinguisherSprayInteraction _spray;
+        private ExtinguisherSprayInteraction _sprayLast;
         private float _nextSprayAt;
 
         public bool SafetyOff => _safetyOff.Value;
+
+        /// <summary>Owner: the right button holds it aimed.</summary>
+        public bool Aimed { get; private set; }
+
+        bool ICarriedAimTool.CanAim => _safetyOff.Value;
 
         /// <summary>The other hand holds the horn.</summary>
         public bool OccupiesBothHands => _safetyOff.Value;
@@ -106,22 +112,44 @@ namespace SS3D.Systems.Firefighting
 
         public void GetSourceInteractions(IInteractionTarget[] targets, List<InteractionEntry> interactions, InteractionEvent context)
         {
+            _spray ??= new ExtinguisherSprayInteraction(this);
             foreach (IInteractionTarget target in targets)
             {
+                if (Aimed)
+                    break;
+
                 // Source-only: a tank's reagents can sit on a child the server's target isn't, and no id would match.
                 if (PlacedTank.TryFindHolding(target, CoreReagents.Water, out SubstanceContainer tank) && InteractionExtensions.RangeCheck(context.WithTarget(tank)))
                 {
                     interactions.Add(InteractionEntry.SourceOnly(new ExtinguisherRefillInteraction(this, tank)));
+                    AddSpray(_sprayLast ??= new ExtinguisherSprayInteraction(this, last: true));
                     return;
                 }
 
                 // The cabinet's own interactions put it away.
                 if (target is ExtinguisherCabinet && InteractionExtensions.RangeCheck(context.WithTarget(target)))
+                {
+                    AddSpray(_sprayLast ??= new ExtinguisherSprayInteraction(this, last: true));
                     return;
+                }
             }
 
-            if (_safetyOff.Value)
-                interactions.Add(InteractionEntry.SourceOnly(_spray ??= new ExtinguisherSprayInteraction(this)));
+            AddSpray(_spray);
+
+            // The server doesn't know the owner's aim, so it takes a spray at a tank or the cabinet too; there an unaimed click
+            // still does the other thing first.
+            void AddSpray(ExtinguisherSprayInteraction spray)
+            {
+                if (_safetyOff.Value)
+                    interactions.Add(InteractionEntry.SourceOnly(spray));
+            }
+        }
+
+        void IAimedTool.SetAimed(bool aimed) => Aimed = aimed;
+
+        // One horn, nothing to turn.
+        void IAimedTool.ServerTurn(bool flip)
+        {
         }
 
         public void Toggle()
@@ -183,13 +211,17 @@ namespace SS3D.Systems.Firefighting
 
         public void AppendSections(IExaminable examinable, List<ExamineSection> sections)
         {
-            string safety = _safetyOff.Value
+            string line = _safetyOff.Value
                 ? ExamineText.Get(ExamineSafetyOff, "The safety is off.")
                 : ExamineText.Get(ExamineSafetyOn, "The safety is on.");
-            string water = _water.Value < ExtinguisherSpray.WaterPerSpray
-                ? ExamineText.Get(ExamineEmpty, "It's <k=warn>empty</k>.")
-                : ExamineText.Get(ExamineWater, "Sprays left: {0}.", _water.Value / ExtinguisherSpray.WaterPerSpray);
-            sections.Add(new ExamineSection(safety + " " + water, ExamineBand.Close));
+
+            // Says when it has run dry, not how many sprays are left (owner, 2026-12-25).
+            if (_water.Value < ExtinguisherSpray.WaterPerSpray)
+            {
+                line += " " + ExamineText.Get(ExamineEmpty, "It's <k=warn>empty</k>.");
+            }
+
+            sections.Add(new ExamineSection(line, ExamineBand.Close));
         }
 
         private bool TryFindHolder(out Hands hands, out Hand hand)

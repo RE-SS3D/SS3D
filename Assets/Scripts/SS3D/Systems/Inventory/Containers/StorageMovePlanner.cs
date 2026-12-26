@@ -7,8 +7,9 @@ using UnityEngine;
 namespace SS3D.Systems.Inventory.Containers
 {
     /// <summary>
-    /// Which inventory transfers take a reach, and where it goes: one end must be one of the body's own hands, the other
-    /// storage (worn, held or in the world). Hand to hand, clothing slots and panel to panel move at once.
+    /// Which inventory transfers take a reach, and where it goes: only putting away, from one of the body's own hands into
+    /// storage (worn, held or in the world). Taking out moves at once (owner, 2026-12-25), and so do hand to hand, clothing
+    /// slots and panel to panel.
     /// </summary>
     public static class StorageMovePlanner
     {
@@ -43,22 +44,13 @@ namespace SS3D.Systems.Inventory.Containers
             AttachedContainer to, out StorageMove move)
         {
             move = default;
-            Hand source = HandOf(hands, from);
-            Hand target = HandOf(hands, to);
-            if (from == null || to == null || (source == null) == (target == null))
+            Hand hand = HandOf(hands, from);
+            if (hand == null || to == null || HandOf(hands, to) != null || !TryFindSpot(to, hand, onBody, asServer, out StorageSpot spot))
             {
                 return false;
             }
 
-            bool storing = source != null;
-            Hand hand = storing ? source : target;
-            AttachedContainer storage = storing ? to : from;
-            if (!TryFindSpot(storage, hand, onBody, asServer, out StorageSpot spot))
-            {
-                return false;
-            }
-
-            move = new StorageMove(spot, hand, storing, WorldPoint(storage), OpenStorage.IsOpen(storage));
+            move = new StorageMove(spot, hand, WorldPoint(to), OpenStorage.IsOpen(to));
             return true;
         }
 

@@ -18,6 +18,9 @@ namespace SS3D.Systems.Interactions
     /// </summary>
     public sealed class OwnerIntent
     {
+        /// <summary>How long one frame's aim of a carried tool keeps the body turned (s), as a throw being readied does.</summary>
+        private const float CarriedAimFacingSeconds = 0.1f;
+
         private readonly InteractionController _controller;
         private readonly Action<IntentType> _sendToServer;
         private readonly Action _openInteractionMenu;
@@ -151,6 +154,12 @@ namespace SS3D.Systems.Interactions
 
                     break;
             }
+
+            if (_tool is ICarriedAimTool && _controller.TryGetComponent(out HumanoidController body)
+                && body.TryGetCombatAim(out float yaw, out _, out _))
+            {
+                body.FaceThrow(yaw, CarriedAimFacingSeconds);
+            }
         }
 
         private bool MayAim()
@@ -202,8 +211,8 @@ namespace SS3D.Systems.Interactions
                 return;
             }
 
-            // An aimed tool takes the gun's stance whatever the intent.
-            if (intent == IntentType.Harm || _tool != null)
+            // An aimed tool takes the gun's stance whatever the intent, unless it stays carried.
+            if (intent == IntentType.Harm || (_tool != null && _tool is not ICarriedAimTool))
             {
                 HumanoidCombatMode stance = HumanoidCombatMode.Melee;
                 if (_controller.TryGetComponent(out HumanoidBodyStateBridge bridge))

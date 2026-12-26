@@ -86,6 +86,7 @@ ITEMS = {
     'GeigerCounter': ('Items/Functional/Tools/Engineering/GeigerCounter', 'GeigerCounter', [], []),
     # The source object's name ends in a space.
     'TRayScanner': ('Items/Functional/Tools/Engineering/TRayScanner', 'TRayScanner ', [], []),
+    'GasAnalyzer': ('Items/Functional/Tools/Engineering/AtmosphericAnalyzer', 'AtmosphericAnalyzer', [], []),
     'AshPile': ('Items/Cosmetic/Debris/AshPile', 'AshPile', [], []),
     'ProximitySensor': ('Items/Functional/Tools/Science/ProximitySensor', 'ProximitySensor', [], []),
     # The Cleanbot's arm: SS3D-Art has no loose robot arm yet, so the engineering borg's right arm and hand stand in.

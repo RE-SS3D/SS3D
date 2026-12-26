@@ -45,6 +45,50 @@ namespace SS3D.Systems.Examine
             OnCursorLabelOverrideChanged?.Invoke();
         }
 
+        /// <summary>
+        /// The item in the inventory slot under the pointer, or null. It is examined instead of the world behind the interface,
+        /// where nothing is selected.
+        /// </summary>
+        public Item InventoryItem { get; private set; }
+
+        private object _inventorySlot;
+        private System.Func<Item> _inventorySlotItem;
+
+        /// <summary>
+        /// The pointer entered an inventory slot; <paramref name="item"/> reads what it holds, each frame while it stays there.
+        /// </summary>
+        public void EnterInventorySlot(object slot, System.Func<Item> item)
+        {
+            _inventorySlot = slot;
+            _inventorySlotItem = item;
+            RefreshInventoryItem();
+        }
+
+        /// <summary>The pointer left <paramref name="slot"/>, or the slot left the screen. Nothing when it is on another already.</summary>
+        public void LeaveInventorySlot(object slot)
+        {
+            if (_inventorySlot != slot)
+            {
+                return;
+            }
+
+            _inventorySlot = null;
+            _inventorySlotItem = null;
+            RefreshInventoryItem();
+        }
+
+        private void RefreshInventoryItem()
+        {
+            Item item = _inventorySlotItem?.Invoke();
+            if (ReferenceEquals(item, InventoryItem))
+            {
+                return;
+            }
+
+            InventoryItem = item;
+            OnExaminableChanged?.Invoke(GetCurrentExaminable());
+        }
+
         private SelectionSubSystem _selectionSystem;
         private ItemFallbackExaminable _lastFallback;
         private bool _selectionEventsBound;
@@ -67,6 +111,7 @@ namespace SS3D.Systems.Examine
             // FishNet enable order). One-shot OnEnabled subscribe misses it — retry like
             // ExamineOverlaySubSystem → ExamineSubSystem.
             TryBindSelectionEvents();
+            RefreshInventoryItem();
         }
 
         private void TryBindSelectionEvents()
@@ -115,12 +160,19 @@ namespace SS3D.Systems.Examine
         }
 
         /// <summary>
-        /// What is under the cursor as an examinable: its own <see cref="IExaminable"/>, or for an item
+        /// What is under the cursor as an examinable, an inventory slot's item first: its own <see cref="IExaminable"/>, or for an item
         /// without one (or with one that has no data) an <see cref="ItemFallbackExaminable"/>, reused while
         /// the same item stays hovered.
         /// </summary>
         public IExaminable GetCurrentExaminable()
         {
+            if (InventoryItem != null)
+            {
+                return InventoryItem.TryGetComponent(out IExaminable examinable) && examinable.GetData() != null
+                    ? examinable
+                    : FallbackFor(InventoryItem);
+            }
+
             if (_selectionSystem == null)
             {
                 return null;
@@ -134,11 +186,11 @@ namespace SS3D.Systems.Examine
 
             // No examinable, or one without data (soda cans carry a bare provider): examine the item.
             Item item = _selectionSystem.GetCurrentSelectable<Item>();
-            if (item == null)
-            {
-                return current;
-            }
+            return item == null ? current : FallbackFor(item);
+        }
 
+        private ItemFallbackExaminable FallbackFor(Item item)
+        {
             if (_lastFallback == null || _lastFallback.Item != item)
             {
                 _lastFallback = new ItemFallbackExaminable(item);

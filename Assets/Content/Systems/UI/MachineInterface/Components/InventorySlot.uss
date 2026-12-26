@@ -67,12 +67,6 @@
     opacity: 0.65;
 }
 
-/* The empty glyph under the item, for a host that keeps it (InventorySlot.EmptyIconUnderItem): out of the flow, so hosts
-   place and size it where their empty glyph sits. */
-.inventory-slot__icon-under {
-    position: absolute;
-}
-
 /* A stack's count in the well's corner, on a dark chip (hosts may restyle it: the main HUD draws it bare). C# only
    shows and hides it. */
 .inventory-slot__stack-count {

@@ -1967,7 +1967,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 296089487001546752
-    m_Localized: 'Tank: {0}% full.'
+    m_Localized: 'Tank: <k=amount>{0}%</k> full.'
     m_Metadata:
       m_Items: []
   - m_Id: 296112289708535808
@@ -2146,11 +2146,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 298314483225567232
-    m_Localized: 'Tank: {0}% full, <k=warn>low</k>.'
+    m_Localized: 'Tank: <k=warn>{0}%</k> full, <k=warn>low</k>.'
     m_Metadata:
       m_Items: []
   - m_Id: 298314483246538752
-    m_Localized: Empty.
+    m_Localized: <k=warn>Empty</k>.
     m_Metadata:
       m_Items: []
   - m_Id: 298314483246538753
@@ -2178,23 +2178,23 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 298314483246538759
-    m_Localized: frosted / bitterly cold
+    m_Localized: <k=temp:frozen>frosted / bitterly cold</k>
     m_Metadata:
       m_Items: []
   - m_Id: 298314483246538760
-    m_Localized: cold
+    m_Localized: <k=temp:cold>cold</k>
     m_Metadata:
       m_Items: []
   - m_Id: 298314483246538761
-    m_Localized: cool
+    m_Localized: <k=temp:cool>cool</k>
     m_Metadata:
       m_Items: []
   - m_Id: 298314483246538762
-    m_Localized: warm
+    m_Localized: <k=temp:warm>warm</k>
     m_Metadata:
       m_Items: []
   - m_Id: 298314483246538763
-    m_Localized: hot
+    m_Localized: <k=temp:hot>hot</k>
     m_Metadata:
       m_Items: []
   - m_Id: 298314483246538764
@@ -2206,35 +2206,35 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 298314483246538766
-    m_Localized: clear
+    m_Localized: <k=colour:clear>clear</k>
     m_Metadata:
       m_Items: []
   - m_Id: 298314483246538767
-    m_Localized: murky
+    m_Localized: <k=colour:murky>murky</k>
     m_Metadata:
       m_Items: []
   - m_Id: 298314483246538768
-    m_Localized: reddish
+    m_Localized: <k=colour:red>reddish</k>
     m_Metadata:
       m_Items: []
   - m_Id: 298314483246538769
-    m_Localized: orange
+    m_Localized: <k=colour:orange>orange</k>
     m_Metadata:
       m_Items: []
   - m_Id: 298314483246538770
-    m_Localized: yellow
+    m_Localized: <k=colour:yellow>yellow</k>
     m_Metadata:
       m_Items: []
   - m_Id: 298314483246538771
-    m_Localized: green
+    m_Localized: <k=colour:green>green</k>
     m_Metadata:
       m_Items: []
   - m_Id: 298314483246538772
-    m_Localized: blue
+    m_Localized: <k=colour:blue>blue</k>
     m_Metadata:
       m_Items: []
   - m_Id: 298314483246538773
-    m_Localized: purple
+    m_Localized: <k=colour:purple>purple</k>
     m_Metadata:
       m_Items: []
   - m_Id: 298317283615547392
@@ -2242,27 +2242,27 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 298317283632324608
-    m_Localized: '{0} in the stack.'
+    m_Localized: <k=amount>{0}</k> in the stack.
     m_Metadata:
       m_Items: []
   - m_Id: 298317283632324609
-    m_Localized: tiny
+    m_Localized: <k=size:tiny>tiny</k>
     m_Metadata:
       m_Items: []
   - m_Id: 298317283632324610
-    m_Localized: small
+    m_Localized: <k=size:small>small</k>
     m_Metadata:
       m_Items: []
   - m_Id: 298317283632324611
-    m_Localized: normal
+    m_Localized: <k=size:normal>normal</k>
     m_Metadata:
       m_Items: []
   - m_Id: 298317283632324612
-    m_Localized: bulky
+    m_Localized: <k=size:bulky>bulky</k>
     m_Metadata:
       m_Items: []
   - m_Id: 298317283632324613
-    m_Localized: huge
+    m_Localized: <k=size:huge>huge</k>
     m_Metadata:
       m_Items: []
   - m_Id: 298317283632324614
@@ -2294,7 +2294,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 298320605248462850
-    m_Localized: 'Rounds: {0}.'
+    m_Localized: 'Rounds: <k=amount>{0}</k>.'
     m_Metadata:
       m_Items: []
   - m_Id: 298320605248462851
@@ -2302,7 +2302,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 298320605248462852
-    m_Localized: 'Charge: {0} shots.'
+    m_Localized: 'Charge: <k=amount>{0} shots</k>.'
     m_Metadata:
       m_Items: []
   - m_Id: 298320605248462853
@@ -2642,7 +2642,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 298715341041934336
-    m_Localized: 'Fuel: {0} pulses.'
+    m_Localized: 'Fuel: <k=amount>{0} pulses</k>.'
     m_Metadata:
       m_Items: []
   - m_Id: 299262768996130816
@@ -3664,11 +3664,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 308160536946909184
-    m_Localized: The gauge reads {0} kPa.
+    m_Localized: The gauge reads <k=amount>{0} kPa</k>.
     m_Metadata:
       m_Items: []
   - m_Id: 308160536963686400
-    m_Localized: Its valve is <k=warn>open</k>, releasing at {0} kPa.
+    m_Localized: Its valve is <k=warn>open</k>, releasing at <k=amount>{0} kPa</k>.
     m_Metadata:
       m_Items: []
   - m_Id: 308160536963686401
@@ -3688,11 +3688,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 309408409103204355
-    m_Localized: Its charge reads {0}%.
+    m_Localized: Its charge reads <k=amount>{0}%</k>.
     m_Metadata:
       m_Items: []
   - m_Id: 309408409103204356
-    m_Localized: 'Current charge: {0}%.'
+    m_Localized: 'Current charge: <k=amount>{0}%</k>.'
     m_Metadata:
       m_Items: []
   - m_Id: 309408409103204357
@@ -3994,8 +3994,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 309559228304171013
-    m_Localized: 'Its display reads: generation at {0}%, {1} stored, putting out
-      {2}.'
+    m_Localized: 'Its display reads: generation at <k=amount>{0}%</k>, <k=amount>{1}</k> stored, putting out <k=amount>{2}</k>.'
     m_Metadata:
       m_Items: []
   - m_Id: 309559228304171014
@@ -4841,7 +4840,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 310437062695264256
-    m_Localized: 'Shells: {0} live, {1} spent.'
+    m_Localized: 'Shells: <k=amount>{0} live</k>, {1} spent.'
     m_Metadata:
       m_Items: []
   - m_Id: 310437062737207296
@@ -4849,31 +4848,31 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 310961982036799488
-    m_Localized: It holds just a splash.
+    m_Localized: It holds just a <k=warn>splash</k>.
     m_Metadata:
       m_Items: []
   - m_Id: 310961982091325440
-    m_Localized: It's about a quarter full.
+    m_Localized: It's about <k=amount>a quarter</k> full.
     m_Metadata:
       m_Items: []
   - m_Id: 310961982091325441
-    m_Localized: It's about half full.
+    m_Localized: It's about <k=amount>half</k> full.
     m_Metadata:
       m_Items: []
   - m_Id: 310961982091325442
-    m_Localized: It's about three-quarters full.
+    m_Localized: It's about <k=amount>three-quarters</k> full.
     m_Metadata:
       m_Items: []
   - m_Id: 310961982091325443
-    m_Localized: It's nearly full.
+    m_Localized: It's <k=good>nearly full</k>.
     m_Metadata:
       m_Items: []
   - m_Id: 310961982091325444
-    m_Localized: It's full.
+    m_Localized: It's <k=good>full</k>.
     m_Metadata:
       m_Items: []
   - m_Id: 310961982091325445
-    m_Localized: Pours {0} at a time.
+    m_Localized: Pours <k=amount>{0}</k> at a time.
     m_Metadata:
       m_Items: []
   - m_Id: 310961982099714048
@@ -6305,11 +6304,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 313198849564704789
-    m_Localized: It has {0} lights remaining (plus {1}/{2} fragments).
+    m_Localized: It has <k=amount>{0} lights</k> remaining (plus {1}/{2} fragments).
     m_Metadata:
       m_Items: []
   - m_Id: 313198849564704790
-    m_Localized: Its fuse is set to {0} seconds.
+    m_Localized: Its fuse is set to <k=amount>{0} seconds</k>.
     m_Metadata:
       m_Items: []
   - m_Id: 313198849564704791
@@ -6325,7 +6324,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 313198849564704794
-    m_Localized: It is {0}% charged.
+    m_Localized: It is <k=amount>{0}%</k> charged.
     m_Metadata:
       m_Items: []
   - m_Id: 313198849564704795
@@ -6449,6 +6448,15 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 313676342855016449
     m_Localized: A floor panel with a light under it, wired to the room's lighting.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314127505823080448
+    m_Localized: Gas Analyzer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314127505839857664
+    m_Localized: A handheld scanner that reads the gas in a room, a canister, a tank
+      or a pipe.
     m_Metadata:
       m_Items: []
   - m_Id: 313846520627593216
@@ -7049,11 +7057,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 314118603391868929
-    m_Localized: 'Plasma sheets loaded: {0}.'
+    m_Localized: 'Plasma sheets loaded: <k=amount>{0}</k>.'
     m_Metadata:
       m_Items: []
   - m_Id: 314118603391868930
-    m_Localized: It's <k=good>running</k>, set to {0} kW.
+    m_Localized: It's <k=good>running</k>, set to <k=amount>{0} kW</k>.
     m_Metadata:
       m_Items: []
   - m_Id: 314118603391868931

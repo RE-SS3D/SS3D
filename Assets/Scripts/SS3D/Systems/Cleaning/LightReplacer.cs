@@ -112,7 +112,7 @@ namespace SS3D.Systems.Cleaning
 
         public void AppendSections(IExaminable examinable, List<ExamineSection> sections) =>
             sections.Add(new ExamineSection(
-                ExamineText.Get(ExamineDeviceKeys.LightReplacer, ExamineDeviceKeys.LightReplacerFallback, _lights.Value,
+                ExamineText.GetAmount(ExamineDeviceKeys.LightReplacer, ExamineDeviceKeys.LightReplacerFallback, _lights.Value <= 0, _lights.Value,
                     _fragments.Value, LightReplacerRules.FragmentsPerLight), ExamineBand.Close));
 
         /// <summary>Server: puts a light in <paramref name="fixture"/> if it has none and there is one to give.</summary>

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using FishNet.Connection;
 using SS3D.Core;
 using SS3D.Systems.Entities;
@@ -305,7 +306,9 @@ namespace SS3D.Systems.Admin.Inspector
             }
 
             AttachedContainer target = slot != null ? slot : hand;
-            // The old item comes off first and is deleted only once the new one is on; a refusal puts it back.
+            // The old item comes off first and is deleted only once the new one is on; a refusal puts it back. What hung on it
+            // (a jumpsuit's belt and pockets) goes back either way.
+            List<(AttachedContainer Slot, Item Item)> hanging = DependentSlots.Hanging(inventory);
             Item old = target != null ? FirstItem(target) : null;
             if (old != null)
             {
@@ -317,6 +320,7 @@ namespace SS3D.Systems.Admin.Inspector
                 if (old != null)
                 {
                     target.AddItem(old);
+                    DependentSlots.ServerPutBack(hanging);
                 }
 
                 item.Delete();
@@ -328,6 +332,7 @@ namespace SS3D.Systems.Admin.Inspector
             if (old != null)
             {
                 old.Delete();
+                DependentSlots.ServerPutBack(hanging);
             }
 
             inventory.TriggerInventorySetup();
@@ -337,16 +342,8 @@ namespace SS3D.Systems.Admin.Inspector
         /// <summary>Deletes everything worn and held. Returns how many slots had something.</summary>
         private static int Strip(HumanInventory inventory)
         {
-            int emptied = 0;
-            foreach (AttachedContainer container in inventory.Containers)
-            {
-                if (!container.Empty)
-                {
-                    container.Purge();
-                    emptied++;
-                }
-            }
-
+            int emptied = inventory.Containers.Count(container => !container.Empty);
+            ItemLifecycle.ServerDeleteAll(inventory.Containers.SelectMany(container => container.Items));
             inventory.TriggerInventorySetup();
             return emptied;
         }

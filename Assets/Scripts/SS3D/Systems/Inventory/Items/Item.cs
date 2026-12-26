@@ -574,7 +574,7 @@ namespace SS3D.Systems.Inventory.Items
         public override void CreateSourceInteractions(IInteractionTarget[] targets, List<InteractionEntry> interactions, InteractionEvent context)
         {
             base.CreateSourceInteractions(targets, interactions, context);
-            interactions.Add(InteractionEntry.SourceOnly(new DropInteraction()));
+            interactions.Add(InteractionEntry.SourceOnly(DropInteraction.For(context)));
 
             // Improvised melee for any held item without a dedicated weapon profile.
             if (TryGetComponent(out MeleeWeaponItemExtension _)

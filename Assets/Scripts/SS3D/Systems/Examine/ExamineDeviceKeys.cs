@@ -15,14 +15,14 @@ namespace SS3D.Systems.Examine
         public const string ApcCoverState = "examine.apc.cover";
         public const string ApcCoverStateFallback = "Its cover is {0} and the power cell is {1}.";
         public const string PowerCellCharge = "examine.powercell.charge";
-        public const string PowerCellChargeFallback = "Its charge reads {0}%.";
+        public const string PowerCellChargeFallback = "Its charge reads <k=amount>{0}%</k>.";
         public const string CellChargerCharge = "examine.cellcharger.charge";
-        public const string CellChargerChargeFallback = "Current charge: {0}%.";
+        public const string CellChargerChargeFallback = "Current charge: <k=amount>{0}%</k>.";
 
         public const string GeneratorFuel = "examine.generator.fuel";
-        public const string GeneratorFuelFallback = "Plasma sheets loaded: {0}.";
+        public const string GeneratorFuelFallback = "Plasma sheets loaded: <k=amount>{0}</k>.";
         public const string GeneratorRunning = "examine.generator.running";
-        public const string GeneratorRunningFallback = "It's <k=good>running</k>, set to {0} kW.";
+        public const string GeneratorRunningFallback = "It's <k=good>running</k>, set to <k=amount>{0} kW</k>.";
         public const string GeneratorOff = "examine.generator.off";
         public const string GeneratorOffFallback = "It isn't running.";
         public const string GeneratorHot = "examine.generator.hot";
@@ -37,13 +37,13 @@ namespace SS3D.Systems.Examine
         public const string JanicartUpgrade = "examine.device.janicart_upgrade";
         public const string JanicartUpgradeFallback = "It has been upgraded with a {0}. A screwdriver takes it out.";
         public const string LightReplacer = "examine.device.light_replacer";
-        public const string LightReplacerFallback = "It has {0} lights remaining (plus {1}/{2} fragments).";
+        public const string LightReplacerFallback = "It has <k=amount>{0} lights</k> remaining (plus {1}/{2} fragments).";
         public const string SpraySpray = "examine.device.spray_nozzle_spray";
         public const string SpraySprayFallback = "Its nozzle is set to spray.";
         public const string SprayStream = "examine.device.spray_nozzle_stream";
         public const string SprayStreamFallback = "Its nozzle is set to a stream.";
         public const string GrenadeFuse = "examine.device.grenade_fuse";
-        public const string GrenadeFuseFallback = "Its fuse is set to {0} seconds.";
+        public const string GrenadeFuseFallback = "Its fuse is set to <k=amount>{0} seconds</k>.";
         public const string GrenadePrimed = "examine.device.grenade_primed";
         public const string GrenadePrimedFallback = "<k=warn>It's primed!</k>";
         public const string CardIn = "examine.device.card_in";

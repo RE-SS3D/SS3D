@@ -22,8 +22,7 @@ namespace SS3D.UI.Examine
     /// <summary>
     /// Owns every examine hover/detail UI surface: the generic hover-name/detailed-text/detailed-image
     /// view (<see cref="GenericExamineHoverView"/>, replacing the condemned uGUI <c>ExamineUI</c>) for
-    /// ordinary examinables, and the character-examine hover preview / persistent window
-    /// (<see cref="CharacterQuickLookView"/> / <see cref="CharacterExamineWindowView"/>) for characters
+    /// ordinary examinables, and the persistent search window (<see cref="CharacterExamineWindowView"/>) for characters
     /// — discriminated via <see cref="ExamineData.Type"/> == <see cref="ExamineType.CHARACTER"/>, not a
     /// dedicated marker component (<c>Human.prefab</c>'s existing <c>Selectable</c>/<c>SimpleExaminable</c>
     /// already make characters examinable). Self-bootstraps like <see cref="UiShellSubSystem"/> so
@@ -41,7 +40,6 @@ namespace SS3D.UI.Examine
         private InputSubSystem _inputSystem;
         private ExamineOverlayAssetCatalog _catalog;
         private GenericExamineHoverView _genericView;
-        private CharacterQuickLookView _quickLookView;
         private CharacterExamineWindowView _windowView;
 
         private IExaminable _currentExaminable;
@@ -109,10 +107,8 @@ namespace SS3D.UI.Examine
             UnsubscribeInteractionController();
             UnsubscribeExamineSystemEvents();
             _genericView?.Detach();
-            _quickLookView?.Detach();
             _windowView?.Detach();
             _genericView = null;
-            _quickLookView = null;
             _windowView = null;
             base.OnDestroyed();
         }
@@ -182,10 +178,6 @@ namespace SS3D.UI.Examine
 
             Vector2 mousePosition = Mouse.current.position.ReadValue();
             _genericView?.UpdateAnchor(mousePosition);
-            if (_windowView == null || !_windowView.IsOpen)
-            {
-                _quickLookView?.UpdateAnchor(mousePosition);
-            }
         }
 
         private void HandleLocalPlayerObjectChanged(ref EventContext context, in LocalPlayerObjectChanged e)
@@ -255,6 +247,9 @@ namespace SS3D.UI.Examine
             _examineEventsBound = false;
         }
 
+        /// <summary>What is examined lies in an inventory slot under the pointer, not in the world.</summary>
+        private bool InInventory => _examineSystem != null && _examineSystem.InventoryItem != null;
+
         private void HandleExaminableChanged(IExaminable examinable)
         {
             if (_pinnedDetailedExamine && examinable != _currentExaminable && examinable != null)
@@ -264,10 +259,12 @@ namespace SS3D.UI.Examine
 
             _currentExaminable = examinable;
             _wasDetailedExamineHeld = IsDetailedExamineHeld();
-            _hoveredCharacterInventory = ExamineHoverTarget.ResolveCharacterInventory(examinable);
+            _hoveredCharacterInventory = InInventory ? null : ExamineHoverTarget.ResolveCharacterInventory(examinable);
 
-            // Clothing pick under a human: still treat as character hover for name / Shift+Click.
+            // Clothing pick under a human: still treat as character hover for name / Shift+Click. Not what you wear or carry
+            // yourself, pointed at in its inventory slot.
             if (_hoveredCharacterInventory == null
+                && !InInventory
                 && examinable is Component component
                 && CharacterExamineTargetUtility.TryResolveFromTransform(
                     component.transform,
@@ -293,8 +290,7 @@ namespace SS3D.UI.Examine
             }
 
             // Characters: name on hover, ExamineData details on Shift — paperdoll is Shift+Click
-            // on others only (CharacterExamineWindowView). No pickable quick-look under the cursor.
-            _quickLookView.Hide();
+            // on others only (CharacterExamineWindowView).
             RefreshGenericDisplay();
         }
 
@@ -321,7 +317,6 @@ namespace SS3D.UI.Examine
             CancelActiveTake();
             _windowVictimInventory = inventory;
             TryBindInteractionController();
-            _quickLookView.Hide();
             _genericView.Hide();
             IReadOnlyList<CharacterExamineSlotContent> slots =
                 CharacterExamineContentBuilder.BuildSlots(inventory, CharacterLootUtility.IsLootable(inventory));
@@ -599,7 +594,6 @@ namespace SS3D.UI.Examine
             string labelOverride = _examineSystem != null ? _examineSystem.CursorLabelOverride : null;
             if (labelOverride != null)
             {
-                _quickLookView?.Hide();
                 if (labelOverride.Length == 0)
                 {
                     _genericView.Hide();
@@ -625,8 +619,8 @@ namespace SS3D.UI.Examine
             }
 
             // Hover hints off (player setting): no name on the cursor. Holding examine still opens the detailed
-            // read, since that is asked for rather than a hint.
-            if (!HoverHints.Enabled && !IsDetailedExamineHeld())
+            // read, since that is asked for rather than a hint. An inventory slot shows no name until then either.
+            if ((!HoverHints.Enabled || InInventory) && !IsDetailedExamineHeld())
             {
                 _genericView.Hide();
                 return;
@@ -740,7 +734,7 @@ namespace SS3D.UI.Examine
             const float checkInterval = 0.1f;
             _nextVisibilityCheck = Time.unscaledTime + checkInterval;
 
-            bool hidden = _currentExaminable != null && ExamineHoverTarget.IsPointHiddenByVision();
+            bool hidden = _currentExaminable != null && !InInventory && ExamineHoverTarget.IsPointHiddenByVision();
             bool changed = hidden != _targetHidden;
             _targetHidden = hidden;
             return changed;
@@ -749,6 +743,11 @@ namespace SS3D.UI.Examine
         /// <summary>Fine print, the flavour line and the image show only inside the close band (examine.md §2).</summary>
         private bool IsWithinCloseRange(IExaminable examinable)
         {
+            if (InInventory)
+            {
+                return true;
+            }
+
             if (!TryGetPlayerExamineOrigin(out Vector3 origin))
             {
                 return false;
@@ -794,7 +793,7 @@ namespace SS3D.UI.Examine
 
         private bool EnsureViews()
         {
-            if (_genericView != null && _quickLookView != null && _windowView != null)
+            if (_genericView != null && _windowView != null)
             {
                 return true;
             }
@@ -818,10 +817,6 @@ namespace SS3D.UI.Examine
             _genericView.Attach(overlayLayer);
 
             CharacterExamineIconSet icons = _catalog.Icons;
-            _quickLookView = new CharacterQuickLookView(
-                _catalog.ExamineStyle, _catalog.InventorySlotStyle, _catalog.DiegeticTokensStyle, icons);
-            _quickLookView.Attach(overlayLayer);
-
             _windowView = new CharacterExamineWindowView(
                 _catalog.ExamineStyle,
                 _catalog.InventorySlotStyle,

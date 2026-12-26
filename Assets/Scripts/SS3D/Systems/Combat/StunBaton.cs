@@ -239,7 +239,7 @@ namespace SS3D.Systems.Combat
                 : ExamineText.Get(ExamineWeaponKeys.BatonOff, ExamineWeaponKeys.BatonOffFallback)));
             PowerCellItem cell = Cell;
             sections.Add(new ExamineSection(cell != null
-                ? ExamineText.Get(ExamineWeaponKeys.BatonCharge, ExamineWeaponKeys.BatonChargeFallback, cell.Percent)
+                ? ExamineText.GetAmount(ExamineWeaponKeys.BatonCharge, ExamineWeaponKeys.BatonChargeFallback, ExamineText.IsLow(cell.Percent, 100f), cell.Percent)
                 : ExamineText.Get(ExamineWeaponKeys.BatonNoCell, ExamineWeaponKeys.BatonNoCellFallback)));
         }
 
