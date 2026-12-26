@@ -24,8 +24,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 716931857196434506}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0.7071068, w: 0.7071068}
-  m_LocalPosition: {x: 0, y: 0.06800313, z: 0}
+  m_LocalRotation: {x: 0.69691426, y: 0.11962657, z: 0.11962657, w: 0.69691426}
+  m_LocalPosition: {x: -0.00121, y: 0.05516, z: -0.01063}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -336,6 +336,7 @@ MonoBehaviour:
   _bites: 1
   _leftover: {fileID: 0}
   _foodColours: []
+  _bittenLooks: []
 --- !u!65 &5762497852982262294
 BoxCollider:
   m_ObjectHideFlags: 0

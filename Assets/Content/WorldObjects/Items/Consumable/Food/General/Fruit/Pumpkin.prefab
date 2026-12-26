@@ -24,8 +24,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 716931857196434506}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0.7071068, w: 0.7071068}
-  m_LocalPosition: {x: 0.14365909, y: 0, z: 0}
+  m_LocalRotation: {x: 0.29648528, y: -0.29648528, z: -0.64194745, w: -0.64194745}
+  m_LocalPosition: {x: 0.00886, y: -0.1493, z: 0.03472}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -50,6 +50,7 @@ GameObject:
   - component: {fileID: 4409328410246831102}
   - component: {fileID: 7856069271420499939}
   - component: {fileID: 4225360273198927337}
+  - component: {fileID: 4215221098773687518}
   m_Layer: 10
   m_Name: Pumpkin
   m_TagString: Untagged
@@ -336,6 +337,7 @@ MonoBehaviour:
   _bites: 6
   _leftover: {fileID: 0}
   _foodColours: []
+  _bittenLooks: []
 --- !u!65 &4225360273198927337
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -357,3 +359,17 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.38309088, y: 0.35937, z: 0.37727088}
   m_Center: {x: 0, y: -0.000000007450581, z: 0}
+--- !u!114 &4215221098773687518
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3969530706517246485}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 335e9aaf403a26845a8bb18166e34aca, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Inventory.Items.ItemHoldStyle
+  _style: 8
+  _drunkByHandle: 0
