@@ -2002,6 +2002,15 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - machines
+  - AssetName: Handcuffs
+    Mode: 2
+    Subcategory: 300
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - tools
   - AssetName: HardHatYellow
     Mode: 2
     Subcategory: 302

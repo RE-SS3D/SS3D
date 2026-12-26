@@ -11,6 +11,7 @@ using SS3D.Systems.Entities.Dragging;
 using SS3D.Systems.Entities.Shoving;
 using SS3D.Systems.Health;
 using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Inventory.Restraints;
 using UnityEngine;
 
 namespace SS3D.Systems.Entities.Humanoid
@@ -491,6 +492,9 @@ namespace SS3D.Systems.Entities.Humanoid
             CmdBreakFree();
         }
 
+        /// <summary>A dragged body that can't walk against the rope: Downed, or cuffed (/tg/ "You're restrained! You can't move!").</summary>
+        public static bool HoldsStill(Component body, Ragdoll ragdoll) => (ragdoll != null && ragdoll.IsDowned) || BodyRestraint.Holds(body);
+
         [ServerRpc]
         private void CmdBreakFree() => ServerRequestBreakFree();
 
@@ -515,9 +519,9 @@ namespace SS3D.Systems.Entities.Humanoid
             DragEndInputs inputs = new()
             {
                 DraggerGone = draggerGone,
-                DraggerCanAct = draggerGone || CanDraggerAct(_dragger),
+                DraggerCanAct = draggerGone || DragRules.CanDraggerAct(_dragger),
                 Snagged = DragRules.TickBreak(ref _breakOverSeconds, apart.magnitude, seconds),
-                TargetBrokeFree = _breakFreeRequested && DragRules.MayBreakFree(_ragdoll.Presentation,
+                TargetBrokeFree = _breakFreeRequested && !BodyRestraint.Holds(this) && DragRules.MayBreakFree(_ragdoll.Presentation,
                     _health != null ? BodyPresentationIntent.FromSnapshot(_health.Snapshot) : _ragdoll.Presentation, true),
                 DraggerFloating = !draggerGone && IsFloating(_dragger, dragger),
                 TargetFloating = HumanoidSpaceSupport.IsUnsupportedAt(body),
@@ -542,9 +546,6 @@ namespace SS3D.Systems.Entities.Humanoid
                 _rope = DragRules.ReelIn(_rope, DragRules.BodyRestDistance, seconds);
             }
         }
-
-        private static bool CanDraggerAct(Transform dragger) =>
-            !dragger.TryGetComponent(out Ragdoll body) || body.Presentation == BodyPresentationState.Locomotion;
 
         private static bool IsFloating(Transform dragger, Vector3 position) =>
             (dragger.TryGetComponent(out HumanoidBodyStateMachine state) && state.Snapshot.IsFloating)

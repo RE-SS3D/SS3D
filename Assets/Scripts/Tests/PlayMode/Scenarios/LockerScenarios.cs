@@ -41,7 +41,7 @@ namespace SS3D.Tests
         [UnityTest]
         public IEnumerator Toolbox_SecondViewClickClosesPanelAndLid()
         {
-            Item toolbox = SubSystems.Get<ItemSubSystem>().SpawnItemAtRest(Items.ToolboxBlue, Body.transform.position + Body.transform.forward, 0f);
+            Item toolbox = SubSystems.Get<ItemSubSystem>().SpawnItemAtRest(Items.ToolboxBlue, Body.transform.position + Vector3.back, 0f);
             yield return WaitFor(() => toolbox.NetworkObject.IsClientInitialized, "the toolbox spawns");
             AttachedContainer storage = toolbox.GetComponentInChildren<AttachedContainer>();
             ContainerViewer viewer = Body.GetComponent<ContainerViewer>();

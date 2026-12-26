@@ -6273,6 +6273,44 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 314127505839857664
     m_Key: items.tools.gas_analyzer.desc
+  - m_Id: 313971890568011776
+    m_Key: items.tools.handcuffs.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313971890584788992
+    m_Key: items.tools.handcuffs.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313977261995040768
+    m_Key: action.cuff_trying
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313977261995040769
+    m_Key: action.cuff_done
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313977261995040770
+    m_Key: action.uncuff_trying
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313977261995040771
+    m_Key: action.uncuff_done
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313977261995040772
+    m_Key: action.cuff_resist
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313977261995040773
+    m_Key: action.cuff_escape
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313977261995040775
+    m_Key: examine.character.handcuffed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313977261995040776
+    m_Key: examine.self.handcuffed
     m_Metadata:
       m_Items: []
   - m_Id: 313846520627593216

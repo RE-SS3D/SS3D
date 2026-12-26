@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-25T16:25:06.962380+00:00",
+  "generated_at": "2026-12-25T19:11:09.538405+00:00",
   "purpose": "Game-ready SS3D-Art assets not yet imported into Assets/Art/.",
-  "count": 1955,
+  "count": 1954,
   "assets": [
     {
       "name": "HumanAnimRig.ma",
@@ -10541,15 +10541,6 @@
       "ss3d_art_path": "Assets/Models/Items/Functional/Tools/Security/Flash.blend",
       "import_target_path": "Assets/Art/Models/Items/Functional/Tools/Security/Flash.fbx",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Tools/Security/Flash.blend"
-    },
-    {
-      "name": "Handcuffs.blend",
-      "stem": "handcuffs",
-      "extension": "blend",
-      "category": "Models/Items/Functional/Tools/Security",
-      "ss3d_art_path": "Assets/Models/Items/Functional/Tools/Security/Handcuffs.blend",
-      "import_target_path": "Assets/Art/Models/Items/Functional/Tools/Security/Handcuffs.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Tools/Security/Handcuffs.blend"
     },
     {
       "name": "Chainsaw.blend",

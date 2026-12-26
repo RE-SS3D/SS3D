@@ -6,6 +6,7 @@ using SS3D.Systems.Furniture;
 using SS3D.Systems.Health;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Inventory.Items.Generic;
+using SS3D.Systems.Inventory.Restraints;
 using SS3D.Systems.Roles;
 using UnityEngine;
 
@@ -40,7 +41,7 @@ namespace SS3D.Systems.Gamemodes
                 }
 
                 bool dead = IsDead(entity);
-                squad.Add(new OperativeBody(player.Ckey, hasBody: true, dead, connected));
+                squad.Add(new OperativeBody(player.Ckey, hasBody: true, dead, connected, BodyRestraint.Holds(entity)));
                 if (!dead)
                     livingOperatives[entity] = player.Ckey;
             }

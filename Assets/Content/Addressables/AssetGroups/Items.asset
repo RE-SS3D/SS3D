@@ -65,6 +65,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 03c20862053b4ed1bd6db8ca65192605
+    m_Address: Handcuffs
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 0425dbb3a4ad29d53a6b2636635c7472
     m_Address: Assets/Content/WorldObjects/Structures/Doors/CivillianAirlockDoubleGlass.prefab
     m_ReadOnly: 0

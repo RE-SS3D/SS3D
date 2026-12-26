@@ -228,6 +228,7 @@ namespace SS3D.Data.Generated
         public const string GloveSyndicate = "61694d340b7f90adda425df08c72243a";
         public const string GogglesMeson = "40769ae118a5aa2a1969308e4cf94e00";
         public const string GroundingRod = "e0c7624ca18998059948e63ce8f64d83";
+        public const string Handcuffs = "03c20862053b4ed1bd6db8ca65192605";
         public const string HardHatYellow = "60d66d5da11103d0d87b928d08cf389c";
         public const string Hatchet = "9e967cb4084bf064c8a0ca5f57a33b0c";
         public const string HeadOfPersonnelPDA = "e9007ff26628517c8e1e7fb5e9fdb94a";

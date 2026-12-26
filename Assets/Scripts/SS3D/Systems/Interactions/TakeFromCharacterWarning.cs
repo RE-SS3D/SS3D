@@ -16,7 +16,7 @@ namespace SS3D.Systems.Interactions
         /// <param name="put">The taker is putting <paramref name="item"/> on them rather than taking it.</param>
         public static void ServerWarn(NetworkObject taker, HumanInventory victim, bool blind, Item item, bool put = false)
         {
-            if (victim == null || CharacterLootUtility.IsLootable(victim)
+            if (victim == null || CharacterLootUtility.IsUnaware(victim)
                 || !SubSystems.TryGet(out ActionMessageSubSystem actions))
             {
                 return;

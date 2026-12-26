@@ -118,7 +118,8 @@ namespace SS3D.Interactions
 
             if (_lastCheck + CheckInterval < Time.time && HasStarted)
             {
-                if (!interactionEvent.Source.CanContinueInteraction())
+                // What needs no hand to begin needs none to go on.
+                if (this is not IHandsFreeInteraction && !interactionEvent.Source.CanContinueInteraction())
                 {
                     return CancelWith(interactionEvent, reference, DelayedCancelReason.KnockedDown);
                 }

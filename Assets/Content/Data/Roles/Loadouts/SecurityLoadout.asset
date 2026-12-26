@@ -31,7 +31,8 @@ MonoBehaviour:
     - _key: 256
       _value: {fileID: 11400000, guid: 8e57b1e1d9b7a8b55823d77e562a4597, type: 2}
     _new: 0
-  PocketAssets: []
+  PocketAssets:
+  - {fileID: 11400000, guid: 46b8071d192f6504a957068a2926f9f8, type: 2}
   EquipmentContents:
   - Slot: 4
     Items:

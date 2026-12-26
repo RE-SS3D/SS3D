@@ -300,7 +300,7 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 | ✅ | **Nuclear Operatives** | Breach the station, take the disk and arm the nuke, or stop those who try | ✅✅✅✅✅✅✅✅✅✅✅✅✅ |
 | 🟡 | **Operatives in depth** | Squad roles, a fuller uplink and a declaration of war (a first uplink stock works) | 🟡🟡⬜⬜⬜⬜ |
 | ⬜ | **Traitor** | Someone in the crew has secret orders and an uplink | ⬜ |
-| 🟡 | **Arrest and the brig** | Cuff a suspect, search them and lock them up (no cuffs yet) | 🟡🟡🟡⬜⬜⬜⬜⬜⬜⬜⬜ |
+| 🟡 | **Arrest and the brig** | Cuff a suspect, search them and lock them up (no cells yet) | ✅✅✅🟡🟡⬜⬜⬜⬜⬜⬜ |
 | ⬜ | **Evacuation** | Call the shuttle, get to it in time, and the round ends when it reaches CentCom | ⬜⬜ |
 | 🟡 | **Alerts and announcements** | The whole station hears when something is wrong, and the Captain can address the crew (only the nuke does so far) | 🟡🟡⬜⬜ |
 | ⬜ | **Station events** | Power failures, meteors and stranger things break up a quiet shift | ⬜ |
@@ -331,9 +331,9 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 | ⬜ | Operatives in depth | Start off-station and travel in (shuttle) |
 | 🟡 | Operatives in depth | The disk can't leave the station: thrown into space or destroyed, it reappears on the station |
 | ⬜ | Traitor | Be a target: the Captain's ID, gun and disk are traitor steal objectives |
-| ⬜ | Arrest and the brig | Security: handcuff someone |
-| ⬜ | Arrest and the brig | Handcuff a downed or stunned suspect |
-| 🟡 | Arrest and the brig | Lead or drag a cuffed prisoner; they can't use their hands and can struggle free over time |
+| ✅ | Arrest and the brig | Security: handcuff someone |
+| ✅ | Arrest and the brig | Handcuff a downed or stunned suspect |
+| ✅ | Arrest and the brig | Lead or drag a cuffed prisoner; they can't use their hands and can struggle free over time |
 | 🟡 | Arrest and the brig | Lock a prisoner in a brig cell |
 | ⬜ | Arrest and the brig | Security belt holding the baton and two pairs of cuffs |
 | ⬜ | Arrest and the brig | Carry a self-defence weapon: flash in the bag, disabler in the locker |
@@ -380,7 +380,7 @@ job worth playing, **full shift** what an SS13 player expects of it.
 | Job | Basics | Full shift |
 |---|---|---|
 | Captain | ✅✅⬜ | ✅✅🟡🟡⬜⬜⬜ |
-| Security Officer | ✅✅✅✅🟡🟡⬜ | ✅🟡🟡⬜⬜ |
+| Security Officer | ✅✅✅✅✅✅🟡 | ✅🟡🟡⬜⬜ |
 | Station Engineer | ✅✅✅✅✅⬜ | ✅✅✅✅✅🟡🟡🟡🟡⬜⬜⬜ |
 | Medical Doctor | ✅✅✅✅✅ | ✅✅⬜⬜⬜⬜⬜ |
 | Cargo Technician | ✅✅✅🟡🟡⬜ | ✅🟡⬜⬜⬜ |

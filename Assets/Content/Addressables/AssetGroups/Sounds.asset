@@ -35,6 +35,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 046fea3c852b46efa08641e2496ab276
+    m_Address: HandcuffsRatchet
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 04ede92dcec9390a7a7ed55931e847e0
     m_Address: NukeAlarm
     m_ReadOnly: 0
@@ -642,6 +647,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 74f7af2432798cb3787f3c0635d0b7b9
     m_Address: Refill
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 74ff1e12ba7d46e69773d69d6774c4cd
+    m_Address: HandcuffsLock
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

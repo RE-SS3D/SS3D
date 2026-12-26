@@ -389,7 +389,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 25696236470760b41b375e9b6939444c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  _componentIndexCache: 27
+  _componentIndexCache: 37
   _addedNetworkObject: {fileID: 2930813178971533500}
   _networkObjectCache: {fileID: 2930813178971533500}
   _saveContents: 1
@@ -7386,6 +7386,7 @@ GameObject:
   - component: {fileID: 2899402447174742125}
   - component: {fileID: 4718263559912047301}
   - component: {fileID: 2220222241937360486}
+  - component: {fileID: 705992978448343136}
   - component: {fileID: 2078095843445608044}
   m_Layer: 11
   m_Name: Human
@@ -7479,14 +7480,24 @@ MonoBehaviour:
   - {fileID: 7488036964384383032}
   - {fileID: 7464277902814388056}
   - {fileID: 8274663554973818138}
+  - {fileID: 3085790217391912724}
+  - {fileID: 6490054982335700285}
+  - {fileID: 8987133010405415791}
+  - {fileID: 8561711584569202303}
+  - {fileID: 2220222241937360486}
+  - {fileID: 705992978448343136}
+  - {fileID: 2078095843445608044}
   - {fileID: 1238996809000946758}
   - {fileID: 6689112149766062617}
   - {fileID: 1202753384528456214}
   - {fileID: 3028215939049344471}
+  - {fileID: 528052100901114241}
+  - {fileID: 745316812857141604}
   - {fileID: 1082206991310670826}
   - {fileID: 5460457101901443602}
   - {fileID: 7584683726852713205}
   - {fileID: 2959968424826690301}
+  - {fileID: 7212124469503565503}
   - {fileID: 602614027426663163}
   - {fileID: 3513186740735996365}
   - {fileID: 1451069538781499104}
@@ -7494,13 +7505,10 @@ MonoBehaviour:
   - {fileID: 6549211580931091111}
   - {fileID: 2877804502633151377}
   - {fileID: 5948957322531814959}
+  - {fileID: 8818216694137164997}
   - {fileID: 8825455644555575778}
   - {fileID: 7572883762844705701}
-  - {fileID: 528052100901114241}
-  - {fileID: 745316812857141604}
-  - {fileID: 8818216694137164997}
   - {fileID: 2032574427462071784}
-  - {fileID: 2220222241937360486}
   InitializedParentNetworkBehaviour: {fileID: 0}
   InitializedNestedNetworkObjects:
   - {fileID: 4138789318277530234}
@@ -7776,10 +7784,6 @@ MonoBehaviour:
   _addedNetworkObject: {fileID: 2930813178971533500}
   _networkObjectCache: {fileID: 2930813178971533500}
   ViewPoint: {fileID: 5083048957016572449}
-  _mind:
-    NetworkManager: {fileID: 0}
-    NetworkBehaviour: {fileID: 0}
-    _value: {fileID: 0}
   Ghost: {fileID: 2798955099631966591, guid: 7bbb74a7ffc8cae44baa886de43c586b, type: 3}
 --- !u!114 &8358346980019529144
 MonoBehaviour:
@@ -8124,9 +8128,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7aed7205aeeecd0039ad5df104020a09, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Health.BodyRadiation
-  _componentIndexCache: 255
+  _componentIndexCache: 17
   _addedNetworkObject: {fileID: 2930813178971533500}
-  _networkObjectCache: {fileID: 0}
+  _networkObjectCache: {fileID: 2930813178971533500}
 --- !u!114 &6490054982335700285
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -8139,9 +8143,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b7faa6af70846a9459fa5fa08f42f5e0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Cleaning.BodySoles
-  _componentIndexCache: 255
+  _componentIndexCache: 18
   _addedNetworkObject: {fileID: 2930813178971533500}
-  _networkObjectCache: {fileID: 0}
+  _networkObjectCache: {fileID: 2930813178971533500}
   _soleAhead: 0.03
   _shoeLength: 0.3
   _footLength: 0.25
@@ -8157,9 +8161,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1123dacbf2bc8f349bdf44f18d2b9455, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Cleaning.BodyWaste
-  _componentIndexCache: 255
+  _componentIndexCache: 19
   _addedNetworkObject: {fileID: 2930813178971533500}
-  _networkObjectCache: {fileID: 0}
+  _networkObjectCache: {fileID: 2930813178971533500}
 --- !u!114 &887425984682479353
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -8202,9 +8206,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fedd512534f1ce241a2b26668d29196f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Health.CarriedAbilities
-  _componentIndexCache: 255
+  _componentIndexCache: 20
   _addedNetworkObject: {fileID: 2930813178971533500}
-  _networkObjectCache: {fileID: 0}
+  _networkObjectCache: {fileID: 2930813178971533500}
 --- !u!114 &2899402447174742125
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -8234,7 +8238,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 9124c92be2f74eaeb22788ed95581c9b, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Entities.Humanoid.JetpackVisuals
   _fullThrust: 3
   _pilotLength: 0.1
@@ -8256,9 +8260,27 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 28001b2112608d341a4bb90077ab1d76, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Entities.Humanoid.FallDownAction
-  _componentIndexCache: 38
+  _componentIndexCache: 21
   _addedNetworkObject: {fileID: 2930813178971533500}
   _networkObjectCache: {fileID: 2930813178971533500}
+--- !u!114 &705992978448343136
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6415765038646171405}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ccfee389cd5c291c88b66f2dc71f4264, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Inventory.Restraints.BodyRestraint
+  _componentIndexCache: 22
+  _addedNetworkObject: {fileID: 2930813178971533500}
+  _networkObjectCache: {fileID: 2930813178971533500}
+  _leftCuff: {fileID: 4300000, guid: 06cd0c0df1de89119852149f2c96cb2c, type: 2}
+  _rightCuff: {fileID: 4300000, guid: 6cb1e1d3ca546b1d2b84b526b357197c, type: 2}
+  _cuffMaterial: {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
 --- !u!114 &2078095843445608044
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -8271,9 +8293,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 991c1a95ca1d10e46bf21e34855d1210, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Hunger.HungerController
-  _componentIndexCache: 255
+  _componentIndexCache: 23
   _addedNetworkObject: {fileID: 2930813178971533500}
-  _networkObjectCache: {fileID: 0}
+  _networkObjectCache: {fileID: 2930813178971533500}
 --- !u!1 &6418095482179841189
 GameObject:
   m_ObjectHideFlags: 0
@@ -8415,7 +8437,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 25696236470760b41b375e9b6939444c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  _componentIndexCache: 26
+  _componentIndexCache: 36
   _addedNetworkObject: {fileID: 2930813178971533500}
   _networkObjectCache: {fileID: 2930813178971533500}
   _saveContents: 1
@@ -11661,7 +11683,7 @@ PrefabInstance:
       objectReference: {fileID: 2930813178971533500}
     - target: {fileID: 1736228399463719913, guid: 4a9d34a6cf84ef045a740513d8ae30b1, type: 3}
       propertyPath: _componentIndexCache
-      value: 21
+      value: 30
       objectReference: {fileID: 0}
     - target: {fileID: 1736228399463719913, guid: 4a9d34a6cf84ef045a740513d8ae30b1, type: 3}
       propertyPath: '_displays.Array.data[0]'
@@ -11689,7 +11711,7 @@ PrefabInstance:
       objectReference: {fileID: 2930813178971533500}
     - target: {fileID: 2251937538204869368, guid: 4a9d34a6cf84ef045a740513d8ae30b1, type: 3}
       propertyPath: _componentIndexCache
-      value: 25
+      value: 35
       objectReference: {fileID: 0}
     - target: {fileID: 2397838539606738385, guid: 4a9d34a6cf84ef045a740513d8ae30b1, type: 3}
       propertyPath: _addedNetworkObject
@@ -11769,7 +11791,7 @@ PrefabInstance:
       objectReference: {fileID: 2930813178971533500}
     - target: {fileID: 4471929947553035006, guid: 4a9d34a6cf84ef045a740513d8ae30b1, type: 3}
       propertyPath: _componentIndexCache
-      value: 24
+      value: 33
       objectReference: {fileID: 0}
     - target: {fileID: 4853835080150901058, guid: 4a9d34a6cf84ef045a740513d8ae30b1, type: 3}
       propertyPath: <ComponentIndex>k__BackingField
@@ -12077,7 +12099,7 @@ PrefabInstance:
       objectReference: {fileID: 2930813178971533500}
     - target: {fileID: 6691196535593933329, guid: 4a9d34a6cf84ef045a740513d8ae30b1, type: 3}
       propertyPath: _componentIndexCache
-      value: 22
+      value: 31
       objectReference: {fileID: 0}
     - target: {fileID: 6869962130682754486, guid: 4a9d34a6cf84ef045a740513d8ae30b1, type: 3}
       propertyPath: _addedNetworkObject
@@ -12110,6 +12132,10 @@ PrefabInstance:
     - target: {fileID: 8289451257275823804, guid: 4a9d34a6cf84ef045a740513d8ae30b1, type: 3}
       propertyPath: _networkObjectCache
       value: 
+      objectReference: {fileID: 2930813178971533500}
+    - target: {fileID: 8289451257275823804, guid: 4a9d34a6cf84ef045a740513d8ae30b1, type: 3}
+      propertyPath: _componentIndexCache
+      value: 34
       objectReference: {fileID: 0}
     - target: {fileID: 8507624796066769891, guid: 4a9d34a6cf84ef045a740513d8ae30b1, type: 3}
       propertyPath: m_ConnectedBody
@@ -12137,7 +12163,7 @@ PrefabInstance:
       objectReference: {fileID: 2930813178971533500}
     - target: {fileID: 9105894354408653558, guid: 4a9d34a6cf84ef045a740513d8ae30b1, type: 3}
       propertyPath: _componentIndexCache
-      value: 23
+      value: 32
       objectReference: {fileID: 0}
     m_RemovedComponents:
     - {fileID: -6123727534295088924, guid: 4a9d34a6cf84ef045a740513d8ae30b1, type: 3}
@@ -12205,6 +12231,17 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 5289709911286111683, guid: 4a9d34a6cf84ef045a740513d8ae30b1, type: 3}
   m_PrefabInstance: {fileID: 1665371995396548611}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &7212124469503565503 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 8289451257275823804, guid: 4a9d34a6cf84ef045a740513d8ae30b1, type: 3}
+  m_PrefabInstance: {fileID: 1665371995396548611}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 25696236470760b41b375e9b6939444c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!114 &7584683726852713205 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 9105894354408653558, guid: 4a9d34a6cf84ef045a740513d8ae30b1, type: 3}
@@ -12474,7 +12511,7 @@ PrefabInstance:
       objectReference: {fileID: 2930813178971533500}
     - target: {fileID: 4420238873472181166, guid: 7f5954f009d06b2439ca637b43920440, type: 3}
       propertyPath: _componentIndexCache
-      value: 30
+      value: 40
       objectReference: {fileID: 0}
     - target: {fileID: 4420238873472181166, guid: 7f5954f009d06b2439ca637b43920440, type: 3}
       propertyPath: '_displays.Array.data[0]'
@@ -12498,7 +12535,7 @@ PrefabInstance:
       objectReference: {fileID: 2930813178971533500}
     - target: {fileID: 5199727990370395664, guid: 7f5954f009d06b2439ca637b43920440, type: 3}
       propertyPath: _componentIndexCache
-      value: 31
+      value: 41
       objectReference: {fileID: 0}
     - target: {fileID: 6973627727638056186, guid: 7f5954f009d06b2439ca637b43920440, type: 3}
       propertyPath: _addedNetworkObject
@@ -12510,7 +12547,7 @@ PrefabInstance:
       objectReference: {fileID: 2930813178971533500}
     - target: {fileID: 6973627727638056186, guid: 7f5954f009d06b2439ca637b43920440, type: 3}
       propertyPath: _componentIndexCache
-      value: 36
+      value: 42
       objectReference: {fileID: 0}
     - target: {fileID: 7546631754298856378, guid: 7f5954f009d06b2439ca637b43920440, type: 3}
       propertyPath: m_Name
@@ -12919,7 +12956,7 @@ PrefabInstance:
       objectReference: {fileID: 2930813178971533500}
     - target: {fileID: 8261818893875537478, guid: 94aaf82bb6ab002418e01d9cc7c6eaaa, type: 3}
       propertyPath: _componentIndexCache
-      value: 29
+      value: 39
       objectReference: {fileID: 0}
     m_RemovedComponents:
     - {fileID: 2363884148860392775, guid: 94aaf82bb6ab002418e01d9cc7c6eaaa, type: 3}
@@ -13942,7 +13979,7 @@ PrefabInstance:
       objectReference: {fileID: 2930813178971533500}
     - target: {fileID: 7758906804251673387, guid: e60ba1e09be8316448e419ecbdfb64a6, type: 3}
       propertyPath: _componentIndexCache
-      value: 28
+      value: 38
       objectReference: {fileID: 0}
     - target: {fileID: 8338643013850178505, guid: e60ba1e09be8316448e419ecbdfb64a6, type: 3}
       propertyPath: _bodyPartItem
@@ -14005,7 +14042,7 @@ PrefabInstance:
       objectReference: {fileID: 2930813178971533500}
     - target: {fileID: 896175495867455565, guid: cc54bc74b2f4c2349b1f84b501b0a091, type: 3}
       propertyPath: _componentIndexCache
-      value: 18
+      value: 25
       objectReference: {fileID: 0}
     - target: {fileID: 996878099285015069, guid: cc54bc74b2f4c2349b1f84b501b0a091, type: 3}
       propertyPath: _networkObjectCache
@@ -14089,7 +14126,7 @@ PrefabInstance:
       objectReference: {fileID: 2930813178971533500}
     - target: {fileID: 4614592055160549442, guid: cc54bc74b2f4c2349b1f84b501b0a091, type: 3}
       propertyPath: _componentIndexCache
-      value: 19
+      value: 26
       objectReference: {fileID: 0}
     - target: {fileID: 4722754123089352210, guid: cc54bc74b2f4c2349b1f84b501b0a091, type: 3}
       propertyPath: _addedNetworkObject
@@ -14101,7 +14138,7 @@ PrefabInstance:
       objectReference: {fileID: 2930813178971533500}
     - target: {fileID: 4722754123089352210, guid: cc54bc74b2f4c2349b1f84b501b0a091, type: 3}
       propertyPath: _componentIndexCache
-      value: 17
+      value: 24
       objectReference: {fileID: 0}
     - target: {fileID: 4761734105124712184, guid: cc54bc74b2f4c2349b1f84b501b0a091, type: 3}
       propertyPath: m_IsActive
@@ -14581,7 +14618,7 @@ PrefabInstance:
       objectReference: {fileID: 2930813178971533500}
     - target: {fileID: 6336386848008735701, guid: cc54bc74b2f4c2349b1f84b501b0a091, type: 3}
       propertyPath: _componentIndexCache
-      value: 34
+      value: 28
       objectReference: {fileID: 0}
     - target: {fileID: 6551821992144761648, guid: cc54bc74b2f4c2349b1f84b501b0a091, type: 3}
       propertyPath: _startFilter
@@ -14597,7 +14634,7 @@ PrefabInstance:
       objectReference: {fileID: 2930813178971533500}
     - target: {fileID: 6551821992144761648, guid: cc54bc74b2f4c2349b1f84b501b0a091, type: 3}
       propertyPath: _componentIndexCache
-      value: 35
+      value: 29
       objectReference: {fileID: 0}
     - target: {fileID: 6966799091703486086, guid: cc54bc74b2f4c2349b1f84b501b0a091, type: 3}
       propertyPath: <IsNested>k__BackingField
@@ -14661,7 +14698,7 @@ PrefabInstance:
       objectReference: {fileID: 2930813178971533500}
     - target: {fileID: 8844287404223158147, guid: cc54bc74b2f4c2349b1f84b501b0a091, type: 3}
       propertyPath: _componentIndexCache
-      value: 20
+      value: 27
       objectReference: {fileID: 0}
     - target: {fileID: 9090507935543918689, guid: cc54bc74b2f4c2349b1f84b501b0a091, type: 3}
       propertyPath: m_Enabled
@@ -15196,7 +15233,7 @@ PrefabInstance:
       objectReference: {fileID: 2930813178971533500}
     - target: {fileID: 636696804841796911, guid: 35dfc7c3f708a5b48a206b4a44e7ab49, type: 3}
       propertyPath: _componentIndexCache
-      value: 33
+      value: 44
       objectReference: {fileID: 0}
     - target: {fileID: 1996247818362525544, guid: 35dfc7c3f708a5b48a206b4a44e7ab49, type: 3}
       propertyPath: _addedNetworkObject
@@ -15208,7 +15245,7 @@ PrefabInstance:
       objectReference: {fileID: 2930813178971533500}
     - target: {fileID: 1996247818362525544, guid: 35dfc7c3f708a5b48a206b4a44e7ab49, type: 3}
       propertyPath: _componentIndexCache
-      value: 32
+      value: 43
       objectReference: {fileID: 0}
     - target: {fileID: 1996247818362525544, guid: 35dfc7c3f708a5b48a206b4a44e7ab49, type: 3}
       propertyPath: '_displays.Array.data[0]'
@@ -15540,7 +15577,7 @@ PrefabInstance:
       objectReference: {fileID: 2930813178971533500}
     - target: {fileID: 9077970806922634082, guid: 35dfc7c3f708a5b48a206b4a44e7ab49, type: 3}
       propertyPath: _componentIndexCache
-      value: 37
+      value: 45
       objectReference: {fileID: 0}
     m_RemovedComponents:
     - {fileID: 0}

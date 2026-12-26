@@ -108,5 +108,5 @@ Uplink notes: the operative's uplink is the standalone handheld device of [antag
 ## Related docs
 
 - [disk-pinpointer plan](../../archive/plans/disk-pinpointer.plan.md)
-- Known design deltas: [REVIEW_2026-10 — Known delta](../../design/REVIEW_2026-10.md#known-delta-revised-design-vs-code) — rows: antagonist-content (restrained operatives), objectives (Notes panel)
+- Known design deltas: [REVIEW_2026-10 — Known delta](../../design/REVIEW_2026-10.md#known-delta-revised-design-vs-code) — row: objectives (Notes panel)
 - [INDEX.md](../INDEX.md)
