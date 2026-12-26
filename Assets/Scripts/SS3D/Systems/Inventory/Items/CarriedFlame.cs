@@ -42,13 +42,18 @@ namespace SS3D.Systems.Inventory.Items
         public static bool IsInTheOpen(Item item, out Vector3 position)
         {
             position = item.transform.position;
+            if (IsInPipe(item))
+            {
+                return false;
+            }
+
             AttachedContainer container = item.Container;
             if (container == null)
             {
                 return true;
             }
 
-            if (container.Type is not (ContainerType.Hand or ContainerType.Mask) || IsInPipe(item))
+            if (container.Type is not (ContainerType.Hand or ContainerType.Mask))
             {
                 return false;
             }
@@ -64,14 +69,30 @@ namespace SS3D.Systems.Inventory.Items
         }
 
         /// <summary>
-        /// Whether whoever carries <paramref name="item"/> is riding a disposal pipe. The air and fire of the tiles they pass don't
-        /// reach them (disposal.md §8), so theirs doesn't reach those tiles.
+        /// Whether <paramref name="item"/> is going down a disposal pipe: by itself, in a bag, or carried by a rider. The air and
+        /// fire of the tiles passed don't reach what is in there (disposal.md §8), so its own doesn't reach those tiles.
         /// </summary>
         public static bool IsInPipe(Item item)
         {
-            AttachedContainer container = item != null ? item.Container : null;
-            Entity holder = container != null ? container.GetComponentInParent<Entity>() : null;
-            return holder != null && StowRegistry.IsInPipe(holder.gameObject);
+            // A worn bag isn't the body's child, so what the item is in is followed out to the body.
+            for (Item at = item; at != null;)
+            {
+                if (at.Holder.Kind == HolderKind.Transit)
+                {
+                    return true;
+                }
+
+                AttachedContainer container = at.Container;
+                Entity holder = container != null ? container.GetComponentInParent<Entity>() : null;
+                if (holder != null)
+                {
+                    return StowRegistry.IsInPipe(holder.gameObject);
+                }
+
+                at = container != null ? container.GetComponentInParent<Item>() : null;
+            }
+
+            return false;
         }
 
         /// <summary>Heats the air there as an open flame does: plasma catches, and spilled fuel if the flame is down at it.</summary>

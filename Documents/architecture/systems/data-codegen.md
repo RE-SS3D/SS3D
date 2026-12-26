@@ -32,7 +32,7 @@ ScriptableObject asset catalogs, codegen writers producing typed references (`Ge
 ## Extension points
 
 - New asset categories: extend asset database settings and rerun codegen.
-- New interaction icons: drop PNGs under `Assets/Art/Graphics/UI/Interactions/InteractionIcons/`, then **SS3D → Interactions → Rebuild Interaction Icon Sprites**. Output sprites register into the Addressables group; InteractionIcons DB is `AddressablesAsync` (no eager SO dict). Prefer migrating other DBs onto `LoadMode = AddressablesAsync` + `AssetKeys` rather than growing eager dictionaries.
+- New interaction icons: drop PNGs under `Assets/Art/Icons/Interactions/` (the older ones are still in `Assets/Art/Graphics/UI/Interactions/InteractionIcons/`, which the menu reads too), then **SS3D → Interactions → Rebuild Interaction Icon Sprites**. Output sprites register into the Addressables group; InteractionIcons DB is `AddressablesAsync` (no eager SO dict). Prefer migrating other DBs onto `LoadMode = AddressablesAsync` + `AssetKeys` rather than growing eager dictionaries.
 - New UI path-catalog surface: extend `UiCatalogBuilderKit` / register in `UiCatalogRebuildAll` — do **not** add another `SS3D/.../Rebuild Asset Catalog` MenuItem ([2026-07_editor-tooling-tiers.md](../2026-07_editor-tooling-tiers.md)).
 
 ## Pitfalls

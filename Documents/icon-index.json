@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-26T21:30:26.431388+00:00",
+  "generated_at": "2026-12-26T21:30:30.450153+00:00",
   "purpose": "Agent reference for locating icon assets under Assets/Art/Icons/ (plus Phase 2 InteractionIcons scatter; see asset-file-structure-taxonomy).",
   "sources": [
     {
@@ -19,8 +19,13 @@
     },
     {
       "source": "interaction-icons",
-      "count": 55,
+      "count": 54,
       "root": "Assets/Art/Graphics/UI/Interactions/InteractionIcons"
+    },
+    {
+      "source": "interactions",
+      "count": 1,
+      "root": "Assets/Art/Icons/Interactions"
     },
     {
       "source": "inventory-icons",
@@ -55,7 +60,7 @@
   ],
   "summary": {
     "total_icons": 4923,
-    "source_count": 10,
+    "source_count": 11,
     "pack_count": 37,
     "svg_count": 4231
   },
@@ -55476,17 +55481,6 @@
       ]
     },
     {
-      "name": "Smoke.png",
-      "stem": "Smoke",
-      "extension": "png",
-      "source": "interaction-icons",
-      "pack": "InteractionIcons",
-      "path": "Assets/Art/Graphics/UI/Interactions/InteractionIcons/Smoke.png",
-      "tags": [
-        "smoke"
-      ]
-    },
-    {
       "name": "Take.png",
       "stem": "Take",
       "extension": "png",
@@ -55561,6 +55555,17 @@
       "path": "Assets/Art/Graphics/UI/Interactions/InteractionIcons/ValveOpen.png",
       "tags": [
         "valveopen"
+      ]
+    },
+    {
+      "name": "Smoke.png",
+      "stem": "Smoke",
+      "extension": "png",
+      "source": "interactions",
+      "pack": "Interactions",
+      "path": "Assets/Art/Icons/Interactions/Smoke.png",
+      "tags": [
+        "smoke"
       ]
     },
     {

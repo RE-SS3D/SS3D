@@ -178,6 +178,25 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
+        public void ALitSmokeThatWentDownTheDisposalByItself_HeatsNothing([Values] bool inABag)
+        {
+            Item flushed = _smoke.Item;
+            if (inABag)
+            {
+                // A bag, and in it something that would leave the flame in the open.
+                flushed = CreateItem("Bag").GetComponent<Item>();
+                Put(_smoke, CreateContainer(flushed.gameObject, "Inside", ContainerType.Hand));
+            }
+
+            Assert.IsFalse(CarriedFlame.IsInPipe(_smoke.Item));
+            Assert.IsTrue(CarriedFlame.IsInTheOpen(_smoke.Item, out _));
+
+            flushed.SetHolder(ItemHolder.Transit);
+            Assert.IsTrue(CarriedFlame.IsInPipe(_smoke.Item));
+            Assert.IsFalse(CarriedFlame.IsInTheOpen(_smoke.Item, out _));
+        }
+
+        [Test]
         public void ACarriedFlame_BurnsOnItsHoldersTile_AtItsOwnHeight_AndNotWhenPutAway()
         {
             Item lighter = _lighter.GetComponent<Item>();

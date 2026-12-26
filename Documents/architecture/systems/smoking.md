@@ -21,7 +21,7 @@ Cigars, cigarettes, a Zippo and a pack ([smoking.md](../../design/smoking.md)). 
 - `Systems/Smoking/DipSmokeInteraction.cs` — dips an unlit one in an open vessel, which offers it for the `IDippable` in the acting hand (`VesselVerbs`), or in a puddle, which the smoke offers
 - `Systems/Inventory/Items/ItemStateIcons.cs` / `Systems/Smoking/SmokingIconPaint.cs` — the inventory icons that follow the state: the lighter open with a flame, a smoke glowing and as short as it is, in eight lengths
 - `Systems/Smoking/SmokerBody.cs` — a body's mouth (the mask slot), its hands, what burns in them, and whose face a big breath reaches
-- `Systems/Inventory/Items/CarriedFlame.cs` — where a carried flame or ember burns (its holder's tile, at its own height; nowhere when put away or in a disposal pipe) and when it next heats the air: the lighter, the smokes and [construction](construction.md)'s welder share it
+- `Systems/Inventory/Items/CarriedFlame.cs` — where a carried flame or ember burns (its holder's tile, at its own height; nowhere when put away or in a disposal pipe, with a rider or by itself) and when it next heats the air: the lighter, the smokes and [construction](construction.md)'s welder share it
 - `Systems/Smoking/LightSmokeInteraction.cs`, `PuffInteraction.cs`, `SmokeMouthInteractions.cs` — the verbs
 - `Systems/Smoking/Lighter.cs`, `CigarettePack.cs` — and `LighterVisuals`, `CigarettePackVisuals` for their lids, flame and sounds
 - `Systems/Smoking/LighterFlame.cs`, `Resources/Smoking/LighterFlame.shader` — the lighter's flame, a small solid fire that leans away from the air it moves through; its size is on the Zippo's prefab

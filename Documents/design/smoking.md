@@ -27,7 +27,7 @@ Cigars, cigarettes, the lighter and the pack: what they do, how they burn away, 
 - **It needs air.** Without oxygen it can't be lit, and a burning one goes out. What is left of it can be lit again. What counts is the air where its holder stands, also with the hand up against a wall.
 - **It is hot.** A burning one lights plasma in the air of its tile, wherever it is held or lies, as in /tg/ (`heat = 1000`). It does not set off spilled fuel, which an open flame does (§4), and it does not heat tanks.
 
-**Between the lips.** A smoke is worn in the mask slot, as in /tg/, so it can't share a face with a mask. It hangs from the mouth, both hands are free, and it is pulled on by itself every 10 seconds, which burns it three times as fast as lying about. The dead don't pull: between their lips it burns as if left alone. In a disposal pipe (`disposal.md` §8) it burns on, but its smoke, its heat and the smoker's breaths don't reach the rooms passed.
+**Between the lips.** A smoke is worn in the mask slot, as in /tg/, so it can't share a face with a mask. It hangs from the mouth, both hands are free, and it is pulled on by itself every 10 seconds, which burns it three times as fast as lying about. The dead don't pull: between their lips it burns as if left alone. In a disposal pipe (`disposal.md` §8), carried or flushed by itself, it burns on, but its smoke, its heat and the smoker's breaths don't reach the rooms passed, and its butt comes out at the end.
 
 ### 2a. What it does to the body
 
@@ -43,7 +43,7 @@ Everything here comes from what is pulled into the lungs. A smoke that burns awa
 
 - **Dipping.** An unlit smoke used on an open vessel, or on a puddle on the floor (owner, 2026-12-26), soaks up what is in it, as in /tg/ (`cigarettes.dm`, `dip`): up to 15 mL beside its tobacco. It is smoked along with the nicotine, in the same shares, so a cigarette can carry a medicine, a poison or a drink's worth of vodka. Nothing about the smoke gives it away. A health scanner does, once it is in the blood.
 - **Soaked in something that burns, it goes off in the smoker's face** when it is lit, and is gone. It takes at least 5 mL of it.
-- **Syndicate cigarettes** come in a pack from the operative's uplink (`antagonist-content.md` §4), /tg/'s price and mix: 10 mL of nicotine and 15 mL of omnizine (`chemistry.md` §8), which heals. Left alone they burn in a third of the time, and between the lips in under two thirds of it, about a minute. Nothing that is pulled on is lost to the air. Their red and black pack is the only thing that tells them apart.
+- **Syndicate cigarettes** come in a pack from the operative's uplink (`antagonist-content.md` §4), /tg/'s price and mix: 10 mL of nicotine and 15 mL of omnizine (`chemistry.md` §8), which heals. Left alone they burn in a third of the time, and between the lips in under two thirds of it, about a minute. Nothing that is pulled on is lost to the air, so one pulled on to its end is about enough to hook you, and two in a row are an overdose. Their red and black pack is the only thing that tells them apart.
 
 ## 3. What you can do with it
 
@@ -100,6 +100,7 @@ Every smoke leaves some of itself in the air of the room, as a gas (owner, 2026-
 |---|---|
 | A pull burns the smoke faster and is the player's to take. In /tg/ a worn one burns at one rate and the use key puts it out | Smoking is something you do, and its length answers you (owner, 2026-12-25) |
 | It can be smoked from the hand. /tg/ smokes only a worn one | The hand going up to the lips is most of the look |
+| One in the hand can be pulled on through a mask or a sealed helmet. A /tg/ smoke is worn on the face, where neither leaves room for it | Eating and drinking work through both as well: what covers the mouth matters only to breathing (`armor.md` §3) |
 | Lit by hand gestures with a light in the other hand, instead of clicking one item with the other | Both hands show what is going on; it takes the same two items |
 | Rings | Fun |
 | The smoke fills the room, and makes everyone in it cough. In /tg/ it is a picture above the smoker, and only a breath in the face does | A room full of smokers should look like one (owner, 2026-12-26) |

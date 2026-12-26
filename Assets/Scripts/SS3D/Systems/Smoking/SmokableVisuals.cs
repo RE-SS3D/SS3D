@@ -172,7 +172,9 @@ namespace SS3D.Systems.Smoking
 
             bool lit = _state.IsLit;
             ShowIcon(lit);
-            if (!lit && _state.Burnt <= 0f)
+
+            // Never lit, it keeps the mesh and materials every other one shares. Once shown burning it goes on to be shown cold.
+            if (!lit && _state.Burnt <= 0f && _shape == null)
             {
                 return;
             }

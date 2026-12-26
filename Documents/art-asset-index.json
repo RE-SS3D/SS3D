@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-26T19:16:27.980154+00:00",
+  "generated_at": "2026-12-26T20:17:32.749419+00:00",
   "purpose": "Agent reference for locating SS3D art assets and determining import status.",
   "sources": {
     "in_game": {
@@ -57,18 +57,18 @@
     },
     {
       "path": "Graphics",
-      "in_game": 98,
+      "in_game": 97,
       "ss3d_art": 724,
       "imported": 23,
-      "in_game_only": 75,
+      "in_game_only": 74,
       "ss3d_art_only": 701
     },
     {
       "path": "Icons",
-      "in_game": 4858,
+      "in_game": 4859,
       "ss3d_art": 0,
       "imported": 0,
-      "in_game_only": 4858,
+      "in_game_only": 4859,
       "ss3d_art_only": 0
     },
     {
@@ -683,10 +683,10 @@
     },
     {
       "path": "Graphics/UI/Interactions/InteractionIcons",
-      "in_game": 55,
+      "in_game": 54,
       "ss3d_art": 0,
       "imported": 0,
-      "in_game_only": 55,
+      "in_game_only": 54,
       "ss3d_art_only": 0
     },
     {
@@ -1103,6 +1103,14 @@
       "ss3d_art": 0,
       "imported": 0,
       "in_game_only": 230,
+      "ss3d_art_only": 0
+    },
+    {
+      "path": "Icons/Interactions",
+      "in_game": 1,
+      "ss3d_art": 0,
+      "imported": 0,
+      "in_game_only": 1,
       "ss3d_art_only": 0
     },
     {
@@ -11267,17 +11275,6 @@
       "extension": "png",
       "category": "Graphics/UI/Interactions/InteractionIcons",
       "in_game_path": "Assets/Art/Graphics/UI/Interactions/InteractionIcons/Smell.png",
-      "ss3d_art_path": null,
-      "github_url": null,
-      "import_target_path": null,
-      "status": "in_game_only"
-    },
-    {
-      "name": "Smoke.png",
-      "stem": "smoke",
-      "extension": "png",
-      "category": "Graphics/UI/Interactions/InteractionIcons",
-      "in_game_path": "Assets/Art/Graphics/UI/Interactions/InteractionIcons/Smoke.png",
       "ss3d_art_path": null,
       "github_url": null,
       "import_target_path": null,
@@ -69050,6 +69047,17 @@
       "extension": "png",
       "category": "Icons/Heroicons/Solid",
       "in_game_path": "Assets/Art/Icons/Heroicons/Solid/ZoomOut.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Smoke.png",
+      "stem": "smoke",
+      "extension": "png",
+      "category": "Icons/Interactions",
+      "in_game_path": "Assets/Art/Icons/Interactions/Smoke.png",
       "ss3d_art_path": null,
       "github_url": null,
       "import_target_path": null,

@@ -23,12 +23,9 @@ namespace SS3D.Systems.Atmospherics
             return ServerExposeAt(position, temperature, openFlame ? position.y : null);
         }
 
-        /// <summary>
-        /// Server: the same for an ember, a point of heat with no flame (<see cref="AtmosIgnition.NoFlame"/>). Only what is in the
-        /// air catches: without this it heats all that is on its tile, as a fire does, and the tank on a smoker's back bursts.
-        /// </summary>
-        public bool ServerExposeEmber(Vector3 position, float temperature) =>
-            ServerExposeAt(position, temperature, AtmosIgnition.NoFlame);
+        /// <summary>Server: an ember in the cell under a world position (<see cref="AtmosIgnition.TryExposeEmber"/>).</summary>
+        public bool ServerExposeEmber(Vector3 position) =>
+            IsServerInitialized && _simulation != null && AtmosIgnition.TryExposeEmber(LedgerSite, TileMaps.TileUnder(position));
 
         private bool ServerExposeAt(Vector3 position, float temperature, float? flameHeight) =>
             _simulation != null && ServerExposeHeat(

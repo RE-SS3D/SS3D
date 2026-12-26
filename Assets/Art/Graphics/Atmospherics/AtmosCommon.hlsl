@@ -505,8 +505,9 @@ float AtmosPoolCoverage(float2 stepY, float top)
 
 // How lit tobacco smoke is over a spot: as the floor there is. It fills the room, so the light under the pixel won't do: a wall
 // has no floor under it, and smoke in front of one would glow in a dark room. Where no floor is in sight, a dim level.
-float AtmosTobaccoLight(float2 worldXZ)
+float AtmosTobaccoLight(float2 chartXZ)
 {
+    float2 worldXZ = TileChart_ToWorld(chartXZ);
     float4 clipPos = TransformWorldToHClip(float3(worldXZ.x, 0.0, worldXZ.y));
     float2 uv = clipPos.xy / clipPos.w * 0.5 + 0.5;
 #if UNITY_UV_STARTS_AT_TOP

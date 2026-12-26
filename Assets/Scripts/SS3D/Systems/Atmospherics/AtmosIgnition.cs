@@ -25,6 +25,9 @@ namespace SS3D.Systems.Atmospherics
         /// <summary>/tg/'s <c>open_flame</c>: a lit welder, lighter or cigarette.</summary>
         public const float OpenFlameTemperature = 700f;
 
+        /// <summary>/tg/'s <c>heat</c> of a lit cigarette.</summary>
+        public const float EmberTemperature = 1000f;
+
         /// <summary>
         /// The flame height of a point of heat with no flame, a cigarette's ember: it lights what is in the air, but no spilled
         /// liquid, and nothing that could burst.
@@ -73,6 +76,12 @@ namespace SS3D.Systems.Atmospherics
             // The flame's heat comes from the fire account, through the ledger (Decision 67).
             return cells.SetKelvinNow(coord, sourceTemperature, MatterAccount.Fire);
         }
+
+        /// <summary>
+        /// The same for an ember, a cigarette's: a point of heat with no flame (<see cref="NoFlame"/>), so only what is in the air
+        /// catches. Without a height it would heat all that is on its tile, as a fire does, and the tank on a smoker's back bursts.
+        /// </summary>
+        public static bool TryExposeEmber(AtmosLedgerSite cells, TileCoord coord) => TryExpose(cells, coord, EmberTemperature, NoFlame);
 
         [SessionReset(StateScope.Domain)]
         private static int ResetStatics()

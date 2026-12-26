@@ -42,9 +42,6 @@ namespace SS3D.Systems.Smoking
         /// <summary>How long each repeat of a held puff pulls: past the next repeat, so the pull has no gaps.</summary>
         private const float HeldPuffSeconds = 1.25f;
 
-        /// <summary>/tg/'s <c>heat</c> of a lit cigarette.</summary>
-        private const float EmberKelvin = 1000f;
-
         /// <summary>/tg/'s chance that smoke in the face makes someone cough; full lungs can do it to the smoker too.</summary>
         private const float FaceCoughChance = 0.2f;
         private const float OwnCoughChance = 0.3f;
@@ -258,7 +255,9 @@ namespace SS3D.Systems.Smoking
 
             _dose.Burn(Time.deltaTime * ((1f / _aloneSeconds) + (_drag.IsPulling ? 1f / _pullSeconds : 0f)), _drag.IsPulling);
             _burnt.Value = (byte)Mathf.Clamp(Mathf.FloorToInt(_dose.Burnt * 255f), 0, 255);
-            if (_dose.Burnt >= 1f && !_drag.IsPulling && !_drag.HoldsBreath)
+
+            // One that burns out in a disposal pipe leaves its butt where it comes out, not in the room above.
+            if (_dose.Burnt >= 1f && !_drag.IsPulling && !_drag.HoldsBreath && !CarriedFlame.IsInPipe(Item))
             {
                 CarriedFlame.IsInTheOpen(Item, out Vector3 end);
                 ServerGiveOff(end);
@@ -335,7 +334,7 @@ namespace SS3D.Systems.Smoking
 
             if (isInTheOpen && SubSystems.TryGet(out AtmosSubSystem atmos))
             {
-                atmos.ServerExposeEmber(at, EmberKelvin);
+                atmos.ServerExposeEmber(at);
             }
         }
 
