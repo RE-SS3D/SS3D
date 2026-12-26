@@ -7498,6 +7498,15 @@ MonoBehaviour:
     m_Localized: A carton for containing eggs.
     m_Metadata:
       m_Items: []
+  - m_Id: 314642466174578688
+    m_Localized: Getmore Chocolate Corp
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314642466212327424
+    m_Localized: A snack machine courtesy of the Getmore Chocolate Corporation, based
+      out of Mars.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

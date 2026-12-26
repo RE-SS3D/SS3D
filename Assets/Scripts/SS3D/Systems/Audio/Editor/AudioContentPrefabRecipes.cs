@@ -287,6 +287,7 @@ namespace SS3D.Systems.Audio.Editor
             { "Assets/Content/WorldObjects/Structures/Pipes/Atmospherics/Devices/AtmosMixerR.prefab", AmbientLoopKind.GasFilter },
             { "Assets/Content/WorldObjects/Furniture/Machines/Engineering/SMES.prefab", AmbientLoopKind.Smes },
             { "Assets/Content/WorldObjects/Furniture/Machines/Vendors/VendorBoozeOMat.prefab", AmbientLoopKind.Vendor },
+            { "Assets/Content/WorldObjects/Furniture/Machines/Vendors/VendorGetmore.prefab", AmbientLoopKind.Vendor },
             { "Assets/Content/WorldObjects/Furniture/Machines/Vendors/VendorHotDrinks.prefab", AmbientLoopKind.Vendor },
             { "Assets/Content/WorldObjects/Furniture/Machines/Vendors/VendorJaniDrobe.prefab", AmbientLoopKind.Vendor },
             { "Assets/Content/WorldObjects/Furniture/Machines/Vendors/VendorRobustSoftdrinks.prefab", AmbientLoopKind.Vendor },
