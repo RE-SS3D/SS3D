@@ -39,6 +39,7 @@ namespace SS3D.Tests
         {
             AirLockOpener door = Object.FindObjectsByType<AirLockOpener>(FindObjectsSortMode.None).Single();
             yield return WaitFor(() => door.IsPowered, "the door's APC powers it");
+            yield return Console.Expect("accessgrant me Security", "Granted"); // Its job is a random one, and not every job may pass.
             float side = Mathf.Sign(ScenarioAtmos.MainRoom.center.x - door.transform.position.x);
             Vector3 through = Vector3.left * side;
 
@@ -142,7 +143,9 @@ namespace SS3D.Tests
             yield return Run(cart, "FitOnJanicartInteraction");
             Item[] shards = Enumerable.Range(0, 3).Select(at => items.SpawnItem(Items.GlassShard,
                 start + new Vector3(1f, 0.1f, (at - 1) * 0.15f), Quaternion.identity)).ToArray();
-            yield return DriveTo(cart, start.x, Vector3.left);
+            SetBack(start);
+            yield return DriveTo(cart, start.x + 2.6f, Vector3.right);
+            SetBack(start);
             Assert.IsTrue(shards.All(shard => shard.Container == null), "No bag, no vacuuming");
 
             Item bag = Give(items, Items.TrashBag);
@@ -220,6 +223,10 @@ namespace SS3D.Tests
             Assert.IsTrue(placed.Success, "The cart can be placed at " + cell);
             return placed.Instance.GetComponent<RiddenVehicle>();
         }
+
+        /// <summary>The rider and their cart, facing right again: the room is too small to turn round in and come back the same way.</summary>
+        private void SetBack(Vector3 start) =>
+            BodyMover.ServerTeleport(Body.gameObject, new Vector3(start.x, Body.transform.position.y, start.z), Quaternion.LookRotation(Vector3.right));
 
         /// <summary>From a hand, as a key only goes in from one.</summary>
         private void PutKeyIn(RiddenVehicle cart)
