@@ -1,4 +1,6 @@
 using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
 using SS3D.Core;
 using SS3D.Interactions;
@@ -158,6 +160,73 @@ namespace SS3D.Tests
             Assert.IsNull(bottle.GetComponent<Item>().Container, "The hand held the ID");
             Assert.AreEqual(750f, bottle.GetComponent<SubstanceContainer>().CurrentVolumeMl, 0.5f, "Nothing spilled");
             Assert.Less(Vector3.Angle(bottle.transform.up, Vector3.up), 10f, "It stands upright");
+        }
+
+        // Guards: goods bought one after another with no free hand each stand full at the slot, not in each other (economy.md §5) · Not cheaper because: whether they touch is the placed prefab's slot, the items' own colliders and the physics between them
+        [UnityTest]
+        public IEnumerator Vendor_StandsEachItemClearOfTheLast_WhenTheHandIsTaken([Values("VendorBoozeOMat", "VendorHotDrinks")] string vendorName)
+        {
+            ChangesRoom = true;
+            const int bought = 3;
+            VendingMachineController vendor = PlaceVendor(vendorName, out Vector3 cell);
+            yield return WaitFor(() => ((SS3D.Systems.Engineering.IWiredMachine)vendor).WiringPowered, "the area's APC powers the vendor", 10f);
+            yield return HoldServiceId();
+            HashSet<Item> before = new(Object.FindObjectsByType<Item>(FindObjectsSortMode.None));
+
+            Teleport(Body, new Vector3(cell.x, Body.transform.position.y, cell.z - 1.2f));
+            yield return Hold(0.5f);
+            yield return Open(vendor);
+            yield return ReadId(vendor, VendingIdState.Granted);
+            for (int i = 1; i <= bought; i++)
+            {
+                int wanted = i;
+                yield return Press(vendor, MachineInterfaceControlIds.Vending.SelectProduct, 0);
+                yield return WaitFor(() => vendor.TrayCount == wanted, "it vends to the tray", 3f);
+            }
+
+            for (int i = 0; i < bought; i++)
+            {
+                yield return Press(vendor, MachineInterfaceControlIds.Vending.TakeTrayItem);
+            }
+
+            yield return Hold(1.5f);
+            Item[] stood = Object.FindObjectsByType<Item>(FindObjectsSortMode.None).Where(item => !before.Contains(item)).ToArray();
+            string seen = string.Join("; ", stood.Select(item => $"{item.name} at {item.transform.position - cell:F2}, "
+                + $"{Vector3.Angle(item.transform.up, Vector3.up):F0} deg, {item.GetComponent<SubstanceContainer>().CurrentVolumeMl:F0} mL"));
+            Assert.AreEqual(bought, stood.Length, seen);
+            foreach (Item item in stood)
+            {
+                Assert.Less(Vector3.Angle(item.transform.up, Vector3.up), 10f, "Each stands upright: " + seen);
+                SubstanceContainer container = item.GetComponent<SubstanceContainer>();
+                Assert.AreEqual(container.CapacityMl, container.CurrentVolumeMl, 0.5f, "Nothing spilled: " + seen);
+            }
+        }
+
+        // Guards: a bottle the cut feed wire flings is a thrown one: it leaves the machine full and breaks where it lands (chemistry.md §3) · Not cheaper because: it starts in the placed prefab's slot, against the machine's own collider, at a random angle
+        [UnityTest]
+        public IEnumerator BoozeOMat_FlungBottles_KeepTheirDrinkUntilTheyLand()
+        {
+            ChangesRoom = true;
+            const int flings = 8;
+            VendingMachineController vendor = PlaceVendor("VendorBoozeOMat", out Vector3 cell);
+            Teleport(Body, new Vector3(cell.x + 2f, Body.transform.position.y, cell.z - 3f));
+            yield return Hold(0.5f);
+            HashSet<BreakableBottle> before = new();
+            for (int i = 0; i < flings; i++)
+            {
+                Assert.IsTrue(vendor.ServerFlingAt(new Vector3(cell.x, 1.1f, cell.z - 3f)));
+                BreakableBottle flung = Object.FindObjectsByType<BreakableBottle>(FindObjectsSortMode.None).Single(bottle => before.Add(bottle));
+                SubstanceContainer drink = flung.GetComponent<SubstanceContainer>();
+                Vector3 from = flung.transform.position;
+                for (float waited = 0f; waited < 4f && !flung.IsBroken; waited += Time.deltaTime)
+                {
+                    Assert.IsTrue(flung.IsBroken || !drink.IsEmpty, $"Fling {i}: it spills nothing in the air");
+                    yield return null;
+                }
+
+                Assert.IsTrue(flung.IsBroken, $"Fling {i}: it breaks where it lands, now at {flung.transform.position - cell:F2}");
+                Assert.Greater(Vector3.Distance(from, flung.transform.position), 0.7f, $"Fling {i}: away from the machine, not in its slot");
+            }
         }
 
         /// <summary>Leaves the body holding only an ID of Service's staff, with a bank account behind it.</summary>

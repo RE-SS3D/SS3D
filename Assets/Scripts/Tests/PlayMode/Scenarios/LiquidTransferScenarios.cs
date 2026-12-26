@@ -244,6 +244,31 @@ namespace SS3D.Tests
             Assert.AreEqual(750f, resting.GetComponent<SubstanceContainer>().CurrentVolumeMl, 0.5f, "and full");
         }
 
+        [UnityTest]
+        public IEnumerator AHotDrink_StandsFull_AndSpillsWhenThrown([Values(Items.HotCocoa, Items.RobustCoffee)] string id)
+        {
+            ChangesRoom = true;
+            ItemSubSystem items = SubSystems.Get<ItemSubSystem>();
+            SubstanceContainer standing = items.SpawnItemAtRest(id, new Vector3(1f, 0f, -1f)).GetComponent<SubstanceContainer>();
+            Item thrown = items.SpawnItem(id, new Vector3(-1f, 1.4f, -1f), Quaternion.identity);
+            SubstanceContainer cup = thrown.GetComponent<SubstanceContainer>();
+            yield return null;
+            Assert.IsFalse(cup.IsEmpty, "it comes full");
+
+            Assert.IsTrue(thrown.ServerLaunch(new Vector3(0f, 2.5f, 1.5f), new Vector3(6f, 0f, 0f), continuous: true));
+            foreach (IThrowReleaseHandler handler in thrown.GetComponents<IThrowReleaseHandler>())
+            {
+                handler.ServerOnThrown(null);
+            }
+
+            yield return WaitFor(() => cup.IsEmpty, "it spills in the air or where it lands");
+            Vector3 at = thrown.transform.position;
+            yield return Hold(1f);
+            Assert.Greater(LitresAround(at) + LitresAround(thrown.transform.position), 0.1f, "its drink is on the floor");
+            Assert.IsTrue(thrown != null, "the cup is whole");
+            Assert.AreEqual(standing.CapacityMl, standing.CurrentVolumeMl, 0.5f, "one set down keeps its drink");
+        }
+
         // The spill flies a little from the mouth, so it may come down on a neighbouring tile.
         private static float LitresAround(Vector3 point)
         {

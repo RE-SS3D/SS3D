@@ -1,5 +1,6 @@
 using System.Linq;
 using NUnit.Framework;
+using SS3D.Systems.Cleaning;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Substances;
@@ -64,6 +65,21 @@ namespace SS3D.Tests.EditMode.Matter
             var disc = (Renderer)new SerializedObject(surface).FindProperty("_surface").objectReferenceValue;
             var floating = (GameObject)data.FindProperty("_floats").objectReferenceValue;
             Assert.That(floating.transform.parent, Is.EqualTo(disc.transform), "it falls and hides with the liquid");
+        }
+
+        [TestCase("RobustCoffee", false)]
+        [TestCase("CaffeLatte", true)]
+        [TestCase("DukePurpleTea", true)]
+        [TestCase("HotCocoa", true)]
+        public void Cup_SpillsFromItsRim_AndIsDrunkByItsHandleIfItHasOne(string name, bool byHandle)
+        {
+            GameObject prefab = Load(name);
+            SerializedObject spill = new(prefab.GetComponent<Spillable>());
+            Bounds cup = prefab.transform.Find("Body").GetComponent<MeshFilter>().sharedMesh.bounds;
+            Assert.That(spill.FindProperty("_mouth").vector3Value.y, Is.EqualTo(cup.max.y).Within(0.002f));
+            Assert.That(spill.FindProperty("_shatterSpeed").floatValue, Is.Zero, "it spills, it doesn't break");
+            Assert.That(spill.FindProperty("_throwsOut").boolValue, Is.False, "it pours out; only a bucket throws out");
+            Assert.That(prefab.GetComponents<ItemHoldStyle>().Single().DrunkByHandle, Is.EqualTo(byHandle));
         }
 
         [Test]

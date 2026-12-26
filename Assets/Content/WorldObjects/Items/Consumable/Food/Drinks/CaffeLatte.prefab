@@ -126,6 +126,10 @@ PrefabInstance:
       propertyPath: _asset
       value: 
       objectReference: {fileID: 11400000, guid: 073335dc6bbe79c419fcb67c6a337809, type: 2}
+    - target: {fileID: 4087749829797421379, guid: d9aabfd5d726a7f499b8e360d919eba4, type: 3}
+      propertyPath: _mouth.y
+      value: 0.0606
+      objectReference: {fileID: 0}
     - target: {fileID: 5261116577612792016, guid: d9aabfd5d726a7f499b8e360d919eba4, type: 3}
       propertyPath: m_Name
       value: CaffeLatte
@@ -227,9 +231,6 @@ PrefabInstance:
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: 5261116577612792016, guid: d9aabfd5d726a7f499b8e360d919eba4, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 4171254070536149594}
-    - targetCorrespondingSourceObject: {fileID: 5261116577612792016, guid: d9aabfd5d726a7f499b8e360d919eba4, type: 3}
-      insertIndex: -1
       addedObject: {fileID: 2558911723339038849}
   m_SourcePrefab: {fileID: 100100000, guid: d9aabfd5d726a7f499b8e360d919eba4, type: 3}
 --- !u!114 &4867982621610441334 stripped
@@ -248,19 +249,6 @@ GameObject:
   m_CorrespondingSourceObject: {fileID: 5261116577612792016, guid: d9aabfd5d726a7f499b8e360d919eba4, type: 3}
   m_PrefabInstance: {fileID: 1673254221262371953}
   m_PrefabAsset: {fileID: 0}
---- !u!114 &4171254070536149594
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6790208322671983777}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 335e9aaf403a26845a8bb18166e34aca, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Inventory.Items.ItemHoldStyle
-  _style: 5
 --- !u!114 &2558911723339038849
 MonoBehaviour:
   m_ObjectHideFlags: 0

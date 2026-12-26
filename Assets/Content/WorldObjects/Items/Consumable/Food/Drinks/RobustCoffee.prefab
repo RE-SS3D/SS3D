@@ -110,6 +110,7 @@ GameObject:
   - component: {fileID: 6694333736667050183}
   - component: {fileID: 5689291652517299308}
   - component: {fileID: 4628416968832213660}
+  - component: {fileID: 5969654713488330408}
   m_Layer: 10
   m_Name: RobustCoffee
   m_TagString: Untagged
@@ -408,6 +409,31 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Inventory.Items.ItemHoldStyle
   _style: 5
+  _drunkByHandle: 0
+--- !u!114 &5969654713488330408
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5261116577612792016}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 110cf92910213ca45b982e3bcef0dc3b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Cleaning.Spillable
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 7958861831329766982}
+  _networkObjectCache: {fileID: 0}
+  _mouth: {x: 0, y: 0.1125, z: 0}
+  _tipAngle: 65
+  _sloshSpeed: 2.5
+  _throwsOut: 0
+  _shatterSpeed: 0
+  _reach: 0.4
+  _kick: {x: 0.5, y: 0.9}
+  _knockSpeed: {x: 2, y: 3.5}
+  _bumpSlop: {x: 0.08, y: 0.25}
 --- !u!1 &8188033368034612119
 GameObject:
   m_ObjectHideFlags: 0

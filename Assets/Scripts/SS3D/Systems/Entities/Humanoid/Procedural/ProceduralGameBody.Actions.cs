@@ -147,7 +147,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         {
             Hand hand = _hands != null ? _hands.SelectedHand : null;
             Item held = hand != null ? hand.ItemInHand : null;
-            return held != null && _procedural != null ? ItemActionClips.For(_procedural.ActionLibrary, clip, held.name) : null;
+            return held != null && _procedural != null ? ItemActionClips.For(_procedural.ActionLibrary, clip, held.gameObject) : null;
         }
 
         /// <summary>

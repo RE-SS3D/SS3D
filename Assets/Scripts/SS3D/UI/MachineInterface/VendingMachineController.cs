@@ -185,13 +185,23 @@ namespace SS3D.UI.MachineInterface
 
             VendingMachineProductStock stock = _productsToDispense[stocked[Random.Range(0, stocked.Count)]];
             stock.Stock--;
-            Item item = SubSystems.Get<ItemSubSystem>().SpawnItem(stock.Product.PrefabAsset.Id, _dispensingTransform.position, Random.rotation);
+            string assetId = stock.Product.PrefabAsset.Id;
+            Vector3 start = CommandResolver.TryResolveItemAsset(assetId, out Item prefab, out _)
+                ? DispenseSpot.Flung(prefab, transform, _dispensingTransform.position)
+                : _dispensingTransform.position;
+            Item item = SubSystems.Get<ItemSubSystem>().SpawnItem(assetId, start, Random.rotation);
             if (item != null && item.TryGetComponent(out Rigidbody body))
             {
                 Vector3 gravity = body.useGravity ? Physics.gravity : Vector3.zero;
                 float flight = Mathf.Max(0.25f, ThrowRules.FlightSeconds(item.transform.position, target));
                 item.ServerLaunch(ThrowRules.LaunchVelocity(item.transform.position, target, gravity, flight),
                     Random.insideUnitSphere * 8f);
+
+                // Thrown as from a hand, so a bottle keeps its drink until it lands.
+                foreach (IThrowReleaseHandler handler in item.GetComponents<IThrowReleaseHandler>())
+                {
+                    handler.ServerOnThrown(null);
+                }
             }
 
             PushLog($"{DisplayName(stock)} flung from the slot");
@@ -610,8 +620,12 @@ namespace SS3D.UI.MachineInterface
             string assetId = productStock.Product.PrefabAsset.Id;
             if (!TryPutInTakersHand(itemSystem, taker, assetId))
             {
-                // Hands full or out of reach: it is left at the slot, at rest, so an open cup or bottle keeps its drink.
-                itemSystem.SpawnItemAtRest(assetId, _dispensingTransform.position, _dispensingTransform.eulerAngles.y);
+                // Hands full or out of reach: it is stood before the slot, clear of what is there, so an open cup or bottle keeps its drink.
+                float yaw = _dispensingTransform.eulerAngles.y;
+                Vector3 spot = CommandResolver.TryResolveItemAsset(assetId, out Item prefab, out _)
+                    ? DispenseSpot.Standing(prefab, transform, _dispensingTransform.position, yaw)
+                    : _dispensingTransform.position;
+                itemSystem.SpawnItemAtRest(assetId, spot, yaw);
             }
 
             _trayItems.RemoveAt(trayIndex);
