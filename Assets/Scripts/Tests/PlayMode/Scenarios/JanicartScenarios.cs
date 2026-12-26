@@ -77,8 +77,7 @@ namespace SS3D.Tests
         {
             Vector3 middle = new(0f, 0f, -1f);
             RiddenVehicle cart = PlaceCart(middle + Vector3.left, Vector3.right);
-            Item key = SubSystems.Get<ItemSubSystem>().SpawnItem(Items.JanicartKey, Body.transform.position, Quaternion.identity);
-            cart.GetComponent<VehicleIgnition>().ServerInsert(key, null);
+            PutKeyIn(cart);
             Entity person = SubSystems.Get<EntitySubSystem>().ServerSpawnCombatDummy(
                 new Vector3(middle.x + 1.5f, Body.transform.position.y, middle.z), Quaternion.identity);
             yield return Ride(cart);
@@ -115,7 +114,7 @@ namespace SS3D.Tests
             Janicart janicart = cart.GetComponent<Janicart>();
             ItemSubSystem items = SubSystems.Get<ItemSubSystem>();
             FloorLiquidSubSystem liquids = SubSystems.Get<FloorLiquidSubSystem>();
-            cart.GetComponent<VehicleIgnition>().ServerInsert(items.SpawnItem(Items.JanicartKey, Body.transform.position, Quaternion.identity), null);
+            PutKeyIn(cart);
             yield return Ride(cart);
 
             // From the footplates: the buffer in, over blood and over water.
@@ -170,8 +169,7 @@ namespace SS3D.Tests
         {
             Vector3 start = new(-1f, 0f, -1f);
             RiddenVehicle cart = PlaceCart(start, Vector3.right);
-            ItemSubSystem items = SubSystems.Get<ItemSubSystem>();
-            cart.GetComponent<VehicleIgnition>().ServerInsert(items.SpawnItem(Items.JanicartKey, Body.transform.position, Quaternion.identity), null);
+            PutKeyIn(cart);
             yield return Ride(cart);
 
             // From in front, at its middle: the cart takes it, but not a shot of its own rider's.
@@ -221,6 +219,13 @@ namespace SS3D.Tests
                 facing.x > 0f ? Direction.East : Direction.West, replaceExisting: false);
             Assert.IsTrue(placed.Success, "The cart can be placed at " + cell);
             return placed.Instance.GetComponent<RiddenVehicle>();
+        }
+
+        /// <summary>From a hand, as a key only goes in from one.</summary>
+        private void PutKeyIn(RiddenVehicle cart)
+        {
+            cart.GetComponent<VehicleIgnition>().ServerInsert(Give(SubSystems.Get<ItemSubSystem>(), Items.JanicartKey), null);
+            Assert.IsTrue(cart.MayDrive, "The key is in the cart");
         }
 
         private static void Spill(FloorLiquidSubSystem liquids, ushort reagent, Vector3 cell)
