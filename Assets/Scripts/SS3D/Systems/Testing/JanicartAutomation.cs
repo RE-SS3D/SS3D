@@ -39,7 +39,10 @@ namespace SS3D.Systems.Testing
 
         private const int Litter = 8;
 
-        private static readonly Vector3 Start = new(-2f, 0f, -1f);
+        // testroom's floor runs from -2 to 2 across: a tile of room behind the cart for its rider, and the bodies out of its way.
+        private static readonly Vector3 Start = new(-1f, 0f, 0f);
+        private static readonly Vector3 HostAside = new(0f, 0f, -3f);
+        private static readonly Vector3 ClientAside = new(1f, 0f, -3f);
 
         public bool Handles(string opcode) => opcode is "run_janicart" or "check_janicart" or "watch_janicart" or "check_janicart_ridden";
 
@@ -72,8 +75,8 @@ namespace SS3D.Systems.Testing
             try
             {
                 using Keys keys = new();
-                yield return keys.Steer(Vector3.right, 1.3f, () => seen.Note(cart));
-                yield return keys.Steer(Vector3.left, 1.8f, () => seen.Note(cart));
+                yield return keys.Steer(Vector3.right, 1f, () => seen.Note(cart));
+                yield return keys.Steer(Vector3.left, 1.3f, () => seen.Note(cart));
                 keys.Press(Key.Space);
                 yield return Wait(() => cart.Phase == SeatPhase.Empty, timeoutSeconds, "the run key to let the rider off");
             }
@@ -96,6 +99,7 @@ namespace SS3D.Systems.Testing
             Entity remote = null;
             yield return Wait(() => TryGetRemoteBody(out remote), timeoutSeconds, "the client's body");
             RiddenVehicle cart = Place(remote);
+            StandAside(OwnBody(), HostAside);
             BodyMover.ServerTeleport(remote.gameObject, Behind(cart, remote), Quaternion.identity);
             yield return new WaitForSeconds(1.5f);
             Write("placed", "");
@@ -113,6 +117,8 @@ namespace SS3D.Systems.Testing
             Debug.Log($"[janicart] a client's ride: {measured}");
             if (farthest < 1.5f || there[0] > MaxCorrection || apart > MaxGap || cart.Phase != SeatPhase.Empty || !Seen.IsRight(there, 1))
                 throw new InvalidOperationException($"check_janicart: {measured}, phase {cart.Phase}");
+
+            StandAside(remote, ClientAside);
         }
 
         /// <summary>Server: the host gets on while the client is away, and drives once it is back.</summary>
@@ -216,6 +222,9 @@ namespace SS3D.Systems.Testing
             Vector3 spot = cart.transform.position - (cart.transform.forward * 1.1f);
             return new Vector3(spot.x, body.transform.position.y, spot.z);
         }
+
+        private static void StandAside(Entity body, Vector3 spot) =>
+            BodyMover.ServerTeleport(body.gameObject, new Vector3(spot.x, body.transform.position.y, spot.z), Quaternion.identity);
 
         private static Vector3 Flat(Vector3 point) => new(point.x, 0f, point.z);
 
