@@ -17,7 +17,7 @@ namespace SS3D.Systems.Smoking
     /// smoke used on itself never catches from the other hand. A clicked smoke or lighter offers it itself;
     /// <see cref="AddFor"/> adds it for a clicked body.
     /// </summary>
-    public sealed class LightSmokeInteraction : IToolInteraction, INarratedInteraction
+    public sealed class LightSmokeInteraction : IToolInteraction, INarratedInteraction, IHeldOutInteraction
     {
         /// <summary>A held lighter's flame from the point its hand reaches with (m), arm held out.</summary>
         private const float FlameAhead = 0.11f;

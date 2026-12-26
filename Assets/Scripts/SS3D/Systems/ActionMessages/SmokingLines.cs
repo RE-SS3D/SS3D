@@ -1,6 +1,6 @@
 using SS3D.Systems.Health;
 
-namespace SS3D.Systems.Smoking
+namespace SS3D.Systems.ActionMessages
 {
     /// <summary>The action lines of smoking (action-messages.md); their English is in <c>ActionMessageKeys</c>.</summary>
     public static class SmokingLines

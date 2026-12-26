@@ -9,7 +9,6 @@ using SS3D.Systems.Health.Interactions;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Interactions;
 using SS3D.Systems.Inventory.Items;
-using SS3D.Systems.Smoking;
 using UnityEngine;
 
 namespace SS3D.Systems.Interactions
@@ -46,7 +45,7 @@ namespace SS3D.Systems.Interactions
             }
 
             // A light held out to someone's smoke stops short of their face, wherever on them the click was.
-            if (interaction is LightSmokeInteraction { HoldOutPoint: { } holdOut })
+            if (interaction is IHeldOutInteraction { HoldOutPoint: { } holdOut })
             {
                 return holdOut;
             }

@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using SS3D.Systems.Health;
-using SS3D.Systems.Smoking;
 using SS3D.Systems.Substances;
 
 namespace SS3D.Systems.ActionMessages

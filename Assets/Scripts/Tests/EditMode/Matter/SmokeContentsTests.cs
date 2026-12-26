@@ -2,7 +2,11 @@ using System.Collections.Generic;
 using System.Reflection;
 using NUnit.Framework;
 using SS3D.Core;
+using SS3D.Interactions;
+using SS3D.Interactions.Interfaces;
+using SS3D.Systems;
 using SS3D.Systems.Health;
+using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Smoking;
 using SS3D.Systems.Substances;
 using SS3D.Tests;
@@ -89,6 +93,28 @@ namespace SS3D.Tests.EditMode.Matter
         }
 
         [Test]
+        public void TheSmokeInTheHand_OffersToDipIt_InAnOpenVesselWithSomethingInIt()
+        {
+            Smokable smoke = Smoke(30f, ("nicotine", 15f));
+            smoke.gameObject.AddComponent<Item>().Init("Cigarette", 1f, new List<Trait>());
+            SubstanceContainer cup = Vessel(100f, ("water", 50f));
+            SubstanceContainer empty = Vessel(100f);
+            SubstanceContainer sealedCan = Vessel(100f, ("water", 50f));
+            foreach (SubstanceContainer open in new[] { cup, empty })
+            {
+                PrivateFields.Set(open, "_isOpen", true);
+            }
+
+            Assert.IsInstanceOf<DipSmokeInteraction>(OfferedOn(smoke, cup));
+            Assert.IsNull(OfferedOn(smoke, empty), "empty");
+            Assert.IsNull(OfferedOn(smoke, sealedCan), "sealed");
+            Assert.IsNull(OfferedOn(smoke, smoke.Contents), "itself");
+
+            PrivateFields.Set(smoke, "_isLit", true);
+            Assert.IsNull(OfferedOn(smoke, cup), "lit");
+        }
+
+        [Test]
         public void ALitSmoke_SoaksUpNothing()
         {
             Smokable smoke = Smoke(30f, ("nicotine", 15f));
@@ -120,6 +146,13 @@ namespace SS3D.Tests.EditMode.Matter
             Assert.Less(SmokeDose.FlammableMl(Smoke(30f, ("nicotine", 15f), ("water", 15f)).Contents.Entries, _substances.Registry), SmokeDose.GoesOffFromMl);
             Assert.Less(SmokeDose.FlammableMl(Smoke(30f, ("nicotine", 15f), ("welding_fuel", 4f)).Contents.Entries, _substances.Registry), SmokeDose.GoesOffFromMl);
             Assert.GreaterOrEqual(SmokeDose.FlammableMl(Smoke(30f, ("nicotine", 15f), ("welding_fuel", 6f)).Contents.Entries, _substances.Registry), SmokeDose.GoesOffFromMl);
+        }
+
+        private static IInteraction OfferedOn(Smokable smoke, SubstanceContainer vessel)
+        {
+            var offered = new List<InteractionEntry>();
+            smoke.GetSourceInteractions(new IInteractionTarget[] { vessel }, offered, new InteractionEvent(smoke.Item, null, Vector3.zero, Vector3.up));
+            return offered.Count > 0 ? offered[0].Interaction : null;
         }
 
         private Smokable Smoke(float capacityMl, params (string Id, float Ml)[] mix) => Vessel(capacityMl, mix).gameObject.AddComponent<Smokable>();

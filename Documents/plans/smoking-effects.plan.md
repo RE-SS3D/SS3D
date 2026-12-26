@@ -36,8 +36,8 @@ todos:
     content: "blind — SmokeDose also says how much a pull wears the lungs; applied on the health tick through OrganSimulation.ApplyLungDamage, which already stops at 75 %"
     status: completed
   - id: tests
-    content: "blind — SmokeDoseTests, AddictionTests, OrganRecoveryTests, dipping in SmokeLightingTests, the two reagents in the registry tests"
-    status: pending
+    content: "blind — SmokeDoseTests, AddictionTests, OrganRecoveryTests, SmokeContentsTests (the shipped mixes, dipping), the scanner's line in HealthScanSnapshotTests"
+    status: completed
   - id: docs
     content: "blind — smoking, health, chemistry and stamina maps, INDEX, the PR text"
     status: completed

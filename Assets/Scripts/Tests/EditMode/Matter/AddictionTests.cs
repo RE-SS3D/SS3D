@@ -118,6 +118,21 @@ namespace SS3D.Tests.EditMode.Matter
             Assert.That(BodyChemistry.Holds(_blood, _registry).Stimulant, Is.True, "a cigarette is felt for over two minutes");
         }
 
+        // Half a cigarette's 15 mL reaches the blood, over about 15 s with a breath between pulls.
+        [TestCase(2, false)]
+        [TestCase(3, true)]
+        public void ThreeCigarettesInARow_Poison_TwoDoNot(int cigarettes, bool isPoisoned)
+        {
+            SystemicPools pools = SystemicPools.Default;
+            for (int second = 0; second < cigarettes * 15; second++)
+            {
+                MixtureOperations.Add(_blood, _registry.IndexOf("nicotine"), 0.5f, 10000f);
+                pools = BodyChemistry.Metabolise(_blood, _registry, 1f, 1f, pools);
+            }
+
+            Assert.That(pools.ToxinConcentration > 0f, Is.EqualTo(isPoisoned));
+        }
+
         [Test]
         public void AStimulant_StillsAShakingBody()
         {

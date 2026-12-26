@@ -2,6 +2,7 @@ using SS3D.Data.Generated;
 using SS3D.Interactions;
 using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
+using SS3D.Systems.ActionMessages;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Interactions;
 using UnityEngine;
@@ -123,7 +124,7 @@ namespace SS3D.Systems.Smoking
         public bool TryGetNarration(InteractionEvent interactionEvent, out InteractionNarration narration)
         {
             // The smoke is gone by now, so the line doesn't name it.
-            narration = new InteractionNarration(SmokingLines.PutOut, (byte)ActionMessages.ActionVisibility.Public,
+            narration = new InteractionNarration(SmokingLines.PutOut, (byte)ActionVisibility.Public,
                 InteractionNarration.ActorOf(interactionEvent), null, null);
             return true;
         }
