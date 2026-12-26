@@ -1,7 +1,8 @@
 """Blender: blender -b --factory-startup -t 1 --python Tools/export_janicart.py -- <Janicart.blend> [<repo root>]
 Exports the janicart (SS3D-Art's Assets/Models/Entities/Vehicles/Janicart.blend) to
 Assets/Art/Models/Entities/Vehicles/Janicart.fbx: the `Janicart` body, and `JanicartWheel` and `JanicartSteeringWheel`, each
-round its own pivot so Unity can turn it; and its key and two upgrades to files of their own beside it, each centred. Prints
+round its own pivot so Unity can turn it; and its key and two upgrades to files of their own beside it, each centred,
+and the buffer's skirt (`JanicartBufferBrush`) cut off it at its collar, so that Unity can spin it. Prints
 where the pivots end up in Unity, which Assets/Content/WorldObjects/Furniture/Generic/Janicart.prefab's parts stand at
 (cleaning.md §4a); the upgrades stand whole metres beside the cart in the .blend, which is where they go but for that. The
 floor, the arrows and the reference pictures stay behind.
@@ -9,6 +10,7 @@ floor, the arrows and the reference pictures stay behind.
 import sys
 from pathlib import Path
 
+import bmesh
 import bpy
 from mathutils import Vector
 
@@ -16,6 +18,8 @@ BODY = 'Janicart'
 PARTS = ('JanicartWheel', 'JanicartSteeringWheel')
 KEY = 'JanicartKey'
 UPGRADES = {'Floor Buffer': 'JanicartBuffer', 'Vacuum Buffer': 'JanicartVacuum'}
+BUFFER = 'JanicartBuffer'
+BRUSH = 'JanicartBufferBrush'
 
 args = sys.argv[sys.argv.index('--') + 1:]
 source = Path(args[0])
@@ -62,8 +66,27 @@ for obj, positions in baked.items():
         vertex.co = position
     obj.data.name = obj.name
 
+def cut_brush(buffer):
+    """The faces that reach the floor become an object of their own, round the same pivot."""
+    floor = min(v.co.z for v in buffer.data.vertices) + 0.001
+    brush = buffer.copy()
+    brush.data = buffer.data.copy()
+    brush.name = brush.data.name = BRUSH
+    bpy.context.scene.collection.objects.link(brush)
+    for obj, keeps_brush in ((buffer, False), (brush, True)):
+        mesh = bmesh.new()
+        mesh.from_mesh(obj.data)
+        gone = [f for f in mesh.faces if any(v.co.z < floor for v in f.verts) != keeps_brush]
+        bmesh.ops.delete(mesh, geom=gone, context='FACES')
+        mesh.to_mesh(obj.data)
+        mesh.free()
+        print('CUT', obj.name, len(obj.data.polygons), 'faces')
+
+
+cut_brush(bpy.data.objects[BUFFER])
+
 folder.mkdir(parents=True, exist_ok=True)
-for file, names in ((BODY, (BODY, *PARTS)), *((name, (name,)) for name in (KEY, *UPGRADES.values()))):
+for file, names in ((BODY, (BODY, *PARTS)), *((name, (name, BRUSH) if name == BUFFER else (name,)) for name in (KEY, *UPGRADES.values()))):
     bpy.ops.object.select_all(action='DESELECT')
     for name in names:
         bpy.data.objects[name].select_set(True)

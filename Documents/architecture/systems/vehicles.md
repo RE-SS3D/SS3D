@@ -24,6 +24,7 @@ Things a player rides and drives. The janicart ([cleaning.md](../../design/clean
 - `Systems/Vehicles/VehicleIgnition.cs` — the key, shown in the keyhole, and the line that says there is none
 - `Systems/Vehicles/VehicleRoom.cs`, `VehicleParking.cs` — room for the rider and corners; the nudge on letting go
 - `Systems/Vehicles/VehicleSteering.cs` — bars and, the other way, the rear wheel, on each peer from the turn it sees
+- `Systems/Vehicles/VehicleEngineShake.cs` — the idle shake while the key is in, of the `Body` child alone, never the networked root; what hangs on the body (bars, key, bag) is its child, the wheels and the rider aren't
 - `Systems/Vehicles/VehicleFall.cs` — which way a knocked-off rider falls; `RagdollPush` asks it
 - `Content/Data/Vehicles/JanicartProfile.asset` — speeds, turn rate, radius, corners and key, tunable while playing
 - `HumanSeatPoses.asset`, pose `Janicart` — how the rider stands, fingers closed round the bars ([entities-procedural-poses](entities-procedural-poses.md))

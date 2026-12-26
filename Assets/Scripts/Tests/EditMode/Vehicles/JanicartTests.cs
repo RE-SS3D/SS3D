@@ -7,6 +7,7 @@ using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Liquids;
 using SS3D.Systems.Substances;
+using SS3D.Systems.Vehicles;
 using UnityEditor;
 using UnityEngine;
 
@@ -122,6 +123,58 @@ namespace SS3D.Tests.EditMode.Vehicles
                 Assert.Greater(shape.size.x, width, "It grows as it fills");
                 width = shape.size.x;
             }
+        }
+
+        [Test]
+        public void WithItsKeyIn_ItShakesALittle_AndWithoutItNotAtAll()
+        {
+            float most = 0f;
+            for (float time = 0f; time < VehicleEngineShake.Period; time += 0.01f)
+            {
+                (Vector3 hop, Vector3 lean) = VehicleEngineShake.At(time, 1f);
+                most = Mathf.Max(most, Mathf.Abs(lean.x));
+                Assert.LessOrEqual(Mathf.Max(Mathf.Abs(lean.x), Mathf.Abs(lean.z)), VehicleEngineShake.Lean + 0.001f);
+                Assert.LessOrEqual(hop.y, VehicleEngineShake.Hop + 0.0001f);
+                Assert.AreEqual((Vector3.zero, Vector3.zero), VehicleEngineShake.At(time, 0f));
+            }
+
+            Assert.Greater(most, VehicleEngineShake.Lean * 0.5f);
+            Assert.Less(Vector3.Distance(VehicleEngineShake.At(0f, 1f).Lean, VehicleEngineShake.At(VehicleEngineShake.Period, 1f).Lean), 0.01f, "No jump where it starts over");
+        }
+
+        [Test]
+        public void TheBrush_RunsUpAsTheCartMoves_AndDownToAStop()
+        {
+            float speed = 0f;
+            for (int frame = 0; frame < 120; frame++)
+            {
+                float next = BufferBrush.SpeedAfter(speed, 2f, 1f / 60f);
+                Assert.Less(next - speed, BufferBrush.FullSpeed * 0.1f, "Smoothly");
+                speed = next;
+            }
+
+            Assert.Greater(speed, BufferBrush.FullSpeed * 0.95f);
+            Assert.Greater(BufferBrush.SpeedAfter(speed, 0f, 1f / 60f), BufferBrush.FullSpeed * 0.8f, "It doesn't stop dead");
+            for (int frame = 0; frame < 180; frame++)
+            {
+                speed = BufferBrush.SpeedAfter(speed, 0f, 1f / 60f);
+            }
+
+            Assert.AreEqual(0f, speed);
+        }
+
+        [Test]
+        public void TheShakeAndTheBrush_HaveTheirParts()
+        {
+            GameObject cart = Cart().gameObject;
+            Transform body = (Transform)Reference(cart.GetComponent<VehicleEngineShake>(), "_body");
+            Assert.IsNotNull(body.GetComponent<MeshFilter>().sharedMesh);
+            Assert.IsNull(cart.GetComponent<MeshFilter>(), "The root is where the vehicle is, and doesn't shake");
+            Assert.IsTrue(Cart().BagSlot.transform.IsChildOf(body), "The bag goes with it");
+
+            GameObject buffer = AssetDatabase.LoadAssetAtPath<GameObject>(Custodial + "JanicartBuffer.prefab");
+            Transform brush = (Transform)Reference(buffer.GetComponent<BufferBrush>(), "_brush");
+            Assert.IsNotNull(brush.GetComponent<MeshFilter>().sharedMesh, "Tools/export_janicart.py cuts it off the buffer");
         }
 
         private static Janicart Cart() =>
