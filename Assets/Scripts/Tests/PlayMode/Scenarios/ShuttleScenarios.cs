@@ -11,6 +11,7 @@ using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Assembly;
 using SS3D.Systems.Atmospherics;
+using SS3D.Systems.Atmospherics.Canisters;
 using SS3D.Systems.Atmospherics.Pipes;
 using SS3D.Systems.Cleaning;
 using SS3D.Systems.Combat;
@@ -207,7 +208,13 @@ namespace SS3D.Tests
 
             Vector3 corner = new(1f, 0f, 1f);
             Assert.IsTrue(CleanerFoam.Covers(Height(Grid.Shown.PointToWorld(corner), floor)), "It has run into the corner");
+            Vector3 shotAt = new(0f, 1f, 1.5f);
+            BulletHoleMark hole = BulletHoleMark.At(Grid.Shown.PointToWorld(shotAt), Vector3.up);
             yield return Fly(new Vector3(3f, 0f, 2f), 25f, 1f);
+            Assert.IsTrue(hole.TryPlace(out Vector3 holeAt, out _, out _));
+            Assert.Less(Vector3.Distance(holeAt, Grid.Shown.PointToWorld(shotAt)), 0.01f, "A bullet hole told late is still where the hull was hit");
+            Assert.AreEqual(Aboard(1, 0), VesselAir.TileFor(Air, Aboard(Wall, 0), Grid.Shown.PointToWorld(new Vector3(1.6f, 0.5f, 0f))),
+                "A gas vessel pressed on a wall aboard leaks into the room beside it");
             Assert.IsTrue(CleanerFoam.Covers(Height(Grid.Shown.PointToWorld(corner), floor)), "and goes with the deck");
             AssertLies(aboard);
 
