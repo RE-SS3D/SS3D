@@ -179,6 +179,9 @@ namespace EditorTests
                 Physics.SyncTransforms();
                 Assert.IsTrue(SwingTarget.TryFind(body.transform, head, aim, 1.1f, out target));
                 Assert.That(Vector3.Distance(target, onTheWay), Is.LessThan(0.15f), "The swing went through what stood in front of it.");
+
+                Assert.IsTrue(SwingTarget.TryFind(body.transform, head, aim, 1.1f, out target, out _, other.transform));
+                Assert.That(Vector3.Distance(target, aim), Is.LessThan(0.01f), "The swing stopped on what the swinger rides.");
             }
             finally
             {

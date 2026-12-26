@@ -106,6 +106,15 @@ softer thuds nearby as its limbs settle. Every
 ballistic gun reloads with one shared set of magazine and slide sounds, and an empty magazine sounds
 lighter coming out than one with rounds left, so you can hear who just ran dry.
 
+**Repeated sounds vary.** Every hit, shot, reload, empty click, spark, blast, tool, footstep, item
+impact, moving door, locker, cleaning tool, extinguisher and mouse squeak plays at its own random pitch, over
+/tg/station's range for a sound that varies (`get_rand_frequency`: about a quarter lower to a quarter
+higher). A burst or a flurry of punches then doesn't sound like one clip repeating. Loops, such as a
+flamethrower's jet, hold a steady pitch. A body falling varies as much; a scream, gasp, choke or groan
+varies less, over /tg/'s range for voices, so it still sounds like a person. An airlock's refusal beep
+and its bolts hold one pitch, as in /tg/: they are signals. /tg/ leaves ordinary footsteps, gasps,
+choking and groans at one pitch; ours vary too (owner, 2026-12-25).
+
 **A structure sounds the way it fails.** Structural failure has stages
 (`explosives-destruction.md` §3), and each is audible. Every landed hit plays an impact. Reaching
 Cracked adds a heavier strain, then the hiss takes over. Destroyed plays the break, followed by a

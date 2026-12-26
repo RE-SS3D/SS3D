@@ -26,7 +26,7 @@ One row per gameplay domain that has, or should eventually have, a design doc. A
 | cargo | [cargo](../design/cargo.md) | [cargo-first-pass](2026-11_cargo-first-pass.md) — in-progress | [cargo](systems/cargo.md) — partial |
 | chemistry | [chemistry](../design/chemistry.md) | [substances-foundation](../archive/architecture/2026-07_substances-foundation.md) — shipped; [liquid-transfer-foundation](../archive/plans/liquid-transfer-foundation.plan.md) — shipped; [matter-model](2026-12_matter-model.md) — in-progress; [chemist-medicines](../plans/chemist-medicines.plan.md) — planned | [substances](systems/substances.md) — partial; [chemistry](systems/chemistry.md) — partial |
 | paper | [paper](../design/paper.md) | [paper plan](../plans/paper.plan.md) — in-progress | [paper](systems/paper.md) — partial |
-| cleaning | [cleaning](../design/cleaning.md) | [floor-liquid-looks plan](../plans/floor-liquid-looks.plan.md) — in-progress | [cleaning](systems/cleaning.md) — partial |
+| cleaning | [cleaning](../design/cleaning.md) | [floor-liquid-looks plan](../plans/floor-liquid-looks.plan.md) — in-progress; [janicart plan](../plans/janicart.plan.md) — in-progress | [cleaning](systems/cleaning.md) — partial; [vehicles](systems/vehicles.md) — partial |
 | combat | [combat](../design/combat.md) | [combat plan](../plans/combat_implementation_plan.md) — in-progress; [player-body-animation](../archive/architecture/2026-07_player-body-animation.md), [animation-polish](../archive/architecture/2026-07_animation-polish.md) — shipped; [humanoid-animation-pass](2026-11_humanoid-animation-pass.md) — shipped (reference); [procedural-humanoid-animation](2026-11_procedural-humanoid-animation.md) — in-progress | [combat](systems/combat.md) — partial |
 | comms | [comms](../design/comms.md) | [comms-non-diegetic-feed](../archive/architecture/2026-07_comms-non-diegetic-feed.md) — shipped; [OOC column plan](../archive/plans/ooc-column.plan.md) — shipped | [chat-audio-screens](systems/chat-audio-screens.md) — partial |
 | construction | [construction](../design/construction.md) | [construction-mvp1](2026-11_construction-mvp1.md) — in-progress; [assembly-crafting plan](../plans/assembly-crafting.plan.md) — shipped (reference); [poster-hanging](../archive/plans/poster-hanging.plan.md) — shipped | [construction](systems/construction.md) — partial; [assembly](systems/assembly.md) — partial |
@@ -84,7 +84,7 @@ Infrastructure and gameplay maps, including the ones with no design doc (interac
 | [bots](systems/bots.md) | partial | The Cleanbot: finding and mopping mess, patrol beacons and the Patrol view, its controls and welder repair, doors for bots, building one |
 | [audio](systems/audio.md) | partial | SFX pool, occlusion, room tone, wind and sound needs air, personal audio cues, footfalls by floor and footwear; child map [audio-content](systems/audio-content.md) for clips |
 | [chemistry](systems/chemistry.md) | partial | Reagent dispensers (chem, drinks), the chemical heater and the ChemMaster: one vessel slot each, on the room's power |
-| [cleaning](systems/cleaning.md) | partial | Mop, bucket and sink, galoshes, dirty soles and footprints, slipping on wet floors, slippery items (banana peel), the feet-first slip launch, the push broom, light replacer, space cleaner spray and cleaner grenade |
+| [cleaning](systems/cleaning.md) | partial | Mop, bucket and sink, galoshes, dirty soles and footprints, slipping on wet floors, slippery items (banana peel), the feet-first slip launch, the push broom, light replacer, space cleaner spray and cleaner grenade, the janicart's bag hook, floor buffer and vacuum |
 | [chat-audio-screens](systems/chat-audio-screens.md) | partial | Comms hub: local speech, radio/announce feed, compose |
 | [combat](systems/combat.md) | partial | Melee, ranged hitscan, armor absorption, combat feel, ion/laser/taser content; flamethrower fan and persistent napalm ([napalm](systems/combat-napalm.md)) |
 | [computers](systems/computers.md) | partial | Devices that run apps, PDAs and station computers: slots, power, screens, data disks; how to add an app |
@@ -139,6 +139,7 @@ Infrastructure and gameplay maps, including the ones with no design doc (interac
 | [substances](systems/substances.md) | partial | Networked containers, reactions, heat |
 | [tile](systems/tile.md) | partial | Tilemap, adjacency, Map Editor with persistent Map Check, SS13 DMM import |
 | [ui-shell](systems/ui-shell.md) | partial | UITK composition root, shared catalog/binder, HUD settings (element scales, overlap push incl. storage panels, Preview HUD window), bug report dialog (F8) on the Modal layer; [main menu](systems/ui-shell-main-menu.md) (join/host/status/update); F1 debug host still separate |
+| [vehicles](systems/vehicles.md) | partial | Riding and driving: the janicart, its key, steering, airlocks and stopping at people |
 
 ## Active efforts and plans
 
@@ -184,6 +185,7 @@ Only work that is in flight, planned, or kept as standing reference. Everything 
 | [agent_validation_loop.plan](../plans/agent_validation_loop.plan.md) | shipped (reference) |
 | [assembly-crafting.plan](../plans/assembly-crafting.plan.md) | shipped (reference) |
 | [cleanbot.plan](../plans/cleanbot.plan.md) | in-progress |
+| [janicart.plan](../plans/janicart.plan.md) | in-progress |
 | [examine-feedback-visual-brief](../plans/examine-feedback-visual-brief.md) | Claude Design brief |
 | [combat_implementation_plan](../plans/combat_implementation_plan.md) | in-progress |
 | [health_implementation_plan](../plans/health_implementation_plan.md) | in-progress |

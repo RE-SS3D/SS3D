@@ -18,7 +18,16 @@ namespace SS3D.Systems.Entities.Humanoid
         /// </summary>
         public static void Follow(GridRider rider, ref BodyMoveState move, Vector3 position, float deltaTime)
         {
+            float yaw = rider.Frame.Yaw;
+            ShuttleGrid before = rider.Grid;
             Vector3 change = rider.Follow(position);
+            if (!ReferenceEquals(before, rider.Grid))
+            {
+                // What it drives by is kept in its grid's terms.
+                move.Drive.ReverseYaw += yaw - rider.Frame.Yaw;
+                move.Drive.LinesUp = false;
+            }
+
             if (move.Floating)
             {
                 move.CoastVelocity += change;

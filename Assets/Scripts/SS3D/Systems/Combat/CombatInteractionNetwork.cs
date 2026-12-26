@@ -259,12 +259,7 @@ namespace SS3D.Systems.Combat
                 return;
             }
 
-            if (!TryGetMeleeAimRay(out Ray aimRay))
-            {
-                Entity entity = GetComponent<Entity>();
-                Vector3 direction = entity != null ? entity.transform.forward : transform.forward;
-                aimRay = new Ray(ServerEyePosition(), direction);
-            }
+            Ray aimRay = SeatedAim.ShotRay(gameObject, ServerEyePosition(), _hasMeleeAimRay, _meleeAimPoint);
 
             // Aiming two guns: the second fires right after this one (DualWieldRules never pairs a flamethrower).
             RangedWeaponItemExtension offGun = null;
@@ -433,7 +428,7 @@ namespace SS3D.Systems.Combat
             SubSystems.GetOrNull<AudioSubSystem>()?.PlayAudioSource(
                 AudioType.Sfx, weapon.Profile.VisualStyle == RangedVisualStyle.Ballistic
                     ? CombatAudioTrackIds.SoundsFor(weapon.Profile.SoundSet).MagazineOutFor(weapon.RoundsRemaining) : CombatAudioTrackIds.EnergyReady,
-                transform.position, null, false, 1f, 1f, 8f, 40f);
+                transform.position, null, false, 1f, SoundPitch.Vary(), 8f, 40f);
 
             TargetNotifyRangedReload(
                 Owner,

@@ -1,4 +1,5 @@
 using SS3D.Systems.Entities.Humanoid.Body;
+using SS3D.Systems.Entities.Humanoid.Driving;
 using UnityEngine;
 
 namespace SS3D.Systems.Entities.Humanoid
@@ -74,6 +75,12 @@ namespace SS3D.Systems.Entities.Humanoid
             if (ragdoll == null || !ragdoll.IsServerInitialized || !CanSlip(ragdoll))
             {
                 return false;
+            }
+
+            // Off a vehicle the feet go to its side or back, never over it. Asked first: the knockdown lets go of the seat.
+            if (VehicleFall.TryGetAhead(ragdoll.gameObject, out Vector3 ahead))
+            {
+                forward = VehicleFall.Off(forward, ahead);
             }
 
             ragdoll.ServerKnockdown(style.Seconds);

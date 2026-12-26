@@ -12,9 +12,9 @@ namespace SS3D.Systems.Combat
     /// </summary>
     public static class RangedStructuralHitResolver
     {
+        /// <summary>Not the bodies' layer: a ridden vehicle is on it (<c>RiddenVehicle</c>), and a body is no tile object.</summary>
         private static readonly string[] ExcludeLayerNames =
         {
-            "Characters",
             "BodyParts",
             "UI",
             "Ignore Raycast",
@@ -22,7 +22,15 @@ namespace SS3D.Systems.Combat
             "Water",
         };
 
-        public static bool TryResolve(Ray shotRay, float maxDistance, out TileCoord coord, out float hitDistance, out Vector3 hitNormal)
+        /// <param name="ridden">What the shooter rides, which they shoot over; null when they ride nothing.</param>
+        public static bool TryResolve(Ray shotRay, float maxDistance, Transform ridden, out TileCoord coord, out float hitDistance, out Vector3 hitNormal) =>
+            TryResolve(shotRay, maxDistance, ~LayerMask.GetMask(ExcludeLayerNames), ridden, out coord, out hitDistance, out hitNormal);
+
+        /// <summary>The ridden vehicle a shot meets first, before <paramref name="maxDistance"/>: it covers whoever is behind it.</summary>
+        public static bool TryResolveRidden(Ray shotRay, float maxDistance, Transform ridden, out TileCoord coord, out float hitDistance, out Vector3 hitNormal) =>
+            TryResolve(shotRay, maxDistance, LayerMask.GetMask("Characters"), ridden, out coord, out hitDistance, out hitNormal);
+
+        private static bool TryResolve(Ray shotRay, float maxDistance, int layers, Transform ridden, out TileCoord coord, out float hitDistance, out Vector3 hitNormal)
         {
             coord = default;
             hitDistance = 0f;
@@ -33,7 +41,7 @@ namespace SS3D.Systems.Combat
                 return false;
             }
 
-            int mask = StationBounds.WithoutCeiling(~LayerMask.GetMask(ExcludeLayerNames));
+            int mask = StationBounds.WithoutCeiling(layers);
             RaycastHit[] hits = Physics.RaycastAll(shotRay, maxDistance, mask, QueryTriggerInteraction.Ignore);
             if (hits.Length == 0)
             {
@@ -46,7 +54,7 @@ namespace SS3D.Systems.Combat
             {
                 RaycastHit hit = hits[i];
                 PlacedTileObject placed = hit.collider.GetComponentInParent<PlacedTileObject>();
-                if (placed == null || !StructuralIntegrityRules.IsStructural(placed))
+                if (placed == null || placed.transform == ridden || !StructuralIntegrityRules.IsStructural(placed))
                 {
                     continue;
                 }
@@ -65,7 +73,7 @@ namespace SS3D.Systems.Combat
         /// </summary>
         public static bool TryResolve(Ray shotRay, float maxDistance, out TileCoord coord, out float hitDistance)
         {
-            return TryResolve(shotRay, maxDistance, out coord, out hitDistance, out _);
+            return TryResolve(shotRay, maxDistance, null, out coord, out hitDistance, out _);
         }
 
         /// <summary>

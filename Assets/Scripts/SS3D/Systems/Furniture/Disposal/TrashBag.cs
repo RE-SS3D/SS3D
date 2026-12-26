@@ -40,6 +40,9 @@ namespace SS3D.Systems.Furniture.Disposal
         /// <summary>/tg/ <c>do_after</c> before a tile's worth goes in.</summary>
         private const float GatherSeconds = 1f;
 
+        /// <summary>A vacuum gets what lies this near its floor (m), not what is on a table.</summary>
+        private const float VacuumHeight = 0.5f;
+
         [RoundScoped]
         private static readonly Collider[] Nearby = new Collider[128];
 
@@ -51,7 +54,7 @@ namespace SS3D.Systems.Furniture.Disposal
 
         private readonly SyncVar<byte> _fill = new();
         private readonly SyncVar<byte> _gather = new();
-        private Mesh _shownAs;
+        private Mesh[] _shownAs;
 
         public AttachedContainer Contents => _contents != null ? _contents : _contents = GetComponentInChildren<AttachedContainer>();
 
@@ -108,10 +111,31 @@ namespace SS3D.Systems.Furniture.Disposal
             interactions.Add(InteractionEntry.SourceOnly(collect));
         }
 
-        /// <summary>This peer only: the shape it keeps however full it is, where it has to fit in something; null for its own.</summary>
-        public void ShowAs(Mesh shape)
+        /// <summary>
+        /// Server: a janicart's vacuum (/tg/ <c>component/vacuum</c>). Everything lying on the floor tile of <paramref name="floor"/>
+        /// that goes in the bag goes in; of what doesn't, not a word.
+        /// </summary>
+        public void ServerVacuum(Vector3 floor)
         {
-            _shownAs = shape;
+            bool stored = false;
+            foreach (Item item in LooseOnTile(floor))
+            {
+                stored |= Mathf.Abs(item.transform.position.y - floor.y) < VacuumHeight && Contents.CanContainItem(item) && Contents.AddItem(item);
+            }
+
+            if (stored)
+            {
+                StorageAudio.ServerPlayRustle(null, Contents);
+            }
+        }
+
+        /// <summary>
+        /// This peer only: the shapes it has as it fills, where it has to fit in something, the last one from there on; null for
+        /// its own.
+        /// </summary>
+        public void ShowAs(Mesh[] shapes)
+        {
+            _shownAs = shapes;
             Show(_fill.Value);
         }
 
@@ -128,7 +152,7 @@ namespace SS3D.Systems.Furniture.Disposal
                 return;
             }
 
-            Mesh mesh = _shownAs != null ? _shownAs : _fillMeshes[fill];
+            Mesh mesh = _shownAs is { Length: > 0 } ? _shownAs[Mathf.Min(fill, _shownAs.Length - 1)] : _fillMeshes[fill];
             filter.sharedMesh = mesh;
             if (TryGetComponent(out BoxCollider box))
             {

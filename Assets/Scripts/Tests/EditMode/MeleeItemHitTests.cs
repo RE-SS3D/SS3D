@@ -51,12 +51,26 @@ namespace EditorTests
             Assert.AreSame(pen, found);
         }
 
-        private bool Finds(Vector3 way, out Item found)
+        [Test]
+        public void TryFind_ReachesOverWhatTheSwingerRides()
+        {
+            // The cart's box is between the eye and an item on the floor ahead of it.
+            GameObject cart = Box(new Vector3(0f, -0.5f, 0.5f), new Vector3(0.6f, 0.6f, 0.6f));
+            Box(new Vector3(0f, -1.05f, 1f), new Vector3(4f, 0.1f, 4f));
+            Item item = AddItem(new Vector3(0f, -0.95f, 1f), Vector3.one * 0.1f);
+            Vector3 way = new(0f, -0.95f, 1f);
+
+            Assert.IsFalse(Finds(way, out _), "Anyone else's cart is in the way");
+            Assert.IsTrue(Finds(way, out Item found, cart.transform), "The swinger's own is not");
+            Assert.AreSame(item, found);
+        }
+
+        private bool Finds(Vector3 way, out Item found, Transform ridden = null)
         {
             GameObject swinger = new("Swinger");
             _made.Add(swinger);
             Physics.SyncTransforms();
-            return MeleeItemHit.TryFind(new Ray(Here, way.normalized), 8f, swinger.transform, out found, out _);
+            return MeleeItemHit.TryFind(new Ray(Here, way.normalized), 8f, swinger.transform, out found, out _, ridden);
         }
 
         private Item AddItem(Vector3 place, Vector3 size) => Box(place, size).AddComponent<Item>();

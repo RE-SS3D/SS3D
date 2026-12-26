@@ -1,8 +1,6 @@
 using System;
 using System.Collections.Generic;
 using SS3D.Core;
-using SS3D.Systems.Inventory.Containers;
-using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Tile;
 using UnityEngine;
 
@@ -120,8 +118,7 @@ namespace SS3D.Systems.StructuralDamage
                 {
                     if (!_query.TryGetOccupant(coord, layer, direction, out ITileOccupant occupant)
                         || occupant is not PlacedTileObject placed || !seen.Add(placed)) continue;
-                    foreach (AttachedContainer container in placed.GetComponentsInChildren<AttachedContainer>(true))
-                        if (container.GetComponentInParent<Item>() == null) BlastLooseItems.Empty(container, force);
+                    BlastLooseItems.EmptyPlaced(placed, force);
                 }
         }
     }

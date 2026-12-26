@@ -212,7 +212,7 @@ namespace SS3D.Systems.Furniture
             if (IsServerInitialized && SubSystems.TryGet(out SS3D.Systems.Audio.AudioSubSystem audio))
             {
                 audio.PlayAudioSource(SS3D.Systems.Audio.AudioType.Sfx, clipId, transform.position, null, false,
-                    LockerAudioTrackIds.Volume);
+                    LockerAudioTrackIds.Volume, SS3D.Systems.Audio.SoundPitch.Vary());
             }
         }
 

@@ -280,12 +280,7 @@ namespace SS3D.Systems.StructuralDamage
         {
             if (FurnitureStacking.IsFurnitureLayer(placed.Layer) || StructuralIntegrityRules.IsWallMount(placed.Layer))
             {
-                foreach (var container in placed.GetComponentsInChildren<SS3D.Systems.Inventory.Containers.AttachedContainer>(true))
-                {
-                    // A stored backpack's contents belong to the backpack, not to this casing.
-                    if (container.GetComponentInParent<SS3D.Systems.Inventory.Items.Item>() == null)
-                        BlastLooseItems.Empty(container, source == StructuralDamageSource.Blast ? force : 0f);
-                }
+                BlastLooseItems.EmptyPlaced(placed, source == StructuralDamageSource.Blast ? force : 0f);
             }
 
             TileObjectSo so = placed.tileObjectSO;

@@ -24,9 +24,9 @@ namespace SS3D.Systems.Combat
         /// <summary>Tiles are 1 m, centred on <c>TileToWorld</c>; structural turf fills its tile.</summary>
         private const float TileHalfExtent = 0.5f;
 
+        /// <summary>Not the bodies' layer: a ridden vehicle is on it (<c>RiddenVehicle</c>), and a body is no tile object.</summary>
         private static readonly string[] ExcludeLayerNames =
         {
-            "Characters",
             "BodyParts",
             "UI",
             "Ignore Raycast",
@@ -43,8 +43,9 @@ namespace SS3D.Systems.Combat
             return TryResolve(aimRay, attackerPosition, reachOrigin, range, out coord, out _);
         }
 
+        /// <param name="ridden">What the attacker rides, which they swing over; null when they ride nothing.</param>
         public static bool TryResolve(Ray aimRay, Vector3 attackerPosition, Vector3 reachOrigin, RangeLimit range,
-            out TileCoord coord, out RaycastHit? contact)
+            out TileCoord coord, out RaycastHit? contact, Transform ridden = null)
         {
             coord = default;
             contact = null;
@@ -54,7 +55,7 @@ namespace SS3D.Systems.Combat
                 return false;
             }
 
-            if (TryResolveFromRaycast(aimRay, reachOrigin, range, tiles, out coord, out contact))
+            if (TryResolveFromRaycast(aimRay, reachOrigin, range, tiles, ridden, out coord, out contact))
             {
                 return true;
             }
@@ -100,6 +101,7 @@ namespace SS3D.Systems.Combat
             Vector3 reachOrigin,
             RangeLimit range,
             TileSubSystem tiles,
+            Transform ridden,
             out TileCoord coord,
             out RaycastHit? contact)
         {
@@ -118,7 +120,7 @@ namespace SS3D.Systems.Combat
             {
                 RaycastHit hit = hits[i];
                 PlacedTileObject placed = hit.collider.GetComponentInParent<PlacedTileObject>();
-                if (placed == null || !StructuralIntegrityRules.IsStructural(placed))
+                if (placed == null || placed.transform == ridden || !StructuralIntegrityRules.IsStructural(placed))
                 {
                     continue;
                 }

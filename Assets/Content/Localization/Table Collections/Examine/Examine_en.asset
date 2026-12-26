@@ -7072,6 +7072,74 @@ MonoBehaviour:
     m_Localized: It's <k=danger>overheating</k>.
     m_Metadata:
       m_Items: []
+  - m_Id: 314147437021474824
+    m_Localized: Janicart
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314147437021474825
+    m_Localized: A cart a Janitor can ride. Its motor makes no sound.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314147437021474826
+    m_Localized: Janicart Key
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314147437021474827
+    m_Localized: A key to a janicart, on a fob.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314147437021474828
+    m_Localized: Its key is in it. Whoever rides it can take the key out.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314147437021474829
+    m_Localized: It has <k=warn>no key</k> in it. Click it with its key to put it in.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314147437021474830
+    m_Localized: 'The {2} has no key inserted!'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314147437021474831
+    m_Localized: 'There is already a key in the {2}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314147437021474832
+    m_Localized: 'There is no room to ride the {2} here.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314147437021478928
+    m_Localized: Floor Buffer Upgrade
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314147437021478929
+    m_Localized: A floor buffer that fits under a janicart. It cleans every bit of floor the cart goes over.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314147437021478930
+    m_Localized: Vacuum Upgrade
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314147437021478931
+    m_Localized: A vacuum that fits under a janicart. It puts whatever lies on the floor in the trash bag on the cart.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314147437021478932
+    m_Localized: 'It has been upgraded with a {0}. A screwdriver takes it out.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314147437021478933
+    m_Localized: 'There is already a trash bag hooked on the {2}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314147437021478934
+    m_Localized: 'The {2} already has an upgrade. Take it out with a screwdriver first.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314147437021478935
+    m_Localized: 'The {2} cleans your face!'
+    m_Metadata:
+      m_Items: []
   - m_Id: 314297109875961856
     m_Localized: Caffe latte
     m_Metadata:

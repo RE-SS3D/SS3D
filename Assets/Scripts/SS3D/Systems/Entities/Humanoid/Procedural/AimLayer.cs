@@ -13,6 +13,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>Seconds the torso and the head take to come round when the aim passes behind the body to the other side.</summary>
         private const float ChangeSideSeconds = 0.25f;
 
+        /// <summary>The fastest a limited aim goes round, degrees a second: from one edge to the other it swings past the front.</summary>
+        private const float LimitedTurnRate = 540f;
+
+        /// <summary>How fast the torso's own limit changes with the hold, degrees a second.</summary>
+        private const float TorsoLimitRate = 180f;
+
+        private float _maxTorsoYaw;
         private TurnSide _torsoSide;
         private TurnSide _headSide;
         private JumpFade _torsoTurn;
@@ -115,7 +122,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _aimRaise = Mathf.MoveTowards(_aimRaise, (combat || harm) && state.HasAimPoint ? 1f : 0f, dt * body.AimBlendRate);
             _aimBlend = ProceduralMath.SmoothStep(0f, 1f, _aimRaise);
             _aimError = -1f;
-            Vector3 target = state.HasAimPoint ? state.AimPoint : rig.Neck.position + (frame.Root.forward * 5f);
+            AimLimit limit = state.AimLimit;
+            Vector3 target = limit.Clamp(state.HasAimPoint ? state.AimPoint : rig.Neck.position + (frame.Root.forward * 5f));
+            float maxTorsoYaw = limit.Torso > 0f ? limit.Torso : body.AimMaxYaw;
+            _maxTorsoYaw = _aimRaise > 0f && _maxTorsoYaw > 0f ? Mathf.MoveTowards(_maxTorsoYaw, maxTorsoYaw, TorsoLimitRate * dt) : maxTorsoYaw;
             if (!_hasSmoothedAim)
             {
                 _smoothedAimPoint = target;
@@ -124,7 +134,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             else if (state.HasAimPoint || combat || _holdingGun)
             {
                 // Harm let go keeps its last point while the torso eases back, or the point's own way back would jerk it.
-                _smoothedAimPoint = Vector3.Lerp(_smoothedAimPoint, target, 1f - Mathf.Exp(-body.AimSmoothing * dt));
+                float share = 1f - Mathf.Exp(-body.AimSmoothing * dt);
+                _smoothedAimPoint = limit.Limits
+                    ? limit.Ease(_smoothedAimPoint, target, share, LimitedTurnRate * dt)
+                    : Vector3.Lerp(_smoothedAimPoint, target, share);
             }
 
             Vector3 aimPoint = _smoothedAimPoint;
@@ -246,7 +259,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         {
             ProceduralCombatState state = GunHold(frame);
             weight *= _pistolBlend;
-            if (muzzle == null || weight <= 0.001f || !(state.DualWield || state.PistolOneHanded) || !state.Mode.IsCombat())
+            if (muzzle == null || weight <= 0.001f || !state.ReaimsGunHand || !state.Mode.IsCombat())
             {
                 return;
             }
@@ -365,14 +378,14 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 Vector3 desired = frame.AimDirection(origin, aimPoint);
                 // Taken round the side the torso already turns to, not the nearer way, which changes as the aim passes behind.
                 float aimYaw = _torsoSide.Keep(Vector3.SignedAngle(frame.Root.forward, Flatten(desired), Vector3.up), frame.Motion.YawRate);
-                _torsoAimsPastLimit = Mathf.Abs(aimYaw) > body.AimMaxYaw;
+                _torsoAimsPastLimit = Mathf.Abs(aimYaw) > _maxTorsoYaw;
                 float referenceYaw = Vector3.SignedAngle(frame.Root.forward, Flatten(reference), Vector3.up);
                 float yawError = Mathf.Abs(referenceYaw) < 90f
                     ? aimYaw - referenceYaw
                     : Vector3.SignedAngle(Flatten(reference), Flatten(desired), Vector3.up);
                 float pitchError = (Elevation(desired) - Elevation(reference)) * pitchShare;
                 // Capped before the blend: capped after it, an aim past the limit got there part way through, at full speed.
-                float yaw = Mathf.Lerp(totalYaw, Mathf.Clamp(totalYaw + yawError, -body.AimMaxYaw, body.AimMaxYaw), weight);
+                float yaw = Mathf.Lerp(totalYaw, Mathf.Clamp(totalYaw + yawError, -_maxTorsoYaw, _maxTorsoYaw), weight);
                 float pitch = Mathf.Lerp(totalPitch, Mathf.Clamp(totalPitch + pitchError, -body.AimMaxPitch, body.AimMaxPitch), weight);
                 frame.TurnForAim(rig.Spine, body.AimSpineShare, yaw - totalYaw, pitch - totalPitch);
                 frame.TurnForAim(rig.Chest, 1f - body.AimSpineShare, yaw - totalYaw, pitch - totalPitch);

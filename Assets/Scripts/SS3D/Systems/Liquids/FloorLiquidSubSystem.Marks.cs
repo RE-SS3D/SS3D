@@ -13,9 +13,6 @@ namespace SS3D.Systems.Liquids
     /// </summary>
     public sealed partial class FloorLiquidSubSystem
     {
-        // Liquid this far above or below a foot isn't under it.
-        private const float FootHeight = 0.3f;
-
         private readonly List<FloorMark> _markChanges = new();
 
         private FloorMarks _marks;
@@ -36,32 +33,7 @@ namespace SS3D.Systems.Liquids
             if (!IsServerInitialized || _tiles == null || _tiles.Count == 0 || catalog == null)
                 return false;
 
-            MapPoint here = MapPoint.Under(point);
-            TileCoord tile = here.Tile;
-            float most = 0f;
-            for (int dz = -1; dz <= 1; dz++)
-            {
-                for (int dx = -1; dx <= 1; dx++)
-                {
-                    TileCoord from = new(tile.MapId, tile.Grid + new Vector2Int(dx, dz));
-                    if (!_tiles.TryGetPool(from, out FloorLiquidPool pool) || pool.Litres <= most
-                        || !FloorLiquidMound.Reaches(pool.Open, -dx, -dz) || Mathf.Abs(pool.FloorY - point.y) > FootHeight)
-                    {
-                        continue;
-                    }
-
-                    Vector2 centre = from.Grid + FloorLiquidMound.Centre(catalog, pool.Entry, pool.Litres, pool.Thickness, 0f);
-                    float reach = FloorLiquidMound.Reach(catalog, pool.Litres, pool.Thickness);
-                    if ((new Vector2(here.Position.x, here.Position.z) - centre).sqrMagnitude <= reach * reach)
-                    {
-                        most = pool.Litres;
-                        mix = pool.Mix;
-                        dryness = pool.Dryness;
-                    }
-                }
-            }
-
-            return most > 0f;
+            return FloorLiquidUnderfoot.TryAt(_tiles, catalog, MapPoint.Under(point), out mix, out dryness);
         }
 
         /// <summary>

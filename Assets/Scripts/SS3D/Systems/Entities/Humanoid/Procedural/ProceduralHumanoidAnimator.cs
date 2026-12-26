@@ -570,7 +570,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// </summary>
         private void PoseOverBody(float dt)
         {
-            _seat.Pose(_frame, _actions, _stances.CombatBlend, dt);
+            _seat.Pose(_frame, _actions, _aim.GunHold(_frame), _stances.CombatBlend, dt);
             bool seated = _seat.Active;
             _aim.Apply(_frame, _stances.PistolCaptured, _actions.Ownership, Mathf.Max(_actions.SwingAimAside, _actions.Throw.Weight), dt);
             _throwTwist.Apply(_frame, _actions, dt);
@@ -590,6 +590,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _look.TurnHead(_frame);
             _actions.ApplyHead(_frame);
             _recoil.Apply(_frame, dt);
+            _seat.HoldHandles(_frame);
             // Seated, a hit tips the body after the seat has eased it (owner, 2026-12-15: a hit sitter showed nothing).
             if (!seated)
             {

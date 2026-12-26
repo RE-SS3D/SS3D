@@ -65,7 +65,7 @@ A shuttle is a moving grid ([shuttles.md](../../design/shuttles.md) §2): one ne
 ## Tests
 
 - EditMode: `GridFrameTests` (frames, track, clock at 60 fps with poses in bursts), `GridDockingTests`, `MultipleTileMapsTests` (two maps at the same coordinates), `TileChartTests`, `GridDamageTests`, `Atmospherics/AtmosGridTests`, `Area/AreaGridTests`.
-- PlayMode: `Scenarios/ShuttleScenarios.cs`: a tiled shuttle docks, is walked through, undocks and is blown open; a limp body comes to rest in flight, and one thrown off keeps the speed; foam, a spray, casings, a connector port and the item sweep keep to the deck.
+- PlayMode: `Scenarios/ShuttleScenarios.cs`: a tiled shuttle docks, is walked through, undocks and is blown open; a limp body comes to rest in flight, and one thrown off keeps the speed; foam, a spray, casings, a connector port and the item sweep keep to the deck; a janicart is driven aboard ([vehicles](vehicles.md)).
 - MPPM: `mppm:shuttle-grid` (`Systems/Testing/ShuttleGrid*.cs`): a remote rider, cargo, a body, hauled lockers and a bystander, with and without 150 ms of lag. The targets are in the plan. Run it after changing the clock, riders, cargo or furniture parenting.
 
 ## Depends on / Used by

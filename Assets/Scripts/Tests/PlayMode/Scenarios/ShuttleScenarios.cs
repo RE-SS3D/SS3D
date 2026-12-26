@@ -17,6 +17,7 @@ using SS3D.Systems.Combat;
 using SS3D.Systems.Electricity;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Humanoid;
+using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Firefighting;
 using SS3D.Systems.Furniture;
 using SS3D.Systems.Interactions;
@@ -26,8 +27,11 @@ using SS3D.Systems.Networking;
 using SS3D.Systems.Shuttles;
 using SS3D.Systems.StructuralDamage;
 using SS3D.Systems.Tile;
+using SS3D.Systems.Vehicles;
 using SS3D.UI.MachineInterface;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.TestTools;
 
 namespace SS3D.Tests
@@ -36,7 +40,7 @@ namespace SS3D.Tests
     // for, a person walks and a locker is dragged through the open hatch, gas passes it, undocking opens both sides to space,
     // in flight body and item keep their place on the deck while a blast opens the hull and nothing on the station, a
     // limp body comes to rest on the moving deck, one thrown off it keeps the speed it had from it, and foam, a spray, a shell casing, a
-    // connector port, a generator that blows up and the sweep of loose items know the shuttle's deck from the station's · Not cheaper because: the grid's root, tiles, the character controller, the rope, atmos and blasts only meet
+    // connector port, a generator that blows up and the sweep of loose items know the shuttle's deck from the station's, and a ridden janicart drives aboard, flies along and comes off with its rider · Not cheaper because: the grid's root, tiles, the character controller, the rope, atmos and blasts only meet
     // on a live host
     [Category(TestCategories.Scenarios)]
     [Category(TestCategories.Shuttles)]
@@ -332,6 +336,66 @@ namespace SS3D.Tests
             Assert.IsTrue(Damaged(Aboard(Wall, 0)), "Its blast strikes the shuttle's wall");
             Assert.IsTrue(ashore != null, "The generator on the station's tile of the same coordinates stays");
             Assert.IsFalse(Damaged(Station(0, 0)), "and isn't hurt");
+        }
+
+        [UnityTest]
+        public IEnumerator Aboard_AJanicartDrives_FliesAlong_AndComesOffWithItsRider()
+        {
+            ChangesRoom = true;
+            EntityInvincibility.SetServerBody(Body.NetworkObject, true);
+            BuildShuttle(Away, 30f);
+            Assert.IsTrue(Hull.PlaceTileObject((TileObjectSo)Tiles.GetAsset("Janicart"), Vector3.zero, Direction.East, true, false, false, out GameObject placed));
+            RiddenVehicle cart = placed.GetComponent<RiddenVehicle>();
+            EmptyHands(Body);
+            Item key = SubSystems.Get<ItemSubSystem>().SpawnItem(Items.JanicartKey, Body.transform.position, Quaternion.identity);
+            Assert.IsTrue(Body.GetComponent<Hands>().SelectedHand.Container.AddItem(key));
+            cart.GetComponent<VehicleIgnition>().ServerInsert(key, null);
+            Teleport(Body, Grid.Shown.PointToWorld(new Vector3(-1f, Body.transform.position.y, 0f)));
+            yield return WaitFor(() => Body.GetComponent<GridRider>().Grid == Grid, "the body is aboard");
+            Body.GetComponent<HumanoidBodyStateMachine>().ServerTrySit(cart);
+            yield return WaitFor(() => cart.Phase == SeatPhase.Seated && cart.Sitter == Body.gameObject, "the body gets on");
+            Vector3 At() => Grid.Shown.PointToLocal(cart.transform.position);
+            float Heading() => Mathf.DeltaAngle(Grid.Shown.Yaw, cart.transform.eulerAngles.y);
+            Vector3 start = At();
+
+            InputSettings.BackgroundBehavior background = InputSystem.settings.backgroundBehavior;
+            InputSettings.EditorInputBehaviorInPlayMode editor = InputSystem.settings.editorInputBehaviorInPlayMode;
+            InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            Keyboard keyboard = InputSystem.AddDevice<Keyboard>("ShuttleScenarioKeyboard");
+            try
+            {
+                // The key nearest to the hull's own right, so it meets the wall at a slant.
+                float wanted = Mathf.Repeat(Grid.Shown.Yaw + 90f - Camera.main.transform.eulerAngles.y, 360f);
+                Key way = new[] { Key.W, Key.D, Key.S, Key.A }[Mathf.RoundToInt(wanted / 90f) % 4];
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState(way));
+                yield return Hold(2f);
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+                yield return Hold(0.6f);
+            }
+            finally
+            {
+                InputSystem.RemoveDevice(keyboard);
+                InputSystem.settings.backgroundBehavior = background;
+                InputSystem.settings.editorInputBehaviorInPlayMode = editor;
+            }
+
+            Vector3 parked = At();
+            float heading = Heading();
+            Assert.Greater(parked.x - start.x, 0.2f, "It drives across the deck");
+            Assert.AreEqual(0, cart.Room.Blocked(cart.transform.position, cart.transform.eulerAngles.y), "and stops clear of the hull");
+            Assert.IsTrue(cart.transform.IsChildOf(Grid.transform), "It hangs under the shuttle");
+
+            yield return Fly(new Vector3(4f, 0f, -2f), 100f, 3f);
+            Assert.Less(Vector3.Distance(parked, At()), 0.05f, "Ridden, it keeps its place on the deck");
+            Assert.Less(Mathf.Abs(Mathf.DeltaAngle(heading, Heading())), 1f, "and its heading");
+            Assert.AreEqual(SeatPhase.Seated, cart.Phase);
+
+            BodyMover.ServerTeleport(Body.gameObject, new Vector3(0f, Body.transform.position.y, -1f), Quaternion.LookRotation(Vector3.right));
+            yield return WaitFor(() => Body.GetComponent<GridRider>().Grid == null, "the rider is back in the room");
+            yield return Hold(0.3f);
+            Assert.Less(Vector3.Distance(new Vector3(0f, cart.transform.position.y, -1f), cart.transform.position), 0.1f, "The cart came with them");
+            Assert.IsFalse(cart.transform.IsChildOf(Grid.transform), "and hangs under the station again");
         }
 
         private static bool Damaged(TileCoord tile) =>

@@ -78,7 +78,7 @@ namespace SS3D.Systems.Cleaning
             List<IInteraction> interactions = new()
             {
                 new StoreOnCartInteraction(this, mopInBucket),
-                new PutInCartBagInteraction(this),
+                new PutInCartBagInteraction(_bagSlot),
                 new DumpCartInteraction(this),
             };
 

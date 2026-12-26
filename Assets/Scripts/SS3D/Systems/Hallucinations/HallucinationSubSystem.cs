@@ -59,7 +59,7 @@ namespace SS3D.Systems.Hallucinations
             Vector3 aside = Quaternion.Euler(0f, Random.value * 360f, 0f) * Vector3.forward * sound.Metres;
             return SubSystems.TryGet(out AudioSubSystem audio)
                 ? audio.PlayAudioSourceLocal(AudioType.Sfx, sound.Clip, around + aside + Vector3.up, null, false, sound.Volume,
-                    maxRange: HallucinationRules.HeardWithin)
+                    sound.Varies ? SoundPitch.Vary() : 1f, maxRange: HallucinationRules.HeardWithin)
                 : null;
         }
 
