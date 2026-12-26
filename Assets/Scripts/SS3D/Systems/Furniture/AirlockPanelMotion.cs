@@ -21,6 +21,9 @@ namespace SS3D.Systems.Furniture
         /// <summary>Margin past the longest clip before the door counts as settled.</summary>
         public const float Margin = 0.2f;
 
+        /// <summary>Seconds the leaves take to turn round: the opening isn't quite the closing backward on every door, and would jump.</summary>
+        private const float TurnSeconds = 0.12f;
+
         private const string Opening = "Opening";
         private const string Closing = "Closing";
 
@@ -98,7 +101,8 @@ namespace SS3D.Systems.Furniture
             AnimatorStateInfo state = _animator.GetCurrentAnimatorStateInfo(0);
             if (state.IsName(Closing) && _animator.HasState(0, Animator.StringToHash(Opening)))
             {
-                _animator.Play(Opening, 0, 1f - Mathf.Clamp01(state.normalizedTime));
+                float seconds = state.length * (1f - Mathf.Clamp01(state.normalizedTime));
+                _animator.CrossFadeInFixedTime(Opening, TurnSeconds, 0, seconds);
             }
         }
 

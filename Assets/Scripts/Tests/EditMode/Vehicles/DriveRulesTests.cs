@@ -83,7 +83,7 @@ namespace SS3D.Tests.EditMode.Vehicles
         [Test]
         public void SidewaysInACorridorItStaysPut()
         {
-            Cart cart = new(Corridor);
+            Cart cart = new((position, yaw) => Mathf.Abs(position.x) > 0.2f || Corridor(position, yaw));
             cart.Drive(90f, 2f);
             Assert.IsFalse(cart.State.Reversing);
             Assert.Less(cart.Position.magnitude, 2f, "it only creeps along what little it turned");

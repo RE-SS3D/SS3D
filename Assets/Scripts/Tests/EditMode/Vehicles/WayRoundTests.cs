@@ -46,11 +46,10 @@ namespace SS3D.Tests.EditMode.Vehicles
         /// it followed the wall.
         /// </summary>
         [Test]
-        public void ItPullsAwayFromAWall([Values(75f, 90f, 105f, 0f, 255f, 285f)] float yaw, [Values(135f, 150f, 180f, 210f, 225f)] float keys)
+        public void ItPullsAwayFromAWall([Values(75f, 90f, 105f, 255f, 270f, 285f)] float yaw, [Values(135f, 150f, 180f, 210f, 225f)] float keys)
         {
             Doorway wall = new(0f);
             Vector3 position = new(0f, 0f, -HalfDepth - 0.4f);
-            Assume.That(wall.Blocked(position, yaw), Is.Zero);
             Drive(wall, ref position, yaw, keys, 2.5f, false);
             Assert.Less(position.z, -HalfDepth - 1f, "still at the wall, at " + position);
         }
