@@ -193,6 +193,8 @@ namespace SS3D.Tests.EditMode.Vehicles
             Assert.IsNotNull(body.GetComponent<MeshFilter>().sharedMesh);
             Assert.IsNull(cart.GetComponent<MeshFilter>(), "The root is where the vehicle is, and doesn't shake");
             Assert.IsTrue(Cart().BagSlot.transform.IsChildOf(body), "The bag goes with it");
+            Transform bars = (Transform)Reference(cart.GetComponent<VehicleSteering>(), "_bars");
+            Assert.IsFalse(bars.IsChildOf(body), "The bars don't, or they shake into the rider's hands");
 
             GameObject buffer = AssetDatabase.LoadAssetAtPath<GameObject>(Custodial + "JanicartBuffer.prefab");
             Transform brush = (Transform)Reference(buffer.GetComponent<BufferBrush>(), "_brush");

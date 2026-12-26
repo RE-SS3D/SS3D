@@ -45,6 +45,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 813329528616883155}
+  - {fileID: 293587440867418719}
   - {fileID: 673275480985171401}
   - {fileID: 504690580277208939}
   - {fileID: 799652313734429619}
@@ -469,7 +470,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 813329528616883155}
+  m_Father: {fileID: 156689966528179945}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &251616683693480663
 MeshFilter:
@@ -952,7 +953,6 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 293587440867418719}
   - {fileID: 344240887795566541}
   - {fileID: 923826985562015649}
   m_Father: {fileID: 156689966528179945}

@@ -4,15 +4,14 @@ namespace SS3D.Systems.Vehicles
 {
     /// <summary>
     /// A vehicle whose key is in shakes as its engine idles, as the engineering borg does. Each peer sees to its own from the
-    /// key it sees: nothing is sent. What stands on the floor (its wheels) is left out of <see cref="_body"/>.
+    /// key it sees: nothing is sent. Its wheels, which stand on the floor, and its bars, which the rider holds, are left out of
+    /// <see cref="_body"/>: hands on shaking bars clipped into them (owner, 2026-12-26).
     /// </summary>
-    /// <remarks>Before <see cref="VehicleSteering"/>, so the rider's hands go with the bars.</remarks>
-    [DefaultExecutionOrder(2)]
     public sealed class VehicleEngineShake : MonoBehaviour
     {
         /// <summary>The most it leans, degrees each way, and hops, metres.</summary>
-        public const float Lean = 0.7f;
-        public const float Hop = 0.004f;
+        public const float Lean = 0.5f;
+        public const float Hop = 0.003f;
 
         /// <summary>It comes back to where it was after this long (s): the borg's idle.</summary>
         public const float Period = 0.6f;
