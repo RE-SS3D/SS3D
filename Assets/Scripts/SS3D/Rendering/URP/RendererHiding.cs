@@ -15,7 +15,7 @@ namespace SS3D.Rendering.URP
     /// something, a short effect between showings (a petted pet's heart, a stream of liquid) and a body test automation
     /// keeps out of its pictures and one shut inside a disposal unit or riding its pipes, a crate or locker under parcel
     /// paper, a ghost another ghost's player chose not to see, and whichever of a door part's two meshes, skinned or still,
-    /// is not the one to show. A renderer renders when no reason holds.
+    /// is not the one to show, and a struck item while its squashed copy stands in for it. A renderer renders when no reason holds.
     /// <para>
     /// SS3D hides a NetworkObject's renderers only through here, never with <see cref="Renderer.enabled"/>: FishNet owns that
     /// on a host and writes it back when it shows an object again (contributor-scale debt D-16 and D-18).
@@ -41,6 +41,7 @@ namespace SS3D.Rendering.URP
             Wrapped = 1 << 12,
             GhostHidden = 1 << 13,
             OtherMesh = 1 << 14,
+            Squashed = 1 << 15,
         }
 
         /// <summary>The reasons that mean a body's mesh is gone, not just covered: blood and soot leave it out.</summary>

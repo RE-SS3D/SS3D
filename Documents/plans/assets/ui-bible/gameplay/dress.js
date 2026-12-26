@@ -259,7 +259,7 @@ window.GpDress = (() => {
 
     // ══ Categories: what a thing is, in colour (skin tokens --ui-cat-*) ═════════════════════════════════════════════
     const SHELLS = {
-        apc: ['bolt', 'power'], smes: ['battery', 'power'], 'air-alarm': ['wind', 'atmos'], scrubber: ['filter', 'atmos'],
+        apc: ['bolt', 'power'], 'apc-wt': ['bolt', 'power'], smes: ['battery', 'power'], 'air-alarm': ['wind', 'atmos'], scrubber: ['filter', 'atmos'],
         vent: ['fan', 'atmos'], filter: ['filter', 'atmos'], mixer: ['pipe', 'atmos'], pump: ['valve', 'atmos'], meter: ['gauge', 'atmos'],
         'health-scanner': ['heartOrgan', 'medical'], vending: ['cart', 'trade'], uplink: ['skull', 'danger'], idc: ['card', 'access'],
         parts: ['chip', 'access'], cargo: ['crate', 'cargo'],

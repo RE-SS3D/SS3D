@@ -18,6 +18,7 @@ using SS3D.Systems.StructuralDamage;
 using SS3D.Systems.Tile;
 using SS3D.UI.MachineInterface;
 using SS3D.UI.MachineInterface.Components;
+using SS3D.UI.MachineInterface.WardTakahashi;
 using UnityEngine;
 using UnityEngine.TestTools;
 using UnityEngine.UIElements;
@@ -80,11 +81,11 @@ namespace SS3D.Tests
             PrivateFields.Set(apc, "_accessGranted", true);
             yield return Hold(0.3f);
 
-            ChannelRow equipment = OpenDevice().Q<ChannelRow>("channel-equipment");
+            WtChannel equipment = OpenDevice().Q<WtChannel>("channel-equipment");
             Press(equipment.Q<Button>("mode-on"));
             yield return WaitFor(() => apc.SettingOf(ApcControlFlags.Equipment) == ApcChannelSetting.On, "the ON button reaches the APC", 3f);
 
-            Flip(OpenDevice().Q<ToggleSwitch>("charge-mode"));
+            Press(OpenDevice().Q<Button>("charge-mode"));
             yield return WaitFor(() => !apc.ChargeModeOn, "the charge switch reaches the APC", 3f);
             apc.Cell.ServerSetStoredEnergyKwh(apc.Cell.MaxCapacityKwh * 0.1f);
             float held = apc.Cell.StoredEnergyKwh;
@@ -92,7 +93,7 @@ namespace SS3D.Tests
                 "at 10% the lights on Auto are cut and equipment forced On stays", 3f);
             yield return Hold(1f);
             Assert.LessOrEqual(apc.Cell.StoredEnergyKwh, held, "with charging off the grid doesn't refill it");
-            Assert.AreNotEqual("CHARGED", OpenDevice().Q<Label>(className: "battery-bar__state").text, "a flat cell is not charged");
+            Assert.AreEqual("NOT CHARGING", OpenDevice().Q("charge-state").Q<WtGlowText>().Text, "a low cell with charging off");
 
             apc.Cell.ServerSetStoredEnergyKwh(0f);
             yield return WaitFor(() => apc.SettingOf(ApcControlFlags.Equipment) == ApcChannelSetting.Off, "an empty cell drops On to Off", 3f);
@@ -103,14 +104,14 @@ namespace SS3D.Tests
             yield return WaitFor(() => lights.All(light => light.Visual == LightPower.FixtureVisual.Normal), "and the lights", 5f);
 
             float before = apc.Cell.StoredEnergyKwh;
-            Flip(OpenDevice().Q<ToggleSwitch>("main-breaker"));
+            Press(OpenDevice().Q<Button>("main-breaker"));
             yield return WaitFor(() => !apc.MainBreakerOn, "the main breaker reaches the APC", 3f);
             Assert.AreEqual(ApcControlFlags.None, apc.Channels, "off, it feeds nothing");
             yield return WaitFor(() => lights.All(light => light.Visual != LightPower.FixtureVisual.Normal), "the room loses its APC lighting", 3f);
             yield return Hold(1f);
             Assert.AreEqual(before, apc.Cell.StoredEnergyKwh, 0.001f, "and nothing drains the cell");
 
-            Flip(OpenDevice().Q<ToggleSwitch>("main-breaker"));
+            Press(OpenDevice().Q<Button>("main-breaker"));
             yield return WaitFor(() => lights.All(light => light.Visual == LightPower.FixtureVisual.Normal), "back on, the lights return", 5f);
             apc.RequestClose();
             yield return WaitFor(() => OpenDevice() == null, "the panel closes", 3f);
@@ -465,14 +466,6 @@ namespace SS3D.Tests
             using NavigationSubmitEvent submit = NavigationSubmitEvent.GetPooled();
             submit.target = button;
             button.SendEvent(submit);
-        }
-
-        private static void Flip(ToggleSwitch toggle)
-        {
-            VisualElement track = toggle.Q(className: "toggle-switch__track");
-            using ClickEvent click = ClickEvent.GetPooled();
-            click.target = track;
-            track.SendEvent(click);
         }
 
         /// <summary>The device panel open on the host's screen, or null.</summary>

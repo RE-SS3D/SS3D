@@ -23,45 +23,41 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>
         /// Floors the body for at least <paramref name="knockdownSeconds"/>. It spasms stiff for
         /// <paramref name="stiffSeconds"/>, and twitches or shakes, fading, until <paramref name="jitterSeconds"/>.
+        /// A dead body only shows the arcs.
         /// </summary>
         public void ServerShock(float knockdownSeconds, float stiffSeconds, float jitterSeconds)
         {
             if (this.RefuseOnClient()) return;
-            if (_deathRagdoll)
-            {
-                return;
-            }
-
-            ServerKnockdownAtLeast(knockdownSeconds);
-            RpcShock(stiffSeconds, jitterSeconds);
+            if (!_deathRagdoll) ServerKnockdownAtLeast(knockdownSeconds);
+            RpcShock(stiffSeconds, jitterSeconds, !_deathRagdoll);
         }
 
         // RunLocally: the server moves the bones. On a host the call can arrive twice; the spasm ignores the repeat.
         [ObserversRpc(RunLocally = true)]
-        private void RpcShock(float stiffSeconds, float jitterSeconds)
+        private void RpcShock(float stiffSeconds, float jitterSeconds, bool spasms)
         {
             if (this != null)
             {
-                FeelShock(stiffSeconds, jitterSeconds);
+                FeelShock(stiffSeconds, jitterSeconds, spasms);
             }
         }
 
-        private void FeelShock(float stiffSeconds, float jitterSeconds)
+        private void FeelShock(float stiffSeconds, float jitterSeconds, bool spasms)
         {
-            if (!_shock.TryBegin(stiffSeconds, jitterSeconds, Time.time))
+            if (spasms && !_shock.TryBegin(stiffSeconds, jitterSeconds, Time.time))
             {
                 return;
             }
 
             // Human.prefab ships this component disabled until something needs its updates.
-            enabled = true;
+            enabled |= spasms;
             // The rest is only something to look at: a dedicated server has nobody to show it to.
             if (!IsClientInitialized)
             {
                 return;
             }
 
-            if (_shockView == null && !TryGetComponent(out _shockView))
+            if (spasms && _shockView == null && !TryGetComponent(out _shockView))
             {
                 _shockView = gameObject.AddComponent<ShockJitterView>();
             }
@@ -72,8 +68,8 @@ namespace SS3D.Systems.Entities.Humanoid
             }
 
             EnsureAnimatorCached();
-            _shockView.Begin(this, _animator != null && _animator.isHuman ? _animator.GetBoneTransform(HumanBodyBones.Hips) : _hips);
-            _shockArcs.Begin(_animator, _shock.StiffSeconds);
+            if (spasms) _shockView.Begin(this, _animator != null && _animator.isHuman ? _animator.GetBoneTransform(HumanBodyBones.Hips) : _hips);
+            _shockArcs.Begin(_animator, stiffSeconds);
         }
 
         /// <summary>0–1 how hard the shock still shakes the body: full while stiff, then fading to nothing.</summary>

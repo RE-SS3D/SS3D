@@ -636,7 +636,7 @@ namespace SS3D.Systems.Interactions
             }
 
             InteractionEvent interactionEvent = new(source, null, source.GameObject.transform.position, Vector3.up);
-            InteractionEntry step = InteractionDiscovery.InHandEntries(interactionEvent, item.gameObject, null, false, CurrentIntent)
+            InteractionEntry step = InteractionDiscovery.InHandEntries(interactionEvent, item.gameObject, null, false)
                 .FirstOrDefault(entry => entry.Interaction is IAmountStepInteraction amount && amount.Direction == direction);
             return step.Interaction != null && RunInHandInteraction(step, interactionEvent, item.gameObject);
         }
@@ -732,7 +732,7 @@ namespace SS3D.Systems.Interactions
             InteractionEvent interactionEvent = new(source, null, source.GameObject.transform.position, Vector3.up);
             // A menu on the held item lists its own verbs too, with it as their source, as a world click does.
             InteractionEvent held = showMenu && includeSourceOnly ? InteractionDiscovery.HeldItemEvent(source, target) : null;
-            List<InteractionEntry> entries = InteractionDiscovery.InHandEntries(interactionEvent, target, held, includeSourceOnly, CurrentIntent);
+            List<InteractionEntry> entries = InteractionDiscovery.InHandEntries(interactionEvent, target, held, includeSourceOnly);
 
             if (showMenu)
             {
@@ -1088,18 +1088,18 @@ namespace SS3D.Systems.Interactions
             List<IInteractionTarget> targets = GetTargetsFromGameObject(source, target);
             InteractionEvent interactionEvent = new(source, null, source.GameObject.transform.position, Vector3.up);
 
-            List<InteractionEntry> entries = InteractionPipeline.GetViableInteractions(source, targets, interactionEvent, CurrentIntent);
+            List<InteractionEntry> entries = InteractionPipeline.GetViableInteractions(source, targets, interactionEvent, InteractionDiscovery.InHandIntent);
 
             if (!InteractionEntry.TryResolve(entries, id, out InteractionEntry chosenEntry))
             {
-                InteractionRefusalLog.WriteInventoryNotViable(this, Owner, target, sourceObject, id, targets, interactionEvent, CurrentIntent);
+                InteractionRefusalLog.WriteInventoryNotViable(this, Owner, target, sourceObject, id, targets, interactionEvent, InteractionDiscovery.InHandIntent);
                 TargetRejectInteraction(Owner);
                 return;
             }
 
-            if (!TryValidateGameplayGates(chosenEntry.Interaction, interactionEvent))
+            if (!TryValidateGameplayGates(chosenEntry.Interaction, interactionEvent, InteractionDiscovery.InHandIntent))
             {
-                InteractionRefusalLog.WriteGameplayGate(this, Owner, target, sourceObject, id, chosenEntry.Interaction, _currentIntent.Value);
+                InteractionRefusalLog.WriteGameplayGate(this, Owner, target, sourceObject, id, chosenEntry.Interaction, InteractionDiscovery.InHandIntent);
                 TargetRejectInteraction(Owner);
                 return;
             }
@@ -1117,7 +1117,7 @@ namespace SS3D.Systems.Interactions
                         TargetExecuteClientInventoryInteraction(Owner, target, sourceObject, interactionId, targetComponentIndex, reference.Id);
                     }
                 }
-            });
+            }, InteractionDiscovery.InHandIntent);
             if (!accepted)
             {
                 TargetRejectInteraction(Owner);
@@ -1144,7 +1144,7 @@ namespace SS3D.Systems.Interactions
                 IInteractionSource source = InteractionDiscovery.SourceOn(this, sourceObject);
                 List<IInteractionTarget> targets = GetTargetsFromGameObject(source, target);
                 InteractionEvent interactionEvent = new(source, new InteractionTargetGameObject(target));
-                List<InteractionEntry> entries = InteractionPipeline.GetViableInteractions(source, targets, interactionEvent, CurrentIntent);
+                List<InteractionEntry> entries = InteractionPipeline.GetViableInteractions(source, targets, interactionEvent, InteractionDiscovery.InHandIntent);
                 InteractionIdentifier id = new(InteractionId.FromWire(interactionId), targetComponentIndex);
 
                 if (!InteractionEntry.TryResolve(entries, id, out InteractionEntry chosenInteraction))
@@ -1263,9 +1263,9 @@ namespace SS3D.Systems.Interactions
             TakeFromCharacterEnded?.Invoke();
         }
 
-        private bool TryValidateGameplayGates(IInteraction interaction, InteractionEvent interactionEvent)
+        private bool TryValidateGameplayGates(IInteraction interaction, InteractionEvent interactionEvent, IntentType? intent = null)
         {
-            if (!InteractionPipeline.MatchesIntent(interaction, _currentIntent.Value))
+            if (!InteractionPipeline.MatchesIntent(interaction, intent ?? _currentIntent.Value))
             {
                 return false;
             }

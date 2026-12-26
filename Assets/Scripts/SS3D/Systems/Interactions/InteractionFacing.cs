@@ -92,7 +92,7 @@ namespace SS3D.Systems.Interactions
 
         /// <summary>
         /// Owner: holds the body facing <paramref name="targetPoint"/> until contact and a moment past it, unless it is
-        /// walking (combat aside) or the point is in its own hands or on its own tile.
+        /// walking (with no gun aimed) or the point is in its own hands or on its own tile.
         /// </summary>
         public static void HoldToward(Component body, Vector3 targetPoint, float contactSeconds)
         {
@@ -102,8 +102,7 @@ namespace SS3D.Systems.Interactions
                 return;
             }
 
-            bool combat = body.TryGetComponent(out HumanoidBodyStateMachine state) && state.CombatMode.IsCombat();
-            if (!controller.HasMovementInput || combat)
+            if (!controller.HasMovementInput || controller.AimsStance)
             {
                 controller.HoldFacing(YawToward(body.transform, targetPoint), contactSeconds + InteractionAnimation.FacingHoldSeconds);
             }

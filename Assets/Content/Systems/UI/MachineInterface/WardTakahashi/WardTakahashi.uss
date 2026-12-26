@@ -1,10 +1,10 @@
 /*
- * The Ward-Takahashi terminal, as the UI bible draws it (gameplay "SMES: Ward-Takahashi terminal"). One colour: what
+ * The Ward-Takahashi terminals, as the UI bible draws them (gameplay "smes-wt" and "apc-wt"). One colour: what
  * never changes is dim green, what the machine is doing now is large, near white and glows, and only a fault is red. A
  * warning turns the status line solid. Its colours and sizes are Tokens/wt-tokens.uss.
  */
 
-.diegetic-device-shell--smes.diegetic-device-shell--wt .diegetic-device-shell__screen {
+.diegetic-device-shell.diegetic-device-shell--wt .diegetic-device-shell__screen {
     padding: 0;
     background-color: var(--wt-back);
 }
@@ -63,6 +63,12 @@
 .wt-icon--target { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Adjustments.png"); }
 .wt-icon--lock { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/LockClosed.png"); }
 .wt-icon--card { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Identification.png"); }
+.wt-icon--charge { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/LightningBolt.png"); }
+.wt-icon--equipment { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Chip.png"); }
+.wt-icon--fan { background-image: url("project://database/Assets/Art/Icons/External/delapouite/computer-fan.svg"); }
+.wt-icon--auto { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Refresh.png"); }
+.wt-icon--off { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/X.png"); }
+.wt-icon--unlock { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/LockOpen.png"); }
 .wt-icon--in { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/ArrowCircleDown.png"); }
 
 /* ── Buttons: a bright box, inverse video under the pointer ── */
@@ -78,25 +84,56 @@
     -unity-text-align: middle-center;
 }
 
-.diegetic-device-shell--wt .wt-screen .wt-button:hover {
+.diegetic-device-shell--wt .wt-screen .wt-button:enabled:hover {
     background-color: var(--wt-phosphor);
     color: var(--wt-back);
 }
 
-.diegetic-device-shell--wt .wt-screen .wt-button:active {
+.diegetic-device-shell--wt .wt-screen .wt-button:enabled:active {
     background-color: var(--wt-live);
 }
 
-.diegetic-device-shell--wt .wt-screen .wt-button:hover Label {
+.diegetic-device-shell--wt .wt-screen .wt-button:enabled:hover Label {
     color: var(--wt-back);
 }
 
-.diegetic-device-shell--wt .wt-screen .wt-button:hover .wt-icon {
+.diegetic-device-shell--wt .wt-screen .wt-button:enabled:hover .wt-icon {
     -unity-background-image-tint-color: var(--wt-back);
 }
 
 .diegetic-device-shell--wt .wt-screen .wt-button:disabled {
     opacity: 0.5;
+}
+
+/* ── A switch: solid while what it says is in force ── */
+.diegetic-device-shell--wt .wt-screen .wt-switch {
+    border-color: var(--wt-dim);
+    background-color: var(--wt-back);
+}
+
+.diegetic-device-shell--wt .wt-screen .wt-switch Label {
+    color: var(--wt-dim);
+}
+
+.diegetic-device-shell--wt .wt-screen .wt-switch .wt-icon {
+    -unity-background-image-tint-color: var(--wt-dim);
+}
+
+.diegetic-device-shell--wt .wt-screen .wt-switch--on {
+    border-color: var(--wt-phosphor);
+    background-color: var(--wt-phosphor);
+}
+
+.diegetic-device-shell--wt .wt-screen .wt-switch--on Label {
+    color: var(--wt-back);
+}
+
+.diegetic-device-shell--wt .wt-screen .wt-switch--on .wt-icon {
+    -unity-background-image-tint-color: var(--wt-back);
+}
+
+.diegetic-device-shell--wt .wt-screen .wt-switch--on:enabled:hover {
+    background-color: var(--wt-live);
 }
 
 /* ── Title ── */
@@ -216,6 +253,7 @@
 }
 
 .diegetic-device-shell--wt .wt-screen .wt-status.wt-warn .wt-glow,
+.diegetic-device-shell--wt .wt-screen .wt-row__word--off .wt-glow,
 .diegetic-device-shell--wt .wt-screen .wt-port__state--off .wt-glow {
     display: none;
 }
@@ -441,33 +479,6 @@
 
 .diegetic-device-shell--wt .wt-screen .wt-port__switch {
     width: 52px;
-    border-color: var(--wt-dim);
-    background-color: var(--wt-back);
-}
-
-.diegetic-device-shell--wt .wt-screen .wt-port__switch Label {
-    color: var(--wt-dim);
-}
-
-.diegetic-device-shell--wt .wt-screen .wt-port__switch .wt-icon {
-    -unity-background-image-tint-color: var(--wt-dim);
-}
-
-.diegetic-device-shell--wt .wt-screen .wt-port__switch--on {
-    border-color: var(--wt-phosphor);
-    background-color: var(--wt-phosphor);
-}
-
-.diegetic-device-shell--wt .wt-screen .wt-port__switch--on Label {
-    color: var(--wt-back);
-}
-
-.diegetic-device-shell--wt .wt-screen .wt-port__switch--on .wt-icon {
-    -unity-background-image-tint-color: var(--wt-back);
-}
-
-.diegetic-device-shell--wt .wt-screen .wt-port__switch--on:hover {
-    background-color: var(--wt-live);
 }
 
 .wt-port__target {
@@ -502,6 +513,143 @@
 .diegetic-device-shell--wt .wt-screen .wt-port__limit Label {
     font-size: var(--wt-type-value);
     -unity-text-align: middle-center;
+}
+
+/* ── The APC: a table, one grid for every row, so each column reads straight down ── */
+.wt-screen.wt-screen--apc {
+    height: 444px;
+}
+
+.wt-frame--table {
+    margin-bottom: 10px;
+}
+
+.wt-frame--table > .wt-frame__inner {
+    padding-bottom: 5px;
+}
+
+.wt-row {
+    flex-direction: row;
+    align-items: center;
+    height: 34px;
+    border-top-width: 1px;
+    border-top-color: var(--wt-line);
+}
+
+.wt-row--first {
+    border-top-width: 0;
+}
+
+.wt-row__label {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    width: 128px;
+}
+
+.wt-row__label > .wt-icon {
+    margin-right: 7px;
+    -unity-background-image-tint-color: var(--wt-dim);
+}
+
+.diegetic-device-shell--wt .wt-screen .wt-row__label Label {
+    font-size: var(--wt-type-small);
+    color: var(--wt-dim);
+}
+
+.wt-row .wt-reading {
+    width: 96px;
+    height: 26px;
+}
+
+.diegetic-device-shell--wt .wt-screen .wt-row .wt-reading__number Label {
+    font-size: var(--wt-type-row);
+}
+
+.diegetic-device-shell--wt .wt-screen .wt-row .wt-reading__unit {
+    width: 16px;
+}
+
+.wt-row .wt-bar {
+    flex-grow: 1;
+}
+
+.wt-row__word {
+    flex-grow: 1;
+    height: 100%;
+}
+
+.diegetic-device-shell--wt .wt-screen .wt-row__word Label {
+    font-size: var(--wt-type-value);
+    -unity-text-align: middle-left;
+}
+
+.diegetic-device-shell--wt .wt-screen .wt-row__word--off .wt-number__text Label {
+    color: var(--wt-dim);
+}
+
+/* A channel's icon lights while it is fed. */
+.wt-channel > .wt-row__label > .wt-icon {
+    width: 15px;
+    height: 15px;
+}
+
+.wt-channel--fed > .wt-row__label > .wt-icon {
+    -unity-background-image-tint-color: var(--wt-live);
+}
+
+.diegetic-device-shell--wt .wt-screen .wt-switch--row {
+    width: 72px;
+}
+
+.diegetic-device-shell--wt .wt-screen .wt-switch--third {
+    width: 64px;
+    margin-left: -1px;
+}
+
+/* ── The lock as one line: loud while locked, quiet once open ── */
+.wt-lock {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    height: 30px;
+    margin-bottom: 10px;
+    padding: 0 4px 0 8px;
+    border-width: 1px;
+    border-color: var(--wt-phosphor);
+}
+
+.diegetic-device-shell--wt .wt-screen .wt-lock__text {
+    flex-grow: 1;
+    font-size: var(--wt-type-value);
+}
+
+.diegetic-device-shell--wt .wt-screen .wt-lock__button {
+    width: 134px;
+}
+
+.wt-lock--open {
+    border-color: var(--wt-line);
+}
+
+.wt-lock--open > .wt-icon {
+    -unity-background-image-tint-color: var(--wt-dim);
+}
+
+.diegetic-device-shell--wt .wt-screen .wt-lock--open .wt-lock__text {
+    color: var(--wt-dim);
+}
+
+.wt-lock.wt-danger {
+    border-color: var(--wt-red);
+}
+
+.wt-lock.wt-danger > .wt-icon {
+    -unity-background-image-tint-color: var(--wt-red);
+}
+
+.diegetic-device-shell--wt .wt-screen .wt-lock.wt-danger .wt-lock__text {
+    color: var(--wt-red);
 }
 
 /* ── The ID prompt or the controls, in the same space ── */

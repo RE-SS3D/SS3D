@@ -1,3 +1,4 @@
+using System;
 using FishNet;
 using FishNet.Connection;
 using FishNet.Object;
@@ -10,7 +11,6 @@ using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Tile;
 using SS3D.Systems.Tile.Connections;
-using System.Collections.Generic;
 using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Electricity;
@@ -54,6 +54,11 @@ namespace SS3D.UI.MachineInterface
 
         private readonly SyncVar<bool> _chargeMode = new(true);
 
+        // For the screen on the wall, on every peer: only the server knows what the grid gives. Missing while the panel is dead.
+        private readonly SyncVar<ApcBatteryState> _cellState = new(ApcBatteryState.NotCharging);
+
+        private bool _cellTookCharge;
+
         private bool _multipleApcsInArea;
 
         private BreakableDevice _breakable;
@@ -67,11 +72,28 @@ namespace SS3D.UI.MachineInterface
 
         protected override byte ReadIdControlId => MachineInterfaceControlIds.Apc.ReadId;
 
+        protected override bool LockingNeedsAccess => true;
+
         /// <summary>The room's main switch: off, it feeds nothing and its cell stops charging (/tg/ <c>operating</c>).</summary>
         public bool MainBreakerOn => _mainBreaker.Value;
 
         /// <summary>Whether the cell may charge from the grid (/tg/ <c>chargemode</c>).</summary>
         public bool ChargeModeOn => _chargeMode.Value;
+
+        /// <summary>Every peer: something the screen and lights on the wall show has changed. They read synced values only.</summary>
+        public event Action OnPanelChanged;
+
+        /// <summary>
+        /// What the cell was doing at the last tick: full, filling, neither (<see cref="ApcBatteryState.NotCharging"/>), or
+        /// <see cref="ApcBatteryState.Missing"/> when the panel is dead: broken, no cell, or a flat one with no grid.
+        /// </summary>
+        public ApcBatteryState CellState => _cellState.Value;
+
+        /// <summary>The panel on the wall is alive, read on every peer: <see cref="ScreenPowered"/> needs the server's grid.</summary>
+        public bool PanelLit => CellState != ApcBatteryState.Missing;
+
+        /// <summary>Switched off, or cut by a low cell. Unlike <see cref="Channels"/> it doesn't look at the cell, which a client may not have yet.</summary>
+        public bool IsCut(ApcControlFlags channel) => (_breakers.Value.Feeding(_shed.Value) & channel) == 0;
 
         /// <summary>What the APC feeds now. Nothing when broken, without a cell or with the main breaker off.</summary>
         public ApcControlFlags Channels => IsBroken || !CellPresent || !MainBreakerOn
@@ -97,6 +119,22 @@ namespace SS3D.UI.MachineInterface
             if (_shed.Value != shed)
             {
                 _shed.Value = shed;
+            }
+
+            // Once a tick, after the last one's refill (ApcCellRefill): a cell that took charge then is filling.
+            ServerNoteCellState();
+            _cellTookCharge = false;
+        }
+
+        private void ServerNoteCellState()
+        {
+            // The grid only matters to a flat cell, and asking for it adds up the room's machines.
+            bool lit = StoredEnergyKwh > 0f ? !IsBroken : ScreenPowered;
+            float charge = MaxCapacityKwh > 0f ? StoredEnergyKwh / MaxCapacityKwh : 0f;
+            ApcBatteryState state = ApcStatusDeriver.DeriveCellState(lit, charge, MainBreakerOn && ChargeModeOn, _cellTookCharge);
+            if (_cellState.Value != state)
+            {
+                _cellState.Value = state;
             }
         }
 
@@ -177,7 +215,14 @@ namespace SS3D.UI.MachineInterface
         public override IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent)
         {
             // Nothing to open on a dead panel.
-            return IsBroken ? System.Array.Empty<IInteraction>() : base.CreateTargetInteractions(interactionEvent);
+            return IsBroken
+                ? System.Array.Empty<IInteraction>()
+                : new IInteraction[]
+                {
+                    new OpenMachineInterfaceInteraction(),
+                    new SwipeApcLockInteraction(this, withCard: true),
+                    new SwipeApcLockInteraction(this, withCard: false),
+                };
         }
 
         protected override void OnAwake()
@@ -186,6 +231,7 @@ namespace SS3D.UI.MachineInterface
             _breakers.OnChange += OnBreakersChanged;
             _shed.OnChange += OnShedChanged;
             _mainBreaker.OnChange += OnMainBreakerChanged;
+            _cellState.OnChange += (_, _, _) => OnPanelChanged?.Invoke();
             if (_cellSlot != null)
             {
                 _cellSlot.OnContentsChanged += HandleCellSlotChanged;
@@ -196,6 +242,8 @@ namespace SS3D.UI.MachineInterface
                 _breakable.OnBrokenChanged += HandleBrokenChanged;
             }
         }
+
+        protected override void OnLockChanged() => OnPanelChanged?.Invoke();
 
         public void SetMultipleApcsInArea(bool value)
         {
@@ -237,7 +285,9 @@ namespace SS3D.UI.MachineInterface
             if (IsBroken || !MainBreakerOn || !ChargeModeOn)
                 return 0f;
 
-            return Cell != null ? Cell.AddPowerKw(Mathf.Min(requestedKw, MaxChargeRateKw), tickSeconds) : 0f;
+            float takenKw = Cell != null ? Cell.AddPowerKw(Mathf.Min(requestedKw, MaxChargeRateKw), tickSeconds) : 0f;
+            _cellTookCharge |= takenKw > 0f;
+            return takenKw;
         }
 
         public float RemovePowerKw(float requestedKw, float tickSeconds)
@@ -371,192 +421,6 @@ namespace SS3D.UI.MachineInterface
             base.OnDestroyed();
         }
 
-        private static ApcPowerState DerivePowerState(CircuitStats stats) =>
-            ApcStatusDeriver.DerivePowerState(stats);
-
-        private static ApcBatteryState DeriveBatteryState(CircuitStats stats) =>
-            ApcStatusDeriver.DeriveBatteryState(stats);
-
-        private static void ApplyDiagnostics(
-            ref ApcInterfaceSnapshot snapshot,
-            CircuitStats stats,
-            ApcPowerState powerState,
-            ApcBatteryState batteryState,
-            ApcControlFlags cut)
-        {
-            List<ApcDiagnosticSnapshot> diagnostics = new();
-
-            if (batteryState == ApcBatteryState.Missing)
-            {
-                diagnostics.Add(new ApcDiagnosticSnapshot
-                {
-                    Glyph = "X",
-                    Text = "No power cell installed.",
-                    Tone = (byte)StatusTone.Danger,
-                });
-            }
-
-            if (!snapshot.MainBreakerOn)
-            {
-                diagnostics.Add(new ApcDiagnosticSnapshot
-                {
-                    Glyph = "!",
-                    Text = "Main breaker off.",
-                    Tone = (byte)StatusTone.Warning,
-                });
-            }
-            else if (!snapshot.ChargeModeOn)
-            {
-                diagnostics.Add(new ApcDiagnosticSnapshot
-                {
-                    Glyph = ">",
-                    Text = "Cell charging switched off.",
-                    Tone = (byte)StatusTone.Info,
-                });
-            }
-
-            if (cut != ApcControlFlags.None)
-            {
-                diagnostics.Add(new ApcDiagnosticSnapshot
-                {
-                    Glyph = "!",
-                    Text = DescribeCut(cut, snapshot.BatteryCharge),
-                    Tone = (byte)StatusTone.Warning,
-                });
-            }
-
-            if (stats.GridAvailableKw <= 0f && stats.TotalDemandKw > 0f)
-            {
-                diagnostics.Add(new ApcDiagnosticSnapshot
-                {
-                    Glyph = "X",
-                    Text = "No external power detected.",
-                    Tone = (byte)StatusTone.Danger,
-                });
-            }
-            else if (stats.TotalDemandKw > 0f && !stats.GridMeetsLoad)
-            {
-                diagnostics.Add(new ApcDiagnosticSnapshot
-                {
-                    Glyph = "!",
-                    Text = "Grid supply below connected load.",
-                    Tone = (byte)StatusTone.Warning,
-                });
-            }
-            else if (stats.TotalDemandKw > 0f || stats.GridAvailableKw > 0f)
-            {
-                diagnostics.Add(new ApcDiagnosticSnapshot
-                {
-                    Glyph = ">",
-                    Text = "External power available.",
-                    Tone = (byte)StatusTone.Success,
-                });
-            }
-
-            if (batteryState == ApcBatteryState.Critical)
-            {
-                diagnostics.Add(new ApcDiagnosticSnapshot
-                {
-                    Glyph = "!",
-                    Text = "Cell charge critical.",
-                    Tone = (byte)StatusTone.Danger,
-                });
-            }
-            else if (batteryState == ApcBatteryState.Discharging)
-            {
-                diagnostics.Add(new ApcDiagnosticSnapshot
-                {
-                    Glyph = ">",
-                    Text = "Cell compensating deficit.",
-                    Tone = (byte)StatusTone.Warning,
-                });
-            }
-
-            if (powerState == ApcPowerState.Critical)
-            {
-                diagnostics.Add(new ApcDiagnosticSnapshot
-                {
-                    Glyph = ">",
-                    Text = "Consider shedding non-critical channels.",
-                    Tone = (byte)StatusTone.Info,
-                });
-            }
-
-            if (snapshot.MultipleApcsInArea)
-            {
-                diagnostics.Add(new ApcDiagnosticSnapshot
-                {
-                    Glyph = "!",
-                    Text = "Multiple APCs share this flood-filled region.",
-                    Tone = (byte)StatusTone.Warning,
-                });
-            }
-
-            snapshot.DiagnosticCount = Mathf.Min(diagnostics.Count, ApcInterfaceSnapshot.MaxDiagnostics);
-            for (int i = 0; i < snapshot.DiagnosticCount; i++)
-            {
-                SetDiagnostic(ref snapshot, i, diagnostics[i]);
-            }
-        }
-
-        private static string DescribeCut(ApcControlFlags cut, float charge)
-        {
-            if (charge <= 0f)
-            {
-                return "Cell empty: everything cut.";
-            }
-
-            bool lights = (cut & ApcControlFlags.Lighting) != 0;
-            if ((cut & ApcControlFlags.Equipment) != 0)
-            {
-                return lights ? "Cell low: lights and equipment cut." : "Cell low: equipment cut.";
-            }
-
-            return lights ? "Cell low: lights cut." : "Cell low: air cut.";
-        }
-
-        private static void SetDiagnostic(ref ApcInterfaceSnapshot snapshot, int index, ApcDiagnosticSnapshot diagnostic)
-        {
-            switch (index)
-            {
-                case 0:
-                {
-                    snapshot.Diagnostic0 = diagnostic;
-                    break;
-                }
-
-                case 1:
-                {
-                    snapshot.Diagnostic1 = diagnostic;
-                    break;
-                }
-
-                case 2:
-                {
-                    snapshot.Diagnostic2 = diagnostic;
-                    break;
-                }
-
-                case 3:
-                {
-                    snapshot.Diagnostic3 = diagnostic;
-                    break;
-                }
-
-                case 4:
-                {
-                    snapshot.Diagnostic4 = diagnostic;
-                    break;
-                }
-
-                case 5:
-                {
-                    snapshot.Diagnostic5 = diagnostic;
-                    break;
-                }
-            }
-        }
-
         [TargetRpc(RunLocally = true)]
         private void TargetOpenInterface(NetworkConnection conn, ApcInterfaceSnapshot snapshot)
         {
@@ -577,15 +441,8 @@ namespace SS3D.UI.MachineInterface
                 electricitySubSystem.TryGetApcCircuitStats(this, this, out stats);
             }
 
-            ApcPowerState powerState = DerivePowerState(stats);
-            ApcBatteryState batteryState = DeriveBatteryState(stats);
-            if (batteryState == ApcBatteryState.Charging && !(MainBreakerOn && ChargeModeOn))
-            {
-                batteryState = ApcBatteryState.NotCharging;
-            }
-
             string areaName = MachineAreaLabel.GetAreaNameOrNull(this);
-            ApcInterfaceSnapshot snapshot = new()
+            return new ApcInterfaceSnapshot
             {
                 MachineObjectId = NetworkObject.ObjectId,
                 InterfaceId = InterfaceId,
@@ -593,13 +450,15 @@ namespace SS3D.UI.MachineInterface
                 AreaName = areaName ?? string.Empty,
                 Breakers = _breakers.Value,
                 Powered = Channels,
+                Shed = _shed.Value,
                 MainBreakerOn = MainBreakerOn,
                 ChargeModeOn = ChargeModeOn,
-                PowerState = (byte)powerState,
+                PowerState = (byte)ApcStatusDeriver.DerivePowerState(stats),
                 GridInputKw = stats.TotalSupplyKw,
+                GridAvailableKw = stats.GridAvailableKw,
                 LoadOutputKw = stats.TotalDemandKw,
                 BatteryCharge = stats.ApcBatteryCharge,
-                BatteryState = (byte)batteryState,
+                BatteryState = (byte)ApcStatusDeriver.DeriveBatteryState(stats, CellState),
                 LightingLoadKw = stats.LightingLoadKw,
                 EquipmentLoadKw = stats.EquipmentLoadKw,
                 EnvironmentLoadKw = stats.EnvironmentLoadKw,
@@ -608,13 +467,6 @@ namespace SS3D.UI.MachineInterface
                 AccessScanning = AccessScanning,
                 AccessDenied = AccessDenied,
             };
-
-            // Switched on but not fed, with the main breaker closed: that is what a low cell has cut.
-            ApcControlFlags cut = MainBreakerOn && CellPresent && !IsBroken
-                ? _breakers.Value.Enabled & ~Channels
-                : ApcControlFlags.None;
-            ApplyDiagnostics(ref snapshot, stats, powerState, batteryState, cut);
-            return snapshot;
         }
 
         private string ComposeTitle(string areaName) =>
@@ -659,6 +511,7 @@ namespace SS3D.UI.MachineInterface
 
         private void RefreshOnServer(bool asServer)
         {
+            OnPanelChanged?.Invoke();
             if (asServer)
             {
                 RefreshAfterChannelsChange();
@@ -696,6 +549,7 @@ namespace SS3D.UI.MachineInterface
 
         private void RefreshAfterChannelsChange()
         {
+            ServerNoteCellState();
             PowerStateVersion.Bump();
             if (SubSystems.TryGet(out AreaSubSystem areaSubSystem))
             {

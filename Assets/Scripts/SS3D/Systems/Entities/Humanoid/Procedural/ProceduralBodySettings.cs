@@ -308,8 +308,20 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             + "(the game's look-at body weight during a swing); the head keeps looking.")]
         public float SwingAimStepAsideRate = 6f;
         [Tooltip("An empty hand's punch plays its follow-through (after the strike) this many times faster than the take, so the "
-            + "fist snaps back (the owner, 2026-12-08: \"speed the punching up\"). Its windup already matches the fists'.")]
-        public float PunchFollowThroughRate = 1.6f;
+            + "fist snaps back (the owner, 2026-12-08: \"speed the punching up\"). Its windup already matches the fists'. Near 2 the "
+            + "torso springs back up in a frame after a punch it bowed for.")]
+        public float PunchFollowThroughRate = 1.7f;
+        [Tooltip("A held weapon's swing plays its follow-through (after the strike) this many times faster than the take.")]
+        public float SwingFollowThroughRate = 3f;
+        [Tooltip("A swing or punch that strikes something holds still at its contact this long, seconds, so the blow reads as "
+            + "landing (the owner, 2026-12-25); the body a melee blow hits holds as long. 0 turns both off.")]
+        public float HitPauseSeconds = 0.05f;
+        [Tooltip("A body hit by a melee blow gives way for this long, seconds, before it holds.")]
+        public float HitPauseLeadSeconds = 0.04f;
+        [Tooltip("A punch leaves for the body's own pose over at most this long, seconds.")]
+        public float PunchBlendOutSeconds = 0.18f;
+        [Tooltip("A weapon's swing leaves for the body's own pose over at most this long, seconds.")]
+        public float SwingBlendOutSeconds = 0.1f;
         [Tooltip("Furthest a swing's striking end is pulled toward its target by the arm, metres. Beyond it the swing plays as captured.")]
         public float MaxStrikePull = 0.25f;
         [Tooltip("Seconds of the follow-through over which the strike pull eases off after contact.")]

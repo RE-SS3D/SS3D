@@ -577,7 +577,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _actions.Throw.Apply(_frame);
             if (!TargetPullOff)
             {
-                _actions.Strike.Apply(_frame, _actions);
+                _actions.Strike.Apply(_frame, _actions, dt);
             }
 
             _actions.ApplyWholeBody(_frame, reach: !TargetPullOff);
@@ -594,14 +594,14 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             // Seated, a hit tips the body after the seat has eased it (owner, 2026-12-15: a hit sitter showed nothing).
             if (!seated)
             {
-                _reactions.Apply(_frame, dt);
+                _reactions.Apply(_frame);
             }
 
             _floor.Apply(_frame, dt);
             _seat.Carry(_frame, dt);
             if (seated)
             {
-                _reactions.Apply(_frame, dt);
+                _reactions.Apply(_frame);
             }
 
             ApplyTurnLean(dt);

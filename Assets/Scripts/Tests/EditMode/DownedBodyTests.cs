@@ -66,10 +66,12 @@ namespace EditorTests
         public void TwoHandedWeaponsAreRefusedWhileDownedAndOneHandedOnesSpreadWide()
         {
             HealthSnapshot downed = Downed();
+            Assert.IsFalse(DownedFireRules.MayStrike(downed));
             Assert.IsFalse(DownedFireRules.MayFire(downed, requiresBothHands: true));
             Assert.IsTrue(DownedFireRules.MayFire(downed, requiresBothHands: false));
             Assert.AreEqual(HealthConstants.DownedSpreadMultiplier, DownedFireRules.SpreadMultiplier(downed));
 
+            Assert.IsTrue(DownedFireRules.MayStrike(HealthSnapshot.Default));
             Assert.IsTrue(DownedFireRules.MayFire(HealthSnapshot.Default, requiresBothHands: true));
             Assert.AreEqual(1f, DownedFireRules.SpreadMultiplier(HealthSnapshot.Default));
         }

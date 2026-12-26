@@ -1,6 +1,7 @@
 ﻿using NUnit.Framework;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text;
 using UnityEditor;
 using UnityEngine.Localization.Tables;
@@ -80,6 +81,22 @@ namespace AssetAudit
             }
 
             Assert.IsTrue(errors.Length == 0, errors.ToString());
+        }
+
+        /// <summary>A line left out of the seed list or the table shows its English fallback in every language, with nothing logged.</summary>
+        [Test]
+        public void EverySubstanceLineIsInTheEnglishTable()
+        {
+            StringTable english = GetExamineEnglishTable();
+            string[] keys = typeof(ExamineSubstanceKeys).GetFields()
+                .Where(field => field.IsLiteral && !field.Name.EndsWith("Fallback"))
+                .Select(field => (string)field.GetRawConstantValue()).ToArray();
+
+            CollectionAssert.AreEquivalent(keys, ExamineSubstanceKeys.All.Select(line => line.Key), "ExamineSubstanceKeys.All");
+            foreach ((string key, string text) in ExamineSubstanceKeys.All)
+            {
+                Assert.AreEqual(text, english.GetEntry(key)?.Value, key);
+            }
         }
 
         /// <summary>

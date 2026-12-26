@@ -23,7 +23,7 @@ namespace SS3D.Systems.Npc.Editor
     {
         public const string Folder = "Assets/Content/WorldObjects/Entities/Fauna/Rat";
         public const string ModelFolder = "Assets/Art/Models/Entities/Creatures/Animals/Mammals/Rat/";
-        public const string ItemFolder = "Assets/Content/WorldObjects/Items/Consumable/Food/General/Vermin/";
+        public const string ItemFolder = "Assets/Content/WorldObjects/Entities/Creatures/Animals/Mammals/Rat/";
 
         private const string ItemTemplate = "Assets/Content/WorldObjects/Items/Consumable/Food/General/Fruit/Banana.prefab";
         private const string MapItemFolder = "Assets/Content/Data/TileMap/Resources/Items/Consumables/Food/General/Vermin";
@@ -215,10 +215,10 @@ namespace SS3D.Systems.Npc.Editor
                 Transform grip = ImportedItemPrefab.EnsureChild(root, "Attachment");
                 grip.localPosition = mesh.bounds.center;
                 grip.localRotation = Quaternion.identity;
-                ImportedItemPrefab.SetItem(root, reference, "Dead Rat", ItemSizeWeightTable.WeightOf($"Consumable/Food/General/Vermin/{name}"),
+                ImportedItemPrefab.SetItem(root, reference, "Dead Rat", ItemSizeWeightTable.WeightOf(ItemFolder + name),
                     grip, Vector3.zero, restsUpright: true, null); // It lies as the rat died: legs up, taller than wide.
                 SerializedObject item = new(root.GetComponent<Item>());
-                item.FindProperty("_sizeClass").enumValueIndex = (int)ItemSizeWeightTable.SizeOf($"Consumable/Food/General/Vermin/{name}");
+                item.FindProperty("_sizeClass").enumValueIndex = (int)ItemSizeWeightTable.SizeOf(ItemFolder + name);
                 item.ApplyModifiedPropertiesWithoutUndo();
                 ImportedItemPrefab.WireExamine(root, "items.food.dead_rat", ItemExamineFolder + "DeadRat.asset", "Dead Rat",
                     DeadRatDescription);

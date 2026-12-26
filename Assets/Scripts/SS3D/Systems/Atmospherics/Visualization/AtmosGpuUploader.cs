@@ -19,7 +19,8 @@ namespace SS3D.Systems.Atmospherics.Visualization
         // flames read longer than a single 0.2s plasma reaction step.
         private const float VisualFireDecayPerTick = AtmosVisualMetrics.VisualFireDecayPerTick;
 
-        private NativeArray<float> _visualFire;
+        // The last atlas's fire, which this one fades from. It keeps that atlas's origin and width: the window follows the player.
+        private NativeArray<float> _lastFireTexels;
 
         private Texture2D _pressure;
         private Texture2D _temperature;
@@ -98,17 +99,21 @@ namespace SS3D.Systems.Atmospherics.Visualization
 
             EnsureAtlas(atlasWidth, atlasHeight);
 
+            var lastOrigin = new Vector2Int(_minTileX, _minTileZ);
+            int lastWidth = _mapId == simulation.MapId ? _atlasWidth : 0;
+            (_lastFireTexels, _fireTexels) = (_fireTexels, _lastFireTexels);
+
             _minTileX = minX;
             _minTileZ = minZ;
             _atlasWidth = atlasWidth;
             _atlasHeight = atlasHeight;
             _mapId = simulation.MapId;
-            Fill(simulation, maxX, maxZ);
+            Fill(simulation, maxX, maxZ, lastOrigin, lastWidth);
             UploadTextures();
             _valid = true;
         }
 
-        private void Fill(AtmosSimulation simulation, int maxX, int maxZ)
+        private void Fill(AtmosSimulation simulation, int maxX, int maxZ, Vector2Int lastOrigin, int lastWidth)
         {
             if (!_chunks.IsCreated)
                 _chunks = new NativeList<Vector3Int>(64, Allocator.Persistent);
@@ -140,7 +145,9 @@ namespace SS3D.Systems.Atmospherics.Visualization
                 Composition = _compositionTexels,
                 Vapour = _vapourTexels,
                 Flow = _flowTexels,
-                VisualFire = _visualFire,
+                LastFire = _lastFireTexels,
+                LastOffset = new Vector2Int(_minTileX, _minTileZ) - lastOrigin,
+                LastWidth = lastWidth,
                 Fire = _fireTexels,
                 Mask = _maskTexels,
             }.Run();
@@ -213,7 +220,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
             Free(ref _vapourTexels);
             Free(ref _flowTexels);
             Free(ref _fireTexels);
-            Free(ref _visualFire);
+            Free(ref _lastFireTexels);
             Free(ref _maskTexels);
             if (_chunks.IsCreated)
                 _chunks.Dispose();
@@ -273,7 +280,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
             EnsureTexels(ref _vapourTexels, pixelCount);
             EnsureTexels(ref _flowTexels, pixelCount);
             EnsureTexels(ref _fireTexels, pixelCount);
-            EnsureTexels(ref _visualFire, pixelCount);
+            EnsureTexels(ref _lastFireTexels, pixelCount);
             EnsureTexels(ref _maskTexels, pixelCount);
         }
 
@@ -350,7 +357,11 @@ namespace SS3D.Systems.Atmospherics.Visualization
             public NativeArray<Color32> Composition;
             public NativeArray<byte> Vapour;
             public NativeArray<Vector2> Flow;
-            public NativeArray<float> VisualFire;
+            [ReadOnly] public NativeArray<float> LastFire;
+
+            /// <summary>From a texel of this atlas to the same tile's texel in the last one.</summary>
+            public Vector2Int LastOffset;
+            public int LastWidth;
             public NativeArray<float> Fire;
             public NativeArray<byte> Mask;
 
@@ -374,12 +385,21 @@ namespace SS3D.Systems.Atmospherics.Visualization
                         int x = chunk.x + (local % AtmosConstants.ChunkSize);
                         int z = chunk.y + (local / AtmosConstants.ChunkSize);
                         if (x >= 0 && z >= 0 && x < FilledWidth && z < FilledHeight)
-                            Write((z * Width) + x, chunk.z + local);
+                            Write((z * Width) + x, chunk.z + local, FadingFire(x, z));
                     }
                 }
             }
 
-            private void Write(int texel, int cell)
+            private float FadingFire(int x, int z)
+            {
+                int lastX = x + LastOffset.x;
+                int lastTexel = ((z + LastOffset.y) * LastWidth) + lastX;
+                return lastX >= 0 && lastX < LastWidth && lastTexel >= 0 && lastTexel < LastFire.Length
+                    ? LastFire[lastTexel] * VisualFireDecayPerTick
+                    : 0f;
+            }
+
+            private void Write(int texel, int cell, float fadingFire)
             {
                 AtmosCellMeta meta = Meta[cell];
                 float moles = 0f;
@@ -388,9 +408,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
 
                 Pressure[texel] = AtmosFluxConstants.PressureKpa(moles, meta.Temperature, meta.Volume);
                 Temperature[texel] = meta.Temperature;
-                float fire = Mathf.Max(Burn[cell], VisualFire[texel] * VisualFireDecayPerTick);
-                VisualFire[texel] = fire;
-                Fire[texel] = fire;
+                Fire[texel] = Mathf.Max(Burn[cell], fadingFire);
                 byte mask = AtmosCellVisualEncoding.EncodeMask(meta.State, Links[cell]);
                 Mask[texel] = mask;
                 if (mask != AtmosCellVisualEncoding.MaskBlocked)

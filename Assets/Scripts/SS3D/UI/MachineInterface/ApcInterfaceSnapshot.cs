@@ -4,8 +4,6 @@ namespace SS3D.UI.MachineInterface
 {
     public struct ApcInterfaceSnapshot
     {
-        public const int MaxDiagnostics = 6;
-
         public int MachineObjectId;
 
         public string InterfaceId;
@@ -21,14 +19,19 @@ namespace SS3D.UI.MachineInterface
         /// <summary>The channels the APC feeds now.</summary>
         public ApcControlFlags Powered;
 
+        /// <summary>The channels a low cell cuts while they are on Auto, wherever their switches are now.</summary>
+        public ApcControlFlags Shed;
+
         public bool MainBreakerOn;
 
         public bool ChargeModeOn;
 
-
         public byte PowerState;
 
         public float GridInputKw;
+
+        /// <summary>What the grid could give the room, however little of it the room draws.</summary>
+        public float GridAvailableKw;
 
         public float LoadOutputKw;
 
@@ -49,19 +52,5 @@ namespace SS3D.UI.MachineInterface
         public bool AccessScanning;
 
         public bool AccessDenied;
-
-        public int DiagnosticCount;
-
-        public ApcDiagnosticSnapshot Diagnostic0;
-
-        public ApcDiagnosticSnapshot Diagnostic1;
-
-        public ApcDiagnosticSnapshot Diagnostic2;
-
-        public ApcDiagnosticSnapshot Diagnostic3;
-
-        public ApcDiagnosticSnapshot Diagnostic4;
-
-        public ApcDiagnosticSnapshot Diagnostic5;
     }
 }

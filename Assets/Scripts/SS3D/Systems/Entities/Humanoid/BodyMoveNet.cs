@@ -19,17 +19,20 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>The run toggle is on; the step still asks the body's state whether it may run.</summary>
         Run = 1 << 1,
 
-        /// <summary>The body faces its aim (a combat stance or a throw), so it strafes at the combat speeds.</summary>
+        /// <summary>The body faces its aim (an aimed gun or a throw), so it strafes at the combat speeds.</summary>
         FacesAim = 1 << 2,
 
-        /// <summary>The run key is held: a ridden vehicle brakes (<see cref="VehicleStep"/>).</summary>
-        Brake = 1 << 3,
+        /// <summary>The body faces what it swings at, so it strafes, at the everyday speeds.</summary>
+        FacesSwing = 1 << 3,
 
         /// <summary>The owner has no floor colliders under it yet (its map is still arriving): it walks without gravity.</summary>
         NoGravity = 1 << 4,
 
         /// <summary>The body can't move (it lies ragdolled): the movement stops dead.</summary>
         Halt = 1 << 5,
+
+        /// <summary>The run key is held: a ridden vehicle brakes (<see cref="VehicleStep"/>).</summary>
+        Brake = 1 << 6,
     }
 
     /// <summary>

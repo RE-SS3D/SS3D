@@ -109,6 +109,8 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>The combat aim's yaw the owner last sampled (<see cref="SampleCombatAim"/>), and whether it has one.</summary>
         private float _combatAimYaw;
         private bool _hasCombatAim;
+        private float _swingFacingYaw;
+        private uint _swingFacingUntilTick;
         private float _lookFacingYaw;
         private uint _lookFacingUntilTick;
         private const float DefaultWalkAnimatorValue = .3f;
@@ -456,6 +458,7 @@ namespace SS3D.Systems.Entities.Humanoid
 
             _heldFacingYaw = yaw;
             _heldFacingUntilTick = TickAfter(seconds);
+            _swingFacingUntilTick = 0;
             _lookFacingUntilTick = 0;
         }
 
@@ -477,6 +480,19 @@ namespace SS3D.Systems.Entities.Humanoid
         }
 
         public bool IsFacingThrow => NowTick < _throwFacingUntilTick;
+
+        /// <summary>
+        /// Turns the body toward <paramref name="yaw"/> for <paramref name="seconds"/>, as quickly as a held facing: a swing faces
+        /// what was clicked, as in SS13 (<c>face_atom</c>), walking or standing. It strafes meanwhile, at full speed. Owner only.
+        /// </summary>
+        public void FaceSwing(float yaw, float seconds)
+        {
+            HoldFacing(yaw, 0f);
+            _swingFacingYaw = yaw;
+            _swingFacingUntilTick = TickAfter(seconds);
+        }
+
+        public bool IsFacingSwing => NowTick < _swingFacingUntilTick;
 
         /// <summary>A throw facing, or a held one, starts afresh: its turn starts from rest.</summary>
         protected virtual void OnThrowFacingStarted()
@@ -500,11 +516,20 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>Stops a look's turn where it is, instead of letting it settle: something else has the body now. Owner only.</summary>
         public void EndLookFacing() => _lookFacingUntilTick = 0;
 
-        /// <summary>The body faces where it aims (a combat stance, or a throw), not where it moves.</summary>
-        protected bool FacesAim => IsCombatMode() || IsFacingThrow;
+        /// <summary>
+        /// The body faces where it aims (an aimed gun or tool, or a throw), not where it moves, and strafes slower. Harm alone
+        /// does neither, as in SS13 (the owner, 2026-12-25).
+        /// </summary>
+        protected bool FacesAim => AimsStance || IsFacingThrow;
 
-        /// <summary><see cref="FacesAim"/>, for the owner's look to ask: a body facing its aim is not turned for the cursor too.</summary>
-        public bool IsFacingAim => FacesAim;
+        /// <summary>It moves another way than it faces: <see cref="FacesAim"/>, or a swing's facing, which doesn't slow it.</summary>
+        protected bool Strafes => FacesAim || IsFacingSwing;
+
+        /// <summary><see cref="Strafes"/>, for the owner's look to ask: a body facing its aim is not turned for the cursor too.</summary>
+        public bool IsFacingAim => Strafes;
+
+        /// <summary>The ranged stance, which a body takes only while it aims.</summary>
+        public bool AimsStance => _bodyStateMachine != null && _bodyStateMachine.CombatMode == HumanoidCombatMode.Ranged;
 
         /// <summary>This peer's tick: facing windows count ticks, so a replayed step sees the same window.</summary>
         private uint NowTick => TimeManager != null ? TimeManager.LocalTick : 0;
@@ -522,15 +547,21 @@ namespace SS3D.Systems.Entities.Humanoid
         }
 
         /// <summary>
-        /// How the step turns the body (<see cref="BodyMoveStep"/>): a throw's facing, then a combat stance's aim (a hold
-        /// overrides it), else where it moves while there is input, else round toward the cursor it looks at, if it does.
-        /// Walking in Peaceful ends a held facing and a look.
+        /// How the step turns the body (<see cref="BodyMoveStep"/>): a throw's facing, then an aimed stance's aim (a hold
+        /// overrides it), then a swing's, else where it moves while there is input, else round toward the cursor it looks at, if
+        /// it does. Walking without an aim ends a held facing and a look.
         /// </summary>
         protected BodyFacing ResolveFacing(bool hasInput, out float yaw)
         {
             yaw = 0f;
             if (!FacesAim)
             {
+                if (IsFacingSwing)
+                {
+                    yaw = _swingFacingYaw;
+                    return BodyFacing.Held;
+                }
+
                 if (!hasInput)
                 {
                     if (IsFacingHeld)
@@ -553,8 +584,7 @@ namespace SS3D.Systems.Entities.Humanoid
                 return BodyFacing.Movement;
             }
 
-            bool combat = IsCombatMode();
-            if (combat && !_hasCombatAim)
+            if (AimsStance && !_hasCombatAim)
             {
                 return BodyFacing.Keep;
             }
@@ -641,7 +671,7 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>
         /// Publishes local-space VelX/VelZ for the FreeformCartesian2D locomotion blend.
         /// Peaceful mode faces the move direction, so only forward gait is used.
-        /// A body that faces its aim (a combat stance, a throw) uses true strafe axes.
+        /// A body that faces its aim (an aimed gun, a throw) or its swing uses true strafe axes.
         /// </summary>
         protected void PublishLocomotionVelocity(Vector3 worldMoveDirection, float gaitSpeed)
         {
@@ -651,7 +681,7 @@ namespace SS3D.Systems.Entities.Humanoid
 
             if (gaitSpeed > 0.01f)
             {
-                if (FacesAim)
+                if (Strafes)
                 {
                     Vector3 planar = worldMoveDirection;
                     planar.y = 0f;
@@ -694,7 +724,7 @@ namespace SS3D.Systems.Entities.Humanoid
 
         /// <summary>
         /// The owner, each frame in a combat stance: the aim from the mouse, sent on (<c>SubmitAim</c>) and given to the
-        /// look-at IK; the next step turns the body toward its yaw (<see cref="ResolveFacing"/>).
+        /// look-at IK; with a gun aimed, the next step turns the body toward its yaw (<see cref="ResolveFacing"/>).
         /// </summary>
         protected void SampleCombatAim()
         {

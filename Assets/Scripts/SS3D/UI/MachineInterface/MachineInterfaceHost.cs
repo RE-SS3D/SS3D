@@ -5,7 +5,6 @@ using DG.Tweening;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Systems.Inputs;
-using SS3D.Systems.ScreenEffects;
 using SS3D.UI.MachineInterface.Components;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -33,12 +32,6 @@ namespace SS3D.UI.MachineInterface
     [RequireComponent(typeof(UIDocument))]
     public class MachineInterfaceHost : View
     {
-        /// <summary>
-        /// Strength passed to <see cref="ScreenEffectsSubSystem.SetUiBackdropBlur"/> while a diegetic panel is open.
-        /// Softens the 3D world; the UITK overlay stays sharp on top.
-        /// </summary>
-        private const float DiegeticBackdropBlur = 0.7f;
-
         /// <summary>Full-screen scrim alpha behind the diegetic chassis (0..1).</summary>
         private const float DiegeticBackdropDimAlpha = 0.55f;
 
@@ -115,7 +108,6 @@ namespace SS3D.UI.MachineInterface
 
                 ApplyDiegeticPanelStyles(template, _diegeticShell, registration);
                 PrepareDiegeticOpenPose(layoutRoot);
-                SetBackdropBlur(DiegeticBackdropBlur);
             }
             else
             {
@@ -125,7 +117,6 @@ namespace SS3D.UI.MachineInterface
                 _overlayRoot.Add(_window);
                 _panelRoot = _window;
                 SetScrimAlpha(0f);
-                SetBackdropBlur(0f);
             }
 
             SetOverlayInteractive(true);
@@ -454,7 +445,6 @@ namespace SS3D.UI.MachineInterface
             // Only kill the running tween — do not clear _pendingCloseComplete / _isClosing
             // (Close() just set those; wiping them would skip FinishClose and leave input locked).
             KillActiveSequence();
-            SetBackdropBlur(0f);
 
             _panelSequence = DOTween.Sequence();
             _panelSequence.Append(DOTween.To(
@@ -540,14 +530,12 @@ namespace SS3D.UI.MachineInterface
             _diegeticShell = null;
             _openInterfaceId = null;
             SetScrimAlpha(0f);
-            SetBackdropBlur(0f);
             SetOverlayInteractive(false);
         }
 
         private void ShutdownDocument()
         {
             SetScrimAlpha(0f);
-            SetBackdropBlur(0f);
             _overlayReady = false;
             _overlayRoot = null;
 
@@ -644,16 +632,6 @@ namespace SS3D.UI.MachineInterface
             _overlayRoot.style.backgroundColor = alpha <= 0.001f
                 ? Color.clear
                 : new Color(0f, 0f, 0f, alpha);
-        }
-
-        private static void SetBackdropBlur(float intensity)
-        {
-            if (!SubSystems.TryGet(out ScreenEffectsSubSystem screenEffects))
-            {
-                return;
-            }
-
-            screenEffects.SetUiBackdropBlur(intensity);
         }
 
         private void WireBinder(IMachineInterfaceBinder binder)

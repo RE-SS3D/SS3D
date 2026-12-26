@@ -53,7 +53,8 @@ namespace SS3D.Systems.Entities.Humanoid
         /// Knocks the part of the body the hit landed on (<paramref name="bone"/>, or the nearest ragdoll part above it) along
         /// <paramref name="impact"/>: an arm hit flings that arm, a leg hit sweeps that leg, a head hit snaps the head back.
         /// </summary>
-        public static void ApplyAtBone(Animator animator, HumanBodyBones bone, Vector3 impact)
+        /// <param name="strength">The share of <see cref="StruckPartSpeed"/> it is knocked at.</param>
+        public static void ApplyAtBone(Animator animator, HumanBodyBones bone, Vector3 impact, float strength = 1f)
         {
             if (animator == null || !animator.isHuman || impact == Vector3.zero)
             {
@@ -75,7 +76,7 @@ namespace SS3D.Systems.Entities.Humanoid
                 change += Vector3.up * (StruckPartSpeed * LegSweepLift);
             }
 
-            body.AddForce(change * Random.Range(MinScale, MaxScale), ForceMode.VelocityChange);
+            body.AddForce(strength * Random.Range(MinScale, MaxScale) * change, ForceMode.VelocityChange);
         }
 
         private static void Spin(Animator animator, HumanBodyBones[] bones, Vector3 spin)

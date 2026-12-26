@@ -619,6 +619,15 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - cables
+  - AssetName: CaffeLatte
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
   - AssetName: CanisterAir
     Mode: 0
     Subcategory: 105
@@ -754,6 +763,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - devices
+  - AssetName: ChateauDeBatonPremiumCognac
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
   - AssetName: ChefPDA
     Mode: 2
     Subcategory: 305
@@ -1336,6 +1354,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - weapons
+  - AssetName: DoublebeardBeardedSpecialWine
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
   - AssetName: DrinkingGlass
     Mode: 2
     Subcategory: 307
@@ -1450,6 +1477,15 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - walls & windows
+  - AssetName: DukePurpleTea
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
   - AssetName: ElectricalCable
     Mode: 2
     Subcategory: 301
@@ -2236,6 +2272,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - materials & parts
+  - AssetName: HotCocoa
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
   - AssetName: IDCard
     Mode: 2
     Subcategory: 305
@@ -2986,6 +3031,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - weapons
+  - AssetName: MagmAle
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
   - AssetName: MaintenanceAirlock
     Mode: 0
     Subcategory: 102
@@ -3314,6 +3368,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - weapons
+  - AssetName: OriginalFrenchWine
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
   - AssetName: OxygenTank
     Mode: 2
     Subcategory: 307
@@ -4357,6 +4420,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - devices
+  - AssetName: RobertRobustsCoffeeLiqueur
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
   - AssetName: RobotArm
     Mode: 2
     Subcategory: 301
@@ -4375,6 +4447,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - devices
+  - AssetName: RobustCoffee
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
   - AssetName: SMES
     Mode: 0
     Subcategory: 105
@@ -4771,6 +4852,15 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - machines
+  - AssetName: SpaceBeer
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
   - AssetName: SpaceCleaner
     Mode: 2
     Subcategory: 300
@@ -5285,6 +5375,15 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - furniture
+  - AssetName: TanguskaTripleDistilled
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
   - AssetName: Taser
     Mode: 2
     Subcategory: 306
@@ -5294,6 +5393,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - weapons
+  - AssetName: Tequilla
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
   - AssetName: TeslaCoil
     Mode: 0
     Subcategory: 105
@@ -5516,6 +5624,14 @@ MonoBehaviour:
     SearchTags:
     - item
     - materials & parts
+  - AssetName: VendorBoozeOMat
+    Mode: 0
+    Subcategory: 105
+    Heading: Vendors
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - machines
   - AssetName: VendorHotDrinks
     Mode: 0
     Subcategory: 105

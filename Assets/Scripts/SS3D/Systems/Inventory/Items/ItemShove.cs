@@ -54,17 +54,30 @@ namespace SS3D.Systems.Inventory.Items
 
         public void ServerShove(Transform shover, Vector3 direction)
         {
-            if (_item == null || !_item.TryGetComponent(out Rigidbody body))
+            if (_item != null)
+            {
+                ServerKnock(_item, direction);
+            }
+        }
+
+        /// <summary>
+        /// Server: knocks <paramref name="item"/> along <paramref name="direction"/> at <paramref name="share"/> of a shove's speed,
+        /// tumbling over that way at <paramref name="tumble"/> radians per second at 1 kg or less. One fixed in place stays.
+        /// </summary>
+        public static void ServerKnock(Item item, Vector3 direction, float share = 1f, float tumble = 0f)
+        {
+            if (!item.TryGetComponent(out Rigidbody body))
             {
                 return;
             }
 
-            float speed = ShoveRules.ItemSpeed(body.mass);
+            float speed = ShoveRules.ItemSpeed(body.mass) * share;
             Vector3 change = (direction * speed) + (Vector3.up * (speed * ShoveRules.ItemLift));
             // A kinematic body has no velocity of its own to add to.
             Vector3 velocity = body.isKinematic ? Vector3.zero : body.linearVelocity;
             Vector3 spin = body.isKinematic ? Vector3.zero : body.angularVelocity;
-            _item.ServerLaunch(velocity + change, spin);
+            Vector3 turn = Vector3.Cross(Vector3.up, direction) * (tumble / Mathf.Max(1f, body.mass));
+            item.ServerLaunch(velocity + change, spin + turn);
         }
 
         private static bool IsLoose(Item item) => item.Holder.Kind == HolderKind.None;

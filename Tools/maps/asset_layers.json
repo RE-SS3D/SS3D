@@ -312,6 +312,7 @@
     "e01ca86bd7d7d814d833cbc6c0e6f39d": {"name": "LockerBiohazardCustodial", "layer": "FurnitureBase", "width": 1, "height": 1},
     "e0c7624ca18998059948e63ce8f64d83": {"name": "GroundingRod", "layer": "FurnitureBase", "width": 1, "height": 1},
     "e2c74fe17cc5b10489f97dd3206d0f6b": {"name": "DualGridShuttleWindow", "layer": "Turf", "width": 1, "height": 1},
+    "e31af400055fca7489e323f48bb7364c": {"name": "VendorBoozeOMat", "layer": "FurnitureBase", "width": 1, "height": 1},
     "e3c05b5b07421f033bd9baa5e5032c0d": {"name": "GeneticsAirlockDouble", "layer": "Turf", "width": 2, "height": 1},
     "e4673ea958f65aa58b29b5b45070a10c": {"name": "PosterERPYes", "layer": "WallMountLow", "width": 1, "height": 1},
     "e4acac1268c15a6f8d80db6590eb2adc": {"name": "PosterSpessman", "layer": "WallMountLow", "width": 1, "height": 1},
