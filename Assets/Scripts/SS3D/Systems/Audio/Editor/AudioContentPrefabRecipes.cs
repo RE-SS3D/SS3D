@@ -114,6 +114,7 @@ namespace SS3D.Systems.Audio.Editor
             { "SteelSheet", ItemCollisionMaterial.Metal },
             { "PlasmaSheet", ItemCollisionMaterial.Metal },
             { "Welder", ItemCollisionMaterial.Metal },
+            { "ZippoLighter", ItemCollisionMaterial.Metal },
             { "Wirecutters", ItemCollisionMaterial.Metal },
             { "Wrench", ItemCollisionMaterial.Metal },
             { "EmergencyOxygenTank", ItemCollisionMaterial.Metal },
@@ -260,6 +261,8 @@ namespace SS3D.Systems.Audio.Editor
             "Banana", "BananaPeel",
             // A dead rat (RatPrefabRecipe) is soft: it lands with no sound.
             "DeadRatGrey", "DeadRatBrown",
+            // Smokes weigh nothing.
+            "Cigar", "CigarButt", "Cigarette", "CigaretteButt", "CigarettePack",
             // Rubber.
             "ShoeGaloshes",
             // The janitor's clothes and belt.

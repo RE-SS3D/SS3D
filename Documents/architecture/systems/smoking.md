@@ -1,0 +1,58 @@
+> Code paths: Assets/Scripts/SS3D/Systems/Smoking/, Assets/Resources/Smoking/
+> Entry points: Smokable, Lighter, CigarettePack, SmokeCloud
+> Status: partial
+> Verified: c28731a2e — 2026-12-25
+
+# Smoking
+
+## Overview
+
+Cigars, cigarettes, a Zippo and a pack ([smoking.md](../../design/smoking.md)). The server keeps what has burnt and who pulls; each client shows it: the mesh shrinks, the ember glows, and a cloud of smoke of its own reacts to wind, walls and bodies. Built: the five verbs, the mask slot, the seven gestures from SS3D-Art's smoking set. Not built: anything tobacco does to the body, fuel, other smokes. Nothing on the maps or in crates holds them yet.
+
+## Start here
+
+- `Systems/Smoking/Smokable.cs` — the smoke itself, on the server: burning, the pull, the breath, coughs, its heat, its butt
+- `Systems/Smoking/SmokeDrag.cs` — how long a pull lasts and how strong its breath is, pure
+- `Systems/Smoking/SmokerBody.cs` — a body's mouth (the mask slot), its hands, and what burns in them
+- `Systems/Smoking/LightSmokeInteraction.cs`, `PuffInteraction.cs`, `SmokeMouthInteractions.cs` — the verbs
+- `Systems/Smoking/Lighter.cs`, `CigarettePack.cs` — and `LighterVisuals`, `CigarettePackVisuals` for their lids, flame and sounds
+- `Systems/Smoking/LighterFlame.cs`, `Resources/Smoking/LighterFlame.shader` — the lighter's flame, a small solid fire that leans away from the air it moves through; its size is on the Zippo's prefab
+- `Systems/Smoking/MouthPresenter.cs` — on the mask slot of `HumanHead.prefab`: hangs a smoke from the lips
+- `Systems/Smoking/SmokableVisuals.cs`, `BurningMesh.cs` — the shrinking mesh and the ember; the mesh is folded down, never rebuilt
+- `Systems/Smoking/SmokeCloud.cs` — breaths and rings, as puffs (`SmokeMesh`, `Resources/Smoking/TobaccoSmoke.shader`); `SmokeStirrers` (what moves through the smoke), `SmokeAir` (still air's eddies)
+- `Systems/Smoking/SmokeTrail.cs`, `Resources/Smoking/TobaccoTrail.shader` — the trail off the tip: a curve of points the air carries, drawn as one stream. The shader works out how much smoke a view ray passes through along each piece, and the pieces add up to the whole curve; `TobaccoSmoke.hlsl` is the colour and light both shaders share
+- `Systems/Entities/Humanoid/Body/HeldItemGestures.cs` — the gestures' lengths and when they take effect ([entities-procedural-poses](entities-procedural-poses.md))
+
+## Extension points
+
+- **Another smoke:** duplicate the cigarette's prefab, give it its mesh and butt, and set **Alone Seconds**, **Pull Seconds**, the visuals' tip and shortest length, and its **MouthSocket**. It lies along Z in its blend's export, the lit end at +Z, and its mesh must be readable.
+- **Another light:** implement `ISmokeLight` and call `LightSmokeInteraction.AddFor` from the item's source interactions, as `WeldingTool` does.
+- **Retune the smoke:** the constants at the top of `SmokeTrail` and `SmokeCloud`; the shaders hold how it breaks up. `SmokeCloud.Step` runs it without frames, for a look outside Play.
+- **Where it sits:** the prefab's `Attachment` for the hand, its `MouthSocket` (Z out of the mouth) for the point the lips hold (deep enough that the face hides the whole blunt end: 2.2 cm in from where the cigar reaches its full width), `MouthPresenter` on the head for the lips. The hand meets those lips in the four "Interact Smoke" clips of `HumanActions.asset`, so move their hand points with them. The `Attachment` lands on the hold's grip point (Soda in `HoldGuidePoses.json`), also during a gesture, not where the `hold.r` bone rests: measured from the bone, a smoke misses the lips by 6 cm.
+
+## Pitfalls
+
+- **The source of a click in the world is the held item, not the hand:** `Source is Hand` and `HeldBy.BodyOf` are false there, true for the use key and a hand's slot. The smoking verbs ask for the acting hand (`HeldItems.GetActingHand`, `GetHeldItem`) and what it can get at (`SmokerBody.CanGetAt`: loose or in an open locker within reach, or carried at any depth).
+- **The head part has an Animator of its own**, without a skeleton, so `GetComponentInParent<Animator>` from the mask slot is not the body's. A presenter that finds no head puts the smoke in the slot's spot by the neck, with no error, and no breath leaves the lips. Check placement by running `Present` on `Human.prefab`, never by placing a smoke on the head yourself.
+- **Hand and head are posed late in the frame:** the Animator keeps evaluating under the procedural body, so anything that reads where a held item is before that body's `LateUpdate` gets the Animator's pose, centimetres away. `SmokableVisuals`, `LighterVisuals` and `SmokeCloud` run at 1000 and later.
+- **A flame drawn as a child of the item gets into its icon** as a solid white shape: the icon is a picture of a copy of the item as it is then, with its materials swapped. `LighterVisuals` takes it off in `IIconPose.PoseForIcon`.
+- **Lighting someone else's needs its own gesture:** the lighting clips bring the flame to one's own lips or other hand. `LightSmokeInteraction.Clip` holds the light out (`InteractionClip.HoldOut`) when another body carries the smoke, and `HoldOutPoint` stops the hand where the flame meets the end of it; aimed at the smoke itself, the fist went into their face. `InteractionClip.Reach` is no use there: it takes effect at once and goes to no point.
+- **A smoke in the mouth shows nothing without `MouthPresenter`:** the clothes displayer skips an item without a `Cloth`, with no error.
+- **A gesture mirrors with the selected hand:** lighting with the smoke's hand selected swaps the arms, so the lighter's hand plays the smoke's part. Accepted.
+- **Don't draw the trail as a ribbon or as puffs:** a wide ribbon that turns on screen folds into a fan of bright lines, and overlapping puffs read as beads. `TobaccoTrail.shader` has neither because its pieces add up exactly; that holds only while neighbours share the width, age and metres where they meet.
+- **The smoke follows the station's light**, so a preview without a lamp shows it nearly black.
+
+## Tests
+
+- EditMode `SmokeDragTests` (the pull and its breath), `BurningMeshTests` (the shape at each length), `SmokeLightingTests` (what a click and the menu offer on smokes, lighters and packs, wherever they are), `MouthPresenterTests` (both smokes on the lips of `Human.prefab`), `SmokingFrameOrderTests` (they show after the body is posed).
+- Not covered: the verbs over the network, and the smoke's look, which is judged by eye.
+
+## Depends on / Used by
+
+- **Depends on:** [interactions-framework](interactions-framework.md), [inventory](inventory.md) (hands, mask slot, presenters), [atmospherics](atmospherics.md) (heat, oxygen, wind), [rendering](rendering.md) (station light, the fires' colours), [action-messages](action-messages.md), [examine](examine.md), [audio](audio.md)
+- **Used by:** [construction](construction.md) (the welding tool lights smokes)
+
+## Related docs
+
+- Design: [smoking.md](../../design/smoking.md)
+- [INDEX.md](../INDEX.md)

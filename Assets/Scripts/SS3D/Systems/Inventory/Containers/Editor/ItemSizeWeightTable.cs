@@ -75,6 +75,13 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             new("Consumable/Chemical/Medications/BurnPatch", SizeClass.Tiny, 0.1f),
             new("Consumable/Chemical/Medications/MedicalPatch", SizeClass.Tiny, 0.1f),
             new("Consumable/Chemical/Medications/Gauze", SizeClass.Tiny, 0.1f),
+            // Smoking (/tg/ cigarettes.dm, lighter.dm, fancy.dm): all tiny.
+            new("Consumable/Chemical/Drugs/Cigar", SizeClass.Tiny, 0.1f),
+            new("Consumable/Chemical/Drugs/CigarButt", SizeClass.Tiny, 0.1f),
+            new("Consumable/Chemical/Drugs/Cigarette", SizeClass.Tiny, 0.1f),
+            new("Consumable/Chemical/Drugs/CigaretteButt", SizeClass.Tiny, 0.1f),
+            new("Consumable/Chemical/Drugs/CigarettePack", SizeClass.Tiny, 0.1f),
+            new("Functional/Generic/ZippoLighter", SizeClass.Tiny, 0.1f),
             new("Consumable/Food/General/Snacks/DonkPocket", SizeClass.Tiny, 0.2f),
             // /tg/: grown produce is small, the peel tiny (code/modules/hydroponics/grown/banana.dm).
             new("Consumable/Food/General/Fruit/Banana", SizeClass.Small, 0.2f),

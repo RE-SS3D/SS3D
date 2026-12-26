@@ -1,0 +1,359 @@
+using System.Collections.Generic;
+using System.Linq;
+using FishNet.Object.Synchronizing;
+using NUnit.Framework;
+using SS3D.Interactions;
+using SS3D.Interactions.Interfaces;
+using SS3D.Systems;
+using SS3D.Systems.Entities;
+using SS3D.Systems.Interactions;
+using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Inventory.Interactions;
+using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Smoking;
+using UnityEngine;
+
+namespace SS3D.Tests.EditMode
+{
+    /// <summary>
+    /// What a click and the menu offer on smokes, lighters and packs (smoking.md §3, §5): the selected hand uses the light on the
+    /// smoke or the smoke on the light, wherever the smoke is; a smoke used on itself and an empty hand light nothing. The use key
+    /// and a hand well act from the hand; a click in the world acts from what the hand holds.
+    /// </summary>
+    public sealed class SmokeLightingTests
+    {
+        public enum From
+        {
+            Hand,
+            HeldItem,
+        }
+
+        private readonly List<GameObject> _spawned = new();
+        private Hand _left;
+        private Hand _right;
+        private AttachedContainer _mouth;
+        private Entity _other;
+        private Hand _othersHand;
+        private AttachedContainer _othersMouth;
+        private Smokable _smoke;
+        private Lighter _lighter;
+        private CigarettePack _pack;
+
+        [SetUp]
+        public void SetUp()
+        {
+            CreateBody("Body", out _left, out _right, out _mouth);
+            _other = CreateBody("Other", out _, out _othersHand, out _othersMouth);
+            _other.transform.position = Vector3.forward;
+            _smoke = CreateItem("Cigar").AddComponent<Smokable>();
+            _lighter = CreateItem("Zippo").AddComponent<Lighter>();
+            _pack = CreateItem("Pack").AddComponent<CigarettePack>();
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            foreach (GameObject spawned in _spawned)
+            {
+                Object.DestroyImmediate(spawned);
+            }
+
+            _spawned.Clear();
+        }
+
+        [Test]
+        public void ABurningLighterInTheSelectedHand_LightsTheSmoke([Values] From from, [Values] bool inMouth, [Values] bool clicksSmoke)
+        {
+            Hold(_right, _lighter);
+            Put(_smoke, inMouth ? _mouth : _left.Container);
+            PrivateFields.Set(_lighter, "_isLit", true);
+
+            Assert.IsInstanceOf<LightSmokeInteraction>(Click(clicksSmoke ? _smoke : _lighter, from));
+        }
+
+        [Test]
+        public void ASmokeInTheSelectedHand_IsLitOnTheOthersLighter_NeverOnItself([Values] From from)
+        {
+            Hold(_right, _smoke);
+            Put(_lighter, _left.Container);
+            PrivateFields.Set(_lighter, "_isLit", true);
+
+            Assert.IsInstanceOf<LightSmokeInteraction>(Click(_lighter, from));
+            Assert.IsInstanceOf<SmokeToMouthInteraction>(Click(_smoke, from));
+            Assert.IsFalse(Offered(_smoke, from).Any(interaction => interaction is LightSmokeInteraction), "Not in its menu either");
+        }
+
+        [Test]
+        public void AnEmptySelectedHand_LightsNothing([Values] bool inMouth)
+        {
+            if (inMouth)
+            {
+                Put(_smoke, _mouth);
+            }
+
+            Put(_lighter, _left.Container);
+            PrivateFields.Set(_lighter, "_isLit", true);
+
+            Assert.IsNotInstanceOf<LightSmokeInteraction>(Click(_smoke, From.Hand), "It is picked up or taken out instead");
+        }
+
+        [Test]
+        public void AShutLighter_LightsNothing_AndOpensFirst([Values] From from)
+        {
+            Hold(_right, _lighter);
+            Put(_smoke, _mouth);
+
+            Assert.IsNull(Click(_smoke, from));
+            Assert.IsInstanceOf<ToggleInteraction>(Click(_lighter, From.Hand));
+        }
+
+        [Test]
+        public void ASmokeInAPocketOrLyingAbout_IsLit([Values] From from, [Values] bool inPocket)
+        {
+            Hold(_right, _lighter);
+            LeaveIn(_smoke, inPocket);
+            PrivateFields.Set(_lighter, "_isLit", true);
+
+            LightSmokeInteraction light = Click(_smoke, from) as LightSmokeInteraction;
+
+            Assert.IsNotNull(light);
+            Assert.AreEqual(inPocket ? InteractionClip.Reach : InteractionClip.PickUp, light.Clip);
+        }
+
+        [Test]
+        public void ASmokeInAnothersPocket_IsNotOffered([Values] bool withLighter)
+        {
+            if (withLighter)
+            {
+                Hold(_right, _lighter);
+                PrivateFields.Set(_lighter, "_isLit", true);
+            }
+
+            Put(_smoke, CreateContainer(_other.gameObject, "Pocket", ContainerType.Pocket));
+
+            Assert.IsEmpty(Offered(_smoke, From.Hand));
+        }
+
+        [Test]
+        public void SomeoneElsesSmoke_IsLit_ReachingOutToIt([Values] From from, [Values] bool inMouth)
+        {
+            HoldABurningLighter();
+            Put(_smoke, inMouth ? _othersMouth : _othersHand.Container);
+            _smoke.transform.position = _other.transform.position;
+
+            LightSmokeInteraction light = Click(_smoke, from) as LightSmokeInteraction;
+
+            Assert.IsNotNull(light);
+            Assert.AreEqual(InteractionClip.HoldOut, light.Clip, "The lighting gestures are for one's own");
+            AssertHeldOutTo(_smoke, light);
+        }
+
+        [Test]
+        public void ClickingSomeone_LightsTheSmokeInTheirMouth_WhereverTheyAreClicked()
+        {
+            HoldABurningLighter();
+            Put(_smoke, _othersMouth);
+            _smoke.transform.position = _other.transform.position + (Vector3.up * 0.5f);
+
+            LightSmokeInteraction light = LightOffered(_other.gameObject);
+
+            Assert.IsNotNull(light);
+            AssertHeldOutTo(_smoke, light);
+        }
+
+        [Test]
+        public void SomeoneOutOfReach_OrWithALitSmoke_IsNotOffered([Values] bool isLit)
+        {
+            HoldABurningLighter();
+            Put(_smoke, _othersMouth);
+            _other.transform.position = isLit ? Vector3.forward : Vector3.forward * 6f;
+            _smoke.transform.position = _other.transform.position;
+            PrivateFields.Set(_smoke, "_isLit", isLit);
+
+            Assert.IsNull(LightOffered(_other.gameObject));
+            Assert.IsFalse(Offered(_smoke, From.HeldItem).Any(interaction => interaction is LightSmokeInteraction));
+        }
+
+        [Test]
+        public void OnesOwnSmoke_IsLitWithItsGesture([Values] bool inMouth)
+        {
+            HoldABurningLighter();
+            Put(_smoke, inMouth ? _mouth : _left.Container);
+
+            LightSmokeInteraction light = (LightSmokeInteraction)Click(_smoke, From.HeldItem);
+
+            Assert.AreEqual(inMouth ? InteractionClip.LightMouth : InteractionClip.LightHeld, light.Clip);
+            Assert.IsNull(light.HoldOutPoint);
+        }
+
+        [Test]
+        public void AnEmptyHand_CanPutASmokeInTheMouth_FromAPocketOrTheFloor([Values] bool inPocket)
+        {
+            LeaveIn(_smoke, inPocket);
+
+            Assert.IsTrue(Offered(_smoke, From.Hand).Any(interaction => interaction is SmokeToMouthInteraction));
+        }
+
+        [Test]
+        public void AFullMouth_TakesNoSecondSmoke()
+        {
+            Put(CreateItem("Cigarette").AddComponent<Smokable>(), _mouth);
+
+            Assert.IsFalse(Offered(_smoke, From.Hand).Any(interaction => interaction is SmokeToMouthInteraction));
+        }
+
+        [Test]
+        public void AnEmptyHand_CanTakeACigarette_WhereverThePackIs([Values("Floor", "Pocket", "OtherHand")] string where)
+        {
+            if (where == "OtherHand")
+            {
+                Put(_pack, _left.Container);
+            }
+            else
+            {
+                LeaveIn(_pack, where == "Pocket");
+            }
+
+            Assert.IsTrue(Offered(_pack, From.Hand).Any(interaction => interaction is TakeCigaretteInteraction));
+        }
+
+        [Test]
+        public void AFullHand_TakesNoCigarette_ButTheHandWithThePackDoes([Values] From from)
+        {
+            Hold(_right, _lighter);
+            Assert.IsEmpty(Offered(_pack, from));
+
+            _right.Container.RemoveItem(_lighter.GetComponent<Item>());
+            Hold(_right, _pack);
+            Assert.IsInstanceOf<TakeCigaretteInteraction>(Click(_pack, from));
+        }
+
+        [Test]
+        public void OutOfReach_NothingIsOffered([Values] bool pack)
+        {
+            Component thing = pack ? _pack : _smoke;
+            thing.transform.position = new Vector3(6f, 0f, 0f);
+
+            Assert.IsEmpty(Offered((IInteractionTarget)thing, From.Hand));
+        }
+
+        [Test]
+        public void OnTheFloor_PickingUpStillComesFirst([Values] bool pack)
+        {
+            Component thing = pack ? _pack : _smoke;
+            IInteraction[] offered = Offered((IInteractionTarget)thing, From.Hand);
+
+            Assert.IsNotEmpty(offered);
+            Assert.Less(offered.Max(interaction => interaction.Priority), PickupInteraction.PickupPriority);
+        }
+
+        [Test]
+        public void ALitSmoke_IsNeverPutOutByAClick([Values] From from)
+        {
+            Hold(_right, _lighter);
+            Put(_smoke, _left.Container);
+            PrivateFields.Set(_smoke, "_isLit", true);
+
+            Assert.IsNull(Click(_smoke, from));
+        }
+
+        // What a plain click runs: the pipeline's default among what the clicked thing itself offers.
+        private IInteraction Click(IInteractionTarget target, From from) =>
+            Offered(target, from).Where(interaction => interaction is not IMenuOnlyInteraction)
+                .OrderByDescending(interaction => interaction.Priority)
+                .FirstOrDefault();
+
+        // What its menu lists.
+        private IInteraction[] Offered(IInteractionTarget target, From from)
+        {
+            IInteractionSource source = from == From.Hand ? _right : _right.ItemInHand;
+            InteractionEvent click = new InteractionEvent(source, null, ((Component)target).transform.position, Vector3.up).WithTarget(target);
+            return target.CreateTargetInteractions(click).Where(interaction => interaction.CanInteract(click)).ToArray();
+        }
+
+        // The light a world click on a body offers, through the lookup the click and the server share.
+        private LightSmokeInteraction LightOffered(GameObject body) =>
+            InteractionDiscovery.GetViableInteractionsFromTarget(_right.ItemInHand, body, body.transform.position, IntentType.Help, out _)
+                .Select(entry => entry.Interaction).OfType<LightSmokeInteraction>().FirstOrDefault();
+
+        // The hand goes to the smoke, not to what was clicked, and stops on the lighter's side of it.
+        private void AssertHeldOutTo(Smokable smoke, LightSmokeInteraction light)
+        {
+            Vector3 hand = light.HoldOutPoint.Value;
+            Vector3 end = smoke.transform.position;
+            Vector3 from = _lighter.transform.position;
+            Assert.Less(Vector3.Distance(hand, end), 0.2f);
+            Assert.Less(Vector3.Distance(hand, from), Vector3.Distance(end, from));
+        }
+
+        private void HoldABurningLighter()
+        {
+            Hold(_right, _lighter);
+            PrivateFields.Set(_lighter, "_isLit", true);
+        }
+
+        private void LeaveIn(Component thing, bool inPocket)
+        {
+            if (inPocket)
+            {
+                Put(thing, CreateContainer(_left.transform.parent.gameObject, "Pocket", ContainerType.Pocket));
+            }
+        }
+
+        private static void Hold(Hand hand, Component thing)
+        {
+            Put(thing, hand.Container);
+            thing.GetComponent<Item>().Source = hand;
+        }
+
+        private static void Put(Component thing, AttachedContainer container) => container.AddItem(thing.GetComponent<Item>());
+
+        private Entity CreateBody(string name, out Hand left, out Hand right, out AttachedContainer mouth)
+        {
+            GameObject body = Spawn(name);
+            Hands hands = body.AddComponent<Hands>();
+            left = CreateHand(hands, HandSide.Left);
+            right = CreateHand(hands, HandSide.Right);
+            hands.PlayerHands = new List<Hand> { left, right };
+            PrivateFields.Set(hands, "_selectedHand", right);
+            mouth = CreateContainer(body, "Mouth", ContainerType.Mask);
+            ((SyncList<AttachedContainer>)PrivateFields.Get(body.GetComponent<HumanInventory>(), "_containersOnPlayer")).Add(mouth);
+            return body.TryGetComponent(out Entity entity) ? entity : body.AddComponent<Entity>();
+        }
+
+        private Hand CreateHand(Hands hands, HandSide side)
+        {
+            AttachedContainer container = CreateContainer(hands.gameObject, side + "Hand", ContainerType.Hand);
+            Hand hand = container.gameObject.AddComponent<Hand>();
+            PrivateFields.Set(hand, "_side", side);
+            PrivateFields.Set(hand, "_interactionOrigin", hand.transform);
+            hand.Container = container;
+            hand.HandsController = hands;
+            return hand;
+        }
+
+        private AttachedContainer CreateContainer(GameObject body, string name, ContainerType type)
+        {
+            GameObject holder = Spawn(name);
+            holder.transform.SetParent(body.transform);
+            AttachedContainer container = holder.AddComponent<AttachedContainer>();
+            container.Init(new Vector2Int(1, 1), null);
+            PrivateFields.Set(container, "_type", type);
+            return container;
+        }
+
+        private GameObject CreateItem(string name)
+        {
+            GameObject item = Spawn(name);
+            item.AddComponent<Item>().Init(name, 1f, new List<Trait>());
+            return item;
+        }
+
+        private GameObject Spawn(string name)
+        {
+            GameObject spawned = new(name);
+            _spawned.Add(spawned);
+            return spawned;
+        }
+    }
+}

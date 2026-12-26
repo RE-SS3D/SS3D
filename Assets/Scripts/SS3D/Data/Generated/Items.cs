@@ -107,6 +107,11 @@ namespace SS3D.Data.Generated
         public const string ChemMaster = "5f3f1a835bd0340dbbb4353fee850ec5";
         public const string ChiefEngineerPDA = "8501b3de04a05272b404cc0181d36d23";
         public const string ChiefMedicalOfficerPDA = "7320244963cc5fe19090637b45cf9cb4";
+        public const string Cigar = "07fe165bbf2aa21459842be4504c0c1f";
+        public const string CigarButt = "a3e70f6deab017944afb719cb2ca71c3";
+        public const string Cigarette = "6714a8a2cb8b7fb4bad37f3f9a89e5e8";
+        public const string CigaretteButt = "4dd4ec56fb6743241b80d9e872f3e821";
+        public const string CigarettePack = "1ae703a16b9f47f478766345ae65ba68";
         public const string CircuitBoardBlender = "e6d7ccd34c8e7d949bcc695215e97030";
         public const string CircuitBoardBoozeDispenser = "846aeb3f68468c4469f336b4916bc2f6";
         public const string CircuitBoardCargoPad = "acd8b2c8c38979f49a95c3ac917e9ec8";
@@ -732,6 +737,7 @@ namespace SS3D.Data.Generated
         public const string WoodPlank = "4aee3fb97a6a2d442804c8c0b8347a92";
         public const string Wrench = "772da386eb7b01745913050fee544c32";
         public const string X4 = "a80afacc2627cce2eb94db4ffc35559b";
+        public const string ZippoLighter = "54a2ac12c158d524cabbc291bf5fd1ca";
     }
 }
 

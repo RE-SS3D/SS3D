@@ -1,10 +1,10 @@
 {
-  "generated_at": "2026-12-26T16:50:57.821770+00:00",
+  "generated_at": "2026-12-26T19:16:27.980154+00:00",
   "purpose": "Agent reference for locating SS3D art assets and determining import status.",
   "sources": {
     "in_game": {
       "root": "Assets/Art",
-      "file_count": 6139
+      "file_count": 6166
     },
     "ss3d_art": {
       "repo": "https://github.com/RE-SS3D/SS3D-Art",
@@ -13,22 +13,22 @@
     }
   },
   "summary": {
-    "in_game_files": 6139,
+    "in_game_files": 6166,
     "ss3d_art_files": 2605,
-    "unique_assets": 8326,
-    "imported": 418,
-    "in_game_only": 5731,
-    "ss3d_art_only": 2177,
-    "available_for_import": 1961,
+    "unique_assets": 8352,
+    "imported": 419,
+    "in_game_only": 5757,
+    "ss3d_art_only": 2176,
+    "available_for_import": 1960,
     "artwork_only": 216
   },
   "categories": [
     {
       "path": "Animations",
-      "in_game": 184,
+      "in_game": 195,
       "ss3d_art": 32,
       "imported": 3,
-      "in_game_only": 184,
+      "in_game_only": 195,
       "ss3d_art_only": 29
     },
     {
@@ -57,10 +57,10 @@
     },
     {
       "path": "Graphics",
-      "in_game": 97,
+      "in_game": 98,
       "ss3d_art": 724,
       "imported": 23,
-      "in_game_only": 74,
+      "in_game_only": 75,
       "ss3d_art_only": 701
     },
     {
@@ -73,18 +73,18 @@
     },
     {
       "path": "Models",
-      "in_game": 270,
+      "in_game": 278,
       "ss3d_art": 756,
-      "imported": 137,
-      "in_game_only": 133,
-      "ss3d_art_only": 619
+      "imported": 138,
+      "in_game_only": 140,
+      "ss3d_art_only": 618
     },
     {
       "path": "Sound",
-      "in_game": 464,
+      "in_game": 471,
       "ss3d_art": 266,
       "imported": 95,
-      "in_game_only": 369,
+      "in_game_only": 376,
       "ss3d_art_only": 171
     },
     {
@@ -144,6 +144,14 @@
       "imported": 0,
       "in_game_only": 0,
       "ss3d_art_only": 2
+    },
+    {
+      "path": "Animations/Characters/Humanoid/Actions/SmokingSet",
+      "in_game": 11,
+      "ss3d_art": 0,
+      "imported": 0,
+      "in_game_only": 11,
+      "ss3d_art_only": 0
     },
     {
       "path": "Animations/Characters/Humanoid/Actions/SmokingSet/Export",
@@ -675,10 +683,10 @@
     },
     {
       "path": "Graphics/UI/Interactions/InteractionIcons",
-      "in_game": 54,
+      "in_game": 55,
       "ss3d_art": 0,
       "imported": 0,
-      "in_game_only": 54,
+      "in_game_only": 55,
       "ss3d_art_only": 0
     },
     {
@@ -1651,10 +1659,10 @@
     },
     {
       "path": "Models/Items/Consumable/Chemical/Drugs",
-      "in_game": 0,
+      "in_game": 7,
       "ss3d_art": 3,
       "imported": 0,
-      "in_game_only": 0,
+      "in_game_only": 7,
       "ss3d_art_only": 3
     },
     {
@@ -1851,11 +1859,11 @@
     },
     {
       "path": "Models/Items/Functional/Generic",
-      "in_game": 22,
+      "in_game": 23,
       "ss3d_art": 20,
-      "imported": 6,
+      "imported": 7,
       "in_game_only": 16,
-      "ss3d_art_only": 14
+      "ss3d_art_only": 13
     },
     {
       "path": "Models/Items/Functional/Generic/BooksPapersPens",
@@ -2338,6 +2346,14 @@
       "ss3d_art_only": 4
     },
     {
+      "path": "Sound/Entities/Humanoids/Human/Vocal/Cough",
+      "in_game": 4,
+      "ss3d_art": 0,
+      "imported": 0,
+      "in_game_only": 4,
+      "ss3d_art_only": 0
+    },
+    {
       "path": "Sound/Entities/Humanoids/Human/Vocal/Cough&ThroatClear",
       "in_game": 0,
       "ss3d_art": 10,
@@ -2568,6 +2584,14 @@
       "imported": 0,
       "in_game_only": 0,
       "ss3d_art_only": 4
+    },
+    {
+      "path": "Sound/Items/Functional/Zippo",
+      "in_game": 3,
+      "ss3d_art": 0,
+      "imported": 0,
+      "in_game_only": 3,
+      "ss3d_art_only": 0
     },
     {
       "path": "Sound/Items/Medical/TG",
@@ -3532,11 +3556,11 @@
   ],
   "extensions": {
     "svg": 4260,
-    "png": 2260,
-    "blend": 624,
-    "fbx": 470,
+    "png": 2261,
+    "blend": 623,
+    "fbx": 489,
     "ogg": 407,
-    "wav": 200,
+    "wav": 207,
     "ttf": 31,
     "mp3": 28,
     "ma": 13,
@@ -3833,6 +3857,127 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Animations/Characters/Humanoid/Actions/HumanActionSetDEF.fbx",
       "import_target_path": "Assets/Art/Animations/Characters/Humanoid/Actions/HumanActionSetDEF.fbx",
       "status": "ss3d_art_only"
+    },
+    {
+      "name": "CHR_DEF_Cigarette_Equip.fbx",
+      "stem": "chr_def_cigarette_equip",
+      "extension": "fbx",
+      "category": "Animations/Characters/Humanoid/Actions/SmokingSet",
+      "in_game_path": "Assets/Art/Animations/Characters/Humanoid/Actions/SmokingSet/CHR_DEF_Cigarette_Equip.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "CHR_DEF_Cigarette_HoldPose.fbx",
+      "stem": "chr_def_cigarette_holdpose",
+      "extension": "fbx",
+      "category": "Animations/Characters/Humanoid/Actions/SmokingSet",
+      "in_game_path": "Assets/Art/Animations/Characters/Humanoid/Actions/SmokingSet/CHR_DEF_Cigarette_HoldPose.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "CHR_DEF_Cigarette_Unequip.fbx",
+      "stem": "chr_def_cigarette_unequip",
+      "extension": "fbx",
+      "category": "Animations/Characters/Humanoid/Actions/SmokingSet",
+      "in_game_path": "Assets/Art/Animations/Characters/Humanoid/Actions/SmokingSet/CHR_DEF_Cigarette_Unequip.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "CHR_DEF_CigarettePack_Open.fbx",
+      "stem": "chr_def_cigarettepack_open",
+      "extension": "fbx",
+      "category": "Animations/Characters/Humanoid/Actions/SmokingSet",
+      "in_game_path": "Assets/Art/Animations/Characters/Humanoid/Actions/SmokingSet/CHR_DEF_CigarettePack_Open.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "CHR_DEF_CigarettePack_TakeCigarette.fbx",
+      "stem": "chr_def_cigarettepack_takecigarette",
+      "extension": "fbx",
+      "category": "Animations/Characters/Humanoid/Actions/SmokingSet",
+      "in_game_path": "Assets/Art/Animations/Characters/Humanoid/Actions/SmokingSet/CHR_DEF_CigarettePack_TakeCigarette.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "CHR_DEF_Smoke_End.fbx",
+      "stem": "chr_def_smoke_end",
+      "extension": "fbx",
+      "category": "Animations/Characters/Humanoid/Actions/SmokingSet",
+      "in_game_path": "Assets/Art/Animations/Characters/Humanoid/Actions/SmokingSet/CHR_DEF_Smoke_End.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "CHR_DEF_Smoke_Loop.fbx",
+      "stem": "chr_def_smoke_loop",
+      "extension": "fbx",
+      "category": "Animations/Characters/Humanoid/Actions/SmokingSet",
+      "in_game_path": "Assets/Art/Animations/Characters/Humanoid/Actions/SmokingSet/CHR_DEF_Smoke_Loop.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "CHR_DEF_Smoke_Start.fbx",
+      "stem": "chr_def_smoke_start",
+      "extension": "fbx",
+      "category": "Animations/Characters/Humanoid/Actions/SmokingSet",
+      "in_game_path": "Assets/Art/Animations/Characters/Humanoid/Actions/SmokingSet/CHR_DEF_Smoke_Start.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "CHR_DEF_Zippo_DownLightCigarette.fbx",
+      "stem": "chr_def_zippo_downlightcigarette",
+      "extension": "fbx",
+      "category": "Animations/Characters/Humanoid/Actions/SmokingSet",
+      "in_game_path": "Assets/Art/Animations/Characters/Humanoid/Actions/SmokingSet/CHR_DEF_Zippo_DownLightCigarette.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "CHR_DEF_Zippo_LightHeldCIgarette.fbx",
+      "stem": "chr_def_zippo_lightheldcigarette",
+      "extension": "fbx",
+      "category": "Animations/Characters/Humanoid/Actions/SmokingSet",
+      "in_game_path": "Assets/Art/Animations/Characters/Humanoid/Actions/SmokingSet/CHR_DEF_Zippo_LightHeldCIgarette.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "CHR_DEF_Zippo_UpLightCigarette.fbx",
+      "stem": "chr_def_zippo_uplightcigarette",
+      "extension": "fbx",
+      "category": "Animations/Characters/Humanoid/Actions/SmokingSet",
+      "in_game_path": "Assets/Art/Animations/Characters/Humanoid/Actions/SmokingSet/CHR_DEF_Zippo_UpLightCigarette.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
     },
     {
       "name": "CHR_DEF_Cigarette_Equip.fbx",
@@ -11122,6 +11267,17 @@
       "extension": "png",
       "category": "Graphics/UI/Interactions/InteractionIcons",
       "in_game_path": "Assets/Art/Graphics/UI/Interactions/InteractionIcons/Smell.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Smoke.png",
+      "stem": "smoke",
+      "extension": "png",
+      "category": "Graphics/UI/Interactions/InteractionIcons",
+      "in_game_path": "Assets/Art/Graphics/UI/Interactions/InteractionIcons/Smoke.png",
       "ss3d_art_path": null,
       "github_url": null,
       "import_target_path": null,
@@ -74466,6 +74622,83 @@
       "status": "in_game_only"
     },
     {
+      "name": "Cigar.fbx",
+      "stem": "cigar",
+      "extension": "fbx",
+      "category": "Models/Items/Consumable/Chemical/Drugs",
+      "in_game_path": "Assets/Art/Models/Items/Consumable/Chemical/Drugs/Cigar.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "CigarButt.fbx",
+      "stem": "cigarbutt",
+      "extension": "fbx",
+      "category": "Models/Items/Consumable/Chemical/Drugs",
+      "in_game_path": "Assets/Art/Models/Items/Consumable/Chemical/Drugs/CigarButt.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Cigarette.fbx",
+      "stem": "cigarette",
+      "extension": "fbx",
+      "category": "Models/Items/Consumable/Chemical/Drugs",
+      "in_game_path": "Assets/Art/Models/Items/Consumable/Chemical/Drugs/Cigarette.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "CigaretteButt.fbx",
+      "stem": "cigarettebutt",
+      "extension": "fbx",
+      "category": "Models/Items/Consumable/Chemical/Drugs",
+      "in_game_path": "Assets/Art/Models/Items/Consumable/Chemical/Drugs/CigaretteButt.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "CigaretteLit.fbx",
+      "stem": "cigarettelit",
+      "extension": "fbx",
+      "category": "Models/Items/Consumable/Chemical/Drugs",
+      "in_game_path": "Assets/Art/Models/Items/Consumable/Chemical/Drugs/CigaretteLit.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "CigarettePack.fbx",
+      "stem": "cigarettepack",
+      "extension": "fbx",
+      "category": "Models/Items/Consumable/Chemical/Drugs",
+      "in_game_path": "Assets/Art/Models/Items/Consumable/Chemical/Drugs/CigarettePack.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "CigarLit.fbx",
+      "stem": "cigarlit",
+      "extension": "fbx",
+      "category": "Models/Items/Consumable/Chemical/Drugs",
+      "in_game_path": "Assets/Art/Models/Items/Consumable/Chemical/Drugs/CigarLit.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
       "name": "ECigarette.blend",
       "stem": "ecigarette",
       "extension": "blend",
@@ -76358,15 +76591,15 @@
       "status": "ss3d_art_only"
     },
     {
-      "name": "ZippoLighter.blend",
+      "name": "ZippoLighter.fbx",
       "stem": "zippolighter",
-      "extension": "blend",
+      "extension": "fbx",
       "category": "Models/Items/Functional/Generic",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Items/Functional/Generic/ZippoLighter.fbx",
       "ss3d_art_path": "Assets/Models/Items/Functional/Generic/ZippoLighter.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Generic/ZippoLighter.blend",
       "import_target_path": "Assets/Art/Models/Items/Functional/Generic/ZippoLighter.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
       "name": "Bibles.blend",
@@ -82081,6 +82314,50 @@
       "name": "Cough1.wav",
       "stem": "cough1",
       "extension": "wav",
+      "category": "Sound/Entities/Humanoids/Human/Vocal/Cough",
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoids/Human/Vocal/Cough/Cough1.wav",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Cough2.wav",
+      "stem": "cough2",
+      "extension": "wav",
+      "category": "Sound/Entities/Humanoids/Human/Vocal/Cough",
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoids/Human/Vocal/Cough/Cough2.wav",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Cough3.wav",
+      "stem": "cough3",
+      "extension": "wav",
+      "category": "Sound/Entities/Humanoids/Human/Vocal/Cough",
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoids/Human/Vocal/Cough/Cough3.wav",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Cough4.wav",
+      "stem": "cough4",
+      "extension": "wav",
+      "category": "Sound/Entities/Humanoids/Human/Vocal/Cough",
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoids/Human/Vocal/Cough/Cough4.wav",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Cough1.wav",
+      "stem": "cough1",
+      "extension": "wav",
       "category": "Sound/Entities/Humanoids/Human/Vocal/Cough&ThroatClear",
       "in_game_path": null,
       "ss3d_art_path": "Assets/Sound/Entities/Humanoids/Human/Vocal/Cough&ThroatClear/Cough1.wav",
@@ -83660,6 +83937,39 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/Items/Functional/Tools/Construction Tools/Drill4.wav",
       "import_target_path": "Assets/Art/Sound/Items/Functional/Tools/Construction Tools/Drill4.wav",
       "status": "ss3d_art_only"
+    },
+    {
+      "name": "ZippoClose.wav",
+      "stem": "zippoclose",
+      "extension": "wav",
+      "category": "Sound/Items/Functional/Zippo",
+      "in_game_path": "Assets/Art/Sound/Items/Functional/Zippo/ZippoClose.wav",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "ZippoOpen.wav",
+      "stem": "zippoopen",
+      "extension": "wav",
+      "category": "Sound/Items/Functional/Zippo",
+      "in_game_path": "Assets/Art/Sound/Items/Functional/Zippo/ZippoOpen.wav",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "ZippoStrike.wav",
+      "stem": "zippostrike",
+      "extension": "wav",
+      "category": "Sound/Items/Functional/Zippo",
+      "in_game_path": "Assets/Art/Sound/Items/Functional/Zippo/ZippoStrike.wav",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
     },
     {
       "name": "DefibFailed.ogg",

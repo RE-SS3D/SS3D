@@ -7272,6 +7272,101 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 314551290976870410
     m_Localized: '{0} helps {1} up.'
+  - m_Id: 314377254502211584
+    m_Localized: Cigar Butt
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377254552543232
+    m_Localized: The stub of a smoked cigar.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377258553909248
+    m_Localized: Cigarette Butt
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377258553909249
+    m_Localized: The stub of a smoked cigarette.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377261951295488
+    m_Localized: Cigar
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377261951295489
+    m_Localized: A brown roll of tobacco and... well, you're not quite sure. It takes
+      a long while to smoke.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377265151549440
+    m_Localized: Cigarette
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377265151549441
+    m_Localized: A roll of tobacco and nicotine.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377268389552128
+    m_Localized: Cigarette Pack
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377268389552129
+    m_Localized: The most popular brand of cigarettes on the station. It holds six.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377271631749120
+    m_Localized: Zippo Lighter
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377271631749121
+    m_Localized: The Zippo. It lights cigars, cigarettes and the occasional gas leak.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525135872
+    m_Localized: '{0} lights the {2}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525135873
+    m_Localized: '{0} lights the {2} for {1}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525135874
+    m_Localized: There isn't enough air here to light the {2}.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525135875
+    m_Localized: '{0} drops their smoke and treads on it.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525135876
+    m_Localized: The {2} has burnt out.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525135877
+    m_Localized: '{0} blows out a big cloud of smoke.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525135878
+    m_Localized: '{0} blows a cloud of smoke right in {1}''s face!'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525135879
+    m_Localized: '{0} coughs.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525135880
+    m_Localized: The {2} is empty.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525135881
+    m_Localized: It is lit.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525135882
+    m_Localized: It has gone out half smoked.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525135883
+    m_Localized: 'Cigarettes left: {0}.'
     m_Metadata:
       m_Items: []
   - m_Id: 314590029086269440

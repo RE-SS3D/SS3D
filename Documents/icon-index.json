@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-26T20:22:34.578781+00:00",
+  "generated_at": "2026-12-26T21:30:26.431388+00:00",
   "purpose": "Agent reference for locating icon assets under Assets/Art/Icons/ (plus Phase 2 InteractionIcons scatter; see asset-file-structure-taxonomy).",
   "sources": [
     {
@@ -19,7 +19,7 @@
     },
     {
       "source": "interaction-icons",
-      "count": 54,
+      "count": 55,
       "root": "Assets/Art/Graphics/UI/Interactions/InteractionIcons"
     },
     {
@@ -54,7 +54,7 @@
     }
   ],
   "summary": {
-    "total_icons": 4922,
+    "total_icons": 4923,
     "source_count": 10,
     "pack_count": 37,
     "svg_count": 4231
@@ -55473,6 +55473,17 @@
       "path": "Assets/Art/Graphics/UI/Interactions/InteractionIcons/Smell.png",
       "tags": [
         "smell"
+      ]
+    },
+    {
+      "name": "Smoke.png",
+      "stem": "Smoke",
+      "extension": "png",
+      "source": "interaction-icons",
+      "pack": "InteractionIcons",
+      "path": "Assets/Art/Graphics/UI/Interactions/InteractionIcons/Smoke.png",
+      "tags": [
+        "smoke"
       ]
     },
     {

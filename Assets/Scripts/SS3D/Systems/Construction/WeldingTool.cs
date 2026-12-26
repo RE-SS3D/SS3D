@@ -13,6 +13,7 @@ using SS3D.Systems.Entities;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Liquids;
+using SS3D.Systems.Smoking;
 using SS3D.Systems.StructuralDamage;
 using SS3D.Systems.Substances;
 using UnityEngine;
@@ -29,7 +30,7 @@ namespace SS3D.Systems.Construction
     /// flame out fills it again.
     /// </summary>
     public sealed class WeldingTool : InteractionTargetNetworkBehaviour, IToggleable, ISwitchedTool, IMeleeProfileSource,
-        IInteractionSourceExtension
+        IInteractionSourceExtension, ISmokeLight
     {
         /// <summary>mL it holds: /tg/'s <c>max_fuel</c> of 20 units, at the 1 mL a unit beakers have.</summary>
         public const int FuelCapacityMl = 20;
@@ -59,6 +60,9 @@ namespace SS3D.Systems.Construction
         private float _burnt;
 
         public bool IsSwitchedOn => _isLit.Value;
+
+        /// <summary>A lit welder lights a cigar as well as anything.</summary>
+        public bool IsBurning => _isLit.Value;
 
         public bool GetState() => _isLit.Value;
 
@@ -141,6 +145,7 @@ namespace SS3D.Systems.Construction
 
         public void GetSourceInteractions(IInteractionTarget[] targets, List<InteractionEntry> interactions, InteractionEvent context)
         {
+            LightSmokeInteraction.AddFor(GetComponent<Item>(), targets, interactions);
             foreach (IInteractionTarget target in targets)
             {
                 // Source-only: a tank's reagents can sit on a child the server's target isn't, and no id would match.

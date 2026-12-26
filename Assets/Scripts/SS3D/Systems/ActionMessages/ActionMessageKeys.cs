@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using SS3D.Systems.Health;
+using SS3D.Systems.Smoking;
 using SS3D.Systems.Substances;
 
 namespace SS3D.Systems.ActionMessages
@@ -250,6 +251,15 @@ namespace SS3D.Systems.ActionMessages
             { LightReplacerStatus, "Your light replacer holds {0}." },
             { MopIsDry, "Your mop is dry." },
             { IsEmpty, "The {2} is empty." },
+            { SmokingLines.Lit, "{0} lights the {2}." },
+            { SmokingLines.LitFor, "{0} lights the {2} for {1}." },
+            { SmokingLines.NoAir, "There isn't enough air here to light the {2}." },
+            { SmokingLines.PutOut, "{0} drops their smoke and treads on it." },
+            { SmokingLines.BurntOut, "The {2} has burnt out." },
+            { SmokingLines.BigCloud, "{0} blows out a big cloud of smoke." },
+            { SmokingLines.InFace, "{0} blows a cloud of smoke right in {1}'s face!" },
+            { SmokingLines.Coughs, "{0} coughs." },
+            { SmokingLines.PackEmpty, "The {2} is empty." },
             { PourLines.PouredInto, "You pour {3} into the {2}." },
             { PourLines.FilledFrom, "You take {3} from the {2}." },
             { PourLines.Drank, "You drink {3} from the {2}." },

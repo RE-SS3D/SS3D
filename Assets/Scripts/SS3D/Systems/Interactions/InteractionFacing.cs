@@ -8,6 +8,7 @@ using SS3D.Systems.Health.Interactions;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Interactions;
 using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Smoking;
 using UnityEngine;
 
 namespace SS3D.Systems.Interactions
@@ -20,7 +21,7 @@ namespace SS3D.Systems.Interactions
 
         /// <summary>
         /// Where the hand goes: the drop point for a drop, the clicked spot for a shove or a helping touch, what the body drags for a placing,
-        /// else the target object, else the clicked point.
+        /// the end of someone's smoke for lighting it, else the target object, else the clicked point.
         /// </summary>
         public static Vector3 TargetPoint(IInteraction interaction, InteractionEvent interactionEvent)
         {
@@ -41,6 +42,12 @@ namespace SS3D.Systems.Interactions
             if (interaction is HelpTouchInteraction touch)
             {
                 return touch.TouchPoint(interactionEvent);
+            }
+
+            // A light held out to someone's smoke stops short of their face, wherever on them the click was.
+            if (interaction is LightSmokeInteraction { HoldOutPoint: { } holdOut })
+            {
+                return holdOut;
             }
 
             if (interaction is not DropInteraction && interactionEvent.Target is IGameObjectProvider provider
