@@ -38,7 +38,7 @@ namespace SS3D.Systems.Cleaning
         {
             if (SubSystems.TryGet(out AudioSubSystem audio))
             {
-                audio.PlayAudioSource(AudioType.Sfx, sound, at, source, false, volume, pitch * Random.Range(0.92f, 1.08f), 1f, 12f);
+                audio.PlayAudioSource(AudioType.Sfx, sound, at, source, false, volume, pitch * SoundPitch.Vary(), 1f, 12f);
             }
         }
     }

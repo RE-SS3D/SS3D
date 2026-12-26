@@ -313,7 +313,7 @@ namespace SS3D.Systems.Firefighting
         private void ServerPlay(string trackId, float volume, float range)
         {
             if (SubSystems.TryGet(out AudioSubSystem audio))
-                audio.PlayAudioSource(AudioType.Sfx, trackId, transform.position, NetworkObject, false, volume, 1f, 1f, range);
+                audio.PlayAudioSource(AudioType.Sfx, trackId, transform.position, NetworkObject, false, volume, SoundPitch.Vary(), 1f, range);
         }
 
         [ObserversRpc]

@@ -168,7 +168,7 @@ namespace SS3D.Systems.Combat.Interactions
             if (audio != null)
             {
                 audio.PlayAudioSource(AudioType.Sfx, automatic ? CombatAudioTrackIds.FireSelectorAuto : CombatAudioTrackIds.FireSelectorSemi,
-                    transform.position, null, false, 0.8f, 1f, 1f, 12f);
+                    transform.position, null, false, 0.8f, SoundPitch.Vary(), 1f, 12f);
             }
         }
 
@@ -370,7 +370,7 @@ namespace SS3D.Systems.Combat.Interactions
                 return;
             }
 
-            audio.PlayAudioSource(AudioType.Sfx, trackId, transform.position, null, false, volume, 1f, 8f, 40f);
+            audio.PlayAudioSource(AudioType.Sfx, trackId, transform.position, null, false, volume, SoundPitch.Vary(), 8f, 40f);
         }
 
         /// <summary>Mirrors the count to observers for examine (server only; the readout ignores clients).</summary>

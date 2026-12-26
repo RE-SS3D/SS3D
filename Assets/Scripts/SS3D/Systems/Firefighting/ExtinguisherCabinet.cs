@@ -70,7 +70,7 @@ namespace SS3D.Systems.Firefighting
 
             _open.Value = open;
             if (SubSystems.TryGet(out AudioSubSystem audio))
-                audio.PlayAudioSource(AudioType.Sfx, FirefightingAudioTrackIds.Click, transform.position, NetworkObject, false, 0.4f, 1f, 1f, 10f);
+                audio.PlayAudioSource(AudioType.Sfx, FirefightingAudioTrackIds.Click, transform.position, NetworkObject, false, 0.4f, SoundPitch.Vary(), 1f, 10f);
         }
 
         /// <summary>Whether a click at <paramref name="point"/> is on the swung-out door rather than the cabinet.</summary>

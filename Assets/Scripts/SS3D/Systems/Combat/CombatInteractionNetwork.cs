@@ -432,7 +432,7 @@ namespace SS3D.Systems.Combat
             SubSystems.GetOrNull<AudioSubSystem>()?.PlayAudioSource(
                 AudioType.Sfx, weapon.Profile.VisualStyle == RangedVisualStyle.Ballistic
                     ? CombatAudioTrackIds.SoundsFor(weapon.Profile.SoundSet).MagazineOutFor(weapon.RoundsRemaining) : CombatAudioTrackIds.EnergyReady,
-                transform.position, null, false, 1f, 1f, 8f, 40f);
+                transform.position, null, false, 1f, SoundPitch.Vary(), 8f, 40f);
 
             TargetNotifyRangedReload(
                 Owner,

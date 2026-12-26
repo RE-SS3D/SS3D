@@ -131,7 +131,7 @@ namespace SS3D.Systems.Combat
             if (_voice == null && SubSystems.TryGet(out AudioSubSystem audio))
             {
                 // /tg/'s igniter clicks on as the jet starts, then the jet loops.
-                audio.PlayAudioSourceLocal(AudioType.Sfx, CombatAudioTrackIds.FlameIgnite, _origin, null, false, 0.6f, 1f, 1.5f, 18f);
+                audio.PlayAudioSourceLocal(AudioType.Sfx, CombatAudioTrackIds.FlameIgnite, _origin, null, false, 0.6f, SoundPitch.Vary(), 1.5f, 18f);
                 _voice = audio.PlayAudioSourceLocal(AudioType.Sfx, CombatAudioTrackIds.FlameJet, _origin, null, true, 0.8f, 1f, 1.5f, 18f);
             }
         }
@@ -210,7 +210,7 @@ namespace SS3D.Systems.Combat
                 _voice.loop = false;
                 _voice = null;
                 if (SubSystems.TryGet(out AudioSubSystem audio))
-                    audio.PlayAudioSourceLocal(AudioType.Sfx, CombatAudioTrackIds.FlameExtinguish, _origin, null, false, 0.6f, 1f, 1.5f, 18f);
+                    audio.PlayAudioSourceLocal(AudioType.Sfx, CombatAudioTrackIds.FlameExtinguish, _origin, null, false, 0.6f, SoundPitch.Vary(), 1.5f, 18f);
             }
         }
 

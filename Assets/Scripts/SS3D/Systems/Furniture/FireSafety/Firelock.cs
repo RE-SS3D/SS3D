@@ -158,7 +158,7 @@ namespace SS3D.Systems.Furniture.FireSafety
         public void ServerKnock()
         {
             if (IsServerInitialized && !IsOpen && SubSystems.TryGet(out AudioSubSystem audio))
-                audio.PlayAudioSource(AudioType.Sfx, FireSafetyAudioTrackIds.Knock, transform.position, null, false, KnockVolume);
+                audio.PlayAudioSource(AudioType.Sfx, FireSafetyAudioTrackIds.Knock, transform.position, null, false, KnockVolume, SoundPitch.Vary());
         }
 
         /// <summary>Whether a firelock's doorway borders <paramref name="area"/>: its own tile or one beside it is in it.</summary>
@@ -281,7 +281,7 @@ namespace SS3D.Systems.Furniture.FireSafety
             if (SubSystems.TryGet(out AudioSubSystem audio))
             {
                 string clip = forced ? AirlockAudioTrackIds.AirlockForced : shut ? Sounds.AirlockClose : Sounds.AirlockOpen;
-                audio.PlayAudioSource(AudioType.Sfx, clip, transform.position, null);
+                audio.PlayAudioSource(AudioType.Sfx, clip, transform.position, null, pitch: SoundPitch.Vary());
             }
         }
 

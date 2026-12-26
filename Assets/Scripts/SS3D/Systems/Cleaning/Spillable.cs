@@ -234,8 +234,7 @@ namespace SS3D.Systems.Cleaning
                 items.SpawnItem(Data.Generated.Items.GlassShard, at, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
             }
 
-            CleaningSounds.ServerPlay(CleaningSounds.GlassBreak[Random.Range(0, CleaningSounds.GlassBreak.Length)], at, null, 0.6f,
-                Random.Range(1.05f, 1.2f));
+            CleaningSounds.ServerPlay(CleaningSounds.GlassBreak[Random.Range(0, CleaningSounds.GlassBreak.Length)], at, null, 0.6f, 1.12f);
             if (_bottle != null)
             {
                 _bottle.ServerBreak();

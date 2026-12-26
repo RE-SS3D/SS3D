@@ -148,7 +148,7 @@ namespace SS3D.Systems.Cleaning
                 AddFragment();
             }
 
-            Play(FitClip, Random.Range(0.92f, 1.08f));
+            Play(FitClip);
             return true;
         }
 
@@ -288,11 +288,11 @@ namespace SS3D.Systems.Cleaning
             }
         }
 
-        private void Play(string clip, float pitch = 1f)
+        private void Play(string clip)
         {
             if (SubSystems.TryGet(out AudioSubSystem audio))
             {
-                audio.PlayAudioSource(AudioType.Sfx, clip, transform.position, NetworkObject, false, SoundVolume, pitch, 1f, 8f);
+                audio.PlayAudioSource(AudioType.Sfx, clip, transform.position, NetworkObject, false, SoundVolume, SoundPitch.Vary(), 1f, 8f);
             }
         }
 
