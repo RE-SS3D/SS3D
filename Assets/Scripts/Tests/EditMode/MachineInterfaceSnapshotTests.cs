@@ -35,6 +35,7 @@ namespace EditorTests
             Assert.AreEqual(original.ChargeModeOn, roundTripped.ChargeModeOn);
             Assert.AreEqual(original.PowerState, roundTripped.PowerState);
             Assert.AreEqual(original.GridInputKw, roundTripped.GridInputKw);
+            Assert.AreEqual(original.GridAvailableKw, roundTripped.GridAvailableKw);
             Assert.AreEqual(original.LoadOutputKw, roundTripped.LoadOutputKw);
             Assert.AreEqual(original.BatteryCharge, roundTripped.BatteryCharge);
             Assert.AreEqual(original.BatteryState, roundTripped.BatteryState);
@@ -45,10 +46,6 @@ namespace EditorTests
             Assert.AreEqual(original.AccessGranted, roundTripped.AccessGranted);
             Assert.AreEqual(original.AccessScanning, roundTripped.AccessScanning);
             Assert.AreEqual(original.AccessDenied, roundTripped.AccessDenied);
-            Assert.AreEqual(original.DiagnosticCount, roundTripped.DiagnosticCount);
-            Assert.AreEqual(original.Diagnostic0.Glyph, roundTripped.Diagnostic0.Glyph);
-            Assert.AreEqual(original.Diagnostic0.Text, roundTripped.Diagnostic0.Text);
-            Assert.AreEqual(original.Diagnostic0.Tone, roundTripped.Diagnostic0.Tone);
 
             reader.Store();
             writer.Store();
@@ -99,11 +96,9 @@ namespace EditorTests
             ApcInterfaceViewModel model = ApcInterfaceSnapshotMapper.ToViewModel(snapshot);
 
             Assert.AreEqual(ApcPowerState.Overload, model.State);
-            Assert.AreEqual("GRID OVERLOAD", model.StatusHeadline);
             Assert.AreEqual(true, model.LightingOn);
             Assert.AreEqual(true, model.EquipmentOn);
             Assert.AreEqual(false, model.EnvironmentOn);
-            Assert.AreEqual(1, model.Diagnostics.Count);
         }
 
         [Test]
@@ -468,6 +463,7 @@ namespace EditorTests
                 ChargeModeOn = false,
                 PowerState = (byte)ApcPowerState.Nominal,
                 GridInputKw = 12.4f,
+                GridAvailableKw = 40f,
                 LoadOutputKw = 9.8f,
                 BatteryCharge = 0.92f,
                 BatteryState = (byte)ApcBatteryState.Charged,
@@ -478,13 +474,6 @@ namespace EditorTests
                 AccessGranted = true,
                 AccessScanning = false,
                 AccessDenied = false,
-                DiagnosticCount = 1,
-                Diagnostic0 = new ApcDiagnosticSnapshot
-                {
-                    Glyph = ">",
-                    Text = "External power available.",
-                    Tone = (byte)StatusTone.Success,
-                },
             };
         }
 

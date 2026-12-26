@@ -5,9 +5,11 @@ namespace SS3D.Systems.Electricity
     /// </summary>
     public static class ApcStatusDeriver
     {
-        private const float CriticalBatteryThreshold = 0.15f;
+        /// <summary>From here down the cell is nearly empty.</summary>
+        public const float CriticalCharge = 0.15f;
 
-        private const float FullBatteryThreshold = 0.999f;
+        /// <summary>From here up it counts as full.</summary>
+        public const float FullCharge = 0.999f;
 
         public static ApcPowerState DerivePowerState(CircuitStats stats)
         {
@@ -16,12 +18,12 @@ namespace SS3D.Systems.Electricity
                 return ApcPowerState.Critical;
             }
 
-            if (stats.TotalSupplyKw <= 0f && stats.ApcBatteryCharge <= CriticalBatteryThreshold)
+            if (stats.TotalSupplyKw <= 0f && stats.GridAvailableKw <= 0f && stats.ApcBatteryCharge <= CriticalCharge)
             {
                 return ApcPowerState.Critical;
             }
 
-            if (stats.ApcBatteryCharge <= CriticalBatteryThreshold && !stats.GridMeetsLoad)
+            if (stats.ApcBatteryCharge <= CriticalCharge && !stats.GridMeetsLoad)
             {
                 return ApcPowerState.Critical;
             }
@@ -41,16 +43,12 @@ namespace SS3D.Systems.Electricity
         public static bool PanelPowered(bool broken, bool cellPresent, float storedKwh, float gridAvailableKw) =>
             !broken && cellPresent && (storedKwh > 0f || gridAvailableKw > 0f);
 
-        public static ApcBatteryState DeriveBatteryState(CircuitStats stats)
+        /// <summary>What the cell is doing. <paramref name="mayCharge"/>: both the main breaker and the charge mode are on.</summary>
+        public static ApcBatteryState DeriveBatteryState(CircuitStats stats, bool mayCharge = true)
         {
             if (stats.ApcCellMissing)
             {
                 return ApcBatteryState.Missing;
-            }
-
-            if (stats.ApcBatteryCharge <= CriticalBatteryThreshold)
-            {
-                return ApcBatteryState.Critical;
             }
 
             if (stats.BatteryDraining)
@@ -58,7 +56,12 @@ namespace SS3D.Systems.Electricity
                 return ApcBatteryState.Discharging;
             }
 
-            if (stats.ApcBatteryCharge >= FullBatteryThreshold)
+            if (!mayCharge)
+            {
+                return ApcBatteryState.NotCharging;
+            }
+
+            if (stats.ApcBatteryCharge >= FullCharge)
             {
                 return ApcBatteryState.Charged;
             }

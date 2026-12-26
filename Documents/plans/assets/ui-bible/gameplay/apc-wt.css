@@ -1,0 +1,41 @@
+/*
+ * The APC's terminal (gameplay/apc-wt.js): the SMES's rules (wt.css) on /tg/'s APC layout. One grid for every row: what it
+ * is, how much, in a word, and its switch on the right, so each column reads straight down.
+ */
+.wt.wt--apc { height: 444px; }
+
+/* The bible lays everything out in columns, as UI Toolkit does (components.css): these are the rows. */
+.wt .apc-row, .wt .apc-lock, .wt .apc-set, .wt .apc-label { flex-direction: row; align-items: center; }
+
+.wt .apc-frame { margin-bottom: 10px; padding-bottom: 5px; }
+.wt .apc-row { display: flex; height: 34px; }
+.wt .apc-row + .apc-row { border-top: 1px solid var(--wt-line); }
+.wt .apc-label { gap: 7px; width: 128px; flex-shrink: 0; font-size: var(--wt-s, 11px); color: var(--wt-dim); }
+.wt .apc-row .wt-value { width: 96px; height: 26px; }
+.wt .apc-row .wt-value__number { font-size: var(--wt-m, 18px); line-height: 24px; }
+.wt .apc-row .wt-value__unit { width: 16px; line-height: 24px; }
+.wt .apc-row .wt-bar { flex: 1; }
+.wt .apc-row .wt-bar.is-filling i { animation: wt-pulse 1s ease-in-out infinite; }
+
+.wt .apc-word { position: relative; flex: 1; min-width: 0; font-family: var(--wt-head, var(--ui-font-label)), monospace; font-size: var(--wt-m, 13px); color: var(--wt-live);
+    text-shadow: 0 0 3px color-mix(in srgb, var(--wt-bloom, var(--wt)) 70%, transparent), 0 0 12px color-mix(in srgb, var(--wt-bloom, var(--wt)) 60%, transparent); }
+.wt .apc-word.danger { color: var(--tone); }
+.wt .apc-word.is-off { color: var(--wt-dim); text-shadow: none; }
+
+/* A channel's icon lights while it is fed. */
+.wt .apc-channel .wt-ic { width: 15px; height: 15px; }
+.wt .apc-channel.is-fed .apc-label > .wt-ic { background: var(--wt-live); }
+
+/* ── Switches: the one in force is solid ── */
+.wt .apc-switch { width: 72px; }
+.wt .apc-set { display: flex; }
+.wt .apc-switch--third { width: 64px; margin-left: -1px; }
+.wt .apc-switch:not(.is-on) { border-color: var(--wt-dim); color: var(--wt-dim); }
+.wt .apc-switch.is-on { position: relative; background: var(--wt); color: var(--wt-bg); }
+.wt .apc-switch:hover { background: var(--wt-live); color: var(--wt-bg); }
+
+/* ── The lock: loud while locked, quiet once open ── */
+.wt .apc-lock { display: flex; height: 30px; margin-bottom: 10px; padding: 0 4px 0 8px; gap: 7px; border: 1px solid var(--tone); color: var(--tone); }
+.wt .apc-lock.is-open { border-color: var(--wt-line); color: var(--wt-dim); }
+.wt .apc-lock__text { flex: 1; font-family: var(--wt-head, var(--ui-font-label)), monospace; font-size: var(--wt-m, 13px); }
+.wt .apc-lock__button { width: 134px; }

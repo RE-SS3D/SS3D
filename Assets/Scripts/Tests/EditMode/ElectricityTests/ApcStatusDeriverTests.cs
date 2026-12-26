@@ -82,6 +82,15 @@ namespace EditorTests
             CircuitStats stats = new() { ApcBatteryCharge = charge, GridAvailableKw = gridKw, GridMeetsLoad = true };
 
             Assert.AreEqual(expected, ApcStatusDeriver.DeriveBatteryState(stats));
+            Assert.AreEqual(ApcBatteryState.NotCharging, ApcStatusDeriver.DeriveBatteryState(stats, mayCharge: false), "switched off");
+        }
+
+        [Test]
+        public void ALowCell_IsNoPowerFailure_WhileTheGridHasPowerAndNothingDraws()
+        {
+            CircuitStats stats = new() { ApcBatteryCharge = 0.1f, GridAvailableKw = 10f, GridMeetsLoad = true };
+
+            Assert.AreEqual(ApcPowerState.Nominal, ApcStatusDeriver.DerivePowerState(stats));
         }
     }
 }

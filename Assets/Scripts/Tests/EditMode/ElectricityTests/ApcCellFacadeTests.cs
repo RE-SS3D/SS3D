@@ -65,6 +65,30 @@ namespace EditorTests
         }
 
         [Test]
+        public void ThePanelOnTheWall_FollowsWhatTheCellDoes()
+        {
+            ApcController apc = NewApc();
+            Assert.IsFalse(apc.PanelLit, "no cell, no panel");
+
+            PowerCellItem cell = NewCell();
+            Insert(apc, cell);
+            apc.ServerShedForCellCharge();
+            Assert.IsTrue(apc.PanelLit);
+            Assert.AreEqual(ApcBatteryState.Charged, apc.CellState);
+
+            cell.ServerSetStoredEnergyKwh(1f);
+            apc.ServerShedForCellCharge();
+            Assert.AreEqual(ApcBatteryState.NotCharging, apc.CellState, "nothing has filled it");
+
+            apc.AddPowerKw(1f, OneHour);
+            apc.ServerShedForCellCharge();
+            Assert.AreEqual(ApcBatteryState.Charging, apc.CellState, "it took charge since the last tick");
+
+            apc.ServerShedForCellCharge();
+            Assert.AreEqual(ApcBatteryState.NotCharging, apc.CellState, "and now it doesn't");
+        }
+
+        [Test]
         public void ApcFillsItsCell_ByAtMostOnePercentASecond()
         {
             ApcController apc = NewApc();
@@ -110,7 +134,7 @@ namespace EditorTests
         }
 
         [Test]
-        public void SnapshotRoundTrip_CarriesTheMissingCell_AndThePanelSaysNoCell()
+        public void SnapshotRoundTrip_CarriesTheMissingCell()
         {
             ApcInterfaceSnapshot snapshot = new()
             {
@@ -131,8 +155,8 @@ namespace EditorTests
             Assert.AreEqual((byte)ApcBatteryState.Missing, read.BatteryState);
 
             ApcInterfaceViewModel model = ApcInterfaceSnapshotMapper.ToViewModel(read);
-            Assert.AreEqual("NO CELL", model.BatteryStateText);
-            Assert.AreEqual("NO POWER CELL", model.StatusHeadline);
+            Assert.AreEqual(ApcBatteryState.Missing, model.BatteryState);
+            Assert.IsFalse(model.ChassisPowerOk);
             Assert.AreEqual(0f, model.BatteryCharge);
         }
 

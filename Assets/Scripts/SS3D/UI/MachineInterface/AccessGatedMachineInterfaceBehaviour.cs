@@ -1,8 +1,11 @@
 using FishNet.Connection;
 using FishNet.Object.Synchronizing;
 using SS3D.Core;
+using SS3D.Core.Behaviours;
 using SS3D.Systems.IdAccess;
 using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Inventory.Items.Generic;
 using System.Collections;
 using UnityEngine;
 
@@ -34,6 +37,9 @@ namespace SS3D.UI.MachineInterface
         /// </summary>
         protected bool AccessGranted => _accessGranted.Value || ViewerBypassesLocks(ActingViewer);
 
+        /// <summary>The lock itself, on every peer: what a lamp on the machine shows, whoever looks.</summary>
+        public bool IsUnlocked => _accessGranted.Value;
+
         protected bool AccessScanning => _accessScanning.Value;
 
         protected bool AccessDenied => _accessDenied.Value;
@@ -41,7 +47,44 @@ namespace SS3D.UI.MachineInterface
         protected virtual AccessMask RequiredAccess =>
             AccessMask.FromLevels(AccessLevel.Engineering);
 
+        /// <summary>Locking again takes the same access as unlocking, not just anyone at the panel.</summary>
+        protected virtual bool LockingNeedsAccess => false;
+
         protected abstract byte ReadIdControlId { get; }
+
+        /// <summary>The ID in <paramref name="held"/>: a card, or the one in a PDA.</summary>
+        public static IDCard CardIn(Item held) => held switch
+        {
+            IDCard card => card,
+            PDA pda => pda.GetInsertedIdCard(),
+            _ => null,
+        };
+
+        /// <summary>
+        /// Server: an ID swiped at the machine flips its lock at once, for everyone (/tg/ <c>togglelock</c>). The card in the
+        /// hand counts first, then whatever its holder wears. False when refused.
+        /// </summary>
+        public bool ServerSwipeId(HumanInventory inventory)
+        {
+            if (this.RefuseOnClient() || _accessScanning.Value)
+            {
+                return false;
+            }
+
+            bool passed = HasAccess(inventory);
+            if (passed)
+            {
+                _accessGranted.Value = !_accessGranted.Value;
+            }
+            else
+            {
+                ConsoleAudio.ServerPlay(ConsoleAudio.DeniedBeep, transform.position);
+            }
+
+            _accessDenied.Value = !passed;
+            RefreshAllViewers();
+            return passed;
+        }
 
         protected override void OnAwake()
         {
@@ -86,6 +129,13 @@ namespace SS3D.UI.MachineInterface
 
             if (_accessGranted.Value)
             {
+                if (LockingNeedsAccess)
+                {
+                    MachineInterfaceOperatorResolver.TryResolveInventory(conn, out HumanInventory swiper);
+                    ServerSwipeId(swiper);
+                    return;
+                }
+
                 _accessGranted.Value = false;
                 _accessDenied.Value = false;
                 RefreshAllViewers();
@@ -117,15 +167,8 @@ namespace SS3D.UI.MachineInterface
             _scanCoroutine = null;
             _accessScanning.Value = false;
 
-            if (MachineInterfaceOperatorResolver.TryResolveInventory(_scanConnection, out HumanInventory inventory)
-                && SubSystems.TryGet(out IdAccessSubSystem idAccess))
-            {
-                _accessGranted.Value = idAccess.CheckAccess(inventory, RequiredAccess, _authLogDevice).Passed;
-            }
-            else
-            {
-                _accessGranted.Value = false;
-            }
+            _accessGranted.Value = MachineInterfaceOperatorResolver.TryResolveInventory(_scanConnection, out HumanInventory inventory)
+                                   && HasAccess(inventory);
 
             _accessDenied.Value = !_accessGranted.Value;
             if (_accessDenied.Value)
@@ -135,6 +178,19 @@ namespace SS3D.UI.MachineInterface
 
             _scanConnection = null;
             RefreshAllViewers();
+        }
+
+        private bool HasAccess(HumanInventory inventory)
+        {
+            if (inventory == null || !SubSystems.TryGet(out IdAccessSubSystem idAccess))
+            {
+                return false;
+            }
+
+            Hand hand = inventory.Hands != null ? inventory.Hands.SelectedHand : null;
+            IDCard held = hand != null ? CardIn(hand.ItemInHand) : null;
+            return (held != null && idAccess.CheckCard(held, RequiredAccess, _authLogDevice).Passed)
+                   || idAccess.CheckAccess(inventory, RequiredAccess, _authLogDevice).Passed;
         }
 
         private void OnAccessStateChanged(bool _, bool __, bool asServer)

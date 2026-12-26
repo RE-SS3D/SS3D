@@ -207,13 +207,12 @@ namespace SS3D.UI.Lobby
 
         private PlayerSettingsPanel _settingsPanel;
 
-        /// <summary>Same strength as a diegetic machine panel (<c>MachineInterfaceHost.DiegeticBackdropBlur</c>).</summary>
         private const float MenuBackdropBlur = 0.7f;
         private bool _menuBlurred;
 
         /// <summary>
         /// Blurs the world behind the lobby, both between rounds and as the in-round (Escape) menu. Writes only on
-        /// open/close so it never clears a blur a machine panel set while the menu stayed shut.
+        /// open/close.
         /// </summary>
         private void SetMenuBlur(bool open)
         {

@@ -4049,8 +4049,8 @@
                 'The shipped rust (accent, picked tabs, gas bars) goes: selection is a white line or plate, a highlighted gas is info.',
                 'Colours that are data stay as code sets them: gas swatches and mix segments, the scanner doll’s wound tints.',
             ] },
-        { id: 'apc', group: 'Power and wiring', name: 'APC', layer: MI_DOC, status: 'redrawn',
-            files: { uxml: MI + 'Templates/ApcPowerController.uxml', uss: MI + 'Templates/ApcPowerController.uss', view: 'UI/MachineInterface/Bindings/ApcPowerControllerBinder.cs' },
+        { id: 'apc', group: 'Power and wiring', name: 'APC', layer: MI_DOC, status: 'not-porting',
+            reason: 'Not porting: the APC opens the Ward-Takahashi terminal (`apc-wt`) instead. This one was built, then deleted when the terminal replaced it.',
             summary: 'Grid and load, battery and diagnostics on the left; the ID-gated connected systems on the right. Sample view models through `MachineInterfaceSubSystem`, as the dev harness does.',
             changed: [AS_SHELL,
                 ['Status chip', 'Tinted box, Gurajada headline', 'Soft state fill, 3 px state edge, Disket headline, outlined badge'],
@@ -4072,6 +4072,15 @@
         { id: 'smes-wt', picker: 'wt', group: 'Power and wiring', name: 'SMES: Ward-Takahashi terminal', layer: MI_DOC, status: 'ported', since: '2026-12-22',
             files: { uxml: MI + 'WardTakahashi/WtSmesInterface.uxml', uss: MI + 'WardTakahashi/WardTakahashi.uss', view: 'UI/MachineInterface/WardTakahashi/WtSmesScreen.cs' },
             summary: 'The screen the SMES opens: the same readings and controls as an old phosphor operating system, inside the same frame.' },
+        { id: 'apc-wt', picker: 'wt', ss13: 'apc', group: 'Power and wiring', name: 'APC: Ward-Takahashi terminal', layer: MI_DOC, status: 'ported', since: '2026-12-25', design: '/tg/’s Apc window; electricity.md',
+            files: { uxml: MI + 'WardTakahashi/WtApcInterface.uxml', uss: MI + 'WardTakahashi/WardTakahashi.uss', view: 'UI/MachineInterface/WardTakahashi/WtApcScreen.cs' },
+            summary: 'SS13’s APC layout on the SMES’s terminal: the lock, the breaker, cell and charge mode, then three channels with Auto, On and Off.',
+            calls: ['The order is /tg/’s, top to bottom: lock, power status, power channels, total load. One narrow column, as wide as the SMES, in place of our two.',
+                'Locked, the readings stay and only the switches go dead, as in /tg/. An ID swiped at the APC itself does the same as the button, and locking takes the access too.',
+                'Ours: the status line, the supply in kW and the cell in percent. Cut (red) is a channel a low cell turned off; Off (dim) is one somebody did.',
+                'Left out, because the game has none of it: cover lock, emergency and night shift lighting, the malfunctioning AI’s buttons, the reboot screen.',
+                'With no cell the panel is dark, so there is no screen for it.',
+                'The loops on the wall are `gameplay/console-screens.js`, /tg/’s colours for what the cell is doing. The game plays the same frames (`StationScreen.shader`): after a change here, save each sheet over `ApcScreenCharged.png`, `ApcScreenCharging.png` or `ApcScreenNotCharging.png`.'] },
         { id: 'air-alarm', group: 'Atmospherics', name: 'Air alarm', layer: MI_DOC, status: 'redrawn',
             files: { uxml: MI + 'Templates/AirAlarmInterface.uxml', uss: MI + 'Templates/AirAlarmInterface.uss', view: 'UI/MachineInterface/Bindings/AirAlarmInterfaceBinder.cs' },
             summary: 'ID reader, zone readings and gas bars, preset modes, connected devices with a detail panel.',
@@ -4830,7 +4839,7 @@
         ['Foundations', 'var(--ui-cat-sweet)', { colour: 'drop', type: 'pencil', icons: 'cube' }],
         ['Components', 'var(--ui-cat-scripts)', { inventory: 'backpack', radial: 'pie', menu: 'sliders', states: 'click', kit: 'gears' }],
         ['Menus', 'var(--ui-tool-select)', { mainmenu: 'list', lobby: 'users', charwin: 'user', editor: 'wrench', settings: 'sliders', 'map-editor': 'wrench' }],
-        ['Power and wiring', 'var(--ui-cat-power)', { apc: 'bolt', smes: 'battery', 'smes-wt': 'battery', reactor: 'reactor', gravity: 'orbit', 'wire-panel': 'cutters' }],
+        ['Power and wiring', 'var(--ui-cat-power)', { apc: 'bolt', 'apc-wt': 'bolt', smes: 'battery', 'smes-wt': 'battery', reactor: 'reactor', gravity: 'orbit', 'wire-panel': 'cutters' }],
         ['Atmospherics', 'var(--ui-cat-atmos)', { 'air-alarm': 'wind', scrubber: 'filter', vent: 'fan', filter: 'molecule', mixer: 'pipe', pump: 'valve', meter: 'gauge', canister: 'gas' }],
         ['Supply', 'var(--ui-cat-trade)', { vending: 'cart', 'cargo-console': 'crate', uplink: 'skull', fabricator: 'gears' }],
         ['Medical and chemistry', 'var(--ui-cat-medical)', { 'health-scanner': 'heartOrgan', 'chem-dispenser': 'beaker', grinder: 'mortar', 'chem-heater': 'thermo', 'chem-master': 'pills', 'cloning-pod': 'dna', defib: 'zap' }],
@@ -4992,7 +5001,7 @@
         page.loading = 'lazy';
         page.width = live.w;
         page.height = live.h;
-        page.src = 'ss13-live/' + s.id + '.html';
+        page.src = 'ss13-live/' + (s.ss13 || s.id) + '.html';
         frame.append(page);
         sizeLive(frame, 1);
         return frame;
@@ -5117,7 +5126,7 @@
         const lede = h('div', 'gp-ss13__lede');
         lede.append(ss13Chip(c.kind), h('p', '', { text: c.summary || '' }));
         out.push(lede);
-        const live = (window.GP_SS13_LIVE || {})[s.id];
+        const live = (window.GP_SS13_LIVE || {})[s.ss13 || s.id];
         if (live) {
             const how = live.faithful ? 'Their own screen, built from their source with made-up data.'
                 : 'Put together by hand from their sprites and styles with made-up data: approximate.';

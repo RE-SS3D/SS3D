@@ -31,10 +31,10 @@ namespace SS3D.UI.MachineInterface
             "Assets/Content/Systems/UI/MachineInterface/Tokens/diegetic-tones.uss";
 
         public const string ApcTemplate =
-            "Assets/Content/Systems/UI/MachineInterface/Templates/ApcPowerController.uxml";
+            "Assets/Content/Systems/UI/MachineInterface/WardTakahashi/WtApcInterface.uxml";
 
         public const string ApcTemplateStyle =
-            "Assets/Content/Systems/UI/MachineInterface/Templates/ApcPowerController.uss";
+            "Assets/Content/Systems/UI/MachineInterface/WardTakahashi/WtChassis.uss";
 
         public const string SmesTemplate =
             "Assets/Content/Systems/UI/MachineInterface/WardTakahashi/WtSmesInterface.uxml";
@@ -248,21 +248,6 @@ namespace SS3D.UI.MachineInterface
             "Assets/Content/Systems/UI/MachineInterface/Components/DiegeticDeviceShell.uss",
             "Assets/Content/Systems/UI/MachineInterface/Components/StatusDot.uss",
             "Assets/Content/Systems/UI/MachineInterface/Components/ConnectionStatusRow.uss",
-            "Assets/Content/Systems/UI/MachineInterface/Components/DeviceIdentityBlock.uss",
-            "Assets/Content/Systems/UI/MachineInterface/Components/GlanceableStatusChip.uss",
-            "Assets/Content/Systems/UI/MachineInterface/Components/PanelSection.uss",
-            "Assets/Content/Systems/UI/MachineInterface/Components/PowerFlowRow.uss",
-            "Assets/Content/Systems/UI/MachineInterface/Components/BatteryBar.uss",
-            "Assets/Content/Systems/UI/MachineInterface/Components/DiagnosticsList.uss",
-            "Assets/Content/Systems/UI/MachineInterface/Components/ChannelRow.uss",
-            "Assets/Content/Systems/UI/MachineInterface/Components/ToggleSwitch.uss",
-            "Assets/Content/Systems/UI/MachineInterface/Components/AccessGatePanel.uss",
-            "Assets/Content/Systems/UI/MachineInterface/Components/AccessGatedRegion.uss",
-            "Assets/Content/Systems/UI/MachineInterface/Components/AccessStrip.uss",
-            "Assets/Content/Systems/UI/MachineInterface/Components/SteelButton.uss",
-            "Assets/Content/Systems/UI/MachineInterface/Components/Badge.uss",
-            "Assets/Content/Systems/UI/MachineInterface/Components/StatusBadge.uss",
-            "Assets/Content/Systems/UI/MachineInterface/Components/DeviceFooter.uss",
         };
 
         public static readonly string[] SmesComponentStyles =

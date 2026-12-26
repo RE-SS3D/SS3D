@@ -658,6 +658,16 @@
         ];
     });
 
+    // Only the frame: apc-wt.js fills the screen.
+    define('apc-wt', () => [
+        ['nominal', 'nominal', 'Play it: the switches work, and the readings follow.'],
+        ['charging', 'charging', 'The cell is under 30 %, so Auto has cut Equipment. On would keep it.'],
+        ['on-cell', 'on the cell', 'The room draws more than the grid gives; the cell covers the rest.'],
+        ['critical', 'cell nearly empty', 'No grid. Auto cuts Equipment under 30 % and Lighting under 15 %; Environment runs until the cell is empty.'],
+        ['breaker-off', 'main breaker off'], ['locked', 'locked', 'As in SS13, a locked APC still shows its readings; only the switches are dead.'],
+        ['reading', 'reading ID'], ['denied', 'denied'], ['boot', 'boot'],
+    ].map(([id, label, note]) => state(id, label, [640, 570], shell('apc-wt', 'APC-7 \u00b7 area power controller', { width: 580 }), { note })));
+
     // Only the frame: escape-shuttle.js fills the screen.
     define('escape-shuttle', () => [
         ['docked', 'docked'], ['authorizing', 'two IDs in', 'Play it: each Authorize is the next head\u2019s ID, and the third one launches the shuttle.'],

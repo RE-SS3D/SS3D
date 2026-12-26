@@ -110,7 +110,7 @@ namespace SS3D.UI.MachineInterface
                 TemplateStyle = assets.ApcTemplateStyle,
                 ComponentStyles = assets.ApcComponentStyles,
                 ShellKind = MachineInterfaceShellKind.DiegeticDevice,
-                CreateBinder = root => new ApcPowerControllerBinder(root),
+                CreateBinder = root => new WardTakahashi.WtApcBinder(root),
             });
 
             MachineInterfaceRegistry.RegisterUi(new MachineInterfaceUiRegistration
