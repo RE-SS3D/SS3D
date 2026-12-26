@@ -103,12 +103,14 @@ namespace EditorTests
         }
 
         [Test]
-        public void OnlyAPointAtAPersonReadsYouForTheViewer()
+        public void APointOrAHelpingHandReadsYouForTheViewer()
         {
             Assert.IsTrue(ActionMessageKeys.NamesViewerAsYou(ActionMessageKeys.PointAtPerson));
             Assert.AreEqual(
                 "<color=#FFC857>Marcus Voss</color> <i>is pointing at</i> <color=#6FD3F0>you</color>.",
                 ActionMessageSubSystem.FormatColoured(ActionMessageKeys.PointAtPerson, "Marcus Voss", "you", null));
+            Assert.IsTrue(ActionMessageKeys.NamesViewerAsYou(ActionMessageKeys.Hug));
+            Assert.AreEqual("Marcus Voss gives you a hug.", ActionMessageSubSystem.Format(ActionMessageKeys.Hug, "Marcus Voss", "you", null));
             Assert.IsFalse(ActionMessageKeys.NamesViewerAsYou(ActionMessageKeys.PointAtThing));
             Assert.IsFalse(ActionMessageKeys.NamesViewerAsYou(ActionMessageKeys.ExamineCue));
         }

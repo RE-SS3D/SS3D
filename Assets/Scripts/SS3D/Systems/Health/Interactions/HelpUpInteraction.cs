@@ -54,6 +54,8 @@ namespace SS3D.Systems.Health.Interactions
             if (health != null && health.ServerHelpUp())
             {
                 HealthVocalAudio.PlayHelpUp(health.transform.position);
+                InteractionNarration.Raise(new InteractionNarration(HelpTouchRules.HelpedUpLine, HelpTouchRules.Everyone,
+                    InteractionNarration.ActorOf(interactionEvent), InteractionNarration.TargetOf(interactionEvent), null));
             }
         }
 

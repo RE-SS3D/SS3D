@@ -71,6 +71,8 @@ namespace SS3D.Tests.EditMode
         [TestCase(InteractionClip.Reach, 1f, false, InteractionAnimation.DoorReach)]
         [TestCase(InteractionClip.Kneel, 0f, false, InteractionAnimation.Kneel)]
         [TestCase(InteractionClip.WallWork, 1f, false, InteractionAnimation.WallWork)]
+        [TestCase(InteractionClip.Hug, 1.1f, false, InteractionAnimation.Hug)]
+        [TestCase(InteractionClip.PatHead, 1.3f, false, InteractionAnimation.PatHead)]
         [TestCase(InteractionClip.None, 1f, false, InteractionAnimation.None)]
         public void ChooseClip_MatchesThePlaytestTier(InteractionClip gesture, float height, bool closesLocker, int expected)
         {

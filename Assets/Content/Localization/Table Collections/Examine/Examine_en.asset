@@ -7258,6 +7258,22 @@ MonoBehaviour:
     m_Localized: A bottle with a sharp broken bottom.
     m_Metadata:
       m_Items: []
+  - m_Id: 314551290976870407
+    m_Localized: '{0} gives {1} a hug.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314551290976870408
+    m_Localized: '{0} gives {1} a pat on the head.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314551290976870409
+    m_Localized: '{0} tries to get {1} back up.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314551290976870410
+    m_Localized: '{0} helps {1} up.'
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

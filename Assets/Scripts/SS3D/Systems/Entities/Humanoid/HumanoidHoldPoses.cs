@@ -160,7 +160,7 @@ namespace SS3D.Systems.Entities.Humanoid
             }
 
             // A readied throw is not a new action, so the last one may still be the drink: the throw's own grip wins.
-            bool keepsGrip = upright && overProcedural && _gameBody != null && _gameBody.PlaysItemAction && _procedural.ThrowWeight <= 0f;
+            bool keepsGrip = upright && overProcedural && _gameBody != null && _gameBody.KeepsGrips && _procedural.ThrowWeight <= 0f;
 
             foreach (Arm arm in _arms)
             {

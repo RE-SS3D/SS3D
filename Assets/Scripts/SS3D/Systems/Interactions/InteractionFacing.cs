@@ -4,6 +4,7 @@ using SS3D.Systems.Entities.Dragging;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Entities.Shoving;
+using SS3D.Systems.Health.Interactions;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Interactions;
 using SS3D.Systems.Inventory.Items;
@@ -18,7 +19,7 @@ namespace SS3D.Systems.Interactions
         private const float MinFacingDistance = 0.15f;
 
         /// <summary>
-        /// Where the hand goes: the drop point for a drop, the clicked spot for a shove, what the body drags for a placing,
+        /// Where the hand goes: the drop point for a drop, the clicked spot for a shove or a helping touch, what the body drags for a placing,
         /// else the target object, else the clicked point.
         /// </summary>
         public static Vector3 TargetPoint(IInteraction interaction, InteractionEvent interactionEvent)
@@ -34,6 +35,12 @@ namespace SS3D.Systems.Interactions
             if (interaction is ShoveInteraction && interactionEvent.HasPoint)
             {
                 return interactionEvent.Point;
+            }
+
+            // So does a pat or a shake; a hug goes to their chest.
+            if (interaction is HelpTouchInteraction touch)
+            {
+                return touch.TouchPoint(interactionEvent);
             }
 
             if (interaction is not DropInteraction && interactionEvent.Target is IGameObjectProvider provider

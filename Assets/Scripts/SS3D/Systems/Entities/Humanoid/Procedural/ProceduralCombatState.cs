@@ -1,4 +1,5 @@
 using SS3D.Systems.Entities.Humanoid.Body;
+using SS3D.Systems.Health;
 using UnityEngine;
 
 namespace SS3D.Systems.Entities.Humanoid.Procedural
@@ -53,6 +54,14 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// body once, by <see cref="FlinchStrength"/>, or as a stagger when <see cref="Staggered"/> is set with it.
         /// </summary>
         public int FlinchSequence;
+        /// <summary>Goes up with each hug, pat or shake the body gets (<see cref="TouchReaction"/>); it comes from <see cref="HitDirection"/>.</summary>
+        public int TouchSequence;
+        public HelpTouch Touch;
+        /// <summary>Whoever touches it does so with their left hand.</summary>
+        public bool TouchLeftHanded;
+        /// <summary>The body's own hands hold nothing, so they can hold a hugger back.</summary>
+        public bool TouchLeftFree;
+        public bool TouchRightFree;
         /// <summary>The hit's flinch strength, 0 to 3 (the game's <c>HitReaction.FlinchStrength</c>; a stagger sends 3).</summary>
         public byte FlinchStrength;
         /// <summary>

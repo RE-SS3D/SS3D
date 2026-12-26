@@ -4,6 +4,7 @@ using System.Linq;
 using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Entities.Humanoid;
+using SS3D.Systems.Health.Interactions;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Selection;
@@ -194,6 +195,14 @@ namespace SS3D.Systems.Interactions
             if (TryToolAim(out Vector3 aimed))
             {
                 point = aimed;
+                hasPoint = true;
+            }
+
+            if (intent == IntentType.Help && camera != null && Mouse.current != null
+                && HelpTouchInteraction.TryPointAtHead(source, current.gameObject, camera.ScreenPointToRay(Mouse.current.position.ReadValue()),
+                    out Vector3 head))
+            {
+                point = head;
                 hasPoint = true;
             }
 

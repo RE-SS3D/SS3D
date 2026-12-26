@@ -11,10 +11,12 @@ using UnityEngine;
 namespace SS3D.Systems.Inventory.Interactions
 {
     /// <summary>
-    /// Opens another character's examine paperdoll (Search) — Tier Instant, Help-default.
+    /// Opens another character's examine paperdoll (Search) — Tier Instant, Help-default. Shift+click and the radial menu
+    /// only (<see cref="IMenuOnlyInteraction"/>): a stray click on someone never opens it, as /tg/ opens its strip menu only
+    /// by dragging them onto yourself (owner, 2026-12-26).
     /// UI opens client-side via <see cref="SearchClientInteraction"/>; server <see cref="Start"/> only validates.
     /// </summary>
-    public sealed class SearchInteraction : IInteraction, IClientInteractionSource, IInteractionTierProvider
+    public sealed class SearchInteraction : IInteraction, IClientInteractionSource, IInteractionTierProvider, IMenuOnlyInteraction
     {
         public static readonly SearchInteraction Instance = new();
 
