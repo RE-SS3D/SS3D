@@ -1,5 +1,6 @@
 using NUnit.Framework;
 using SS3D.Systems.Entities.Humanoid;
+using SS3D.Systems.Shuttles;
 using UnityEngine;
 
 namespace SS3D.Tests.EditMode
@@ -128,7 +129,7 @@ namespace SS3D.Tests.EditMode
             Vector3 drawn = Vector3.zero;
             float lastStep = 0f;
             float harshest = 0f;
-            for (int tick = 0; tick < 40; tick++)
+            for (int tick = 0; tick < 60; tick++)
             {
                 smoother.BeginStep(Root);
                 stepped += tick switch { 0 => Vector3.forward * 4.5f, SecondJump => Vector3.back * 0.56f, _ => Vector3.zero };
@@ -143,6 +144,90 @@ namespace SS3D.Tests.EditMode
 
             Assert.Less(harshest, 0.2f, "The fade never jerks: its own start is 0.1 m a tick, stopping it dead was 0.41.");
             Assert.AreEqual(3.94f, drawn.z, 1e-3f, "Both jumps are faded out.");
+        }
+
+        /// <summary>
+        /// Leaving a shuttle at 10 m/s (2026-12-26 traces): the step left the grid before the frame's carry, and the body moved
+        /// 0.19 m in a frame that was due a metre.
+        /// </summary>
+        [Test]
+        public void ChangingGrids_TheRootGoesOnAsItWent_AndTheMissedCarryFadesIn()
+        {
+            const float Frame = 1f / 12f;
+            const float Tick = 1f / 30f;
+            const ushort Grid = 3;
+            Vector3 speed = Vector3.forward * 10f;
+            BodyRootSmoother smoother = new();
+            Step(smoother, Root, Vector3.zero);
+            for (int frame = 0; frame < 5; frame++)
+            {
+                GridShift shift = new(default, new GridFrame(speed * Frame, 0f));
+                Root.position = shift.Point(Root.position);
+                smoother.Carry(shift);
+                smoother.Draw(Root, 1f, Frame, Grid);
+            }
+
+            float last = Root.position.z;
+            float step = speed.z * Frame;
+            for (int frame = 0; frame < 24; frame++)
+            {
+                // Two and a half ticks a frame, in the world's frame now; the first frame had but one tick of them.
+                smoother.BeginStep(Root);
+                Root.position += speed * (frame == 0 ? Tick : Frame);
+                smoother.EndStep(Root);
+                smoother.Draw(Root, 1f, Frame);
+                float moved = Root.position.z - last;
+                Assert.AreEqual(speed.z * Frame, moved, frame == 0 ? 1e-3f : 0.2f, $"Frame {frame} after the change.");
+                Assert.AreEqual(step, moved, 0.17f, "No frame changes the pace by much.");
+                (last, step) = (Root.position.z, moved);
+            }
+
+            smoother.BeginStep(Root);
+            Assert.AreEqual(Root.position.z, last, 1e-3f, "It ends where the steps are.");
+        }
+
+        [Test]
+        public void ATeleportThatChangesGrids_IsntEased()
+        {
+            BodyRootSmoother smoother = new();
+            for (int frame = 0; frame < 3; frame++)
+            {
+                Step(smoother, Root, Vector3.forward);
+                smoother.Draw(Root, 1f, 0.1f, 3);
+            }
+
+            smoother.BeginStep(Root);
+            Root.position = new Vector3(20f, 0f, 0f);
+            smoother.Restart(Root);
+            smoother.EndStep(Root);
+            smoother.Draw(Root, 1f, 0.1f);
+            Assert.AreEqual(new Vector3(20f, 0f, 0f), Root.position);
+        }
+
+        /// <summary>4.5 m in half a second took a body from 15 to 28 m/s and back.</summary>
+        [TestCase(0.2f)]
+        [TestCase(1f)]
+        [TestCase(4.5f)]
+        public void AJump_FadesNoHarderThanTheBodyCanBePulled(float metres)
+        {
+            const float Tick = 1f / 30f;
+            BodyRootSmoother smoother = new();
+            Step(smoother, Root, Vector3.zero);
+            smoother.BeginStep(Root);
+            Root.position = Vector3.forward * metres;
+            smoother.Absorb(Root);
+            smoother.EndStep(Root);
+            float drawn = 0f;
+            float speed = 0f;
+            for (int frame = 0; frame < 60; frame++)
+            {
+                smoother.Draw(Root, 1f, Tick);
+                float next = (Root.position.z - drawn) / Tick;
+                Assert.LessOrEqual(Mathf.Abs(next - speed) / Tick, 24.5f, $"Frame {frame}.");
+                (drawn, speed) = (Root.position.z, next);
+            }
+
+            Assert.AreEqual(metres, drawn, 1e-3f);
         }
 
         [Test]

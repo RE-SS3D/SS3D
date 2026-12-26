@@ -228,7 +228,7 @@ namespace SS3D.Systems.Entities.Humanoid
         {
             if ((IsOwner || (IsClientStarted && StepsUnowned)) && TimeManager != null)
             {
-                _rootSmoother.Draw(transform, (float)TimeManager.GetTickPercentAsDouble(), Time.deltaTime);
+                _rootSmoother.Draw(transform, (float)TimeManager.GetTickPercentAsDouble(), Time.deltaTime, _rider.GridId);
             }
         }
 

@@ -20,6 +20,10 @@ namespace SS3D.Systems.Testing
         /// <summary>Between ticks the client goes straight and the platform doesn't; the packets hold floats (metres, degrees).</summary>
         private const float MaxApart = 0.02f;
         private const float MaxTurnedApart = 0.1f;
+
+        /// <summary>How far off the circle the platform gets while the client, without poses, takes it straight on (metres).</summary>
+        private const float HitchSeconds = GridTrack.MaxAheadTicks / 30f;
+        private const float HitchApart = ShuttleGridCircle.FullSpeed * ShuttleGridCircle.FullSpeed * HitchSeconds * HitchSeconds / (2f * ShuttleGridCircle.Radius);
         private const float MaxOwnDrift = 0.02f;
 
         private static readonly string[] FloorAssets = { "Plenum", "TileGrey" };
@@ -80,7 +84,7 @@ namespace SS3D.Systems.Testing
         public static Vector3 Tile(Vector3 at) => new(Mathf.Round(at.x), 0f, Mathf.Round(at.z));
 
         /// <summary>Server: what the client drew against what was flown.</summary>
-        public static void Judge(ShuttleGridCircle circle, string label, List<string> failed)
+        public static void Judge(ShuttleGridCircle circle, string label, bool hitch, List<string> failed)
         {
             int compared = 0;
             float apart = 0f;
@@ -105,7 +109,7 @@ namespace SS3D.Systems.Testing
 
             TestSignal.Emit(null, "ShuttleGridMeasured", string.Format(CultureInfo.InvariantCulture,
                 "bystand {0}: frames={1} apart={2:F4} turnedApart={3:F3} ownDrift={4:F4} aboard={5}", label, compared, apart, turned, own, aboard));
-            if (compared < 30 || apart > MaxApart || turned > MaxTurnedApart)
+            if (compared < 30 || apart > (hitch ? MaxApart + HitchApart : MaxApart) || turned > MaxTurnedApart)
             {
                 failed.Add($"a bystander saw the platform {apart:F3} m and {turned:F2} degrees from where it was at that tick ({compared} frames)");
             }

@@ -140,7 +140,7 @@ How to read them:
 - **60 fps was not seen on the rig.** The step limit is therefore a share of the step, 6 %, which is 1 cm at 60 fps and full speed. `GridFrameTests` checks the clock at 60 fps with poses arriving in bursts.
 - **A walk may be corrected by one tick of walking (0.13 m)**, on a deck in flight as at rest: one late input costs that. It came and went between runs, on the platform at rest too.
 - **A snap is a frame that leaves the body's path and comes back to it.** A change of speed isn't one. It is judged up to a second after the change of grid.
-- **Stepping off still costs a correction of about 3 m** (grid speed times latency). It is eased over half a second, out in space.
+- **Stepping off still costs a correction of about 3 m** (grid speed times latency). It is eased out in space, over half a second or more: never pulling harder than 24 m/s² (`BodyRootSmoother`).
 - **The frame a body changes grids in can lose up to a tick of the grid's way** (0.3 m along it, once, at 14 frames a second): the grid carries a body once a frame, the body steps once a tick.
 - **A body coasting at 15 m/s jumps 0.5 m for each late input**, on a grid or not. The client's low frame rate brings it out here.
 - Four of the five items sleep in flight. The fifth, the toolbox, is authored kinematic.

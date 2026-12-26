@@ -50,16 +50,19 @@ namespace SS3D.Systems.Testing
         private const float MaxCargoDrift = 0.05f;
 
         /// <summary>
-        /// The grid carries a body once a frame and the body steps once a tick, so the frame it changes grids in can lose up to
-        /// a tick of the grid's way. Taking the server's word for it unsmoothed would be metres.
+        /// A tick of the grid's way: a late input costs that. Changing grids itself shows nothing (BodyRootSmoother), where
+        /// taking the server's word for it unsmoothed would be metres.
         /// </summary>
         private const float MaxCrossingSnap = ShuttleGridCircle.FullSpeed / 30f;
 
         /// <summary>1 cm at 60 frames a second and full speed; as a share of the step, so a slower editor is held to the same.</summary>
         private const float MaxStepShare = 0.06f;
 
-        /// <summary>A server frame this long is a hitch: the poses stop, and the client's clock then hurries for a second or so.</summary>
-        private const float ServerHitchSeconds = 0.3f;
+        /// <summary>
+        /// A server frame longer than the client goes on without poses is a hitch: the platform goes straight on, then the
+        /// client's clock hurries for a second or so. One while the phase was set up counts too.
+        /// </summary>
+        private const float ServerHitchSeconds = GridTrack.MaxAheadTicks / 30f;
         private const float MaxBytesPerSecond = 1024f;
 
         private static readonly string[] CargoIds = { Items.Wrench, Items.Crowbar, Items.ToolboxBlue, Items.Beaker, Items.FireExtinguisher };
@@ -229,18 +232,22 @@ namespace SS3D.Systems.Testing
             {
                 // In the platform's way, floating at rest: the client has the teleport well before it comes.
                 BodyMover.ServerTeleport(rider.gameObject, circle.Ahead(4f), Quaternion.identity);
-                yield return new WaitForSeconds(1.5f);
             }
             else if (phase == "bystand")
             {
                 ShuttleGridBystander.LayFloor(circle.Centre);
                 BodyMover.ServerTeleport(rider.gameObject, circle.Centre, Quaternion.identity);
-                yield return new WaitForSeconds(1.5f);
             }
             else
             {
                 Put(rider, grid, phase is "leave" or "stepoff" ? LeaveSpot : RiderSpot);
-                yield return new WaitForSeconds(1.5f);
+            }
+
+            float setupFrame = 0f;
+            for (float settled = Time.time + 1.5f; Time.time < settled;)
+            {
+                yield return null;
+                setupFrame = Mathf.Max(setupFrame, Time.deltaTime);
             }
 
             ShuttleGridWatch watch = new(grid, rider, host);
@@ -265,13 +272,14 @@ namespace SS3D.Systems.Testing
             Dictionary<string, float> values = Values(file);
             List<Rigidbody> cargo = grid.GetComponentsInChildren<Item>().Select(item => item.GetComponent<Rigidbody>()).ToList();
             string report = $"{phase} {label}: client {seen[0]} | server {watch.Report()} " + FormattableString.Invariant(
-                $"bytes/s={bytesPerSecond:F0} aboard={cargo.Count} asleep={cargo.Count(body => body.IsSleeping())} speed={circle.Speed:F1} strayed={watch.Strayed}")
+                $"bytes/s={bytesPerSecond:F0} aboard={cargo.Count} asleep={cargo.Count(body => body.IsSleeping())} speed={circle.Speed:F1} setupFrame={setupFrame:F3} strayed={watch.Strayed}")
                 + (seen.Length > 1 ? $" | {seen[1]}" : string.Empty);
             TestSignal.Emit(null, "ShuttleGridMeasured", report);
-            List<string> failed = Judge(phase, label, values, watch, bytesPerSecond, cargo.Count);
+            bool hitch = Mathf.Max(setupFrame, watch.LongestFrame) > ServerHitchSeconds;
+            List<string> failed = Judge(phase, label, values, watch, hitch, bytesPerSecond, cargo.Count);
             if (phase == "bystand")
             {
-                ShuttleGridBystander.Judge(circle, label, failed);
+                ShuttleGridBystander.Judge(circle, label, hitch, failed);
                 ShuttleGridBystander.LiftFloor(circle.Centre);
             }
 
@@ -298,7 +306,7 @@ namespace SS3D.Systems.Testing
         internal static Dictionary<string, float> Values(string file) => File.ReadLines(file).First().Split(' ').Select(pair => pair.Split('='))
             .ToDictionary(pair => pair[0], pair => float.Parse(pair[1], CultureInfo.InvariantCulture));
 
-        private static List<string> Judge(string phase, string label, Dictionary<string, float> client, ShuttleGridWatch server, float bytesPerSecond, int aboard)
+        private static List<string> Judge(string phase, string label, Dictionary<string, float> client, ShuttleGridWatch server, bool hitch, float bytesPerSecond, int aboard)
         {
             List<string> failed = new();
             void Expect(bool good, string what)
@@ -310,7 +318,7 @@ namespace SS3D.Systems.Testing
             }
 
             Expect(bytesPerSecond < MaxBytesPerSecond, "the platform costs more than 1 KB/s");
-            float allowedShare = server.LongestFrame > ServerHitchSeconds ? GridClock.MaxLean + MaxStepShare : MaxStepShare;
+            float allowedShare = hitch ? GridClock.MaxLean + MaxStepShare : MaxStepShare;
             Expect(client["gridStepShare"] < allowedShare, "the client saw the platform step");
             if (phase == "bystand")
             {

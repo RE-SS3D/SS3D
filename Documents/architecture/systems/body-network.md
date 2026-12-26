@@ -27,6 +27,8 @@ of its own ragdoll included, shows the body at one render tick a fixed delay beh
   (`BodyStepHolds`, `DoorwayHold`). The owner runs ahead of the server by its queued inputs but sees the world where
   the server was, so this is what keeps the two on the same side of a door and a draught (`mppm:wind-door`).
   `BodyRootSmoother` draws the owner's root eased between steps.
+  When the body changes grids it draws that frame on from the last one, since the step leaves the grid before the frame's carry, and
+  fades what that frame and the reconcile's jump put it off by (never pulling harder than 24 m/s²).
   A drunk's drift (`Drunkenness.Stray`, chemistry.md §8a) is turned into the owner's input before it is sent, from the
   replicated `HealthSnapshot.Drunk`; the server steps the input as sent and doesn't re-apply it, so a modified client can walk straight.
   How the body turns is part of the input (`BodyFacing`, resolved by `HumanoidController.ResolveFacing`): `Keep`, `Movement`,

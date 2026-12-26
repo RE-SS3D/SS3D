@@ -26,6 +26,8 @@ namespace SS3D.Systems.Testing
         private readonly Transform _hostHips;
         private readonly Dictionary<Transform, Vector3> _cargo = new();
         private readonly List<float> _gridErrors = new();
+        private float _gridErrorWorst;
+        private float _gridErrorAt;
         private readonly List<float> _gridShares = new();
         private Vector3? _riderAt;
         private Vector3 _hostAt;
@@ -106,6 +108,11 @@ namespace SS3D.Systems.Testing
                 // The grid's own step against the speed it says it has: an uneven clock shows as a surplus.
                 float step = _grid.Shown.Velocity.magnitude * seconds;
                 float error = Mathf.Abs(Vector3.Distance(gridAt, _lastGrid) - step);
+                if (error > _gridErrorWorst)
+                {
+                    (_gridErrorWorst, _gridErrorAt) = (error, _seconds);
+                }
+
                 _gridErrors.Add(error);
                 _gridShares.Add(error / Mathf.Max(step, UsualStep));
                 bool same = _riderGrid.GridId != ShuttleGrid.NoGrid && _riderGrid.GridId == _lastId;
@@ -188,7 +195,7 @@ namespace SS3D.Systems.Testing
             float usual = _gridErrors.Count > 0 ? _gridErrors[(int)(_gridErrors.Count * 0.95f)] : 0f;
             return FormattableString.Invariant($"frames={_frames} fps={_frames / Mathf.Max(_seconds, 0.001f):F1} longestFrame={_longest:F3} ")
                 + FormattableString.Invariant($"drift={RiderDrift:F4} otherDrift={HostDrift:F4} cargo={_cargo.Count} cargoDrift={CargoDrift:F4} ")
-                + FormattableString.Invariant($"gridStepError={usual:F4} gridStepWorst={worst:F4} gridStepShare={share:F4} snap={Snap:F3} snapAt={SnapAt:F2} crossingSnap={CrossingSnap:F3} changes={Changes} changedAt={ChangedAt:F2}");
+                + FormattableString.Invariant($"gridStepError={usual:F4} gridStepWorst={worst:F4} gridStepAt={_gridErrorAt:F2} gridStepShare={share:F4} snap={Snap:F3} snapAt={SnapAt:F2} crossingSnap={CrossingSnap:F3} changes={Changes} changedAt={ChangedAt:F2}");
         }
     }
 }
