@@ -40,7 +40,8 @@ namespace SS3D.Tests.EditMode.Vehicles
             TilesEntered tiles = new();
             tiles.MoveTo(Vector3.zero);
 
-            Vector2Int[] entered = Enumerable.Range(1, 100).SelectMany(step => tiles.MoveTo(new Vector3(step * 0.05f, 0f, 0.1f))).ToArray();
+            // Copied at each step: it gives the same list every time, and SelectMany reads them all at the end.
+            Vector2Int[] entered = Enumerable.Range(1, 100).SelectMany(step => tiles.MoveTo(new Vector3(step * 0.05f, 0f, 0.1f)).ToArray()).ToArray();
 
             CollectionAssert.AreEqual(Enumerable.Range(1, 5).Select(x => new Vector2Int(x, 0)), entered);
         }

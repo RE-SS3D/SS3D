@@ -19,7 +19,7 @@ namespace SS3D.Systems.Cleaning
         /// <summary>It isn't followed any more: where it is next seen is where it starts.</summary>
         public void Forget() => _on.Clear();
 
-        /// <summary>It is at <paramref name="position"/> now. Gives the tiles it wasn't on before; none for where it starts.</summary>
+        /// <summary>It is at <paramref name="position"/> now. Gives the tiles it wasn't on before; none for where it starts. The list is reused by the next call.</summary>
         public IReadOnlyList<Vector2Int> MoveTo(Vector3 position)
         {
             _now.Clear();
