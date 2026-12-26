@@ -6,7 +6,6 @@ using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Examine;
 using SS3D.Systems.IdAccess;
 using SS3D.Systems.Inventory.Items;
-using SS3D.Systems.Roles;
 using SS3D.Systems.Substances;
 using SS3D.Systems.Tile;
 using SS3D.UI.MachineInterface;
@@ -62,10 +61,7 @@ namespace SS3D.Tests.EditMode.Matter
             Assert.That(vendor.FindProperty("_department").intValue, Is.EqualTo((int)Department.Service));
             Assert.That(vendor.FindProperty("_price").intValue, Is.EqualTo(45));
             Assert.That(vendor.FindProperty("_premiumPrice").intValue, Is.EqualTo(100));
-            AccessMask needed = new(vendor.FindProperty("_requiredAccessBits").ulongValue);
-            Assert.That(needed, Is.EqualTo(AccessMask.FromLevels(AccessLevel.Bar, AccessLevel.Command)), "either will do");
-            Assert.That(AccessOf("Bartender").HasAny(needed) && AccessOf("Captain").HasAny(needed), Is.True);
-            Assert.That(AccessOf("Janitor").HasAny(needed) || AccessOf("Assistant").HasAny(needed), Is.False, "other Service staff are refused");
+            Assert.That(vendor.FindProperty("_requiredAccessBits").ulongValue, Is.Zero, "anyone may buy, as on /tg/");
 
             SerializedProperty stock = vendor.FindProperty("_productsToDispense");
             string[] sold = Enumerable.Range(0, stock.arraySize).Select(stock.GetArrayElementAtIndex).Select(entry =>
@@ -144,9 +140,6 @@ namespace SS3D.Tests.EditMode.Matter
             Assert.That(solid.convex, Is.True);
             return mesh;
         }
-
-        private static AccessMask AccessOf(string role) =>
-            AssetDatabase.LoadAssetAtPath<RoleData>($"Assets/Content/Data/Roles/{role}.asset").StartingAccess;
 
         private static GameObject Load(string name)
         {

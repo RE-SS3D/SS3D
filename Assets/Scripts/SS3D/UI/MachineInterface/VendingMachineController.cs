@@ -78,7 +78,7 @@ namespace SS3D.UI.MachineInterface
         private VendingMachineProductStock[] _productsToDispense;
 
         [SerializeField]
-        [Tooltip("AccessLevel bits that let an ID buy here: any one of them will do. None (0): any crew member's ID.")]
+        [Tooltip("AccessLevel bits the ID needs to buy here. None (0): any crew member's ID.")]
         private ulong _requiredAccessBits;
 
         [SerializeField]
@@ -425,7 +425,7 @@ namespace SS3D.UI.MachineInterface
                 return VendingIdState.NoCard;
             }
 
-            return idAccess.CheckAccess(inventory, RequiredAccess, null, needsAll: false).Passed ? VendingIdState.Granted : VendingIdState.Denied;
+            return idAccess.CheckAccess(inventory, RequiredAccess, null).Passed ? VendingIdState.Granted : VendingIdState.Denied;
         }
 
         /// <summary>

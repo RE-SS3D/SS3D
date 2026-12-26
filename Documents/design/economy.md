@@ -74,7 +74,7 @@ The ID a buyer reads at the screen (`id-access.md` §6) is the card that pays. T
 | JaniDrobe | 50 | 80 | Service |
 | Booze-O-Mat | 45 | 100 | Service |
 
-These are the vendors' prices on /tg/ (`code/modules/vending/`). An item with a price of its own there keeps it: a soda can is 45, so each Robust Softdrinks soda is 45 and its canned air, on the premium shelf, 95. The JaniDrobe's galoshes are 150. Hot cocoa is 60. The Booze-O-Mat's wines and spirits are 55 a bottle, its ale and beer 50. It sells only to a Bar or Command ID (`id-access.md` §6).
+These are the vendors' prices on /tg/ (`code/modules/vending/`). An item with a price of its own there keeps it: a soda can is 45, so each Robust Softdrinks soda is 45 and its canned air, on the premium shelf, 95. The JaniDrobe's galoshes are 150. Hot cocoa is 60. The Booze-O-Mat's wines and spirits are 55 a bottle, its ale and beer 50.
 
 - **Your own department's vendor is cheap.** Someone paid by the department a vendor earns for pays a fifth of the standard price, at least 1. Premium goods are never discounted. The Captain gets the discount at every vendor (`code/modules/vending/vendor/inventory.dm`).
 - **The money goes to that department's budget.**

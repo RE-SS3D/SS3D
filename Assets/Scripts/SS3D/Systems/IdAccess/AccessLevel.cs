@@ -31,6 +31,5 @@ namespace SS3D.Systems.IdAccess
         AIUpload = 1UL << 14,
         Maintenance = 1UL << 15,
         Crew = 1UL << 16,
-        Bar = 1UL << 17,
     }
 }

@@ -340,7 +340,7 @@ MonoBehaviour:
     Tier: 0
     Price: 50
     PremiumPrice: 0
-  _requiredAccessBits: 131073
+  _requiredAccessBits: 0
   _department: 7
   _price: 45
   _premiumPrice: 100

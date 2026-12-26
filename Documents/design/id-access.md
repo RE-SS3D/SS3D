@@ -51,7 +51,7 @@ Not a flat eight-way department switch. A **named, independently-grantable set o
 Two bands:
 
 - **Department levels**, one per department already established in `lobby.md` §2: Command, Security, Engineering, Medical, Science, Cargo, Service, Civilian. Most jobs carry exactly their own department level plus a couple of station-wide levels almost everyone gets (Maintenance, general Crew).
-- **Cross-cutting levels**, narrower than a department and not owned by any one of them: Bridge, Captain's Office, Armory, EVA, AI Upload, Evidence Lockup, Change ID (§7), Bar, and others as content demands. These are what `area.md` §6's "additional cert" and the hacking interface's "engineering credential" were always pointing at — a real, specific thing, not a department flag standing in for it.
+- **Cross-cutting levels**, narrower than a department and not owned by any one of them: Bridge, Captain's Office, Armory, EVA, AI Upload, Evidence Lockup, Change ID (§7), and others as content demands. These are what `area.md` §6's "additional cert" and the hacking interface's "engineering credential" were always pointing at — a real, specific thing, not a department flag standing in for it.
 
 The exact enumerated list — every level that will ever exist and which device checks which — is a content pass, not a design decision (§12). What this doc fixes is the *shape*: department levels plus a short, growable list of named extras, all in one flat set so no consumer needs to know which band a given level came from.
 
@@ -73,8 +73,7 @@ Each job record (`lobby.md` §2) resolves to a starting access-level set the mom
 | Research Director | Science, Command |
 | Quartermaster | Cargo, Command |
 | Cargo Technician | Cargo |
-| Bartender | Service, plus Bar |
-| Chef | Service |
+| Bartender / Chef | Service |
 | Assistant | Civilian |
 
 Department lockers start locked and require the department's access. Evidence requires Evidence Lockup and the armory requires Armory. Department heads' lockers also require Command, because this game's IDs share department access across roles. General-purpose lockers and wardrobes can be opened by anyone. This is /tg/'s split between ordinary closets and access-controlled ones (`code/game/objects/structures/crates_lockers/closets/secure/`).
@@ -94,7 +93,7 @@ Every consumer in this project asks the same question: *does the holder's presen
 - **Cargo crate and locker locks** (`cargo.md` §5) are the same check applied to an object instead of a door.
 - **The AI's Area authority** (`ai-cyborgs.md` §3) is this same check running against the AI's own held authority set instead of a crew ID — "the same underlying check with a different credential," which that doc already says outright. Revoking the AI's access (§4 there) means removing levels from that set, the identical console-adjacent action §7 below performs on a crew ID.
 - **The chem dispenser's ID/access gate** (`chemistry.md`) reads the same function.
-- **Vending machines** sell nothing until the buyer reads their own ID at the screen. The read is that buyer's alone: it's forgotten when they close the screen or walk away, and every buy and every take from the tray checks the card again. Goods wait in the tray instead of dropping out as /tg/'s do, so the take is checked too, or a passer-by could empty a SecTech's. Public vendors accept any crew card; a restricted one also asks for a §4 level (the SecTech asks for Security). Where one names several levels, any one of them will do: the Booze-O-Mat sells to a Bar or a Command ID, so to the bartender, the Captain and the department heads (owner, 2026-12-26; /tg/'s sells to anyone). /tg/ refuses a sale to a buyer without an ID card (`code/modules/vending/vendor/inventory.dm`), and SS14 locks the SecTech to Security. Cutting the ID-scan wire turns the check off until it is mended, and a pulse toggles it (`hacking-interface.md`). The check is for access only: what a sale costs, and the card or cash that pays it, are `economy.md` §5.
+- **Vending machines** sell nothing until the buyer reads their own ID at the screen. The read is that buyer's alone: it's forgotten when they close the screen or walk away, and every buy and every take from the tray checks the card again. Goods wait in the tray instead of dropping out as /tg/'s do, so the take is checked too, or a passer-by could empty a SecTech's. Public vendors accept any crew card; a restricted one also asks for a §4 level (the SecTech asks for Security). /tg/ refuses a sale to a buyer without an ID card (`code/modules/vending/vendor/inventory.dm`), and SS14 locks the SecTech to Security. Cutting the ID-scan wire turns the check off until it is mended, and a pulse toggles it (`hacking-interface.md`). The check is for access only: what a sale costs, and the card or cash that pays it, are `economy.md` §5.
 
 **Logging devices.** A device that guards something worth auditing — a secure door (armory, vault, bridge), the ID console (§7) — keeps an auth log: device, identity, requested level, pass/fail, time. Ordinary doors don't. Each log keeps **this round's entries only**, up to a cap, so it's a usable record rather than an endless one. Crew never see it; engineer tier reads it as the "last-auth log" the hacking interface promises (§3 there). This is the concrete mechanism behind the "detectable, not prevented" claims this project makes about credentials.
 

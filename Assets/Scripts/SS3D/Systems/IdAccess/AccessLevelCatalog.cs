@@ -39,7 +39,6 @@ namespace SS3D.Systems.IdAccess
             new(AccessLevel.AIUpload, "AI Upload", false),
             new(AccessLevel.Maintenance, "Maintenance", false),
             new(AccessLevel.Crew, "Crew", false),
-            new(AccessLevel.Bar, "Bar", false),
         };
 
         public static IReadOnlyList<AccessLevelEntry> AllEditableLevels => EditableLevels;

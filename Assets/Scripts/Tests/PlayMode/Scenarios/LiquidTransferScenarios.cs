@@ -250,13 +250,11 @@ namespace SS3D.Tests
             yield return Hold(0.3f);
             string refusal = Controller.RunInteractionForTesting(resting.gameObject, resting.transform.position, "DrinkInteraction", IntentType.Help);
             Assert.IsNull(refusal, "the whole one is drunk from: " + refusal);
-            yield return Hold(0.3f);
+            yield return WaitFor(() => wine.CurrentVolumeMl < 749f, "and a gulp of it goes down");
+            Assert.IsFalse(wine.IsEmpty, "with drink left in it");
             PrivateFields.Set(wine, "_locked", true);
-            float left = wine.CurrentVolumeMl;
-            Assert.Greater(left, 0f);
-            Assert.IsNotNull(Controller.RunInteractionForTesting(resting.gameObject, resting.transform.position, "DrinkInteraction", IntentType.Help),
-                "and never once locked, with drink left in it");
-            Assert.AreEqual(left, wine.CurrentVolumeMl, 0.5f);
+            refusal = Controller.RunInteractionForTesting(resting.gameObject, resting.transform.position, "DrinkInteraction", IntentType.Help);
+            StringAssert.StartsWith("No viable", refusal ?? "it was drunk from", "once locked, a drink isn't offered at all");
         }
 
         [UnityTest]
