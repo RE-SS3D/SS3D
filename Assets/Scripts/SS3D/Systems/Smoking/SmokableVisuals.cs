@@ -46,7 +46,7 @@ namespace SS3D.Systems.Smoking
         [SerializeField] private Color _coldColor = new(0.3f, 0.28f, 0.27f);
         [SerializeField, Tooltip("Metres its light reaches (/tg/ light range 1), and its strength alone and pulled on.")]
         private float _lightRange = 1.1f;
-        [SerializeField] private Vector2 _lightIntensity = new(0.25f, 0.9f);
+        [SerializeField] private Vector2 _lightIntensity = new(0.12f, 0.45f);
 
         [Header("Smoke")]
         [SerializeField, Tooltip("1 for a cigarette; a cigar's is thicker.")]

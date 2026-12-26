@@ -449,5 +449,5 @@ MonoBehaviour:
   _emberGlow: {x: 1.3, y: 4.5}
   _coldColor: {r: 0.3, g: 0.28, b: 0.27, a: 1}
   _lightRange: 1.1
-  _lightIntensity: {x: 0.25, y: 0.9}
+  _lightIntensity: {x: 0.12, y: 0.45}
   _smokeScale: 1
