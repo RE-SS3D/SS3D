@@ -14,6 +14,10 @@ namespace SS3D.Systems.Vehicles
 
         /// <summary>Where the keys pointed when it began to back up, degrees.</summary>
         public float ReverseYaw;
+
+        /// <summary>It goes along <see cref="Axis"/> through a gap, until the way the keys point is open well past it (<see cref="WayRound"/>).</summary>
+        public bool LinesUp;
+        public float Axis;
     }
 
     /// <summary>One step's controls.</summary>
@@ -89,6 +93,7 @@ namespace SS3D.Systems.Vehicles
             if (!input.HasKeys || input.Brakes)
             {
                 state.Reversing = false;
+                state.LinesUp = false;
                 state.Speed = Mathf.MoveTowards(state.Speed, 0f, (input.Brakes ? spec.Brake : spec.Coast) * deltaTime);
                 return yaw;
             }
@@ -104,7 +109,7 @@ namespace SS3D.Systems.Vehicles
                 float turned = Turn(yaw, input.Yaw, spec.TurnRate * deltaTime);
                 bool fits = MayStand(room, position, yaw, position, turned);
                 bool behind = Mathf.Abs(Mathf.DeltaAngle(yaw, input.Yaw)) > ReverseFrom;
-                if (behind || !TryLineUp(room, position, ref yaw, ref goal, fits, false, spec, deltaTime, out nudge))
+                if (behind || !TryLineUp(ref state, room, position, ref yaw, ref goal, fits, false, spec, deltaTime, out nudge))
                 {
                     yaw = fits ? turned : yaw;
                     if (behind && !fits)
@@ -120,7 +125,7 @@ namespace SS3D.Systems.Vehicles
                 // Its back swings toward the keys, as far as it has room to.
                 float turned = Turn(yaw, input.Yaw + 180f, spec.TurnRate * deltaTime);
                 bool fits = MayStand(room, position, yaw, position, turned);
-                if (!TryLineUp(room, position, ref yaw, ref goal, fits, true, spec, deltaTime, out nudge) && fits)
+                if (!TryLineUp(ref state, room, position, ref yaw, ref goal, fits, true, spec, deltaTime, out nudge) && fits)
                 {
                     yaw = turned;
                 }
@@ -137,15 +142,20 @@ namespace SS3D.Systems.Vehicles
         /// Lines it up with the gap near where <paramref name="goal"/> points, when that way is shut or it doesn't
         /// <paramref name="fits"/> turning to it; <paramref name="goal"/> is then the way through.
         /// </summary>
-        private static bool TryLineUp(IVehicleRoom room, Vector3 position, ref float yaw, ref float goal, bool fits, bool back, in DriveSpec spec, float deltaTime, out Vector3 nudge)
+        private static bool TryLineUp(ref DriveState state, IVehicleRoom room, Vector3 position, ref float yaw, ref float goal, bool fits, bool back, in DriveSpec spec, float deltaTime, out Vector3 nudge)
         {
             nudge = Vector3.zero;
-            if (room == null || (fits && WayRound.IsOpen(room, position, goal, back))
-                || !WayRound.TryFind(room, position, yaw, goal, back, out float toward, out float shift))
+            // Along an axis already, only one no further from the keys takes its place.
+            float most = state.LinesUp ? Mathf.Min(WayRound.MostOff, Mathf.Abs(Mathf.DeltaAngle(goal, state.Axis)) + 0.5f) : WayRound.MostOff;
+            bool open = room == null || (fits && WayRound.IsOpen(room, position, goal, back, state.LinesUp));
+            state.LinesUp = false;
+            if (open || !WayRound.TryFind(room, position, yaw, goal, most, back, out float toward, out float shift))
             {
                 return false;
             }
 
+            state.LinesUp = true;
+            state.Axis = toward;
             goal = toward;
             yaw = WayRound.LineUp(room, position, yaw, toward, shift, back, spec.TurnRate, deltaTime, out nudge);
             return true;

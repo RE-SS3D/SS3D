@@ -53,17 +53,24 @@ namespace SS3D.Tests.EditMode.Vehicles
             DriveState state = new() { Reversing = back, ReverseYaw = keys };
             DriveInput input = new() { HasKeys = true, Yaw = keys };
             float time = 0f;
+            float lastTurn = 0f;
+            int swings = 0;
             for (; time < most && position.z < HalfDepth + 0.45f; time += Tick)
             {
+                float before = yaw;
                 float turned = DriveRules.Step(ref state, yaw, position, input, Spec, room, Tick, out Vector3 nudge);
                 Vector3 motion = VehicleStep.WithRoom(room, position, turned, (DriveRules.Velocity(state, turned) * Tick) + nudge);
                 Vector3 to = room.Slide(position, motion);
                 DriveRules.Settle(ref state, to - position, turned, Tick);
                 yaw = nudge != Vector3.zero && !DriveRules.MayStand(room, position, yaw, to, turned) ? yaw : turned;
                 position = to;
+                float turn = Mathf.DeltaAngle(before, yaw);
+                swings += turn * lastTurn < 0f ? 1 : 0;
+                lastTurn = Mathf.Abs(turn) > 0.5f ? turn : lastTurn;
                 Assert.IsTrue(room.Free(position, Radius - 0.02f), "its body in a wall at " + position);
             }
 
+            Assert.LessOrEqual(swings, 5, "it wavers");
             return time;
         }
 

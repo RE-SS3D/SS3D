@@ -14,7 +14,7 @@ namespace SS3D.Systems.Vehicles
         public const float ShiftSpeed = 0.8f;
 
         /// <summary>The furthest an axis may be from where the keys point, degrees.</summary>
-        private const float MostOff = 50f;
+        public const float MostOff = 50f;
 
         private const float ShiftStep = 0.07f;
         /// <summary>How many of those it looks to either side, and to the side the keys lean to, where the driver is headed anyway.</summary>
@@ -28,23 +28,29 @@ namespace SS3D.Systems.Vehicles
         private const float ShiftCost = 0.12f;
         private const float TurnCost = 0.05f;
 
-        /// <summary>Where along the way the keys point it must fit for that to be open, metres.</summary>
+        /// <summary>
+        /// Where along the way the keys point it must fit for that to be open, metres; and, once it goes along an axis, to leave
+        /// it: further, or beside a corner it would turn off and back again every step.
+        /// </summary>
         private static readonly float[] Near = { 0.06f, 0.2f };
+        private static readonly float[] Far = { 0.06f, 0.2f, 0.4f, 0.6f, 0.8f, 1f };
 
-        /// <summary>Where along an axis it must fit: a wall alone fails the last, so it never turns off along nothing.</summary>
-        private static readonly float[] Ahead = { -0.06f, 0.1f, 0.3f, 0.5f };
+        /// <summary>Where along an axis it must fit: a wall alone fails the last, so it never turns off along nothing.
+        /// The first lets it be pressed against the wall already.</summary>
+        private static readonly float[] Ahead = { -0.12f, 0.1f, 0.3f, 0.5f };
 
         private static readonly float[] TurnShares = { 1f, 0.5f, 0.25f };
 
-        /// <summary>It fits a little further along <paramref name="toward"/>, pointing that way, or away from it <paramref name="back"/>.</summary>
-        public static bool IsOpen(IVehicleRoom room, Vector3 position, float toward, bool back) =>
-            Fits(room, position, toward, back, Near);
+        /// <summary>It fits a little further along <paramref name="toward"/>, pointing that way, or away from it <paramref name="back"/>.
+        /// <paramref name="far"/>: a good way further.</summary>
+        public static bool IsOpen(IVehicleRoom room, Vector3 position, float toward, bool back, bool far) =>
+            Fits(room, position, toward, back, far ? Far : Near);
 
         /// <summary>
         /// The open axis to go along, <paramref name="toward"/>, and how far to its right it lies, <paramref name="shift"/>; false
-        /// when there is none near where the <paramref name="keys"/> point.
+        /// when there is none within <paramref name="most"/> degrees of where the <paramref name="keys"/> point.
         /// </summary>
-        public static bool TryFind(IVehicleRoom room, Vector3 position, float yaw, float keys, bool back, out float toward, out float shift)
+        public static bool TryFind(IVehicleRoom room, Vector3 position, float yaw, float keys, float most, bool back, out float toward, out float shift)
         {
             toward = 0f;
             shift = 0f;
@@ -53,7 +59,7 @@ namespace SS3D.Systems.Vehicles
             {
                 float lean = Mathf.DeltaAngle(axis, keys);
                 float off = Mathf.Abs(lean);
-                if (off > MostOff)
+                if (off > most)
                 {
                     continue;
                 }

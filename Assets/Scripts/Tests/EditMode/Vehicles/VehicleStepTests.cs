@@ -31,12 +31,14 @@ namespace SS3D.Tests.EditMode.Vehicles
         [Test]
         public void AReconcileCarriesTheDrivingToTheReplay()
         {
-            BodyMoveState server = new() { Drive = new DriveState { Speed = -1.2f, Reversing = true, ReverseYaw = 200f } };
+            BodyMoveState server = new() { Drive = new DriveState { Speed = -1.2f, Reversing = true, ReverseYaw = 200f, LinesUp = true, Axis = 90f } };
             BodyMoveState owner = new() { Drive = new DriveState { Speed = 3f } };
             BodyMoveReconcile.FromMove(server).RestoreMove(ref owner);
             Assert.AreEqual(-1.2f, owner.Drive.Speed);
             Assert.IsTrue(owner.Drive.Reversing);
             Assert.AreEqual(200f, owner.Drive.ReverseYaw);
+            Assert.IsTrue(owner.Drive.LinesUp);
+            Assert.AreEqual(90f, owner.Drive.Axis);
         }
 
         [Test]
