@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-24T19:59:44.159438+00:00",
+  "generated_at": "2026-12-26T16:50:58.639857+00:00",
   "purpose": "Agent reference for locating icon assets under Assets/Art/Icons/ (plus Phase 2 InteractionIcons scatter; see asset-file-structure-taxonomy).",
   "sources": [
     {
@@ -39,7 +39,7 @@
     },
     {
       "source": "lobby-icons",
-      "count": 103,
+      "count": 101,
       "root": "Assets/Art/Icons/Lobby"
     },
     {
@@ -54,7 +54,7 @@
     }
   ],
   "summary": {
-    "total_icons": 4914,
+    "total_icons": 4912,
     "source_count": 10,
     "pack_count": 37,
     "svg_count": 4231
@@ -56881,18 +56881,6 @@
       ]
     },
     {
-      "name": "beard-humanfacehairrancher.png",
-      "stem": "beard-humanfacehairrancher",
-      "extension": "png",
-      "source": "lobby-icons",
-      "pack": "Styles",
-      "path": "Assets/Art/Icons/Lobby/Styles/beard-humanfacehairrancher.png",
-      "tags": [
-        "beard",
-        "humanfacehairrancher"
-      ]
-    },
-    {
       "name": "beard-humanfacehairsaxonthegnsstache.png",
       "stem": "beard-humanfacehairsaxonthegnsstache",
       "extension": "png",
@@ -56902,18 +56890,6 @@
       "tags": [
         "beard",
         "humanfacehairsaxonthegnsstache"
-      ]
-    },
-    {
-      "name": "beard-humanfacehairshadow.png",
-      "stem": "beard-humanfacehairshadow",
-      "extension": "png",
-      "source": "lobby-icons",
-      "pack": "Styles",
-      "path": "Assets/Art/Icons/Lobby/Styles/beard-humanfacehairshadow.png",
-      "tags": [
-        "beard",
-        "humanfacehairshadow"
       ]
     },
     {

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Export the human from SS3D-Art into the game in one command: HumanTemporary.blend -> Human.fbx and the outfit
-files -> Unity.
+"""Export the human from SS3D-Art into the game in one command: HumanTemporary.blend -> Human.fbx, the outfit files
+and the hair files -> Unity.
 
     python Tools/human/export_human_to_unity.py [--blend PATH] [--blender PATH] [--unity PATH]
                                                 [--allow-removed] [--skip-unity | --unity-only]
@@ -8,7 +8,8 @@ files -> Unity.
 Each step stops the run if it fails:
   1. Blender, headless, runs export_human.py on the blend as last saved (it never saves the blend) into a
      temporary folder: Human.fbx, plus the outfit files (the department sets in
-     Assets/Art/Models/Items/Clothing/Jobs/ and the Syndicate hardsuit, by mesh name). That script holds the export's
+     Assets/Art/Models/Items/Clothing/Jobs/ and the hardsuits, by mesh name) and one file per hair and beard style
+     (Assets/Art/Models/Entities/Humanoids/Human/Hair/). That script holds the export's
      rules: one 49-bone list, fixed mesh frames from mesh_frames.json, starter shoes and gloves split per
      side, body weights on the dismemberment pieces.
   2. Each file's mesh names are compared with the file it replaces. Prefabs and importers find meshes by
@@ -56,6 +57,13 @@ RECIPE = "SS3D.Systems.Health.Editor.HumanModelImport"
 STOPPED = "Stopped: "
 MENU = "SS3D > Entities > Import Human Model"
 WINDOWS = sys.platform == "win32"
+# Meshes that left a file on purpose: each hair style has a file of its own, which its prefab reads, and the import
+# bakes the two suits' preview meshes from the worn suit, as it does every other garment's.
+MOVED_OUT = {
+    "Assets/Art/Models/Entities/Humanoids/Human/Human.fbx": {"Hair - Mohawk", "Hair - Anime", "Hair - Beep"},
+    "Assets/Art/Models/Items/Clothing/Jobs/Janitor.fbx": {"BiosuitJanitorPreview"},
+    "Assets/Art/Models/Items/Clothing/Jobs/RadiationGear.fbx": {"RadiationSuitPreview"},
+}
 
 
 def parse_args():
@@ -180,7 +188,7 @@ def check_names(rel, new_fbx, allow_removed):
         print(f"New file: {rel}")
         return
     old, new = mesh_names(current), mesh_names(new_fbx)
-    removed, added = sorted(old - new), sorted(new - old)
+    removed, added = sorted(old - new - MOVED_OUT.get(rel, set())), sorted(new - old)
     if added:
         print(f"New meshes in {rel}: {', '.join(added)}")
     if removed:

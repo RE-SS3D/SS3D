@@ -262,6 +262,17 @@
     background-color: var(--ui-info-soft);
 }
 
+/* While an item is dragged, as on the HUD: red where it can't go, blue under the pointer where it can (StorageDropHighlight). */
+.character-paperdoll-grid .inventory-slot.inventory-slot--invalid-drop .inventory-slot__well {
+    border-color: var(--ui-danger);
+    background-color: var(--ui-danger-soft);
+}
+
+.character-paperdoll-grid .inventory-slot.inventory-slot--valid-drop .inventory-slot__well {
+    border-color: var(--ui-info);
+    background-color: var(--ui-info-soft);
+}
+
 .character-paperdoll-grid .inventory-slot__take-progress {
     border-top-color: var(--ui-info);
     border-right-color: var(--ui-info);

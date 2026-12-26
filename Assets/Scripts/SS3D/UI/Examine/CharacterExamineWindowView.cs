@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using SS3D.Systems.Examine;
 using SS3D.Systems.Inputs;
+using SS3D.Systems.Inventory.Items;
 using SS3D.UI.Examine.Components;
 using SS3D.UI.MachineInterface.Components;
 using SS3D.UI.Shell;
@@ -18,7 +19,8 @@ namespace SS3D.UI.Examine
     /// <para>
     /// Click-to-take: click a filled slot (when <see cref="TakeAllowed"/>), or an empty one while
     /// <see cref="HoldingItem"/> to put the held item on, raises <see cref="TakeHoldStarted"/>; the owning
-    /// overlay starts a server delayed interaction, which the server makes a take or a put.
+    /// overlay starts a server delayed interaction, which the server makes a take or a put. An item dragged onto an empty
+    /// slot is put on the same way (<see cref="PutOn"/>).
     /// Progress is drawn via <see cref="BeginTakeProgress"/> after the server accepts. Cancel via
     /// the Cancel key, leaving range, or closing the window — not by releasing the mouse.
     /// </para>
@@ -30,7 +32,10 @@ namespace SS3D.UI.Examine
         private const float OpenOffsetY = 24f;
 
         public event Action CloseRequested;
-        public event Action<CharacterExamineSlot> TakeHoldStarted;
+
+        /// <summary>A slot was clicked, or an item (null for a click) dropped on it.</summary>
+        public event Action<CharacterExamineSlot, Item> TakeHoldStarted;
+
         public event Action TakeHoldCancelled;
 
         private readonly StyleSheet _examineStyle;
@@ -283,6 +288,22 @@ namespace SS3D.UI.Examine
                 return;
             }
 
+            Begin(slot, inventorySlot, dropped: null);
+        }
+
+        public InventorySlot GetSlot(CharacterExamineSlot slot) => _grid.GetSlot(slot);
+
+        /// <summary>An item let go over <paramref name="slot"/>: puts it on, as a click there with it in hand does.</summary>
+        public void PutOn(CharacterExamineSlot slot, Item item)
+        {
+            if (TakeAllowed)
+            {
+                Begin(slot, _grid.GetSlot(slot), item);
+            }
+        }
+
+        private void Begin(CharacterExamineSlot slot, InventorySlot inventorySlot, Item dropped)
+        {
             if (_progressSlot != null || _pendingTakeSlot != null)
             {
                 CancelTakeGesture();
@@ -291,7 +312,7 @@ namespace SS3D.UI.Examine
             _pendingTakeSlot = slot;
             inventorySlot.AddToClassList("inventory-slot--drop-target");
             ShowHint(HintFor(inventorySlot));
-            TakeHoldStarted?.Invoke(slot);
+            TakeHoldStarted?.Invoke(slot, dropped);
         }
 
         /// <summary>Cancels a pending/local take gesture and notifies the overlay to abort the server windup.</summary>

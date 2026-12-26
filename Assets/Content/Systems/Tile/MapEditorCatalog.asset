@@ -685,6 +685,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - clothing
+  - AssetName: CapGarrisonRed
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
   - AssetName: CapSecurity
     Mode: 2
     Subcategory: 302
@@ -772,6 +781,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - food & drink
+  - AssetName: ChefHat
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
   - AssetName: ChefPDA
     Mode: 2
     Subcategory: 305
@@ -1613,6 +1631,15 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - doors
+  - AssetName: FacewearClownMask
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
   - AssetName: FacewearGasMask
     Mode: 2
     Subcategory: 302
@@ -1994,7 +2021,34 @@ MonoBehaviour:
     SearchTags:
     - item
     - materials & parts
+  - AssetName: Glasses
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
+  - AssetName: GlassesRound
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
   - AssetName: GlassesSecurityHud
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
+  - AssetName: GloveBlack
     Mode: 2
     Subcategory: 302
     Heading: 
@@ -2012,7 +2066,25 @@ MonoBehaviour:
     SearchTags:
     - item
     - clothing
+  - AssetName: GloveLatex
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
   - AssetName: GloveSyndicate
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
+  - AssetName: GloveYellow
     Mode: 2
     Subcategory: 302
     Heading: 
@@ -2262,6 +2334,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - medical
+  - AssetName: HelmetHardsuitOld
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
   - AssetName: HelmetSecurity
     Mode: 2
     Subcategory: 302
@@ -2376,7 +2457,25 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - furniture
+  - AssetName: JumpsuitAtmosTechAlt
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
   - AssetName: JumpsuitBotany
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
+  - AssetName: JumpsuitBotanyAlt
     Mode: 2
     Subcategory: 302
     Heading: 
@@ -2394,7 +2493,88 @@ MonoBehaviour:
     SearchTags:
     - item
     - clothing
+  - AssetName: JumpsuitCargoAlt
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
+  - AssetName: JumpsuitCentCom
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
+  - AssetName: JumpsuitChemist
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
+  - AssetName: JumpsuitClassicBrown
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
+  - AssetName: JumpsuitClassicRed
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
+  - AssetName: JumpsuitClown
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
+  - AssetName: JumpsuitCultistRobes
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
+  - AssetName: JumpsuitDressShirt
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
   - AssetName: JumpsuitEngineer
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
+  - AssetName: JumpsuitGenetics
     Mode: 2
     Subcategory: 302
     Heading: 
@@ -2412,7 +2592,43 @@ MonoBehaviour:
     SearchTags:
     - item
     - clothing
+  - AssetName: JumpsuitGreyAlt
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
+  - AssetName: JumpsuitHeadOfSecurity
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
+  - AssetName: JumpsuitHeadOfSecurityAlt
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
   - AssetName: JumpsuitJanitor
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
+  - AssetName: JumpsuitJanitorAlt
     Mode: 2
     Subcategory: 302
     Heading: 
@@ -2430,6 +2646,69 @@ MonoBehaviour:
     SearchTags:
     - item
     - clothing
+  - AssetName: JumpsuitMiner
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
+  - AssetName: JumpsuitOveralls
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
+  - AssetName: JumpsuitPrisoner
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
+  - AssetName: JumpsuitQuartermaster
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
+  - AssetName: JumpsuitQuartermasterOrange
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
+  - AssetName: JumpsuitSciencePurple
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
+  - AssetName: JumpsuitScienceYellow
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
   - AssetName: JumpsuitSecurity
     Mode: 2
     Subcategory: 302
@@ -2439,7 +2718,70 @@ MonoBehaviour:
     SearchTags:
     - item
     - clothing
+  - AssetName: JumpsuitSecurityAlt
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
+  - AssetName: JumpsuitSecurityRedAlt
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
+  - AssetName: JumpsuitSecurityUniform
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
   - AssetName: JumpsuitSyndicate
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
+  - AssetName: JumpsuitVirology
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
+  - AssetName: JumpsuitWarden
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
+  - AssetName: JumpsuitWhite
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
+  - AssetName: JumpsuitYellow
     Mode: 2
     Subcategory: 302
     Heading: 
@@ -4630,6 +4972,33 @@ MonoBehaviour:
     SearchTags:
     - item
     - weapons
+  - AssetName: ShoeBoots
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
+  - AssetName: ShoeBootsOrange
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
+  - AssetName: ShoeClown
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
   - AssetName: ShoeGaloshes
     Mode: 2
     Subcategory: 302
@@ -4649,6 +5018,15 @@ MonoBehaviour:
     - item
     - clothing
   - AssetName: ShoeJackboots
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
+  - AssetName: ShoeSneakersBlack
     Mode: 2
     Subcategory: 302
     Heading: 

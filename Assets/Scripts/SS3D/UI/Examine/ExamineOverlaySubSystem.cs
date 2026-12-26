@@ -11,8 +11,10 @@ using SS3D.Systems.Health;
 using SS3D.Systems.Inputs;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Selection;
 using SS3D.UI.Shell;
+using SS3D.UI.StoragePanel;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
@@ -324,6 +326,16 @@ namespace SS3D.UI.Examine
                 ? Mouse.current.position.ReadValue()
                 : Vector2.zero;
             _windowView.Show(PresentedIdentity.DisplayName(inventory), slots, takeAllowed: true, screenPosition);
+            SetDropTargets(CharacterSlotDropTargets.Of(_windowView, inventory));
+        }
+
+        /// <summary>Lets an inventory drag end on the open window's slots; null once it closes.</summary>
+        private static void SetDropTargets(IEnumerable<HudDropTarget> targets)
+        {
+            if (SubSystems.TryGet(out StoragePanelHost panels))
+            {
+                panels.SetCharacterDropTargets(targets);
+            }
         }
 
         /// <summary>
@@ -357,10 +369,11 @@ namespace SS3D.UI.Examine
             CancelActiveTake();
             _windowVictimInventory = null;
             _windowView.Hide();
+            SetDropTargets(null);
             HandleExaminableChanged(_currentExaminable);
         }
 
-        private void HandleTakeHoldStarted(CharacterExamineSlot slot)
+        private void HandleTakeHoldStarted(CharacterExamineSlot slot, Item dropped)
         {
             if (_windowVictimInventory == null)
             {
@@ -378,7 +391,7 @@ namespace SS3D.UI.Examine
                 _interactionController.CancelActiveDelayedInteraction();
             }
 
-            _interactionController.RequestTakeFromCharacter(_windowVictimInventory, slot);
+            _interactionController.RequestTakeFromCharacter(_windowVictimInventory, slot, dropped);
         }
 
         private bool IsHoldingItem()

@@ -182,6 +182,16 @@ namespace SS3D.Systems.Health
                 : 0f;
         }
 
+        /// <summary>
+        /// Server: someone shakes this body (<see cref="HelpTouchRules"/>). It wakes on the next tick if the drink or the sedative
+        /// has worn below the line that put it out; a dose still that strong keeps it under.
+        /// </summary>
+        public void ServerShakeAwake()
+        {
+            _drunkOut &= Drunkenness.PassedOut(Drunk, false);
+            _asleep &= Sedation.IsAsleep(SedationLevel, false);
+        }
+
         /// <summary>Server: empties the stomach and blood mixes, and what was shed, to the admin account (an admin full heal).</summary>
         public void ServerClear()
         {

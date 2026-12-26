@@ -24,7 +24,7 @@ TEXTURE2D(_SS3DOcclusionTexture);
 float4 _SS3DStationAmbient;
 // x = light strength, y = wrap past the terminator, z = rolloff (0 = linear), w = contrast exponent (>= 1).
 float4 _SS3DStationLights;
-// x = falloff blend: 0 = URP inverse-square, 1 = range-relative (Built-in pipeline style). yzw unused.
+// x = falloff blend: 0 = URP inverse-square, 1 = range-relative (Built-in pipeline style), y = AO bounce. zw unused.
 float4 _SS3DStationFalloff;
 // Map editor / authoring views (Shader.SetGlobalFloat from MapEditorLighting).
 float _SS3DAuthoringFullbright;
@@ -74,6 +74,7 @@ struct StationLightingParams
     half lightRolloff;
     half lightContrast;
     half lightFalloff;
+    half occlusionBounce;
 };
 
 StationLightingParams Station_GetLightingParams()
@@ -89,6 +90,7 @@ StationLightingParams Station_GetLightingParams()
         p.lightRolloff = _SS3DStationLights.z;
         p.lightContrast = max(_SS3DStationLights.w, 1.0);
         p.lightFalloff = saturate(_SS3DStationFalloff.x);
+        p.occlusionBounce = saturate(_SS3DStationFalloff.y);
     }
     else
     {
@@ -102,9 +104,24 @@ StationLightingParams Station_GetLightingParams()
         p.lightRolloff = 1.0;
         p.lightContrast = 2.5;
         p.lightFalloff = 1.0;
+        p.occlusionBounce = 0.4;
     }
 
     return p;
+}
+
+// Light bouncing between nearby surfaces fills occlusion back in, more the paler they are: a crease in a white coat
+// stays light where one in black cloth goes dark. Without it CORTAO's leftover grain shows most on white. The fit is
+// from "Practical Realtime Strategies for Accurate Indirect Occlusion" (Jimenez et al. 2016). One value for all
+// channels, so a crease keeps the surface's hue.
+half Station_BouncedOcclusion(half occlusion, half3 albedo, half bounce)
+{
+    half paleness = saturate(Luminance(albedo));
+    half a = 2.0404 * paleness - 0.3324;
+    half b = -4.7951 * paleness + 0.6417;
+    half c = 2.7552 * paleness + 0.6903;
+    half filled = max(occlusion, ((occlusion * a + b) * occlusion + c) * occlusion);
+    return lerp(occlusion, filled, bounce);
 }
 
 // Whether the field of view paints this pixel black, so shading it is wasted.
@@ -268,6 +285,7 @@ half3 Station_ShadeInSight(StationSurface surface, half specularPower, out half3
     half occlusion = surface.receiveOcclusion
         ? SAMPLE_TEXTURE2D_LOD(_SS3DOcclusionTexture, sampler_LinearClamp, inputData.normalizedScreenSpaceUV, 0).r
         : 1.0;
+    occlusion = Station_BouncedOcclusion(occlusion, surface.albedo, p.occlusionBounce);
 
     // URP only reads aoFactor under _SCREEN_SPACE_OCCLUSION, which this shader
     // never compiles (URP strips it from builds without its own SSAO feature).

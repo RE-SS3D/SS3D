@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-25T23:48:47.442516+00:00",
+  "generated_at": "2026-12-26T16:50:57.821770+00:00",
   "purpose": "Game-ready SS3D-Art assets not yet imported into Assets/Art/.",
-  "count": 1949,
+  "count": 1961,
   "assets": [
     {
       "name": "HumanAnimRig.ma",
@@ -92,6 +92,105 @@
       "ss3d_art_path": "Assets/Animations/Characters/Humanoid/Actions/HumanActionSetDEF.fbx",
       "import_target_path": "Assets/Art/Animations/Characters/Humanoid/Actions/HumanActionSetDEF.fbx",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Animations/Characters/Humanoid/Actions/HumanActionSetDEF.fbx"
+    },
+    {
+      "name": "CHR_DEF_Cigarette_Equip.fbx",
+      "stem": "chr_def_cigarette_equip",
+      "extension": "fbx",
+      "category": "Animations/Characters/Humanoid/Actions/SmokingSet/Export",
+      "ss3d_art_path": "Assets/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_Cigarette_Equip.fbx",
+      "import_target_path": "Assets/Art/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_Cigarette_Equip.fbx",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_Cigarette_Equip.fbx"
+    },
+    {
+      "name": "CHR_DEF_Cigarette_HoldPose.fbx",
+      "stem": "chr_def_cigarette_holdpose",
+      "extension": "fbx",
+      "category": "Animations/Characters/Humanoid/Actions/SmokingSet/Export",
+      "ss3d_art_path": "Assets/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_Cigarette_HoldPose.fbx",
+      "import_target_path": "Assets/Art/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_Cigarette_HoldPose.fbx",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_Cigarette_HoldPose.fbx"
+    },
+    {
+      "name": "CHR_DEF_Cigarette_Unequip.fbx",
+      "stem": "chr_def_cigarette_unequip",
+      "extension": "fbx",
+      "category": "Animations/Characters/Humanoid/Actions/SmokingSet/Export",
+      "ss3d_art_path": "Assets/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_Cigarette_Unequip.fbx",
+      "import_target_path": "Assets/Art/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_Cigarette_Unequip.fbx",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_Cigarette_Unequip.fbx"
+    },
+    {
+      "name": "CHR_DEF_CigarettePack_Open.fbx",
+      "stem": "chr_def_cigarettepack_open",
+      "extension": "fbx",
+      "category": "Animations/Characters/Humanoid/Actions/SmokingSet/Export",
+      "ss3d_art_path": "Assets/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_CigarettePack_Open.fbx",
+      "import_target_path": "Assets/Art/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_CigarettePack_Open.fbx",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_CigarettePack_Open.fbx"
+    },
+    {
+      "name": "CHR_DEF_CigarettePack_TakeCigarette.fbx",
+      "stem": "chr_def_cigarettepack_takecigarette",
+      "extension": "fbx",
+      "category": "Animations/Characters/Humanoid/Actions/SmokingSet/Export",
+      "ss3d_art_path": "Assets/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_CigarettePack_TakeCigarette.fbx",
+      "import_target_path": "Assets/Art/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_CigarettePack_TakeCigarette.fbx",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_CigarettePack_TakeCigarette.fbx"
+    },
+    {
+      "name": "CHR_DEF_Smoke_End.fbx",
+      "stem": "chr_def_smoke_end",
+      "extension": "fbx",
+      "category": "Animations/Characters/Humanoid/Actions/SmokingSet/Export",
+      "ss3d_art_path": "Assets/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_Smoke_End.fbx",
+      "import_target_path": "Assets/Art/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_Smoke_End.fbx",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_Smoke_End.fbx"
+    },
+    {
+      "name": "CHR_DEF_Smoke_Loop.fbx",
+      "stem": "chr_def_smoke_loop",
+      "extension": "fbx",
+      "category": "Animations/Characters/Humanoid/Actions/SmokingSet/Export",
+      "ss3d_art_path": "Assets/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_Smoke_Loop.fbx",
+      "import_target_path": "Assets/Art/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_Smoke_Loop.fbx",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_Smoke_Loop.fbx"
+    },
+    {
+      "name": "CHR_DEF_Smoke_Start.fbx",
+      "stem": "chr_def_smoke_start",
+      "extension": "fbx",
+      "category": "Animations/Characters/Humanoid/Actions/SmokingSet/Export",
+      "ss3d_art_path": "Assets/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_Smoke_Start.fbx",
+      "import_target_path": "Assets/Art/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_Smoke_Start.fbx",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_Smoke_Start.fbx"
+    },
+    {
+      "name": "CHR_DEF_Zippo_DownLightCigarette.fbx",
+      "stem": "chr_def_zippo_downlightcigarette",
+      "extension": "fbx",
+      "category": "Animations/Characters/Humanoid/Actions/SmokingSet/Export",
+      "ss3d_art_path": "Assets/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_Zippo_DownLightCigarette.fbx",
+      "import_target_path": "Assets/Art/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_Zippo_DownLightCigarette.fbx",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_Zippo_DownLightCigarette.fbx"
+    },
+    {
+      "name": "CHR_DEF_Zippo_LightHeldCIgarette.fbx",
+      "stem": "chr_def_zippo_lightheldcigarette",
+      "extension": "fbx",
+      "category": "Animations/Characters/Humanoid/Actions/SmokingSet/Export",
+      "ss3d_art_path": "Assets/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_Zippo_LightHeldCIgarette.fbx",
+      "import_target_path": "Assets/Art/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_Zippo_LightHeldCIgarette.fbx",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_Zippo_LightHeldCIgarette.fbx"
+    },
+    {
+      "name": "CHR_DEF_Zippo_UpLightCigarette.fbx",
+      "stem": "chr_def_zippo_uplightcigarette",
+      "extension": "fbx",
+      "category": "Animations/Characters/Humanoid/Actions/SmokingSet/Export",
+      "ss3d_art_path": "Assets/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_Zippo_UpLightCigarette.fbx",
+      "import_target_path": "Assets/Art/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_Zippo_UpLightCigarette.fbx",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_Zippo_UpLightCigarette.fbx"
     },
     {
       "name": "HumanCrouchSet.ma",
@@ -6529,6 +6628,15 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Roles/RoleSymbols/Syndicate.png"
     },
     {
+      "name": "Virologist.png",
+      "stem": "virologist",
+      "extension": "png",
+      "category": "Graphics/UI/Roles/RoleSymbols",
+      "ss3d_art_path": "Assets/Graphics/UI/Roles/RoleSymbols/Virologist.png",
+      "import_target_path": "Assets/Art/Graphics/UI/Roles/RoleSymbols/Virologist.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Roles/RoleSymbols/Virologist.png"
+    },
+    {
       "name": "Warden.png",
       "stem": "warden",
       "extension": "png",
@@ -6610,6 +6718,15 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Entities/Creatures/Aliens/Gondola.blend"
     },
     {
+      "name": "Rocklicker.blend",
+      "stem": "rocklicker",
+      "extension": "blend",
+      "category": "Models/Entities/Creatures/Aliens",
+      "ss3d_art_path": "Assets/Models/Entities/Creatures/Aliens/Rocklicker.blend",
+      "import_target_path": "Assets/Art/Models/Entities/Creatures/Aliens/Rocklicker.fbx",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Entities/Creatures/Aliens/Rocklicker.blend"
+    },
+    {
       "name": "KillerTomato.blend",
       "stem": "killertomato",
       "extension": "blend",
@@ -6635,15 +6752,6 @@
       "ss3d_art_path": "Assets/Models/Entities/Creatures/Aliens/Xenobiology/ChangelingHeadCritter.blend",
       "import_target_path": "Assets/Art/Models/Entities/Creatures/Aliens/Xenobiology/ChangelingHeadCritter.fbx",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Entities/Creatures/Aliens/Xenobiology/ChangelingHeadCritter.blend"
-    },
-    {
-      "name": "KindBeast.blend",
-      "stem": "kindbeast",
-      "extension": "blend",
-      "category": "Models/Entities/Creatures/Aliens/Xenobiology",
-      "ss3d_art_path": "Assets/Models/Entities/Creatures/Aliens/Xenobiology/KindBeast.blend",
-      "import_target_path": "Assets/Art/Models/Entities/Creatures/Aliens/Xenobiology/KindBeast.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Entities/Creatures/Aliens/Xenobiology/KindBeast.blend"
     },
     {
       "name": "Spiders.blend",
