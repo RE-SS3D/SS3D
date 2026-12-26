@@ -290,7 +290,7 @@ namespace SS3D.Tests
                 float highest = float.MinValue;
                 for (float elapsed = 0f; elapsed < 2f; elapsed += Time.deltaTime)
                 {
-                    yield return new WaitForEndOfFrame();
+                    yield return null; // The bones still hold the pose the last frame drew; batch mode never reaches WaitForEndOfFrame.
                     lowest = Mathf.Min(lowest, hips.position.y);
                     highest = Mathf.Max(highest, hips.position.y);
                 }
