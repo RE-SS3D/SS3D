@@ -98,23 +98,19 @@ namespace SS3D.Systems.Entities
                 return;
             }
 
+            ReapplyBodyMorphs();
+
             IHumanoidStyleSource styles = HumanoidStyleSource.Current;
             HumanoidStyleApplier.ApplyFace(gameObject, _appearance.Value.SkinColor, _appearance.Value.EyeColor,
                 styles?.GetEyebrowStyle(_appearance.Value.EyebrowStyle), _appearance.Value.EyebrowColor);
-            if (styles != null)
-            {
-                HumanoidStyleApplier.Apply(
-                    gameObject,
-                    styles.GetHairStyle(_appearance.Value.HairStyle),
-                    styles.GetBeardStyle(_appearance.Value.BeardStyle),
-                    _appearance.Value.HairColor,
-                    _appearance.Value.BeardColor);
-            }
-
-            // After the styles: the hair and beard just spawned follow the face too.
-            ReapplyBodyMorphs();
             if (styles == null) return;
 
+            HumanoidStyleApplier.Apply(
+                gameObject,
+                styles.GetHairStyle(_appearance.Value.HairStyle),
+                styles.GetBeardStyle(_appearance.Value.BeardStyle),
+                _appearance.Value.HairColor,
+                _appearance.Value.BeardColor);
             // The hair was just respawned; a hat already worn has to hide the new one.
             if (TryGetComponent(out ClothesDisplayer clothes)) clothes.RefreshOcclusion();
         }

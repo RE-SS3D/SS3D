@@ -130,7 +130,8 @@ namespace SS3D.Systems.Health
             BodyPartBones bones = model.GetComponentInChildren<BodyPartBones>(true);
 
             // A head shows what its body did: its own styles, or none at all for a body with no look set (a dummy),
-            // whose hair group is off. Before the sliders, which the hair and beard follow too.
+            // whose hair group is off. Before the sliders: the styles hang off the head bone and its mesh doesn't, so they
+            // can't copy them from it.
             Transform head = BodyPartBones.FindBone(model, "head");
             if (head != null)
             {

@@ -196,6 +196,39 @@ namespace EditorTests
             }
         }
 
+        [Test]
+        public void BeardPickedAfterTheJaw_FollowsItInThePreview()
+        {
+            GameObject human = AssetDatabase.LoadAssetAtPath<GameObject>(
+                "Assets/Content/WorldObjects/Entities/Humanoids/Human/Human.prefab");
+            GameObject beard = AssetDatabase.LoadAssetAtPath<GameObject>(
+                "Assets/Content/WorldObjects/Entities/Humanoids/Human/HumanHair/Face/HumanFaceHairFull.prefab");
+            GameObject host = new("Booth");
+            CharacterPreviewBooth booth = host.AddComponent<CharacterPreviewBooth>();
+            try
+            {
+                booth.Initialize(human);
+                booth.ApplyBodyMorphs(0f, 0f, 0f, 0f, jaw: 1f, height: 0.5f);
+                booth.ApplyStyle(null, beard, Color.red, Color.blue);
+
+                SkinnedMeshRenderer renderer = null;
+                foreach (SkinnedMeshRenderer candidate in booth.Dummy.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                {
+                    if (HumanoidStyleApplier.IsFacialStyle(candidate.transform)) renderer = candidate;
+                }
+
+                Assert.That(renderer, Is.Not.Null, "the beard is on the dummy");
+                Assert.That(renderer.GetBlendShapeWeight(renderer.sharedMesh.GetBlendShapeIndex(HumanoidMorphApplier.JawWide)),
+                    Is.EqualTo(100f));
+            }
+            finally
+            {
+                RenderTexture texture = booth.PreviewTexture;
+                Object.DestroyImmediate(host);
+                if (texture != null) Object.DestroyImmediate(texture);
+            }
+        }
+
         [TestCase("  Jane Doe  ", "Jane Doe")]
         [TestCase("<b>Bold</b>", "bBold/b")]
         [TestCase("Line\nBreak", "LineBreak")]
