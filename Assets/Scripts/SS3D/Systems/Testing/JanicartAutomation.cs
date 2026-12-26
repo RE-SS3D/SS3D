@@ -65,9 +65,10 @@ namespace SS3D.Systems.Testing
             yield return GetOn(own, cart, timeoutSeconds);
 
             float worst = 0f;
+            bool driving = true;
             Vector3 before = own.transform.position;
             void Pre(uint clientTick, uint serverTick) => before = own.transform.position;
-            void Post(uint clientTick, uint serverTick) => worst = Mathf.Max(worst, Vector3.Distance(before, own.transform.position));
+            void Post(uint clientTick, uint serverTick) => worst = driving ? Mathf.Max(worst, Vector3.Distance(before, own.transform.position)) : worst;
             PredictionManager prediction = InstanceFinder.PredictionManager;
             prediction.OnPreReconcile += Pre;
             prediction.OnPostReconcile += Post;
@@ -77,6 +78,8 @@ namespace SS3D.Systems.Testing
                 using Keys keys = new();
                 yield return keys.Steer(Vector3.right, 1f, () => seen.Note(cart));
                 yield return keys.Steer(Vector3.left, 1.3f, () => seen.Note(cart));
+                yield return new WaitForSeconds(0.5f);
+                driving = false; // Getting off is the server's step aside, as from a chair, not a correction.
                 keys.Press(Key.Space);
                 yield return Wait(() => cart.Phase == SeatPhase.Empty, timeoutSeconds, "the run key to let the rider off");
             }
