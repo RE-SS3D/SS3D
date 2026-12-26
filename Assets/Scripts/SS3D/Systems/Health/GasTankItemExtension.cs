@@ -19,13 +19,13 @@ namespace SS3D.Systems.Health
     /// <summary>
     /// A finite gas supply for internals and oxygen treatment (Documents/design/armor.md §3), which leaks, warms and
     /// bursts (/tg/ <c>tanks.dm</c>). The server owns the moles, temperature and holes; clients see fill, pressure, leak
-    /// level and holes. It leaks onto its carrier's tile while held, equipped or dropped.
+    /// level and holes. It leaks onto its carrier's tile while held, equipped or dropped, and loose its holes send it flying.
     /// A ledger holder (2026-12_matter-model.md, Decision 73): a breath, a leak, a burst and every joule it warms by go
     /// through the exchange ledger. Nothing fills a tank yet: its gas leaves, or burns in it to carbon dioxide (Decision 101).
     /// </summary>
     [MatterReservoir]
     public class GasTankItemExtension : NetworkBehaviour, IExamineContentProvider, IAtmosTurfDevice,
-        IGasLeakVfxSource, IAmbientLoopState, IMatterHolder
+        IGasLeakVfxSource, IAmbientLoopState, IMatterHolder, IPunctureJet
     {
         private const float BurstVolume = 0.85f;
         private const float BurstMinRange = 1.5f;
@@ -53,6 +53,8 @@ namespace SS3D.Systems.Health
         private bool _registered;
         private bool _dumpPending;
         private Item _item;
+        private Rigidbody _body;
+        private float _roomKpa;
 
         /// <summary>Server: raised when internal overpressure or ambient heat damages the tank casing.</summary>
         public event Action<float> OnServerStressDamage;
@@ -96,9 +98,17 @@ namespace SS3D.Systems.Health
         public MatterSite ServerSite =>
             SubSystems.TryGet(out SubstancesSubSystem substances) ? SiteOn(substances.Ledger) : SiteOn(_ledger);
 
+        public Rigidbody JetBody => _body;
+
+        public float JetKilograms => _item != null ? _item.Weight : 1f;
+
+        /// <summary>Server: pressure inside over the room's as of the last atmos tick, for the thrust.</summary>
+        public float GaugeKpa => _burst.Value ? 0f : Mathf.Max(0f, CurrentPressureKpa() - _roomKpa);
+
         private void Awake()
         {
             _item = GetComponent<Item>();
+            _body = GetComponent<Rigidbody>();
         }
 
         public override void OnStartServer()
@@ -117,6 +127,7 @@ namespace SS3D.Systems.Health
             if (_registered && SubSystems.TryGet(out AtmosSubSystem atmos))
             {
                 atmos.UnregisterTurfDevice(this);
+                atmos.PunctureJets.Remove(this);
             }
 
             _registered = false;
@@ -190,6 +201,9 @@ namespace SS3D.Systems.Health
                 LocalPoint = transform.InverseTransformPoint(worldPoint),
                 LocalNormal = transform.InverseTransformDirection(worldNormal).normalized,
             });
+
+            if (_registered && SubSystems.TryGet(out AtmosSubSystem atmos))
+                atmos.PunctureJets.Add(this);
         }
 
         /// <summary>Server: a flame, blast or spark on this tank's tile warms its gas, from the fire account.</summary>
@@ -254,8 +268,8 @@ namespace SS3D.Systems.Health
             if (_burst.Value && !_dumpPending)
                 return;
 
-            if (TryResolveCoord(out TileCoord coord))
-                ServerTickAt(cells, coord, deltaTime);
+            if (cells?.Simulation != null && TryResolveCoord(out TileCoord coord))
+                ServerTickAt(cells, VesselAir.TileFor(cells.Simulation, coord, ResolveWorldPosition()), deltaTime);
         }
 
         /// <summary>One tick over <paramref name="coord"/>. Returns the moles that went into the cell.</summary>
@@ -281,10 +295,13 @@ namespace SS3D.Systems.Health
                 return 0f;
             }
 
-            if (!overCell)
-                return 0f;
-
             float pressure = CurrentPressureKpa();
+            _roomKpa = air.GetCellPressure(coord);
+            if (!overCell)
+            {
+                LeakToSpace(cells, pressure, deltaTime);
+                return 0f;
+            }
 
             // An intact tank at its room's temperature does nothing.
             if (_holes.Count == 0
@@ -318,7 +335,7 @@ namespace SS3D.Systems.Health
 
             float leakRate = HandheldTankRules.ComputeLeakRate(_casingIntegrity, _holes.Count, pressure);
             float released = Release(cells, coord, HandheldTankRules.ComputeLeakMoles(
-                _contents.TotalMoles, pressure, air.GetCellPressure(coord), _contents.Temperature, leakRate, deltaTime));
+                _contents.TotalMoles, pressure, _roomKpa, _contents.Temperature, leakRate, deltaTime));
             SetLeakFlow(released / deltaTime);
             return released;
         }
@@ -438,6 +455,14 @@ namespace SS3D.Systems.Health
                 cells.Simulation.ActivateRegion(coord, 1);
 
             return released;
+        }
+
+        // Past the grid there is no air to leak into, but a holed tank empties all the same.
+        private void LeakToSpace(AtmosLedgerSite cells, float pressure, float deltaTime)
+        {
+            float rate = HandheldTankRules.ComputeLeakRate(_casingIntegrity, _holes.Count, pressure);
+            float moles = HandheldTankRules.ComputeLeakMoles(_contents.TotalMoles, pressure, 0f, _contents.Temperature, rate, deltaTime);
+            SetLeakFlow(MoveGas(SiteOn(cells.Ledger), MatterSite.External(MatterAccount.Space), moles) / deltaTime);
         }
 
         // Moves moles of the mix, each gas by its share, from the tank to a site.

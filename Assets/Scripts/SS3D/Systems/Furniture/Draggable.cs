@@ -152,6 +152,16 @@ public class Draggable : NetworkActor, IInteractionTarget, IGameObjectProvider, 
         return true;
     }
 
+    /// <summary>
+    /// Server: gas jetting from its holes slides it at <paramref name="velocity"/> until the next call or half a second passes;
+    /// ignored while it is dragged or fastened.
+    /// </summary>
+    public void ServerSetJet(Vector3 velocity)
+    {
+        if (NetworkObject != null && IsServerInitialized && !Dragged && !IsLocked)
+            Shove.ServerSetJet(velocity);
+    }
+
     /// <summary>Server: ends a slide where it is.</summary>
     public void ServerStopSlide() => _shove?.Stop();
 

@@ -6,7 +6,7 @@ namespace SS3D.Systems.StructuralDamage
     /// <summary>
     /// /tg/'s <c>gas_leaker</c> element for a gas canister: turns hits on its <see cref="BreakableDevice"/> casing into
     /// holes, the casing's wear into the leak rate and a lower pressure limit, overpressure and fire into wear, and the
-    /// casing failing into a burst. It lives on the damage side so
+    /// casing failing into a burst, and slides a draggable canister away from its jets. It lives on the damage side so
     /// Atmospherics never depends on StructuralDamage (SystemsFolderCycleTests).
     /// </summary>
     [RequireComponent(typeof(BreakableDevice))]
@@ -29,6 +29,7 @@ namespace SS3D.Systems.StructuralDamage
             _device.OnServerHitLanded += HandleHitLanded;
             _device.OnBrokenChanged += HandleBrokenChanged;
             _canister.OnServerStress += HandleStress;
+            _canister.OnServerJet += HandleJet;
             _bound = true;
         }
 
@@ -42,6 +43,7 @@ namespace SS3D.Systems.StructuralDamage
             _device.OnServerHitLanded -= HandleHitLanded;
             _device.OnBrokenChanged -= HandleBrokenChanged;
             _canister.OnServerStress -= HandleStress;
+            _canister.OnServerJet -= HandleJet;
             _bound = false;
         }
 
@@ -58,11 +60,21 @@ namespace SS3D.Systems.StructuralDamage
         private void HandleStress(float share) =>
             _device.ServerApplyDamage(share * _device.MaxIntegrity, StructuralDamageSource.Thermal);
 
+        // A large tank isn't draggable: it is too heavy to move.
+        private void HandleJet(Vector3 velocity)
+        {
+            if (TryGetComponent(out Draggable draggable))
+                draggable.ServerSetJet(velocity);
+        }
+
         private void HandleBrokenChanged(bool broken)
         {
             PushIntegrity();
-            if (broken)
-                _canister.ServerBurst();
+            if (!broken)
+                return;
+
+            _canister.ServerBurst();
+            HandleJet(Vector3.zero);
         }
 
         private void PushIntegrity()
