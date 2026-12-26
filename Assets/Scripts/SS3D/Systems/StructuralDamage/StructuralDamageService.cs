@@ -2,7 +2,6 @@ using System.Collections.Generic;
 using SS3D.Data.Persistence;
 using SS3D.Logging;
 using SS3D.Systems.Furniture;
-using SS3D.Systems.Health;
 using SS3D.Systems.Tile;
 using UnityEngine;
 
@@ -281,19 +280,9 @@ namespace SS3D.Systems.StructuralDamage
 
         private void RemoveDestroyed(PlacedTileObject placed, TileCoord coord, StructuralDamageSource source, float force)
         {
-            if (placed.TryGetComponent(out IKeepsContents _))
+            if (FurnitureStacking.IsFurnitureLayer(placed.Layer) || StructuralIntegrityRules.IsWallMount(placed.Layer))
             {
-                // All but the nuke disk, which moves away.
-                HumanDusting.DestroyCarried(placed.gameObject);
-            }
-            else if (FurnitureStacking.IsFurnitureLayer(placed.Layer) || StructuralIntegrityRules.IsWallMount(placed.Layer))
-            {
-                foreach (var container in placed.GetComponentsInChildren<SS3D.Systems.Inventory.Containers.AttachedContainer>(true))
-                {
-                    // A stored backpack's contents belong to the backpack, not to this casing.
-                    if (container.GetComponentInParent<SS3D.Systems.Inventory.Items.Item>() == null)
-                        BlastLooseItems.Empty(container, source == StructuralDamageSource.Blast ? force : 0f);
-                }
+                BlastLooseItems.EmptyPlaced(placed, source == StructuralDamageSource.Blast ? force : 0f);
             }
 
             TileObjectSo so = placed.tileObjectSO;

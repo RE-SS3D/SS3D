@@ -56,32 +56,21 @@ namespace SS3D.Systems.Liquids
         }
 
         /// <summary>
-        /// Server: as a dry mop, walls and doorways beside it included, but where <paramref name="staysWet"/> names a kind of
-        /// liquid (0 for none), a tile's pool or film of it stays and only its marks go. False where there is no floor.
+        /// Server: wipes floor tiles as a dry mop does, by the kind of liquid that stays there: 0 for none, else the pool or film
+        /// of it stays and only the marks go.
         /// </summary>
-        internal bool ServerScrub(Vector3 point, Func<TileCoord, int> staysWet)
+        internal void ServerWipe(ILookup<int, TileCoord> byStaysWet, float floorY)
         {
-            TileCoord tile = FloorLiquidView.TileUnder(point);
-            FloorLiquidTiles tiles = ServerTiles;
-            if (tiles == null || !tiles.HasFloor(tile) || !FloorLiquidGround.TryFloorUnder(point, out float floorY))
+            foreach (IGrouping<int, TileCoord> tiles in byStaysWet)
             {
-                return false;
-            }
+                foreach (TileCoord tile in tiles)
+                {
+                    _ = tiles.Key == 0 ? TryWipe(new Vector3(tile.Grid.x, floorY, tile.Grid.y), MatterAccount.Structure, out _, out _, out _, out _)
+                        : _marks != null && _marks.Wipe(tile.Grid, tiles.Key);
+                }
 
-            ILookup<bool, TileCoord> byWet = MopEdges.Around(tile).Append(tile).ToLookup(at => staysWet(at) != 0);
-            foreach (TileCoord wet in byWet[true])
-            {
-                _marks?.Wipe(wet.Grid, staysWet(wet));
+                ObserversMopped(tiles.ToArray(), floorY, tiles.Key != 0);
             }
-
-            foreach (TileCoord dry in byWet[false])
-            {
-                TryWipe(new Vector3(dry.Grid.x, floorY, dry.Grid.y), MatterAccount.Structure, out _, out _, out _, out _);
-            }
-
-            ObserversMopped(byWet[false].ToArray(), floorY);
-            ObserversWipedMarks(byWet[true].ToArray(), floorY);
-            return true;
         }
 
         /// <summary>Client: liquid lies on the floor tile under <paramref name="point"/>: a pool, prints, drips or a wet film.</summary>
@@ -184,22 +173,12 @@ namespace SS3D.Systems.Liquids
                    && _marks.TryGetFilm(FloorLiquidView.TileUnder(point).Grid, Time.time, out mix, out float dryness) && dryness < FilmDry;
         }
 
-        // The pools stay on screen, what a machine drew on the tiles on its own goes.
         [ObserversRpc]
-        private void ObserversWipedMarks(TileCoord[] tiles, float floorY)
+        private void ObserversMopped(TileCoord[] tiles, float floorY, bool staysWet = false)
         {
             foreach (TileCoord tile in tiles)
             {
-                Mopped?.Invoke(tile.Grid, floorY);
-            }
-        }
-
-        [ObserversRpc]
-        private void ObserversMopped(TileCoord[] tiles, float floorY)
-        {
-            foreach (TileCoord tile in tiles)
-            {
-                FloorLiquidView.Wipe(tile);
+                if (!staysWet) FloorLiquidView.Wipe(tile);
                 Mopped?.Invoke(tile.Grid, floorY);
             }
         }

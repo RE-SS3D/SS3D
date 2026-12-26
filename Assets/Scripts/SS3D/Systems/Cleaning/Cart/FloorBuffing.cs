@@ -1,3 +1,4 @@
+using System.Linq;
 using SS3D.Systems.Liquids;
 using SS3D.Systems.Substances;
 using SS3D.Systems.Tile;
@@ -19,7 +20,14 @@ namespace SS3D.Systems.Cleaning
         {
             FloorLiquidTiles tiles = liquids.ServerTiles;
             FloorLiquidKinds kinds = FloorLiquidKinds.Current;
-            return tiles != null && kinds != null && liquids.ServerScrub(point, tile => StaysWet(liquids, tiles, kinds, tile, point.y));
+            TileCoord under = FloorLiquidView.TileUnder(point);
+            if (tiles == null || kinds == null || !tiles.HasFloor(under) || !FloorLiquidGround.TryFloorUnder(point, out float floorY))
+            {
+                return false;
+            }
+
+            liquids.ServerWipe(MopEdges.Around(under).Append(under).ToLookup(tile => StaysWet(liquids, tiles, kinds, tile, floorY)), floorY);
+            return true;
         }
 
         /// <summary>The water or lube that <paramref name="tile"/> is mainly wet with, or 0.</summary>

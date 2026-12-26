@@ -55,7 +55,7 @@ Things a player rides and drives. The janicart ([cleaning.md](../../design/clean
 
 - **It drove at full speed without gravity:** a seat holds its sitter to the deck, and that kept the step from floating. `HumanoidSpaceSupport.GetSupportFor` leaves vehicles out. Afloat, `VehicleStep.Drift` keeps the rider's room as driving does, or the back goes into a wall.
 - **A disconnected rider's cart rolled in the wind:** nobody's step runs then, `UnownedStep` does, and it drops the pushes on a vehicle.
-- **Its key and bag fell out when it broke:** `StructuralDamageService.RemoveDestroyed` empties furniture on the floor first. `IKeepsContents`, on `RiddenVehicle`, has them destroyed instead; the nuke disk is rescued.
+- **Its key and bag fell out when it broke:** `BlastLooseItems.EmptyPlaced` empties broken furniture onto the floor first. `IKeepsContents`, on `RiddenVehicle`, has them destroyed instead; the nuke disk is rescued.
 
 - **Shots and swings went through a ridden one:** on the Characters layer it was out of their masks. `RangedStructuralHitResolver` and `MeleeStructuralHitResolver` look there too, and leave out what the attacker rides (`SeatRegistry.VehicleOf`).
 - **A client could take the key or upgrade by container command:** a container without a panel is still open to those. Put `ShutContainer` on each place only the machine may fill, on the place, not the root, or the hooked bag is shut too.
