@@ -1,11 +1,9 @@
 using System;
 using System.Collections.Generic;
-using DG.Tweening;
 using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
 using SS3D.UI.Shell;
 using SS3D.Systems.Inputs;
-using SS3D.UI.Shell.Animation;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -22,8 +20,6 @@ namespace SS3D.Systems.Interactions.UI
     public sealed class RadialInteractionMenuView : IUiSurface, IInteractionMenuView
     {
         public const float MenuDiameter = RadialWheelRules.Size;
-        private const float ShowDuration = 0.2f;
-        private const float TurnDuration = 0.16f;
         private const string WedgeOnClass = "radial-interaction-menu__wedge--on";
         private const string HubSubmenuClass = "radial-interaction-menu__hub--submenu";
         private const string HubBackHoverClass = "radial-interaction-menu__hub--back-hover";
@@ -32,14 +28,6 @@ namespace SS3D.Systems.Interactions.UI
         private readonly StyleSheet _menuStyleSheet;
         private readonly Sprite _missingIcon;
         private readonly int _maxPetals;
-
-        private readonly PanelAnimator _animator = new(new PanelAnimatorConfig
-        {
-            Duration = ShowDuration,
-            OpenScaleFrom = 0f,
-            OpenTranslateYFrom = 0f,
-            Ease = Ease.OutCirc,
-        });
 
         private readonly List<RadialInteractionPetal> _petalPool = new();
         private readonly RadialMenuNavigator _navigator = new();
@@ -51,11 +39,10 @@ namespace SS3D.Systems.Interactions.UI
         private Label _hubCategory;
         private Label _hubBack;
         private RadialWedgeElement _wedge;
-        private Tweener _turn;
         private int _count;
         private Vector2 _centre;
+        private Vector2 _openedAt;
         private int _pointed = -1;
-        private float _wedgeAngle;
         private bool _hoveringHub;
 
         public RadialInteractionMenuView(StyleSheet menuStyleSheet, Sprite missingIcon, int maxPetals = 12)
@@ -152,8 +139,6 @@ namespace SS3D.Systems.Interactions.UI
 
         public void Detach()
         {
-            KillTurn();
-            _animator.CancelImmediate();
             IsShown = false;
             _navigator.Clear();
             _menuRoot = null;
@@ -190,13 +175,24 @@ namespace SS3D.Systems.Interactions.UI
 
             Vector2 pointerOffset = PositionAt(screenPosition);
             SetOverlayInteractive(true);
-            _animator.PlayOpen(_menuRoot);
 
             // Opened near an edge the wheel is pushed in, which can leave the pointer on the band already.
+            _openedAt = pointerOffset;
             PointAt(pointerOffset);
         }
 
-        public void Hide(Action onComplete = null)
+        public bool TryPickOnRelease(Vector2 screenPosition)
+        {
+            if (!IsShown || _overlayRoot?.panel == null)
+            {
+                return false;
+            }
+
+            Vector2 offset = OffsetFromCentre(InputInterface.ScreenToPanel(_overlayRoot.panel, screenPosition));
+            return TryPick(RadialWheelRules.VerbReleasedOn(offset, _openedAt, _count), offset);
+        }
+
+        public void Hide()
         {
             IsShown = false;
             Point(-1);
@@ -205,23 +201,13 @@ namespace SS3D.Systems.Interactions.UI
             if (_menuRoot == null)
             {
                 _navigator.Clear();
-                onComplete?.Invoke();
                 return;
             }
 
-            _animator.PlayClose(_menuRoot, onComplete: () =>
-            {
-                if (IsShown)
-                {
-                    return;
-                }
-
-                _navigator.Clear();
-                ClearPetals();
-                UpdateHubState();
-                SetOverlayInteractive(false);
-                onComplete?.Invoke();
-            });
+            _navigator.Clear();
+            ClearPetals();
+            UpdateHubState();
+            SetOverlayInteractive(false);
         }
 
         private void BuildMenuTree()
@@ -348,24 +334,12 @@ namespace SS3D.Systems.Interactions.UI
             evt.StopPropagation();
 
             Vector2 offset = OffsetFromCentre(evt.position);
-            int verb = RadialWheelRules.VerbAt(offset, _count);
-            if (verb >= 0)
+            if (TryPick(RadialWheelRules.VerbAt(offset, _count), offset))
             {
-                RadialSelectResult result = _navigator.Select(verb);
-                if (result.Kind == RadialSelectKind.OpenedCategory)
-                {
-                    SwitchSubmenuLevel(offset);
-                    return;
-                }
-
-                if (result.Kind == RadialSelectKind.SelectedInteraction && result.Interaction != null)
-                {
-                    InteractionSelected?.Invoke(result.Interaction);
-                    return;
-                }
+                return;
             }
 
-            // Hub click: navigate up one level inside submenus, or close at the root.
+            // A click on no verb (the hub, or a direction with none): up one level inside submenus, or close at the root.
             if (_navigator.TryGoBack())
             {
                 SwitchSubmenuLevel(offset);
@@ -375,9 +349,32 @@ namespace SS3D.Systems.Interactions.UI
             CloseRequested?.Invoke();
         }
 
+        /// <summary>Runs <paramref name="verb"/>, or opens it when it is a category. False for -1, which is no verb.</summary>
+        private bool TryPick(int verb, Vector2 pointerOffset)
+        {
+            if (verb < 0)
+            {
+                return false;
+            }
+
+            RadialSelectResult result = _navigator.Select(verb);
+            if (result.Kind == RadialSelectKind.OpenedCategory)
+            {
+                SwitchSubmenuLevel(pointerOffset);
+                return true;
+            }
+
+            if (result.Kind == RadialSelectKind.SelectedInteraction && result.Interaction != null)
+            {
+                InteractionSelected?.Invoke(result.Interaction);
+                return true;
+            }
+
+            return false;
+        }
+
         private void SwitchSubmenuLevel(Vector2 pointerOffset)
         {
-            KillTurn();
             _pointed = -1;
             _wedge?.EnableInClassList(WedgeOnClass, false);
             RenderCurrentLevel();
@@ -386,12 +383,11 @@ namespace SS3D.Systems.Interactions.UI
 
         /// <summary>
         /// How far, and which way, <paramref name="panelPosition"/> is from the wheel's centre. Measured in the overlay's own
-        /// space, not through the wheel's transform: that is scaled up from nothing while the wheel opens, which would stretch
-        /// the hub and everything else with it.
+        /// space.
         /// </summary>
         private Vector2 OffsetFromCentre(Vector2 panelPosition) => _overlayRoot.WorldToLocal(panelPosition) - _centre;
 
-        /// <summary>Lights the verb that <paramref name="offset"/> (from the wheel's centre) points at, or none in the hub.</summary>
+        /// <summary>Lights the verb that <paramref name="offset"/> (from the wheel's centre) points at, or none.</summary>
         private void PointAt(Vector2 offset)
         {
             int verb = RadialWheelRules.VerbAt(offset, _count);
@@ -411,8 +407,8 @@ namespace SS3D.Systems.Interactions.UI
         }
 
         /// <summary>
-        /// Turns the wedge to <paramref name="verb"/>, or puts it out when the pointer is in the hub, so what is lit is what a
-        /// click does. It fades in already pointing at its verb, and turns the short way between two.
+        /// Turns the wedge to <paramref name="verb"/>, or puts it out when the pointer is on none, so what is lit is what a
+        /// click does. At once, with no turn or fade, as the whole menu (owner, 2026-12-25).
         /// </summary>
         private void Point(int verb)
         {
@@ -421,38 +417,12 @@ namespace SS3D.Systems.Interactions.UI
                 return;
             }
 
-            bool wasOn = _pointed >= 0;
             _pointed = verb;
             _wedge.EnableInClassList(WedgeOnClass, verb >= 0);
-            if (verb < 0)
+            if (verb >= 0)
             {
-                return;
+                _wedge.style.rotate = new Rotate(Angle.Degrees(RadialWheelRules.AngleOf(verb, _count)));
             }
-
-            float target = RadialWheelRules.TurnTo(_wedgeAngle, RadialWheelRules.AngleOf(verb, _count));
-            KillTurn();
-            if (!wasOn)
-            {
-                SetWedgeAngle(target);
-                return;
-            }
-
-            _turn = DOTween.To(() => _wedgeAngle, SetWedgeAngle, target, TurnDuration).SetEase(Ease.OutCubic).SetUpdate(true);
-        }
-
-        private void SetWedgeAngle(float degrees)
-        {
-            _wedgeAngle = degrees;
-            if (_wedge != null)
-            {
-                _wedge.style.rotate = new Rotate(Angle.Degrees(degrees));
-            }
-        }
-
-        private void KillTurn()
-        {
-            _turn?.Kill();
-            _turn = null;
         }
 
         /// <returns>The pointer's offset from the wheel's centre once the wheel is placed (not zero where it was pushed in).</returns>

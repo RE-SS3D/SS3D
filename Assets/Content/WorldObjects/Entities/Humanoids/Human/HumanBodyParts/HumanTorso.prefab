@@ -311,6 +311,7 @@ GameObject:
   - component: {fileID: 1983235266996961659}
   - component: {fileID: 2766454579029937319}
   - component: {fileID: 8289451257275823804}
+  - component: {fileID: 4127750918263540177}
   m_Layer: 0
   m_Name: PocketRightContainer
   m_TagString: Untagged
@@ -384,6 +385,19 @@ MonoBehaviour:
   _startFilter: {fileID: 0}
   _maxSizeClass: 1
   _maxWeight: 20
+--- !u!114 &4127750918263540177
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3473882499355359889}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d4b09424a6df2bd45af65aebfd36c03c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _jumpsuitContainer: {fileID: 9105894354408653558}
 --- !u!1 &4135833788289055985
 GameObject:
   m_ObjectHideFlags: 0
@@ -1168,6 +1182,7 @@ GameObject:
   - component: {fileID: 6679328638570746490}
   - component: {fileID: 3624414110009039979}
   - component: {fileID: 4471929947553035006}
+  - component: {fileID: 7318264509912873305}
   m_Layer: 0
   m_Name: PocketLeftContainer
   m_TagString: Untagged
@@ -1241,6 +1256,19 @@ MonoBehaviour:
   _startFilter: {fileID: 0}
   _maxSizeClass: 1
   _maxWeight: 20
+--- !u!114 &7318264509912873305
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8054757606099285471}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d4b09424a6df2bd45af65aebfd36c03c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _jumpsuitContainer: {fileID: 9105894354408653558}
 --- !u!1 &8553229135175668988
 GameObject:
   m_ObjectHideFlags: 0

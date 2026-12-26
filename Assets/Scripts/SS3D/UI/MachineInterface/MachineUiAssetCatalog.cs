@@ -155,6 +155,15 @@ namespace SS3D.UI.MachineInterface
         private StyleSheet[] _generatorComponentStyles;
 
         [SerializeField]
+        private VisualTreeAsset _gasAnalyzerTemplate;
+
+        [SerializeField]
+        private StyleSheet _gasAnalyzerTemplateStyle;
+
+        [SerializeField]
+        private StyleSheet[] _gasAnalyzerComponentStyles;
+
+        [SerializeField]
         private VisualTreeAsset _reagentDispenserTemplate;
 
         [SerializeField]
@@ -281,6 +290,9 @@ namespace SS3D.UI.MachineInterface
                 GeneratorTemplate = _generatorTemplate,
                 GeneratorTemplateStyle = _generatorTemplateStyle,
                 GeneratorComponentStyles = _generatorComponentStyles,
+                GasAnalyzerTemplate = _gasAnalyzerTemplate,
+                GasAnalyzerTemplateStyle = _gasAnalyzerTemplateStyle,
+                GasAnalyzerComponentStyles = _gasAnalyzerComponentStyles,
                 ReagentDispenserTemplate = _reagentDispenserTemplate,
                 ReagentDispenserTemplateStyle = _reagentDispenserTemplateStyle,
                 ReagentDispenserComponentStyles = _reagentDispenserComponentStyles,
@@ -417,7 +429,10 @@ namespace SS3D.UI.MachineInterface
             StyleSheet[] gravityGeneratorComponentStyles,
             VisualTreeAsset generatorTemplate,
             StyleSheet generatorTemplateStyle,
-            StyleSheet[] generatorComponentStyles)
+            StyleSheet[] generatorComponentStyles,
+            VisualTreeAsset gasAnalyzerTemplate,
+            StyleSheet gasAnalyzerTemplateStyle,
+            StyleSheet[] gasAnalyzerComponentStyles)
         {
             _panelSettings = panelSettings;
             _machineWindowStyle = machineWindowStyle;
@@ -491,6 +506,9 @@ namespace SS3D.UI.MachineInterface
             _generatorTemplate = generatorTemplate;
             _generatorTemplateStyle = generatorTemplateStyle;
             _generatorComponentStyles = generatorComponentStyles;
+            _gasAnalyzerTemplate = gasAnalyzerTemplate;
+            _gasAnalyzerTemplateStyle = gasAnalyzerTemplateStyle;
+            _gasAnalyzerComponentStyles = gasAnalyzerComponentStyles;
         }
 #endif
     }

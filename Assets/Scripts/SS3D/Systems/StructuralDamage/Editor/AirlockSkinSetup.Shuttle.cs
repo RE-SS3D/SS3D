@@ -8,7 +8,7 @@ using DB = UnityEditor.AssetDatabase;
 namespace SS3D.Systems.StructuralDamage.Editor
 {
     /// <summary>
-    /// The shuttle's hull airlock: one more skin, from <c>ShuttleAirlock.fbx</c> (<c>Tools/export_shuttle_parts.py</c>).
+    /// The shuttle's hull airlock: one more skin, from <c>ShuttleAirlock.fbx</c> (<c>Tools/export_airlocks.py</c>).
     /// It has the department doors' hatch, so it takes their panels and wires as they are. No double: /tg/ has none.
     /// </summary>
     public static partial class AirlockSkinSetup

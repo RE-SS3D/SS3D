@@ -247,6 +247,9 @@ namespace SS3D.UI.Examine
             _examineEventsBound = false;
         }
 
+        /// <summary>What is examined lies in an inventory slot under the pointer, not in the world.</summary>
+        private bool InInventory => _examineSystem != null && _examineSystem.InventoryItem != null;
+
         private void HandleExaminableChanged(IExaminable examinable)
         {
             if (_pinnedDetailedExamine && examinable != _currentExaminable && examinable != null)
@@ -256,10 +259,12 @@ namespace SS3D.UI.Examine
 
             _currentExaminable = examinable;
             _wasDetailedExamineHeld = IsDetailedExamineHeld();
-            _hoveredCharacterInventory = ExamineHoverTarget.ResolveCharacterInventory(examinable);
+            _hoveredCharacterInventory = InInventory ? null : ExamineHoverTarget.ResolveCharacterInventory(examinable);
 
-            // Clothing pick under a human: still treat as character hover for name / Shift+Click.
+            // Clothing pick under a human: still treat as character hover for name / Shift+Click. Not what you wear or carry
+            // yourself, pointed at in its inventory slot.
             if (_hoveredCharacterInventory == null
+                && !InInventory
                 && examinable is Component component
                 && CharacterExamineTargetUtility.TryResolveFromTransform(
                     component.transform,
@@ -614,8 +619,8 @@ namespace SS3D.UI.Examine
             }
 
             // Hover hints off (player setting): no name on the cursor. Holding examine still opens the detailed
-            // read, since that is asked for rather than a hint.
-            if (!HoverHints.Enabled && !IsDetailedExamineHeld())
+            // read, since that is asked for rather than a hint. An inventory slot shows no name until then either.
+            if ((!HoverHints.Enabled || InInventory) && !IsDetailedExamineHeld())
             {
                 _genericView.Hide();
                 return;
@@ -729,7 +734,7 @@ namespace SS3D.UI.Examine
             const float checkInterval = 0.1f;
             _nextVisibilityCheck = Time.unscaledTime + checkInterval;
 
-            bool hidden = _currentExaminable != null && ExamineHoverTarget.IsPointHiddenByVision();
+            bool hidden = _currentExaminable != null && !InInventory && ExamineHoverTarget.IsPointHiddenByVision();
             bool changed = hidden != _targetHidden;
             _targetHidden = hidden;
             return changed;
@@ -738,6 +743,11 @@ namespace SS3D.UI.Examine
         /// <summary>Fine print, the flavour line and the image show only inside the close band (examine.md §2).</summary>
         private bool IsWithinCloseRange(IExaminable examinable)
         {
+            if (InInventory)
+            {
+                return true;
+            }
+
             if (!TryGetPlayerExamineOrigin(out Vector3 origin))
             {
                 return false;

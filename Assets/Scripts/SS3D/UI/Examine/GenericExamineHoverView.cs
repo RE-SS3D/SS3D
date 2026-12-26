@@ -136,8 +136,21 @@ namespace SS3D.UI.Examine
                 panelPos = InputInterface.ScreenToPanel(panel, screenPosition);
             }
 
-            _activePanel.style.left = panelPos.x + OffsetX;
-            _activePanel.style.top = panelPos.y + OffsetY;
+            float left = panelPos.x + OffsetX;
+            float top = panelPos.y + OffsetY;
+
+            // Over the other side of the pointer where it would run off the screen: the inventory slots sit at the bottom edge.
+            // The panel's own root is in the pointer's space, whatever its scale.
+            Rect screen = panel != null ? panel.visualTree.layout : default;
+            Rect box = _activePanel.layout;
+            if (screen.width > 0f && box.width > 0f)
+            {
+                left = left + box.width > screen.width ? Mathf.Max(0f, panelPos.x - OffsetX - box.width) : left;
+                top = top + box.height > screen.height ? Mathf.Max(0f, panelPos.y - OffsetY - box.height) : top;
+            }
+
+            _activePanel.style.left = left;
+            _activePanel.style.top = top;
             _activePanel.style.right = StyleKeyword.Auto;
             _activePanel.style.bottom = StyleKeyword.Auto;
         }
