@@ -51,6 +51,10 @@ namespace SS3D.Systems.ActionMessages
         public const string PointAtThing = "action.point_at_thing";
         public const string PointAtNothing = "action.point_at_nothing";
         public const string PointAtSelf = "action.point_at_self";
+        public const string Hug = HelpTouchRules.HugLine;
+        public const string PatHead = HelpTouchRules.PatHeadLine;
+        public const string Shake = HelpTouchRules.ShakeLine;
+        public const string HelpedUp = HelpTouchRules.HelpedUpLine;
         public const string Pet = "action.pet";
         public const string PetNamed = "action.pet_named";
         public const string HitCreature = "action.hit_creature";
@@ -274,6 +278,10 @@ namespace SS3D.Systems.ActionMessages
             { PointAtThing, "{0} is pointing at the {1}." },
             { PointAtNothing, "{0} is pointing over there." },
             { PointAtSelf, "{0} is pointing at themselves." },
+            { Hug, "{0} gives {1} a hug." },
+            { PatHead, "{0} gives {1} a pat on the head." },
+            { Shake, "{0} tries to get {1} back up." },
+            { HelpedUp, "{0} helps {1} up." },
             { Pet, "{0} pets the {1}." },
             { PetNamed, "{0} pets {1}." },
             { HitCreature, "{0} hits the {1}." },
@@ -408,7 +416,8 @@ namespace SS3D.Systems.ActionMessages
         public static bool IsGesture(string key) => key is PointAtPerson or PointAtThing or PointAtNothing or PointAtSelf;
 
         /// <summary>Lines where a target that is the viewer reads "you" instead of their name.</summary>
-        public static bool NamesViewerAsYou(string key) => key == PointAtPerson;
+        public static bool NamesViewerAsYou(string key) =>
+            key is PointAtPerson or Hug or PatHead or Shake or HelpedUp;
 
         /// <summary>Lines aimed at the viewer that should outrank routine ones (action-messages.md §5).</summary>
         public static bool IsHostile(string key) => key == TakeBlind || key == TakeOpen || key == PutOn || key == BatonStun;

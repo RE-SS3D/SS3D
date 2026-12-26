@@ -7,6 +7,7 @@ using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Liquids;
 using SS3D.Systems.Substances;
+using SS3D.Systems.Tile;
 using SS3D.Systems.Vehicles;
 using UnityEditor;
 using UnityEngine;
@@ -43,9 +44,9 @@ namespace SS3D.Tests.EditMode.Vehicles
             tiles.MoveTo(Vector3.zero);
 
             // Copied at each step: it gives the same list every time, and SelectMany reads them all at the end.
-            Vector2Int[] entered = Enumerable.Range(1, 100).SelectMany(step => tiles.MoveTo(new Vector3(step * 0.05f, 0f, 0.1f)).ToArray()).ToArray();
+            TileCoord[] entered = Enumerable.Range(1, 100).SelectMany(step => tiles.MoveTo(new Vector3(step * 0.05f, 0f, 0.1f)).ToArray()).ToArray();
 
-            CollectionAssert.AreEqual(Enumerable.Range(1, 5).Select(x => new Vector2Int(x, 0)), entered);
+            CollectionAssert.AreEqual(Enumerable.Range(1, 5).Select(x => new TileCoord(TileMapRegistry.StationId, x, 0)), entered);
         }
 
         [Test]
@@ -55,8 +56,16 @@ namespace SS3D.Tests.EditMode.Vehicles
             tiles.MoveTo(Vector3.zero);
 
             Assert.IsEmpty(tiles.MoveTo(new Vector3(0.34f, 0f, 0f)));
-            CollectionAssert.AreEqual(new[] { new Vector2Int(1, 0) }, tiles.MoveTo(new Vector3(0.36f, 0f, 0f)));
+            CollectionAssert.AreEqual(new[] { new TileCoord(TileMapRegistry.StationId, 1, 0) }, tiles.MoveTo(new Vector3(0.36f, 0f, 0f)));
             Assert.IsEmpty(tiles.MoveTo(new Vector3(0.6f, 0f, 0f)), "It was on that one already");
+        }
+
+        [Test]
+        public void OntoAShuttle_TheTileOfTheSameNumbersIsAnotherOne()
+        {
+            TilesEntered tiles = new();
+            tiles.MoveTo(Vector3.zero);
+            CollectionAssert.AreEqual(new[] { new TileCoord(3, 0, 0) }, tiles.MoveTo(Vector3.zero, 3));
         }
 
         [Test]
@@ -64,7 +73,7 @@ namespace SS3D.Tests.EditMode.Vehicles
         {
             TilesEntered tiles = new();
             tiles.MoveTo(new Vector3(-1f, 0f, -1f));
-            CollectionAssert.AreEqual(new[] { new Vector2Int(0, -1) }, tiles.MoveTo(new Vector3(0f, 0f, -1f)));
+            CollectionAssert.AreEqual(new[] { new TileCoord(TileMapRegistry.StationId, 0, -1) }, tiles.MoveTo(new Vector3(0f, 0f, -1f)));
 
             tiles.Forget();
 

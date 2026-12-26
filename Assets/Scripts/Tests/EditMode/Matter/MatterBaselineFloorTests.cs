@@ -110,7 +110,7 @@ namespace SS3D.Tests.EditMode.Matter
             var marks = new FloorMarks(_kinds.Traits);
             marks.Add(FloorMark.At(Vector3.zero, 0f, FloorMarkShape.Film, 1.1f, 0.45f, new FloorLiquidMix(lube, 1f)), 0f);
 
-            Assert.That(marks.TryGetFilm(Vector2Int.zero, 22.5f, out _, out float dryness), Is.True);
+            Assert.That(marks.TryGetFilm(new TileCoord(0, 0, 0), 22.5f, out _, out float dryness), Is.True);
             Assert.That(dryness, Is.EqualTo(0.75f).Within(0.05f));
             marks.Recheck(31f, _ => true);
             Assert.That(marks.Count, Is.EqualTo(0), "Nothing is left of it");

@@ -7059,6 +7059,22 @@ MonoBehaviour:
     m_Key: examine.substance.broken.description
     m_Metadata:
       m_Items: []
+  - m_Id: 314551290976870407
+    m_Key: action.hug
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314551290976870408
+    m_Key: action.pat_head
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314551290976870409
+    m_Key: action.shake
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314551290976870410
+    m_Key: action.helped_up
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

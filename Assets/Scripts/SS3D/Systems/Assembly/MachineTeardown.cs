@@ -95,7 +95,8 @@ namespace SS3D.Systems.Assembly
                 return false;
             }
 
-            if (!SubSystems.TryGet(out TileSubSystem tiles) || tiles.CurrentMap == null || tiles.Construction == null)
+            TileMap map = TileMaps.MapUnder(_placed);
+            if (!SubSystems.TryGet(out TileSubSystem tiles) || map == null || tiles.Construction == null)
             {
                 return false;
             }
@@ -105,18 +106,18 @@ namespace SS3D.Systems.Assembly
                 return false;
             }
 
-            if (!TileRelocation.TryGetWorkCell(tiles.CurrentMap, _placed, Bolted, transform.position, out Vector2Int cell))
+            if (!TileRelocation.TryGetWorkCell(map, _placed, Bolted, transform.position, out Vector2Int cell))
             {
                 return false;
             }
 
             Vector3 world = new(cell.x, 0f, cell.y);
-            if (IsOnTable(tiles.CurrentMap, world))
+            if (IsOnTable(map, world))
             {
                 return true;
             }
 
-            return tiles.CurrentMap.EvaluateBuild(frameSo, world, _placed.Direction, replaceExisting: true).Length == 0;
+            return map.EvaluateBuild(frameSo, world, _placed.Direction, replaceExisting: true).Length == 0;
         }
 
         public bool TryReplace(string resultAssetName) => false;
@@ -128,7 +129,8 @@ namespace SS3D.Systems.Assembly
                 return false;
             }
 
-            if (!SubSystems.TryGet(out TileSubSystem tiles) || tiles.CurrentMap == null || tiles.Construction == null
+            TileMap map = TileMaps.MapUnder(_placed);
+            if (!SubSystems.TryGet(out TileSubSystem tiles) || map == null || tiles.Construction == null
                 || tiles.GetAsset(AssemblyNames.AssemblyFrame) is not TileObjectSo frameSo)
             {
                 return false;
@@ -136,7 +138,7 @@ namespace SS3D.Systems.Assembly
 
             // A loose machine comes apart where it stands now, which may not be where it was put down.
             bool bolted = Bolted;
-            if (!TileRelocation.TryRegisterAtWorkCell(tiles.CurrentMap, _placed, bolted, transform.position))
+            if (!TileRelocation.TryRegisterAtWorkCell(map, _placed, bolted, transform.position))
             {
                 return false;
             }
@@ -145,7 +147,7 @@ namespace SS3D.Systems.Assembly
             Direction direction = _placed.Direction;
             float yaw = _placed.YawOffset;
 
-            if (IsOnTable(tiles.CurrentMap, world))
+            if (IsOnTable(map, world))
             {
                 return TryTakeApartOnTable(tiles, board, world, direction, new AssemblyDropSpots(transform, toward, 0f));
             }
@@ -153,7 +155,7 @@ namespace SS3D.Systems.Assembly
             // Clear of the frame left in its place.
             AssemblyDropSpots spots = new(transform, toward, 0.5f);
 
-            if (tiles.CurrentMap.EvaluateBuild(frameSo, world, direction, replaceExisting: true).Length != 0)
+            if (map.EvaluateBuild(frameSo, world, direction, replaceExisting: true).Length != 0)
             {
                 return false;
             }
@@ -162,7 +164,7 @@ namespace SS3D.Systems.Assembly
             List<Item> kept = KeptParts();
             List<Item> released = ReleaseMachineContainers();
 
-            PlaceResult placed = tiles.Construction.TryPlaceTile(frameSo, world, direction, replaceExisting: true, yaw: yaw);
+            PlaceResult placed = tiles.Construction.On(_placed.MapId).TryPlaceTile(frameSo, world, direction, replaceExisting: true, yaw: yaw);
             if (!placed.Success)
             {
                 return false;
@@ -178,7 +180,7 @@ namespace SS3D.Systems.Assembly
                 // The frame prefab starts loose; it is left as bolted as the machine was (/tg/'s spawn_frame).
                 if (bolted && placed.Instance.TryGetComponent(out FloorBolts bolts))
                 {
-                    bolts.ServerSetBolted(tiles.CurrentMap, true);
+                    bolts.ServerSetBolted(map, true);
                 }
 
                 if (placed.Instance.TryGetComponent(out FrameAssembly frame))
@@ -200,7 +202,7 @@ namespace SS3D.Systems.Assembly
         {
             List<Item> kept = KeptParts();
             List<Item> released = ReleaseMachineContainers();
-            if (!tiles.Construction.TryClearTile(world, _placed.Layer, direction).Success)
+            if (!tiles.Construction.On(_placed.MapId).TryClearTile(world, _placed.Layer, direction).Success)
             {
                 return false;
             }

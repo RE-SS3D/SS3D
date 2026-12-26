@@ -16,6 +16,8 @@ namespace SS3D.Systems.Atmospherics.Canisters
             if (!IsBlocked(air, on))
                 return on;
 
+            // A shuttle's tiles are counted in its own coordinates.
+            position = TileMaps.FrameOf(on.MapId).ToMap(position);
             TileCoord best = on;
             float nearest = float.PositiveInfinity;
             for (int x = -1; x <= 1; x++)

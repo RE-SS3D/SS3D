@@ -150,8 +150,9 @@ namespace SS3D.Systems.Liquids
             public int Count;
             public int Drawn;
             public bool IsReshaped;
-            public Bounds WorldBounds;
+            public Bounds Bounds;
             public Matrix4x4 Placement;
+            public MaterialPropertyBlock Deck;
         }
 
         /// <summary>Samples the floor under new meshes and, every <see cref="BuildSeconds"/>, schedules a build of those whose liquid moved.</summary>
@@ -250,10 +251,11 @@ namespace SS3D.Systems.Liquids
                     continue;
                 }
 
-                Bounds bounds = region.WorldBounds;
+                Bounds bounds = region.Bounds;
                 bounds.max += Vector3.up * headroom;
+                render.matProps = FloorLiquidDeck.Place(region.Key, region.Placement, ref region.Deck, ref bounds, out Matrix4x4 placed);
                 render.worldBounds = bounds;
-                Graphics.RenderMesh(render, region.Mesh, 0, region.Placement);
+                Graphics.RenderMesh(render, region.Mesh, 0, placed);
             }
         }
 
@@ -467,7 +469,7 @@ namespace SS3D.Systems.Liquids
 
                 region.Mesh.bounds = bounds;
                 bounds.center += region.Placement.GetPosition();
-                region.WorldBounds = bounds;
+                region.Bounds = bounds;
             }
 
             Reshaped.Clear();
@@ -528,7 +530,7 @@ namespace SS3D.Systems.Liquids
                     Ground.ResizeUninitialized(SlotCount * FloorLiquidCells.CellCount);
                 }
 
-                FloorLiquidGround.Sample(chunk.Tile.Grid, chunk.FloorY, ground);
+                FloorLiquidGround.Sample(chunk.Tile, chunk.FloorY, ground);
                 NativeArray<float>.Copy(ground, 0, Ground.AsArray(), chunk.Slot * FloorLiquidCells.CellCount,
                     FloorLiquidCells.CellCount);
 

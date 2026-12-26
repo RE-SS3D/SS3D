@@ -233,18 +233,17 @@ namespace SS3D.Systems.Furniture.Disposal
         /// <summary>Server: the welder takes it off the floor as a loose piece, with what it held (/tg/).</summary>
         public void ServerSlice(NetworkObject actor)
         {
-            if (!IsServerInitialized || !_panelOpen || !CanOpenUp || !TryGetComponent(out PlacedTileObject placed)
-                || !SubSystems.TryGet(out TileSubSystem tiles))
+            if (!IsServerInitialized || !_panelOpen || !CanOpenUp || !TryGetComponent(out PlacedTileObject placed))
             {
                 return;
             }
 
             ServerEject(actor);
             ServerDropTagger();
-            Vector2Int cell = DisposalBuilding.CellOf(transform.position);
+            TileCoord cell = new(placed.MapId, placed.WorldOrigin);
             Direction facing = placed.Direction;
             DisposalPiece piece = _chute ? DisposalPiece.Chute : DisposalPiece.Unit;
-            if (tiles.Construction.TryClearTile(DisposalBuilding.World(cell), TileLayer.FurnitureBase, facing).Success)
+            if (DisposalBuilding.TryClear(cell, TileLayer.FurnitureBase, facing))
             {
                 DisposalConstruct.ServerSpawn(piece, facing, DisposalBuilding.World(cell), anchored: false);
             }

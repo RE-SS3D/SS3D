@@ -1,6 +1,7 @@
 using SS3D.Systems.Settings;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
@@ -13,6 +14,7 @@ using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Screens;
 using SS3D.Systems.Tile.MapEditor;
 using SS3D.UI.MachineInterface;
+using SS3D.UI.Shell;
 using SS3D.UI.Shell.Hud;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -65,6 +67,7 @@ namespace SS3D.UI.StoragePanel
         private readonly Dictionary<AttachedContainer, StoragePanelView> _openPanels = new();
         private readonly Dictionary<AttachedContainer, VisualElement> _pendingAnchors = new();
         private readonly List<HudDropTarget> _hudDropTargets = new();
+        private readonly List<HudDropTarget> _characterDropTargets = new();
 
         private VisualElement _root;
         private VisualElement _panels; // The open panels' parent: a HudFrame drawing them at the HudSettings scale.
@@ -140,6 +143,7 @@ namespace SS3D.UI.StoragePanel
         {
             SessionScope.Unregister(this);
             _modals.Forget();
+            CleanupDrag();
             UnsubscribeMenu();
             InputInterface.UnregisterDocument(_document);
             base.OnDestroyed();
@@ -194,9 +198,9 @@ namespace SS3D.UI.StoragePanel
             }
             if (SubSystems.TryGet(out PlayerSettingsSubSystem playerSettings)) playerSettings.RegisterUiPanel(_document.panelSettings);
 
-            // Above the persistent Main HUD (-10) so panels read as on top of it, same relative
-            // ordering rule as the radial/armed overlays.
-            _document.sortingOrder = 0;
+            // Above the persistent Main HUD (-10), and below the shell's document (0), so the interaction menus, examine
+            // and the Search view open on top of the panels (owner, 2026-12-26). At 0 too, the later document won.
+            _document.sortingOrder = -5;
         }
 
         private void BuildRoot()
@@ -212,7 +216,8 @@ namespace SS3D.UI.StoragePanel
             _root.pickingMode = PickingMode.Ignore;
             _panels = HudFrame.Screen(_root, HudElement.StoragePanels, HudPush.None);
             _layout = new StoragePanelLayout(_panels, _openPanels.Values);
-            _dropHighlight = new StorageDropHighlight(_openPanels.Values, _hudDropTargets, (item, target) => InventoryDrop.Takes(item, target.GetItem?.Invoke()) || TryResolveHudDrop(item, target, out _, out _));
+            _dropHighlight = new StorageDropHighlight(_openPanels.Values, _hudDropTargets.Concat(_characterDropTargets),
+                (item, target) => target.Takes != null ? target.Takes(item) : InventoryDrop.Takes(item, target.GetItem?.Invoke()) || TryResolveHudDrop(item, target, out _, out _));
             ApplyMachineUiVisibility();
         }
 
@@ -380,6 +385,13 @@ namespace SS3D.UI.StoragePanel
         public void ClearHudDropTargets()
         {
             _hudDropTargets.Clear();
+        }
+
+        /// <summary>The slots of the other character's Search view while it is open, or null once it closes.</summary>
+        public void SetCharacterDropTargets(IEnumerable<HudDropTarget> targets)
+        {
+            _characterDropTargets.Clear();
+            _characterDropTargets.AddRange(targets ?? Enumerable.Empty<HudDropTarget>());
         }
 
         /// <summary>
@@ -551,7 +563,9 @@ namespace SS3D.UI.StoragePanel
             _dragGhostIcon.AddToClassList("storage-drag-ghost__icon");
             _dragGhost.Add(_dragGhostIcon);
 
-            _root.Add(_dragGhost);
+            // In the shell's overlay, so it stays in sight over what is drawn above the panels (the Search view).
+            _dragGhost.styleSheets.Add(_storagePanelStyle);
+            (SubSystems.TryGet(out UiShellSubSystem shell) && shell.TryGetLayer(UiLayer.Overlay, out VisualElement overlay) ? overlay : _root).Add(_dragGhost);
             PositionGhost(position);
             _dropHighlight.Begin(item, sourceContainer, sourceSlot);
         }
@@ -577,6 +591,17 @@ namespace SS3D.UI.StoragePanel
         {
             if (_dragItem == null || _localInventory == null)
             {
+                return;
+            }
+
+            // The Search view is drawn over the panels and the HUD, so its slots come first.
+            if (HitTestCharacter(releasePosition) is { } characterSlot)
+            {
+                if (characterSlot.Takes(_dragItem))
+                {
+                    characterSlot.Drop(_dragItem);
+                }
+
                 return;
             }
 
@@ -613,10 +638,10 @@ namespace SS3D.UI.StoragePanel
                 return;
             }
 
-            // Over a storage panel but not a slot (header/body) — cancel. Do not use
-            // InputInterface.IsPointerOverInterface(): leftover uGUI canvases often keep it true
-            // and would block every world drop.
-            if (IsOverOpenPanel(releasePosition))
+            // Over any interface but not a slot (a panel's header, a gap between wells, a window): cancel, the item never
+            // goes on the floor behind it (owner, 2026-12-26). Do not use InputInterface.IsPointerOverInterface():
+            // leftover uGUI canvases often keep it true and would block every world drop.
+            if (IsOverOpenPanel(releasePosition) || _root.panel?.Pick(releasePosition) != null)
             {
                 return;
             }
@@ -733,7 +758,7 @@ namespace SS3D.UI.StoragePanel
         {
             // A cell covers what is under its panel, as a drop there does.
             (_, StorageSlot slot) = HitTestPanels(position);
-            _dropHighlight.Point(slot != null ? slot : HitTestHud(position)?.Element);
+            _dropHighlight.Point(HitTestCharacter(position)?.Element ?? slot ?? HitTestHud(position)?.Element);
         }
 
         private bool TryResolveHudDrop(
@@ -773,7 +798,7 @@ namespace SS3D.UI.StoragePanel
             foreach (StoragePanelView panel in _openPanels.Values)
             {
                 StorageSlot slot = panel.HitTestSlot(position);
-                if (slot != null)
+                if (slot != null && !IsCovered(slot, position))
                 {
                     return (panel, slot);
                 }
@@ -782,11 +807,20 @@ namespace SS3D.UI.StoragePanel
             return (null, null);
         }
 
+        /// <summary>By what is picked, not by bounds: a closed view's slots keep theirs.</summary>
+        private HudDropTarget HitTestCharacter(Vector2 position)
+        {
+            VisualElement picked = _characterDropTargets.Count > 0 ? _root.panel?.Pick(position) : null;
+            return picked == null ? null : _characterDropTargets.Find(target => target.Element == picked || target.Element.Contains(picked));
+        }
+
+        private bool IsCovered(VisualElement slot, Vector2 position) => PointerCover.Covers(_root.panel?.Pick(position), slot);
+
         private HudDropTarget HitTestHud(Vector2 position)
         {
             foreach (HudDropTarget target in _hudDropTargets)
             {
-                if (target?.Element != null && target.Element.worldBound.Contains(position))
+                if (target?.Element != null && target.Element.worldBound.Contains(position) && !IsCovered(target.Element, position))
                 {
                     return target;
                 }

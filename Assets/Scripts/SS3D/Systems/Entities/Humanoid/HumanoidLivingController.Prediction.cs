@@ -3,6 +3,7 @@ using FishNet.Transporting;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Entities.Humanoid.Driving;
 using SS3D.Systems.Health;
+using SS3D.Systems.Shuttles;
 using SS3D.Systems.Stamina;
 using UnityEngine;
 #pragma warning disable SS3D0015 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
@@ -25,9 +26,9 @@ namespace SS3D.Systems.Entities.Humanoid
     public partial class HumanoidLivingController
     {
         private readonly BodyWindSeen _windSeen = new();
-        private BodyDraggable _draggable;
         private Ragdoll _ragdoll;
         private TickHandlers _ticks;
+        private GridRider _rider;
 
         private bool _carried; // this step put a stowed body where its holder is
         private bool _spendsGear; // this step is the server's own, not a replay: it may spend gear
@@ -89,6 +90,7 @@ namespace SS3D.Systems.Entities.Humanoid
                 _characterController.excludeLayers = BodySoftContact.ExcludedLayers;
             }
 
+            _rider = GridRider.Of(gameObject, CarriedByGrid);
             _ticks ??= new TickHandlers(HandlePreTick, HandleTick, HandlePostTick);
             SubscribeTicks(true);
             ResetPrediction();
@@ -105,6 +107,7 @@ namespace SS3D.Systems.Entities.Humanoid
         protected override void OnDestroyed()
         {
             _ticks?.Set(null);
+            if (_rider != null) _rider.Carried -= CarriedByGrid;
             BodySoftContact.Bodies.Remove(this);
             base.OnDestroyed();
         }
@@ -183,6 +186,8 @@ namespace SS3D.Systems.Entities.Humanoid
             if (IsOwner)
             {
                 input = OwnerMoveInput();
+                BodyGridFrame.ToGrid(ref input, _rider);
+                if (Time.time - _rider.ChangedAt < 1f) _rootSmoother.Absorb(transform);
             }
 
             Move(input);
@@ -224,7 +229,7 @@ namespace SS3D.Systems.Entities.Humanoid
         {
             if ((IsOwner || (IsClientStarted && StepsUnowned)) && TimeManager != null)
             {
-                _rootSmoother.Draw(transform, (float)TimeManager.GetTickPercentAsDouble());
+                _rootSmoother.Draw(transform, (float)TimeManager.GetTickPercentAsDouble(), Time.deltaTime, _rider.GridId);
             }
         }
 
@@ -260,19 +265,7 @@ namespace SS3D.Systems.Entities.Humanoid
             bool floating = _move.Floating;
             // Avoid publishing walk Speed while floating (it would clear Floating via the gait).
             ProcessPlayerInput(publishSpeed: !floating);
-            if (BodyStateMachine != null && BodyStateMachine.Snapshot.IsBeingDragged)
-            {
-                if (BodyRagdoll != null && BodyRagdoll.IsDowned)
-                {
-                    // A dragged Downed body holds still: the rope moves it (M15 Decision 14).
-                    Input = Vector2.zero;
-                }
-                else if (Input.sqrMagnitude > 0.0001f && TryGetComponent(out BodyDraggable draggable))
-                {
-                    // A standing player walks out of a drag (M15 Decision 86); the server ends it.
-                    draggable.RequestBreakFree();
-                }
-            }
+            if (BodyDraggable.OwnerHoldsStill(BodyStateMachine, BodyRagdoll, Input)) Input = Vector2.zero;
 
             // A float's keys only push off: its drift moves it, so it faces that. Nobody chose the drift, so a held facing or look outlasts it.
             bool moves = floating && !JetpackThrusts ? ZeroGravityRules.FacesDrift(_move.CoastVelocity) && !IsFacingHeld && !IsFacingLook : Input.magnitude != 0;
@@ -312,7 +305,7 @@ namespace SS3D.Systems.Entities.Humanoid
         /// </summary>
         private void ServerOnlyMovers(float deltaTime)
         {
-            if ((_draggable != null || TryGetComponent(out _draggable)) && _draggable.TryServerPull(deltaTime, out Vector3 pull))
+            if (TryGetComponent(out BodyDraggable draggable) && draggable.TryServerPull(deltaTime, out Vector3 pull))
             {
                 MoveController(pull);
             }
@@ -339,8 +332,10 @@ namespace SS3D.Systems.Entities.Humanoid
                 input.SeenTick = System.Math.Min(input.SeenTick, TimeManager.Tick);
             }
 
+            BodyGridFrame.ToWorld(ref input);
             float deltaTime = (float)TimeManager.TickDelta;
             _carried = StowedStep.Take(transform, BodyRagdoll, ref _move); // before start: being carried isn't walking
+            if (BodyRagdoll == null || !BodyRagdoll.IsRagdollPhase) BodyGridFrame.Follow(_rider, ref _move, transform.position, deltaTime); // a ragdoll's bones change grids themselves
             Vector3 start = transform.position;
             float sprint = 0f;
             bool sideEffects = IsOwner && !state.ContainsReplayed();
@@ -400,8 +395,8 @@ namespace SS3D.Systems.Entities.Humanoid
 
         /// <summary>
         /// The pushes this step: the server decides floating from its map and puts in its wind and what arrived since its last
-        /// step (a get-up's drift among them, M15 R2). The owner steps on from the reconcile's and reads its wind from its
-        /// atmos atlas, so walking into a draught isn't undone a round trip later. Both sides follow the wind as the owner felt
+        /// step (a get-up's drift among them, M15 R2). The owner steps on from the reconcile's, decides floating
+        /// only by a grid, and reads its wind from its atmos atlas, so walking into a draught isn't undone a round trip later. Both sides follow the wind as the owner felt
         /// it at the input (<see cref="BodyWindSeen"/>): the server the one it held at the seen tick, a replay the one first read.
         /// </summary>
         private void TakePushes(in BodyMoveReplicate input, bool replayed, float deltaTime)
@@ -421,6 +416,7 @@ namespace SS3D.Systems.Entities.Humanoid
                 windTarget = _windSeen.ServerTarget(TimeManager.Tick, IsOwner ? TimeManager.Tick : input.SeenTick, BodyRagdoll != null ? BodyRagdoll.ServerWindTarget : Vector3.zero, IsOwner ? null : transform.position, _evaGear != null && _evaGear.MagbootsAnchored);
                 _serverPushes.ApplyTo(ref _move, RunSpeed);
             }
+            else if (BodyGridFrame.OwnerFloats(_rider, this, transform.position, _evaGear != null && _evaGear.MagbootsGrip) is bool floats) BodyPushStep.SetFloating(ref _move, floats, WalkVelocity(input.Has(BodyMoveFlags.FacesAim), running));
 
             BodyPushStep.FollowWind(ref _move, windTarget, deltaTime);
         }
@@ -591,10 +587,15 @@ namespace SS3D.Systems.Entities.Humanoid
         internal bool StandsForContact => isActiveAndEnabled && !StowRegistry.IsStowed(gameObject)
             && (BodyRagdoll == null || BodyRagdoll.Presentation == BodyPresentationState.Locomotion);
 
-        private void RememberStepped()
+        /// <summary>The moving grid under the body took it along between steps.</summary>
+        private void CarriedByGrid(GridShift shift)
         {
-            _steppedPosition = transform.position;
+            BodyGridFrame.Carry(ref _move, shift);
+            _steppedPosition = shift.Point(_steppedPosition);
+            _rootSmoother.Carry(shift);
         }
+
+        private void RememberStepped() => _steppedPosition = transform.position;
 
         public override void CreateReconcile()
         {
@@ -604,6 +605,7 @@ namespace SS3D.Systems.Entities.Humanoid
             data.Exertion = BodyExertion.Save(_staminaController);
             data.Teleports = _teleports;
             data.Down = BodyRagdoll != null && BodyRagdoll.Presentation.IsRagdolled();
+            BodyGridFrame.ToGrid(ref data, _rider);
             ReconcileMove(data);
         }
 
@@ -623,7 +625,7 @@ namespace SS3D.Systems.Entities.Humanoid
 
             bool takes = StepMovesRoot && !data.Down;
             HeldDownByServer = data.Down;
-            if (!takes)
+            if (!takes || !BodyGridFrame.ToWorld(ref data, _rider))
             {
                 return;
             }

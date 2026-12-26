@@ -94,6 +94,7 @@ namespace SS3D.Systems.Health
             using (GibProfiling.Splats.Auto())
             {
                 BloodSplats.Tick();
+                GibSpatter.Tick();
             }
         }
 

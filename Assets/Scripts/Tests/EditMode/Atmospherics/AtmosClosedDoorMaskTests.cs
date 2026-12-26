@@ -84,7 +84,7 @@ namespace EditorTests.Atmospherics
             {
                 var coord = new TileCoord(0, x, z);
                 using var links = new NativeArray<AtmosNeighbours>(_index.Count, Allocator.Temp);
-                AtmosNeighbourBuilder.RebuildNeighbours(_index[coord], coord, _index, this, links);
+                AtmosNeighbourBuilder.RebuildNeighbours(_index[coord], coord, _index, this, new TileSeams(), links);
                 return links[_index[coord]];
             }
 
@@ -106,7 +106,9 @@ namespace EditorTests.Atmospherics
                 return false;
             }
 
-            public TileCoord WorldToTile(Vector3 world, int mapId = 0) =>
+            public TileCoord WorldToTile(Vector3 world) => WorldToTile(world, 0);
+
+            public TileCoord WorldToTile(Vector3 world, int mapId) =>
                 new(mapId, Mathf.RoundToInt(world.x), Mathf.RoundToInt(world.z));
 
             public Vector3 TileToWorld(TileCoord coord) => new(coord.Grid.x, 0f, coord.Grid.y);

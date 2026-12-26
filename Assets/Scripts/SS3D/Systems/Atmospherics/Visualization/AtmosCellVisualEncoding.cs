@@ -1,4 +1,6 @@
+using SS3D.Rendering.URP;
 using SS3D.Systems.Atmospherics.Jobs;
+using SS3D.Systems.Tile;
 using System;
 using Unity.Collections;
 using UnityEngine;
@@ -81,13 +83,16 @@ namespace SS3D.Systems.Atmospherics.Visualization
         }
 
         /// <summary>Temperature of the air under a world position (0 K in vacuum); false for walls and unknown cells.</summary>
-        public static bool TryReadTemperature(float[] temperature, byte[] mask, Vector4 atlasBounds, float worldX,
-            float worldZ, out float kelvin)
+        public static bool TryReadTemperature(in AtmosRenderContext.Snapshot snapshot, Vector3 position, out float kelvin)
         {
             kelvin = 0f;
+            float[] temperature = snapshot.TemperatureData;
+            byte[] mask = snapshot.MaskData;
+            Vector4 atlasBounds = snapshot.AtlasBounds;
+            Vector3 chart = MapPoint.Under(position).Chart;
             int width = (int)atlasBounds.z;
-            int x = Mathf.RoundToInt(worldX - atlasBounds.x);
-            int z = Mathf.RoundToInt(worldZ - atlasBounds.y);
+            int x = Mathf.RoundToInt(chart.x - atlasBounds.x);
+            int z = Mathf.RoundToInt(chart.z - atlasBounds.y);
             if (temperature == null || mask == null || x < 0 || z < 0 || x >= width || z >= (int)atlasBounds.w)
                 return false;
 

@@ -57,7 +57,7 @@ namespace SS3D.Systems.Furniture
         private readonly SyncVar<SeatPhase> _phase = new();
 
         /// <summary>
-        /// Where the sitter left the seat (world position and yaw of <see cref="Turns"/>), once a sitter has moved it: a seat
+        /// Where the sitter left the seat (position and yaw of <see cref="Turns"/> on the map it hangs under), once a sitter has moved it: a seat
         /// without a network transform of its own (a plastic chair) is put there on every client, late joiners too.
         /// </summary>
         private readonly SyncVar<Vector3> _restPosition = new();
@@ -227,8 +227,9 @@ namespace SS3D.Systems.Furniture
         private void ServerKeepRest()
         {
             Transform turns = Turns;
-            _restPosition.Value = turns.position;
-            _restYaw.Value = turns.eulerAngles.y;
+            MapFrame frame = TileMaps.FrameHolding(turns);
+            _restPosition.Value = frame.ToMap(turns.position);
+            _restYaw.Value = frame.HeadingToMap(turns.eulerAngles.y);
             _restSwivelYaw.Value = _swivel != null ? _swivel.localEulerAngles.y : 0f;
             _hasRest.Value = true;
         }
@@ -253,7 +254,8 @@ namespace SS3D.Systems.Furniture
             if (!turns.TryGetComponent(out NetworkTransform _))
             {
                 Vector3 euler = turns.eulerAngles;
-                turns.SetPositionAndRotation(_restPosition.Value, Quaternion.Euler(euler.x, _restYaw.Value, euler.z));
+                MapFrame frame = TileMaps.FrameHolding(turns);
+                turns.SetPositionAndRotation(frame.ToWorld(_restPosition.Value), Quaternion.Euler(euler.x, frame.Heading + _restYaw.Value, euler.z));
             }
 
             if (_swivel != null)
@@ -422,6 +424,10 @@ namespace SS3D.Systems.Furniture
             {
                 Vector3 offset = body.position - SitTransform.position;
                 turns.position += new Vector3(offset.x, 0f, offset.z);
+                if (TryGetComponent(out Draggable draggable))
+                {
+                    draggable.ServerFollowDeck();
+                }
             }
         }
 

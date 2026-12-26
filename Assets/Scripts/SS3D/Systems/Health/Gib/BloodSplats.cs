@@ -13,7 +13,7 @@ namespace SS3D.Systems.Health
     /// <summary>
     /// Splats of blood on floors and walls where drops land: each a quad flat on the surface, stretched the way the drop
     /// came in, its shape drawn by <c>SS3D/Station Splat</c>. The newest <see cref="MostSplats"/> are kept in one mesh,
-    /// a new one in the oldest one's place, uploaded only where splats were added, and drawn in one call. Purely a look,
+    /// a new one in the oldest one's place, uploaded only where splats were added, and drawn in one call a map. Purely a look,
     /// kept on each machine.
     /// </summary>
     public static class BloodSplats
@@ -41,6 +41,9 @@ namespace SS3D.Systems.Health
         private const float OffWall = 0.4f;
         private const float WallHeight = 3f;
 
+        // Metres into its surface from a splat to the tile that surface stands on.
+        private const float IntoSurface = 0.3f;
+
         [StructLayout(LayoutKind.Sequential)]
         private struct SplatVertex
         {
@@ -52,6 +55,9 @@ namespace SS3D.Systems.Health
         private struct Falling
         {
             public float When;
+
+            /// <summary>The map of what it lands on, whose coordinates the rest is in: a shuttle flies on under a falling drop.</summary>
+            public int MapId;
             public Vector3 At;
             public Vector3 Normal;
             public Vector3 Along;
@@ -68,18 +74,41 @@ namespace SS3D.Systems.Health
         };
 
         private static readonly List<Falling> Pending = new();
-        private static SplatVertex[] Vertices;
-        private static Mesh SplatMesh;
+        private static MapQuads<SplatVertex> Quads;
         private static int Next;
-        private static int DirtyFrom = int.MaxValue;
-        private static int DirtyTo = -1;
         private static int Live;
         // Where the server took tile objects away: splats there are rechecked once none has been taken for a moment.
-        private static readonly List<Bounds> Removed = new();
+        private static readonly List<(int MapId, Bounds Bounds)> Removed = new();
         private static float RemovedTime;
 
         /// <summary>Lays a splat <paramref name="size"/> metres across at once (see <see cref="AddLater"/>).</summary>
         public static void Add(Vector3 at, Vector3 normal, Vector3 along, float size, float stretch, float strength)
+        {
+            Lay(Landing(at, normal, along, size, stretch, strength));
+        }
+
+        /// <summary>
+        /// The map of a surface, by the floor just inside it: a wall's own map's, not that of the tile it faces.
+        /// </summary>
+        internal static int MapOf(Vector3 at, Vector3 normal) => MapPoint.Under(at - (normal * IntoSurface)).Tile.MapId;
+
+        private static Falling Landing(Vector3 at, Vector3 normal, Vector3 along, float size, float stretch, float strength)
+        {
+            int mapId = MapOf(at, normal);
+            MapFrame frame = TileMaps.FrameOf(mapId);
+            return new Falling
+            {
+                MapId = mapId,
+                At = frame.ToMap(at),
+                Normal = frame.DirectionToMap(normal),
+                Along = frame.DirectionToMap(along),
+                Size = size,
+                Stretch = stretch,
+                Strength = strength,
+            };
+        }
+
+        private static void Lay(in Falling landed)
         {
             if (!EnsureMesh())
             {
@@ -88,11 +117,10 @@ namespace SS3D.Systems.Health
 
             int splat = Next;
             Next = (Next + 1) % MostSplats;
-            bool wasLive = Vertices[splat * 4].Shape.w > 0f;
-            WriteQuad(splat, at, normal, along, size, stretch, strength);
-            Live += (Vertices[splat * 4].Shape.w > 0f ? 1 : 0) - (wasLive ? 1 : 0);
-            DirtyFrom = Mathf.Min(DirtyFrom, splat);
-            DirtyTo = Mathf.Max(DirtyTo, splat);
+            bool wasLive = Quads.Vertices[splat * 4].Shape.w > 0f;
+            WriteQuad(splat, landed.At, landed.Normal, landed.Along, landed.Size, landed.Stretch, landed.Strength);
+            Quads.Written(splat, landed.MapId);
+            Live += (Quads.Vertices[splat * 4].Shape.w > 0f ? 1 : 0) - (wasLive ? 1 : 0);
         }
 
         /// <summary>
@@ -103,16 +131,9 @@ namespace SS3D.Systems.Health
         public static void AddLater(float seconds, Vector3 at, Vector3 normal, Vector3 along, float size, float stretch,
             float strength)
         {
-            Pending.Add(new Falling
-            {
-                When = Time.time + seconds,
-                At = at,
-                Normal = normal,
-                Along = along,
-                Size = size,
-                Stretch = stretch,
-                Strength = strength,
-            });
+            Falling falling = Landing(at, normal, along, size, stretch, strength);
+            falling.When = Time.time + seconds;
+            Pending.Add(falling);
         }
 
         /// <summary>Lays the splats whose drops have landed, uploads what changed and draws them all.</summary>
@@ -124,12 +145,12 @@ namespace SS3D.Systems.Health
                 Falling falling = Pending[i];
                 if (falling.When <= now)
                 {
-                    Add(falling.At, falling.Normal, falling.Along, falling.Size, falling.Stretch, falling.Strength);
+                    Lay(falling);
                     Pending.RemoveAt(i);
                 }
             }
 
-            if (SplatMesh == null)
+            if (Quads == null)
             {
                 return;
             }
@@ -139,16 +160,7 @@ namespace SS3D.Systems.Health
                 RecheckRemoved();
             }
 
-            if (DirtyTo >= DirtyFrom)
-            {
-                int first = DirtyFrom * 4;
-                int count = (DirtyTo - DirtyFrom + 1) * 4;
-                SplatMesh.SetVertexBufferData(Vertices, first, first, count, 0,
-                    MeshUpdateFlags.DontRecalculateBounds | MeshUpdateFlags.DontValidateIndices | MeshUpdateFlags.DontNotifyMeshUsers);
-                DirtyFrom = int.MaxValue;
-                DirtyTo = -1;
-            }
-
+            Quads.Upload();
             GibVfxCatalog catalog = GibVfxCatalog.Instance;
             if (catalog != null && catalog.BloodSplat != null)
             {
@@ -157,9 +169,8 @@ namespace SS3D.Systems.Health
                     shadowCastingMode = ShadowCastingMode.Off,
                     receiveShadows = true,
                     layer = 0,
-                    worldBounds = SplatMesh.bounds,
                 };
-                Graphics.RenderMesh(render, SplatMesh, 0, Matrix4x4.identity);
+                Quads.Draw(render);
             }
         }
 
@@ -176,35 +187,47 @@ namespace SS3D.Systems.Health
             }
 
             bounds.Expand(RemovedMargin * 2f);
-            Removed.Add(bounds);
+            MarkRemoved(TileMapRegistry.StationId, bounds);
+            int mapId = MapPoint.Near(bounds.center).Tile.MapId;
+            if (mapId != TileMapRegistry.StationId)
+            {
+                MarkRemoved(mapId, TileMaps.FrameOf(mapId).ToMap(bounds));
+            }
+
             RemovedTime = Time.time;
         }
+
+        private static void MarkRemoved(int mapId, Bounds onMap) => Removed.Add((mapId, onMap));
 
         // Each splat inside the removed bounds stays only while a ray back into its surface still finds one, the same
         // ray that laid it (FloorLiquidGround.RaycastSolid).
         private static void RecheckRemoved()
         {
-            if (Vertices == null || Live == 0)
+            if (Quads == null || Live == 0)
             {
                 Removed.Clear();
                 return;
             }
 
+            SplatVertex[] vertices = Quads.Vertices;
             for (int splat = 0; splat < MostSplats; splat++)
             {
                 int v = splat * 4;
-                if (Vertices[v].Shape.w <= 0f)
+                if (vertices[v].Shape.w <= 0f)
                 {
                     continue;
                 }
 
-                Vector3 middle = (Vertices[v].Position + Vertices[v + 3].Position) * 0.5f;
-                if (!InsideRemoved(middle))
+                int mapId = Quads.MapOf(splat);
+                Vector3 middle = (vertices[v].Position + vertices[v + 3].Position) * 0.5f;
+                if (!InsideRemoved(mapId, middle))
                 {
                     continue;
                 }
 
-                Vector3 normal = Vertices[v].Normal;
+                MapFrame frame = TileMaps.FrameOf(mapId);
+                Vector3 normal = frame.ToWorld(Quaternion.identity) * vertices[v].Normal;
+                middle = frame.ToWorld(middle);
                 // A splat on a drawn face can lie inside its collider (GibSurface), where the ray from outside finds nothing.
                 if (!FloorLiquidGround.RaycastSolid(middle + normal * RecheckFrom, -normal, RecheckReach, out RaycastHit _)
                     && !Physics.CheckSphere(middle, RecheckInside, FloorLiquidGround.Mask, QueryTriggerInteraction.Ignore))
@@ -216,11 +239,11 @@ namespace SS3D.Systems.Health
             Removed.Clear();
         }
 
-        private static bool InsideRemoved(Vector3 point)
+        private static bool InsideRemoved(int mapId, Vector3 point)
         {
-            foreach (Bounds bounds in Removed)
+            foreach ((int map, Bounds bounds) in Removed)
             {
-                if (bounds.Contains(point))
+                if (map == mapId && bounds.Contains(point))
                 {
                     return true;
                 }
@@ -232,22 +255,24 @@ namespace SS3D.Systems.Health
         /// <summary>
         /// Takes away the splats over a floor tile, on its floor and on the walls that stand on it: it was mopped.
         /// </summary>
-        private static void Wipe(Vector2Int tile, float floorY)
+        private static void Wipe(TileCoord tile, float floorY)
         {
-            if (Vertices == null || Live == 0)
+            if (Quads == null || Live == 0)
             {
                 return;
             }
 
+            SplatVertex[] vertices = Quads.Vertices;
             for (int splat = 0; splat < MostSplats; splat++)
             {
                 int v = splat * 4;
-                if (Vertices[v].Shape.w <= 0f)
+                if (vertices[v].Shape.w <= 0f)
                 {
                     continue;
                 }
 
-                if (IsOver(tile, floorY, (Vertices[v].Position + Vertices[v + 3].Position) * 0.5f, Vertices[v].Normal))
+                if (Quads.MapOf(splat) == tile.MapId
+                    && IsOver(tile.Grid, floorY, (vertices[v].Position + vertices[v + 3].Position) * 0.5f, vertices[v].Normal))
                 {
                     Erase(splat);
                 }
@@ -264,9 +289,7 @@ namespace SS3D.Systems.Health
 
         private static void Erase(int splat)
         {
-            System.Array.Clear(Vertices, splat * 4, 4);
-            DirtyFrom = Mathf.Min(DirtyFrom, splat);
-            DirtyTo = Mathf.Max(DirtyTo, splat);
+            Quads.Erase(splat);
             Live--;
         }
 
@@ -276,16 +299,14 @@ namespace SS3D.Systems.Health
         {
             Pending.Clear();
             Removed.Clear();
-            if (Vertices == null)
+            if (Quads == null)
             {
                 return 0;
             }
 
             int count = Live;
             Live = 0;
-            System.Array.Clear(Vertices, 0, Vertices.Length);
-            DirtyFrom = 0;
-            DirtyTo = MostSplats - 1;
+            Quads.Clear();
             Next = 0;
             return count;
         }
@@ -307,11 +328,12 @@ namespace SS3D.Systems.Health
             Vector3 halfAlong = forward * (size * 0.5f * Mathf.Max(stretch, 1f));
             float seed = UnityEngine.Random.value;
 
+            SplatVertex[] vertices = Quads.Vertices;
             int v = splat * 4;
-            Vertices[v] = Corner(middle - halfAcross - halfAlong, normal, -1f, -1f, seed, strength);
-            Vertices[v + 1] = Corner(middle + halfAcross - halfAlong, normal, 1f, -1f, seed, strength);
-            Vertices[v + 2] = Corner(middle - halfAcross + halfAlong, normal, -1f, 1f, seed, strength);
-            Vertices[v + 3] = Corner(middle + halfAcross + halfAlong, normal, 1f, 1f, seed, strength);
+            vertices[v] = Corner(middle - halfAcross - halfAlong, normal, -1f, -1f, seed, strength);
+            vertices[v + 1] = Corner(middle + halfAcross - halfAlong, normal, 1f, -1f, seed, strength);
+            vertices[v + 2] = Corner(middle - halfAcross + halfAlong, normal, -1f, 1f, seed, strength);
+            vertices[v + 3] = Corner(middle + halfAcross + halfAlong, normal, 1f, 1f, seed, strength);
         }
 
         private static SplatVertex Corner(Vector3 position, Vector3 normal, float x, float y, float seed, float strength)
@@ -321,7 +343,7 @@ namespace SS3D.Systems.Health
 
         private static bool EnsureMesh()
         {
-            if (SplatMesh != null)
+            if (Quads != null)
             {
                 return true;
             }
@@ -331,29 +353,7 @@ namespace SS3D.Systems.Health
                 return false;
             }
 
-            Vertices = new SplatVertex[MostSplats * 4];
-            ushort[] indices = new ushort[MostSplats * 6];
-            for (int splat = 0; splat < MostSplats; splat++)
-            {
-                ushort v = (ushort)(splat * 4);
-                int i = splat * 6;
-                indices[i] = v;
-                indices[i + 1] = (ushort)(v + 2);
-                indices[i + 2] = (ushort)(v + 3);
-                indices[i + 3] = v;
-                indices[i + 4] = (ushort)(v + 3);
-                indices[i + 5] = (ushort)(v + 1);
-            }
-
-            SplatMesh = new Mesh { name = "Blood Splats", hideFlags = HideFlags.HideAndDontSave };
-            SplatMesh.MarkDynamic();
-            SplatMesh.SetVertexBufferParams(Vertices.Length, Layout);
-            SplatMesh.SetVertexBufferData(Vertices, 0, 0, Vertices.Length);
-            SplatMesh.SetIndexBufferParams(indices.Length, IndexFormat.UInt16);
-            SplatMesh.SetIndexBufferData(indices, 0, 0, indices.Length, MeshUpdateFlags.DontValidateIndices);
-            SplatMesh.SetSubMesh(0, new SubMeshDescriptor(0, indices.Length), MeshUpdateFlags.DontRecalculateBounds);
-            // The splats lie anywhere on the station: never culled.
-            SplatMesh.bounds = new Bounds(Vector3.zero, Vector3.one * 100000f);
+            Quads = new MapQuads<SplatVertex>("Blood Splats", MostSplats, Layout);
             return true;
         }
 
@@ -362,11 +362,8 @@ namespace SS3D.Systems.Health
         private static int ResetStatics()
         {
             Pending.Clear();
-            Vertices = null;
-            SplatMesh = null;
+            Quads = null;
             Next = 0;
-            DirtyFrom = int.MaxValue;
-            DirtyTo = -1;
             Live = 0;
             Removed.Clear();
             return 0;

@@ -78,6 +78,9 @@ A row lists what else is under the mouse (the item, what holds it, the tile), so
 - **Hold** — pause the countdown, waiting for someone.
 - **Extend** — add time to the running round's timer (`round-end.md` §2).
 - **Cancel** — stop a countdown that's running.
+- **Evacuation** — call or recall the shuttle, or skip a countdown so it docks or leaves now
+  (`round-end.md` §3). An automatic call can't be recalled by an admin either; ending the round is the
+  way out. SS14 gives admins the same controls (`dockemergencyshuttle`, `launchemergencyshuttle`).
 - **End round** — `round-end.md` §2's "an admin ends it"; the reveal and summary still run.
 - **Hold / release the summary** — keep the end-of-round summary up while people talk, then let the return to the lobby go on.
 - **Force end** — go back to the lobby now, skipping the summary.

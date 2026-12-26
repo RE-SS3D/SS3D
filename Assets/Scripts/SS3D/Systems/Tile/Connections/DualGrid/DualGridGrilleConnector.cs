@@ -1,4 +1,3 @@
-using SS3D.Core;
 using SS3D.Systems.Tile.Connections.AdjacencyTypes;
 using UnityEngine;
 
@@ -21,7 +20,7 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
 
         public DualGridWallKit Kit => _kit;
 
-        public override IConnectionRule ConnectionRule => new GrilleConnectionRule(SubSystems.GetOrNull<TileSubSystem>()?.CurrentMap);
+        public override IConnectionRule ConnectionRule => new GrilleConnectionRule(TileMaps.MapOf(PlacedObject));
 
         protected override IMeshAndDirectionResolver AdjacencyResolver => _resolver;
 

@@ -30,13 +30,10 @@ namespace SS3D.Systems.Liquids
             mix = default;
             dryness = 0f;
             FloorLiquidCatalog catalog = FloorLiquidCatalog.Instance;
-            if (!IsServerInitialized || _tiles == null || _tiles.Count == 0 || catalog == null
-                || !SubSystems.TryGet(out TileSubSystem tileSystem) || tileSystem.QueryService == null)
-            {
+            if (!IsServerInitialized || _tiles == null || _tiles.Count == 0 || catalog == null)
                 return false;
-            }
 
-            return FloorLiquidUnderfoot.TryAt(_tiles, catalog, tileSystem.QueryService.WorldToTile(point), point, out mix, out dryness);
+            return FloorLiquidUnderfoot.TryAt(_tiles, catalog, MapPoint.Under(point), out mix, out dryness);
         }
 
         /// <summary>
@@ -53,20 +50,20 @@ namespace SS3D.Systems.Liquids
             }
 
             _marks ??= new FloorMarks(FloorLiquidKinds.Current.Traits);
-            _marks.Add(FloorMark.At(new Vector3(point.x, floorY, point.z), yaw, shape, metres, strength, mix), Time.time, millilitres);
+            point.y = floorY;
+            MapPoint here = MapPoint.Under(point);
+            yaw = TileMaps.FrameOf(here.Tile.MapId).HeadingToMap(yaw);
+            _marks.Add(FloorMark.At(here.Position, yaw, shape, metres, strength, mix, here.Tile.MapId), Time.time, millilitres);
             return true;
         }
 
         /// <summary>Server: drips lying on <paramref name="tile"/>.</summary>
-        internal int DripsOn(Vector2Int tile) => _marks?.DripsOn(tile) ?? 0;
+        internal int DripsOn(TileCoord tile) => _marks?.DripsOn(tile) ?? 0;
 
         private void RecheckMarks()
         {
-            if (_marks != null && _marks.Count > 0 && SubSystems.TryGet(out TileSubSystem tileSystem) && tileSystem.CurrentMap != null)
-            {
-                int mapId = tileSystem.CurrentMap.MapId;
-                _marks.Recheck(Time.time, tile => _tiles.HasFloor(new TileCoord(mapId, tile)));
-            }
+            if (_marks != null && _marks.Count > 0 && _tiles != null)
+                _marks.Recheck(Time.time, _tiles.HasFloor);
         }
 
         private void SendMarks()

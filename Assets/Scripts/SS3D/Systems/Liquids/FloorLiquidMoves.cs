@@ -234,7 +234,7 @@ namespace SS3D.Systems.Liquids
                 return false;
             }
 
-            bool pools = !asDrip || floor.Tiles.LitresAt(tile) > 0f || _liquids.DripsOn(tile.Grid) >= MostDripsOnTile;
+            bool pools = !asDrip || floor.Tiles.LitresAt(tile) > 0f || _liquids.DripsOn(tile) >= MostDripsOnTile;
             if (pools && mix.Total >= FloorLiquidTiles.DryLitres && _liquids.ServerPourMix(point, mix, arrived))
             {
                 return true;

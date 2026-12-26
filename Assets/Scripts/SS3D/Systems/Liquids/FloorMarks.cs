@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using SS3D.Systems.Substances;
+using SS3D.Systems.Tile;
 using UnityEngine;
 
 namespace SS3D.Systems.Liquids
@@ -30,7 +31,7 @@ namespace SS3D.Systems.Liquids
         private readonly FloorMark[] _marks = new FloorMark[Most];
         private readonly float[] _laid = new float[Most];
         private readonly float[] _goneAt = new float[Most];
-        private readonly Dictionary<Vector2Int, List<ushort>> _tiles = new();
+        private readonly CellMap<List<ushort>> _tiles = new();
         private readonly HashSet<ushort> _changed = new();
         private readonly List<ushort> _leaving = new();
 
@@ -72,7 +73,7 @@ namespace SS3D.Systems.Liquids
         }
 
         /// <summary>How many drips lie on a tile.</summary>
-        public int DripsOn(Vector2Int tile)
+        public int DripsOn(TileCoord tile)
         {
             int drips = 0;
             if (_tiles.TryGetValue(tile, out List<ushort> here))
@@ -89,7 +90,7 @@ namespace SS3D.Systems.Liquids
         /// <summary>
         /// The latest film a mop or a spray left on a tile, and how far it has dried by <paramref name="now"/>, 0 to 1. False if there is none.
         /// </summary>
-        public bool TryGetFilm(Vector2Int tile, float now, out FloorLiquidMix mix, out float dryness)
+        public bool TryGetFilm(TileCoord tile, float now, out FloorLiquidMix mix, out float dryness)
         {
             mix = default;
             dryness = 0f;
@@ -112,7 +113,7 @@ namespace SS3D.Systems.Liquids
         }
 
         /// <summary>True if any mark on the tile is mess a cleaning bot takes (<see cref="FloorMess"/>).</summary>
-        public bool HasMess(Vector2Int tile)
+        public bool HasMess(TileCoord tile)
         {
             if (!_tiles.TryGetValue(tile, out List<ushort> here))
             {
@@ -135,7 +136,7 @@ namespace SS3D.Systems.Liquids
         /// Takes every mark off a tile (it is mopped), but a film of <paramref name="wetWith"/>, the kind the mop lays there: that
         /// is another coat. True if there were any.
         /// </summary>
-        public bool Wipe(Vector2Int tile, int wetWith = 0)
+        public bool Wipe(TileCoord tile, int wetWith = 0)
         {
             if (!_tiles.TryGetValue(tile, out List<ushort> here))
             {
@@ -184,10 +185,10 @@ namespace SS3D.Systems.Liquids
         }
 
         /// <summary>Takes away the marks that have dried up by <paramref name="now"/>, and those on a tile that is no floor any more.</summary>
-        public void Recheck(float now, Func<Vector2Int, bool> isFloor)
+        public void Recheck(float now, Func<TileCoord, bool> isFloor)
         {
             _leaving.Clear();
-            foreach (KeyValuePair<Vector2Int, List<ushort>> tile in _tiles)
+            foreach (KeyValuePair<TileCoord, List<ushort>> tile in _tiles)
             {
                 bool hasFloor = isFloor(tile.Key);
                 foreach (ushort slot in tile.Value)
@@ -253,7 +254,7 @@ namespace SS3D.Systems.Liquids
 
         // Takes up the film of kind there is on a tile, for a new coat of it that takes seconds to dry: how long the new one waits
         // before it starts to.
-        private float TakeCoats(Vector2Int tile, int kind, float now, float seconds, float millilitres)
+        private float TakeCoats(TileCoord tile, int kind, float now, float seconds, float millilitres)
         {
             int film = _tiles.TryGetValue(tile, out List<ushort> here) ? here.FindLastIndex(slot => IsFilmOf(slot, kind)) : -1;
             if (film < 0)
@@ -270,7 +271,7 @@ namespace SS3D.Systems.Liquids
             _marks[slot].IsFilm && FloorLiquidMix.Unpack(_marks[slot].Kinds, _marks[slot].Shares, 1f).Main == kind;
 
         // A tile's oldest once it has its share, else the next one round the station.
-        private ushort SlotFor(Vector2Int tile)
+        private ushort SlotFor(TileCoord tile)
         {
             if (_tiles.TryGetValue(tile, out List<ushort> here) && here.Count >= MostOnTile)
             {
@@ -289,7 +290,7 @@ namespace SS3D.Systems.Liquids
                 return;
             }
 
-            Vector2Int tile = _marks[slot].Tile;
+            TileCoord tile = _marks[slot].Tile;
             if (_tiles.TryGetValue(tile, out List<ushort> here))
             {
                 here.Remove(slot);

@@ -42,6 +42,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>How far the head and arms lag behind the torso's tip this frame, degrees, in root space.</summary>
         internal Vector3 Lag => _flinchLag;
 
+        /// <summary>What the body shows of a hug, a pat or a shake.</summary>
+        internal TouchReaction Touch { get; } = new();
+
         /// <summary>How many stumble steps the body has started (staggers and strong flinches).</summary>
         internal int StumbleCount => _stumbles;
 
@@ -70,6 +73,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// </summary>
         internal bool Update(ProceduralFrame frame, GroundProbe probe, float dt)
         {
+            Touch.Update(frame, dt);
             dt = _step = PassHold(dt);
             ProceduralCombatState combat = frame.Combat;
             SpringShape shoving = frame.Body.ShoveSpring;
@@ -134,6 +138,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>Before the legs: the hips are shoved along the hit and sink, tilting with it; the legs then bend to the feet.</summary>
         internal void ShiftPelvis(ProceduralFrame frame)
         {
+            Touch.ShiftPelvis(frame);
             if (_shove.sqrMagnitude < 1e-7f)
             {
                 return;

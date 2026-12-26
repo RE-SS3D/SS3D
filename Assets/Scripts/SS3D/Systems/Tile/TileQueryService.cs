@@ -5,28 +5,41 @@ using UnityEngine;
 namespace SS3D.Systems.Tile
 {
     /// <summary>
-    /// Server-side read-only facade over <see cref="TileMap"/>.
+    /// Server-side read-only facade over the tile maps: each coordinate is looked up on the map it names.
     /// </summary>
     public sealed class TileQueryService : ITileQueryService
     {
         private readonly TileMap _map;
+        private readonly TileMapRegistry _maps;
 
         // TryGetOccupancy runs per body per health tick and per atmos cell rebuild; one reused buffer, main thread only.
         private readonly ITileLocation[] _locations = new ITileLocation[TileHelper.GetTileLayers().Length];
 
-        public TileQueryService(TileMap map)
+        /// <param name="map">The station, or the only map.</param>
+        /// <param name="maps">Where the others are; null when there are none.</param>
+        public TileQueryService(TileMap map, TileMapRegistry maps = null)
         {
             _map = map;
+            _maps = maps;
         }
+
+        private bool TryGetMap(int mapId, out TileMap map)
+        {
+            map = _map;
+            return (map != null && map.MapId == mapId) || (_maps != null && _maps.TryGet(mapId, out map));
+        }
+
+        /// <summary>A tile in its own map's coordinates, where <see cref="TileToWorld"/> says where it is now.</summary>
+        private static Vector3 Position(TileCoord coord) => new(coord.Grid.x, 0, coord.Grid.y);
 
         public bool TryGetOccupant(TileCoord coord, TileLayer layer, Direction dir, out ITileOccupant occupant)
         {
             occupant = null;
-            if (_map == null || coord.MapId != _map.MapId)
+            if (!TryGetMap(coord.MapId, out TileMap map))
                 return false;
 
-            Vector3 world = TileToWorld(coord);
-            if (!_map.TryGetTileLocation(layer, world, out ITileLocation location))
+            Vector3 position = Position(coord);
+            if (!map.TryGetTileLocation(layer, position, out ITileLocation location))
                 return false;
 
             if (!location.TryGetPlacedObject(out PlacedTileObject placed, dir))
@@ -39,17 +52,17 @@ namespace SS3D.Systems.Tile
         public bool TryGetOccupancy(TileCoord coord, out TileOccupancy occupancy)
         {
             occupancy = default;
-            if (_map == null || coord.MapId != _map.MapId)
+            if (!TryGetMap(coord.MapId, out TileMap map))
                 return false;
 
-            Vector3 world = TileToWorld(coord);
-            if (!_map.TryFillTileLocations(world, _locations))
+            Vector3 position = Position(coord);
+            if (!map.TryFillTileLocations(position, _locations))
                 return false;
 
             occupancy.HasPlenum = !_locations[(int)TileLayer.Plenum].IsFullyEmpty();
             occupancy.HasTurf = !_locations[(int)TileLayer.Turf].IsFullyEmpty();
 
-            TileOccupancyEvaluator.Evaluate(_map, _locations, ref occupancy);
+            TileOccupancyEvaluator.Evaluate(map, _locations, ref occupancy);
 
             return true;
         }
@@ -57,11 +70,11 @@ namespace SS3D.Systems.Tile
         public IReadOnlyList<ITileOccupant> GetNeighbours(TileCoord coord, TileLayer layer)
         {
             var neighbours = new List<ITileOccupant>();
-            if (_map == null || coord.MapId != _map.MapId)
+            if (!TryGetMap(coord.MapId, out TileMap map))
                 return neighbours;
 
-            Vector3 world = TileToWorld(coord);
-            foreach (PlacedTileObject neighbour in _map.GetCardinalNeighbourPlacedObjects(layer, world))
+            Vector3 position = Position(coord);
+            foreach (PlacedTileObject neighbour in map.GetCardinalNeighbourPlacedObjects(layer, position))
             {
                 if (neighbour != null)
                     neighbours.Add(neighbour);
@@ -73,10 +86,9 @@ namespace SS3D.Systems.Tile
         public bool TryFindFreeTile(TileCoord near, TileLayer layer, out TileCoord free)
         {
             free = default;
-            if (_map == null || near.MapId != _map.MapId)
+            if (!TryGetMap(near.MapId, out _))
                 return false;
 
-            Vector3 origin = TileToWorld(near);
             for (int radius = 1; radius <= 8; radius++)
             {
                 for (int dx = -radius; dx <= radius; dx++)
@@ -86,11 +98,7 @@ namespace SS3D.Systems.Tile
                         if (Mathf.Abs(dx) != radius && Mathf.Abs(dz) != radius)
                             continue;
 
-                        Vector3 candidate = origin + new Vector3(dx, 0, dz);
-                        TileCoord candidateCoord = WorldToTile(candidate, near.MapId);
-
-                        if (candidateCoord.MapId == near.MapId && candidateCoord.Grid == near.Grid)
-                            continue;
+                        var candidateCoord = new TileCoord(near.MapId, near.Grid + new Vector2Int(dx, dz));
 
                         if (TryGetOccupant(candidateCoord, layer, Direction.North, out _))
                             continue;
@@ -107,23 +115,31 @@ namespace SS3D.Systems.Tile
             return false;
         }
 
-        public TileCoord WorldToTile(Vector3 world, int mapId = 0)
+        public TileCoord WorldToTile(Vector3 world)
         {
-            return TileCoord.At(world, mapId);
+            if (_maps != null && _maps.TryGetUnder(world, out TileMap map))
+                return WorldToTile(world, map.MapId);
+
+            return WorldToTile(world, _map != null ? _map.MapId : TileMapRegistry.StationId);
+        }
+
+        public TileCoord WorldToTile(Vector3 world, int mapId)
+        {
+            return TileCoord.At(TryGetMap(mapId, out TileMap map) ? map.Frame.ToMap(world) : world, mapId);
         }
 
         public Vector3 TileToWorld(TileCoord coord)
         {
-            return new Vector3(coord.Grid.x, 0, coord.Grid.y);
+            return TryGetMap(coord.MapId, out TileMap map) ? map.Frame.ToWorld(Position(coord)) : Position(coord);
         }
 
         public bool TryGetAreaId(TileCoord coord, out AreaId areaId)
         {
             areaId = default;
-            if (_map == null || coord.MapId != _map.MapId)
+            if (!TryGetMap(coord.MapId, out TileMap map))
                 return false;
 
-            if (!_map.TryGetAreaId(coord, out ushort rawAreaId))
+            if (!map.TryGetAreaId(coord, out ushort rawAreaId))
                 return false;
 
             areaId = new AreaId(rawAreaId);

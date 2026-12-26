@@ -49,6 +49,7 @@ Feedback: a UI Toolkit progress ring on every delayed interaction (`DelayedProgr
 
 ## Pitfalls
 
+- **Build positions are the map's own.** Aboard a [shuttle](shuttles.md) turn the clicked point with the frame of the map it lies on, and the facing with `MapFrame.HeadingToMap`; a world position builds on the station at those numbers.
 - **Blender 5's default FBX export moves the poster meshes.** It writes Z-up vertices with no node rotation, so Unity imports `PosterVertical` and the rest as different meshes and every wall poster shifts, with no error. Re-export `Posters.fbx` from SS3D-Art's `Posters.blend` (`Models` collection) with `axis_forward='-Z'`, `axis_up='Y'`, `bake_space_transform=True`, `apply_unit_scale=True`, `apply_scale_options='FBX_SCALE_ALL'`: that keeps each node's +90° X rotation, position, vertices and centimetre unit as Unity has had them since 2023.
 - **Catalog names are reference names, not asset file names.** `GenericObjectSo.NameString` is the prefab's `ObjectAssetReference` name: the carpet floor is `FancyCarpetRed`, dirt is `TileDirt1`, the grey floor's asset is `TIleGrey` but its name is `TileGrey`. A table keyed on file names silently matches nothing; `ConstructionCoverageTests` catches floors and walls.
 - **Stage prefabs contain only the meshes they show.** A disabled child layer is one more renderer for FishNet's host cache and the map editor's bulk writers to get wrong.

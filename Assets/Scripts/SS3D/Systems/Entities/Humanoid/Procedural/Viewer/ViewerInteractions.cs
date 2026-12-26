@@ -202,9 +202,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// </summary>
         private void PlayTwinInteraction(int clip, InteractionAnimation.Clip entry)
         {
-            // The Animator has no state for the drink or the can opening.
+            // The Animator has no state for these.
             if (_viewer.Twin.Animator == null || !_viewer.Twin.Body.activeSelf
-                || clip is InteractionAnimation.Drink or InteractionAnimation.OpenCan)
+                || HeldItemGestures.TryGet(clip, out _))
             {
                 return;
             }

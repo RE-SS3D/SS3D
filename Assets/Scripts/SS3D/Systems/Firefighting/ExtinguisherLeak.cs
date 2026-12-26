@@ -136,7 +136,7 @@ namespace SS3D.Systems.Firefighting
 
             _sinceCooled = 0;
             Vector3 at = WorldPosition();
-            ExtinguisherSpray.Cool(cells, VesselAir.TileFor(cells.Simulation, TileCoord.At(at, cells.Simulation.MapId), at));
+            ExtinguisherSpray.Cool(cells, VesselAir.TileFor(cells.Simulation, TileMaps.TileUnder(at), at));
         }
 
         public void AppendSections(IExaminable examinable, List<ExamineSection> sections)

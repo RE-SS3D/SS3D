@@ -30,7 +30,7 @@ namespace EditorTests.Atmospherics
             using var simulation = AtmosTestFixtures.CreateSealedRoomSimulation(context, 2, out _);
 
             using var tracker = new AtmosDirtyChunkTracker();
-            var buffer = new List<Vector2Int>();
+            var buffer = new List<int>();
 
             // First update establishes the baseline; everything reads as "changed" from the
             // zeroed-out previous state.
@@ -54,7 +54,7 @@ namespace EditorTests.Atmospherics
             Assert.Greater(simulation.ActiveCellCount, 0);
 
             using var tracker = new AtmosDirtyChunkTracker();
-            var buffer = new List<Vector2Int>();
+            var buffer = new List<int>();
             tracker.Update(simulation);
             tracker.ConsumeDirtyChunks(buffer);
 
@@ -72,7 +72,7 @@ namespace EditorTests.Atmospherics
             TileCoord coord = AtmosTestFixtures.InteriorCoord(mapId, 2);
 
             using var tracker = new AtmosDirtyChunkTracker();
-            var buffer = new List<Vector2Int>();
+            var buffer = new List<int>();
             tracker.Update(simulation);
             tracker.ConsumeDirtyChunks(buffer);
 
@@ -92,7 +92,7 @@ namespace EditorTests.Atmospherics
             TileCoord coord = AtmosTestFixtures.InteriorCoord(mapId, 2);
 
             using var tracker = new AtmosDirtyChunkTracker();
-            var buffer = new List<Vector2Int>();
+            var buffer = new List<int>();
             tracker.Update(simulation);
             tracker.ConsumeDirtyChunks(buffer);
 
@@ -100,7 +100,7 @@ namespace EditorTests.Atmospherics
             tracker.Update(simulation);
             tracker.ConsumeDirtyChunks(buffer);
 
-            Assert.Contains(Vector2Int.zero, buffer);
+            Assert.Contains(0, buffer);
         }
 
         // One gas's share moves and nothing else does: as many moles, at the same temperature, so the same pressure.
@@ -114,7 +114,7 @@ namespace EditorTests.Atmospherics
             Assert.IsTrue(simulation.TryGetCellIndex(coord, out int cell));
 
             using var tracker = new AtmosDirtyChunkTracker();
-            var buffer = new List<Vector2Int>();
+            var buffer = new List<int>();
             tracker.Update(simulation);
             tracker.ConsumeDirtyChunks(buffer);
 
@@ -126,7 +126,7 @@ namespace EditorTests.Atmospherics
             tracker.Update(simulation);
             tracker.ConsumeDirtyChunks(buffer);
 
-            Assert.That(buffer, marked ? Does.Contain(Vector2Int.zero) : Is.Empty);
+            Assert.That(buffer, marked ? Does.Contain(0) : Is.Empty);
         }
 
         [Test]
@@ -137,7 +137,7 @@ namespace EditorTests.Atmospherics
             TileCoord coord = AtmosTestFixtures.InteriorCoord(mapId, 1);
 
             using var tracker = new AtmosDirtyChunkTracker();
-            var buffer = new List<Vector2Int>();
+            var buffer = new List<int>();
             tracker.Update(simulation);
             tracker.ConsumeDirtyChunks(buffer);
 
@@ -147,7 +147,7 @@ namespace EditorTests.Atmospherics
             tracker.Update(simulation);
             tracker.ConsumeDirtyChunks(buffer);
 
-            Assert.Contains(Vector2Int.zero, buffer);
+            Assert.Contains(0, buffer);
         }
 
         [Test]
@@ -158,7 +158,7 @@ namespace EditorTests.Atmospherics
             TileCoord coord = AtmosTestFixtures.InteriorCoord(mapId, 2);
 
             using var tracker = new AtmosDirtyChunkTracker();
-            var buffer = new List<Vector2Int>();
+            var buffer = new List<int>();
             tracker.Update(simulation);
             tracker.ConsumeDirtyChunks(buffer);
 
@@ -184,7 +184,7 @@ namespace EditorTests.Atmospherics
             simulation.DebugAddMoles(source, AtmosConstants.Nitrogen, 200f);
 
             using var tracker = new AtmosDirtyChunkTracker();
-            var buffer = new List<Vector2Int>();
+            var buffer = new List<int>();
             bool sawWind = false;
             for (int tick = 0; tick < 200; tick++)
             {
@@ -212,7 +212,7 @@ namespace EditorTests.Atmospherics
             var second = new TileCoord(mapId, 3, 2);
 
             using var tracker = new AtmosDirtyChunkTracker();
-            var buffer = new List<Vector2Int>();
+            var buffer = new List<int>();
             var cells = new ulong[AtmosChunkPatch.ChangedWords];
             tracker.Update(simulation);
             tracker.ConsumeDirtyChunks(buffer);
@@ -223,8 +223,8 @@ namespace EditorTests.Atmospherics
             tracker.Update(simulation);
             simulation.SetTemperature(second, 850f);
             tracker.Update(simulation);
-            Assert.IsTrue(tracker.TryTakeDirtyChunk(out Vector2Int chunk));
-            Assert.AreEqual(Vector2Int.zero, chunk);
+            Assert.IsTrue(tracker.TryTakeDirtyChunk(out int chunk));
+            Assert.AreEqual(0, chunk);
             Assert.IsFalse(tracker.TryTakeDirtyChunk(out _), "queued once");
 
             tracker.TakeChangedCells(0, cells);
@@ -243,7 +243,7 @@ namespace EditorTests.Atmospherics
             using var simulation = AtmosTestFixtures.CreateSealedRoomSimulation(context, 2, out _);
 
             using var tracker = new AtmosDirtyChunkTracker();
-            var buffer = new List<Vector2Int>();
+            var buffer = new List<int>();
             var cells = new ulong[AtmosChunkPatch.ChangedWords];
             tracker.Update(simulation);
             tracker.ConsumeDirtyChunks(buffer);
@@ -251,12 +251,12 @@ namespace EditorTests.Atmospherics
 
             var marked = new ulong[AtmosChunkPatch.ChangedWords];
             AtmosChunkPatch.Set(marked, 17);
-            tracker.MarkCellsChanged(0, Vector2Int.zero, marked);
+            tracker.MarkCellsChanged(0, marked);
             Assert.IsFalse(tracker.TryTakeDirtyChunk(out _), "not again in the same send");
 
             tracker.Update(simulation);
-            Assert.IsTrue(tracker.TryTakeDirtyChunk(out Vector2Int chunk));
-            Assert.AreEqual(Vector2Int.zero, chunk);
+            Assert.IsTrue(tracker.TryTakeDirtyChunk(out int chunk));
+            Assert.AreEqual(0, chunk);
             tracker.TakeChangedCells(0, cells);
             Assert.AreEqual(1, AtmosChunkPatch.Count(cells));
             Assert.IsTrue(AtmosChunkPatch.IsSet(cells, 17));
@@ -271,14 +271,14 @@ namespace EditorTests.Atmospherics
             using var simulation = AtmosTestFixtures.CreateSealedRoomSimulation(context, 40, 8, out int mapId);
 
             using var tracker = new AtmosDirtyChunkTracker();
-            var buffer = new List<Vector2Int>();
+            var buffer = new List<int>();
             tracker.Update(simulation);
             tracker.ConsumeDirtyChunks(buffer, 1);
             Assert.That(buffer, Has.Count.EqualTo(1));
-            Vector2Int first = buffer[0];
+            int first = buffer[0];
 
             // The waiting chunk goes out next, and the sent one can queue again behind it.
-            simulation.SetTemperature(new TileCoord(mapId, first.x * AtmosConstants.ChunkSize + 1, 1), 850f);
+            simulation.SetTemperature(new TileCoord(mapId, simulation.Chunks[first].ChunkKey.x * AtmosConstants.ChunkSize + 1, 1), 850f);
             tracker.Update(simulation);
             tracker.ConsumeDirtyChunks(buffer, 1);
             Assert.That(buffer, Has.Count.EqualTo(1));

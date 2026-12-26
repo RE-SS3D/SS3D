@@ -15,6 +15,8 @@ Things a player rides and drives. The janicart ([cleaning.md](../../design/clean
 
 **Two folders, one direction.** What a body needs to ride (`IVehicle`, `VehicleProfile`, `DriveRules`, `VehicleStep`, `VehicleFall`) is in `Entities/Humanoid/Driving`, beside its seats; `Systems/Vehicles` is the vehicles themselves and depends on it. Nothing in Entities or Furniture may use `Systems/Vehicles` (`SystemsFolderCycleTests`).
 
+**Aboard a shuttle** it drives in the deck's terms: `VehicleStep` gives `DriveRules` its place, heading, keys and room as the body's `GridFrame` has them (`GridRoom` asks the world's room), and turns the answer back. Without a grid the frame is the world. The cart is loose furniture, so it hangs under the hull it stands on, ridden or not.
+
 **What stops it.** Its controller, widened to `VehicleProfile.Radius` for the move, meets walls and furniture. `VehicleRoom` adds the rider's spot and the front corners, against fixed things only: bodies and loose furniture stand in different places for owner and server. People and creatures stop it by distance (`VehicleStep.StopAtOthers`). Deep liquid slows it by a walker's `WadeSpeedFactor`. Ridden, its boxes go on the Characters layer; let go, `VehicleParking` nudges it out of walls before they turn solid.
 
 ## Start here
@@ -60,6 +62,7 @@ Things a player rides and drives. The janicart ([cleaning.md](../../design/clean
 - **Shots and swings went through a ridden one:** on the Characters layer it was out of their masks. `RangedStructuralHitResolver` and `MeleeStructuralHitResolver` look there too, and leave out what the attacker rides (`SeatRegistry.VehicleOf`).
 - **A rider couldn't hit an item on the floor ahead:** their own cart was the first surface the aim met. A new aim check of a swing leaves out what the swinger rides too, as `MeleeItemHit.IsOwn` and `SwingTarget.TryFind` do.
 - **A client could take the key or upgrade by container command:** a container without a panel is still open to those. Put `ShutContainer` on each place only the machine may fill, on the place, not the root, or the hooked bag is shut too.
+- **It slides and squares up along x and z.** A hull is turned, so those are the deck's axes, not the world's: anything new in `DriveRules` or `WayRound` gets deck terms and must not read the scene itself; ask `IVehicleRoom`.
 - **A rider never slipped:** a seated body isn't on its feet. `BodySoles.MaySlip` lets lube and ice through, and `SlipLaunch` turns the throw off the vehicle.
 
 ## Depends on / Used by

@@ -30,7 +30,6 @@ namespace SS3D.Systems.Construction
             }
 
             TileSubSystem tiles = UnityEngine.Application.isPlaying && SubSystems.TryGet(out TileSubSystem t) ? t : null;
-            TileMap map = tiles != null ? tiles.CurrentMap : null;
             PlacedTileObject seen = null;
 
             foreach (IInteractionTarget target in targets)
@@ -42,6 +41,7 @@ namespace SS3D.Systems.Construction
                 }
 
                 seen = placed;
+                TileMap map = tiles != null ? TileMaps.MapOf(placed) : null;
                 TileAssemblyHost.CollectNodes(placed, map, tiles != null ? tiles.HasWreckage : null, NodesScratch);
                 for (int n = 0; n < NodesScratch.Count; n++)
                 {
@@ -71,7 +71,7 @@ namespace SS3D.Systems.Construction
             }
 
             TileSubSystem tiles = UnityEngine.Application.isPlaying && SubSystems.TryGet(out TileSubSystem t) ? t : null;
-            TileMap map = tiles != null ? tiles.CurrentMap : null;
+            TileMap map = tiles != null ? TileMaps.MapOf(placed) : null;
             TileAssemblyHost.CollectNodes(placed, map, tiles != null ? tiles.HasWreckage : null, NodesScratch);
             for (int n = 0; n < NodesScratch.Count; n++)
             {

@@ -15,11 +15,21 @@ namespace SS3D.Systems.Tile
     {
         private readonly TileMap _map;
         private readonly ITileQueryService _query;
+        private readonly TileMapRegistry _maps;
 
-        public ConstructionService(TileMap map, ITileQueryService query)
+        public ConstructionService(TileMap map, ITileQueryService query, TileMapRegistry maps = null)
         {
             _map = map;
             _query = query;
+            _maps = maps;
+        }
+
+        public IConstructionService On(int mapId)
+        {
+            if (_map != null && _map.MapId == mapId)
+                return this;
+
+            return new ConstructionService(_maps != null && _maps.TryGet(mapId, out TileMap other) ? other : null, _query, _maps);
         }
 
         public PlaceResult TryPlaceTile(TileObjectSo tileObject, Vector3 worldPosition, Direction direction, bool replaceExisting,
@@ -104,7 +114,7 @@ namespace SS3D.Systems.Tile
         public SpawnResult SpawnIngredient(GameObject prefab, Vector3 nearWorldPosition, Direction direction = Direction.North,
             TileLayer freeTileLayer = TileLayer.Turf)
         {
-            if (prefab == null)
+            if (prefab == null || _map == null)
                 return SpawnResult.Failed;
 
             if (prefab.TryGetComponent(out PlacedTileObject tileTemplate))
@@ -120,7 +130,7 @@ namespace SS3D.Systems.Tile
 
             Vector3 spawnPosition = ResolveSpawnPosition(nearWorldPosition, freeTileLayer);
             Quaternion rotation = Quaternion.Euler(0f, TileHelper.GetRotationAngle(direction), 0f);
-            GameObject instance = Object.Instantiate(prefab, spawnPosition, rotation);
+            GameObject instance = Object.Instantiate(prefab, _map.Frame.ToWorld(spawnPosition), _map.Frame.ToWorld(rotation));
             InstanceFinder.ServerManager.Spawn(instance);
             instance.SetActive(true);
 
@@ -141,9 +151,9 @@ namespace SS3D.Systems.Tile
             if (_query == null)
                 return nearWorldPosition;
 
-            TileCoord near = _query.WorldToTile(nearWorldPosition, _map.MapId);
+            TileCoord near = TileCoord.At(nearWorldPosition, _map.MapId);
             if (TryFindFreeAdjacentTile(near, freeTileLayer, out TileCoord free))
-                return _query.TileToWorld(free);
+                return new Vector3(free.Grid.x, 0f, free.Grid.y);
 
             return nearWorldPosition;
         }

@@ -110,6 +110,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 ClipName = MeleeSwingAnimation.Punch.StateName, Distance = 0.6f,
             },
             Of("HANDS", "SHOVE", "OPEN HAND", "ih-hue-shove", ViewerBasicActionKind.Shove, ViewerActionProp.Person, InteractionClip.Shove, 1.2f, 0.6f),
+            Of("HANDS", "HUG", "BOTH ARMS", "ih-hue-pickup", ViewerBasicActionKind.Interact, ViewerActionProp.Person, InteractionClip.Hug, 1.1f, 0.7f),
+            Of("HANDS", "PAT", "ON THE HEAD", "ih-hue-pickup", ViewerBasicActionKind.Interact, ViewerActionProp.Person, InteractionClip.PatHead, 1.33f, 0.7f),
             new()
             {
                 Group = "HANDS", Label = "POINT", Detail = "AT A PERSON", Hue = "ih-hue-point", Kind = ViewerBasicActionKind.Point,

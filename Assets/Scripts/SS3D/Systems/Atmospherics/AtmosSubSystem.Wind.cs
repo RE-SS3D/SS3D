@@ -2,6 +2,7 @@ using SS3D.Core;
 using SS3D.Systems.Atmospherics.Canisters;
 using SS3D.Systems.Audio;
 using SS3D.Systems.Entities.Humanoid;
+using SS3D.Systems.Tile;
 using UnityEngine;
 using AudioType = SS3D.Systems.Audio.AudioType;
 

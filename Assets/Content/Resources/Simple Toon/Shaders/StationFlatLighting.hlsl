@@ -15,6 +15,7 @@
 
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 #include "Assets/Content/Resources/Vision/VisionHidden.hlsl"
+#include "Assets/Content/Resources/Simple Toon/Shaders/TileChart.hlsl"
 
 // Globals published per camera by StationShadingFeature (StationShading volume).
 // CORTAO occlusion; white when AO is off.
@@ -188,7 +189,9 @@ half Station_Specular(float3 normalWS, half3 lightDirection, float3 viewDirWS, h
 // sharpened so light stays on its own tile and doesn't creep round wall corners.
 half Station_SpaceExposure(float3 positionWS, float3 normalWS)
 {
-    float2 tile = positionWS.xz + normalWS.xz * 0.5 - _SS3DSpaceExposureRect.xy;
+    float2 heading;
+    float2 at = TileChart_From(positionWS.xz, positionWS.xz - normalWS.xz * 0.1, heading);
+    float2 tile = at + TileChart_Turn(normalWS.xz, heading) * 0.5 - _SS3DSpaceExposureRect.xy;
     float2 cell = floor(tile);
     float2 blend = smoothstep(0.2, 0.8, tile - cell);
     float2 uv = (cell + blend + 0.5) * _SS3DSpaceExposureRect.zw;

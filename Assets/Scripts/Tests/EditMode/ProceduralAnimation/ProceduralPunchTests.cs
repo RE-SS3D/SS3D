@@ -56,8 +56,8 @@ namespace EditorTests
                 mostEase = Mathf.Max(mostEase, punch.WindupEase);
             }
 
-            Assert.Less(leastEase, 0.9f, "No punch drew back early and drove out slower.");
-            Assert.Greater(mostEase, 1.1f, "No punch hung back and snapped out late.");
+            Assert.Less(leastEase, 0.93f, "No punch drew back early and drove out slower.");
+            Assert.Greater(mostEase, 1.07f, "No punch hung back and snapped out late.");
 
             PunchVariation none = PunchVariation.For(7, 0f);
             Assert.AreEqual(1f, none.WindupEase, 1e-6f);

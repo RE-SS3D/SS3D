@@ -20,6 +20,7 @@ namespace SS3D.Systems.Tile
     /// Class used for storing and modifying a tile map. Coordinates on the tile map follows the following :
     /// - South North  is the Y axis with North going toward positives.
     /// - East West is the X axis with east going toward positives.
+    /// Every position a method takes is in these coordinates. The station's are the world's; <see cref="Frame"/> converts.
     /// </summary>
     public class TileMap : NetworkBehaviour
     {
@@ -38,6 +39,8 @@ namespace SS3D.Systems.Tile
         public const int BulkLoadYieldEveryPlacements = 64;
 
         public int MapId { get; private set; }
+
+        public MapFrame Frame { get; private set; }
 
         /// <summary>The map's tags (station template <c>map-info</c>); <see cref="Clear"/> drops them.</summary>
         public MapTags Tags { get; } = new();
@@ -78,12 +81,12 @@ namespace SS3D.Systems.Tile
 
         public event EventHandler OnMapLoaded;
 
-        public static TileMap Create(string name, int mapId = 0)
+        public static TileMap Create(string name, int mapId = TileMapRegistry.StationId, MapFrame frame = default)
         {
             GameObject mapObject = new GameObject(name);
 
             TileMap map = mapObject.AddComponent<TileMap>();
-            map.Setup(name, mapId);
+            map.Setup(name, mapId, frame);
 
             if (InstanceFinder.ServerManager != null && mapObject.GetComponent<NetworkObject>() != null)
             {
@@ -93,13 +96,15 @@ namespace SS3D.Systems.Tile
             return map;
         }
 
-        private void Setup(string mapName, int mapId)
+        private void Setup(string mapName, int mapId, MapFrame frame)
         {
             _chunks = new Dictionary<Vector2Int, TileChunk>();
             _items = new List<PlacedItemObject>();
             name = mapName;
             _mapName = mapName;
             MapId = mapId;
+            Frame = frame;
+            IsBodyInCell = cell => PlayersOnTiles.IsAnyIn(cell, Frame);
             _adjacencyEngine = new AdjacencyEngine(this);
         }
 
@@ -517,7 +522,7 @@ namespace SS3D.Systems.Tile
         /// colliders on the body, and the character controller then pushes it out into the next wall.
         /// Defaults to the spawned players; EditMode tests swap it, since they have no entities.
         /// </summary>
-        public Func<Vector3, bool> IsBodyInCell { get; set; } = PlayersOnTiles.IsAnyIn;
+        public Func<Vector3, bool> IsBodyInCell { get; set; }
 
         /// <summary>
         /// Aggregates <see cref="BuildChecker"/> failures across every cell the object occupies.
@@ -584,8 +589,8 @@ namespace SS3D.Systems.Tile
                 TileChunk chunk = GetOrCreateChunk(placePosition);
                 Vector2Int origin = chunk.GetXY(placePosition);
                 PlacedTileObject placedObject = PlacedTileObject.Create(FurnitureStacking.StandingPosition(this, tileObjectSo, placePosition),
-                    origin, dir, tileObjectSo, MapId, setup, reportSkipped, yaw);
-                placedObject.transform.SetParent(chunk.transform);
+                    origin, dir, tileObjectSo, MapId, setup, reportSkipped, yaw, Frame);
+                if (Frame.IsWorld) placedObject.transform.SetParent(chunk.transform);
 
                 foreach (Vector2Int gridOffset in tileObjectSo.GetGridOffsetList(dir))
                 {
@@ -783,8 +788,8 @@ namespace SS3D.Systems.Tile
             }
             
             // Create new PlacedItemObject and add to tracking
-            PlacedItemObject placedItem = PlacedItemObject.Create(worldPosition, rotation, itemObjectSo, existingItem, setup, reportSkipped);
-            placedItem.transform.SetParent(transform);
+            PlacedItemObject placedItem = PlacedItemObject.Create(worldPosition, rotation, itemObjectSo, existingItem, setup, reportSkipped, Frame);
+            if (Frame.IsWorld) placedItem.transform.SetParent(transform);
             placedItem.Owner = this;
             _items.Add(placedItem);
             return placedItem;
@@ -825,7 +830,7 @@ namespace SS3D.Systems.Tile
                 if (item.NameString != itemObjectSo.NameString)
                     continue;
 
-                float distance = Vector3.Distance(item.transform.position, worldPosition);
+                float distance = Vector3.Distance(Frame.ToMap(item.transform.position), worldPosition);
                 if (distance < nearest)
                 {
                     nearest = distance;
@@ -955,22 +960,16 @@ namespace SS3D.Systems.Tile
                 itemSaveList.Add(item.Save());
             }
 
+            // Only the station's rooms are painted and named; a shuttle's follow its APCs again at every load.
+            Area.AreaSubSystem areas = MapId == TileMapRegistry.StationId ? SubSystems.GetOrNull<Area.AreaSubSystem>() : null;
             return new SavedTileMap
             {
                 mapName = _mapName,
-                hasAuthoredAreas = SubSystems.TryGet(out Area.AreaSubSystem areas) && areas.HasAuthoredAreas,
+                hasAuthoredAreas = areas != null && areas.HasAuthoredAreas,
                 savedChunkList = chunkObjectSaveList.ToArray(),
                 savedItemList = itemSaveList.ToArray(),
-                savedAreas = BuildSavedAreas(),
+                savedAreas = areas != null ? areas.BuildSavedAreaRecords() : Array.Empty<SavedAreaRecord>(),
             };
-        }
-
-        private SavedAreaRecord[] BuildSavedAreas()
-        {
-            if (SubSystems.TryGet(out Area.AreaSubSystem areaSubSystem))
-                return areaSubSystem.BuildSavedAreaRecords();
-
-            return Array.Empty<SavedAreaRecord>();
         }
 
         public void Load([CanBeNull] SavedTileMap saveObject, bool invokeMapLoadedEvent = true) =>
@@ -1007,8 +1006,8 @@ namespace SS3D.Systems.Tile
             _loadedAreaRecords.Clear();
             _lastLoadSkipped.Clear();
 
-            // Then clear all items in the scene, not just those tracked by TileMap
-            UntrackedItemSweep.Run(this);
+            // Then clear all items in the scene, not just those tracked by TileMap. A shuttle's load leaves the station's be.
+            if (MapId == TileMapRegistry.StationId) UntrackedItemSweep.Run(this);
             if (yieldFrames)
                 yield return null;
 
@@ -1226,7 +1225,7 @@ namespace SS3D.Systems.Tile
         private void UpdateAdjacenciesFor(PlacedTileObject placedObject)
         {
             if (placedObject.TryGetComponent(out IPipePortDevice device))
-                RedrawPipesBeside(device.PortLines, placedObject.transform.position);
+                RedrawPipesBeside(device.PortLines, TileFootprint.Position(this, placedObject));
             else if (placedObject.TryGetComponent<IEngineDrivenAdjacency>(out _))
                 _adjacencyEngine.QueueCascadeFrom(placedObject);
             else
@@ -1241,9 +1240,6 @@ namespace SS3D.Systems.Tile
             _adjacencyEngine.ProcessQueue();
         }
 
-        /// <summary>
-        /// Clear untracked items in the scene that are not in containers and don't have a PlacedItemObject component
-        /// </summary>
         private void NotifyChunkCreated(Vector2Int chunkKey, Vector3 origin)
         {
             TileChunkRef chunkRef = new TileChunkRef

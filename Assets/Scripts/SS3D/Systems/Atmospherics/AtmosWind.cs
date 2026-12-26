@@ -142,15 +142,16 @@ namespace SS3D.Systems.Atmospherics
         /// open edges, so wind never leaks through a wall or round a sealed corner. Vacuum tiles count
         /// as still air, so wind fades out across the breach instead of stopping at a tile edge.
         /// </summary>
-        public static Vector3 SampleAt(AtmosSimulation simulation, Vector3 world)
+        public static Vector3 SampleAt(AtmosSimulation simulation, Vector3 world) => SampleAt(simulation, MapPoint.Under(world));
+
+        /// <summary>The same for a place on a map: the wind there, in the world.</summary>
+        public static Vector3 SampleAt(AtmosSimulation simulation, MapPoint at)
         {
-            int x = Mathf.RoundToInt(world.x);
-            int z = Mathf.RoundToInt(world.z);
-            if (!simulation.TryGetCellIndex(new TileCoord(simulation.MapId, x, z), out int index)) return Vector3.zero;
+            if (!simulation.TryGetCellIndex(at.Tile, out int index)) return Vector3.zero;
             if (simulation.CellMeta[index].State == AtmosCellState.Blocked) return Vector3.zero;
 
-            float offsetX = world.x - x;
-            float offsetZ = world.z - z;
+            float offsetX = at.Position.x - at.Tile.Grid.x;
+            float offsetZ = at.Position.z - at.Tile.Grid.y;
             int directionX = offsetX >= 0f ? 1 : 3;
             int directionZ = offsetZ >= 0f ? 0 : 2;
             float weightX = Mathf.Abs(offsetX);
@@ -167,7 +168,7 @@ namespace SS3D.Systems.Atmospherics
             Blend(simulation, neighbourX, weightX * (1f - weightZ), ref wind, ref total);
             Blend(simulation, neighbourZ, (1f - weightX) * weightZ, ref wind, ref total);
             Blend(simulation, diagonal, weightX * weightZ, ref wind, ref total);
-            return total > 0f ? wind / total : Vector3.zero;
+            return total > 0f ? at.ToWorld(wind / total) : Vector3.zero;
         }
 
         public static Vector3 Direction(int index) => index switch

@@ -53,7 +53,7 @@ namespace SS3D.Systems.Entities.Humanoid
             {
                 _motionCapture = CaptureMotion(TimeManager.Tick);
             }
-            else if (!IsServerInitialized || !_serverStep.TryCapture(this, _ownerMotion, _body, TimeManager.Tick, out _motionCapture))
+            else if (!IsServerInitialized || !_serverStep.TryCapture(this, _ownerMotion, _body, _rider, TimeManager.Tick, out _motionCapture))
             {
                 return;
             }
@@ -74,7 +74,9 @@ namespace SS3D.Systems.Entities.Humanoid
                 if (changed && !IsServerInitialized)
                 {
                     // The owner's own body shows what it sends: what the server's echo used to bring back.
-                    _body.ApplyMotion(_motionCapture);
+                    BodyMotionSample own = _motionCapture;
+                    BodyGridFrame.ToWorld(ref own);
+                    _body.ApplyMotion(own);
                 }
             }
             else
@@ -91,6 +93,7 @@ namespace SS3D.Systems.Entities.Humanoid
             BodyMotionSample sample = _body.MotionNow(tick);
             sample.RootPosition = IsServerInitialized ? transform.position : default;
             sample.RootRotation = IsServerInitialized ? transform.rotation : UnityEngine.Quaternion.identity;
+            BodyGridFrame.ToGrid(ref sample, _rider);
             return sample;
         }
 
@@ -123,7 +126,9 @@ namespace SS3D.Systems.Entities.Humanoid
             {
                 // Gameplay reads the newest: a late packet doesn't turn the aim back.
                 _serverMotionTick = sample.Tick;
-                _body.ApplyMotion(sample);
+                BodyMotionSample newest = sample;
+                BodyGridFrame.ToWorld(ref newest);
+                _body.ApplyMotion(newest);
             }
 
             _ownerMotion.Add(sample);
@@ -163,7 +168,7 @@ namespace SS3D.Systems.Entities.Humanoid
         /// </summary>
         private void MotionUpdate()
         {
-            if (ProducesMotion || !_clockRunning || !_motionBuffer.Sample(RenderTick, out BodyMotionSample shown))
+            if (ProducesMotion || !_clockRunning || !_motionBuffer.Sample(RenderTick, out BodyMotionSample shown) || !BodyGridFrame.ToWorld(ref shown))
             {
                 return;
             }
