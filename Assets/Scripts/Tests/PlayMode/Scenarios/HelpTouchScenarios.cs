@@ -50,6 +50,45 @@ namespace SS3D.Tests
                 yield return WaitFor(() => lines.Contains(HelpTouchRules.ShakeLine), "the shake lands", 2f);
                 yield return WaitFor(() => !ragdoll.IsKnockedDown, "the shaken body gets up early",
                     KnockdownSeconds - HelpTouchRules.ShakeSeconds);
+                // Its body shows no touch until it stands (PR 2035's review). The hand's own wait is over by now.
+                Assert.IsTrue(ragdoll.IsGettingUp, "it takes a moment to stand");
+                Assert.AreNotEqual("HelpTouchInteraction", helper.ClickForTesting(dummy.gameObject, dummy.transform.position + (Vector3.up * 1.2f)),
+                    "nobody is hugged while they get up");
+                yield return WaitFor(() => !ragdoll.IsGettingUp, "it stands", 8f);
+                Assert.AreEqual("HelpTouchInteraction", helper.ClickForTesting(dummy.gameObject, dummy.transform.position + (Vector3.up * 1.2f)),
+                    "and can be hugged again");
+            }
+            finally
+            {
+                InteractionNarration.ServerNarrated -= heard;
+            }
+        }
+
+        // Guards: a shake takes the time off a body playing dead, which then stood up and gave itself away (PR 2035's review)
+        // · Not cheaper because: the knockdown and the hold run on two components' own server updates
+        [UnityTest]
+        public IEnumerator SomeonePlayingDeadStaysDownWhenShaken()
+        {
+            Entity dummy = SubSystems.Get<EntitySubSystem>().ServerSpawnCombatDummy(
+                Body.transform.position + (Body.transform.forward * 0.8f), Quaternion.identity);
+            yield return Hold(0.5f);
+            EmptyHands(Body);
+            InteractionController helper = Body.GetComponent<InteractionController>();
+            Ragdoll ragdoll = dummy.GetComponent<Ragdoll>();
+            FallDownAction fall = dummy.GetComponent<FallDownAction>();
+            bool shaken = false;
+            Action<InteractionNarration> heard = narration => shaken |= narration.Key == HelpTouchRules.ShakeLine;
+            InteractionNarration.ServerNarrated += heard;
+            try
+            {
+                fall.ServerToggle();
+                yield return Hold(FallDownAction.MinSeconds + 0.5f);
+                Assert.IsTrue(fall.StaysDown && ragdoll.IsKnockedDown, "it lies there by choice");
+                Assert.IsNull(helper.RunInteractionForTesting(dummy.gameObject, ragdoll.transform.position + (Vector3.up * 0.2f),
+                    "HelpTouchInteraction", IntentType.Help));
+                yield return WaitFor(() => shaken, "the shake lands", 2f);
+                yield return Hold(1f);
+                Assert.IsTrue(fall.StaysDown && ragdoll.IsKnockedDown, "the shake doesn't give it away");
             }
             finally
             {

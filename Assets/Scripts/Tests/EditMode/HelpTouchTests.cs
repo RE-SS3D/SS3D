@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Reflection;
 using NUnit.Framework;
 using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
@@ -91,13 +92,41 @@ namespace EditorTests
             }
         }
 
-        // What BodyReagents.ServerShakeAwake asks: is the level still where it would put someone to sleep?
-        [TestCase(0.7f, false)]
-        [TestCase(1.2f, true)]
-        public void AShakeWakesASleeperOnlyOnceTheDoseHasWornDown(float level, bool staysAsleep)
+        // Asleep or passed out at a level that has worn below the one that put the body out, or not yet.
+        [TestCase("_asleep", nameof(BodyReagents.SedationLevel), 0.7f, false)]
+        [TestCase("_asleep", nameof(BodyReagents.SedationLevel), 1.2f, true)]
+        [TestCase("_drunkOut", nameof(BodyReagents.Drunk), 80f, false)]
+        [TestCase("_drunkOut", nameof(BodyReagents.Drunk), 95f, true)]
+        public void AShakeWakesASleeperOnlyOnceTheDoseHasWornDown(string isOut, string level, float value, bool staysOut)
         {
-            Assert.IsTrue(Sedation.IsAsleep(level, true), "asleep until shaken");
-            Assert.AreEqual(staysAsleep, Sedation.IsAsleep(level, false));
+            GameObject body = new("Body");
+            try
+            {
+                BodyReagents reagents = body.AddComponent<BodyReagents>();
+                typeof(BodyReagents).GetField(isOut, BindingFlags.Instance | BindingFlags.NonPublic).SetValue(reagents, true);
+                typeof(BodyReagents).GetProperty(level).SetValue(reagents, value);
+                Assert.IsTrue(reagents.PassedOut, "out until shaken");
+
+                reagents.ServerShakeAwake();
+
+                Assert.AreEqual(staysOut, reagents.PassedOut);
+            }
+            finally
+            {
+                Object.DestroyImmediate(body);
+            }
+        }
+
+        [TestCase(HelpTouch.Hug, false, false, true)]
+        [TestCase(HelpTouch.Hug, true, false, false)]
+        [TestCase(HelpTouch.PatHead, true, false, false)]
+        [TestCase(HelpTouch.Shake, true, false, true)]
+        [TestCase(HelpTouch.Hug, false, true, false)]
+        [TestCase(HelpTouch.PatHead, false, true, false)]
+        [TestCase(HelpTouch.Shake, false, true, false)]
+        public void NobodyIsTouchedWhileGettingUp_AndAHelperWhoIsDownOnlyShakes(HelpTouch touch, bool helperIsDown, bool isGettingUp, bool expected)
+        {
+            Assert.AreEqual(expected, HelpTouchRules.IsPossible(touch, helperIsDown, isGettingUp));
         }
     }
 }

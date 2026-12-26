@@ -51,6 +51,13 @@ namespace SS3D.Systems.Health
         public static HelpTouch Choose(bool isLying, bool atHead) =>
             isLying ? HelpTouch.Shake : atHead ? HelpTouch.PatHead : HelpTouch.Hug;
 
+        /// <summary>
+        /// Nobody is touched while they get up: their body shows nothing until it stands. A hug and a pat step in on two feet, so
+        /// a helper who is down can only shake.
+        /// </summary>
+        public static bool IsPossible(HelpTouch touch, bool helperIsDown, bool isGettingUp) =>
+            !isGettingUp && (touch == HelpTouch.Shake || !helperIsDown);
+
         public static string NameOf(HelpTouch touch) => touch switch
         {
             HelpTouch.Shake => "Shake",

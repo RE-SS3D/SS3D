@@ -57,8 +57,10 @@ namespace SS3D.Systems.Health.Interactions
             }
 
             HumanHealthController health = MedicalInteractionUtility.ResolveHealth(interactionEvent);
-            return health != null && hand.GetComponentInParent<HumanHealthController>() != health
-                && Resolve(interactionEvent, health) == _touch && InteractionExtensions.RangeCheck(interactionEvent);
+            HumanHealthController helper = hand.GetComponentInParent<HumanHealthController>();
+            return health != null && helper != null && helper != health
+                && Resolve(interactionEvent, health) == _touch && HelpTouchRules.IsPossible(_touch, IsLying(helper), IsGettingUp(health))
+                && InteractionExtensions.RangeCheck(interactionEvent);
         }
 
         /// <summary>Where it goes: their chest for a hug and their head for a pat, wherever the click was, else the spot clicked.</summary>
@@ -134,6 +136,13 @@ namespace SS3D.Systems.Health.Interactions
                 ragdoll.ServerShortenKnockdown(HelpTouchRules.ShakeSeconds);
             }
 
+            // At once: with the time run out, a body playing dead could get up before its next frame tops it up again.
+            FallDownAction fall = health.GetComponentInParent<FallDownAction>();
+            if (fall != null)
+            {
+                fall.ServerHoldDown();
+            }
+
             BodyReagents reagents = health.GetComponentInParent<BodyReagents>();
             if (reagents != null)
             {
@@ -163,6 +172,12 @@ namespace SS3D.Systems.Health.Interactions
         {
             Ragdoll ragdoll = health.GetComponentInParent<Ragdoll>();
             return ragdoll != null && ragdoll.Presentation != BodyPresentationState.Locomotion;
+        }
+
+        private static bool IsGettingUp(HumanHealthController health)
+        {
+            Ragdoll ragdoll = health.GetComponentInParent<Ragdoll>();
+            return ragdoll != null && ragdoll.IsGettingUp;
         }
 
         // By height, not by the nearest collider: whoever is patted may have walked on by the time the server hears of it.

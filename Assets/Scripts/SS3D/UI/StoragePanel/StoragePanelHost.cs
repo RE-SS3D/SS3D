@@ -798,7 +798,7 @@ namespace SS3D.UI.StoragePanel
             foreach (StoragePanelView panel in _openPanels.Values)
             {
                 StorageSlot slot = panel.HitTestSlot(position);
-                if (slot != null)
+                if (slot != null && !IsCovered(slot, position))
                 {
                     return (panel, slot);
                 }
@@ -814,11 +814,13 @@ namespace SS3D.UI.StoragePanel
             return picked == null ? null : _characterDropTargets.Find(target => target.Element == picked || target.Element.Contains(picked));
         }
 
+        private bool IsCovered(VisualElement slot, Vector2 position) => PointerCover.Covers(_root.panel?.Pick(position), slot);
+
         private HudDropTarget HitTestHud(Vector2 position)
         {
             foreach (HudDropTarget target in _hudDropTargets)
             {
-                if (target?.Element != null && target.Element.worldBound.Contains(position))
+                if (target?.Element != null && target.Element.worldBound.Contains(position) && !IsCovered(target.Element, position))
                 {
                     return target;
                 }

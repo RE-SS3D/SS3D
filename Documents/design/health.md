@@ -90,9 +90,11 @@ When shock crosses its first threshold, or both legs are disabled (§5), the bod
 
 **A helping hand** (owner, 2026-12-26). A plain click in help with an empty hand on another person always does something for them, as /tg/'s does. What the body needs comes first: CPR (§6), then helping up. Otherwise:
 
-- **Lying down: a shake.** It takes 6 seconds off a knockdown (`combat.md` §5), /tg/'s number, so a friend gets you up from most of them at once. It wakes a sleeper only once the drink or the sedative has worn below the point that put them out (`chemistry.md` §8); a full dose keeps them under. It does nothing for someone Downed by shock, dying or dead.
+- **Lying down: a shake.** It takes 6 seconds off a knockdown (`combat.md` §5), /tg/'s number, so a friend gets you up from most of them at once. It wakes a sleeper only once the drink or the sedative has worn below the point that put them out (`chemistry.md` §8); a full dose keeps them under. It does nothing for someone Downed by shock, dying or dead, and someone playing dead stays down.
 - **The head of someone standing: a pat.** You step up to them and pat the top of their head three times. A click just off the edge of the head still means the head.
 - **Anywhere else: a hug.** You step in to them, put both arms round them and step back, wherever within reach they stand. A table between you stops the step. If they walk, the step follows them, and two people who hug each other meet half way.
+
+Nobody can be touched while they are getting up, and someone who is Downed can shake a body beside them but not hug or pat.
 
 Whoever is touched shows it, without being moved or stopped in what they do: patted, their head nods under each pat; hugged, they lean in, put their head past the other's and hold them back with whichever hands are free, unless they face away; shaken, the body on the floor rocks.
 
