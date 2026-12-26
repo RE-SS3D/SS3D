@@ -24,6 +24,9 @@ namespace SS3D.Systems.Examine
             return isLow && line != null ? line.Replace(AmountTag, LowTag) : line;
         }
 
+        /// <summary>An amount written straight into a line, in the warning colour when <paramref name="isLow"/>.</summary>
+        public static string TagAmount(string amount, bool isLow) => (isLow ? LowTag : AmountTag) + amount + "</k>";
+
         /// <summary>Whether <paramref name="amount"/> of <paramref name="capacity"/> is empty or low.</summary>
         public static bool IsLow(float amount, float capacity) => amount <= 0f || amount < capacity * LowFraction;
 

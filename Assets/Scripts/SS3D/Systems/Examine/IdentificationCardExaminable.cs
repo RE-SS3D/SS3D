@@ -67,11 +67,14 @@ namespace SS3D.Systems.Examine
                 return;
             }
 
-            sections.Add(new ExamineSection($"Account balance: <k=amount>{idCard.AccountBalance} cr</k>"));
+            sections.Add(new ExamineSection($"Account balance: {MoneyAmount(idCard.AccountBalance)}"));
             if (SubSystems.TryGet(out EconomySubSystem economy) && economy.TryGetBudget(idCard.PayDepartment, out int budget))
             {
-                sections.Add(new ExamineSection($"{DepartmentDisplay.GetName(idCard.PayDepartment)} budget: <k=amount>{budget} cr</k>"));
+                sections.Add(new ExamineSection($"{DepartmentDisplay.GetName(idCard.PayDepartment)} budget: {MoneyAmount(budget)}"));
             }
         }
+
+        /// <summary>Credits, in the warning colour when there are none.</summary>
+        internal static string MoneyAmount(int credits) => ExamineText.TagAmount($"{credits} cr", credits <= 0);
     }
 }

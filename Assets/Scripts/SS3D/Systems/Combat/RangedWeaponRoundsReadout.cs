@@ -79,7 +79,7 @@ namespace SS3D.Systems.Combat
             int rounds = _rounds.Value >= 0 ? _rounds.Value : _weapon.MagazineSize;
             string line = _weapon.Profile.VisualStyle == RangedVisualStyle.Flame
                 ? ExamineText.GetAmount(ExamineWeaponKeys.Fuel, ExamineWeaponKeys.FuelFallback, ExamineText.IsLow(rounds, _weapon.MagazineSize), rounds)
-                : Line(_weapon.Profile.VisualStyle != RangedVisualStyle.Ballistic, rounds);
+                : Line(_weapon.Profile.VisualStyle != RangedVisualStyle.Ballistic, rounds, _weapon.MagazineSize);
             sections.Add(new ExamineSection(line, ExamineBand.Close));
             if (_weapon.Profile.HasAutoFire)
             {
@@ -94,7 +94,8 @@ namespace SS3D.Systems.Combat
                 : ExamineText.Get(ExamineWeaponKeys.FireSemi, ExamineWeaponKeys.FireSemiFallback);
         }
 
-        public static string Line(bool energy, int rounds)
+        /// <summary>A gun's rounds or charge: a charge reads as low below a quarter, rounds only when there are none (examine.md §3).</summary>
+        public static string Line(bool energy, int rounds, int magazineSize)
         {
             if (rounds <= 0)
             {
@@ -104,7 +105,7 @@ namespace SS3D.Systems.Combat
             }
 
             return energy
-                ? ExamineText.Get(ExamineWeaponKeys.Charge, ExamineWeaponKeys.ChargeFallback, rounds)
+                ? ExamineText.GetAmount(ExamineWeaponKeys.Charge, ExamineWeaponKeys.ChargeFallback, ExamineText.IsLow(rounds, magazineSize), rounds)
                 : ExamineText.Get(ExamineWeaponKeys.Rounds, ExamineWeaponKeys.RoundsFallback, rounds);
         }
     }

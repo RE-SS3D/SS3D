@@ -6,6 +6,15 @@ namespace EditorTests.Atmospherics
 {
     public class AirAlarmIndicatorTests
     {
+        [TestCase(250f, StatusTone.Warning)]
+        [TestCase(293f, StatusTone.Success)]
+        [TestCase(330f, StatusTone.Warning)]
+        public void ThePanelMarksAirTooColdOrTooHot(float kelvin, StatusTone tone)
+        {
+            AirAlarmInterfaceSnapshot snapshot = new() { HasSample = true, PowerOk = true, WarnsOnUnsafeAir = true, PressureKpa = 101f, TemperatureKelvin = kelvin };
+            Assert.AreEqual(tone, AirAlarmInterfaceSnapshotMapper.ToViewModel(snapshot).TemperatureTone);
+        }
+
         [TestCase(true, AirAlarmState.None, "good")]
         [TestCase(true, AirAlarmState.LowPressure | AirAlarmState.HighPlasma, "warn")]
         [TestCase(true, AirAlarmState.HighPlasma, "good")]
