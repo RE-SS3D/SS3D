@@ -70,7 +70,7 @@ namespace SS3D.Tests
             Assert.AreEqual(EvacRefusal.TooEarly, Evacuation.ServerCallRefusal(), "Nobody but an admin calls it this early");
             yield return Console.Expect("evac call", "Shuttle called");
             Assert.AreEqual(EvacPhase.Called, Evacuation.Phase);
-            Assert.IsTrue(rounds.TimeLimitHeld, "The round timer waits for it");
+            Assert.IsTrue(rounds.Holds.TimeLimitHeld, "The round timer waits for it");
             yield return Hold(2f);
             yield return Console.Expect("evac dock", "docks now");
             yield return WaitFor(() => Evacuation.Phase == EvacPhase.Docked, "the countdown runs out", 12f);
@@ -112,7 +112,7 @@ namespace SS3D.Tests
             Assert.IsTrue(hatch.ServerDebugHoldOpen(), "The hatch stands open"); // A dummy opens no doors.
             Entity last = Dummy(Shown(3, 13, 0f));
             yield return WaitFor(() => Evacuation.Phase == EvacPhase.InTransit, "it leaves", 5f);
-            Assert.IsTrue(rounds.ArrivalsClosed, "Nobody joins any more");
+            Assert.IsTrue(rounds.Holds.ArrivalsClosed, "Nobody joins any more");
             yield return WaitFor(() => !hatch.IsOpen && hatch.IsBolted, "the hatch shuts and bolts", 3f);
             Assert.IsTrue(Grid.HasDeckUnder(last.transform.position), "Whoever stood in it is aboard");
             yield return WaitFor(() => Grid.Shown.PointToLocal(last.transform.position).z < 12.6f, "and inside", 1f);

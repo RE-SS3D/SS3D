@@ -142,7 +142,7 @@ namespace SS3D.Systems.Evacuation
 
         private void ServerTick()
         {
-            if (_machine.Phase == EvacPhase.Idle || !SubSystems.TryGet(out RoundSubSystem rounds) || rounds.ClockHeld)
+            if (_machine.Phase == EvacPhase.Idle || !SubSystems.TryGet(out RoundSubSystem rounds) || rounds.Holds.ClockHeld)
                 return;
 
             float seconds = (float)TimeManager.TickDelta;
@@ -180,7 +180,7 @@ namespace SS3D.Systems.Evacuation
                     Announce(EvacText.Docked(_dockName.Value, _machine.SecondsLeft));
                     break;
                 case EvacPhase.InTransit:
-                    rounds.ArrivalsClosed = true;
+                    rounds.Holds.ArrivalsClosed = true;
                     _roster.Lock(CollectPassengers());
                     Announce(EvacText.Departed);
                     break;
@@ -366,7 +366,7 @@ namespace SS3D.Systems.Evacuation
         {
             if (this.RefuseOnClient()) return;
             if (SubSystems.TryGet(out RoundSubSystem rounds))
-                rounds.TimeLimitHeld = _machine.HoldsRoundTimer;
+                rounds.Holds.TimeLimitHeld = _machine.HoldsRoundTimer;
 
             if (_machine.Phase == EvacPhase.Idle)
                 _dockName.Value = string.Empty;
