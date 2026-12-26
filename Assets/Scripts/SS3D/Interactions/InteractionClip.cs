@@ -39,5 +39,11 @@ namespace SS3D.Interactions
 
         /// <summary>Both hands at a wall or frame for a timed step.</summary>
         WallWork = 11,
+
+        /// <summary>Step in, both arms round someone, and let go.</summary>
+        Hug = 12,
+
+        /// <summary>Step in and pat someone on the head.</summary>
+        PatHead = 13,
     }
 }

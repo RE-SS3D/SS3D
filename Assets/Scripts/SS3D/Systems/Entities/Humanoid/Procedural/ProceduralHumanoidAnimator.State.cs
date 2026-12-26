@@ -167,6 +167,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>The torso's tip this frame, degrees, in root space (x toward the right, z forward): where the hit pushed it.</summary>
         public Vector3 FlinchTip => _reactions.Tip;
 
+        /// <summary>Where the body last showed its head, or its chest, world space.</summary>
+        internal Vector3 ShownPoint(bool head) => transform.position + (transform.rotation * (head ? _reactions.Touch.ShownHead : _reactions.Touch.ShownChest));
+
         /// <summary>How far the head and arms lag behind the torso's tip this frame, degrees, in root space.</summary>
         public Vector3 FlinchLag => _reactions.Lag;
 

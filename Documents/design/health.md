@@ -88,6 +88,16 @@ When shock crosses its first threshold, or both legs are disabled (§5), the bod
 
 **Getting back up.** A Downed body stands up on its own once shock falls below a **stand threshold**, set lower than the one that put it down, so a body near the line doesn't flicker up and down. Another player can **help it up** sooner, once shock is no higher than the Downed threshold. The helped-up body is unsteady for a few seconds. A body downed because both legs are disabled can't stand, on its own or with help, until at least one leg is splinted (§6).
 
+**A helping hand** (owner, 2026-12-26). A plain click in help with an empty hand on another person always does something for them, as /tg/'s does. What the body needs comes first: CPR (§6), then helping up. Otherwise:
+
+- **Lying down: a shake.** It takes 6 seconds off a knockdown (`combat.md` §5), /tg/'s number, so a friend gets you up from most of them at once. It wakes a sleeper only once the drink or the sedative has worn below the point that put them out (`chemistry.md` §8); a full dose keeps them under. It does nothing for someone Downed by shock, dying or dead.
+- **The head of someone standing: a pat.** You step up to them and pat the top of their head three times. A click just off the edge of the head still means the head.
+- **Anywhere else: a hug.** You step in to them, put both arms round them and step back, wherever within reach they stand. A table between you stops the step. If they walk, the step follows them, and two people who hug each other meet half way.
+
+Whoever is touched shows it, without being moved or stopped in what they do: patted, their head nods under each pat; hugged, they lean in, put their head past the other's and hold them back with whichever hands are free, unless they face away; shaken, the body on the floor rocks.
+
+Everyone in sight reads who did it to whom (`action-messages.md` §2), and the shake reads the same whether the body is stunned, asleep, dead or only playing dead. The hand then waits 0.8 seconds, /tg/'s click delay, the same wait as after a punch or a shove. Left out from /tg/: the mood a hug gives, warming each other up, bloody hands staining clothes and the tail pull, as SS3D has none of those yet. Clicking yourself to check for injuries is examining yourself here (`examine.md` §2).
+
 ### Critical
 
 **Critical** triggers when shock crosses its second, higher threshold, when any systemic value crosses its own threshold (blood volume critically low, oxy debt too high, toxin concentration too high), or when brain function drops below a consciousness threshold. Not one aggregate number: several independent, real thresholds, any one of which is dangerous on its own. Recoverable with treatment (§6) — but **critical is a countdown, not a resting state**. Left untreated, a critical patient's heart weakens until it stops, which starts the cardiac-arrest window below. Someone in critical will die if nobody helps them; that is what makes a medic's arrival matter. Shock is one more traceable route into this same countdown, like blood loss: someone who takes a full magazine passes through Downed into Critical quickly. Someone shot a few times stays Downed, and recovers if nobody finishes them off.

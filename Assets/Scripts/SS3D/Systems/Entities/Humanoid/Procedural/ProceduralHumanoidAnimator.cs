@@ -554,6 +554,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _torso.BendSpine(_frame, _limp, pelvisYaw);
             Vector3 step = _actions.Throw.StepOffset(_frame, out bool leftSteps);
             _legs.Nudge(leftSteps, step);
+            _actions.Step.Apply(_frame, _legs);
             _legs.Solve(_frame);
             // An empty hand reaching for an interaction is open (the owner, 2026-12-12: a shove pushes with an open hand, not
             // a fist): Harm curls the active hand (StanceMixer's grip curl), and an action's arm takes that curl in full.
@@ -604,6 +605,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 _reactions.Apply(_frame);
             }
 
+            _reactions.Touch.Apply(_frame, _actions.Ownership);
             ApplyTurnLean(dt);
         }
 

@@ -49,6 +49,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>The throw, posed in code rather than played from a captured clip.</summary>
         internal ThrowMotion Throw { get; } = new();
 
+        /// <summary>Steps the body in to whoever it hugs or pats.</summary>
+        internal TouchStep Step { get; } = new();
+
         /// <summary>Fades out an action another one replaces without blending in from it.</summary>
         internal ActionHandOver HandOver { get; } = new();
 
@@ -269,6 +272,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
             _swingAimAside = Mathf.MoveTowards(_swingAimAside, swinging ? 1f : 0f, dt * body.SwingAimStepAsideRate);
             Loop.Update(frame, dt, HeldTime);
+            Step.Update(frame, this, dt);
         }
 
         /// <summary>
