@@ -12,18 +12,20 @@ namespace SS3D.Systems.Substances
     public static class HeldVessel
     {
         /// <summary>The vessel in the acting hand, as the source of a pour.</summary>
-        public static bool TryGetSource(InteractionEvent interactionEvent, out SubstanceContainer vessel)
+        public static bool TryGetSource(InteractionEvent interactionEvent, out SubstanceContainer vessel) => TryGetHeld(interactionEvent, out vessel);
+
+        /// <summary>What the acting hand holds, when it is a <typeparamref name="T"/>.</summary>
+        public static bool TryGetHeld<T>(InteractionEvent interactionEvent, out T held)
         {
-            vessel = null;
+            held = default;
             IInteractionSource source = interactionEvent?.Source;
-            if (source is IGameObjectProvider provider && provider.GameObject != null
-                && provider.GameObject.TryGetComponent(out vessel))
+            if (source is IGameObjectProvider provider && provider.GameObject != null && provider.GameObject.TryGetComponent(out held))
             {
                 return true;
             }
 
-            GameObject held = source.GetHeldObject();
-            return held != null && held.TryGetComponent(out vessel);
+            GameObject inHand = source.GetHeldObject();
+            return inHand != null && inHand.TryGetComponent(out held);
         }
 
         /// <summary>A vessel the hand verbs work with at all: not a mop, and not locked.</summary>

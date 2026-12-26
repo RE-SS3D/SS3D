@@ -13,8 +13,8 @@ namespace SS3D.Systems.Smoking
 {
     /// <summary>
     /// Dips the unlit smoke in your hand in an open vessel (smoking.md §2b, /tg/ <c>cigarettes.dm</c>) or in what lies wet on the
-    /// floor: it soaks up as much as it can hold, and that is smoked with the tobacco. The smoke offers it for what was clicked
-    /// (<see cref="Smokable"/>).
+    /// floor: it soaks up as much as it can hold, and that is smoked with the tobacco. The clicked vessel offers it
+    /// (<see cref="IDippable"/>), and the smoke does for a puddle.
     /// </summary>
     public sealed class DipSmokeInteraction : IInteraction, INarratedInteraction
     {
@@ -59,7 +59,7 @@ namespace SS3D.Systems.Smoking
         }
 
         private bool IsOpenVessel(InteractionEvent interactionEvent) =>
-            HeldVessel.IsUsable(_vessel) && _vessel.CanGiveOut && _vessel.HasLoose
+            _vessel != _smoke.Contents && HeldVessel.IsUsable(_vessel) && _vessel.CanGiveOut && _vessel.HasLoose
             && !HeldVessel.IsOnAnotherBody(interactionEvent, _vessel) && InteractionExtensions.RangeCheck(interactionEvent);
 
         private static bool IsPuddle(InteractionEvent interactionEvent) =>

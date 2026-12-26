@@ -12,6 +12,7 @@ using SS3D.Systems.ActionMessages;
 using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Audio;
 using SS3D.Systems.Entities;
+using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Examine;
 using SS3D.Systems.Health;
 using SS3D.Systems.Inventory.Containers;
@@ -30,7 +31,7 @@ namespace SS3D.Systems.Smoking
     /// tobacco's nicotine and what it was dipped in, burns with it, and what is pulled on reaches the smoker's blood. The server
     /// holds what has burnt and who pulls; each client shows it through <see cref="SmokableVisuals"/>.
     /// </summary>
-    public sealed class Smokable : InteractionTargetNetworkBehaviour, IExamineContentProvider, IInteractionSourceExtension, ISmokeLight, IInventoryUseTarget
+    public sealed class Smokable : InteractionTargetNetworkBehaviour, IExamineContentProvider, IInteractionSourceExtension, ISmokeLight, IInventoryUseTarget, IDippable
     {
         /// <summary>/tg/'s <c>dragtime</c>: a smoke between the lips is pulled on by itself this often.</summary>
         private const float SecondsBetweenLipPuffs = 10f;
@@ -113,28 +114,19 @@ namespace SS3D.Systems.Smoking
             new PutOutSmokeInteraction(this),
         };
 
-        /// <summary>A lit smoke lights the one between a clicked body's lips; an unlit one is dipped in a clicked vessel or puddle.</summary>
+        /// <summary>A lit smoke lights the one between a clicked body's lips; an unlit one is dipped in a clicked puddle.</summary>
         public void GetSourceInteractions(IInteractionTarget[] targets, List<InteractionEntry> interactions, InteractionEvent context)
         {
             LightSmokeInteraction.AddFor(Item, targets, interactions);
-            foreach (IInteractionTarget target in targets)
-            {
-                if (target is SubstanceContainer vessel && vessel != Contents)
-                {
-                    var dip = new DipSmokeInteraction(this, vessel);
-                    if (dip.CanInteract(context.WithTarget(target)))
-                    {
-                        interactions.Add(new InteractionEntry(target, dip));
-                    }
-                }
-            }
-
             var inPuddle = new DipSmokeInteraction(this, null);
             if (inPuddle.CanInteract(context))
             {
                 interactions.Add(InteractionEntry.SourceOnly(inPuddle));
             }
         }
+
+        /// <summary>Offered by a clicked vessel, wherever it is: in the other hand's slot no source verb of the smoke is asked for.</summary>
+        public IInteraction DipInto(SubstanceContainer vessel) => new DipSmokeInteraction(this, vessel);
 
         public void AppendSections(IExaminable examinable, List<ExamineSection> sections)
         {
@@ -294,7 +286,11 @@ namespace SS3D.Systems.Smoking
         private void ServerGiveOff(Vector3 at)
         {
             SmokeDose.Burning burning = _dose.Take();
-            SmokeAirCheck.GiveSmoke(at, burning.OfWhole * _smokeMoles);
+            if (!CarriedFlame.IsInPipe(Item))
+            {
+                SmokeAirCheck.GiveSmoke(at, burning.OfWhole * _smokeMoles);
+            }
+
             if (Contents == null || burning.OfContents <= 0f)
             {
                 return;
@@ -326,10 +322,10 @@ namespace SS3D.Systems.Smoking
             : new LightSmokeInteraction(this, held);
 
         // Plasma in the air round the ember catches (never spilled fuel or a tank, which want a flame), and it dies without oxygen.
-        // Put away in a pocket or a bag it lights nothing.
+        // Put away in a pocket or a bag it lights nothing, and the rooms a disposal pipe passes under are not its air.
         private void ServerBurnAt(Vector3 at, bool isInTheOpen)
         {
-            if (!SmokeAirCheck.CanBurnAt(at))
+            if (!CarriedFlame.IsInPipe(Item) && !SmokeAirCheck.CanBurnAt(at))
             {
                 _isLit.Value = false;
                 _drag.Reset();
@@ -349,7 +345,8 @@ namespace SS3D.Systems.Smoking
 
         private void ServerExhale(float strength)
         {
-            if (_smoker == null || IsDead(_smoker))
+            // The rooms a rider in a disposal pipe passes see nothing of them (disposal.md §8).
+            if (_smoker == null || IsDead(_smoker) || StowRegistry.IsInPipe(_smoker.gameObject))
             {
                 return;
             }
@@ -380,10 +377,10 @@ namespace SS3D.Systems.Smoking
             MouthAudio.PlayCough(body);
         }
 
-        // The nearest of those the smoker is face to face with.
+        // The nearest of those the smoker is face to face with, both of them up.
         private static Entity FaceInFront(Entity smoker)
         {
-            if (!SubSystems.TryGet(out EntitySubSystem entities))
+            if (!SmokerBody.IsUp(smoker) || !SubSystems.TryGet(out EntitySubSystem entities))
             {
                 return null;
             }
@@ -398,7 +395,7 @@ namespace SS3D.Systems.Smoking
                 }
 
                 float distance = Vector3.Distance(smoker.transform.position, other.transform.position);
-                if (distance < best && SmokerBody.AreFaceToFace(smoker.transform, other.transform))
+                if (distance < best && SmokerBody.IsUp(other) && SmokerBody.AreFaceToFace(smoker.transform, other.transform))
                 {
                     best = distance;
                     nearest = other;

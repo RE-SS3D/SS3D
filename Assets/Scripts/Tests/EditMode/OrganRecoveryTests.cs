@@ -27,12 +27,16 @@ namespace SS3D.Tests.EditMode
             Assert.IsTrue(organs.TrueForAll(organ => organ.FunctionPercent == function));
         }
 
-        [Test]
-        public void ACriticalOrDeadBody_MendsNothing()
+        [TestCase(HealthState.Healthy, 53f)]
+        [TestCase(HealthState.Downed, 53f)]
+        [TestCase(HealthState.Critical, 50f)]
+        [TestCase(HealthState.CardiacArrest, 50f)]
+        [TestCase(HealthState.Dead, 50f)]
+        public void OnlyABodyAliveAndNotCritical_Mends(HealthState state, float afterAMinute)
         {
             List<OrganState> organs = Organs(50f);
-            Tick(organs, 60, mends: false);
-            Assert.IsTrue(organs.TrueForAll(organ => organ.FunctionPercent == 50f));
+            Tick(organs, 60, OrganSimulation.MendsIn(state));
+            Assert.AreEqual(afterAMinute, organs.Find(organ => organ.Type == OrganType.Liver).FunctionPercent, 0.01f);
         }
 
         [Test]

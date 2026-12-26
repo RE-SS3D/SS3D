@@ -18,10 +18,10 @@ Cigars, cigarettes, a Zippo and a pack ([smoking.md](../../design/smoking.md)). 
 - `Systems/Smoking/Smokable.cs` — the smoke itself, on the server: burning, the pull, the breath, coughs, its heat, its butt
 - `Systems/Smoking/SmokeDrag.cs` — how long a pull lasts and how strong its breath is, pure
 - `Systems/Smoking/SmokeDose.cs` — how much of it is gone, what that gives off and what makes it go off when lit, pure
-- `Systems/Smoking/DipSmokeInteraction.cs` — dips an unlit one in an open vessel or a puddle, offered by the smoke in the hand
+- `Systems/Smoking/DipSmokeInteraction.cs` — dips an unlit one in an open vessel, which offers it for the `IDippable` in the acting hand (`VesselVerbs`), or in a puddle, which the smoke offers
 - `Systems/Inventory/Items/ItemStateIcons.cs` / `Systems/Smoking/SmokingIconPaint.cs` — the inventory icons that follow the state: the lighter open with a flame, a smoke glowing and as short as it is, in eight lengths
 - `Systems/Smoking/SmokerBody.cs` — a body's mouth (the mask slot), its hands, what burns in them, and whose face a big breath reaches
-- `Systems/Inventory/Items/CarriedFlame.cs` — where a carried flame or ember burns (its holder's tile, at its own height; nowhere when put away) and when it next heats the air: the lighter, the smokes and [construction](construction.md)'s welder share it
+- `Systems/Inventory/Items/CarriedFlame.cs` — where a carried flame or ember burns (its holder's tile, at its own height; nowhere when put away or in a disposal pipe) and when it next heats the air: the lighter, the smokes and [construction](construction.md)'s welder share it
 - `Systems/Smoking/LightSmokeInteraction.cs`, `PuffInteraction.cs`, `SmokeMouthInteractions.cs` — the verbs
 - `Systems/Smoking/Lighter.cs`, `CigarettePack.cs` — and `LighterVisuals`, `CigarettePackVisuals` for their lids, flame and sounds
 - `Systems/Smoking/LighterFlame.cs`, `Resources/Smoking/LighterFlame.shader` — the lighter's flame, a small solid fire that leans away from the air it moves through; its size is on the Zippo's prefab
@@ -51,6 +51,7 @@ Cigars, cigarettes, a Zippo and a pack ([smoking.md](../../design/smoking.md)). 
 - **`MouthPresenter` requires the mask slot's `AttachedContainer`**, so that can't be taken off a copy of the body before it. `OfflineHumanoid` drops every `IItemPresenter` first; until it did, the lobby's preview kept a networked slot (fixed 2026-12-26).
 - **A smoke in the mouth shows nothing without `MouthPresenter`:** the clothes displayer skips an item without a `Cloth`, with no error.
 - **A gesture mirrors with the selected hand:** lighting with the smoke's hand selected swaps the arms, so the lighter's hand plays the smoke's part. Accepted.
+- **Offer a verb between two held things from the clicked one.** A click on the other hand's slot acts from the `Hand`, which asks no source verb of what it holds; only a click in the world acts from the item. The dip and the lighting both missed the slot that way.
 - **Read the air and heat it at `CarriedFlame.IsInTheOpen`'s point**, never at the item's own: a hand up against a wall holds the item inside the wall, where there is no air and no tile to heat.
 - **A smoke that goes out must drop its pull** (`SmokeDrag.Reset`): nothing ticks an unlit one, so the pull went on and came out as a full breath once it was lit again.
 - **An ember is not a fire:** `Smokable` warms its tile with `AtmosSubSystem.ServerExposeEmber`. `ServerExposeHeat` without `openFlame` means the whole tile burns: it heated the oxygen tank in the smoker's survival box until it broke, throwing scraps, a few seconds after lighting up (fixed 2026-12-26).
@@ -63,11 +64,11 @@ Cigars, cigarettes, a Zippo and a pack ([smoking.md](../../design/smoking.md)). 
 ## Tests
 
 - EditMode `SmokeDragTests` (the pull and its breath), `BurningMeshTests` (the shape at each length), `SmokeDoseTests` (what a burning one gives off), `SmokeCoughTests` (coughs in a smoky room), atmospherics' `ScrubberFilterTests` and `AtmosDirtyChunkTrackerTests` (the haze cleared and sent), `Matter/SmokeContentsTests` (what the shipped ones hold, dipping, and what reaches the blood, through a server's ledger), `SmokeLightingTests` (what a click and the menu offer on smokes, lights and packs, wherever they are, where a carried flame burns, and whose face a breath reaches), `MouthPresenterTests` (both smokes on the lips of `Human.prefab`), `SmokingFrameOrderTests` (they show after the body is posed).
-- Not covered: the icons, a dead smoker, dipping in a puddle, the verbs over the network, and the smoke's look, which is judged by eye.
+- Not covered: the icons, a dead smoker, a cough in a disposal pipe, dipping in a puddle, the verbs over the network, and the smoke's look, which is judged by eye.
 
 ## Depends on / Used by
 
-- **Depends on:** [health](health.md) (`IInhaler`, coughs), [substances](substances.md) (its contents, `ContainerHazards`), [interactions-framework](interactions-framework.md), [inventory](inventory.md) (hands, mask slot, presenters), [atmospherics](atmospherics.md) (heat, oxygen, wind, the gas it leaves), [rendering](rendering.md) (station light, the fires' colours), [action-messages](action-messages.md), [examine](examine.md), [audio](audio.md)
+- **Depends on:** [health](health.md) (`IInhaler`, coughs), [substances](substances.md) (its contents, `ContainerHazards`), [interactions-framework](interactions-framework.md), [inventory](inventory.md) (hands, mask slot, presenters), [combat](combat.md) (`TwoHandedWeaponRules.FindOtherHand`), [disposal](disposal.md) (`StowRegistry.IsInPipe`), [atmospherics](atmospherics.md) (heat, oxygen, wind, the gas it leaves), [rendering](rendering.md) (station light, the fires' colours), [action-messages](action-messages.md), [examine](examine.md), [audio](audio.md)
 - **Used by:** [construction](construction.md) (the welding tool lights smokes)
 
 ## Related docs

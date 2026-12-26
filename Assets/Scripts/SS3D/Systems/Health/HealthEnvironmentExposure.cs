@@ -2,6 +2,7 @@ using System;
 using SS3D.Core;
 using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Atmospherics.Pipes;
+using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Substances;
 using SS3D.Systems.Tile;
 using UnityEngine;
@@ -52,11 +53,14 @@ namespace SS3D.Systems.Health
                 po2);
         }
 
-        /// <summary>Server: the moles of tobacco smoke in the tile a body stands in (smoking.md §6a); none where no air is simulated.</summary>
-        public static float TobaccoSmokeMolesAt(Vector3 position)
+        /// <summary>
+        /// Server: the moles of tobacco smoke in the tile <paramref name="body"/> stands in (smoking.md §6a). None where no air is
+        /// simulated, nor in a disposal pipe (disposal.md §8).
+        /// </summary>
+        public static float TobaccoSmokeMolesRound(GameObject body)
         {
-            return SubSystems.TryGet(out AtmosSubSystem atmos) && atmos.Simulation != null
-                && atmos.Simulation.TryGetGasMoles(TileMaps.TileUnder(position), AtmosConstants.TobaccoSmoke, out float moles) ? moles : 0f;
+            return !StowRegistry.IsInPipe(body) && SubSystems.TryGet(out AtmosSubSystem atmos) && atmos.Simulation != null
+                && atmos.Simulation.TryGetGasMoles(TileMaps.TileUnder(body.transform.position), AtmosConstants.TobaccoSmoke, out float moles) ? moles : 0f;
         }
 
         /// <summary>

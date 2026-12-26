@@ -7,6 +7,8 @@ using SS3D.Interactions.Interfaces;
 using SS3D.Systems;
 using SS3D.Systems.Construction;
 using SS3D.Systems.Entities;
+using SS3D.Systems.Entities.Humanoid;
+using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Interactions;
@@ -29,6 +31,23 @@ namespace SS3D.Tests.EditMode
         {
             Hand,
             HeldItem,
+        }
+
+        private sealed class Ride : IBodyStow
+        {
+            public bool InPipe { get; set; }
+
+            public bool InTheOpen => false;
+
+            public bool Stasis => false;
+
+            public bool UnderCover => false;
+
+            public Vector3 Position => Vector3.zero;
+
+            public void OwnerInput(bool moving, bool runHeld, float deltaTime)
+            {
+            }
         }
 
         private readonly List<GameObject> _spawned = new();
@@ -56,6 +75,7 @@ namespace SS3D.Tests.EditMode
         [TearDown]
         public void TearDown()
         {
+            StowRegistry.Clear(_other.gameObject);
             foreach (GameObject spawned in _spawned)
             {
                 Object.DestroyImmediate(spawned);
@@ -130,6 +150,31 @@ namespace SS3D.Tests.EditMode
             Physics.SyncTransforms();
 
             Assert.AreEqual(isInFace, SmokerBody.AreFaceToFace(smoker, _other.transform));
+        }
+
+        [TestCase(true, BodyPresentationState.Locomotion, true)]
+        [TestCase(false, BodyPresentationState.Locomotion, false)]
+        [TestCase(true, BodyPresentationState.Downed, false)]
+        [TestCase(true, BodyPresentationState.Collapsed, false)]
+        [TestCase(false, BodyPresentationState.Collapsed, false)]
+        [TestCase(false, BodyPresentationState.Dead, false)]
+        public void OnlySomeoneAwakeAndUp_HasAFaceToBlowSmokeIn(bool isConscious, BodyPresentationState presentation, bool isUp)
+        {
+            Assert.AreEqual(isUp, SmokerBody.IsUp(isConscious, presentation));
+            Assert.IsFalse(SmokerBody.IsUp(_other), "nor one that has no health at all");
+        }
+
+        [Test]
+        public void ACarriedFlame_HeatsNothing_WhileItsHolderRidesADisposalPipe([Values] bool inPipe)
+        {
+            Put(_smoke, _othersMouth);
+            StowRegistry.Set(_other.gameObject, new Ride { InPipe = inPipe });
+
+            Assert.AreEqual(!inPipe, CarriedFlame.IsInTheOpen(_smoke.Item, out _), "a rider still in the unit is in the room's air");
+            Assert.AreEqual(inPipe, CarriedFlame.IsInPipe(_smoke.Item));
+
+            StowRegistry.Clear(_other.gameObject);
+            Assert.IsTrue(CarriedFlame.IsInTheOpen(_smoke.Item, out _));
         }
 
         [Test]

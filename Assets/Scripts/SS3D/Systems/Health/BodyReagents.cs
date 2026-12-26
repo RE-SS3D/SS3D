@@ -360,7 +360,7 @@ namespace SS3D.Systems.Health
             float often = 1f / Addictions.CoughEverySeconds;
             if (!_health.Snapshot.Environment.OnInternals)
             {
-                often += SmokeCough.PerSecond(HealthEnvironmentExposure.TobaccoSmokeMolesAt(transform.position), Addictions[AddictionKind.Nicotine].IsHooked);
+                often += SmokeCough.PerSecond(HealthEnvironmentExposure.TobaccoSmokeMolesRound(gameObject), Addictions[AddictionKind.Nicotine].IsHooked);
             }
 
             if (Random.value < seconds * often)

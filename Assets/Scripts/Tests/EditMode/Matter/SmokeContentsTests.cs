@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
 using SS3D.Core;
@@ -6,12 +7,14 @@ using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems;
 using SS3D.Systems.Health;
+using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Smoking;
 using SS3D.Systems.Substances;
 using SS3D.Tests;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.TestTools;
 
 namespace SS3D.Tests.EditMode.Matter
 {
@@ -93,22 +96,25 @@ namespace SS3D.Tests.EditMode.Matter
         }
 
         [Test]
-        public void TheSmokeInTheHand_OffersToDipIt_InAnOpenVesselWithSomethingInIt()
+        public void AnOpenVesselWithSomethingInIt_OffersToDipTheSmokeInTheHand([Values] bool fromTheHand)
         {
+            // A click in the world acts from the smoke; one on the slot of the hand with the cup acts from the hand.
             Smokable smoke = Smoke(30f, ("nicotine", 15f));
             smoke.gameObject.AddComponent<Item>().Init("Cigarette", 1f, new List<Trait>());
+            Hand hand = HandWith(smoke.Item);
+            IInteraction OfferedBy(SubstanceContainer vessel) => Offered(vessel, fromTheHand ? hand : smoke.Item);
             SubstanceContainer cup = Vessel(100f, ("water", 50f));
             SubstanceContainer empty = Vessel(100f);
             SubstanceContainer sealedCan = Vessel(100f, ("water", 50f));
             PrivateFields.Set(sealedCan, "_isOpen", false);
 
-            Assert.IsInstanceOf<DipSmokeInteraction>(OfferedOn(smoke, cup));
-            Assert.IsNull(OfferedOn(smoke, empty), "empty");
-            Assert.IsNull(OfferedOn(smoke, sealedCan), "sealed");
-            Assert.IsNull(OfferedOn(smoke, smoke.Contents), "itself");
+            Assert.IsInstanceOf<DipSmokeInteraction>(OfferedBy(cup));
+            Assert.IsNull(OfferedBy(empty), "empty");
+            Assert.IsNull(OfferedBy(sealedCan), "sealed");
+            Assert.IsNull(OfferedBy(smoke.Contents), "itself");
 
             PrivateFields.Set(smoke, "_isLit", true);
-            Assert.IsNull(OfferedOn(smoke, cup), "lit");
+            Assert.IsNull(OfferedBy(cup), "lit");
         }
 
         [Test]
@@ -145,11 +151,37 @@ namespace SS3D.Tests.EditMode.Matter
             Assert.GreaterOrEqual(SmokeDose.FlammableMl(Smoke(30f, ("nicotine", 15f), ("welding_fuel", 6f)).Contents.Entries, _substances.Registry), SmokeDose.GoesOffFromMl);
         }
 
-        private static IInteraction OfferedOn(Smokable smoke, SubstanceContainer vessel)
+        // The dip among what the pipeline finds, as the client and the server both ask it.
+        private static IInteraction Offered(SubstanceContainer vessel, IInteractionSource source)
         {
-            var offered = new List<InteractionEntry>();
-            smoke.GetSourceInteractions(new IInteractionTarget[] { vessel }, offered, new InteractionEvent(smoke.Item, null, Vector3.zero, Vector3.up));
-            return offered.Count > 0 ? offered[0].Interaction : null;
+            // The held item's other verbs look up their icons, which aren't loaded here (as in SmokeLightingTests).
+            LogAssert.ignoreFailingMessages = true;
+            var click = new InteractionEvent(source, vessel, Vector3.zero, Vector3.up);
+            InteractionEntry[] dips = InteractionPipeline.Discover(source, new List<IInteractionTarget> { vessel }, click)
+                .Where(entry => entry.Interaction is DipSmokeInteraction && entry.Interaction.CanInteract(click)).ToArray();
+            Assert.LessOrEqual(dips.Length, 1, "offered once");
+            return dips.Length > 0 ? dips[0].Interaction : null;
+        }
+
+        private Hand HandWith(Item item)
+        {
+            var body = new GameObject("Body");
+            _objects.Add(body);
+            Hands hands = body.AddComponent<Hands>();
+            var holder = new GameObject("Hand");
+            holder.transform.SetParent(body.transform);
+            AttachedContainer container = holder.AddComponent<AttachedContainer>();
+            container.Init(new Vector2Int(1, 1), null);
+            PrivateFields.Set(container, "_type", ContainerType.Hand);
+            Hand hand = holder.AddComponent<Hand>();
+            PrivateFields.Set(hand, "_interactionOrigin", hand.transform);
+            hand.Container = container;
+            hand.HandsController = hands;
+            hands.PlayerHands = new List<Hand> { hand };
+            PrivateFields.Set(hands, "_selectedHand", hand);
+            container.AddItem(item);
+            item.Source = hand;
+            return hand;
         }
 
         private Smokable Smoke(float capacityMl, params (string Id, float Ml)[] mix) => Vessel(capacityMl, mix).gameObject.AddComponent<Smokable>();

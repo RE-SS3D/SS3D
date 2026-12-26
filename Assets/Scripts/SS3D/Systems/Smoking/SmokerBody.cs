@@ -1,8 +1,11 @@
 using SS3D.Interactions;
 using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
+using SS3D.Systems.Combat;
 using SS3D.Systems.Comms;
 using SS3D.Systems.Entities;
+using SS3D.Systems.Entities.Humanoid;
+using SS3D.Systems.Health;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Utils;
@@ -61,26 +64,6 @@ namespace SS3D.Systems.Smoking
         public static bool IsInOwnMouth(IInteractionSource source, Smokable smoke) =>
             smoke != null && SmokeInMouth(source.GetActorComponent<Hands>()) == smoke;
 
-        /// <summary>The body's other hand, or null.</summary>
-        public static Hand OtherHand(Hand hand)
-        {
-            Hands hands = hand != null ? hand.GetComponentInParent<Hands>() : null;
-            if (hands == null)
-            {
-                return null;
-            }
-
-            foreach (Hand candidate in hands.PlayerHands)
-            {
-                if (candidate != null && candidate != hand)
-                {
-                    return candidate;
-                }
-            }
-
-            return null;
-        }
-
         /// <summary>
         /// Whether the body acting can get at <paramref name="thing"/>'s <paramref name="item"/> where it is: lying in reach, also
         /// in an open locker, or carried by that body in a hand, a slot or a bag. Never on another body, nor in something shut.
@@ -107,7 +90,7 @@ namespace SS3D.Systems.Smoking
                 return smoke;
             }
 
-            Hand other = OtherHand(hand);
+            Hand other = TwoHandedWeaponRules.FindOtherHand(hand.GetComponentInParent<Hands>(), hand);
             if (other != null && IsUnlitSmoke(other.ItemInHand, out smoke))
             {
                 return smoke;
@@ -137,6 +120,17 @@ namespace SS3D.Systems.Smoking
                 && Vector3.Dot(other.forward, smoker.forward) < 0f
                 && LineOfSight.HasLineOfSightIgnoring(smoker.position + up, other.position + up, SpeechBlockers.Mask, smoker, other, SpeechBlockers.Blocks);
         }
+
+        /// <summary>
+        /// Whether <paramref name="body"/> is awake and on its feet or in a seat. One on the floor has no face to blow smoke in, though
+        /// it keeps the heading it fell with.
+        /// </summary>
+        public static bool IsUp(Entity body) =>
+            body != null && body.TryGetComponent(out HumanHealthController health) && body.TryGetComponent(out Ragdoll ragdoll)
+            && !ragdoll.IsGettingUp && IsUp(health.Snapshot.IsConscious, ragdoll.Presentation);
+
+        internal static bool IsUp(bool isConscious, BodyPresentationState presentation) =>
+            isConscious && presentation == BodyPresentationState.Locomotion;
 
         /// <summary>Whether <paramref name="item"/> would light a smoke now.</summary>
         public static bool Burns(Item item) => item != null && item.TryGetComponent(out ISmokeLight light) && light.IsBurning;

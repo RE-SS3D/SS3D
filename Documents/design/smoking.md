@@ -27,7 +27,7 @@ Cigars, cigarettes, the lighter and the pack: what they do, how they burn away, 
 - **It needs air.** Without oxygen it can't be lit, and a burning one goes out. What is left of it can be lit again. What counts is the air where its holder stands, also with the hand up against a wall.
 - **It is hot.** A burning one lights plasma in the air of its tile, wherever it is held or lies, as in /tg/ (`heat = 1000`). It does not set off spilled fuel, which an open flame does (§4), and it does not heat tanks.
 
-**Between the lips.** A smoke is worn in the mask slot, as in /tg/, so it can't share a face with a mask. It hangs from the mouth, both hands are free, and it is pulled on by itself every 10 seconds, which burns it three times as fast as lying about. The dead don't pull: between their lips it burns as if left alone.
+**Between the lips.** A smoke is worn in the mask slot, as in /tg/, so it can't share a face with a mask. It hangs from the mouth, both hands are free, and it is pulled on by itself every 10 seconds, which burns it three times as fast as lying about. The dead don't pull: between their lips it burns as if left alone. In a disposal pipe (`disposal.md` §8) it burns on, but its smoke, its heat and the smoker's breaths don't reach the rooms passed.
 
 ### 2a. What it does to the body
 
@@ -43,7 +43,7 @@ Everything here comes from what is pulled into the lungs. A smoke that burns awa
 
 - **Dipping.** An unlit smoke used on an open vessel, or on a puddle on the floor (owner, 2026-12-26), soaks up what is in it, as in /tg/ (`cigarettes.dm`, `dip`): up to 15 mL beside its tobacco. It is smoked along with the nicotine, in the same shares, so a cigarette can carry a medicine, a poison or a drink's worth of vodka. Nothing about the smoke gives it away. A health scanner does, once it is in the blood.
 - **Soaked in something that burns, it goes off in the smoker's face** when it is lit, and is gone. It takes at least 5 mL of it.
-- **Syndicate cigarettes** come in a pack from the operative's uplink (`antagonist-content.md` §4), /tg/'s price and mix: 10 mL of nicotine and 15 mL of omnizine (`chemistry.md` §8), which heals. They burn in a third of the time, and nothing that is pulled on is lost to the air. Their red and black pack is the only thing that tells them apart.
+- **Syndicate cigarettes** come in a pack from the operative's uplink (`antagonist-content.md` §4), /tg/'s price and mix: 10 mL of nicotine and 15 mL of omnizine (`chemistry.md` §8), which heals. Left alone they burn in a third of the time, and between the lips in under two thirds of it, about a minute. Nothing that is pulled on is lost to the air. Their red and black pack is the only thing that tells them apart.
 
 ## 3. What you can do with it
 
@@ -61,7 +61,7 @@ Everything here comes from what is pulled into the lungs. A smoke that burns awa
 - **On the floor, a click still picks a smoke up**; the menu also offers to put it in the mouth.
 - **Lungs are full after 4.5 seconds** of pulling. The breath comes out then, whether or not the key is still held.
 - **A big breath is seen and read by those nearby**, and starts with rings: one for a good pull, two for a long one, three for full lungs.
-- **Blown into a face**, a big breath has a 20% chance of making that person cough (/tg/ `smoke_in_face`). They must stand within arm's reach, face to face, with no wall, window or shut door between. Full lungs may make the smoker cough instead.
+- **Blown into a face**, a big breath has a 20% chance of making that person cough (/tg/ `smoke_in_face`). Both must be awake and up, within arm's reach and face to face, with no wall, window or shut door between. Full lungs may make the smoker cough instead.
 - **Putting it out can't be undone**, so neither the use key nor a click does it.
 
 ## 4. The lighter

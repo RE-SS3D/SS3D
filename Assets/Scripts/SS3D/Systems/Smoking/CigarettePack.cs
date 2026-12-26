@@ -7,6 +7,7 @@ using SS3D.Interactions;
 using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.ActionMessages;
+using SS3D.Systems.Combat;
 using SS3D.Systems.Examine;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Interactions;
@@ -101,7 +102,7 @@ namespace SS3D.Systems.Smoking
         public bool Start(InteractionEvent interactionEvent, InteractionReference reference)
         {
             Hand hand = HeldItems.GetActingHand(interactionEvent);
-            _line = _pack.ServerTake(hand != null && hand.ItemInHand == _pack.Item ? SmokerBody.OtherHand(hand) : hand);
+            _line = _pack.ServerTake(hand != null && hand.ItemInHand == _pack.Item ? TwoHandedWeaponRules.FindOtherHand(hand.GetComponentInParent<Hands>(), hand) : hand);
             return false;
         }
 

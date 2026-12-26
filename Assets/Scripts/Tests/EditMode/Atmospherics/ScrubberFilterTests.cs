@@ -159,6 +159,43 @@ namespace EditorTests.Atmospherics
         }
 
         [Test]
+        public void ASmokyRoom_WithOneScrubber_ClearsByHalfInAboutAMinuteAndAHalf()
+        {
+            const int size = 5;
+            TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_instantiated);
+            using AtmosSimulation turf = AtmosTestFixtures.CreateSealedRoomSimulation(context, size, out int map);
+            AtmosPipeSimulation pipes = BuildLine(context, turf, out GasPipeNetworkId networkId);
+            ScrubberController scrubber = CreateScrubberAt(new Vector2Int(2, 2));
+            SetPrivateField(scrubber, "_networkId", networkId);
+            scrubber.ServerSetFilters(o2: false, n2: false, co2: true, toxins: true);
+            float smoke = 0f;
+            for (int x = 1; x <= size; x++)
+            {
+                for (int z = 1; z <= size; z++)
+                    turf.DebugAddMoles(new TileCoord(map, x, z), AtmosConstants.TobaccoSmoke, 0.5f);
+            }
+
+            float seconds = 0f;
+            for (; seconds < 300f; seconds += AtmosConstants.TickInterval)
+            {
+                smoke = 0f;
+                for (int x = 1; x <= size; x++)
+                {
+                    for (int z = 1; z <= size; z++)
+                        smoke += turf.GetMoles(new TileCoord(map, x, z), AtmosConstants.TobaccoSmoke);
+                }
+
+                if (smoke <= 0.25f * size * size)
+                    break;
+
+                scrubber.ServerTick(pipes, turf, AtmosConstants.TickInterval);
+                turf.Tick(AtmosConstants.TickInterval);
+            }
+
+            Assert.That(seconds, Is.InRange(60f, 130f), "a bar stays smoky for a while, and not for good");
+        }
+
+        [Test]
         public void AWideScrubber_DrawsOnTheTilesAroundIt_AndANarrowOneOnlyItsOwn()
         {
             TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_instantiated);

@@ -48,8 +48,11 @@ namespace SS3D.Systems.Health
             return sameSide ? HealthConstants.SameSideLungDamageScale : HealthConstants.OppositeSideLungDamageScale;
         }
 
+        /// <summary>Whether a body in <paramref name="state"/> mends its hurt organs: alive and not Critical (health.md §3).</summary>
+        public static bool MendsIn(HealthState state) => state is HealthState.Healthy or HealthState.Downed;
+
         /// <param name="held">Epinephrine holds the body: while its heart still beats, being critical wears down neither heart nor brain.</param>
-        /// <param name="mends">The body is alive and not Critical, so its hurt organs mend (<see cref="Recover"/>).</param>
+        /// <param name="mends">Its hurt organs mend (<see cref="Recover"/>), as <see cref="MendsIn"/> says of the body's state.</param>
         public static void TickOrganFunction(SystemicPools pools, List<OrganState> organs, bool held = false, bool mends = false)
         {
             if (mends)

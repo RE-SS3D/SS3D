@@ -1,6 +1,7 @@
 using SS3D.Core;
 using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Entities;
+using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Inventory.Containers;
 using UnityEngine;
 
@@ -35,7 +36,7 @@ namespace SS3D.Systems.Inventory.Items
 
         /// <summary>
         /// Whether <paramref name="item"/> is out in the open: lying loose, in a hand or between the lips. Put away in a bag, a
-        /// pocket or on a belt it lights nothing, as /tg/'s <c>open_flame</c>.
+        /// pocket or on a belt it lights nothing, as /tg/'s <c>open_flame</c>, nor does it in a disposal pipe.
         /// </summary>
         /// <param name="position">Where its fire is: on its holder's tile, at its own height, never through a wall it pokes into.</param>
         public static bool IsInTheOpen(Item item, out Vector3 position)
@@ -47,7 +48,7 @@ namespace SS3D.Systems.Inventory.Items
                 return true;
             }
 
-            if (container.Type is not (ContainerType.Hand or ContainerType.Mask))
+            if (container.Type is not (ContainerType.Hand or ContainerType.Mask) || IsInPipe(item))
             {
                 return false;
             }
@@ -60,6 +61,17 @@ namespace SS3D.Systems.Inventory.Items
             }
 
             return true;
+        }
+
+        /// <summary>
+        /// Whether whoever carries <paramref name="item"/> is riding a disposal pipe. The air and fire of the tiles they pass don't
+        /// reach them (disposal.md §8), so theirs doesn't reach those tiles.
+        /// </summary>
+        public static bool IsInPipe(Item item)
+        {
+            AttachedContainer container = item != null ? item.Container : null;
+            Entity holder = container != null ? container.GetComponentInParent<Entity>() : null;
+            return holder != null && StowRegistry.IsInPipe(holder.gameObject);
         }
 
         /// <summary>Heats the air there as an open flame does: plasma catches, and spilled fuel if the flame is down at it.</summary>

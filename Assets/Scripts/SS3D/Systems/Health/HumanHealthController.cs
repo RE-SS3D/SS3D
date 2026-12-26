@@ -729,7 +729,7 @@ namespace SS3D.Systems.Health
         public void TickHealth(float atmosphereO2 = 1f, float toxinIntake = HealthConstants.BaseToxinIntake)
         {
             if (this.RefuseOnClient()) return;
-            OrganSimulation.TickOrganFunction(_pools, _organs, _modifiers.Exists(modifier => modifier.HoldsCritical), _snapshot.Value.State is HealthState.Healthy or HealthState.Downed);
+            OrganSimulation.TickOrganFunction(_pools, _organs, _modifiers.Exists(modifier => modifier.HoldsCritical), OrganSimulation.MendsIn(_snapshot.Value.State));
             _pools = HealthSimulation.TickPools(_pools, _zones, _organs, atmosphereO2, toxinIntake, HealthSimulation.IsToxinRecoveryStopped(_modifiers));
 
             if (_modifiers.Count > 0)
