@@ -1,6 +1,6 @@
 ---
 name: Janicart
-overview: The first ridden vehicle, /tg/'s janicart. A janitor puts the key in, stands on the footplates and drives it through the station. A trash bag hooks on, and a floor buffer or a vacuum fits under it. The riding part is a small vehicle layer a second vehicle can reuse. Delivered in two PRs, A (ride and key) and B (bag and upgrades).
+overview: The first ridden vehicle, /tg/'s janicart. A janitor puts the key in, stands on the footplates and drives it through the station. A trash bag hooks on, and a floor buffer or a vacuum fits under it. The riding part is a small vehicle layer a second vehicle can reuse. Built in two parts, A (ride and key) and B (bag and upgrades), delivered in one PR.
 todos:
   - id: drive-rules
     content: "blind, PR A — new Systems/Vehicles: DriveRules (pure): turn toward the keys at a limited rate, drive along the heading, coast, Space brakes, a blocked turn backs up and stays in reverse until the keys change, people within 0.75 m block, another ridden cart at both footprints. VehicleProfile asset (speed, turn rate, radius, rider's spot, pose id, key). EditMode (DriveRulesTests)"
@@ -21,8 +21,8 @@ todos:
     content: "blind, PR A — VehicleIgnition (the key is a plain item the profile names): click puts it in, the rider's menu takes it out, no key means no drive with a line at most every 5 s, examine lines. EditMode (key gate)"
     status: completed
   - id: model-export
-    content: "rig, PR A — Janicart.blend into SS3D-Art Entities/Vehicles (its own PR there), Tools/export_janicart.py in the style of export_janitorial_cart.py, FBX into Assets/Art/Models/Entities/Vehicles, art index rerun"
-    status: in_progress
+    content: "rig, PR A — Tools/export_janicart.py in the style of export_janitorial_cart.py, FBX into Assets/Art/Models/Entities/Vehicles, art index rerun. Janicart.blend goes to SS3D-Art Entities/Vehicles in a PR there, not open yet"
+    status: completed
   - id: cart-prefab
     content: "rig, PR A — cart and key prefabs written by hand (profile, footprint box, Draggable, 300 integrity, no floor bolts), cart and key in the B menu, icons from the icon baker, the standing pose authored in the pose viewer's Objects tab"
     status: completed
@@ -91,7 +91,7 @@ From a self-grill of three question rounds, which ended with an empty frontier; 
 
 | # | Decision | Tag | Source |
 |---|----------|-----|--------|
-| 1 | A new row and a slice outside the gate; two PRs, and A ships alone | SS3D | owner, 2026-12-25 (Q7) |
+| 1 | A new row and a slice outside the gate; two parts, A (ride and key) and B (bag and upgrades), in one PR since they were ready together | SS3D | owner, 2026-12-25 (Q7), 2026-12-26 |
 | 2 | 3 m/s, three quarters of a run, one speed. The rider's health, gear and tiredness don't change it | tg | `riding.dm` `vehicle_move_delay = 2`; `config/game_options.txt` `RUN_DELAY 1.5` (`pimpin_ride.dm`'s `movedelay = 1` is unused) |
 | 3 | Deep liquid slows it as it slows a walker | adaptation | cleaning.md §2; /tg/ has no deep liquid |
 | 4 | It turns toward the keys at a limited rate, drives along its heading, and can turn on the spot | adaptation (Q2) | `riding_vehicle.dm` `handle_ride` steps any way at once |
@@ -141,7 +141,7 @@ From a self-grill of three question rounds, which ended with an empty frontier; 
 **Rig, PR B:** `upgrade-prefabs`, `cleaning-scenarios`.
 **Each PR:** `docs`.
 
-PR B needs PR A's cart prefab, so its rig work comes after A lands.
+PR B needs PR A's cart prefab, so its rig work comes after A's. Both landed together.
 
 ## 7. Done when
 
@@ -171,6 +171,7 @@ PR B needs PR A's cart prefab, so its rig work comes after A lands.
 
 ## Implementation notes
 
-- `JanicartScenarios` covers the key, the ride through an airlock, braking and getting off, stopping at a person and being shoved off. Not covered yet: reversing in a corridor, dragging it out from an angle, getting off beside a wall, and a second client (driving and late joining).
+- `JanicartScenarios` covers the key, the ride through an airlock, braking and getting off, stopping at a person and being shoved off. Not covered yet: reversing in a corridor, dragging it out from an angle, and getting off beside a wall.
+- `mppm:janicart` covers a remote driver at 75 ms each way and a late joiner.
 - The rider doesn't flop with the cart as a chair's sitter does, or their feet leave the plates. Their hands go with the bars (`ISeat.TryGetHandles`).
 - A rider knocked toward the cart falls off its side or back, never onto it (owner, 2026-12-25).

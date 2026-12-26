@@ -110,7 +110,7 @@ namespace SS3D.Tests
         [UnityTest]
         public IEnumerator TheBufferCleansTheWay_AndTheVacuumBagsWhatLiesOnIt()
         {
-            Vector3 start = new(-2f, 0f, -1f);
+            Vector3 start = new(-1f, 0f, -1f);
             RiddenVehicle cart = PlaceCart(start, Vector3.right);
             Janicart janicart = cart.GetComponent<Janicart>();
             ItemSubSystem items = SubSystems.Get<ItemSubSystem>();
@@ -126,7 +126,7 @@ namespace SS3D.Tests
             Item buffer = Give(items, Items.JanicartBuffer);
             yield return Run(cart, "FitOnJanicartInteraction");
             yield return WaitFor(() => janicart.Upgrade != null, "the buffer goes in");
-            yield return DriveTo(cart, start.x + 3f, Vector3.right);
+            yield return DriveTo(cart, start.x + 2.6f, Vector3.right);
             Assert.AreEqual(0f, liquids.ServerLitresAt(blood + Vector3.up), "The buffer takes a pool of blood");
             Assert.IsFalse(liquids.ServerTryFilm(blood + Vector3.up, out _), "and leaves the floor dry");
             Assert.Greater(liquids.ServerLitresAt(water + Vector3.up), 0.1f, "A wet floor stays wet");
@@ -156,7 +156,7 @@ namespace SS3D.Tests
                 inside.AddItem(items.SpawnItem(Items.GlassShard, Body.transform.position, Quaternion.identity));
             }
 
-            yield return DriveTo(cart, start.x + 3f, Vector3.right);
+            yield return DriveTo(cart, start.x + 2.6f, Vector3.right);
             Assert.AreEqual(room, inside.ItemCount, "It stops at a full bag");
             Assert.AreEqual(1, shards.Count(shard => shard.Container == null), "and leaves the rest");
 
@@ -168,7 +168,7 @@ namespace SS3D.Tests
         [UnityTest]
         public IEnumerator Ridden_ItTakesShots_AndLubeThrowsTheRiderOff()
         {
-            Vector3 start = new(-2f, 0f, -1f);
+            Vector3 start = new(-1f, 0f, -1f);
             RiddenVehicle cart = PlaceCart(start, Vector3.right);
             ItemSubSystem items = SubSystems.Get<ItemSubSystem>();
             cart.GetComponent<VehicleIgnition>().ServerInsert(items.SpawnItem(Items.JanicartKey, Body.transform.position, Quaternion.identity), null);
@@ -211,6 +211,7 @@ namespace SS3D.Tests
 
         private static Vector3 Flat(Vector3 point) => new(point.x, 0f, point.z);
 
+        // The room is five tiles wide: a cart against its wall has no room for a rider.
         private RiddenVehicle PlaceCart(Vector3 cell, Vector3 facing)
         {
             ChangesRoom = true;
