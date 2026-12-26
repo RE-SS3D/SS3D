@@ -27,7 +27,11 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands.ItemCommands
         private static readonly IReadOnlyList<CommandParameter> Params = new[]
         {
             P.Item(What),
-            P.Text(Where).Default(Feet),
+            P.Text(Where).Default(Feet).Suggest(_ => new[]
+            {
+                new CommandValue(Feet, "on the floor (default)", "arrow"),
+                new CommandValue(Hand, "in your selected hand", "hand"),
+            }),
         };
 
         public override string Name => "spawn";

@@ -27,9 +27,11 @@ namespace SS3D.Systems.IngameConsoleSystem
 
         private readonly Dictionary<string, Command> _commands = new(StringComparer.OrdinalIgnoreCase);
         private readonly List<string> _registrationProblems = new();
+        private readonly HelpCommand _help;
 
         public CommandRegistry(IEnumerable<Command> commands)
         {
+            _help = new HelpCommand(this);
             foreach (Command command in commands)
             {
                 string name = command.Name;
@@ -50,6 +52,9 @@ namespace SS3D.Systems.IngameConsoleSystem
         }
 
         public IEnumerable<Command> Commands => _commands.Values;
+
+        /// <summary>Every command, and <c>help</c>, which the console answers itself.</summary>
+        public IEnumerable<Command> CommandsAndHelp => _commands.Values.Append(_help);
 
         /// <summary>Instantiates every concrete <see cref="Command"/> in every loaded assembly.</summary>
         /// <remarks>
@@ -92,57 +97,19 @@ namespace SS3D.Systems.IngameConsoleSystem
             return !string.IsNullOrEmpty(name) && _commands.TryGetValue(name, out command);
         }
 
+        /// <summary><see cref="TryGet"/>, and <c>help</c>: for reading a line, not for running it.</summary>
+        public bool TryGetOrHelp(string name, out Command command)
+        {
+            command = string.Equals(name, HelpCommandName, StringComparison.OrdinalIgnoreCase) ? _help : null;
+            return command != null || TryGet(name, out command);
+        }
+
         /// <summary>A Local command runs for anyone; others need the role.</summary>
         public static bool CanRun(Command command, ServerRoleTypes role) =>
             command.Type == CommandType.Local || role >= command.AccessLevel;
 
-        /// <summary>
-        /// Split on whitespace (runs collapse); <c>"double quotes"</c> group words into one token.
-        /// An unterminated quote runs to the end of the line.
-        /// </summary>
-        public static List<string> Tokenize(string line)
-        {
-            List<string> tokens = new();
-            if (string.IsNullOrEmpty(line))
-            {
-                return tokens;
-            }
-
-            StringBuilder current = new();
-            bool inQuotes = false;
-            bool hasToken = false;
-            foreach (char c in line)
-            {
-                if (c == '"')
-                {
-                    inQuotes = !inQuotes;
-                    hasToken = true;
-                    continue;
-                }
-
-                if (!inQuotes && char.IsWhiteSpace(c))
-                {
-                    if (hasToken)
-                    {
-                        tokens.Add(current.ToString());
-                        current.Clear();
-                        hasToken = false;
-                    }
-
-                    continue;
-                }
-
-                current.Append(c);
-                hasToken = true;
-            }
-
-            if (hasToken)
-            {
-                tokens.Add(current.ToString());
-            }
-
-            return tokens;
-        }
+        /// <summary>The words of a line, without their quotes (<see cref="CommandLine.Words"/>).</summary>
+        public static List<string> Tokenize(string line) => CommandLine.Words(line).Select(word => word.Text).ToList();
 
         /// <summary>Split a line into a lowercase command name and its argument tokens. False for a blank line.</summary>
         public static bool TrySplitLine(string line, out string name, out string[] args)
@@ -180,7 +147,7 @@ namespace SS3D.Systems.IngameConsoleSystem
                     return false;
                 }
 
-                subcommand = command.Subcommands.FirstOrDefault(s => string.Equals(s.Name, args[0], StringComparison.OrdinalIgnoreCase));
+                subcommand = command.FindSubcommand(args[0]);
                 if (subcommand == null)
                 {
                     error = $"unknown {command.Name} mode '{args[0]}' (use {string.Join(", ", command.Subcommands.Select(s => s.Name))})";
@@ -502,7 +469,7 @@ namespace SS3D.Systems.IngameConsoleSystem
         public string UnknownCommandText(string name, ServerRoleTypes role)
         {
             IReadOnlyList<string> suggestions = Suggest(name, role);
-            string text = $"Unknown command '{name}'.";
+            string text = $"{CommandResult.UnknownCommandPrefix} '{name}'.";
             return suggestions.Count > 0
                 ? text + $" Did you mean: {string.Join(", ", suggestions)}?"
                 : text + " Type help for a list.";

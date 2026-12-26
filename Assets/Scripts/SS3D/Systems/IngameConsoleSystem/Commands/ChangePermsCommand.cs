@@ -9,7 +9,7 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands
     {
         private static readonly IReadOnlyList<CommandParameter> Params = new[]
         {
-            P.Text("ckey"),
+            P.Text("ckey").Suggest(CommandValues.Players),
             P.Enum("role", ServerRoleTypes.Restricted, ServerRoleTypes.User, ServerRoleTypes.Administrator, ServerRoleTypes.ServerOwner),
         };
 

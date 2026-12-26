@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using SS3D.Permissions;
 
 namespace SS3D.Systems.IngameConsoleSystem.Commands
 {
@@ -33,6 +34,7 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands
         public const int MaxInlineChoices = 4;
 
         private string[] _choices = Array.Empty<string>();
+        private CommandValueSource _suggestions;
 
         internal CommandParameter(string name, ParameterKind kind)
         {
@@ -90,6 +92,35 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands
             return this;
         }
 
+        /// <summary>
+        /// Where the console gets the values it offers while this is typed (<see cref="CommandValues"/> has the common ones).
+        /// A target, an item, an enum and a choice have theirs already; give free text one when the game knows its values.
+        /// </summary>
+        public CommandParameter Suggest(CommandValueSource source)
+        {
+            _suggestions = source;
+            return this;
+        }
+
+        /// <summary>The console can offer values for it.</summary>
+        public bool HasSuggestions => _suggestions != null || _choices.Length > 0;
+
+        /// <summary>The values the console offers; empty when only the caller knows them (a number, a message).</summary>
+        public IEnumerable<CommandValue> Suggestions(ServerRoleTypes role) => _suggestions != null
+            ? _suggestions(role)
+            : _choices.Select(choice => new CommandValue(choice, string.Equals(choice, DefaultLabel, StringComparison.OrdinalIgnoreCase) ? "default" : null));
+
+        /// <summary>The parameter the argument at <paramref name="index"/> goes to; null when there are too many.</summary>
+        public static CommandParameter At(IReadOnlyList<CommandParameter> parameters, int index)
+        {
+            if (index < parameters.Count)
+            {
+                return parameters[index];
+            }
+
+            return parameters.Count > 0 && parameters[^1].Kind == ParameterKind.Rest ? parameters[^1] : null;
+        }
+
         internal CommandParameter WithChoices(IEnumerable<string> choices)
         {
             _choices = choices.ToArray();
@@ -128,6 +159,9 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands
             }
         }
 
+        /// <summary>A number's range, <c>0 to 1000</c>; null without one.</summary>
+        public string RangeText => Min.HasValue && Max.HasValue ? $"{FormatValue(Min.Value)} to {FormatValue(Max.Value)}" : null;
+
         /// <summary>The line <c>help (command)</c> prints for an enum or long choice; null when the signature already says it all.</summary>
         public string ValuesLine
         {
@@ -144,9 +178,7 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands
                         return $"{Name}: me, a ckey, nearest (closest person within {CommandResolver.NearestRange:0} m), or a creature like carp (closest within {CommandResolver.CreatureRange:0} m)";
                     case ParameterKind.Int:
                     case ParameterKind.Float:
-                        return Min.HasValue && Max.HasValue
-                            ? $"{Name}: {FormatValue(Min.Value)} to {FormatValue(Max.Value)}"
-                            : null;
+                        return RangeText != null ? $"{Name}: {RangeText}" : null;
                     default:
                         return null;
                 }
@@ -261,7 +293,7 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands
     /// <summary>Factory for <see cref="CommandParameter"/>, e.g. <c>P.Float("burn").Default(0f)</c>.</summary>
     public static class P
     {
-        public static CommandParameter Target(string name = "target") => new(name, ParameterKind.Target);
+        public static CommandParameter Target(string name = "target") => new CommandParameter(name, ParameterKind.Target).Suggest(CommandValues.Targets);
 
         public static CommandParameter Int(string name) => new(name, ParameterKind.Int);
 
@@ -280,7 +312,7 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands
         public static CommandParameter Choice(string name, params string[] choices) =>
             new CommandParameter(name, ParameterKind.Choice).WithChoices(choices);
 
-        public static CommandParameter Item(string name = "item") => new(name, ParameterKind.Item);
+        public static CommandParameter Item(string name = "item") => new CommandParameter(name, ParameterKind.Item).Suggest(CommandValues.Items);
 
         public static CommandParameter Text(string name) => new(name, ParameterKind.Text);
 

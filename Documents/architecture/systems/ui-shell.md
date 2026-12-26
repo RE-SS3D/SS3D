@@ -22,6 +22,7 @@ Composition root for player-facing UI Toolkit surfaces. `UiShellSubSystem` self-
 | Bug report dialog + toast (`BugReportSubSystem` / `BugReportView`) | Modal | [rounds-lobby](rounds-lobby.md) (report records) |
 | Round-end summary + banner (`RoundEndUiSubSystem` / `RoundEndOverlay`) | Overlay | [rounds-lobby](rounds-lobby.md) |
 | Main menu (`MainMenuSubSystem` / `MainMenuView`) | Modal | [main menu](ui-shell-main-menu.md) |
+| Dev console, F12 (`DevConsoleHost` / `DevConsoleView`) | Debug | [ingame-console](ingame-console.md) |
 
 **Not migrated yet.** Each still has its own `UIDocument` and path catalog, all rebuilt by **SS3D → Data → Rebuild All UI Catalogs**:
 

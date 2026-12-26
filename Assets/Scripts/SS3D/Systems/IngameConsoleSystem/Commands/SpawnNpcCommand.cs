@@ -15,7 +15,7 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands
     {
         private static readonly IReadOnlyList<CommandParameter> Params = new[]
         {
-            P.Text("type"),
+            P.Text("type").Suggest(CommandValues.Creatures),
             P.Int("count").Range(1, EntityKinds.MaxPerCall).Default(1),
         };
 
