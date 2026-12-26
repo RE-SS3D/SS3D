@@ -125,7 +125,7 @@ Client FOV / fog of war (`VisionRendererFeature` and its mask and composite pass
 
 ## Depends on / Used by
 
-- **Used by:** [selection](selection.md), [atmospherics](atmospherics.md), [screen-effects](screen-effects.md) / [machine-interface](machine-interface.md) (UI backdrop blur)
+- **Used by:** [selection](selection.md), [atmospherics](atmospherics.md), [screen-effects](screen-effects.md) (UI backdrop blur)
 - **Paper:** [paper](paper.md) draws written sheets to pooled textures through its own offscreen panel, not a renderer feature
 - **FOV:** [fov](fov.md) owns the vision producer, occluders and culling; this map keeps only the URP feature registration
 

@@ -42,7 +42,7 @@
             : short || !s.supply ? ['DISCHARGING', low ? 'danger' : 'warn'] : ['CHARGING', ''];
         const external = !s.supply ? ['NO EXTERNAL POWER', 'danger'] : short ? ['LOW EXTERNAL POWER', 'warn'] : ['EXTERNAL POWER', ''];
         const status = !s.breaker ? ['BREAKER OFF', 'warn', 'ROOM CUT OFF']
-            : !channels.some(c => c.fed) ? ['ROOM OFF', 'warn', 'ALL CHANNELS OFF']
+            : !channels.some(c => c.fed) ? cut.length && s.charge <= 0 ? ['POWER FAILURE', 'danger', 'CELL EMPTY'] : ['ROOM OFF', 'warn', cut.length ? 'LOW CELL' : 'ALL CHANNELS OFF']
                 : short && low ? ['POWER FAILURE', 'danger', 'CELL NEARLY EMPTY']
                     : short ? ['ON CELL', 'warn', s.supply ? 'LOAD > SUPPLY' : 'NO GRID POWER']
                         : ['ROOM POWERED', '', cut.length ? 'LOW CELL' : ''];

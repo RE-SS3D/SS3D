@@ -31,6 +31,7 @@ namespace EditorTests
             Assert.AreEqual(original.AreaName, roundTripped.AreaName);
             Assert.AreEqual(original.Breakers, roundTripped.Breakers);
             Assert.AreEqual(original.Powered, roundTripped.Powered);
+            Assert.AreEqual(original.Shed, roundTripped.Shed);
             Assert.AreEqual(original.MainBreakerOn, roundTripped.MainBreakerOn);
             Assert.AreEqual(original.ChargeModeOn, roundTripped.ChargeModeOn);
             Assert.AreEqual(original.PowerState, roundTripped.PowerState);
@@ -459,6 +460,7 @@ namespace EditorTests
                     .With(ApcControlFlags.Equipment, ApcChannelSetting.On)
                     .With(ApcControlFlags.Environment, ApcChannelSetting.Off),
                 Powered = ApcControlFlags.Lighting | ApcControlFlags.Equipment,
+                Shed = ApcControlFlags.Equipment,
                 MainBreakerOn = true,
                 ChargeModeOn = false,
                 PowerState = (byte)ApcPowerState.Nominal,

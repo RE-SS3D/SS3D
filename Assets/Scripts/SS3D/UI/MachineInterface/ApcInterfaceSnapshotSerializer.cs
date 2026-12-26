@@ -13,6 +13,7 @@ namespace SS3D.UI.MachineInterface
             writer.WriteUInt8Unpacked((byte)snapshot.Breakers.Enabled);
             writer.WriteUInt8Unpacked((byte)snapshot.Breakers.Forced);
             writer.WriteUInt8Unpacked((byte)snapshot.Powered);
+            writer.WriteUInt8Unpacked((byte)snapshot.Shed);
             writer.WriteBoolean(snapshot.MainBreakerOn);
             writer.WriteBoolean(snapshot.ChargeModeOn);
             writer.WriteUInt8Unpacked(snapshot.PowerState);
@@ -44,6 +45,7 @@ namespace SS3D.UI.MachineInterface
                     Forced = (SS3D.Systems.Electricity.ApcControlFlags)reader.ReadUInt8Unpacked(),
                 },
                 Powered = (SS3D.Systems.Electricity.ApcControlFlags)reader.ReadUInt8Unpacked(),
+                Shed = (SS3D.Systems.Electricity.ApcControlFlags)reader.ReadUInt8Unpacked(),
                 MainBreakerOn = reader.ReadBoolean(),
                 ChargeModeOn = reader.ReadBoolean(),
                 PowerState = reader.ReadUInt8Unpacked(),

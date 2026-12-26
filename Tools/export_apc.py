@@ -13,7 +13,8 @@ mesh with a material slot for each thing that lights on its own. The blend is on
 In the blend the three status lights share one slot, `StatusLights`, and the screen's UVs are one point on the palette;
 both are worked out here, from the faces' places on the front (Blender -Y).
 
-Unity side: APC.prefab names the slots on ApcIndicators.
+Unity side: APC.prefab names the slots on ApcIndicators. Unity numbers them by the first face that uses each, not in this
+order: there the environment light is 4 and the lighting one 5. ApcIndicatorsTests checks where each light stands.
 """
 import sys
 from pathlib import Path

@@ -61,7 +61,7 @@ namespace EditorTests
             };
 
             Assert.AreEqual(ApcPowerState.Critical, ApcStatusDeriver.DerivePowerState(stats), "no cell, nothing is powered");
-            Assert.AreEqual(ApcBatteryState.Missing, ApcStatusDeriver.DeriveBatteryState(stats));
+            Assert.AreEqual(ApcBatteryState.Missing, ApcStatusDeriver.DeriveBatteryState(stats, ApcBatteryState.NotCharging));
         }
 
         [Test]
@@ -74,15 +74,32 @@ namespace EditorTests
             Assert.IsFalse(ApcStatusDeriver.PanelPowered(true, true, 1f, 5f), "broken");
         }
 
-        [TestCase(1f, 10f, ApcBatteryState.Charged)]
-        [TestCase(0.5f, 10f, ApcBatteryState.Charging)]
-        [TestCase(0.5f, 0f, ApcBatteryState.NotCharging)]
-        public void ACellBelowFull_IsChargingOnlyWhileTheGridHasSpare(float charge, float gridKw, ApcBatteryState expected)
+        [TestCase(1f, false, ApcBatteryState.Charged)]
+        [TestCase(0.5f, true, ApcBatteryState.Charging)]
+        [TestCase(0.5f, false, ApcBatteryState.NotCharging)]
+        public void ACellBelowFull_IsChargingOnlyWhileItTakesSome(float charge, bool tookCharge, ApcBatteryState expected)
         {
-            CircuitStats stats = new() { ApcBatteryCharge = charge, GridAvailableKw = gridKw, GridMeetsLoad = true };
+            Assert.AreEqual(expected, ApcStatusDeriver.DeriveCellState(true, charge, true, tookCharge));
+            Assert.AreEqual(ApcBatteryState.NotCharging, ApcStatusDeriver.DeriveCellState(true, charge, false, tookCharge), "switched off");
+            Assert.AreEqual(ApcBatteryState.Missing, ApcStatusDeriver.DeriveCellState(false, charge, true, tookCharge), "a dead panel");
+        }
 
-            Assert.AreEqual(expected, ApcStatusDeriver.DeriveBatteryState(stats));
-            Assert.AreEqual(ApcBatteryState.NotCharging, ApcStatusDeriver.DeriveBatteryState(stats, mayCharge: false), "switched off");
+        [Test]
+        public void AFlatCellOnALiveGrid_KeepsThePanelLit_WithChargingOff()
+        {
+            bool lit = ApcStatusDeriver.PanelPowered(false, true, 0f, 5f);
+
+            Assert.AreEqual(ApcBatteryState.NotCharging, ApcStatusDeriver.DeriveCellState(lit, 0f, false, false));
+        }
+
+        [Test]
+        public void ThePanelAndTheWall_SayTheSame_WhenTheRoomUsesUpTheSupply()
+        {
+            CircuitStats stats = new() { ApcBatteryCharge = 0.5f, GridAvailableKw = 10f, GridMeetsLoad = true };
+            ApcBatteryState wall = ApcStatusDeriver.DeriveCellState(true, 0.5f, true, tookCharge: false);
+
+            Assert.AreEqual(ApcBatteryState.NotCharging, wall);
+            Assert.AreEqual(wall, ApcStatusDeriver.DeriveBatteryState(stats, wall));
         }
 
         [Test]

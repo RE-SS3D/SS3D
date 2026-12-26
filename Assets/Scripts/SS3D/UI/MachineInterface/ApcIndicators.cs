@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using SS3D.Systems.Electricity;
+using SS3D.Systems.Tile.TileMapCreator;
 using UnityEngine;
 
 namespace SS3D.UI.MachineInterface
@@ -29,10 +30,10 @@ namespace SS3D.UI.MachineInterface
         private int _equipmentSlot = 3;
 
         [SerializeField]
-        private int _lightingSlot = 4;
+        private int _lightingSlot = 5;
 
         [SerializeField]
-        private int _environmentSlot = 5;
+        private int _environmentSlot = 4;
 
         [SerializeField]
         private Material _screenCharged;
@@ -84,7 +85,8 @@ namespace SS3D.UI.MachineInterface
                 return;
             }
 
-            _body.GetSharedMaterials(_materials);
+            // The map editor may have it dimmed: then this changes what it puts back.
+            TileLayerVisibilityService.GetMaterials(_body, _materials);
             bool lit = _apc.PanelLit;
             bool changed = Show(_screenSlot, lit ? Screen(_apc.CellState) : _off);
             changed |= Show(_lockSlot, !lit ? _off : _apc.IsUnlocked ? _green : _red);
@@ -93,7 +95,7 @@ namespace SS3D.UI.MachineInterface
             changed |= Show(_environmentSlot, Channel(lit, ApcControlFlags.Environment));
             if (changed)
             {
-                _body.SetSharedMaterials(_materials);
+                TileLayerVisibilityService.SetMaterials(_body, _materials);
             }
         }
 

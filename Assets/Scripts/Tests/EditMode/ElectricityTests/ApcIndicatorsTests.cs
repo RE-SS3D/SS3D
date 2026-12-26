@@ -1,5 +1,8 @@
+using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using NUnit.Framework;
+using SS3D.Systems.Tile.TileMapCreator;
 using SS3D.UI.MachineInterface;
 using UnityEditor;
 using UnityEngine;
@@ -59,6 +62,57 @@ namespace SS3D.Tests.EditMode
             Assert.Greater(Vector3.Dot(places[rightmost] - places[left], right), 0f);
             Assert.Greater(places[System.Array.FindIndex(uvs, uv => uv.y > 0.5f)].y, places[System.Array.FindIndex(uvs, uv => uv.y < 0.5f)].y);
         }
+
+        [Test]
+        public void TheLights_StandWhereTheirSlotsSay()
+        {
+            Mesh mesh = AssetDatabase.LoadAssetAtPath<GameObject>(ModelPath).GetComponentInChildren<MeshFilter>().sharedMesh;
+            SerializedObject lamps = Lamps();
+            Vector3 facing = mesh.normals[mesh.GetTriangles(lamps.FindProperty("_screenSlot").intValue)[0]];
+            Vector3 toTheRight = Vector3.Cross(Vector3.up, -facing);
+            Vector3 Middle(string field) => mesh.GetSubMesh(lamps.FindProperty(field).intValue).bounds.center;
+            float Across(string field) => Vector3.Dot(Middle(field), toTheRight);
+
+            Assert.Less(Across("_equipmentSlot"), Across("_lightingSlot"), "under the screen, left to right");
+            Assert.Less(Across("_lightingSlot"), Across("_environmentSlot"));
+            Assert.Less(Middle("_lightingSlot").y, Middle("_screenSlot").y);
+            Assert.Greater(Across("_lockSlot"), Across("_screenSlot"), "beside the screen");
+            Assert.Greater(Middle("_lockSlot").y, Middle("_lightingSlot").y);
+        }
+
+        [Test]
+        public void ALightThatChangesWhileDimmed_ShowsOnceItIsBack()
+        {
+            GameObject piece = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            Material before = new(Shader.Find("Sprites/Default"));
+            Material after = new(Shader.Find("Sprites/Default"));
+            try
+            {
+                Renderer body = piece.GetComponent<Renderer>();
+                body.sharedMaterial = before;
+                InMapEditor("DimRenderer", body);
+                Assert.AreNotSame(before, body.sharedMaterial);
+
+                List<Material> materials = new();
+                TileLayerVisibilityService.GetMaterials(body, materials);
+                Assert.AreSame(before, materials.Single());
+                materials[0] = after;
+                TileLayerVisibilityService.SetMaterials(body, materials);
+                Assert.AreNotSame(after, body.sharedMaterial, "still dimmed");
+
+                InMapEditor("RestoreRenderer", body);
+                Assert.AreSame(after, body.sharedMaterial);
+            }
+            finally
+            {
+                Object.DestroyImmediate(piece);
+                Object.DestroyImmediate(before);
+                Object.DestroyImmediate(after);
+            }
+        }
+
+        private static void InMapEditor(string method, Renderer body) => typeof(TileLayerVisibilityService)
+            .GetMethod(method, BindingFlags.Static | BindingFlags.NonPublic).Invoke(null, new object[] { body });
 
         private static SerializedObject Lamps() =>
             new(AssetDatabase.LoadAssetAtPath<GameObject>(ApcPath).GetComponent<ApcIndicators>());

@@ -448,8 +448,8 @@ MonoBehaviour:
   _screenSlot: 1
   _lockSlot: 2
   _equipmentSlot: 3
-  _lightingSlot: 4
-  _environmentSlot: 5
+  _lightingSlot: 5
+  _environmentSlot: 4
   _screenCharged: {fileID: 2100000, guid: df3d2904abc840ad89b08c180a48b019, type: 2}
   _screenCharging: {fileID: 2100000, guid: 4d306900c1704ea7b9942f3b24763e8e, type: 2}
   _screenNotCharging: {fileID: 2100000, guid: e4eb30b3eb204f70ab33aff3d857b995, type: 2}

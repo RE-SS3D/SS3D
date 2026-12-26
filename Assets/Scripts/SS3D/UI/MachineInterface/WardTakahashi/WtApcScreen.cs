@@ -123,7 +123,9 @@ namespace SS3D.UI.MachineInterface.WardTakahashi
 
             if (!model.EquipmentOn && !model.LightingOn && !model.EnvironmentOn)
             {
-                return cut ? ("POWER FAILURE", "CELL EMPTY", StatusTone.Danger) : ("ROOM OFF", "ALL CHANNELS OFF", StatusTone.Warning);
+                return !cut ? ("ROOM OFF", "ALL CHANNELS OFF", StatusTone.Warning)
+                    : model.BatteryCharge > 0f ? ("ROOM OFF", "LOW CELL", StatusTone.Warning)
+                    : ("POWER FAILURE", "CELL EMPTY", StatusTone.Danger);
             }
 
             return model.State switch

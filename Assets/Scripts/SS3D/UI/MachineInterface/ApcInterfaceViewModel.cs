@@ -40,6 +40,9 @@ namespace SS3D.UI.MachineInterface
 
         public bool EnvironmentOn { get; set; } = true;
 
+        /// <summary>The channels a low cell cuts while they are on Auto.</summary>
+        public ApcControlFlags Shed { get; set; }
+
         public float LightingLoadKw { get; set; }
 
         public float EquipmentLoadKw { get; set; }
@@ -53,6 +56,17 @@ namespace SS3D.UI.MachineInterface
         public bool AccessScanning { get; set; }
 
         public bool AccessDenied { get; set; }
+
+        /// <summary>Works out which channels are fed from the switches, as the server does, for a press it hasn't answered yet.</summary>
+        public void PredictFed()
+        {
+            LightingOn = Feeds(LightingSetting, ApcControlFlags.Lighting);
+            EquipmentOn = Feeds(EquipmentSetting, ApcControlFlags.Equipment);
+            EnvironmentOn = Feeds(EnvironmentSetting, ApcControlFlags.Environment);
+        }
+
+        private bool Feeds(ApcChannelSetting setting, ApcControlFlags channel) =>
+            MainBreakerOn && (default(ApcBreakers).With(channel, setting).Feeding(Shed) & channel) != 0;
 
         public static ApcInterfaceViewModel CreateNominal()
         {

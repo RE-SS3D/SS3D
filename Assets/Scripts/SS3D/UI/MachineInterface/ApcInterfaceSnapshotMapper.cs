@@ -26,6 +26,7 @@ namespace SS3D.UI.MachineInterface
                 LightingOn = (snapshot.Powered & ApcControlFlags.Lighting) != 0,
                 EquipmentOn = (snapshot.Powered & ApcControlFlags.Equipment) != 0,
                 EnvironmentOn = (snapshot.Powered & ApcControlFlags.Environment) != 0,
+                Shed = snapshot.Shed,
                 MainBreakerOn = snapshot.MainBreakerOn,
                 ChargeModeOn = snapshot.ChargeModeOn,
                 LightingLoadKw = snapshot.LightingLoadKw,

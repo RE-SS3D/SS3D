@@ -39,7 +39,7 @@ Bootstraps itself with `RuntimeInitializeOnLoadMethod` (not in Boot.unity) so it
 
 - Atmos integration: call `SetEffect` for HotRoom/OnFire/ColdRoom/Freezing from temperature/fire state (leave health types alone). `Scorching` is the exception: `AtmosScreenEffectMapper` only hands over the local body with `SetHeatProbe`, and `ScreenEffectsSubSystem` reads the air under it every frame from the client atlas (`AtmosRenderContext.Snapshot.TemperatureData`).
 - New sustained effect: add to `ScreenEffectType`, handle in `ScreenEffectsSubSystem` update/composite, expose in debug menu + command usage string.
-- UI focus blur: call `SetUiBackdropBlur(0..1)` while a Screen Space Overlay panel is open; clear on close. Strength feeds `UiBackdropBlurContext` (Dual Kawase), not Volume DoF.
+- UI focus blur: the lobby and Escape menu call `SetUiBackdropBlur(0..1)` while open and clear it on close; machine panels don't blur. Strength feeds `UiBackdropBlurContext` (Dual Kawase), not Volume DoF.
 
 ## Pitfalls
 

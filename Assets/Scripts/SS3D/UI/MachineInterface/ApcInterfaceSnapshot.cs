@@ -19,6 +19,9 @@ namespace SS3D.UI.MachineInterface
         /// <summary>The channels the APC feeds now.</summary>
         public ApcControlFlags Powered;
 
+        /// <summary>The channels a low cell cuts while they are on Auto, wherever their switches are now.</summary>
+        public ApcControlFlags Shed;
+
         public bool MainBreakerOn;
 
         public bool ChargeModeOn;

@@ -107,6 +107,61 @@ namespace SS3D.Tests.EditMode
             Assert.AreEqual("ON", WordOf(Screen.Environment));
         }
 
+        [Test]
+        public void ALowCellThatCutsTheLastChannel_IsNoEmptyCell()
+        {
+            ApcInterfaceViewModel model = ApcInterfaceViewModel.CreateNominal();
+            model.LightingSetting = model.EnvironmentSetting = ApcChannelSetting.Off;
+            model.EquipmentOn = model.LightingOn = model.EnvironmentOn = false;
+            model.BatteryCharge = 0.25f;
+            _binder.Bind(model);
+
+            Assert.AreEqual("ROOM OFF", Screen.Q<WtGlowText>(className: "wt-status__text").Text);
+        }
+
+        [Test]
+        public void APressTheServerHasNotAnswered_FeedsWhatTheCellAllows()
+        {
+            ApcInterfaceViewModel model = ApcInterfaceViewModel.CreateNominal();
+            model.AccessGranted = true;
+            model.MainBreakerOn = model.EquipmentOn = model.LightingOn = model.EnvironmentOn = false;
+            model.LightingSetting = ApcChannelSetting.Off;
+            model.Shed = ApcControlFlags.Equipment;
+            IMachineOptimisticControlHandler client = Client();
+
+            client.ApplyBool(model, MachineInterfaceControlIds.Apc.MainBreaker, true, default);
+            _binder.Bind(model);
+            Assert.AreEqual("CUT", WordOf(Screen.Equipment), "the low cell still cuts it");
+            Assert.AreEqual("OFF", WordOf(Screen.Lighting));
+            Assert.AreEqual("ON", WordOf(Screen.Environment));
+
+            client.ApplyAction(model, MachineInterfaceControlIds.Apc.Lighting, (int)ApcChannelSetting.Auto, default);
+            client.ApplyAction(model, MachineInterfaceControlIds.Apc.Equipment, (int)ApcChannelSetting.On, default);
+            _binder.Bind(model);
+            Assert.AreEqual("ON", WordOf(Screen.Lighting));
+            Assert.AreEqual("ON", WordOf(Screen.Equipment), "On holds against a low cell");
+        }
+
+        [Test]
+        public void Locking_WaitsForTheServer_AndUnlockingShowsTheScanAtOnce()
+        {
+            ApcInterfaceViewModel model = ApcInterfaceViewModel.CreateNominal();
+            model.AccessGranted = true;
+            Client().ApplyAction(model, MachineInterfaceControlIds.Apc.ReadId, 0, default);
+            Assert.IsTrue(model.AccessGranted, "it may be refused");
+
+            model.AccessGranted = false;
+            Client().ApplyAction(model, MachineInterfaceControlIds.Apc.ReadId, 0, default);
+            Assert.IsTrue(model.AccessScanning);
+        }
+
+        private static IMachineOptimisticControlHandler Client()
+        {
+            MachineOptimisticControlRegistry.EnsureRegistered();
+            Assert.IsTrue(MachineOptimisticControlRegistry.TryGet(typeof(ApcInterfaceViewModel), out IMachineOptimisticControlHandler handler));
+            return handler;
+        }
+
         private WtApcScreen Screen => _window.rootVisualElement.Q<WtApcScreen>();
 
         private string Word(string switchName) => WordOf(Screen.Q<Button>(switchName).parent);

@@ -85,7 +85,7 @@ namespace SS3D.UI.MachineInterface
 
         /// <summary>
         /// What the cell was doing at the last tick: full, filling, neither (<see cref="ApcBatteryState.NotCharging"/>), or
-        /// <see cref="ApcBatteryState.Missing"/> when it can't light the panel: broken, no cell, or an empty one that isn't filling.
+        /// <see cref="ApcBatteryState.Missing"/> when the panel is dead: broken, no cell, or a flat one with no grid.
         /// </summary>
         public ApcBatteryState CellState => _cellState.Value;
 
@@ -128,29 +128,14 @@ namespace SS3D.UI.MachineInterface
 
         private void ServerNoteCellState()
         {
-            ApcBatteryState state = CellStateNow();
+            // The grid only matters to a flat cell, and asking for it adds up the room's machines.
+            bool lit = StoredEnergyKwh > 0f ? !IsBroken : ScreenPowered;
+            float charge = MaxCapacityKwh > 0f ? StoredEnergyKwh / MaxCapacityKwh : 0f;
+            ApcBatteryState state = ApcStatusDeriver.DeriveCellState(lit, charge, MainBreakerOn && ChargeModeOn, _cellTookCharge);
             if (_cellState.Value != state)
             {
                 _cellState.Value = state;
             }
-        }
-
-        private ApcBatteryState CellStateNow()
-        {
-            float charge = MaxCapacityKwh > 0f ? StoredEnergyKwh / MaxCapacityKwh : 0f;
-            bool charging = _cellTookCharge && MainBreakerOn && ChargeModeOn;
-            if (IsBroken || Cell == null || (charge <= 0f && !charging))
-            {
-                return ApcBatteryState.Missing;
-            }
-
-            if (!MainBreakerOn || !ChargeModeOn)
-            {
-                return ApcBatteryState.NotCharging;
-            }
-
-            return charge >= ApcStatusDeriver.FullCharge ? ApcBatteryState.Charged
-                : charging ? ApcBatteryState.Charging : ApcBatteryState.NotCharging;
         }
 
         public override bool ScreenPowered
@@ -465,6 +450,7 @@ namespace SS3D.UI.MachineInterface
                 AreaName = areaName ?? string.Empty,
                 Breakers = _breakers.Value,
                 Powered = Channels,
+                Shed = _shed.Value,
                 MainBreakerOn = MainBreakerOn,
                 ChargeModeOn = ChargeModeOn,
                 PowerState = (byte)ApcStatusDeriver.DerivePowerState(stats),
@@ -472,7 +458,7 @@ namespace SS3D.UI.MachineInterface
                 GridAvailableKw = stats.GridAvailableKw,
                 LoadOutputKw = stats.TotalDemandKw,
                 BatteryCharge = stats.ApcBatteryCharge,
-                BatteryState = (byte)ApcStatusDeriver.DeriveBatteryState(stats, MainBreakerOn && ChargeModeOn),
+                BatteryState = (byte)ApcStatusDeriver.DeriveBatteryState(stats, CellState),
                 LightingLoadKw = stats.LightingLoadKw,
                 EquipmentLoadKw = stats.EquipmentLoadKw,
                 EnvironmentLoadKw = stats.EnvironmentLoadKw,
