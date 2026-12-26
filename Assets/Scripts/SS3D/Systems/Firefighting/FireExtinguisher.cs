@@ -69,6 +69,7 @@ namespace SS3D.Systems.Firefighting
         private ExtinguisherSprayInteraction _spray;
         private ExtinguisherSprayInteraction _sprayLast;
         private float _nextSprayAt;
+        private ExtinguisherLeak _leak;
 
         public bool SafetyOff => _safetyOff.Value;
 
@@ -88,6 +89,7 @@ namespace SS3D.Systems.Firefighting
         {
             base.OnAwake();
             _item = GetComponent<Item>();
+            _leak = GetComponent<ExtinguisherLeak>();
             _safetyOff.OnChange += (_, next, _) =>
             {
                 TwoHandedWeaponRules.NotifyReservationChanged();
@@ -166,6 +168,9 @@ namespace SS3D.Systems.Firefighting
         public bool ServerRefill(SubstanceContainer tank)
         {
             if (this.RefuseOnClient()) return false;
+            if (_leak != null && _leak.IsBurst)
+                return false;
+
             float wanted = ExtinguisherSpray.MaxWater - _water.Value;
             int taken = wanted > 0f && tank != null ? Mathf.FloorToInt(Mathf.Min(wanted, tank.GetVolume(CoreReagents.Water))) : 0;
             if (taken <= 0)
@@ -181,6 +186,9 @@ namespace SS3D.Systems.Firefighting
             ServerPlay(FirefightingAudioTrackIds.Refill, 0.6f, 12f);
             return true;
         }
+
+        /// <summary>Server: <paramref name="amount"/> of its water, or what is left, goes out of a hole (<see cref="ExtinguisherLeak"/>).</summary>
+        internal void ServerLoseWater(int amount) => _water.Value = Mathf.Max(0, _water.Value - amount);
 
         /// <summary>Server: sprays from <paramref name="user"/> toward <paramref name="point"/>. False while it isn't ready.</summary>
         public bool ServerSpray(Entity user, Vector3 point)

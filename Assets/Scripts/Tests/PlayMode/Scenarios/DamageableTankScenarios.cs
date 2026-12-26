@@ -7,8 +7,10 @@ using SS3D.Interactions;
 using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Atmospherics.Canisters;
 using SS3D.Systems.Combat;
+using SS3D.Systems.Combat.Interactions;
 using SS3D.Systems.Electricity;
 using SS3D.Systems.Entities.Humanoid.Body;
+using SS3D.Systems.Firefighting;
 using SS3D.Systems.Furniture;
 using SS3D.Systems.Health;
 using SS3D.Systems.Interactions;
@@ -19,6 +21,7 @@ using SS3D.Systems.StructuralDamage;
 using SS3D.Systems.Substances;
 using SS3D.Systems.Tile;
 using UnityEngine;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.TestTools;
 
 namespace SS3D.Tests
@@ -50,7 +53,7 @@ namespace SS3D.Tests
             GasTankItemExtension o2Tank = o2Item.GetComponent<GasTankItemExtension>();
             BreakableDevice o2Device = o2Item.GetComponent<BreakableDevice>();
             TileCoord o2Coord = Tiles.QueryService.WorldToTile(o2Pos, Atmos.Simulation.MapId);
-            float roomO2Before = Atmos.Simulation.GetMoles(o2Coord, AtmosConstants.Oxygen);
+            float roomO2Before = OxygenAround(o2Coord);
             float tankO2Before = o2Tank.Contents.OxygenMoles;
 
             // Shoot oxygen tank -> directional puncture leaks real O2 into atmos.
@@ -59,8 +62,8 @@ namespace SS3D.Tests
             Assert.AreEqual(1, o2Tank.Holes.Count);
 
             yield return WaitFor(() => o2Tank.Contents.OxygenMoles < tankO2Before - 0.5f, "oxygen tank loses moles while leaking", 4f);
-            Assert.Greater(Atmos.Simulation.GetMoles(o2Coord, AtmosConstants.Oxygen), roomO2Before,
-                "leaked oxygen entered the live atmos tile");
+            // Its jet flies it off the tile it was shot on, so the whole room is counted.
+            Assert.Greater(OxygenAround(o2Coord), roomO2Before + 0.25f, "leaked oxygen entered the live atmos room");
 
             // Pick up the leaking tank into hand and move to another tile: continues losing gas while held.
             Hand hand = Body.GetComponent<Hands>().SelectedHand;
@@ -380,6 +383,154 @@ namespace SS3D.Tests
             Assert.IsFalse(fastener.Fastened, "/tg/: a burst canister is off its port");
             yield return WaitFor(() => canister.Contents.TotalMoles < 0.01f, "everything left goes into the room", 2f);
         }
+
+        // Guards: a holed gas tank and a holed extinguisher fly and turn while loose and hold still in a hand; a holed canister slides away from its hole and stays inside the walls, one on a port and a large tank don't move (PunctureJets, FurnitureShove, CanisterDamageLink, ExtinguisherLeak) · Not cheaper because: the push is server physics on spawned items, fed by the live atmos tick, and the slide is Draggable's own update
+        [UnityTest]
+        public IEnumerator HoledVessels_ArePushedByTheirGas()
+        {
+            ChangesRoom = true;
+            EmptyHands(Body);
+            MakeCritical(Body);
+
+            // Off to one side of the middle, so it turns as well.
+            foreach (var asset in new[] { Items.OxygenTank, Items.PlasmaTank, Items.EmergencyOxygenTank, Items.FireExtinguisher })
+            {
+                Item item = SubSystems.Get<ItemSubSystem>().SpawnItem(asset, new Vector3(1f, 0.4f, 1f), Quaternion.identity);
+                yield return Hold(0.6f);
+                Rigidbody body = item.GetComponent<Rigidbody>();
+                Vector3 rest = item.transform.position;
+                Assert.Less(body.linearVelocity.magnitude, 0.5f, $"{item.Name} rests while whole");
+                Pierce(item.gameObject, body.worldCenterOfMass + new Vector3(0.1f, 0f, 0.06f), Vector3.right);
+
+                float farthest = 0f;
+                float turning = 0f;
+                float still = 0f;
+                float stillest = 0f;
+                for (float since = Time.time; Time.time - since < 4f;)
+                {
+                    farthest = Mathf.Max(farthest, Vector3.Distance(item.transform.position, rest));
+                    turning = Mathf.Max(turning, body.angularVelocity.magnitude);
+                    still = body.linearVelocity.magnitude < 0.3f ? still + Time.deltaTime : 0f;
+                    stillest = Mathf.Max(stillest, still);
+                    yield return null;
+                }
+
+                Assert.Greater(farthest, 0.4f, $"{item.Name} is pushed along");
+                Assert.Greater(turning, 0.3f, $"{item.Name} turns");
+                Assert.Less(stillest, 0.5f, $"{item.Name} doesn't hang on a wall under pressure");
+                item.Delete();
+                yield return null;
+            }
+
+            Item bottle = SubSystems.Get<ItemSubSystem>().SpawnItem(Items.FireExtinguisher, new Vector3(1f, 0.4f, 1f), Quaternion.identity);
+            yield return Hold(0.2f);
+            FireExtinguisher extinguisher = bottle.GetComponent<FireExtinguisher>();
+            Assert.IsTrue(Body.GetComponent<Hands>().SelectedHand.Container.AddItem(bottle));
+            Pierce(bottle.gameObject, bottle.transform.position + Vector3.right * 0.1f, Vector3.right);
+            int water = extinguisher.Water;
+            yield return WaitFor(() => extinguisher.Water < water, "it leaks in the hand", 3f);
+            Assert.IsNotNull(bottle.Container, "and stays in it");
+            bottle.GetComponent<BreakableDevice>().ServerForceBreak();
+            Assert.AreEqual(0, extinguisher.Water, "a burst one is empty");
+        }
+
+        // Guards: as above, for canisters
+        [UnityTest]
+        public IEnumerator HoledCanister_SlidesUntilAWall_ButNotFastenedOrLarge()
+        {
+            ChangesRoom = true;
+            MakeCritical(Body);
+            Vector3 at = new(1f, 0f, 1f);
+            Place("AtmosConnectorPort", at, Direction.North);
+            GasCanister canister = Place("CanisterNitrogen", at, Direction.North).GetComponent<GasCanister>();
+            yield return Hold(0.25f);
+            CanisterPortFastener fastener = canister.GetComponent<CanisterPortFastener>();
+            Assert.IsTrue(fastener.ServerSetFastened(Tiles.CurrentMap, true));
+            Pierce(canister.gameObject, at + new Vector3(0.3f, 0.5f, 0f), Vector3.right);
+            yield return Hold(1f);
+            Assert.Less(Vector3.Distance(canister.transform.position, at), 0.01f, "fastened, it stays");
+
+            Assert.IsTrue(fastener.ServerSetFastened(Tiles.CurrentMap, false));
+            yield return WaitFor(() => canister.transform.position.x < at.x - 0.5f, "loose, it slides away from its hole", 5f);
+            Assert.AreEqual(at.y, canister.transform.position.y, 0.01f, "along the floor");
+            yield return Hold(5f);
+            Vector3 stopped = canister.transform.position;
+            yield return Hold(0.5f);
+            Assert.Less(Vector3.Distance(stopped, canister.transform.position), 0.05f, "a wall stops it");
+            TileCoord tile = Tiles.QueryService.WorldToTile(stopped, Atmos.Simulation.MapId);
+            Assert.AreEqual(tile, VesselAir.TileFor(Atmos.Simulation, tile, stopped), "inside the room, not over a wall");
+
+            Vector3 corner = new(2f, 0f, -1f);
+            GameObject large = Place("LargeTankAir", corner, Direction.North);
+            yield return Hold(0.25f);
+            Vector3 stood = large.transform.position;
+            Pierce(large, stood + new Vector3(0.4f, 0.8f, 0f), Vector3.right);
+            yield return WaitFor(() => large.GetComponent<GasCanister>().LeakFlow > 0f, "the large tank leaks", 3f);
+            yield return Hold(1f);
+            Assert.Less(Vector3.Distance(large.transform.position, stood), 0.001f, "and doesn't move");
+        }
+
+        // Guards: a bullet hole and its dent stay on a gas tank that flies off and a canister that slides, also when the notice comes after it moved (BulletHoleMark, BulletHoleDecalSpawner, BulletHoleDent) · Not cheaper because: the dent is placed by a GPU readback some frames after the shot, while the live server moves the vessel
+        [UnityTest]
+        public IEnumerator BulletHoles_StayOnVesselsThatMove()
+        {
+            Assert.IsTrue(BulletHoleDecalSpawner.IsSupported, "holes are drawn here");
+            ChangesRoom = true;
+            EmptyHands(Body);
+            MakeCritical(Body);
+            RangedWeaponItemExtension gun = SubSystems.Get<ItemSubSystem>()
+                .SpawnItem(Items.M4, new Vector3(-2f, 0.3f, 2f), Quaternion.identity).GetComponent<RangedWeaponItemExtension>();
+
+            Vector3 at = new(1f, 0f, 1f);
+            GameObject tank = SubSystems.Get<ItemSubSystem>().SpawnItem(Items.OxygenTank, at + (Vector3.up * 0.1f), Quaternion.identity).gameObject;
+            yield return Hold(0.6f);
+            yield return ShootAndFollow(tank, gun);
+
+            GameObject canister = Place("CanisterNitrogen", at, Direction.North);
+            yield return Hold(0.25f);
+            yield return ShootAndFollow(canister, gun);
+        }
+
+        private static IEnumerator ShootAndFollow(GameObject vessel, RangedWeaponItemExtension gun)
+        {
+            Physics.SyncTransforms();
+            Vector3 middle = vessel.GetComponentInChildren<Renderer>().bounds.center;
+            Assert.IsTrue(Physics.Raycast(middle + Vector3.right, Vector3.left, out RaycastHit hit, 1.2f, ~0, QueryTriggerInteraction.Ignore));
+            Assert.IsTrue(hit.collider.transform.IsChildOf(vessel.transform), $"the shot hits {vessel.name}, not {hit.collider.name}");
+            BulletHoleMark mark = BulletHoleMark.At(hit.point, hit.normal);
+            Assert.AreEqual(vessel.transform, mark.Surface != null ? mark.Surface.transform : null, "it knows what it hit");
+            Vector3 from = vessel.transform.position;
+            Pierce(vessel, hit.point, hit.normal);
+
+            // The notice reaches a client late, with the vessel already on its way.
+            yield return WaitFor(() => Vector3.Distance(vessel.transform.position, from) > 0.1f, $"{vessel.name} moves off", 3f);
+            BulletHoleDecalSpawner.Spawn(mark, gun);
+            DecalProjector hole = vessel.GetComponentInChildren<DecalProjector>();
+            Assert.IsNotNull(hole, "the hole is on the vessel");
+            Transform dent = null;
+            yield return WaitFor(() => (dent = hole.transform.Find("Dent")) != null, "the dent stands on it", 3f);
+            Vector3 there = vessel.transform.InverseTransformPoint(dent.position);
+            Assert.Less(Vector3.Distance(dent.position, vessel.transform.TransformPoint(mark.Point)), 0.12f, "where the shot went in");
+
+            yield return Hold(1f);
+            Assert.Greater(Vector3.Distance(vessel.transform.position, from), 0.5f, $"{vessel.name} went some way");
+            Assert.IsTrue(dent != null && dent.gameObject.activeInHierarchy && dent.GetComponent<Renderer>().enabled, "the dent is still drawn");
+            Assert.Less(Vector3.Distance(vessel.transform.InverseTransformPoint(dent.position), there), 0.001f, "and rides along");
+        }
+
+        private static float OxygenAround(TileCoord middle)
+        {
+            float moles = 0f;
+            for (int x = -5; x <= 5; x++)
+                for (int z = -5; z <= 5; z++)
+                    moles += Atmos.Simulation.GetMoles(new TileCoord(middle.MapId, middle.Grid + new Vector2Int(x, z)), AtmosConstants.Oxygen);
+
+            return moles;
+        }
+
+        private static void Pierce(GameObject vessel, Vector3 point, Vector3 normal) =>
+            Assert.IsTrue(vessel.GetComponent<BreakableDevice>().ServerApplyDamage(6.8f, StructuralDamageSource.Ranged, point, normal,
+                StructuralDamageKind.Piercing));
 
         private const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
 

@@ -23,6 +23,11 @@ GameObject:
   - component: {fileID: 2993702937155496387}
   - component: {fileID: 4228052117033223978}
   - component: {fileID: 4432546918813769789}
+  - component: {fileID: 6955226229823361872}
+  - component: {fileID: 3159505454104602133}
+  - component: {fileID: 5688413142550680640}
+  - component: {fileID: 3808880926473708869}
+  - component: {fileID: 8241811317943604770}
   m_Layer: 10
   m_Name: FireExtinguisher
   m_TagString: Untagged
@@ -263,6 +268,7 @@ MonoBehaviour:
   _rigidbody: {fileID: 8316413619239954654}
   AttachmentPoint: {fileID: 4263568945307503621}
   AttachmentPointAlt: {fileID: 4263568945307503621}
+  MirrorGripAcrossZ: 0
   _restRotation: {x: 0, y: 0, z: 0}
   _restsUpright: 1
   _overrideIconRotation: 0
@@ -307,6 +313,7 @@ MonoBehaviour:
   _profile:
     BruteDamage: 13
     BurnDamage: 0
+    FlameKelvin: 0
     WindupSeconds: 0.35
     RecoverySeconds: 1
     StaminaCost: 12
@@ -393,6 +400,80 @@ MonoBehaviour:
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Firefighting.ExtinguisherHose
   _mesh: {fileID: 6476714971658244581}
   _nozzle: {fileID: 51678763814781995}
+--- !u!114 &6955226229823361872
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1888703706215615217}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1738f1b12f3b1e447be71daf3391cdb1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Firefighting.ExtinguisherLeak
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 6294647206769462932}
+  _networkObjectCache: {fileID: 0}
+--- !u!114 &3159505454104602133
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1888703706215615217}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 76e082ade948b08beadb20e857b954d8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.StructuralDamage.BreakableDevice
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 6294647206769462932}
+  _networkObjectCache: {fileID: 0}
+  _maxIntegrity: 16
+  _emissiveRenderers: []
+  _darkensGlow: 1
+  _sparksOnBreak: 0
+  _throwsHardware: 0
+  _ownerDescribesDamage: 1
+  _debrisKind: 0
+--- !u!114 &5688413142550680640
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1888703706215615217}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7345df3771f68de4e83e78957bcce69a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.StructuralDamage.ExtinguisherDamageLink
+--- !u!114 &3808880926473708869
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1888703706215615217}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 174426bb95d854109b3396b27fdca943, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Atmospherics.Canisters.CanisterLeakVfx
+--- !u!114 &8241811317943604770
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1888703706215615217}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e3a888f0183bca1cda8899b6b48e89a3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Audio.AmbientLoopSource
+  _kind: 7
 --- !u!1 &2468349444349537438
 GameObject:
   m_ObjectHideFlags: 0

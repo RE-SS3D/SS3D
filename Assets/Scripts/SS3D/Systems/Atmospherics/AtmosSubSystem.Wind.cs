@@ -1,4 +1,5 @@
 using SS3D.Core;
+using SS3D.Systems.Atmospherics.Canisters;
 using SS3D.Systems.Audio;
 using SS3D.Systems.Entities.Humanoid;
 using UnityEngine;
@@ -10,6 +11,9 @@ namespace SS3D.Systems.Atmospherics
     {
         /// <summary>Server only, and only while a simulation exists.</summary>
         public AtmosLooseBodies LooseBodies { get; private set; }
+
+        /// <summary>Server: the punctured handheld vessels their own gas pushes about.</summary>
+        public PunctureJets PunctureJets { get; } = new();
 
         private readonly AtmosBodyPassages _bodyPassages = new();
 
@@ -42,7 +46,12 @@ namespace SS3D.Systems.Atmospherics
 
         private void FixedUpdate()
         {
-            if (!SimulationPaused && !WorldSimSuspension.IsSuspended) LooseBodies?.ApplyForces();
+            if (!SimulationPaused && !WorldSimSuspension.IsSuspended)
+            {
+                LooseBodies?.ApplyForces();
+                PunctureJets.ApplyForces();
+            }
+
             // Server with a simulation, as LooseBodies; a paused sim still lets bodies collide again as their wind fades.
             if (LooseBodies != null) _bodyPassages.Update();
         }
