@@ -27,7 +27,13 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands.ItemCommands
         private static readonly IReadOnlyList<CommandParameter> Params = new[]
         {
             P.Item(What),
-            P.Text(Where).Default(Feet),
+            P.Text(Where).Default(Feet).Suggest((_, before) => IsBody(before) ? Array.Empty<CommandValue>() : Places),
+        };
+
+        private static readonly IReadOnlyList<CommandValue> Places = new CommandValue[]
+        {
+            new(Feet, "on the floor (default)", "arrow"),
+            new(Hand, "in your selected hand", "hand"),
         };
 
         public override string Name => "spawn";
@@ -93,6 +99,9 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands.ItemCommands
             items.SpawnItemAtRest(item.AssetId, position, entity.transform.eulerAngles.y);
             return CommandResult.Success($"item {item.Prefab.Name} spawned at {position}");
         }
+
+        /// <summary>Bodies take a count there, not a place.</summary>
+        private static bool IsBody(IReadOnlyList<string> before) => before.Count > 0 && EntityKinds.TryFind(before[0], out string _);
 
         /// <summary>Spawns bodies on open tiles in front of <paramref name="caller"/>, turned to face them.</summary>
         internal static CommandResult SpawnBodies(Entity caller, string kind, string count)

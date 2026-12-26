@@ -474,36 +474,6 @@ namespace SS3D.Systems.Inputs
                     ""interactions"": """",
                     ""initialStateCheck"": false,
                     ""priority"": 0
-                },
-                {
-                    ""name"": ""Close"",
-                    ""type"": ""Button"",
-                    ""id"": ""8f2d519e-cca5-4cf5-8f41-40db56da0ce3"",
-                    ""expectedControlType"": ""Button"",
-                    ""processors"": """",
-                    ""interactions"": """",
-                    ""initialStateCheck"": false,
-                    ""priority"": 0
-                },
-                {
-                    ""name"": ""Submit"",
-                    ""type"": ""Button"",
-                    ""id"": ""7e84ab33-510d-4b8c-81ba-320b22c4d79e"",
-                    ""expectedControlType"": ""Button"",
-                    ""processors"": """",
-                    ""interactions"": """",
-                    ""initialStateCheck"": false,
-                    ""priority"": 0
-                },
-                {
-                    ""name"": ""Switch Command"",
-                    ""type"": ""Value"",
-                    ""id"": ""ff3200a9-95f4-4eb1-b4a0-74bc024d96b8"",
-                    ""expectedControlType"": ""Button"",
-                    ""processors"": """",
-                    ""interactions"": """",
-                    ""initialStateCheck"": true,
-                    ""priority"": 0
                 }
             ],
             ""bindings"": [
@@ -517,72 +487,6 @@ namespace SS3D.Systems.Inputs
                     ""action"": ""Open"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": false
-                },
-                {
-                    ""name"": """",
-                    ""id"": ""56975ace-4039-475a-afcc-c7237e101cd4"",
-                    ""path"": ""<Keyboard>/f12"",
-                    ""interactions"": """",
-                    ""processors"": """",
-                    ""groups"": """",
-                    ""action"": ""Close"",
-                    ""isComposite"": false,
-                    ""isPartOfComposite"": false
-                },
-                {
-                    ""name"": """",
-                    ""id"": ""930857bf-1252-40c3-9f11-23ec559d0118"",
-                    ""path"": ""<Keyboard>/escape"",
-                    ""interactions"": """",
-                    ""processors"": """",
-                    ""groups"": """",
-                    ""action"": ""Close"",
-                    ""isComposite"": false,
-                    ""isPartOfComposite"": false
-                },
-                {
-                    ""name"": """",
-                    ""id"": ""b73f008c-2855-47c7-9bbd-d36f70a16e33"",
-                    ""path"": ""<Keyboard>/enter"",
-                    ""interactions"": """",
-                    ""processors"": """",
-                    ""groups"": """",
-                    ""action"": ""Submit"",
-                    ""isComposite"": false,
-                    ""isPartOfComposite"": false
-                },
-                {
-                    ""name"": ""1D Axis"",
-                    ""id"": ""8ab284b7-4371-4b2b-b45d-893996837466"",
-                    ""path"": ""1DAxis"",
-                    ""interactions"": """",
-                    ""processors"": """",
-                    ""groups"": """",
-                    ""action"": ""Switch Command"",
-                    ""isComposite"": true,
-                    ""isPartOfComposite"": false
-                },
-                {
-                    ""name"": ""negative"",
-                    ""id"": ""7680a229-efc6-44db-b7aa-4477c5e39fbd"",
-                    ""path"": ""<Keyboard>/upArrow"",
-                    ""interactions"": """",
-                    ""processors"": """",
-                    ""groups"": """",
-                    ""action"": ""Switch Command"",
-                    ""isComposite"": false,
-                    ""isPartOfComposite"": true
-                },
-                {
-                    ""name"": ""positive"",
-                    ""id"": ""034e90fd-378b-4869-afc1-abb6ab69aa16"",
-                    ""path"": ""<Keyboard>/downArrow"",
-                    ""interactions"": """",
-                    ""processors"": """",
-                    ""groups"": """",
-                    ""action"": ""Switch Command"",
-                    ""isComposite"": false,
-                    ""isPartOfComposite"": true
                 }
             ]
         },
@@ -1506,9 +1410,6 @@ namespace SS3D.Systems.Inputs
             // Console
             m_Console = asset.FindActionMap("Console", throwIfNotFound: true);
             m_Console_Open = m_Console.FindAction("Open", throwIfNotFound: true);
-            m_Console_Close = m_Console.FindAction("Close", throwIfNotFound: true);
-            m_Console_Submit = m_Console.FindAction("Submit", throwIfNotFound: true);
-            m_Console_SwitchCommand = m_Console.FindAction("Switch Command", throwIfNotFound: true);
             // Hotkeys
             m_Hotkeys = asset.FindActionMap("Hotkeys", throwIfNotFound: true);
             m_Hotkeys_SwapHands = m_Hotkeys.FindAction("Swap Hands", throwIfNotFound: true);
@@ -1905,9 +1806,6 @@ namespace SS3D.Systems.Inputs
         private readonly InputActionMap m_Console;
         private List<IConsoleActions> m_ConsoleActionsCallbackInterfaces = new List<IConsoleActions>();
         private readonly InputAction m_Console_Open;
-        private readonly InputAction m_Console_Close;
-        private readonly InputAction m_Console_Submit;
-        private readonly InputAction m_Console_SwitchCommand;
         /// <summary>
         /// Provides access to input actions defined in input action map "Console".
         /// </summary>
@@ -1923,18 +1821,6 @@ namespace SS3D.Systems.Inputs
             /// Provides access to the underlying input action "Console/Open".
             /// </summary>
             public InputAction @Open => m_Wrapper.m_Console_Open;
-            /// <summary>
-            /// Provides access to the underlying input action "Console/Close".
-            /// </summary>
-            public InputAction @Close => m_Wrapper.m_Console_Close;
-            /// <summary>
-            /// Provides access to the underlying input action "Console/Submit".
-            /// </summary>
-            public InputAction @Submit => m_Wrapper.m_Console_Submit;
-            /// <summary>
-            /// Provides access to the underlying input action "Console/SwitchCommand".
-            /// </summary>
-            public InputAction @SwitchCommand => m_Wrapper.m_Console_SwitchCommand;
             /// <summary>
             /// Provides access to the underlying input action map instance.
             /// </summary>
@@ -1964,15 +1850,6 @@ namespace SS3D.Systems.Inputs
                 @Open.started += instance.OnOpen;
                 @Open.performed += instance.OnOpen;
                 @Open.canceled += instance.OnOpen;
-                @Close.started += instance.OnClose;
-                @Close.performed += instance.OnClose;
-                @Close.canceled += instance.OnClose;
-                @Submit.started += instance.OnSubmit;
-                @Submit.performed += instance.OnSubmit;
-                @Submit.canceled += instance.OnSubmit;
-                @SwitchCommand.started += instance.OnSwitchCommand;
-                @SwitchCommand.performed += instance.OnSwitchCommand;
-                @SwitchCommand.canceled += instance.OnSwitchCommand;
             }
 
             /// <summary>
@@ -1987,15 +1864,6 @@ namespace SS3D.Systems.Inputs
                 @Open.started -= instance.OnOpen;
                 @Open.performed -= instance.OnOpen;
                 @Open.canceled -= instance.OnOpen;
-                @Close.started -= instance.OnClose;
-                @Close.performed -= instance.OnClose;
-                @Close.canceled -= instance.OnClose;
-                @Submit.started -= instance.OnSubmit;
-                @Submit.performed -= instance.OnSubmit;
-                @Submit.canceled -= instance.OnSubmit;
-                @SwitchCommand.started -= instance.OnSwitchCommand;
-                @SwitchCommand.performed -= instance.OnSwitchCommand;
-                @SwitchCommand.canceled -= instance.OnSwitchCommand;
             }
 
             /// <summary>
@@ -2980,27 +2848,6 @@ namespace SS3D.Systems.Inputs
             /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
             /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
             void OnOpen(InputAction.CallbackContext context);
-            /// <summary>
-            /// Method invoked when associated input action "Close" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
-            /// </summary>
-            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
-            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
-            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
-            void OnClose(InputAction.CallbackContext context);
-            /// <summary>
-            /// Method invoked when associated input action "Submit" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
-            /// </summary>
-            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
-            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
-            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
-            void OnSubmit(InputAction.CallbackContext context);
-            /// <summary>
-            /// Method invoked when associated input action "Switch Command" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
-            /// </summary>
-            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
-            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
-            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
-            void OnSwitchCommand(InputAction.CallbackContext context);
         }
         /// <summary>
         /// Interface to implement callback methods for all input action callbacks associated with input actions defined by "Hotkeys" which allows adding and removing callbacks.
