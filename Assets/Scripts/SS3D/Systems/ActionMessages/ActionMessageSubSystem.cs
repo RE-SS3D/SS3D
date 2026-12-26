@@ -187,7 +187,7 @@ namespace SS3D.Systems.ActionMessages
 
         [TargetRpc]
         private void TargetWarning(NetworkConnection connection, string key, string word, NetworkObject item) =>
-            ClientWarningReceived?.Invoke(Format(key, word, string.Empty, ItemName(item)));
+            ClientWarningReceived?.Invoke(Format(key, word, string.Empty, Name(item)));
 
         [TargetRpc]
         private void TargetWord(NetworkConnection connection, string key, NetworkObject actor, string word)
@@ -278,8 +278,8 @@ namespace SS3D.Systems.ActionMessages
             bool aimedAtViewer = target != null && target != actor && target.IsOwner;
             bool gesture = ActionMessageKeys.IsGesture(key);
             string text = gesture
-                ? FormatColoured(key, Name(actor), aimedAtViewer && ActionMessageKeys.NamesViewerAsYou(key) ? "you" : Name(target), ItemName(item))
-                : Format(key, Name(actor), Name(target), ItemName(item), AmountText(amountMl));
+                ? FormatColoured(key, Name(actor), aimedAtViewer && ActionMessageKeys.NamesViewerAsYou(key) ? "you" : Name(target), Name(item))
+                : Format(key, Name(actor), Name(target), Name(item), AmountText(amountMl));
             ClientLineReceived?.Invoke(new ActionLine(text, actorEntity, visibility, aimedAtViewer, ActionMessageKeys.IsHostile(key), gesture));
         }
 
@@ -361,8 +361,5 @@ namespace SS3D.Systems.ActionMessages
 
             return subject.TryGetComponent(out ICreatureTraits creature) && creature.HasProperName ? examined : examined.ToLowerInvariant();
         }
-
-        private static string ItemName(NetworkObject item) =>
-            item != null && item.TryGetComponent(out Item component) ? component.Name.ToLowerInvariant() : null;
     }
 }
