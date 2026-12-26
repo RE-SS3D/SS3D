@@ -251,7 +251,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             ProceduralCombatState state = new()
             {
                 Mode = snapshot.CombatMode.ShownStance(),
-                FollowsAim = snapshot.CombatMode == HumanoidCombatMode.Melee,
+                FollowsAim = snapshot.CombatMode == HumanoidCombatMode.Melee && _procedural != null && _procedural.IsSwinging,
                 WieldsGun = _hands != null && TwoHandedWeaponRules.TryGetWieldedRangedWeapon(_hands, out _, out _),
                 ArmHold = snapshot.ArmHold,
                 PistolHold = snapshot.PistolHold,

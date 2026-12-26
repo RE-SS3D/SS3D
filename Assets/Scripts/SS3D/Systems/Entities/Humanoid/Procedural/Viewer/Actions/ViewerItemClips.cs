@@ -17,7 +17,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         internal const string LidSocket = "socket_lid";
 
         private const string Soda = "SodaCan";
-        private const string Mug = ItemActionClips.Mug;
 
         private static readonly ViewerBasicActionKind[] Kinds = { ViewerBasicActionKind.Drink, ViewerBasicActionKind.Open };
 
@@ -26,13 +25,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         private readonly List<bool> _unique = new();
         private int _catalogTotal = -1;
 
-        /// <summary>The viewer offers <paramref name="kind"/> for the item: a drink for soda cans and the mug, opening for what has a lid socket.</summary>
+        /// <summary>The viewer offers <paramref name="kind"/> for the item: a drink for soda cans and what is drunk by its handle, opening for what has a lid socket.</summary>
         internal static bool Can(ViewerBasicActionKind kind, GameObject prefab) => prefab != null && (kind == ViewerBasicActionKind.Open
             ? prefab.transform.Find(LidSocket) != null
-            : prefab.name.StartsWith(Soda, StringComparison.Ordinal) || prefab.name.StartsWith(Mug, StringComparison.Ordinal));
+            : prefab.name.StartsWith(Soda, StringComparison.Ordinal) || ItemActionClips.ByHandle(prefab));
 
         /// <summary>The clip the item uses unless it has its own, as the game picks it (<see cref="ItemActionClips"/>).</summary>
-        internal static string SharedClip(ViewerBasicActionKind kind, GameObject prefab) => ItemActionClips.Shared(Interaction(kind), prefab.name);
+        internal static string SharedClip(ViewerBasicActionKind kind, GameObject prefab) => ItemActionClips.Shared(Interaction(kind), prefab);
 
         /// <summary>The name the item's own clip has in the action library.</summary>
         internal static string OwnClip(ViewerBasicActionKind kind, GameObject prefab) => ItemActionClips.Own(Interaction(kind), prefab.name);
@@ -122,7 +121,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                         ViewerBasicAction entry = entries.Find(action => action.ClipName == clip);
                         if (entry == null)
                         {
-                            string detail = own ? ShortName(item) : item.name.StartsWith(Mug, StringComparison.Ordinal) ? "MUG" : "SODA CANS";
+                            string detail = own ? ShortName(item) : ItemActionClips.ByHandle(item) ? "MUG" : "SODA CANS";
                             entry = ViewerBasicAction.OfItem(kind, clip, detail, own, !own && OwnClip(kind, item) != clip);
                             entries.Add(entry);
                         }

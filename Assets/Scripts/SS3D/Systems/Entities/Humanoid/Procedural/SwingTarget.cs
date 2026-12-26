@@ -1,3 +1,6 @@
+using SS3D.Systems.Health;
+using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Tile;
 using SS3D.Utils;
 using UnityEngine;
 
@@ -14,21 +17,36 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>How far along the aim the ray looks, metres: past anything a swing could reach.</summary>
         private const float RayLength = 3f;
 
-        /// <summary>Where a swing by <paramref name="body"/> strikes, from its head along its combat aim; false with no aim.</summary>
-        public static bool TryFind(Transform body, ProceduralHumanoidAnimator procedural, HumanoidIkController ik, out Vector3 target)
+        /// <summary>A surface facing up this much is one stood on, not a wall.</summary>
+        private const float FloorNormal = 0.7f;
+
+        /// <summary>
+        /// Where a swing by <paramref name="body"/> strikes, from its head along its combat aim; false with no aim.
+        /// <paramref name="connects"/>: it strikes something other than the floor.
+        /// </summary>
+        public static bool TryFind(Transform body, ProceduralHumanoidAnimator procedural, HumanoidIkController ik, out Vector3 target,
+            out bool connects)
         {
             target = default;
+            connects = false;
             return ik != null && procedural != null && procedural.Rig != null && ik.TryGetCombatAimPoint(out Vector3 aim)
-                && TryFind(body, procedural.Rig.Head.position, aim, procedural.BodySettings.SwingTargetReach, out target);
+                && TryFind(body, procedural.Rig.Head.position, aim, procedural.BodySettings.SwingTargetReach, out target,
+                    out connects);
         }
 
         /// <summary>
         /// Where a swing by <paramref name="body"/> strikes, aimed from <paramref name="head"/> at <paramref name="aim"/>; false
         /// when nothing is within <paramref name="reach"/> of it across the floor, and the swing plays toward the aim as captured.
         /// </summary>
-        public static bool TryFind(Transform body, Vector3 head, Vector3 aim, float reach, out Vector3 target)
+        public static bool TryFind(Transform body, Vector3 head, Vector3 aim, float reach, out Vector3 target) =>
+            TryFind(body, head, aim, reach, out target, out _);
+
+        /// <inheritdoc cref="TryFind(Transform, Vector3, Vector3, float, out Vector3)"/>
+        /// <param name="connects">It strikes something other than the floor.</param>
+        public static bool TryFind(Transform body, Vector3 head, Vector3 aim, float reach, out Vector3 target, out bool connects)
         {
             target = default;
+            connects = false;
             Vector3 toAim = aim - head;
             float aimDistance = toAim.magnitude;
             if (body == null || aimDistance < 0.01f)
@@ -40,6 +58,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 QueryTriggerInteraction.Ignore))
             {
                 target = hit.point;
+                connects = !IsFloor(hit) && Reaches(body.position, target, reach);
             }
             else
             {
@@ -53,6 +72,21 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             }
 
             return Reaches(body.position, target, reach);
+        }
+
+        // Something lying or standing on the floor faces up too: a body, an item, a table.
+        private static bool IsFloor(RaycastHit hit)
+        {
+            if (hit.normal.y < FloorNormal)
+            {
+                return false;
+            }
+
+            PlacedTileObject placed = hit.collider.GetComponentInParent<PlacedTileObject>();
+            return (placed == null || placed.Layer is TileLayer.Turf or TileLayer.Plenum)
+                && hit.collider.GetComponentInParent<Item>() == null
+                && hit.collider.GetComponentInParent<Entity>() == null
+                && hit.collider.GetComponentInParent<ICreatureHealth>() == null;
         }
 
         /// <summary>Whether <paramref name="point"/> is within <paramref name="reach"/> of a body standing at <paramref name="feet"/>, across the floor.</summary>

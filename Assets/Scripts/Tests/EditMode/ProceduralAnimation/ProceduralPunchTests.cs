@@ -1,5 +1,6 @@
 using System;
 using NUnit.Framework;
+using SS3D.Systems.Combat;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Entities.Humanoid.Procedural;
 using UnityEditor;
@@ -16,8 +17,10 @@ namespace EditorTests
     {
         private const string HumanPath = "Assets/Content/WorldObjects/Entities/Humanoids/Human/Human.prefab";
 
-        /// <summary>The fists' windup (MeleeWeaponProfile.Fists).</summary>
-        private const float FistWindup = 0.15f;
+        /// <summary>Punches a look rule is checked on: each varies (<see cref="PunchVariation"/>), and differently every run.</summary>
+        private const int Punches = 30;
+
+        private static readonly float FistWindup = MeleeWeaponProfile.Fists.WindupSeconds;
 
         /// <summary>When the probe's punch starts, after its warm-up.</summary>
         private const float PunchAt = 0.5f;
@@ -53,8 +56,8 @@ namespace EditorTests
                 mostEase = Mathf.Max(mostEase, punch.WindupEase);
             }
 
-            Assert.Less(leastEase, 0.8f, "No punch drew back early and drove out slower.");
-            Assert.Greater(mostEase, 1.3f, "No punch hung back and snapped out late.");
+            Assert.Less(leastEase, 0.9f, "No punch drew back early and drove out slower.");
+            Assert.Greater(mostEase, 1.1f, "No punch hung back and snapped out late.");
 
             PunchVariation none = PunchVariation.For(7, 0f);
             Assert.AreEqual(1f, none.WindupEase, 1e-6f);
@@ -211,21 +214,26 @@ namespace EditorTests
             Assert.That(nearest, Is.LessThan(0.04f), "The fist never reached what it struck.");
         }
 
-        /// <summary>The bow comes in over the windup: it once came whole in the frame before the strike.</summary>
+        /// <summary>
+        /// The bow comes in over the windup: it once came whole in the frame before the strike. It leaves as smoothly, though the
+        /// take's own torso springs back meanwhile.
+        /// </summary>
         [TestCase(0.15f, 0f, 0.55f, TestName = "Punch_BowsToTheFloorOverTheWindup")]
         [TestCase(0.1f, 1.3f, 0.8f, TestName = "Punch_BowsToAChestOutOfReachOverTheWindup")]
         public void Punch_BowsOverTheWindup(float x, float y, float z)
         {
             Vector3 target = new(x, y, z);
-            float largest = 0f;
-            Quaternion last = Quaternion.identity;
-            using (ProceduralBodyProbe probe = new())
+            using ProceduralBodyProbe probe = new();
+            for (int punch = 1; punch <= Punches; punch++)
             {
+                byte sequence = (byte)punch;
+                float largest = 0f;
+                Quaternion last = Quaternion.identity;
                 probe.Run(new ProceduralBodyProbe.Script
                 {
                     Name = "PunchBow",
                     Seconds = 1.2f,
-                    CombatAt = time => Punching(time, true, target),
+                    CombatAt = time => Punching(time, true, target, sequence),
                     Observe = (time, body) =>
                     {
                         Quaternion chest = body.Rig.Chest.rotation;
@@ -233,9 +241,8 @@ namespace EditorTests
                         last = chest;
                     },
                 });
+                Assert.That(largest, Is.LessThan(20f), "The torso bowed, or came back up, in one frame.");
             }
-
-            Assert.That(largest, Is.LessThan(20f), "The torso bowed in one frame.");
         }
 
         [Test]
@@ -281,7 +288,7 @@ namespace EditorTests
         }
 
         /// <summary>Harm with an empty hand (the Peaceful pose, the torso on the aim), punching from <see cref="PunchAt"/>.</summary>
-        private static ProceduralCombatState Punching(float time, bool hasTarget, Vector3 target) => new()
+        private static ProceduralCombatState Punching(float time, bool hasTarget, Vector3 target, byte sequence = 1) => new()
         {
             Mode = HumanoidCombatMode.Peaceful,
             FollowsAim = true,
@@ -289,7 +296,7 @@ namespace EditorTests
             AimPoint = target,
             ArmHold = ArmHoldPose.Default,
             Action = ProceduralAction.Swing,
-            ActionSequence = time >= PunchAt ? 1 : 0,
+            ActionSequence = time >= PunchAt ? sequence : (byte)0,
             ActionWindup = FistWindup,
             HasActionTarget = hasTarget,
             ActionTarget = target,

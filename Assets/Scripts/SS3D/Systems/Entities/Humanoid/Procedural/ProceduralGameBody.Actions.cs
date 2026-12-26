@@ -30,6 +30,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private int _actionSequence;
         private float _actionWindup;
         private bool _hasActionTarget;
+        private bool _actionConnects;
         private Vector3 _actionTarget;
         /// <summary>The held item's clip for a drink or a can opening; null for every other action.</summary>
         private string _actionClip;
@@ -37,6 +38,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private int _shotSequence;
         private int _flinchSequence;
         private byte _flinchStrength;
+        private bool _flinchHolds;
         private byte _hitDirection;
         private int _waveSequence;
 
@@ -95,7 +97,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             {
                 case AnimationTriggerId.AttackSwing:
                     Begin(ProceduralAction.Swing, (byte)(variant & 0x3), MeleeSwingAnimation.DequantizeWindup(windup),
-                        SwingTarget.TryFind(transform, _procedural, _ik, out Vector3 struck), struck);
+                        SwingTarget.TryFind(transform, _procedural, _ik, out Vector3 struck, out bool connects), struck);
+                    _actionConnects = connects;
                     break;
                 case AnimationTriggerId.Throw:
                     Begin(ProceduralAction.Throw, (byte)(variant & 0x3), 0f, false, default);
@@ -113,6 +116,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                     // A stagger sends one at strength 3; the replicated state says whether the body staggers.
                     _flinchSequence++;
                     _flinchStrength = (byte)(variant & 0x3);
+                    _flinchHolds = windup == MeleeSwingAnimation.StruckFlinchCode;
                     _hitDirection = _state != null ? _state.HitDirection : HitDirectionCode.Unknown;
                     break;
                 case AnimationTriggerId.Emote:
@@ -147,7 +151,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         {
             Hand hand = _hands != null ? _hands.SelectedHand : null;
             Item held = hand != null ? hand.ItemInHand : null;
-            return held != null && _procedural != null ? ItemActionClips.For(_procedural.ActionLibrary, clip, held.name) : null;
+            return held != null && _procedural != null ? ItemActionClips.For(_procedural.ActionLibrary, clip, held.gameObject) : null;
         }
 
         /// <summary>
@@ -185,6 +189,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _actionVariant = variant;
             _actionWindup = windup;
             _hasActionTarget = hasTarget;
+            _actionConnects = false;
             _actionTarget = target;
             _actionClip = null;
             _throwTargetsYaw = false;
@@ -202,6 +207,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             state.ShotSequence = _shotSequence;
             state.FlinchSequence = _flinchSequence;
             state.FlinchStrength = _flinchStrength;
+            state.FlinchHolds = _flinchHolds;
+            state.ActionConnects = _actionConnects;
             state.Staggered = snapshot.State == BodyState.Staggered;
             state.HasHitDirection = HitDirectionCode.TryGetPush(_hitDirection, transform.rotation, out state.HitDirection);
             state.Kneeling = snapshot.InteractKneel;

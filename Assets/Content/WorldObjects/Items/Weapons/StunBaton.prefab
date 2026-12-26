@@ -311,8 +311,8 @@ MonoBehaviour:
   _profile:
     BruteDamage: 5
     BurnDamage: 0
-    WindupSeconds: 0.2
-    RecoverySeconds: 0.7
+    WindupSeconds: 0.15
+    RecoverySeconds: 0.75
     StaminaCost: 10
     BruteType: 0
     StructuralForce: 2.8

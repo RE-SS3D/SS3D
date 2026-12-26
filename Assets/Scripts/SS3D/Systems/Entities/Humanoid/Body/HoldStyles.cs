@@ -58,7 +58,6 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             // Upright in the fist: things with a business end, and things holding a fluid. Everything else small
             // enough hangs at the side (ForSize).
             { "SodaCan", HoldStyle.Soda },
-            { "Mug", HoldStyle.Soda },
             { "EmergencyOxygenTank", HoldStyle.Soda },
             { "EpinephrineMedipen", HoldStyle.Soda },
             { "Taser", HoldStyle.Soda },

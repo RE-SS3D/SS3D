@@ -276,10 +276,7 @@ namespace SS3D.Systems.Entities.Humanoid
                 input.Flags |= BodyMoveFlags.Run;
             }
 
-            if (FacesAim)
-            {
-                input.Flags |= BodyMoveFlags.FacesAim;
-            }
+            input.Flags |= FacesAim ? BodyMoveFlags.FacesAim : Strafes ? BodyMoveFlags.FacesSwing : BodyMoveFlags.None;
 
             // A drunk's path strays from where they steer: in the input, so the owner and the server step the same walk.
             float drunk = floating || _healthController == null ? 0f : _healthController.Snapshot.Drunk;
@@ -497,7 +494,7 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>
         /// Gravity, then the walk: <see cref="BodyMoveStep"/> eases the movement toward the input and turns the body, and the
         /// controller moves it. Facing where it goes (Peaceful, not dragging), the movement turns with the heading, so the body
-        /// turns round in an arc; strafing (a combat stance, a throw's aim) or pulling a body, it doesn't
+        /// turns round in an arc; strafing (an aimed gun, a throw's aim, a swing) or pulling a body, it doesn't
         /// (<see cref="MovementInertia"/>). The server's controller is on only for its step, so it never blocks a raycast or
         /// a teleport between steps. Returns how hard the body sprinted (<see cref="SprintExertion.DrainFraction"/>).
         /// </summary>
@@ -518,7 +515,7 @@ namespace SS3D.Systems.Entities.Humanoid
             {
                 Intent = intent,
                 // A rolling seat goes where the keys point and spins round on its own (SeatSpinYaw), so the way doesn't follow the facing.
-                TurnsWithHeading = !facesAim && !IsDragging && !rolls,
+                TurnsWithHeading = !facesAim && !input.Has(BodyMoveFlags.FacesSwing) && !IsDragging && !rolls,
                 Facing = input.Facing,
                 FacingYaw = input.FacingYaw,
                 Crawls = _healthController != null && _healthController.Snapshot.State == HealthState.Downed,

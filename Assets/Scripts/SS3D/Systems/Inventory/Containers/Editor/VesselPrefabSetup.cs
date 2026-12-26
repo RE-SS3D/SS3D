@@ -153,6 +153,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
 
                 SerializedObject hold = new(root.TryGetComponent(out ItemHoldStyle style) ? style : root.AddComponent<ItemHoldStyle>());
                 hold.FindProperty("_style").intValue = (int)vessel.Hold;
+                hold.FindProperty("_drunkByHandle").boolValue = false;
                 hold.ApplyModifiedPropertiesWithoutUndo();
                 SetSpill(root, vessel.Spill, mesh);
                 SetMarker<Dropper>(root, name == DropperName);

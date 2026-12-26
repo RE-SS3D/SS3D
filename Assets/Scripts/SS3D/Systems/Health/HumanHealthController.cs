@@ -288,10 +288,10 @@ namespace SS3D.Systems.Health
         }
 
         /// <summary>Where the hit about to land this frame comes from (the attacker's hand or muzzle): its reaction pushes away from it.</summary>
-        public void ServerNoteHitFrom(Vector3 origin)
+        public void ServerNoteHitFrom(Vector3 origin, Vector3? struckAt = null)
         {
             if (this.RefuseOnClient()) return;
-            _notedHit.NoteFrom(origin);
+            _notedHit.NoteFrom(origin, struckAt);
         }
 
         private readonly NotedHit _notedHit = new();
@@ -371,7 +371,7 @@ namespace SS3D.Systems.Health
             if (brute >= HealthConstants.BloodSprayMinBrute)
             {
                 float intensity = Mathf.Clamp01(brute / HealthConstants.BloodSprayFullBrute);
-                RpcBloodImpactBurst(zone, intensity);
+                RpcBloodImpactBurst(zone, intensity, _notedHit.OffsetFrom(Transform.position));
                 _vocalAudio.PlayHitImpact(this, intensity);
                 _vocalAudio.TryPainScream(Transform.position, brute, MayVocalize());
             }
@@ -423,11 +423,11 @@ namespace SS3D.Systems.Health
             {
                 float t = Mathf.Clamp01(preArmor / (HealthConstants.HeavyHitStaggerDamage * 2f));
                 // Keep stagger through most of the flinch clip so Additive Flinch weight can lerp out softly.
-                _combatController.OnHitReceived(Mathf.Lerp(0.55f, 0.85f, t), NotedHitFrom);
+                _combatController.OnHitReceived(Mathf.Lerp(0.55f, 0.85f, t), NotedHitFrom, _notedHit.Struck);
                 return;
             }
 
-            _bodyState?.ApplyFlinch(HitReaction.FlinchStrength(preArmor), NotedHitFrom);
+            _bodyState?.ApplyFlinch(HitReaction.FlinchStrength(preArmor), NotedHitFrom, _notedHit.Struck);
         }
 
         /// <summary>
@@ -693,7 +693,7 @@ namespace SS3D.Systems.Health
 
             _anatomy.ExecuteServerSeverance(zone);
             RpcApplySeveranceVisuals(zone);
-            RpcBloodImpactBurst(zone, 1f);
+            RpcBloodImpactBurst(zone, 1f, Vector3.zero);
             PublishSnapshot();
             return true;
         }
@@ -705,9 +705,9 @@ namespace SS3D.Systems.Health
         }
 
         [ObserversRpc(RunLocally = true)]
-        private void RpcBloodImpactBurst(BodyZone zone, float intensity)
+        private void RpcBloodImpactBurst(BodyZone zone, float intensity, Vector3 struckAt)
         {
-            _woundVfx?.PlayImpactBurst(zone, intensity);
+            _woundVfx?.PlayImpactBurst(zone, intensity, struckAt);
         }
 
         /// <summary>Dead, unconscious and ragdolled bodies don't vocalize; flesh impact sounds still play.</summary>

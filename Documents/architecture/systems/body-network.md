@@ -31,6 +31,7 @@ of its own ragdoll included, shows the body at one render tick a fixed delay beh
   fades what that frame and the reconcile's jump put it off by (never pulling harder than 24 m/s²).
   A drunk's drift (`Drunkenness.Stray`, chemistry.md §8a) is turned into the owner's input before it is sent, from the
   replicated `HealthSnapshot.Drunk`; the server steps the input as sent and doesn't re-apply it, so a modified client can walk straight.
+  `BodyMoveFlags.FacesAim` strafes at the combat speeds (an aimed gun, a throw), `FacesSwing` at the everyday ones (a swing).
   How the body turns is part of the input (`BodyFacing`, resolved by `HumanoidController.ResolveFacing`): `Keep`, `Movement`,
   `Aim` (a combat stance), `Throw`, `Held`, and `Look`, a standing body easing round after the cursor it looks at
   ([inventory](inventory.md) Looking).
