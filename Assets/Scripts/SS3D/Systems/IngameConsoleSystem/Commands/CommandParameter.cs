@@ -34,7 +34,7 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands
         public const int MaxInlineChoices = 4;
 
         private string[] _choices = Array.Empty<string>();
-        private CommandValueSource _suggestions;
+        private CommandValueSourceAfter _suggestions;
 
         internal CommandParameter(string name, ParameterKind kind)
         {
@@ -96,7 +96,10 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands
         /// Where the console gets the values it offers while this is typed (<see cref="CommandValues"/> has the common ones).
         /// A target, an item, an enum and a choice have theirs already; give free text one when the game knows its values.
         /// </summary>
-        public CommandParameter Suggest(CommandValueSource source)
+        public CommandParameter Suggest(CommandValueSource source) => Suggest((role, _) => source(role));
+
+        /// <summary><see cref="Suggest(CommandValueSource)"/>, for values that hang on the arguments before this one.</summary>
+        public CommandParameter Suggest(CommandValueSourceAfter source)
         {
             _suggestions = source;
             return this;
@@ -106,8 +109,10 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands
         public bool HasSuggestions => _suggestions != null || _choices.Length > 0;
 
         /// <summary>The values the console offers; empty when only the caller knows them (a number, a message).</summary>
-        public IEnumerable<CommandValue> Suggestions(ServerRoleTypes role) => _suggestions != null
-            ? _suggestions(role)
+        /// <param name="role">The local player's.</param>
+        /// <param name="before">The arguments typed before it.</param>
+        public IEnumerable<CommandValue> Suggestions(ServerRoleTypes role, IReadOnlyList<string> before) => _suggestions != null
+            ? _suggestions(role, before)
             : _choices.Select(choice => new CommandValue(choice, string.Equals(choice, DefaultLabel, StringComparison.OrdinalIgnoreCase) ? "default" : null));
 
         /// <summary>The parameter the argument at <paramref name="index"/> goes to; null when there are too many.</summary>

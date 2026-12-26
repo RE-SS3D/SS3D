@@ -3,6 +3,7 @@ using SS3D.Permissions;
 using SS3D.Systems.Comms;
 using SS3D.Systems.IngameConsoleSystem;
 using SS3D.Systems.IngameConsoleSystem.Commands;
+using SS3D.UI.Shell;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -14,7 +15,7 @@ namespace SS3D.UI.DevConsole
     /// Up steps through earlier lines that start with what is typed. A line that can't work isn't sent: it stays, with the
     /// reason. It knows nothing of the game but its commands: <see cref="DevConsoleHost"/> runs what is submitted.
     /// </summary>
-    public sealed class DevConsoleView
+    public sealed class DevConsoleView : IUiSurface
     {
         /// <summary>The slide's length, a little over DevConsole.uss's.</summary>
         private const long SlideMilliseconds = 200;
@@ -48,13 +49,18 @@ namespace SS3D.UI.DevConsole
         private int _keyFrame = -1;
         private KeyCode _keyDone;
 
-        public DevConsoleView(CommandRegistry registry, Func<ServerRoleTypes> role)
+        public DevConsoleView(CommandRegistry registry, Func<ServerRoleTypes> role, params StyleSheet[] styles)
         {
             _registry = registry;
             _completion = new CommandCompletion(registry);
             _role = role;
             _log = new DevConsoleLog(_words);
             _list = new DevConsoleList(_words);
+            foreach (StyleSheet style in styles)
+            {
+                _host.styleSheets.Add(style);
+            }
+
             Build();
             Refresh();
         }
@@ -73,15 +79,7 @@ namespace SS3D.UI.DevConsole
         /// <summary>The panel's root; for automation.</summary>
         public VisualElement Root => _root;
 
-        public void Attach(VisualElement layer, params StyleSheet[] styles)
-        {
-            foreach (StyleSheet style in styles)
-            {
-                _host.styleSheets.Add(style);
-            }
-
-            layer.Add(_host);
-        }
+        public void Attach(VisualElement layerRoot) => layerRoot.Add(_host);
 
         public void Detach() => _host.RemoveFromHierarchy();
 
@@ -168,7 +166,7 @@ namespace SS3D.UI.DevConsole
             _host.Add(_words);
             _host.Add(_root);
 
-            _log.LinePicked += line => Write(line, line.Length, true);
+            _log.LinePicked += line => Edit(line, line.Length);
             _log.RunAgain += Run;
             _list.Clicked += Accept;
             _root.RegisterCallback<PointerDownEvent>(HandlePointerDown, TrickleDown.TrickleDown);
@@ -211,22 +209,24 @@ namespace SS3D.UI.DevConsole
             Refresh();
         }
 
-        private void Write(string text, int caret, bool focus = false)
+        /// <summary>
+        /// A new line to work on, wherever it came from: it is the draft now, so Down doesn't bring back the one before it.
+        /// </summary>
+        private void Edit(string text, int caret)
+        {
+            _history.Leave();
+            Write(text, caret);
+            FocusLine(caret);
+        }
+
+        private void Write(string text, int caret)
         {
             _writeFrame = Time.frameCount;
             _text = text;
             _caret = caret;
             _shut = false;
             _field.SetValueWithoutNotify(text);
-            if (focus)
-            {
-                FocusLine(caret);
-            }
-            else
-            {
-                _field.SelectRange(caret, caret);
-            }
-
+            _field.SelectRange(caret, caret);
             Refresh();
         }
 
@@ -239,8 +239,7 @@ namespace SS3D.UI.DevConsole
         private void Accept(CommandSuggestion item)
         {
             string text = CommandCompletion.Accept(_text, _found, item, out int caret);
-            _history.Leave();
-            Write(text, caret, true);
+            Edit(text, caret);
         }
 
         private void Submit()
@@ -390,7 +389,7 @@ namespace SS3D.UI.DevConsole
             else if (!e.ctrlKey && !e.commandKey && !e.altKey && e.character >= ' ')
             {
                 ComposeKeys.Suppress(e);
-                Write(_text.Insert(_caret, e.character.ToString()), _caret + 1, true);
+                Edit(_text.Insert(_caret, e.character.ToString()), _caret + 1);
             }
         }
 

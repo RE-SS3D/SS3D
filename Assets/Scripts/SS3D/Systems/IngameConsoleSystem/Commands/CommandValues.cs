@@ -59,7 +59,10 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands
                 .ToList();
         }
 
-        /// <summary>What <see cref="CommandResolver.TryResolveItem"/> takes: kinds of bodies, then items by prefab name.</summary>
+        /// <summary>
+        /// What <see cref="CommandResolver.TryResolveItem"/> takes: kinds of bodies, then items by prefab name. Not the parts of
+        /// a suit, which are never on their own.
+        /// </summary>
         public static IEnumerable<CommandValue> Items(ServerRoleTypes role)
         {
             List<CommandValue> values = EntityKinds.All().Select(kind => new CommandValue(kind.Id, kind.Name + ", a body", "creature")).ToList();
@@ -79,7 +82,7 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands
                     _ => null,
                 };
 
-                if (item != null)
+                if (item != null && !SuitBoundItem.IsBound(item))
                 {
                     items.Add(new CommandValue(item.gameObject.name, item.Name, "box"));
                 }

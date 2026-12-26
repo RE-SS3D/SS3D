@@ -3,7 +3,7 @@ using SS3D.Permissions;
 
 namespace SS3D.Systems.IngameConsoleSystem.Commands
 {
-    /// <summary>A value the console offers for an argument (<see cref="CommandParameter.Suggest"/>).</summary>
+    /// <summary>A value the console offers for an argument (<see cref="CommandParameter.Suggest(CommandValueSource)"/>).</summary>
     public readonly struct CommandValue
     {
         /// <param name="value">What is typed.</param>
@@ -28,4 +28,9 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands
     /// player's: leave out what only an admin should see. Nothing it leaves out is refused, so it can return few or none.
     /// </summary>
     public delegate IEnumerable<CommandValue> CommandValueSource(ServerRoleTypes role);
+
+    /// <summary>
+    /// <see cref="CommandValueSource"/> for an argument whose values hang on the ones typed <paramref name="before"/> it.
+    /// </summary>
+    public delegate IEnumerable<CommandValue> CommandValueSourceAfter(ServerRoleTypes role, IReadOnlyList<string> before);
 }

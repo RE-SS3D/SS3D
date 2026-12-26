@@ -27,6 +27,7 @@ namespace SS3D.UI.DevConsole
         private readonly InputTextEntryScope _textEntry = new(InputContext.Console);
         private DevConsoleView _view;
         private InputSubSystem _input;
+        private bool _hasFocus;
 
         /// <summary>The panel; null until the shell is up, and always on a server without a screen.</summary>
         public DevConsoleView View => _view;
@@ -76,7 +77,19 @@ namespace SS3D.UI.DevConsole
             }
         }
 
-        /// <summary>F12 closes it too, whatever has focus, so the panel can always be put away.</summary>
+        /// <summary>
+        /// Lets go of the keyboard at the end of the frame, not as the focus goes: a machine panel under the console reads
+        /// Escape in its own Update, and would close on the press that closed the console.
+        /// </summary>
+        private void LateUpdate()
+        {
+            if (!_hasFocus)
+            {
+                _textEntry.Exit();
+            }
+        }
+
+        /// <summary>F12 closes it too, from its line or from the world. A machine panel that has the keyboard keeps F12 off.</summary>
         private void HandleOpenPressed(InputAction.CallbackContext context)
         {
             if (_view is { IsOpen: true })
@@ -97,13 +110,10 @@ namespace SS3D.UI.DevConsole
 
         private void HandleFocusChanged(bool focused)
         {
+            _hasFocus = focused;
             if (focused)
             {
                 _textEntry.Enter();
-            }
-            else
-            {
-                _textEntry.Exit();
             }
         }
 
@@ -120,10 +130,10 @@ namespace SS3D.UI.DevConsole
                 return false;
             }
 
-            _view = new DevConsoleView(_commands.Registry, CommandsController.LocalRole);
+            _view = new DevConsoleView(_commands.Registry, CommandsController.LocalRole, _uiTokens, _consoleTokens, _style);
             _view.Submitted += HandleSubmitted;
             _view.FocusChanged += HandleFocusChanged;
-            _view.Attach(layer, _uiTokens, _consoleTokens, _style);
+            _view.Attach(layer);
             InputInterface.RegisterDocument(shell.Document);
             return true;
         }

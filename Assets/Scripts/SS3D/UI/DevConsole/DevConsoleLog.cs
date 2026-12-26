@@ -73,6 +73,11 @@ namespace SS3D.UI.DevConsole
             if (entry == null && !_waiting.TryDequeue(out entry))
             {
                 entry = new Entry(null);
+            }
+
+            // New here, or cleared away while its answer was coming: what it did must still show.
+            if (entry.Root.parent == null)
+            {
                 Add(entry);
             }
 
@@ -80,6 +85,9 @@ namespace SS3D.UI.DevConsole
             _latest = entry;
         }
 
+        /// <summary>
+        /// Lines still waiting keep their place in the queue, so that each answer finds its own; it brings its line back.
+        /// </summary>
         public void Clear()
         {
             _scroll.Clear();

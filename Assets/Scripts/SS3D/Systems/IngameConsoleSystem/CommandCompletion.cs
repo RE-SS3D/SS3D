@@ -172,21 +172,22 @@ namespace SS3D.Systems.IngameConsoleSystem
 
     /// <summary>
     /// The console's suggestions: command names, modes, then the values each argument declares
-    /// (<see cref="CommandParameter.Suggest"/>). Plain C#, so it is tested without a scene. An argument's values are read once
-    /// while the caret stays on it; <see cref="Forget"/> reads them again.
+    /// (<see cref="CommandParameter.Suggest(CommandValueSource)"/>). Plain C#, so it is tested without a scene. An argument's
+    /// values are read once while the caret stays on it: players and creatures come and go.
     /// </summary>
     public sealed class CommandCompletion
     {
         private readonly CommandRegistry _registry;
         private readonly List<CommandValue> _values = new();
         private CommandParameter _valuesOf;
+        private string[] _valuesAfter;
 
         public CommandCompletion(CommandRegistry registry)
         {
             _registry = registry;
         }
 
-        /// <summary>Players and creatures come and go: read the values again.</summary>
+        /// <summary>Reads the values again, though the caret didn't leave the argument.</summary>
         public void Forget() => _valuesOf = null;
 
         /// <param name="line">What is typed.</param>
@@ -210,7 +211,7 @@ namespace SS3D.Systems.IngameConsoleSystem
                 Typed = onWord ? line.Substring(words[index].From, caret - words[index].From).Replace("\"", string.Empty) : string.Empty,
             };
 
-            if (words.Count > 0 && _registry.TryGetOrHelp(words[0].Text, out Command command))
+            if (words.Count > 0 && _registry.TryGetOrHelp(words[0].Text, out Command command) && CommandRegistry.CanRun(command, role))
             {
                 found.Command = command;
             }
@@ -222,6 +223,11 @@ namespace SS3D.Systems.IngameConsoleSystem
             else if (found.Command != null)
             {
                 CompleteArgument(found, words, index - 1, role);
+            }
+
+            if (found.Parameter == null)
+            {
+                Forget();
             }
 
             if (IsTypedOut(found))
@@ -284,6 +290,7 @@ namespace SS3D.Systems.IngameConsoleSystem
         private void CompleteArgument(CommandSuggestions found, List<CommandWord> words, int index, ServerRoleTypes role)
         {
             Command command = found.Command;
+            int first = 1;
             if (command.HasSubcommands)
             {
                 if (index == 0)
@@ -295,30 +302,36 @@ namespace SS3D.Systems.IngameConsoleSystem
 
                 found.Mode = command.FindSubcommand(words[1].Text);
                 index--;
+                first++;
             }
 
             found.Parameter = CommandParameter.At(found.Parameters, index);
             if (found.Parameter != null)
             {
-                found.Items = Ranked(ValuesOf(found.Parameter, role).Select(value => new CommandSuggestion(value.Value, value.Note, value.Icon)), found.Typed);
+                string[] before = words.Skip(first).Take(index).Select(word => word.Text).ToArray();
+                found.Items = Ranked(ValuesOf(found.Parameter, role, before).Select(value => new CommandSuggestion(value.Value, value.Note, value.Icon)), found.Typed);
             }
         }
 
-        private List<CommandValue> ValuesOf(CommandParameter parameter, ServerRoleTypes role)
+        private List<CommandValue> ValuesOf(CommandParameter parameter, ServerRoleTypes role, string[] before)
         {
-            if (!ReferenceEquals(_valuesOf, parameter))
+            if (!ReferenceEquals(_valuesOf, parameter) || !before.SequenceEqual(_valuesAfter))
             {
                 _values.Clear();
-                _values.AddRange(parameter.Suggestions(role).Where(value => !string.IsNullOrEmpty(value.Value)));
+                _values.AddRange(parameter.Suggestions(role, before).Where(value => !string.IsNullOrEmpty(value.Value)));
                 _valuesOf = parameter;
+                _valuesAfter = before;
             }
 
             return _values;
         }
 
-        /// <summary>Best first; equals stay in the order they came, so you and the nearest person stay on top.</summary>
+        /// <summary>
+        /// Best first, and what is typed to the letter before another spelling of it. Equals stay in the order they came, so
+        /// you and the nearest person stay on top.
+        /// </summary>
         private static IReadOnlyList<CommandSuggestion> Ranked(IEnumerable<CommandSuggestion> items, string typed) =>
-            Fitting(items, typed).OrderBy(item => item.Match.Rank).ToList();
+            Fitting(items, typed).OrderBy(item => item.Match.Rank).ThenBy(item => item.Value != typed).ToList();
 
         private static IEnumerable<CommandSuggestion> Fitting(IEnumerable<CommandSuggestion> items, string typed)
         {
@@ -345,10 +358,13 @@ namespace SS3D.Systems.IngameConsoleSystem
             return int.MaxValue;
         }
 
-        /// <summary>The word is whole and nothing longer starts with it: there is nothing left to offer.</summary>
+        /// <summary>
+        /// The word is whole and nothing longer starts with it: there is nothing left to offer. An argument is whole only in its
+        /// own spelling: the server tells <c>bob</c> from <c>Bob</c>.
+        /// </summary>
         private static bool IsTypedOut(CommandSuggestions found) =>
             found.Items.Count > 0 && found.Typed.Length > 0
-            && string.Equals(found.Items[0].Value, found.Typed, StringComparison.OrdinalIgnoreCase)
+            && string.Equals(found.Items[0].Value, found.Typed, found.Parameter != null ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase)
             && (found.Items.Count == 1 || !found.Items[1].Value.StartsWith(found.Typed, StringComparison.OrdinalIgnoreCase));
     }
 }

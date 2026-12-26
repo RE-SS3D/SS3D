@@ -465,6 +465,9 @@ namespace SS3D.Systems.IngameConsoleSystem
                 : UnknownCommandText(topic, role);
         }
 
+        /// <summary>What someone is told who can't run <paramref name="command"/> (<see cref="CanRun"/>).</summary>
+        public static string NeedsRoleText(Command command, ServerRoleTypes role) => $"{command.Name} needs {command.AccessLevel}; you are {role}";
+
         /// <summary><c>Unknown command 'x'. Did you mean: y?</c></summary>
         public string UnknownCommandText(string name, ServerRoleTypes role)
         {

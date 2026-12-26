@@ -41,6 +41,7 @@ namespace SS3D.Systems.IngameConsoleSystem
     public sealed class CommandLineCheck
     {
         private readonly List<CommandMark> _marks = new();
+        private bool _ignoresExtraWords;
 
         private CommandLineCheck()
         {
@@ -79,7 +80,14 @@ namespace SS3D.Systems.IngameConsoleSystem
                 return;
             }
 
+            if (!CommandRegistry.CanRun(command, role))
+            {
+                Mark(words[0], CommandWordKind.Bad, CommandRegistry.NeedsRoleText(command, role));
+                return;
+            }
+
             Mark(words[0], CommandWordKind.Command);
+            _ignoresExtraWords = command is HelpCommand; // "help round start" explains round
             IReadOnlyList<CommandParameter> parameters = command.Parameters;
             int next = 1;
             if (command.HasSubcommands)
@@ -117,6 +125,12 @@ namespace SS3D.Systems.IngameConsoleSystem
 
         private void ReadArgument(CommandParameter parameter, CommandWord word)
         {
+            if (parameter == null && _ignoresExtraWords)
+            {
+                Mark(word, CommandWordKind.Text);
+                return;
+            }
+
             if (parameter == null)
             {
                 Mark(word, CommandWordKind.Bad, $"too many arguments: '{word.Text}'");

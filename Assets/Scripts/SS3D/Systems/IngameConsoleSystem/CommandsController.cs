@@ -115,7 +115,7 @@ namespace SS3D.Systems.IngameConsoleSystem
 
             if (!CommandRegistry.CanRun(command, role))
             {
-                CommandAnswer(CommandResult.Error($"{name} needs {command.AccessLevel}; you are {role}").Message, conn);
+                CommandAnswer(CommandResult.Error(CommandRegistry.NeedsRoleText(command, role)).Message, conn);
                 return;
             }
 

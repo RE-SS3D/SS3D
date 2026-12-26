@@ -5,6 +5,7 @@ using NUnit.Framework;
 using SS3D.Permissions;
 using SS3D.Systems.IngameConsoleSystem;
 using SS3D.Systems.IngameConsoleSystem.Commands;
+using SS3D.Systems.Npc;
 
 namespace EditorTests
 {
@@ -67,6 +68,15 @@ namespace EditorTests
         private static CommandSuggestions Complete(string line, ServerRoleTypes role = ServerRoleTypes.Administrator, IReadOnlyList<string> recent = null) =>
             new CommandCompletion(Registry()).Complete(line, line.Length, role, recent ?? NothingRecent);
 
+        private static CommandSuggestions CompleteOne(string name, CommandParameter parameter, string typed)
+        {
+            CommandRegistry registry = new(new Command[] { new Fake(name, ServerRoleTypes.User, parameter) });
+            string line = $"{name} {typed}";
+            return new CommandCompletion(registry).Complete(line, line.Length, ServerRoleTypes.User, NothingRecent);
+        }
+
+        private static IEnumerable<CommandValue> Named(params string[] values) => values.Select(value => new CommandValue(value));
+
         private static string[] Values(CommandSuggestions found) => found.Items.Select(item => item.Value).ToArray();
 
         private static CommandLineCheck Check(string line) => CommandLineCheck.Of(Registry(), line, ServerRoleTypes.Administrator);
@@ -110,6 +120,56 @@ namespace EditorTests
 
         [Test]
         public void Complete_ValueTypedOut_OffersNothing() => Assert.IsEmpty(Complete("give OxygenTank").Items);
+
+        [Test]
+        public void Complete_ArgumentInTheWrongCase_OffersTheRightSpelling() =>
+            Assert.AreEqual(new[] { "OxygenTank" }, Values(Complete("give oxygentank")), "the server tells them apart");
+
+        [Test]
+        public void Complete_TwoSpellings_TheOneTypedGoesFirst() =>
+            Assert.AreEqual("bob", Values(CompleteOne("kill", P.Text("who").Suggest(_ => Named("Bob", "bob")), "bob"))[0]);
+
+        [Test]
+        public void Complete_BackOnAnArgument_ReadsItsValuesAgain()
+        {
+            List<CommandValue> online = Named("Ann").ToList();
+            CommandCompletion completion = new(new CommandRegistry(new Command[] { new Fake("kill", ServerRoleTypes.User, P.Text("who").Suggest(_ => online)) }));
+            string[] Offered(string line) => Values(completion.Complete(line, line.Length, ServerRoleTypes.User, NothingRecent));
+
+            Assert.AreEqual(new[] { "Ann" }, Offered("kill "));
+            online.Add(new CommandValue("Bob"));
+            Assert.IsEmpty(Offered(string.Empty));
+            Assert.AreEqual(new[] { "Ann", "Bob" }, Offered("kill "), "someone joined since");
+        }
+
+        [Test]
+        public void Complete_ValuesThatHangOnTheArgumentBefore_FollowIt()
+        {
+            CommandParameter[] parameters = { P.Text("kind"), P.Text("value").Suggest((_, before) => Named(before[0] + "Value")) };
+            CommandCompletion completion = new(new CommandRegistry(new Command[] { new Fake("set", ServerRoleTypes.User, parameters) }));
+            string[] Offered(string line) => Values(completion.Complete(line, line.Length, ServerRoleTypes.User, NothingRecent));
+
+            Assert.AreEqual(new[] { "gasValue" }, Offered("set gas "));
+            Assert.AreEqual(new[] { "heatValue" }, Offered("set heat "), "as when an earlier line replaces this one");
+        }
+
+        [Test]
+        public void Complete_CommandTheRoleCannotRun_OffersNoArguments()
+        {
+            CommandSuggestions found = Complete("heal ", ServerRoleTypes.User);
+            Assert.IsNull(found.Command);
+            Assert.IsEmpty(found.Items);
+        }
+
+        [Test]
+        public void Complete_RealSpawnOfABody_OffersNoPlaceForIt()
+        {
+            CommandCompletion completion = new(new CommandRegistry(CommandRegistry.DiscoverCommands()));
+            string line = $"spawn {EntityKinds.Person} ";
+            CommandSuggestions found = completion.Complete(line, line.Length, ServerRoleTypes.ServerOwner, NothingRecent);
+            Assert.IsNotNull(found.Parameter);
+            Assert.IsEmpty(found.Items, "a body takes a count");
+        }
 
         [Test]
         public void Complete_Modes_ThenTheirArguments()
@@ -167,6 +227,7 @@ namespace EditorTests
         [TestCase("valve open")]
         [TestCase("say two words")]
         [TestCase("help")]
+        [TestCase("help valve open")]
         public void Check_LineThatCanWork_CanRun(string line) => Assert.IsTrue(Check(line).CanRun, line);
 
         [TestCase("nonsense")]
@@ -179,6 +240,27 @@ namespace EditorTests
             CommandLineCheck check = Check(line);
             Assert.IsFalse(check.CanRun, line);
             Assert.IsNotEmpty(check.Error);
+        }
+
+        [Test]
+        public void Check_CommandTheRoleCannotRun_SaysWhatItNeeds()
+        {
+            CommandLineCheck check = CommandLineCheck.Of(Registry(), "heal someone", ServerRoleTypes.User);
+            Assert.IsFalse(check.CanRun);
+            Assert.AreEqual("heal needs Administrator; you are User", check.Error);
+        }
+
+        [Test]
+        public void Check_EveryRealExample_CanRun()
+        {
+            CommandRegistry registry = new(CommandRegistry.DiscoverCommands());
+            IEnumerable<string> lines = registry.Commands.Where(command => command.Example != null)
+                .Select(command => $"{command.Name} {command.Example}").Append("help round start");
+            foreach (string line in lines)
+            {
+                CommandLineCheck check = CommandLineCheck.Of(registry, line, ServerRoleTypes.ServerOwner);
+                Assert.IsTrue(check.CanRun, $"'{line}': {check.Error ?? check.Missing}");
+            }
         }
 
         [TestCase("give", "thing, times")]
