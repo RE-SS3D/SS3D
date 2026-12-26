@@ -187,6 +187,7 @@ namespace SS3D.Tests.EditMode.Matter
 
             Assert.AreEqual(1, blasts.Count);
             Assert.Less(Vector3.Distance(blasts[0], new Vector3(2f, 1.2f, 3f)), 0.001f, "Inside the wall it would shield them");
+            Assert.IsTrue(smoke == null, "nothing is left of it");
         }
 
         // The dip among what the pipeline finds, as the client and the server both ask it.
