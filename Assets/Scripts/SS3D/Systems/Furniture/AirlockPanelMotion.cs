@@ -101,8 +101,10 @@ namespace SS3D.Systems.Furniture
             AnimatorStateInfo state = _animator.GetCurrentAnimatorStateInfo(0);
             if (state.IsName(Closing) && _animator.HasState(0, Animator.StringToHash(Opening)))
             {
-                float seconds = state.length * (1f - Mathf.Clamp01(state.normalizedTime));
-                _animator.CrossFadeInFixedTime(Opening, TurnSeconds, 0, seconds);
+                // The turn must be over before the opening ends: a clip that ends inside it misses its exit and plays again,
+                // which shuts the leaves.
+                float turn = TurnSeconds / Mathf.Max(state.length, TurnSeconds);
+                _animator.CrossFade(Opening, turn, 0, Mathf.Clamp(1f - state.normalizedTime, 0f, 1f - (1.5f * turn)));
             }
         }
 

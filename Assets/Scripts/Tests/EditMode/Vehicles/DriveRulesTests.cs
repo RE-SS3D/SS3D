@@ -192,7 +192,7 @@ namespace SS3D.Tests.EditMode.Vehicles
                 for (int i = Mathf.CeilToInt((seconds / Tick) - 0.01f); i > 0; i--)
                 {
                     Yaw = DriveRules.Step(ref State, Yaw, Position, input, Spec, _room, Tick, out Vector3 nudge);
-                    Position += (DriveRules.Velocity(State, Yaw) * Tick) + nudge;
+                    Position += VehicleStep.WithRoom(_room, Position, Yaw, (DriveRules.Velocity(State, Yaw) * Tick) + nudge);
                 }
             }
         }
