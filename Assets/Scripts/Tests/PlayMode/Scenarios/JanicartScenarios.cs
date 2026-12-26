@@ -218,6 +218,32 @@ namespace SS3D.Tests
         }
 
         [UnityTest]
+        public IEnumerator WhenABlastTakesTheFloorUnderIt_ItsKeyAndBagGoToo()
+        {
+            Vector3 start = new(0f, 0f, -1f);
+            RiddenVehicle cart = PlaceCart(start, Vector3.right);
+            PutKeyIn(cart);
+            Item key = cart.GetComponent<VehicleIgnition>().Key;
+            Item bag = Give(SubSystems.Get<ItemSubSystem>(), Items.TrashBag);
+            cart.GetComponent<Janicart>().ServerFit(bag, null);
+            Assert.IsNotNull(bag.Container, "The bag hangs on the hook");
+
+            // Too weak to destroy what lies loose, so only the cart's going takes them.
+            const float force = 60f;
+            Assert.Less(force, BlastLooseItems.DestroyForce);
+            TileCoord at = SubSystems.Get<TileSubSystem>().QueryService.WorldToTile(cart.transform.position);
+            StructuralDamageService damage = (StructuralDamageService)SubSystems.Get<StructuralDamageSubSystem>().Service;
+            for (int blast = 0; blast < 40 && cart != null && cart.IsSpawned; blast++)
+            {
+                damage.ApplyBlastFloorDamage(at, force);
+                yield return null;
+            }
+
+            Assert.IsTrue(cart == null || !cart.IsSpawned, "The cart goes with its floor");
+            yield return WaitFor(() => IsGone(key) && IsGone(bag), "its key and bag go with it");
+        }
+
+        [UnityTest]
         public IEnumerator BesideAWetDoorway_TheBufferLeavesItWet_ButTakesBloodThere()
         {
             AirLockOpener airlock = Object.FindObjectsByType<AirLockOpener>(FindObjectsSortMode.None).Single();
@@ -258,7 +284,18 @@ namespace SS3D.Tests
                 yield return WaitFor(() => state.Snapshot.IsFloating, "cart and rider float");
                 Release();
                 float from = cart.transform.position.x;
-                yield return Hold(3f);
+                yield return Hold(2f);
+                Transform hips = Body.GetComponent<Animator>().GetBoneTransform(HumanBodyBones.Hips);
+                float lowest = float.MaxValue;
+                float highest = float.MinValue;
+                for (float elapsed = 0f; elapsed < 2f; elapsed += Time.deltaTime)
+                {
+                    yield return new WaitForEndOfFrame();
+                    lowest = Mathf.Min(lowest, hips.position.y);
+                    highest = Mathf.Max(highest, hips.position.y);
+                }
+
+                Assert.Less(highest - lowest, 0.03f, "The rider stands on it and doesn't bob");
                 Vector3 stopped = cart.transform.position;
                 Assert.Greater(stopped.x, from + 0.3f, "It drifts on");
                 Assert.AreEqual(SeatPhase.Seated, cart.Phase, "with its rider aboard");

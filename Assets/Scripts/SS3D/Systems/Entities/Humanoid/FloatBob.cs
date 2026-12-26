@@ -12,7 +12,7 @@ namespace SS3D.Systems.Entities.Humanoid
     /// same two seconds, with a lazy side-to-side wobble, and the arms sway a little out of step with the bob and with each
     /// other, the forearms trailing the upper arms, so the whole body bobs like a ghost. It eases in and out as floating
     /// starts and ends. Presentation only, from the synced <see cref="BodyAnimationSnapshot.IsFloating"/>, so every peer sees it;
-    /// a body knocked down lets go at once, and a seated one isn't floating (/tg/'s buckling stops the bob too).
+    /// a body knocked down lets go at once, and one in a seat doesn't bob, adrift with it or not (/tg/'s buckling stops the bob too).
     /// </summary>
     /// <remarks>Added at runtime by <see cref="HumanoidLivingController"/>, so no prefab carries it.</remarks>
     [DefaultExecutionOrder(100)]
@@ -89,7 +89,8 @@ namespace SS3D.Systems.Entities.Humanoid
 
             // Not eased out of a knockdown: physics has the bones, and keeps whatever is added to them after each step.
             bool knockedDown = _ragdoll != null && _ragdoll.IsKnockedDown;
-            bool floating = _body != null && _body.Snapshot.IsFloating;
+            // Aboard a vehicle a body floats with it, but stands on it as before.
+            bool floating = _body != null && _body.Snapshot.IsFloating && !SeatRegistry.TryGetSeatOf(gameObject, out _);
             _weight = knockedDown ? 0f : Mathf.MoveTowards(_weight, floating ? 1f : 0f, Time.deltaTime / FadeSeconds);
             if (_weight <= 0f)
             {
