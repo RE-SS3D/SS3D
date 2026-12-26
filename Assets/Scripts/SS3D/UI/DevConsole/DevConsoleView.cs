@@ -42,6 +42,7 @@ namespace SS3D.UI.DevConsole
         private CommandLineCheck _check;
         private string _text = string.Empty;
         private string _ghost = string.Empty;
+        private ServerRoleTypes? _shownRole;
         private int _caret;
         private int _picked = -1;
         private bool _shut;
@@ -87,7 +88,7 @@ namespace SS3D.UI.DevConsole
         public void Open()
         {
             IsOpen = true;
-            _roleName.text = _role().ToString();
+            FollowRole();
             _completion.Forget();
             _root.RemoveFromClassList("con--gone");
             // A frame later: a hidden element can't take focus, and the slide needs a place to start from.
@@ -122,7 +123,7 @@ namespace SS3D.UI.DevConsole
 
         public void ShowAnswer(string answer) => _log.AddAnswer(answer);
 
-        /// <summary>Once a frame: follows what the field did with the keys and the mouse.</summary>
+        /// <summary>Once a frame: follows the player's role, and what the field did with the keys and the mouse.</summary>
         public void Tick()
         {
             if (!IsOpen)
@@ -130,6 +131,7 @@ namespace SS3D.UI.DevConsole
                 return;
             }
 
+            FollowRole();
             ReadField();
             FollowScroll();
         }
@@ -179,6 +181,24 @@ namespace SS3D.UI.DevConsole
         }
 
         // ---- The line ----
+
+        /// <summary>
+        /// An admin can give or take the role while a line is typed. It decides what the line may run and what is suggested, so
+        /// both are read again.
+        /// </summary>
+        private void FollowRole()
+        {
+            ServerRoleTypes role = _role();
+            if (role == _shownRole)
+            {
+                return;
+            }
+
+            _shownRole = role;
+            _roleName.text = role.ToString();
+            _completion.Forget();
+            Refresh();
+        }
 
         /// <summary>
         /// The field changed, or the caret moved in it: suggest and check again. Not in the frame the line was written: the
