@@ -187,6 +187,12 @@ CARTON = {'Eggs': ('EggCartonBottom', 'EggCartonTop', [f'EggSlot{i}' for i in ra
 FILL_SEED = 13
 POPCORN = 25
 FRIES = (5, 4)
+# Food that shows how much of it is left, and its bites. Each gets a mesh for after every bite but the last, "<item>Bite<n>",
+# about the whole one's middle. A steak loses its parts in order and leaves its bone, a
+# mesh of its own; popcorn and fries leave their bucket, where it was.
+BITES = {'Popcorn': 8, 'SpaceFries': 4, 'SteakRaw': 3, 'SteakCooked': 3}
+# Items made this much smaller than their source.
+SCALED = {'ChocolateBar': 0.85}
 
 args = sys.argv[sys.argv.index('--') + 1:]
 source = Path(args[0])
@@ -325,10 +331,9 @@ def inside_of(bucket):
     return reach
 
 
-def popcorn():
-    """Popcorn heaped in the bucket's mouth: pieces pushed apart and in from the walls as they sink, until they settle."""
-    reach, size, floor = inside_of(bpy.data.objects['PopcornBucket']), 0.027, 0.195
-    spots = [Vector((random.uniform(-0.06, 0.06), random.uniform(-0.05, 0.05), floor + 0.15 * i / POPCORN)) for i in range(POPCORN)]
+def settle(spots, floor):
+    """Sinks popcorn to floor in its bucket, pieces pushed apart and in from the walls, until it lies still."""
+    reach, size = inside_of(bpy.data.objects['PopcornBucket']), 0.027
     for _ in range(400):
         for spot in spots:
             spot.z = max(floor, spot.z - 0.002)
@@ -344,6 +349,13 @@ def popcorn():
                 most = reach(spot.z, atan2(flat.y, flat.x)) - size
                 if flat.length > most:
                     spot.xy = flat.normalized() * most
+
+
+def popcorn():
+    """Popcorn heaped in the bucket's mouth."""
+    floor = 0.195
+    spots = [Vector((random.uniform(-0.06, 0.06), random.uniform(-0.05, 0.05), floor + 0.15 * i / POPCORN)) for i in range(POPCORN)]
+    settle(spots, floor)
     turns = [Euler([random.uniform(0, 2 * pi) for _ in range(3)]).to_matrix().to_4x4() for _ in spots]
     return scatter([bpy.data.objects[f'Popcorn{i}'] for i in (1, 2, 3)], [Matrix.Translation(s) @ t for s, t in zip(spots, turns)])
 
@@ -373,9 +385,38 @@ def middle_of(objects):
     return Vector([(min(p[i] for p in points) + max(p[i] for p in points)) / 2 for i in range(3)])
 
 
-def merge(objects, name):
-    """Joins objects into one mesh called name, centred on its own middle."""
-    centre = middle_of(objects)
+def duplicate(objects):
+    copies = [obj.copy() for obj in objects]
+    for copy in copies:
+        bpy.context.scene.collection.objects.link(copy)
+    return copies
+
+
+def sunk(pieces):
+    """What is left of the popcorn, lower in the bucket the less there is, but never out of sight."""
+    floor = 0.195 - 0.085 * (1 - len(pieces) / POPCORN)
+    settle([piece.location for piece in pieces], floor)
+    return pieces
+
+
+def bitten(item, parts, filling):
+    """The objects left after each bite but the last, by mesh name, and after the last: a bucket or a bone."""
+    left = {}
+    order = list(filling)
+    random.Random(FILL_SEED).shuffle(order)
+    for bite in range(1, BITES[item]):
+        if filling:
+            pieces = duplicate(order[:round(len(order) * (1 - bite / BITES[item]))])
+            left[f'{item}Bite{bite}'] = duplicate(parts) + (sunk(pieces) if item == 'Popcorn' else pieces)
+        else:
+            left[f'{item}Bite{bite}'] = duplicate(parts[bite:])
+    left[item + ('Bucket' if filling else 'Bone')] = duplicate(parts[-1:])
+    return left
+
+
+def merge(objects, name, centre=None):
+    """Joins objects into one mesh called name, centred on its own middle unless given another."""
+    centre = centre or middle_of(objects)
     for obj in objects:
         obj.data = obj.data.copy()
         flatten(obj)
@@ -427,10 +468,15 @@ for name in wanted:
         kept = []
         for item, parts in food.items():
             objects = [bpy.data.objects[part] for part in parts]
-            if item in FILLS:
-                objects += FILLS[item]()
-                bpy.context.view_layer.update()
-            kept.append(merge(objects, item))
+            filling = FILLS[item]() if item in FILLS else []
+            left = bitten(item, objects, filling) if item in BITES else {}
+            bpy.context.view_layer.update()
+            centre = middle_of(objects + filling)
+            kept.append(merge(objects + filling, item))
+            if item in SCALED:
+                kept[-1].data.transform(Matrix.Scale(SCALED[item], 4))
+            for state, remains in left.items():
+                kept.append(merge(remains, state, None if state.endswith('Bone') else centre))
         if name in CARTON:
             kept += carton(name)
         export(relative, name, kept, {'MESH', 'EMPTY'} if name in CARTON else {'MESH'})

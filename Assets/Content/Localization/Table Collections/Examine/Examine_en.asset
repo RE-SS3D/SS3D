@@ -7507,6 +7507,38 @@ MonoBehaviour:
       out of Mars.
     m_Metadata:
       m_Items: []
+  - m_Id: 314646641709068288
+    m_Localized: Raw Steak Bone
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314646641742622720
+    m_Localized: All that is left of a steak. There is nothing on it to eat.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314646644162736128
+    m_Localized: Steak Bone
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314646644162736129
+    m_Localized: All that is left of a steak. There is nothing on it to eat.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314649717295722496
+    m_Localized: Empty Popcorn Bucket
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314649717337665536
+    m_Localized: An empty popcorn bucket. The film must be over.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314649720009437184
+    m_Localized: Empty Fries Bucket
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314649720009437185
+    m_Localized: An empty bucket with a few grains of salt at the bottom.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

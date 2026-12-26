@@ -35,7 +35,9 @@ The speeds are starting values for playtests to tune.
 
 **Food has nutrition.** One point of nutrition takes away one point of hunger, so it reads as minutes: a donk pocket is worth ten minutes. Nutrition is a property of the food, and the same for everyone.
 
-**You eat in bites.** Use the food in your hand to take a bite; hold the use key to keep eating, bite after bite, the same as drinking (`chemistry.md` §8a). Each bite takes effect at once. When the last one is gone, so is the food, along with anything it leaves behind: a banana leaves its peel (`cleaning.md` §3).
+**You eat in bites.** Use the food in your hand to take a bite; hold the use key to keep eating, bite after bite, the same as drinking (`chemistry.md` §8a). Each bite takes effect at once. When the last one is gone, so is the food, along with anything it leaves behind: a banana leaves its peel (`cleaning.md` §3), a steak its bone, popcorn and space fries their empty bucket. None of these can be eaten.
+
+**Some food shows how much is left** (owner, 2026-12-26). Popcorn and space fries lose a few pieces with each bite, and a steak loses a part with each of its three, until only the bone is left.
 
 **Crumbs fall from the mouth** while you eat, in the colours of the food, for everyone to see. They land on the floor, lie there for half a second and fade: a look, not a mess to clean (owner, 2026-12-24). A refused bite drops none.
 
@@ -55,13 +57,15 @@ The speeds are starting values for playtests to tune.
 | Apple, orange, Space Twinkie | 2 | 3 | 6 |
 | Dough, flat dough, raw drumstick, 4no Raisins | 3 | 2 | 6 |
 | Popcorn | 8 | 1 | 8 |
-| Raw steak, raw boneloaf, chips, space fries, chocolate bar | 4 | 2 | 8 |
+| Raw boneloaf, chips, space fries, chocolate bar | 4 | 2 | 8 |
+| Raw steak | 3 | 3 | 9 |
 | Patty | 2 | 5 | 10 |
 | Pumpkin | 6 | 2 | 12 |
 | Drumstick | 3 | 4 | 12 |
 | Baguette | 4 | 4 | 16 |
 | Bread loaf | 5 | 4 | 20 |
-| Steak, boneloaf | 4 | 5 | 20 |
+| Boneloaf | 4 | 5 | 20 |
+| Steak | 3 | 7 | 21 |
 | A cooked meal (guide for the kitchen) | 4 | 5 | 20 |
 
 A snack buys back one stage and a cooked meal two, which is what makes the Cook worth the walk. From very hungry to full takes 40: two meals or four donk pockets.

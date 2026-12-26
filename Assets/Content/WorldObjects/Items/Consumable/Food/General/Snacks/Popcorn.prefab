@@ -25,7 +25,7 @@ Transform:
   m_GameObject: {fileID: 716931857196434506}
   serializedVersion: 2
   m_LocalRotation: {x: -0.52855974, y: 0.3981946, z: 0.59880245, w: 0.45111132}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalPosition: {x: -0.10606601, y: -0.03, z: -0.10606605}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -335,10 +335,18 @@ MonoBehaviour:
   _networkObjectCache: {fileID: 0}
   _nutritionPerBite: 1
   _bites: 8
-  _leftover: {fileID: 0}
+  _leftover: {fileID: 3938643034119177363, guid: 145e1c89dba38794c801d52c1dd6dab5, type: 3}
   _foodColours:
   - serializedVersion: 2
     rgba: 4286770935
+  _bittenLooks:
+  - {fileID: 5523522691828457680, guid: 90b96ae76b650a844b763bd193ec19d5, type: 3}
+  - {fileID: -4993524716669037471, guid: 90b96ae76b650a844b763bd193ec19d5, type: 3}
+  - {fileID: -327997029374996033, guid: 90b96ae76b650a844b763bd193ec19d5, type: 3}
+  - {fileID: 1921997688342643424, guid: 90b96ae76b650a844b763bd193ec19d5, type: 3}
+  - {fileID: -6880165218190291430, guid: 90b96ae76b650a844b763bd193ec19d5, type: 3}
+  - {fileID: -2225033231773957532, guid: 90b96ae76b650a844b763bd193ec19d5, type: 3}
+  - {fileID: -145071182784610568, guid: 90b96ae76b650a844b763bd193ec19d5, type: 3}
 --- !u!65 &3445850018258567959
 BoxCollider:
   m_ObjectHideFlags: 0

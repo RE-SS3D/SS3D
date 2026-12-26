@@ -25,7 +25,7 @@ Transform:
   m_GameObject: {fileID: 716931857196434506}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0.7071068, w: 0.7071068}
-  m_LocalPosition: {x: 0.14656347, y: 0, z: 0}
+  m_LocalPosition: {x: -0.14656347, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -332,10 +332,13 @@ MonoBehaviour:
   _componentIndexCache: 255
   _addedNetworkObject: {fileID: 6810177589324280848}
   _networkObjectCache: {fileID: 0}
-  _nutritionPerBite: 2
-  _bites: 4
-  _leftover: {fileID: 0}
+  _nutritionPerBite: 3
+  _bites: 3
+  _leftover: {fileID: 3938643034119177363, guid: c2463ce2f7e548a43b45b835c7dd576d, type: 3}
   _foodColours: []
+  _bittenLooks:
+  - {fileID: -6826437233426548140, guid: d8e2f864af4bac84584b59f29753796f, type: 3}
+  - {fileID: -5236823909870736420, guid: d8e2f864af4bac84584b59f29753796f, type: 3}
 --- !u!65 &7179047842405543525
 BoxCollider:
   m_ObjectHideFlags: 0

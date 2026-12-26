@@ -7307,6 +7307,38 @@ MonoBehaviour:
     m_Key: furniture.machines.vendors.vendor_getmore.desc
     m_Metadata:
       m_Items: []
+  - m_Id: 314646641709068288
+    m_Key: items.consumable.food.general.meat.steak_raw_bone.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314646641742622720
+    m_Key: items.consumable.food.general.meat.steak_raw_bone.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314646644162736128
+    m_Key: items.consumable.food.general.meat.steak_cooked_bone.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314646644162736129
+    m_Key: items.consumable.food.general.meat.steak_cooked_bone.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314649717295722496
+    m_Key: items.consumable.food.general.snacks.popcorn_bucket.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314649717337665536
+    m_Key: items.consumable.food.general.snacks.popcorn_bucket.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314649720009437184
+    m_Key: items.consumable.food.general.snacks.space_fries_bucket.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314649720009437185
+    m_Key: items.consumable.food.general.snacks.space_fries_bucket.desc
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

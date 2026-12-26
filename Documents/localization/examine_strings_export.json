@@ -1,6 +1,6 @@
 {
     "Version": 1,
-    "ExportedAt": "2026-12-26T19:48:14.6610609Z",
+    "ExportedAt": "2026-12-26T20:17:04.1588894Z",
     "Entries": [
         {
             "AssetPath": "Assets/Content/Data/Examine/String/Entities/Fauna/Cleanbot.asset",
@@ -1830,11 +1830,25 @@
             "EnDescription": "A piece of hot spicy meat."
         },
         {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/General/Meat/SteakCookedBone.asset",
+            "NameKey": "items.consumable.food.general.meat.steak_cooked_bone.name",
+            "DescriptionKey": "items.consumable.food.general.meat.steak_cooked_bone.desc",
+            "EnName": "Steak Bone",
+            "EnDescription": "All that is left of a steak. There is nothing on it to eat."
+        },
+        {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/General/Meat/SteakRaw.asset",
             "NameKey": "items.consumable.food.general.meat.steak_raw.name",
             "DescriptionKey": "items.consumable.food.general.meat.steak_raw.desc",
             "EnName": "Raw Steak",
             "EnDescription": "A slab of raw meat."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/General/Meat/SteakRawBone.asset",
+            "NameKey": "items.consumable.food.general.meat.steak_raw_bone.name",
+            "DescriptionKey": "items.consumable.food.general.meat.steak_raw_bone.desc",
+            "EnName": "Raw Steak Bone",
+            "EnDescription": "All that is left of a steak. There is nothing on it to eat."
         },
         {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/General/Snacks/Chips.asset",
@@ -1872,11 +1886,25 @@
             "EnDescription": "Now let's find some cinema."
         },
         {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/General/Snacks/PopcornBucket.asset",
+            "NameKey": "items.consumable.food.general.snacks.popcorn_bucket.name",
+            "DescriptionKey": "items.consumable.food.general.snacks.popcorn_bucket.desc",
+            "EnName": "Empty Popcorn Bucket",
+            "EnDescription": "An empty popcorn bucket. The film must be over."
+        },
+        {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/General/Snacks/SpaceFries.asset",
             "NameKey": "items.consumable.food.general.snacks.space_fries.name",
             "DescriptionKey": "items.consumable.food.general.snacks.space_fries.desc",
             "EnName": "Space Fries",
             "EnDescription": "AKA: French Fries, Freedom Fries, etc."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/General/Snacks/SpaceFriesBucket.asset",
+            "NameKey": "items.consumable.food.general.snacks.space_fries_bucket.name",
+            "DescriptionKey": "items.consumable.food.general.snacks.space_fries_bucket.desc",
+            "EnName": "Empty Fries Bucket",
+            "EnDescription": "An empty bucket with a few grains of salt at the bottom."
         },
         {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/General/Snacks/SpaceTwinkie.asset",

@@ -340,6 +340,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 145e1c89dba38794c801d52c1dd6dab5
+    m_Address: PopcornBucket
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 14d1a8db745557b9bba24cce365b7bb3
     m_Address: Syringe
     m_ReadOnly: 0
@@ -762,6 +767,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 2f836c58fdaef8b4093a6e0e3b68838e
     m_Address: Mop
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 2fb120e242019c948b4ccf63aae7dbb7
+    m_Address: SteakCookedBone
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1787,6 +1797,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 79433ce826567494cbd3c345b2af6367
     m_Address: BoneloafCooked
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 79e785eefcdf9194b9ed0b8e7a909bc9
+    m_Address: SpaceFriesBucket
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -2852,6 +2867,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: c1bc9e998c907032baffafeada44c893
     m_Address: Assets/Content/WorldObjects/Structures/Doors/SupplyAirlockGlass.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: c2463ce2f7e548a43b45b835c7dd576d
+    m_Address: SteakRawBone
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

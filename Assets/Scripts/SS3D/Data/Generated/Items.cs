@@ -478,6 +478,7 @@ namespace SS3D.Data.Generated
         public const string PlasticChairGrey = "3a25eb0bd251b5847af05fb59feff383";
         public const string Plenum = "3b33b5cf16a677a4e85a110679cde32a";
         public const string Popcorn = "7f811bd8d5345db41aae931e2afb6d03";
+        public const string PopcornBucket = "145e1c89dba38794c801d52c1dd6dab5";
         public const string PortableDefibrillator = "c716ee6f27758511f9179164cea2c207";
         public const string Poster = "b044d7bdb55405046a9055726a779eb1";
         public const string Poster12Gauge = "870840f0565d5f309ebc8bf34dc66822";
@@ -611,6 +612,7 @@ namespace SS3D.Data.Generated
         public const string SpaceBeer = "0d7a0370ec2c854449e4a20fa7e601b2";
         public const string SpaceCleaner = "88058088d9cb61c4e81a571fa0a0ec8a";
         public const string SpaceFries = "a7f6c3aab54577e4a87d893e937fc939";
+        public const string SpaceFriesBucket = "79e785eefcdf9194b9ed0b8e7a909bc9";
         public const string SpaceTwinkie = "6d595d891226068478c552a0bbf2de3f";
         public const string Stamp = "9672ccd71cbbd69499b4c5c9f1c4f572";
         public const string StampAccepted = "5bc6a623e86c4d0479c4f8652a770712";
@@ -629,7 +631,9 @@ namespace SS3D.Data.Generated
         public const string StampWarden = "54b3efe03ab48ac4c82e6fabc8c46084";
         public const string StationComputer = "302da897a0a6e1448a5ede040a114263";
         public const string SteakCooked = "0e0d5a72a69ad214cb4b6a46fb3de5c7";
+        public const string SteakCookedBone = "2fb120e242019c948b4ccf63aae7dbb7";
         public const string SteakRaw = "90fffbffee89b0143ae70e4e9b44e895";
+        public const string SteakRawBone = "c2463ce2f7e548a43b45b835c7dd576d";
         public const string Stechkin = "bafabc47401d80ecf9713c038311eeec";
         public const string SteelGirder = "6c2559c2017ada740b245951a23c2e1d";
         public const string SteelGirderPlated = "8f6164375bf37b8eb808a806323104ea";

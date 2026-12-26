@@ -101,13 +101,13 @@ namespace SS3D.Tests.EditMode
         [TestCase("Meat/Egg.prefab", 1, 3, null)]
         [TestCase("Meat/BurgerPattyRaw.prefab", 2, 2, null)]
         [TestCase("Meat/BurgerPattyCooked.prefab", 2, 5, null)]
-        [TestCase("Meat/SteakRaw.prefab", 4, 2, null)]
-        [TestCase("Meat/SteakCooked.prefab", 4, 5, null)]
+        [TestCase("Meat/SteakRaw.prefab", 3, 3, "SteakRawBone")]
+        [TestCase("Meat/SteakCooked.prefab", 3, 7, "SteakCookedBone")]
         [TestCase("Snacks/FourNoRaisins.prefab", 3, 2, null)]
         [TestCase("Snacks/Chips.prefab", 4, 2, null)]
         [TestCase("Snacks/ChocolateBar.prefab", 4, 2, null)]
-        [TestCase("Snacks/Popcorn.prefab", 8, 1, null)]
-        [TestCase("Snacks/SpaceFries.prefab", 4, 2, null)]
+        [TestCase("Snacks/Popcorn.prefab", 8, 1, "PopcornBucket")]
+        [TestCase("Snacks/SpaceFries.prefab", 4, 2, "SpaceFriesBucket")]
         [TestCase("Snacks/SpaceTwinkie.prefab", 2, 3, null)]
         [TestCase("Vegetables/Potato.prefab", 2, 2, null)]
         public void TheShippedFoodCanBeEaten(string path, int bites, int nutrition, string leftover)
@@ -117,6 +117,23 @@ namespace SS3D.Tests.EditMode
             Assert.AreEqual(bites, food.Bites);
             Assert.AreEqual(nutrition, food.NutritionPerBite);
             Assert.AreEqual(leftover, food.Leftover != null ? food.Leftover.gameObject.name : null);
+        }
+
+        [TestCase("Meat/SteakRaw.prefab")]
+        [TestCase("Meat/SteakCooked.prefab")]
+        [TestCase("Snacks/Popcorn.prefab")]
+        [TestCase("Snacks/SpaceFries.prefab")]
+        public void FoodThatShrinksHasALookForEveryBiteButTheLast(string path)
+        {
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(Food + path);
+            EdibleItemExtension food = prefab.GetComponent<EdibleItemExtension>();
+            Assert.AreEqual(food.Bites - 1, food.BittenLooks.Count);
+            int last = prefab.GetComponent<MeshFilter>().sharedMesh.vertexCount;
+            foreach (Mesh look in food.BittenLooks)
+            {
+                Assert.Less(look.vertexCount, last, "each bite takes something away");
+                last = look.vertexCount;
+            }
         }
 
         [Test]
