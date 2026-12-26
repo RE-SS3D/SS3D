@@ -1,13 +1,13 @@
 > Code paths: Assets/Scripts/SS3D/Systems/Shuttles/ (tile maps, frames, chart and seams in Systems/Tile/, mapped by [tile](tile.md))
 > Entry points: ShuttleGrid, GridDocking, TileMapRegistry, GridRider, GridCargo, GridPoint
 > Status: partial
-> Verified: 3fbae7eb5 — 2026-12-25
+> Verified: abaa58e3b — 2026-12-26
 
 # Shuttles
 
 ## Overview
 
-A shuttle is a moving grid ([shuttles.md](../../design/shuttles.md) §2): one networked root (`ShuttleGrid`) with a `TileMap` of its own under it. The server sends the root's pose once a tick (16 bytes) and nothing for the tiles, items or furniture aboard, whatever their number. It moves in the plane and turns freely about the vertical; the station is map 0 and never moves. Built: flight on a pose the server sets, riders, cargo, air, rooms, power, disposals, docking, clicks and combat, vision and floor visuals. Not built: a helm, thrusters, collisions, a way to author or save a shuttle, and the evacuation itself ([evacuation plan](../../plans/evacuation-shuttle.plan.md)). Nothing in a round spawns one yet. Why each piece is shaped this way, and which limits were accepted, is in the [plan's decision log](../../plans/shuttle-grids.plan.md).
+A shuttle is a moving grid ([shuttles.md](../../design/shuttles.md) §2): one networked root (`ShuttleGrid`) with a `TileMap` of its own under it. The server sends the root's pose once a tick (16 bytes) and nothing for the tiles, items or furniture aboard, whatever their number. It moves in the plane and turns freely about the vertical; the station is map 0 and never moves. Built: flight on a pose the server sets, riders, cargo, air, rooms, power, disposals, docking, clicks and combat, vision and floor visuals. Not built: a helm, thrusters, collisions, and floor decals or painted areas aboard. The evacuation shuttle is the one a round flies ([evacuation](evacuation.md)). Why each piece is shaped this way, and which limits were accepted, is in the [plan's decision log](../../plans/shuttle-grids.plan.md).
 
 **One clock per peer.** `ServerSetFrame` never touches the scene. Every peer, the server too, keeps the poses in a `GridTrack` and draws the grid between them on its own `GridClock`, once a frame at execution order -1000, before anything aboard is drawn. So peers show the hull at different ticks, and **whatever is sent about something aboard names the grid and is relative to it**.
 
@@ -62,6 +62,9 @@ A shuttle is a moving grid ([shuttles.md](../../design/shuttles.md) §2): one ne
 - **A tile without its map id is the station's.** A `Vector2Int` from `WorldOrigin`, or a world point rounded to a tile, hits the station's tile of the same coordinates once a shuttle has one too. Foam, the extinguisher and the Atmos view all did (2026-12-25). Use `TileMaps.TileUnder` and `TileCoord`; a view keyed by bare tiles must leave out other maps.
 - **Never parent an item to a grid yourself.** The deck's list and the item's holder arrive in either order; two owners of the parent pulled an item out of the hand.
 
+- **Building on a grid's map in bulk tells no observer.** Air, rooms and power hear nothing of tiles laid that way, and unlike at a map load they are already running. `EvacShuttleBuilder` places tile by tile, some a frame.
+- **Automatic doors aboard are looked up by where they are now** (`AirLockProximityService._aboard`), not in the station's hash grid, which only knows where a door was spawned.
+
 ## Tests
 
 - EditMode: `GridFrameTests` (frames, track, clock at 60 fps with poses in bursts), `GridDockingTests`, `MultipleTileMapsTests` (two maps at the same coordinates), `TileChartTests`, `GridDamageTests`, `Atmospherics/AtmosGridTests`, `Area/AreaGridTests`.
@@ -71,8 +74,8 @@ A shuttle is a moving grid ([shuttles.md](../../design/shuttles.md) §2): one ne
 ## Depends on / Used by
 
 - Depends on: [tile](tile.md), [networking-session](networking-session.md) (observer conditions).
-- Used by: [entities](entities.md) and [body-network](body-network.md), [inventory](inventory.md), [dragging](dragging.md), [interactions-runtime](interactions-runtime.md), [combat](combat.md). Tile and Atmospherics must not use Shuttles; they know a grid only as a map id and a `MapFrame`.
+- Used by: [evacuation](evacuation.md), [entities](entities.md) and [body-network](body-network.md), [inventory](inventory.md), [dragging](dragging.md), [interactions-runtime](interactions-runtime.md), [combat](combat.md). Tile and Atmospherics must not use Shuttles; they know a grid only as a map id and a `MapFrame`.
 
 ## Related docs
 
-- [shuttle-grids plan](../../plans/shuttle-grids.plan.md), [evacuation-shuttle plan](../../plans/evacuation-shuttle.plan.md)
+- [shuttle-grids plan](../../plans/shuttle-grids.plan.md)

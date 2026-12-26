@@ -20,7 +20,7 @@ using Object = UnityEngine.Object;
 namespace SS3D.Systems.Evacuation.Editor
 {
     /// <summary>
-    /// Tier-B recipe for the evacuation (Documents/plans/evacuation-shuttle.plan.md): the communications console, the
+    /// Tier-B recipe for the evacuation (Documents/architecture/systems/evacuation.md): the communications console, the
     /// shuttle's empty grid (its tiles come from <see cref="EvacShuttleBuilder.Template"/>) and
     /// <see cref="EvacuationSubSystem"/> on the network hub. Safe to rerun.
     /// </summary>
