@@ -58,6 +58,7 @@ Things a player rides and drives. The janicart ([cleaning.md](../../design/clean
 - **Its key and bag fell out when it broke:** `BlastLooseItems.EmptyPlaced` empties broken furniture onto the floor first, when its own plating goes too. `IKeepsContents`, on `RiddenVehicle`, has them destroyed instead; the nuke disk is rescued.
 
 - **Shots and swings went through a ridden one:** on the Characters layer it was out of their masks. `RangedStructuralHitResolver` and `MeleeStructuralHitResolver` look there too, and leave out what the attacker rides (`SeatRegistry.VehicleOf`).
+- **A rider couldn't hit an item on the floor ahead:** their own cart was the first surface the aim met. A new aim check of a swing leaves out what the swinger rides too, as `MeleeItemHit.IsOwn` and `SwingTarget.TryFind` do.
 - **A client could take the key or upgrade by container command:** a container without a panel is still open to those. Put `ShutContainer` on each place only the machine may fill, on the place, not the root, or the hooked bag is shut too.
 - **A rider never slipped:** a seated body isn't on its feet. `BodySoles.MaySlip` lets lube and ice through, and `SlipLaunch` turns the throw off the vehicle.
 

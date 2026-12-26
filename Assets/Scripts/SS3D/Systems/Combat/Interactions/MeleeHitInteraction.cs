@@ -464,7 +464,8 @@ namespace SS3D.Systems.Combat.Interactions
             item = null;
             Entity entity = hand.GetComponentInParent<Entity>();
             if (entity == null || !TryBuildConnectAimRay(hand, out Ray aimRay)
-                || !MeleeItemHit.TryFind(aimRay, MeleeAimRayLength, entity.transform, out Item found, out Collider surface))
+                || !MeleeItemHit.TryFind(aimRay, MeleeAimRayLength, entity.transform, out Item found, out Collider surface,
+                    SeatRegistry.VehicleOf(entity.gameObject)))
             {
                 return false;
             }
@@ -548,7 +549,7 @@ namespace SS3D.Systems.Combat.Interactions
         {
             Entity entity = hand.GetComponentInParent<Entity>();
             if (entity == null || !SubSystems.TryGet(out AtmosSubSystem atmos) || !TryBuildConnectAimRay(hand, out Ray aimRay)
-                || !TryFindAimedPoint(aimRay, entity.transform, out Vector3 aimed))
+                || !TryFindAimedPoint(aimRay, entity.transform, SeatRegistry.VehicleOf(entity.gameObject), out Vector3 aimed))
             {
                 return;
             }
@@ -559,15 +560,15 @@ namespace SS3D.Systems.Combat.Interactions
             atmos.ServerExposeHeat(new Vector3(feet.x + reached.x, aimed.y, feet.z + reached.z), kelvin, openFlame: true);
         }
 
-        // The first surface the aim meets, past the swinger's own body, pulled a little back into the air before it.
-        private static bool TryFindAimedPoint(Ray aimRay, Transform self, out Vector3 point)
+        // The first surface the aim meets, past the swinger's own body and what they ride, pulled a little back into the air before it.
+        private static bool TryFindAimedPoint(Ray aimRay, Transform self, Transform ridden, out Vector3 point)
         {
             point = default;
             float nearest = float.MaxValue;
             int mask = StationBounds.WithoutCeiling(Physics.DefaultRaycastLayers);
             foreach (RaycastHit hit in Physics.RaycastAll(aimRay, MeleeAimRayLength, mask, QueryTriggerInteraction.Ignore))
             {
-                if (hit.distance < nearest && !hit.collider.transform.IsChildOf(self))
+                if (hit.distance < nearest && !MeleeItemHit.IsOwn(hit.collider, self, ridden))
                 {
                     nearest = hit.distance;
                     point = hit.point - (aimRay.direction * 0.05f);
