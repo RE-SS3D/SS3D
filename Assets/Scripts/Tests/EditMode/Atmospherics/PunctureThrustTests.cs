@@ -137,6 +137,12 @@ namespace EditorTests.Atmospherics
             Assert.AreEqual(0f, ExtinguisherLeakRules.Rate(100, 0));
             Assert.AreEqual(0f, ExtinguisherLeakRules.GaugeKpa(0));
 
+            float seconds = 0f;
+            float water = 100f;
+            for (; water > 0f && seconds < 60f; seconds += AtmosConstants.TickInterval)
+                water -= ExtinguisherLeakRules.Rate(Mathf.CeilToInt(water), 1) * AtmosConstants.TickInterval;
+            Assert.That(seconds, Is.InRange(5f, 10f), "it empties about as fast as a gas tank");
+
             GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(Extinguisher);
             Assert.IsNotNull(prefab.GetComponent<ExtinguisherLeak>());
             Assert.IsNotNull(prefab.GetComponent<BreakableDevice>());

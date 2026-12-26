@@ -11,11 +11,11 @@ namespace SS3D.Systems.Firefighting
 
         public const int MaxHoles = 4;
 
-        /// <summary>Units of water a second out of one hole of a full bottle: it is empty in about half a minute.</summary>
-        public const float FullRate = 8.5f;
+        /// <summary>Units of water a second out of one hole of a full bottle: it is empty in about 9 s, as a holed gas tank is.</summary>
+        public const float FullRate = 34f;
 
         /// <summary>The last of it still dribbles out.</summary>
-        public const float LastRate = 0.5f;
+        public const float LastRate = 2f;
 
         public static float GaugeKpa(int water) => ChargeKpa * Mathf.Clamp01(water / (float)ExtinguisherSpray.MaxWater);
 
