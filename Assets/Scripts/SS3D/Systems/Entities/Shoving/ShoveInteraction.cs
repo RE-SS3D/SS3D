@@ -4,6 +4,7 @@ using SS3D.Interactions;
 using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Combat;
+using SS3D.Systems.Combat.Interactions;
 using SS3D.Systems.Inventory.Containers;
 using UnityEngine;
 
@@ -37,14 +38,16 @@ namespace SS3D.Systems.Entities.Shoving
             Assets.Get<Sprite>(AssetDatabases.InteractionIcons, InteractionIcons.Throw);
 
         /// <summary>
-        /// A hand that can act now and isn't still recovering from a swing or a shove, a target in reach that isn't the
+        /// A hand that can act now, on a body that isn't Downed, and isn't still recovering from a swing or a
+        /// shove, a target in reach that isn't the
         /// shover, and the target's own rules (<see cref="IShoveTarget.CanBeShovedBy"/>).
         /// </summary>
         public bool CanInteract(InteractionEvent interactionEvent)
         {
             Hand hand = ResolveHand(interactionEvent?.Source);
             Entity shover = interactionEvent?.Source?.GetActorComponent<Entity>();
-            if (_target == null || _target.Root == null || hand == null || shover == null || !hand.CanActNow())
+            if (_target == null || _target.Root == null || hand == null || shover == null || !hand.CanActNow()
+                || !MeleeHitInteraction.MayStrike(hand))
             {
                 return false;
             }

@@ -299,7 +299,7 @@ namespace SS3D.Systems.Cleaning
         {
             if (SubSystems.TryGet(out AudioSubSystem audio))
             {
-                audio.PlayAudioSource(AudioType.Sfx, HealthAudioTrackIds.HelpUp, at, null, false, SoundVolume, Random.Range(1f, 1.15f), 1f, 10f);
+                audio.PlayAudioSource(AudioType.Sfx, HealthAudioTrackIds.HelpUp, at, null, false, SoundVolume, 1.07f * SoundPitch.Vary(), 1f, 10f);
             }
         }
 

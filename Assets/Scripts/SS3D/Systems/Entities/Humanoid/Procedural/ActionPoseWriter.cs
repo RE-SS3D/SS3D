@@ -211,10 +211,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                         rotation = Quaternion.Slerp(rotation, _snapshot[b], playback.SnapshotWeight);
                     }
 
-                    if (playback.Weight < 1f)
+                    float reach = playback.Weight * playback.Amplitude;
+                    if (reach < 1f)
                     {
                         Quaternion back = _fromShown && b >= 0 && IsArm(frame.Rig, bone) ? _shown[b] : arm.Stance[i];
-                        rotation = Quaternion.Slerp(back, rotation, playback.Weight);
+                        rotation = Quaternion.Slerp(back, rotation, reach);
                     }
 
                     bone.localRotation = rotation;

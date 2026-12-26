@@ -360,7 +360,7 @@ namespace SS3D.Systems.StructuralDamage
             }
 
             audio.PlayAudioSource(AudioType.Sfx, clips[UnityEngine.Random.Range(0, clips.Length)], position, null, false,
-                volume, UnityEngine.Random.Range(0.92f, 1.08f), MinRange, MaxRange);
+                volume, SoundPitch.Vary(), MinRange, MaxRange);
         }
     }
 }

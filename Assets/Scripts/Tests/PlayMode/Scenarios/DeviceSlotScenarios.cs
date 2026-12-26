@@ -228,7 +228,7 @@ namespace SS3D.Tests
         private void Pick(DeviceSlots pda, string name)
         {
             InteractionEvent context = new(Selected, null, Selected.transform.position, Vector3.up);
-            InteractionEntry entry = InteractionDiscovery.InHandEntries(context, pda.gameObject, null, false, IntentType.Help)
+            InteractionEntry entry = InteractionDiscovery.InHandEntries(context, pda.gameObject, null, false)
                 .Find(candidate => candidate.Interaction.Id.Name == name);
             Assert.IsNotNull(entry.Interaction, name + " is in the menu");
             Assert.IsInstanceOf<IMenuOnlyInteraction>(entry.Interaction, "and never the click");

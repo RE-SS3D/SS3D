@@ -105,7 +105,7 @@ namespace SS3D.Systems.Combat
             // The action RPC goes first so the server has accepted it when the telegraph's CmdFireTrigger arrives
             // (ClientTriggerRules); both play in this frame locally.
             TrySyncMeleeAimToServer();
-            CmdRunMeleeSwing();
+            CmdRunMeleeSwing(SelfHit.FaceOrAim(this));
             TryPlayMeleeSwingTelegraph(hit, hand);
             return true;
         }
@@ -258,12 +258,7 @@ namespace SS3D.Systems.Combat
                 return;
             }
 
-            if (!TryGetMeleeAimRay(out Ray aimRay))
-            {
-                Entity entity = GetComponent<Entity>();
-                Vector3 direction = entity != null ? entity.transform.forward : transform.forward;
-                aimRay = new Ray(ServerEyePosition(), direction);
-            }
+            Ray aimRay = SeatedAim.ShotRay(gameObject, ServerEyePosition(), _hasMeleeAimRay, _meleeAimPoint);
 
             // Aiming two guns: the second fires right after this one (DualWieldRules never pairs a flamethrower).
             RangedWeaponItemExtension offGun = null;
@@ -432,7 +427,7 @@ namespace SS3D.Systems.Combat
             SubSystems.GetOrNull<AudioSubSystem>()?.PlayAudioSource(
                 AudioType.Sfx, weapon.Profile.VisualStyle == RangedVisualStyle.Ballistic
                     ? CombatAudioTrackIds.SoundsFor(weapon.Profile.SoundSet).MagazineOutFor(weapon.RoundsRemaining) : CombatAudioTrackIds.EnergyReady,
-                transform.position, null, false, 1f, 1f, 8f, 40f);
+                transform.position, null, false, 1f, SoundPitch.Vary(), 8f, 40f);
 
             TargetNotifyRangedReload(
                 Owner,
@@ -563,21 +558,14 @@ namespace SS3D.Systems.Combat
 
         private static void BeginLocalSwingCycle(Hand hand, MeleeWeaponProfile profile)
         {
-            if (hand == null)
+            if (hand != null)
             {
-                return;
+                MeleeRecoveryTracker.On(hand).BeginSwingCycle(profile.WindupSeconds, profile.RecoverySeconds);
             }
-
-            if (!hand.TryGetComponent(out MeleeRecoveryTracker tracker))
-            {
-                tracker = hand.gameObject.AddComponent<MeleeRecoveryTracker>();
-            }
-
-            tracker.BeginSwingCycle(profile.WindupSeconds, profile.RecoverySeconds);
         }
 
         [ServerRpc]
-        private void CmdRunMeleeSwing()
+        private void CmdRunMeleeSwing(byte selfZone)
         {
             if (!TryCreateMeleeHitInteraction(out MeleeHitInteraction hit, out Hand hand))
             {
@@ -601,7 +589,7 @@ namespace SS3D.Systems.Combat
                 return;
             }
 
-            float effectiveWindupSeconds = hit.ServerBeginSwing(hand);
+            float effectiveWindupSeconds = hit.ServerBeginSwing(hand, selfZone);
             ServerScheduleMeleeConnect(hand, hit, effectiveWindupSeconds);
 
             _meleeSwingSerial++;
@@ -885,12 +873,7 @@ namespace SS3D.Systems.Combat
             Hand hand = ResolveLocalHand(handIndex);
             if (hand != null)
             {
-                if (!hand.TryGetComponent(out MeleeRecoveryTracker tracker))
-                {
-                    tracker = hand.gameObject.AddComponent<MeleeRecoveryTracker>();
-                }
-
-                tracker.BeginSwingCycle(0f, cycleSeconds);
+                MeleeRecoveryTracker.On(hand).BeginSwingCycle(0f, cycleSeconds);
             }
 
             MeleeRecoveryFeedback.NotifyLocalRecoveryStarted(cycleSeconds);
@@ -914,6 +897,13 @@ namespace SS3D.Systems.Combat
         private void TargetNotifyMeleeConnectHit(NetworkConnection connection)
         {
             MeleeConnectFeedback.NotifyLocalConnectHitLanded();
+        }
+
+        /// <summary>Server → everyone: a swing struck this item along <paramref name="blow"/>.</summary>
+        [ObserversRpc]
+        public void ObserversNotifyItemStruck(NetworkObject item, Vector3 blow)
+        {
+            if (item != null) HitSquash.Play(item.gameObject, blow);
         }
 
         private Hand ResolveLocalHand(int handIndex)

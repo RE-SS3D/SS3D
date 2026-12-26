@@ -126,7 +126,7 @@ namespace SS3D.Systems.Construction
             Narrate(ActionMessageKeys.WelderRefuelled, actor, ActionVisibility.TargetOnly);
             if (SubSystems.TryGet(out AudioSubSystem audio))
             {
-                audio.PlayAudioSource(AudioType.Sfx, RefillSoundId, transform.position, NetworkObject, false, 0.5f, 1f, 1f, 12f);
+                audio.PlayAudioSource(AudioType.Sfx, RefillSoundId, transform.position, NetworkObject, false, 0.5f, SoundPitch.Vary(), 1f, 12f);
             }
         }
 

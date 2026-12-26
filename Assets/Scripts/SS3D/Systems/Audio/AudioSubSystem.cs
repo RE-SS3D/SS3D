@@ -108,7 +108,7 @@ namespace SS3D.Systems.Audio
 
             string[] clips = ItemCollisionAudioTrackIds.ClipsFor(material);
             PlayAudioSource(AudioType.Sfx, clips[Random.Range(0, clips.Length)], position, null,
-                false, volume, Random.Range(0.92f, 1.08f), CollisionMinRange, CollisionMaxRange);
+                false, volume, SoundPitch.Vary(), CollisionMinRange, CollisionMaxRange);
         }
 
         public void StopAudioSource(NetworkObject parent)

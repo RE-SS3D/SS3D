@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-25T16:25:06.962380+00:00",
+  "generated_at": "2026-12-25T23:48:47.442516+00:00",
   "purpose": "Game-ready SS3D-Art assets not yet imported into Assets/Art/.",
-  "count": 1955,
+  "count": 1949,
   "assets": [
     {
       "name": "HumanAnimRig.ma",
@@ -6529,15 +6529,6 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Roles/RoleSymbols/Syndicate.png"
     },
     {
-      "name": "Virologist.png",
-      "stem": "virologist",
-      "extension": "png",
-      "category": "Graphics/UI/Roles/RoleSymbols",
-      "ss3d_art_path": "Assets/Graphics/UI/Roles/RoleSymbols/Virologist.png",
-      "import_target_path": "Assets/Art/Graphics/UI/Roles/RoleSymbols/Virologist.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Roles/RoleSymbols/Virologist.png"
-    },
-    {
       "name": "Warden.png",
       "stem": "warden",
       "extension": "png",
@@ -8455,33 +8446,6 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Chemical/Medications/Pills.blend"
     },
     {
-      "name": "CaffeLatte.blend",
-      "stem": "caffelatte",
-      "extension": "blend",
-      "category": "Models/Items/Consumable/Food/Drinks",
-      "ss3d_art_path": "Assets/Models/Items/Consumable/Food/Drinks/CaffeLatte.blend",
-      "import_target_path": "Assets/Art/Models/Items/Consumable/Food/Drinks/CaffeLatte.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/Drinks/CaffeLatte.blend"
-    },
-    {
-      "name": "DukePurpleTea.blend",
-      "stem": "dukepurpletea",
-      "extension": "blend",
-      "category": "Models/Items/Consumable/Food/Drinks",
-      "ss3d_art_path": "Assets/Models/Items/Consumable/Food/Drinks/DukePurpleTea.blend",
-      "import_target_path": "Assets/Art/Models/Items/Consumable/Food/Drinks/DukePurpleTea.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/Drinks/DukePurpleTea.blend"
-    },
-    {
-      "name": "HotCocoa.blend",
-      "stem": "hotcocoa",
-      "extension": "blend",
-      "category": "Models/Items/Consumable/Food/Drinks",
-      "ss3d_art_path": "Assets/Models/Items/Consumable/Food/Drinks/HotCocoa.blend",
-      "import_target_path": "Assets/Art/Models/Items/Consumable/Food/Drinks/HotCocoa.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/Drinks/HotCocoa.blend"
-    },
-    {
       "name": "Juice.blend",
       "stem": "juice",
       "extension": "blend",
@@ -8507,24 +8471,6 @@
       "ss3d_art_path": "Assets/Models/Items/Consumable/Food/Drinks/Milk.blend",
       "import_target_path": "Assets/Art/Models/Items/Consumable/Food/Drinks/Milk.fbx",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/Drinks/Milk.blend"
-    },
-    {
-      "name": "RobustCoffee.blend",
-      "stem": "robustcoffee",
-      "extension": "blend",
-      "category": "Models/Items/Consumable/Food/Drinks",
-      "ss3d_art_path": "Assets/Models/Items/Consumable/Food/Drinks/RobustCoffee.blend",
-      "import_target_path": "Assets/Art/Models/Items/Consumable/Food/Drinks/RobustCoffee.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/Drinks/RobustCoffee.blend"
-    },
-    {
-      "name": "Alcohol.blend",
-      "stem": "alcohol",
-      "extension": "blend",
-      "category": "Models/Items/Consumable/Food/Drinks/Alcohol",
-      "ss3d_art_path": "Assets/Models/Items/Consumable/Food/Drinks/Alcohol/Alcohol.blend",
-      "import_target_path": "Assets/Art/Models/Items/Consumable/Food/Drinks/Alcohol/Alcohol.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/Drinks/Alcohol/Alcohol.blend"
     },
     {
       "name": "ManlyDorf.blend",

@@ -31,6 +31,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private Vector3 _flinchTip;
         private Vector3 _flinchLag;
         private int _stumbles;
+        // A melee blow's hold: how long until the reaction stops, and how long it then stays put.
+        private float _untilHold;
+        private float _holdLeft;
+        private float _step;
 
         /// <summary>The torso's tip this frame, degrees, in root space (x toward the right, z forward): where the hit pushed it.</summary>
         internal Vector3 Tip => _flinchTip;
@@ -66,11 +70,16 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// </summary>
         internal bool Update(ProceduralFrame frame, GroundProbe probe, float dt)
         {
+            dt = _step = PassHold(dt);
             ProceduralCombatState combat = frame.Combat;
             SpringShape shoving = frame.Body.ShoveSpring;
             // The hips never rise above where they stand: the rebound only brings them back.
-            _shove = new Vector3(_shoveRight.Step(dt, shoving), Mathf.Min(0f, -_dipKick.Step(dt, shoving)), _shoveForward.Step(dt, shoving));
-            _spin = _spinKick.Step(dt, frame.Body.FlinchSpring);
+            if (dt > 0f)
+            {
+                _shove = new Vector3(_shoveRight.Step(dt, shoving), Mathf.Min(0f, -_dipKick.Step(dt, shoving)), _shoveForward.Step(dt, shoving));
+                _spin = _spinKick.Step(dt, frame.Body.FlinchSpring);
+            }
+
             bool hit = false;
             if (!_flinchSequenceSeen)
             {
@@ -94,6 +103,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             }
 
             ProceduralBodySettings body = frame.Body;
+            _untilHold = combat.FlinchHolds ? body.HitPauseLeadSeconds : 0f;
+            _holdLeft = combat.FlinchHolds ? body.HitPauseSeconds : 0f;
             Transform root = frame.Root;
             Vector3 push = PushDirection(combat.HasHitDirection, combat.HitDirection, root.forward);
             float degrees = stagger ? body.StaggerDegrees : FlinchDegrees(combat.FlinchStrength, body);
@@ -140,13 +151,16 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         }
 
         /// <summary>Last in the frame: the torso tips by its spring, and the head and upper arms trail behind it.</summary>
-        internal void Apply(ProceduralFrame frame, float dt)
+        internal void Apply(ProceduralFrame frame)
         {
             ProceduralBodySettings body = frame.Body;
-            Vector3 tip = new(_flinchRight.Step(dt, body.FlinchSpring), 0f, _flinchForward.Step(dt, body.FlinchSpring));
-            Vector3 trail = _flinchTrail.Update(tip, dt, body.FlinchTrailSpring);
-            _flinchTip = tip;
-            _flinchLag = trail - tip;
+            if (_step > 0f)
+            {
+                _flinchTip = new Vector3(_flinchRight.Step(_step, body.FlinchSpring), 0f, _flinchForward.Step(_step, body.FlinchSpring));
+                _flinchLag = _flinchTrail.Update(_flinchTip, _step, body.FlinchTrailSpring) - _flinchTip;
+            }
+
+            Vector3 tip = _flinchTip;
             if (tip.sqrMagnitude < 1e-6f && _flinchLag.sqrMagnitude < 1e-6f && Mathf.Abs(_spin) < 0.01f)
             {
                 return;
@@ -170,6 +184,16 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             {
                 grip.Restore();
             }
+        }
+
+        /// <summary>What of <paramref name="dt"/> the reaction moves on by: all of it but a melee blow's hold.</summary>
+        private float PassHold(float dt)
+        {
+            float lead = Mathf.Min(dt, _untilHold);
+            _untilHold -= lead;
+            float held = Mathf.Min(dt - lead, _holdLeft);
+            _holdLeft -= held;
+            return dt - held;
         }
 
         private static void Spin(Transform bone, float degrees)

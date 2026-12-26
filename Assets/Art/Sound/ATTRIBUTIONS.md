@@ -3,6 +3,12 @@
 Third-party audio imported into `Assets/Art/Sound/`. Add a row when you bring in a clip that is
 not original SS3D / SS3D-Art work. Keep paths relative to the repo root.
 
+**Modified:** the near silence before the blow was trimmed off these hit sounds (2026-12-25), and the OGG ones re-encoded:
+`Punch1`–`4`, `GenHit1`–`2`, `BladeSlice`, `EGloves`, `PunchMiss` and `ThudSwoosh` in `Entities/Humanoid/Combat/TG/`; `Punch1`–`2`,
+`GenHit1` and `WeakHit1` in `Entities/Humanoid/Combat/`; `Items/Tools/TG/Welder`; `Pierce` and `BulletHit` in
+`Items/Weapons/Firearms/`; `Blood1` and `Splat` in `World/Fluids/`; `MetalHit1`, `WoodHit1`, `Medium Hit Metal Thin1`–`4`,
+`Medium Hit Wood1` and `Light Hit Wood1`–`2` in `World/Collisions/`.
+
 | Path | License | Copyright / notes | Source |
 |------|---------|-------------------|--------|
 | `Assets/Art/Sound/UI/Comms/Announce.ogg` | CC-BY-SA-3.0 | Taken from tgstation (cut from the beginning); via Space Station 14 Announcements pack | [tgstation shuttlerecalled.ogg](https://github.com/tgstation/tgstation/blob/40d89d11ea4a5cb81d61dc1018b46f4e7d32c62a/sound/ai/default/shuttlerecalled.ogg); SS14 `Resources/Audio/Announcements/announce.ogg` |

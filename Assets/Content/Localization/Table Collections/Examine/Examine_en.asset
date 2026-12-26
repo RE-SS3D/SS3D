@@ -7072,6 +7072,192 @@ MonoBehaviour:
     m_Localized: It's <k=danger>overheating</k>.
     m_Metadata:
       m_Items: []
+  - m_Id: 314147437021474824
+    m_Localized: Janicart
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314147437021474825
+    m_Localized: A cart a Janitor can ride. Its motor makes no sound.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314147437021474826
+    m_Localized: Janicart Key
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314147437021474827
+    m_Localized: A key to a janicart, on a fob.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314147437021474828
+    m_Localized: Its key is in it. Whoever rides it can take the key out.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314147437021474829
+    m_Localized: It has <k=warn>no key</k> in it. Click it with its key to put it in.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314147437021474830
+    m_Localized: 'The {2} has no key inserted!'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314147437021474831
+    m_Localized: 'There is already a key in the {2}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314147437021474832
+    m_Localized: 'There is no room to ride the {2} here.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314147437021478928
+    m_Localized: Floor Buffer Upgrade
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314147437021478929
+    m_Localized: A floor buffer that fits under a janicart. It cleans every bit of floor the cart goes over.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314147437021478930
+    m_Localized: Vacuum Upgrade
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314147437021478931
+    m_Localized: A vacuum that fits under a janicart. It puts whatever lies on the floor in the trash bag on the cart.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314147437021478932
+    m_Localized: 'It has been upgraded with a {0}. A screwdriver takes it out.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314147437021478933
+    m_Localized: 'There is already a trash bag hooked on the {2}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314147437021478934
+    m_Localized: 'The {2} already has an upgrade. Take it out with a screwdriver first.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314147437021478935
+    m_Localized: 'The {2} cleans your face!'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314297109875961856
+    m_Localized: Caffe latte
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314297109909516288
+    m_Localized: Espresso under steamed milk, with a fern poured into the foam.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314297111377522688
+    m_Localized: Duke Purple tea
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314297111377522689
+    m_Localized: A proper mug of Duke Purple, with the bag left in. Sully it at your
+      peril.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314297112606453760
+    m_Localized: Hot cocoa
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314297112606453761
+    m_Localized: Dutch hot cocoa, made in Space South America. The marshmallows are
+      extra.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314297114732965888
+    m_Localized: Robust coffee
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314297114753937408
+    m_Localized: 'A tall cup of station roast, lidded. Careful: the beverage you''re
+      about to enjoy is extremely hot.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314317754680651776
+    m_Localized: Chateau de Baton premium cognac
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314317754714206208
+    m_Localized: A sweet and strongly alcoholic drink, made after numerous distillations
+      and years of maturing. Classy.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314317756937187328
+    m_Localized: Original French wine
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314317756937187329
+    m_Localized: A dark red with a blank label. The bottle insists it's the original.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314317758497468416
+    m_Localized: Doublebeard's bearded special wine
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314317758497468417
+    m_Localized: A faint aura of unease surrounds the bottle.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314317760024195072
+    m_Localized: Tequila
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314317760024195073
+    m_Localized: Made from premium petroleum distillates and other fine quality ingredients!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314317761546727424
+    m_Localized: Tunguska triple distilled
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314317761546727425
+    m_Localized: Aah, vodka. Prime choice of drink AND fuel across the galaxy.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314317763081842688
+    m_Localized: Robert Robust's coffee liqueur
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314317763081842689
+    m_Localized: A widely known coffee-flavoured liqueur. In production since 1936,
+      HONK.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314317764625346560
+    m_Localized: Magm-Ale
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314317764625346561
+    m_Localized: A true dwarf's drink of choice.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314317766173044736
+    m_Localized: Space beer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314317766173044737
+    m_Localized: Beer. In space.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314322874260697088
+    m_Localized: Booze-O-Mat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314322874294251520
+    m_Localized: A technological marvel, supposedly able to mix just the mixture
+      you'd like to drink the moment you ask for one.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314450019364548608
+    m_Localized: '{0} (broken)'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314450019402297344
+    m_Localized: A bottle with a sharp broken bottom.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

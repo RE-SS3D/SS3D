@@ -314,8 +314,8 @@ MonoBehaviour:
     BruteDamage: 13
     BurnDamage: 0
     FlameKelvin: 0
-    WindupSeconds: 0.35
-    RecoverySeconds: 1
+    WindupSeconds: 0.15
+    RecoverySeconds: 1.2
     StaminaCost: 12
     BruteType: 0
     StructuralForce: 4

@@ -30,6 +30,12 @@ namespace SS3D.Systems.Examine
 
         public const string JanitorialCart = "examine.device.janitorial_cart";
         public const string JanitorialCartFallback = "It is carrying: {0}.";
+        public const string VehicleKeyIn = "examine.device.vehicle_key_in";
+        public const string VehicleKeyInFallback = "Its key is in it. Whoever rides it can take the key out.";
+        public const string VehicleKeyNone = "examine.device.vehicle_key_none";
+        public const string VehicleKeyNoneFallback = "It has <k=warn>no key</k> in it. Click it with its key to put it in.";
+        public const string JanicartUpgrade = "examine.device.janicart_upgrade";
+        public const string JanicartUpgradeFallback = "It has been upgraded with a {0}. A screwdriver takes it out.";
         public const string LightReplacer = "examine.device.light_replacer";
         public const string LightReplacerFallback = "It has <k=amount>{0} lights</k> remaining (plus {1}/{2} fragments).";
         public const string SpraySpray = "examine.device.spray_nozzle_spray";
@@ -58,6 +64,8 @@ namespace SS3D.Systems.Examine
             (GeneratorHot, GeneratorHotFallback),
             (CellChargerCharge, CellChargerChargeFallback),
             (JanitorialCart, JanitorialCartFallback),
+            (VehicleKeyIn, VehicleKeyInFallback), (VehicleKeyNone, VehicleKeyNoneFallback),
+            (JanicartUpgrade, JanicartUpgradeFallback),
             (LightReplacer, LightReplacerFallback),
             (GrenadeFuse, GrenadeFuseFallback), (GrenadePrimed, GrenadePrimedFallback),
             (SpraySpray, SpraySprayFallback), (SprayStream, SprayStreamFallback),

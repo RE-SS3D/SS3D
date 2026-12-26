@@ -17,10 +17,11 @@ namespace SS3D.Tests.EditMode
     public class ItemHoldStylesTests
     {
         private const string ItemsFolder = "Assets/Content/WorldObjects/Items";
+        private const string DeadRatFolder = "Assets/Content/WorldObjects/Entities/Creatures/Animals/Mammals/Rat";
         private const string GuidePath = "Assets/Art/Animations/Hand Keyed/Holds/HoldGuidePoses.json";
         private const string HumanPath = "Assets/Content/WorldObjects/Entities/Humanoids/Human/Human.prefab";
 
-        private static List<GameObject> ItemPrefabs() => AssetDatabase.FindAssets("t:Prefab", new[] { ItemsFolder })
+        private static List<GameObject> ItemPrefabs() => AssetDatabase.FindAssets("t:Prefab", new[] { ItemsFolder, DeadRatFolder })
             .Select(guid => AssetDatabase.LoadAssetAtPath<GameObject>(AssetDatabase.GUIDToAssetPath(guid)))
             .Where(prefab => prefab != null && prefab.GetComponent<Item>() != null)
             .ToList();
@@ -42,7 +43,7 @@ namespace SS3D.Tests.EditMode
             foreach (string prefix in HoldStyles.ByPrefabName.Keys)
             {
                 Assert.IsTrue(names.Any(n => n.StartsWith(prefix, System.StringComparison.Ordinal)),
-                    $"The hold table names '{prefix}', which matches no item prefab under {ItemsFolder}");
+                    $"The hold table names '{prefix}', which matches no item prefab under {ItemsFolder} or {DeadRatFolder}");
             }
         }
 

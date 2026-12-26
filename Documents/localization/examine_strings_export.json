@@ -1,6 +1,6 @@
 {
     "Version": 1,
-    "ExportedAt": "2026-12-24T23:13:49.0469315Z",
+    "ExportedAt": "2026-12-25T22:38:18.0135732Z",
     "Entries": [
         {
             "AssetPath": "Assets/Content/Data/Examine/String/Entities/Fauna/Cleanbot.asset",
@@ -493,11 +493,25 @@
             "EnDescription": "A metal frame to construct a machine from."
         },
         {
+            "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Machines/Medical/ChemMaster.asset",
+            "NameKey": "furniture.machines.medical.chem_master.name",
+            "DescriptionKey": "furniture.machines.medical.chem_master.desc",
+            "EnName": "ChemMaster 3000",
+            "EnDescription": "Packs a beaker's contents into pills or bottles, and separates mixes."
+        },
+        {
             "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Machines/Medical/ChemicalDispenser.asset",
             "NameKey": "furniture.machines.medical.chemical_dispenser.name",
             "DescriptionKey": "furniture.machines.medical.chemical_dispenser.desc",
             "EnName": "Chemical Dispenser",
             "EnDescription": "Dispenses chemicals."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Machines/Medical/ChemicalHeater.asset",
+            "NameKey": "furniture.machines.medical.chemical_heater.name",
+            "DescriptionKey": "furniture.machines.medical.chemical_heater.desc",
+            "EnName": "Chemical Heater",
+            "EnDescription": "Warms or cools a beaker to a set temperature and holds it there."
         },
         {
             "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Machines/Medical/Cryotube.asset",
@@ -554,6 +568,13 @@
             "DescriptionKey": "furniture.disposal_pipe_dispenser.desc",
             "EnName": "Disposal Pipe Dispenser",
             "EnDescription": "Dispenses pipes that will ultimately be used to move trash around."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Machines/Vendors/VendorBoozeOMat.asset",
+            "NameKey": "furniture.machines.vendors.vendor_booze_o_mat.name",
+            "DescriptionKey": "furniture.machines.vendors.vendor_booze_o_mat.desc",
+            "EnName": "Booze-O-Mat",
+            "EnDescription": "A technological marvel, supposedly able to mix just the mixture you'd like to drink the moment you ask for one."
         },
         {
             "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Machines/Vendors/VendorHotDrinks.asset",
@@ -1473,6 +1494,104 @@
             "EnDescription": "Slightly heals all damage.<br>Not implemented."
         },
         {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Chemical/Medications/Pill.asset",
+            "NameKey": "items.medical.pill.name",
+            "DescriptionKey": "items.medical.pill.desc",
+            "EnName": "Pill",
+            "EnDescription": "A small capsule. Swallow it, give it to someone or dissolve it."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Chemical/Medications/PillBottle.asset",
+            "NameKey": "items.medical.pill_bottle.name",
+            "DescriptionKey": "items.medical.pill_bottle.desc",
+            "EnName": "Pill bottle",
+            "EnDescription": "A plastic bottle for up to ten pills."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/Drinks/Alcohol/ChateauDeBatonPremiumCognac.asset",
+            "NameKey": "items.consumable.food.drinks.alcohol.chateau_de_baton_premium_cognac.name",
+            "DescriptionKey": "items.consumable.food.drinks.alcohol.chateau_de_baton_premium_cognac.desc",
+            "EnName": "Chateau de Baton premium cognac",
+            "EnDescription": "A sweet and strongly alcoholic drink, made after numerous distillations and years of maturing. Classy."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/Drinks/Alcohol/DoublebeardBeardedSpecialWine.asset",
+            "NameKey": "items.consumable.food.drinks.alcohol.doublebeard_bearded_special_wine.name",
+            "DescriptionKey": "items.consumable.food.drinks.alcohol.doublebeard_bearded_special_wine.desc",
+            "EnName": "Doublebeard's bearded special wine",
+            "EnDescription": "A faint aura of unease surrounds the bottle."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/Drinks/Alcohol/MagmAle.asset",
+            "NameKey": "items.consumable.food.drinks.alcohol.magm_ale.name",
+            "DescriptionKey": "items.consumable.food.drinks.alcohol.magm_ale.desc",
+            "EnName": "Magm-Ale",
+            "EnDescription": "A true dwarf's drink of choice."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/Drinks/Alcohol/OriginalFrenchWine.asset",
+            "NameKey": "items.consumable.food.drinks.alcohol.original_french_wine.name",
+            "DescriptionKey": "items.consumable.food.drinks.alcohol.original_french_wine.desc",
+            "EnName": "Original French wine",
+            "EnDescription": "A dark red with a blank label. The bottle insists it's the original."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/Drinks/Alcohol/RobertRobustsCoffeeLiqueur.asset",
+            "NameKey": "items.consumable.food.drinks.alcohol.robert_robusts_coffee_liqueur.name",
+            "DescriptionKey": "items.consumable.food.drinks.alcohol.robert_robusts_coffee_liqueur.desc",
+            "EnName": "Robert Robust's coffee liqueur",
+            "EnDescription": "A widely known coffee-flavoured liqueur. In production since 1936, HONK."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/Drinks/Alcohol/SpaceBeer.asset",
+            "NameKey": "items.consumable.food.drinks.alcohol.space_beer.name",
+            "DescriptionKey": "items.consumable.food.drinks.alcohol.space_beer.desc",
+            "EnName": "Space beer",
+            "EnDescription": "Beer. In space."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/Drinks/Alcohol/TanguskaTripleDistilled.asset",
+            "NameKey": "items.consumable.food.drinks.alcohol.tanguska_triple_distilled.name",
+            "DescriptionKey": "items.consumable.food.drinks.alcohol.tanguska_triple_distilled.desc",
+            "EnName": "Tunguska triple distilled",
+            "EnDescription": "Aah, vodka. Prime choice of drink AND fuel across the galaxy."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/Drinks/Alcohol/Tequilla.asset",
+            "NameKey": "items.consumable.food.drinks.alcohol.tequilla.name",
+            "DescriptionKey": "items.consumable.food.drinks.alcohol.tequilla.desc",
+            "EnName": "Tequila",
+            "EnDescription": "Made from premium petroleum distillates and other fine quality ingredients!"
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/Drinks/CaffeLatte.asset",
+            "NameKey": "items.consumable.food.drinks.caffe_latte.name",
+            "DescriptionKey": "items.consumable.food.drinks.caffe_latte.desc",
+            "EnName": "Caffe latte",
+            "EnDescription": "Espresso under steamed milk, with a fern poured into the foam."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/Drinks/DukePurpleTea.asset",
+            "NameKey": "items.consumable.food.drinks.duke_purple_tea.name",
+            "DescriptionKey": "items.consumable.food.drinks.duke_purple_tea.desc",
+            "EnName": "Duke Purple tea",
+            "EnDescription": "A proper mug of Duke Purple, with the bag left in. Sully it at your peril."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/Drinks/HotCocoa.asset",
+            "NameKey": "items.consumable.food.drinks.hot_cocoa.name",
+            "DescriptionKey": "items.consumable.food.drinks.hot_cocoa.desc",
+            "EnName": "Hot cocoa",
+            "EnDescription": "Dutch hot cocoa, made in Space South America. The marshmallows are extra."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/Drinks/RobustCoffee.asset",
+            "NameKey": "items.consumable.food.drinks.robust_coffee.name",
+            "DescriptionKey": "items.consumable.food.drinks.robust_coffee.desc",
+            "EnName": "Robust coffee",
+            "EnDescription": "A tall cup of station roast, lidded. Careful: the beverage you're about to enjoy is extremely hot."
+        },
+        {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/Drinks/Soda/SodaCanBeepsSoda.asset",
             "NameKey": "items.consumable.food.drinks.soda.soda_can_beeps_soda.name",
             "DescriptionKey": "items.consumable.food.drinks.soda.soda_can_beeps_soda.desc",
@@ -2061,6 +2180,13 @@
             "EnDescription": "A sheet of glass."
         },
         {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Materials/PlasmaSheet.asset",
+            "NameKey": "items.materials.plasma_sheet.name",
+            "DescriptionKey": "items.materials.plasma_sheet.desc",
+            "EnName": "Plasma Sheet",
+            "EnDescription": "Solid plasma pressed into a sheet. Portable generators burn it for power."
+        },
+        {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Materials/SteelReinforcedSheet.asset",
             "NameKey": "items.materials.steel_reinforced_sheet.name",
             "DescriptionKey": "items.materials.steel_reinforced_sheet.desc",
@@ -2131,11 +2257,25 @@
             "EnDescription": "A machine circuit board for building a power cell charger."
         },
         {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Parts/CircuitBoards/CircuitBoardChemMaster.asset",
+            "NameKey": "items.parts.circuit_boards.chem_master.name",
+            "DescriptionKey": "items.parts.circuit_boards.chem_master.desc",
+            "EnName": "ChemMaster circuit board",
+            "EnDescription": "A machine circuit board for building a ChemMaster."
+        },
+        {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Parts/CircuitBoards/CircuitBoardChemicalDispenser.asset",
             "NameKey": "items.parts.circuit_boards.chemical_dispenser.name",
             "DescriptionKey": "items.parts.circuit_boards.chemical_dispenser.desc",
             "EnName": "Chem dispenser circuit board",
             "EnDescription": "A machine circuit board for building a chem dispenser."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Parts/CircuitBoards/CircuitBoardChemicalHeater.asset",
+            "NameKey": "items.parts.circuit_boards.chemical_heater.name",
+            "DescriptionKey": "items.parts.circuit_boards.chemical_heater.desc",
+            "EnName": "Chemical heater circuit board",
+            "EnDescription": "A machine circuit board for building a chemical heater."
         },
         {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Parts/CircuitBoards/CircuitBoardCryotube.asset",
@@ -2640,6 +2780,13 @@
             "DescriptionKey": "items.storage.substances.mug.desc",
             "EnName": "Mug",
             "EnDescription": "A simple beverage container."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Storage/Substances/ReagentBottle.asset",
+            "NameKey": "items.storage.reagent_bottle.name",
+            "DescriptionKey": "items.storage.reagent_bottle.desc",
+            "EnName": "Reagent bottle",
+            "EnDescription": "A small glass bottle for up to 50 mL."
         },
         {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Storage/Substances/WaterJug.asset",

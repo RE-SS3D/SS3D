@@ -195,14 +195,13 @@ namespace SS3D.Systems.Audio
                 return;
             }
 
-            Play(side < 0f ? _left : _right, clip, point, BaseVolume * sound.Volume, MaxDistance + sound.ExtraRange);
+            Play(side < 0f ? _left : _right, clip, point, BaseVolume * sound.Volume, MaxDistance + sound.ExtraRange, SoundPitch.Vary());
 
             bool squished = false;
             if (GibAudio.IsUnderfoot(point) && Assets.TryGet(AssetDatabases.Sounds, GibAudio.Step, out AudioClip squish) && squish != null)
             {
                 _squish ??= CreateVoice("FootstepSquish");
-                _squish.Source.pitch = Random.Range(0.9f, 1.1f);
-                Play(_squish, squish, point, GibAudio.StepVolume, MaxDistance);
+                Play(_squish, squish, point, GibAudio.StepVolume, MaxDistance, SoundPitch.Vary());
                 squished = true;
             }
 
@@ -210,13 +209,13 @@ namespace SS3D.Systems.Audio
             if (under.Id != null && (!squished || under.IsDeep) && Assets.TryGet(AssetDatabases.Sounds, under.Id, out AudioClip wet) && wet != null)
             {
                 _splash ??= CreateVoice("FootstepSplash");
-                _splash.Source.pitch = under.Pitch;
-                Play(_splash, wet, point, under.Volume, MaxDistance);
+                Play(_splash, wet, point, under.Volume, MaxDistance, under.Pitch);
             }
         }
 
-        private static void Play(LocalVoice voice, AudioClip clip, Vector3 point, float volume, float range)
+        private static void Play(LocalVoice voice, AudioClip clip, Vector3 point, float volume, float range, float pitch)
         {
+            voice.Source.pitch = pitch;
             voice.Source.maxDistance = range;
             voice.Play(clip, point, volume);
         }

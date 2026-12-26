@@ -131,11 +131,11 @@ namespace SS3D.Systems.Interactions
         /// <paramref name="run"/> now (instant clip) or at the clip's contact frame. False when another hand action
         /// is still pending, so the caller rejects this one.
         /// </summary>
-        private bool ServerRunWithAnimation(IInteraction interaction, InteractionEvent interactionEvent, Action run)
+        private bool ServerRunWithAnimation(IInteraction interaction, InteractionEvent interactionEvent, Action run, IntentType? intent = null)
         {
             int clip = ChooseInteractionClip(interaction, interactionEvent, out Vector3 targetPoint);
             return ServerRunHandAction(clip, targetPoint,
-                () => interaction.CanInteract(interactionEvent) && TryValidateGameplayGates(interaction, interactionEvent),
+                () => interaction.CanInteract(interactionEvent) && TryValidateGameplayGates(interaction, interactionEvent, intent),
                 run);
         }
 

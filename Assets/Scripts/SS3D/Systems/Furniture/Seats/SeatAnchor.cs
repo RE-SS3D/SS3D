@@ -6,6 +6,7 @@ using FishNet.Object.Synchronizing;
 using SS3D.Core.Behaviours;
 using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
+using SS3D.Systems.Entities.Dragging;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Entities.Shoving;
@@ -81,6 +82,8 @@ namespace SS3D.Systems.Furniture
 
         public Transform SitTransform => _sitTransform != null ? _sitTransform : transform;
 
+        public Vector3 RootPosition => SitTransform.position;
+
         /// <summary>The object that turns with the sitter.</summary>
         public Transform Turns => _turns != null ? _turns : NetworkObject != null ? NetworkObject.transform : transform;
 
@@ -95,6 +98,8 @@ namespace SS3D.Systems.Furniture
         public bool Rolls => _rolls;
 
         public bool Spins => _spins;
+
+        public bool ComesAlong => Turns.TryGetComponent(out IDragTarget _);
 
         /// <summary>Server: a bump can move this seat (an empty one free to slide, or a rolling one with its sitter); otherwise it is a wall.</summary>
         internal bool Movable => _phase.Value == SeatPhase.Seated
@@ -119,6 +124,23 @@ namespace SS3D.Systems.Furniture
                 forward.y = 0f;
                 return forward.sqrMagnitude > 1e-6f ? Quaternion.LookRotation(forward, Vector3.up) : Quaternion.identity;
             }
+        }
+
+        public Vector3[] ExitSpots(Vector3 spot) => SeatRules.ExitSpots(spot, SitTransform.forward, SitTransform.right);
+
+        /// <summary>A chair has nothing to hold on to.</summary>
+        public bool TryGetHandles(out Vector3 pivot, out Quaternion turned)
+        {
+            pivot = default;
+            turned = Quaternion.identity;
+            return false;
+        }
+
+        /// <summary>A chair turns toward the aim, so nothing limits it.</summary>
+        public bool TryGetAimArc(out AimArc arc)
+        {
+            arc = default;
+            return false;
         }
 
         private void Reset()

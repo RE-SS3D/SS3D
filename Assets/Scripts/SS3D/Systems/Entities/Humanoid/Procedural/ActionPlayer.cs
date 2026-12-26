@@ -413,6 +413,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 return punch;
             }
 
+            // Every held weapon chops from over the head, whatever the swing's variant (the owner, 2026-12-25).
+            if (kind == ProceduralAction.Swing)
+            {
+                variant = MeleeSwingAnimation.OverheadChopClip;
+            }
+
             string actionName = kind switch
             {
                 ProceduralAction.Swing when MeleeSwingAnimation.TryGetSwing(variant, out MeleeSwingAnimation.Swing swing) => swing.StateName,

@@ -65,7 +65,7 @@ namespace SS3D.Systems.Cleaning
             _primed.Value = true;
             if (SubSystems.TryGet(out AudioSubSystem audio))
             {
-                audio.PlayAudioSource(AudioType.Sfx, _primeSound, transform.position, NetworkObject, false, 0.6f, 1.15f, 1f, 10f);
+                audio.PlayAudioSource(AudioType.Sfx, _primeSound, transform.position, NetworkObject, false, 0.6f, 1.15f * SoundPitch.Vary(), 1f, 10f);
             }
 
             if (actor != null && SubSystems.TryGet(out ActionMessageSubSystem messages))
@@ -112,7 +112,7 @@ namespace SS3D.Systems.Cleaning
 
             if (SubSystems.TryGet(out AudioSubSystem audio))
             {
-                audio.PlayAudioSource(AudioType.Sfx, FloorLiquidAudio.Splash, at, null, false, 0.9f, 0.8f, 1f, 14f);
+                audio.PlayAudioSource(AudioType.Sfx, FloorLiquidAudio.Splash, at, null, false, 0.9f, 0.8f * SoundPitch.Vary(), 1f, 14f);
             }
 
             ItemLifecycle.ServerDelete(_item);

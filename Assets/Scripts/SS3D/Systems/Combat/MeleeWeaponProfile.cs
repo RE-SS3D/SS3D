@@ -8,6 +8,8 @@ namespace SS3D.Systems.Combat
 {
     /// <summary>
     /// Melee timing and damage profile. Interim lethality — retune after armor (combat plan Phase 5).
+    /// A held weapon winds up for 0.15 s, long enough to see it go over the head, and a fist for 0.1 s, so a hit lands almost at once
+    /// (the owner, 2026-12-25); the rest of each weapon's time is recovery, so it attacks as often as before.
     /// </summary>
     [Serializable]
     public struct MeleeWeaponProfile
@@ -73,9 +75,8 @@ namespace SS3D.Systems.Combat
         {
             BruteDamage = 8f,
             BurnDamage = 0f,
-            // A quick jab (the owner, 2026-12-08: "speed the punching up"): was 0.25 and 0.55.
-            WindupSeconds = 0.15f,
-            RecoverySeconds = 0.45f,
+            WindupSeconds = 0.1f,
+            RecoverySeconds = 0.5f,
             StaminaCost = 8f,
             BruteType = BruteType.Blunt,
             StructuralForce = 5f * StructuralIntegrityRules.ForcePerSs14Damage, // SS14 species unarmed, Blunt 5
@@ -87,8 +88,8 @@ namespace SS3D.Systems.Combat
         {
             BruteDamage = 6f,
             BurnDamage = 0f,
-            WindupSeconds = 0.3f,
-            RecoverySeconds = 1.2f,
+            WindupSeconds = 0.15f,
+            RecoverySeconds = 1.35f,
             StaminaCost = 10f,
             BruteType = BruteType.Blunt,
             StructuralForce = 5f * StructuralIntegrityRules.ForcePerSs14Damage, // SS14 BaseItem, Blunt 5
@@ -124,8 +125,8 @@ namespace SS3D.Systems.Combat
         {
             BruteDamage = 18f,
             BurnDamage = 0f,
-            WindupSeconds = 0.35f,
-            RecoverySeconds = 0.8f,
+            WindupSeconds = 0.15f,
+            RecoverySeconds = 1f,
             StaminaCost = 12f,
             BruteType = BruteType.Blunt,
             StructuralForce = 8f * StructuralIntegrityRules.ForcePerSs14Damage, // SS14 BaseCrowbar, Blunt 8
@@ -135,8 +136,8 @@ namespace SS3D.Systems.Combat
         {
             BruteDamage = 16f,
             BurnDamage = 0f,
-            WindupSeconds = 0.3f,
-            RecoverySeconds = 0.7f,
+            WindupSeconds = 0.15f,
+            RecoverySeconds = 0.85f,
             StaminaCost = 11f,
             BruteType = BruteType.Slash,
             StructuralForce = 10f * StructuralIntegrityRules.ForcePerSs14Damage, // SS14 HydroponicsToolHatchet, Slash 8 + Piercing 2
@@ -146,8 +147,8 @@ namespace SS3D.Systems.Combat
         {
             BruteDamage = 12f,
             BurnDamage = 0f,
-            WindupSeconds = 0.2f,
-            RecoverySeconds = 0.55f,
+            WindupSeconds = 0.15f,
+            RecoverySeconds = 0.6f,
             StaminaCost = 9f,
             BruteType = BruteType.Slash,
             StructuralForce = 10f * StructuralIntegrityRules.ForcePerSs14Damage, // SS14 KitchenKnife, Slash 10
@@ -161,8 +162,8 @@ namespace SS3D.Systems.Combat
         {
             BruteDamage = 12f,
             BurnDamage = 0f,
-            WindupSeconds = 0.35f,
-            RecoverySeconds = 0.8f,
+            WindupSeconds = 0.15f,
+            RecoverySeconds = 1f,
             StaminaCost = 11f,
             BruteType = BruteType.Slash,
             StructuralForce = 10f * StructuralIntegrityRules.ForcePerSs14Damage,
@@ -173,8 +174,8 @@ namespace SS3D.Systems.Combat
         {
             BruteDamage = 13f,
             BurnDamage = 0f,
-            WindupSeconds = 0.35f,
-            RecoverySeconds = 1f,
+            WindupSeconds = 0.15f,
+            RecoverySeconds = 1.2f,
             StaminaCost = 12f,
             BruteType = BruteType.Blunt,
             StructuralForce = 10f * StructuralIntegrityRules.ForcePerSs14Damage, // SS14 FireExtinguisher, Blunt 10
@@ -211,10 +212,8 @@ namespace SS3D.Systems.Combat
         {
             BruteDamage = 5f,
             BurnDamage = 0f,
-            // A quicker hit (the owner, 2026-12-08: "speed up the stun baton hit too"): was 0.3 and 0.9. 0.2 is the quickest
-            // windup the swings' clips play at (MeleeSwingAnimation.MaxWindupRate).
-            WindupSeconds = 0.2f,
-            RecoverySeconds = 0.7f,
+            WindupSeconds = 0.15f,
+            RecoverySeconds = 0.75f,
             StaminaCost = 10f,
             BruteType = BruteType.Blunt,
             StructuralForce = 7f * StructuralIntegrityRules.ForcePerSs14Damage, // SS14 Stunbaton, Blunt 7

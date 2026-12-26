@@ -9,7 +9,7 @@ using UnityEngine;
 namespace SS3D.Systems.Cleaning
 {
     /// <summary>
-    /// One place on the <see cref="JanitorialCart"/>, beside the container that holds what is in it: it takes one kind of tool,
+    /// One place on a cart (<see cref="JanitorialCart"/>, <see cref="Janicart"/>), beside the container that holds what is in it: it takes one kind of tool,
     /// which stands there in plain view, so a click takes it.
     /// </summary>
     [RequireComponent(typeof(AttachedContainer))]
@@ -22,6 +22,10 @@ namespace SS3D.Systems.Cleaning
         [SerializeField]
         [Tooltip("What it looks like here, if not as it is: a sign hangs folded, a trash bag fills the bin and no more.")]
         private Mesh _shownAs;
+
+        [SerializeField]
+        [Tooltip("The shapes a trash bag has here as it fills, in the order of its own. Empty: the one above, however full.")]
+        private Mesh[] _bagShapes;
 
         private Mesh _itsOwn;
         private AttachedContainer _container;
@@ -42,13 +46,15 @@ namespace SS3D.Systems.Cleaning
         /// <summary>Whether <paramref name="item"/> is the kind of thing that goes here, room or not.</summary>
         public bool Takes(Item item) => item != null && _takes != null && item.Asset != null && item.Asset.Id == _takes.Id;
 
+        private bool HasBagShapes => _bagShapes is { Length: > 0 };
+
         private void OnEnable() => Container.OnContentsChanged += HandleContentsChanged;
 
         private void OnDisable() => Container.OnContentsChanged -= HandleContentsChanged;
 
         private void HandleContentsChanged(AttachedContainer container, Item oldItem, Item newItem, ContainerChangeType change)
         {
-            if (_shownAs == null)
+            if (_shownAs == null && !HasBagShapes)
             {
                 return;
             }
@@ -69,10 +75,10 @@ namespace SS3D.Systems.Cleaning
 
         private void Reshape(Item item, bool here)
         {
-            // A trash bag changes its own shape as it fills, on the cart too.
+            // A trash bag changes its own shape as it fills, on the cart too: there to one that fits the place.
             if (item.TryGetComponent(out TrashBag bag))
             {
-                bag.ShowAs(here ? _shownAs : null);
+                bag.ShowAs(!here ? null : HasBagShapes ? _bagShapes : new[] { _shownAs });
                 return;
             }
 

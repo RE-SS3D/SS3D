@@ -829,8 +829,8 @@ namespace SS3D.Tests
             MeleeWeaponItemExtension melee = spear.GetComponent<MeleeWeaponItemExtension>();
             Assert.IsNotNull(melee, "MakeshiftSpear carries MeleeWeaponItemExtension");
             Assert.AreEqual(12f, melee.Profile.BruteDamage, 0.01f);
-            Assert.AreEqual(0.35f, melee.Profile.WindupSeconds, 0.01f);
-            Assert.AreEqual(0.8f, melee.Profile.RecoverySeconds, 0.01f);
+            Assert.AreEqual(0.15f, melee.Profile.WindupSeconds, 0.01f);
+            Assert.AreEqual(1f, melee.Profile.RecoverySeconds, 0.01f);
         }
 
         // Guards: a cell charger on a table stands on its top, keeps the table from being taken apart, comes apart into

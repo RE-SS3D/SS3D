@@ -79,14 +79,16 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         /// floats with everyone else when the station's gravity is off. Magboots that grip hold a body to the deck when
         /// the station's gravity is off (/tg/ <c>negates_gravity</c>), one already floating over it included, but not over
         /// open space: pass <c>EvaGearController.MagbootsGrip</c>, not whether they hold now. A body in a seat is held the same
-        /// way: /tg/'s <c>Process_Spacemove</c> lets a buckled mob stay put, and buckling stops its floating bob.
+        /// way: /tg/'s <c>Process_Spacemove</c> lets a buckled mob stay put, and buckling stops its floating bob. A vehicle holds
+        /// nobody, boots or not: its wheels need the deck, so it drifts off with its rider (cleaning.md §4a).
         /// </summary>
         public static HumanoidSupportState GetSupportFor(Component entity, Vector3 worldPosition, bool magbootsGrip = false)
         {
             // An invincible walker stands anywhere, so its deck needn't be looked up.
             bool invincible = EntityInvincibility.IsInvincible(entity);
             HumanoidSupportState deck = invincible ? HumanoidSupportState.Supported : GetDeckAt(worldPosition);
-            bool held = magbootsGrip || SeatRegistry.TryGetSeatOf(entity.gameObject, out _);
+            bool held = !SeatRegistry.TryGetVehicle(entity.gameObject, out _)
+                && (magbootsGrip || SeatRegistry.TryGetSeatOf(entity.gameObject, out _));
             return SupportFor(deck, invincible, held, StationGravity.IsOn);
         }
 

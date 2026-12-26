@@ -64,6 +64,28 @@ namespace SS3D.Systems.StructuralDamage
         }
 
         /// <summary>
+        /// Empties a placed object about to come off the map: its things fall loose or are destroyed (<see cref="Empty"/>), but
+        /// what an <see cref="IKeepsContents"/> holds goes with it, all but the nuke disk, which moves away.
+        /// </summary>
+        public static void EmptyPlaced(PlacedTileObject placed, float force)
+        {
+            if (placed.TryGetComponent(out IKeepsContents _))
+            {
+                HumanDusting.DestroyCarried(placed.gameObject);
+                return;
+            }
+
+            foreach (AttachedContainer container in placed.GetComponentsInChildren<AttachedContainer>(true))
+            {
+                // A stored backpack's contents belong to the backpack, not to this casing.
+                if (container.GetComponentInParent<Item>() == null)
+                {
+                    Empty(container, force);
+                }
+            }
+        }
+
+        /// <summary>
         /// Empties the container of something about to come off the map: a blast of <paramref name="force"/> destroys what
         /// is in it from <see cref="DestroyForce"/> up, and the rest falls loose.
         /// </summary>
