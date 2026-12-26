@@ -63,7 +63,7 @@ One row per gameplay domain that has, or should eventually have, a design doc. A
 | round-end | [round-end](../design/round-end.md) | [round-end-loop](../archive/architecture/2026-11_round-end-loop.md) — shipped | [rounds-lobby](systems/rounds-lobby.md) — partial |
 | sandbox-server | [sandbox-server](../design/sandbox-server.md) | [sandbox-server](2026-11_sandbox-server.md) — in-progress | [rounds-lobby](systems/rounds-lobby.md), [map-editor-creative-hooks](systems/map-editor-creative-hooks.md), [entities](systems/entities.md) — partial |
 | shuttles | [shuttles](../design/shuttles.md) | [shuttle-grids plan](../plans/shuttle-grids.plan.md) — in-progress; [shuttle-templates plan](../plans/shuttle-templates.plan.md) (hull art and templates) — planned; [evacuation-shuttle plan](../plans/evacuation-shuttle.plan.md) — planned | [shuttles](systems/shuttles.md) — partial |
-| smoking | [smoking](../design/smoking.md) | none; built without an effort | [smoking](systems/smoking.md) — partial |
+| smoking | [smoking](../design/smoking.md) | [smoking effects plan](../plans/smoking-effects.plan.md) — in progress; the rest was built without one | [smoking](systems/smoking.md) — partial |
 | stamina | [stamina](../design/stamina.md) | [inventory-storage-redesign](../archive/architecture/2026-07_inventory-storage-redesign.md) — shipped; [health-gitbook-parity](../archive/plans/health-gitbook-parity.plan.md) slice 4b (posture) — shipped | [stamina](systems/stamina.md) — partial |
 | surgery | [surgery](../design/surgery.md) — draft | none yet | none yet |
 | virology | [virology](../design/virology.md) | [health plan](../plans/health_implementation_plan.md) Phase 9 — pending (live scan built early) | [machine-interface](systems/machine-interface.md) (health scanner only) |
@@ -214,6 +214,7 @@ Only work that is in flight, planned, or kept as standing reference. Everything 
 | [pipe-wrenching.plan](../plans/pipe-wrenching.plan.md) | in-progress |
 | [power-cells.plan](../plans/power-cells.plan.md) | in-progress |
 | [sitting.plan](../plans/sitting.plan.md) | in-progress |
+| [smoking-effects.plan](../plans/smoking-effects.plan.md) | in-progress |
 | [power-tg-parity.plan](../plans/power-tg-parity.plan.md) | planned |
 | [item-size-weight-balance.plan](../plans/item-size-weight-balance.plan.md) | shipped (reference) |
 

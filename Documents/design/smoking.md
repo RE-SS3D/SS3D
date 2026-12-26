@@ -6,7 +6,7 @@ Cigars, cigarettes, the lighter and the pack: what they do, how they burn away, 
 
 ## 1. Design philosophy
 
-**It is a prop to play with, not a system to manage.** Smoking has no meter and no upkeep. What a player gets out of it is the look: the ember, the ash creeping down, a ring drifting across the bar.
+**It is a prop first.** Smoking has no meter. What a player gets out of it is the look: the ember, the ash creeping down, a ring drifting across the bar. A cigarette now and then costs nothing; what it does to the body (§2a) shows only in a fight, or on someone who smokes one after another.
 
 **You see how much is left.** There is no number. The smoke in your hand is as long as what remains of it.
 
@@ -29,6 +29,22 @@ Cigars, cigarettes, the lighter and the pack: what they do, how they burn away, 
 
 **Between the lips.** A smoke is worn in the mask slot, as in /tg/, so it can't share a face with a mask. It hangs from the mouth, both hands are free, and it is pulled on by itself every 10 seconds.
 
+### 2a. What it does to the body
+
+Everything here comes from what is pulled into the lungs. A smoke that burns away in the hand does nothing to anyone (owner, 2026-12-26: all of /tg/'s effects but mood and the smoker quirk).
+
+- **Nicotine.** A cigarette holds 15 mL and a cigar 25, /tg/'s amounts. Half of what burns while someone pulls goes into their blood (`chemistry.md` §9), and the rest is lost to the air. A whole cigarette gives about 7 mL, felt for two or three minutes.
+- **It gets you up sooner.** With nicotine in the blood a knockdown (`combat.md` §5) passes half again as fast, and shaking stops. /tg/'s passes three and a half times as fast, but its stuns are far longer than the 2–3 seconds here, and a baton must still be worth swinging at a smoker.
+- **Too much is poison**, as any overdose (`chemistry.md` §8): over 15 mL in the blood, which takes three cigarettes in a row without a pause.
+- **It is addictive** (`chemistry.md` §8c): about a cigarette and a half is enough.
+- **It wears the lungs.** A whole cigarette costs a tenth of what the lungs can do and a cigar a fifth, by how much of it was pulled on. They mend by themselves (`health.md` §3), so a cigarette every few minutes leaves no mark. Like thin air (`health.md` §2), smoke never takes them below three quarters: a chain smoker tires sooner, and doesn't choke.
+
+### 2b. What is in it
+
+- **Dipping.** An unlit smoke used on an open vessel soaks up what is in it, as in /tg/ (`cigarettes.dm`, `dip`): up to 15 mL beside its tobacco. It is smoked along with the nicotine, in the same shares, so a cigarette can carry a medicine, a poison or a drink's worth of vodka. Nothing about the smoke gives it away. A health scanner does, once it is in the blood.
+- **Soaked in something that burns, it goes off in the smoker's face** when it is lit, and is gone. It takes at least 5 mL of it.
+- **Syndicate cigarettes** come in a pack from the operative's uplink (`antagonist-content.md` §4), /tg/'s price and mix: 10 mL of nicotine and 15 mL of omnizine (`chemistry.md` §8), which heals. They burn in a third of the time, and nothing that is pulled on is lost to the air. Their red and black pack is the only thing that tells them apart.
+
 ## 3. What you can do with it
 
 | Verb | How | What happens |
@@ -37,6 +53,7 @@ Cigars, cigarettes, the lighter and the pack: what they do, how they burn away, 
 | **Light for someone** | With a burning light in hand, click the smoke in their mouth or hand, or click them anywhere for the one between their lips | You hold the light out to it, and it is lit |
 | **Smoke** | Use the lit smoke in your hand, or the one in your mask slot | One puff. Hold the use key to keep pulling: the longer the pull, the bigger the breath out |
 | **Put in mouth / Take out** | Use an unlit smoke in your hand, or with an empty hand pick it from the menu of one lying about, in a pocket or in a bag. Take it out from the mask slot | It moves to the lips, or from them into the hand |
+| **Dip** | Click an open vessel with an unlit smoke in hand | It soaks up what it can hold (§2b) |
 | **Put out** | From the right-click menu | You drop it and tread on it: only the butt is left |
 
 - **A light is anything small that burns**: the lighter, a lit welding tool, or another lit smoke.
@@ -74,8 +91,9 @@ Cigars, cigarettes, the lighter and the pack: what they do, how they burn away, 
 | It can be smoked from the hand. /tg/ smokes only a worn one | The hand going up to the lips is most of the look |
 | Lit by hand gestures with a light in the other hand, instead of clicking one item with the other | Both hands show what is going on; it takes the same two items |
 | Rings | Fun |
-| No smoke in a mood, no addiction, no nicotine | SS3D has no mood or addiction, and what tobacco holds is a chemistry question (§9) |
-| No lung damage. /tg/ harms the lungs a little with each drag | Left out until the owner wants it (§9) |
+| No mood from a smoke, and no smoker quirk | SS3D has neither system, and the owner wants both left out (2026-12-26) |
+| Lungs lose a tenth to a whole cigarette, never below three quarters. /tg/ takes about a third, and has no floor | A cigarette here can be smoked in seconds, and nothing treats lungs yet but time |
+| Syndicate smoke in the face makes someone cough, as any does. In /tg/ it also blurs and blinds | Nothing blinds anyone here yet |
 | The lighter never burns your fingers. A cheap /tg/ lighter can | This one is a Zippo, which doesn't in /tg/ either |
 
 ## 8. Integration notes
@@ -86,12 +104,15 @@ Cigars, cigarettes, the lighter and the pack: what they do, how they burn away, 
 | Mask slot | `inventory-storage.md` |
 | Hold to repeat | The drinking verb (`chemistry.md` §8a) |
 | Lines to those nearby | `action-messages.md` |
+| Nicotine, omnizine, overdose, addiction, inhaling | `chemistry.md` §8, §8c, §9 |
+| Lung wear and recovery | `health.md` §2, §3 |
+| Knockdowns | `combat.md` §5 |
 | What is left, whether it is lit | `examine.md` |
 
 ## 9. Out of scope for this pass
 
-- Lung damage, nicotine, addiction and mood
-- Dipping a smoke in a chemical, and rolled or drugged ones (`chemistry.md`)
+- Mood and the smoker quirk (owner, 2026-12-26)
+- Rolled smokes, and /tg/'s other brands: each is only another mix (§2b)
 - Matches, pipes, vapes, ashtrays and cigar cases
 - Fuel in the lighter, and hitting someone with a lit one
 - Vending machines and crates that sell them
