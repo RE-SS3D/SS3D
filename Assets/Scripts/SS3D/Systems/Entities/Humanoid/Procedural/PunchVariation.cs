@@ -12,9 +12,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
     {
         /// <summary>
         /// The windup's ease at full variety lies between the inverse of this and this. Little, as a fist lands in 0.1 s: held back
-        /// more (1.3 and up), it crosses most of its way in one frame.
+        /// more (1.3 and up), it crosses most of its way in one frame, and at 1.12 with the elbow tucked right in the elbow jumps.
         /// </summary>
-        public const float MaxWindupEase = 1.15f;
+        public const float MaxWindupEase = 1.1f;
 
         /// <summary>The follow-through's speed at full variety lies this share either side of the setting's.</summary>
         public const float FollowThroughSpread = 0.25f;

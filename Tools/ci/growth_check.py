@@ -17,6 +17,8 @@ Per-file counters (a file fails when its count rises; a new file starts from 0):
   uss-colour    hex, rgb() and rgba() colours in USS outside Tokens/ (N1)
   uss-font-size literal font sizes in USS outside Tokens/ (N1)
   uss-token     custom-property definitions (--name: ...) in USS outside Tokens/ (N1)
+  station-map   reads of TileSubSystem.CurrentMap, the station's map, in SS3D runtime code: what stands on a shuttle is
+                on another map (shuttle-grids plan)
   item-recipes  item prefab paths an editor recipe writes (M: a new item adds no recipe and joins none)
 
 Total counters (fail when the total rises, so moving code between files is free):
@@ -233,6 +235,13 @@ def count_item_recipes(path, code):
     return len(set(_ITEM_PATH.findall(code)))
 
 
+_STATION_MAP = re.compile(r"\.\s*CurrentMap\b")
+
+
+def count_station_map(path, code):
+    return len(_STATION_MAP.findall(code)) if is_runtime(path) else 0
+
+
 # name -> (count function, takes comment-stripped C#, per file?)
 COUNTERS = {
     "qol": (count_qol, True, True),
@@ -244,6 +253,7 @@ COUNTERS = {
     "uss-font-size": (count_uss(_USS_FONT_SIZE), False, True),
     "uss-token": (count_uss(_USS_TOKEN), False, True),
     "item-recipes": (count_item_recipes, True, True),
+    "station-map": (count_station_map, True, True),
     "process-scoped": (count_process_scoped, True, False),
     "clears-resets": (count_clears_resets, True, False),
 }
@@ -259,6 +269,7 @@ HOW_TO_FIX = {
     "uss-colour": "use a --ui-* colour token from Tokens/ui-tokens.uss.",
     "uss-font-size": "use a --ui-type-* size token.",
     "uss-token": "define tokens in Tokens/, not per surface.",
+    "station-map": "ask for the map the thing is on: TileMaps.MapOf(placed), TileUnder(world) or TileOf(part).",
     "item-recipes": "build the item as a prefab (variant) in the Editor; no new or extended per-item editor recipe.",
 }
 

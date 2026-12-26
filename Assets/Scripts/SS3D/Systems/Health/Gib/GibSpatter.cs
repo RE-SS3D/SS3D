@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using SS3D.Attributes;
+using SS3D.Core;
 using SS3D.Rendering.URP;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Inventory.Containers;
@@ -53,6 +54,7 @@ namespace SS3D.Systems.Health
         private static readonly string[] BloodShaderNames = { "SS3D/Station", "SS3D/Station Floor Tile" };
 
         private static readonly Vector4[] Spatters = new Vector4[MostSpatters];
+        private static readonly (int MapId, Vector3 Position, float Reach, int Layout)[] Bursts = new (int, Vector3, float, int)[MostSpatters];
         private static readonly Vector4[] CutArray = new Vector4[MostCuts];
 
         [RoundScoped]
@@ -96,7 +98,8 @@ namespace SS3D.Systems.Health
             }
 
             Setup();
-            AddSpatter(new Vector4(centre.x, centre.y, centre.z, reach));
+            // On the chart of tiles, as the shader reads the floors and walls it lands on: it stays on a shuttle that moves.
+            AddSpatter(MapPoint.Under(centre), reach);
             Gather(centre, reach, body);
             Candidates.Sort(Nearest);
 
@@ -211,12 +214,34 @@ namespace SS3D.Systems.Health
             SprayLayers = ShieldLayers | LayerMask.GetMask("Items", "Characters", "BodyParts");
         }
 
-        private static void AddSpatter(Vector4 spatter)
+        /// <summary>The chart moves the bursts on a shuttle when it is laid out anew, as another shuttle comes or goes.</summary>
+        public static void Tick()
         {
-            Spatters[NextSpatter] = spatter;
-            GibSpatterWash.Begin(NextSpatter, spatter);
+            if (SpatterCount > 0 && SubSystems.TryGet(out TileSubSystem tiles) && tiles.Maps.Chart.Version != Bursts[0].Layout)
+            {
+                Place(tiles.Maps.Chart.Version);
+            }
+        }
+
+        private static void AddSpatter(MapPoint at, float reach)
+        {
+            Bursts[NextSpatter] = (at.Tile.MapId, at.Position, reach, 0);
+            GibSpatterWash.Begin(NextSpatter, at.Tile);
             NextSpatter = (NextSpatter + 1) % MostSpatters;
             SpatterCount = Mathf.Min(SpatterCount + 1, MostSpatters);
+            Place(SubSystems.TryGet(out TileSubSystem tiles) ? tiles.Maps.Chart.Version : 0);
+        }
+
+        private static void Place(int layout)
+        {
+            for (int i = 0; i < SpatterCount; i++)
+            {
+                (int mapId, Vector3 position, float reach, _) = Bursts[i];
+                Vector3 chart = TileMaps.OnChart(mapId, position);
+                Spatters[i] = new Vector4(chart.x, chart.y, chart.z, reach);
+                Bursts[i].Layout = layout;
+            }
+
             Shader.SetGlobalVectorArray(SpatterId, Spatters);
             Shader.SetGlobalFloat(SpatterCountId, SpatterCount);
         }

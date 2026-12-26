@@ -51,6 +51,7 @@ Server-authoritative disposal pipes for items and bodies, playing as /tg/'s. Pip
 
 ## Pitfalls
 
+- **A line never leaves its map**, so one can't run through a dock. A parcel travels in its map's coordinates; `DisposalCapsule.World(cell)` gives the place in the world ([shuttles](shuttles.md)).
 - **A pipe laid beside another's open end joins it:** a new segment joins what points at it, then pieces with a spare end, and keeps those two ends. A stored `ends` mask wins over the neighbours, so hand-edited map setup must be open from both sides or nothing passes. A segment with an end to spare also turns it toward a pipe that points at it, so a trunk's spare end in hand-edited setup points at an empty tile.
 - **Maps saved before schema 6** have no stored ends: a segment keeps two ends of a three-way join, and a unit or outlet partway along a run is off the pipe. Nothing migrates them; re-lay those places in the editor.
 - **A junction drawn wrong still routes right:** its mesh is fixed and only the root turns (`UpdateMeshAndDirection` knows which way each prefab's marking is drawn, and the recipe turns the arrow child to match). Check a new mesh by rendering it.

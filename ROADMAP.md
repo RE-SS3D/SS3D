@@ -345,7 +345,7 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 | ⬜ | Arrest and the brig | Criminal records console: Wanted, Detained, Released, with a reason and crime history |
 | ⬜ | Arrest and the brig | Hold the armory and issue lethal weapons when needed |
 | ⬜ | Evacuation | Call, and recall, the evacuation shuttle |
-| ⬜ | Evacuation | Call the emergency shuttle and evacuate; the round ends when it leaves |
+| ⬜ | Evacuation | Call the emergency shuttle and evacuate; the round ends when it reaches CentCom |
 | 🟡 | Alerts and announcements | Station alert level on nuke arm |
 | ⬜ | Alerts and announcements | Captain: station announcement from a console |
 | 🟡 | Alerts and announcements | Make a station announcement from the communications console |

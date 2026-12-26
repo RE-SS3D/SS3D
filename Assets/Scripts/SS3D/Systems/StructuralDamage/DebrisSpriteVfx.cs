@@ -330,10 +330,12 @@ namespace SS3D.Systems.StructuralDamage
         public static void SampleAir(in AtmosRenderContext.Snapshot snapshot, Vector3 position, out Vector3 drift,
             out bool vacuum)
         {
-            drift = WindDrift(AtmosCellVisualEncoding.SampleFlow(snapshot.FlowData, snapshot.AtlasBounds,
-                position.x, position.z));
+            MapPoint at = MapPoint.Under(position);
+            Vector3 cell = at.Chart;
+            drift = at.ToWorld(WindDrift(AtmosCellVisualEncoding.SampleFlow(snapshot.FlowData, snapshot.AtlasBounds,
+                cell.x, cell.z)));
             AtmosCellVisualEncoding.CellRead read = AtmosCellVisualEncoding.ReadCell(snapshot.PressureData,
-                snapshot.MaskData, snapshot.AtlasBounds, position.x, position.z, out float pressureKpa);
+                snapshot.MaskData, snapshot.AtlasBounds, cell.x, cell.z, out float pressureKpa);
             vacuum = read == AtmosCellVisualEncoding.CellRead.Open && pressureKpa < VacuumKpa;
         }
 

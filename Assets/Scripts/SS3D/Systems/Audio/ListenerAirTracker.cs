@@ -36,12 +36,13 @@ namespace SS3D.Systems.Audio
             }
             else if (AtmosRenderContext.TryGetSnapshot(out AtmosRenderContext.Snapshot snapshot))
             {
+                Vector3 cell = MapPoint.Under(listener).Chart;
                 AtmosCellVisualEncoding.CellRead read = AtmosCellVisualEncoding.ReadCell(
-                    snapshot.PressureData, snapshot.MaskData, snapshot.AtlasBounds, listener.x, listener.z,
+                    snapshot.PressureData, snapshot.MaskData, snapshot.AtlasBounds, cell.x, cell.z,
                     out float pressureKpa);
                 targetAir = AudioAirState.ResolveAir(read, pressureKpa, Air, inOpenSpace);
                 targetWind = AtmosCellVisualEncoding.DecodeWindSpeed(AtmosCellVisualEncoding.SampleFlow(
-                    snapshot.FlowData, snapshot.AtlasBounds, listener.x, listener.z));
+                    snapshot.FlowData, snapshot.AtlasBounds, cell.x, cell.z));
             }
             else
             {
@@ -59,18 +60,29 @@ namespace SS3D.Systems.Audio
         }
 
         /// <summary>
-        /// Whether station lies near the listener. Reads loaded tiles and not the atlas, because a pure
+        /// Whether the station or a shuttle lies near the listener. Reads loaded tiles and not the atlas, because a pure
         /// client's atlas can be missing the hull it's floating beside.
         /// </summary>
         public static bool IsNearStation(Vector3 listener)
         {
-            if (!SubSystems.TryGet(out TileSubSystem tiles) || tiles.CurrentMap == null || tiles.QueryService == null)
+            if (!SubSystems.TryGet(out TileSubSystem tiles) || tiles.QueryService == null)
             {
                 return false;
             }
 
-            ITileQueryService query = tiles.QueryService;
-            TileCoord centre = query.WorldToTile(listener, tiles.CurrentMap.MapId);
+            foreach (TileMap map in tiles.Maps.All)
+            {
+                if (map != null && IsHullNear(tiles.QueryService, TileCoord.At(map.Frame.ToMap(listener), map.MapId)))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static bool IsHullNear(ITileQueryService query, TileCoord centre)
+        {
             for (int x = -HullReach; x <= HullReach; x += HullProbeStep)
             {
                 for (int z = -HullReach; z <= HullReach; z += HullProbeStep)

@@ -871,7 +871,7 @@ namespace SS3D.Systems.Health
                 return HealthEnvironmentState.SafeDefault;
             }
 
-            TileCoord coord = tiles.QueryService.WorldToTile(Transform.position, tiles.CurrentMap.MapId);
+            TileCoord coord = tiles.QueryService.WorldToTile(Transform.position);
             AtmosSimulation simulation = atmos.Simulation;
 
             HumanoidSupportState support = HumanoidSpaceSupport.GetDeckAt(Transform.position);
@@ -991,7 +991,7 @@ namespace SS3D.Systems.Health
                 return;
             }
 
-            TileCoord coord = tiles.QueryService.WorldToTile(Transform.position, tiles.CurrentMap.MapId);
+            TileCoord coord = tiles.QueryService.WorldToTile(Transform.position);
             HealthEnvironmentExposure.ExchangeBreath(atmos.LedgerSite, coord, request);
         }
 

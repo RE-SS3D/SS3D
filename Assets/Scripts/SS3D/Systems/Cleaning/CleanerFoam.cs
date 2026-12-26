@@ -32,15 +32,16 @@ namespace SS3D.Systems.Cleaning
 
         /// <summary>Server: whether <paramref name="feet"/> stand in foam.</summary>
         public static bool Covers(Vector3 feet) =>
-            Slippery.TryGetValue(TileCoord.At(feet), out (float Until, float Floor) foam)
+            Slippery.TryGetValue(TileMaps.TileUnder(feet), out (float Until, float Floor) foam)
             && Time.time < foam.Until && Mathf.Abs(feet.y - foam.Floor) < Depth;
 
         /// <summary>
-        /// Server: foam from <paramref name="at"/>. Gives the tiles it will cover, for the clients to draw
+        /// Server: foam from <paramref name="at"/>. Gives the tiles of the map it will cover, for the clients to draw
         /// (<see cref="CleanerFoamView.Play"/>); nothing where there is no floor to spread on.
         /// </summary>
-        public static bool ServerBurst(Vector3 at, out float floor, out Vector2Int[] tiles, out byte[] steps, out byte[] walled)
+        public static bool ServerBurst(Vector3 at, out float floor, out int mapId, out Vector2Int[] tiles, out byte[] steps, out byte[] walled)
         {
+            mapId = TileMapRegistry.StationId;
             tiles = null;
             steps = null;
             walled = null;
@@ -52,7 +53,9 @@ namespace SS3D.Systems.Cleaning
             }
 
             ITileQueryService query = tileSystem.QueryService;
-            List<(TileCoord Tile, int Step)> spread = CleanerFoamRules.Spread(query.WorldToTile(at), CleanerFoamRules.Tiles,
+            TileCoord middle = query.WorldToTile(at);
+            mapId = middle.MapId;
+            List<(TileCoord Tile, int Step)> spread = CleanerFoamRules.Spread(middle, CleanerFoamRules.Tiles,
                 (tile, side) => CanSpread(query, tile, side));
 
             CleanerFoam foam = new GameObject(nameof(CleanerFoam)).AddComponent<CleanerFoam>();
@@ -112,7 +115,7 @@ namespace SS3D.Systems.Cleaning
             {
                 if (age < (_tiles[i].Step * CleanerFoamRules.SecondsPerTile) + CleanerFoamRules.LifeSeconds)
                 {
-                    CleanerWash.WashTile(_tiles[i].Tile.Grid, _floor, CleanerWash.FoamDepth, true);
+                    CleanerWash.WashTile(_tiles[i].Tile, _floor, CleanerWash.FoamDepth, true);
                     lies = true;
                 }
             }
@@ -126,7 +129,7 @@ namespace SS3D.Systems.Cleaning
         private void Cover(TileCoord tile, float until)
         {
             Slippery[tile] = (until, _floor);
-            Vector3 point = new(tile.Grid.x, _floor, tile.Grid.y);
+            Vector3 point = TileMaps.CentreOf(tile, _floor);
             FloorLitter.ServerClear(point);
             if (SubSystems.TryGet(out FloorLiquidSubSystem liquids))
             {

@@ -31,8 +31,8 @@ namespace SS3D.Systems.Furniture
             return height >= -DragPlaceRules.FloorTolerance && height <= TopHeight;
         }
 
-        /// <summary>The tile in front of a body.</summary>
-        public static Vector2Int CellInFront(Transform body) => DragPlaceRules.TileOf(body.position + Vector3.ProjectOnPlane(body.forward, Vector3.up).normalized);
+        /// <summary>The tile in front of a body, in the coordinates its feet and heading are given in: its map's, as everything here.</summary>
+        public static Vector2Int CellInFront(Vector3 feet, Vector3 forward) => DragPlaceRules.TileOf(feet + Vector3.ProjectOnPlane(forward, Vector3.up).normalized);
 
         /// <summary>A tile next to the body's, with nobody on it and no wall between, where the tile rules let <paramref name="machine"/> stand.</summary>
         public static bool CanPutDown(TileMap map, PlacedTileObject machine, Vector3 feet, Vector2Int cell, Direction facing)

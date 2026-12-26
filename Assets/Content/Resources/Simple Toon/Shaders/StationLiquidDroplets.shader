@@ -103,6 +103,8 @@ Shader "SS3D/Station Liquid Droplets"
                 middle.xz += input.spot.xy * smoothstep(0.0, 0.5, out1);
                 middle.xz += float2(sin(time * 0.37 + phase), cos(time * 0.31 + phase * 1.7)) * (_Drift * out1);
                 middle.y += (input.spot.z + sin(time * (0.6 + 0.7 * frac(seed * 7.3)) + phase) * _Drift) * out1 * lift;
+                // Its home and its drift are its map's.
+                middle = TransformObjectToWorld(middle);
                 float size = input.corner.z;
                 float radius = size * smoothstep(0.02, 0.3, out1);
                 float2 corner = input.corner.xy;

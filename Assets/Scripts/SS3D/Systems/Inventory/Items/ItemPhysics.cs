@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using SS3D.Systems.Entities.Humanoid.Body;
+using SS3D.Systems.Shuttles;
 using SS3D.Systems.Tile;
 using UnityEngine;
 
@@ -70,6 +71,8 @@ namespace SS3D.Systems.Inventory.Items
                 return;
             }
 
+            // Let go on a moving deck, it rests on the deck: aboard before it is live, so with the deck's speed and no other.
+            GridCargo.ServerFollow(item, body);
             body.isKinematic = false;
             // Take effect on the first physics step, before the item can start falling through deep space; the check a few
             // times a second keeps it current afterwards.
@@ -90,6 +93,8 @@ namespace SS3D.Systems.Inventory.Items
                 Apply(item, body, false);
             }
 
+            // The velocity is against the deck it leaves from, as whoever threw it aimed.
+            GridCargo.ServerFollow(item, body);
             if (continuous)
             {
                 body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
@@ -111,10 +116,21 @@ namespace SS3D.Systems.Inventory.Items
             return true;
         }
 
-        /// <summary>For a physical item, a few times a second (<see cref="ItemSubSystem"/>): keep it in the station and follow floor support.</summary>
+        /// <summary>A few times a second (<see cref="ItemSubSystem"/>): keep a loose item on its grid, a physical one in the station, and have it follow floor support.</summary>
         public void ServerCheckSupport(Item item, Rigidbody body)
         {
-            if (body == null || body.isKinematic)
+            if (body == null)
+            {
+                return;
+            }
+
+            // One authored kinematic stays where it was put, but the deck it was put on may move.
+            if (item.Holder.Kind == HolderKind.None)
+            {
+                GridCargo.ServerFollow(item, body);
+            }
+
+            if (body.isKinematic)
             {
                 return;
             }

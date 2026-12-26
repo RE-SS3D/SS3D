@@ -22,9 +22,13 @@ namespace SS3D.Systems.Entities.Humanoid
         public float VelZ;
         public ushort Intent;
 
+        /// <summary>The moving grid the root, the aim and the intent are relative to (<see cref="BodyGridFrame"/>); 0 is the world.</summary>
+        public ushort Grid;
+
         /// <summary>Whether a watcher would see a difference from <paramref name="other"/>: worth a send.</summary>
         public bool Differs(in BodyMotionSample other) =>
             Intent != other.Intent
+            || Grid != other.Grid
             || (RootPosition - other.RootPosition).sqrMagnitude >= 1e-6f
             || Quaternion.Angle(RootRotation, other.RootRotation) >= 0.1f
             || Mathf.Abs(Mathf.DeltaAngle(AimYaw, other.AimYaw)) >= 0.1f
@@ -34,10 +38,17 @@ namespace SS3D.Systems.Entities.Humanoid
 
         /// <summary>
         /// Between <paramref name="from"/> and <paramref name="to"/>; the input steps, held until the later sample's tick, and so
-        /// does a root that jumped (<see cref="TeleportMetres"/>).
+        /// does a root that jumped (<see cref="TeleportMetres"/>). On another grid the two can't be compared: the earlier holds.
         /// </summary>
         public static BodyMotionSample Lerp(in BodyMotionSample from, in BodyMotionSample to, float t)
         {
+            if (from.Grid != to.Grid)
+            {
+                BodyMotionSample held = t >= 1f ? to : from;
+                held.Tick = from.Tick;
+                return held;
+            }
+
             bool jumped = (to.RootPosition - from.RootPosition).sqrMagnitude > TeleportMetres * TeleportMetres;
             float root = jumped ? (t >= 1f ? 1f : 0f) : t;
             return new BodyMotionSample
@@ -50,6 +61,7 @@ namespace SS3D.Systems.Entities.Humanoid
                 VelX = Mathf.Lerp(from.VelX, to.VelX, t),
                 VelZ = Mathf.Lerp(from.VelZ, to.VelZ, t),
                 Intent = t >= 1f ? to.Intent : from.Intent,
+                Grid = from.Grid,
             };
         }
     }
@@ -66,18 +78,19 @@ namespace SS3D.Systems.Entities.Humanoid
         public float VelX;
         public float VelZ;
         public ushort Intent;
+        public ushort Grid;
 
         public static BodyOwnerMotion Of(in BodyMotionSample sample) => new()
         {
             Tick = sample.Tick, AimYaw = sample.AimYaw, AimPitch = sample.AimPitch, VelX = sample.VelX, VelZ = sample.VelZ,
-            Intent = sample.Intent,
+            Intent = sample.Intent, Grid = sample.Grid,
         };
 
         /// <summary>As a sample; its root is left for the server's step to fill in.</summary>
         public readonly BodyMotionSample ToSample() => new()
         {
             Tick = Tick, RootRotation = Quaternion.identity, AimYaw = AimYaw, AimPitch = AimPitch, VelX = VelX, VelZ = VelZ,
-            Intent = Intent,
+            Intent = Intent, Grid = Grid,
         };
     }
 
@@ -234,7 +247,7 @@ namespace SS3D.Systems.Entities.Humanoid
 
     /// <summary>
     /// FishNet serializers for <see cref="BodyMotionSample"/> (floats, with the root's rotation packed to 4 bytes, FishNet's
-    /// smallest-three; under 40 bytes) and <see cref="BodyOwnerMotion"/> (22 bytes).
+    /// smallest-three; about 40 bytes) and <see cref="BodyOwnerMotion"/> (24 bytes).
     /// </summary>
     public static class BodyMotionSampleSerializer
     {
@@ -248,6 +261,7 @@ namespace SS3D.Systems.Entities.Humanoid
             writer.WriteSingle(sample.VelX);
             writer.WriteSingle(sample.VelZ);
             writer.WriteUInt16(sample.Intent);
+            writer.WriteUInt16(sample.Grid);
         }
 
         public static void WriteBodyOwnerMotion(this Writer writer, BodyOwnerMotion motion)
@@ -258,6 +272,7 @@ namespace SS3D.Systems.Entities.Humanoid
             writer.WriteSingle(motion.VelX);
             writer.WriteSingle(motion.VelZ);
             writer.WriteUInt16(motion.Intent);
+            writer.WriteUInt16(motion.Grid);
         }
 
         public static BodyOwnerMotion ReadBodyOwnerMotion(this Reader reader) => new()
@@ -268,6 +283,7 @@ namespace SS3D.Systems.Entities.Humanoid
             VelX = reader.ReadSingle(),
             VelZ = reader.ReadSingle(),
             Intent = reader.ReadUInt16(),
+            Grid = reader.ReadUInt16(),
         };
 
         public static BodyMotionSample ReadBodyMotionSample(this Reader reader) => new()
@@ -280,6 +296,7 @@ namespace SS3D.Systems.Entities.Humanoid
             VelX = reader.ReadSingle(),
             VelZ = reader.ReadSingle(),
             Intent = reader.ReadUInt16(),
+            Grid = reader.ReadUInt16(),
         };
     }
 }

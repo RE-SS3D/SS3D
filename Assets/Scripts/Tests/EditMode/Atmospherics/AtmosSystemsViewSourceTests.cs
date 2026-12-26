@@ -123,6 +123,26 @@ namespace EditorTests.Atmospherics
                 AtmosSystemsViewStyle.Instance.Describe(structure, new Vector2Int(4, 5)));
         }
 
+        /// <summary>A shuttle's pipes lie on coordinates of their own: drawn on the station's plan, they would cross its lines.</summary>
+        [Test]
+        public void AShuttlesPipesAndDevices_AreNotOnTheStationsPlan()
+        {
+            var shuttle = TileMap.Create("Shuttle", 4, new MapFrame(new GameObject("ShuttleRoot").transform));
+            _instantiated.Add(shuttle.Frame.Root.gameObject);
+            _instantiated.Add(shuttle.gameObject);
+            Place(2, 9, TileLayer.PipeLeft, Direction.North, pipe: true, map: shuttle);
+            VentController vent = Place(2, 9, TileLayer.FurnitureBase, Direction.North, map: shuttle).gameObject.AddComponent<VentController>();
+            _registry.AddAll(shuttle);
+            _ports.Register(vent);
+            Assert.AreEqual(3, _registry.NetworkCount);
+
+            SystemsViewStructure structure = Build();
+
+            Assert.AreEqual(2, structure.Networks.Count);
+            Assert.AreEqual(7, structure.Segments.Count);
+            Assert.IsFalse(structure.Badges.ContainsKey(new SystemsViewKey(new Vector2Int(2, 9), (byte)TileLayer.FurnitureBase)));
+        }
+
         [Test]
         public void ADeviceStateChange_MovesTheVersion_AndChangesOnlyItsBadge()
         {
@@ -408,8 +428,13 @@ namespace EditorTests.Atmospherics
             return placed;
         }
 
-        private PlacedTileObject Place(int x, int y, TileLayer layer, Direction facing, bool pipe = false)
+        private PlacedTileObject Place(int x, int y, TileLayer layer, Direction facing, bool pipe = false, TileMap map = null)
         {
+            if (map == null)
+            {
+                map = _context.Map;
+            }
+
             GameObject go = new($"{layer}_{x}_{y}");
             _instantiated.Add(go);
             PlacedTileObject placed = go.AddComponent<PlacedTileObject>();
@@ -425,12 +450,12 @@ namespace EditorTests.Atmospherics
 
             SetPrivateField(placed, "_tileObjectSo", so);
             SetPrivateField(placed, "_worldOrigin", new Vector2Int(x, y));
-            SetPrivateField(placed, "_mapId", 0);
+            SetPrivateField(placed, "_mapId", map.MapId);
             SetPrivateField(placed, "_dir", facing);
             go.transform.position = new Vector3(x, 0, y);
-            ITileLocation location = _context.Map.GetOrCreateTileLocation(layer, new Vector3(x, 0, y));
+            ITileLocation location = map.GetOrCreateTileLocation(layer, new Vector3(x, 0, y));
             location.AddPlacedObject(placed, Direction.North);
-            go.transform.SetParent(_context.Map.transform);
+            go.transform.SetParent(map.transform);
             return placed;
         }
 

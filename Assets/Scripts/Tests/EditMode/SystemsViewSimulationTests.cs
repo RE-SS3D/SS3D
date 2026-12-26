@@ -328,10 +328,10 @@ namespace SS3D.Tests.EditMode
         public void ChunkResync_SendsEveryChunkOnce_AFewAtATime_TakingTurns_UntilEnded()
         {
             AtmosChunkResync resync = new();
-            Vector2Int[] chunks = Enumerable.Range(0, 5).Select(i => new Vector2Int(i, 0)).ToArray();
+            int[] chunks = Enumerable.Range(0, 5).ToArray();
             resync.Begin(7, chunks);
             resync.Begin(3, chunks.Take(2));
-            List<(int, Vector2Int)> sent = new();
+            List<(int, int)> sent = new();
 
             Assert.AreEqual(4, resync.Drain(4, (client, chunk) => sent.Add((client, chunk))));
             CollectionAssert.AreEqual(new[] { 3, 7, 3, 7 }, sent.Select(s => s.Item1), "Clients take turns");

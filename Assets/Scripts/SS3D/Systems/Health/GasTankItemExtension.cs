@@ -530,7 +530,7 @@ namespace SS3D.Systems.Health
             if (!SubSystems.TryGet(out TileSubSystem tiles) || tiles.QueryService == null || tiles.CurrentMap == null)
                 return false;
 
-            coord = tiles.QueryService.WorldToTile(ResolveWorldPosition(), tiles.CurrentMap.MapId);
+            coord = tiles.QueryService.WorldToTile(ResolveWorldPosition());
             return true;
         }
 

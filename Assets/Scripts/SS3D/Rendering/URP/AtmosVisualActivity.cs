@@ -48,7 +48,7 @@ namespace SS3D.Rendering.URP
             System.Array.Fill(_isStale, true);
         }
 
-        /// <summary>The peaks of every block <paramref name="camera"/> can see.</summary>
+        /// <summary>The peaks of every block <paramref name="camera"/> can see, and of the shuttles', wherever they fly.</summary>
         /// <param name="height">How high the gas reaches, metres above the floor.</param>
         /// <param name="margin">How far the shaders shift where they read the atlas, metres.</param>
         /// <param name="referencePressure">The renderer's standard atmosphere, kPa.</param>
@@ -69,7 +69,8 @@ namespace SS3D.Rendering.URP
                 float middle = (BlockSize - 1) * 0.5f;
                 Vector3 centre = new(_cells.Origin.x + ((i % _columns) * BlockSize) + middle, height * 0.5f,
                     _cells.Origin.y + ((i / _columns) * BlockSize) + middle);
-                if (GeometryUtility.TestPlanesAABB(_view, new Bounds(centre, size)))
+                bool isShuttles = _cells.ShuttlesFrom is { } from && _cells.Origin.x + (((i % _columns) + 1) * BlockSize) > from;
+                if (isShuttles || GeometryUtility.TestPlanesAABB(_view, new Bounds(centre, size)))
                 {
                     peaks.Include(Block(i));
                 }

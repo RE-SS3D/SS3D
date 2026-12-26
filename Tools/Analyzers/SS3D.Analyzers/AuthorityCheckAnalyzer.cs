@@ -7,7 +7,7 @@ namespace SS3D.Analyzers
 {
     /// <summary>
     /// SS3D0002: a ServerRpc any client may call (<c>RequireOwnership = false</c>), or one that takes a
-    /// <c>Vector3</c>, <c>Quaternion</c>, <c>GameObject</c>, <c>NetworkObject</c> or <c>NetworkBehaviour</c> (or an
+    /// <c>Vector3</c>, <c>GridPoint</c>, <c>Quaternion</c>, <c>GameObject</c>, <c>NetworkObject</c> or <c>NetworkBehaviour</c> (or an
     /// array of one), carries <c>[AuthorityCheck]</c>. Same scope as guardrail G1.
     /// </summary>
     [DiagnosticAnalyzer(LanguageNames.CSharp)]
@@ -83,7 +83,7 @@ namespace SS3D.Analyzers
                 _trusted = new[]
                     {
                         "UnityEngine.Vector3", "UnityEngine.Quaternion", "UnityEngine.GameObject",
-                        "FishNet.Object.NetworkObject",
+                        "FishNet.Object.NetworkObject", "SS3D.Systems.Shuttles.GridPoint",
                     }
                     .Select(compilation.GetTypeByMetadataName)
                     .Where(t => t != null)

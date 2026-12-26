@@ -5,7 +5,7 @@ using UnityEngine;
 namespace SS3D.Systems.SpaceSky
 {
     /// <summary>
-    /// Reads a <see cref="TileMap"/> into a <see cref="SpaceExposureField"/>: a turf that blocks sight (a wall, a solid
+    /// Reads the maps, each where the <see cref="TileChart"/> has it, into a <see cref="SpaceExposureField"/>: a turf that blocks sight (a wall, a solid
     /// door) is <see cref="SpaceCell.Opaque"/>; any other turf, or a plating with no turf, is <see cref="SpaceCell.Passable"/>;
     /// nothing, a lattice or a catwalk is <see cref="SpaceCell.Open"/>. Walks the chunks' grids directly, two layers a tile,
     /// so a whole station takes a few milliseconds; classifications are cached per tile asset.
@@ -17,18 +17,19 @@ namespace SS3D.Systems.SpaceSky
 
         private readonly Dictionary<TileObjectSo, SpaceCell> _turfKinds = new();
         private readonly Dictionary<TileObjectSo, bool> _gratings = new();
+        private readonly List<(TileChunk Chunk, Vector2Int Origin)> _chunks = new();
 
-        public void Fill(TileMap map, SpaceExposureField field, int range, float falloff)
+        public void Fill(TileMapRegistry maps, SpaceExposureField field, int range, float falloff)
         {
             int minX = int.MaxValue;
             int minZ = int.MaxValue;
             int maxX = int.MinValue;
             int maxZ = int.MinValue;
-            foreach (TileChunk chunk in map.GetAllChunks())
+            FindChunks(maps);
+            foreach ((TileChunk _, Vector2Int origin) in _chunks)
             {
-                Vector3 origin = chunk.OriginPosition;
-                int x = Mathf.RoundToInt(origin.x);
-                int z = Mathf.RoundToInt(origin.z);
+                int x = origin.x;
+                int z = origin.y;
                 minX = Mathf.Min(minX, x);
                 minZ = Mathf.Min(minZ, z);
                 maxX = Mathf.Max(maxX, x + TileChunk.ChunkSize - 1);
@@ -43,11 +44,8 @@ namespace SS3D.Systems.SpaceSky
             }
 
             field.Reset(minX - Margin, minZ - Margin, maxX - minX + 1 + 2 * Margin, maxZ - minZ + 1 + 2 * Margin);
-            foreach (TileChunk chunk in map.GetAllChunks())
+            foreach ((TileChunk chunk, Vector2Int origin) in _chunks)
             {
-                Vector3 origin = chunk.OriginPosition;
-                int originX = Mathf.RoundToInt(origin.x);
-                int originZ = Mathf.RoundToInt(origin.z);
                 for (int y = 0; y < TileChunk.ChunkSize; y++)
                 {
                     for (int x = 0; x < TileChunk.ChunkSize; x++)
@@ -56,13 +54,35 @@ namespace SS3D.Systems.SpaceSky
                             chunk.GetTileLocation(TileLayer.Plenum, x, y));
                         if (cell != SpaceCell.Open)
                         {
-                            field.Set(originX + x, originZ + y, cell);
+                            field.Set(origin.x + x, origin.y + y, cell);
                         }
                     }
                 }
             }
 
             field.Propagate(range, falloff);
+            _chunks.Clear();
+        }
+
+        private void FindChunks(TileMapRegistry maps)
+        {
+            _chunks.Clear();
+            foreach (TileMap map in maps.All)
+            {
+                if (map == null)
+                {
+                    continue;
+                }
+
+                foreach (TileChunk chunk in map.GetAllChunks())
+                {
+                    Vector2Int own = new(Mathf.RoundToInt(chunk.OriginPosition.x), Mathf.RoundToInt(chunk.OriginPosition.z));
+                    if (maps.Chart.TryPlaceChunk(map.MapId, own, out Vector2Int origin))
+                    {
+                        _chunks.Add((chunk, origin));
+                    }
+                }
+            }
         }
 
         private SpaceCell Classify(ITileLocation turf, ITileLocation plenum)

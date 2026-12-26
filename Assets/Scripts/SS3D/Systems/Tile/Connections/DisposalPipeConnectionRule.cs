@@ -32,7 +32,7 @@ namespace SS3D.Systems.Tile.Connections
             if (map == null || pipe == null)
                 return false;
 
-            TileChunk currentChunk = map.GetChunk(pipe.transform.position);
+            TileChunk currentChunk = map.GetChunk(TileFootprint.Position(map, pipe));
             if (currentChunk == null)
                 return false;
 

@@ -9,11 +9,13 @@ namespace SS3D.Systems.Liquids
         // Liquid this far above or below a foot isn't under it.
         private const float FootHeight = 0.3f;
 
-        /// <summary>The deepest pool that reaches <paramref name="point"/>, on <paramref name="tile"/>, and how far it has dried.</summary>
-        public static bool TryAt(FloorLiquidTiles tiles, FloorLiquidCatalog catalog, TileCoord tile, Vector3 point, out FloorLiquidMix mix, out float dryness)
+        /// <summary>The deepest pool that reaches <paramref name="foot"/>, on its own map, and how far it has dried.</summary>
+        public static bool TryAt(FloorLiquidTiles tiles, FloorLiquidCatalog catalog, MapPoint foot, out FloorLiquidMix mix, out float dryness)
         {
             mix = default;
             dryness = 0f;
+            TileCoord tile = foot.Tile;
+            Vector3 point = foot.Position;
             float most = 0f;
             for (int dz = -1; dz <= 1; dz++)
             {

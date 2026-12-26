@@ -571,7 +571,7 @@ namespace SS3D.Systems.Entities.Humanoid
                 _hips.TryGetComponent(out _hipsBody);
             }
 
-            _muscles.Tick(Time.deltaTime, _hipsBody != null ? _hipsBody.linearVelocity.magnitude : 0f);
+            _muscles.Tick(Time.deltaTime, _hipsBody != null ? _hipsBody.linearVelocity.magnitude : 0f, GridRider.Of(gameObject).Frame);
             AlignToHips();
             if (_downedFall.Settle(_hips, Time.deltaTime))
             {

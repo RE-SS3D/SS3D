@@ -43,14 +43,12 @@ namespace SS3D.Systems.Furniture
         public override IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent) =>
             PipeItems.IsWrenchable(Placed.NameString) ? new IInteraction[] { new TakeOutInteraction(this) } : Array.Empty<IInteraction>();
 
-        private static TileMap Map => SubSystems.TryGet(out TileSubSystem tiles) ? tiles.CurrentMap : null;
-
         private static AtmosPipeSimulation Pipes => SubSystems.TryGet(out AtmosSubSystem atmos) ? atmos.PipeSimulation : null;
 
         private bool IsTorn => TryGetComponent(out RupturablePipe pipe) && pipe.IsRuptured;
 
         /// <summary>What stops it coming out where it is: in a wall, or under a floor tile.</summary>
-        public PipeFitProblem Problem() => PipeCells.CellProblem(Map, Placed.WorldOrigin, Placed.Layer);
+        public PipeFitProblem Problem() => PipeCells.CellProblem(TileMaps.MapOf(Placed), Placed.WorldOrigin, Placed.Layer);
 
         /// <summary>Server: the pressures now, and what finishing would do with them.</summary>
         public PipeWrenchOutcome ServerOutcome(out float lineKpa, out float roomKpa)
@@ -79,7 +77,7 @@ namespace SS3D.Systems.Furniture
                 return false;
 
             outcome = ServerOutcome(out float lineKpa, out float roomKpa);
-            Vector3 world = ConstructionApply.GridWorld(placed);
+            Vector3 world = TileMaps.CentreOf(placed);
             if (outcome == PipeWrenchOutcome.Burst)
             {
                 bool burst = SubSystems.TryGet(out AtmosSubSystem atmos) && atmos.PipeFaultSync != null
@@ -94,7 +92,7 @@ namespace SS3D.Systems.Furniture
             }
 
             string item = IsTorn ? TornReturn : PipeItems.ItemFor(placed.NameString);
-            if (!tiles.Construction.TryClearTile(world, placed.Layer, placed.Direction).Success)
+            if (!tiles.Construction.On(placed.MapId).TryClearTile(ConstructionApply.GridWorld(placed), placed.Layer, placed.Direction).Success)
                 return false;
 
             ConstructionApply.GiveReturns(item, 1, hand, world);
@@ -183,7 +181,7 @@ namespace SS3D.Systems.Furniture
                 if (!started)
                     return started;
 
-                Vector3 world = ConstructionApply.GridWorld(_wrench.Placed);
+                Vector3 world = TileMaps.CentreOf(_wrench.Placed);
                 ConstructionToolAudio.ServerPlayWrench(world);
                 _wrench.ServerOutcome(out float lineKpa, out float roomKpa);
                 if (PipeWrenchRules.Warns(lineKpa, roomKpa))

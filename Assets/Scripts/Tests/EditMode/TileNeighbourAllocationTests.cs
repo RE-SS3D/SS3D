@@ -106,6 +106,7 @@ namespace EditorTests
             _instantiated.Add(host);
             TileSubSystem tiles = host.AddComponent<TileSubSystem>();
             typeof(TileSubSystem).GetField("_currentMap", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(tiles, _context.Map);
+            tiles.Maps.Add(_context.Map);
             SubSystems.Register(tiles);
         }
 

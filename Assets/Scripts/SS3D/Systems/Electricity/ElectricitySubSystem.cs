@@ -105,7 +105,7 @@ namespace SS3D.Systems.Electricity
             base.OnStartServer();
             _electricityGraph = new();
             _circuits = new();
-            SubSystems.Get<TileSubSystem>().RegisterTileMutationObserver(this);
+            SubSystems.Get<TileSubSystem>().Maps.AddObserver(this);
             AwaitAreasThenMarkReady().Forget();
             EnsureSystemsViewRegistered();
         }
@@ -124,7 +124,7 @@ namespace SS3D.Systems.Electricity
                 readiness.PhaseChanged -= HandleReadinessPhaseChanged;
             }
 
-            SubSystems.GetOrNull<TileSubSystem>()?.UnregisterTileMutationObserver(this);
+            SubSystems.GetOrNull<TileSubSystem>()?.Maps.RemoveObserver(this);
             base.OnDestroyed();
         }
 
@@ -566,13 +566,11 @@ namespace SS3D.Systems.Electricity
 
         private void RebuildElectricGraph()
         {
-            TileMap map = SubSystems.TryGet(out TileSubSystem tileSystem) ? tileSystem.CurrentMap : null;
-
             for (int i = _registeredDevices.Count - 1; i >= 0; i--)
             {
                 IElectricDevice device = _registeredDevices[i];
                 if (!TryGetLiveTileObject(device, out PlacedTileObject tileObject)
-                    || IsOrphanedAfterMapClear(map, tileObject))
+                    || IsOrphanedAfterMapClear(tileObject))
                 {
                     _registeredDevices.RemoveAt(i);
                     if (device is IPowerConsumer consumer)
@@ -609,9 +607,13 @@ namespace SS3D.Systems.Electricity
         /// TileMap.Clear empties the chunk dictionary before FishNet finishes despawning devices.
         /// Those zombies still report a non-null TileObject but have no chunk — prune them.
         /// </summary>
-        private static bool IsOrphanedAfterMapClear(TileMap map, PlacedTileObject tileObject)
+        private static bool IsOrphanedAfterMapClear(PlacedTileObject tileObject)
         {
-            if (map == null || tileObject == null)
+            if (tileObject == null)
+                return true;
+
+            TileMap map = TileMaps.MapOf(tileObject);
+            if (map == null)
                 return true;
 
             Vector3 world = new(tileObject.WorldOrigin.x, 0f, tileObject.WorldOrigin.y);

@@ -228,7 +228,7 @@ namespace EditorTests
             int before = tiles.StackCount;
 
             AssemblyStepRule lay = Rule(ConstructionStep.PlaceFloorTile);
-            Assert.False(ConstructionApply.TryApplyCell(lay, Vector3.zero, Plenum(), tiles, null), "No TileSubSystem in EditMode");
+            Assert.False(ConstructionApply.TryApplyCell(lay, default, Plenum(), tiles, null), "No TileSubSystem in EditMode");
             Assert.False(ConstructionApply.TryApplyObject(Rule(ConstructionStep.PryFloorTile), floor, tiles, null));
             TileAssemblyHost floorHost = new(AssemblyNodes.FloorTurf, floor, context.Map);
             new AssemblyStepInteraction(floorHost, Rule(ConstructionStep.PryFloorTile)).Cancel(null, new InteractionReference(1));

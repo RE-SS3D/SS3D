@@ -10,7 +10,7 @@ namespace SS3D.Systems.Tile
     /// At a round's unload and before a station restore: destroys every item lying in the world that the map doesn't
     /// track (no <see cref="PlacedItemObject"/>, not in a container). A map item left so was released without
     /// <see cref="ItemLifecycle"/> and is warned about; one with no map asset (a gibbed body's limbs and organs) can't
-    /// be tracked and goes quietly.
+    /// be tracked and goes quietly. One aboard a shuttle is the shuttle's, and stays with it.
     /// </summary>
     public static class UntrackedItemSweep
     {
@@ -32,6 +32,11 @@ namespace SS3D.Systems.Tile
                 // Skip items that are in containers (player inventory, etc.)
                 // and items that already have PlacedItemObject (they're already tracked)
                 if (item.Container != null || item.GetComponent<PlacedItemObject>() != null)
+                {
+                    continue;
+                }
+
+                if (!TileMaps.FrameHolding(item.transform).IsWorld)
                 {
                     continue;
                 }

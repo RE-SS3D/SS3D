@@ -74,6 +74,9 @@ namespace SS3D.Systems.Health
             public Transform On;
             public Vector3 OnAt;
             public Quaternion OnTurn;
+
+            /// <summary>Stuck: the map it stuck to, whose coordinates all of the above are in then. Flying, the world's.</summary>
+            public int MapId;
         }
 
         /// <summary>How many chunks are stuck somewhere, and how many still fly.</summary>
@@ -96,7 +99,7 @@ namespace SS3D.Systems.Health
             for (int i = 0; i < Chunks.Length; i++)
             {
                 if (Chunks[i].Phase == Phase.Stuck && Chunks[i].Normal.y > 0.7f
-                    && (Chunks[i].At - foot).sqrMagnitude < reach * reach)
+                    && (TileMaps.FrameOf(Chunks[i].MapId).ToWorld(Chunks[i].At) - foot).sqrMagnitude < reach * reach)
                 {
                     return true;
                 }
@@ -187,6 +190,8 @@ namespace SS3D.Systems.Health
                     case Phase.Stuck:
                         // Still flattening, and the frame after it has.
                         Changed |= now - Chunks[i].Since < FlattenSeconds + 0.1f;
+                        // Carried along by its shuttle.
+                        Changed |= Chunks[i].MapId != TileMapRegistry.StationId;
                         if (i % SupportFrames == turn && HasLostSupport(Chunks[i]))
                         {
                             DropOff(ref Chunks[i], now);
@@ -262,6 +267,25 @@ namespace SS3D.Systems.Health
             float along = Vector3.ProjectOnPlane(chunk.Velocity, hit.normal).magnitude;
             BloodSplats.Add(surface, hit.normal, chunk.Velocity, across * Random.Range(1.7f, 2.4f),
                 1f + Mathf.Clamp01(along / into) * 0.7f, Random.Range(0.8f, 1f));
+
+            chunk.MapId = BloodSplats.MapOf(surface, hit.normal);
+            MapFrame frame = TileMaps.FrameOf(chunk.MapId);
+            chunk.At = frame.ToMap(chunk.At);
+            chunk.Turn = frame.ToMap(chunk.Turn);
+            chunk.Normal = frame.DirectionToMap(chunk.Normal);
+            chunk.OnAt = frame.ToMap(chunk.OnAt);
+            chunk.OnTurn = frame.ToMap(chunk.OnTurn);
+        }
+
+        // Where a stuck chunk is in the world now.
+        private static Chunk InWorld(Chunk chunk)
+        {
+            MapFrame frame = TileMaps.FrameOf(chunk.MapId);
+            chunk.At = frame.ToWorld(chunk.At);
+            chunk.Turn = frame.ToWorld(chunk.Turn);
+            chunk.Normal = frame.ToWorld(Quaternion.identity) * chunk.Normal;
+            chunk.MapId = TileMapRegistry.StationId;
+            return chunk;
         }
 
         // Where on the wall this player sees it was hit: the classic walls setting draws a wall squashed, colliders as they were.
@@ -290,12 +314,21 @@ namespace SS3D.Systems.Health
             }
 
             chunk.On.GetPositionAndRotation(out Vector3 at, out Quaternion turn);
-            return (at - chunk.OnAt).sqrMagnitude > SupportSlack * SupportSlack
-                   || Quaternion.Angle(turn, chunk.OnTurn) > SupportTurn;
+            MapFrame frame = TileMaps.FrameOf(chunk.MapId);
+            return (at - frame.ToWorld(chunk.OnAt)).sqrMagnitude > SupportSlack * SupportSlack
+                   || Quaternion.Angle(turn, frame.ToWorld(chunk.OnTurn)) > SupportTurn;
         }
 
         private static void DropOff(ref Chunk chunk, float now)
         {
+            if (chunk.MapId != TileMapRegistry.StationId && TileMaps.MapWithId(chunk.MapId) == null)
+            {
+                // Gone with its shuttle.
+                chunk.Phase = Phase.None;
+                return;
+            }
+
+            chunk = InWorld(chunk);
             chunk.Phase = Phase.Flying;
             chunk.Since = now;
             chunk.Velocity = chunk.Normal * 0.4f;
@@ -312,13 +345,14 @@ namespace SS3D.Systems.Health
             }
 
             bool any = false;
-            foreach (Chunk chunk in Chunks)
+            foreach (Chunk kept in Chunks)
             {
-                if (chunk.Phase == Phase.None)
+                if (kept.Phase == Phase.None)
                 {
                     continue;
                 }
 
+                Chunk chunk = kept.MapId == TileMapRegistry.StationId ? kept : InWorld(kept);
                 float flat = 1f;
                 if (chunk.Phase == Phase.Stuck)
                 {
@@ -413,11 +447,12 @@ namespace SS3D.Systems.Health
 
         private static float Longest(Vector3 size) => Mathf.Max(size.x, Mathf.Max(size.y, size.z));
 
-        private static void Wipe(Vector2Int tile, float floorY)
+        private static void Wipe(TileCoord tile, float floorY)
         {
             for (int i = 0; i < MostChunks; i++)
             {
-                if (Chunks[i].Phase == Phase.Stuck && BloodSplats.IsOver(tile, floorY, Chunks[i].At, Chunks[i].Normal))
+                if (Chunks[i].Phase == Phase.Stuck && Chunks[i].MapId == tile.MapId
+                    && BloodSplats.IsOver(tile.Grid, floorY, Chunks[i].At, Chunks[i].Normal))
                 {
                     Chunks[i].Phase = Phase.None;
                     Changed = true;

@@ -163,7 +163,7 @@ namespace SS3D.Systems.StructuralDamage
                 && tiles.QueryService != null && SubSystems.TryGet(out StructuralDamageSubSystem damage))
             {
                 TileCoord tile = _attached.Value ? _targetTile
-                    : tiles.QueryService.WorldToTile(transform.position, tiles.CurrentMap.MapId);
+                    : MapPoint.Near(transform.position).Tile;
                 if (_kind == ExplosiveKind.X4 && _attached.Value)
                     damage.ResolveShapedCharge(tile, _coneDirection);
                 else
@@ -292,8 +292,9 @@ namespace SS3D.Systems.StructuralDamage
                 string ckey = GamemodeEventLog.CkeyOf(e); // before the charge leaves the hand
                 _surface = target.GetComponentInParent<FishNet.Object.NetworkObject>();
                 Vector3 normal = new Vector3(surfaceNormal.x, 0f, surfaceNormal.z).normalized;
-                _charge._targetTile = tiles.QueryService.WorldToTile(target.transform.position, tiles.CurrentMap.MapId);
-                _charge._coneDirection = new Vector2(-normal.x, -normal.z);
+                _charge._targetTile = new TileCoord(target.MapId, target.WorldOrigin);
+                Vector3 inward = TileMaps.FrameOf(target.MapId).DirectionToMap(-normal);
+                _charge._coneDirection = new Vector2(inward.x, inward.z);
                 Item item = _charge.GetComponent<Item>();
                 Quaternion rotation = WallMountRotation(normal);
                 float thickness = item.GetComponent<BoxCollider>().size.y;
