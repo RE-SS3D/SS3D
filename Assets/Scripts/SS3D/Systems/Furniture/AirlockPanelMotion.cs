@@ -21,6 +21,9 @@ namespace SS3D.Systems.Furniture
         /// <summary>Margin past the longest clip before the door counts as settled.</summary>
         public const float Margin = 0.2f;
 
+        private const string Opening = "Opening";
+        private const string Closing = "Closing";
+
         private readonly MonoBehaviour _host;
         private readonly Animator _animator;
         private readonly AnimatorCullingMode _resting;
@@ -84,6 +87,19 @@ namespace SS3D.Systems.Furniture
 
             _animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
             _timer = _host.StartCoroutine(Run());
+        }
+
+        /// <summary>
+        /// Caught shutting, the leaves open again from where they are. The controller would first shut them all the way, onto
+        /// whatever stopped them.
+        /// </summary>
+        public void OpenFromHere()
+        {
+            AnimatorStateInfo state = _animator.GetCurrentAnimatorStateInfo(0);
+            if (state.IsName(Closing) && _animator.HasState(0, Animator.StringToHash(Opening)))
+            {
+                _animator.Play(Opening, 0, 1f - Mathf.Clamp01(state.normalizedTime));
+            }
         }
 
         private IEnumerator Run()

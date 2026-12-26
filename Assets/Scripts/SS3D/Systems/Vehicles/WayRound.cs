@@ -43,6 +43,9 @@ namespace SS3D.Systems.Vehicles
         /// The first lets it be pressed against the wall already.</summary>
         private static readonly float[] Ahead = { -0.12f, 0.1f, 0.3f, 0.5f };
 
+        /// <summary>How far it must be free to slide off toward the keys, metres.</summary>
+        private static readonly float[] Off = { 0.1f, 0.3f };
+
         private static readonly float[] TurnShares = { 1f, 0.5f, 0.25f };
 
         /// <summary>How far it would give ground to get sideways past something, metres.</summary>
@@ -52,6 +55,34 @@ namespace SS3D.Systems.Vehicles
         /// <paramref name="far"/>: a good way further.</summary>
         public static bool IsOpen(IVehicleRoom room, Vector3 position, float toward, bool back, bool far) =>
             Fits(room, position, toward, back, far ? Far : Near);
+
+        /// <summary>
+        /// The keys point off whatever it stands against: there is room that way as it stands, before it turns, so it needs no
+        /// doorway and doesn't follow the wall.
+        /// </summary>
+        public static bool PullsAway(IVehicleRoom room, Vector3 position, float yaw, float keys)
+        {
+            foreach (float distance in Off)
+            {
+                if (room == null || !room.Clear(position + (DriveRules.Heading(keys) * distance), yaw))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        /// <summary>
+        /// Beside a wall it has no room to turn off it, for its back swings into the wall: it eases over toward the
+        /// <paramref name="keys"/> until it has. Zero where there is no room that way either.
+        /// </summary>
+        public static Vector3 EaseOff(IVehicleRoom room, Vector3 position, float yaw, float keys, float deltaTime)
+        {
+            Vector3 along = DriveRules.Heading(keys);
+            Vector3 move = along * (ShiftSpeed * deltaTime);
+            return room != null && room.Clear(position + (along * Off[0]), yaw) && DriveRules.MayStand(room, position, yaw, position + move, yaw) ? move : Vector3.zero;
+        }
 
         /// <summary>
         /// The open axis to go along, <paramref name="toward"/>, and how far to its right it lies, <paramref name="shift"/>; false

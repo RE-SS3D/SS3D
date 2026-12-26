@@ -623,7 +623,7 @@ namespace SS3D.Systems.Furniture
 
                 // A click Close holds for whoever was in the doorway then, bots too; a newcomer still opens it,
                 // or keeps it open if the close is still waiting for the doorway to clear.
-                if (_passers.HasNewcomer || !_closeHeldOccupants.IsSupersetOf(_authorizedOccupants))
+                if (_passers.HasNewcomer || ShutsOnSomething || !_closeHeldOccupants.IsSupersetOf(_authorizedOccupants))
                 {
                     if (!_isOpen.Value)
                     {
@@ -645,6 +645,9 @@ namespace SS3D.Systems.Furniture
                 ScheduleCloseAfterDelay();
             }
         }
+
+        /// <summary>With safeties on, a door still shutting opens again for whoever got in the way, even one who clicked Close.</summary>
+        private bool ShutsOnSomething => !_isOpen.Value && !SafetiesOff && _panelMotion is { InMotion: true } && _doorway.Scan(_proximityVolume, true) == DoorwayClose.Wait;
 
         private bool IsPointInReach(Vector3 worldPoint, float reach)
         {
@@ -827,6 +830,7 @@ namespace SS3D.Systems.Furniture
             }
 
             _animator.SetBool(OpenId, _isOpen.Value);
+            if (_isOpen.Value) _panelMotion?.OpenFromHere();
         }
 
         /// <summary>Off-camera, a moving door keeps animating until its panels settle (<see cref="AirlockPanelMotion"/>).</summary>

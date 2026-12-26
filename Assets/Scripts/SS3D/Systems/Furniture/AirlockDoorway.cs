@@ -77,6 +77,9 @@ namespace SS3D.Systems.Furniture
         /// <summary>Reach past the door volume: the volume spans the panels' depth, so this covers a body's own width.</summary>
         private const float BodyMargin = 0.1f;
 
+        /// <summary>How far inside that reach the leaves themselves are.</summary>
+        private const float LeafInset = 0.2f;
+
         /// <summary>Sample slightly above the feet so the point sits near the door volume centreline.</summary>
         private const float SampleHeight = 0.5f;
 
@@ -183,7 +186,13 @@ namespace SS3D.Systems.Furniture
         /// <summary>A body stands in the doorway, or what it rides does: its root is then the vehicle's centre, and it stands behind that.</summary>
         private static bool IsIn(Collider volume, Transform body) =>
             Contains(volume, body.position, VehicleStep.ExtraRadius(body.gameObject))
-            || (SeatRegistry.TryGetVehicle(body.gameObject, out IVehicle vehicle) && Contains(volume, body.position + (body.rotation * vehicle.RiderOffset)));
+            || (SeatRegistry.TryGetVehicle(body.gameObject, out IVehicle vehicle)
+                && (Contains(volume, body.position + (body.rotation * vehicle.RiderOffset)) || HasNoseIn(volume, body.position, body.rotation, vehicle.Profile.Corners)));
+
+        /// <summary>Whether one of a vehicle's front <paramref name="corners"/> is where the leaves shut: it reaches in further than its circle.</summary>
+        public static bool HasNoseIn(Collider volume, Vector3 position, Quaternion rotation, Vector2 corners) =>
+            Contains(volume, position + (rotation * new Vector3(-corners.x, 0f, corners.y)), -LeafInset)
+            || Contains(volume, position + (rotation * new Vector3(corners.x, 0f, corners.y)), -LeafInset);
 
         private void AddBody(Entity entity)
         {

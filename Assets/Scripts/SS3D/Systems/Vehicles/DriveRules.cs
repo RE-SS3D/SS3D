@@ -104,18 +104,23 @@ namespace SS3D.Systems.Vehicles
             }
 
             float goal = input.Yaw;
+            bool pullsAway = !state.LinesUp && WayRound.PullsAway(room, position, yaw, input.Yaw);
             if (!state.Reversing)
             {
                 float turned = Turn(yaw, input.Yaw, spec.TurnRate * deltaTime);
                 bool fits = MayStand(room, position, yaw, position, turned);
                 bool behind = Mathf.Abs(Mathf.DeltaAngle(yaw, input.Yaw)) > ReverseFrom;
-                if (behind || !TryLineUp(ref state, room, position, ref yaw, ref goal, fits, false, spec, deltaTime, out nudge))
+                if (behind || pullsAway || !TryLineUp(ref state, room, position, ref yaw, ref goal, fits, false, spec, deltaTime, out nudge))
                 {
                     yaw = fits ? turned : yaw;
                     if (behind && !fits)
                     {
                         state.Reversing = true;
                         state.ReverseYaw = input.Yaw;
+                    }
+                    else if (!fits)
+                    {
+                        nudge = WayRound.EaseOff(room, position, yaw, input.Yaw, deltaTime);
                     }
                 }
             }
@@ -125,9 +130,10 @@ namespace SS3D.Systems.Vehicles
                 // Its back swings toward the keys, as far as it has room to.
                 float turned = Turn(yaw, input.Yaw + 180f, spec.TurnRate * deltaTime);
                 bool fits = MayStand(room, position, yaw, position, turned);
-                if (!TryLineUp(ref state, room, position, ref yaw, ref goal, fits, true, spec, deltaTime, out nudge) && fits)
+                if (pullsAway || !TryLineUp(ref state, room, position, ref yaw, ref goal, fits, true, spec, deltaTime, out nudge))
                 {
-                    yaw = turned;
+                    yaw = fits ? turned : yaw;
+                    nudge = fits ? Vector3.zero : WayRound.EaseOff(room, position, yaw, input.Yaw, deltaTime);
                 }
             }
 

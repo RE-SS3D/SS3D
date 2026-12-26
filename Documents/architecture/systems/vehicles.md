@@ -42,6 +42,7 @@ Things a player rides and drives. The janicart ([cleaning.md](../../design/clean
 
 - **It couldn't pass any airlock:** an open one leaves only 0.81 m between its leaves, less than its tile. `VehicleProfile.Radius` must stay under 0.4 m, and the corners inside it. The janicart's model is wider and overlaps the door's edges by about 10 cm.
 - **It stuck in doorways met at an angle:** `WayRound` turns it to the opening and moves it sideways, only into free room. Doorposts stand out from the wall, so a front corner beside one blocks the way sideways and it backs off first (`WayRound.LineUp`). `VehicleRoom.Clear` is the test for free.
+- **It couldn't leave a wall it stood along:** its back, with the rider, swings into the wall as it turns off, so steering away did nothing, or it followed the wall. `WayRound.EaseOff` slides it toward the keys until it can turn, and `PullsAway` keeps it from looking for a doorway then.
 - **It wavered beside a doorway:** the way the keys point opens and shuts every step next to a corner. `DriveState.LinesUp` keeps it on its way until the keys' way is open for a metre. Keep that latch in the predicted state, or owner and server disagree.
 - **The rider rode on in the air after a vent:** the controller climbed it and nothing brought it down. `VehicleStep.Slide` runs `BodyGround.Step` before each move.
 - **The rider's feet swung off the plates at speed:** the seated flop (`SeatFlop`) is for office chairs. `SeatLayer` skips it for a seat with handles (`ProceduralBodyState.HasSeatHandles`).
