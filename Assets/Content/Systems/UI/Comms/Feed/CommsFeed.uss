@@ -123,12 +123,20 @@
     white-space: normal;
 }
 
+/* Centres the banner along the top edge; the view sets its right inset on a screen too narrow to clear the OOC column. */
+.comms-feed__announce-strip {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    flex-direction: row;
+    justify-content: center;
+    align-items: flex-start;
+}
+
 /* The all-station banner, a thing apart rather than a bigger card (owner, 2026-12-16: "needs to stand out"): hung from
    the top edge, a warm dark plate framed in amber, square on top. */
 .comms-feed__announce {
-    position: absolute;
-    top: 0;
-    /* left set in code: panelWidth/2 - width/2 (avoid USS translate:-50% staleness) */
     min-width: 640px;
     max-width: 1000px;
     flex-direction: column;
