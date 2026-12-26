@@ -11,10 +11,12 @@ using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Furniture;
+using SS3D.Systems.Gravity;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Liquids;
+using SS3D.Systems.StructuralDamage;
 using SS3D.Systems.Substances;
 using SS3D.Systems.Tile;
 using SS3D.Systems.Vehicles;
@@ -25,7 +27,7 @@ using UnityEngine.TestTools;
 
 namespace SS3D.Tests
 {
-    // Guards: a janicart needs its key to drive, is hit by shots while ridden, throws its rider on lube, fits through an airlock its rider can open, brakes and lets its rider off with the run key, stops at a person, loses its rider to a shove, cleans the way with a buffer but leaves water, and bags what lies there with a vacuum until the bag is full (VehicleStep, RiddenVehicle, VehicleIgnition, Janicart; cleaning.md §4a)
+    // Guards: a janicart needs its key to drive, is hit by shots while ridden, throws its rider on lube, fits through an airlock its rider can open, brakes and lets its rider off with the run key, stops at a person, loses its rider to a shove, cleans the way with a buffer but leaves water, bags what lies there with a vacuum until the bag is full, leaves a wet doorway beside its way wet, takes its key and bag but not the nuke disk along when broken, drifts without gravity as far as its rider has room, and isn't pushed or slid from under one (VehicleStep, RiddenVehicle, VehicleIgnition, Janicart; cleaning.md §4a)
     [Category(TestCategories.Scenarios)]
     [Category(TestCategories.Access)]
     public class JanicartScenarios : ScenarioFixture
@@ -192,6 +194,115 @@ namespace SS3D.Tests
             Assert.Less(Body.transform.position.y, 0.5f, "They lie on the floor, not on the cart");
         }
 
+        [UnityTest]
+        public IEnumerator BrokenByDamage_ItTakesItsKeyAndBagAlong_ButNotTheNukeDisk()
+        {
+            Vector3 start = new(0f, 0f, -1f);
+            RiddenVehicle cart = PlaceCart(start, Vector3.right);
+            Janicart janicart = cart.GetComponent<Janicart>();
+            ItemSubSystem items = SubSystems.Get<ItemSubSystem>();
+            PutKeyIn(cart);
+            Item key = cart.GetComponent<VehicleIgnition>().Key;
+            Item bag = Give(items, Items.TrashBag);
+            janicart.ServerFit(bag, null);
+            Item buffer = Give(items, Items.JanicartBuffer);
+            janicart.ServerFit(buffer, null);
+            Item disk = items.SpawnItem(Items.NuclearAuthenticationDisk, start + Vector3.up, Quaternion.identity);
+            Assert.IsTrue(janicart.Bag.Contents.AddItem(disk), "The disk goes in the bag");
+            Assert.IsNotNull(janicart.Upgrade, "The buffer is in");
+
+            TileCoord at = SubSystems.Get<TileSubSystem>().QueryService.WorldToTile(cart.transform.position);
+            Assert.IsTrue(SubSystems.Get<StructuralDamageSubSystem>().TryApplyStructuralDamage(at, 10000f, StructuralDamageSource.Console));
+            yield return WaitFor(() => cart == null || !cart.IsSpawned, "the cart breaks");
+            yield return WaitFor(() => IsGone(key) && IsGone(bag) && IsGone(buffer), "its key, bag and upgrade go with it");
+            Assert.IsFalse(IsGone(disk), "The nuke disk never leaves the station");
+            Assert.IsNull(disk.Container, "It lies on a floor");
+            disk.Delete();
+        }
+
+        [UnityTest]
+        public IEnumerator BesideAWetDoorway_TheBufferLeavesItWet_ButTakesBloodThere()
+        {
+            Vector3 door = Object.FindObjectsByType<AirLockOpener>(FindObjectsSortMode.None).Single().transform.position;
+            FloorLiquidSubSystem liquids = SubSystems.Get<FloorLiquidSubSystem>();
+            Vector3 beside = door + (Vector3.right * Mathf.Sign(ScenarioAtmos.MainRoom.center.x - door.x)) + Vector3.up;
+            ChangesRoom = true;
+
+            Spill(liquids, CoreReagents.Water, door);
+            Assert.Greater(liquids.ServerLitresAt(door + Vector3.up), 0.1f, "The doorway is wet");
+            Assert.IsTrue(FloorBuffing.ServerBuff(liquids, beside));
+            Assert.Greater(liquids.ServerLitresAt(door + Vector3.up), 0.1f, "The buffer leaves the doorway wet");
+
+            Assert.IsTrue(liquids.ServerMop(beside, 0f, null, 0f));
+            Assert.AreEqual(0f, liquids.ServerLitresAt(door + Vector3.up), "A mop dries it");
+            Spill(liquids, CoreReagents.Blood, door);
+            Assert.IsTrue(FloorBuffing.ServerBuff(liquids, beside));
+            Assert.AreEqual(0f, liquids.ServerLitresAt(door + Vector3.up), "The buffer takes the blood there");
+            yield break;
+        }
+
+        [UnityTest]
+        public IEnumerator WithoutGravity_ItDriftsAsFarAsItsRiderHasRoom_AndDoesntDrive()
+        {
+            Vector3 start = new(-1f, 0f, -1f);
+            RiddenVehicle cart = PlaceCart(start, Vector3.right);
+            PutKeyIn(cart);
+            yield return Ride(cart);
+            GravitySubSystem gravity = SubSystems.Get<GravitySubSystem>();
+            HumanoidBodyStateMachine state = Body.GetComponent<HumanoidBodyStateMachine>();
+            try
+            {
+                Steer(Vector3.right);
+                yield return WaitFor(() => cart.transform.position.x > start.x + 0.6f, "it drives");
+                gravity.ServerSetGravity(false);
+                yield return WaitFor(() => state.Snapshot.IsFloating, "cart and rider float");
+                Release();
+                float from = cart.transform.position.x;
+                yield return Hold(3f);
+                Vector3 stopped = cart.transform.position;
+                Assert.Greater(stopped.x, from + 0.3f, "It drifts on");
+                Assert.AreEqual(SeatPhase.Seated, cart.Phase, "with its rider aboard");
+                Assert.AreEqual(0, cart.Room.Blocked(stopped, cart.transform.eulerAngles.y), "No part of it or its rider is in the wall");
+
+                Steer(Vector3.left);
+                yield return Hold(1f);
+                Assert.Less(Vector3.Distance(stopped, cart.transform.position), 0.05f, "Nobody drives it without gravity");
+                Release();
+            }
+            finally
+            {
+                gravity.ServerSetGravity(true);
+            }
+
+            yield return WaitFor(() => !state.Snapshot.IsFloating, "gravity puts it down");
+            Steer(Vector3.left);
+            float back = cart.transform.position.x;
+            yield return WaitFor(() => Mathf.Abs(cart.transform.position.x - back) > 0.2f, "and it drives again", 6f);
+        }
+
+        [UnityTest]
+        public IEnumerator WithARiderWhoLeftTheGame_NoPushMovesIt_NorASlideItHad()
+        {
+            Vector3 start = new(0f, 0f, -1f);
+            RiddenVehicle cart = PlaceCart(start, Vector3.right);
+            Entity rider = SubSystems.Get<EntitySubSystem>().ServerSpawnCombatDummy(
+                new Vector3(start.x - 1f, Body.transform.position.y, start.z), Quaternion.LookRotation(Vector3.right));
+            yield return Hold(0.4f);
+
+            Draggable draggable = cart.GetComponent<Draggable>();
+            Assert.IsTrue(draggable.ServerPushSlide(Vector3.right, 1f, 3f), "A shove slides the empty cart");
+            rider.GetComponent<HumanoidBodyStateMachine>().ServerTrySit(cart);
+            Assert.IsFalse(draggable.ServerSliding, "Getting on ends the slide");
+            Vector3 at = cart.transform.position;
+            yield return WaitFor(() => cart.Phase == SeatPhase.Seated && cart.Sitter == rider.gameObject, "they get on");
+            Assert.Less(Vector3.Distance(at, cart.transform.position), 0.05f, "It stood still meanwhile");
+
+            rider.GetComponent<HumanoidLivingController>().ServerShove(Vector3.right * 4f);
+            yield return Hold(1f);
+            Assert.AreEqual(SeatPhase.Seated, cart.Phase);
+            Assert.Less(Vector3.Distance(at, cart.transform.position), 0.05f, "A blast's push doesn't move a ridden cart");
+        }
+
         [SetUp]
         public void AddKeyboard()
         {
@@ -209,6 +320,8 @@ namespace SS3D.Tests
                 InputSystem.RemoveDevice(_keyboard);
             }
         }
+
+        private static bool IsGone(Item item) => item == null || !item.IsSpawned;
 
         private static Vector3 Flat(Vector3 point) => new(point.x, 0f, point.z);
 

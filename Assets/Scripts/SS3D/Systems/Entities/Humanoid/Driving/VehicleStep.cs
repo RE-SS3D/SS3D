@@ -29,7 +29,7 @@ namespace SS3D.Systems.Entities.Humanoid.Driving
             move.Inertia = default;
             if (move.Floating)
             {
-                Drift(controller, ref move, yaw, deltaTime);
+                Drift(vehicle, controller, ref move, yaw, deltaTime);
                 Leave(root, ref move);
                 return;
             }
@@ -103,8 +103,11 @@ namespace SS3D.Systems.Entities.Humanoid.Driving
                 : DriveRules.MayStand(room, from, yaw, from + second, yaw) ? second : Vector3.zero;
         }
 
-        /// <summary>Without gravity nobody drives: it goes on at the speed it left the floor with, its rider on it.</summary>
-        private static void Drift(CharacterController controller, ref BodyMoveState move, float yaw, float deltaTime)
+        /// <summary>
+        /// Without gravity nobody drives: it goes on at the speed it left the floor with, its rider on it, as far as both have
+        /// room.
+        /// </summary>
+        private static void Drift(IVehicle vehicle, CharacterController controller, ref BodyMoveState move, float yaw, float deltaTime)
         {
             if (move.Drive.Speed != 0f)
             {
@@ -113,7 +116,8 @@ namespace SS3D.Systems.Entities.Humanoid.Driving
 
             move.Drive = default;
             Vector3 motion = move.CoastVelocity * deltaTime;
-            move.CoastVelocity = ZeroGravityRules.CoastAfterBlock(move.CoastVelocity, motion, BodyMover.Slide(controller, motion));
+            Vector3 room = WithRoom(vehicle.Room, controller.transform.position, yaw, motion);
+            move.CoastVelocity = ZeroGravityRules.CoastAfterBlock(move.CoastVelocity, motion, Slide(controller, vehicle.Profile.Radius, room, false, deltaTime));
         }
 
         /// <summary><paramref name="velocity"/> held back by whoever stands in the way of the vehicle or of its rider.</summary>

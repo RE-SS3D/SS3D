@@ -60,7 +60,7 @@ flowchart TD
 | L8 | **Maintenance tunnels** | partial — posters are in; left: loot | AST5, AST12 | [design/crafting.md](../design/crafting.md) | Scavenge the tunnels for odd gear (only posters so far) |
 | L9 | **Animals and bots** | partial — carp, rats, Ian and a Cleanbot are in | U40, U41, JAN19 | [npcs](../architecture/systems/npcs.md); [bots](../architecture/systems/bots.md) | Pet Ian, chase rats, fight space carp and let a Cleanbot do the mopping |
 | L10 | **Heads of staff** | partial — headsets and channels only; none of the roles can be picked | HOS1, HOS2, HOP4, HOP5, CE1, CMO1, QM1 | [gamemodes-roles-traits](../architecture/systems/gamemodes-roles-traits.md) | Lead a department (not yet) |
-| L11 | **Riding the janicart** | shipped | JAN24 | [cleaning.md](../design/cleaning.md) §4a; [janicart plan](../plans/janicart.plan.md) | Drive the janitor's cart round the station, cleaning as you go |
+| L11 | **Riding the janicart** | partial — left: the cart, its key and its upgrades on a map | JAN24 | [cleaning.md](../design/cleaning.md) §4a; [janicart plan](../plans/janicart.plan.md) | Drive the janitor's cart round the station, cleaning as you go |
 | L0 | **A quiet shift** | pending | — | depends L1–L6 | Finish line: a shift with no antagonist in which nobody runs out of things to do |
 
 ## Explicitly deferred

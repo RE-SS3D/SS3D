@@ -45,28 +45,43 @@ namespace SS3D.Systems.Liquids
 
             // Along the tile, so the film fills it and stays off its neighbours.
             Moves.Film(new Vector3(tile.Grid.x, point.y, tile.Grid.y), Mathf.Round(yaw / 90f) * 90f, mop, filmMl, FilmMetres, FilmStrength);
-            ObserversMopped(WipeEdges(tile, floorY).Append(tile).ToArray(), floorY);
-            return true;
-        }
-
-        /// <summary>Server: as a mop, but the pool or film of <paramref name="wetWith"/> on <paramref name="tile"/> stays.</summary>
-        internal void ServerWipeMarks(TileCoord tile, float floorY, int wetWith)
-        {
-            _marks?.Wipe(tile.Grid, wetWith);
-            ObserversMopped(WipeEdges(tile, floorY).ToArray(), floorY);
-            ObserversWipedMarks(tile, floorY);
-        }
-
-        // Gives them all, even with nothing on them here: a client drew its gib's splats itself.
-        private List<TileCoord> WipeEdges(TileCoord tile, float floorY)
-        {
-            List<TileCoord> clean = MopEdges.Around(tile);
+            List<TileCoord> clean = MopEdges.Around(tile); // Sent even when the server has nothing on them: a client drew its gib's splats itself.
             foreach (TileCoord edge in clean)
             {
                 TryWipe(new Vector3(edge.Grid.x, floorY, edge.Grid.y), MatterAccount.Structure, out _, out _, out _, out _);
             }
 
-            return clean;
+            ObserversMopped(clean.Append(tile).ToArray(), floorY);
+            return true;
+        }
+
+        /// <summary>
+        /// Server: as a dry mop, walls and doorways beside it included, but where <paramref name="staysWet"/> names a kind of
+        /// liquid (0 for none), a tile's pool or film of it stays and only its marks go. False where there is no floor.
+        /// </summary>
+        internal bool ServerScrub(Vector3 point, Func<TileCoord, int> staysWet)
+        {
+            TileCoord tile = FloorLiquidView.TileUnder(point);
+            FloorLiquidTiles tiles = ServerTiles;
+            if (tiles == null || !tiles.HasFloor(tile) || !FloorLiquidGround.TryFloorUnder(point, out float floorY))
+            {
+                return false;
+            }
+
+            ILookup<bool, TileCoord> byWet = MopEdges.Around(tile).Append(tile).ToLookup(at => staysWet(at) != 0);
+            foreach (TileCoord wet in byWet[true])
+            {
+                _marks?.Wipe(wet.Grid, staysWet(wet));
+            }
+
+            foreach (TileCoord dry in byWet[false])
+            {
+                TryWipe(new Vector3(dry.Grid.x, floorY, dry.Grid.y), MatterAccount.Structure, out _, out _, out _, out _);
+            }
+
+            ObserversMopped(byWet[false].ToArray(), floorY);
+            ObserversWipedMarks(byWet[true].ToArray(), floorY);
+            return true;
         }
 
         /// <summary>Client: liquid lies on the floor tile under <paramref name="point"/>: a pool, prints, drips or a wet film.</summary>
@@ -169,9 +184,15 @@ namespace SS3D.Systems.Liquids
                    && _marks.TryGetFilm(FloorLiquidView.TileUnder(point).Grid, Time.time, out mix, out float dryness) && dryness < FilmDry;
         }
 
-        // The pool stays on screen, what a machine drew on the tile on its own goes.
+        // The pools stay on screen, what a machine drew on the tiles on its own goes.
         [ObserversRpc]
-        private void ObserversWipedMarks(TileCoord tile, float floorY) => Mopped?.Invoke(tile.Grid, floorY);
+        private void ObserversWipedMarks(TileCoord[] tiles, float floorY)
+        {
+            foreach (TileCoord tile in tiles)
+            {
+                Mopped?.Invoke(tile.Grid, floorY);
+            }
+        }
 
         [ObserversRpc]
         private void ObserversMopped(TileCoord[] tiles, float floorY)

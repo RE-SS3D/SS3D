@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using SS3D.Data.Persistence;
 using SS3D.Logging;
 using SS3D.Systems.Furniture;
+using SS3D.Systems.Health;
 using SS3D.Systems.Tile;
 using UnityEngine;
 
@@ -280,7 +281,12 @@ namespace SS3D.Systems.StructuralDamage
 
         private void RemoveDestroyed(PlacedTileObject placed, TileCoord coord, StructuralDamageSource source, float force)
         {
-            if (FurnitureStacking.IsFurnitureLayer(placed.Layer) || StructuralIntegrityRules.IsWallMount(placed.Layer))
+            if (placed.TryGetComponent(out IKeepsContents _))
+            {
+                // All but the nuke disk, which moves away.
+                HumanDusting.DestroyCarried(placed.gameObject);
+            }
+            else if (FurnitureStacking.IsFurnitureLayer(placed.Layer) || StructuralIntegrityRules.IsWallMount(placed.Layer))
             {
                 foreach (var container in placed.GetComponentsInChildren<SS3D.Systems.Inventory.Containers.AttachedContainer>(true))
                 {

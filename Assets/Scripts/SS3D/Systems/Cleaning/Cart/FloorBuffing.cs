@@ -12,32 +12,22 @@ namespace SS3D.Systems.Cleaning
     public static class FloorBuffing
     {
         /// <summary>
-        /// Server: cleans the floor tile under <paramref name="point"/> and leaves it dry, but for a pool or a film that is mainly
-        /// water or lube: only the stains go from that. False where there is no floor.
+        /// Server: cleans the floor tile under <paramref name="point"/>, and the walls and doorways beside it, and leaves them
+        /// dry, but for a pool or a film that is mainly water or lube: only the stains go from that. False where there is no floor.
         /// </summary>
         public static bool ServerBuff(FloorLiquidSubSystem liquids, Vector3 point)
         {
             FloorLiquidTiles tiles = liquids.ServerTiles;
             FloorLiquidKinds kinds = FloorLiquidKinds.Current;
-            if (tiles == null || kinds == null)
-            {
-                return false;
-            }
+            return tiles != null && kinds != null && liquids.ServerScrub(point, tile => StaysWet(liquids, tiles, kinds, tile, point.y));
+        }
 
-            TileCoord tile = FloorLiquidView.TileUnder(point);
-            FloorLiquidMix wet = tiles.LitresAt(tile) > 0f || !liquids.ServerTryFilm(point, out FloorLiquidMix film) ? tiles.MixAt(tile) : film;
-            if (!WetFloor.IsOnlyWet(kinds.Traits, wet))
-            {
-                return liquids.ServerMop(point, 0f, null, 0f);
-            }
-
-            if (!tiles.HasFloor(tile) || !FloorLiquidGround.TryFloorUnder(point, out float floorY))
-            {
-                return false;
-            }
-
-            liquids.ServerWipeMarks(tile, floorY, wet.Main);
-            return true;
+        /// <summary>The water or lube that <paramref name="tile"/> is mainly wet with, or 0.</summary>
+        private static int StaysWet(FloorLiquidSubSystem liquids, FloorLiquidTiles tiles, FloorLiquidKinds kinds, TileCoord tile, float height)
+        {
+            Vector3 middle = new(tile.Grid.x, height, tile.Grid.y);
+            FloorLiquidMix wet = tiles.LitresAt(tile) > 0f || !liquids.ServerTryFilm(middle, out FloorLiquidMix film) ? tiles.MixAt(tile) : film;
+            return WetFloor.IsOnlyWet(kinds.Traits, wet) ? wet.Main : 0;
         }
     }
 }

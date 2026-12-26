@@ -20,7 +20,7 @@ namespace SS3D.Systems.Vehicles
     /// is what the body's step meets, and the rider is drawn on the footplates (<see cref="SitTransform"/>). The body's step is
     /// the one that counts; the vehicle follows it on every peer and stays where it was left.
     /// </summary>
-    public sealed class RiddenVehicle : InteractionTargetNetworkBehaviour, IVehicle, IDragLock, IShoveTarget
+    public sealed class RiddenVehicle : InteractionTargetNetworkBehaviour, IVehicle, IDragLock, IShoveTarget, IKeepsContents
     {
         private const string RiddenLayer = "Characters";
 
@@ -167,6 +167,12 @@ namespace SS3D.Systems.Vehicles
 
         public void ServerOccupy(NetworkObject body)
         {
+            // Still sliding from a shove, it would leave its rider behind while they get on.
+            if (TryGetComponent(out Draggable draggable))
+            {
+                draggable.ServerStopSlide();
+            }
+
             _occupant.Value = body;
             _phase.Value = SeatPhase.SittingDown;
         }
