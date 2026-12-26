@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using SS3D.Systems.Roles;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -65,11 +67,18 @@ namespace SS3D.Systems.Tile.MapEditor
 
             // Spawn Points library slots (game-icons.net glyphs, tinted per spawn kind in USS).
             private const string External = "Assets/Art/Icons/External/";
-            public const string SpawnAssistant = External + "delapouite/person.svg";
-            public const string SpawnSecurity = External + "delapouite/police-officer-head.svg";
             public const string SpawnTraitor = External + "delapouite/spy.svg";
             public const string SpawnMalfunctioningAI = External + "lorc/android-mask.svg";
-            public const string SpawnNuclearOperatives = External + "lorc/radioactive.svg";
+
+            // The character window's job symbols, which job and Nuclear Operatives markers share.
+            public const string JobSymbols = "Assets/Art/Icons/Lobby/Jobs/Job Symbols/";
+            public const string SpawnNuclearOperatives = JobSymbols + "Syndicate.png";
+
+            public static string JobSymbol(string jobName) => JobSymbols + JobRoster.IconIdOf(jobName) + ".png";
+
+            /// <summary>Every job symbol the Spawn Points palette shows; the baker fills <c>_jobSymbols</c> from it.</summary>
+            public static IEnumerable<string> SpawnJobSymbols =>
+                MapEditorSpawnCatalog.DefaultJobNames.Select(JobSymbol).Append(SpawnNuclearOperatives);
         }
 
         [Header("Baked references (filled by SS3D/Map Editor/Bake Icons for player builds)")]
@@ -105,11 +114,10 @@ namespace SS3D.Systems.Tile.MapEditor
         [SerializeField] private VectorImage _modeSubstances;
         /// <summary>One per distinct <see cref="MapEditorSubTab.IconPath"/> and <c>TemplateKind.IconPaths</c>; the baker fills it from both.</summary>
         [SerializeField] private List<BakedIcon> _subTabIcons = new();
-        [SerializeField] private VectorImage _spawnAssistant;
-        [SerializeField] private VectorImage _spawnSecurity;
         [SerializeField] private VectorImage _spawnTraitor;
         [SerializeField] private VectorImage _spawnMalfunctioningAI;
-        [SerializeField] private VectorImage _spawnNuclearOperatives;
+        /// <summary>One per <see cref="Paths.SpawnJobSymbols"/>.</summary>
+        [SerializeField] private List<BakedSprite> _jobSymbols = new();
 
         public VectorImage GetToolIcon(MapEditorTool tool) =>
             tool switch
@@ -138,10 +146,42 @@ namespace SS3D.Systems.Tile.MapEditor
         public VectorImage GetSubcategoryIcon(MapEditorSubcategory subcategory) =>
             MapEditorSubTabs.TryGet(subcategory, out MapEditorSubTab row) ? ResolveBaked(row.IconPath) : null;
 
-        /// <summary>Library icon for a spawn catalog key; jobs without their own glyph fall back to the map pin.</summary>
-        public VectorImage GetSpawnIcon(string spawnAssetName)
+        /// <summary>
+        /// Library icon for a spawn catalog key: a job's symbol from the character window, or the map pin when it has none.
+        /// Default when the key isn't a spawn's.
+        /// </summary>
+        public Background GetSpawnIcon(string spawnAssetName)
+        {
+            string symbolPath = SymbolPath(spawnAssetName);
+            foreach (BakedSprite symbol in _jobSymbols)
+            {
+                if (symbol.Image != null && string.Equals(symbol.Path, symbolPath, StringComparison.Ordinal))
+                    return Background.FromSprite(symbol.Image);
+            }
+
+            VectorImage glyph = GetSpawnGlyph(spawnAssetName);
+            return glyph != null ? Background.FromVectorImage(glyph) : default;
+        }
+
+        /// <summary>The job symbol of a job or Nuclear Operatives key; null for any other spawn.</summary>
+        private static string SymbolPath(string spawnAssetName)
         {
             if (!MapEditorSpawnCatalog.TryDecode(spawnAssetName, out SpawnPoints.SpawnPointKind kind, out string jobName,
+                    out SpawnPoints.AntagonistSpawnCategory category))
+                return null;
+
+            return kind switch
+            {
+                SpawnPoints.SpawnPointKind.Job => Paths.JobSymbol(jobName),
+                SpawnPoints.SpawnPointKind.Antagonist when category == SpawnPoints.AntagonistSpawnCategory.NuclearOperatives =>
+                    Paths.SpawnNuclearOperatives,
+                _ => null,
+            };
+        }
+
+        private VectorImage GetSpawnGlyph(string spawnAssetName)
+        {
+            if (!MapEditorSpawnCatalog.TryDecode(spawnAssetName, out SpawnPoints.SpawnPointKind kind, out _,
                     out SpawnPoints.AntagonistSpawnCategory category))
                 return null;
 
@@ -156,16 +196,10 @@ namespace SS3D.Systems.Tile.MapEditor
                 {
                     SpawnPoints.AntagonistSpawnCategory.Traitor => Resolve(_spawnTraitor, Paths.SpawnTraitor),
                     SpawnPoints.AntagonistSpawnCategory.MalfunctioningAI => Resolve(_spawnMalfunctioningAI, Paths.SpawnMalfunctioningAI),
-                    SpawnPoints.AntagonistSpawnCategory.NuclearOperatives => Resolve(_spawnNuclearOperatives, Paths.SpawnNuclearOperatives),
                     _ => GetSubcategoryIcon(MapEditorSubcategory.SpawnPoints),
                 };
 
-            return jobName switch
-            {
-                "Assistant" => Resolve(_spawnAssistant, Paths.SpawnAssistant),
-                "Security" => Resolve(_spawnSecurity, Paths.SpawnSecurity),
-                _ => GetSubcategoryIcon(MapEditorSubcategory.SpawnPoints),
-            };
+            return GetSubcategoryIcon(MapEditorSubcategory.SpawnPoints);
         }
 
         /// <summary>
@@ -222,6 +256,13 @@ namespace SS3D.Systems.Tile.MapEditor
         {
             public string Path;
             public VectorImage Image;
+        }
+
+        [Serializable]
+        public struct BakedSprite
+        {
+            public string Path;
+            public Sprite Image;
         }
 
         private static VectorImage Resolve(VectorImage baked, string path) =>

@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-26T16:50:58.639857+00:00",
+  "generated_at": "2026-12-26T20:22:34.578781+00:00",
   "purpose": "Agent reference for locating icon assets under Assets/Art/Icons/ (plus Phase 2 InteractionIcons scatter; see asset-file-structure-taxonomy).",
   "sources": [
     {
@@ -39,7 +39,7 @@
     },
     {
       "source": "lobby-icons",
-      "count": 101,
+      "count": 111,
       "root": "Assets/Art/Icons/Lobby"
     },
     {
@@ -54,7 +54,7 @@
     }
   ],
   "summary": {
-    "total_icons": 4912,
+    "total_icons": 4922,
     "source_count": 10,
     "pack_count": 37,
     "svg_count": 4231
@@ -56293,6 +56293,28 @@
       ]
     },
     {
+      "name": "AI.png",
+      "stem": "AI",
+      "extension": "png",
+      "source": "lobby-icons",
+      "pack": "Job Symbols",
+      "path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/AI.png",
+      "tags": [
+        "ai"
+      ]
+    },
+    {
+      "name": "AI_PDA.png",
+      "stem": "AI_PDA",
+      "extension": "png",
+      "source": "lobby-icons",
+      "pack": "Job Symbols",
+      "path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/AI_PDA.png",
+      "tags": [
+        "ai_pda"
+      ]
+    },
+    {
       "name": "Assistant.png",
       "stem": "Assistant",
       "extension": "png",
@@ -56425,6 +56447,17 @@
       ]
     },
     {
+      "name": "Cultist.png",
+      "stem": "Cultist",
+      "extension": "png",
+      "source": "lobby-icons",
+      "pack": "Job Symbols",
+      "path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/Cultist.png",
+      "tags": [
+        "cultist"
+      ]
+    },
+    {
       "name": "Detective.png",
       "stem": "Detective",
       "extension": "png",
@@ -56491,6 +56524,17 @@
       ]
     },
     {
+      "name": "Ian.png",
+      "stem": "Ian",
+      "extension": "png",
+      "source": "lobby-icons",
+      "pack": "Job Symbols",
+      "path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/Ian.png",
+      "tags": [
+        "ian"
+      ]
+    },
+    {
       "name": "Janitor.png",
       "stem": "Janitor",
       "extension": "png",
@@ -56546,6 +56590,17 @@
       ]
     },
     {
+      "name": "NT_Official.png",
+      "stem": "NT_Official",
+      "extension": "png",
+      "source": "lobby-icons",
+      "pack": "Job Symbols",
+      "path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/NT_Official.png",
+      "tags": [
+        "nt_official"
+      ]
+    },
+    {
       "name": "Nurse.png",
       "stem": "Nurse",
       "extension": "png",
@@ -56568,6 +56623,17 @@
       ]
     },
     {
+      "name": "Random.png",
+      "stem": "Random",
+      "extension": "png",
+      "source": "lobby-icons",
+      "pack": "Job Symbols",
+      "path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/Random.png",
+      "tags": [
+        "random"
+      ]
+    },
+    {
       "name": "ResearchDirector.png",
       "stem": "ResearchDirector",
       "extension": "png",
@@ -56576,6 +56642,17 @@
       "path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/ResearchDirector.png",
       "tags": [
         "researchdirector"
+      ]
+    },
+    {
+      "name": "Revolutionary.png",
+      "stem": "Revolutionary",
+      "extension": "png",
+      "source": "lobby-icons",
+      "pack": "Job Symbols",
+      "path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/Revolutionary.png",
+      "tags": [
+        "revolutionary"
       ]
     },
     {
@@ -56612,6 +56689,28 @@
       ]
     },
     {
+      "name": "Spy.png",
+      "stem": "Spy",
+      "extension": "png",
+      "source": "lobby-icons",
+      "pack": "Job Symbols",
+      "path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/Spy.png",
+      "tags": [
+        "spy"
+      ]
+    },
+    {
+      "name": "Syndicate.png",
+      "stem": "Syndicate",
+      "extension": "png",
+      "source": "lobby-icons",
+      "pack": "Job Symbols",
+      "path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/Syndicate.png",
+      "tags": [
+        "syndicate"
+      ]
+    },
+    {
       "name": "Virologist.png",
       "stem": "Virologist",
       "extension": "png",
@@ -56631,6 +56730,17 @@
       "path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/Warden.png",
       "tags": [
         "warden"
+      ]
+    },
+    {
+      "name": "Wizard.png",
+      "stem": "Wizard",
+      "extension": "png",
+      "source": "lobby-icons",
+      "pack": "Job Symbols",
+      "path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/Wizard.png",
+      "tags": [
+        "wizard"
       ]
     },
     {
