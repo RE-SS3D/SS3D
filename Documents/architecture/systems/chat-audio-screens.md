@@ -132,7 +132,9 @@ column (`OocColumnController`); the lobby/Escape Chat tab shows the same log.
 - **Speech bubbles invisible / NaN size:** `EnsureOverlay` must require `root.panel != null` and tear
   down on disable (UIDocument rebuild orphans).
 - **Compose:** `TextEntry` + `InputTextEntryScope` + TrickleDown Enter/Tab; draft focus lock; measure
-  draft width via Label proxy; no USS `translate: -50%` on draft or announce banner.
+  draft width via Label proxy; no USS `translate: -50%` on the draft.
+- **Announce banner centring:** its flex strip centres it, fitted to the screen's width only. Setting `left` from the
+  banner's own measured width never settles at some window sizes ("Layout update is struggling", every pass).
 - **Tab channel cycle:** while composing, Tab is edge-detected from `Keyboard.current` in
   `LateUpdate` — UITK TextField focus swallows Tab (focus navigation) so InputActions/KeyDown are
   unreliable. Also ignore `NavigationMoveEvent` on the draft. Draft chrome shows `LOCAL` /
