@@ -91,6 +91,51 @@ namespace SS3D.Tests.EditMode.Matter
             Assert.That(_body[AddictionKind.Nicotine].IsHooked, Is.True);
         }
 
+        [Test]
+        public void WithAStoppedLiver_NothingIsMissing_WhileItIsStillInTheBlood()
+        {
+            Hook("nicotine");
+            MixtureOperations.Add(_blood, _registry.IndexOf("nicotine"), 5f, 10000f);
+            float points = _body[AddictionKind.Nicotine].Points;
+
+            Run(300, liver: 0f);
+
+            Assert.That((_body.Stage, _body[AddictionKind.Nicotine].Points), Is.EqualTo((0, points)), "none is used up either");
+        }
+
+        [Test]
+        public void TwoDrugsAtOnce_AreEachSaid()
+        {
+            _body.Set(AddictionKind.Nicotine, 1);
+            _body.Set(AddictionKind.Alcohol, 2);
+
+            Run(1);
+
+            Assert.That(_lines, Is.EqualTo(new[] { Addiction.CravesSmoke1, Addiction.CravesDrink2 }));
+            Assert.That(_body.Names(), Is.EqualTo("nicotine, alcohol"));
+        }
+
+        [Test]
+        public void EveryKindOfDrug_HasOneProfile()
+        {
+            var kinds = new List<AddictionKind>();
+            foreach (AddictionProfile profile in Addiction.Profiles)
+            {
+                kinds.Add(profile.Kind);
+                Assert.That(profile.Name, Is.Not.Empty);
+                for (int stage = 0; stage <= Addiction.WorstStage; stage++)
+                {
+                    Assert.That(profile.LineAt(stage), Is.Not.Empty, $"{profile.Kind} {stage}");
+                }
+
+                Assert.That((profile.ShakeAt(0), profile.CoughEverySeconds(0)), Is.EqualTo((0f, float.PositiveInfinity)));
+            }
+
+            var all = new List<AddictionKind>((AddictionKind[])System.Enum.GetValues(typeof(AddictionKind)));
+            all.Remove(AddictionKind.None);
+            Assert.That(kinds, Is.EquivalentTo(all));
+        }
+
         [TestCase(600f, 200, 300)]
         [TestCase(1000f, 420, 560)]
         public void ItWearsOff_LaterTheMoreWasUsed(float points, int fromSeconds, int toSeconds)
@@ -99,7 +144,7 @@ namespace SS3D.Tests.EditMode.Matter
             int seconds = 0;
             while (state.IsHooked && seconds < 2000)
             {
-                state = Addiction.Step(state, 0f, 1f);
+                state = Addiction.Step(state, isInBlood: false, gained: 0f, seconds: 1f);
                 seconds++;
             }
 
@@ -186,17 +231,13 @@ namespace SS3D.Tests.EditMode.Matter
         }
 
         // As BodyReagents does it: what is about to be cleared counts, then it is.
-        private void Run(int seconds)
+        private void Run(int seconds, float liver = 1f)
         {
             for (int i = 0; i < seconds; i++)
             {
-                string line = _body.Tick(_blood, _registry, 1f, 1f);
-                if (line != null)
-                {
-                    _lines.Add(line);
-                }
-
-                BodyChemistry.Metabolise(_blood, _registry, 1f, 1f, SystemicPools.Default);
+                _body.Tick(_blood, _registry, liver, 1f);
+                _lines.AddRange(_body.Lines);
+                BodyChemistry.Metabolise(_blood, _registry, liver, 1f, SystemicPools.Default);
             }
         }
 

@@ -1,9 +1,11 @@
 using SS3D.Interactions;
 using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
+using SS3D.Systems.Comms;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
+using SS3D.Utils;
 using UnityEngine;
 
 namespace SS3D.Systems.Smoking
@@ -11,6 +13,11 @@ namespace SS3D.Systems.Smoking
     /// <summary>Where a body keeps its smokes and lights: its two hands and, between the lips, its mask slot (smoking.md §2).</summary>
     public static class SmokerBody
     {
+        /// <summary>How far a breath of smoke reaches a face, how squarely the two must face, and how high the faces are.</summary>
+        private const float FaceMetres = 1.6f;
+        private const float FaceCosine = 0.8f;
+        private const float FaceHeight = 1.5f;
+
         /// <summary>The mask slot of the body <paramref name="part"/> is on, or null.</summary>
         public static AttachedContainer MouthOf(Component part)
         {
@@ -108,6 +115,27 @@ namespace SS3D.Systems.Smoking
 
             smoke = SmokeInMouth(hand);
             return smoke != null && !smoke.IsLit ? smoke : null;
+        }
+
+        /// <summary>
+        /// Whether a big breath from <paramref name="smoker"/> goes in <paramref name="other"/>'s face (/tg/ <c>long_exhale</c>: face
+        /// to face on the next tile), with no wall, window or shut door between the two: what stops a voice stops smoke.
+        /// </summary>
+        public static bool AreFaceToFace(Transform smoker, Transform other)
+        {
+            Vector3 toward = other.position - smoker.position;
+            if (Mathf.Abs(toward.y) > 1f)
+            {
+                return false;
+            }
+
+            toward.y = 0f;
+            float distance = toward.magnitude;
+            Vector3 up = Vector3.up * FaceHeight;
+            return distance < FaceMetres
+                && Vector3.Dot(toward, smoker.forward) > FaceCosine * distance
+                && Vector3.Dot(other.forward, smoker.forward) < 0f
+                && LineOfSight.HasLineOfSightIgnoring(smoker.position + up, other.position + up, SpeechBlockers.Mask, smoker, other, SpeechBlockers.Blocks);
         }
 
         /// <summary>Whether <paramref name="item"/> would light a smoke now.</summary>

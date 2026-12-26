@@ -42,6 +42,19 @@ namespace SS3D.Tests.EditMode.Matter
         }
 
         [Test]
+        public void EveryMedicine_WorksWithoutALiver_AndNothingElseDoes()
+        {
+            for (ushort i = 0; i < _registry.Count; i++)
+            {
+                ReagentDefinition reagent = _registry.Get(i);
+                if (reagent != null)
+                {
+                    Assert.That(reagent.ClearsWithoutLiver, Is.EqualTo(MedicineSeeds.DoseOf(reagent.Id) is { Medicine: true }), reagent.Id);
+                }
+            }
+        }
+
+        [Test]
         public void EveryRecipe_PouredAtItsParts_MakesAsMuchAsItUsed_AndLightsNothing()
         {
             foreach (MedicineSeeds.Recipe recipe in MedicineSeeds.Recipes)

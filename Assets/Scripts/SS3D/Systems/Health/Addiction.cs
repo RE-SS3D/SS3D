@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using SS3D.Systems.Substances;
 
 namespace SS3D.Systems.Health
@@ -17,7 +18,7 @@ namespace SS3D.Systems.Health
     /// <summary>
     /// How a body gets hooked and gets over it (chemistry.md §8c), with /tg/'s numbers (<c>withdrawal/_addiction.dm</c>): points
     /// for each mL used up, withdrawal in three stages once the blood is clean, and points lost faster the worse it gets. What a
-    /// stage does stands in for /tg/'s mood penalty. One rule for every drug; a reagent says its kind and how much hooks. Pure:
+    /// stage does stands in for /tg/'s mood penalty. One rule for every drug: a reagent says its kind and how much hooks, and <see cref="Profiles"/> what each kind does. Pure:
     /// <see cref="BodyAddictions"/> keeps a body's.
     /// </summary>
     public static class Addiction
@@ -49,13 +50,30 @@ namespace SS3D.Systems.Health
 
         private const float StaminaLostPerStage = 0.1f;
 
+        private static readonly AddictionProfile[] Known =
+        {
+            // It coughs at /tg/'s 2 % and 5 % a second.
+            new(AddictionKind.Nicotine, "nicotine", new[] { OverSmoke, CravesSmoke1, CravesSmoke2, CravesSmoke3 },
+                shake: new[] { 0.15f, 0.35f, 0.6f }, coughs: new[] { 0f, 50f, 20f }),
+            new(AddictionKind.Alcohol, "alcohol", new[] { OverDrink, CravesDrink1, CravesDrink2, CravesDrink3 },
+                shake: new[] { 0.15f, 0.35f, 0.6f }),
+            new(AddictionKind.Opioid, "opioids", new[] { OverOpioid, CravesOpioid1, CravesOpioid2, CravesOpioid3 },
+                shake: new[] { 0f, 0.15f, 0.15f }, vomits: new[] { 0f, 0f, 60f }),
+        };
+
+        /// <summary>Every kind of drug a body can come to need. All else reads this list: nothing branches on the kind.</summary>
+        public static IReadOnlyList<AddictionProfile> Profiles => Known;
+
         /// <summary>What <paramref name="volumeMl"/> of a drug used up adds, when <paramref name="hooksAfterMl"/> of it hook a clean body.</summary>
         public static float PointsFor(float volumeMl, float hooksAfterMl) => hooksAfterMl > 0f ? HookedAt * volumeMl / hooksAfterMl : 0f;
 
-        /// <summary><paramref name="state"/> after <paramref name="seconds"/> in which the drug gave <paramref name="gained"/> points; none without any in the blood.</summary>
-        public static AddictionState Step(AddictionState state, float gained, float seconds)
+        /// <summary>
+        /// <paramref name="state"/> after <paramref name="seconds"/>. While the drug <paramref name="isInBlood"/> nothing is missing,
+        /// even with a dead liver that uses none of it up; what was used up gave <paramref name="gained"/> points.
+        /// </summary>
+        public static AddictionState Step(AddictionState state, bool isInBlood, float gained, float seconds)
         {
-            if (gained > 0f)
+            if (isInBlood)
             {
                 state.Points = Math.Min(Most, state.Points + gained);
                 state.SecondsWithout = 0f;
@@ -76,54 +94,22 @@ namespace SS3D.Systems.Health
         /// <summary>How fast stamina comes back at <paramref name="stage"/>, against a body that needs nothing.</summary>
         public static float StaminaRecovery(int stage) => 1f - (StaminaLostPerStage * Math.Clamp(stage, 0, WorstStage));
 
-        /// <summary>0–1: how hard the body shakes.</summary>
-        public static float Shake(AddictionKind kind, int stage) => (kind, stage) switch
+        /// <summary>Its place in <see cref="Profiles"/>, or -1 for a kind that has none.</summary>
+        public static int IndexOf(AddictionKind kind)
         {
-            (AddictionKind.Opioid, >= 2) => 0.15f,
-            (AddictionKind.Nicotine or AddictionKind.Alcohol, 1) => 0.15f,
-            (AddictionKind.Nicotine or AddictionKind.Alcohol, 2) => 0.35f,
-            (AddictionKind.Nicotine or AddictionKind.Alcohol, 3) => 0.6f,
-            _ => 0f,
-        };
+            for (int i = 0; i < Known.Length; i++)
+            {
+                if (Known[i].Kind == kind)
+                {
+                    return i;
+                }
+            }
 
-        /// <summary>Seconds between coughs on average, or infinity: /tg/'s 2 % and 5 % a second.</summary>
-        public static float CoughEverySeconds(AddictionKind kind, int stage) => (kind, stage) switch
-        {
-            (AddictionKind.Nicotine, 2) => 50f,
-            (AddictionKind.Nicotine, 3) => 20f,
-            _ => float.PositiveInfinity,
-        };
-
-        /// <summary>Seconds between vomits on average, or infinity.</summary>
-        public static float VomitEverySeconds(AddictionKind kind, int stage) =>
-            kind == AddictionKind.Opioid && stage >= WorstStage ? 60f : float.PositiveInfinity;
+            return -1;
+        }
 
         /// <summary>What the scanner calls it.</summary>
-        public static string NameOf(AddictionKind kind) => kind switch
-        {
-            AddictionKind.Nicotine => "nicotine",
-            AddictionKind.Alcohol => "alcohol",
-            AddictionKind.Opioid => "opioids",
-            _ => string.Empty,
-        };
-
-        /// <summary>What the body reads as its withdrawal reaches <paramref name="stage"/>, 0 being over it.</summary>
-        public static string LineFor(AddictionKind kind, int stage) => (kind, stage) switch
-        {
-            (AddictionKind.Nicotine, 0) => OverSmoke,
-            (AddictionKind.Nicotine, 1) => CravesSmoke1,
-            (AddictionKind.Nicotine, 2) => CravesSmoke2,
-            (AddictionKind.Nicotine, 3) => CravesSmoke3,
-            (AddictionKind.Alcohol, 0) => OverDrink,
-            (AddictionKind.Alcohol, 1) => CravesDrink1,
-            (AddictionKind.Alcohol, 2) => CravesDrink2,
-            (AddictionKind.Alcohol, 3) => CravesDrink3,
-            (AddictionKind.Opioid, 0) => OverOpioid,
-            (AddictionKind.Opioid, 1) => CravesOpioid1,
-            (AddictionKind.Opioid, 2) => CravesOpioid2,
-            (AddictionKind.Opioid, 3) => CravesOpioid3,
-            _ => null,
-        };
+        public static string NameOf(AddictionKind kind) => IndexOf(kind) is >= 0 and var index ? Known[index].Name : string.Empty;
 
         private static float LossPerSecond(int stage) => stage switch
         {

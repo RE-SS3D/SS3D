@@ -10,10 +10,11 @@ namespace SS3D.Systems.Health
     /// </summary>
     public sealed class BodyAddictions
     {
-        private const int Kinds = (int)AddictionKind.Opioid;
-
-        private readonly AddictionState[] _states = new AddictionState[Kinds];
-        private readonly float[] _gained = new float[Kinds];
+        // By place in Addiction.Profiles.
+        private readonly AddictionState[] _states = new AddictionState[Addiction.Profiles.Count];
+        private readonly float[] _gained = new float[Addiction.Profiles.Count];
+        private readonly bool[] _isInBlood = new bool[Addiction.Profiles.Count];
+        private readonly List<string> _lines = new();
 
         /// <summary>The worst withdrawal of them all.</summary>
         public int Stage { get; private set; }
@@ -27,53 +28,56 @@ namespace SS3D.Systems.Health
         /// <summary>Seconds between vomits on average, or infinity.</summary>
         public float VomitEverySeconds { get; private set; } = float.PositiveInfinity;
 
-        public AddictionState this[AddictionKind kind] => kind == AddictionKind.None ? default : _states[(int)kind - 1];
+        /// <summary>What the last tick gives the body to read: one line for each drug whose craving set in, got worse or is over.</summary>
+        public IReadOnlyList<string> Lines => _lines;
+
+        public AddictionState this[AddictionKind kind] => Addiction.IndexOf(kind) is >= 0 and var index ? _states[index] : default;
 
         /// <summary>
         /// Steps every kind by what the liver clears of <paramref name="blood"/> in <paramref name="seconds"/>, before it does.
-        /// Returns the line for the body to read when a craving set in, got worse or is over, else null.
+        /// Fills <see cref="Lines"/>.
         /// </summary>
-        public string Tick(IReadOnlyList<MixtureEntry> blood, ReagentRegistry registry, float liverFunction01, float seconds)
+        public void Tick(IReadOnlyList<MixtureEntry> blood, ReagentRegistry registry, float liverFunction01, float seconds)
         {
-            Array.Clear(_gained, 0, Kinds);
+            Array.Clear(_gained, 0, _gained.Length);
+            Array.Clear(_isInBlood, 0, _isInBlood.Length);
             for (int i = 0; registry != null && i < blood.Count; i++)
             {
                 ReagentDefinition reagent = registry.Get(blood[i].Reagent);
-                if (reagent != null && reagent.Addiction != AddictionKind.None)
+                int index = reagent != null && blood[i].VolumeMl > 0f ? Addiction.IndexOf(reagent.Addiction) : -1;
+                if (index >= 0)
                 {
-                    _gained[(int)reagent.Addiction - 1] +=
+                    _isInBlood[index] = true;
+                    _gained[index] +=
                         Addiction.PointsFor(BodyChemistry.Cleared(blood[i].VolumeMl, reagent, liverFunction01, seconds), reagent.HooksAfterMl);
                 }
             }
 
-            string line = null;
             Clear(keepStates: true);
-            for (int i = 0; i < Kinds; i++)
+            for (int i = 0; i < _states.Length; i++)
             {
-                var kind = (AddictionKind)(i + 1);
+                AddictionProfile profile = Addiction.Profiles[i];
                 AddictionState before = _states[i];
-                _states[i] = Addiction.Step(before, _gained[i], seconds);
+                _states[i] = Addiction.Step(before, _isInBlood[i], _gained[i], seconds);
                 int stage = Addiction.StageOf(_states[i]);
                 bool isOver = before.IsHooked && !_states[i].IsHooked;
                 if (isOver || stage > Addiction.StageOf(before))
                 {
-                    line = Addiction.LineFor(kind, stage);
+                    _lines.Add(profile.LineAt(stage));
                 }
 
                 Stage = Math.Max(Stage, stage);
-                Shake = Math.Max(Shake, Addiction.Shake(kind, stage));
-                CoughEverySeconds = Math.Min(CoughEverySeconds, Addiction.CoughEverySeconds(kind, stage));
-                VomitEverySeconds = Math.Min(VomitEverySeconds, Addiction.VomitEverySeconds(kind, stage));
+                Shake = Math.Max(Shake, profile.ShakeAt(stage));
+                CoughEverySeconds = Math.Min(CoughEverySeconds, profile.CoughEverySeconds(stage));
+                VomitEverySeconds = Math.Min(VomitEverySeconds, profile.VomitEverySeconds(stage));
             }
-
-            return line;
         }
 
         /// <summary>
         /// Hooks the body as badly as can be, so that the next tick brings it to <paramref name="stage"/> of withdrawal and says
         /// so; 0 gets it over it (the console).
         /// </summary>
-        public void Set(AddictionKind kind, int stage) => _states[(int)kind - 1] = stage <= 0
+        public void Set(AddictionKind kind, int stage) => _states[Addiction.IndexOf(kind)] = stage <= 0
             ? default
             : new AddictionState { Points = Addiction.Most, SecondsWithout = (stage * Addiction.StageSeconds) - 0.5f, IsHooked = true };
 
@@ -84,11 +88,11 @@ namespace SS3D.Systems.Health
         public string Names()
         {
             string names = string.Empty;
-            for (int i = 0; i < Kinds; i++)
+            for (int i = 0; i < _states.Length; i++)
             {
                 if (_states[i].IsHooked)
                 {
-                    names += (names.Length > 0 ? ", " : string.Empty) + Addiction.NameOf((AddictionKind)(i + 1));
+                    names += (names.Length > 0 ? ", " : string.Empty) + Addiction.Profiles[i].Name;
                 }
             }
 
@@ -99,9 +103,10 @@ namespace SS3D.Systems.Health
         {
             if (!keepStates)
             {
-                Array.Clear(_states, 0, Kinds);
+                Array.Clear(_states, 0, _states.Length);
             }
 
+            _lines.Clear();
             Stage = 0;
             Shake = 0f;
             CoughEverySeconds = float.PositiveInfinity;

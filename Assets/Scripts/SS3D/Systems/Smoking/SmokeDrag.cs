@@ -47,6 +47,14 @@ namespace SS3D.Systems.Smoking
         /// <summary>The smoke left the lips (dropped, put out): the pull ends here.</summary>
         public void Stop(float now) => _until = Mathf.Min(_until, now);
 
+        /// <summary>The smoke went out: the pull is over with nothing to breathe out, and one lit again starts anew.</summary>
+        public void Reset()
+        {
+            IsPulling = false;
+            _exhaleAt = float.PositiveInfinity;
+            _length = 0f;
+        }
+
         /// <summary>
         /// Runs the pull; true when the breath goes out now, with its <paramref name="strength"/>: 0 for a short puff, 1 for full
         /// lungs.

@@ -1,6 +1,3 @@
-using SS3D.Core;
-using SS3D.Systems.Atmospherics;
-using SS3D.Systems.Tile;
 using UnityEngine;
 
 namespace SS3D.Systems.Health
@@ -8,7 +5,7 @@ namespace SS3D.Systems.Health
     /// <summary>
     /// How often a room full of tobacco smoke makes a body cough (smoking.md §6a): not at all while the haze is thin, and more
     /// often the thicker it gets. It is only a cough: the smoke in the air doesn't hurt. A tank on internals keeps it out; a mask
-    /// alone filters nothing (armor.md §3).
+    /// alone filters nothing (armor.md §3). Pure; <see cref="HealthEnvironmentExposure.TobaccoSmokeMolesAt"/> reads the air.
     /// </summary>
     internal static class SmokeCough
     {
@@ -35,19 +32,6 @@ namespace SS3D.Systems.Health
 
             float often = Mathf.Lerp(1f / FirstEverySeconds, 1f / WorstEverySeconds, Mathf.InverseLerp(FromMoles, WorstMoles, moles));
             return isHooked ? often * UsedToIt : often;
-        }
-
-        /// <summary>Server: the moles of smoke in the tile a body stands in; none where no air is simulated.</summary>
-        public static float MolesAt(Vector3 position)
-        {
-            if (!SubSystems.TryGet(out AtmosSubSystem atmos) || atmos.Simulation == null
-                || !SubSystems.TryGet(out TileSubSystem tiles) || tiles.CurrentMap == null)
-            {
-                return 0f;
-            }
-
-            TileCoord coord = tiles.QueryService.WorldToTile(position, tiles.CurrentMap.MapId);
-            return atmos.Simulation.TryGetGasMoles(coord, AtmosConstants.TobaccoSmoke, out float moles) ? moles : 0f;
         }
     }
 }

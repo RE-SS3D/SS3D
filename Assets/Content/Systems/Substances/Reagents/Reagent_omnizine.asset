@@ -41,7 +41,7 @@ MonoBehaviour:
     StopsToxinRecovery: 0
     ToxinPerRemoved: 0
   _alcoholStrength: 0
-  _clearsWithoutLiver: 0
+  _clearsWithoutLiver: 1
   _holdsCritical: 0
   _painkillerFromMl: 0
   _sedationMl: 0

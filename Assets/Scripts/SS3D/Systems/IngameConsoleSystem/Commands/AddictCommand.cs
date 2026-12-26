@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 using SS3D.Permissions;
 using SS3D.Systems.Health;
@@ -12,7 +13,7 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands
     /// </summary>
     public class AddictCommand : Command
     {
-        private static readonly AddictionKind[] Drugs = { AddictionKind.Nicotine, AddictionKind.Alcohol, AddictionKind.Opioid };
+        private static readonly AddictionKind[] Drugs = Addiction.Profiles.Select(profile => profile.Kind).ToArray();
 
         private static readonly IReadOnlyList<CommandParameter> Params = new[]
         {

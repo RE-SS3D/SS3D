@@ -104,6 +104,13 @@ namespace SS3D.Systems.Smoking
             }
         }
 
+        /// <summary>
+        /// What a clicked light offers, <paramref name="light"/> being it: to light the smoke of the body acting, in the selected
+        /// hand, the other one or the mouth. Every <see cref="ISmokeLight"/> offers it, or a smoke used on it does something else.
+        /// </summary>
+        public static LightSmokeInteraction WithClicked(Item light, InteractionEvent interactionEvent) =>
+            new(SmokerBody.UnlitSmokeFor(HeldItems.GetActingHand(interactionEvent)), light);
+
         public string GetName(InteractionEvent interactionEvent) => "Light";
 
         public Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Get(InteractionIcons.Ignite);

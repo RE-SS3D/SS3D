@@ -100,10 +100,7 @@ namespace SS3D.Tests.EditMode.Matter
             SubstanceContainer cup = Vessel(100f, ("water", 50f));
             SubstanceContainer empty = Vessel(100f);
             SubstanceContainer sealedCan = Vessel(100f, ("water", 50f));
-            foreach (SubstanceContainer open in new[] { cup, empty })
-            {
-                PrivateFields.Set(open, "_isOpen", true);
-            }
+            PrivateFields.Set(sealedCan, "_isOpen", false);
 
             Assert.IsInstanceOf<DipSmokeInteraction>(OfferedOn(smoke, cup));
             Assert.IsNull(OfferedOn(smoke, empty), "empty");
@@ -132,7 +129,7 @@ namespace SS3D.Tests.EditMode.Matter
             for (int i = 0; i < 20; i++)
             {
                 dose.Burn(0.05f, isPulled);
-                typeof(Smokable).GetMethod("ServerGiveOff", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(smoke, null);
+                typeof(Smokable).GetMethod("ServerGiveOff", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(smoke, new object[] { Vector3.zero });
             }
 
             Assert.AreEqual(0f, smoke.Contents.CurrentVolumeMl, 0.02f);

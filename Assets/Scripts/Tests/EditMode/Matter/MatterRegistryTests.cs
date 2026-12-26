@@ -197,7 +197,7 @@ namespace SS3D.Tests.EditMode.Matter
             GasMarkerRecord[] loaded = payload.RecordsFor(new[] { "plasma", "nitrogen", "oxygen", "carbon_dioxide" }, out int dropped);
 
             Assert.That(dropped, Is.Zero);
-            Assert.That(loaded[0].GasFractions, Is.EqualTo(new[] { 0.1f, 0.7f, 0.2f, 0f, 0f }), "every slot atmos carries");
+            Assert.That(loaded[0].GasFractions, Is.EqualTo(new[] { 0.1f, 0.7f, 0.2f, 0f, 0f, 0f }), "every slot atmos carries");
             Assert.That(payload.records[0].GasFractions, Is.EqualTo(new[] { 0.2f, 0.7f, 0f, 0.1f }), "the saved records stay as they were");
         }
 
@@ -214,7 +214,7 @@ namespace SS3D.Tests.EditMode.Matter
             };
             GasMarkerRecord[] loaded = gone.RecordsFor(AtmosGasTable.CoreReagentIds, out int dropped);
             Assert.That(dropped, Is.EqualTo(1));
-            Assert.That(loaded[0].GasFractions, Is.EqualTo(new[] { 0.5f, 0f, 0f, 0f, 0f }));
+            Assert.That(loaded[0].GasFractions, Is.EqualTo(new[] { 0.5f, 0f, 0f, 0f, 0f, 0f }));
         }
 
         [Test]

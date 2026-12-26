@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/Systems/Smoking/, Assets/Resources/Smoking/
 > Entry points: Smokable, Lighter, CigarettePack, SmokeCloud
 > Status: partial
-> Verified: 2e9c8b51a — 2026-12-26
+> Verified: dbd2fc433 — 2026-12-26
 
 # Smoking
 
@@ -20,11 +20,12 @@ Cigars, cigarettes, a Zippo and a pack ([smoking.md](../../design/smoking.md)). 
 - `Systems/Smoking/SmokeDose.cs` — how much of it is gone, what that gives off and what makes it go off when lit, pure
 - `Systems/Smoking/DipSmokeInteraction.cs` — dips an unlit one in an open vessel or a puddle, offered by the smoke in the hand
 - `Systems/Inventory/Items/ItemStateIcons.cs` / `Systems/Smoking/SmokingIconPaint.cs` — the inventory icons that follow the state: the lighter open with a flame, a smoke glowing and as short as it is, in eight lengths
-- `Systems/Smoking/SmokerBody.cs` — a body's mouth (the mask slot), its hands, and what burns in them
+- `Systems/Smoking/SmokerBody.cs` — a body's mouth (the mask slot), its hands, what burns in them, and whose face a big breath reaches
+- `Systems/Inventory/Items/CarriedFlame.cs` — where a carried flame or ember burns (its holder's tile, at its own height; nowhere when put away) and when it next heats the air: the lighter, the smokes and [construction](construction.md)'s welder share it
 - `Systems/Smoking/LightSmokeInteraction.cs`, `PuffInteraction.cs`, `SmokeMouthInteractions.cs` — the verbs
 - `Systems/Smoking/Lighter.cs`, `CigarettePack.cs` — and `LighterVisuals`, `CigarettePackVisuals` for their lids, flame and sounds
 - `Systems/Smoking/LighterFlame.cs`, `Resources/Smoking/LighterFlame.shader` — the lighter's flame, a small solid fire that leans away from the air it moves through; its size is on the Zippo's prefab
-- `Systems/Smoking/MouthPresenter.cs` — on the mask slot of `HumanHead.prefab`: hangs a smoke from the lips
+- `Systems/Smoking/MouthPresenter.cs` — on the mask slot of `HumanHead.prefab`: hangs a smoke from the lips. `MouthPresenterPrefabSetup` puts it there ([entities-prefab-recipes](entities-prefab-recipes.md))
 - `Systems/Smoking/SmokableVisuals.cs`, `BurningMesh.cs` — the shrinking mesh and the ember; the mesh is folded down, never rebuilt
 - `Systems/Smoking/SmokeCloud.cs` — breaths and rings, as puffs (`SmokeMesh`, `Resources/Smoking/TobaccoSmoke.shader`); `SmokeStirrers` (what moves through the smoke), `SmokeAir` (still air's eddies)
 - `Systems/Smoking/SmokeTrail.cs`, `Resources/Smoking/TobaccoTrail.shader` — the trail off the tip: a curve of points the air carries, drawn as one stream. The shader works out how much smoke a view ray passes through along each piece, and the pieces add up to the whole curve; `TobaccoSmoke.hlsl` is the colour and light both shaders share
@@ -34,7 +35,7 @@ Cigars, cigarettes, a Zippo and a pack ([smoking.md](../../design/smoking.md)). 
 
 - **Another brand:** duplicate the cigarette's prefab and change its **Initial Mixture**, **Inhaled Share**, **Lung Wear** and burning times, as `SyndicateCigarette` does. Leave 15 mL of room over the mix, or it can't be dipped.
 - **Another smoke:** duplicate the cigarette's prefab, give it its mesh and butt, and set **Alone Seconds**, **Pull Seconds**, the visuals' tip and shortest length, and its **MouthSocket**. It lies along Z in its blend's export, the lit end at +Z, and its mesh must be readable.
-- **Another light:** implement `ISmokeLight` and call `LightSmokeInteraction.AddFor` from the item's source interactions, as `WeldingTool` does.
+- **Another light:** implement `ISmokeLight`, offer `LightSmokeInteraction.WithClicked` among the item's target interactions and call `LightSmokeInteraction.AddFor` from its source interactions, as `WeldingTool` does. Without the first, a smoke used on it runs the item's own click: a lit welder was switched off. Keep its flame in a `CarriedFlame`.
 - **Retune the smoky room:** **Smoke Moles** on each smoke's prefab is what a whole one leaves; `AtmosPortConstants.ScrubberSmokeShare` is how fast a scrubber clears it; **Tobacco smoke** on the renderer asset's Atmos feature is from how many moles it shows, how thick, how patchy and its colour; `SmokeCough` holds the coughs. `atmos gas smoke 25` in the F12 console fills a room at once. In a 5×5 room with one scrubber, one smoker settles near 0.05 mol a tile and four near 0.55; it shows from 0.06 and makes people cough from 0.3.
 - **Retune the smoke:** the constants at the top of `SmokeTrail` and `SmokeCloud`; the shaders hold how it breaks up. `SmokeCloud.Step` runs it without frames, for a look outside Play.
 - **Where it sits:** the prefab's `Attachment` for the hand, its `MouthSocket` (Z out of the mouth) for the point the lips hold (deep enough that the face hides the whole blunt end: 2.2 cm in from where the cigar reaches its full width), `MouthPresenter` on the head for the lips. The hand meets those lips in the four "Interact Smoke" clips of `HumanActions.asset`, so move their hand points with them. The `Attachment` lands on the hold's grip point (Soda in `HoldGuidePoses.json`), also during a gesture, not where the `hold.r` bone rests: measured from the bone, a smoke misses the lips by 6 cm.
@@ -47,8 +48,11 @@ Cigars, cigarettes, a Zippo and a pack ([smoking.md](../../design/smoking.md)). 
 - **A flame drawn as a child of the item gets into its icon** as a solid white shape: the icon is a picture of a copy of the item as it is then, with its materials swapped. `LighterVisuals` takes it off in `IIconPose.PoseForIcon` and puts a plain one there (`SmokingIconPaint`). The copy only knows what is in serialized fields, so the state its icon shows is one (`_iconLit`), and property blocks are lost to the swap.
 - **Lighting someone else's needs its own gesture:** the lighting clips bring the flame to one's own lips or other hand. `LightSmokeInteraction.Clip` holds the light out (`InteractionClip.HoldOut`) when another body carries the smoke, and `HoldOutPoint` (`IHeldOutInteraction`, which `InteractionFacing` reads) stops the hand where the flame meets the end of it; aimed at the smoke itself, the fist went into their face. `InteractionClip.Reach` is no use there: it takes effect at once and goes to no point.
 - **Nothing in `ActionMessages` or `Interactions` may name a type of this folder:** smoking uses both, and `SystemsFolderCycleTests` counts folders that use each other. Its line keys are in `ActionMessages/SmokingLines.cs`.
+- **`MouthPresenter` requires the mask slot's `AttachedContainer`**, so that can't be taken off a copy of the body before it. `OfflineHumanoid` drops every `IItemPresenter` first; until it did, the lobby's preview kept a networked slot (fixed 2026-12-26).
 - **A smoke in the mouth shows nothing without `MouthPresenter`:** the clothes displayer skips an item without a `Cloth`, with no error.
 - **A gesture mirrors with the selected hand:** lighting with the smoke's hand selected swaps the arms, so the lighter's hand plays the smoke's part. Accepted.
+- **Read the air and heat it at `CarriedFlame.IsInTheOpen`'s point**, never at the item's own: a hand up against a wall holds the item inside the wall, where there is no air and no tile to heat.
+- **A smoke that goes out must drop its pull** (`SmokeDrag.Reset`): nothing ticks an unlit one, so the pull went on and came out as a full breath once it was lit again.
 - **An ember is not a fire:** `Smokable` warms its tile with `AtmosSubSystem.ServerExposeEmber`. `ServerExposeHeat` without `openFlame` means the whole tile burns: it heated the oxygen tank in the smoker's survival box until it broke, throwing scraps, a few seconds after lighting up (fixed 2026-12-26).
 - **A gesture with a carried item turns the body nowhere** (`InteractionFacing.ActsOnCarriedItem`): the item turns with the body, so each puff of a held key turned the smoker further round (fixed 2026-12-26).
 - **Don't draw the trail as a ribbon or as puffs:** a wide ribbon that turns on screen folds into a fan of bright lines, and overlapping puffs read as beads. `TobaccoTrail.shader` has neither because its pieces add up exactly; that holds only while neighbours share the width, age and metres where they meet.
@@ -58,8 +62,8 @@ Cigars, cigarettes, a Zippo and a pack ([smoking.md](../../design/smoking.md)). 
 
 ## Tests
 
-- EditMode `SmokeDragTests` (the pull and its breath), `BurningMeshTests` (the shape at each length), `SmokeDoseTests` (what a burning one gives off), `SmokeCoughTests` (coughs in a smoky room), atmospherics' `ScrubberFilterTests` and `AtmosDirtyChunkTrackerTests` (the haze cleared and sent), `Matter/SmokeContentsTests` (what the shipped ones hold, dipping, and what reaches the blood, through a server's ledger), `SmokeLightingTests` (what a click and the menu offer on smokes, lighters and packs, wherever they are), `MouthPresenterTests` (both smokes on the lips of `Human.prefab`), `SmokingFrameOrderTests` (they show after the body is posed).
-- Not covered: the icons, dipping in a puddle, the verbs over the network, and the smoke's look, which is judged by eye.
+- EditMode `SmokeDragTests` (the pull and its breath), `BurningMeshTests` (the shape at each length), `SmokeDoseTests` (what a burning one gives off), `SmokeCoughTests` (coughs in a smoky room), atmospherics' `ScrubberFilterTests` and `AtmosDirtyChunkTrackerTests` (the haze cleared and sent), `Matter/SmokeContentsTests` (what the shipped ones hold, dipping, and what reaches the blood, through a server's ledger), `SmokeLightingTests` (what a click and the menu offer on smokes, lights and packs, wherever they are, where a carried flame burns, and whose face a breath reaches), `MouthPresenterTests` (both smokes on the lips of `Human.prefab`), `SmokingFrameOrderTests` (they show after the body is posed).
+- Not covered: the icons, a dead smoker, dipping in a puddle, the verbs over the network, and the smoke's look, which is judged by eye.
 
 ## Depends on / Used by
 

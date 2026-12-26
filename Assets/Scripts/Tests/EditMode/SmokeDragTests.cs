@@ -69,6 +69,25 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
+        public void ASmokeThatGoesOutMidPull_BreathesNothingOut_AndStartsAnewWhenLitAgain()
+        {
+            SmokeDrag drag = new();
+            drag.Pull(0f, SmokeDrag.MaxSeconds);
+            drag.Tick(1f, out _);
+            drag.Reset();
+
+            Assert.IsFalse(drag.IsPulling);
+            Assert.IsFalse(drag.HoldsBreath);
+            Assert.IsFalse(drag.Tick(100f, out _));
+
+            drag.Pull(100f, 0.65f);
+            Assert.IsTrue(drag.IsPulling);
+            Assert.IsFalse(drag.Tick(100.65f, out _));
+            Assert.IsTrue(drag.Tick(100.65f + SmokeDrag.BreathSeconds, out float strength));
+            Assert.Less(strength, 0.2f, "one short puff, not all the time since the first");
+        }
+
+        [Test]
         public void NothingPulledIsNothingBreathedOut()
         {
             Assert.IsFalse(new SmokeDrag().Tick(100f, out _));

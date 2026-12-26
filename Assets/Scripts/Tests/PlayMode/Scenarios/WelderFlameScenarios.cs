@@ -227,8 +227,8 @@ namespace SS3D.Tests
             Item item = SpawnWelder(beside);
             Hand mine = SelectedHand();
             Hand theirs = other.GetComponentInChildren<Hands>().PlayerHands.First();
-            IInteraction toggle = item.GetComponent<WeldingTool>().CreateTargetInteractions(null).Single();
             InteractionEvent byMe = new(mine, item.GetComponent<WeldingTool>());
+            IInteraction toggle = item.GetComponent<WeldingTool>().CreateTargetInteractions(byMe).OfType<ToggleInteraction>().Single();
             yield return Hold(0.2f);
             Assert.IsTrue(toggle.CanInteract(byMe), "one lying in reach can be switched");
 

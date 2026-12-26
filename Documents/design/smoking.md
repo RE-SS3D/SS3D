@@ -16,18 +16,18 @@ Cigars, cigarettes, the lighter and the pack: what they do, how they burn away, 
 
 ## 2. Burning down
 
-| | Left alone | Pulled on without a pause | Leaves |
-|---|---|---|---|
-| Cigarette | 6 minutes | about 10 seconds | A cigarette butt |
-| Cigar | 11 minutes | about 22 seconds | A cigar butt |
+| | Left alone | Between the lips | Pulled on without a pause | Leaves |
+|---|---|---|---|---|
+| Cigarette | 6 minutes | under 2 minutes | about 10 seconds | A cigarette butt |
+| Cigar | 11 minutes | under 4 minutes | about 22 seconds | A cigar butt |
 
 - **It burns from the moment it is lit**, in a hand, between the lips or on the floor, and faster while someone pulls on it. Time left alone and time pulled add up.
 - **It gets shorter as it burns**, the ember and ash moving down it, for everyone to see. At the end only the butt is left, on the floor. Its picture in a hand or a slot follows it, lit and shorter, and a burning lighter's shows it open with its flame (owner, 2026-12-26).
 - **The ember is dull red, and flares while it is pulled on.**
-- **It needs air.** Without oxygen it can't be lit, and a burning one goes out. What is left of it can be lit again.
+- **It needs air.** Without oxygen it can't be lit, and a burning one goes out. What is left of it can be lit again. What counts is the air where its holder stands, also with the hand up against a wall.
 - **It is hot.** A burning one lights plasma in the air of its tile, wherever it is held or lies, as in /tg/ (`heat = 1000`). It does not set off spilled fuel, which an open flame does (§4), and it does not heat tanks.
 
-**Between the lips.** A smoke is worn in the mask slot, as in /tg/, so it can't share a face with a mask. It hangs from the mouth, both hands are free, and it is pulled on by itself every 10 seconds.
+**Between the lips.** A smoke is worn in the mask slot, as in /tg/, so it can't share a face with a mask. It hangs from the mouth, both hands are free, and it is pulled on by itself every 10 seconds, which burns it three times as fast as lying about. The dead don't pull: between their lips it burns as if left alone.
 
 ### 2a. What it does to the body
 
@@ -61,7 +61,7 @@ Everything here comes from what is pulled into the lungs. A smoke that burns awa
 - **On the floor, a click still picks a smoke up**; the menu also offers to put it in the mouth.
 - **Lungs are full after 4.5 seconds** of pulling. The breath comes out then, whether or not the key is still held.
 - **A big breath is seen and read by those nearby**, and starts with rings: one for a good pull, two for a long one, three for full lungs.
-- **Blown into a face**, a big breath has a 20% chance of making that person cough (/tg/ `smoke_in_face`). They must stand within arm's reach, face to face. Full lungs may make the smoker cough instead.
+- **Blown into a face**, a big breath has a 20% chance of making that person cough (/tg/ `smoke_in_face`). They must stand within arm's reach, face to face, with no wall, window or shut door between. Full lungs may make the smoker cough instead.
 - **Putting it out can't be undone**, so neither the use key nor a click does it.
 
 ## 4. The lighter

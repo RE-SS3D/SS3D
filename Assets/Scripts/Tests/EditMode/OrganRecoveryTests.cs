@@ -44,6 +44,36 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
+        public void AMendingBody_IsSentAboutThreeTimesAMinute_NotEverySecond()
+        {
+            List<OrganState> organs = Organs(50f);
+            var zones = new ZoneDamageState[HealthConstants.ZoneCount];
+            int sent = 0;
+            HealthSnapshot snapshot = HealthSimulation.BuildSnapshot(SystemicPools.Default, zones, organs);
+            HealthDebugDetail detail = HealthDebugDetail.FromStates(zones, organs);
+            for (int i = 0; i < 60; i++)
+            {
+                Tick(organs, 1, mends: true);
+                HealthSnapshot next = HealthSimulation.BuildSnapshot(SystemicPools.Default, zones, organs);
+                HealthDebugDetail nextDetail = HealthDebugDetail.FromStates(zones, organs);
+                sent += next.Equals(snapshot) && nextDetail.Equals(detail) ? 0 : 1;
+                snapshot = next;
+                detail = nextDetail;
+            }
+
+            Assert.That(sent, Is.InRange(2, 4));
+        }
+
+        [TestCase(0f, 0f)]
+        [TestCase(0.001f, 1f)]
+        [TestCase(49.95f, 50f)]
+        [TestCase(50f, 50f)]
+        [TestCase(99.2f, 100f)]
+        [TestCase(100f, 100f)]
+        public void WhatIsSentOfAnOrgan_IsAWholePercent_AndOnlyAStoppedOneReadsAsStopped(float function, float sent) =>
+            Assert.AreEqual(sent, OrganState.SentPercent(function));
+
+        [Test]
         public void Smoke_WearsBothLungs_NeverPastTheFloor()
         {
             List<OrganState> organs = Organs(100f);

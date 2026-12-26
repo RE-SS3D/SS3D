@@ -286,7 +286,12 @@ namespace SS3D.Systems.Health
             StepTrip(seconds);
             (HoldsCritical, DullsPain, Stimulates) = BodyChemistry.Holds(_blood, Registry);
             Stumble(seconds);
-            Tell(Addictions.Tick(_blood, Registry, liver, seconds));
+            Addictions.Tick(_blood, Registry, liver, seconds);
+            for (int i = 0; i < Addictions.Lines.Count; i++)
+            {
+                Tell(Addictions.Lines[i]);
+            }
+
             Cough(seconds);
             SystemicPools moved = BodyChemistry.Metabolise(_blood, Registry, liver, seconds, pools, out BodyChange change);
 
@@ -335,7 +340,7 @@ namespace SS3D.Systems.Health
             }
         }
 
-        // A line only this body reads; none for null.
+        // A line only this body reads.
         private void Tell(string line)
         {
             if (line != null && _health != null && _health.NetworkObject != null)
@@ -355,7 +360,7 @@ namespace SS3D.Systems.Health
             float often = 1f / Addictions.CoughEverySeconds;
             if (!_health.Snapshot.Environment.OnInternals)
             {
-                often += SmokeCough.PerSecond(SmokeCough.MolesAt(transform.position), Addictions[AddictionKind.Nicotine].IsHooked);
+                often += SmokeCough.PerSecond(HealthEnvironmentExposure.TobaccoSmokeMolesAt(transform.position), Addictions[AddictionKind.Nicotine].IsHooked);
             }
 
             if (Random.value < seconds * often)

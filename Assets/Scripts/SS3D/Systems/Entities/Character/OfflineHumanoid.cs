@@ -57,8 +57,13 @@ namespace SS3D.Systems.Entities.Character
             DestroyAll<EvaGearAbilities>(root);
             DestroyAll<FallDownAction>(root);
             DestroyAll<RagdollPart>(root);
-            // Asserts its AttachedContainer (a NetworkBehaviour) in Awake, which still runs when disabled.
-            DestroyAll<ContainerItemDisplay>(root);
+            // What shows a slot's item needs its AttachedContainer (a NetworkBehaviour): it asserts it in Awake, which still runs
+            // when disabled, or requires it, which keeps the container on the copy.
+            foreach (IItemPresenter presenter in root.GetComponentsInChildren<IItemPresenter>(true))
+            {
+                Object.DestroyImmediate((Component)presenter);
+            }
+
             DestroyAll<NetworkObserver>(root);
             DestroyAll<NetworkBehaviour>(root);
             DestroyAll<NetworkObject>(root);

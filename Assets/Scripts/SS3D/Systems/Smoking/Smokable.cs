@@ -41,15 +41,8 @@ namespace SS3D.Systems.Smoking
         /// <summary>How long each repeat of a held puff pulls: past the next repeat, so the pull has no gaps.</summary>
         private const float HeldPuffSeconds = 1.25f;
 
-        /// <summary>Seconds between the ember's heat on its tile, its looks at the air and what it gives the smoker.</summary>
-        private const float EmberSeconds = 0.5f;
-
         /// <summary>/tg/'s <c>heat</c> of a lit cigarette.</summary>
         private const float EmberKelvin = 1000f;
-
-        /// <summary>How far a breath of smoke reaches a face, and how squarely the two must face.</summary>
-        private const float FaceMetres = 1.6f;
-        private const float FaceCosine = 0.8f;
 
         /// <summary>/tg/'s chance that smoke in the face makes someone cough; full lungs can do it to the smoker too.</summary>
         private const float FaceCoughChance = 0.2f;
@@ -84,10 +77,10 @@ namespace SS3D.Systems.Smoking
 
         private readonly SmokeDrag _drag = new();
         private readonly SmokeDose _dose = new();
+        private readonly CarriedFlame _ember = new();
         private Item _item;
         private SubstanceContainer _contents;
         private Entity _smoker;
-        private float _sinceEmber;
         private float _nextLipPuff;
 
         /// <summary>A breath went out on this client: whose, how strong (0 to 1), and whether it is a cough.</summary>
@@ -113,7 +106,7 @@ namespace SS3D.Systems.Smoking
 
         public override IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent) => new IInteraction[]
         {
-            new LightSmokeInteraction(this, HeldItems.GetHeldItem(interactionEvent)),
+            LightOffered(HeldItems.GetHeldItem(interactionEvent)),
             new PuffInteraction(this),
             new SmokeToMouthInteraction(this, HeldItems.GetHeldItem(interactionEvent) == Item),
             new SmokeFromMouthInteraction(this),
@@ -159,7 +152,8 @@ namespace SS3D.Systems.Smoking
         public bool ServerLight(NetworkObject actor)
         {
             if (this.RefuseOnClient() || _isLit.Value) return false;
-            if (!SmokeAirCheck.CanBurnAt(transform.position))
+            CarriedFlame.IsInTheOpen(Item, out Vector3 at);
+            if (!SmokeAirCheck.CanBurnAt(at))
             {
                 Warn(SmokingLines.NoAir, actor);
                 return false;
@@ -172,7 +166,7 @@ namespace SS3D.Systems.Smoking
             }
 
             _isLit.Value = true;
-            _sinceEmber = 0f;
+            _ember.Restart();
             _nextLipPuff = Time.time + SecondsBetweenLipPuffs;
 
             // The first breath of a smoke lit in the mouth draws the flame in.
@@ -239,13 +233,13 @@ namespace SS3D.Systems.Smoking
 
         private void ServerPull(Entity smoker, float seconds)
         {
-            if (!_isLit.Value || smoker == null)
+            _nextLipPuff = Time.time + SecondsBetweenLipPuffs;
+            if (!_isLit.Value || smoker == null || IsDead(smoker))
             {
                 return;
             }
 
             _smoker = smoker;
-            _nextLipPuff = Time.time + SecondsBetweenLipPuffs;
             _drag.Pull(Time.time, seconds);
             _isPulled.Value = _drag.IsPulling;
         }
@@ -258,7 +252,7 @@ namespace SS3D.Systems.Smoking
             }
 
             Entity carrier = SmokerBody.Carrier(Item);
-            if (_drag.IsPulling && carrier != _smoker)
+            if (_drag.IsPulling && (carrier != _smoker || IsDead(_smoker)))
             {
                 _drag.Stop(Time.time);
             }
@@ -274,7 +268,8 @@ namespace SS3D.Systems.Smoking
             _burnt.Value = (byte)Mathf.Clamp(Mathf.FloorToInt(_dose.Burnt * 255f), 0, 255);
             if (_dose.Burnt >= 1f && !_drag.IsPulling && !_drag.HoldsBreath)
             {
-                ServerGiveOff(carrier);
+                CarriedFlame.IsInTheOpen(Item, out Vector3 end);
+                ServerGiveOff(end);
                 Warn(SmokingLines.BurntOut, carrier != null ? carrier.NetworkObject : null);
                 ServerPutOut();
                 return;
@@ -285,21 +280,21 @@ namespace SS3D.Systems.Smoking
                 ServerPull(carrier, PuffSeconds);
             }
 
-            _sinceEmber += Time.deltaTime;
-            if (_sinceEmber >= EmberSeconds)
+            // Now and then: its heat, a look at the air, its smoke, and what it gives the smoker.
+            if (_ember.IsDue(Time.deltaTime))
             {
-                _sinceEmber = 0f;
-                ServerGiveOff(carrier);
-                ServerBurnHere(carrier);
+                bool isInTheOpen = CarriedFlame.IsInTheOpen(Item, out Vector3 at);
+                ServerGiveOff(at);
+                ServerBurnAt(at, isInTheOpen);
             }
         }
 
         // What has burnt since the last time leaves its smoke in the room, and takes its share of what the tobacco holds: what was
         // pulled on, in part, into the smoker's blood, and the rest is lost.
-        private void ServerGiveOff(Entity carrier)
+        private void ServerGiveOff(Vector3 at)
         {
             SmokeDose.Burning burning = _dose.Take();
-            SmokeAirCheck.GiveSmoke(EmberAt(carrier), burning.OfWhole * _smokeMoles);
+            SmokeAirCheck.GiveSmoke(at, burning.OfWhole * _smokeMoles);
             if (Contents == null || burning.OfContents <= 0f)
             {
                 return;
@@ -324,35 +319,37 @@ namespace SS3D.Systems.Smoking
             Item.Delete();
         }
 
+        // An unlit smoke is lit by the light used on it, and a lit one lights the smoke used on it. Used on itself it lights
+        // nothing: that is a puff, whatever else its smoker has between the lips.
+        private LightSmokeInteraction LightOffered(Item held) => _isLit.Value
+            ? new LightSmokeInteraction(held != null && held != Item ? held.GetComponent<Smokable>() : null, Item)
+            : new LightSmokeInteraction(this, held);
+
         // Plasma in the air round the ember catches (never spilled fuel or a tank, which want a flame), and it dies without oxygen.
         // Put away in a pocket or a bag it lights nothing.
-        private void ServerBurnHere(Entity carrier)
+        private void ServerBurnAt(Vector3 at, bool isInTheOpen)
         {
-            Vector3 at = EmberAt(carrier);
             if (!SmokeAirCheck.CanBurnAt(at))
             {
                 _isLit.Value = false;
-                _drag.Stop(Time.time);
+                _drag.Reset();
                 _isPulled.Value = false;
                 return;
             }
 
-            if ((carrier != null || Item.Container == null) && SubSystems.TryGet(out AtmosSubSystem atmos))
+            if (isInTheOpen && SubSystems.TryGet(out AtmosSubSystem atmos))
             {
                 atmos.ServerExposeEmber(at, EmberKelvin);
             }
         }
 
-        // On its smoker's own tile, never through a wall the ember pokes into.
-        private Vector3 EmberAt(Entity carrier)
-        {
-            Vector3 at = transform.position;
-            return carrier != null ? new Vector3(carrier.transform.position.x, at.y, carrier.transform.position.z) : at;
-        }
+        // The dead don't breathe: a smoke between their lips only burns down.
+        private static bool IsDead(Entity body) =>
+            body != null && body.TryGetComponent(out HumanHealthController health) && health.Snapshot.State == HealthState.Dead;
 
         private void ServerExhale(float strength)
         {
-            if (_smoker == null)
+            if (_smoker == null || IsDead(_smoker))
             {
                 return;
             }
@@ -383,7 +380,7 @@ namespace SS3D.Systems.Smoking
             MouthAudio.PlayCough(body);
         }
 
-        // The nearest body ahead that faces the smoker (/tg/ long_exhale: face to face on the next tile).
+        // The nearest of those the smoker is face to face with.
         private static Entity FaceInFront(Entity smoker)
         {
             if (!SubSystems.TryGet(out EntitySubSystem entities))
@@ -392,20 +389,16 @@ namespace SS3D.Systems.Smoking
             }
 
             Entity nearest = null;
-            float best = FaceMetres;
-            Transform from = smoker.transform;
+            float best = float.PositiveInfinity;
             foreach (Entity other in entities.SpawnedPlayers)
             {
-                if (other == null || other == smoker || other.IsGhost || Mathf.Abs(other.transform.position.y - from.position.y) > 1f)
+                if (other == null || other == smoker || other.IsGhost)
                 {
                     continue;
                 }
 
-                Vector3 toward = other.transform.position - from.position;
-                toward.y = 0f;
-                float distance = toward.magnitude;
-                if (distance < best && Vector3.Dot(toward, from.forward) > FaceCosine * distance
-                    && Vector3.Dot(other.transform.forward, from.forward) < 0f)
+                float distance = Vector3.Distance(smoker.transform.position, other.transform.position);
+                if (distance < best && SmokerBody.AreFaceToFace(smoker.transform, other.transform))
                 {
                     best = distance;
                     nearest = other;

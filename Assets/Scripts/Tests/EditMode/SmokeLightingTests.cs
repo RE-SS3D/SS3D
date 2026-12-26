@@ -5,13 +5,16 @@ using NUnit.Framework;
 using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems;
+using SS3D.Systems.Construction;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Interactions;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Smoking;
+using SS3D.Systems.Tile.Connections;
 using UnityEngine;
+using UnityEngine.TestTools;
 
 namespace SS3D.Tests.EditMode
 {
@@ -81,6 +84,70 @@ namespace SS3D.Tests.EditMode
             Assert.IsInstanceOf<LightSmokeInteraction>(Click(_lighter, from));
             Assert.IsInstanceOf<SmokeToMouthInteraction>(Click(_smoke, from));
             Assert.IsFalse(Offered(_smoke, from).Any(interaction => interaction is LightSmokeInteraction), "Not in its menu either");
+        }
+
+        [Test]
+        public void ASmokeInTheSelectedHand_IsLitOnALitWelderOrSmoke([Values] From from, [Values] bool onWelder)
+        {
+            Hold(_right, _smoke);
+            Component light = CreateItem("Light").AddComponent(onWelder ? typeof(WeldingTool) : typeof(Smokable));
+            Put(light, _left.Container);
+            Assert.IsNotInstanceOf<LightSmokeInteraction>(Click((IInteractionTarget)light, from), "Not while it is out");
+
+            PrivateFields.Set(light, "_isLit", true);
+
+            Assert.IsInstanceOf<LightSmokeInteraction>(Click((IInteractionTarget)light, from));
+        }
+
+        [Test]
+        public void ALitSmokeUsedOnItself_IsPuffedOn_NotHeldToTheOneInTheMouth()
+        {
+            Smokable lit = CreateItem("Lit").AddComponent<Smokable>();
+            PrivateFields.Set(lit, "_isLit", true);
+            Hold(_right, lit);
+            Put(_smoke, _mouth);
+
+            Assert.IsFalse(Offered(lit, From.Hand).Any(interaction => interaction is LightSmokeInteraction));
+            Assert.IsInstanceOf<LightSmokeInteraction>(Click(_smoke, From.Hand), "Used on the other one it lights it");
+        }
+
+        [TestCase(1f, 180f, false, true)]
+        [TestCase(1f, 180f, true, false)]
+        [TestCase(1f, 0f, false, false)]
+        [TestCase(2f, 180f, false, false)]
+        public void ABigBreath_GoesInTheFaceOfOneWhoFacesYou_NotThroughAWall(float metres, float turned, bool hasWall, bool isInFace)
+        {
+            Transform smoker = _left.GetComponentInParent<Entity>().transform;
+            _other.transform.SetPositionAndRotation(smoker.position + (Vector3.forward * metres), Quaternion.Euler(0f, turned, 0f));
+            if (hasWall)
+            {
+                GameObject wall = Spawn("Wall");
+                wall.layer = VisionOccluder.Layer;
+                wall.transform.position = smoker.position + new Vector3(0f, 1.25f, metres * 0.5f);
+                wall.AddComponent<BoxCollider>().size = new Vector3(2f, 2.5f, 0.2f);
+            }
+
+            Physics.SyncTransforms();
+
+            Assert.AreEqual(isInFace, SmokerBody.AreFaceToFace(smoker, _other.transform));
+        }
+
+        [Test]
+        public void ACarriedFlame_BurnsOnItsHoldersTile_AtItsOwnHeight_AndNotWhenPutAway()
+        {
+            Item lighter = _lighter.GetComponent<Item>();
+            lighter.transform.position = new Vector3(5f, 0.1f, 5f);
+            Assert.IsTrue(CarriedFlame.IsInTheOpen(lighter, out Vector3 at));
+            Assert.AreEqual(lighter.transform.position, at);
+
+            _other.transform.position = new Vector3(2f, 0f, 3f);
+            Put(_lighter, _othersHand.Container);
+            lighter.transform.position = new Vector3(2.7f, 1.2f, 3f);
+            Assert.IsTrue(CarriedFlame.IsInTheOpen(lighter, out at));
+            Assert.AreEqual(new Vector3(2f, 1.2f, 3f), at, "Held into a wall, it still burns in the holder's air");
+
+            Put(_smoke, CreateContainer(_other.gameObject, "Pocket", ContainerType.Pocket));
+            Assert.IsFalse(CarriedFlame.IsInTheOpen(_smoke.GetComponent<Item>(), out _));
         }
 
         [Test]
@@ -307,9 +374,14 @@ namespace SS3D.Tests.EditMode
             new InteractionEvent(from == From.Hand ? _right : _right.ItemInHand, null, ((Component)target).transform.position, Vector3.up).WithTarget(target);
 
         // The light a world click on a body offers, through the lookup the click and the server share.
-        private LightSmokeInteraction LightOffered(GameObject body) =>
-            InteractionDiscovery.GetViableInteractionsFromTarget(_right.ItemInHand, body, body.transform.position, IntentType.Help, out _)
+        private LightSmokeInteraction LightOffered(GameObject body)
+        {
+            // The other verbs it finds look up their icons, which aren't loaded here. Whether that is logged as an error depends on
+            // an earlier test having started the log and the asset databases, so neither can be expected.
+            LogAssert.ignoreFailingMessages = true;
+            return InteractionDiscovery.GetViableInteractionsFromTarget(_right.ItemInHand, body, body.transform.position, IntentType.Help, out _)
                 .Select(entry => entry.Interaction).OfType<LightSmokeInteraction>().FirstOrDefault();
+        }
 
         // The hand goes to the smoke, not to what was clicked, and stops on the lighter's side of it.
         private void AssertHeldOutTo(Smokable smoke, LightSmokeInteraction light)
