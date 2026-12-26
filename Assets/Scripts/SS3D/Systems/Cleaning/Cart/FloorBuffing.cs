@@ -1,9 +1,9 @@
-using SS3D.Systems.Cleaning;
+using SS3D.Systems.Liquids;
 using SS3D.Systems.Substances;
 using SS3D.Systems.Tile;
 using UnityEngine;
 
-namespace SS3D.Systems.Liquids
+namespace SS3D.Systems.Cleaning
 {
     /// <summary>
     /// A floor buffer's dry wipe (cleaning.md §4a, /tg/ <c>tile.wash(CLEAN_SCRUB)</c>): as a mop with nothing on it, but a floor

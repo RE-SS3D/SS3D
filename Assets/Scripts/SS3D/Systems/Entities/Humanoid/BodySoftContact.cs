@@ -1,8 +1,8 @@
 using System.Collections.Generic;
 using SS3D.Core;
 using SS3D.Systems.Entities.Humanoid.Body;
+using SS3D.Systems.Entities.Humanoid.Driving;
 using SS3D.Systems.Health;
-using SS3D.Systems.Vehicles;
 using UnityEngine;
 
 namespace SS3D.Systems.Entities.Humanoid

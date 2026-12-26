@@ -1,5 +1,5 @@
 using NUnit.Framework;
-using SS3D.Systems.Vehicles;
+using SS3D.Systems.Entities.Humanoid.Driving;
 using UnityEngine;
 
 namespace SS3D.Tests.EditMode.Vehicles

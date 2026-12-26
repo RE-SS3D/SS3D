@@ -25,7 +25,7 @@ using UnityEngine.TestTools;
 
 namespace SS3D.Tests
 {
-    // Guards: a janicart needs its key to drive, fits through an airlock its rider can open, brakes and lets its rider off with the run key, stops at a person, loses its rider to a shove, cleans the way with a buffer but leaves water, and bags what lies there with a vacuum until the bag is full (VehicleStep, RiddenVehicle, VehicleIgnition, Janicart; cleaning.md §4a)
+    // Guards: a janicart needs its key to drive, is hit by shots while ridden, throws its rider on lube, fits through an airlock its rider can open, brakes and lets its rider off with the run key, stops at a person, loses its rider to a shove, cleans the way with a buffer but leaves water, and bags what lies there with a vacuum until the bag is full (VehicleStep, RiddenVehicle, VehicleIgnition, Janicart; cleaning.md §4a)
     [Category(TestCategories.Scenarios)]
     [Category(TestCategories.Access)]
     public class JanicartScenarios : ScenarioFixture
@@ -163,6 +163,32 @@ namespace SS3D.Tests
             Item vacuum = janicart.Upgrade.GetComponent<Item>();
             cart.GetComponent<NetworkObject>().Despawn();
             yield return WaitFor(() => (bag == null || !bag.IsSpawned) && (vacuum == null || !vacuum.IsSpawned), "both go with the cart");
+        }
+
+        [UnityTest]
+        public IEnumerator Ridden_ItTakesShots_AndLubeThrowsTheRiderOff()
+        {
+            Vector3 start = new(-2f, 0f, -1f);
+            RiddenVehicle cart = PlaceCart(start, Vector3.right);
+            ItemSubSystem items = SubSystems.Get<ItemSubSystem>();
+            cart.GetComponent<VehicleIgnition>().ServerInsert(items.SpawnItem(Items.JanicartKey, Body.transform.position, Quaternion.identity), null);
+            yield return Ride(cart);
+
+            // From in front, at its middle: the cart takes it, but not a shot of its own rider's.
+            Bounds body = cart.GetComponentInChildren<Collider>().bounds;
+            Ray shot = new(body.center + (Vector3.right * 1.5f), Vector3.left);
+            Assert.IsTrue(RangedStructuralHitResolver.TryResolve(shot, 2f, null, out TileCoord hit, out _, out _), "A shot meets the ridden cart");
+            Assert.AreEqual(cart.GetComponent<PlacedTileObject>().WorldOrigin, hit.Grid);
+            Assert.AreSame(cart.transform, SeatRegistry.VehicleOf(Body.gameObject));
+            Assert.IsFalse(RangedStructuralHitResolver.TryResolveRidden(shot, 2f, cart.transform, out _, out _, out _), "Its rider shoots over it");
+
+            Vector3 lube = start + (Vector3.right * 2f);
+            Assert.IsTrue(SubSystems.Get<FloorLiquidSubSystem>().Moves.Pour(lube + (Vector3.up * 0.1f), MatterSite.External(MatterAccount.Admin), SubstancesSubSystem.IndexOf("lube"), 0.4f));
+            Steer(Vector3.right);
+            yield return WaitFor(() => cart.Phase == SeatPhase.Empty, "lube throws the rider off", 6f);
+            Release();
+            yield return Hold(1f);
+            Assert.Less(Body.transform.position.y, 0.5f, "They lie on the floor, not on the cart");
         }
 
         [SetUp]

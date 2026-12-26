@@ -1,4 +1,4 @@
-> Code paths: Assets/Scripts/SS3D/Systems/Vehicles/, Assets/Content/Data/Vehicles/, Assets/Content/WorldObjects/Furniture/Generic/Janicart.prefab
+> Code paths: Assets/Scripts/SS3D/Systems/Vehicles/, Assets/Scripts/SS3D/Systems/Entities/Humanoid/Driving/, Assets/Content/Data/Vehicles/, Assets/Content/WorldObjects/Furniture/Generic/Janicart.prefab
 > Entry points: RiddenVehicle, VehicleStep, DriveRules, VehicleProfile, VehicleIgnition, SeatRegistry.TryGetVehicle
 > Status: partial
 > Verified: 83c692545 — 2026-12-25
@@ -13,19 +13,21 @@ Things a player rides and drives. The janicart ([cleaning.md](../../design/clean
 
 **The body does the moving.** While someone rides, their root is the vehicle's centre and they are drawn on the footplates behind it (`RiderOffset`). The predicted body step hands over to `VehicleStep.Take`, on owner, server and replays; `BodyMoveState.Drive` (speed, reverse latch, the way it lines up along) goes back in the reconcile. The vehicle follows the drawn body in `LateUpdate` on every peer, and stays where it was left.
 
-**What stops it.** Its controller, widened to `VehicleProfile.Radius` for the move, meets walls and furniture. `VehicleRoom` adds the rider's spot and the front corners, against fixed things only: bodies and loose furniture stand in different places for owner and server. People and creatures stop it by distance (`VehicleStep.StopAtOthers`). Ridden, its boxes go on the Characters layer; let go, `VehicleParking` nudges it out of walls before they turn solid.
+**Two folders, one direction.** What a body needs to ride (`IVehicle`, `VehicleProfile`, `DriveRules`, `VehicleStep`, `VehicleFall`) is in `Entities/Humanoid/Driving`, beside its seats; `Systems/Vehicles` is the vehicles themselves and depends on it. Nothing in Entities or Furniture may use `Systems/Vehicles` (`SystemsFolderCycleTests`).
+
+**What stops it.** Its controller, widened to `VehicleProfile.Radius` for the move, meets walls and furniture. `VehicleRoom` adds the rider's spot and the front corners, against fixed things only: bodies and loose furniture stand in different places for owner and server. People and creatures stop it by distance (`VehicleStep.StopAtOthers`). Deep liquid slows it by a walker's `WadeSpeedFactor`. Ridden, its boxes go on the Characters layer; let go, `VehicleParking` nudges it out of walls before they turn solid.
 
 ## Start here
 
-- `Systems/Vehicles/DriveRules.cs` — pure: turning toward the keys, speed, reversing, braking, stopping at a person
-- `Systems/Vehicles/WayRound.cs` — pure: finds the doorway it meets off its middle or at an angle and lines up with it, for every ridden vehicle
-- `Systems/Vehicles/VehicleStep.cs` — the driving part of the body's step, with and without gravity
+- `Systems/Entities/Humanoid/Driving/DriveRules.cs` — pure: turning toward the keys, speed, reversing, braking, stopping at a person
+- `Systems/Entities/Humanoid/Driving/WayRound.cs` — pure: finds the doorway it meets off its middle or at an angle and lines up with it, for every ridden vehicle
+- `Systems/Entities/Humanoid/Driving/VehicleStep.cs` — the driving part of the body's step, with and without gravity
 - `Systems/Vehicles/RiddenVehicle.cs` + `VehicleInteractions.cs` — who rides, the seat phases, Ride, Get off, Insert key, Take key
 - `Systems/Vehicles/VehicleIgnition.cs` — the key, shown in the keyhole, and the line that says there is none
 - `Systems/Vehicles/VehicleRoom.cs`, `VehicleParking.cs` — room for the rider and corners; the nudge on letting go
 - `Systems/Vehicles/VehicleSteering.cs` — bars and, the other way, the rear wheel, on each peer from the turn it sees
 - `Systems/Vehicles/VehicleEngineShake.cs` — the idle shake while the key is in, of the `Body` child alone, never the networked root; what hangs on the body (bars, key, bag) is its child, the wheels and the rider aren't
-- `Systems/Vehicles/VehicleFall.cs` — which way a knocked-off rider falls; `RagdollPush` asks it
+- `Systems/Entities/Humanoid/Driving/VehicleFall.cs` — which way a knocked-off rider falls; `RagdollPush` asks it
 - `Content/Data/Vehicles/JanicartProfile.asset` — speeds, turn rate, radius, corners and key, tunable while playing
 - `HumanSeatPoses.asset`, pose `Janicart` — how the rider stands, fingers closed round the bars ([entities-procedural-poses](entities-procedural-poses.md))
 - `Tools/export_janicart.py` — builds `Janicart.fbx`, `JanicartKey.fbx` and the two upgrades' models from the `.blend`
@@ -50,6 +52,10 @@ Things a player rides and drives. The janicart ([cleaning.md](../../design/clean
 - **A knocked-off rider got up on top of it:** the push from behind threw the ragdoll onto its box. The seat lets go before the ragdoll is pushed, so `RagdollPush.NoteVehicle` notes where the vehicle lies first, and `VehicleFall.Off` turns the push to the side or back.
 - **A rider and the camera vanished:** a seat pose with a number that didn't parse loads as NaN with no error, and reaches the skeleton. Check a hand-written entry of `HumanSeatPoses.asset`: every rotation has length 1.
 - **It drives through a combat dummy:** a dummy's `HumanoidLivingController` is off, so it isn't solid to walkers either. Remove `CombatDummyBootstrap` and enable the controller to test against a person.
+
+- **Shots and swings went through a ridden one:** on the Characters layer it was out of their masks. `RangedStructuralHitResolver` and `MeleeStructuralHitResolver` look there too, and leave out what the attacker rides (`SeatRegistry.VehicleOf`).
+- **A client could take the key or upgrade by container command:** a container without a panel is still open to those. Put `ShutContainer` on each place only the machine may fill, on the place, not the root, or the hooked bag is shut too.
+- **A rider never slipped:** a seated body isn't on its feet. `BodySoles.MaySlip` lets lube and ice through, and `SlipLaunch` turns the throw off the vehicle.
 
 ## Depends on / Used by
 

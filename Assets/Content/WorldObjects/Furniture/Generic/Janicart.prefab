@@ -629,6 +629,7 @@ GameObject:
   - component: {fileID: 344240887795566541}
   - component: {fileID: 1134905054932205163}
   - component: {fileID: 418826530947716203}
+  - component: {fileID: 291376082350953277}
   m_Layer: 0
   m_Name: KeySlot
   m_TagString: Untagged
@@ -825,6 +826,7 @@ GameObject:
   - component: {fileID: 799652313734429619}
   - component: {fileID: 608833694493502513}
   - component: {fileID: 461404832981007975}
+  - component: {fileID: 227487926394459615}
   m_Layer: 0
   m_Name: UpgradeSlot
   m_TagString: Untagged
@@ -969,3 +971,27 @@ MonoBehaviour:
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Vehicles.VehicleEngineShake
   _ignition: {fileID: 670751971135924379}
   _body: {fileID: 813329528616883155}
+--- !u!114 &291376082350953277
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 895780845164915005}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4a12bf5425b5d06db9b298027346b48f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Inventory.Containers.ShutContainer
+--- !u!114 &227487926394459615
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 731656467726724409}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4a12bf5425b5d06db9b298027346b48f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Inventory.Containers.ShutContainer

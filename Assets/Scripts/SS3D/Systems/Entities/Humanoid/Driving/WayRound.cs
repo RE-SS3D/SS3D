@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace SS3D.Systems.Vehicles
+namespace SS3D.Systems.Entities.Humanoid.Driving
 {
     /// <summary>
     /// How a vehicle finds its way through a doorway it meets off its middle or at an angle (cleaning.md §4a), pure so EditMode

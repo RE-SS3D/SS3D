@@ -1,7 +1,7 @@
 using SS3D.Systems.Entities.Humanoid.Body;
 using UnityEngine;
 
-namespace SS3D.Systems.Vehicles
+namespace SS3D.Systems.Entities.Humanoid.Driving
 {
     /// <summary>
     /// Which way a rider falls (cleaning.md §4a): off the side or the back, never over the vehicle in front of them, or they

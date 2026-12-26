@@ -442,7 +442,8 @@ namespace SS3D.Systems.Combat.Interactions
                     shoulder,
                     reach,
                     out coord,
-                    out contact))
+                    out contact,
+                    entity != null ? SeatRegistry.VehicleOf(entity.gameObject) : null))
             {
                 aim = aimRay.direction;
                 return true;

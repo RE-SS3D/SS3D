@@ -1,9 +1,9 @@
 using FishNet.Object.Prediction;
 using FishNet.Transporting;
 using SS3D.Systems.Entities.Humanoid.Body;
+using SS3D.Systems.Entities.Humanoid.Driving;
 using SS3D.Systems.Health;
 using SS3D.Systems.Stamina;
-using SS3D.Systems.Vehicles;
 using UnityEngine;
 #pragma warning disable SS3D0015 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 namespace SS3D.Systems.Entities.Humanoid

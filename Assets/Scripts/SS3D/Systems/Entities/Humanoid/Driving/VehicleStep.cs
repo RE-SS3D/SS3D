@@ -1,11 +1,10 @@
 using System.Collections.Generic;
 using SS3D.Core;
-using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Health;
 using UnityEngine;
 
-namespace SS3D.Systems.Vehicles
+namespace SS3D.Systems.Entities.Humanoid.Driving
 {
     /// <summary>
     /// The driving part of a body's movement step (cleaning.md §4a): the rider's root is the vehicle's centre, so its own
@@ -47,7 +46,8 @@ namespace SS3D.Systems.Vehicles
             }
 
             VehicleProfile profile = vehicle.Profile;
-            float turned = DriveRules.Step(ref move.Drive, yaw, root.position, drive, profile.Drive, vehicle.Room, deltaTime, out Vector3 nudge);
+            DriveSpec spec = Slowed(profile.Drive, body.WadeSpeedFactor);
+            float turned = DriveRules.Step(ref move.Drive, yaw, root.position, drive, spec, vehicle.Room, deltaTime, out Vector3 nudge);
             Vector3 from = root.position;
             root.rotation = Quaternion.Euler(0f, turned, 0f);
             Vector3 velocity = StopAtOthers(body, vehicle, root.position, turned, DriveRules.Velocity(move.Drive, turned) + (nudge / deltaTime));
@@ -61,6 +61,13 @@ namespace SS3D.Systems.Vehicles
             }
 
             Leave(root, ref move);
+        }
+
+        /// <summary><paramref name="spec"/> in liquid that leaves a body <paramref name="share"/> of its speed: a vehicle keeps as much of its own.</summary>
+        internal static DriveSpec Slowed(DriveSpec spec, float share)
+        {
+            spec.Speed *= share;
+            return spec;
         }
 
         /// <summary>The controls of one step's input: the move keys, camera-relative as for a walk, and the run key.</summary>

@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-namespace SS3D.Systems.Vehicles
+namespace SS3D.Systems.Entities.Humanoid.Driving
 {
     /// <summary>What a vehicle's driving carries from one step to the next.</summary>
     public struct DriveState

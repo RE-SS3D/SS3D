@@ -89,6 +89,28 @@ namespace SS3D.Tests.EditMode.Vehicles
             Assert.IsFalse(WetFloor.IsOnlyWet(Kinds, default));
         }
 
+        [TestCase(FloorLiquidSlip.Water, false)]
+        [TestCase(FloorLiquidSlip.Lube, true)]
+        [TestCase(FloorLiquidSlip.Ice, true)]
+        public void ARider_SlipsOnlyOnLubeAndIce(FloorLiquidSlip floor, bool slips)
+        {
+            Assert.AreEqual(slips, BodySoles.MaySlip(false, true, floor));
+            Assert.IsTrue(BodySoles.MaySlip(true, false, floor), "On their own feet, on any of them");
+            Assert.IsFalse(BodySoles.MaySlip(false, false, floor), "Not lying, nor in a chair");
+        }
+
+        [Test]
+        public void TheKeyAndTheUpgrade_AreShutToContainerCommands_ButTheBagIsNot()
+        {
+            Janicart cart = Cart();
+            AttachedContainer key = (AttachedContainer)Reference(cart.GetComponent<VehicleIgnition>(), "_slot");
+            AttachedContainer upgrade = (AttachedContainer)Reference(cart, "_upgradeSlot");
+
+            Assert.IsFalse(key.GetComponentInParent<IStorageAccessGate>(true).AllowsStorageAccess, "Or anyone takes the key, and a pen starts it");
+            Assert.IsFalse(upgrade.GetComponentInParent<IStorageAccessGate>(true).AllowsStorageAccess, "Or it comes out without a screwdriver");
+            Assert.IsNull(cart.BagSlot.GetComponentInParent<IStorageAccessGate>(true), "Anyone may take the bag");
+        }
+
         [TestCase("JanicartBuffer", JanicartUpgradeKind.Buffer)]
         [TestCase("JanicartVacuum", JanicartUpgradeKind.Vacuum)]
         public void AnUpgrade_FitsTheCartsPlace_AndMountsByItsOwnPoint(string asset, JanicartUpgradeKind kind)

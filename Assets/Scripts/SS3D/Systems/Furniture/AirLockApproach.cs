@@ -1,5 +1,5 @@
+using SS3D.Systems.Entities.Humanoid.Driving;
 using SS3D.Systems.Entities;
-using SS3D.Systems.Vehicles;
 using UnityEngine;
 
 namespace SS3D.Systems.Furniture

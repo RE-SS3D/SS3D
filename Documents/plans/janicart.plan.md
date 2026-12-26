@@ -30,7 +30,7 @@ todos:
     content: "rig, PR A — PlayMode JanicartScenarios: key, ride, door, corridor reverse, stop at a person, F knocks the rider off, park at an angle and drag it out, get off beside a wall. A second client by hand, or an existing mppm scenario, for driving and late joining"
     status: in_progress
   - id: bag-hook
-    content: "blind, PR B — the bag hook: hook on, put things in from the menu, anyone unhooks it, one shape while hooked (TrashBag.ShowAs). Reuses CartSlot. EditMode"
+    content: "blind, PR B — the bag hook: hook on, put things in from the menu, anyone unhooks it, its own shapes while hooked (TrashBag.ShowAs). Reuses CartSlot. EditMode"
     status: completed
   - id: upgrades
     content: "blind, PR B — one upgrade slot, screwdriver out; the buffer (a dry wipe beside ServerMop that leaves a pool of mainly water or lube, FloorLitter.ServerClear, small items and lying people washed); the vacuum (loose items the bag accepts). Each on tiles entered, however the cart moves. EditMode (tiles entered, what the bag takes, which pools stay)"
@@ -106,12 +106,12 @@ From a self-grill of three question rounds, which ended with an empty frontier; 
 | 13 | A turn or move that puts the rider in something fixed, or a front corner more than 10 cm in, is undone. Bodies, loose furniture and items don't count | adaptation (Q5) | owner, 2026-12-25; keeps owner and server in agreement |
 | 14 | A standing person within 0.75 m stops the cart; the cart isn't pushed by them, and they drift clear at 0.7 m. Lying people are rolled over | tg | `/obj/vehicle` `density = TRUE`; `BodySoftContact.cs` |
 | 15 | Doors open to the rider's access, from 0.2 m further out than for a walker | tg | `riding.dm` `vehicle_bump`; `AirLockOpener.cs` |
-| 16 | Knocked down, Downed, dead or shoved with F: off the cart, which coasts to a stop | SS3D | `BodySeating.ServerLeave`, `BodyShove.ServerKnockOutOfSeat` (owner, 2026-12-15); /tg/ keeps a stunned janicart rider on |
+| 16 | Knocked down, Downed, dead or shoved with F: off the cart, which stays where it is | SS3D | `BodySeating.ServerLeave`, `BodyShove.ServerKnockOutOfSeat` (owner, 2026-12-15); /tg/ keeps a stunned janicart rider on |
 | 17 | Pulling the rider pulls them off; a ridden cart can't be pulled | adaptation | the booth rule in `BodyDraggable.cs` (owner, 2026-12-15) |
 | 18 | No rule about hands: riders use items, shoot, carry two things and even drive cuffed | tg | `riding_vehicle.dm` janicart sets no `ride_check_flags`; `ridable.dm` passes `NONE` |
 | 19 | The cart never turns to the rider's aim. A free hand holds the bars | adaptation | `SeatLayer.cs` held weights |
 | 20 | A rider slips only on lube and ice, as in galoshes | tg | `_open.dm` `slip()`, `GALOSHES_DONT_HELP` |
-| 21 | Wind doesn't move a ridden cart; a blast does | adaptation | `HumanoidLivingController.Prediction.cs` `PushStep` has no seat check today |
+| 21 | Neither wind nor a mild blast moves a ridden cart; a blast that knocks the rider down takes them off it | adaptation | `HumanoidLivingController.Prediction.cs` `PushStep` has no seat check today |
 | 22 | It doesn't drive without gravity. Going over the edge, cart and rider drift on together, and the rider can still get off | tg (Q8) | `riding.dm` `Process_Spacemove`; `code/game/atoms_movable.dm` `newtonian_move` |
 | 23 | An empty cart is dragged and shoved, key or not. It has 300 integrity, and key, bag and upgrade go with it | tg | `_vehicle.dm`; `pimpin_ride.dm` `Destroy` |
 | 24 | On release it is nudged out of fixed things, 0.25 m at most, then turns solid | adaptation | [dragging.md](../architecture/systems/dragging.md) Pitfalls; `DragRules.OverlapStopsMove` |
@@ -120,7 +120,7 @@ From a self-grill of three question rounds, which ended with an empty frontier; 
 | 25 | A new `RiddenVehicle` behind `ISeat`; it neither rolls nor spins, so sprays, glide and chair bumps never touch it | SS3D | 2026-07_agent-first-composition.md; `ISeat.cs` |
 | 26 | The body stays authoritative; mode, speed and the reverse latch are reconciled together | SS3D | networking-session.md; `BodyMoveNet.cs` |
 | 27 | Anyone hooks, fills and unhooks the bag, rider aboard or not | tg | `pimpin_ride.dm` `item_interaction`, `try_remove_bag` |
-| 28 | Putting things in the bag is from the menu, and it keeps one shape on the hook | SS3D | cleaning.md §4 |
+| 28 | Putting things in the bag is from the menu. It swells on the hook as it fills, in shapes of its own there (owner, 2026-12-26) | SS3D | cleaning.md §4 |
 | 29 | One upgrade at a time; a screwdriver takes it out | tg | `pimpin_ride.dm` `screwdriver_act` |
 | 30 | Upgrades are spawned from the B menu until the Service lathe (`SCI2`) exists | SS3D (Q3) | owner, 2026-12-25; /tg/ prints them: `misc_designs.dm` `buffer_upgrade`, `vacuum_upgrade` |
 | 31 | The buffer is free and leaves the floor dry; it cleans each tile entered, small loose items and lying people | tg | `code/datums/elements/cleaning.dm` |
@@ -128,7 +128,7 @@ From a self-grill of three question rounds, which ended with an empty frontier; 
 | 33 | One tile at a time, and both within 0.15 m of a seam | adaptation | /tg/ vehicles are always on one tile |
 | 34 | Buffer and vacuum work however the cart moves, dragged or keyless too | tg | `COMSIG_MOVABLE_MOVED` in both files |
 | 35 | The vacuum takes every loose item the bag accepts, IDs and small guns included; a refusal is silent | tg | `code/datums/components/vacuum.dm` |
-| 36 | Ridden, the cart's boxes sit on the Characters layer: walkers ignore them. That clicks and shots still reach them is checked in the build | adaptation | `BodySoftContact.ExcludedLayers` |
+| 36 | Ridden, the cart's boxes sit on the Characters layer: walkers ignore them. Shots and swings look there too, but for what the attacker rides | adaptation | `BodySoftContact.ExcludedLayers` |
 | 37 | No motor sound | tg (Q6) | `code/modules/vehicles/pimpin_ride.dm` plays none; `components/vacuum.dm` rustles |
 | 38 | A rider aims a gun only as far round as arms and back reach; a one-handed gun leaves the other hand on the bars | adaptation (owner, 2026-12-25) | `combat.md` §3; `ISeat.TryGetAimArc`, `SeatedAim`. A 2D rider fires any way |
 | 39 | A vehicle lines itself up with a doorway it meets off its middle or at an angle; walls stay solid | adaptation (owner, 2026-12-25) | `cleaning.md` §4a; `WayRound`. A 2D cart moves a tile at a time and never meets a door at an angle |

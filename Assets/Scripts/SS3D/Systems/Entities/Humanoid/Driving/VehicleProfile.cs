@@ -2,7 +2,7 @@ using SS3D.Data.AssetDatabases;
 using SS3D.Systems.Entities.Humanoid.Body;
 using UnityEngine;
 
-namespace SS3D.Systems.Vehicles
+namespace SS3D.Systems.Entities.Humanoid.Driving
 {
     /// <summary>One kind of vehicle: how it drives, the room it takes and the key it needs. Tuned here, while playing too.</summary>
     [CreateAssetMenu(menuName = "SS3D/Vehicles/Vehicle Profile", fileName = "VehicleProfile")]

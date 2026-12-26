@@ -1,6 +1,6 @@
 using NUnit.Framework;
+using SS3D.Systems.Entities.Humanoid.Driving;
 using SS3D.Systems.Entities.Humanoid;
-using SS3D.Systems.Vehicles;
 using UnityEngine;
 
 namespace SS3D.Tests.EditMode.Vehicles
@@ -8,6 +8,18 @@ namespace SS3D.Tests.EditMode.Vehicles
     /// <summary>The driving part of the body's step: its controls, what it carries over the network and the room it keeps.</summary>
     public sealed class VehicleStepTests
     {
+        [Test]
+        public void DeepLiquid_SlowsItAsItSlowsAWalker()
+        {
+            DriveSpec spec = new() { Speed = 3f, TurnRate = 180f, Brake = 15f };
+
+            DriveSpec slowed = VehicleStep.Slowed(spec, 0.75f);
+
+            Assert.AreEqual(2.25f, slowed.Speed, 0.001f);
+            Assert.AreEqual((spec.TurnRate, spec.Brake), (slowed.TurnRate, slowed.Brake), "It turns and stops as before");
+            Assert.AreEqual(spec.Speed, VehicleStep.Slowed(spec, 1f).Speed);
+        }
+
         [Test]
         public void TheKeysSteerOnlyWhileTheBodyMayMove()
         {

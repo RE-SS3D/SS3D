@@ -6,6 +6,7 @@ using SS3D.Core;
 using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.ActionMessages;
+using SS3D.Systems.Entities.Humanoid.Driving;
 using SS3D.Systems.Examine;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
@@ -17,13 +18,13 @@ namespace SS3D.Systems.Vehicles
     /// A vehicle's key (/tg/ <c>ridden.dm</c>): a click with it puts it in, whoever does it; it stays in when the rider gets
     /// off; only a rider takes it out. It shows in the keyhole, where its container is, and goes when the vehicle does.
     /// </summary>
-    public sealed class VehicleIgnition : InteractionTargetNetworkBehaviour, IStorageCondition, IExamineContentProvider
+    public sealed class VehicleIgnition : InteractionTargetNetworkBehaviour, IExamineContentProvider
     {
         [SerializeField]
         private RiddenVehicle _vehicle;
 
         [SerializeField]
-        [Tooltip("Holds the key, one place, at the keyhole: the key hangs there as it stands in the lock.")]
+        [Tooltip("Holds the key, one place, at the keyhole: the key hangs there as it stands in the lock. Shut (ShutContainer), or a client could take the key without riding.")]
         private AttachedContainer _slot;
 
         private float _nextWarning;
@@ -31,7 +32,7 @@ namespace SS3D.Systems.Vehicles
         public bool HasKey => Key != null;
 
         /// <summary>The key in it, or null.</summary>
-        public Item Key => _slot != null ? _slot.Items.FirstOrDefault(item => item != null) : null;
+        public Item Key => _slot != null ? _slot.Items.FirstOrDefault(Fits) : null;
 
         /// <summary>Whether <paramref name="item"/> is the key this vehicle takes, one in it already or not.</summary>
         public bool Fits(Item item) =>
@@ -85,10 +86,6 @@ namespace SS3D.Systems.Vehicles
                 Warn(ActionMessageKeys.VehicleNoKey, rider);
             }
         }
-
-        bool IStorageCondition.CanStore(AttachedContainer container, Item item) => Fits(item);
-
-        bool IStorageCondition.CanRemove(AttachedContainer container, Item item) => true;
 
         private void Warn(string key, NetworkObject actor)
         {

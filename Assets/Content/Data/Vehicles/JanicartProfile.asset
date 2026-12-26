@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 53e943e96e124857951c936b265883da, type: 3}
   m_Name: JanicartProfile
-  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Vehicles.VehicleProfile
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Entities.Humanoid.Driving.VehicleProfile
   _drive:
     Speed: 3
     TurnRate: 180

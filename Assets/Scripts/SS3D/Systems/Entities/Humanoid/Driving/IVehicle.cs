@@ -1,7 +1,7 @@
 using SS3D.Systems.Entities.Humanoid.Body;
 using UnityEngine;
 
-namespace SS3D.Systems.Vehicles
+namespace SS3D.Systems.Entities.Humanoid.Driving
 {
     /// <summary>A seat its sitter drives, as the body sees it: found with <see cref="SeatRegistry.TryGetVehicle"/>.</summary>
     public interface IVehicle : ISeat
