@@ -204,6 +204,9 @@ namespace SS3D.Systems.Audio.Editor
             { "LightBoxMixed", ItemCollisionMaterial.Plastic },
             { "Bucket", ItemCollisionMaterial.Metal },
             { "WaterJug", ItemCollisionMaterial.Glass },
+            { "JanicartKey", ItemCollisionMaterial.Metal },
+            { "JanicartBuffer", ItemCollisionMaterial.Metal },
+            { "JanicartVacuum", ItemCollisionMaterial.Metal },
             // Cleanbot parts (CleanbotRecipe): the arm is metal, the sensor a small plastic part.
             { "RobotArm", ItemCollisionMaterial.Metal },
             { "ProximitySensor", ItemCollisionMaterial.Plastic },
