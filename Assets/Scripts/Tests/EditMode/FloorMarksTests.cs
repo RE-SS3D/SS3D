@@ -3,6 +3,7 @@ using System.Linq;
 using NUnit.Framework;
 using SS3D.Systems.Liquids;
 using SS3D.Systems.Substances;
+using SS3D.Systems.Tile;
 using UnityEngine;
 
 namespace SS3D.Tests.EditMode
@@ -38,7 +39,7 @@ namespace SS3D.Tests.EditMode
 
             Assert.That(Vector3.Distance(mark.Position, new Vector3(-3.21f, 1.5f, 7.04f)), Is.LessThan(0.001f));
             Assert.That(mark.Yaw, Is.EqualTo(270f).Within(1f));
-            Assert.That(mark.Tile, Is.EqualTo(new Vector2Int(-3, 7)));
+            Assert.That(mark.Tile, Is.EqualTo(new TileCoord(0, -3, 7)));
             Assert.That(FloorLiquidMix.Unpack(mark.Kinds, mark.Shares, 1f).Main, Is.EqualTo(Blood));
         }
 
@@ -64,7 +65,7 @@ namespace SS3D.Tests.EditMode
             }
 
             Assert.That(_marks.Count, Is.EqualTo(FloorMarks.Most));
-            Assert.That(_marks.Snapshot(0f).Count(mark => mark.Tile.x == 0), Is.EqualTo(7), "the first three laid are gone");
+            Assert.That(_marks.Snapshot(0f).Count(mark => mark.Tile.Grid.x == 0), Is.EqualTo(7), "the first three laid are gone");
         }
 
         [Test]
@@ -87,9 +88,9 @@ namespace SS3D.Tests.EditMode
             _marks.Add(Print(0, Blood), 0f);
             _marks.Add(Print(1, Blood), 0f);
 
-            _marks.Recheck(1f, tile => tile.x != 0);
+            _marks.Recheck(1f, tile => tile.Grid.x != 0);
 
-            Assert.That(_marks.Snapshot(1f).Single().Tile.x, Is.EqualTo(1));
+            Assert.That(_marks.Snapshot(1f).Single().Tile.Grid.x, Is.EqualTo(1));
         }
 
         [Test]
@@ -115,7 +116,7 @@ namespace SS3D.Tests.EditMode
             _marks.Add(Film(0, Water), 0f);
             _marks.Add(FloorMark.At(Vector3.zero, 0f, FloorMarkShape.Drip, 0.1f, 1f, new FloorLiquidMix(Blood, 0.02f)), 0f);
 
-            Assert.That(_marks.DripsOn(Vector2Int.zero), Is.EqualTo(1));
+            Assert.That(_marks.DripsOn(new TileCoord(0, 0, 0)), Is.EqualTo(1));
         }
 
         [Test]
@@ -126,28 +127,28 @@ namespace SS3D.Tests.EditMode
             _marks.Add(Print(1, Blood), 0f);
             _marks.TakeChanges(_changes, 0f);
 
-            Assert.That(_marks.Wipe(Vector2Int.zero), Is.True);
+            Assert.That(_marks.Wipe(new TileCoord(0, 0, 0)), Is.True);
 
-            Assert.That(_marks.Snapshot(0f).Single().Tile.x, Is.EqualTo(1));
+            Assert.That(_marks.Snapshot(0f).Single().Tile.Grid.x, Is.EqualTo(1));
             Assert.That(_marks.TakeChanges(_changes, 0f), Is.True);
             Assert.That(_changes.Select(mark => mark.Strength), Is.EqualTo(new byte[] { 0, 0 }));
-            Assert.That(_marks.Wipe(Vector2Int.zero), Is.False, "nothing left on it");
+            Assert.That(_marks.Wipe(new TileCoord(0, 0, 0)), Is.False, "nothing left on it");
         }
 
         [Test]
         public void TryGetFilm_FindsTheMoppedTile_AndHowDryItIs()
         {
             _marks.Add(Print(0, Blood), 0f);
-            Assert.That(_marks.TryGetFilm(Vector2Int.zero, 0f, out _, out _), Is.False, "a print is no film");
+            Assert.That(_marks.TryGetFilm(new TileCoord(0, 0, 0), 0f, out _, out _), Is.False, "a print is no film");
 
             _marks.Add(Film(0, Water), 10f);
 
-            Assert.That(_marks.TryGetFilm(Vector2Int.zero, 10f, out FloorLiquidMix mix, out float fresh), Is.True);
+            Assert.That(_marks.TryGetFilm(new TileCoord(0, 0, 0), 10f, out FloorLiquidMix mix, out float fresh), Is.True);
             Assert.That(mix.Main, Is.EqualTo(Water));
             Assert.That(fresh, Is.EqualTo(0f));
-            Assert.That(_marks.TryGetFilm(Vector2Int.zero, 20f, out _, out float later), Is.True);
+            Assert.That(_marks.TryGetFilm(new TileCoord(0, 0, 0), 20f, out _, out float later), Is.True);
             Assert.That(later, Is.GreaterThan(0f));
-            Assert.That(_marks.TryGetFilm(Vector2Int.right, 10f, out _, out _), Is.False);
+            Assert.That(_marks.TryGetFilm(new TileCoord(0, 1, 0), 10f, out _, out _), Is.False);
         }
 
         [Test]
@@ -174,7 +175,7 @@ namespace SS3D.Tests.EditMode
 
             Assert.That(_marks.Count, Is.EqualTo(1), "one film");
             Assert.That(_marks.Snapshot(0f).Single().Age, Is.EqualTo(-waits));
-            Assert.That(_marks.TryGetFilm(Vector2Int.zero, waits, out _, out float dryness), Is.True);
+            Assert.That(_marks.TryGetFilm(new TileCoord(0, 0, 0), waits, out _, out float dryness), Is.True);
             Assert.That(dryness, Is.EqualTo(0f).Within(0.001f), "wet while a coat is left over the last");
             _marks.Recheck(waits + 29f, _ => true);
             Assert.That(_marks.Count, Is.EqualTo(1));
@@ -188,7 +189,7 @@ namespace SS3D.Tests.EditMode
             _marks.Add(Film(0, Water), 0f, 1f);
             _marks.Add(Film(0, Water), 29f, 1f);
 
-            Assert.That(_marks.TryGetFilm(Vector2Int.zero, 29f, out _, out float dryness), Is.True);
+            Assert.That(_marks.TryGetFilm(new TileCoord(0, 0, 0), 29f, out _, out float dryness), Is.True);
             Assert.That(dryness, Is.EqualTo(0f));
             Assert.That(_marks.Snapshot(29f).Single().Age, Is.EqualTo(0));
         }
@@ -199,10 +200,23 @@ namespace SS3D.Tests.EditMode
             _marks.Add(Print(0, Blood), 0f);
             _marks.Add(Film(0, Water), 0f);
 
-            _marks.Wipe(Vector2Int.zero, Water);
+            _marks.Wipe(new TileCoord(0, 0, 0), Water);
             Assert.That(_marks.Snapshot(0f).Single().IsFilm, Is.True, "the print goes, the film stays");
-            _marks.Wipe(Vector2Int.zero, Blood);
+            _marks.Wipe(new TileCoord(0, 0, 0), Blood);
             Assert.That(_marks.Count, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void TheSameCellOfTwoMaps_IsTwoTiles()
+        {
+            FloorMark aboard = FloorMark.At(Vector3.zero, 0f, FloorMarkShape.Drip, 0.1f, 1f, new FloorLiquidMix(Blood, 0.02f), 7);
+            _marks.Add(aboard, 0f);
+            _marks.Add(Print(0, Blood), 0f);
+
+            Assert.That(_marks.DripsOn(new TileCoord(7, 0, 0)), Is.EqualTo(1));
+            Assert.That(_marks.DripsOn(new TileCoord(0, 0, 0)), Is.EqualTo(0));
+            Assert.That(_marks.Wipe(new TileCoord(7, 0, 0)), Is.True);
+            Assert.That(_marks.Snapshot(0f).Single().Tile, Is.EqualTo(new TileCoord(0, 0, 0)), "the station's stays");
         }
 
         private static FloorMark Print(int x, byte kind) =>

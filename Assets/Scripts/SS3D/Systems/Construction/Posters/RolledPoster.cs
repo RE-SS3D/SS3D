@@ -188,7 +188,7 @@ namespace SS3D.Systems.Construction.Posters
                 }
 
                 if (!SubSystems.TryGet(out TileSubSystem tiles)
-                    || !tiles.Construction.TryPlaceTile(kind, ConstructionApply.GridWorld(wall), face, replaceExisting: false).Success)
+                    || !tiles.Construction.On(wall.MapId).TryPlaceTile(kind, ConstructionApply.GridWorld(wall), face, replaceExisting: false).Success)
                 {
                     Warn(interactionEvent, PosterRefusal.NoRoom);
                     return;
@@ -222,13 +222,13 @@ namespace SS3D.Systems.Construction.Posters
                     return PosterRefusal.NotAFinishedWall;
                 }
 
-                if (!PosterHangRules.TryFaceFor(wall.WorldOrigin, TileRelocation.CellAt(actor.transform.position), out face))
+                if (!PosterHangRules.TryFaceFor(wall.WorldOrigin, TileRelocation.CellAt(TileMaps.MapOf(wall), actor.transform.position), out face))
                 {
                     return PosterRefusal.NotInLine;
                 }
 
                 kind = ResolveKind(_poster.Kind);
-                TileMap map = SubSystems.TryGet(out TileSubSystem tiles) ? tiles.CurrentMap : null;
+                TileMap map = TileMaps.MapOf(wall);
                 if (kind == null || map == null
                     || map.EvaluateBuild(kind, ConstructionApply.GridWorld(wall), face, replaceExisting: false).Length > 0)
                 {

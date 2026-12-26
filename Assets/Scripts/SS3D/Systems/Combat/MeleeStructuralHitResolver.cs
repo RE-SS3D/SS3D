@@ -131,7 +131,7 @@ namespace SS3D.Systems.Combat
                     continue;
                 }
 
-                coord = new TileCoord(tiles.CurrentMap.MapId, placed.WorldOrigin.x, placed.WorldOrigin.y);
+                coord = new TileCoord(placed.MapId, placed.WorldOrigin.x, placed.WorldOrigin.y);
                 contact = hit;
                 return true;
             }
@@ -151,18 +151,16 @@ namespace SS3D.Systems.Combat
             out TileCoord coord)
         {
             coord = default;
-            int mapId = tiles.CurrentMap.MapId;
-
             for (float distance = AimSampleStep; distance <= MaxAimRayDistance; distance += AimSampleStep)
             {
                 Vector3 point = aimRay.GetPoint(distance);
-                TileCoord candidate = tiles.QueryService.WorldToTile(point, mapId);
+                TileCoord candidate = tiles.QueryService.WorldToTile(point);
                 if (!TryGetStructuralAt(tiles, candidate, out _))
                 {
                     continue;
                 }
 
-                if (!IsTileFaceInRange(tiles, candidate, reachOrigin, range))
+                if (!IsTileFaceInRange(candidate, reachOrigin, range))
                 {
                     continue;
                 }
@@ -184,11 +182,11 @@ namespace SS3D.Systems.Combat
                 return false;
             }
 
-            TileCoord candidate = tiles.QueryService.WorldToTile(aimRay.GetPoint(distance), tiles.CurrentMap.MapId);
+            TileCoord candidate = tiles.QueryService.WorldToTile(aimRay.GetPoint(distance));
             if (tiles.QueryService.TryGetOccupant(candidate, TileLayer.Turf, Direction.North, out _)
                 || !tiles.QueryService.TryGetOccupant(candidate, TileLayer.Disposal, Direction.North, out ITileOccupant pipe)
                 || pipe is not PlacedTileObject placed || !StructuralIntegrityRules.IsStructural(placed)
-                || !IsTileFaceInRange(tiles, candidate, reachOrigin, range))
+                || !IsTileFaceInRange(candidate, reachOrigin, range))
             {
                 return false;
             }
@@ -206,8 +204,7 @@ namespace SS3D.Systems.Combat
             out TileCoord coord)
         {
             coord = default;
-            int mapId = tiles.CurrentMap.MapId;
-            TileCoord standing = tiles.QueryService.WorldToTile(attackerPosition, mapId);
+            TileCoord standing = tiles.QueryService.WorldToTile(attackerPosition);
 
             Vector3 flat = aimDirection;
             flat.y = 0f;
@@ -216,7 +213,7 @@ namespace SS3D.Systems.Combat
                 return false;
             }
 
-            Direction facing = CardinalFromForward(flat);
+            Direction facing = CardinalFromForward(TileMaps.FrameOf(standing.MapId).DirectionToMap(flat));
             TileCoord ahead = OffsetCardinal(standing, facing);
             if (!TryGetStructuralAt(tiles, ahead, out _))
             {
@@ -224,7 +221,7 @@ namespace SS3D.Systems.Combat
             }
 
             // The tile ahead can be up to a full tile away from the far side of the standing tile.
-            if (!IsTileFaceInRange(tiles, ahead, reachOrigin, range))
+            if (!IsTileFaceInRange(ahead, reachOrigin, range))
             {
                 return false;
             }
@@ -234,14 +231,15 @@ namespace SS3D.Systems.Combat
         }
 
         /// <summary>Reach to the nearest face of a structural tile (not its centre, which is half a tile deeper).</summary>
-        private static bool IsTileFaceInRange(TileSubSystem tiles, TileCoord tile, Vector3 reachOrigin, RangeLimit range)
+        private static bool IsTileFaceInRange(TileCoord tile, Vector3 reachOrigin, RangeLimit range)
         {
-            Vector3 centre = tiles.QueryService.TileToWorld(tile);
+            MapFrame frame = TileMaps.FrameOf(tile.MapId);
+            Vector3 from = frame.ToMap(reachOrigin);
             Vector3 nearestFace = new(
-                Mathf.Clamp(reachOrigin.x, centre.x - TileHalfExtent, centre.x + TileHalfExtent),
-                reachOrigin.y,
-                Mathf.Clamp(reachOrigin.z, centre.z - TileHalfExtent, centre.z + TileHalfExtent));
-            return range.IsInRange(reachOrigin, nearestFace);
+                Mathf.Clamp(from.x, tile.Grid.x - TileHalfExtent, tile.Grid.x + TileHalfExtent),
+                from.y,
+                Mathf.Clamp(from.z, tile.Grid.y - TileHalfExtent, tile.Grid.y + TileHalfExtent));
+            return range.IsInRange(reachOrigin, frame.ToWorld(nearestFace));
         }
 
         private static bool TryGetStructuralAt(TileSubSystem tiles, TileCoord candidate, out PlacedTileObject placed)

@@ -225,7 +225,8 @@ Shader "SS3D/Station Floor Mark"
                 }
 
                 // Broken up the weaker it is, and as it dries up.
-                float2 grainAt = input.positionWS.xz * _Grain + seed * 57.0;
+                // In its map's coordinates, so the grain stays with a shuttle's floor.
+                float2 grainAt = TransformWorldToObject(input.positionWS).xz * _Grain + seed * 57.0;
                 float grain = Mark_Noise(grainAt) * 0.6 + Mark_Noise(grainAt * 2.3 + 11.0) * 0.4;
                 float left = input.life.w > 0.5 ? 1.0 - smoothstep(0.35, 1.0, input.life.x) : 1.0;
                 float shown = isDrip ? left * 1.25 : (0.35 + 0.95 * strength) * left;

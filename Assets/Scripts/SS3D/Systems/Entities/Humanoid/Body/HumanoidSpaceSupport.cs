@@ -3,6 +3,7 @@ using FishNet;
 using SS3D.Core;
 using SS3D.Core.WorldReadiness;
 using SS3D.Systems.Gravity;
+using SS3D.Systems.Shuttles;
 using SS3D.Systems.Tile;
 using SS3D.Systems.WorldReadiness;
 using UnityEngine;
@@ -40,6 +41,11 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         /// </summary>
         public static HumanoidSupportState GetDeckAt(Vector3 worldPosition)
         {
+            if (ShuttleGrid.At(worldPosition) != null)
+            {
+                return HumanoidSupportState.Supported;
+            }
+
             if (!SubSystems.TryGet(out TileSubSystem tiles)
                 || tiles.CurrentMap == null
                 || tiles.QueryService == null)
@@ -47,7 +53,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
                 return HumanoidSupportState.Unknown;
             }
 
-            TileCoord coord = tiles.QueryService.WorldToTile(worldPosition, tiles.CurrentMap.MapId);
+            TileCoord coord = tiles.QueryService.WorldToTile(worldPosition);
             if (!tiles.QueryService.TryGetOccupancy(coord, out TileOccupancy occupancy))
             {
                 // Empty chunk: only the server may treat this as open space, and only after the
@@ -123,7 +129,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
                 return 0f;
             }
 
-            TileCoord coord = tiles.QueryService.WorldToTile(worldPosition, tiles.CurrentMap.MapId);
+            TileCoord coord = tiles.QueryService.WorldToTile(worldPosition);
             float aboveDeck = worldPosition.y - tiles.QueryService.TileToWorld(coord).y;
             return aboveDeck > StrandedHeightAboveDeck ? Mathf.Min(maxDrop, aboveDeck) : 0f;
         }

@@ -239,10 +239,15 @@ namespace SS3D.Systems.Furniture.FireSafety
         private void ListAreaTiles()
         {
             _areaTiles.Clear();
-            if (!ServerTryGetArea(out AreaId area) || !SubSystems.TryGet(out TileSubSystem tiles) || tiles.CurrentMap == null)
+            if (!ServerTryGetArea(out AreaId area))
                 return;
 
-            foreach (TileChunk chunk in tiles.CurrentMap.GetAllChunks())
+            // Its own grid's tiles: a room never reaches over to another.
+            TileMap map = TileMaps.MapWithId(TileMaps.TileOf(transform).MapId);
+            if (map == null)
+                return;
+
+            foreach (TileChunk chunk in map.GetAllChunks())
             {
                 if (!chunk.HasAnyAreaIds())
                     continue;
@@ -252,7 +257,7 @@ namespace SS3D.Systems.Furniture.FireSafety
                     for (int x = 0; x < TileChunk.ChunkSize; x++)
                     {
                         if (chunk.GetAreaId(x, y) == area.Value)
-                            _areaTiles.Add(tiles.QueryService.WorldToTile(chunk.GetWorldPosition(x, y), tiles.CurrentMap.MapId));
+                            _areaTiles.Add(TileCoord.At(chunk.GetWorldPosition(x, y), map.MapId));
                     }
                 }
             }

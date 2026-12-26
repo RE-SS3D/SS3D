@@ -41,11 +41,12 @@ namespace SS3D.Systems.Furniture
         public PipeFitProblem Problem()
         {
             TileObjectSo asset = PipeAsset();
-            TileMap map = SubSystems.TryGet(out TileSubSystem tiles) ? tiles.CurrentMap : null;
+            TileCoord tile = TileMaps.TileUnder(transform.position);
+            TileMap map = TileMaps.MapWithId(tile.MapId);
             if (asset == null || map == null)
                 return PipeFitProblem.NoPlating;
 
-            Vector2Int cell = PipeCells.CellOf(transform.position);
+            Vector2Int cell = tile.Grid;
             return PipeWrenchRules.FitProblem(
                 PipeCells.TryGet(map, cell, TileLayer.Plenum, out _),
                 PipeCells.Turf(map, cell),
@@ -63,15 +64,15 @@ namespace SS3D.Systems.Furniture
                 return false;
             }
 
-            Vector2Int cell = PipeCells.CellOf(transform.position);
-            Vector3 world = new(cell.x, 0f, cell.y);
+            TileCoord tile = TileMaps.TileUnder(transform.position);
+            Vector3 cell = new(tile.Grid.x, 0f, tile.Grid.y);
             if (!SubSystems.TryGet(out TileSubSystem tiles) || tiles.Construction == null
-                || !tiles.Construction.TryPlaceTile(PipeAsset(), world, Direction.North, replaceExisting: false).Success)
+                || !tiles.Construction.On(tile.MapId).TryPlaceTile(PipeAsset(), cell, Direction.North, replaceExisting: false).Success)
             {
                 return false;
             }
 
-            ConstructionToolAudio.ServerPlaySecured(world);
+            ConstructionToolAudio.ServerPlaySecured(TileMaps.CentreOf(tile));
             Body.TryConsume(1);
             return true;
         }

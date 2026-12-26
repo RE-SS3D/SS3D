@@ -20,13 +20,13 @@ namespace SS3D.Systems.Construction
                 && frame.Stage is StructuralIntegrityStage.Damaged or StructuralIntegrityStage.Cracked);
 
         /// <summary>Whether <paramref name="placed"/> is the kind of object <paramref name="rule"/> acts on.</summary>
-        /// <remarks>Cell steps (<see cref="AssemblyStepRule.ActsOnCell"/>) read the current map from <see cref="TileSubSystem"/>.</remarks>
+        /// <remarks>Cell steps (<see cref="AssemblyStepRule.ActsOnCell"/>) read the object's own map (<see cref="TileMaps.MapOf"/>).</remarks>
         public static bool Matches(AssemblyStepRule rule, PlacedTileObject placed)
         {
             if (rule != null && rule.ActsOnCell)
             {
                 TileSubSystem tiles = ResolveTiles();
-                return Matches(rule, placed, tiles != null ? tiles.CurrentMap : null, tiles != null ? tiles.HasWreckage : null);
+                return Matches(rule, placed, tiles != null ? TileMaps.MapOf(placed) : null, tiles != null ? tiles.HasWreckage : null);
             }
 
             return Matches(rule, placed, null, null);
@@ -48,7 +48,7 @@ namespace SS3D.Systems.Construction
                 if (resolvedMap == null)
                 {
                     TileSubSystem tiles = ResolveTiles();
-                    resolvedMap = tiles != null ? tiles.CurrentMap : null;
+                    resolvedMap = tiles != null ? TileMaps.MapOf(placed) : null;
                     resolvedWreckage ??= tiles != null ? tiles.HasWreckage : null;
                 }
 
@@ -92,7 +92,7 @@ namespace SS3D.Systems.Construction
             }
 
             TileSubSystem tiles = ResolveTiles();
-            TileMap map = explicitMap != null ? explicitMap : (tiles != null ? tiles.CurrentMap : null);
+            TileMap map = explicitMap != null ? explicitMap : (tiles != null ? TileMaps.MapOf(placed) : null);
             Func<TileCoord, TileLayer, bool> hasWreckage = explicitHasWreckage ?? (tiles != null ? tiles.HasWreckage : null);
             if (map == null)
             {

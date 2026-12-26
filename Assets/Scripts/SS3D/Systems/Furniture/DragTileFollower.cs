@@ -1,4 +1,3 @@
-using SS3D.Core;
 using SS3D.Systems.Tile;
 using UnityEngine;
 
@@ -17,9 +16,11 @@ namespace SS3D.Systems.Furniture
 
         private void OnDisable() => GetComponent<Draggable>().ServerCameToRest -= Register;
 
-        private void Register() => TileRelocation.TryRegister(
-            SubSystems.GetOrNull<TileSubSystem>()?.CurrentMap,
-            GetComponent<PlacedTileObject>(),
-            TileRelocation.CellAt(transform.position));
+        private void Register()
+        {
+            PlacedTileObject placed = GetComponent<PlacedTileObject>();
+            TileMap map = TileMaps.MapUnder(placed);
+            TileRelocation.TryRegister(map, placed, TileRelocation.CellAt(map, transform.position));
+        }
     }
 }

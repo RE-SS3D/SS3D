@@ -1,5 +1,6 @@
 using System;
 using SS3D.Attributes;
+using SS3D.Systems.Tile;
 using UnityEngine;
 
 namespace SS3D.Systems.Health
@@ -20,12 +21,12 @@ namespace SS3D.Systems.Health
         private static readonly int WashedId = Shader.PropertyToID("_SS3DSpatterWashed");
 
         private static readonly Vector4[] Washed = new Vector4[GibSpatter.MostSpatters];
-        private static readonly Vector2Int[] Tiles = new Vector2Int[GibSpatter.MostSpatters];
+        private static readonly TileCoord[] Tiles = new TileCoord[GibSpatter.MostSpatters];
 
         /// <summary>A new burst takes this place in the shader's list: nothing has been washed of it yet.</summary>
-        public static void Begin(int burst, Vector3 centre)
+        public static void Begin(int burst, TileCoord tile)
         {
-            Tiles[burst] = new Vector2Int(Mathf.RoundToInt(centre.x), Mathf.RoundToInt(centre.z));
+            Tiles[burst] = tile;
             Washed[burst] = Vector4.zero;
             Shader.SetGlobalVectorArray(WashedId, Washed);
         }
@@ -44,11 +45,14 @@ namespace SS3D.Systems.Health
         }
 
         /// <summary>A tile was mopped (<see cref="BloodSplats"/> hears of it).</summary>
-        internal static void Wash(Vector2Int tile, float floorY)
+        internal static void Wash(TileCoord tile, float floorY)
         {
             for (int burst = 0; burst < Washed.Length; burst++)
             {
-                Washed[burst] = With(Washed[burst], tile - Tiles[burst]);
+                if (Tiles[burst].MapId == tile.MapId)
+                {
+                    Washed[burst] = With(Washed[burst], tile.Grid - Tiles[burst].Grid);
+                }
             }
 
             Shader.SetGlobalVectorArray(WashedId, Washed);

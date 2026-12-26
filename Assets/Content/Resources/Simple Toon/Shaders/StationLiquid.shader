@@ -246,6 +246,9 @@ Shader "SS3D/Station Liquid"
             // x: how far liquid has lifted off without gravity, 0 lying to 1 hovering (FloorLiquidFloat).
             float4 _LiquidFloat;
 
+            // A shuttle's region (FloorLiquidDeck.cs): x, y where it lies on the chart of tiles, z 1; 0 on the station.
+            float4 _LiquidDeck;
+
             struct Attributes
             {
                 float4 positionOS : POSITION;
@@ -266,6 +269,7 @@ Shader "SS3D/Station Liquid"
             {
                 float4 positionCS : SV_POSITION;
                 float3 positionWS : TEXCOORD0;
+                // In the floor's own directions (Liquid_Deck), the world's on the station.
                 float3 normalWS : TEXCOORD1;
                 float4 liquid : TEXCOORD2;
                 // Each times how much liquid lies here, which is in surface's w: divided by it per pixel.
@@ -279,6 +283,13 @@ Shader "SS3D/Station Liquid"
                 UNITY_VERTEX_INPUT_INSTANCE_ID
                 UNITY_VERTEX_OUTPUT_STEREO
             };
+
+            // Where on the floor's own tiles a point is, X and Z: the world's on the station. A shuttle's stay with it as it
+            // flies and turns, so all that is laid out over the floor does too.
+            float2 Liquid_Deck(float3 positionWS)
+            {
+                return _LiquidDeck.z < 0.5 ? positionWS.xz : TransformWorldToObject(positionWS).xz + _LiquidDeck.xy;
+            }
 
             // Metres the waves raise the surface here, fading out to nothing at the square's edge.
             float Liquid_Wave(float2 positionXZ)
@@ -766,9 +777,8 @@ Shader "SS3D/Station Liquid"
                 return slow * 0.7 + quick * 0.3 - 0.5;
             }
 
-            float3 Liquid_Float(float3 positionWS, float mound, float over, float lifted)
+            float3 Liquid_Float(float3 positionWS, float2 at, float mound, float over, float lifted)
             {
-                float2 at = positionWS.xz;
                 float thick = Liquid_FloatThickness(Liquid_FloatDepth(mound, over, at), over, Liquid_FloatEdge(at));
                 // Each stretch of it hovers and bobs at its own height and beat, slowly changing over a few metres.
                 float place = Liquid_Noise(at * 0.35 + 8.7);
@@ -776,7 +786,7 @@ Shader "SS3D/Station Liquid"
                 float wobble = Liquid_FloatWobble(at) * thick * _FloatWobble;
                 float side = _FloatLayer < 0.5 ? thick * 0.6 + wobble : wobble * 0.5 - thick * 0.4;
                 float2 sway = float2(Liquid_Noise(at * 0.8 + _Time.y * 0.21), Liquid_Noise(at * 0.8 + 31.7 - _Time.y * 0.18)) - 0.5;
-                positionWS.xz += sway * (_FloatSway * lifted);
+                positionWS.xz += TransformObjectToWorldDir(float3(sway.x, 0.0, sway.y), false).xz * (_FloatSway * lifted);
                 // Its shadow stays on the floor under it.
                 positionWS.y += _FloatLayer > 1.5 ? 0.0 : (middle + side) * lifted;
                 return positionWS;
@@ -791,7 +801,9 @@ Shader "SS3D/Station Liquid"
 
                 VertexPositionInputs position = GetVertexPositionInputs(input.positionOS.xyz);
                 float3 positionWS = position.positionWS;
-                float3 normalWS = TransformObjectToWorldNormal(input.normalOS);
+                float2 deck = Liquid_Deck(positionWS);
+                // As the floor lies: LiquidFrag turns it to the world once its waves and ripples are on it.
+                float3 normal = SafeNormalize(input.normalOS);
 
                 // Deep liquid rises and falls with its waves and the wind's chop; a film doesn't. A trough never sinks
                 // through to the floor. The light follows their slope per pixel (LiquidFrag): the vertices lie further
@@ -799,27 +811,27 @@ Shader "SS3D/Station Liquid"
                 float stirred = saturate((input.data.x - _DeepFrom) / _DeepFrom) * (1.0 - saturate(input.data.w));
                 if (stirred > 0.0)
                 {
-                    float lift = Liquid_Chop(positionWS.xz, input.data.yz);
+                    float lift = Liquid_Chop(deck, input.data.yz);
                     if (_LiquidWavesArea.w > 0.5)
                     {
-                        lift += Liquid_Wave(positionWS.xz);
+                        lift += Liquid_Wave(deck);
                     }
 
                     positionWS.y += max(lift, -0.6 * input.data.x) * stirred;
                 }
 
-                output.lifted = float4(_LiquidFloat.x * (1.0 - saturate(input.held.x)), positionWS.xz, input.held.y);
+                output.lifted = float4(_LiquidFloat.x * (1.0 - saturate(input.held.x)), deck, input.held.y);
                 if (output.lifted.x > 0.0)
                 {
                     // Up from the floor it lay on, not from its surface, and lit by its mounds: neither has the level's bank.
                     positionWS.y -= input.data.x * output.lifted.x;
-                    positionWS = Liquid_Float(positionWS, Liquid_Mound(input.surface.w, input.data.x), input.held.y, output.lifted.x);
-                    normalWS = normalize(lerp(normalWS, normalize(float3(input.held.z, 1.0, input.held.w)), saturate(output.lifted.x)));
+                    positionWS = Liquid_Float(positionWS, deck, Liquid_Mound(input.surface.w, input.data.x), input.held.y, output.lifted.x);
+                    normal = normalize(lerp(normal, normalize(float3(input.held.z, 1.0, input.held.w)), saturate(output.lifted.x)));
                 }
 
                 output.positionCS = TransformWorldToHClip(positionWS);
                 output.positionWS = positionWS;
-                output.normalWS = normalWS;
+                output.normalWS = normal;
                 output.liquid = input.data;
                 output.deep = input.deep;
                 output.thin = input.thin;
@@ -832,6 +844,10 @@ Shader "SS3D/Station Liquid"
             half4 LiquidFrag(Varyings input) : SV_Target
             {
                 UNITY_SETUP_INSTANCE_ID(input);
+
+                // From here on input.positionWS.xz is where it lies on the floor's own tiles (Liquid_Deck).
+                float3 positionWS = input.positionWS;
+                input.positionWS.xz = Liquid_Deck(positionWS);
 
                 // How much of it is frozen, and how strongly it burns. Nothing rides down the wind on ice.
                 float frozen = saturate(input.liquid.w);
@@ -924,13 +940,13 @@ Shader "SS3D/Station Liquid"
                 float thick = lerp(saturate(depth / _FullDepth), smoothstep(0.015, 0.15, swollen), floating);
                 float4 body = lerp(thin, deep, thick);
                 float3 normalWS = normalize(input.normalWS);
-                float3 viewDirWS = GetWorldSpaceNormalizeViewDir(input.positionWS);
+                float3 viewDirWS = GetWorldSpaceNormalizeViewDir(positionWS);
 
                 // Deep liquid: what the eye looks through to what lies under it, and what pokes up close under it. All
                 // of it fades out to a film's depth, worked out everywhere so the edges' derivatives hold.
                 float deepness = saturate((input.liquid.x - _DeepFrom) / _DeepFrom);
                 float moving = deepness * (1.0 - frozen);
-                float surfaceEye = -TransformWorldToView(input.positionWS).z;
+                float surfaceEye = -TransformWorldToView(positionWS).z;
                 float below;
                 [branch] if (underside && hovering)
                 {
@@ -1158,6 +1174,10 @@ Shader "SS3D/Station Liquid"
                     }
                 #endif
 
+                // Its shape is done: from the floor's own directions to the world's, for the light and the eye.
+                float2 deckTilt = normalWS.xz;
+                normalWS = TransformObjectToWorldNormal(normalWS);
+
                 // Hovering, its rounded side catches the light: paler and more solid where it turns away from the eye.
                 float glance = saturate(1.0 - dot(normalWS, viewDirWS));
                 float rimLight = glance * glance * _FloatRim * floating * (1.0 - frozen);
@@ -1188,7 +1208,7 @@ Shader "SS3D/Station Liquid"
                 surface.albedo = body.rgb;
                 surface.emission = body.rgb * look.z + _BurnColour.rgb * (_BurnGlow * flicker);
                 surface.normalWS = normalWS;
-                surface.positionWS = input.positionWS;
+                surface.positionWS = positionWS;
                 // The highlight is taken as if seen from mostly straight above, so it stays on the pool's rim by the
                 // lights instead of sliding across the pool as the camera turns.
                 surface.viewDirWS = normalize(lerp(viewDirWS, float3(0.0, 1.0, 0.0), _ViewSteady));
@@ -1248,7 +1268,7 @@ Shader "SS3D/Station Liquid"
 
                     float3 straight = SampleSceneColor(screenUV);
                     float3 bent = SampleSceneColor(bentUV);
-                    float web = Liquid_Caustics(input.positionWS.xz + normalWS.xz * 0.3);
+                    float web = Liquid_Caustics(input.positionWS.xz + deckTilt * 0.3);
                     float lines = saturate((web - 0.55) / max(fwidth(web), 1e-4) + 0.5);
                     // On puddles and low water only: they fade out from 0.15 to 0.35 m deep (owner, 2026-12-13: they lit up
                     // deep soda once the murk thinned).

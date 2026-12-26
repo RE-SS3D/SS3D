@@ -289,7 +289,7 @@ namespace SS3D.Systems.Liquids
                 return;
             }
 
-            TileCoord coord = TileCoord.At(body.position);
+            TileCoord coord = TileMaps.TileUnder(body.position);
             if (!TryGetSurface(tiles, coord, catalog, out float floorY, out float level) || level < catalog.FloatFrom
                 || (heat != null && heat.FrozenShare(coord) >= 0.5f))
             {
@@ -303,11 +303,13 @@ namespace SS3D.Systems.Liquids
             }
 
             _seen.Add(body);
+            Vector2 drift = DriftOf(tiles, coord, catalog, surface);
+            Vector3 turned = TileMaps.FrameOf(coord.MapId).ToWorld(Quaternion.identity) * new Vector3(drift.x, 0f, drift.y);
             float weight = catalog.FloatsUnder > 0f ? Mathf.Clamp01(item.Weight / catalog.FloatsUnder) : 1f;
             _floaters[body] = new Floater
             {
                 SurfaceY = surface,
-                Drift = DriftOf(tiles, coord, catalog, surface),
+                Drift = new Vector2(turned.x, turned.z),
                 Height = Mathf.Max(bounds.size.y, 0.02f),
                 BottomBelow = body.position.y - bounds.min.y,
                 Draft = Mathf.Lerp(LightestDraft, HeaviestDraft, weight),

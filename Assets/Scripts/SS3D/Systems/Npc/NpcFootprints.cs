@@ -63,7 +63,7 @@ namespace SS3D.Systems.Npc
             // Tile middles sit on whole metres (TileQueryService.TileToWorld), so a tile is the square within half a metre.
             Vector3 min = Vector3.Min(bounds.min + new Vector3(Inset, 0f, Inset), bounds.center);
             Vector3 max = Vector3.Max(bounds.max - new Vector3(Inset, 0f, Inset), bounds.center);
-            int map = TileCoord.At(bounds.center).MapId;
+            int map = TileMapRegistry.StationId;
             int minX = Mathf.RoundToInt(min.x);
             int maxX = Mathf.RoundToInt(max.x);
             int minZ = Mathf.RoundToInt(min.z);

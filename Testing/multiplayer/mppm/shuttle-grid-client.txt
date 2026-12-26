@@ -1,0 +1,24 @@
+# Client side of mppm:shuttle-grid: rides the host's platform, standing and walking with key presses, sees lockers slid aboard, first with no added lag and then at 75 ms each way, runs off its front and is scooped up again.
+wait_timeout 180
+wait_connected
+wait_round Ongoing
+wait_seconds 1
+ready
+embark
+assert_embarked
+ride_shuttle haul near
+ride_shuttle parked near
+ride_shuttle stand near
+ride_shuttle walk near
+walking_latency 75
+ride_shuttle parked lag
+ride_shuttle haul lag
+ride_shuttle stand lag
+ride_shuttle walk lag
+ride_shuttle bystand lag
+ride_shuttle settle lag
+ride_shuttle stepoff lag
+ride_shuttle leave lag
+ride_shuttle board lag
+wait_seconds 3
+disconnect

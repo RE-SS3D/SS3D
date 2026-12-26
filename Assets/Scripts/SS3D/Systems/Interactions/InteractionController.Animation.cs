@@ -7,6 +7,7 @@ using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Furniture;
 using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Shuttles;
 using UnityEngine;
 namespace SS3D.Systems.Interactions
 {
@@ -134,9 +135,8 @@ namespace SS3D.Systems.Interactions
         private bool ServerRunWithAnimation(IInteraction interaction, InteractionEvent interactionEvent, Action run, IntentType? intent = null)
         {
             int clip = ChooseInteractionClip(interaction, interactionEvent, out Vector3 targetPoint);
-            return ServerRunHandAction(clip, targetPoint,
-                () => interaction.CanInteract(interactionEvent) && TryValidateGameplayGates(interaction, interactionEvent, intent),
-                run);
+            return ServerRunHandAction(clip, targetPoint, new GroundedHit(interactionEvent, ShuttleGrid.GroundNear(interactionEvent.Point))
+                .Following(interactionEvent, () => interaction.CanInteract(interactionEvent) && TryValidateGameplayGates(interaction, interactionEvent, intent)), run);
         }
 
         /// <summary>

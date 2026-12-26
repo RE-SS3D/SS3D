@@ -33,7 +33,7 @@ namespace SS3D.Systems.Cleaning
         /// <summary>The water or lube that <paramref name="tile"/> is mainly wet with, or 0.</summary>
         private static int StaysWet(FloorLiquidSubSystem liquids, FloorLiquidTiles tiles, FloorLiquidKinds kinds, TileCoord tile, float height)
         {
-            Vector3 middle = new(tile.Grid.x, height, tile.Grid.y);
+            Vector3 middle = TileMaps.CentreOf(tile, height);
             FloorLiquidMix wet = tiles.LitresAt(tile) > 0f || !liquids.ServerTryFilm(middle, out FloorLiquidMix film) ? tiles.MixAt(tile) : film;
             return WetFloor.IsOnlyWet(kinds.Traits, wet) ? wet.Main : 0;
         }

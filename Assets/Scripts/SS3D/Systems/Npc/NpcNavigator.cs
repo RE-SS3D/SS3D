@@ -77,7 +77,7 @@ namespace SS3D.Systems.Npc
             return true;
         }
 
-        public Vector2Int ToCell(Vector3 world) => TileCoord.At(world).Grid;
+        public Vector2Int ToCell(Vector3 world) => TileCoord.At(world, TileMapRegistry.StationId).Grid;
 
         public Vector3 ToWorld(Vector2Int cell) => new(cell.x, 0f, cell.y);
 

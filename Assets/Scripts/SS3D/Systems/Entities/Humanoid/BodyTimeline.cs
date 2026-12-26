@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using FishNet.Object;
 using SS3D.Systems.Entities.Humanoid.Body;
+using SS3D.Systems.Shuttles;
 using UnityEngine;
 
 namespace SS3D.Systems.Entities.Humanoid
@@ -21,6 +22,7 @@ namespace SS3D.Systems.Entities.Humanoid
     {
         private Ragdoll _ragdoll;
         private BodyRenderClock _clock;
+        private GridRider _rider;
 
         /// <summary>Whether the clock has something to show this frame.</summary>
         private bool _clockRunning;
@@ -61,6 +63,7 @@ namespace SS3D.Systems.Entities.Humanoid
                 return false;
             }
 
+            _rider = GridRider.Of(gameObject);
             _clock = new BodyRenderClock();
             _clock.Add(_poseBuffer);
             _clock.Add(_motionBuffer);
@@ -77,6 +80,7 @@ namespace SS3D.Systems.Entities.Humanoid
             }
 
             long started = Stopwatch.GetTimestamp();
+            if (IsServerInitialized && (!Owner.IsValid || _ragdoll.IsRagdollPhase)) _rider.ServerFollowLoose();
             PosePostTick();
             MotionPostTick();
             if (IsServerInitialized)

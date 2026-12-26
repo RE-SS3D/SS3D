@@ -213,16 +213,17 @@ namespace SS3D.Systems.Liquids
         /// <see cref="FloorLiquidCells.NoGround"/> where there is none. A ray that meets something on the floor looks
         /// again from just under where it met it, all such rays in one batch, so a vent or a cart costs a batch or two.
         /// </summary>
-        public static void Sample(Vector2Int tile, float floorY, NativeArray<float> ground)
+        public static void Sample(TileCoord tile, float floorY, NativeArray<float> ground)
         {
             const int count = FloorLiquidCells.CellCount;
             QueryParameters query = new(Mask, false, QueryTriggerInteraction.Ignore, false);
 
+            MapFrame frame = TileMaps.FrameOf(tile.MapId);
             NativeArray<RaycastCommand> rays = new(count, Allocator.TempJob);
             NativeArray<RaycastHit> hits = new(count, Allocator.TempJob);
             for (int cell = 0; cell < count; cell++)
             {
-                rays[cell] = new RaycastCommand(CellMiddle(tile, cell, floorY + RayAbove), Vector3.down, query, RayLength);
+                rays[cell] = new RaycastCommand(frame.ToWorld(CellMiddle(tile.Grid, cell, floorY + RayAbove)), Vector3.down, query, RayLength);
                 Looking[cell] = cell;
                 ground[cell] = FloorLiquidCells.NoGround;
             }

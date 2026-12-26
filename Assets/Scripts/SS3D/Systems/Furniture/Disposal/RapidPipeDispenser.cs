@@ -47,7 +47,7 @@ namespace SS3D.Systems.Furniture.Disposal
         // What the ghost last said about the tile it is over: the checks overlap boxes and query tiles, so they are asked
         // when the aim moves to another tile or the piece changes, and a few times a second while it holds still.
         private const float AimRefreshSeconds = 0.25f;
-        private Vector2Int _aimCell;
+        private TileCoord _aimCell;
         private DisposalPiece _aimPiece;
         private bool _aimWrenches;
         private float _aimAt = float.NegativeInfinity;
@@ -125,7 +125,7 @@ namespace SS3D.Systems.Furniture.Disposal
             var hovered = selection != null ? selection.GetCurrentSelectable() : null;
             if (hand == null || !TryGetComponent(out Item item) || hand.ItemInHand != item
                 || controller.CurrentIntent != IntentType.Help || InputInterface.IsPointerOverInterface()
-                || hovered == null || !TryGetCell(hovered.gameObject, out Vector2Int cell)
+                || hovered == null || !TryGetCell(hovered.gameObject, out TileCoord cell)
                 || !DisposalPieceIcons.TryGetPrefab(out DisposalConstruct prefab))
             {
                 _ghost.Hide();
@@ -159,15 +159,16 @@ namespace SS3D.Systems.Furniture.Disposal
             bool buried = Wrenches && DisposalPieces.IsPipe(piece);
             float height = buried ? -prefab.CentreHeightOf(piece) - ConstructionHologram.Lift : prefab.RestHeightOf(piece);
             Vector3 position = spot + (Vector3.up * height);
-            _ghost.ShowModel(piece, () => prefab.BuildModel(piece), position, Facing, buried ? spot : position, _aimText,
+            _ghost.ShowModel(piece, () => prefab.BuildModel(piece), position, Facing, TileMaps.FrameOf(cell.MapId).Heading,
+                buried ? spot : position, _aimText,
                 _aimProblem == null, camera);
         }
 
         /// <summary>Why the piece would not go down on <paramref name="cell"/>, in the server's words; null where it would.</summary>
-        private string Problem(Hands hands, Hand hand, Vector2Int cell)
+        private string Problem(Hands hands, Hand hand, TileCoord cell)
         {
-            if (!ConstructionCellRules.InReach(hand.ReachOrigin, DisposalBuilding.World(cell),
-                    hand.GetInteractionRange().Horizontal))
+            if (!ConstructionCellRules.InReach(TileMaps.FrameOf(cell.MapId).ToMap(hand.ReachOrigin),
+                    new Vector3(cell.Grid.x, 0f, cell.Grid.y), hand.GetInteractionRange().Horizontal))
             {
                 return ExamineText.Get(DisposalExamineKeys.OutOfReach, DisposalExamineKeys.OutOfReachFallback);
             }
@@ -212,7 +213,7 @@ namespace SS3D.Systems.Furniture.Disposal
                 {
                     interaction = new ScrapInteraction(this, construct);
                 }
-                else if (!offeredTile && TryGetCell(target, out Vector2Int cell))
+                else if (!offeredTile && TryGetCell(target, out TileCoord cell))
                 {
                     offeredTile = true;
                     interaction = new LayInteraction(this, cell);
@@ -240,10 +241,10 @@ namespace SS3D.Systems.Furniture.Disposal
                 ExamineBand.Close));
 
         /// <summary>The cell of a floor, bare plating or laid pipe: what a piece can be put on.</summary>
-        private static bool TryGetCell(IInteractionTarget target, out Vector2Int cell) =>
+        private static bool TryGetCell(IInteractionTarget target, out TileCoord cell) =>
             TryGetCell(target?.GetGameObject(), out cell);
 
-        private static bool TryGetCell(GameObject gameObject, out Vector2Int cell)
+        private static bool TryGetCell(GameObject gameObject, out TileCoord cell)
         {
             cell = default;
             PlacedTileObject placed = gameObject != null ? gameObject.GetComponentInParent<PlacedTileObject>() : null;
@@ -254,7 +255,7 @@ namespace SS3D.Systems.Furniture.Disposal
                 return false;
             }
 
-            cell = DisposalBuilding.CellOf(placed.transform.position);
+            cell = new TileCoord(placed.MapId, placed.WorldOrigin);
             return true;
         }
 
@@ -264,7 +265,7 @@ namespace SS3D.Systems.Furniture.Disposal
         /// <summary>
         /// Server: the piece, in wrench mode wrenched down as the wrench would; what stops that leaves it loose and is said.
         /// </summary>
-        private void ServerLay(InteractionEvent interactionEvent, Vector2Int cell)
+        private void ServerLay(InteractionEvent interactionEvent, TileCoord cell)
         {
             NetworkObject actor = DisposalActor.Of(interactionEvent);
             if (DisposalPieces.IsMachine(Piece) && DisposalConstruct.HasMachine(cell))
@@ -417,9 +418,9 @@ namespace SS3D.Systems.Furniture.Disposal
         private sealed class LayInteraction : DelayedInteraction, IInteraction
         {
             private readonly RapidPipeDispenser _dispenser;
-            private readonly Vector2Int _cell;
+            private readonly TileCoord _cell;
 
-            public LayInteraction(RapidPipeDispenser dispenser, Vector2Int cell)
+            public LayInteraction(RapidPipeDispenser dispenser, TileCoord cell)
             {
                 _dispenser = dispenser;
                 _cell = cell;

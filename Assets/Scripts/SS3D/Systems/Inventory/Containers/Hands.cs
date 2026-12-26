@@ -18,6 +18,7 @@ using SS3D.Systems.Inputs;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Shuttles;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -300,7 +301,7 @@ namespace SS3D.Systems.Inventory.Containers
         /// <summary>The owner is aiming a drop with that side's hand: the others are shown it pointing.</summary>
         [AuthorityCheck(AuthorityKind.ServerDerived, "the caller's own selected hand; the point only poses its aim for others")]
         [ServerRpc]
-        public void CmdAimDrop(HandSide side, Vector3 point)
+        public void CmdAimDrop(HandSide side, GridPoint point)
         {
             if (!RpcInput.IsFinite(point) || SelectedHand == null || SelectedHand.Side != side || !SelectedHand.CanDropHeldItem())
             {
@@ -320,7 +321,7 @@ namespace SS3D.Systems.Inventory.Containers
         /// </summary>
         [AuthorityCheck(AuthorityKind.Revalidated, "CanDropHeldItem; DropRules clamps the target and the release point")]
         [ServerRpc]
-        public void CmdDropToward(HandSide side, Vector3 point, Vector3 from)
+        public void CmdDropToward(HandSide side, GridPoint point, GridPoint from)
         {
             _dropAimState.Value = default;
             Hand hand = SelectedHand;
@@ -335,14 +336,14 @@ namespace SS3D.Systems.Inventory.Containers
         }
 
         [ObserversRpc(ExcludeOwner = true)]
-        private void RpcDropReleased(HandSide side, Vector3 point)
+        private void RpcDropReleased(HandSide side, GridPoint point)
         {
-            if (TryGetComponent(out HumanoidHandRelease release))
+            if (RpcInput.IsFinite(point) && TryGetComponent(out HumanoidHandRelease release))
             {
                 release.PlayPredicted(side, point - transform.position);
             }
 
-            if (TryGetComponent(out HumanoidDropPoint pose))
+            if (RpcInput.IsFinite(point) && TryGetComponent(out HumanoidDropPoint pose))
             {
                 pose.LetGo(side, point);
             }
@@ -356,7 +357,7 @@ namespace SS3D.Systems.Inventory.Containers
                 return;
             }
 
-            if (newState.Active)
+            if (newState.Active && RpcInput.IsFinite(newState.Point))
             {
                 pose.Aim(newState.Side, newState.Point);
             }

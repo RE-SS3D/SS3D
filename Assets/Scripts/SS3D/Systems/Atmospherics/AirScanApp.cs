@@ -22,7 +22,8 @@ namespace SS3D.Systems.Atmospherics
 
         public override void Run(float seconds) => Changed();
 
-        private static AirReading ReadAt(Vector3 position)
+        /// <summary>Server: the air at a place, on the station or aboard a shuttle.</summary>
+        public static AirReading ReadAt(Vector3 position)
         {
             AirReading air = new();
             AtmosSimulation simulation = SubSystems.TryGet(out AtmosSubSystem atmos) ? atmos.Simulation : null;
@@ -31,7 +32,7 @@ namespace SS3D.Systems.Atmospherics
                 return air;
             }
 
-            TileCoord coord = TileCoord.At(position, simulation.MapId);
+            TileCoord coord = TileMaps.TileUnder(position);
             if (!simulation.TryGetCellDebugInfo(coord, out AtmosCellDebugInfo cell) || cell.Pressure <= 0f)
             {
                 return air;

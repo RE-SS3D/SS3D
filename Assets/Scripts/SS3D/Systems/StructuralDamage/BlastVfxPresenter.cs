@@ -2,6 +2,7 @@ using SS3D.Core;
 using SS3D.Systems.Audio;
 using SS3D.Systems.ScreenEffects;
 using SS3D.Systems.Screens;
+using SS3D.Systems.Tile;
 using UnityEngine;
 
 namespace SS3D.Systems.StructuralDamage
@@ -16,14 +17,15 @@ namespace SS3D.Systems.StructuralDamage
 
         /// <param name="reach">Tiles the blast reaches (yield over falloff): how far away it is felt.</param>
         /// <param name="flameTiles">The tiles the blast reached, from <see cref="BlastFlameTiles.Pack"/>; empty for none.</param>
-        public static void Play(Vector3 epicenter, float yield, float reach, byte[] flameTiles = null)
+        /// <param name="frame">Where the map lies whose tiles those are.</param>
+        public static void Play(Vector3 epicenter, float yield, float reach, byte[] flameTiles = null, MapFrame frame = default)
         {
             BlastVfxCatalog catalog = BlastVfxCatalog.Instance;
             float yieldScale = BlastVfxFalloff.YieldScale(yield);
             float violence = BlastVfxFalloff.Violence(yield);
 
             SpawnBurst(epicenter, yieldScale, violence, catalog);
-            BlastFlameFront.Spawn(epicenter, flameTiles);
+            BlastFlameFront.Spawn(epicenter, flameTiles, frame);
             BlastScorchSpawner.SpawnAt(epicenter, yieldScale, catalog);
             ApplyLocalFeedback(epicenter, reach, yieldScale, violence, catalog);
         }

@@ -17,6 +17,7 @@ using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Interactions;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Liquids;
+using SS3D.Systems.Tile;
 using UnityEngine;
 
 namespace SS3D.Systems.Furniture.Disposal
@@ -260,9 +261,11 @@ namespace SS3D.Systems.Furniture.Disposal
         private List<Item> LooseOnTile(Vector3 at)
         {
             List<Item> loose = new();
-            Vector2Int tile = new(Mathf.RoundToInt(at.x), Mathf.RoundToInt(at.z));
-            int count = Physics.OverlapBoxNonAlloc(new Vector3(tile.x, at.y, tile.y), new Vector3(0.5f, 1f, 0.5f), Nearby,
-                Quaternion.identity, Physics.AllLayers, QueryTriggerInteraction.Collide);
+            TileCoord tile = TileMaps.TileUnder(at);
+            Vector3 centre = TileMaps.CentreOf(tile);
+            centre.y = at.y;
+            int count = Physics.OverlapBoxNonAlloc(centre, new Vector3(0.5f, 1f, 0.5f), Nearby,
+                TileMaps.FrameOf(tile.MapId).ToWorld(Quaternion.identity), Physics.AllLayers, QueryTriggerInteraction.Collide);
             for (int i = 0; i < count; i++)
             {
                 Item item = Nearby[i].GetComponentInParent<Item>();
@@ -271,8 +274,7 @@ namespace SS3D.Systems.Furniture.Disposal
                     continue;
                 }
 
-                Vector3 position = item.transform.position;
-                if (Mathf.RoundToInt(position.x) == tile.x && Mathf.RoundToInt(position.z) == tile.y)
+                if (TileMaps.TileUnder(item.transform.position) == tile)
                 {
                     loose.Add(item);
                 }

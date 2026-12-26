@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using SS3D.Core;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Health;
+using SS3D.Systems.Shuttles;
 using UnityEngine;
 
 namespace SS3D.Systems.Entities.Humanoid.Driving
@@ -9,7 +10,8 @@ namespace SS3D.Systems.Entities.Humanoid.Driving
     /// <summary>
     /// The driving part of a body's movement step (cleaning.md §4a): the rider's root is the vehicle's centre, so its own
     /// controller, made as wide as the vehicle for the move, is what walls stop. Owner, server and replays all run it, and what
-    /// it carries (<see cref="BodyMoveState.Drive"/>) comes back in the reconcile.
+    /// it carries (<see cref="BodyMoveState.Drive"/>) comes back in the reconcile. Walls run along the axes of the grid they are
+    /// on, so aboard a shuttle the rules are asked in its terms, and what they carry is kept in them.
     /// </summary>
     internal static class VehicleStep
     {
@@ -25,11 +27,12 @@ namespace SS3D.Systems.Entities.Humanoid.Driving
         {
             Transform root = body.transform;
             float yaw = root.eulerAngles.y;
+            GridFrame frame = body.TryGetComponent(out GridRider grid) ? grid.Frame : default;
             move.Movement = Vector3.zero;
             move.Inertia = default;
             if (move.Floating)
             {
-                Drift(vehicle, controller, ref move, yaw, deltaTime);
+                Drift(vehicle, controller, frame, ref move, yaw, deltaTime);
                 Leave(root, ref move);
                 return;
             }
@@ -39,6 +42,7 @@ namespace SS3D.Systems.Entities.Humanoid.Driving
             move.Shove = Vector3.zero;
 
             DriveInput drive = InputOf(input);
+            drive.Yaw = Mathf.Repeat(drive.Yaw - frame.Yaw, 360f);
             if (drive.HasKeys && !vehicle.MayDrive)
             {
                 vehicle.ServerWarnNoKey();
@@ -47,11 +51,13 @@ namespace SS3D.Systems.Entities.Humanoid.Driving
 
             VehicleProfile profile = vehicle.Profile;
             DriveSpec spec = Slowed(profile.Drive, body.WadeSpeedFactor);
-            float turned = DriveRules.Step(ref move.Drive, yaw, root.position, drive, spec, vehicle.Room, deltaTime, out Vector3 nudge);
+            float turned = frame.Yaw + DriveRules.Step(ref move.Drive, Mathf.Repeat(yaw - frame.Yaw, 360f), frame.PointToLocal(root.position), drive, spec,
+                GridRoom.On(vehicle.Room, frame), deltaTime, out Vector3 nudge);
+            nudge = frame.DirectionToWorld(nudge);
             Vector3 from = root.position;
             root.rotation = Quaternion.Euler(0f, turned, 0f);
             Vector3 velocity = StopAtOthers(body, vehicle, root.position, turned, DriveRules.Velocity(move.Drive, turned) + (nudge / deltaTime));
-            Vector3 motion = WithRoom(vehicle.Room, root.position, turned, velocity * deltaTime);
+            Vector3 motion = WithRoom(vehicle.Room, frame, root.position, turned, velocity * deltaTime);
             bool falls = body.IsServerInitialized || !input.Has(BodyMoveFlags.NoGravity);
             DriveRules.Settle(ref move.Drive, Slide(controller, profile.Radius, motion, falls, deltaTime), turned, deltaTime);
             if (nudge != Vector3.zero && !DriveRules.MayStand(vehicle.Room, from, yaw, root.position, turned))
@@ -83,6 +89,10 @@ namespace SS3D.Systems.Entities.Humanoid.Driving
             };
         }
 
+        /// <summary>The same with everything in the world's terms, but the room's walls along the axes of the grid at <paramref name="frame"/>.</summary>
+        internal static Vector3 WithRoom(IVehicleRoom room, in GridFrame frame, Vector3 from, float yaw, Vector3 motion) =>
+            frame.DirectionToWorld(WithRoom(GridRoom.On(room, frame), frame.PointToLocal(from), yaw - frame.Yaw, frame.DirectionToLocal(motion)));
+
         /// <summary>
         /// The part of <paramref name="motion"/> the rider and the front corners have room for: all of it, else what goes along
         /// one of the walls, which run along the axes, else none.
@@ -107,7 +117,7 @@ namespace SS3D.Systems.Entities.Humanoid.Driving
         /// Without gravity nobody drives: it goes on at the speed it left the floor with, its rider on it, as far as both have
         /// room.
         /// </summary>
-        private static void Drift(IVehicle vehicle, CharacterController controller, ref BodyMoveState move, float yaw, float deltaTime)
+        private static void Drift(IVehicle vehicle, CharacterController controller, in GridFrame frame, ref BodyMoveState move, float yaw, float deltaTime)
         {
             if (move.Drive.Speed != 0f)
             {
@@ -116,7 +126,7 @@ namespace SS3D.Systems.Entities.Humanoid.Driving
 
             move.Drive = default;
             Vector3 motion = move.CoastVelocity * deltaTime;
-            Vector3 room = WithRoom(vehicle.Room, controller.transform.position, yaw, motion);
+            Vector3 room = WithRoom(vehicle.Room, frame, controller.transform.position, yaw, motion);
             move.CoastVelocity = ZeroGravityRules.CoastAfterBlock(move.CoastVelocity, motion, Slide(controller, vehicle.Profile.Radius, room, false, deltaTime));
         }
 

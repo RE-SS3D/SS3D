@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using SS3D.Systems.Entities.Humanoid.Driving;
 using SS3D.Systems.Entities.Humanoid;
+using SS3D.Systems.Shuttles;
 using UnityEngine;
 
 namespace SS3D.Tests.EditMode.Vehicles
@@ -71,6 +72,25 @@ namespace SS3D.Tests.EditMode.Vehicles
         }
 
         [Test]
+        public void AboardATurnedShuttle_ItSlidesAlongTheHullsWall()
+        {
+            GridFrame hull = new(new Vector3(40f, 0f, 25f), 30f);
+            Vector3 left = VehicleStep.WithRoom(new WallAt(1f, hull), hull, hull.PointToWorld(new Vector3(0.95f, 0f, 0f)), 75f,
+                hull.DirectionToWorld(new Vector3(0.1f, 0f, 0.1f)));
+            Assert.Less(Vector3.Distance(hull.DirectionToWorld(new Vector3(0f, 0f, 0.1f)), left), 0.0001f);
+        }
+
+        [Test]
+        public void AboardATurnedShuttle_TheRoomIsAskedInTheWorldsTerms()
+        {
+            GridFrame hull = new(new Vector3(40f, 0f, 25f), 30f);
+            IVehicleRoom room = GridRoom.On(new WallAt(1f, hull), hull);
+            Assert.AreEqual((0, 1), (room.Blocked(new Vector3(0.9f, 0f, 3f), 0f), room.Blocked(new Vector3(1.1f, 0f, 3f), 0f)));
+            IVehicleRoom station = new WallAt(1f);
+            Assert.AreSame(station, GridRoom.On(station, default), "On the station nothing is put between");
+        }
+
+        [Test]
         public void AFreeMoveIsLeftWhole()
         {
             Vector3 motion = new(0.02f, 0f, 0.1f);
@@ -81,12 +101,15 @@ namespace SS3D.Tests.EditMode.Vehicles
         {
             private readonly float _x;
 
-            public WallAt(float x)
+            private readonly GridFrame _frame;
+
+            public WallAt(float x, GridFrame frame = default)
             {
                 _x = x;
+                _frame = frame;
             }
 
-            public int Blocked(Vector3 position, float yaw) => position.x > _x ? 1 : 0;
+            public int Blocked(Vector3 position, float yaw) => _frame.PointToLocal(position).x > _x ? 1 : 0;
 
             public bool Clear(Vector3 position, float yaw) => Blocked(position, yaw) == 0;
         }

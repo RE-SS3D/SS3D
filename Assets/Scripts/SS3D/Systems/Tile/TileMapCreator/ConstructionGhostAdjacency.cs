@@ -36,7 +36,7 @@ namespace SS3D.Systems.Tile.TileMapCreator
 
             GhostCells.Clear();
             foreach (ConstructionHologram ghost in ghosts)
-                GhostCells.Add(TileCoord.At(ghost.TargetPosition));
+                GhostCells.Add(TileCoord.At(ghost.TargetPosition, TileMapRegistry.StationId));
 
             foreach (ConstructionHologram ghost in ghosts)
                 Shape(map, asset, ghost, cleared);
@@ -53,7 +53,7 @@ namespace SS3D.Systems.Tile.TileMapCreator
                 return;
 
             Vector2Int cell = CellOf(ghost.TargetPosition);
-            int mapId = TileCoord.At(ghost.TargetPosition).MapId;
+            int mapId = TileMapRegistry.StationId;
             Vector3 cellPosition = new(cell.x, 0f, cell.y);
             PlacedTileObject[] standing = map != null ? map.GetNeighbourPlacedObjects(asset.layer, cellPosition) : null;
 

@@ -204,6 +204,11 @@ class GrowthTests(unittest.TestCase):
             head = growth_check.measure(growth_check.read_files(repo, "HEAD"))
             self.assertEqual(growth_check.grown(base, head, renames), [])
 
+    def test_counts_reads_of_the_station_map(self):
+        source = "class A { void M() { tiles?.CurrentMap.Foo(); // tiles.CurrentMap\n var m = tiles\n    .CurrentMap; } TileMap CurrentMap => null; }"
+        self.assertEqual(growth_check.count_station_map(RUNTIME, growth_check.strip_comments(source)), 2)
+        self.assertEqual(growth_check.count_station_map("Assets/Scripts/SS3D/Editor/A.cs", source), 0)
+
     def test_compares_two_git_trees(self):
         with tempfile.TemporaryDirectory() as repo:
             def git(*args):

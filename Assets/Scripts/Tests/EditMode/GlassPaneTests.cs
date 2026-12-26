@@ -256,7 +256,7 @@ namespace SS3D.Tests.EditMode
 
         private static TileOccupancy OccupancyAt(TileMapTestUtilities.MapContext context, Vector3 cell)
         {
-            Assert.IsTrue(context.Query.TryGetOccupancy(TileCoord.At(cell), out TileOccupancy occupancy));
+            Assert.IsTrue(context.Query.TryGetOccupancy(TileCoord.At(cell, TileMapRegistry.StationId), out TileOccupancy occupancy));
             return occupancy;
         }
     }

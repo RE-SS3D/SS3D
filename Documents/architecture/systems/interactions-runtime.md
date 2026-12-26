@@ -132,6 +132,7 @@ The hands (open, closed, and the pointing hand of a point's confirmation) and th
 
 ## Pitfalls
 
+- **A clicked point goes to the server as a `GridPoint`** ([shuttles](shuttles.md)): the peers draw a moving deck at different ticks, so a plain `Vector3` lands metres off. A step under way compares places with `GroundedPoint`, or the deck carrying the player along cancels it.
 - **A refused step still filled its ring:** the click puts the ring up (`InteractionOptimisticFeedback`), and a `Start` that returned false dropped the interaction without telling the client. `InteractionSource` now sends `DelayedCancelReason.Refused`. Check what would stop a step in `Start`, not only when it completes. Hit 2026-12-17.
 
 - **A menu category with no icon draws as a red X:** a `RadialCategorySegment` with neither an `IconId` nor a `Preview` sprite falls back to the menu's missing-icon sprite (`Denied.png`). Hit 2026-12-16 (disposal pipe dispenser).

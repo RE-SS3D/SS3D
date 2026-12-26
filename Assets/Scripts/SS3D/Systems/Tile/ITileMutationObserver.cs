@@ -12,6 +12,12 @@ namespace SS3D.Systems.Tile
         void OnChunkCreated(TileChunkRef chunk);
 
         void OnTileStateChanged(TileCoord coord);
+
+        /// <summary>
+        /// A map went out of play (<see cref="TileMapRegistry.Remove"/>): nothing is said of its tiles one by one. Drop what is
+        /// kept for them, or the next map to take the id inherits it.
+        /// </summary>
+        void OnMapRemoved(int mapId) { }
     }
 
     /// <summary>

@@ -61,7 +61,7 @@ namespace SS3D.Systems.Cleaning
                     liquids.ServerMop(at, 0f, null, 0f);
                 }
 
-                CleanerWash.WashTile(_tiles[_next], _floor, CleanerWash.SprayHeight, true, _spared);
+                CleanerWash.WashTile(new TileCoord(TileMapRegistry.StationId, _tiles[_next]), _floor, CleanerWash.SprayHeight, true, _spared);
             }
 
             if (_next >= _tiles.Length)
@@ -82,7 +82,7 @@ namespace SS3D.Systems.Cleaning
             if (_bottle.GetVolume(CoreReagents.Water) >= _bottle.CurrentVolumeMl * 0.5f && SubSystems.TryGet(out AtmosSubSystem atmos)
                 && atmos.Simulation != null)
             {
-                ExtinguisherSpray.Cool(atmos.LedgerSite, new TileCoord(atmos.Simulation.MapId, SprayBottleRules.TileOf(new Vector2(at.x, at.z))));
+                ExtinguisherSpray.Cool(atmos.LedgerSite, TileMaps.TileUnder(at));
             }
 
             FloorLiquidKinds kinds = FloorLiquidKinds.Current;

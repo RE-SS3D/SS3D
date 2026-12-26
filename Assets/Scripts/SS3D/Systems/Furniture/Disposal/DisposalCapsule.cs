@@ -33,7 +33,7 @@ namespace SS3D.Systems.Furniture.Disposal
         public bool Wrapped { get; private set; }
 
         /// <summary>The tile of the pipe it is in, or is leaving.</summary>
-        public Vector2Int Cell { get; set; }
+        public TileCoord Cell { get; set; }
 
         /// <summary>The way it goes from <see cref="Cell"/>.</summary>
         public Direction Heading { get; set; }
@@ -45,7 +45,7 @@ namespace SS3D.Systems.Furniture.Disposal
         public int Passed { get; set; }
 
         public DisposalCapsule(IReadOnlyList<Item> items, IReadOnlyList<GameObject> riders, DisposalAir air,
-            DisposalDestination destination, bool wrapped, Vector2Int cell, Direction heading,
+            DisposalDestination destination, bool wrapped, TileCoord cell, Direction heading,
             IReadOnlyList<FurnitureParcel> freight = null)
         {
             _freight = freight?.ToList() ?? new List<FurnitureParcel>();
@@ -56,6 +56,7 @@ namespace SS3D.Systems.Furniture.Disposal
             Wrapped = wrapped;
             Cell = cell;
             Heading = heading;
+            CarriedTo = World(cell);
         }
 
         /// <summary>
@@ -76,14 +77,18 @@ namespace SS3D.Systems.Furniture.Disposal
             Wrapped |= other.Wrapped;
         }
 
+        /// <summary>Where it is in the world now, moving with the grid its pipe is on.</summary>
         public Vector3 CurrentPosition => Vector3.Lerp(World(Cell), World(Step(Cell, Heading)), Mathf.Clamp01(Progress));
 
-        public static Vector2Int Step(Vector2Int cell, Direction direction)
+        /// <summary>Where it was last carried to: all that is left of its place once its grid is gone.</summary>
+        public Vector3 CarriedTo { get; set; }
+
+        public static TileCoord Step(TileCoord cell, Direction direction)
         {
             Tuple<int, int> offset = TileHelper.ToCardinalVector(direction);
-            return new Vector2Int(cell.x + offset.Item1, cell.y + offset.Item2);
+            return cell.Offset(offset.Item1, offset.Item2);
         }
 
-        public static Vector3 World(Vector2Int cell) => new(cell.x, 0f, cell.y);
+        public static Vector3 World(TileCoord cell) => TileMaps.CentreOf(cell);
     }
 }

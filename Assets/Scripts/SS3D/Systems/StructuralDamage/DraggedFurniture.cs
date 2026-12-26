@@ -59,6 +59,6 @@ namespace SS3D.Systems.StructuralDamage
         }
 
         private static TileCoord StandingTile(ITileQueryService query, PlacedTileObject placed) =>
-            query.WorldToTile(placed.transform.position, placed.MapId);
+            MapPoint.Near(placed.transform.position).Tile;
     }
 }

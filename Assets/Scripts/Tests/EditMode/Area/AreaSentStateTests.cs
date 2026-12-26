@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using NUnit.Framework;
 using SS3D.Systems.Area;
+using SS3D.Systems.Tile;
 using UnityEngine;
 
 namespace EditorTests
@@ -44,6 +45,6 @@ namespace EditorTests
 
         private static List<(ushort, bool, Color)> Tints(Color tint) => new() { (1, true, tint) };
 
-        private static List<(Vector2Int, ushort[])> Chunks(params ushort[] ids) => new() { (Vector2Int.zero, ids) };
+        private static List<(TileCoord, ushort[])> Chunks(params ushort[] ids) => new() { (new TileCoord(0, 0, 0), ids) };
     }
 }

@@ -1,5 +1,7 @@
+using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Rendering.URP;
+using SS3D.Systems.Tile;
 
 namespace SS3D.Systems.Atmospherics.Visualization
 {
@@ -17,7 +19,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
         protected override void OnStart()
         {
             _atmos = GetComponent<AtmosSubSystem>();
-            _atlas = new AtmosClientAtlas();
+            _atlas = new AtmosClientAtlas(SubSystems.TryGet(out TileSubSystem tiles) ? tiles.Maps.Chart : null);
         }
 
         protected override void OnDestroyed()
@@ -33,6 +35,17 @@ namespace SS3D.Systems.Atmospherics.Visualization
                 return;
 
             _atlas.ApplyChunkPatch(patch);
+            Publish();
+        }
+
+        private void Update()
+        {
+            if (_atlas != null && !AtmosRenderContext.IsDebugSnapshotOverrideEnabled() && _atlas.TryFollowChart())
+                Publish();
+        }
+
+        private void Publish()
+        {
             if (!_atlas.IsValid)
                 return;
 

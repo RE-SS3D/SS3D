@@ -336,20 +336,18 @@ namespace SS3D.Systems.Electricity
         private void BlowUp()
         {
             Log.Warning(this, "Generator at {position} overheated and blew up", Logs.Generic, transform.position);
-            Vector3 position = transform.position;
             ServerSetSheets(0);
-            if (!SubSystems.TryGet(out TileSubSystem tiles) || tiles.CurrentMap == null || tiles.QueryService == null
-                || !SubSystems.TryGet(out StructuralDamageSubSystem structural))
+            if (!SubSystems.TryGet(out StructuralDamageSubSystem structural))
             {
                 SetOn(false);
                 return;
             }
 
-            TileCoord coord = tiles.QueryService.WorldToTile(position, tiles.CurrentMap.MapId);
-            if (TryGetComponent(out PlacedTileObject placed))
+            TileCoord coord = TileMaps.TileOf(transform);
+            if (TryGetComponent(out PlacedTileObject placed) && TileMaps.MapOf(placed) is { } map)
             {
                 // It goes before its blast, so it doesn't shield its own tile.
-                tiles.CurrentMap.ClearTileObject(position, placed.Layer, placed.Direction);
+                map.ClearTileObject(TileFootprint.Position(map, placed), placed.Layer, placed.Direction);
             }
 
             structural.ResolveBlast(coord, GeneratorRules.BlastYield, GeneratorRules.BlastFalloff);

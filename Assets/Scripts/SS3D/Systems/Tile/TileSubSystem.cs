@@ -60,10 +60,6 @@ namespace SS3D.Systems.Tile
         /// </summary>
         public event Action<PlacedTileObject> ClientPlacedObjectStarted;
 
-        // Placed objects spawned on a remote client before the client-local map was created.
-        private readonly List<PlacedTileObject> _pendingClientPlaced = new();
-
-
         [ServerOrClient]
         protected override void OnStart()
         {
@@ -81,7 +77,7 @@ namespace SS3D.Systems.Tile
             // Keep an empty map container for authoring and client AOI registration. A station is
             // restored only by Start Round (or an explicit Map Editor load), never by session boot.
             CreateMap(unnamedMapName);
-            FlushPendingClientPlaced();
+            _maps.FlushClientPlaced(_currentMap);
             if (IsServerInitialized && SubSystems.TryGet(out WorldReadiness.WorldReadinessSubSystem readiness))
                 readiness.NotifyStationTemplateRestoreBeginning();
         }
@@ -100,12 +96,13 @@ namespace SS3D.Systems.Tile
 	        TileMap map = TileMap.Create(mapName);
 	        map.transform.SetParent(transform);
 	        _currentMap = map;
+	        _maps.Add(map);
             WatchMapTags(map);
-            map.RegisterMutationObserver(new WreckageMutationObserver(this));
+            _maps.AddObserver(Wreckage); // Every map: what is placed aboard a shuttle clears wreckage too.
             map.RegisterMutationObserver(new TileRemovalBroadcast(this));
             map.RegisterMutationObserver(new FloorPaintEraser(map, () => { if (IsServerInitialized) RequestFloorVisualsSync(); }));
-	        _queryService = new TileQueryService(map);
-	        _constructionService = new ConstructionService(map, _queryService);
+	        _queryService = new TileQueryService(map, _maps);
+	        _constructionService = new ConstructionService(map, _queryService, _maps);
             OnMapCreated?.Invoke();
         }
 
@@ -121,18 +118,14 @@ namespace SS3D.Systems.Tile
 
         /// <summary>
         /// Called by a placed tile object once its synced identity is applied on a remote client. Mirrors
-        /// the object into the client-local map, queueing it if the map has not been created yet.
+        /// the object into the client-local map it names, queueing it if that map has not been created yet.
         /// </summary>
         public void NotifyClientPlacedObjectStarted(PlacedTileObject placed)
         {
             if (placed == null)
                 return;
 
-            if (_currentMap != null)
-                _currentMap.AddClientPlacedObject(placed);
-            else if (!_pendingClientPlaced.Contains(placed))
-                _pendingClientPlaced.Add(placed);
-
+            _maps.AddClientPlaced(placed);
             ClientPlacedObjectStarted?.Invoke(placed);
         }
 
@@ -141,11 +134,8 @@ namespace SS3D.Systems.Tile
         /// </summary>
         public void NotifyClientPlacedObjectStopped(PlacedTileObject placed)
         {
-            if (placed == null)
-                return;
-
-            _pendingClientPlaced.Remove(placed);
-            _currentMap?.RemoveClientPlacedObject(placed);
+            if (placed != null)
+                _maps.RemoveClientPlaced(placed);
         }
 
         /// <summary>
@@ -154,20 +144,6 @@ namespace SS3D.Systems.Tile
         public void NotifyTileStateChanged(Vector3 worldPosition)
         {
             _currentMap?.NotifyTileStateChanged(worldPosition);
-        }
-
-        private void FlushPendingClientPlaced()
-        {
-            if (_currentMap == null || _pendingClientPlaced.Count == 0)
-                return;
-
-            foreach (PlacedTileObject placed in _pendingClientPlaced)
-            {
-                if (placed != null)
-                    _currentMap.AddClientPlacedObject(placed);
-            }
-
-            _pendingClientPlaced.Clear();
         }
 
         [ServerOrClient]
@@ -276,7 +252,6 @@ namespace SS3D.Systems.Tile
             public ushort[] floorPaint;
         }
 
-
         [ObserversRpc(BufferLast = true)]
         private void RpcSyncFloorDecals(SyncedFloorDecalChunk[] chunks)
         {
@@ -320,22 +295,23 @@ namespace SS3D.Systems.Tile
         /// it reached (<see cref="BlastFlameTiles.Pack"/>); <paramref name="reach"/> how many tiles it reaches, which sets
         /// how far away it is felt. One-shot — do not BufferLast.
         /// </summary>
-        public void ServerNotifyBlastDetonated(Vector3 worldPosition, float yield, float reach, bool smallSound = false,
+        public void ServerNotifyBlastDetonated(TileCoord epicenter, float yield, float reach, bool smallSound = false,
             byte[] flameTiles = null)
         {
             if (this.RefuseOnClient()) return;
-            RpcBlastDetonated(worldPosition, yield, reach, smallSound, flameTiles ?? Array.Empty<byte>());
+            RpcBlastDetonated(epicenter, yield, reach, smallSound, flameTiles ?? Array.Empty<byte>());
         }
 
         [ObserversRpc(RunLocally = true)]
-        private void RpcBlastDetonated(Vector3 worldPosition, float yield, float reach, bool smallSound, byte[] flameTiles)
+        private void RpcBlastDetonated(TileCoord epicenter, float yield, float reach, bool smallSound, byte[] flameTiles)
         {
             // Client presentation only. RunLocally ran it on a dedicated server too, which built bursts, flame fronts
             // and scorch decals for nobody; the decals outlived the round reset (2026-12-10 playtest).
             if (!IsClientInitialized)
                 return;
 
-            BlastVfxPresenter.Play(worldPosition, yield, reach, flameTiles);
+            Vector3 worldPosition = TileMaps.CentreOf(epicenter);
+            BlastVfxPresenter.Play(worldPosition, yield, reach, flameTiles, TileMaps.FrameOf(epicenter.MapId));
             if (_structuralAudio != null)
                 _structuralAudio.OnBlast(worldPosition, yield, reach, smallSound);
         }

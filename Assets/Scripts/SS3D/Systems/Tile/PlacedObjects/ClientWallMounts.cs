@@ -24,7 +24,7 @@ namespace SS3D.Systems.Tile
         {
             System.Tuple<int, int> step = TileHelper.ToCardinalVector(mount.Direction);
             Vector2Int floor = mount.WorldOrigin + new Vector2Int(step.Item1, step.Item2);
-            return new Vector3(floor.x, mount.transform.position.y, floor.y);
+            return TileMaps.CentreOf(new TileCoord(mount.MapId, floor), mount.transform.position.y);
         }
 
         internal static void Add(PlacedTileObject mount)

@@ -43,6 +43,8 @@ namespace EditorTests.Atmospherics
         public void PackedCoords_RoundTrip(int x, int z)
         {
             Assert.AreEqual(new Vector2Int(x, z), AtmosScorch.Unpack(AtmosScorch.Pack(x, z)));
+            var aboard = new TileCoord(4, x, z);
+            Assert.AreEqual(aboard, AtmosScorch.FromKey(AtmosScorch.KeyOf(aboard)));
         }
 
         /// <summary>A fire atmos doesn't run, such as burning liquid on the floor, chars the same shared scorch.</summary>

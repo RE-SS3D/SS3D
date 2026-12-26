@@ -11,6 +11,7 @@ using SS3D.Systems.Entities.Dragging;
 using SS3D.Systems.Entities.Shoving;
 using SS3D.Systems.Health;
 using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Shuttles;
 using UnityEngine;
 
 namespace SS3D.Systems.Entities.Humanoid
@@ -170,12 +171,21 @@ namespace SS3D.Systems.Entities.Humanoid
             Cache();
             TimeManager.OnPreTick += DrawBones;
             TimeManager.OnUpdate += DrawBones;
+            GridRider rider = GridRider.Of(gameObject);
+            rider.Carrying += BeforeCarry;
+            rider.Carried += AfterCarry;
         }
 
         public override void OnStopNetwork()
         {
             TimeManager.OnPreTick -= DrawBones;
             TimeManager.OnUpdate -= DrawBones;
+            if (TryGetComponent(out GridRider rider))
+            {
+                rider.Carrying -= BeforeCarry;
+                rider.Carried -= AfterCarry;
+            }
+
             SetSlidingAlongWalls(false);
             SceneRegistry<BodyDraggable>.Unregister(this);
             DragRegistry.Forget(this);
@@ -413,6 +423,10 @@ namespace SS3D.Systems.Entities.Humanoid
         /// </summary>
         private void DrawBones() => _smoothing?.Draw();
 
+        private void BeforeCarry() => _smoothing?.BeforeCarry();
+
+        private void AfterCarry(GridShift shift) => _smoothing?.AfterCarry(shift);
+
         /// <summary>
         /// Floor friction turns the pull into spin, and an undamped ragdoll rolled over and over behind the dragger
         /// (owner hand test, 2026-11-20). The trunk resists spinning only while the rope pulls it; the limbs stay loose.
@@ -475,6 +489,30 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>Standing, or Downed and done falling: the rope moves the body's controller, not its bones.</summary>
         private bool IsOnController() =>
             _ragdoll.IsDowned ? !_ragdoll.IsFallingDowned : _ragdoll.Presentation == BodyPresentationState.Locomotion;
+
+        /// <summary>
+        /// Owner: what a drag does to its keys this tick. A dragged Downed body holds still, as the rope moves it (Decision 14):
+        /// true. A standing player who moves walks out of the drag (Decision 86); the server ends it.
+        /// </summary>
+        internal static bool OwnerHoldsStill(HumanoidBodyStateMachine state, Ragdoll ragdoll, Vector2 keys)
+        {
+            if (state == null || !state.Snapshot.IsBeingDragged)
+            {
+                return false;
+            }
+
+            if (ragdoll != null && ragdoll.IsDowned)
+            {
+                return true;
+            }
+
+            if (keys.sqrMagnitude > 0.0001f && state.TryGetComponent(out BodyDraggable draggable))
+            {
+                draggable.RequestBreakFree();
+            }
+
+            return false;
+        }
 
         /// <summary>
         /// Owner: its player is moving while dragged, so ask the server to end the drag. The server decides with

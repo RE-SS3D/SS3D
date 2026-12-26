@@ -44,11 +44,12 @@ namespace SS3D.Systems.Vehicles
             _wheelRest = _rearWheel != null ? _rearWheel.localRotation : Quaternion.identity;
         }
 
-        private void OnEnable() => _lastYaw = transform.eulerAngles.y;
+        private void OnEnable() => _lastYaw = transform.localEulerAngles.y;
 
         private void LateUpdate()
         {
-            float yaw = transform.eulerAngles.y;
+            // Against what it hangs under: a shuttle that turns doesn't turn the wheel.
+            float yaw = transform.localEulerAngles.y;
             float turn = Mathf.DeltaAngle(_lastYaw, yaw);
             _lastYaw = yaw;
             if (Time.deltaTime <= 0f || _vehicle == null || _vehicle.Profile == null)

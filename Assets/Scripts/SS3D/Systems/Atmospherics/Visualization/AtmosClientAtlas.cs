@@ -1,5 +1,6 @@
 using SS3D.Rendering.URP;
 using SS3D.Systems.Atmospherics.Jobs;
+using SS3D.Systems.Tile;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -15,10 +16,18 @@ namespace SS3D.Systems.Atmospherics.Visualization
     /// delta for a chunk not seen yet starts that chunk with every other cell unknown (<see cref="AtmosCellVisualEncoding.MaskEmpty"/>,
     /// which is not vacuum).
     /// </para>
+    /// <para>
+    /// A shuttle's chunks lie beside the station's, where the <see cref="TileChart"/> has them; they wait in the cache until
+    /// their map is there, and go with it.
+    /// </para>
     /// </summary>
     public sealed class AtmosClientAtlas : IDisposable
     {
-        private readonly Dictionary<Vector2Int, AtmosChunkPatch> _chunks = new();
+        /// <summary>By the chunk's first tile.</summary>
+        private readonly CellMap<AtmosChunkPatch> _chunks = new();
+        private readonly HashSet<int> _placedMaps = new();
+        private readonly List<TileCoord> _gone = new();
+        private readonly TileChart _chart;
 
         private Texture2D _pressure;
         private Texture2D _temperature;
@@ -43,20 +52,56 @@ namespace SS3D.Systems.Atmospherics.Visualization
         private int _minTileX;
         private int _minTileZ;
         private int _mapId = -1;
+        private int _layout = -1;
         private bool _valid;
+
+        /// <param name="chart">Without one every chunk lies where its own map has it.</param>
+        public AtmosClientAtlas(TileChart chart = null)
+        {
+            _chart = chart;
+        }
 
         public bool IsValid => _valid;
 
         public void ApplyChunkPatch(AtmosChunkPatch received)
         {
-            if (!_chunks.TryGetValue(received.ChunkKey, out AtmosChunkPatch patch))
-                _chunks[received.ChunkKey] = patch = UnknownChunk(received.ChunkKey);
+            var chunk = new TileCoord(received.MapId, received.ChunkKey * AtmosConstants.ChunkSize);
+            if (!_chunks.TryGetValue(chunk, out AtmosChunkPatch patch))
+                _chunks[chunk] = patch = UnknownChunk(received);
 
             Merge(received, patch);
-            _mapId = received.MapId;
+            if (_chart == null || received.MapId == TileMapRegistry.StationId || _mapId < 0)
+                _mapId = _chart == null ? received.MapId : TileMapRegistry.StationId;
 
-            ComputeBounds(out int minX, out int minZ, out int atlasWidth, out int atlasHeight);
-            bool boundsChanged = !_valid
+            Rebuild(patch);
+        }
+
+        /// <summary>Writes every chunk again if the chart was laid out anew since; false when nothing changed.</summary>
+        public bool TryFollowChart()
+        {
+            if (_chart == null || _chunks.Count == 0 || _chart.Version == _layout)
+                return false;
+
+            Rebuild(null);
+            return true;
+        }
+
+        private void Rebuild(AtmosChunkPatch? changed)
+        {
+            bool isLaidAnew = _chart != null && _chart.Version != _layout;
+            if (isLaidAnew)
+            {
+                _layout = _chart.Version;
+                DropGoneMaps();
+            }
+
+            if (!TryComputeBounds(out int minX, out int minZ, out int atlasWidth, out int atlasHeight))
+            {
+                _valid = false;
+                return;
+            }
+
+            bool boundsChanged = !_valid || isLaidAnew
                 || minX != _minTileX || minZ != _minTileZ
                 || atlasWidth != _atlasWidth || atlasHeight != _atlasHeight;
 
@@ -73,9 +118,9 @@ namespace SS3D.Systems.Atmospherics.Visualization
                 foreach (AtmosChunkPatch cached in _chunks.Values)
                     WriteChunkIntoScratch(cached);
             }
-            else
+            else if (changed.HasValue)
             {
-                WriteChunkIntoScratch(patch);
+                WriteChunkIntoScratch(changed.Value);
             }
 
             UploadTextures();
@@ -98,6 +143,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
                 Emission = gasProfiles.Emission,
                 Misc = gasProfiles.Misc,
                 IgnitionTemperature = AtmosFluxConstants.PlasmaIgnitionTemperature,
+                ShuttlesFrom = _chart?.Edge ?? int.MaxValue,
             });
 
             return new AtmosRenderContext.Snapshot
@@ -136,14 +182,41 @@ namespace SS3D.Systems.Atmospherics.Visualization
             AtmosGpuAtlasTextureUtility.DestroyTexture(ref _fireIntensity);
             AtmosGpuAtlasTextureUtility.DestroyTexture(ref _mask);
             _chunks.Clear();
+            _placedMaps.Clear();
             _valid = false;
         }
 
-        private static AtmosChunkPatch UnknownChunk(Vector2Int chunkKey)
+        // An id is given out again, so a new shuttle would start with the air of the one that had it.
+        private void DropGoneMaps()
+        {
+            _gone.Clear();
+            foreach (TileCoord chunk in _chunks.Keys)
+            {
+                if (_chart.TryGetOffset(chunk.MapId, out _))
+                    _placedMaps.Add(chunk.MapId);
+                else if (_placedMaps.Contains(chunk.MapId))
+                    _gone.Add(chunk);
+            }
+
+            foreach (TileCoord chunk in _gone)
+            {
+                _chunks.Remove(chunk);
+                _placedMaps.Remove(chunk.MapId);
+            }
+        }
+
+        private bool TryPlace(AtmosChunkPatch patch, out Vector2Int origin)
+        {
+            origin = patch.ChunkKey * AtmosConstants.ChunkSize;
+            return _chart == null || _chart.TryPlaceChunk(patch.MapId, origin, out origin);
+        }
+
+        private static AtmosChunkPatch UnknownChunk(AtmosChunkPatch received)
         {
             var patch = new AtmosChunkPatch
             {
-                ChunkKey = chunkKey,
+                MapId = received.MapId,
+                ChunkKey = received.ChunkKey,
                 Pressure = new float[AtmosChunkPatch.CellCount],
                 Temperature = new float[AtmosChunkPatch.CellCount],
                 Composition = new Color32[AtmosChunkPatch.CellCount],
@@ -179,22 +252,27 @@ namespace SS3D.Systems.Atmospherics.Visualization
             }
         }
 
-        private void ComputeBounds(out int minX, out int minZ, out int atlasWidth, out int atlasHeight)
+        private bool TryComputeBounds(out int minX, out int minZ, out int atlasWidth, out int atlasHeight)
         {
             int localMinX = int.MaxValue;
             int localMinZ = int.MaxValue;
             int localMaxX = int.MinValue;
             int localMaxZ = int.MinValue;
 
-            foreach (Vector2Int key in _chunks.Keys)
+            foreach (AtmosChunkPatch chunk in _chunks.Values)
             {
-                int originX = key.x * AtmosConstants.ChunkSize;
-                int originZ = key.y * AtmosConstants.ChunkSize;
-                localMinX = Mathf.Min(localMinX, originX);
-                localMinZ = Mathf.Min(localMinZ, originZ);
-                localMaxX = Mathf.Max(localMaxX, originX + AtmosConstants.ChunkSize - 1);
-                localMaxZ = Mathf.Max(localMaxZ, originZ + AtmosConstants.ChunkSize - 1);
+                if (!TryPlace(chunk, out Vector2Int origin))
+                    continue;
+
+                localMinX = Mathf.Min(localMinX, origin.x);
+                localMinZ = Mathf.Min(localMinZ, origin.y);
+                localMaxX = Mathf.Max(localMaxX, origin.x + AtmosConstants.ChunkSize - 1);
+                localMaxZ = Mathf.Max(localMaxZ, origin.y + AtmosConstants.ChunkSize - 1);
             }
+
+            minX = minZ = atlasWidth = atlasHeight = 0;
+            if (localMinX > localMaxX)
+                return false;
 
             minX = localMinX;
             minZ = localMinZ;
@@ -202,19 +280,20 @@ namespace SS3D.Systems.Atmospherics.Visualization
             int dataHeight = localMaxZ - localMinZ + 1;
             atlasWidth = AtmosGpuAtlasTextureUtility.NextPowerOfTwo(dataWidth);
             atlasHeight = AtmosGpuAtlasTextureUtility.NextPowerOfTwo(dataHeight);
+            return true;
         }
 
         private void WriteChunkIntoScratch(AtmosChunkPatch patch)
         {
-            int chunkOriginX = patch.ChunkKey.x * AtmosConstants.ChunkSize;
-            int chunkOriginZ = patch.ChunkKey.y * AtmosConstants.ChunkSize;
+            if (!TryPlace(patch, out Vector2Int origin))
+                return;
 
             for (int localZ = 0; localZ < AtmosConstants.ChunkSize; localZ++)
             {
                 for (int localX = 0; localX < AtmosConstants.ChunkSize; localX++)
                 {
                     int local = localZ * AtmosConstants.ChunkSize + localX;
-                    int texel = GetTexelIndex(chunkOriginX + localX - _minTileX, chunkOriginZ + localZ - _minTileZ);
+                    int texel = GetTexelIndex(origin.x + localX - _minTileX, origin.y + localZ - _minTileZ);
                     if (texel < 0)
                         continue;
 

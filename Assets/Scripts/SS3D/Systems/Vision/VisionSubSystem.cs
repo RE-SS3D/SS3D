@@ -48,7 +48,8 @@ namespace SS3D.Systems.Vision
 
     /// <summary>
     /// Client-side field of view (fov.md; map: systems/fov.md). In the two tile modes each frame works out each
-    /// tile's state (<see cref="VisionRooms"/>) and keeps <c>_VisionField</c> up with it (<see cref="VisionField"/>). In
+    /// tile's state (<see cref="VisionRooms"/>) and keeps <c>_VisionField</c> up with it (<see cref="VisionField"/>). Those are
+    /// tiles of the map the body stands on, so aboard a shuttle the picture flies and turns with the deck. In
     /// <see cref="VisionMode.LineOfSight"/> it casts one batch of level rays
     /// from the body's viewpoint projected onto the station's sight plane against the
     /// <see cref="VisionOccluder.LayerName"/> layer, then
@@ -78,6 +79,7 @@ namespace SS3D.Systems.Vision
         private static readonly int VisionMapTexelSizeId = Shader.PropertyToID("_VisionMap_TexelSize");
         private static readonly int VisionTilesId = Shader.PropertyToID("_VisionTiles");
         private static readonly int VisionTileOriginId = Shader.PropertyToID("_VisionTileOrigin");
+        private static readonly int WorldToTilesId = Shader.PropertyToID("_VisionWorldToTiles");
         private static readonly int PlayerPosId = Shader.PropertyToID("_PlayerPos");
         private static readonly int PlayerAngleId = Shader.PropertyToID("_PlayerAngle");
         private static readonly int ViewConeWidthId = Shader.PropertyToID("_ViewConeWidth");
@@ -156,6 +158,10 @@ namespace SS3D.Systems.Vision
         private Vector3 _castCenter;
         private float _castYaw;
         private Vector2Int _castTileOrigin;
+
+        // The tile modes: the map the grid lies along, and from the world to its coordinates.
+        private int _sightMap;
+        private Matrix4x4 _worldToTiles = Matrix4x4.identity;
 
         public VisionState State { get; private set; }
 
@@ -312,7 +318,7 @@ namespace SS3D.Systems.Vision
                 return true;
 
             if (_mode != VisionMode.LineOfSight)
-                return VisionRooms.IsVisible(_seenTiles, _tileSize, _castTileOrigin, StationBounds.DeckHeight, worldPoint);
+                return VisionRooms.IsVisible(_seenTiles, _tileSize, _castTileOrigin, StationBounds.DeckHeight, _worldToTiles.MultiplyPoint3x4(worldPoint));
 
             return IsWithinDepths(_depths, StepCount, ViewRange, ViewConeWidth, _castCenter, _castYaw, worldPoint)
                 || IsPartOfSeenWall(_seenTiles, _tileSize, _castTileOrigin, StationBounds.DeckHeight, worldPoint);
@@ -457,15 +463,26 @@ namespace SS3D.Systems.Vision
         private void FillRooms()
         {
             Vector3 eye = DetectionCenter;
-            Vector3 body = Target.position;
-            Vector2Int tile = new(Mathf.FloorToInt(body.x + 0.5f), Mathf.FloorToInt(body.z + 0.5f));
+            TileCoord stands = TileMaps.TileUnder(Target.position);
+            Matrix4x4 worldToTiles = TileMaps.FrameOf(stands.MapId).Matrix.inverse;
+            Vector3 body = worldToTiles.MultiplyPoint3x4(Target.position);
+            Vector2Int tile = stands.Grid;
             int half = (_tileSize - 1) / 2;
             Vector2Int tileOrigin = tile - new Vector2Int(half, half);
 
-            bool isMoved = !_hasCast || tileOrigin != _castTileOrigin;
+            if (stands.MapId != _sightMap)
+            {
+                _history.Forget();
+                _rooms.Forget();
+                _sightMap = stands.MapId;
+            }
+
+            // On a shuttle under way everything that isn't on it moves past.
+            bool isMoved = !_hasCast || tileOrigin != _castTileOrigin || worldToTiles != _worldToTiles;
+            _worldToTiles = worldToTiles;
             using (RoomsMarker.Auto())
             {
-                _sightTiles.Fill(_tileKinds, _tileSize, new TileCoord(TileCoord.At(body).MapId, tileOrigin));
+                _sightTiles.Fill(_tileKinds, _tileSize, new TileCoord(stands.MapId, tileOrigin));
                 _rooms.Fill(_tileKinds, _seenTiles, _tileSize, new Vector2Int(half, half),
                     new Vector2(body.x - tile.x, body.z - tile.y), _mode == VisionMode.TileSight, SightSpread, DoorRange,
                     tileOrigin);
@@ -484,6 +501,7 @@ namespace SS3D.Systems.Vision
 
             Shader.SetGlobalTexture(FieldId, _fieldMap);
             Shader.SetGlobalFloat(RoundId, CornerRadius);
+            Shader.SetGlobalMatrix(WorldToTilesId, worldToTiles);
             Shader.SetGlobalVector(VisionTileOriginId, new Vector4(tileOrigin.x, tileOrigin.y, _tileSize, 0f));
             Shader.SetGlobalVector(PlayerPosId, eye);
             Shader.SetGlobalFloat(ViewRangeId, ViewRange);

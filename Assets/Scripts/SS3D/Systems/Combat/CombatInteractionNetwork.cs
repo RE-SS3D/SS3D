@@ -23,6 +23,7 @@ using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Stamina;
 using SS3D.Systems.StructuralDamage;
+using SS3D.Systems.Shuttles;
 using SS3D.Systems.Tile;
 using UnityEngine;
 using AudioType = SS3D.Systems.Audio.AudioType;
@@ -37,7 +38,7 @@ namespace SS3D.Systems.Combat
     {
         [SerializeField] private InteractionController _interactionController;
 
-        private Vector3 _meleeAimPoint;
+        private GridPoint _meleeAimPoint;
         private bool _hasMeleeAimRay;
 
         /// <summary>Server-scheduled Harm primary connect (bypasses DelayedInteraction.Update).</summary>
@@ -365,7 +366,7 @@ namespace SS3D.Systems.Combat
             RangedShotOutcome shot = RangedShotResolver.ServerResolve(weapon, aimRay, firePosition, shooter, extraSpreadDegrees);
             if (shot.LeavesBulletHole)
             {
-                ObserversNotifyBulletHole(shot.ImpactPoint, shot.ImpactNormal, offHand);
+                ObserversNotifyBulletHole(GridPoint.At(shot.ImpactPoint), shot.ImpactNormal, offHand);
             }
 
             if (!offHand)
@@ -492,7 +493,7 @@ namespace SS3D.Systems.Combat
         }
 
         [ObserversRpc(RunLocally = true)]
-        private void ObserversNotifyBulletHole(Vector3 impactPoint, Vector3 impactNormal, bool offHand)
+        private void ObserversNotifyBulletHole(GridPoint impactPoint, Vector3 impactNormal, bool offHand)
         {
             if (EnergyWeaponVfx.PreviewStyle is null or RangedVisualStyle.Ballistic)
             {
@@ -827,12 +828,7 @@ namespace SS3D.Systems.Combat
 
         private void TrySyncMeleeAimToServer()
         {
-            if (!IsOwner)
-            {
-                return;
-            }
-
-            if (!TryGetComponent(out HumanoidController humanoid))
+            if (!IsOwner || !TryGetComponent(out HumanoidController humanoid))
             {
                 return;
             }
@@ -842,13 +838,13 @@ namespace SS3D.Systems.Combat
                 return;
             }
 
-            CmdSyncMeleeAim(aimPoint);
+            CmdSyncMeleeAim(GridPoint.At(aimPoint));
         }
 
         /// <summary>The client sends only where it aims; the server supplies the origin (<see cref="TryGetMeleeAimRay"/>).</summary>
         [AuthorityCheck(AuthorityKind.ServerDerived, "aim point only; origin is the server eye")]
         [ServerRpc(RequireOwnership = true)]
-        private void CmdSyncMeleeAim(Vector3 aimPoint)
+        private void CmdSyncMeleeAim(GridPoint aimPoint)
         {
             if (!RpcInput.IsInStation(aimPoint))
             {

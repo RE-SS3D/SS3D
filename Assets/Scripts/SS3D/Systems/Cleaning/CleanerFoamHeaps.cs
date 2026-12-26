@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Coimbra;
+using SS3D.Systems.Tile;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -49,22 +50,25 @@ namespace SS3D.Systems.Cleaning
         private readonly Matrix4x4[] _bigAt;
         private readonly Matrix4x4[] _smallAt;
         private readonly float _allUp;
-        private readonly RenderParams _render;
-        private readonly float _floor;
+        private readonly Bounds _bounds;
+        private RenderParams _render;
+        private readonly float _deck;
         private int _bigCount;
         private int _smallCount;
         private bool _still;
 
-        public CleanerFoamHeaps(Material material, Bounds bounds, float floor, Vector2Int[] tiles, byte[] steps, byte[] walled)
+        /// <summary>Foam on a floor at <paramref name="floor"/> in the world, <paramref name="deck"/> in the map's own coordinates.</summary>
+        public CleanerFoamHeaps(Material material, Bounds bounds, float floor, float deck, Vector2Int[] tiles, byte[] steps, byte[] walled)
         {
-            _floor = floor;
+            _deck = deck;
+            _bounds = bounds;
             (_big, _small) = Heap(tiles, steps, walled);
             _bigAt = new Matrix4x4[_big.Count];
             _smallAt = new Matrix4x4[_small.Count];
             _allUp = Mathf.Max(LastUp(_big), LastUp(_small));
             MaterialPropertyBlock block = new();
             block.SetFloat(FloorId, floor);
-            _render = new RenderParams(material) { matProps = block, worldBounds = bounds, shadowCastingMode = ShadowCastingMode.Off, receiveShadows = true };
+            _render = new RenderParams(material) { matProps = block, shadowCastingMode = ShadowCastingMode.Off, receiveShadows = true };
         }
 
         /// <summary>A lump of foam: its middle (y over the floor), its half sizes, and when it puffs up and slumps.</summary>
@@ -76,17 +80,18 @@ namespace SS3D.Systems.Cleaning
             public float Slumps;
         }
 
-        public void Draw(float age)
+        public void Draw(float age, MapFrame frame)
         {
-            // Between puffing up and slumping they lie still, but for the shader's stirring.
-            bool still = age > _allUp && age < CleanerFoamRules.LifeSeconds - SlumpFrom.x - Later;
+            // Between puffing up and slumping they lie still, but for the shader's stirring and a deck that moves.
+            bool still = frame.IsWorld && age > _allUp && age < CleanerFoamRules.LifeSeconds - SlumpFrom.x - Later;
             if (!still || !_still)
             {
-                _bigCount = Fill(_big, _bigAt, age);
-                _smallCount = Fill(_small, _smallAt, age);
+                _bigCount = Fill(_big, _bigAt, age, frame.Matrix);
+                _smallCount = Fill(_small, _smallAt, age, frame.Matrix);
                 _still = still;
             }
 
+            _render.worldBounds = frame.ToWorld(_bounds);
             Draw(_round, _bigAt, _bigCount);
             Draw(_rough, _smallAt, _smallCount);
         }
@@ -260,7 +265,7 @@ namespace SS3D.Systems.Cleaning
         }
 
         // Where each lump is and how big, those that show; how many.
-        private int Fill(List<Lump> lumps, Matrix4x4[] into, float age)
+        private int Fill(List<Lump> lumps, Matrix4x4[] into, float age, Matrix4x4 map)
         {
             int count = 0;
             foreach (Lump lump in lumps)
@@ -276,7 +281,7 @@ namespace SS3D.Systems.Cleaning
                 float swell = 1f - ((1f - puff) * (1f - puff)) + (0.35f * Mathf.Sin(puff * Mathf.PI) * puff);
                 float tall = swell * left;
                 float wide = swell * Mathf.Sqrt(left);
-                into[count++] = Matrix4x4.TRS(new Vector3(lump.At.x, _floor + (lump.At.y * tall), lump.At.z), Quaternion.identity,
+                into[count++] = map * Matrix4x4.TRS(new Vector3(lump.At.x, _deck + (lump.At.y * tall), lump.At.z), Quaternion.identity,
                     new Vector3(lump.Half.x * wide, lump.Half.y * tall, lump.Half.z * wide));
             }
 

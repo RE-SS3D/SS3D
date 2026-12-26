@@ -26,8 +26,6 @@ namespace SS3D.Systems.Furniture
         public static TileObjectGenericType? Turf(TileMap map, Vector2Int cell) =>
             TryGet(map, cell, TileLayer.Turf, out PlacedTileObject turf) ? turf.GenericType : null;
 
-        public static Vector2Int CellOf(Vector3 position) => new(Mathf.RoundToInt(position.x), Mathf.RoundToInt(position.z));
-
         public static PipeFitProblem CellProblem(TileMap map, Vector2Int cell, TileLayer layer) =>
             PipeWrenchRules.CellProblem(Turf(map, cell), TileUnderfloorVisibility.IsUnderfloorLayer(layer));
 

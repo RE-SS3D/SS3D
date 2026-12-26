@@ -42,8 +42,8 @@ shuttle is a tile group that knows where its docking door is. This plan covers t
 the first shuttles, which stand still on the map like any other template.
 
 **Not in this plan:** docks (a marker that loads and swaps shuttles), calling the shuttle, countdowns, moving it with people aboard, transit, and round end
-([round-end.md](../design/round-end.md) §3). The [older shuttle plan](shuttle_system_design_a3dd2e04.plan.md) has a second,
-movable tile map; it stays as the reference for shuttles that really fly.
+([round-end.md](../design/round-end.md) §3). Shuttles that really fly
+are tile maps of their own: the [shuttle grids plan](shuttle-grids.plan.md).
 
 ## What the owner asked for (2026-12-24)
 

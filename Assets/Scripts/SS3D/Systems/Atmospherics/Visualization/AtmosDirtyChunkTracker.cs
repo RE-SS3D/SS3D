@@ -1,5 +1,4 @@
 using SS3D.Systems.Atmospherics.Jobs;
-using SS3D.Systems.Tile;
 using System;
 using System.Collections.Generic;
 using Unity.Burst;
@@ -21,6 +20,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
     /// clients would never hear of it. Chunks queue oldest first, so a cap on chunks per tick
     /// delays changes evenly instead of starving a chunk.
     /// <para>
+    /// A chunk is named by its index in <see cref="AtmosSimulation.Chunks"/>, which tells apart the same chunk of two maps.
     /// Each chunk also keeps which of its cells moved (<see cref="TakeChangedCells"/>), added up while it waits in the
     /// queue: a cell's reported value moves on when the move is seen, not when the chunk is sent, so the patch of only
     /// changed cells has to remember every cell that moved since the chunk last went out.
@@ -51,11 +51,11 @@ namespace SS3D.Systems.Atmospherics.Visualization
         // The cells that moved since their chunk was last taken, one bit each, AtmosChunkPatch.ChangedWords words per chunk.
         private NativeArray<ulong> _changedCells;
 
-        private readonly HashSet<Vector2Int> _dirtyChunks = new();
-        private readonly Queue<Vector2Int> _dirtyOrder = new();
+        private readonly HashSet<int> _dirtyChunks = new();
+        private readonly Queue<int> _dirtyOrder = new();
 
         // Chunks MarkCellsChanged marked, queued by the next update.
-        private readonly List<Vector2Int> _markedChunks = new();
+        private readonly List<int> _markedChunks = new();
 
         public void Update(AtmosSimulation simulation)
         {
@@ -64,7 +64,6 @@ namespace SS3D.Systems.Atmospherics.Visualization
 
             EnsureCapacity(simulation.CellCount);
 
-            IReadOnlyList<TileChunkRef> chunks = simulation.Chunks;
             _changedChunks.Clear();
             _reshapedCells.Clear();
             simulation.TakeReshapedCells(_reshapedCells);
@@ -74,7 +73,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
                 Cells = simulation.ActiveCells,
                 Reshaped = _reshapedCells.AsArray(),
                 VapourSlot = AtmosConstants.WaterVapour.Value,
-                ChunkCount = chunks.Count,
+                ChunkCount = simulation.Chunks.Count,
                 Meta = simulation.CellMeta,
                 Links = simulation.Neighbours,
                 Flows = simulation.EdgeFlow,
@@ -92,27 +91,27 @@ namespace SS3D.Systems.Atmospherics.Visualization
                 ChangedChunks = _changedChunks,
             }.Run();
 
-            foreach (Vector2Int chunk in _markedChunks)
+            foreach (int chunk in _markedChunks)
                 MarkDirty(chunk);
             _markedChunks.Clear();
 
             for (int i = 0; i < _changedChunks.Length; i++)
-                MarkDirty(chunks[_changedChunks[i]].ChunkKey);
+                MarkDirty(_changedChunks[i]);
         }
 
         /// <summary>
         /// Moves up to <paramref name="maxChunks"/> of the longest-waiting dirty chunks into
         /// <paramref name="results"/>. The rest stay queued for the next call.
         /// </summary>
-        public void ConsumeDirtyChunks(List<Vector2Int> results, int maxChunks = int.MaxValue)
+        public void ConsumeDirtyChunks(List<int> results, int maxChunks = int.MaxValue)
         {
             results.Clear();
-            while (results.Count < maxChunks && TryTakeDirtyChunk(out Vector2Int chunk))
+            while (results.Count < maxChunks && TryTakeDirtyChunk(out int chunk))
                 results.Add(chunk);
         }
 
         /// <summary>Takes the longest-waiting dirty chunk, if any.</summary>
-        public bool TryTakeDirtyChunk(out Vector2Int chunk)
+        public bool TryTakeDirtyChunk(out int chunk)
         {
             if (!_dirtyOrder.TryDequeue(out chunk))
                 return false;
@@ -142,7 +141,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
         /// Marks <paramref name="cells"/> of a chunk as moved, as if the next update had seen them move, which queues the
         /// chunk: for what the sender changes itself, like visual fire fading out after the burn.
         /// </summary>
-        public void MarkCellsChanged(int chunkIndex, Vector2Int chunkKey, ulong[] cells)
+        public void MarkCellsChanged(int chunkIndex, ulong[] cells)
         {
             int first = chunkIndex * AtmosChunkPatch.ChangedWords;
             if (!_changedCells.IsCreated || first + AtmosChunkPatch.ChangedWords > _changedCells.Length)
@@ -156,10 +155,10 @@ namespace SS3D.Systems.Atmospherics.Visualization
             }
 
             if (any)
-                _markedChunks.Add(chunkKey);
+                _markedChunks.Add(chunkIndex);
         }
 
-        private void MarkDirty(Vector2Int chunk)
+        private void MarkDirty(int chunk)
         {
             if (_dirtyChunks.Add(chunk))
                 _dirtyOrder.Enqueue(chunk);

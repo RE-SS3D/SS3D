@@ -257,6 +257,10 @@ namespace SS3D.Systems.Vehicles
 
             Transform body = _sitter.transform;
             transform.SetPositionAndRotation(new Vector3(body.position.x, transform.position.y, body.position.z), Quaternion.Euler(0f, body.eulerAngles.y, 0f));
+            if (TryGetComponent(out Draggable draggable))
+            {
+                draggable.ServerFollowDeck();
+            }
         }
 
         private void HandleUpdate(ref EventContext context, in UpdateEvent e)

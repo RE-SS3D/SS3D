@@ -29,6 +29,8 @@ namespace SS3D.Systems.Atmospherics.Pipes
         // Above the floor tile, so the sound isn't muffled by the floor it runs under.
         private const float PipeSoundHeight = 0.2f;
 
+        private const int LayersPerMap = 256;
+
         private readonly AtmosPipeSimulation _pipes;
         private readonly TileMap _map;
         private readonly AtmosLedgerSite _cells;
@@ -60,7 +62,13 @@ namespace SS3D.Systems.Atmospherics.Pipes
         /// <summary>The pipes that strain or have burst.</summary>
         public PipeFaults Faults { get; }
 
-        public static Vector3Int KeyOf(TileCoord coord, TileLayer layer) => new(coord.Grid.x, coord.Grid.y, (int)layer);
+        /// <summary>A pipe's name on the wire: its cell, and its layer and map in one number (the station's is the layer alone).</summary>
+        public static Vector3Int KeyOf(TileCoord coord, TileLayer layer) =>
+            new(coord.Grid.x, coord.Grid.y, (int)layer + (coord.MapId * LayersPerMap));
+
+        /// <summary>What <see cref="KeyOf"/> named.</summary>
+        public static (TileCoord Coord, TileLayer Layer) FromKey(Vector3Int key) =>
+            (new TileCoord(key.z / LayersPerMap, key.x, key.y), (TileLayer)(key.z % LayersPerMap));
 
         /// <summary>
         /// Adds <paramref name="gas"/> to each line on this tile until it is at <paramref name="kpa"/> (console command
@@ -185,7 +193,9 @@ namespace SS3D.Systems.Atmospherics.Pipes
             if (!SubSystems.TryGet(out AudioSubSystem audio))
                 return;
 
-            audio.PlayAudioSource(AudioType.Sfx, clip, new Vector3(coord.Grid.x, PipeSoundHeight, coord.Grid.y), null, false, volume,
+            var position = new Vector3(coord.Grid.x, PipeSoundHeight, coord.Grid.y);
+            TileMap map = TileMaps.MapWithId(coord.MapId);
+            audio.PlayAudioSource(AudioType.Sfx, clip, map != null ? map.Frame.ToWorld(position) : position, null, false, volume,
                 UnityEngine.Random.Range(0.92f, 1.08f), minRange, maxRange);
         }
     }

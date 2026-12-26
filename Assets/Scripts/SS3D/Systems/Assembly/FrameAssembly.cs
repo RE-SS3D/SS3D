@@ -295,7 +295,8 @@ namespace SS3D.Systems.Assembly
                 return false;
             }
 
-            if (!SubSystems.TryGet(out TileSubSystem tiles) || tiles.CurrentMap == null || tiles.Construction == null)
+            TileMap map = TileMaps.MapUnder(_placed);
+            if (!SubSystems.TryGet(out TileSubSystem tiles) || map == null || tiles.Construction == null)
             {
                 return false;
             }
@@ -310,13 +311,13 @@ namespace SS3D.Systems.Assembly
                 return false;
             }
 
-            if (!TileRelocation.TryGetWorkCell(tiles.CurrentMap, _placed, Anchored, transform.position, out Vector2Int cell))
+            if (!TileRelocation.TryGetWorkCell(map, _placed, Anchored, transform.position, out Vector2Int cell))
             {
                 return false;
             }
 
             Vector3 world = new(cell.x, 0f, cell.y);
-            return tiles.CurrentMap.EvaluateBuild(machineSo, world, _placed.Direction, replaceExisting: true).Length == 0;
+            return map.EvaluateBuild(machineSo, world, _placed.Direction, replaceExisting: true).Length == 0;
         }
 
         public bool TryReplace(string resultAssetName)
@@ -333,7 +334,8 @@ namespace SS3D.Systems.Assembly
             }
 
             // A loose frame finishes where it stands now, which may not be where it was put down.
-            if (!TileRelocation.TryRegisterAtWorkCell(tiles.CurrentMap, _placed, Anchored, transform.position))
+            TileMap map = TileMaps.MapUnder(_placed);
+            if (!TileRelocation.TryRegisterAtWorkCell(map, _placed, Anchored, transform.position))
             {
                 return false;
             }
@@ -358,7 +360,7 @@ namespace SS3D.Systems.Assembly
                 ItemLifecycle.ServerReleaseInPlace(item, ignoreConditions: true);
             }
 
-            PlaceResult placed = tiles.Construction.TryPlaceTile(machineSo, world, direction, replaceExisting: true, yaw: yaw);
+            PlaceResult placed = tiles.Construction.On(_placed.MapId).TryPlaceTile(machineSo, world, direction, replaceExisting: true, yaw: yaw);
             if (!placed.Success)
             {
                 // Back into the frame; a part it refuses lands beside the frame rather than inside it.
@@ -381,7 +383,7 @@ namespace SS3D.Systems.Assembly
                 // It comes out as bolted as its frame was (/tg/'s set_anchored(anchored)).
                 if (!anchored && placed.Instance.TryGetComponent(out FloorBolts machineBolts))
                 {
-                    machineBolts.ServerSetBolted(tiles.CurrentMap, false);
+                    machineBolts.ServerSetBolted(map, false);
                 }
 
                 foreach (IFrameBuiltMachine machine in placed.Instance.GetComponentsInChildren<IFrameBuiltMachine>(true))
@@ -422,7 +424,7 @@ namespace SS3D.Systems.Assembly
 
             Vector3 world = GridWorld(_placed);
             Vector3 dropPosition = transform.position;
-            if (!tiles.Construction.TryClearTile(world, step.Layer, _placed.Direction).Success)
+            if (!tiles.Construction.On(_placed.MapId).TryClearTile(world, step.Layer, _placed.Direction).Success)
             {
                 return false;
             }

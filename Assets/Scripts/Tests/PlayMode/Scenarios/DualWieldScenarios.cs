@@ -92,7 +92,7 @@ namespace SS3D.Tests
             yield return WaitFor(() => body.CombatMode == HumanoidCombatMode.Ranged, "the aimed stance", 2f);
             CombatInteractionNetwork combat = Body.GetComponent<CombatInteractionNetwork>();
             Vector3 target = Body.transform.position + (Body.transform.forward * 3f) + Vector3.up;
-            typeof(CombatInteractionNetwork).GetField("_meleeAimPoint", Private).SetValue(combat, target);
+            typeof(CombatInteractionNetwork).GetField("_meleeAimPoint", Private).SetValue(combat, SS3D.Systems.Shuttles.GridPoint.At(target));
             typeof(CombatInteractionNetwork).GetField("_hasMeleeAimRay", Private).SetValue(combat, true);
             typeof(CombatInteractionNetwork).GetMethod("CmdRunRangedFire", Private).Invoke(combat, null);
         }

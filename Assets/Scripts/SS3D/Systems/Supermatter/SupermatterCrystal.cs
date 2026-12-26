@@ -109,7 +109,7 @@ namespace SS3D.Systems.Supermatter
                 if (_tileObject == null)
                     TryGetComponent(out _tileObject);
 
-                return _tileObject != null ? TileCoord.At(transform.position, _tileObject.MapId) : default;
+                return _tileObject != null ? TileMaps.TileUnder(transform.position) : default;
             }
         }
 
@@ -219,8 +219,9 @@ namespace SS3D.Systems.Supermatter
             _radiation.IrradiateAround(coord, SupermatterDelamination.RadiationRange, RadiationSimulation.FullDose);
 
             // The crystal goes before its blast: while it stands it would hold the plating at the centre of its own crater.
-            if (this != null && _tileObject != null && SubSystems.TryGet(out TileSubSystem tiles) && tiles.CurrentMap != null)
-                tiles.CurrentMap.ClearTileObject(transform.position, _tileObject.Layer, _tileObject.Direction);
+            TileMap map = this != null && _tileObject != null ? TileMaps.MapOf(_tileObject) : null;
+            if (map != null)
+                map.ClearTileObject(TileFootprint.Position(map, _tileObject), _tileObject.Layer, _tileObject.Direction);
 
             if (SubSystems.TryGet(out StructuralDamageSubSystem structural))
                 structural.ResolveBlast(coord, yield, SupermatterDelamination.BlastFalloff);

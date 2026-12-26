@@ -2,7 +2,6 @@
 using System.Collections.Generic;
 using FishNet.Object.Synchronizing;
 using SS3D.Attributes;
-using SS3D.Core;
 using UnityEngine;
 
 namespace SS3D.Systems.Tile.Connections.DualGrid
@@ -52,7 +51,7 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
 
         public DualGridWallKit Kit => _kit;
 
-        public override IConnectionRule ConnectionRule => WallConnectionRule.For(SubSystems.GetOrNull<TileSubSystem>()?.CurrentMap, ref _rule);
+        public override IConnectionRule ConnectionRule => WallConnectionRule.For(TileMaps.MapOf(PlacedObject), ref _rule);
 
         protected override IMeshAndDirectionResolver AdjacencyResolver => _resolver;
 
@@ -166,7 +165,7 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
 
             // What hangs on the wall moves with its face.
             if (turned)
-                Construction.WallMountStandoff.RefreshCell(TileCoord.At(transform.position));
+                Construction.WallMountStandoff.RefreshCell(TileMaps.TileOf(transform));
         }
 
         /// <summary>
@@ -256,11 +255,11 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
         private uint NeighbourKindsAround(byte connections)
         {
             Setup();
-            TileMap map = SubSystems.GetOrNull<TileSubSystem>()?.CurrentMap;
+            TileMap map = TileMaps.MapOf(PlacedObject);
             if (map == null || PlacedObject == null)
                 return 0;
 
-            PlacedTileObject[] neighbours = map.GetNeighbourPlacedObjects(PlacedObject.Layer, PlacedObject.transform.position);
+            PlacedTileObject[] neighbours = map.GetNeighbourPlacedObjects(PlacedObject.Layer, TileFootprint.Position(map, PlacedObject));
             int otherKinds = 0;
             int capped = 0;
             for (Direction direction = Direction.North; direction <= Direction.NorthWest; direction += 2)

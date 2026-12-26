@@ -14,21 +14,19 @@ namespace SS3D.Systems.Furniture.Disposal
     /// </summary>
     internal static class DisposalBuilding
     {
-        public static Vector2Int CellOf(Vector3 position) =>
-            new(Mathf.RoundToInt(position.x), Mathf.RoundToInt(position.z));
+        public static TileCoord CellOf(Vector3 position) => TileMaps.TileUnder(position);
 
-        public static Vector3 World(Vector2Int cell) => new(cell.x, 0f, cell.y);
+        public static Vector3 World(TileCoord cell) => TileMaps.CentreOf(cell);
 
-        public static bool TryGet(Vector2Int cell, TileLayer layer, out PlacedTileObject placed)
+        public static bool TryGet(TileCoord cell, TileLayer layer, out PlacedTileObject placed)
         {
             placed = null;
-            if (!SubSystems.TryGet(out TileSubSystem tiles) || tiles.CurrentMap == null)
+            if (!SubSystems.TryGet(out TileSubSystem tiles) || tiles.QueryService == null)
             {
                 return false;
             }
 
-            TileCoord coord = new(tiles.CurrentMap.MapId, cell.x, cell.y);
-            if (tiles.QueryService.TryGetOccupant(coord, layer, Direction.North, out ITileOccupant occupant))
+            if (tiles.QueryService.TryGetOccupant(cell, layer, Direction.North, out ITileOccupant occupant))
             {
                 placed = occupant as PlacedTileObject;
             }
@@ -36,7 +34,20 @@ namespace SS3D.Systems.Furniture.Disposal
             return placed != null;
         }
 
-        public static bool IsFloored(Vector2Int cell) =>
+        /// <summary>Takes what is on <paramref name="cell"/> off its own map. False when that map is gone.</summary>
+        public static bool TryClear(TileCoord cell, TileLayer layer, Direction direction)
+        {
+            TileMap map = TileMaps.MapWithId(cell.MapId);
+            if (map == null)
+            {
+                return false;
+            }
+
+            map.ClearTileObject(new Vector3(cell.Grid.x, 0f, cell.Grid.y), layer, direction);
+            return true;
+        }
+
+        public static bool IsFloored(TileCoord cell) =>
             TryGet(cell, TileLayer.Turf, out PlacedTileObject turf)
             && turf.tileObjectSO.genericType == TileObjectGenericType.Floor;
 
@@ -44,9 +55,9 @@ namespace SS3D.Systems.Furniture.Disposal
         /// The message key of what stops <paramref name="piece"/> being attached on <paramref name="cell"/>, or null
         /// (/tg/ <c>disposalconstruct/wrench_act</c>). The floor tile is checked apart, as a crowbar lifts it.
         /// </summary>
-        public static string Obstacle(DisposalPiece piece, Vector2Int cell)
+        public static string Obstacle(DisposalPiece piece, TileCoord cell)
         {
-            if (!SubSystems.TryGet(out TileSubSystem tiles) || !TryGet(cell, TileLayer.Plenum, out _))
+            if (!TryGet(cell, TileLayer.Plenum, out _))
             {
                 return ActionMessageKeys.DisposalNoPlating;
             }
@@ -65,7 +76,7 @@ namespace SS3D.Systems.Furniture.Disposal
             }
 
             if (!hasPipe || !below.TryGetComponent(out DisposalPipeAdjacencyConnector trunk)
-                || !trunk.CanCarryMachine(tiles.CurrentMap))
+                || !trunk.CanCarryMachine(TileMaps.MapWithId(cell.MapId)))
             {
                 return ActionMessageKeys.DisposalNeedsTrunk;
             }
@@ -77,16 +88,16 @@ namespace SS3D.Systems.Furniture.Disposal
         /// The floor tile on <paramref name="cell"/> comes up and lies there, leaving bare plating. False when there is no
         /// floor tile that lifts.
         /// </summary>
-        public static bool TryPopFloor(Vector2Int cell)
+        public static bool TryPopFloor(TileCoord cell)
         {
-            if (!SubSystems.TryGet(out TileSubSystem tiles) || !TryGet(cell, TileLayer.Turf, out PlacedTileObject turf)
+            if (!TryGet(cell, TileLayer.Turf, out PlacedTileObject turf)
                 || turf.tileObjectSO.genericType != TileObjectGenericType.Floor)
             {
                 return false;
             }
 
             string item = ConstructionFloorTiles.ItemFor(turf.NameString);
-            if (item == null || !tiles.Construction.TryClearTile(World(cell), TileLayer.Turf, turf.Direction).Success)
+            if (item == null || !TryClear(cell, TileLayer.Turf, turf.Direction))
             {
                 return false;
             }

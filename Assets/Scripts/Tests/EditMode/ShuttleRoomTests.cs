@@ -35,7 +35,10 @@ namespace SS3D.Tests.EditMode
             FishNet.Object.NetworkObject networkObject = holder.AddComponent<FishNet.Object.NetworkObject>();
             _areas = holder.AddComponent<AreaSubSystem>();
             PrivateFields.Set(_areas, "_networkObjectCache", networkObject);
+            TileMapRegistry maps = new();
+            maps.Add(map.Map);
             PrivateFields.Set(_areas, "_map", map.Map);
+            PrivateFields.Set(_areas, "_maps", maps);
             PrivateFields.Set(_areas, "_query", map.Query);
             AreaRegistry registry = (AreaRegistry)PrivateFields.Get(_areas, "_registry");
             PrivateFields.Set(_areas, "_painting", new AreaPaintingService(map.Map, map.Query, registry, new List<IAreaApcOrigin>()));

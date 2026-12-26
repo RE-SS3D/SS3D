@@ -42,13 +42,13 @@ namespace SS3D.Systems.Construction
             public int Id;
             public NetworkConnection Connection;
             public AssemblyStepRule Rule;
-            public Vector3 Grid;
+            public TileCoord Tile;
             public Hands Hands;
             public Hand Hand;
             public Item Item;
             public float StartTime;
             public float LastCheck;
-            public Vector3 StartBody;
+            public GroundedPoint StartBody;
             public IDamageNotifier Damage;
             public bool Damaged;
             public int CueId;
@@ -66,14 +66,14 @@ namespace SS3D.Systems.Construction
         private readonly List<AssemblyStepRule> _cellRules = new();
         private readonly ConstructionGhostPresenter _ghost = new();
         private AssemblyStepRule _ghostRule;
-        private Vector3 _ghostGrid;
+        private TileCoord _ghostTile;
         private bool _ghostValid;
         private Camera _camera;
         private int _clientActionId = -1;
         private int _clientRingId = DelayedProgressFeedback.NoRing;
         private int _clientRingKey;
         private string _rejectMessage;
-        private Vector3 _rejectGrid;
+        private TileCoord _rejectTile;
         private float _rejectUntil;
 
         /// <summary>True while the owning client has a cell action on the timer.</summary>
@@ -189,15 +189,15 @@ namespace SS3D.Systems.Construction
             InteractionController owner = InteractionController.Local;
             if (!InteractionAnimation.IsHold(clip) && owner != null)
             {
-                owner.BeginOwnerHandAction(clip, _ghostGrid);
+                owner.BeginOwnerHandAction(clip, TileMaps.CentreOf(_ghostTile));
             }
 
             _clientRingKey = DelayedProgressFeedback.KeyFor(hand.GameObject.transform);
-            _clientRingId = DelayedProgressFeedback.Begin(_clientRingKey, null, _ghostGrid, _ghostRule.Seconds);
+            _clientRingId = DelayedProgressFeedback.Begin(_clientRingKey, null, TileMaps.CentreOf(_ghostTile), _ghostRule.Seconds);
             _clientActionId = 0;
             if (ConstructionRecipes.TryGetStep(_ghostRule, out ConstructionStep step))
             {
-                CmdRequestCellAction((byte)step, _ghostGrid);
+                CmdRequestCellAction((byte)step, _ghostTile);
             }
 
             return true;
@@ -220,29 +220,29 @@ namespace SS3D.Systems.Construction
 
         private void UpdateGhost()
         {
-            if (!TryResolveGhost(out AssemblyStepRule rule, out Vector3 grid, out TileObjectSo result, out string message, out bool valid))
+            if (!TryResolveGhost(out AssemblyStepRule rule, out TileCoord tile, out TileObjectSo result, out string message, out bool valid))
             {
                 HideGhost();
                 return;
             }
 
             // A server-only refusal (outside the station) stays on the cell for a moment.
-            if (_rejectMessage != null && Time.time < _rejectUntil && grid == _rejectGrid)
+            if (_rejectMessage != null && Time.time < _rejectUntil && tile.Equals(_rejectTile))
             {
                 message = _rejectMessage;
                 valid = false;
             }
 
             _ghostRule = rule;
-            _ghostGrid = grid;
+            _ghostTile = tile;
             _ghostValid = valid;
-            _ghost.Show(result, grid, message, valid, ResolveCamera());
+            _ghost.Show(result, TileMaps.CentreOf(tile), TileMaps.FrameOf(tile.MapId).Heading, message, valid, ResolveCamera());
         }
 
-        private bool TryResolveGhost(out AssemblyStepRule rule, out Vector3 grid, out TileObjectSo result, out string message, out bool valid)
+        private bool TryResolveGhost(out AssemblyStepRule rule, out TileCoord tile, out TileObjectSo result, out string message, out bool valid)
         {
             rule = null;
-            grid = default;
+            tile = default;
             result = null;
             message = null;
             valid = false;
@@ -272,7 +272,7 @@ namespace SS3D.Systems.Construction
             }
 
             ConstructionRecipes.ForInput(input, cellActions: true, _cellRules);
-            if (_cellRules.Count == 0 || !SubSystems.TryGet(out TileSubSystem tiles) || tiles.CurrentMap == null)
+            if (_cellRules.Count == 0 || !SubSystems.TryGet(out TileSubSystem tiles))
             {
                 return false;
             }
@@ -283,9 +283,9 @@ namespace SS3D.Systems.Construction
                 return false;
             }
 
-            grid = TileHelper.GetPointedPosition(true, camera);
-            grid.y = 0f;
-            TileMap map = tiles.CurrentMap;
+            tile = MapPoint.Near(TileHelper.GetPointedPosition(false, camera)).Tile;
+            TileMap map = TileMaps.MapWithId(tile.MapId);
+            Vector3 grid = new(tile.Grid.x, 0f, tile.Grid.y);
 
             foreach (AssemblyStepRule candidate in _cellRules)
             {
@@ -298,7 +298,7 @@ namespace SS3D.Systems.Construction
                 result = ResolveResult(tiles, candidate);
                 // Area ids are server-only; the server repeats the station check.
                 message = ConstructionCellRules.Validate(map, candidate, grid, result, checkStation: IsServerInitialized, tiles.HasWreckage)
-                    ?? CheckHolder(candidate, hands, item, grid);
+                    ?? CheckHolder(candidate, hands, item, map.Frame, grid);
                 valid = message == null;
                 message = FormatGhostText(candidate, item, message);
                 return true;
@@ -359,7 +359,7 @@ namespace SS3D.Systems.Construction
 
             ClearClientAction();
             _rejectMessage = message;
-            _rejectGrid = _ghostGrid;
+            _rejectTile = _ghostTile;
             _rejectUntil = Time.time + RejectShowSeconds;
         }
 
@@ -390,7 +390,7 @@ namespace SS3D.Systems.Construction
 
         [AuthorityCheck(AuthorityKind.Revalidated, "caller's own hand; reach, rule, materials, BuildChecker")]
         [ServerRpc(RequireOwnership = false)]
-        private void CmdRequestCellAction(byte step, Vector3 grid, NetworkConnection conn = null)
+        private void CmdRequestCellAction(byte step, TileCoord tile, NetworkConnection conn = null)
         {
             if (conn == null)
             {
@@ -404,9 +404,6 @@ namespace SS3D.Systems.Construction
                 return;
             }
 
-            grid = TileHelper.GetClosestPosition(grid);
-            grid.y = 0f;
-
             if (_pending.TryGetValue(conn, out PendingCellAction previous))
             {
                 EndAction(previous, completed: false, DelayedCancelReason.Manual);
@@ -418,7 +415,7 @@ namespace SS3D.Systems.Construction
                 return;
             }
 
-            string failure = ServerValidate(rule, grid, hands, item, out _);
+            string failure = ServerValidate(rule, tile, hands, item, out _);
             if (failure != null)
             {
                 TargetCellActionRejected(conn, failure);
@@ -430,13 +427,13 @@ namespace SS3D.Systems.Construction
                 Id = _nextActionId++,
                 Connection = conn,
                 Rule = rule,
-                Grid = grid,
+                Tile = tile,
                 Hands = hands,
                 Hand = hand,
                 Item = item,
                 StartTime = Time.time,
                 LastCheck = Time.time,
-                StartBody = hands.transform.position,
+                StartBody = new GroundedPoint(hands.gameObject, hands.transform.position),
                 Damage = hands.GetComponentInParent<IDamageNotifier>(),
             };
 
@@ -447,11 +444,12 @@ namespace SS3D.Systems.Construction
 
             _pending[conn] = action;
             action.Controller = hands.GetComponentInParent<InteractionController>();
+            Vector3 centre = TileMaps.CentreOf(tile);
             if (action.Controller != null)
             {
-                action.Controller.ServerBeginStepAnimation(rule.Clip, grid);
+                action.Controller.ServerBeginStepAnimation(rule.Clip, centre);
             }
-            action.CueId = ServerBeginWorkCue(grid + Vector3.up * 0.1f, hands.transform.position,
+            action.CueId = ServerBeginWorkCue(centre + Vector3.up * 0.1f, hands.transform.position,
                 ConstructionInputs.InputOf(rule), AssemblyWorkCueClassifier.ClassifyVfx(rule),
                 AssemblyWorkCueClassifier.ShouldHideHeldItem(rule) ? item.NetworkObject : null, rule.Seconds);
             TargetCellActionStarted(conn, action.Id);
@@ -497,7 +495,7 @@ namespace SS3D.Systems.Construction
                     continue;
                 }
 
-                if (!InteractionExtensions.CharacterMoveCheck(action.StartBody, action.Hands.transform.position))
+                if (!InteractionExtensions.CharacterMoveCheck(action.StartBody.World, action.Hands.transform.position))
                 {
                     EndAction(action, completed: false, DelayedCancelReason.Moved);
                     continue;
@@ -517,7 +515,7 @@ namespace SS3D.Systems.Construction
                     continue;
                 }
 
-                string failure = ServerValidate(action.Rule, action.Grid, action.Hands, action.Hand.ItemInHand, out TileObjectSo result);
+                string failure = ServerValidate(action.Rule, action.Tile, action.Hands, action.Hand.ItemInHand, out TileObjectSo result);
                 if (failure != null || action.Hand.ItemInHand != action.Item)
                 {
                     EndAction(action, completed: false, ReasonFor(action, failure));
@@ -530,16 +528,18 @@ namespace SS3D.Systems.Construction
                 }
 
                 bool applied = false;
-                if (SubSystems.TryGet(out TileSubSystem tiles) && tiles.CurrentMap != null)
+                TileMap map = TileMaps.MapWithId(action.Tile.MapId);
+                if (SubSystems.TryGet(out TileSubSystem tiles) && map != null)
                 {
-                    TileAssemblyHost cellHost = TileAssemblyHost.ForCell(action.Rule.FromNode, action.Grid,
-                        tiles.CurrentMap, tiles.HasWreckage, checkStation: true);
+                    TileAssemblyHost cellHost = TileAssemblyHost.ForCell(action.Rule.FromNode,
+                        new Vector3(action.Tile.Grid.x, 0f, action.Tile.Grid.y), map, tiles.HasWreckage, checkStation: true);
                     AssemblyStepInteraction.ItemAssemblyInput input = new(action.Item);
                     applied = AssemblyEngine.TryExecute(cellHost, action.Rule, input, action.Hand);
                     if (applied)
                     {
-                        ConstructionToolAudio.ServerPlayPlaced(action.Rule, action.Grid);
-                        ServerPlayCompleteBurst(action.Grid + Vector3.up * 0.25f, action.Hands.transform.position,
+                        Vector3 centre = TileMaps.CentreOf(action.Tile);
+                        ConstructionToolAudio.ServerPlayPlaced(action.Rule, centre);
+                        ServerPlayCompleteBurst(centre + Vector3.up * 0.25f, action.Hands.transform.position,
                             AssemblyWorkCueClassifier.ClassifyVfx(action.Rule));
                     }
                 }
@@ -583,10 +583,11 @@ namespace SS3D.Systems.Construction
             }
         }
 
-        private string ServerValidate(AssemblyStepRule rule, Vector3 grid, Hands hands, Item item, out TileObjectSo result)
+        private string ServerValidate(AssemblyStepRule rule, TileCoord tile, Hands hands, Item item, out TileObjectSo result)
         {
             result = null;
-            if (!SubSystems.TryGet(out TileSubSystem tiles) || tiles.CurrentMap == null)
+            TileMap map = TileMaps.MapWithId(tile.MapId);
+            if (!SubSystems.TryGet(out TileSubSystem tiles) || map == null)
             {
                 return "No map";
             }
@@ -598,8 +599,9 @@ namespace SS3D.Systems.Construction
             }
 
             result = ResolveResult(tiles, rule);
-            return ConstructionCellRules.Validate(tiles.CurrentMap, rule, grid, result, checkStation: true, tiles.HasWreckage)
-                ?? CheckHolder(rule, hands, item, grid);
+            Vector3 grid = new(tile.Grid.x, 0f, tile.Grid.y);
+            return ConstructionCellRules.Validate(map, rule, grid, result, checkStation: true, tiles.HasWreckage)
+                ?? CheckHolder(rule, hands, item, map.Frame, grid);
         }
 
         private static bool TryResolveConnectionHand(NetworkConnection conn, out Hands hands, out Hand hand, out Item item)
@@ -624,10 +626,10 @@ namespace SS3D.Systems.Construction
         /// Reach (the hand holding the item: its shoulder and its own reach, like every hand interaction) and materials, from
         /// the holder's side. Null when fine.
         /// </summary>
-        private static string CheckHolder(AssemblyStepRule rule, Hands hands, Item item, Vector3 grid)
+        private static string CheckHolder(AssemblyStepRule rule, Hands hands, Item item, MapFrame frame, Vector3 grid)
         {
             Hand hand = hands.SelectedHand;
-            if (hand == null || !ConstructionCellRules.InReach(hand.ReachOrigin, grid, hand.GetInteractionRange().Horizontal))
+            if (hand == null || !ConstructionCellRules.InReach(frame.ToMap(hand.ReachOrigin), grid, hand.GetInteractionRange().Horizontal))
             {
                 return "Out of reach";
             }

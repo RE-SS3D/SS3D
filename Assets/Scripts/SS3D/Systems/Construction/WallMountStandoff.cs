@@ -40,7 +40,7 @@ namespace SS3D.Systems.Construction
         [RoundScoped]
         private static readonly CellMap<List<WallMountStandoff>> ByCell = new();
         private static readonly TurfObserver Turfs = new();
-        private static TileMap ObservedMap;
+        private static TileMapRegistry ObservedMaps;
 
         private TileCoord _cell;
         private bool _registered;
@@ -79,7 +79,7 @@ namespace SS3D.Systems.Construction
         private void Refresh()
         {
             Vector3 position = transform.position;
-            TileCoord cell = TileCoord.At(position);
+            TileCoord cell = TileMaps.TileOf(transform);
             if (!_registered || cell != _cell)
             {
                 Unregister();
@@ -94,9 +94,11 @@ namespace SS3D.Systems.Construction
                 _registered = true;
             }
 
-            ObserveCurrentMap();
-            Vector2Int facing = Facing();
-            DualGridWallConnector dualGrid = DualGridWallAt(cell);
+            ObserveMaps();
+            TileMap map = TileMaps.MapWithId(cell.MapId);
+            MapFrame frame = map != null ? map.Frame : default;
+            Vector2Int facing = Facing(frame);
+            DualGridWallConnector dualGrid = DualGridWallAt(map, cell);
             float depth = dualGrid != null ? dualGrid.FaceDepthToward((Direction)(2 * Side(facing))) : 0f;
             float inset = depth > 0f ? ClassicFaceDepth - depth : 0f;
             Standoff = (WallPanels.IsPanelledAt(cell, Side(facing)) ? PanelDepth : 0f) - inset;
@@ -105,7 +107,8 @@ namespace SS3D.Systems.Construction
                 height.SetOnShortWall(dualGrid != null);
             }
 
-            Vector3 target = new(cell.Grid.x + (facing.x * Standoff), position.y, cell.Grid.y + (facing.y * Standoff));
+            Vector3 target = frame.ToWorld(new Vector3(
+                cell.Grid.x + (facing.x * Standoff), frame.ToMap(position).y, cell.Grid.y + (facing.y * Standoff)));
             if ((target - position).sqrMagnitude > 1e-8f)
             {
                 transform.position = target;
@@ -126,24 +129,23 @@ namespace SS3D.Systems.Construction
             _registered = false;
         }
 
-        /// <summary>Watches the current map's turfs, once per map: a session has one, and a gone map's observers go with it.</summary>
-        private static void ObserveCurrentMap()
+        /// <summary>Watches every map's turfs, once a session: the registry goes with it, and its observers too.</summary>
+        private static void ObserveMaps()
         {
-            TileMap map = SubSystems.GetOrNull<TileSubSystem>()?.CurrentMap;
-            if (map == null || map == ObservedMap)
+            TileMapRegistry maps = SubSystems.GetOrNull<TileSubSystem>()?.Maps;
+            if (maps == null || maps == ObservedMaps)
             {
                 return;
             }
 
-            map.RegisterMutationObserver(Turfs);
-            ObservedMap = map;
+            maps.AddObserver(Turfs);
+            ObservedMaps = maps;
         }
 
         /// <summary>The dual-grid wall at <paramref name="cell"/>, or null when it isn't one.</summary>
-        private static DualGridWallConnector DualGridWallAt(TileCoord cell)
+        private static DualGridWallConnector DualGridWallAt(TileMap map, TileCoord cell)
         {
-            TileMap map = SubSystems.GetOrNull<TileSubSystem>()?.CurrentMap;
-            if (map == null || map.MapId != cell.MapId || !map.TryGetTileLocations(new Vector3(cell.Grid.x, 0f, cell.Grid.y), out ITileLocation[] locations)
+            if (map == null || !map.TryGetTileLocations(new Vector3(cell.Grid.x, 0f, cell.Grid.y), out ITileLocation[] locations)
                 || locations[(int)TileLayer.Turf] is not SingleTileLocation turf || turf.PlacedObject == null)
             {
                 return null;
@@ -152,10 +154,10 @@ namespace SS3D.Systems.Construction
             return turf.PlacedObject.TryGetComponent(out DualGridWallConnector connector) && connector.Kit != null ? connector : null;
         }
 
-        /// <summary>The way the mount faces, snapped to a tile side (x east, y north).</summary>
-        private Vector2Int Facing()
+        /// <summary>The way the mount faces on its map, snapped to a tile side (x east, y north).</summary>
+        private Vector2Int Facing(MapFrame frame)
         {
-            Vector3 f = transform.forward;
+            Vector3 f = Quaternion.Inverse(frame.ToWorld(Quaternion.identity)) * transform.forward;
             return Mathf.Abs(f.x) > Mathf.Abs(f.z) ? new Vector2Int(f.x > 0f ? 1 : -1, 0) : new Vector2Int(0, f.z > 0f ? 1 : -1);
         }
 
@@ -167,12 +169,12 @@ namespace SS3D.Systems.Construction
         [SessionReset(StateScope.Round)]
         private static int ForgetMounts() => ByCell.Clear();
 
-        /// <summary>The observer lives on the map, which goes with the session; the next map is observed afresh.</summary>
-        [SessionReset(StateScope.Session, ResetExpect.Clears, Reason = "the observed map is destroyed with the session")]
+        /// <summary>The observer lives on the maps, which go with the session; the next ones are observed afresh.</summary>
+        [SessionReset(StateScope.Session, ResetExpect.Clears, Reason = "the observed maps are destroyed with the session")]
         private static int ForgetMap()
         {
-            int found = ReferenceEquals(ObservedMap, null) ? 0 : 1;
-            ObservedMap = null;
+            int found = ReferenceEquals(ObservedMaps, null) ? 0 : 1;
+            ObservedMaps = null;
             return found;
         }
 

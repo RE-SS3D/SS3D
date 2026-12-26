@@ -38,7 +38,7 @@ namespace SS3D.Systems.StructuralDamage
             {
                 if (!_indexed)
                 {
-                    Index(coord.MapId);
+                    Index();
                     _indexed = true;
                 }
 
@@ -61,12 +61,12 @@ namespace SS3D.Systems.StructuralDamage
                 if (device == null || device.IsBroken)
                     continue;
 
-                if (_query.WorldToTile(ResolveWorldPosition(device), coord.MapId) == coord)
+                if (MapPoint.Near(ResolveWorldPosition(device)).Tile == coord)
                     device.ServerApplyDamage(force, StructuralDamageSource.Blast);
             }
         }
 
-        private void Index(int mapId)
+        private void Index()
         {
             _byTile.Clear();
             IReadOnlyList<BreakableDevice> loose = BreakableDevice.ServerLooseDevices;
@@ -76,7 +76,7 @@ namespace SS3D.Systems.StructuralDamage
                 if (device == null || device.IsBroken)
                     continue;
 
-                TileCoord tile = _query.WorldToTile(ResolveWorldPosition(device), mapId);
+                TileCoord tile = MapPoint.Near(ResolveWorldPosition(device)).Tile;
                 if (!_byTile.TryGetValue(tile, out List<BreakableDevice> list))
                     _byTile[tile] = list = new List<BreakableDevice>(1);
 

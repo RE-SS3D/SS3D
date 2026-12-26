@@ -59,7 +59,7 @@ namespace SS3D.Systems.Combat
                     continue;
                 }
 
-                coord = new TileCoord(tiles.CurrentMap.MapId, placed.WorldOrigin.x, placed.WorldOrigin.y);
+                coord = new TileCoord(placed.MapId, placed.WorldOrigin.x, placed.WorldOrigin.y);
                 hitDistance = hit.distance;
                 hitNormal = hit.normal.sqrMagnitude > 0.0001f ? hit.normal.normalized : -shotRay.direction.normalized;
                 return true;

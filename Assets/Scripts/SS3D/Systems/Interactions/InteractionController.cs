@@ -19,6 +19,7 @@ using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Combat;
 using SS3D.Systems.Screens;
 using SS3D.Systems.Selection;
+using SS3D.Systems.Shuttles;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Inventory.Interactions;
@@ -860,7 +861,7 @@ namespace SS3D.Systems.Interactions
         {
             if (this.RefuseOffClient()) return;
             HoverCursor.Confirm(CursorConfirmRules.ForInteraction(entry.Interaction));
-            CmdRunInteraction(target, point, entry.Id.InteractionId.Value, entry.Id.TargetComponentIndex, EyePosition());
+            CmdRunInteraction(target, GridPoint.At(point), entry.Id.InteractionId.Value, entry.Id.TargetComponentIndex, EyePosition());
         }
 
         /// <summary>The body's eye on this peer: <see cref="Entity.ViewPoint"/>, else the root.</summary>
@@ -876,7 +877,7 @@ namespace SS3D.Systems.Interactions
         /// </summary>
         [AuthorityCheck(AuthorityKind.Revalidated)]
         [ServerRpc]
-        private void CmdRunInteraction(NetworkObject target, Vector3 point, uint interactionId, int targetComponentIndex, Vector3 clientEye)
+        private void CmdRunInteraction(NetworkObject target, GridPoint point, uint interactionId, int targetComponentIndex, Vector3 clientEye)
         {
             if (!RpcInput.IsInStation(point)
                 || !InteractionDispatch.TryValidateInteractionTarget(target, out GameObject targetGameObject))
@@ -923,7 +924,7 @@ namespace SS3D.Systems.Interactions
         /// Confirms an interaction issued by a client. Sent to the owner only.
         /// </summary>
         [TargetRpc(RunLocally = true)]
-        private void TargetExecuteClientInteraction(NetworkConnection conn, NetworkObject target, Vector3 point, uint interactionId, int targetComponentIndex, int referenceId)
+        private void TargetExecuteClientInteraction(NetworkConnection conn, NetworkObject target, GridPoint point, uint interactionId, int targetComponentIndex, int referenceId)
         {
             if (!IsOwner)
             {
@@ -944,7 +945,6 @@ namespace SS3D.Systems.Interactions
                 {
                     Log.Warning(this, "Observer failed to resolve interaction {interactionId} at target index {targetIndex}",
                         Logs.Generic, id.InteractionId, targetComponentIndex);
-
                     return;
                 }
 

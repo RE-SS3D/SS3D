@@ -57,11 +57,19 @@ namespace SS3D.Systems.Atmospherics.Visualization
         private int _mapId = -1;
         private bool _valid;
 
+        private readonly TileChart _chart;
+
+        /// <param name="chart">Where shuttles' chunks go; without one only the simulation's own map is uploaded.</param>
+        public AtmosGpuUploader(TileChart chart = null)
+        {
+            _chart = chart;
+        }
+
         public bool IsValid => _valid;
 
         /// <summary>
         /// Rebuild atlas from simulation. When <paramref name="aoiMinX"/> is set, only that inclusive
-        /// tile window is filled (host play AOI); otherwise bounds cover all sim chunks.
+        /// tile window is filled (host play AOI), widened to take in the shuttles; otherwise bounds cover all sim chunks.
         /// </summary>
         public void Refresh(
             AtmosSimulation simulation,
@@ -86,6 +94,8 @@ namespace SS3D.Systems.Atmospherics.Visualization
                 maxZ = aoiMaxZ.Value;
                 if (maxX < minX || maxZ < minZ)
                     return;
+
+                IncludeShuttles(ref minX, ref minZ, ref maxX, ref maxZ);
             }
             else if (!TryComputeBounds(simulation, out minX, out minZ, out maxX, out maxZ))
             {
@@ -121,9 +131,11 @@ namespace SS3D.Systems.Atmospherics.Visualization
             _chunks.Clear();
             for (int i = 0; i < simulation.Chunks.Count; i++)
             {
-                Vector2Int key = simulation.Chunks[i].ChunkKey;
-                int x = key.x * AtmosConstants.ChunkSize;
-                int z = key.y * AtmosConstants.ChunkSize;
+                if (!TryPlace(simulation, i, out Vector2Int origin))
+                    continue;
+
+                int x = origin.x;
+                int z = origin.y;
                 if (x <= maxX && z <= maxZ && x + AtmosConstants.ChunkSize > _minTileX && z + AtmosConstants.ChunkSize > _minTileZ)
                     _chunks.Add(new Vector3Int(x - _minTileX, z - _minTileZ, i * AtmosConstants.CellsPerChunk));
             }
@@ -177,6 +189,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
                 Emission = gasProfiles.Emission,
                 Misc = gasProfiles.Misc,
                 IgnitionTemperature = AtmosFluxConstants.PlasmaIgnitionTemperature,
+                ShuttlesFrom = _chart?.Edge ?? int.MaxValue,
             });
 
             return new AtmosRenderContext.Snapshot
@@ -227,7 +240,29 @@ namespace SS3D.Systems.Atmospherics.Visualization
             _valid = false;
         }
 
-        private static bool TryComputeBounds(AtmosSimulation simulation, out int minX, out int minZ, out int maxX, out int maxZ)
+        private bool TryPlace(AtmosSimulation simulation, int chunk, out Vector2Int origin)
+        {
+            TileChunkRef placed = simulation.Chunks[chunk];
+            origin = placed.ChunkKey * AtmosConstants.ChunkSize;
+            return _chart != null ? _chart.TryPlaceChunk(placed.MapId, origin, out origin) : placed.MapId == simulation.MapId;
+        }
+
+        private void IncludeShuttles(ref int minX, ref int minZ, ref int maxX, ref int maxZ)
+        {
+            if (_chart == null)
+                return;
+
+            for (int i = 0; i < _chart.Blocks.Count; i++)
+            {
+                TileChart.Block block = _chart.Blocks[i];
+                minX = Mathf.Min(minX, block.Tiles.xMin);
+                minZ = Mathf.Min(minZ, block.Tiles.yMin);
+                maxX = Mathf.Max(maxX, block.Tiles.xMax - 1);
+                maxZ = Mathf.Max(maxZ, block.Tiles.yMax - 1);
+            }
+        }
+
+        private bool TryComputeBounds(AtmosSimulation simulation, out int minX, out int minZ, out int maxX, out int maxZ)
         {
             minX = int.MaxValue;
             minZ = int.MaxValue;
@@ -240,9 +275,11 @@ namespace SS3D.Systems.Atmospherics.Visualization
 
             for (int i = 0; i < chunks.Count; i++)
             {
-                Vector2Int chunkKey = chunks[i].ChunkKey;
-                int chunkMinX = chunkKey.x * AtmosConstants.ChunkSize;
-                int chunkMinZ = chunkKey.y * AtmosConstants.ChunkSize;
+                if (!TryPlace(simulation, i, out Vector2Int origin))
+                    continue;
+
+                int chunkMinX = origin.x;
+                int chunkMinZ = origin.y;
                 int chunkMaxX = chunkMinX + AtmosConstants.ChunkSize - 1;
                 int chunkMaxZ = chunkMinZ + AtmosConstants.ChunkSize - 1;
 
@@ -252,7 +289,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
                 if (chunkMaxZ > maxZ) maxZ = chunkMaxZ;
             }
 
-            return true;
+            return maxX >= minX;
         }
 
         private void EnsureAtlas(int width, int height)

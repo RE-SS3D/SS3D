@@ -31,6 +31,7 @@ namespace SS3D.Systems.StructuralDamage
         private readonly Action<TileCoord, float> _applyFloorDamage;
         private readonly Action<TileCoord, IReadOnlyDictionary<TileCoord, float>> _applyCrewPush;
         private readonly float _roughness;
+        private readonly TileSeams _seams;
 
         /// <summary>
         /// Cells read during one spread. A big blast reads each tile about ten times (as a hop's source, its target and a
@@ -61,14 +62,20 @@ namespace SS3D.Systems.StructuralDamage
         /// </param>
         /// <param name="applyCrewPush">Optional; invoked once per detonation as (epicenter, force per tile, summed over passes).</param>
         /// <param name="roughness">Per-hop falloff jitter, 0 for none; see <see cref="GameRoughness"/>.</param>
+        /// <param name="seams">
+        /// Where maps are docked. A blast stays on the map it went off on, but goes from one to the other through a seam as it
+        /// does through any open edge, and strikes the door there that is shut.
+        /// </param>
         public BlastResolutionService(
             ITileQueryService query,
             IStructuralDamageService structural,
             Action<TileCoord, float> applyCrewBrute = null,
             Action<TileCoord, float> applyFloorDamage = null,
             Action<TileCoord, IReadOnlyDictionary<TileCoord, float>> applyCrewPush = null,
-            float roughness = 0f)
+            float roughness = 0f,
+            TileSeams seams = null)
         {
+            _seams = seams;
             _roughness = Mathf.Clamp(roughness, 0f, 0.5f);
             _query = query;
             _structural = structural;
@@ -169,7 +176,8 @@ namespace SS3D.Systems.StructuralDamage
                 if (_structural.TryApplyStructuralDamage(coord, force, StructuralDamageSource.Blast))
                     ForgetCellsAround(coord);
 
-                if (!TryGetCell(coord, out BlastCell from))
+                // A charge on the outside of a hull can hang past the last tile its map keeps: open space, as any other there.
+                if (!TryGetCell(coord, out BlastCell from) && coord != epicenter)
                 {
                     continue;
                 }
@@ -177,7 +185,11 @@ namespace SS3D.Systems.StructuralDamage
                 for (int i = 0; i < Cardinals.Length; i++)
                 {
                     Direction direction = Cardinals[i];
-                    TileCoord neighbor = GetNeighbourCoord(coord, direction);
+                    if (!TryStep(coord, direction, forward, out TileCoord neighbor, out Direction entering))
+                    {
+                        continue;
+                    }
+
                     float nextForce = force - falloff * HopCost(epicenter, neighbor, 1f);
                     if (nextForce < MinUsefulForce || bestForce.ContainsKey(neighbor))
                     {
@@ -193,7 +205,7 @@ namespace SS3D.Systems.StructuralDamage
 
                     // Open hops only through station volume (plenum). Empty chunk cells report
                     // BlockedEdges=0 and would otherwise flank barriers through the void.
-                    if (IsOpen(from, to, direction))
+                    if (IsOpen(from, to, direction, entering))
                     {
                         if (to.Occupancy.HasPlenum)
                         {
@@ -208,19 +220,19 @@ namespace SS3D.Systems.StructuralDamage
                         continue;
 
                     // Blocked edge: spend force on the neighbor's pane facing us, else on its structural turf; cascade if it clears.
-                    if (!StrikeBarrier(neighbor, to, TileHelper.GetOpposite(direction), nextForce))
+                    if (!StrikeBarrier(neighbor, to, TileHelper.GetOpposite(entering), nextForce))
                     {
                         continue;
                     }
 
                     ForgetCellsAround(neighbor);
 
-                    if (!TryGetCell(coord, out from) || !TryGetCell(neighbor, out to))
+                    if ((!TryGetCell(coord, out from) && coord != epicenter) || !TryGetCell(neighbor, out to))
                     {
                         continue;
                     }
 
-                    if (IsOpen(from, to, direction) && to.Occupancy.HasPlenum)
+                    if (IsOpen(from, to, direction, entering) && to.Occupancy.HasPlenum)
                     {
                         queue.Push(neighbor, nextForce);
                     }
@@ -247,6 +259,31 @@ namespace SS3D.Systems.StructuralDamage
             }
             return bestForce;
         }
+
+        /// <summary>
+        /// The tile one goes to from <paramref name="from"/>, and which way one is going on its map. Across a seam that is the
+        /// docked map's, and a shaped charge's cone, which is a direction of one map, doesn't go there. False when nothing is next.
+        /// </summary>
+        private bool TryStep(TileCoord from, Direction direction, Vector2 forward, out TileCoord to, out Direction entering)
+        {
+            to = GetNeighbourCoord(from, direction);
+            entering = direction;
+            if (_seams == null || !_seams.Cuts(from, direction))
+            {
+                return true;
+            }
+
+            if (forward.sqrMagnitude > 0f || !_seams.TryCross(new TileEdge(from, direction), out TileEdge across))
+            {
+                return false;
+            }
+
+            to = across.Tile;
+            entering = TileHelper.GetOpposite(across.Outward);
+            return true;
+        }
+
+        private bool IsCut(TileCoord from, Direction direction) => _seams != null && _seams.Cuts(from, direction);
 
         /// <param name="facing">The side of <paramref name="coord"/> the blast comes from.</param>
         private bool StrikeBarrier(TileCoord coord, BlastCell cell, Direction facing, float force)
@@ -276,11 +313,12 @@ namespace SS3D.Systems.StructuralDamage
             TileCoord sideX = GetNeighbourCoord(from, dx);
             TileCoord sideY = GetNeighbourCoord(from, dy);
             TileCoord across = GetNeighbourCoord(sideX, dy);
-            return TryGetCell(sideX, out BlastCell x) && x.Occupancy.HasPlenum
+            return !IsCut(from, dx) && !IsCut(from, dy) && !IsCut(sideX, dy) && !IsCut(sideY, dx)
+                && TryGetCell(sideX, out BlastCell x) && x.Occupancy.HasPlenum
                 && TryGetCell(sideY, out BlastCell y) && y.Occupancy.HasPlenum
                 && TryGetCell(across, out BlastCell a) && a.Occupancy.HasPlenum
-                && IsOpen(fromCell, x, dx) && IsOpen(x, a, dy)
-                && IsOpen(fromCell, y, dy) && IsOpen(y, a, dx);
+                && IsOpen(fromCell, x, dx, dx) && IsOpen(x, a, dy, dy)
+                && IsOpen(fromCell, y, dy, dy) && IsOpen(y, a, dx, dx);
         }
 
         /// <summary>
@@ -379,8 +417,8 @@ namespace SS3D.Systems.StructuralDamage
         /// matters once that neighbour is off the map, and the map then reports the edge closed; a wrecked neighbour is
         /// still on the map, so the edge is closed here instead.
         /// </summary>
-        private static bool IsOpen(BlastCell from, BlastCell to, Direction direction) =>
-            CanHop(from.Occupancy, to.Occupancy, direction) && !(from.Wrecked && to.Solid);
+        private static bool IsOpen(BlastCell from, BlastCell to, Direction leaving, Direction entering) =>
+            CanHop(from.Occupancy, to.Occupancy, leaving, entering) && !(from.Wrecked && to.Solid);
 
         /// <summary>
         /// Falloff multiplier for the hop into <paramref name="to"/>: its length, jittered by up to the roughness, fixed
@@ -388,7 +426,8 @@ namespace SS3D.Systems.StructuralDamage
         /// </summary>
         private float HopCost(TileCoord epicenter, TileCoord to, float length)
         {
-            if (_roughness <= 0f || ((Vector2)(to.Grid - epicenter.Grid)).sqrMagnitude <= SmoothRadius * SmoothRadius)
+            if (_roughness <= 0f || to.MapId != epicenter.MapId
+                || ((Vector2)(to.Grid - epicenter.Grid)).sqrMagnitude <= SmoothRadius * SmoothRadius)
             {
                 return length;
             }
@@ -449,15 +488,19 @@ namespace SS3D.Systems.StructuralDamage
         }
 
         /// <summary>Same edge rules as atmos <c>CanFlow</c> — kept local to avoid Atmospherics.internal coupling.</summary>
-        internal static bool CanHop(TileOccupancy from, TileOccupancy to, Direction direction)
+        internal static bool CanHop(TileOccupancy from, TileOccupancy to, Direction direction) => CanHop(from, to, direction, direction);
+
+        /// <summary>Between two maps the way out of one is another direction than the way into the other.</summary>
+        private static bool CanHop(TileOccupancy from, TileOccupancy to, Direction leaving, Direction entering)
         {
-            int edgeIndex = DirectionToEdgeIndex(direction);
-            if (edgeIndex < 0)
+            int edgeIndex = DirectionToEdgeIndex(leaving);
+            int enteringIndex = DirectionToEdgeIndex(entering);
+            if (edgeIndex < 0 || enteringIndex < 0)
             {
                 return false;
             }
 
-            int oppositeEdge = (edgeIndex + 2) % 4;
+            int oppositeEdge = (enteringIndex + 2) % 4;
             if ((from.BlockedEdges & (1 << edgeIndex)) != 0)
             {
                 return false;

@@ -14,20 +14,20 @@ namespace SS3D.Systems.Atmospherics
         /// <summary>Atmos ticks between scorch syncs (1 s): char changes slowly.</summary>
         private const int SyncTicks = 5;
 
-        private readonly HashSet<int> _kept = new();
-        private readonly List<int> _gone = new();
+        private readonly HashSet<long> _kept = new();
+        private readonly List<long> _gone = new();
         private int _ticks;
 
         public AtmosScorch Scorch { get; } = new();
 
         /// <summary>Chars the cell at <paramref name="coord"/> to <paramref name="level"/> and syncs it now (automation).</summary>
-        public void Set(TileCoord coord, float level, SyncDictionary<int, byte> cells)
+        public void Set(TileCoord coord, float level, SyncDictionary<long, byte> cells)
         {
             Scorch.Set(coord, level);
             Sync(cells);
         }
 
-        public void Tick(AtmosSimulation simulation, SyncDictionary<int, byte> cells)
+        public void Tick(AtmosSimulation simulation, SyncDictionary<long, byte> cells)
         {
             Scorch.Accumulate(simulation, AtmosConstants.TickInterval);
             if (++_ticks < SyncTicks)
@@ -40,7 +40,7 @@ namespace SS3D.Systems.Atmospherics
         }
 
         /// <summary>A new or cleared map starts clean.</summary>
-        public void Reset(SyncDictionary<int, byte> cells, bool isServer)
+        public void Reset(SyncDictionary<long, byte> cells, bool isServer)
         {
             Scorch.Clear();
             Scorch.MarkSent();
@@ -50,12 +50,12 @@ namespace SS3D.Systems.Atmospherics
         }
 
         /// <summary>Writes only the cells whose byte level changed, and drops cells that are gone.</summary>
-        private void Sync(SyncDictionary<int, byte> cells)
+        private void Sync(SyncDictionary<long, byte> cells)
         {
             _kept.Clear();
             foreach (KeyValuePair<TileCoord, float> pair in Scorch.Levels)
             {
-                int key = AtmosScorch.Pack(pair.Key.Grid.x, pair.Key.Grid.y);
+                long key = AtmosScorch.KeyOf(pair.Key);
                 byte level = AtmosScorch.ToByte(pair.Value);
                 _kept.Add(key);
                 if (!cells.TryGetValue(key, out byte sent) || sent != level)
@@ -65,13 +65,13 @@ namespace SS3D.Systems.Atmospherics
             if (cells.Count > _kept.Count)
             {
                 _gone.Clear();
-                foreach (KeyValuePair<int, byte> pair in cells)
+                foreach (KeyValuePair<long, byte> pair in cells)
                 {
                     if (!_kept.Contains(pair.Key))
                         _gone.Add(pair.Key);
                 }
 
-                foreach (int key in _gone)
+                foreach (long key in _gone)
                     cells.Remove(key);
             }
 

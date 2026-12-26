@@ -361,6 +361,12 @@ namespace FishNet.Component.Transforming
         [Tooltip("True to synchronize when this transform changes parent.")]
         [SerializeField]
         private bool _synchronizeParent;
+
+        // SS3D patch: every pose then names its parent, so a client changes both at once (loose furniture pushed onto a shuttle).
+        /// <summary>
+        /// Sets if to synchronize the parent, on this peer only.
+        /// </summary>
+        public void SetSynchronizeParent(bool value) => _synchronizeParent = value;
         /// <summary>
         /// How much to compress each transform property.
         /// </summary>
@@ -565,6 +571,18 @@ namespace FishNet.Component.Transforming
         /// Values changed over time that server has sent to clients since last reliable has been sent.
         /// </summary>
         private ChangedDelta _serverChangedSinceReliable;
+        // SS3D patch: see TryWriteServerChanged.
+        /// <summary>
+        /// True from a change of parent until the transform has settled: every packet then holds the whole position and rotation.
+        /// </summary>
+        private bool _serverSendsWholePose;
+        /// <summary>
+        /// What the last reliable send held, and when it went (unscaled seconds). A client drops it if a newer packet overtakes it,
+        /// so a transform that moves on soon after repeats those values for a while.
+        /// </summary>
+        private ChangedDelta _serverSettled;
+        private float _serverSettledAt;
+        private const float RepeatSettledSeconds = 1f;
         /// <summary>
         /// Values changed over time that client has sent to server since last reliable has been sent.
         /// </summary>
@@ -1825,7 +1843,7 @@ namespace FishNet.Component.Transforming
         /// </summary>
         /// <param name = "lastSent">Values last sent on this stream. These are updated to the written values.</param>
         /// <param name = "changedSinceReliable">Values changed on this stream since its last reliable send.</param>
-        /// <param name = "writer">Writer for this stream. When settling, its previous contents are sent again reliably.</param>
+        /// <param name = "writer">Writer for this stream. When settling, all that changed since the last reliable send is sent reliably.</param>
         /// <param name = "levelOfDetailIndex">Level of detail index written ahead of the header flags.</param>
         /// <param name = "channel">Channel to send writer on.</param>
         /// <returns>True if writer holds a packet to send.</returns>
@@ -1834,6 +1852,15 @@ namespace FishNet.Component.Transforming
             channel = Channel.Unreliable;
             ChangedDelta changed = GetChanged(lastSent);
 
+            /* SS3D patch: a new parent changes what every axis is relative to. The one packet that says so may be lost or
+             * come too late, and the axes that don't change after it would keep their values from the old parent. */
+            if (_synchronizeParent && !ReferenceEquals(lastSent.ParentBehaviour, ParentBehaviour))
+            {
+                _serverSendsWholePose = true;
+                lastSent.ParentBehaviour = ParentBehaviour;
+                changed |= ChangedDelta.PositionX;
+            }
+
             //If no change.
             if (changed == ChangedDelta.Unset)
             {
@@ -1841,11 +1868,32 @@ namespace FishNet.Component.Transforming
                 if (changedSinceReliable == ChangedDelta.Unset)
                     return false;
 
+                /* SS3D patch: all that changed since the last reliable send, not the last packet again. That one lacks
+                 * the axes that came to rest before it, whose own last packet may have been lost. */
+                writer.Clear();
+                SerializeChanged(changedSinceReliable, writer, lastSent, levelOfDetailIndex);
+                _serverSettled = changedSinceReliable;
+                _serverSettledAt = Time.unscaledTime;
                 changedSinceReliable = ChangedDelta.Unset;
-                /* If here then current is unset but last was not.
-                 * Send last as reliable so clients have the latest sent through. */
+                _serverSendsWholePose = false;
                 channel = Channel.Reliable;
                 return true;
+            }
+
+            //SS3D patch: see _serverSettled.
+            if (_serverSettled != ChangedDelta.Unset)
+            {
+                if (Time.unscaledTime - _serverSettledAt < RepeatSettledSeconds)
+                    changed |= _serverSettled;
+                else
+                    _serverSettled = ChangedDelta.Unset;
+            }
+
+            if (_serverSendsWholePose)
+            {
+                changed |= ChangedDelta.PositionX | ChangedDelta.PositionY | ChangedDelta.PositionZ | ChangedDelta.Rotation;
+                if (ParentBehaviour != null)
+                    changed |= ChangedDelta.Nested | ChangedDelta.Extended;
             }
 
             //Since this is writing new data, reset the writer.
@@ -2617,6 +2665,8 @@ namespace FishNet.Component.Transforming
             WriterPool.StoreAndDefault(ref _toClientChangedWriter);
             ObjectCaches<bool>.StoreAndDefault(ref _authoritativeClientData.HasData);
             ObjectCaches<ChangedDelta>.StoreAndDefault(ref _serverChangedSinceReliable);
+            _serverSendsWholePose = false;
+            _serverSettled = ChangedDelta.Unset;
 
             ResettableObjectCaches<TransformData>.StoreAndDefault(ref _lastReceivedClientTransformData);
             ResettableObjectCaches<TransformData>.StoreAndDefault(ref _lastReceivedServerTransformData);

@@ -1,5 +1,6 @@
 #pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using System.Collections.Generic;
+using SS3D.Systems.Tile;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -8,7 +9,8 @@ namespace SS3D.Systems.Atmospherics.Visualization
     /// <summary>
     /// Client: the scorch set as a per-tile texture the station shaders read (<c>Station_Soot</c> in <c>StationScorch.hlsl</c>,
     /// called from <c>StationFlat.hlsl</c>): <c>_SS3DScorch</c> (R8, one texel per tile) and <c>_SS3DScorchBounds</c>
-    /// (min x, min z, width, height in tiles; width 0 = nothing charred).
+    /// (min x, min z, width, height in tiles of the
+    /// <see cref="TileChart"/>; width 0 = nothing charred).
     /// </summary>
     public static class AtmosScorchView
     {
@@ -25,8 +27,9 @@ namespace SS3D.Systems.Atmospherics.Visualization
         private static Texture2D ScorchTexture;
         private static Texture2D ScorchMask;
 
-        /// <summary>Rebuilds the texture from every charred cell (packed tile → byte level); none clears it.</summary>
-        public static void Apply(IEnumerable<KeyValuePair<int, byte>> cells, int count)
+        /// <summary>Rebuilds the texture from every charred cell (<see cref="AtmosScorch.KeyOf"/> → byte level); none clears it.</summary>
+        /// <param name="chart">Where a shuttle's cells go; without one only the station's are drawn.</param>
+        public static void Apply(IEnumerable<KeyValuePair<long, byte>> cells, int count, TileChart chart = null)
         {
             if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null)
                 return;
@@ -38,13 +41,21 @@ namespace SS3D.Systems.Atmospherics.Visualization
             }
 
             int minX = int.MaxValue, minZ = int.MaxValue, maxX = int.MinValue, maxZ = int.MinValue;
-            foreach (KeyValuePair<int, byte> cell in cells)
+            foreach (KeyValuePair<long, byte> cell in cells)
             {
-                Vector2Int tile = AtmosScorch.Unpack(cell.Key);
+                if (!TryPlace(cell.Key, chart, out Vector2Int tile))
+                    continue;
+
                 minX = Mathf.Min(minX, tile.x);
                 minZ = Mathf.Min(minZ, tile.y);
                 maxX = Mathf.Max(maxX, tile.x);
                 maxZ = Mathf.Max(maxZ, tile.y);
+            }
+
+            if (minX > maxX)
+            {
+                Clear();
+                return;
             }
 
             // One clear texel round the edge, so bilinear filtering fades the char out instead of clamping it outward.
@@ -67,9 +78,11 @@ namespace SS3D.Systems.Atmospherics.Visualization
             }
 
             byte[] pixels = new byte[width * height];
-            foreach (KeyValuePair<int, byte> cell in cells)
+            foreach (KeyValuePair<long, byte> cell in cells)
             {
-                Vector2Int tile = AtmosScorch.Unpack(cell.Key);
+                if (!TryPlace(cell.Key, chart, out Vector2Int tile))
+                    continue;
+
                 int x = tile.x - minX;
                 int z = tile.y - minZ;
                 if (x < width && z < height)
@@ -89,6 +102,15 @@ namespace SS3D.Systems.Atmospherics.Visualization
         {
             Shader.SetGlobalVector(BoundsId, Vector4.zero);
             DestroyTexture();
+        }
+
+        private static bool TryPlace(long key, TileChart chart, out Vector2Int tile)
+        {
+            TileCoord coord = AtmosScorch.FromKey(key);
+            Vector2Int offset = default;
+            bool isPlaced = chart != null ? chart.TryGetOffset(coord.MapId, out offset) : coord.MapId == TileMapRegistry.StationId;
+            tile = coord.Grid + offset;
+            return isPlaced;
         }
 
         // Destroy is refused outside Play Mode (edit-mode tests, a cleared editor session).

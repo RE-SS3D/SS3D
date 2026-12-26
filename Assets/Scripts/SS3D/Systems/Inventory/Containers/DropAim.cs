@@ -2,6 +2,7 @@
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Shuttles;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -12,7 +13,7 @@ namespace SS3D.Systems.Inventory.Containers
     {
         public bool Active;
         public HandSide Side;
-        public Vector3 Point;
+        public GridPoint Point;
     }
 
     /// <summary>
@@ -129,7 +130,7 @@ namespace SS3D.Systems.Inventory.Containers
 
             if (_sends.TrySend(point, Time.time))
             {
-                _hands.CmdAimDrop(_hand.Side, point);
+                _hands.CmdAimDrop(_hand.Side, GridPoint.At(point));
             }
         }
 
@@ -165,7 +166,7 @@ namespace SS3D.Systems.Inventory.Containers
             }
 
             Item item = hand.ItemInHand;
-            _hands.CmdDropToward(hand.Side, _point, item != null ? item.transform.position : hand.transform.position);
+            _hands.CmdDropToward(hand.Side, GridPoint.At(_point), GridPoint.At(item != null ? item.transform.position : hand.transform.position));
             if (_hands.TryGetComponent(out InteractionController interactions))
             {
                 // The cross that marked the spot presses in, as it does for a click that puts the item down.

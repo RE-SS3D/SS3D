@@ -25,5 +25,8 @@ namespace SS3D.Rendering.URP
 
         /// <summary>Kelvin at which plasma lights: hotter than this, fire and plasma glow.</summary>
         public float IgnitionTemperature;
+
+        /// <summary>From this tile (x) on the cells are shuttles', drawn somewhere else than here. Unset: there are none.</summary>
+        public int? ShuttlesFrom;
     }
 }

@@ -144,7 +144,7 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands
                 return false;
             }
 
-            coord = tileSubSystem.QueryService.WorldToTile(entity.Transform.position, tileSubSystem.CurrentMap.MapId);
+            coord = tileSubSystem.QueryService.WorldToTile(entity.Transform.position);
             return true;
         }
 

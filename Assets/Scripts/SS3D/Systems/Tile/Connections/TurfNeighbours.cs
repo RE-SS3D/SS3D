@@ -14,7 +14,7 @@ namespace SS3D.Systems.Tile.Connections
         {
             if (placed.Layer == TileLayer.Plenum)
             {
-                RefreshHull(map, placed.transform.position);
+                RefreshHull(map, TileFootprint.Position(map, placed));
                 return;
             }
 

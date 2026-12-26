@@ -1,6 +1,8 @@
 using Coimbra;
+using SS3D.Core;
 using SS3D.Rendering.URP;
 using SS3D.Systems.Atmospherics.Visualization;
+using SS3D.Systems.Tile;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -9,7 +11,7 @@ namespace SS3D.Systems.Atmospherics
     /// <summary>
     /// Thin streaks that ride the atmos flow atlas around the camera, one mesh and no per-streak
     /// objects. Reads the same data as the gas shaders, so hosts and pure clients show the same wind
-    /// without any wind traffic of their own, and streaks stop when the field goes still.
+    /// without any wind traffic of their own, and streaks stop when the field goes still. One aboard a shuttle flies with it.
     /// </summary>
     public sealed class AtmosWindView : MonoBehaviour
     {
@@ -28,7 +30,9 @@ namespace SS3D.Systems.Atmospherics
 
         private static readonly Color32 StreakColour = new(215, 240, 255, 0);
 
+        /// <summary>In the coordinates of the map the streak rose on (<see cref="_mapId"/>).</summary>
         private readonly Vector3[] _points = new Vector3[StreakCount * PointsPerStreak];
+        private readonly int[] _mapId = new int[StreakCount];
         private readonly float[] _age = new float[StreakCount];
         private readonly float[] _life = new float[StreakCount];
         private readonly float[] _strength = new float[StreakCount];
@@ -44,12 +48,19 @@ namespace SS3D.Systems.Atmospherics
         public int VisibleStreaks { get; private set; }
 
         /// <summary>The published flow at a world position, or still air with no atlas.</summary>
-        public Vector2 SampleFlow(float worldX, float worldZ) =>
-            AtmosRenderContext.TryGetSnapshot(out AtmosRenderContext.Snapshot snapshot)
-                ? AtmosCellVisualEncoding.VisualFlow(AtmosCellVisualEncoding.SampleFlow(snapshot.FlowData, snapshot.AtlasBounds, worldX, worldZ))
-                : Vector2.zero;
+        public Vector2 SampleFlow(float worldX, float worldZ)
+        {
+            if (!AtmosRenderContext.TryGetSnapshot(out AtmosRenderContext.Snapshot snapshot))
+                return Vector2.zero;
 
+            MapPoint at = MapPoint.Under(new Vector3(worldX, 0f, worldZ));
+            Vector2 flow = FlowAt(at.Chart, snapshot);
+            Vector3 wind = at.ToWorld(new Vector3(flow.x, 0f, flow.y));
+            return new Vector2(wind.x, wind.z);
+        }
 
+        private static Vector2 FlowAt(Vector3 chart, in AtmosRenderContext.Snapshot snapshot) =>
+            AtmosCellVisualEncoding.VisualFlow(AtmosCellVisualEncoding.SampleFlow(snapshot.FlowData, snapshot.AtlasBounds, chart.x, chart.z));
 
         private void Awake()
         {
@@ -112,11 +123,16 @@ namespace SS3D.Systems.Atmospherics
             Camera view = request.SourceCamera;
             Vector3 focus = request.GroundFocus();
             float seconds = Time.deltaTime;
+            TileMapRegistry maps = SubSystems.TryGet(out TileSubSystem tiles) ? tiles.Maps : null;
 
             int alive = 0;
             int spawnTries = SpawnTriesPerFrame;
             for (int streak = 0; streak < StreakCount; streak++)
             {
+                // Its shuttle is gone.
+                if (_mapId[streak] != TileMapRegistry.StationId && (maps == null || !maps.TryGet(_mapId[streak], out _)))
+                    _age[streak] = _life[streak];
+
                 if (_age[streak] >= _life[streak] && spawnTries > 0)
                 {
                     spawnTries--;
@@ -129,7 +145,7 @@ namespace SS3D.Systems.Atmospherics
                     continue;
                 }
 
-                Advance(streak, seconds, snapshot);
+                Advance(streak, seconds, maps?.Chart, snapshot);
                 WriteRibbon(streak, view.transform.position);
                 alive++;
             }
@@ -154,28 +170,28 @@ namespace SS3D.Systems.Atmospherics
         private void TrySpawn(int streak, Vector3 focus, in AtmosRenderContext.Snapshot snapshot)
         {
             Vector2 offset = Random.insideUnitCircle * SpawnRadius;
-            float x = focus.x + offset.x;
-            float z = focus.z + offset.y;
-            Vector2 flow = AtmosCellVisualEncoding.VisualFlow(AtmosCellVisualEncoding.SampleFlow(snapshot.FlowData, snapshot.AtlasBounds, x, z));
-            float strength = flow.magnitude;
+            MapPoint at = MapPoint.Under(new Vector3(focus.x + offset.x, 0f, focus.z + offset.y));
+            float strength = FlowAt(at.Chart, snapshot).magnitude;
             if (strength < MinFlow || Random.value > strength)
                 return;
 
-            var start = new Vector3(x, Random.Range(0.1f, 1.2f), z);
+            Vector3 start = at.Position + (Vector3.up * Random.Range(0.1f, 1.2f));
             int first = streak * PointsPerStreak;
             for (int point = 0; point < PointsPerStreak; point++)
                 _points[first + point] = start;
 
+            _mapId[streak] = at.Tile.MapId;
             _age[streak] = 0f;
             _life[streak] = Random.Range(MinLife, MaxLife);
             _strength[streak] = strength;
         }
 
-        private void Advance(int streak, float seconds, in AtmosRenderContext.Snapshot snapshot)
+        private void Advance(int streak, float seconds, TileChart map, in AtmosRenderContext.Snapshot snapshot)
         {
             int first = streak * PointsPerStreak;
             Vector3 head = _points[first];
-            Vector2 flow = AtmosCellVisualEncoding.VisualFlow(AtmosCellVisualEncoding.SampleFlow(snapshot.FlowData, snapshot.AtlasBounds, head.x, head.z));
+            Vector3 chart = map != null ? map.Place(_mapId[streak], head) : head;
+            Vector2 flow = FlowAt(chart, snapshot);
             float strength = flow.magnitude;
             _strength[streak] = strength;
 
@@ -196,12 +212,13 @@ namespace SS3D.Systems.Atmospherics
             float lifeFade = Mathf.Sin(Mathf.Clamp01(_age[streak] / _life[streak]) * Mathf.PI);
             float alpha = lifeFade * Mathf.Clamp01(_strength[streak] * 1.5f) * MaxAlpha;
 
+            MapFrame frame = TileMaps.FrameOf(_mapId[streak]);
             for (int point = 0; point < PointsPerStreak; point++)
             {
-                Vector3 position = _points[first + point];
+                Vector3 position = frame.ToWorld(_points[first + point]);
                 int previous = first + Mathf.Max(point - 1, 0);
                 int next = Mathf.Min(point + 1, PointsPerStreak - 1) + first;
-                Vector3 tangent = _points[previous] - _points[next];
+                Vector3 tangent = frame.ToWorld(_points[previous]) - frame.ToWorld(_points[next]);
                 Vector3 side = Vector3.Cross(tangent, position - cameraPosition);
                 float length = side.magnitude;
                 side = length > 1e-6f ? side / length : Vector3.zero;

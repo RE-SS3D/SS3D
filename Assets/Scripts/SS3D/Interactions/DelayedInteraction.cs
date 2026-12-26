@@ -15,7 +15,8 @@ namespace SS3D.Interactions
 
         private float _startTime;
         private float _lastCheck;
-        private Vector3 _startPosition;
+        private GroundedPoint _startPosition;
+        private GroundedHit _startHit;
         
         /// <summary>
         /// The delay in seconds before performing the interaction
@@ -102,6 +103,11 @@ namespace SS3D.Interactions
         /// <param name="reference">The reference to this interaction</param>
         public virtual bool Update(InteractionEvent interactionEvent, InteractionReference reference)
         {
+            if (HasStarted && !_startHit.TryFollow(interactionEvent))
+            {
+                return CancelWith(interactionEvent, reference, DelayedCancelReason.Interrupted);
+            }
+
             if (HasStarted && CancelOnDamage && _damagedSinceStart)
             {
                 return CancelWith(interactionEvent, reference, DelayedCancelReason.Hurt);
@@ -110,7 +116,7 @@ namespace SS3D.Interactions
             if (HasStarted
                 && CancelOnMove
                 && !InteractionExtensions.CharacterMoveCheck(
-                    _startPosition,
+                    _startPosition.World,
                     ResolveMoveCheckPosition(interactionEvent)))
             {
                 return CancelWith(interactionEvent, reference, DelayedCancelReason.Moved);
@@ -217,12 +223,17 @@ namespace SS3D.Interactions
                 return (body != null ? body.transform : provider.GameObject.transform).position;
             }
 
-            return _startPosition;
+            return _startPosition.World;
         }
 
         protected void CaptureStartPosition(InteractionEvent interactionEvent)
         {
-            _startPosition = ResolveMoveCheckPosition(interactionEvent);
+            GameObject source = (interactionEvent.Source.GetRootSource() as IGameObjectProvider)?.GameObject;
+            _startPosition = new GroundedPoint(source, ResolveMoveCheckPosition(interactionEvent));
+
+            // The clicked thing may be on other ground than the body: a shuttle's wall reached from the dock beside it.
+            GameObject target = (interactionEvent.Target as IGameObjectProvider)?.GameObject;
+            _startHit = new GroundedHit(interactionEvent, GroundedPoint.GroundOf(target != null ? target : source));
         }
 
         protected void StartCounter()

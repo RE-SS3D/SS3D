@@ -14,6 +14,7 @@ using SS3D.Systems.Furniture.Disposal;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Liquids;
+using SS3D.Systems.Tile;
 using UnityEngine;
 
 namespace SS3D.Systems.Cleaning
@@ -145,9 +146,10 @@ namespace SS3D.Systems.Cleaning
                 return;
             }
 
-            foreach (Vector2Int tile in _tiles.MoveTo(transform.position))
+            MapPoint here = MapPoint.Under(transform.position);
+            foreach (TileCoord tile in _tiles.MoveTo(here.Position, here.Tile.MapId))
             {
-                Vector3 floor = new(tile.x, transform.position.y, tile.y);
+                Vector3 floor = TileMaps.CentreOf(tile, transform.position.y);
                 if (upgrade.Kind == JanicartUpgradeKind.Buffer)
                 {
                     Buff(tile, floor);
@@ -160,7 +162,7 @@ namespace SS3D.Systems.Cleaning
         }
 
         /// <summary>/tg/ <c>element/cleaning</c>. A gib's blood is each client's own look, so each washes it off itself.</summary>
-        private void Buff(Vector2Int tile, Vector3 floor)
+        private void Buff(TileCoord tile, Vector3 floor)
         {
             if (IsServerInitialized)
             {

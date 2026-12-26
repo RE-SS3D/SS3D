@@ -56,7 +56,7 @@ namespace SS3D.Tests.EditMode
         private bool At(float x, float y, out FloorLiquidMix mix)
         {
             Vector3 point = new(x, y, 0f);
-            return FloorLiquidUnderfoot.TryAt(_tiles, FloorLiquidCatalog.Instance, TileCoord.At(point), point, out mix, out _);
+            return FloorLiquidUnderfoot.TryAt(_tiles, FloorLiquidCatalog.Instance, MapPoint.Under(point), out mix, out _);
         }
     }
 }

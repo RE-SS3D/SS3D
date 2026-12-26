@@ -1,5 +1,4 @@
-﻿using SS3D.Core;
-using SS3D.Systems.Tile.Connections.AdjacencyTypes;
+﻿using SS3D.Systems.Tile.Connections.AdjacencyTypes;
 using UnityEngine;
 
 namespace SS3D.Systems.Tile.Connections
@@ -21,7 +20,7 @@ namespace SS3D.Systems.Tile.Connections
         {
             get
             {
-                TileMap map = SubSystems.GetOrNull<TileSubSystem>()?.CurrentMap;
+                TileMap map = TileMaps.MapOf(PlacedObject);
                 return WallConnectionRule.For(map, ref _rule);
             }
         }

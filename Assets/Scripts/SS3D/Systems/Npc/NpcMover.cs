@@ -524,7 +524,7 @@ namespace SS3D.Systems.Npc
             _body.MoveRotation(Quaternion.Euler(0f, yaw, 0f));
         }
 
-        private static Vector2Int TileCoord(Vector3 world) => SS3D.Systems.Tile.TileCoord.At(world).Grid;
+        private static Vector2Int TileCoord(Vector3 world) => SS3D.Systems.Tile.TileCoord.At(world, SS3D.Systems.Tile.TileMapRegistry.StationId).Grid;
 
         private static Vector3 Flat(Vector3 v) => new(v.x, 0f, v.z);
     }

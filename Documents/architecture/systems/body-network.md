@@ -27,6 +27,8 @@ of its own ragdoll included, shows the body at one render tick a fixed delay beh
   (`BodyStepHolds`, `DoorwayHold`). The owner runs ahead of the server by its queued inputs but sees the world where
   the server was, so this is what keeps the two on the same side of a door and a draught (`mppm:wind-door`).
   `BodyRootSmoother` draws the owner's root eased between steps.
+  When the body changes grids it draws that frame on from the last one, since the step leaves the grid before the frame's carry, and
+  fades what that frame and the reconcile's jump put it off by (never pulling harder than 24 m/s²).
   A drunk's drift (`Drunkenness.Stray`, chemistry.md §8a) is turned into the owner's input before it is sent, from the
   replicated `HealthSnapshot.Drunk`; the server steps the input as sent and doesn't re-apply it, so a modified client can walk straight.
   `BodyMoveFlags.FacesAim` strafes at the combat speeds (an aimed gun, a throw), `FacesSwing` at the everyday ones (a swing).
@@ -106,6 +108,7 @@ of its own ragdoll included, shows the body at one render tick a fixed delay beh
 
 ## Pitfalls
 
+- **A body aboard a [shuttle](shuttles.md) is sent relative to it.** Anything new in the input, state, reconcile or timeline samples that is a position, direction or velocity must go through `BodyGridFrame`, and state kept in world terms must move in `GridRider`'s carry, or it drifts at the shuttle's speed.
 - **The owner lives a quarter second ahead of the world it sees, even with no lag:** it predicts its body ahead of the
   server by its queued inputs (up to `ServerInputQueueCap` ticks at 30 Hz) plus the round trip, but doors and the atmos
   atlas reach it where the server was. Anything the step collides with or is pushed by that changes in that window
@@ -134,7 +137,7 @@ of its own ragdoll included, shows the body at one render tick a fixed delay beh
 - **A death destroys the living controller without `OnStopNetwork`:** its tick handlers stay on the `TimeManager`, throw, and stall every later handler. FishNet still calls `OnOwnershipClient`/`OnStopNetwork` on the destroyed component, which must check `this == null`.
 - **FishNet 4 drops RPCs sent from `OnSpawnServer`** (they arrive before the spawn): the timeline's spawn state goes in `WritePayload`/`ReadPayload` (`BodySpawnCopy`).
 - **The pose stream decides whether it receives after the frame's events apply** (`PoseUpdate`): deciding before showed a collapse's pose a frame late, frozen on the last animated frame.
-- **Direct transform writes on a server ragdoll:** `RagdollSmoothing` stops drawing when a bone is neither where it drew it nor at its rigidbody pose, so physics takes a scenario's or rescue's write. Comparing with the drawn pose alone tripped on physics' own write after each step.
+- **Direct transform writes on a server ragdoll:** `RagdollSmoothing` stops drawing when a bone is neither where it drew it nor at its rigidbody pose, so physics takes a scenario's or rescue's write. Comparing with the drawn pose alone tripped on physics' own write after each step. A moving grid is the exception: `BeforeCarry` and `AfterCarry` take the drawing along ([shuttles](shuttles.md)).
 - **Lying ragdolls never sleep:** `Ragdoll.AlignToHips` writes the root and the hips each frame, which moves every bone and keeps each ragdoll's island awake. 16 lying bodies cost the editor host 18.5 ms/s more physics time than 16 standing ones (16.2 → 34.6 ms/s; about 6 ms/s of it is `RagdollSmoothing`'s writes), and body update time went 1.9 → 12.6 ms/s. See [TECH_DEBT §2](../TECH_DEBT.md#2-hot-path-gc--performance-debt-tracked-partially-paid-down).
 
 ## Tests

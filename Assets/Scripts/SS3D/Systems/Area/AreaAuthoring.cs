@@ -75,7 +75,8 @@ namespace SS3D.Systems.Area
         public void ResetForMapClear()
         {
             if (this.RefuseOnClient()) return;
-            _registeredApcs.Clear();
+            // A shuttle's APCs outlive the station's map: their rooms are flooded again once the next one is there.
+            _registeredApcs.RemoveAll(apc => _painting == null || !_painting.IsAboard(apc));
             _registry.Clear();
             _lightingStates.Clear();
             _equipmentPowered.Clear();

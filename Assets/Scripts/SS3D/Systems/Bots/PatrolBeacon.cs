@@ -58,6 +58,6 @@ namespace SS3D.Systems.Bots
             }
         }
 
-        private static Vector2Int CellAt(Vector3 position) => TileCoord.At(position).Grid;
+        private static Vector2Int CellAt(Vector3 position) => TileCoord.At(position, TileMapRegistry.StationId).Grid;
     }
 }

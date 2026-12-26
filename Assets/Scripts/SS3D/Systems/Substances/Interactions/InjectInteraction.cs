@@ -33,7 +33,7 @@ namespace SS3D.Systems.Substances
         private NetworkObject _syringe;
         private NetworkObject _victim;
         private Transform _otherBody;
-        private Vector3 _otherBodyStart;
+        private GroundedPoint _otherBodyStart;
 
         public InjectInteraction(float delaySeconds)
         {
@@ -77,7 +77,7 @@ namespace SS3D.Systems.Substances
             OtherBodyMoved() ? DelayedCancelReason.Moved : DelayedCancelReason.Interrupted;
 
         private bool OtherBodyMoved() =>
-            HasStarted && _otherBody != null && !InteractionExtensions.CharacterMoveCheck(_otherBodyStart, _otherBody.position);
+            HasStarted && _otherBody != null && !InteractionExtensions.CharacterMoveCheck(_otherBodyStart.World, _otherBody.position);
 
         public override bool Start(InteractionEvent interactionEvent, InteractionReference reference)
         {
@@ -86,7 +86,7 @@ namespace SS3D.Systems.Substances
             if (TryGetBody(interactionEvent, out IInjectable body, out bool self) && !self && body is Component component)
             {
                 _otherBody = component.transform;
-                _otherBodyStart = _otherBody.position;
+                _otherBodyStart = new GroundedPoint(_otherBody.gameObject, _otherBody.position);
             }
 
             if (Delay > 0f)

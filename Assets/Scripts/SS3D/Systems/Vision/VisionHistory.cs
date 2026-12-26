@@ -32,7 +32,7 @@ namespace SS3D.Systems.Vision
         public void Forget() => _holdsPicture = false;
 
         /// <summary>
-        /// Draws this frame's picture of the <paramref name="size"/> tile square whose entry 0 is the world tile
+        /// Draws this frame's picture of the <paramref name="size"/> tile square whose entry 0 is the tile
         /// <paramref name="origin"/>, and publishes it. The seconds are what a change takes from black to lit and back.
         /// The globals it is drawn from must be set.
         /// </summary>
