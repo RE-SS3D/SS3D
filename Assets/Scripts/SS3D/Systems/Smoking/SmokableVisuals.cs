@@ -23,9 +23,6 @@ namespace SS3D.Systems.Smoking
         /// <summary>Lengths its icon is drawn in as it burns down.</summary>
         private const int IconLengths = 8;
 
-        private static readonly Color IconEmber = new(1f, 0.42f, 0.08f);
-        private static readonly Color IconAsh = new(0.27f, 0.26f, 0.26f);
-
         private static readonly int EmissionId = Shader.PropertyToID("_EmissionColor");
         private static readonly int ColorId = Shader.PropertyToID("_Color");
 
@@ -125,7 +122,7 @@ namespace SS3D.Systems.Smoking
             // Framed as if it were whole, or the picture would zoom in on it and make it fat instead of short.
             _shaped.bounds = _burning.bounds;
             Material[] materials = _renderer.sharedMaterials;
-            materials[_emberSlot] = SmokingIconPaint.Glow(_iconLit ? IconEmber : IconAsh);
+            materials[_emberSlot] = _iconLit ? SmokingIconPaint.Ember : SmokingIconPaint.Ash;
             _renderer.sharedMaterials = materials;
             _renderer.SetPropertyBlock(null, _emberSlot);
         }

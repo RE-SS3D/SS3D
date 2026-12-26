@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using SS3D.Attributes;
 using SS3D.Utils;
 using UnityEngine;
 
@@ -16,24 +15,15 @@ namespace SS3D.Systems.Smoking
 
         private static readonly Color FlameCore = new(1f, 0.93f, 0.55f);
         private static readonly Color FlameEdge = new(1f, 0.5f, 0.1f);
-        [ProcessScoped("a few plain materials")]
-        private static readonly Dictionary<Color, Material> Paints = new();
-        private static readonly SharedMesh Flame = new();
+        private static readonly Color EmberGlow = new(1f, 0.42f, 0.08f);
+        private static readonly Color AshGrey = new(0.27f, 0.26f, 0.26f);
+        private static readonly SharedAssets Shared = new();
 
-        /// <summary>A flat colour, unshaded, that comes out of the swap as it is.</summary>
-        public static Material Glow(Color color)
-        {
-            if (!Paints.TryGetValue(color, out Material paint) || paint == null)
-            {
-                paint = new Material(Shader.Find(IconPreviewGenerator.ObjectIconShaderName)) { name = "SmokingIconGlow", hideFlags = HideFlags.HideAndDontSave };
-                paint.SetColor("_Color", Color.black);
-                paint.SetTexture("_EmissionMap", Texture2D.whiteTexture);
-                paint.SetColor("_EmissionColor", color.linear);
-                Paints[color] = paint;
-            }
+        /// <summary>The end of a lit smoke.</summary>
+        public static Material Ember => Paint(ref Shared.Ember, EmberGlow);
 
-            return paint;
-        }
+        /// <summary>The end of one that is out.</summary>
+        public static Material Ash => Paint(ref Shared.Ash, AshGrey);
 
         /// <summary>Stands a flame on <paramref name="wick"/> along its up, <paramref name="length"/> and <paramref name="radius"/> in metres.</summary>
         public static void AddFlame(Transform wick, float length, float radius)
@@ -43,15 +33,29 @@ namespace SS3D.Systems.Smoking
             Vector3 scale = wick.lossyScale;
             flame.transform.localScale = new Vector3(radius / scale.x, length / scale.y, radius / scale.z);
             flame.AddComponent<MeshFilter>().sharedMesh = FlameMesh();
-            flame.AddComponent<MeshRenderer>().sharedMaterials = new[] { Glow(FlameCore), Glow(FlameEdge) };
+            flame.AddComponent<MeshRenderer>().sharedMaterials = new[] { Paint(ref Shared.Core, FlameCore), Paint(ref Shared.Edge, FlameEdge) };
+        }
+
+        // A flat colour, unshaded, that comes out of the swap as it is.
+        private static Material Paint(ref Material paint, Color color)
+        {
+            if (paint == null)
+            {
+                paint = new Material(Shader.Find(IconPreviewGenerator.ObjectIconShaderName)) { name = "SmokingIconPaint", hideFlags = HideFlags.HideAndDontSave };
+                paint.SetColor("_Color", Color.black);
+                paint.SetTexture("_EmissionMap", Texture2D.whiteTexture);
+                paint.SetColor("_EmissionColor", color.linear);
+            }
+
+            return paint;
         }
 
         // A drop a unit high and wide: a pale core, inside a hull whose near side is left out so that the core shows.
         private static Mesh FlameMesh()
         {
-            if (Flame.Mesh != null)
+            if (Shared.Flame != null)
             {
-                return Flame.Mesh;
+                return Shared.Flame;
             }
 
             var vertices = new List<Vector3>();
@@ -59,13 +63,13 @@ namespace SS3D.Systems.Smoking
             var hull = new List<int>();
             AddDrop(vertices, core, 0.04f, 0.6f, 0.58f, isInsideOut: false);
             AddDrop(vertices, hull, 0f, 1f, 1f, isInsideOut: true);
-            Flame.Mesh = new Mesh { name = "SmokingIconFlame", hideFlags = HideFlags.HideAndDontSave, subMeshCount = 2 };
-            Flame.Mesh.SetVertices(vertices);
-            Flame.Mesh.SetTriangles(core, 0);
-            Flame.Mesh.SetTriangles(hull, 1);
-            Flame.Mesh.RecalculateNormals();
-            Flame.Mesh.RecalculateBounds();
-            return Flame.Mesh;
+            Shared.Flame = new Mesh { name = "SmokingIconFlame", hideFlags = HideFlags.HideAndDontSave, subMeshCount = 2 };
+            Shared.Flame.SetVertices(vertices);
+            Shared.Flame.SetTriangles(core, 0);
+            Shared.Flame.SetTriangles(hull, 1);
+            Shared.Flame.RecalculateNormals();
+            Shared.Flame.RecalculateBounds();
+            return Shared.Flame;
         }
 
         private static void AddDrop(List<Vector3> vertices, List<int> triangles, float bottom, float height, float radius, bool isInsideOut)
@@ -96,9 +100,13 @@ namespace SS3D.Systems.Smoking
             }
         }
 
-        private sealed class SharedMesh
+        private sealed class SharedAssets
         {
-            public Mesh Mesh;
+            public Material Core;
+            public Material Edge;
+            public Material Ember;
+            public Material Ash;
+            public Mesh Flame;
         }
     }
 }
