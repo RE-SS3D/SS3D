@@ -45,14 +45,28 @@ namespace SS3D.Systems.Liquids
 
             // Along the tile, so the film fills it and stays off its neighbours.
             Moves.Film(new Vector3(tile.Grid.x, point.y, tile.Grid.y), Mathf.Round(yaw / 90f) * 90f, mop, filmMl, FilmMetres, FilmStrength);
-            List<TileCoord> clean = MopEdges.Around(tile); // Sent even when the server has nothing on them: a client drew its gib's splats itself.
+            ObserversMopped(WipeEdges(tile, floorY).Append(tile).ToArray(), floorY);
+            return true;
+        }
+
+        /// <summary>Server: as a mop, but the pool or film of <paramref name="wetWith"/> on <paramref name="tile"/> stays.</summary>
+        internal void ServerWipeMarks(TileCoord tile, float floorY, int wetWith)
+        {
+            _marks?.Wipe(tile.Grid, wetWith);
+            ObserversMopped(WipeEdges(tile, floorY).ToArray(), floorY);
+            ObserversWipedMarks(tile, floorY);
+        }
+
+        // Gives them all, even with nothing on them here: a client drew its gib's splats itself.
+        private List<TileCoord> WipeEdges(TileCoord tile, float floorY)
+        {
+            List<TileCoord> clean = MopEdges.Around(tile);
             foreach (TileCoord edge in clean)
             {
                 TryWipe(new Vector3(edge.Grid.x, floorY, edge.Grid.y), MatterAccount.Structure, out _, out _, out _, out _);
             }
 
-            ObserversMopped(clean.Append(tile).ToArray(), floorY);
-            return true;
+            return clean;
         }
 
         /// <summary>Client: liquid lies on the floor tile under <paramref name="point"/>: a pool, prints, drips or a wet film.</summary>
@@ -154,6 +168,10 @@ namespace SS3D.Systems.Liquids
             return IsServerInitialized && _marks != null
                    && _marks.TryGetFilm(FloorLiquidView.TileUnder(point).Grid, Time.time, out mix, out float dryness) && dryness < FilmDry;
         }
+
+        // The pool stays on screen, what a machine drew on the tile on its own goes.
+        [ObserversRpc]
+        private void ObserversWipedMarks(TileCoord tile, float floorY) => Mopped?.Invoke(tile.Grid, floorY);
 
         [ObserversRpc]
         private void ObserversMopped(TileCoord[] tiles, float floorY)

@@ -167,7 +167,7 @@ namespace SS3D.Systems.Cleaning
                 FloorLitter.ServerClear(floor);
                 if (SubSystems.TryGet(out FloorLiquidSubSystem liquids))
                 {
-                    liquids.ServerBuff(floor);
+                    FloorBuffing.ServerBuff(liquids, floor);
                 }
 
                 _washed.Clear();
