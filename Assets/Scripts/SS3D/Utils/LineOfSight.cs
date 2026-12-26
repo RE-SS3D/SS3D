@@ -146,7 +146,7 @@ namespace SS3D.Utils
 
         /// <summary>
         /// <see cref="TryGetFirstHit"/> that passes through colliders under <paramref name="ignoreRoot"/> (the looker's own
-        /// body: a ray from the eyes to the floor nearby otherwise stops on the head or chest).
+        /// body: a ray from the eyes to the floor nearby otherwise stops on the head or chest) or <paramref name="ignoreOther"/>.
         /// </summary>
         public static bool TryGetFirstHitIgnoring(
             Vector3 origin,
@@ -155,7 +155,8 @@ namespace SS3D.Utils
             LayerMask mask,
             Transform ignoreRoot,
             out RaycastHit hit,
-            QueryTriggerInteraction triggers = QueryTriggerInteraction.UseGlobal)
+            QueryTriggerInteraction triggers = QueryTriggerInteraction.UseGlobal,
+            Transform ignoreOther = null)
         {
             Vector3 dir = direction.sqrMagnitude > 0f ? direction.normalized : Vector3.forward;
             int count = Physics.RaycastNonAlloc(origin, dir, HitBuffer, maxDistance, mask, triggers);
@@ -165,7 +166,8 @@ namespace SS3D.Utils
             {
                 RaycastHit candidate = HitBuffer[i];
                 if (candidate.distance >= nearest
-                    || (ignoreRoot != null && candidate.collider.transform.IsChildOf(ignoreRoot)))
+                    || (ignoreRoot != null && candidate.collider.transform.IsChildOf(ignoreRoot))
+                    || (ignoreOther != null && candidate.collider.transform.IsChildOf(ignoreOther)))
                 {
                     continue;
                 }

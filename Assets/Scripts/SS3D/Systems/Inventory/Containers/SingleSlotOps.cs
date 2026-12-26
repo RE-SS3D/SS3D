@@ -52,5 +52,25 @@ namespace SS3D.Systems.Inventory.Containers
             hand.Pickup(item);
             return hand.Container != null && hand.Container.ContainsItem(item);
         }
+
+        /// <summary>An empty hand of the body whose hand <paramref name="acting"/> is, for what a tool in that hand takes out; or null.</summary>
+        public static Hand FreeHandBeside(Hand acting)
+        {
+            Hands hands = acting != null ? acting.GetComponentInParent<Hands>() : null;
+            if (hands == null)
+            {
+                return null;
+            }
+
+            foreach (Hand hand in hands.PlayerHands)
+            {
+                if (hand != null && hand.IsEmpty() && hand.CanUseHand)
+                {
+                    return hand;
+                }
+            }
+
+            return null;
+        }
     }
 }

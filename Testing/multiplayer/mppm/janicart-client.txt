@@ -1,0 +1,19 @@
+# Client side of mppm:janicart, at 75 ms each way: rides the server's cart there and back and gets off, leaves, rejoins and watches the host ride it.
+wait_timeout 120
+wait_connected
+wait_round Ongoing
+wait_seconds 1
+ready
+embark
+assert_embarked
+walking_latency 75
+run_janicart
+wait_seconds 1
+disconnect
+wait_seconds 2
+reconnect
+wait_connected
+assert_embarked
+watch_janicart
+wait_seconds 4
+disconnect

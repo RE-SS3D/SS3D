@@ -1,11 +1,12 @@
 using SS3D.Core;
+using SS3D.Systems.Entities.Humanoid.Driving;
 using UnityEngine;
 
 namespace SS3D.Systems.Entities.Humanoid.Body
 {
     /// <summary>
     /// A body's sitting (catalog U23), owned by its <see cref="HumanoidBodyStateMachine"/>. The server runs the sequence: sitting
-    /// down puts the body's root on the seat's spot at once and the seat counts the sit-down's time (<see cref="SeatPhase"/>);
+    /// down puts the body's root on the seat's spot (<see cref="ISeat.RootPosition"/>) at once and the seat counts the sit-down's time (<see cref="SeatPhase"/>);
     /// getting up puts the root where it steps off and counts the get-up's. Every peer's procedural body animates from the pose
     /// it showed into the new one over the same time (<c>SeatLayer</c>), so the root's jump never shows. On the owner it reads
     /// the seated control that isn't movement: holding the run key stands up (owner, 2026-12-15).
@@ -46,7 +47,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             _phaseTimer = 0f;
             _floorY = root.position.y;
             seat.ServerOccupy(_body.NetworkObject);
-            BodyMover.ServerTeleport(_body.gameObject, OnFloor(seat.SitTransform.position), seat.Facing);
+            BodyMover.ServerTeleport(_body.gameObject, OnFloor(seat.RootPosition), seat.Facing);
             return true;
         }
 
@@ -159,7 +160,9 @@ namespace SS3D.Systems.Entities.Humanoid.Body
                 return;
             }
 
-            _runHeldFor = runHeld ? _runHeldFor + deltaTime : 0f;
+            // On a vehicle the run key brakes first, and gets off once it has stopped.
+            bool moving = seat is IVehicle && _body.TryGetComponent(out HumanoidLivingController rider) && !DriveRules.MayGetOff(rider.StepVelocity.magnitude);
+            _runHeldFor = runHeld && !moving ? _runHeldFor + deltaTime : 0f;
             if (!runHeld)
             {
                 _standSent = false;
@@ -178,7 +181,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         {
             Transform seat = _seat.Turns;
             int mask = StationBounds.WithoutCeiling(~0);
-            foreach (Vector3 candidate in SeatRules.ExitSpots(spot, _seat.SitTransform.forward, _seat.SitTransform.right))
+            foreach (Vector3 candidate in _seat.ExitSpots(spot))
             {
                 Vector3 bottom = candidate + (Vector3.up * (CapsuleRadius + 0.05f));
                 Vector3 top = candidate + (Vector3.up * 1.6f);

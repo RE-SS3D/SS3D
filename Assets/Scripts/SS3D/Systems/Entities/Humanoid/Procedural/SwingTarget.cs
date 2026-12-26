@@ -1,3 +1,4 @@
+using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Health;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Tile;
@@ -8,7 +9,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 {
     /// <summary>
     /// What a swing strikes (the owner, 2026-12-08: "if I punch the ground I want that fist touching the ground"): the first
-    /// thing the aim ray from the head meets (the floor, a wall, a body), past the body's own colliders, when it is within
+    /// thing the aim ray from the head meets (the floor, a wall, a body), past the body's own colliders and what it rides, when it is within
     /// <see cref="ProceduralBodySettings.SwingTargetReach"/> of the body across the floor. The owner aims at the cursor's point
     /// and every other peer along the synced aim, so each sees the swing strike the same spot, near enough.
     /// </summary>
@@ -31,7 +32,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             connects = false;
             return ik != null && procedural != null && procedural.Rig != null && ik.TryGetCombatAimPoint(out Vector3 aim)
                 && TryFind(body, procedural.Rig.Head.position, aim, procedural.BodySettings.SwingTargetReach, out target,
-                    out connects);
+                    out connects, SeatRegistry.VehicleOf(body.gameObject));
         }
 
         /// <summary>
@@ -43,7 +44,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
         /// <inheritdoc cref="TryFind(Transform, Vector3, Vector3, float, out Vector3)"/>
         /// <param name="connects">It strikes something other than the floor.</param>
-        public static bool TryFind(Transform body, Vector3 head, Vector3 aim, float reach, out Vector3 target, out bool connects)
+        /// <param name="ridden">What the body rides, which it swings over; null when it rides nothing.</param>
+        public static bool TryFind(Transform body, Vector3 head, Vector3 aim, float reach, out Vector3 target, out bool connects,
+            Transform ridden = null)
         {
             target = default;
             connects = false;
@@ -55,7 +58,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             }
 
             if (LineOfSight.TryGetFirstHitIgnoring(head, toAim, RayLength, Physics.DefaultRaycastLayers, body, out RaycastHit hit,
-                QueryTriggerInteraction.Ignore))
+                QueryTriggerInteraction.Ignore, ridden))
             {
                 target = hit.point;
                 connects = !IsFloor(hit) && Reaches(body.position, target, reach);

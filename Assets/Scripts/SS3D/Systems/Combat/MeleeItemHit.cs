@@ -31,7 +31,9 @@ namespace SS3D.Systems.Combat
         /// The nearest loose item along <paramref name="aim"/> that nothing solid stands in front of,
         /// <paramref name="swinger"/>'s own body aside.
         /// </summary>
-        public static bool TryFind(Ray aim, float maxDistance, Transform swinger, out Item item, out Collider surface)
+        /// <param name="ridden">What the swinger rides, which they swing over; null when they ride nothing.</param>
+        public static bool TryFind(Ray aim, float maxDistance, Transform swinger, out Item item, out Collider surface,
+            Transform ridden = null)
         {
             item = null;
             surface = null;
@@ -39,7 +41,7 @@ namespace SS3D.Systems.Combat
             float first = maxDistance;
             foreach (RaycastHit hit in Physics.RaycastAll(aim, maxDistance, mask, QueryTriggerInteraction.Ignore))
             {
-                if (!hit.collider.transform.IsChildOf(swinger))
+                if (!IsOwn(hit.collider, swinger, ridden))
                 {
                     first = Mathf.Min(first, hit.distance);
                 }
@@ -50,13 +52,13 @@ namespace SS3D.Systems.Combat
             float nearest = float.MaxValue;
             foreach (RaycastHit hit in Physics.SphereCastAll(aim, AimRadius, limit, mask, QueryTriggerInteraction.Ignore))
             {
-                if (hit.distance >= nearest || hit.collider.transform.IsChildOf(swinger))
+                if (hit.distance >= nearest || IsOwn(hit.collider, swinger, ridden))
                 {
                     continue;
                 }
 
                 Item found = hit.collider.GetComponentInParent<Item>();
-                if (found != null && found.Holder.Kind == HolderKind.None && IsOpenTo(before, hit.collider, found, swinger, mask))
+                if (found != null && found.Holder.Kind == HolderKind.None && IsOpenTo(before, hit.collider, found, swinger, ridden, mask))
                 {
                     nearest = hit.distance;
                     item = found;
@@ -67,14 +69,17 @@ namespace SS3D.Systems.Combat
             return item != null;
         }
 
+        /// <summary>Whether a surface is the swinger's own body or what they ride: their swing passes both.</summary>
+        internal static bool IsOwn(Collider surface, Transform swinger, Transform ridden) =>
+            surface.transform.IsChildOf(swinger) || (ridden != null && surface.transform.IsChildOf(ridden));
+
         /// <summary>Nothing solid between where the aim stops and the item: one against the far side of a window isn't hit.</summary>
-        private static bool IsOpenTo(Vector3 before, Collider surface, Item item, Transform swinger, int mask)
+        private static bool IsOpenTo(Vector3 before, Collider surface, Item item, Transform swinger, Transform ridden, int mask)
         {
             Vector3 way = surface.NearestPoint(before) - before;
             foreach (RaycastHit hit in Physics.RaycastAll(before, way, way.magnitude, mask, QueryTriggerInteraction.Ignore))
             {
-                Transform met = hit.collider.transform;
-                if (!met.IsChildOf(item.transform) && !met.IsChildOf(swinger))
+                if (!hit.collider.transform.IsChildOf(item.transform) && !IsOwn(hit.collider, swinger, ridden))
                 {
                     return false;
                 }

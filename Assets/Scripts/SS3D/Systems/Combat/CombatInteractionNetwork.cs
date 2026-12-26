@@ -258,12 +258,7 @@ namespace SS3D.Systems.Combat
                 return;
             }
 
-            if (!TryGetMeleeAimRay(out Ray aimRay))
-            {
-                Entity entity = GetComponent<Entity>();
-                Vector3 direction = entity != null ? entity.transform.forward : transform.forward;
-                aimRay = new Ray(ServerEyePosition(), direction);
-            }
+            Ray aimRay = SeatedAim.ShotRay(gameObject, ServerEyePosition(), _hasMeleeAimRay, _meleeAimPoint);
 
             // Aiming two guns: the second fires right after this one (DualWieldRules never pairs a flamethrower).
             RangedWeaponItemExtension offGun = null;

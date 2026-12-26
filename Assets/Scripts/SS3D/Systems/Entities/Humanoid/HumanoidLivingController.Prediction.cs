@@ -1,6 +1,7 @@
 using FishNet.Object.Prediction;
 using FishNet.Transporting;
 using SS3D.Systems.Entities.Humanoid.Body;
+using SS3D.Systems.Entities.Humanoid.Driving;
 using SS3D.Systems.Health;
 using SS3D.Systems.Stamina;
 using UnityEngine;
@@ -280,7 +281,7 @@ namespace SS3D.Systems.Entities.Humanoid
             input.Flags |= BodyMoveFlags.Walks | (!floating && OwnerHasNoFloor() ? BodyMoveFlags.NoGravity : BodyMoveFlags.None);
             if (base.IsRunning)
             {
-                input.Flags |= BodyMoveFlags.Run;
+                input.Flags |= BodyMoveFlags.Run | (RunKeyHeld ? BodyMoveFlags.Brake : BodyMoveFlags.None);
             }
 
             input.Flags |= FacesAim ? BodyMoveFlags.FacesAim : Strafes ? BodyMoveFlags.FacesSwing : BodyMoveFlags.None;
@@ -351,11 +352,17 @@ namespace SS3D.Systems.Entities.Humanoid
                 TakePushes(input, state.ContainsReplayed(), deltaTime);
                 if (SeatedStep.Spins(gameObject, ref _move.SeatSpin) && !input.Has(BodyMoveFlags.Halt))
                 {
-                    SpinStep(input, sideEffects, deltaTime);
+                    SeatedStep.TakeSpin(transform, input, ref _move, deltaTime);
+                    if (sideEffects) ShowStanding();
                 }
                 else if (input.Has(BodyMoveFlags.Halt))
                 {
                     BodyMoveStep.Stop(ref _move);
+                }
+                else if (SeatRegistry.TryGetVehicle(gameObject, out IVehicle vehicle))
+                {
+                    VehicleStep.Take(this, vehicle, _characterController, input, ref _move, deltaTime);
+                    if (sideEffects) ShowStanding();
                 }
                 else if (input.Has(BodyMoveFlags.Walks) && (!server || ServerMayWalk()) && (server || _characterController.enabled))
                 {
@@ -556,20 +563,13 @@ namespace SS3D.Systems.Entities.Humanoid
             return sprint;
         }
 
-        /// <summary>Seated in a fixed seat: the body stays put and spins (<see cref="SeatedStep.SpinYaw"/>); the seat follows.</summary>
-        private void SpinStep(in BodyMoveReplicate input, bool sideEffects, float deltaTime)
+        /// <summary>The owner's body walks nowhere this step, whatever carries it.</summary>
+        private void ShowStanding()
         {
-            transform.rotation = Quaternion.Euler(0f, SeatedStep.SpinYaw(input, transform.eulerAngles.y, ref _move.SeatSpin, deltaTime), 0f);
-            _move.Rotation = transform.rotation;
-            _move.Position = transform.position;
-            _move.Movement = Vector3.zero;
-            if (sideEffects)
-            {
-                IntendedMovement = Vector3.zero;
-                TargetMovement = Vector3.zero;
-                PlaceMovementTarget();
-                PublishLocomotionVelocity(Vector3.zero, 0f);
-            }
+            IntendedMovement = Vector3.zero;
+            TargetMovement = Vector3.zero;
+            PlaceMovementTarget();
+            PublishLocomotionVelocity(Vector3.zero, 0f);
         }
 
         /// <summary>No walk this tick (a float, or the body can't move): the walk eases to rest, and the body turns only to an aim.</summary>

@@ -509,6 +509,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         public float SeatHandAlongThigh = 0.65f;
         public float SeatHandAboveThigh = 0.07f;
         public float SeatHandOut = 0.04f;
+        [Tooltip("Hands on handles that turn (a vehicle's bars): the share of the turn the shoulders follow.")]
+        [Range(0f, 1f)]
+        public float SeatHandlesTorsoShare = 0.3f;
         [Tooltip("Sitting down and getting up, the torso leans forward over the knees by up to this many degrees, most at "
             + "the middle.")]
         public float SeatTransitionLean = 28f;

@@ -186,6 +186,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 state.SeatHips = seat.HipsPosition;
                 state.SeatFacing = seat.Facing;
                 state.SeatSpot = seat.SitTransform.position;
+                state.HasSeatHandles = seat.TryGetHandles(out state.SeatHandlesPivot, out state.SeatHandlesTurn);
                 state.SeatPose = _settings.SeatPoses != null && _settings.SeatPoses.TryGet(seat.PoseId, out HumanoidKeyPose pose) ? pose : null;
             }
 
@@ -261,6 +262,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 // hand busy is held out on the aim line, in the standing stance.
                 OneHanded = snapshot.CombatMode == HumanoidCombatMode.Ranged && snapshot.OneHandedAim,
                 OffHandMuzzle = dual ? _offHand.Muzzle : null,
+                AimLimit = SeatedAim.LimitOf(gameObject),
             };
             _held.FillState(ref state, snapshot, dual);
             if (_ik != null && _ik.TryGetCombatAimPoint(out Vector3 aim))
@@ -330,7 +332,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private void ReaimHeldGuns()
         {
             ProceduralCombatState gun = _procedural != null ? _procedural.GunHold : default;
-            if (_procedural == null || _procedural.Rig == null || !(gun.DualWield || gun.PistolOneHanded))
+            if (_procedural == null || _procedural.Rig == null || !gun.ReaimsGunHand)
             {
                 return;
             }

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using SS3D.Attributes;
 using SS3D.Systems.Entities;
+using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Health;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
@@ -39,7 +40,17 @@ namespace SS3D.Systems.Cleaning
         /// Washes all on <paramref name="tile"/> up to <paramref name="height"/> over its floor but <paramref name="spared"/>: on
         /// the server the dirt off soles and the soot off clothes, on a client a gib's blood.
         /// </summary>
-        public static void WashTile(Vector2Int tile, float floor, float height, bool asServer, Entity spared = null)
+        public static void WashTile(Vector2Int tile, float floor, float height, bool asServer, Entity spared = null) =>
+            Wash(tile, floor, height, asServer, spared, false, null);
+
+        /// <summary>
+        /// A floor buffer going over <paramref name="tile"/> (/tg/ <c>element/cleaning</c>): washes the small things and the people
+        /// lying on it, and adds those people to <paramref name="washed"/>.
+        /// </summary>
+        public static void WashFloor(Vector2Int tile, float floor, bool asServer, List<Entity> washed = null) =>
+            Wash(tile, floor, FoamDepth, asServer, null, true, washed);
+
+        private static void Wash(Vector2Int tile, float floor, float height, bool asServer, Entity spared, bool lying, List<Entity> washed)
         {
             int count = Physics.OverlapBoxNonAlloc(new Vector3(tile.x, floor + (height * 0.5f), tile.y),
                 new Vector3(0.5f, height * 0.5f, 0.5f), Hits, Quaternion.identity, Layers, QueryTriggerInteraction.Collide);
@@ -49,16 +60,19 @@ namespace SS3D.Systems.Cleaning
                 Entity person = Hits[i].GetComponentInParent<Entity>();
                 if (person != null)
                 {
-                    if (person != spared && Washed.Add(person.gameObject) && Mathf.Abs(person.transform.position.y - floor) < FoamDepth)
+                    if (person != spared && Washed.Add(person.gameObject) && Mathf.Abs(person.transform.position.y - floor) < FoamDepth
+                        && (!lying || IsLying(person)))
                     {
                         WashPerson(person, asServer);
+                        washed?.Add(person);
                     }
 
                     continue;
                 }
 
                 Item item = Hits[i].GetComponentInParent<Item>();
-                if (item != null && item.Container == null && Washed.Add(item.gameObject) && Hits[i].bounds.min.y - floor < height)
+                if (item != null && item.Container == null && Washed.Add(item.gameObject) && Hits[i].bounds.min.y - floor < height
+                    && (!lying || item.SizeClass <= SizeClass.Small))
                 {
                     WashItem(item, asServer);
                 }
@@ -89,6 +103,9 @@ namespace SS3D.Systems.Cleaning
                 look.WashHands();
             }
         }
+
+        private static bool IsLying(Entity person) =>
+            person.TryGetComponent(out Ragdoll body) && body.Presentation != BodyPresentationState.Locomotion;
 
         private static void WashPerson(Entity person, bool asServer)
         {

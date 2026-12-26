@@ -135,6 +135,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// (<see cref="HeldItemSituation.AimOneHanded"/>), not the two-handed aim's.
         /// </summary>
         public readonly bool GunInOneHand => HipHold || PistolOneHanded;
+        /// <summary>
+        /// The gun hand turns at the wrist to bring the muzzle back onto the aim after the hold's arm turns (<see cref="AimLayer.ReaimGunHand"/>).
+        /// A gun from the hip only where the body can't turn to the aim: its arm turns are made for one straight ahead.
+        /// </summary>
+        public readonly bool ReaimsGunHand => DualWield || PistolOneHanded || (HipHold && AimLimit.Limits);
         /// <summary>The held weapon is in the left hand (the game's <c>MirrorUpperBody</c>).</summary>
         public bool WeaponInLeftHand;
         /// <summary>With a pistol: the other hand holds something, so it leaves the grip and swings free.</summary>
@@ -142,6 +147,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         public bool HasAimPoint;
         /// <summary>World point the body aims at.</summary>
         public Vector3 AimPoint;
+        /// <summary>How far round the body may aim, when what it sits on doesn't turn with it; the default limits nothing.</summary>
+        public AimLimit AimLimit;
         /// <summary>
         /// The body looks at a spot out of combat (its owner holds the look button, in Help intent): the head turns toward
         /// <see cref="LookPoint"/>. In a combat stance the aim's own head look wins.
