@@ -95,7 +95,7 @@ As in SS13 (owner, 2026-12-24), most shuttles just have power. Their Areas are m
 
 | Power | Shuttles |
 |---|---|
-| **Needs none** | Evacuation, arrivals, escape pods, cargo, the small mining shuttle, the Nuclear Operative shuttle |
+| **Needs none** | Evacuation (its first pass runs on a full APC, §1), arrivals, escape pods, cargo, the small mining shuttle, the Nuclear Operative shuttle |
 | **Makes its own** | The large mining shuttle, pirate ships, abandoned ships, and any shuttle the crew builds |
 
 **A ship that makes its own power** works like a small station: an APC in its Area, fed by a generator aboard (`electricity.md` §4). If that fails, its lights go through the same Normal / Emergency / Dark states as a station room's (`rendering-lighting.md` §4).

@@ -6,6 +6,7 @@ using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Networking;
+using SS3D.Systems.Tile;
 using SS3D.Systems.Tile.MapEditor;
 using Unity.Profiling;
 using UnityEngine;
@@ -25,6 +26,9 @@ namespace SS3D.Systems.Furniture
 
         private readonly Dictionary<Vector2Int, List<AirLockOpener>> _byCell = new();
         private readonly Dictionary<AirLockOpener, Vector2Int> _openerCells = new();
+
+        /// <summary>Doors aboard a shuttle: they change cells as it flies, so they aren't in <see cref="_byCell"/>.</summary>
+        private readonly List<AirLockOpener> _aboard = new();
         private readonly HashSet<AirLockOpener> _pendingEmptyPass = new();
         private readonly HashSet<AirLockOpener> _visitedScratch = new();
         private readonly List<AirLockOpener> _nearbyScratch = new();
@@ -63,6 +67,7 @@ namespace SS3D.Systems.Furniture
             int found = _openerCells.Count;
             _byCell.Clear();
             _openerCells.Clear();
+            _aboard.Clear();
             _pendingEmptyPass.Clear();
             _visitedScratch.Clear();
             _nearbyScratch.Clear();
@@ -82,6 +87,13 @@ namespace SS3D.Systems.Furniture
 
             Vector2Int cell = TileObserverConstants.GetHashGridCell(opener.transform.position);
             _openerCells[opener] = cell;
+            if (opener.TryGetComponent(out PlacedTileObject placed) && placed.MapId != TileMapRegistry.StationId)
+            {
+                _aboard.Add(opener);
+                RefreshEmptyPassMembership(opener);
+                return;
+            }
+
             if (!_byCell.TryGetValue(cell, out List<AirLockOpener> list))
             {
                 list = new List<AirLockOpener>(4);
@@ -99,6 +111,7 @@ namespace SS3D.Systems.Furniture
 
             _openerCells.Remove(opener);
             _pendingEmptyPass.Remove(opener);
+            _aboard.Remove(opener);
             if (_byCell.TryGetValue(cell, out List<AirLockOpener> list))
             {
                 list.Remove(opener);
@@ -133,6 +146,16 @@ namespace SS3D.Systems.Furniture
                             results.Add(opener);
                     }
                 }
+            }
+
+            foreach (AirLockOpener opener in _aboard)
+            {
+                if (opener == null)
+                    continue;
+
+                Vector2Int away = TileObserverConstants.GetHashGridCell(opener.transform.position) - center;
+                if (Mathf.Abs(away.x) <= 1 && Mathf.Abs(away.y) <= 1)
+                    results.Add(opener);
             }
         }
 

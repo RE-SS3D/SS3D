@@ -24,6 +24,13 @@ namespace SS3D.Systems.Evacuation
 
         private const float RetrySeconds = 1f;
 
+        /// <summary>
+        /// How far out it still covers nothing of the place it docks at (longer than the hull): whoever is there leaves
+        /// before its deck comes under them, which would make them passengers.
+        /// </summary>
+        private const float ClearFrom = 20f;
+        private const float ClearEverySeconds = 0.5f;
+
         private readonly EvacShuttleParts _parts;
         private readonly EvacDockClearing _clearing;
         private readonly EvacHatch _hatch;
@@ -37,6 +44,7 @@ namespace SS3D.Systems.Evacuation
         private float _speed;
 
         private float _wait;
+        private float _clearWait;
         private int _settling;
         private bool _hatchFreed;
         private bool _leaving;
@@ -73,6 +81,10 @@ namespace SS3D.Systems.Evacuation
             }
 
             _hatch.SetBolted(true);
+            if (!Built)
+                return;
+
+            _clearWait -= tickSeconds;
             _speed = EvacShuttleRoute.SpeedBefore(untilDocking);
             Put(EvacShuttleRoute.DistanceBefore(untilDocking));
         }
@@ -153,6 +165,12 @@ namespace SS3D.Systems.Evacuation
 
         private void Put(float distance)
         {
+            if (distance <= ClearFrom && (_distance > ClearFrom || _clearWait <= 0f))
+            {
+                _clearWait = ClearEverySeconds;
+                _clearing.Clear();
+            }
+
             _distance = distance;
             Grid.ServerSetFrame(At(distance), _parts.Place.Yaw);
         }

@@ -5,6 +5,8 @@ using FishNet;
 using FishNet.Connection;
 using SS3D.Core.Behaviours;
 using SS3D.Core;
+using SS3D.Systems.Atmospherics;
+using SS3D.Systems.Substances;
 using SS3D.Systems.Tile;
 using SS3D.Systems.Tile.MapEditor.TileGroups;
 using UnityEngine;
@@ -31,22 +33,19 @@ namespace SS3D.Systems.Evacuation
                     map.CountSkipped(saved.tileObjectSOName);
             }
 
+            LaySpaceAround(map, parts);
+
+            // Not as a bulk mutation, which tells no one: air, rooms and power already run and hear of each tile as it comes.
             int placed = 0;
-            map.BeginBulkMutation();
-            try
+            foreach ((TileObjectSo so, SavedPlacedTileObject saved) in parts.OrderBy(part => part.So.layer))
             {
-                foreach ((TileObjectSo so, SavedPlacedTileObject saved) in parts.OrderBy(part => part.So.layer))
-                {
-                    map.PlaceTileObject(so, new Vector3(saved.origin.x, 0f, saved.origin.y), saved.dir, true, false, true, saved.setup,
-                        map.CountSkipped, saved.yaw, out _);
-                    if (++placed % TileMap.BulkLoadYieldEveryPlacements == 0)
-                        yield return null;
-                }
+                map.PlaceTileObject(so, new Vector3(saved.origin.x, 0f, saved.origin.y), saved.dir, true, false, true, saved.setup,
+                    map.CountSkipped, saved.yaw, out _);
+                if (++placed % TileMap.BulkLoadYieldEveryPlacements == 0)
+                    yield return null;
             }
-            finally
-            {
-                map.EndBulkMutation();
-            }
+
+            FillWithAir(map, parts);
 
             foreach (SavedPlacedItemObject saved in group.items)
             {
@@ -69,6 +68,39 @@ namespace SS3D.Systems.Evacuation
             InstanceFinder.ServerManager.Objects.RebuildObservers(host, timedOnly: false);
             yield return null;
             map.RefreshAllHostVisibility();
+        }
+
+        /// <summary>A cell with no chunk beside it is walled off there, so a hull on a chunk's edge would hold its air
+        /// through any hole. Every cell around the hull gets its chunk before the first tile stands.</summary>
+        private static void LaySpaceAround(TileMap map, List<(TileObjectSo So, SavedPlacedTileObject Saved)> parts)
+        {
+            foreach ((TileObjectSo _, SavedPlacedTileObject saved) in parts)
+            {
+                for (int x = -1; x <= 1; x++)
+                {
+                    for (int y = -1; y <= 1; y++)
+                    {
+                        map.GetOrCreateTileLocation(TileLayer.Plenum, new Vector3(saved.origin.x + x, 0f, saved.origin.y + y));
+                    }
+                }
+            }
+        }
+
+        /// <summary>A new floor comes with air, but this one lay open to space until its walls stood. A map load has no such
+        /// trouble: atmos starts after it.</summary>
+        private static void FillWithAir(TileMap map, List<(TileObjectSo So, SavedPlacedTileObject Saved)> parts)
+        {
+            if (!SubSystems.TryGet(out AtmosSubSystem atmos) || atmos.LedgerSite == null)
+                return;
+
+            float[] air = new float[AtmosConstants.MaxGasTypes];
+            air[AtmosConstants.Oxygen.Value] = AtmosConstants.StationOxygenMoles;
+            air[AtmosConstants.Nitrogen.Value] = AtmosConstants.StationNitrogenMoles;
+            foreach ((TileObjectSo so, SavedPlacedTileObject saved) in parts)
+            {
+                if (so.layer == TileLayer.Plenum)
+                    atmos.LedgerSite.HoldNow(new TileCoord(map.MapId, saved.origin), air, AtmosConstants.StandardTemperature, MatterAccount.Structure);
+            }
         }
     }
 }
