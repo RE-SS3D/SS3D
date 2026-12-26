@@ -68,6 +68,7 @@ namespace EditorTests
         public void ThePanelOnTheWall_FollowsWhatTheCellDoes()
         {
             ApcController apc = NewApc();
+            apc.ServerShedForCellCharge();
             Assert.IsFalse(apc.PanelLit, "no cell, no panel");
 
             PowerCellItem cell = NewCell();
@@ -86,6 +87,15 @@ namespace EditorTests
 
             apc.ServerShedForCellCharge();
             Assert.AreEqual(ApcBatteryState.NotCharging, apc.CellState, "and now it doesn't");
+
+            cell.ServerSetStoredEnergyKwh(0f);
+            apc.ServerShedForCellCharge();
+            Assert.IsFalse(apc.PanelLit, "an empty cell lights nothing");
+
+            // Out of the empty cell, a trickle from the grid brings it back.
+            apc.AddPowerKw(1f, OneHour);
+            apc.ServerShedForCellCharge();
+            Assert.AreEqual(ApcBatteryState.Charging, apc.CellState);
         }
 
         [Test]

@@ -193,8 +193,14 @@ namespace SS3D.UI.MachineInterface
                    || idAccess.CheckAccess(inventory, RequiredAccess, _authLogDevice).Passed;
         }
 
+        /// <summary>Every peer: the lock was opened or shut, or an ID was read or refused.</summary>
+        protected virtual void OnLockChanged()
+        {
+        }
+
         private void OnAccessStateChanged(bool _, bool __, bool asServer)
         {
+            OnLockChanged();
             if (asServer)
             {
                 RefreshAllViewers();

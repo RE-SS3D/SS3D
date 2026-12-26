@@ -9,7 +9,7 @@ namespace SS3D.UI.MachineInterface
     /// plays a green loop with a full cell, blue while it charges and red while it doesn't. Under it, one light a channel,
     /// for equipment, lighting and environment: blue fed on Auto, green switched on, red switched off, yellow cut by a low
     /// cell; dark with the main breaker off. Beside it the lock, red locked and green open. A dead APC is dark. Each is one
-    /// material slot, swapped between shared materials.
+    /// material slot, swapped between shared materials when the APC says something changed: a station has dozens of them.
     /// </summary>
     [RequireComponent(typeof(ApcController))]
     public sealed class ApcIndicators : MonoBehaviour
@@ -60,11 +60,30 @@ namespace SS3D.UI.MachineInterface
 
         private ApcController _apc;
 
-        private void Awake() => _apc = GetComponent<ApcController>();
-
-        private void Update()
+        private void Awake()
         {
-            // GetSharedMaterials into a kept list: no array allocated each frame.
+            _apc = GetComponent<ApcController>();
+            _apc.OnPanelChanged += Draw;
+        }
+
+        private void Start() => Draw();
+
+        private void OnDestroy()
+        {
+            if (_apc != null)
+            {
+                _apc.OnPanelChanged -= Draw;
+            }
+        }
+
+        private void Draw()
+        {
+            // A synced value can still change while its object is being destroyed.
+            if (_body == null)
+            {
+                return;
+            }
+
             _body.GetSharedMaterials(_materials);
             bool lit = _apc.PanelLit;
             bool changed = Show(_screenSlot, lit ? Screen(_apc.CellState) : _off);
@@ -98,7 +117,7 @@ namespace SS3D.UI.MachineInterface
                 return _red;
             }
 
-            if ((_apc.Channels & channel) == 0)
+            if (_apc.IsCut(channel))
             {
                 return _yellow;
             }

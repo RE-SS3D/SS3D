@@ -1,3 +1,4 @@
+using System;
 using FishNet;
 using FishNet.Connection;
 using FishNet.Object;
@@ -53,7 +54,7 @@ namespace SS3D.UI.MachineInterface
 
         private readonly SyncVar<bool> _chargeMode = new(true);
 
-        // For the screen on the wall, on every peer: only the server knows what the grid gives.
+        // For the screen on the wall, on every peer: only the server knows what the grid gives. Missing while the panel is dead.
         private readonly SyncVar<ApcBatteryState> _cellState = new(ApcBatteryState.NotCharging);
 
         private bool _cellTookCharge;
@@ -79,11 +80,20 @@ namespace SS3D.UI.MachineInterface
         /// <summary>Whether the cell may charge from the grid (/tg/ <c>chargemode</c>).</summary>
         public bool ChargeModeOn => _chargeMode.Value;
 
-        /// <summary>What the cell was doing at the last tick: full, filling, or neither (<see cref="ApcBatteryState.NotCharging"/>).</summary>
+        /// <summary>Every peer: something the screen and lights on the wall show has changed. They read synced values only.</summary>
+        public event Action OnPanelChanged;
+
+        /// <summary>
+        /// What the cell was doing at the last tick: full, filling, neither (<see cref="ApcBatteryState.NotCharging"/>), or
+        /// <see cref="ApcBatteryState.Missing"/> when it can't light the panel: broken, no cell, or an empty one that isn't filling.
+        /// </summary>
         public ApcBatteryState CellState => _cellState.Value;
 
         /// <summary>The panel on the wall is alive, read on every peer: <see cref="ScreenPowered"/> needs the server's grid.</summary>
-        public bool PanelLit => !IsBroken && Cell != null && (Cell.Percent > 0 || CellState == ApcBatteryState.Charging);
+        public bool PanelLit => CellState != ApcBatteryState.Missing;
+
+        /// <summary>Switched off, or cut by a low cell. Unlike <see cref="Channels"/> it doesn't look at the cell, which a client may not have yet.</summary>
+        public bool IsCut(ApcControlFlags channel) => (_breakers.Value.Feeding(_shed.Value) & channel) == 0;
 
         /// <summary>What the APC feeds now. Nothing when broken, without a cell or with the main breaker off.</summary>
         public ApcControlFlags Channels => IsBroken || !CellPresent || !MainBreakerOn
@@ -111,24 +121,36 @@ namespace SS3D.UI.MachineInterface
                 _shed.Value = shed;
             }
 
-            ServerNoteCellState(charge);
+            // Once a tick, after the last one's refill (ApcCellRefill): a cell that took charge then is filling.
+            ServerNoteCellState();
+            _cellTookCharge = false;
         }
 
-        // Once a tick, after the last one's refill (ApcCellRefill): a cell that took charge then is filling.
-        private void ServerNoteCellState(float charge)
+        private void ServerNoteCellState()
         {
-            ApcBatteryState state = ApcBatteryState.NotCharging;
-            if (MainBreakerOn && ChargeModeOn && !IsBroken)
-            {
-                state = charge >= ApcStatusDeriver.FullCharge ? ApcBatteryState.Charged
-                    : _cellTookCharge ? ApcBatteryState.Charging : ApcBatteryState.NotCharging;
-            }
-
-            _cellTookCharge = false;
+            ApcBatteryState state = CellStateNow();
             if (_cellState.Value != state)
             {
                 _cellState.Value = state;
             }
+        }
+
+        private ApcBatteryState CellStateNow()
+        {
+            float charge = MaxCapacityKwh > 0f ? StoredEnergyKwh / MaxCapacityKwh : 0f;
+            bool charging = _cellTookCharge && MainBreakerOn && ChargeModeOn;
+            if (IsBroken || Cell == null || (charge <= 0f && !charging))
+            {
+                return ApcBatteryState.Missing;
+            }
+
+            if (!MainBreakerOn || !ChargeModeOn)
+            {
+                return ApcBatteryState.NotCharging;
+            }
+
+            return charge >= ApcStatusDeriver.FullCharge ? ApcBatteryState.Charged
+                : charging ? ApcBatteryState.Charging : ApcBatteryState.NotCharging;
         }
 
         public override bool ScreenPowered
@@ -224,6 +246,7 @@ namespace SS3D.UI.MachineInterface
             _breakers.OnChange += OnBreakersChanged;
             _shed.OnChange += OnShedChanged;
             _mainBreaker.OnChange += OnMainBreakerChanged;
+            _cellState.OnChange += (_, _, _) => OnPanelChanged?.Invoke();
             if (_cellSlot != null)
             {
                 _cellSlot.OnContentsChanged += HandleCellSlotChanged;
@@ -234,6 +257,8 @@ namespace SS3D.UI.MachineInterface
                 _breakable.OnBrokenChanged += HandleBrokenChanged;
             }
         }
+
+        protected override void OnLockChanged() => OnPanelChanged?.Invoke();
 
         public void SetMultipleApcsInArea(bool value)
         {
@@ -500,6 +525,7 @@ namespace SS3D.UI.MachineInterface
 
         private void RefreshOnServer(bool asServer)
         {
+            OnPanelChanged?.Invoke();
             if (asServer)
             {
                 RefreshAfterChannelsChange();
@@ -537,6 +563,7 @@ namespace SS3D.UI.MachineInterface
 
         private void RefreshAfterChannelsChange()
         {
+            ServerNoteCellState();
             PowerStateVersion.Bump();
             if (SubSystems.TryGet(out AreaSubSystem areaSubSystem))
             {
