@@ -4,6 +4,7 @@ using System.Linq;
 using NUnit.Framework;
 using SS3D.Systems.Roles;
 using SS3D.UI.Lobby;
+using UnityEditor;
 using UnityEngine;
 using UnityEngine.TestTools;
 
@@ -177,6 +178,29 @@ namespace EditorTests
             LogAssert.Expect(LogType.Warning, new System.Text.RegularExpressions.Regex("Could not load character presets"));
             Assert.That(new CharacterProfileStore(ProfilePath).Load(), Is.Null);
             Assert.That(File.ReadAllText(ProfilePath), Is.EqualTo(original));
+        }
+
+        // The positions these beards had before Rancher and Shadow were removed.
+        [TestCase(0, "none")]
+        [TestCase(16, "humanfacehairplumber")]
+        [TestCase(17, "none", Description = "Rancher")]
+        [TestCase(18, "humanfacehairsaxonthegnsstache")]
+        [TestCase(19, "none", Description = "Shadow")]
+        [TestCase(20, "humanfacehairusualmike")]
+        public void BeardSavedBeforeTwoWereRemovedStaysTheSame(int savedIndex, string beard)
+        {
+            LobbyAssetCatalog catalog = AssetDatabase.LoadAssetAtPath<LobbyAssetCatalog>(LobbyAssetPaths.CatalogAssetPath);
+            Directory.CreateDirectory(_directory);
+            File.WriteAllText(ProfilePath, "{\"Version\":2,\"SelectedId\":\"a\",\"Characters\":[{\"Draft\":" +
+                JsonUtility.ToJson(new SavedCharacter { Id = "a", BeardStyleIndex = savedIndex }) + ",\"MorphKeys\":[],\"MorphValues\":[]}]}");
+
+            CharacterProfileStore store = new(ProfilePath);
+            SavedCharacter loaded = store.Load().Characters.Single();
+            Assert.That(catalog.BeardStyles[loaded.BeardStyleIndex].Id, Is.EqualTo(beard));
+
+            Assert.That(store.Save(new SavedCharacter[] { loaded }, loaded.Id), Is.True);
+            Assert.That(new CharacterProfileStore(ProfilePath).Load().Characters.Single().BeardStyleIndex,
+                Is.EqualTo(loaded.BeardStyleIndex), "a saved file isn't moved again");
         }
 
         private static void AssertNoPreferences(CharacterPreferences preferences)

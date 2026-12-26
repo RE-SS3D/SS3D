@@ -47,8 +47,8 @@ namespace SS3D.Systems.Entities.Character
             ClearChildren(hairSocket);
             ClearChildren(facialSocket);
 
-            SpawnStyle(hairPrefab, hairSocket);
-            SpawnStyle(beardPrefab, facialSocket);
+            SpawnStyle(root, hairPrefab, hairSocket);
+            SpawnStyle(root, beardPrefab, facialSocket);
 
             BodyTintMaterials tints = BodyTintMaterials.For(root);
             ApplyHairTint(tints, hairSocket, hairColor);
@@ -81,7 +81,7 @@ namespace SS3D.Systems.Entities.Character
             Transform group = FindDescendant(root.transform, HairGroupName);
             if (group != null) DisableRendererOn(FindDirectChild(group, "Eyebrows"), socket, null);
             ClearChildren(socket);
-            SpawnStyle(eyebrows, socket);
+            SpawnStyle(root, eyebrows, socket);
             ApplyHairTint(tints, socket, browColor);
         }
 
@@ -182,14 +182,15 @@ namespace SS3D.Systems.Entities.Character
             }
         }
 
-        private static void SpawnStyle(GameObject prefab, Transform socket)
+        private static void SpawnStyle(GameObject root, GameObject prefab, Transform socket)
         {
             if (prefab == null || socket == null)
             {
                 return;
             }
 
-            Object.Instantiate(prefab, socket, false);
+            // A new style has every slider at zero: it takes the face's own.
+            HumanoidMorphApplier.CopyWeights(root, Object.Instantiate(prefab, socket, false));
         }
 
         private static void ApplyHairTint(BodyTintMaterials tints, Transform socket, Color color)

@@ -15,7 +15,11 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             public VertexSource(int a, int b, float t) { A = a; B = b; T = t; }
         }
 
-        public static Mesh KeepBelow(Mesh source, float[] heights, float height, Mesh destination = null)
+        /// <summary>The part above <paramref name="height"/>: the cut is the same with the heights turned over.</summary>
+        public static Mesh KeepAbove(Mesh source, float[] heights, float height, string name, Mesh destination = null) =>
+            KeepBelow(source, heights.Select(h => -h).ToArray(), -height, name, destination);
+
+        public static Mesh KeepBelow(Mesh source, float[] heights, float height, string name, Mesh destination = null)
         {
             Vector3[] positions = source.vertices;
             List<VertexSource> vertices = Enumerable.Range(0, positions.Length).Select(i => new VertexSource(i, i, 0f)).ToList();
@@ -56,7 +60,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             Mesh mesh = destination != null ? destination : new Mesh();
             mesh.ClearBlendShapes();
             mesh.Clear();
-            mesh.name = source.name + " - Jumpsuit ankles";
+            mesh.name = name;
             mesh.indexFormat = source.indexFormat;
             Vector3[] Interpolate(Vector3[] values) => vertices.Select(v => Vector3.LerpUnclamped(values[v.A], values[v.B], v.T)).ToArray();
             mesh.vertices = Interpolate(positions);

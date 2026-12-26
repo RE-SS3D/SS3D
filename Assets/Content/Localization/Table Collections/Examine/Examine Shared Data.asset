@@ -7075,6 +7075,342 @@ MonoBehaviour:
     m_Key: action.helped_up
     m_Metadata:
       m_Items: []
+  - m_Id: 314590029086269440
+    m_Key: items.clothing.jumpsuit_clown.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590029153378304
+    m_Key: items.clothing.jumpsuit_clown.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590035180593152
+    m_Key: items.clothing.jumpsuit_cultist_robes.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590035209953280
+    m_Key: items.clothing.jumpsuit_cultist_robes.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590077949911040
+    m_Key: items.clothing.jumpsuit_atmos_tech_alt.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590077949911041
+    m_Key: items.clothing.jumpsuit_atmos_tech_alt.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590084065206272
+    m_Key: items.clothing.jumpsuit_white.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590084086177792
+    m_Key: items.clothing.jumpsuit_white.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590089052233728
+    m_Key: items.clothing.jumpsuit_botany_alt.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590089081593856
+    m_Key: items.clothing.jumpsuit_botany_alt.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590094727127040
+    m_Key: items.clothing.jumpsuit_cargo_alt.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590094752292864
+    m_Key: items.clothing.jumpsuit_cargo_alt.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590099609296896
+    m_Key: items.clothing.jumpsuit_cent_com.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590099609296897
+    m_Key: items.clothing.jumpsuit_cent_com.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590105628123136
+    m_Key: items.clothing.jumpsuit_chemist.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590105657483264
+    m_Key: items.clothing.jumpsuit_chemist.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590111202353152
+    m_Key: items.clothing.jumpsuit_classic_brown.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590111227518976
+    m_Key: items.clothing.jumpsuit_classic_brown.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590117095350272
+    m_Key: items.clothing.jumpsuit_classic_red.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590117124710400
+    m_Key: items.clothing.jumpsuit_classic_red.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590133830623232
+    m_Key: items.clothing.jumpsuit_grey_alt.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590133830623233
+    m_Key: items.clothing.jumpsuit_grey_alt.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590152939872256
+    m_Key: items.clothing.jumpsuit_dress_shirt.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590152939872257
+    m_Key: items.clothing.jumpsuit_dress_shirt.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590167141785600
+    m_Key: items.clothing.jumpsuit_genetics.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590167343112192
+    m_Key: items.clothing.jumpsuit_genetics.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590195960848384
+    m_Key: items.clothing.jumpsuit_head_of_security.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590196036345856
+    m_Key: items.clothing.jumpsuit_head_of_security.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590226721873920
+    m_Key: items.clothing.jumpsuit_head_of_security_alt.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590226721873921
+    m_Key: items.clothing.jumpsuit_head_of_security_alt.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590241053810688
+    m_Key: items.clothing.jumpsuit_janitor_alt.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590241053810689
+    m_Key: items.clothing.jumpsuit_janitor_alt.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590246904864768
+    m_Key: items.clothing.jumpsuit_miner.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590246904864769
+    m_Key: items.clothing.jumpsuit_miner.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590259621994496
+    m_Key: items.clothing.jumpsuit_overalls.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590259768795136
+    m_Key: items.clothing.jumpsuit_overalls.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590276965441536
+    m_Key: items.clothing.jumpsuit_prisoner.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590276965441537
+    m_Key: items.clothing.jumpsuit_prisoner.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590298578690048
+    m_Key: items.clothing.jumpsuit_quartermaster.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590298914234368
+    m_Key: items.clothing.jumpsuit_quartermaster.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590324218470400
+    m_Key: items.clothing.jumpsuit_quartermaster_orange.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590324218470401
+    m_Key: items.clothing.jumpsuit_quartermaster_orange.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590337103372288
+    m_Key: items.clothing.jumpsuit_science_yellow.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590337199841280
+    m_Key: items.clothing.jumpsuit_science_yellow.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590344904777728
+    m_Key: items.clothing.jumpsuit_science_purple.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590344942526464
+    m_Key: items.clothing.jumpsuit_science_purple.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590352278364160
+    m_Key: items.clothing.jumpsuit_security_alt.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590352278364161
+    m_Key: items.clothing.jumpsuit_security_alt.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590358183944192
+    m_Key: items.clothing.jumpsuit_security_red_alt.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590358183944193
+    m_Key: items.clothing.jumpsuit_security_red_alt.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590364626395136
+    m_Key: items.clothing.jumpsuit_security_uniform.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590364626395137
+    m_Key: items.clothing.jumpsuit_security_uniform.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590454497746944
+    m_Key: items.clothing.jumpsuit_virology.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590454497746945
+    m_Key: items.clothing.jumpsuit_virology.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590459694489600
+    m_Key: items.clothing.jumpsuit_warden.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590459694489601
+    m_Key: items.clothing.jumpsuit_warden.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590473615384576
+    m_Key: items.clothing.jumpsuit_yellow.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590473653133312
+    m_Key: items.clothing.jumpsuit_yellow.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590481219657728
+    m_Key: items.clothing.chef_hat.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590481219657729
+    m_Key: items.clothing.chef_hat.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590497250287616
+    m_Key: items.clothing.cap_garrison_red.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590497283842048
+    m_Key: items.clothing.cap_garrison_red.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590508373581824
+    m_Key: items.clothing.helmet_hardsuit_old.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590508411330560
+    m_Key: items.clothing.helmet_hardsuit_old.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590522122510336
+    m_Key: items.clothing.facewear_clown_mask.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590522122510337
+    m_Key: items.clothing.facewear_clown_mask.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590535972102144
+    m_Key: items.clothing.glasses.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590535972102145
+    m_Key: items.clothing.glasses.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590560638803968
+    m_Key: items.clothing.glasses_round.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590560638803969
+    m_Key: items.clothing.glasses_round.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590581081841664
+    m_Key: items.clothing.glove_yellow.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590581086035968
+    m_Key: items.clothing.glove_yellow.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590597393489920
+    m_Key: items.clothing.glove_black.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590597393489921
+    m_Key: items.clothing.glove_black.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590602422460416
+    m_Key: items.clothing.glove_latex.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590602422460417
+    m_Key: items.clothing.glove_latex.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590607652757504
+    m_Key: items.clothing.shoe_boots.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590607677923328
+    m_Key: items.clothing.shoe_boots.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590612312629248
+    m_Key: items.clothing.shoe_boots_orange.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590612312629249
+    m_Key: items.clothing.shoe_boots_orange.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590617182216192
+    m_Key: items.clothing.shoe_sneakers_black.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590617198993408
+    m_Key: items.clothing.shoe_sneakers_black.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590621762396160
+    m_Key: items.clothing.shoe_clown.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590621762396161
+    m_Key: items.clothing.shoe_clown.desc
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

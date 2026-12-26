@@ -1,0 +1,107 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1001 &8798351564016070593
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 4300571028311695952, guid: 65679cf5a30d6dd458666804af7c3ca3, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0.08873461
+      objectReference: {fileID: 0}
+    - target: {fileID: 4581819739591165897, guid: 65679cf5a30d6dd458666804af7c3ca3, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: -7422765880883265377, guid: f553c8289710b5e4dab99c3bcbbb802e, type: 3}
+    - target: {fileID: 4581819739591165899, guid: 65679cf5a30d6dd458666804af7c3ca3, type: 3}
+      propertyPath: m_Name
+      value: GloveYellow
+      objectReference: {fileID: 0}
+    - target: {fileID: 4581819739591165902, guid: 65679cf5a30d6dd458666804af7c3ca3, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4581819739591165902, guid: 65679cf5a30d6dd458666804af7c3ca3, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4581819739591165902, guid: 65679cf5a30d6dd458666804af7c3ca3, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4581819739591165902, guid: 65679cf5a30d6dd458666804af7c3ca3, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 4581819739591165902, guid: 65679cf5a30d6dd458666804af7c3ca3, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4581819739591165902, guid: 65679cf5a30d6dd458666804af7c3ca3, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4581819739591165902, guid: 65679cf5a30d6dd458666804af7c3ca3, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4581819739591165902, guid: 65679cf5a30d6dd458666804af7c3ca3, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4581819739591165902, guid: 65679cf5a30d6dd458666804af7c3ca3, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4581819739591165902, guid: 65679cf5a30d6dd458666804af7c3ca3, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4692070367735979832, guid: 65679cf5a30d6dd458666804af7c3ca3, type: 3}
+      propertyPath: <AssetPathHash>k__BackingField
+      value: 14916176045251916603
+      objectReference: {fileID: 0}
+    - target: {fileID: 6984312597055688722, guid: 65679cf5a30d6dd458666804af7c3ca3, type: 3}
+      propertyPath: _name
+      value: Budget Insulated Gloves
+      objectReference: {fileID: 0}
+    - target: {fileID: 6984312597055688722, guid: 65679cf5a30d6dd458666804af7c3ca3, type: 3}
+      propertyPath: _asset
+      value: 
+      objectReference: {fileID: 11400000, guid: 45d80ffb98ef79d4bb66b379b7a2926c, type: 2}
+    - target: {fileID: 7041145045412855027, guid: 65679cf5a30d6dd458666804af7c3ca3, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: -7422765880883265377, guid: f553c8289710b5e4dab99c3bcbbb802e, type: 3}
+    - target: {fileID: 7426271177468713804, guid: 65679cf5a30d6dd458666804af7c3ca3, type: 3}
+      propertyPath: key
+      value: 
+      objectReference: {fileID: 11400000, guid: d2f934b94535e894c8afc1071ded1a3a, type: 2}
+    - target: {fileID: 8726931767718845717, guid: 65679cf5a30d6dd458666804af7c3ca3, type: 3}
+      propertyPath: _occludedBodyRenderers.Array.size
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 8726931767718845717, guid: 65679cf5a30d6dd458666804af7c3ca3, type: 3}
+      propertyPath: '_occludedBodyRenderers.Array.data[0]'
+      value: HumanHandLeft
+      objectReference: {fileID: 0}
+    - target: {fileID: 8726931767718845717, guid: 65679cf5a30d6dd458666804af7c3ca3, type: 3}
+      propertyPath: '_occludedBodyRenderers.Array.data[1]'
+      value: HumanHandRight
+      objectReference: {fileID: 0}
+    - target: {fileID: 8726931767718845717, guid: 65679cf5a30d6dd458666804af7c3ca3, type: 3}
+      propertyPath: _clothMeshes._list.Array.data[0]._value
+      value: 
+      objectReference: {fileID: -7422765880883265377, guid: f553c8289710b5e4dab99c3bcbbb802e, type: 3}
+    - target: {fileID: 8726931767718845717, guid: 65679cf5a30d6dd458666804af7c3ca3, type: 3}
+      propertyPath: _clothMeshes._list.Array.data[1]._value
+      value: 
+      objectReference: {fileID: -7766121016953882139, guid: f553c8289710b5e4dab99c3bcbbb802e, type: 3}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 65679cf5a30d6dd458666804af7c3ca3, type: 3}

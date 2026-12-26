@@ -10,8 +10,9 @@ namespace SS3D.Editor
     /// <summary>
     /// Bakes the character window's style thumbnails (lobby effort Phase 5): each hair, facial hair and eyebrow style in
     /// the lobby catalog, worn by the preview booth's dummy and cropped around the head, saved as a PNG under
-    /// <see cref="LobbyAssetPaths.StyleThumbnailRoot"/>. Re-run after adding a style, then the catalog rebuild picks
-    /// the PNGs up. Edit mode only: it drives a booth with no frame loop and destroys it afterwards.
+    /// <see cref="LobbyAssetPaths.StyleThumbnailRoot"/>. Drawn unlit, as the character window draws the character.
+    /// Re-run after adding a style, then the catalog rebuild picks the PNGs up. Edit mode only: it drives a booth with no
+    /// frame loop and destroys it afterwards.
     /// </summary>
     public static class CharacterStyleThumbnailBaker
     {
@@ -66,6 +67,7 @@ namespace SS3D.Editor
                 crop.Create();
                 booth = host.AddComponent<CharacterPreviewBooth>();
                 booth.Initialize(catalog.PreviewHumanPrefab);
+                booth.SetUnlit(true);
                 Camera camera = host.GetComponentInChildren<Camera>(true);
                 camera.backgroundColor = Background;
                 booth.SetAngleIndex(0);

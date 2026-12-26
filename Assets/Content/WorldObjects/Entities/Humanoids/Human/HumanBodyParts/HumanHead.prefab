@@ -1463,6 +1463,7 @@ MonoBehaviour:
   _rigidbody: {fileID: 4892245229350837848}
   AttachmentPoint: {fileID: 3842349965181237474}
   AttachmentPointAlt: {fileID: 3842349965181237474}
+  MirrorGripAcrossZ: 0
   _restRotation: {x: 0, y: 0, z: 0}
   _restsUpright: 0
   _overrideIconRotation: 0
@@ -1500,10 +1501,6 @@ MonoBehaviour:
   _addedNetworkObject: {fileID: 4176238770325068939}
   _networkObjectCache: {fileID: 4176238770325068939}
   ViewPoint: {fileID: 0}
-  _mind:
-    NetworkManager: {fileID: 0}
-    NetworkBehaviour: {fileID: 0}
-    _value: {fileID: 1256239026443271520, guid: 06a27ffa07c1c754c9590607a5a80030, type: 3}
   Ghost: {fileID: 2798955099631966591, guid: 7bbb74a7ffc8cae44baa886de43c586b, type: 3}
 --- !u!95 &3065600715364136503
 Animator:
