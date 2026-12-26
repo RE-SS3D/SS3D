@@ -17,6 +17,7 @@
 Texture2D<float> _CortaoDepthTexture;
 Texture2D<float> _CortaoPackedData;
 Texture2D<float> _CortaoOcclusionInput;
+SamplerState sampler_PointClamp;
 RWTexture2D<float> _CortaoOcclusionOutput;
 
 uint _CortaoPackedResolution; // half-res CORTAO size, packed as width | height << 16
@@ -49,11 +50,9 @@ void CortaoUpsample(uint3 dispatchId : SV_DispatchThreadID)
     float2 fraction = texelPosition - float2(baseTexel);
     int2 maxTexel = int2(cortao_getResolution(_CortaoPackedResolution)) - 1;
 
-    float4 texelOcclusion;
-    texelOcclusion.x = _CortaoOcclusionInput.Load(int3(min(baseTexel, maxTexel), 0));
-    texelOcclusion.y = _CortaoOcclusionInput.Load(int3(min(baseTexel + int2(1, 0), maxTexel), 0));
-    texelOcclusion.z = _CortaoOcclusionInput.Load(int3(min(baseTexel + int2(0, 1), maxTexel), 0));
-    texelOcclusion.w = _CortaoOcclusionInput.Load(int3(min(baseTexel + int2(1, 1), maxTexel), 0));
+    // The corner the four texels share. Gather returns (0,1), (1,1), (1,0), (0,0); the loop wants (0,0), (1,0), (0,1), (1,1).
+    float2 gatherPosition = float2(baseTexel + 1) / float2(maxTexel + 1);
+    float4 texelOcclusion = _CortaoOcclusionInput.Gather(sampler_PointClamp, gatherPosition).wzxy;
     if (all(texelOcclusion >= 0.999))
     {
         // Open floor and sky, most of a frame: any weights give 1, so skip the surface reads.
@@ -75,6 +74,7 @@ void CortaoUpsample(uint3 dispatchId : SV_DispatchThreadID)
     float3 position = CortaoUpsampleViewPosition(float2(pixel) + 0.5, linearDepth, inverseResolution);
     float inverseDepth = 1.0 / linearDepth;
 
+    uint4 texelPacked = asuint(_CortaoPackedData.Gather(sampler_PointClamp, gatherPosition).wzxy);
     float occlusionSum = 0.0;
     float weightSum = 0.0;
     float nearestPlaneDistance = 3.402823e38;
@@ -85,7 +85,7 @@ void CortaoUpsample(uint3 dispatchId : SV_DispatchThreadID)
     {
         int2 offset = int2(i & 1, i >> 1);
         int2 texel = min(baseTexel + offset, maxTexel);
-        uint packed = asuint(_CortaoPackedData.Load(int3(texel, 0)));
+        uint packed = texelPacked[i];
         if (packed == 0u)
         {
             continue; // sky
