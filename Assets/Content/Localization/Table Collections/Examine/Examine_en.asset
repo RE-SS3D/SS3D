@@ -7100,6 +7100,38 @@ MonoBehaviour:
     m_Localized: 'There is no room to ride the {2} here.'
     m_Metadata:
       m_Items: []
+  - m_Id: 314147437021478928
+    m_Localized: Floor Buffer Upgrade
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314147437021478929
+    m_Localized: A floor buffer that fits under a janicart. It cleans every bit of floor the cart goes over.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314147437021478930
+    m_Localized: Vacuum Upgrade
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314147437021478931
+    m_Localized: A vacuum that fits under a janicart. It puts whatever lies on the floor in the trash bag on the cart.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314147437021478932
+    m_Localized: 'It has been upgraded with a {0}. A screwdriver takes it out.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314147437021478933
+    m_Localized: 'There is already a trash bag hooked on the {2}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314147437021478934
+    m_Localized: 'The {2} already has an upgrade. Take it out with a screwdriver first.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314147437021478935
+    m_Localized: 'The {2} cleans your face!'
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

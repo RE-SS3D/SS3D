@@ -319,32 +319,13 @@ namespace SS3D.Systems.Combat
                 return;
             }
 
-            Hand free = FreeHandOf(actingHand);
+            Hand free = SingleSlotOps.FreeHandBeside(actingHand);
             if (free == null || !SingleSlotOps.TakeInto(cell, free))
             {
                 ItemLifecycle.ServerReleaseInPlace(cellItem, true);
             }
 
             AssemblyToolAudio.ServerPlayScrewdriver(transform.position);
-        }
-
-        private static Hand FreeHandOf(Hand actingHand)
-        {
-            Hands hands = actingHand != null ? actingHand.GetComponentInParent<Hands>() : null;
-            if (hands == null)
-            {
-                return null;
-            }
-
-            foreach (Hand hand in hands.PlayerHands)
-            {
-                if (hand != null && hand.IsEmpty() && hand.CanUseHand)
-                {
-                    return hand;
-                }
-            }
-
-            return null;
         }
 
         // Every peer keeps the cell; the server also switches off a baton that loses it (/tg/ Exited → turn_off).

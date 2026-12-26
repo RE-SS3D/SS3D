@@ -1,9 +1,10 @@
 """Blender: blender -b --factory-startup -t 1 --python Tools/export_janicart.py -- <Janicart.blend> [<repo root>]
 Exports the janicart (SS3D-Art's Assets/Models/Entities/Vehicles/Janicart.blend) to
 Assets/Art/Models/Entities/Vehicles/Janicart.fbx: the `Janicart` body, and `JanicartWheel` and `JanicartSteeringWheel`, each
-round its own pivot so Unity can turn it; and its key to JanicartKey.fbx beside it, centred. Prints where the pivots end up
-in Unity, which Assets/Content/WorldObjects/Furniture/Generic/Janicart.prefab's parts stand at (cleaning.md §4a). The floor,
-the arrows, the reference pictures and the two upgrades stay behind.
+round its own pivot so Unity can turn it; and its key and two upgrades to files of their own beside it, each centred. Prints
+where the pivots end up in Unity, which Assets/Content/WorldObjects/Furniture/Generic/Janicart.prefab's parts stand at
+(cleaning.md §4a); the upgrades stand whole metres beside the cart in the .blend, which is where they go but for that. The
+floor, the arrows and the reference pictures stay behind.
 """
 import sys
 from pathlib import Path
@@ -14,6 +15,7 @@ from mathutils import Vector
 BODY = 'Janicart'
 PARTS = ('JanicartWheel', 'JanicartSteeringWheel')
 KEY = 'JanicartKey'
+UPGRADES = {'Floor Buffer': 'JanicartBuffer', 'Vacuum Buffer': 'JanicartVacuum'}
 
 args = sys.argv[sys.argv.index('--') + 1:]
 source = Path(args[0])
@@ -21,7 +23,7 @@ root = Path(args[1]) if len(args) > 1 else Path(__file__).resolve().parents[1]
 folder = root / 'Assets/Art/Models/Entities/Vehicles'
 
 bpy.ops.wm.open_mainfile(filepath=str(source))
-missing = [name for name in (BODY, *PARTS, KEY) if name not in bpy.data.objects]
+missing = [name for name in (BODY, *PARTS, KEY, *UPGRADES) if name not in bpy.data.objects]
 if missing:
     raise SystemExit(f'No {missing} in {source}')
 
@@ -36,6 +38,12 @@ for name in PARTS:
     pivots[name] = bpy.data.objects[name].matrix_world.translation.copy()
     at = pivots[name]
     print('PIVOT', name, f'({-at.x:.4f}, {at.z:.4f}, {-at.y:.4f})')
+
+for source_name, name in UPGRADES.items():
+    obj = bpy.data.objects[source_name]
+    obj.name = name
+    pivots[name] = at = middle(obj)
+    print('PIVOT', name, f'({round(at.x) - at.x:.4f}, {at.z:.4f}, {-at.y:.4f})')
 
 baked = {}
 for name, pivot in pivots.items():
@@ -55,7 +63,7 @@ for obj, positions in baked.items():
     obj.data.name = obj.name
 
 folder.mkdir(parents=True, exist_ok=True)
-for file, names in ((BODY, (BODY, *PARTS)), (KEY, (KEY,))):
+for file, names in ((BODY, (BODY, *PARTS)), *((name, (name,)) for name in (KEY, *UPGRADES.values()))):
     bpy.ops.object.select_all(action='DESELECT')
     for name in names:
         bpy.data.objects[name].select_set(True)

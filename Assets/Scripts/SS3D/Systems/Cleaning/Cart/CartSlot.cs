@@ -9,7 +9,7 @@ using UnityEngine;
 namespace SS3D.Systems.Cleaning
 {
     /// <summary>
-    /// One place on the <see cref="JanitorialCart"/>, beside the container that holds what is in it: it takes one kind of tool,
+    /// One place on a cart (<see cref="JanitorialCart"/>, <see cref="Janicart"/>), beside the container that holds what is in it: it takes one kind of tool,
     /// which stands there in plain view, so a click takes it.
     /// </summary>
     [RequireComponent(typeof(AttachedContainer))]

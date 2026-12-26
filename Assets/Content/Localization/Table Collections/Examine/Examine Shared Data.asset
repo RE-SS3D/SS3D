@@ -6907,6 +6907,38 @@ MonoBehaviour:
     m_Key: action.vehicle_no_room
     m_Metadata:
       m_Items: []
+  - m_Id: 314147437021478928
+    m_Key: items.tools.janicart_buffer.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314147437021478929
+    m_Key: items.tools.janicart_buffer.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314147437021478930
+    m_Key: items.tools.janicart_vacuum.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314147437021478931
+    m_Key: items.tools.janicart_vacuum.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314147437021478932
+    m_Key: examine.device.janicart_upgrade
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314147437021478933
+    m_Key: action.janicart_has_bag
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314147437021478934
+    m_Key: action.janicart_has_upgrade
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314147437021478935
+    m_Key: action.janicart_cleans_face
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

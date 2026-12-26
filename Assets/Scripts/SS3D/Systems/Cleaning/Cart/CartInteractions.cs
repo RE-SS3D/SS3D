@@ -6,6 +6,7 @@ using SS3D.Interactions.Interfaces;
 using SS3D.Systems.ActionMessages;
 using SS3D.Systems.Assembly;
 using SS3D.Systems.Entities.Humanoid.Body;
+using SS3D.Systems.Furniture.Disposal;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
@@ -42,24 +43,26 @@ namespace SS3D.Systems.Cleaning
         }
     }
 
-    /// <summary>Puts any other small thing in the trash bag on the cart (/tg/'s right click).</summary>
+    /// <summary>Puts any other small thing in the trash bag on a cart (/tg/'s right click).</summary>
     public sealed class PutInCartBagInteraction : IPlaceInteraction, IHeldItemInteraction, IMenuOnlyInteraction
     {
-        private readonly JanitorialCart _cart;
+        private readonly CartSlot _bagSlot;
 
-        public PutInCartBagInteraction(JanitorialCart cart) => _cart = cart;
+        public PutInCartBagInteraction(CartSlot bagSlot) => _bagSlot = bagSlot;
+
+        private TrashBag Bag => _bagSlot != null ? SingleSlotOps.ItemIn<TrashBag>(_bagSlot.Container) : null;
 
         public string GetName(InteractionEvent interactionEvent) => "Put in the cart's bag";
 
         public Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Transfer;
 
         public bool CanInteract(InteractionEvent interactionEvent) =>
-            _cart != null && _cart.Bag != null && interactionEvent.Source is Item item && _cart.Bag.Contents.CanContainItem(item)
+            Bag != null && interactionEvent.Source is Item item && Bag.Contents.CanContainItem(item)
             && InteractionExtensions.RangeCheck(interactionEvent);
 
         public bool Start(InteractionEvent interactionEvent, InteractionReference reference)
         {
-            AttachedContainer bag = _cart.Bag.Contents;
+            AttachedContainer bag = Bag != null ? Bag.Contents : null;
             if (SingleSlotOps.Insert(bag, interactionEvent.Source as Item))
             {
                 StorageAudio.ServerPlayRustle(null, bag);

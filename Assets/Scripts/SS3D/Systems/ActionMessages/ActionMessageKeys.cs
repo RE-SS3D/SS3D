@@ -170,6 +170,9 @@ namespace SS3D.Systems.ActionMessages
         public const string VehicleNoKey = "action.vehicle_no_key";
         public const string VehicleHasKey = "action.vehicle_has_key";
         public const string VehicleNoRoom = "action.vehicle_no_room";
+        public const string JanicartHasBag = "action.janicart_has_bag";
+        public const string JanicartHasUpgrade = "action.janicart_has_upgrade";
+        public const string JanicartCleansFace = "action.janicart_cleans_face";
         public const string SprayNotEnough = "action.spray_not_enough";
 
         public const string EatBite = "action.eat_bite";
@@ -234,6 +237,9 @@ namespace SS3D.Systems.ActionMessages
             { VehicleNoKey, "The {2} has no key inserted!" },
             { VehicleHasKey, "There is already a key in the {2}." },
             { VehicleNoRoom, "There is no room to ride the {2} here." },
+            { JanicartHasBag, "There is already a trash bag hooked on the {2}." },
+            { JanicartHasUpgrade, "The {2} already has an upgrade. Take it out with a screwdriver first." },
+            { JanicartCleansFace, "The {2} cleans your face!" },
             { SprayNotEnough, "There isn't enough left in the bottle." },
             { LightReplacerFull, "Your light replacer is already full." },
             { LightReplacerNothing, "Your light replacer can use nothing in that." },

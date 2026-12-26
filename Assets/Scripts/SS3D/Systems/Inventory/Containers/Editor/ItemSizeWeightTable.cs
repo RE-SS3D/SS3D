@@ -320,6 +320,8 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             new("Clothing/Janibelt", SizeClass.Bulky, 0.5f),
             new("Functional/Tools/Custodial/WetFloorSign", SizeClass.Small, 0.8f),
             new("Functional/Tools/Custodial/PushBroom", SizeClass.Normal, 1.2f),
+            new("Functional/Tools/Custodial/JanicartBuffer", SizeClass.Normal, 2.0f),
+            new("Functional/Tools/Custodial/JanicartVacuum", SizeClass.Normal, 2.0f),
             new("Functional/Tools/Custodial/JanicartKey", SizeClass.Small, 0.1f),
             new("Functional/Tools/Custodial/LightReplacer", SizeClass.Small, 0.8f),
             new("Functional/Tools/Custodial/CleanerGrenade", SizeClass.Small, 0.4f),

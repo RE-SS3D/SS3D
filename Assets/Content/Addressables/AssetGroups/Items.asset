@@ -430,6 +430,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 20c94a00e9e3b48ec45e93008314fefd
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Tools/Custodial/JanicartBuffer.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 213f881565555d058d1f09583ed4f511
     m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterGloves.prefab
     m_ReadOnly: 0
@@ -2247,6 +2252,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: ab03301f08d64cdea8deae55d8ab36c6
     m_Address: Assets/Content/WorldObjects/Items/Clothing/HeadsetMime.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: d6616227789ee5be57c5830b18c5f165
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Tools/Custodial/JanicartVacuum.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

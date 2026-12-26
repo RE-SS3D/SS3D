@@ -39,6 +39,9 @@ namespace SS3D.Systems.Furniture.Disposal
         /// <summary>/tg/ <c>do_after</c> before a tile's worth goes in.</summary>
         private const float GatherSeconds = 1f;
 
+        /// <summary>A vacuum gets what lies this near its floor (m), not what is on a table.</summary>
+        private const float VacuumHeight = 0.5f;
+
         [RoundScoped]
         private static readonly Collider[] Nearby = new Collider[128];
 
@@ -105,6 +108,24 @@ namespace SS3D.Systems.Furniture.Disposal
 
             // Every floor click is the bag's, a bare tile's too, or a click that misses a small item would put the bag down.
             interactions.Add(InteractionEntry.SourceOnly(collect));
+        }
+
+        /// <summary>
+        /// Server: a janicart's vacuum (/tg/ <c>component/vacuum</c>). Everything lying on the floor tile of <paramref name="floor"/>
+        /// that goes in the bag goes in; of what doesn't, not a word.
+        /// </summary>
+        public void ServerVacuum(Vector3 floor)
+        {
+            bool stored = false;
+            foreach (Item item in LooseOnTile(floor))
+            {
+                stored |= Mathf.Abs(item.transform.position.y - floor.y) < VacuumHeight && Contents.CanContainItem(item) && Contents.AddItem(item);
+            }
+
+            if (stored)
+            {
+                StorageAudio.ServerPlayRustle(null, Contents);
+            }
         }
 
         /// <summary>This peer only: the shape it keeps however full it is, where it has to fit in something; null for its own.</summary>
