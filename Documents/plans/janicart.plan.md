@@ -31,16 +31,16 @@ todos:
     status: in_progress
   - id: bag-hook
     content: "blind, PR B — the bag hook: hook on, put things in from the menu, anyone unhooks it, one shape while hooked (TrashBag.ShowAs). Reuses CartSlot. EditMode"
-    status: pending
+    status: completed
   - id: upgrades
     content: "blind, PR B — one upgrade slot, screwdriver out; the buffer (a dry wipe beside ServerMop that leaves a pool of mainly water or lube, FloorLitter.ServerClear, small items and lying people washed); the vacuum (loose items the bag accepts). Each on tiles entered, however the cart moves. EditMode (tiles entered, what the bag takes, which pools stay)"
-    status: pending
+    status: completed
   - id: upgrade-prefabs
     content: "rig, PR B — buffer and vacuum prefabs made by hand, both in the B menu, icons, hook and slot wired by the cart recipe"
-    status: pending
+    status: completed
   - id: cleaning-scenarios
     content: "rig, PR B — JanicartScenarios: the buffer takes a blood pool and litter, adds no wetness and leaves a water puddle; the vacuum bags shards, stops at a full bag and does nothing without one; the bag and upgrade come off and go with a destroyed cart. A second client sees the clean floor"
-    status: pending
+    status: in_progress
   - id: docs
     content: "blind, PR A and B — update-system-docs: a vehicles system map, INDEX, cleaning and furniture maps, JAN24 and L11 status, roadmap"
     status: in_progress

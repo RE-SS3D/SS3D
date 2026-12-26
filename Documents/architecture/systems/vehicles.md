@@ -7,7 +7,7 @@
 
 ## Overview
 
-Things a player rides and drives. The janicart ([cleaning.md](../../design/cleaning.md) §4a) is the first and only one: it goes, steers, reverses, brakes, needs its key and passes airlocks. Its bag hook, floor buffer and vacuum aren't built ([janicart plan](../../plans/janicart.plan.md), PR B), and it has no motor sound. No map has one; it and its key come from the B menu.
+Things a player rides and drives. The janicart ([cleaning.md](../../design/cleaning.md) §4a) is the first and only one: it goes, steers, reverses, brakes, needs its key and passes airlocks. Its trash bag hook, floor buffer and vacuum are `Janicart`'s, in [cleaning](cleaning.md). It has no motor sound. No map has one; it, its key and its upgrades come from the B menu.
 
 **A vehicle is a seat.** `RiddenVehicle` implements `IVehicle`, an `ISeat`, so getting on and off, a knockdown and a pull all run through `BodySeating` as for a chair ([furniture](furniture.md)). It answers no to `Rolls`, `Spins` and `ComesAlong`, so sprays, glide and chair bumps leave it alone.
 
@@ -27,7 +27,7 @@ Things a player rides and drives. The janicart ([cleaning.md](../../design/clean
 - `Systems/Vehicles/VehicleFall.cs` — which way a knocked-off rider falls; `RagdollPush` asks it
 - `Content/Data/Vehicles/JanicartProfile.asset` — speeds, turn rate, radius, corners and key, tunable while playing
 - `HumanSeatPoses.asset`, pose `Janicart` — how the rider stands, fingers closed round the bars ([entities-procedural-poses](entities-procedural-poses.md))
-- `Tools/export_janicart.py` — builds `Janicart.fbx` and `JanicartKey.fbx` from the `.blend`
+- `Tools/export_janicart.py` — builds `Janicart.fbx`, `JanicartKey.fbx` and the two upgrades' models from the `.blend`
 - Tests: `DriveRulesTests`, `WayRoundTests`, `AimLimitTests` (EditMode), `JanicartScenarios` (PlayMode)
 
 ## Extension points

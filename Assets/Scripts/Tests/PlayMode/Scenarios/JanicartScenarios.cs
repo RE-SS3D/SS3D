@@ -1,9 +1,11 @@
 using System.Collections;
 using System.Linq;
+using FishNet.Object;
 using NUnit.Framework;
 using SS3D.Core;
 using SS3D.Data.Generated;
 using SS3D.Interactions;
+using SS3D.Systems.Cleaning;
 using SS3D.Systems.Combat;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Humanoid;
@@ -12,6 +14,8 @@ using SS3D.Systems.Furniture;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Liquids;
+using SS3D.Systems.Substances;
 using SS3D.Systems.Tile;
 using SS3D.Systems.Vehicles;
 using UnityEngine;
@@ -21,7 +25,7 @@ using UnityEngine.TestTools;
 
 namespace SS3D.Tests
 {
-    // Guards: a janicart needs its key to drive, fits through an airlock its rider can open, brakes and lets its rider off with the run key, stops at a person, and loses its rider to a shove (VehicleStep, RiddenVehicle, VehicleIgnition; cleaning.md §4a)
+    // Guards: a janicart needs its key to drive, fits through an airlock its rider can open, brakes and lets its rider off with the run key, stops at a person, loses its rider to a shove, cleans the way with a buffer but leaves water, and bags what lies there with a vacuum until the bag is full (VehicleStep, RiddenVehicle, VehicleIgnition, Janicart; cleaning.md §4a)
     [Category(TestCategories.Scenarios)]
     [Category(TestCategories.Access)]
     public class JanicartScenarios : ScenarioFixture
@@ -103,6 +107,64 @@ namespace SS3D.Tests
             Assert.Less(Body.transform.position.y, stood.y + 0.2f, "The rider lies on the floor, not on the cart");
         }
 
+        [UnityTest]
+        public IEnumerator TheBufferCleansTheWay_AndTheVacuumBagsWhatLiesOnIt()
+        {
+            Vector3 start = new(-2f, 0f, -1f);
+            RiddenVehicle cart = PlaceCart(start, Vector3.right);
+            Janicart janicart = cart.GetComponent<Janicart>();
+            ItemSubSystem items = SubSystems.Get<ItemSubSystem>();
+            FloorLiquidSubSystem liquids = SubSystems.Get<FloorLiquidSubSystem>();
+            cart.GetComponent<VehicleIgnition>().ServerInsert(items.SpawnItem(Items.JanicartKey, Body.transform.position, Quaternion.identity), null);
+            yield return Ride(cart);
+
+            // From the footplates: the buffer in, over blood and over water.
+            Vector3 blood = start + Vector3.right;
+            Vector3 water = start + (Vector3.right * 2f);
+            Spill(liquids, CoreReagents.Blood, blood);
+            Spill(liquids, CoreReagents.Water, water);
+            Item buffer = Give(items, Items.JanicartBuffer);
+            yield return Run(cart, "FitOnJanicartInteraction");
+            yield return WaitFor(() => janicart.Upgrade != null, "the buffer goes in");
+            yield return DriveTo(cart, start.x + 3f, Vector3.right);
+            Assert.AreEqual(0f, liquids.ServerLitresAt(blood + Vector3.up), "The buffer takes a pool of blood");
+            Assert.IsFalse(liquids.ServerTryFilm(blood + Vector3.up, out _), "and leaves the floor dry");
+            Assert.Greater(liquids.ServerLitresAt(water + Vector3.up), 0.1f, "A wet floor stays wet");
+
+            // The screwdriver has it out into the other hand.
+            Give(items, Items.ScrewdriverBlue);
+            yield return Run(cart, "RemoveUpgradeInteraction");
+            yield return WaitFor(() => janicart.Upgrade == null, "the buffer comes out");
+            Assert.IsTrue(Body.GetComponent<Hands>().PlayerHands.Any(hand => hand.ItemInHand == buffer), "into the free hand");
+            EmptyHands(Body);
+
+            // The vacuum does nothing without a bag, then fills it and no more.
+            Give(items, Items.JanicartVacuum);
+            yield return Run(cart, "FitOnJanicartInteraction");
+            Item[] shards = Enumerable.Range(0, 3).Select(at => items.SpawnItem(Items.GlassShard,
+                start + new Vector3(1f, 0.1f, (at - 1) * 0.15f), Quaternion.identity)).ToArray();
+            yield return DriveTo(cart, start.x, Vector3.left);
+            Assert.IsTrue(shards.All(shard => shard.Container == null), "No bag, no vacuuming");
+
+            Item bag = Give(items, Items.TrashBag);
+            yield return Run(cart, "FitOnJanicartInteraction");
+            yield return WaitFor(() => janicart.Bag != null, "the bag goes on the hook");
+            AttachedContainer inside = janicart.Bag.Contents;
+            int room = inside.Size.x * inside.Size.y;
+            while (inside.ItemCount < room - 2)
+            {
+                inside.AddItem(items.SpawnItem(Items.GlassShard, Body.transform.position, Quaternion.identity));
+            }
+
+            yield return DriveTo(cart, start.x + 3f, Vector3.right);
+            Assert.AreEqual(room, inside.ItemCount, "It stops at a full bag");
+            Assert.AreEqual(1, shards.Count(shard => shard.Container == null), "and leaves the rest");
+
+            Item vacuum = janicart.Upgrade.GetComponent<Item>();
+            cart.GetComponent<NetworkObject>().Despawn();
+            yield return WaitFor(() => (bag == null || !bag.IsSpawned) && (vacuum == null || !vacuum.IsSpawned), "both go with the cart");
+        }
+
         [SetUp]
         public void AddKeyboard()
         {
@@ -132,6 +194,27 @@ namespace SS3D.Tests
                 facing.x > 0f ? Direction.East : Direction.West, replaceExisting: false);
             Assert.IsTrue(placed.Success, "The cart can be placed at " + cell);
             return placed.Instance.GetComponent<RiddenVehicle>();
+        }
+
+        private static void Spill(FloorLiquidSubSystem liquids, ushort reagent, Vector3 cell)
+        {
+            Assert.IsTrue(liquids.Moves.Pour(cell + (Vector3.up * 0.1f), MatterSite.External(MatterAccount.Admin), reagent, 0.4f));
+        }
+
+        private Item Give(ItemSubSystem items, string id)
+        {
+            EmptyHands(Body);
+            Item item = items.SpawnItem(id, Body.transform.position, Quaternion.identity);
+            Assert.IsTrue(Body.GetComponent<Hands>().SelectedHand.Container.AddItem(item));
+            return item;
+        }
+
+        private IEnumerator DriveTo(RiddenVehicle cart, float x, Vector3 way)
+        {
+            Steer(way);
+            yield return WaitFor(() => (cart.transform.position.x - x) * way.x > 0f, "it drives there", 6f);
+            Release();
+            yield return Hold(0.6f);
         }
 
         private IEnumerator Ride(RiddenVehicle cart)
