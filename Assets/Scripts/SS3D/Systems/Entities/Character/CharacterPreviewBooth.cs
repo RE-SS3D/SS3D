@@ -161,6 +161,8 @@ namespace SS3D.Systems.Entities.Character
             }
 
             HumanoidStyleApplier.Apply(_dummy, hairPrefab, beardPrefab, hairColor, beardColor);
+            ReapplyMorphs();
+
             // The new hair is hidden again if the outfit has a hat.
             ApplyOcclusion(_worn);
 
@@ -220,13 +222,17 @@ namespace SS3D.Systems.Entities.Character
 
             _worn = worn;
             ApplyOcclusion(worn);
-            // A new sharedMesh starts with zero shape-key weights; keep it fitted to the body.
+            ReapplyMorphs();
+            SetLayerRecursively(_dummy.transform, PreviewLayer);
+        }
+
+        // A new sharedMesh or a new hair style starts with zero shape-key weights; keep it fitted to the body.
+        private void ReapplyMorphs()
+        {
             if (_hasMorphs)
             {
                 HumanoidMorphApplier.Apply(_dummy, _morphs[0], _morphs[1], _morphs[2], _morphs[3], _morphs[4], _morphs[5]);
             }
-
-            SetLayerRecursively(_dummy.transform, PreviewLayer);
         }
 
         /// <summary>Opaque clothing hides the body renderers it names, and a hat the hair, as <c>ClothesDisplayer</c> does in game.</summary>

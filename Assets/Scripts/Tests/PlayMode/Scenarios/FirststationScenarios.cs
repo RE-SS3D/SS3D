@@ -52,7 +52,7 @@ namespace SS3D.Tests
             Assert.AreEqual("Custodial Closet", area.DisplayName);
 
             Assert.AreEqual("JumpsuitJanitor", Worn(ContainerType.Jumpsuit));
-            Assert.AreEqual("ShoeHiTops", Worn(ContainerType.ShoeLeft));
+            Assert.AreEqual("ShoeSneakersBlack", Worn(ContainerType.ShoeLeft));
             Assert.AreEqual("Headset", Worn(ContainerType.EarLeft));
             Assert.AreEqual("Backpack", Worn(ContainerType.Bag));
             yield break;

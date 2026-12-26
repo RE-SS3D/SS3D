@@ -17,7 +17,7 @@ MonoBehaviour:
   EquipmentAssets:
     _list:
     - _key: 512
-      _value: {fileID: 11400000, guid: 1c9be81154cd5be87899550619da231e, type: 2}
+      _value: {fileID: 11400000, guid: cde168de77e326047b915847d801f50e, type: 2}
     - _key: 16
       _value: {fileID: 11400000, guid: 7877ae994c8a31244bf59b1b971caaa5, type: 2}
     - _key: 8192

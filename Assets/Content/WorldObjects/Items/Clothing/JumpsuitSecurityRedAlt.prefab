@@ -1,0 +1,87 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1001 &6445643303007177451
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 4360478961849913396, guid: 93ad90421a3b2f64e8fdb9e95a42ba90, type: 3}
+      propertyPath: _clothMeshes._list.Array.data[0]._value
+      value: 
+      objectReference: {fileID: -4365805108835064309, guid: f553c8289710b5e4dab99c3bcbbb802e, type: 3}
+    - target: {fileID: 4808701240927535469, guid: 93ad90421a3b2f64e8fdb9e95a42ba90, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: -4365805108835064309, guid: f553c8289710b5e4dab99c3bcbbb802e, type: 3}
+    - target: {fileID: 5628785589919321009, guid: 93ad90421a3b2f64e8fdb9e95a42ba90, type: 3}
+      propertyPath: _name
+      value: Security Officer's Red Jumpsuit
+      objectReference: {fileID: 0}
+    - target: {fileID: 5628785589919321009, guid: 93ad90421a3b2f64e8fdb9e95a42ba90, type: 3}
+      propertyPath: _asset
+      value: 
+      objectReference: {fileID: 11400000, guid: 4e1b48ae9d9dcdd4da9e97713a97dcec, type: 2}
+    - target: {fileID: 5913059043404135332, guid: 93ad90421a3b2f64e8fdb9e95a42ba90, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: 2100414521288156205, guid: fd64b3952106bf846991ecfa645d5bcb, type: 3}
+    - target: {fileID: 6330158209413935984, guid: 93ad90421a3b2f64e8fdb9e95a42ba90, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6330158209413935984, guid: 93ad90421a3b2f64e8fdb9e95a42ba90, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6330158209413935984, guid: 93ad90421a3b2f64e8fdb9e95a42ba90, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6330158209413935984, guid: 93ad90421a3b2f64e8fdb9e95a42ba90, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6330158209413935984, guid: 93ad90421a3b2f64e8fdb9e95a42ba90, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6330158209413935984, guid: 93ad90421a3b2f64e8fdb9e95a42ba90, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6330158209413935984, guid: 93ad90421a3b2f64e8fdb9e95a42ba90, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6330158209413935984, guid: 93ad90421a3b2f64e8fdb9e95a42ba90, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6330158209413935984, guid: 93ad90421a3b2f64e8fdb9e95a42ba90, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6330158209413935984, guid: 93ad90421a3b2f64e8fdb9e95a42ba90, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6330158209413936013, guid: 93ad90421a3b2f64e8fdb9e95a42ba90, type: 3}
+      propertyPath: m_Name
+      value: JumpsuitSecurityRedAlt
+      objectReference: {fileID: 0}
+    - target: {fileID: 6844821774838198501, guid: 93ad90421a3b2f64e8fdb9e95a42ba90, type: 3}
+      propertyPath: key
+      value: 
+      objectReference: {fileID: 11400000, guid: 7939da5b44ffa314bbc13598f7f0f6e0, type: 2}
+    - target: {fileID: 8962699864590013468, guid: 93ad90421a3b2f64e8fdb9e95a42ba90, type: 3}
+      propertyPath: <AssetPathHash>k__BackingField
+      value: 11033319653471992157
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 93ad90421a3b2f64e8fdb9e95a42ba90, type: 3}

@@ -1,35 +1,35 @@
 {
-  "generated_at": "2026-12-25T23:48:47.442516+00:00",
+  "generated_at": "2026-12-26T16:50:57.821770+00:00",
   "purpose": "Agent reference for locating SS3D art assets and determining import status.",
   "sources": {
     "in_game": {
       "root": "Assets/Art",
-      "file_count": 6132
+      "file_count": 6139
     },
     "ss3d_art": {
       "repo": "https://github.com/RE-SS3D/SS3D-Art",
       "branch": "main",
-      "file_count": 2592
+      "file_count": 2605
     }
   },
   "summary": {
-    "in_game_files": 6132,
-    "ss3d_art_files": 2592,
-    "unique_assets": 8307,
-    "imported": 417,
-    "in_game_only": 5725,
-    "ss3d_art_only": 2165,
-    "available_for_import": 1949,
+    "in_game_files": 6139,
+    "ss3d_art_files": 2605,
+    "unique_assets": 8326,
+    "imported": 418,
+    "in_game_only": 5731,
+    "ss3d_art_only": 2177,
+    "available_for_import": 1961,
     "artwork_only": 216
   },
   "categories": [
     {
       "path": "Animations",
       "in_game": 184,
-      "ss3d_art": 21,
+      "ss3d_art": 32,
       "imported": 3,
       "in_game_only": 184,
-      "ss3d_art_only": 18
+      "ss3d_art_only": 29
     },
     {
       "path": "Artwork",
@@ -58,25 +58,25 @@
     {
       "path": "Graphics",
       "in_game": 97,
-      "ss3d_art": 723,
+      "ss3d_art": 724,
       "imported": 23,
       "in_game_only": 74,
-      "ss3d_art_only": 700
+      "ss3d_art_only": 701
     },
     {
       "path": "Icons",
-      "in_game": 4860,
+      "in_game": 4858,
       "ss3d_art": 0,
       "imported": 0,
-      "in_game_only": 4860,
+      "in_game_only": 4858,
       "ss3d_art_only": 0
     },
     {
       "path": "Models",
-      "in_game": 264,
-      "ss3d_art": 755,
-      "imported": 136,
-      "in_game_only": 128,
+      "in_game": 270,
+      "ss3d_art": 756,
+      "imported": 137,
+      "in_game_only": 133,
       "ss3d_art_only": 619
     },
     {
@@ -89,10 +89,10 @@
     },
     {
       "path": "Textures",
-      "in_game": 229,
+      "in_game": 232,
       "ss3d_art": 590,
       "imported": 159,
-      "in_game_only": 76,
+      "in_game_only": 79,
       "ss3d_art_only": 431
     },
     {
@@ -144,6 +144,14 @@
       "imported": 0,
       "in_game_only": 0,
       "ss3d_art_only": 2
+    },
+    {
+      "path": "Animations/Characters/Humanoid/Actions/SmokingSet/Export",
+      "in_game": 0,
+      "ss3d_art": 11,
+      "imported": 0,
+      "in_game_only": 0,
+      "ss3d_art_only": 11
     },
     {
       "path": "Animations/Characters/Humanoid/Locomotion",
@@ -748,10 +756,10 @@
     {
       "path": "Graphics/UI/Roles/RoleSymbols",
       "in_game": 0,
-      "ss3d_art": 46,
+      "ss3d_art": 47,
       "imported": 0,
       "in_game_only": 0,
-      "ss3d_art_only": 46
+      "ss3d_art_only": 47
     },
     {
       "path": "Graphics/UI/Windows",
@@ -1115,10 +1123,10 @@
     },
     {
       "path": "Icons/Lobby/Styles",
-      "in_game": 57,
+      "in_game": 55,
       "ss3d_art": 0,
       "imported": 0,
-      "in_game_only": 57,
+      "in_game_only": 55,
       "ss3d_art_only": 0
     },
     {
@@ -1156,10 +1164,10 @@
     {
       "path": "Models/Entities/Creatures/Aliens",
       "in_game": 0,
-      "ss3d_art": 4,
+      "ss3d_art": 5,
       "imported": 0,
       "in_game_only": 0,
-      "ss3d_art_only": 4
+      "ss3d_art_only": 5
     },
     {
       "path": "Models/Entities/Creatures/Aliens/Hydroponics",
@@ -1172,10 +1180,10 @@
     {
       "path": "Models/Entities/Creatures/Aliens/Xenobiology",
       "in_game": 1,
-      "ss3d_art": 4,
+      "ss3d_art": 3,
       "imported": 1,
       "in_game_only": 0,
-      "ss3d_art_only": 3
+      "ss3d_art_only": 2
     },
     {
       "path": "Models/Entities/Creatures/Aliens/Xenobiology/Slime",
@@ -1283,18 +1291,18 @@
     },
     {
       "path": "Models/Entities/Humanoids/Human/Hair/Facial",
-      "in_game": 19,
+      "in_game": 18,
       "ss3d_art": 0,
       "imported": 0,
-      "in_game_only": 19,
+      "in_game_only": 18,
       "ss3d_art_only": 0
     },
     {
       "path": "Models/Entities/Humanoids/Human/Hair/Head",
-      "in_game": 24,
+      "in_game": 27,
       "ss3d_art": 0,
       "imported": 0,
-      "in_game_only": 24,
+      "in_game_only": 27,
       "ss3d_art_only": 0
     },
     {
@@ -1355,10 +1363,10 @@
     },
     {
       "path": "Models/Entities/Vehicles",
-      "in_game": 0,
-      "ss3d_art": 4,
-      "imported": 0,
-      "in_game_only": 0,
+      "in_game": 4,
+      "ss3d_art": 5,
+      "imported": 1,
+      "in_game_only": 3,
       "ss3d_art_only": 4
     },
     {
@@ -3250,6 +3258,14 @@
       "ss3d_art_only": 11
     },
     {
+      "path": "Textures/Structures/WallMounts",
+      "in_game": 3,
+      "ss3d_art": 0,
+      "imported": 0,
+      "in_game_only": 3,
+      "ss3d_art_only": 0
+    },
+    {
       "path": "Textures/UI/Logos",
       "in_game": 3,
       "ss3d_art": 3,
@@ -3516,9 +3532,9 @@
   ],
   "extensions": {
     "svg": 4260,
-    "png": 2258,
+    "png": 2260,
     "blend": 624,
-    "fbx": 453,
+    "fbx": 470,
     "ogg": 407,
     "wav": 200,
     "ttf": 31,
@@ -3816,6 +3832,127 @@
       "ss3d_art_path": "Assets/Animations/Characters/Humanoid/Actions/HumanActionSetDEF.fbx",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Animations/Characters/Humanoid/Actions/HumanActionSetDEF.fbx",
       "import_target_path": "Assets/Art/Animations/Characters/Humanoid/Actions/HumanActionSetDEF.fbx",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "CHR_DEF_Cigarette_Equip.fbx",
+      "stem": "chr_def_cigarette_equip",
+      "extension": "fbx",
+      "category": "Animations/Characters/Humanoid/Actions/SmokingSet/Export",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_Cigarette_Equip.fbx",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_Cigarette_Equip.fbx",
+      "import_target_path": "Assets/Art/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_Cigarette_Equip.fbx",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "CHR_DEF_Cigarette_HoldPose.fbx",
+      "stem": "chr_def_cigarette_holdpose",
+      "extension": "fbx",
+      "category": "Animations/Characters/Humanoid/Actions/SmokingSet/Export",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_Cigarette_HoldPose.fbx",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_Cigarette_HoldPose.fbx",
+      "import_target_path": "Assets/Art/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_Cigarette_HoldPose.fbx",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "CHR_DEF_Cigarette_Unequip.fbx",
+      "stem": "chr_def_cigarette_unequip",
+      "extension": "fbx",
+      "category": "Animations/Characters/Humanoid/Actions/SmokingSet/Export",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_Cigarette_Unequip.fbx",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_Cigarette_Unequip.fbx",
+      "import_target_path": "Assets/Art/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_Cigarette_Unequip.fbx",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "CHR_DEF_CigarettePack_Open.fbx",
+      "stem": "chr_def_cigarettepack_open",
+      "extension": "fbx",
+      "category": "Animations/Characters/Humanoid/Actions/SmokingSet/Export",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_CigarettePack_Open.fbx",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_CigarettePack_Open.fbx",
+      "import_target_path": "Assets/Art/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_CigarettePack_Open.fbx",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "CHR_DEF_CigarettePack_TakeCigarette.fbx",
+      "stem": "chr_def_cigarettepack_takecigarette",
+      "extension": "fbx",
+      "category": "Animations/Characters/Humanoid/Actions/SmokingSet/Export",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_CigarettePack_TakeCigarette.fbx",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_CigarettePack_TakeCigarette.fbx",
+      "import_target_path": "Assets/Art/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_CigarettePack_TakeCigarette.fbx",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "CHR_DEF_Smoke_End.fbx",
+      "stem": "chr_def_smoke_end",
+      "extension": "fbx",
+      "category": "Animations/Characters/Humanoid/Actions/SmokingSet/Export",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_Smoke_End.fbx",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_Smoke_End.fbx",
+      "import_target_path": "Assets/Art/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_Smoke_End.fbx",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "CHR_DEF_Smoke_Loop.fbx",
+      "stem": "chr_def_smoke_loop",
+      "extension": "fbx",
+      "category": "Animations/Characters/Humanoid/Actions/SmokingSet/Export",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_Smoke_Loop.fbx",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_Smoke_Loop.fbx",
+      "import_target_path": "Assets/Art/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_Smoke_Loop.fbx",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "CHR_DEF_Smoke_Start.fbx",
+      "stem": "chr_def_smoke_start",
+      "extension": "fbx",
+      "category": "Animations/Characters/Humanoid/Actions/SmokingSet/Export",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_Smoke_Start.fbx",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_Smoke_Start.fbx",
+      "import_target_path": "Assets/Art/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_Smoke_Start.fbx",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "CHR_DEF_Zippo_DownLightCigarette.fbx",
+      "stem": "chr_def_zippo_downlightcigarette",
+      "extension": "fbx",
+      "category": "Animations/Characters/Humanoid/Actions/SmokingSet/Export",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_Zippo_DownLightCigarette.fbx",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_Zippo_DownLightCigarette.fbx",
+      "import_target_path": "Assets/Art/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_Zippo_DownLightCigarette.fbx",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "CHR_DEF_Zippo_LightHeldCIgarette.fbx",
+      "stem": "chr_def_zippo_lightheldcigarette",
+      "extension": "fbx",
+      "category": "Animations/Characters/Humanoid/Actions/SmokingSet/Export",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_Zippo_LightHeldCIgarette.fbx",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_Zippo_LightHeldCIgarette.fbx",
+      "import_target_path": "Assets/Art/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_Zippo_LightHeldCIgarette.fbx",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "CHR_DEF_Zippo_UpLightCigarette.fbx",
+      "stem": "chr_def_zippo_uplightcigarette",
+      "extension": "fbx",
+      "category": "Animations/Characters/Humanoid/Actions/SmokingSet/Export",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_Zippo_UpLightCigarette.fbx",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_Zippo_UpLightCigarette.fbx",
+      "import_target_path": "Assets/Art/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_Zippo_UpLightCigarette.fbx",
       "status": "ss3d_art_only"
     },
     {
@@ -17236,6 +17373,17 @@
       "ss3d_art_path": "Assets/Graphics/UI/Roles/RoleSymbols/Syndicate.png",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Roles/RoleSymbols/Syndicate.png",
       "import_target_path": "Assets/Art/Graphics/UI/Roles/RoleSymbols/Syndicate.png",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "Virologist.png",
+      "stem": "virologist",
+      "extension": "png",
+      "category": "Graphics/UI/Roles/RoleSymbols",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Graphics/UI/Roles/RoleSymbols/Virologist.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Graphics/UI/Roles/RoleSymbols/Virologist.png",
+      "import_target_path": "Assets/Art/Graphics/UI/Roles/RoleSymbols/Virologist.png",
       "status": "ss3d_art_only"
     },
     {
@@ -69643,33 +69791,11 @@
       "status": "in_game_only"
     },
     {
-      "name": "beard-humanfacehairrancher.png",
-      "stem": "beard-humanfacehairrancher",
-      "extension": "png",
-      "category": "Icons/Lobby/Styles",
-      "in_game_path": "Assets/Art/Icons/Lobby/Styles/beard-humanfacehairrancher.png",
-      "ss3d_art_path": null,
-      "github_url": null,
-      "import_target_path": null,
-      "status": "in_game_only"
-    },
-    {
       "name": "beard-humanfacehairsaxonthegnsstache.png",
       "stem": "beard-humanfacehairsaxonthegnsstache",
       "extension": "png",
       "category": "Icons/Lobby/Styles",
       "in_game_path": "Assets/Art/Icons/Lobby/Styles/beard-humanfacehairsaxonthegnsstache.png",
-      "ss3d_art_path": null,
-      "github_url": null,
-      "import_target_path": null,
-      "status": "in_game_only"
-    },
-    {
-      "name": "beard-humanfacehairshadow.png",
-      "stem": "beard-humanfacehairshadow",
-      "extension": "png",
-      "category": "Icons/Lobby/Styles",
-      "in_game_path": "Assets/Art/Icons/Lobby/Styles/beard-humanfacehairshadow.png",
       "ss3d_art_path": null,
       "github_url": null,
       "import_target_path": null,
@@ -70875,6 +71001,17 @@
       "status": "ss3d_art_only"
     },
     {
+      "name": "Rocklicker.blend",
+      "stem": "rocklicker",
+      "extension": "blend",
+      "category": "Models/Entities/Creatures/Aliens",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Models/Entities/Creatures/Aliens/Rocklicker.blend",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Entities/Creatures/Aliens/Rocklicker.blend",
+      "import_target_path": "Assets/Art/Models/Entities/Creatures/Aliens/Rocklicker.fbx",
+      "status": "ss3d_art_only"
+    },
+    {
       "name": "KillerTomato.blend",
       "stem": "killertomato",
       "extension": "blend",
@@ -70905,17 +71042,6 @@
       "ss3d_art_path": "Assets/Models/Entities/Creatures/Aliens/Xenobiology/ChangelingHeadCritter.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Entities/Creatures/Aliens/Xenobiology/ChangelingHeadCritter.blend",
       "import_target_path": "Assets/Art/Models/Entities/Creatures/Aliens/Xenobiology/ChangelingHeadCritter.fbx",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "KindBeast.blend",
-      "stem": "kindbeast",
-      "extension": "blend",
-      "category": "Models/Entities/Creatures/Aliens/Xenobiology",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Models/Entities/Creatures/Aliens/Xenobiology/KindBeast.blend",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Entities/Creatures/Aliens/Xenobiology/KindBeast.blend",
-      "import_target_path": "Assets/Art/Models/Entities/Creatures/Aliens/Xenobiology/KindBeast.fbx",
       "status": "ss3d_art_only"
     },
     {
@@ -71458,6 +71584,17 @@
       "status": "in_game_only"
     },
     {
+      "name": "DanishFull.fbx",
+      "stem": "danishfull",
+      "extension": "fbx",
+      "category": "Models/Entities/Humanoids/Human/Hair/Facial",
+      "in_game_path": "Assets/Art/Models/Entities/Humanoids/Human/Hair/Facial/DanishFull.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
       "name": "DanishMustache.fbx",
       "stem": "danishmustache",
       "extension": "fbx",
@@ -71579,33 +71716,11 @@
       "status": "in_game_only"
     },
     {
-      "name": "Rancher.fbx",
-      "stem": "rancher",
-      "extension": "fbx",
-      "category": "Models/Entities/Humanoids/Human/Hair/Facial",
-      "in_game_path": "Assets/Art/Models/Entities/Humanoids/Human/Hair/Facial/Rancher.fbx",
-      "ss3d_art_path": null,
-      "github_url": null,
-      "import_target_path": null,
-      "status": "in_game_only"
-    },
-    {
       "name": "SaxonThegnsStache.fbx",
       "stem": "saxonthegnsstache",
       "extension": "fbx",
       "category": "Models/Entities/Humanoids/Human/Hair/Facial",
       "in_game_path": "Assets/Art/Models/Entities/Humanoids/Human/Hair/Facial/SaxonThegnsStache.fbx",
-      "ss3d_art_path": null,
-      "github_url": null,
-      "import_target_path": null,
-      "status": "in_game_only"
-    },
-    {
-      "name": "Shadow.fbx",
-      "stem": "shadow",
-      "extension": "fbx",
-      "category": "Models/Entities/Humanoids/Human/Hair/Facial",
-      "in_game_path": "Assets/Art/Models/Entities/Humanoids/Human/Hair/Facial/Shadow.fbx",
       "ss3d_art_path": null,
       "github_url": null,
       "import_target_path": null,
@@ -71645,6 +71760,17 @@
       "status": "in_game_only"
     },
     {
+      "name": "Anime.fbx",
+      "stem": "anime",
+      "extension": "fbx",
+      "category": "Models/Entities/Humanoids/Human/Hair/Head",
+      "in_game_path": "Assets/Art/Models/Entities/Humanoids/Human/Hair/Head/Anime.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
       "name": "Balding1.fbx",
       "stem": "balding1",
       "extension": "fbx",
@@ -71661,6 +71787,17 @@
       "extension": "fbx",
       "category": "Models/Entities/Humanoids/Human/Hair/Head",
       "in_game_path": "Assets/Art/Models/Entities/Humanoids/Human/Hair/Head/Balding2.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Beep.fbx",
+      "stem": "beep",
+      "extension": "fbx",
+      "category": "Models/Entities/Humanoids/Human/Hair/Head",
+      "in_game_path": "Assets/Art/Models/Entities/Humanoids/Human/Hair/Head/Beep.fbx",
       "ss3d_art_path": null,
       "github_url": null,
       "import_target_path": null,
@@ -71727,6 +71864,17 @@
       "extension": "fbx",
       "category": "Models/Entities/Humanoids/Human/Hair/Head",
       "in_game_path": "Assets/Art/Models/Entities/Humanoids/Human/Hair/Head/FancyKid.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Fry.fbx",
+      "stem": "fry",
+      "extension": "fbx",
+      "category": "Models/Entities/Humanoids/Human/Hair/Head",
+      "in_game_path": "Assets/Art/Models/Entities/Humanoids/Human/Hair/Head/Fry.fbx",
       "ss3d_art_path": null,
       "github_url": null,
       "import_target_path": null,
@@ -72160,6 +72308,50 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Entities/Vehicles/Ambulance.blend",
       "import_target_path": "Assets/Art/Models/Entities/Vehicles/Ambulance.fbx",
       "status": "ss3d_art_only"
+    },
+    {
+      "name": "Janicart.fbx",
+      "stem": "janicart",
+      "extension": "fbx",
+      "category": "Models/Entities/Vehicles",
+      "in_game_path": "Assets/Art/Models/Entities/Vehicles/Janicart.fbx",
+      "ss3d_art_path": "Assets/Models/Entities/Vehicles/Janicart.blend",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Entities/Vehicles/Janicart.blend",
+      "import_target_path": "Assets/Art/Models/Entities/Vehicles/Janicart.fbx",
+      "status": "imported"
+    },
+    {
+      "name": "JanicartBuffer.fbx",
+      "stem": "janicartbuffer",
+      "extension": "fbx",
+      "category": "Models/Entities/Vehicles",
+      "in_game_path": "Assets/Art/Models/Entities/Vehicles/JanicartBuffer.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "JanicartKey.fbx",
+      "stem": "janicartkey",
+      "extension": "fbx",
+      "category": "Models/Entities/Vehicles",
+      "in_game_path": "Assets/Art/Models/Entities/Vehicles/JanicartKey.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "JanicartVacuum.fbx",
+      "stem": "janicartvacuum",
+      "extension": "fbx",
+      "category": "Models/Entities/Vehicles",
+      "in_game_path": "Assets/Art/Models/Entities/Vehicles/JanicartVacuum.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
     },
     {
       "name": "RollerBed.blend",
@@ -90691,6 +90883,39 @@
       "extension": "png",
       "category": "Textures/Structures/Floors/Tiles",
       "in_game_path": "Assets/Art/Textures/Structures/Floors/Tiles/WoodFloorNormal.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "ApcScreenCharged.png",
+      "stem": "apcscreencharged",
+      "extension": "png",
+      "category": "Textures/Structures/WallMounts",
+      "in_game_path": "Assets/Art/Textures/Structures/WallMounts/ApcScreenCharged.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "ApcScreenCharging.png",
+      "stem": "apcscreencharging",
+      "extension": "png",
+      "category": "Textures/Structures/WallMounts",
+      "in_game_path": "Assets/Art/Textures/Structures/WallMounts/ApcScreenCharging.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "ApcScreenNotCharging.png",
+      "stem": "apcscreennotcharging",
+      "extension": "png",
+      "category": "Textures/Structures/WallMounts",
+      "in_game_path": "Assets/Art/Textures/Structures/WallMounts/ApcScreenNotCharging.png",
       "ss3d_art_path": null,
       "github_url": null,
       "import_target_path": null,

@@ -9,8 +9,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 7914206413971783074}
-  - component: {fileID: 7568894838024544308}
-  - component: {fileID: 2910924250113072237}
+  - component: {fileID: 1550715248692471810}
   m_Layer: 11
   m_Name: Hair
   m_TagString: Untagged
@@ -33,16 +32,8 @@ Transform:
   m_Children: []
   m_Father: {fileID: 4076194696794958172}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!33 &7568894838024544308
-MeshFilter:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6943073082988451017}
-  m_Mesh: {fileID: -7280857098185105901, guid: ec3c18b090f2455d8b7f9e4ede29c5fa, type: 3}
---- !u!23 &2910924250113072237
-MeshRenderer:
+--- !u!137 &1550715248692471810
+SkinnedMeshRenderer:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
@@ -90,7 +81,18 @@ MeshRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_MaskInteraction: 0
-  m_AdditionalVertexStreams: {fileID: 0}
+  serializedVersion: 2
+  m_Quality: 0
+  m_UpdateWhenOffscreen: 0
+  m_SkinnedMotionVectors: 1
+  m_Mesh: {fileID: -7280857098185105901, guid: ec3c18b090f2455d8b7f9e4ede29c5fa, type: 3}
+  m_Bones: []
+  m_BlendShapeWeights: []
+  m_RootBone: {fileID: 0}
+  m_AABB:
+    m_Center: {x: 0, y: -0.0488573, z: 1.4977155}
+    m_Extent: {x: 0.10736856, y: 0.15961179, z: 0.15719849}
+  m_DirtyAABB: 0
 --- !u!1 &8484663943144737165
 GameObject:
   m_ObjectHideFlags: 0

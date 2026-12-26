@@ -293,6 +293,7 @@ MonoBehaviour:
   _rigidbody: {fileID: 6375350292960470613}
   AttachmentPoint: {fileID: 3355955575502377225}
   AttachmentPointAlt: {fileID: 3826714742094764636}
+  MirrorGripAcrossZ: 0
   _restRotation: {x: 0, y: 0, z: 0}
   _restsUpright: 0
   _overrideIconRotation: 0
@@ -321,6 +322,9 @@ MonoBehaviour:
   - HumanArmRight
   - UnderwearTop
   - UnderwearBottom
+  _occludedClothTypes: 
+  _hidesFacialStyle: 0
+  _showsHair: 0
   _bodyMeshOverrides:
   - RendererName: HumanLegLeft
     BodyMesh: {fileID: -4416625488342582949, guid: f553c8289710b5e4dab99c3bcbbb802e, type: 3}

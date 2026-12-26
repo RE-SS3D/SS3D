@@ -30,6 +30,8 @@ MonoBehaviour:
       _value: {fileID: 11400000, guid: 4da8a4c35199b3417828e81d2b903c37, type: 2}
     - _key: 256
       _value: {fileID: 11400000, guid: 8e57b1e1d9b7a8b55823d77e562a4597, type: 2}
+    - _key: 2048
+      _value: {fileID: 11400000, guid: e545befd26768334cb219335d3b0b51c, type: 2}
     _new: 0
   PocketAssets: []
   EquipmentContents:
