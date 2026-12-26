@@ -73,6 +73,8 @@ namespace SS3D.Tests.EditMode.Vehicles
             }
 
             public int Blocked(Vector3 position, float yaw) => position.x > _x ? 1 : 0;
+
+            public bool Clear(Vector3 position, float yaw) => Blocked(position, yaw) == 0;
         }
     }
 }

@@ -47,12 +47,19 @@ namespace SS3D.Systems.Vehicles
             }
 
             VehicleProfile profile = vehicle.Profile;
-            float turned = DriveRules.Step(ref move.Drive, yaw, root.position, drive, profile.Drive, vehicle.Room, deltaTime);
+            float turned = DriveRules.Step(ref move.Drive, yaw, root.position, drive, profile.Drive, vehicle.Room, deltaTime, out Vector3 nudge);
+            Vector3 from = root.position;
             root.rotation = Quaternion.Euler(0f, turned, 0f);
-            Vector3 velocity = StopAtOthers(body, vehicle, root.position, turned, DriveRules.Velocity(move.Drive, turned));
+            Vector3 velocity = StopAtOthers(body, vehicle, root.position, turned, DriveRules.Velocity(move.Drive, turned) + (nudge / deltaTime));
             Vector3 motion = WithRoom(vehicle.Room, root.position, turned, velocity * deltaTime);
             bool falls = body.IsServerInitialized || !input.Has(BodyMoveFlags.NoGravity);
             DriveRules.Settle(ref move.Drive, Slide(controller, profile.Radius, motion, falls, deltaTime), turned, deltaTime);
+            if (nudge != Vector3.zero && !DriveRules.MayStand(vehicle.Room, from, yaw, root.position, turned))
+            {
+                // It turned where the nudge would have taken it, but didn't get there.
+                root.rotation = Quaternion.Euler(0f, yaw, 0f);
+            }
+
             Leave(root, ref move);
         }
 

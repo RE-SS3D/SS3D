@@ -18,6 +18,9 @@ namespace SS3D.Systems.Vehicles
         private const float RiderBottom = 0.35f;
         private const float RiderTop = 1.6f;
 
+        /// <summary>How much the circle gives, metres: touching a wall is no reason to look for another way.</summary>
+        private const float Slack = 0.02f;
+
         private readonly RiddenVehicle _vehicle;
         private readonly Collider[] _hits = new Collider[16];
         private int _mask = -1;
@@ -35,6 +38,9 @@ namespace SS3D.Systems.Vehicles
                 + Count(position, yaw, new Vector3(-corner.x, 0f, corner.y), CornerBottom, CornerTop, CornerRadius)
                 + Count(position, yaw, new Vector3(corner.x, 0f, corner.y), CornerBottom, CornerTop, CornerRadius);
         }
+
+        public bool Clear(Vector3 position, float yaw) =>
+            Count(position, yaw, Vector3.zero, CornerBottom, RiderTop, _vehicle.Profile.Radius - Slack) == 0 && Blocked(position, yaw) == 0;
 
         /// <summary>Whether <paramref name="hit"/> stands where it is: not part of the vehicle, and not furniture someone can move.</summary>
         internal static bool IsFixed(Collider hit, Transform vehicle)

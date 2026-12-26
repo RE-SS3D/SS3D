@@ -53,11 +53,15 @@ namespace SS3D.Systems.Vehicles
     public interface IVehicleRoom
     {
         int Blocked(Vector3 position, float yaw);
+
+        /// <summary>None of those does, nor the vehicle's own circle, which only its move stops otherwise.</summary>
+        bool Clear(Vector3 position, float yaw);
     }
 
     /// <summary>
     /// How a vehicle drives (cleaning.md §4a), pure so EditMode tests it. It swings toward the way the keys point and goes where
-    /// it points, slower the further it still has to turn. Where it has no room to turn round it backs up, and goes on backing
+    /// it points, slower the further it still has to turn. Off the middle of a doorway or at an angle to it, it lines up with
+    /// the gap (<see cref="WayRound"/>). Where it has no room to turn round it backs up, and goes on backing
     /// up until the keys are let go or point elsewhere, so it doesn't waver between the two beside a wall. /tg/ steps a
     /// vehicle any way at once (<c>riding_vehicle.dm</c> <c>handle_ride</c>).
     /// </summary>
@@ -77,10 +81,11 @@ namespace SS3D.Systems.Vehicles
 
         /// <summary>
         /// One step from <paramref name="yaw"/>: returns the new heading and sets <see cref="DriveState.Speed"/>. The caller moves
-        /// it by <see cref="Velocity"/>, then calls <see cref="Settle"/>.
+        /// it by <see cref="Velocity"/> and the <paramref name="nudge"/> that lines it up with a gap, then calls <see cref="Settle"/>.
         /// </summary>
-        public static float Step(ref DriveState state, float yaw, Vector3 position, in DriveInput input, in DriveSpec spec, IVehicleRoom room, float deltaTime)
+        public static float Step(ref DriveState state, float yaw, Vector3 position, in DriveInput input, in DriveSpec spec, IVehicleRoom room, float deltaTime, out Vector3 nudge)
         {
+            nudge = Vector3.zero;
             if (!input.HasKeys || input.Brakes)
             {
                 state.Reversing = false;
@@ -93,17 +98,20 @@ namespace SS3D.Systems.Vehicles
                 state.Reversing = false;
             }
 
+            float goal = input.Yaw;
             if (!state.Reversing)
             {
                 float turned = Turn(yaw, input.Yaw, spec.TurnRate * deltaTime);
-                if (MayStand(room, position, yaw, position, turned))
+                bool fits = MayStand(room, position, yaw, position, turned);
+                bool behind = Mathf.Abs(Mathf.DeltaAngle(yaw, input.Yaw)) > ReverseFrom;
+                if (behind || !TryLineUp(room, position, ref yaw, ref goal, fits, false, spec, deltaTime, out nudge))
                 {
-                    yaw = turned;
-                }
-                else if (Mathf.Abs(Mathf.DeltaAngle(yaw, input.Yaw)) > ReverseFrom)
-                {
-                    state.Reversing = true;
-                    state.ReverseYaw = input.Yaw;
+                    yaw = fits ? turned : yaw;
+                    if (behind && !fits)
+                    {
+                        state.Reversing = true;
+                        state.ReverseYaw = input.Yaw;
+                    }
                 }
             }
 
@@ -111,17 +119,36 @@ namespace SS3D.Systems.Vehicles
             {
                 // Its back swings toward the keys, as far as it has room to.
                 float turned = Turn(yaw, input.Yaw + 180f, spec.TurnRate * deltaTime);
-                if (MayStand(room, position, yaw, position, turned))
+                bool fits = MayStand(room, position, yaw, position, turned);
+                if (!TryLineUp(room, position, ref yaw, ref goal, fits, true, spec, deltaTime, out nudge) && fits)
                 {
                     yaw = turned;
                 }
             }
 
-            float along = Mathf.Cos(Mathf.DeltaAngle(yaw, input.Yaw) * Mathf.Deg2Rad);
+            float along = Mathf.Cos(Mathf.DeltaAngle(yaw, goal) * Mathf.Deg2Rad);
             float wanted = state.Reversing ? Mathf.Min(0f, along) * spec.Speed * spec.ReverseShare : Mathf.Max(0f, along) * spec.Speed;
             bool slowing = Mathf.Abs(wanted) < Mathf.Abs(state.Speed) || wanted * state.Speed < 0f;
             state.Speed = Mathf.MoveTowards(state.Speed, wanted, (slowing ? spec.Coast : spec.Acceleration) * deltaTime);
             return yaw;
+        }
+
+        /// <summary>
+        /// Lines it up with the gap near where <paramref name="goal"/> points, when that way is shut or it doesn't
+        /// <paramref name="fits"/> turning to it; <paramref name="goal"/> is then the way through.
+        /// </summary>
+        private static bool TryLineUp(IVehicleRoom room, Vector3 position, ref float yaw, ref float goal, bool fits, bool back, in DriveSpec spec, float deltaTime, out Vector3 nudge)
+        {
+            nudge = Vector3.zero;
+            if (room == null || (fits && WayRound.IsOpen(room, position, goal, back))
+                || !WayRound.TryFind(room, position, yaw, goal, back, out float toward, out float shift))
+            {
+                return false;
+            }
+
+            goal = toward;
+            yaw = WayRound.LineUp(room, position, yaw, toward, shift, back, spec.TurnRate, deltaTime, out nudge);
+            return true;
         }
 
         /// <summary>The way a yaw points along the floor.</summary>
@@ -175,7 +202,7 @@ namespace SS3D.Systems.Vehicles
         public static float SteerAngle(float turnRate, float fullRate, float fullAngle) =>
             fullRate <= 0f ? 0f : Mathf.Clamp(turnRate / fullRate, -1f, 1f) * fullAngle;
 
-        private static float Turn(float yaw, float toward, float most) =>
+        internal static float Turn(float yaw, float toward, float most) =>
             Mathf.Repeat(yaw + Mathf.Clamp(Mathf.DeltaAngle(yaw, toward), -most, most), 360f);
     }
 }

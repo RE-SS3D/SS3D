@@ -169,6 +169,8 @@ namespace SS3D.Tests.EditMode.Vehicles
             public Room(Func<Vector3, float, bool> blocked) => _blocked = blocked;
 
             public int Blocked(Vector3 position, float yaw) => _blocked(position, yaw) ? 1 : 0;
+
+            public bool Clear(Vector3 position, float yaw) => !_blocked(position, yaw);
         }
 
         private sealed class Cart
@@ -189,8 +191,8 @@ namespace SS3D.Tests.EditMode.Vehicles
             {
                 for (int i = Mathf.CeilToInt((seconds / Tick) - 0.01f); i > 0; i--)
                 {
-                    Yaw = DriveRules.Step(ref State, Yaw, Position, input, Spec, _room, Tick);
-                    Position += DriveRules.Velocity(State, Yaw) * Tick;
+                    Yaw = DriveRules.Step(ref State, Yaw, Position, input, Spec, _room, Tick, out Vector3 nudge);
+                    Position += (DriveRules.Velocity(State, Yaw) * Tick) + nudge;
                 }
             }
         }

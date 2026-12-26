@@ -1,0 +1,111 @@
+using NUnit.Framework;
+using SS3D.Systems.Vehicles;
+using UnityEngine;
+
+namespace SS3D.Tests.EditMode.Vehicles
+{
+    /// <summary>
+    /// The janicart meets an airlock's opening (0.81 m) off its middle or at an angle (cleaning.md §4a, <see cref="WayRound"/>):
+    /// it lines up and goes through, and never into the walls beside it.
+    /// </summary>
+    public sealed class WayRoundTests
+    {
+        private const float Tick = 1f / 30f;
+        private const float Radius = 0.36f;
+        private const float HalfDepth = 0.5f;
+
+        private static readonly DriveSpec Spec = new() { Speed = 3f, TurnRate = 180f, Acceleration = 6f, Coast = 8f, Brake = 15f, ReverseShare = 0.5f };
+
+        [Test]
+        public void ItGoesThroughAheadAndBacking([Values(0f, 10f, 20f, 30f, 40f, -40f)] float keys, [Values(-0.2f, 0f, 0.1f, 0.2f)] float off, [Values] bool back)
+        {
+            Doorway doorway = new(0.405f);
+            // The line the keys point along meets the middle of the opening this far off it.
+            Vector3 position = new(off - (Mathf.Tan(keys * Mathf.Deg2Rad) * 1.9f), 0f, -1.9f);
+            float seconds = Drive(doorway, ref position, back ? keys + 180f : keys, keys, 6f, back);
+            Assert.Less(seconds, 6f, "stuck at " + position);
+            Assert.Less(Mathf.Abs(position.x), 0.5f, "through the opening, not round it");
+        }
+
+        [Test]
+        public void APlainWallStillStopsIt()
+        {
+            Doorway wall = new(0f);
+            Vector3 position = new(0.1f, 0f, -1.5f);
+            Drive(wall, ref position, 0f, 0f, 2f, false);
+            Assert.AreEqual(0.1f, position.x, 0.02f, "it doesn't wander off");
+            Assert.AreEqual(-HalfDepth - 0.4f, position.z, 0.1f);
+        }
+
+        [Test]
+        public void AnOpeningTooNarrowStaysShut()
+        {
+            Doorway narrow = new(0.3f);
+            Vector3 position = new(0.05f, 0f, -1.5f);
+            Drive(narrow, ref position, 0f, 0f, 3f, false);
+            Assert.Less(position.z, -HalfDepth - 0.1f);
+        }
+
+        /// <summary>Drives until it is past the wall; returns how long that took.</summary>
+        private static float Drive(Doorway room, ref Vector3 position, float yaw, float keys, float most, bool back)
+        {
+            DriveState state = new() { Reversing = back, ReverseYaw = keys };
+            DriveInput input = new() { HasKeys = true, Yaw = keys };
+            float time = 0f;
+            for (; time < most && position.z < HalfDepth + 0.45f; time += Tick)
+            {
+                float turned = DriveRules.Step(ref state, yaw, position, input, Spec, room, Tick, out Vector3 nudge);
+                Vector3 motion = VehicleStep.WithRoom(room, position, turned, (DriveRules.Velocity(state, turned) * Tick) + nudge);
+                Vector3 to = room.Slide(position, motion);
+                DriveRules.Settle(ref state, to - position, turned, Tick);
+                yaw = nudge != Vector3.zero && !DriveRules.MayStand(room, position, yaw, to, turned) ? yaw : turned;
+                position = to;
+                Assert.IsTrue(room.Free(position, Radius - 0.02f), "its body in a wall at " + position);
+            }
+
+            return time;
+        }
+
+        /// <summary>A wall along x with an opening round x = 0, and the janicart's footprint.</summary>
+        private sealed class Doorway : IVehicleRoom
+        {
+            private readonly float _half;
+
+            public Doorway(float half) => _half = half;
+
+            public int Blocked(Vector3 position, float yaw) =>
+                Count(position, yaw, new Vector3(0f, 0f, -0.42f), 0.25f)
+                + Count(position, yaw, new Vector3(-0.24f, 0f, 0.37f), 0.03f)
+                + Count(position, yaw, new Vector3(0.24f, 0f, 0.37f), 0.03f);
+
+            public bool Clear(Vector3 position, float yaw) => Free(position, Radius - 0.02f) && Blocked(position, yaw) == 0;
+
+            public bool Free(Vector3 at, float radius) => Out(at, 1f).magnitude >= radius && Out(at, -1f).magnitude >= radius;
+
+            public Vector3 Slide(Vector3 from, Vector3 motion)
+            {
+                for (int i = 0; i < 12; i++)
+                {
+                    from += i % 3 == 0 ? motion / 4f : Vector3.zero;
+                    foreach (float side in new[] { 1f, -1f })
+                    {
+                        Vector3 away = Out(from, side);
+                        from += away.magnitude < Radius ? away.normalized * (Radius - away.magnitude) : Vector3.zero;
+                    }
+                }
+
+                return from;
+            }
+
+            private int Count(Vector3 position, float yaw, Vector3 spot, float radius) =>
+                Free(position + (Quaternion.Euler(0f, yaw, 0f) * spot), radius) ? 0 : 1;
+
+            /// <summary>From the nearest point of the wall on that side to <paramref name="at"/>.</summary>
+            private Vector3 Out(Vector3 at, float side)
+            {
+                float x = Mathf.Max(at.x * side, _half) * side;
+                return new Vector3(at.x - x, 0f, at.z - Mathf.Clamp(at.z, -HalfDepth, HalfDepth));
+            }
+        }
+    }
+}
