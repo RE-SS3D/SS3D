@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/Systems/Vehicles/, Assets/Content/Data/Vehicles/, Assets/Content/WorldObjects/Furniture/Generic/Janicart.prefab
 > Entry points: RiddenVehicle, VehicleStep, DriveRules, VehicleProfile, VehicleIgnition, SeatRegistry.TryGetVehicle
 > Status: partial
-> Verified: 57f250df1 — 2026-12-25
+> Verified: 83c692545 — 2026-12-25
 
 # Vehicles
 

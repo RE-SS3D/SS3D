@@ -43,7 +43,7 @@ todos:
     status: in_progress
   - id: docs
     content: "blind, PR A and B — update-system-docs: a vehicles system map, INDEX, cleaning and furniture maps, JAN24 and L11 status, roadmap"
-    status: in_progress
+    status: completed
 ---
 
 # Janicart

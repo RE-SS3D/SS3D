@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/Systems/Cleaning/, Assets/Scripts/SS3D/Systems/Entities/Humanoid/SlipLaunch.cs
 > Entry points: Mop, Sink, Spillable, PushBroom, LightReplacer, CleanerGrenade, CleanerFoam, CleanerWash, SprayPuff, JanitorialCart, Janicart, BodyWaste, BodySoles, WetFloor, Slippery, SlipLaunch.ServerSlip, JanitorPrefabSetup, BodyWastePrefabSetup, BananaPrefabSetup
 > Status: partial
-> Verified: d28a378c3 — 2026-12-17
+> Verified: 83c692545 — 2026-12-25
 
 # Cleaning and slipping
 
