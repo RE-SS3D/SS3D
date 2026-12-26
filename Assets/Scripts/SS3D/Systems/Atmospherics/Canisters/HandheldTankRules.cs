@@ -47,10 +47,10 @@ namespace SS3D.Systems.Atmospherics.Canisters
         /// <summary>Minimum remaining gas moles required for an explosive overpressure rupture.</summary>
         public const float MinExplosiveMoles = 0.5f;
 
-        /// <summary>Nominal tank volumes (in SS3D cell units where 2.5 = 1 tile) matching /tg/ spawn pressures.</summary>
-        public const float OxygenTankVolume = 2.02f;       // 504 mol at 293.15 K ≈ 6 atm (/tg/ 70 L O2 tank)
+        /// <summary>Nominal tank volumes (in SS3D cell units where 2.5 = 1 tile) at /tg/ spawn pressures; the amounts are ours.</summary>
+        public const float OxygenTankVolume = 1.002f;      // 250 mol at 293.15 K ≈ 6 atm (/tg/ O2 tank)
         public const float EmergencyTankVolume = 0.0866f;  // 36 mol at 293.15 K ≈ 10 atm (/tg/ 3 L emergency O2 tank)
-        public const float PlasmaTankVolume = 0.361f;      // 45 mol at 293.15 K ≈ 3 atm (/tg/ plasma tank)
+        public const float PlasmaTankVolume = 0.963f;      // 120 mol at 293.15 K ≈ 3 atm (/tg/ plasma tank)
 
         /// <summary>Internal gas pressure (kPa) from ideal gas law.</summary>
         public static float ComputePressureKpa(float totalMoles, float temperatureK, float volume)

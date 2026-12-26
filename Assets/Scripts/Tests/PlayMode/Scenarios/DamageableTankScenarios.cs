@@ -402,6 +402,7 @@ namespace SS3D.Tests
                 Assert.Less(body.linearVelocity.magnitude, 0.5f, $"{item.Name} rests while whole");
                 Pierce(item.gameObject, body.worldCenterOfMass + new Vector3(0.1f, 0f, 0.06f), Vector3.right);
 
+                IPunctureJet jet = item.GetComponent<IPunctureJet>();
                 float farthest = 0f;
                 float turning = 0f;
                 float still = 0f;
@@ -410,7 +411,9 @@ namespace SS3D.Tests
                 {
                     farthest = Mathf.Max(farthest, Vector3.Distance(item.transform.position, rest));
                     turning = Mathf.Max(turning, body.angularVelocity.magnitude);
-                    still = body.linearVelocity.magnitude < 0.3f ? still + Time.deltaTime : 0f;
+                    // It empties in seconds: once its jet no longer lifts it, it may lie still.
+                    bool lifts = PunctureThrust.Acceleration(jet.GaugeKpa, 1, jet.JetKilograms) > -Physics.gravity.y;
+                    still = lifts && body.linearVelocity.magnitude < 0.3f ? still + Time.deltaTime : 0f;
                     stillest = Mathf.Max(stillest, still);
                     yield return null;
                 }

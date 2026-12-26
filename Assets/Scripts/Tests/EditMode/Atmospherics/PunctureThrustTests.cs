@@ -180,6 +180,18 @@ namespace EditorTests.Atmospherics
             Assert.Less(slide.magnitude, firstSlide.magnitude, "a weaker push");
         }
 
+        [Test]
+        public void Brake_EndsTheStepShortOfTheWall_AndKeepsTheSpeedAlongIt()
+        {
+            const float seconds = 0.02f;
+            Vector3 fast = new(-16f, 0f, 3f);
+            float step = fast.magnitude * seconds;
+            Vector3 braked = fast + PunctureThrust.Brake(fast, Vector3.right, 0.1f, step);
+            Assert.AreEqual(3f, braked.z, 1e-4f);
+            Assert.That(-braked.x * seconds, Is.InRange(0.05f, 0.1f));
+            Assert.AreEqual(Vector3.zero, PunctureThrust.Brake(fast, Vector3.left, 0.1f, step), "flying off a surface isn't braked");
+        }
+
         [TestCase(OxygenTank)]
         [TestCase("Assets/Content/WorldObjects/Items/Functional/Generic/Tanks/EmergencyOxygenTank.prefab")]
         [TestCase("Assets/Content/WorldObjects/Items/Functional/Generic/Tanks/PlasmaTank.prefab")]

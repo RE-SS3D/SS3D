@@ -55,6 +55,9 @@ namespace SS3D.Systems.Atmospherics.Canisters
         /// <summary>A flying vessel's middle stays this far under the lowest wall top (m), so it can't come to lie on a wall.</summary>
         public const float WallTopClearance = 0.1f;
 
+        /// <summary>How far short of a wall a step ends (m), so the vessel touches it on the next.</summary>
+        public const float WallGap = 0.01f;
+
         private const float MinKilograms = 0.1f;
 
         /// <summary>Acceleration (m/s²) from <paramref name="holes"/> holes all pushing one way.</summary>
@@ -148,6 +151,16 @@ namespace SS3D.Systems.Atmospherics.Canisters
         /// </summary>
         public static Vector3 UnderWallTops(Vector3 middle, Vector3 velocity) =>
             StationBounds.UnderWallTops(middle, velocity, Physics.gravity, WallTopClearance);
+
+        /// <summary>
+        /// The change of velocity (m/s) that ends a physics step <paramref name="step"/> metres long at
+        /// <paramref name="velocity"/> just short of the surface <paramref name="distance"/> ahead; the speed along it stays.
+        /// </summary>
+        public static Vector3 Brake(Vector3 velocity, Vector3 normal, float distance, float step)
+        {
+            float into = Mathf.Max(0f, -Vector3.Dot(velocity, normal));
+            return normal * (into * (1f - Mathf.Clamp01((distance - WallGap) / step)));
+        }
 
         /// <summary>Whether a strong <paramref name="push"/> gets the vessel nowhere. A weak one just lets it come to rest.</summary>
         public static bool IsStalled(Vector3 push, Vector3 velocity) =>

@@ -54,6 +54,7 @@ namespace SS3D.Systems.Atmospherics.Canisters
 
             if (stalled < 0)
             {
+                StopShort(body, Vector3.zero);
                 body.AddTorque(body.angularVelocity * -PunctureThrust.SpinDamping, ForceMode.Acceleration);
                 return stalled + 1;
             }
@@ -73,6 +74,7 @@ namespace SS3D.Systems.Atmospherics.Canisters
             // Fast and small: it would pass through a wall between two steps.
             body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
             body.maxAngularVelocity = PunctureThrust.MaxSpin;
+            StopShort(body, push);
             body.AddForce(push, ForceMode.Acceleration);
             body.AddTorque(turn - (body.angularVelocity * PunctureThrust.SpinDamping), ForceMode.Acceleration);
             if (!PunctureThrust.IsStalled(push, body.linearVelocity))
@@ -85,6 +87,23 @@ namespace SS3D.Systems.Atmospherics.Canisters
             body.AddForce(back, ForceMode.VelocityChange);
             body.AddTorque(spin, ForceMode.VelocityChange);
             return -PunctureThrust.CoastSteps;
+        }
+
+        // At full speed a small tank covers several times its own width in a step, and continuous collision alone let it into a
+        // wall, where its jet held it.
+        private static void StopShort(Rigidbody body, Vector3 push)
+        {
+            Vector3 next = body.linearVelocity + ((body.useGravity ? push + Physics.gravity : push) * Time.fixedDeltaTime);
+            float step = next.magnitude * Time.fixedDeltaTime;
+            if (step <= PunctureThrust.WallGap)
+                return;
+
+            foreach (RaycastHit hit in body.SweepTestAll(next.normalized, step + PunctureThrust.WallGap, QueryTriggerInteraction.Ignore))
+            {
+                // What it touches already is the solver's; what can be knocked away should be hit at full speed.
+                if (hit.distance > 0f && (hit.rigidbody == null || hit.rigidbody.isKinematic))
+                    body.linearVelocity += PunctureThrust.Brake(next, hit.normal, hit.distance, step);
+            }
         }
     }
 }
