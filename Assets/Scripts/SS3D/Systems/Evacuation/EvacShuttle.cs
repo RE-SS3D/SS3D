@@ -1,0 +1,199 @@
+using SS3D.Core.Behaviours;
+using SS3D.Core;
+using SS3D.Systems.Entities;
+using SS3D.Systems.Entities.Humanoid;
+using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Shuttles;
+using SS3D.Systems.Tile;
+using UnityEngine;
+
+namespace SS3D.Systems.Evacuation
+{
+    /// <summary>
+    /// Server: flies one evacuation shuttle by the clock <see cref="EvacStateMachine"/> keeps. Its owner calls one of
+    /// <see cref="FlyIn"/>, <see cref="Hold"/> and <see cref="Leave"/> each network tick.
+    /// </summary>
+    internal sealed class EvacShuttle
+    {
+        /// <summary>
+        /// After a jump to another place the grid's speed is that jump's for a tick, and docking takes the speed over: it
+        /// waits these ticks.
+        /// </summary>
+        private const int SettlingTicks = 3;
+
+        private const float RetrySeconds = 1f;
+
+        private readonly EvacShuttleParts _parts;
+        private readonly EvacDockClearing _clearing;
+        private readonly EvacHatch _hatch;
+        private readonly Vector3 _outward;
+
+        /// <summary>How long docking takes from the standoff.</summary>
+        private readonly float _dockSeconds;
+
+        /// <summary>How far out it is, and how fast it comes in, while it flies.</summary>
+        private float _distance = EvacShuttleRoute.FarDistance;
+        private float _speed;
+
+        private float _wait;
+        private int _settling;
+        private bool _hatchFreed;
+        private bool _leaving;
+        private float _leftSeconds;
+
+        public EvacShuttle(EvacShuttleParts parts)
+        {
+            _parts = parts;
+            _clearing = new EvacDockClearing(parts);
+            _hatch = new EvacHatch(parts);
+            Vector2Int outward = TileHelper.CoordinateDifferenceInFrontFacingDirection(parts.Dock.Outward);
+            _outward = new Vector3(outward.x, 0f, outward.y);
+            GridFrame standOff = new(parts.Place.Position + (_outward * EvacShuttleRoute.StandOff), parts.Place.Yaw);
+            _dockSeconds = GridDocking.SecondsToDock(standOff, parts.Place);
+        }
+
+        public ShuttleGrid Grid => _parts.Grid;
+
+        /// <summary>Its tiles all stand. It doesn't dock before.</summary>
+        public bool Built { get; set; }
+
+        /// <summary>The crew can board: it is docked, or stands there against an airlock whose floor is gone.</summary>
+        public bool AtDock { get; private set; }
+
+        /// <summary>On its way, <paramref name="secondsLeft"/> before it is to be docked.</summary>
+        public void FlyIn(float secondsLeft, float tickSeconds)
+        {
+            if (PeerGuard.RefuseOnClient(this)) return;
+            float untilDocking = secondsLeft - _dockSeconds;
+            if (untilDocking <= 0f)
+            {
+                Hold(tickSeconds);
+                return;
+            }
+
+            _hatch.SetBolted(true);
+            _speed = EvacShuttleRoute.SpeedBefore(untilDocking);
+            Put(EvacShuttleRoute.DistanceBefore(untilDocking));
+        }
+
+        /// <summary>At the dock, or getting there: whatever undoes it, it docks again.</summary>
+        public void Hold(float tickSeconds)
+        {
+            if (PeerGuard.RefuseOnClient(this)) return;
+            if (Grid.ServerDockPhase == DockPhase.Docked)
+            {
+                Arrive();
+                return;
+            }
+
+            if (Grid.ServerDockPhase != DockPhase.Free || !Built)
+                return;
+
+            _wait -= tickSeconds;
+            if (_settling > 0)
+                _settling--;
+            else if (_wait <= 0f)
+                Dock();
+        }
+
+        /// <summary>Away from the dock, or back from wherever it was on its way in.</summary>
+        public void Leave(float tickSeconds)
+        {
+            if (PeerGuard.RefuseOnClient(this)) return;
+            if (!_leaving)
+            {
+                _leaving = true;
+                AtDock = false;
+                if (Grid.ServerDockPhase != DockPhase.Free)
+                {
+                    GridFrame now = Grid.Shown;
+                    _distance = Grid.ServerDockPhase == DockPhase.Docked ? 0f
+                        : Mathf.Max(0f, Vector3.Dot(now.Position - _parts.Place.Position, _outward));
+                    _speed = Grid.ServerDockPhase == DockPhase.DrawnIn ? Mathf.Max(0f, -Vector3.Dot(now.Velocity, _outward)) : 0f;
+                    Grid.ServerUndock();
+                }
+            }
+
+            _leftSeconds += tickSeconds;
+            _hatch.HoldShut();
+            Grid.ServerSetFrame(At(EvacShuttleRoute.DistanceAfter(_leftSeconds, _distance, _speed)), _parts.Place.Yaw);
+        }
+
+        /// <summary>
+        /// Whether <paramref name="thing"/> is over the shuttle's floor, its doorway included: by whoever or whatever holds it at
+        /// the outermost, so also in a pocket or a closet.
+        /// </summary>
+        public bool IsAboard(Component thing)
+        {
+            if (thing == null || Grid == null)
+                return false;
+
+            Component outermost = thing;
+            for (Item item = thing.GetComponent<Item>(); item != null && item.Container != null;)
+            {
+                AttachedContainer container = item.Container;
+                Item holder = container.GetComponentInParent<Item>();
+                item = holder != item ? holder : null;
+                outermost = item != null ? item : container.GetComponentInParent<Entity>() is { } carrier ? carrier : container;
+            }
+
+            Vector3 at = outermost.TryGetComponent(out BodyDraggable body) ? body.FootprintPosition : outermost.transform.position;
+            return Grid.HasDeckUnder(at);
+        }
+
+        public void Remove()
+        {
+            if (PeerGuard.RefuseOnClient(this)) return;
+            if (Grid != null && Grid.IsSpawned)
+                Grid.ServerDespawn();
+        }
+
+        private Vector3 At(float distance) => _parts.Place.Position + (_outward * distance);
+
+        private void Put(float distance)
+        {
+            _distance = distance;
+            Grid.ServerSetFrame(At(distance), _parts.Place.Yaw);
+        }
+
+        private void Dock()
+        {
+            _clearing.Clear();
+            switch (Grid.ServerDock(_parts.Hatch, _parts.Dock))
+            {
+                case DockRefusal.None:
+                    break;
+                case DockRefusal.OutOfReach:
+                    // An admin cut the flight short, or the build took longer than it.
+                    Put(EvacShuttleRoute.StandOff);
+                    _settling = SettlingTicks;
+                    break;
+                case DockRefusal.NoPort:
+                    // Somebody blew up the airlock's floor. It stands there all the same.
+                    Put(0f);
+                    _speed = 0f;
+                    _wait = RetrySeconds;
+                    Arrive();
+                    break;
+                default:
+                    _wait = RetrySeconds;
+                    break;
+            }
+        }
+
+        private void Arrive()
+        {
+            if (_hatchFreed)
+                return;
+
+            _hatchFreed = true;
+            AtDock = true;
+            _speed = 0f;
+
+            // Whoever walked in under it while it was drawn in.
+            _clearing.Clear();
+            _hatch.SetBolted(false);
+        }
+    }
+}

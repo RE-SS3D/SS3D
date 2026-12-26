@@ -1,0 +1,418 @@
+using System;
+using System.Collections.Generic;
+using Coimbra.Services.Events;
+using FishNet.Object.Synchronizing;
+using SS3D.Core;
+using SS3D.Core.Behaviours;
+using SS3D.Logging;
+using SS3D.Systems.Area;
+using SS3D.Systems.Comms;
+using SS3D.Systems.Entities;
+using SS3D.Systems.Rounds;
+using SS3D.Systems.Rounds.Events;
+using SS3D.Systems.Shuttles;
+using SS3D.Systems.Tile;
+using SS3D.Systems.Tile.MapEditor.TileGroups;
+using SS3D.Systems.Tile.SpawnPoints;
+using UnityEngine;
+
+namespace SS3D.Systems.Evacuation
+{
+    /// <summary>
+    /// The evacuation (<c>round-end.md</c> §3): takes calls and recalls, keeps the countdowns, flies the shuttle, locks the
+    /// escape roster at departure and ends the round on arrival. Clients read the phase and the countdown here.
+    /// </summary>
+    public sealed class EvacuationSubSystem : NetworkSubSystem
+    {
+        [SerializeField] private ShuttleGrid _shuttlePrefab;
+
+        private readonly SyncVar<EvacPhase> _phase = new();
+
+        /// <summary>Whole seconds, sent once a second while something counts down: an admin can pause the clock or skip ahead.</summary>
+        private readonly SyncVar<int> _secondsLeft = new();
+        private readonly SyncVar<bool> _recallLocked = new();
+        private readonly SyncVar<string> _dockName = new(string.Empty);
+
+        private readonly EvacStateMachine _machine = new();
+        private readonly EscapeRoster _roster = new();
+
+        private EvacShuttle _shuttle;
+        private Coroutine _building;
+        private TileGroup _template;
+        private bool _templateRead;
+
+        /// <summary>The phase, the countdown or the recall lock changed, on the server and on clients.</summary>
+        public event Action Changed;
+
+        public EvacPhase Phase => _phase.Value;
+
+        /// <summary>Until the next phase, in whole seconds.</summary>
+        public int SecondsLeft => _secondsLeft.Value;
+
+        public bool RecallLocked => _recallLocked.Value;
+
+        /// <summary>The room behind the dock; empty on a map without names there, and before the first call.</summary>
+        public string DockName => _dockName.Value;
+
+        /// <summary>The shuttle has left: nobody joins the round any more.</summary>
+        public bool HasDeparted => Phase is EvacPhase.InTransit or EvacPhase.Arrived;
+
+        /// <summary>Server: the shuttle's grid, while there is one.</summary>
+        public ShuttleGrid ServerGrid => _shuttle?.Grid;
+
+        /// <summary>Server: the crew can walk aboard.</summary>
+        public bool ServerAtDock => _shuttle is { AtDock: true };
+
+        public override void OnStartNetwork()
+        {
+            base.OnStartNetwork();
+            _phase.OnChange += HandlePhaseChanged;
+            _secondsLeft.OnChange += HandleSecondsChanged;
+            _recallLocked.OnChange += HandleLockChanged;
+        }
+
+        public override void OnStopNetwork()
+        {
+            _phase.OnChange -= HandlePhaseChanged;
+            _secondsLeft.OnChange -= HandleSecondsChanged;
+            _recallLocked.OnChange -= HandleLockChanged;
+            base.OnStopNetwork();
+        }
+
+        public override void OnStartServer()
+        {
+            base.OnStartServer();
+            TimeManager.OnTick += ServerTick;
+            AddHandle(RoundTickUpdated.AddListener(HandleRoundTick));
+            AddHandle(RoundStateUpdated.AddListener(HandleRoundStateUpdated));
+        }
+
+        public override void OnStopServer()
+        {
+            TimeManager.OnTick -= ServerTick;
+            ServerReset();
+            base.OnStopServer();
+        }
+
+        /// <summary>Server: why a call would be refused now; <paramref name="early"/> takes one in a round's first minutes too.</summary>
+        public EvacRefusal ServerCallRefusal(bool early = false)
+        {
+            if (this.RefuseOnClient()) return EvacRefusal.NoRound;
+            return TryGetRound(out RoundSubSystem rounds)
+                ? _machine.CallRefusal(RoundAge(rounds, early), TryGetDock(out _))
+                : EvacRefusal.NoRound;
+        }
+
+        public EvacRefusal ServerRecallRefusal()
+        {
+            if (this.RefuseOnClient()) return EvacRefusal.NoRound;
+            return TryGetRound(out _) ? _machine.RecallRefusal() : EvacRefusal.NoRound;
+        }
+
+        /// <summary>Server: calls the shuttle. The caller has checked who asks.</summary>
+        public EvacRefusal ServerCall(bool early = false)
+        {
+            if (this.RefuseOnClient()) return EvacRefusal.NoRound;
+            if (!TryGetRound(out RoundSubSystem rounds))
+                return EvacRefusal.NoRound;
+
+            bool hasDock = TryGetDock(out TileEdge dock);
+            EvacRefusal refusal = _machine.Call(RoundAge(rounds, early), hasDock);
+            if (refusal != EvacRefusal.None)
+                return refusal;
+
+            SendShuttle(dock);
+            Announce(EvacText.Called(_machine.SecondsLeft));
+            Publish();
+            return EvacRefusal.None;
+        }
+
+        public EvacRefusal ServerRecall()
+        {
+            if (this.RefuseOnClient()) return EvacRefusal.NoRound;
+            if (!TryGetRound(out _))
+                return EvacRefusal.NoRound;
+
+            EvacRefusal refusal = _machine.Recall();
+            if (refusal != EvacRefusal.None)
+                return refusal;
+
+            Announce(EvacText.Recalled);
+            Publish();
+            return EvacRefusal.None;
+        }
+
+        /// <summary>Server, an admin's: cuts <paramref name="phase"/>'s countdown short, so the shuttle docks or leaves now.</summary>
+        public bool ServerSkip(EvacPhase phase)
+        {
+            if (this.RefuseOnClient()) return false;
+            if (!TryGetRound(out _) || !_machine.Skip(phase))
+                return false;
+
+            Publish();
+            return true;
+        }
+
+        private static float RoundAge(RoundSubSystem rounds, bool early) =>
+            early ? Mathf.Max(EvacTimes.EarliestCall, rounds.CurrentTimerSeconds) : rounds.CurrentTimerSeconds;
+
+        private static bool TryGetRound(out RoundSubSystem rounds) =>
+            SubSystems.TryGet(out rounds) && rounds.CurrentRoundState == RoundState.Ongoing;
+
+        private void ServerTick()
+        {
+            if (_machine.Phase == EvacPhase.Idle || !SubSystems.TryGet(out RoundSubSystem rounds) || rounds.ClockHeld)
+                return;
+
+            float seconds = (float)TimeManager.TickDelta;
+            if (rounds.CurrentRoundState == RoundState.Ongoing && _machine.Tick(seconds))
+                HandlePhaseStarted(rounds);
+
+            Fly(seconds);
+            Publish();
+        }
+
+        /// <summary>It flies on while the round is ending, though nothing counts down any more.</summary>
+        private void Fly(float seconds)
+        {
+            switch (_machine.Phase)
+            {
+                case EvacPhase.Called:
+                    _shuttle?.FlyIn(_machine.SecondsLeft, seconds);
+                    break;
+                case EvacPhase.Docked:
+                    _shuttle?.Hold(seconds);
+                    break;
+                case EvacPhase.InTransit:
+                case EvacPhase.Arrived:
+                case EvacPhase.Returning:
+                    _shuttle?.Leave(seconds);
+                    break;
+            }
+        }
+
+        private void HandlePhaseStarted(RoundSubSystem rounds)
+        {
+            switch (_machine.Phase)
+            {
+                case EvacPhase.Docked:
+                    Announce(EvacText.Docked(_dockName.Value, _machine.SecondsLeft));
+                    break;
+                case EvacPhase.InTransit:
+                    rounds.ArrivalsClosed = true;
+                    _roster.Lock(CollectPassengers());
+                    Announce(EvacText.Departed);
+                    break;
+                case EvacPhase.Arrived:
+                    rounds.RequestRoundEnd(RoundEndRequest.Evacuated(new Arrival(_roster.Resolve(CollectPassengers()), _shuttle)));
+                    break;
+                case EvacPhase.Idle:
+                    RemoveShuttle();
+                    break;
+            }
+        }
+
+        private void HandleRoundTick(ref EventContext context, in RoundTickUpdated e)
+        {
+            if (_machine.RecallLocked || _machine.Phase is not (EvacPhase.Idle or EvacPhase.Called) || !TryGetRound(out _)
+                || !SubSystems.TryGet(out ServerSettingsService settings))
+            {
+                return;
+            }
+
+            int percent = settings.Current.AutoEvacuationPercent;
+            if (percent <= 0)
+                return;
+
+            Dictionary<string, bool> crew = new(StringComparer.Ordinal);
+            foreach (RoundOutcomePlayer player in RoundEndSupport.CollectRoster())
+            {
+                if (!player.Antagonist)
+                    crew[player.Ckey] = player.Alive;
+            }
+
+            int living = 0;
+            foreach (bool alive in crew.Values)
+                living += alive ? 1 : 0;
+
+            bool underWay = _machine.Phase == EvacPhase.Called;
+            if (!EvacAutoCallRule.IsDue(crew.Count, living, percent) || !_machine.CallAutomatically(TryGetDock(out TileEdge dock)))
+                return;
+
+            if (!underWay)
+                SendShuttle(dock);
+            Announce(EvacText.CalledAutomatically(_machine.SecondsLeft));
+            Publish();
+        }
+
+        private void HandleRoundStateUpdated(ref EventContext context, in RoundStateUpdated e)
+        {
+            if (e.RoundState is RoundState.Stopped or RoundState.Preparing)
+                ServerReset();
+        }
+
+        private void ServerReset()
+        {
+            if (this.RefuseOnClient()) return;
+            _machine.Reset();
+            _roster.Clear();
+            _templateRead = false;
+            _template = null;
+            RemoveShuttle();
+            Publish();
+        }
+
+        /// <summary>The first evac dock on the map; false without one, or without a shuttle to send.</summary>
+        private bool TryGetDock(out TileEdge dock)
+        {
+            dock = default;
+            if (!SubSystems.TryGet(out TileSubSystem tiles) || tiles.SpawnPoints == null || Template == null)
+                return false;
+
+            foreach (SpawnPointRecord spawn in tiles.SpawnPoints.Records)
+            {
+                if (spawn.Kind == SpawnPointKind.EvacDock)
+                {
+                    dock = new TileEdge(TileCoord.At(spawn.Position, TileMapRegistry.StationId), spawn.Direction);
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private TileGroup Template
+        {
+            get
+            {
+                if (_templateRead)
+                    return _template;
+
+                _templateRead = true;
+                _template = TileGroupStore.Load(EvacShuttleBuilder.Template);
+                if (_template == null || _shuttlePrefab == null)
+                {
+                    _template = null;
+                    Log.Error(this, "No evacuation shuttle: the template {template} or the shuttle's prefab is missing", Logs.ServerOnly,
+                        EvacShuttleBuilder.Template);
+                }
+
+                return _template;
+            }
+        }
+
+        private void SendShuttle(TileEdge dock)
+        {
+            if (this.RefuseOnClient()) return;
+            RemoveShuttle();
+            TileSubSystem tiles = SubSystems.Get<TileSubSystem>();
+            TileGroup template = Template;
+            _dockName.Value = NameOf(dock);
+
+            // The pose doesn't depend on which map the hatch is on, which the grid only has once it is spawned.
+            GridFrame place = DockFit.Pose(new TileEdge(new TileCoord(TileMapRegistry.StationId, template.dock.cell), template.dock.outward), dock);
+            Vector2Int outward = TileHelper.CoordinateDifferenceInFrontFacingDirection(dock.Outward);
+            Vector3 far = place.Position + (new Vector3(outward.x, 0f, outward.y) * EvacShuttleRoute.FarDistance);
+            ShuttleGrid grid = Instantiate(_shuttlePrefab, far, Quaternion.Euler(0f, place.Yaw, 0f));
+            ServerManager.Spawn(grid.gameObject);
+            if (!tiles.TryGetMap(grid.Id, out TileMap map))
+            {
+                Log.Error(this, "The evacuation shuttle has no map to be built on", Logs.ServerOnly);
+                return;
+            }
+
+            TileEdge hatch = new(new TileCoord(grid.Id, template.dock.cell), template.dock.outward);
+            _shuttle = new EvacShuttle(new EvacShuttleParts(tiles, grid, map, hatch, dock));
+            _building = StartCoroutine(BuildShuttle(tiles, map, template, _shuttle));
+        }
+
+        private System.Collections.IEnumerator BuildShuttle(TileSubSystem tiles, TileMap map, TileGroup template, EvacShuttle shuttle)
+        {
+            yield return EvacShuttleBuilder.Build(tiles, map, template);
+            shuttle.Built = true;
+            _building = null;
+        }
+
+        private void RemoveShuttle()
+        {
+            if (this.RefuseOnClient()) return;
+            if (_building != null)
+            {
+                StopCoroutine(_building);
+                _building = null;
+            }
+
+            _shuttle?.Remove();
+            _shuttle = null;
+        }
+
+        private static string NameOf(TileEdge dock)
+        {
+            if (!SubSystems.TryGet(out AreaSubSystem areas))
+                return string.Empty;
+
+            TileCoord inside = dock.Tile.Offset(-TileHelper.CoordinateDifferenceInFrontFacingDirection(dock.Outward));
+            return areas.TryGetAreaForTile(dock.Tile, out AreaRecord area) || areas.TryGetAreaForTile(inside, out area)
+                ? area.DisplayName : string.Empty;
+        }
+
+        /// <summary>Everyone who took a body, by where their current one is.</summary>
+        private List<EvacPassenger> CollectPassengers()
+        {
+            HashSet<string> aboard = new(StringComparer.Ordinal);
+            if (SubSystems.TryGet(out EntitySubSystem entities) && _shuttle != null)
+            {
+                foreach (Entity entity in entities.SpawnedPlayers)
+                {
+                    if (entity is Human && entity.Ckey is { } ckey && _shuttle.IsAboard(entity))
+                        aboard.Add(ckey);
+                }
+            }
+
+            List<EvacPassenger> everyone = new();
+            foreach (RoundOutcomePlayer player in RoundEndSupport.CollectRoster())
+                everyone.Add(new EvacPassenger(player.Ckey, player.Alive, aboard.Contains(player.Ckey)));
+            return everyone;
+        }
+
+        private static void Announce(string text)
+        {
+            if (SubSystems.TryGet(out CommsSubSystem comms))
+                comms.SendAnnouncement(text);
+        }
+
+        private void Publish()
+        {
+            if (this.RefuseOnClient()) return;
+            if (SubSystems.TryGet(out RoundSubSystem rounds))
+                rounds.TimeLimitHeld = _machine.HoldsRoundTimer;
+
+            if (_machine.Phase == EvacPhase.Idle)
+                _dockName.Value = string.Empty;
+            _phase.Value = _machine.Phase;
+            _secondsLeft.Value = Mathf.CeilToInt(_machine.SecondsLeft);
+            _recallLocked.Value = _machine.RecallLocked;
+        }
+
+        private void HandlePhaseChanged(EvacPhase previous, EvacPhase next, bool asServer) => Changed?.Invoke();
+
+        private void HandleSecondsChanged(int previous, int next, bool asServer) => Changed?.Invoke();
+
+        private void HandleLockChanged(bool previous, bool next, bool asServer) => Changed?.Invoke();
+
+        private sealed class Arrival : IEvacuationResult
+        {
+            private readonly EvacShuttle _shuttle;
+
+            public Arrival(IReadOnlyDictionary<string, EscapeFate> fates, EvacShuttle shuttle)
+            {
+                Fates = fates;
+                _shuttle = shuttle;
+            }
+
+            public IReadOnlyDictionary<string, EscapeFate> Fates { get; }
+
+            public bool IsAboard(Component thing) => _shuttle != null && _shuttle.IsAboard(thing);
+        }
+    }
+}
