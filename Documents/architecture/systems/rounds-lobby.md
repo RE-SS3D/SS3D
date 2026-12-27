@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/Systems/Rounds/, Assets/Scripts/SS3D/UI/Lobby/
 > Entry points: RoundSubSystem, ReadyPlayersSubSystem, RoundSubSystemBase, LobbyUiSubSystem
 > Status: partial
-> Verified: 3c30d8475 — 2026-12-20
+> Verified: 2c2a3197b — 2026-12-27
 
 # Rounds / lobby
 
@@ -124,7 +124,7 @@ original) and tells admins in Admin chat. Unloading resets the editor's history 
 - `Assets/Scripts/SS3D/Systems/Rounds/ServerStatusPublisher.cs` — answers the main menu's status query; lives here but is mapped in [networking-session](networking-session.md)
 - `Assets/Scripts/SS3D/Systems/Rounds/RoundEnd.cs` — `RequestRoundEnd`, outcome build, buffered outcome RPC, summary beat and admin hold
 - `Assets/Scripts/SS3D/Systems/Rounds/Outcome/` — `RoundOutcome`/`RoundEndRequest` (record + triggers), `RoundEndBeat` + `RoundOutcomeBuilder`, `RoundSummaryModel` (viewer-relative fate/rows); pure, EditMode-tested
-- `Assets/Scripts/SS3D/UI/Lobby/RoundEnd/` — `RoundEndUiSubSystem` (client host, Tab), `RoundEndOverlay` (panel + banner), `RoundSummaryView` (shared ledger builder), `LobbyLastRoundView` (Last Round tab); styles `Content/Systems/UI/RoundEnd/RoundEnd.uss` via `RoundEndAssetCatalog` (umbrella rebuild)
+- `Assets/Scripts/SS3D/UI/Lobby/RoundEnd/` — `RoundEndUiSubSystem` (client host, Tab), `RoundEndOverlay` (panel + banner), `RoundSummaryView` (builds the summary's parts for both, in two looks: `Overlay` with icons and few words, `Tab` with words and department colours, as the bible draws them), `LobbyLastRoundView` (Last Round tab; the lobby gives it each job's department, and passes a new model once the job list arrives, because a latecomer can have the outcome first); styles `Content/Systems/UI/RoundEnd/RoundEnd.uss` on `Tokens/ui-tokens.uss`, via `RoundEndAssetCatalog` (umbrella rebuild). Tab sizes are the lobby's 1200 × 675 reference pixels, overlay sizes are screen pixels
 - `Assets/Scripts/SS3D/Systems/Rounds/ReadyPlayersSubSystem.cs` — player ready tracking; spawns on `Ongoing`
 - `Assets/Scripts/SS3D/Systems/WorldReadiness/WorldReadinessSubSystem.cs` — readiness gate for prepare
 
@@ -144,8 +144,9 @@ original) and tells admins in Admin chat. Unloading resets the editor's history 
 
 - **A UXML `<Style>` at the top level is lost when the root leaves its TemplateContainer.** `CloneTree` attaches top-level stylesheets to the container, not to the cloned root. `LobbyView` detaches `lobby-shell-surface` into the Modal layer, so `Lobby.uxml` puts `<ui:Style>` inside that element. `LobbyViewTests` checks the root keeps a stylesheet.
 
-- **Round-end typography must use explicit line boxes.** Web `line-height: 1`/`1.1` is not the fonts' natural TextCore height; leaving result/reason and roster labels unconstrained bloats the result and clips row text. Reset theme Label padding locally, constrain those labels, and keep the roster flexible. The overlay switches to 680 px wide with 16/84 px top/bottom clearance at panel heights ≤720.
-- **The legacy `OdetoIdleGamingSDF` contains Spessman face/glyph data.** Round-end uses `RoundEndArcade.asset`, generated from the real Ode font by `RoundEndAssetCatalogBuilder`; don't replace it with the legacy asset. TextCore tracking uses percent-of-font-size units: the reference's `0.12em` requires `letter-spacing: 12px`, while badges/statuses use zero tracking.
+- **Round-end typography must use explicit line boxes.** Web `line-height: 1`/`1.1` is not the fonts' natural TextCore height; leaving result/reason and roster labels unconstrained bloats the result and clips row text. Reset theme Label padding locally (`.lobby Label` outranks a single class, so the tab's rules use two), constrain those labels, and keep the roster flexible. The overlay is as tall as its content inside `round-end__frame`, which keeps it off the hands strip (40/140 px top/bottom); past that the roster scrolls. At panel heights ≤720 it switches to 680 px wide with 16/136 px.
+- **Rows inside a `ScrollView` may fade in, not slide in.** The scroll range counts a child's `translate`, and nothing measures it again once the entrance ends, so the round-end roster kept a scroll bar for rows that all fit.
+- **The legacy `OdetoIdleGamingSDF` contains Spessman face/glyph data.** Don't use it for a new screen; to get the real Ode font, bake one from `OdeToIdleGaming.otf`. TextCore tracking uses percent-of-font-size units: the reference's `0.12em` requires `letter-spacing: 12px`, while badges/statuses use zero tracking.
 
 - **Every round end now takes 30 s longer.** Ending runs the summary beat before Stopped, so pilot steps that wait on Stopped after a stop need ≥60 s timeouts (the lifecycle and sandbox pilots were raised). A stop during Preparing/WarmingUp still skips Ending.
 - **A round end from server code must not go through a `ServerRpc`.** FishNet drops a ServerRpc called on a dedicated server (no client), so `Nuke.Detonate` silently did nothing there while host play worked (henkhooft/SS3D#157). Server-side round-end entries are server-only methods, not RPCs; `NukeDetonateContractTests` pins `Detonate`.
