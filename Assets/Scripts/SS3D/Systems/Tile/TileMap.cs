@@ -889,14 +889,16 @@ namespace SS3D.Systems.Tile
         private IEnumerator ClearSteps(int objectsPerStep)
         {
             int generation = ++_clearGeneration;
+            int cleared = 0; // Over all chunks and items: most chunks hold less than one step.
             if (SubSystems.TryGet(out TileSubSystem owner) && owner.CurrentMap == this) owner.NotifyStationClearing();
 
             // Each chunk leaves the map as it's disposed, so between frames nothing finds a destroyed chunk.
             foreach (KeyValuePair<Vector2Int, TileChunk> pair in new List<KeyValuePair<Vector2Int, TileChunk>>(_chunks))
             {
-                IEnumerator chunkSteps = pair.Value.ClearSteps(objectsPerStep);
+                IEnumerator chunkSteps = pair.Value.ClearSteps();
                 while (chunkSteps.MoveNext())
                 {
+                    if (++cleared % objectsPerStep != 0) continue;
                     yield return null;
                     if (generation != _clearGeneration)
                     {
@@ -911,7 +913,6 @@ namespace SS3D.Systems.Tile
             BumpStructureVersion();
 
             // Take each entry out before destroying it: destruction calls back into ForgetDestroyedItem.
-            int destroyed = 0;
             while (_items.Count > 0)
             {
                 PlacedItemObject item = _items[_items.Count - 1];
@@ -919,7 +920,7 @@ namespace SS3D.Systems.Tile
                 if (item != null)
                 {
                     item.DestroySelf();
-                    if (++destroyed % objectsPerStep == 0)
+                    if (++cleared % objectsPerStep == 0)
                     {
                         yield return null;
                         if (generation != _clearGeneration)

@@ -193,6 +193,27 @@ namespace EditorTests
         }
 
         [Test]
+        public void ClearRoutine_CountsOverAllChunks()
+        {
+            TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(instantiated);
+            for (int chunk = 0; chunk < 3; chunk++)
+            {
+                for (int i = 0; i < 40; i++)
+                {
+                    TileMapTestUtilities.PlacePlenum(context, new Vector3((chunk * 32) + (i % 8), 0, i / 8));
+                }
+            }
+
+            Assert.AreEqual(3, context.Map.ChunkCount);
+
+            IEnumerator clear = context.Map.ClearRoutine(64);
+            Assert.IsTrue(clear.MoveNext(), "no chunk holds 64, but together they do");
+            Assert.AreEqual(2, context.Map.ChunkCount, "the first step ends inside the second chunk");
+            Assert.IsFalse(clear.MoveNext(), "56 are left");
+            Assert.AreEqual(0, context.Map.ChunkCount);
+        }
+
+        [Test]
         public void ClearRoutine_StopsWhenAClearTakesOver()
         {
             TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(instantiated);
