@@ -14,7 +14,7 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands
 
         public override string Name => "evac";
         public override CommandCategory Category => CommandCategory.Admin;
-        public override string Description => "Call or recall the evacuation shuttle, or have it dock or leave now";
+        public override string Description => "Call or recall the emergency shuttle, or have it dock or leave now";
         public override ServerRoleTypes AccessLevel => ServerRoleTypes.Administrator;
         public override CommandType Type => CommandType.Server;
         public override string Example => "call";

@@ -3,17 +3,17 @@ namespace SS3D.Systems.Evacuation
     /// <summary>What the station is told, and why a call or recall is refused. Pure C#.</summary>
     public static class EvacText
     {
-        public const string Recalled = "The evacuation shuttle has been recalled.";
-        public const string Departed = "The evacuation shuttle has left the station.";
+        public const string Recalled = "The emergency shuttle has been recalled.";
+        public const string Departed = "The emergency shuttle has left the station.";
 
-        public static string Called(float seconds) => $"The evacuation shuttle has been called. It arrives in {Duration(seconds)}.";
+        public static string Called(float seconds) => $"The emergency shuttle has been called. It arrives in {Duration(seconds)}.";
 
         public static string CalledAutomatically(float seconds) =>
-            $"Too few of the crew are left. The evacuation shuttle arrives in {Duration(seconds)} and can't be recalled.";
+            $"Too few of the crew are left. The emergency shuttle arrives in {Duration(seconds)} and can't be recalled.";
 
         public static string Docked(string dock, float seconds) => string.IsNullOrEmpty(dock)
-            ? $"The evacuation shuttle has docked. It leaves in {Duration(seconds)}."
-            : $"The evacuation shuttle has docked at {dock}. It leaves in {Duration(seconds)}.";
+            ? $"The emergency shuttle has docked. It leaves in {Duration(seconds)}."
+            : $"The emergency shuttle has docked at {dock}. It leaves in {Duration(seconds)}.";
 
         public static string Refusal(EvacRefusal refusal) => refusal switch
         {

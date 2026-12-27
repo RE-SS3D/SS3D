@@ -1,4 +1,7 @@
 using System.Collections;
+using SS3D.Systems.Selection;
+using SS3D.Rendering.URP;
+using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using SS3D.Core;
@@ -75,6 +78,7 @@ namespace SS3D.Tests
             yield return Console.Expect("evac dock", "docks now");
             yield return WaitFor(() => Evacuation.Phase == EvacPhase.Docked, "the countdown runs out", 12f);
             yield return WaitFor(() => Evacuation.ServerAtDock, "the shuttle is there when it does", 1.5f);
+            EnginesPlayed("HyperspaceEnd");
 
             Assert.AreEqual(DockPhase.Docked, Grid.ServerDockPhase);
             Assert.IsFalse(TileMapRegistry.HasFloor(station, walled), "What was built in its way is gone");
@@ -113,6 +117,8 @@ namespace SS3D.Tests
             Entity last = Dummy(Shown(3, 13, 0f));
             yield return WaitFor(() => Evacuation.Phase == EvacPhase.InTransit, "it leaves", 5f);
             Assert.IsTrue(rounds.Holds.ArrivalsClosed, "Nobody joins any more");
+            yield return Hold(0.5f);
+            EnginesPlayed("HyperspaceProgress");
             yield return WaitFor(() => !hatch.IsOpen && hatch.IsBolted, "the hatch shuts and bolts", 3f);
             Assert.IsTrue(Grid.HasDeckUnder(last.transform.position), "Whoever stood in it is aboard");
             yield return WaitFor(() => Grid.Shown.PointToLocal(last.transform.position).z < 12.6f, "and inside", 1f);
@@ -121,6 +127,8 @@ namespace SS3D.Tests
             Assert.Less(Grid.Shown.PointToWorld(Vector3.zero).x, DockTile.x - 30f, "It flies off");
             Assert.AreSame(Body.gameObject, seat.Sitter, "The host still sits");
             Assert.IsTrue(Grid.HasDeckUnder(Body.transform.position), "aboard");
+            foreach (string part in new[] { "FireExtinguisherCabinet", "APC", "ShuttleConsole" })
+                Assert.IsTrue(IsUnderCursor(part), $"In flight the cursor still finds the {part}");
             Assert.IsTrue(Grid.HasDeckUnder(last.transform.position), "and so is the last one in");
             Assert.IsFalse(Grid.HasDeckUnder(bystander.transform.position), "The bystander is left behind");
             Assert.Less(PressureAt(Aboard(3, 8)), 5f, "The breach is still open");
@@ -128,6 +136,39 @@ namespace SS3D.Tests
             yield return WaitFor(() => rounds.LastOutcome?.Trigger == RoundEndTrigger.Evacuation, "its arrival ends the round", 60f);
             Assert.AreEqual(EscapeFate.Escaped, rounds.LastOutcome.Players.Single(player => player.Ckey == ServerHelpers.LocalCkey).Fate);
             Assert.AreEqual(RoundWinner.None, rounds.LastOutcome.Winner, "Nobody wins an Extended round");
+        }
+
+        /// <summary>The host's own source for it, which flies along with the shuttle.</summary>
+        private static void EnginesPlayed(string clip) =>
+            Assert.IsTrue(Grid.GetComponentsInChildren<AudioSource>().Any(source => source.clip != null && source.clip.name == clip), clip + " is heard from the shuttle");
+
+        /// <summary>Whether a cursor straight over that part of the shuttle picks it, far from where it was built.</summary>
+        private static bool IsUnderCursor(string asset)
+        {
+            Selectable part = Object.FindObjectsByType<PlacedTileObject>(FindObjectsSortMode.None)
+                .Single(placed => placed.MapId == Grid.Id && placed.tileObjectSO.name == asset).GetComponentInChildren<Selectable>();
+            Vector3 middle = part.GetComponentsInChildren<MeshRenderer>().First(mesh => mesh.enabled).bounds.center;
+            GameObject eye = new("Cursor over " + asset, typeof(Camera));
+            try
+            {
+                Camera camera = eye.GetComponent<Camera>();
+                camera.enabled = false;
+                eye.transform.SetPositionAndRotation(middle + (Vector3.up * 10f), Quaternion.LookRotation(Vector3.down, Vector3.forward));
+                SelectionPickContext.SetRequest(new SelectionPickContext.Request
+                {
+                    SourceCamera = camera,
+                    ScreenPosition = camera.WorldToScreenPoint(middle),
+                    HasScreenPosition = true,
+                });
+                List<SelectionPickContext.PickDraw> draws = new();
+                SelectionPickContext.CollectPickDraws(draws);
+                return draws.Any(draw => draw.Color.Equals(part.SelectionColor));
+            }
+            finally
+            {
+                SelectionPickContext.ClearRequest();
+                Object.DestroyImmediate(eye);
+            }
         }
 
         private static void LockerHoldsItsGear()

@@ -15,7 +15,7 @@ using UnityEngine;
 
 namespace EditorTests
 {
-    /// <summary>The shipped evacuation shuttle, and the place each shipped station keeps for it (<c>round-end.md</c> §3).</summary>
+    /// <summary>The shipped emergency shuttle, and the place each shipped station keeps for it (<c>round-end.md</c> §3).</summary>
     public sealed class EvacuationLayoutTests
     {
         private const int MostCells = 150;
@@ -27,7 +27,7 @@ namespace EditorTests
         public void Load()
         {
             _shuttle = TileGroupStore.Load("Evacuation");
-            Assert.IsNotNull(_shuttle, "the evacuation shuttle ships with the game");
+            Assert.IsNotNull(_shuttle, "the emergency shuttle ships with the game");
         }
 
         [Test]
@@ -54,6 +54,10 @@ namespace EditorTests
         [Test]
         public void TheShuttle_HasNoDecalsOrPaint() =>
             CollectionAssert.IsEmpty(_shuttle.cells.Where(cell => cell.decal != 0 || cell.paint != 0).Select(cell => cell.cell));
+
+        [Test]
+        public void ItsEngines_AreAtItsStern() =>
+            Assert.AreEqual(new Vector3(3f, 1f, 0.5f), EvacEngineAudio.EnginesOf(_shuttle), "where the hyperspace sounds come from");
 
         [TestCase("Firststation")]
         [TestCase("classic-ministation")]

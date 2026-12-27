@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Coimbra.Services.Events;
+using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
@@ -103,7 +104,7 @@ namespace SS3D.Systems.Evacuation
                 return refusal;
 
             SendShuttle(dock);
-            Announce(EvacText.Called(_machine.SecondsLeft));
+            Announce(EvacText.Called(_machine.SecondsLeft), CommsAudioTrackIds.ShuttleCalled);
             Publish();
             return EvacRefusal.None;
         }
@@ -118,7 +119,7 @@ namespace SS3D.Systems.Evacuation
             if (refusal != EvacRefusal.None)
                 return refusal;
 
-            Announce(EvacText.Recalled);
+            Announce(EvacText.Recalled, CommsAudioTrackIds.ShuttleRecalled);
             Publish();
             return EvacRefusal.None;
         }
@@ -146,12 +147,28 @@ namespace SS3D.Systems.Evacuation
                 return;
 
             float seconds = (float)TimeManager.TickDelta;
+            EvacPhase before = _machine.Phase;
+            float left = _machine.SecondsLeft;
             if (rounds.CurrentRoundState == RoundState.Ongoing && _machine.Tick(seconds))
                 HandlePhaseStarted(rounds);
+
+            SoundEngines(EvacEngineAudio.Due(before, left, _machine.Phase, _machine.SecondsLeft));
 
             Fly(seconds);
             Publish();
         }
+
+        private void SoundEngines(EvacEngineCue cue)
+        {
+            if (this.RefuseOnClient()) return;
+            if (cue == EvacEngineCue.None || _shuttle == null || _shuttle.Grid == null || Template is not { } template)
+                return;
+
+            RpcSoundEngines(cue, _shuttle.Grid, EvacEngineAudio.EnginesOf(template));
+        }
+
+        [ObserversRpc]
+        private void RpcSoundEngines(EvacEngineCue cue, ShuttleGrid grid, Vector3 engines) => EvacEngineAudio.Play(cue, grid, engines);
 
         /// <summary>It flies on while the round is ending, though nothing counts down any more.</summary>
         private void Fly(float seconds)
@@ -177,7 +194,7 @@ namespace SS3D.Systems.Evacuation
             switch (_machine.Phase)
             {
                 case EvacPhase.Docked:
-                    Announce(EvacText.Docked(_dockName.Value, _machine.SecondsLeft));
+                    Announce(EvacText.Docked(_dockName.Value, _machine.SecondsLeft), CommsAudioTrackIds.ShuttleDocked);
                     break;
                 case EvacPhase.InTransit:
                     rounds.Holds.ArrivalsClosed = true;
@@ -222,7 +239,7 @@ namespace SS3D.Systems.Evacuation
 
             if (!underWay)
                 SendShuttle(dock);
-            Announce(EvacText.CalledAutomatically(_machine.SecondsLeft));
+            Announce(EvacText.CalledAutomatically(_machine.SecondsLeft), CommsAudioTrackIds.ShuttleCalled);
             Publish();
         }
 
@@ -274,7 +291,7 @@ namespace SS3D.Systems.Evacuation
                 if (_template == null || _shuttlePrefab == null)
                 {
                     _template = null;
-                    Log.Error(this, "No evacuation shuttle: the template {template} or the shuttle's prefab is missing", Logs.ServerOnly,
+                    Log.Error(this, "No emergency shuttle: the template {template} or the shuttle's prefab is missing", Logs.ServerOnly,
                         EvacShuttleBuilder.Template);
                 }
 
@@ -298,7 +315,7 @@ namespace SS3D.Systems.Evacuation
             ServerManager.Spawn(grid.gameObject);
             if (!tiles.TryGetMap(grid.Id, out TileMap map))
             {
-                Log.Error(this, "The evacuation shuttle has no map to be built on", Logs.ServerOnly);
+                Log.Error(this, "The emergency shuttle has no map to be built on", Logs.ServerOnly);
                 return;
             }
 
@@ -356,10 +373,11 @@ namespace SS3D.Systems.Evacuation
             return everyone;
         }
 
-        private static void Announce(string text)
+        /// <summary>Tells the station; <paramref name="soundId"/> is the announcer's voice for it. /tg/ has none for the departure.</summary>
+        private static void Announce(string text, string soundId = null)
         {
             if (SubSystems.TryGet(out CommsSubSystem comms))
-                comms.SendAnnouncement(text);
+                comms.SendAnnouncement(text, soundId);
         }
 
         private void Publish()

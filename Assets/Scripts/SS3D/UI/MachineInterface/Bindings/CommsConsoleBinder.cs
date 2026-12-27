@@ -144,7 +144,7 @@ namespace SS3D.UI.MachineInterface.Bindings
                 return;
 
             _questionText.text = calling
-                ? "Call the evacuation shuttle? The round ends when it reaches CentCom."
+                ? "Call the emergency shuttle? The round ends when it reaches CentCom."
                 : "Recall the shuttle? No other can be called until it is back.";
             _confirm.Text = calling ? "Confirm call" : "Confirm recall";
         }

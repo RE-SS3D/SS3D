@@ -21,7 +21,7 @@ namespace SS3D.Systems.Rounds
         /// <summary>Nuclear Operative opt-ins a Nuke Ops round needs among ready players, 1–5; fewer runs Extended (Decision 10).</summary>
         public int MinimumOperatives;
         /// <summary>
-        /// The evacuation shuttle is called on its own once at most this share of the crew is alive, in percent; 0 is off
+        /// The emergency shuttle is called on its own once at most this share of the crew is alive, in percent; 0 is off
         /// (round-config.md §2).
         /// </summary>
         public int AutoEvacuationPercent;

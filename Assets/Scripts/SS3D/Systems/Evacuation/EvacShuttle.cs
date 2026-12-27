@@ -11,7 +11,7 @@ using UnityEngine;
 namespace SS3D.Systems.Evacuation
 {
     /// <summary>
-    /// Server: flies one evacuation shuttle by the clock <see cref="EvacStateMachine"/> keeps. Its owner calls one of
+    /// Server: flies one emergency shuttle by the clock <see cref="EvacStateMachine"/> keeps. Its owner calls one of
     /// <see cref="FlyIn"/>, <see cref="Hold"/> and <see cref="Leave"/> each network tick.
     /// </summary>
     internal sealed class EvacShuttle

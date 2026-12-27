@@ -6,7 +6,7 @@ Defines how a round ends, what players are shown when it does, and how the serve
 the lobby for the next one. It also spends
 the secrecy `round-config.md` §4 spent the whole round protecting — the resolved gamemode identity
 that stayed server-side is finally disclosed here, at the one moment revealing it costs nothing.
-This pass also closes a second, more specific gap: `shuttles.md` §9 built the evacuation shuttle as
+This pass also closes a second, more specific gap: `shuttles.md` §9 built the emergency shuttle as
 a real physical object but explicitly left its call, countdown, and point-of-no-return to this doc;
 `objectives.md` §7's escape objective has been waiting on that same moment to check against. §3 is
 that mechanism.
@@ -61,7 +61,7 @@ A round ends when one canonical thing becomes true, mirroring the single-trigger
   A bounded fallback so a stalled round still concludes; the gamemode
   decides what a timeout means for its outcome. A gamemode may set its own length in a later pass.
 - **An admin ends it** — an out-of-band manual end, always available, invoked through `admin-tools.md` §6.
-- **The evacuation shuttle completes its journey** — arrives at CentCom (`shuttles.md`). This is the
+- **The emergency shuttle completes its journey** — arrives at CentCom (`shuttles.md`). This is the
   common path for any gamemode that resolves through evacuating rather than a bespoke win check. §3
   defines the full call/countdown/arrival sequence this trigger runs on.
 
@@ -73,7 +73,7 @@ Nothing is rolled after the trigger.
 **A nuclear detonation is felt by everyone.** It is announced station-wide and every player's view
 whites out before the summary appears, wherever they are.
 
-## 3. The evacuation shuttle — call, two countdowns, point of no return
+## 3. The emergency shuttle — call, two countdowns, point of no return
 
 Shuttles supplies the physical vehicle (`shuttles.md` §9); this section is what calls it, counts
 down to its arrival and its departure, and defines the instant nothing more can be done about who
@@ -236,7 +236,7 @@ returns to the lobby.
 | Admin manual end | `admin-tools.md` §6 (invocation point; this doc defines the trigger's effect) |
 | Evac call and recall | The communications console, gated on Command access (`id-access.md` §5–6) |
 | Automatic-call threshold | `round-config.md` §2 |
-| Evac shuttle physical behavior | `shuttles.md` §1 (first pass), §9 |
+| Emergency shuttle physical behavior | `shuttles.md` §1 (first pass), §9 |
 | Escape objective's resolution moment | `objectives.md` §7 (this doc supplies the instant its check reads) |
 
 ## 9. Out of scope for this pass

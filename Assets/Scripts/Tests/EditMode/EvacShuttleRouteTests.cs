@@ -3,7 +3,7 @@ using SS3D.Systems.Evacuation;
 
 namespace SS3D.Tests.EditMode
 {
-    /// <summary>The evacuation shuttle's run in to the dock and out again, by the clock.</summary>
+    /// <summary>The emergency shuttle's run in to the dock and out again, by the clock.</summary>
     public class EvacShuttleRouteTests
     {
         private const float Tick = 1f / 30f;

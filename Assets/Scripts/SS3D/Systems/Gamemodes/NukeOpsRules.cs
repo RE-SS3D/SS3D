@@ -36,7 +36,7 @@ namespace SS3D.Systems.Gamemodes
         /// <summary>The disk is loaded in the nuclear device, which counts as an operative holder (§6).</summary>
         public readonly bool DiskInDevice;
 
-        /// <summary>The disk is on the evacuation shuttle that reached CentCom, whoever has it (§6).</summary>
+        /// <summary>The disk is on the emergency shuttle that reached CentCom, whoever has it (§6).</summary>
         public readonly bool DiskAboard;
 
         public NukeOpsSnapshot(IReadOnlyList<OperativeBody> squad, string diskCarrierCkey, bool diskInDevice = false, bool diskAboard = false)
@@ -63,8 +63,8 @@ namespace SS3D.Systems.Gamemodes
         public const string AdminDiskInDeviceReason = "Ended by an admin with the disk loaded in the device.";
         public const string AdminDiskSafeReason = "Ended by an admin with the disk still on the station.";
 
-        public const string EvacuatedWithDiskReason = "The evacuation shuttle reached CentCom with the disk aboard.";
-        public const string EvacuatedWithoutDiskReason = "The evacuation shuttle reached CentCom without the disk.";
+        public const string EvacuatedWithDiskReason = "The emergency shuttle reached CentCom with the disk aboard.";
+        public const string EvacuatedWithoutDiskReason = "The emergency shuttle reached CentCom without the disk.";
 
         /// <summary>
         /// Crew win the moment every drawn operative is out (§6 row 2, Decision 17). A round without a squad

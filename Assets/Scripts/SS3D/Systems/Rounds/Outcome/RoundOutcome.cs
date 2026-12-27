@@ -10,7 +10,7 @@ namespace SS3D.Systems.Rounds
         GamemodeCondition = 0,
         Timer = 1,
         Admin = 2,
-        /// <summary>The evacuation shuttle reached CentCom (<c>round-end.md</c> §3).</summary>
+        /// <summary>The emergency shuttle reached CentCom (<c>round-end.md</c> §3).</summary>
         Evacuation = 3,
     }
 
@@ -146,7 +146,7 @@ namespace SS3D.Systems.Rounds
         {
             RoundEndTrigger.Timer => "Time ran out.",
             RoundEndTrigger.Admin => "Ended by an admin.",
-            RoundEndTrigger.Evacuation => "The evacuation shuttle reached CentCom.",
+            RoundEndTrigger.Evacuation => "The emergency shuttle reached CentCom.",
             _ => "The round's end condition was met.",
         };
 

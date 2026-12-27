@@ -17,7 +17,7 @@
         model-label="NT-COM · communications"
         power-ok="true">
 
-        <ui:Label class="comms__title font-titling" text="EVACUATION" />
+        <ui:Label class="comms__title font-titling" text="EMERGENCY SHUTTLE" />
         <ui:Label name="location" class="comms__location font-body" text="Communications Console" />
 
         <ss3d:StatusBanner name="status" headline="Shuttle at CentCom" badge-text="Standby" />

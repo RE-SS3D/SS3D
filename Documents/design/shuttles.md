@@ -2,7 +2,7 @@
 
 > Status: active
 
-Defines shuttles: vessels that dock with the station, carry people and cargo away, and eventually fly under a player's hand. The evacuation shuttle that ends a round (`round-end.md` §3) is the first one this project needs; this doc defines the physical shuttle, and round-end defines the call, the countdowns and the point of no return.
+Defines shuttles: vessels that dock with the station, carry people and cargo away, and eventually fly under a player's hand. The emergency shuttle that ends a round (`round-end.md` §3) is the first one this project needs; this doc defines the physical shuttle, and round-end defines the call, the countdowns and the point of no return.
 
 ## 1. Design philosophy
 
@@ -20,7 +20,7 @@ Three rules fall out of that, extending the project's recurring threads:
 
 **A shuttle is a moving grid from the start** (owner, 2026-12-24): its own tiles, moving smoothly through space as one thing, as in SS14. SS13's way, copying or shifting a block of station tiles, isn't used even for the first shuttle, because nothing built on it would carry over to shuttles that fly. This replaces the thinner first shuttle of 2026-12-23, which only appeared at the dock. What comes in which order:
 
-1. **The evacuation shuttle flies itself.** It is seen coming in, docks, takes people aboard, undocks and flies off to CentCom on a set route. Nobody steers it and it can't be hijacked.
+1. **The emergency shuttle flies itself.** It is seen coming in, docks, takes people aboard, undocks and flies off to CentCom on a set route. Nobody steers it and it can't be hijacked.
 2. **The helm** (§5): someone aboard flies it.
 3. **Collisions** (§6). Until then a shuttle that runs into something just stops against it, and nothing is damaged.
 4. **Shuttles the crew build themselves**, and the other types in §10.
@@ -65,7 +65,7 @@ Most shuttles default to this. A route is an authored sequence of waypoints betw
 
 ## 5. Manual piloting
 
-**Taking the helm** means physically occupying a helm console and interacting with it — the same "physical presence is the gate" principle already governing tools in crafting and surgery (`surgery.md` §7), not a menu selection from anywhere on the ship. Whether a given shuttle's helm is itself access-gated (a pilot credential required, versus open to any crew) is left as a per-shuttle-type configuration, not a global rule — an evac shuttle deliberately left open invites exactly the kind of emergent chaos or heroics this genre thrives on; a proper vessel's helm might reasonably require access.
+**Taking the helm** means physically occupying a helm console and interacting with it — the same "physical presence is the gate" principle already governing tools in crafting and surgery (`surgery.md` §7), not a menu selection from anywhere on the ship. Whether a given shuttle's helm is itself access-gated (a pilot credential required, versus open to any crew) is left as a per-shuttle-type configuration, not a global rule — an emergency shuttle deliberately left open invites exactly the kind of emergent chaos or heroics this genre thrives on; a proper vessel's helm might reasonably require access.
 
 **Control is direct and continuous** — thrust and heading input, not point-and-click "fly to X." This is what makes manual flight meaningfully different from autopilot rather than a fancier way to trigger the same route, and it's what gives crashing a real skill dimension worth the risk of taking control at all.
 
@@ -111,9 +111,9 @@ No new permanent chrome, consistent with the rest of this project.
 - **A docking-alignment guide** appears only when near a port in range — a real "line it up" visual, not a hidden auto-snap.
 - **Two new alert-stack entries**, following the existing hidden-until-relevant pattern (`armor.md` §6 set this precedent for low-resource/breach warnings): a collision-imminent warning during manual flight, and a hull-breach warning.
 
-## 9. Worked example — evac shuttle, first pass
+## 9. Worked example — emergency shuttle, first pass
 
-The evac shuttle is a shuttle instance on a scripted route between a station dock and CentCom. What calls it, the two countdowns and the point of no return are `round-end.md` §3's job; this doc supplies the shuttle.
+The emergency shuttle is a shuttle instance on a scripted route between a station dock and CentCom. What calls it, the two countdowns and the point of no return are `round-end.md` §3's job; this doc supplies the shuttle.
 
 | Step | What happens | Shuttle state |
 |---|---|---|
@@ -131,7 +131,7 @@ The evac shuttle is a shuttle instance on a scripted route between a station doc
 Kept brief — the point of §§2–8 is that none of this needs re-deriving per type:
 
 - **Mining/exploration shuttles** — manual-piloted by default, since flying somewhere is the point of the trip; same helm, same collision model.
-- **Cargo shuttles** — automated hauling on a fixed route, structurally identical to the evac shuttle's autopilot behavior, just without the round-end hook. Its use is in `cargo.md` §6; cargo's first pass doesn't need it (`cargo.md` §2).
+- **Cargo shuttles** — automated hauling on a fixed route, structurally identical to the emergency shuttle's autopilot behavior, just without the round-end hook. Its use is in `cargo.md` §6; cargo's first pass doesn't need it (`cargo.md` §2).
 - **Nuclear Operative shuttle** — manual-piloted by default, same reasoning as mining/exploration; starts docked off-station. A later pass of `antagonist-content.md` §6 (operatives start on a spawn pad in the first pass).
 - **Escape pods** — the minimal case: autopilot-only, likely no helm console object at all, so manual override simply isn't reachable rather than being specifically disabled.
 

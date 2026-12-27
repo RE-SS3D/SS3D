@@ -130,7 +130,7 @@ namespace SS3D.Tests.EditMode
             info.ShuttleLeft = true;
             info.CanObserve = true;
             LobbyEntryButton entry = LobbySidebarModel.Entry(info);
-            Assert.AreEqual("The evacuation shuttle has left", entry.Subtitle);
+            Assert.AreEqual("The emergency shuttle has left", entry.Subtitle);
             Assert.IsFalse(entry.Enabled);
             Assert.IsTrue(LobbySidebarModel.Observe(info).Enabled);
         }

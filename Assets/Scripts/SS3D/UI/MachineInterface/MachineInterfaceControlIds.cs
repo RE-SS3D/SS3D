@@ -131,7 +131,7 @@ namespace SS3D.UI.MachineInterface
         /// <summary>The communications console; the server checks the actor's ID for both (round-end.md §3).</summary>
         public static class Comms
         {
-            /// <summary>Call the evacuation shuttle.</summary>
+            /// <summary>Call the emergency shuttle.</summary>
             public const byte Call = 0;
 
             /// <summary>Recall it.</summary>

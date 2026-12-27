@@ -18,6 +18,8 @@ The crew's way to end a round ([round-end.md](../../design/round-end.md) §3): a
 ## Start here
 
 - `Systems/Evacuation/EvacuationSubSystem.cs` — calls, recalls, the automatic call, announcements, the round's side; on `NetworkSystemsHub`
+- `Systems/Comms/CommsAudioTrackIds.cs` — the announcer's clips for called, docked and recalled (/tg/), played after the chime; the departure has none, as in /tg/
+- `Systems/Evacuation/EvacEngineAudio.cs` — the hyperspace sounds (/tg/), from the engines: out of hyperspace 6 s before it docks and before CentCom, revving up 5 s before it leaves, the jump as it does. `Due` is pure; the hum aboard is the generic room ambience
 - `Systems/Evacuation/EvacStateMachine.cs`, `EvacAutoCallRule.cs`, `EscapeRoster.cs`, `EvacTimes.cs` — pure rules and durations
 - `Systems/Evacuation/EvacShuttle.cs`, `EvacShuttleRoute.cs` — the flight: set off 40 s out at 8 m/s, a 1.5 m standoff, then `GridDocking`
 - `Systems/Evacuation/EvacShuttleBuilder.cs` — lays the template on the shuttle's own map over some frames, out of sight

@@ -40,7 +40,7 @@ namespace SS3D.Systems.Entities
             if (isObserver) return "Observers can't respawn.";
             if (!enabled) return "Respawn is off on this server.";
             if (!roundOngoing) return "You can only respawn during a round.";
-            if (arrivalsClosed) return "The evacuation shuttle has left, so nobody respawns any more.";
+            if (arrivalsClosed) return "The emergency shuttle has left, so nobody respawns any more.";
             if (!isGhost) return "Only ghosts can respawn.";
             return secondsLeft > 0 ? $"You can respawn in {secondsLeft} seconds." : null;
         }

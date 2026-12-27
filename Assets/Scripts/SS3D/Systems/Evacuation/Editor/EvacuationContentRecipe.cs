@@ -4,6 +4,7 @@ using FishNet.Object;
 using SS3D.Data.AssetDatabases;
 using SS3D.Editor.PrefabKit;
 using SS3D.Systems.Cargo.Editor;
+using SS3D.Systems.Comms;
 using SS3D.Systems.Electricity;
 using SS3D.Systems.IdAccess;
 using SS3D.Systems.Inventory.Containers.Editor;
@@ -46,6 +47,7 @@ namespace SS3D.Systems.Evacuation.Editor
         [MenuItem("SS3D/Evacuation/Build Content")]
         public static void BuildAll()
         {
+            RegisterSounds();
             BuildConsole();
             // Stripping the template took its damage presentation off.
             StructuralIntegrityPrefabSetup.SetupAll();
@@ -53,6 +55,16 @@ namespace SS3D.Systems.Evacuation.Editor
             AddToHub();
             AssetDatabase.SaveAssets();
             Debug.Log("[EvacuationContentRecipe] Built the console, the shuttle and the hub's subsystem");
+        }
+
+        /// <summary>The announcer's clips for the shuttle (<see cref="CommsAudioTrackIds"/>) and its engines' (<see cref="EvacEngineAudio"/>). Safe to rerun.</summary>
+        public static void RegisterSounds()
+        {
+            foreach (string name in new string[] { "ShuttleCalled", "ShuttleDocked", "ShuttleRecalled" })
+                ImportedItemPrefab.RegisterSound("Assets/Art/Sound/UI/Comms/TG/" + name + ".ogg");
+            foreach (string name in new string[] { "HyperspaceBegin", "HyperspaceProgress", "HyperspaceEnd" })
+                ImportedItemPrefab.RegisterSound("Assets/Art/Sound/World/Shuttles/TG/" + name + ".ogg");
+            AssetDatabase.SaveAssets();
         }
 
         private static void BuildConsole()
@@ -99,7 +111,7 @@ namespace SS3D.Systems.Evacuation.Editor
                 root.AddComponent<CommsConsoleController>();
                 ImportedItemPrefab.WireExamine(root, "furniture.machines.general.communications_console", ExaminePath,
                     "Communications console",
-                    "The bridge's line to CentCom. A Command ID calls the evacuation shuttle here, or recalls it while it is on its way.");
+                    "The bridge's line to CentCom. A Command ID calls the emergency shuttle here, or recalls it while it is on its way.");
                 PrefabUtility.SaveAsPrefabAsset(root, ConsolePath);
             }
             finally

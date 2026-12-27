@@ -61,7 +61,7 @@ namespace SS3D.Systems.Tile.Validation
 
             if (spawns.All(spawn => spawn.Kind != SpawnPointKind.EvacDock))
                 report.AddIssue("evac-dock", true, "Evacuation", "No evac dock",
-                    $"No evac dock, so nobody can call the evacuation shuttle. Place one on an airlock at the hull, facing out, under {SpawnPointsPath}.",
+                    $"No evac dock, so nobody can call the emergency shuttle. Place one on an airlock at the hull, facing out, under {SpawnPointsPath}.",
                     entryKey: MapEditorSpawnCatalog.DockKey);
 
             foreach (string job in spawns.Where(spawn => spawn.Kind == SpawnPointKind.Job)

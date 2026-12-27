@@ -145,6 +145,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 1a2bcfcba1a14c5392a5250fe8159ad5
+    m_Address: ShuttleRecalled
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 1a34c805f84be3b4caac14d7de790607
     m_Address: Assets/Art/Sound/World/Collisions/can1.mp3
     m_ReadOnly: 0
@@ -405,6 +410,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 42a0a69d09c2478fb6ffbe6d17f51cab
+    m_Address: HyperspaceBegin
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 438527d8ca84466eb86e7e3996aae557
     m_Address: MaleScream5
     m_ReadOnly: 0
@@ -497,6 +507,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 52e21acb637e4160beb8747b8834cceb
     m_Address: Assets/Art/Sound/Entities/Humanoid/Footsteps/Boots.mp3
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 54fc99419cdc4493aa28015b8d2c5574
+    m_Address: ShuttleDocked
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -792,6 +807,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 935fffe17d7d4af0bf27521d2b0b3b93
     m_Address: MagazineInsertFull2
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 9671c7ba25a94519971c5def891cc359
+    m_Address: HyperspaceEnd
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1115,6 +1135,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: c79fa93c3c814c8b8d16da32a6c097da
+    m_Address: ShuttleCalled
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: c8224ad691724e258348e5d92eb3c82d
     m_Address: TerminalButton06
     m_ReadOnly: 0
@@ -1307,6 +1332,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: e18d13637373424e80cb345f0503b37b
     m_Address: Assets/Art/Sound/Entities/Humanoid/Personal/Heartbeat.wav
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e218298c108d4fb38b2305eb7aaadc73
+    m_Address: HyperspaceProgress
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

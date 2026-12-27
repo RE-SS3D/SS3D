@@ -12,10 +12,10 @@ namespace SS3D.Systems.Rounds
         /// </summary>
         public bool ClockHeld { get; set; }
 
-        /// <summary>The evacuation shuttle is called, so the round's time limit waits (<c>round-end.md</c> §2).</summary>
+        /// <summary>The emergency shuttle is called, so the round's time limit waits (<c>round-end.md</c> §2).</summary>
         public bool TimeLimitHeld { get; set; }
 
-        /// <summary>The evacuation shuttle has left, so nobody joins or respawns any more (<c>round-end.md</c> §3).</summary>
+        /// <summary>The emergency shuttle has left, so nobody joins or respawns any more (<c>round-end.md</c> §3).</summary>
         public bool ArrivalsClosed { get; set; }
 
         public void Release()

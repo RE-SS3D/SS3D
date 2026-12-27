@@ -11,7 +11,7 @@ namespace SS3D.Systems.Tile.SpawnPoints
         Creature = 2,
         /// <summary>A stop on a bot's patrol (bots.md §3, /tg/ <c>navbeacon</c>). Nothing spawns there.</summary>
         PatrolBeacon = 3,
-        /// <summary>The airlock the evacuation shuttle docks at (round-end.md §2); it faces out of the station. Nothing spawns there.</summary>
+        /// <summary>The airlock the emergency shuttle docks at (round-end.md §2); it faces out of the station. Nothing spawns there.</summary>
         EvacDock = 4,
     }
 }

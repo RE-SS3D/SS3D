@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using NUnit.Framework;
+using SS3D.Systems.Comms;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Evacuation;
 using SS3D.Systems.Gamemodes;
@@ -23,6 +24,20 @@ namespace EditorTests
             public bool IsAboard(Component thing) => false;
         }
 
+        [TestCase(CommsAudioTrackIds.ShuttleCalled)]
+        [TestCase(CommsAudioTrackIds.ShuttleDocked)]
+        [TestCase(CommsAudioTrackIds.ShuttleRecalled)]
+        [TestCase(EvacEngineAudio.HyperspaceBegin)]
+        [TestCase(EvacEngineAudio.HyperspaceProgress)]
+        [TestCase(EvacEngineAudio.HyperspaceEnd)]
+        public void ItsClip_IsRegistered(string id)
+        {
+            SS3D.Data.AssetDatabases.AssetDatabase sounds =
+                UnityEditor.AssetDatabase.LoadAssetAtPath<SS3D.Data.AssetDatabases.AssetDatabase>("Assets/Content/Data/Databases/Sounds.asset");
+            Assert.IsTrue(sounds.Assets.ContainsKey(id), UnityEditor.AssetDatabase.GUIDToAssetPath(id));
+            Assert.That(sounds.Assets[id], Is.TypeOf<AudioClip>());
+        }
+
         [Test]
         public void ACall_RunsThroughToCentCom()
         {
@@ -42,6 +57,31 @@ namespace EditorTests
 
             Assert.IsTrue(evac.HoldsRoundTimer);
             Assert.IsFalse(evac.Tick(1000f), "Nothing follows CentCom");
+        }
+
+        [Test]
+        public void ItsEngines_AreHeardComingIn_RevvingUp_JumpingAndComingOut()
+        {
+            EvacStateMachine evac = new();
+            evac.Call(Late, hasDock: true);
+            List<(EvacEngineCue, EvacPhase, int)> heard = new();
+            while (evac.Phase != EvacPhase.Arrived)
+            {
+                (EvacPhase phase, float left) = (evac.Phase, evac.SecondsLeft);
+                evac.Tick(0.25f);
+                EvacEngineCue cue = EvacEngineAudio.Due(phase, left, evac.Phase, evac.SecondsLeft);
+                if (cue != EvacEngineCue.None)
+                    heard.Add((cue, evac.Phase, Mathf.RoundToInt(evac.SecondsLeft)));
+            }
+
+            CollectionAssert.AreEqual(new[]
+            {
+                (EvacEngineCue.Arrival, EvacPhase.Called, 6),
+                (EvacEngineCue.SpoolUp, EvacPhase.Docked, 5),
+                (EvacEngineCue.Launch, EvacPhase.InTransit, 60),
+                (EvacEngineCue.Arrival, EvacPhase.InTransit, 6),
+            }, heard);
+            Assert.Greater(EvacTimes.Skipped, Mathf.Max(EvacEngineAudio.ArrivalLead, EvacEngineAudio.SpoolUpLead), "An admin's skip leaves them to be heard");
         }
 
         [Test]
@@ -182,7 +222,7 @@ namespace EditorTests
             RoundSummaryModel model = new(outcome, "b");
 
             Assert.AreEqual(RoundWinner.None, outcome.Winner);
-            Assert.AreEqual("The evacuation shuttle reached CentCom.", outcome.Reason);
+            Assert.AreEqual("The emergency shuttle reached CentCom.", outcome.Reason);
             Assert.AreEqual("1 of 2 escaped", model.CrewCount);
             Assert.AreEqual("Left behind", model.FateText);
             Assert.AreEqual(RoundSummaryModel.FateKind.LeftBehind, model.Fate);

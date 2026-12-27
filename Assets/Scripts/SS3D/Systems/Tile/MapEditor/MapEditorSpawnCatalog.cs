@@ -19,7 +19,7 @@ namespace SS3D.Systems.Tile.MapEditor
         /// <summary>The one patrol beacon entry: a beacon's name and next stop are given when it is placed.</summary>
         public const string BeaconKey = "spawn:beacon";
         public const string BeaconLabel = "Patrol Beacon";
-        /// <summary>The airlock the evacuation shuttle docks at, facing out of the station.</summary>
+        /// <summary>The airlock the emergency shuttle docks at, facing out of the station.</summary>
         public const string DockKey = "spawn:evacdock";
         public const string DockLabel = "Evac Dock";
 
