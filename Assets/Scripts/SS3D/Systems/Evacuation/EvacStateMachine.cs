@@ -46,6 +46,9 @@ namespace SS3D.Systems.Evacuation
 
         /// <summary>The shuttle was called automatically.</summary>
         RecallLocked,
+
+        /// <summary>The game has no shuttle to send: its template or prefab is missing.</summary>
+        NoShuttle,
     }
 
     /// <summary>

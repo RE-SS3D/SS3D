@@ -45,6 +45,7 @@ The crew's way to end a round ([round-end.md](../../design/round-end.md) §3): a
 - **The dock is cleared before the hull is within 20 m.** Once the deck is under somebody they are its passenger and can't be put out of its way.
 - **A dock with no floor never docks:** `DockFit` answers `NoPort` for good. The shuttle stands at its place anyway and `ServerAtDock` is true, so ask that and not the grid's dock phase.
 - **A hull on a chunk's edge held its air through a breach:** a cell with no chunk beside it is walled off there. `LaySpaceAround` makes the chunks before the first tile stands ([atmospherics](atmospherics.md)).
+- **The shuttle's template isn't in the player.** A release has it in `Data/Maps/Official/Templates` (`manifest.py package`); a build made straight from the Editor has no such folder and reads `Data/Templates` (`PersistencePaths.OfficialTemplates`). A server with neither refuses every call with `EvacRefusal.NoShuttle`.
 - **Rounds must not reference Evacuation.** It would close a folder cycle (`SystemsFolderCycleTests`): the round exposes two flags and an interface, and Evacuation sets them.
 
 ## Tests

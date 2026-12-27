@@ -24,6 +24,7 @@ namespace SS3D.Systems.Evacuation
             EvacRefusal.StillReturning => "The recalled shuttle isn't back at CentCom yet",
             EvacRefusal.NothingToRecall => "No shuttle is on its way",
             EvacRefusal.RecallLocked => "An automatic call can't be recalled",
+            EvacRefusal.NoShuttle => "There is no shuttle to send: its files are missing from this server",
             _ => string.Empty,
         };
 

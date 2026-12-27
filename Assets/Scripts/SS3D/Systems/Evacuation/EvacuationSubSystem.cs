@@ -81,7 +81,7 @@ namespace SS3D.Systems.Evacuation
         {
             if (this.RefuseOnClient()) return EvacRefusal.NoRound;
             return TryGetRound(out RoundSubSystem rounds)
-                ? _machine.CallRefusal(RoundAge(rounds, early), TryGetDock(out _))
+                ? Explained(_machine.CallRefusal(RoundAge(rounds, early), TryGetDock(out _)))
                 : EvacRefusal.NoRound;
         }
 
@@ -99,7 +99,7 @@ namespace SS3D.Systems.Evacuation
                 return EvacRefusal.NoRound;
 
             bool hasDock = TryGetDock(out TileEdge dock);
-            EvacRefusal refusal = _machine.Call(RoundAge(rounds, early), hasDock);
+            EvacRefusal refusal = Explained(_machine.Call(RoundAge(rounds, early), hasDock));
             if (refusal != EvacRefusal.None)
                 return refusal;
 
@@ -266,6 +266,10 @@ namespace SS3D.Systems.Evacuation
             RemoveShuttle();
             Publish();
         }
+
+        /// <summary>A missing shuttle isn't the map's fault, so it isn't told as a missing dock.</summary>
+        private EvacRefusal Explained(EvacRefusal refusal) =>
+            refusal == EvacRefusal.NoDock && Template == null ? EvacRefusal.NoShuttle : refusal;
 
         /// <summary>The first evac dock on the map; false without one, or without a shuttle to send.</summary>
         private bool TryGetDock(out TileEdge dock)
