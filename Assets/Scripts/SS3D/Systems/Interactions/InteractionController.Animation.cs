@@ -5,6 +5,7 @@ using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Humanoid.Body;
+using SS3D.Systems.Entities.Humanoid.Procedural;
 using SS3D.Systems.Furniture;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Shuttles;
@@ -37,7 +38,15 @@ namespace SS3D.Systems.Interactions
         {
             targetPoint = InteractionFacing.TargetPoint(interaction, interactionEvent);
             bool closesLocker = interaction is LockerDoorInteraction locker && !locker.OpensDoor;
-            return InteractionAnimation.ChooseClip(interaction.Clip, targetPoint.y - transform.position.y, closesLocker);
+            int clip = InteractionAnimation.ChooseClip(interaction.Clip, targetPoint.y - transform.position.y, closesLocker);
+
+            // Using, eating, drinking or opening what the hand holds turns the body toward nothing.
+            if (ItemActionClips.Plays(clip) || (clip == InteractionAnimation.None && InteractionFacing.ActsOnHeldItem(interactionEvent)))
+            {
+                targetPoint = transform.position;
+            }
+
+            return clip;
         }
 
         /// <summary>
@@ -49,11 +58,6 @@ namespace SS3D.Systems.Interactions
         {
             if (this.RefuseOffClient()) return false;
             int clip = ChooseInteractionClip(interaction, interactionEvent, out Vector3 targetPoint);
-            if (clip == InteractionAnimation.None && InteractionFacing.ActsOnHeldItem(interactionEvent))
-            {
-                targetPoint = transform.position;
-            }
-
             return BeginOwnerHandAction(clip, targetPoint);
         }
 
