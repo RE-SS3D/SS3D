@@ -89,6 +89,91 @@ namespace EditorTests
             AssertSeenWhereItIs();
         }
 
+        /// <summary>
+        /// A transform at rest is only looked at again once the engine says it changed, so the engine has to say so for every
+        /// way an item gets moved.
+        /// </summary>
+        [TestCase("moved")]
+        [TestCase("turned")]
+        [TestCase("pushed by physics")]
+        [TestCase("moved through its rigidbody")]
+        [TestCase("given a parent, staying where it is")]
+        [TestCase("given a parent, keeping its local pose")]
+        [TestCase("taken from its parent")]
+        public void AtRest_TheEngineReportsATransformThatIs(string how)
+        {
+            Rigidbody body = _moved.AddComponent<Rigidbody>();
+            body.useGravity = false;
+            if (how == "taken from its parent")
+                _moved.transform.SetParent(_deck.transform, false);
+
+            Physics.SyncTransforms();
+            _moved.transform.hasChanged = false;
+            Assert.That(_moved.transform.hasChanged, Is.False);
+
+            switch (how)
+            {
+                case "moved":
+                    _moved.transform.position += Vector3.right;
+                    break;
+                case "turned":
+                    _moved.transform.Rotate(0f, 30f, 0f);
+                    break;
+                case "pushed by physics":
+                    body.linearVelocity = Vector3.right;
+                    StepPhysics();
+                    break;
+                case "moved through its rigidbody":
+                    body.position += Vector3.right;
+                    StepPhysics();
+                    break;
+                case "given a parent, staying where it is":
+                    _moved.transform.SetParent(_deck.transform, true);
+                    break;
+                case "given a parent, keeping its local pose":
+                    _moved.transform.SetParent(_deck.transform, false);
+                    break;
+                case "taken from its parent":
+                    _moved.transform.SetParent(null, false);
+                    break;
+            }
+
+            Assert.That(_moved.transform.hasChanged, Is.True);
+        }
+
+        [Test]
+        public void ASettingChangedAtRest_IsLookedAtAgain()
+        {
+            FieldInfo rests = typeof(NetworkTransform).GetField("_serverRests", Hidden);
+            Action[] changes =
+            {
+                () => _mover.SetSynchronizePosition(true),
+                () => _mover.SetSynchronizeRotation(true),
+                () => _mover.SetSynchronizeScale(true),
+                () => _mover.SetSynchronizeParent(true),
+            };
+            foreach (Action change in changes)
+            {
+                rests.SetValue(_mover, true);
+                change();
+                Assert.That(rests.GetValue(_mover), Is.False);
+            }
+        }
+
+        private static void StepPhysics()
+        {
+            SimulationMode mode = Physics.simulationMode;
+            Physics.simulationMode = SimulationMode.Script;
+            try
+            {
+                Physics.Simulate(0.02f);
+            }
+            finally
+            {
+                Physics.simulationMode = mode;
+            }
+        }
+
         [Test]
         public void APartThatTremblesWhereItLies_SendsNothing_AndATurnDoes()
         {
