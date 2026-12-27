@@ -2,7 +2,7 @@ using SS3D.Data.Generated;
 using SS3D.Interactions;
 using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
-using SS3D.Systems.Construction;
+using SS3D.Systems.Assembly;
 using SS3D.Systems.Engineering;
 using UnityEngine;
 
@@ -37,7 +37,7 @@ namespace SS3D.Systems.Atmospherics.Pipes
 
         public override bool Start(InteractionEvent interactionEvent, InteractionReference reference)
         {
-            ConstructionToolAudio.ServerPlayScrewdriver(_vent.transform.position);
+            AssemblyToolAudio.ServerPlayScrewdriver(_vent.transform.position);
             return base.Start(interactionEvent, reference);
         }
 

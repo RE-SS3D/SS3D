@@ -38,9 +38,9 @@ Material:
     - _Square: 0
     - _Trail: 0
     m_Colors:
-    - _HeadColor: {r: 0.039726, g: 0.22538, b: 1.1059, a: 1}
-    - _LightColor: {r: 0.039726, g: 0.22538, b: 1.1059, a: 1}
-    - _RestColor: {r: 0.039726, g: 0.22538, b: 1.1059, a: 1}
+    - _HeadColor: {r: 0.017877, g: 0.10142, b: 0.49766, a: 1}
+    - _LightColor: {r: 0.017877, g: 0.10142, b: 0.49766, a: 1}
+    - _RestColor: {r: 0.017877, g: 0.10142, b: 0.49766, a: 1}
     - _SideColor: {r: 0, g: 0, b: 0, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

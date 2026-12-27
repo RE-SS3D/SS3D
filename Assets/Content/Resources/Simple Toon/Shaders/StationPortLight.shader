@@ -38,7 +38,7 @@ Shader "SS3D/Station Port Light"
         {
             "RenderType" = "Opaque"
             "RenderPipeline" = "UniversalPipeline"
-            "Queue" = "Geometry"
+            "Queue" = "Geometry-2" // Before the lid that hides the floor over them: StationFloorInset.shader.
         }
 
         HLSLINCLUDE

@@ -24,7 +24,7 @@ Steel wall/table wreckage is separate from tile occupancy, and no gameplay spawn
 ## Start here
 
 - `Assets/Scripts/SS3D/Systems/Tile/TileAoiVisibility.cs` — shared HashGrid AOI helpers (Map Editor bypass, overlay/atmos windows)
-- `Assets/Scripts/SS3D/Systems/Tile/TileUnderfloorVisibility.cs` — cover helpers + turf-change `RebuildObservers` for underfloor; also lets a device over a newly laid floor cut it (`FloorCutout.CutUnder`)
+- `Assets/Scripts/SS3D/Systems/Tile/TileUnderfloorVisibility.cs` — cover helpers + turf-change `RebuildObservers` for underfloor
 - `Assets/Scripts/SS3D/Systems/Tile/Observing/UnderfloorCoverCondition.cs` — FishNet host cover condition (AND with GridCondition on underfloor prefabs)
 - `Assets/Scripts/SS3D/Systems/Tile/TileCoord.cs` — map+grid key; `IEquatable` required for dictionary use without boxing
 - `Assets/Scripts/SS3D/Systems/Tile/CellMap.cs` — `CellMap<T>`: the one shape for a static registry of tiles, keyed by `TileCoord`; what is kept for a chunk or region goes by its first tile (`BlockOf`); SS3D0017 ([analyzer-gate](analyzer-gate.md))
@@ -47,7 +47,7 @@ Steel wall/table wreckage is separate from tile occupancy, and no gameplay spawn
 - `Assets/Scripts/SS3D/Systems/Tile/StructuralIntegrityStage.cs` — damage stages (owned with [structural-destruction](structural-destruction.md))
 - `Assets/Scripts/SS3D/Systems/Tile/TileChunk.cs` — per-tile `areaIds`, sparse `floorDecalIds` and `floorPaint`
 - `Assets/Scripts/SS3D/Systems/Tile/FloorVisuals/` — floor decal catalog, mesh helpers, `FloorDecalView`; floor paint (`FloorPaint` palette and packing, `TilePaint` names and saved indices, `TilePaintColors` settings, `FloorPaintMap` accessors, `FloorPaintView` global texture)
-- `Assets/Scripts/SS3D/Systems/Tile/FloorVisuals/FloorCutout.cs` — on a device that sits in the floor (vent, scrubber): cuts its flat, convex outline mesh out of the floor of its tile and puts the floor back when it goes. `CutFloor` (added to the floor) keeps the whole mesh and cuts again when a carpet changes shape; `FloorCutMeshes` clips and caches one mesh per floor shape and hole. Only the drawn mesh has the hole, not the collider. A new floor model needs **Read/Write** on in its import settings, or the hole is missing in builds (`FloorCutoutTests`)
+- `Assets/Scripts/SS3D/Systems/Tile/FloorVisuals/FloorInsetLid.cs` — marks the lid on a device that sits in the floor (vent, scrubber). Nothing is cut out of the floor: the device is drawn first (render queue 1998), then its lid in depth only (1999, `StationFloorInset.shader`), so the floor behind the lid isn't drawn. The lid's height on the prefab clears the flat floors (carpet, shuttle). A new material on such a device needs queue 1998, or the floor covers it (`FloorInsetTests`)
 - `Assets/Scripts/SS3D/Systems/Tile/TileAssetCatalog.cs` — compact tile identity catalog
 - `Assets/Scripts/SS3D/Systems/Tile/SingleTileLocation.cs` / `CardinalTileLocation.cs` — per-cell occupancy; `GetAllPlacedObject()` allocates a new `List`
 - `Assets/Scripts/SS3D/Systems/Tile/BuildChecker.cs` / `BuildFailReason.cs` — placement rules + toastable fail reasons

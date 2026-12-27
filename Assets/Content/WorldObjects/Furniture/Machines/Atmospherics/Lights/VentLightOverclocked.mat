@@ -28,19 +28,19 @@ Material:
     - _Clockwise: 0
     - _Count: 1
     - _HeadShare: 0.29
-    - _Length: 0.135
+    - _Length: 0.1
     - _Pattern: 1
-    - _Period: 0.6
+    - _Period: 1.2
     - _PullFrom: 1
     - _PullTo: 0.2
-    - _SideBlink: 0.5
-    - _SideHalfLength: 0.2
+    - _SideBlink: 0.8
+    - _SideHalfLength: 0.16
     - _Square: 1
-    - _Trail: 0.6
+    - _Trail: 0.5
     m_Colors:
-    - _HeadColor: {r: 0.18102, g: 0.58598, b: 2.2, a: 1}
-    - _LightColor: {r: 0.052968, g: 0.30051, b: 1.4745, a: 1}
+    - _HeadColor: {r: 0.10861, g: 0.35159, b: 1.32, a: 1}
+    - _LightColor: {r: 0.031781, g: 0.18031, b: 0.8847, a: 1}
     - _RestColor: {r: 0.0091341, g: 0.0091341, b: 0.01033, a: 1}
-    - _SideColor: {r: 0.95564, g: 0.3986, b: 0, a: 1}
+    - _SideColor: {r: 0.57338, g: 0.23916, b: 0, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

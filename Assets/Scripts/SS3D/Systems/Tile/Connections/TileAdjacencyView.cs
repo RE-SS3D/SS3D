@@ -78,7 +78,6 @@ namespace SS3D.Systems.Tile.Connections
             Quaternion localRotation = transform.localRotation;
             Vector3 eulerRotation = localRotation.eulerAngles;
             transform.localRotation = Quaternion.Euler(eulerRotation.x, info.Rotation, eulerRotation.z);
-            FloorVisuals.CutFloor.MeshChanged(_filter);
         }
     }
 }

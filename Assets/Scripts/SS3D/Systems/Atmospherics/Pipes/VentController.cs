@@ -7,7 +7,6 @@ using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Audio;
 using SS3D.Systems.Examine;
-using SS3D.Systems.StructuralDamage;
 using SS3D.Systems.Tile;
 using System.Collections.Generic;
 using UnityEngine;
@@ -210,8 +209,7 @@ namespace SS3D.Systems.Atmospherics.Pipes
             if (!SubSystems.TryGet(out AudioSubSystem audio))
                 return;
 
-            string[] clips = StructuralAudioTrackIds.MetalBreak;
-            audio.PlayAudioSource(Audio.AudioType.Sfx, clips[UnityEngine.Random.Range(0, clips.Length)], transform.position, null,
+            audio.PlayAudioSource(Audio.AudioType.Sfx, AtmosAudioTrackIds.VentFanBreak, transform.position, null,
                 false, 1f, SoundPitch.Vary(), 2f, 20f);
         }
 

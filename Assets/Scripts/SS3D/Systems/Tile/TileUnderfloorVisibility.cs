@@ -1,7 +1,6 @@
 using FishNet;
 using SS3D.Rendering.URP;
 using SS3D.Systems.Tile.Connections;
-using SS3D.Systems.Tile.FloorVisuals;
 using UnityEngine;
 
 namespace SS3D.Systems.Tile
@@ -170,7 +169,6 @@ namespace SS3D.Systems.Tile
             {
                 Vector3 cell = origin + new Vector3(gridOffset.x, 0f, gridOffset.y);
                 RefreshUnderfloorAt(map, cell);
-                FloorCutout.CutUnder(map, cell);
             }
         }
 

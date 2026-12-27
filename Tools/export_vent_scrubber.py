@@ -1,7 +1,7 @@
 """Blender: blender -b --factory-startup -t 1 --python Tools/export_vent_scrubber.py -- <Vent&Scrubber.blend> [<repo root>]
 Exports the floor vent and scrubber (SS3D-Art's Assets/Models/Furniture/Machines/Atmospherics/Vent&Scrubber.blend) to
 Assets/Art/Models/Furniture/Machines/Atmospherics/Vent&Scrubber.fbx, each centred on the origin with the floor's top at
-y = 0: the housing sinks 3 to 4 cm into the floor, through the hole FloorCutout.cs cuts with the flat *Cutout meshes.
+y = 0: the housing sinks 3 to 4 cm into the floor, and the flat *Cutout meshes are the lids that hide the floor over them (StationFloorInset.shader).
 
 What it changes on the way out, the blend staying as it is:
 - The vent's grille (the blend's `VentCutout` object) joins its frame, over a dark plate that closes the housing's open
