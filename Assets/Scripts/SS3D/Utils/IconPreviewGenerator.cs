@@ -77,7 +77,8 @@ namespace SS3D.Utils
 
         /// <summary>
         /// Swaps every renderer under <paramref name="root"/> (outline shells excepted) to a material of
-        /// <paramref name="shader"/> carrying the icon properties of the one it replaces, until disposed.
+        /// <paramref name="shader"/> carrying the icon properties of the one it replaces, until disposed. An
+        /// <see cref="IHiddenInIcons"/> one is left out of the icon instead.
         /// The Item Icon Baker's studio uses it with its own shaders.
         /// </summary>
         public static MaterialSwap SwapMaterials(Transform root, Shader shader) => new(root, shader);
@@ -178,6 +179,12 @@ namespace SS3D.Utils
 
                     Material[] shared = renderer.sharedMaterials;
                     _originals[renderer] = shared;
+                    if (renderer.TryGetComponent(out IHiddenInIcons _))
+                    {
+                        // Without materials it isn't drawn. Its own would still draw: a vent's lid would hide the vent.
+                        renderer.sharedMaterials = Array.Empty<Material>();
+                        continue;
+                    }
 
                     Material[] replacements = new Material[shared.Length];
                     for (int m = 0; m < shared.Length; m++)

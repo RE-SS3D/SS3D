@@ -66,4 +66,24 @@ float2 TileChart_From(float2 positionWS)
     return TileChart_From(positionWS, positionWS, heading);
 }
 
+// The way back: where in the world a point of the chart is now.
+float2 TileChart_ToWorld(float2 chart)
+{
+    int count = min((int)_SS3DChartCount, SS3D_CHART_GRIDS);
+    if (count <= 0 || chart.x < _SS3DChartEdge)
+        return chart;
+
+    [loop]
+    for (int i = 0; i < count; i++)
+    {
+        float4 pose = _SS3DChartPose[i];
+        float4 area = _SS3DChartRect[i];
+        float2 tile = floor(chart + 0.5);
+        if (all(tile >= area.xy) && all(tile < area.zw))
+            return TileChart_Turn(chart - _SS3DChartOffset[i].xy, float2(pose.z, -pose.w)) + pose.xy;
+    }
+
+    return chart;
+}
+
 #endif

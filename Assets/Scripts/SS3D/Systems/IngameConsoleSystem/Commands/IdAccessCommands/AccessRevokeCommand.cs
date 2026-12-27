@@ -7,7 +7,7 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands.IdAccessCommands
     /// <summary>Removes one access level from the crew record bound to the target's active ID card.</summary>
     public class AccessRevokeCommand : Command
     {
-        private static readonly IReadOnlyList<CommandParameter> Params = new[] { P.Target(), P.Text("level") };
+        private static readonly IReadOnlyList<CommandParameter> Params = new[] { P.Target(), P.Text("level").Suggest(CommandValues.AccessLevels) };
 
         public override string Name => "accessrevoke";
         public override CommandCategory Category => CommandCategory.Admin;

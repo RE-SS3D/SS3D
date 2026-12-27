@@ -114,6 +114,7 @@ No new permanent chrome for ordinary players — this entire doc is admin-facing
 - The admin toolkit itself is a real, deliberately-designed panel, the same out-of-fiction carve-out lobby's job browser and the Map Editor's palette already claim (`lobby.md` §1, `creative-mode.md` §1) — not diegetic, and not apologizing for it.
 - The Admin help channel in the Chat tab (§3) is the only player-facing footprint. Once the PDA exists, it can mirror it as a tab (`pda.md`).
 - Stealth observation reuses observer's existing camera and UI wholesale (`observer.md` §3) — no separate admin-camera interface to build.
+- The F12 console opens for anyone, because a few of its commands are for everyone (`help`, `quit`, `reconnect`). It suggests only the commands your role can run, as /tg/ hands the admin verbs to admins alone (`add_admin_verbs`), and the server checks the role again. Which character a player is shows beside their ckey only from Administrator up: to anyone else it would give people away.
 
 ## 9. Worked examples
 

@@ -33,7 +33,7 @@ namespace EditorTests.Atmospherics
                 Temperature = new float[width],
                 Composition = new Color32[width],
                 Fire = new float[width],
-                Vapour = new byte[width],
+                Haze = new ushort[width],
                 Scatter = profiles.Scatter,
                 Emission = profiles.Emission,
                 Misc = profiles.Misc,
@@ -55,7 +55,7 @@ namespace EditorTests.Atmospherics
 
         private static AtmosVisualPeaks Peaks(AtmosAtlasCells cells)
         {
-            AtmosVisualActivity activity = new(AtmosCellVisualEncoding.VapourHazeByte);
+            AtmosVisualActivity activity = new(AtmosCellVisualEncoding.VapourHazeByte, AtmosCellVisualEncoding.SmokeHazeByte);
             activity.Changed(cells);
             return activity.Everywhere(ReferencePressure);
         }
@@ -162,10 +162,20 @@ namespace EditorTests.Atmospherics
         public void SteamFromAQuarterMole_Scatters()
         {
             AtmosAtlasCells cells = Cells();
-            cells.Vapour[0] = 1;
+            cells.Haze[0] = 1;
             AssertDraws(cells, false, false, false, "a trace");
-            cells.Vapour[0] = AtmosCellVisualEncoding.EncodeVapour(0.25f);
+            cells.Haze[0] = AtmosCellVisualEncoding.EncodeVapour(0.25f);
             AssertDraws(cells, true, false, false, "steam shows from 0.25 mol (Decision 74)");
+        }
+
+        [Test]
+        public void TobaccoSmokeFromATwentiethOfAMole_Scatters()
+        {
+            AtmosAtlasCells cells = Cells();
+            cells.Haze[0] = (ushort)(AtmosCellVisualEncoding.EncodeSmoke(0.03f) << 8);
+            AssertDraws(cells, false, false, false, "one cigarette in a hall");
+            cells.Haze[0] = (ushort)(AtmosCellVisualEncoding.EncodeSmoke(0.05f) << 8);
+            AssertDraws(cells, true, false, false, "a room people smoke in (smoking.md §6a)");
         }
 
         [Test]
@@ -190,7 +200,7 @@ namespace EditorTests.Atmospherics
 
                 AtmosAtlasCells cells = Cells(128);
                 cells.Composition[100] = Smoke;
-                AtmosVisualActivity activity = new(AtmosCellVisualEncoding.VapourHazeByte);
+                AtmosVisualActivity activity = new(AtmosCellVisualEncoding.VapourHazeByte, AtmosCellVisualEncoding.SmokeHazeByte);
                 activity.Changed(cells);
 
                 bool ScattersAt(float x)

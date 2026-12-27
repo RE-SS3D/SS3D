@@ -81,6 +81,9 @@ namespace SS3D.Systems.Substances.Editor
             public float PainkillerFromMl;
             public float SedationMl;
             public float TripMl;
+            public bool Stimulant;
+            public AddictionKind Addiction;
+            public float HooksAfterMl;
         }
 
         /// <summary>/tg/'s 25 base reagents, in its order.</summary>
@@ -138,6 +141,10 @@ namespace SS3D.Systems.Substances.Editor
 
             // /tg/'s mindbreaker toxin, the drug in its "lsd" pill.
             new("lsd", "LSD", ReagentCategory.Toxic, "#b31008", Matter.Liquid, 18f, MedicineBoils, 250f),
+
+            // What the smokes hold (smoking.md §2a, §2b). Nothing on the station makes either.
+            new("nicotine", "Nicotine", ReagentCategory.Toxic, "#60a584", Matter.Liquid, 162f, 520f, 194f),
+            Medicine("omnizine", "Omnizine", "#dcdcdc"),
         };
 
         public static readonly Recipe[] Recipes =
@@ -194,7 +201,17 @@ namespace SS3D.Systems.Substances.Editor
             },
             "saline_glucose" => new Dose { Medicine = true, Rate = 0.02f, OverdoseMl = 60f, Effects = new[] { (BodyPool.Blood, 0.01f) } },
             "mannitol" => new Dose { Medicine = true, Rate = 0.03f, OverdoseMl = 15f, Effects = new[] { (BodyPool.Brain, -3f) } },
-            "morphine" => new Dose { Medicine = true, Rate = 0.01f, OverdoseMl = 30f, PainkillerFromMl = 2f, SedationMl = 10f },
+            "morphine" => new Dose { Medicine = true, Rate = 0.01f, OverdoseMl = 30f, PainkillerFromMl = 2f, SedationMl = 10f, Addiction = AddictionKind.Opioid, HooksAfterMl = 30f },
+
+            // Half as good as each of the four medicines it stands in for.
+            "omnizine" => new Dose
+            {
+                Medicine = true, Rate = 0.01f, OverdoseMl = 30f,
+                Effects = new[] { (BodyPool.Brute, -2.5f), (BodyPool.Burn, -2.5f), (BodyPool.Toxin, -0.02f), (BodyPool.OxyDebt, -0.02f) },
+            },
+
+            // /tg/'s drug_reagents.dm. It clears at the least there is, 0.05 mL a second: a cigarette's 7 mL is felt for over two minutes.
+            "nicotine" => new Dose { Rate = 0.003f, OverdoseMl = 15f, Stimulant = true, Addiction = AddictionKind.Nicotine, HooksAfterMl = 10f },
 
             // No harm and no overdose, as /tg/'s: only the trip, about four minutes of it for 10 mL.
             "lsd" => new Dose { Rate = 0.01f, TripMl = 10f },

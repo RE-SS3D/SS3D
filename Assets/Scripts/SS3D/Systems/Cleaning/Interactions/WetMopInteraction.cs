@@ -56,7 +56,7 @@ namespace SS3D.Systems.Cleaning
 
                 if (_mop.IsSoaked)
                 {
-                    Tell(interactionEvent, PourLines.IsFull, _mop.NetworkObject);
+                    Warn(interactionEvent, PourLines.IsFull, _mop.NetworkObject);
                     return false;
                 }
 
@@ -72,7 +72,7 @@ namespace SS3D.Systems.Cleaning
 
             if (_mop.IsSoaked || bucket.IsEmpty)
             {
-                Tell(interactionEvent, _mop.IsSoaked ? PourLines.IsFull : PourLines.IsEmpty, _mop.IsSoaked ? _mop.NetworkObject : bucket.NetworkObject);
+                Warn(interactionEvent, _mop.IsSoaked ? PourLines.IsFull : PourLines.IsEmpty, _mop.IsSoaked ? _mop.NetworkObject : bucket.NetworkObject);
                 return false;
             }
 
@@ -81,12 +81,12 @@ namespace SS3D.Systems.Cleaning
             return false;
         }
 
-        private static void Tell(InteractionEvent interactionEvent, string key, NetworkObject about)
+        private static void Warn(InteractionEvent interactionEvent, string key, NetworkObject about)
         {
             if (interactionEvent.Source.GetRootSource() is Hand hand && hand.GetComponentInParent<Entity>() is { } body
                 && SubSystems.TryGet(out ActionMessageSubSystem messages))
             {
-                messages.Narrate(key, null, body.NetworkObject, about, ActionVisibility.TargetOnly);
+                messages.Warn(key, body.NetworkObject, item: about);
             }
         }
     }

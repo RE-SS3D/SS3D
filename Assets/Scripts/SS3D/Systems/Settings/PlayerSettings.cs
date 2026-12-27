@@ -103,9 +103,9 @@ namespace SS3D.Systems.Settings
 
     public enum PlayerAntiAliasing { Off, Fxaa, Smaa, Taa }
 
-    /// <summary>Out-of-character channels as flags: bit <c>1 &lt;&lt; (int)OocChannel</c>, so the two stay in step.</summary>
+    /// <summary>The chat window's channels as flags: bit <c>1 &lt;&lt; (int)OocChannel</c>, so the two stay in step.</summary>
     [System.Flags]
-    public enum OocColumnFilter { None = 0, Ooc = 1 << 0, Looc = 1 << 1, Admin = 1 << 2, Dead = 1 << 3 }
+    public enum OocColumnFilter { None = 0, Ooc = 1 << 0, Looc = 1 << 1, Admin = 1 << 2, Dead = 1 << 3, Action = 1 << 5 }
 
     /// <summary>Display tab values (Decisions 5–8). 0×0 resolution means the display's native size.</summary>
     [Serializable]

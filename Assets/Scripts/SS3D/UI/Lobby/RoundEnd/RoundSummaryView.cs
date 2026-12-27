@@ -1,3 +1,5 @@
+using System;
+using SS3D.Systems.IdAccess;
 using SS3D.Systems.Rounds;
 using UnityEngine.UIElements;
 
@@ -6,10 +8,20 @@ namespace SS3D.UI.Lobby
     /// <summary>
     /// Builds the round-end ledger (<c>round-end.md</c> §5) from a <see cref="RoundSummaryModel"/>: result,
     /// gamemode and the viewer's fate, the antagonist roster with objectives, and everyone else. Shared by
-    /// the in-round overlay (<see cref="RoundEndOverlay"/>) and the lobby's Last Round tab. Styles: <c>RoundEnd.uss</c>.
+    /// the in-round overlay (<see cref="RoundEndOverlay"/>) and the lobby's Last Round tab, each as the UI bible
+    /// draws it (<see cref="Look"/>). Styles: <c>RoundEnd.uss</c>.
     /// </summary>
     public static class RoundSummaryView
     {
+        /// <summary>The bible's two drawings of the same ledger.</summary>
+        public enum Look
+        {
+            /// <summary><c>#gameplay/round-end</c>: read in seconds over a live round, so icons stand for words.</summary>
+            Overlay = 0,
+            /// <summary><c>#lobby</c>, "last round": read at leisure, in words and department colours.</summary>
+            Tab = 1,
+        }
+
         public const string RootClass = "round-end";
 
         /// <summary>The winner tint class for <paramref name="winner"/>, set on the summary's root.</summary>
@@ -27,165 +39,225 @@ namespace SS3D.UI.Lobby
             root.AddToClassList(WinnerClass(winner));
         }
 
-        /// <summary>Result, facts, antagonists and the crew roster; the roster grows and scrolls.</summary>
-        public static void BuildBody(VisualElement parent, RoundSummaryModel model)
+        /// <summary>
+        /// Result, facts, antagonists and the crew roster; the roster scrolls once the space runs out.
+        /// <paramref name="departmentOf"/> colours the tab's crew rows; without it they stay neutral.
+        /// </summary>
+        public static void BuildBody(VisualElement parent, RoundSummaryModel model, Look look, Func<string, Department> departmentOf = null)
         {
-            parent.Add(BuildResult(model));
-            parent.Add(BuildFacts(model));
+            parent.Add(BuildResult(model, look));
+            parent.Add(BuildFacts(model, look));
             if (model.HasAntagonists)
-                parent.Add(BuildAntagonists(model));
-            parent.Add(BuildCrew(model));
+                parent.Add(BuildAntagonists(model, look));
+            parent.Add(BuildCrew(model, look, departmentOf));
         }
 
-        public static Label Text(string text, string font, params string[] classes)
+        /// <summary>Kode Mono: names, sentences and numbers.</summary>
+        public static Label Text(string text, params string[] classes) => MakeLabel(text, "round-end__text", classes);
+
+        /// <summary>Disket Mono Bold, which draws capitals only: titles, tags and section names.</summary>
+        public static Label Caps(string text, params string[] classes) =>
+            MakeLabel(text.ToUpperInvariant(), "round-end__caps", classes);
+
+        private static Label MakeLabel(string text, string font, string[] classes)
         {
-            Label label = new(text) { enableRichText = false, pickingMode = PickingMode.Ignore };
+            Label label = LobbyUi.Text(text, classes);
             label.AddToClassList(font);
-            foreach (string cls in classes)
-                label.AddToClassList(cls);
+            label.pickingMode = PickingMode.Ignore;
             return label;
         }
 
-        public static Label Arcade(string text, params string[] classes) => Text(text, "round-end__arcade", classes);
+        /// <summary><see cref="LobbyUi.Box"/>, but clicks go through it: the summary lies over a live round.</summary>
+        public static VisualElement Box(params string[] classes)
+        {
+            VisualElement element = LobbyUi.Box(classes);
+            element.pickingMode = PickingMode.Ignore;
+            return element;
+        }
 
-        public static Label Terminal(string text, params string[] classes) => Text(text, "round-end__terminal", classes);
+        /// <summary>One of <c>RoundEnd.uss</c>'s glyphs (<c>round-end__icon--</c><paramref name="glyph"/>).</summary>
+        public static VisualElement Icon(string glyph, params string[] classes)
+        {
+            VisualElement icon = Box(classes);
+            icon.AddToClassList("round-end__icon");
+            icon.AddToClassList("round-end__icon--" + glyph);
+            return icon;
+        }
 
-        public static Label Titling(string text, params string[] classes) => Text(text, "round-end__titling", classes);
+        /// <summary>The winner's glyph: a skull for the operatives, a trophy for the crew; null when nobody won.</summary>
+        public static string WinnerGlyph(RoundWinner winner) => winner switch
+        {
+            RoundWinner.Operatives or RoundWinner.OperativesMinor => "skull",
+            RoundWinner.Crew => "trophy",
+            _ => null,
+        };
 
-        public static Label DestroyedBadge() => Arcade("STATION DESTROYED", "round-end__destroyed");
+        public static VisualElement DestroyedTag(Look look)
+        {
+            VisualElement tag = Box("round-end__destroyed");
+            if (look == Look.Overlay)
+                tag.Add(Icon("bomb"));
+            tag.Add(Caps("Station destroyed"));
+            return tag;
+        }
 
-        public static string FateClass(RoundSummaryModel.FateKind fate) => fate switch
+        /// <summary>The viewer's fate in its colour, led by a heart or a skull on the overlay.</summary>
+        public static VisualElement Fate(RoundSummaryModel model, Look look)
+        {
+            VisualElement fate = Box("round-end__fate", FateClass(model.Fate));
+            if (look == Look.Overlay && model.Fate is (RoundSummaryModel.FateKind.Alive or RoundSummaryModel.FateKind.Dead))
+                fate.Add(Icon(model.Fate == RoundSummaryModel.FateKind.Alive ? "heart" : "skull"));
+            fate.Add(look == Look.Overlay ? Text(model.FateText) : Caps(model.FateText));
+            return fate;
+        }
+
+        private static string FateClass(RoundSummaryModel.FateKind fate) => fate switch
         {
             RoundSummaryModel.FateKind.Alive => "round-end__alive",
             RoundSummaryModel.FateKind.Dead => "round-end__dead",
             _ => "round-end__neutral",
         };
 
-        private static VisualElement BuildResult(RoundSummaryModel model)
+        private static VisualElement BuildResult(RoundSummaryModel model, Look look)
         {
-            VisualElement result = new() { name = "round-end-result" };
-            result.AddToClassList("round-end__result");
-            result.Add(Arcade("ROUND RESULT"));
-            VisualElement row = new();
-            row.AddToClassList("round-end__result-row");
-            row.Add(Terminal(model.Title.ToUpperInvariant(), "round-end__title"));
+            VisualElement result = Box("round-end__result");
+            result.name = "round-end-result";
+            if (look == Look.Tab)
+                result.Add(Caps("Round result", "round-end__eyebrow"));
+            VisualElement row = Box("round-end__result-row");
+            row.Add(Caps(model.Title, "round-end__title"));
             if (model.Outcome.StationDestroyed)
-                row.Add(DestroyedBadge());
+                row.Add(DestroyedTag(look));
             result.Add(row);
-            result.Add(Titling(model.Outcome.Reason, "round-end__reason"));
+            result.Add(Text(model.Outcome.Reason, "round-end__reason"));
+            if (look == Look.Overlay && WinnerGlyph(model.Outcome.Winner) is { } glyph)
+                result.Add(Icon(glyph, "round-end__result-icon"));
             return result;
         }
 
-        private static VisualElement BuildFacts(RoundSummaryModel model)
+        private static VisualElement BuildFacts(RoundSummaryModel model, Look look)
         {
-            VisualElement facts = new();
-            facts.AddToClassList("round-end__facts");
+            VisualElement facts = Box("round-end__facts");
 
-            VisualElement mode = Fact("GAMEMODE", divided: false);
-            VisualElement modeValue = mode.Q(className: "round-end__fact-value");
+            VisualElement mode = Fact(facts, "Gamemode", "dice", look, divided: false);
             if (model.ShowConfiguredMode)
             {
                 // The admin-configured mode, struck through: the reveal (round-end.md §4).
-                Label configured = Terminal($"<s>{model.Outcome.ConfiguredMode}</s>", "round-end__mode-configured");
+                Label configured = Text($"<s>{model.Outcome.ConfiguredMode}</s>", "round-end__mode-configured");
                 configured.enableRichText = true;
-                modeValue.Add(configured);
-                modeValue.Add(Terminal("→", "round-end__mode-configured"));
+                mode.Add(configured);
+                mode.Add(Icon("arrow", "round-end__mode-arrow"));
             }
-            modeValue.Add(Terminal(string.IsNullOrEmpty(model.Outcome.Mode) ? "Unknown" : model.Outcome.Mode,
+            mode.Add(Text(string.IsNullOrEmpty(model.Outcome.Mode) ? "Unknown" : model.Outcome.Mode,
                 "round-end__mode", "round-end__ellipsis"));
-            facts.Add(mode);
 
-            VisualElement fate = Fact("YOUR FATE", divided: true);
-            VisualElement fateValue = fate.Q(className: "round-end__fact-value");
-            fateValue.Add(Terminal(model.FateText, "round-end__fate", FateClass(model.Fate)));
-            fateValue.Add(Titling(model.FateWho, "round-end__fate-who", "round-end__ellipsis"));
-            facts.Add(fate);
+            VisualElement fate = Fact(facts, "Your fate", "user", look, divided: true);
+            fate.Add(Fate(model, look));
+            fate.Add(Text(look == Look.Overlay ? model.FateNote : model.FateWho, "round-end__fate-who", "round-end__ellipsis"));
             return facts;
         }
 
-        private static VisualElement Fact(string label, bool divided)
+        /// <summary>Adds one of the two facts to <paramref name="facts"/> and returns the row its value goes in.</summary>
+        private static VisualElement Fact(VisualElement facts, string label, string glyph, Look look, bool divided)
         {
-            VisualElement fact = new();
-            fact.AddToClassList("round-end__fact");
+            VisualElement fact = Box("round-end__fact");
             fact.EnableInClassList("round-end__fact--divided", divided);
-            fact.Add(Arcade(label));
-            VisualElement value = new();
-            value.AddToClassList("round-end__fact-value");
+            VisualElement head = Box("round-end__fact-head");
+            if (look == Look.Overlay)
+                head.Add(Icon(glyph));
+            head.Add(Caps(label, "round-end__eyebrow"));
+            fact.Add(head);
+            VisualElement value = Box("round-end__fact-value");
             fact.Add(value);
-            return fact;
+            facts.Add(fact);
+            return value;
         }
 
-        private static VisualElement BuildAntagonists(RoundSummaryModel model)
+        private static VisualElement BuildAntagonists(RoundSummaryModel model, Look look)
         {
-            VisualElement section = new() { name = "round-end-antagonists" };
-            section.AddToClassList("round-end__section");
-            section.Add(SectionHead(model.Outcome.AntagonistLabel.ToUpperInvariant(), model.AntagonistCount, antagonist: true));
+            VisualElement section = Box("round-end__section");
+            section.name = "round-end-antagonists";
+            section.Add(SectionHead(model.Outcome.AntagonistLabel, model.AntagonistCount, "skull", look, antagonist: true));
 
             foreach (RoundOutcomeObjective objective in model.Outcome.Objectives)
-            {
-                VisualElement row = new();
-                row.AddToClassList("round-end__objective");
-                row.Add(Arcade("OBJECTIVE", "round-end__objective-label"));
-                row.Add(Titling(objective.Text, "round-end__objective-text"));
-                bool met = objective.Result == ObjectiveResult.Met;
-                row.Add(Arcade(met ? "MET" : "FAILED", "round-end__objective-result",
-                    met ? "round-end__objective-result--met" : "round-end__objective-result--failed"));
-                section.Add(row);
-            }
+                section.Add(ObjectiveRow(objective, look));
 
-            VisualElement grid = new();
-            grid.AddToClassList("round-end__ops-grid");
+            VisualElement grid = Box("round-end__ops-grid");
             foreach (RoundSummaryModel.Row row in model.Antagonists)
-                grid.Add(PlayerRow(row, half: true, showJob: false));
+                grid.Add(PlayerRow(row, look, antagonist: true, Department.None));
             section.Add(grid);
             return section;
         }
 
-        private static VisualElement BuildCrew(RoundSummaryModel model)
+        private static VisualElement ObjectiveRow(RoundOutcomeObjective objective, Look look)
         {
-            VisualElement crew = new() { name = "round-end-crew" };
-            crew.AddToClassList("round-end__crew");
-            crew.Add(SectionHead(model.CrewLabel, model.CrewCount, antagonist: false));
+            bool met = objective.Result == ObjectiveResult.Met;
+            VisualElement row = Box("round-end__objective");
+            if (look == Look.Tab)
+                row.Add(Caps("Objective", "round-end__objective-label"));
+            row.Add(Text(objective.Text, "round-end__objective-text"));
+            VisualElement result = Box("round-end__objective-result", met ? "round-end__alive" : "round-end__dead");
+            result.Add(look == Look.Overlay ? Icon(met ? "check" : "x") : Caps(met ? "Met" : "Failed"));
+            row.Add(result);
+            return row;
+        }
+
+        private static VisualElement BuildCrew(RoundSummaryModel model, Look look, Func<string, Department> departmentOf)
+        {
+            VisualElement crew = Box("round-end__crew");
+            crew.name = "round-end-crew";
+            crew.Add(SectionHead(model.CrewLabel, model.CrewCount, "users", look, antagonist: false));
 
             ScrollView roster = new(ScrollViewMode.Vertical) { name = "round-end-roster" };
             roster.AddToClassList("round-end__roster");
             roster.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
             if (model.Crew.Count == 0)
-                roster.Add(Titling("Nobody took a body this round.", "round-end__empty"));
+                roster.Add(Text("Nobody took a body this round.", "round-end__empty"));
             foreach (RoundSummaryModel.Row row in model.Crew)
-                roster.Add(PlayerRow(row, half: false, showJob: true));
+                roster.Add(PlayerRow(row, look, antagonist: false, departmentOf?.Invoke(row.Job) ?? Department.None));
             crew.Add(roster);
             return crew;
         }
 
-        private static VisualElement SectionHead(string label, string count, bool antagonist)
+        private static VisualElement SectionHead(string label, string count, string glyph, Look look, bool antagonist)
         {
-            VisualElement head = new();
-            head.AddToClassList("round-end__section-head");
-            Label title = Arcade(label, "round-end__section-label");
-            title.EnableInClassList("round-end__section-label--antag", antagonist);
-            head.Add(title);
-            head.Add(Terminal(count));
+            VisualElement head = Box("round-end__section-head");
+            head.EnableInClassList("round-end__section-head--antag", antagonist);
+            if (look == Look.Overlay)
+                head.Add(Icon(glyph));
+            head.Add(Caps(label, "round-end__eyebrow"));
+            head.Add(Text(count, "round-end__section-count"));
             return head;
         }
 
-        private static VisualElement PlayerRow(RoundSummaryModel.Row row, bool half, bool showJob)
+        /// <summary>
+        /// Name, the viewer's YOU tag, job (crew only) and whether they made it. An antagonist's row is half the width
+        /// with a danger edge; the tab gives a crew row its <paramref name="department"/>'s colour.
+        /// </summary>
+        private static VisualElement PlayerRow(RoundSummaryModel.Row row, Look look, bool antagonist, Department department)
         {
-            VisualElement element = new();
-            element.AddToClassList("round-end__row");
-            element.EnableInClassList("round-end__row--half", half);
+            VisualElement element = Box("round-end__row");
+            element.EnableInClassList("round-end__row--antag", antagonist);
             element.EnableInClassList("round-end__row--you", row.IsViewer);
+            element.EnableInClassList("round-end__row--dead", !row.Alive);
             if (row.IsViewer)
                 element.name = "round-end-row-you";
+            if (look == Look.Tab && LobbyView.DepartmentClass(department) is { } dept)
+            {
+                element.AddToClassList("round-end__row--dept");
+                element.AddToClassList(dept);
+            }
 
-            Label name = Titling(row.Name, "round-end__row-name", "round-end__ellipsis");
-            name.EnableInClassList("round-end__row-name--dead", !row.Alive);
-            element.Add(name);
+            element.Add(Text(row.Name, "round-end__row-name", "round-end__ellipsis"));
             if (row.IsViewer)
-                element.Add(Arcade("YOU", "round-end__you"));
-            if (showJob)
-                element.Add(Titling(row.Job, "round-end__row-job", "round-end__ellipsis"));
-            element.Add(Arcade(row.Status.ToUpperInvariant(), "round-end__row-status", FateClass(row.Kind)));
+                element.Add(Caps("You", "round-end__you"));
+            if (!antagonist)
+                element.Add(Text(row.Job, "round-end__row-job", "round-end__ellipsis"));
+
+            // An evacuation has more ends than a heart and a skull can tell apart.
+            VisualElement status = Box("round-end__row-status", FateClass(row.Kind));
+            status.Add(look == Look.Overlay && row.Fate == EscapeFate.None ? Icon(row.Alive ? "heart" : "skull") : Caps(row.Status));
+            element.Add(status);
             return element;
         }
     }

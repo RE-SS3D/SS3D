@@ -64,7 +64,7 @@ A shuttle is a moving grid ([shuttles.md](../../design/shuttles.md) §2): one ne
 - **Never parent an item to a grid yourself.** The deck's list and the item's holder arrive in either order; two owners of the parent pulled an item out of the hand.
 
 - **Building on a grid's map in bulk tells no observer.** Air, rooms and power hear nothing of tiles laid that way, and unlike at a map load they are already running. `EvacShuttleBuilder` places tile by tile, some a frame.
-- **Automatic doors aboard are looked up by where they are now** (`AirLockProximityService._aboard`), not in the station's hash grid, which only knows where a door was spawned.
+- **Automatic doors are looked up per map, in the map's own coordinates** (`AirLockDoorMap`), so those aboard hold while the hull flies. An index of world positions only knows where a door was spawned.
 
 ## Tests
 

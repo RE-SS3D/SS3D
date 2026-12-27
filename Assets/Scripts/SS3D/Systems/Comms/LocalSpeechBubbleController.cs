@@ -1,7 +1,6 @@
 using Coimbra.Services.Events;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
-using SS3D.Systems.ActionMessages;
 using SS3D.Systems.Comms.UI;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Events;
@@ -32,7 +31,6 @@ namespace SS3D.Systems.Comms
         private readonly Dictionary<Entity, List<ActiveSpeech>> _activeSpeeches = new();
         private readonly List<Entity> _shownSpeakers = new();
         private readonly List<Entity> _staleSpeakers = new();
-        private readonly Dictionary<Entity, int> _speakerTiers = new();
         private readonly InputTextEntryScope _composeEntry = new(InputContext.TextEntry);
 
         private LocalSpeechBubbleView _view;
@@ -41,7 +39,6 @@ namespace SS3D.Systems.Comms
         private CrowdCapRanker _ranker;
         private Entity _localViewer;
         private CommsSubSystem _commsSubSystem;
-        private ActionMessageSubSystem _actionMessages;
         private InputSubSystem _inputSubSystem;
         private float _nextRerankTime;
         private int _overflowCount;
@@ -112,12 +109,6 @@ namespace SS3D.Systems.Comms
             if (_inputSubSystem != null)
             {
                 _inputSubSystem.OpenLocalSpeechCompose.performed -= HandleOpenCompose;
-            }
-
-            if (_actionMessages != null)
-            {
-                _actionMessages.ClientLineReceived -= HandleActionLine;
-                _actionMessages = null;
             }
 
             EndCompose(clearText: true);
@@ -476,50 +467,8 @@ namespace SS3D.Systems.Comms
             _nextRerankTime = 0f;
         }
 
-        /// <summary>
-        /// An action line is a chip on the actor in the speech stack (one crowd cap, action-messages.md
-        /// §5). A line about you with no actor sits on your own head.
-        /// </summary>
-        private void HandleActionLine(ActionLine line)
-        {
-            Entity anchor = line.Actor != null ? line.Actor : line.AimedAtViewer ? _localViewer : null;
-
-            if (anchor == null || string.IsNullOrEmpty(line.Text))
-            {
-                return;
-            }
-
-            float now = Time.time;
-            int tier = line.Hostile && line.AimedAtViewer ? CrowdCapRanker.HostileActionTier
-                : line.AimedAtViewer ? CrowdCapRanker.ActionOnViewerTier
-                : CrowdCapRanker.RoutineActionTier;
-            SpeechStacks.Push(_activeSpeeches, anchor, _config.MaxStackedMessagesPerSpeaker, new ActiveSpeech
-            {
-                Text = line.Text,
-                Mode = SpeechMode.Action,
-                StartTime = now,
-                ExpiryTime = now + _config.ActionFadeDuration,
-                CurrentTier = AudibilityTier.Clear,
-                Tier = tier,
-                Gesture = line.Gesture,
-            });
-            _nextRerankTime = 0f;
-        }
-
-        private void TryBindActionMessages()
-        {
-            if (_actionMessages != null || !SubSystems.TryGet(out ActionMessageSubSystem actions))
-            {
-                return;
-            }
-
-            _actionMessages = actions;
-            _actionMessages.ClientLineReceived += HandleActionLine;
-        }
-
         private void Update()
         {
-            TryBindActionMessages();
             if (_isComposing)
             {
                 _composeMode = ComposeKeys.Mode();
@@ -662,23 +611,13 @@ namespace SS3D.Systems.Comms
                 List<ActiveSpeech> stack = pair.Value;
 
                 bool shown = false;
-                int speakerTier = int.MaxValue;
                 for (int i = 0; i < stack.Count; i++)
                 {
                     ActiveSpeech entry = stack[i];
-                    if (entry.Mode == SpeechMode.Action)
-                    {
-                        // Already filtered by who could perceive it; never garbled by distance.
-                        shown = true;
-                        speakerTier = Mathf.Min(speakerTier, entry.Tier);
-                        continue;
-                    }
-
                     if (entry.Dead)
                     {
                         // Dead chat isn't positional: whoever got the line sees it.
                         shown = true;
-                        speakerTier = CrowdCapRanker.SpeechTier;
                         continue;
                     }
 
@@ -690,20 +629,16 @@ namespace SS3D.Systems.Comms
                     if (entry.CurrentTier != AudibilityTier.Inaudible)
                     {
                         shown = true;
-                        speakerTier = CrowdCapRanker.SpeechTier;
                     }
                 }
 
                 if (shown)
                 {
                     audibleSpeakers.Add(speaker);
-                    _speakerTiers[speaker] = speakerTier;
                 }
             }
 
-            CrowdCapRanker.Result result = _ranker.Rank(_localViewer, audibleSpeakers, _config.MaxVisibleBubbles,
-                speaker => _speakerTiers.TryGetValue(speaker, out int t) ? t : CrowdCapRanker.SpeechTier);
-            _speakerTiers.Clear();
+            CrowdCapRanker.Result result = _ranker.Rank(_localViewer, audibleSpeakers, _config.MaxVisibleBubbles);
 
             _shownSpeakers.Clear();
             _shownSpeakers.AddRange(result.Shown);
@@ -738,9 +673,8 @@ namespace SS3D.Systems.Comms
                     }
 
                     string speakerName = LocalSpeechChipText.ResolveSpeakerName(speaker);
-                    // The department of the job on the ID they show colours the chip; their ID's name opens an action line.
+                    // The department of the job on the ID they show colours the chip.
                     Department speakerDepartment = _speakerLooks.DepartmentOf(speaker, now);
-                    string actorName = _speakerLooks.PresentedNameOf(speaker, now);
 
                     // While the local player is drafting, reserve the head slot so existing
                     // lines lift the same way they will after commit — nothing jumps.
@@ -775,9 +709,6 @@ namespace SS3D.Systems.Comms
                             opacity,
                             visualAge,
                             speakerDepartment,
-                            actorName,
-                            entry.Gesture,
-                            entry.Gesture && _config != null ? _config.PointIcon : null,
                             entry.FromDots ? TypingBubbles.Landed(age) : 1f);
                         shownCount++;
                     }

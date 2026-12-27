@@ -16,7 +16,13 @@ namespace SS3D.Editor.Interactions
     /// </summary>
     public static class InteractionIconSpriteBuilder
     {
-        private const string IconsRoot = "Assets/Art/Graphics/UI/Interactions/InteractionIcons";
+        // New images go in the first; the second holds the older ones until they move too (2026-07_asset-file-structure-taxonomy.md).
+        private static readonly string[] IconsRoots =
+        {
+            "Assets/Art/Icons/Interactions",
+            "Assets/Art/Graphics/UI/Interactions/InteractionIcons",
+        };
+
         private const string SpriteRoot = "Assets/Content/Systems/UI/Systems/Interactions/InteractionIcons";
         private const string InteractionIconsDatabasePath = "Assets/Content/Data/Databases/InteractionIcons.asset";
 
@@ -29,12 +35,12 @@ namespace SS3D.Editor.Interactions
         }
 
         /// <summary>
-        /// Rebuilds every PNG under the icons folder into a matching NativeFormat sprite asset,
+        /// Rebuilds every PNG under the icon folders into a matching NativeFormat sprite asset,
         /// preserving existing .asset GUIDs when present.
         /// </summary>
         public static int RebuildAll()
         {
-            string[] pngGuids = UnityAssetDatabase.FindAssets("t:Texture2D", new[] { IconsRoot });
+            string[] pngGuids = UnityAssetDatabase.FindAssets("t:Texture2D", IconsRoots);
             int count = 0;
 
             foreach (string pngGuid in pngGuids)

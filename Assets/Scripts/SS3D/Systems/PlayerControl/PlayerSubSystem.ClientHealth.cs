@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Diagnostics;
 using System.Threading;
 using Cysharp.Threading.Tasks;
@@ -18,8 +17,8 @@ namespace SS3D.Systems.PlayerControl
     /// exceptions, garbage collections, managed heap, average processor and graphics time per frame
     /// (<see cref="ClientFrameTimings"/>), and the player-loop phase its slowest frame spent longest in
     /// (<see cref="ClientFrameProbe"/>) with, when that frame was a hitch, its fuller breakdown including the time in network
-    /// ticks, and the share of the minute it spent in the round. With the first report, and
-    /// again when it changes, it also sends its hardware and display settings (<see cref="ClientSystemReport"/>). The
+    /// ticks, and the share of the minute it spent in the round. A few seconds after joining, and
+    /// after each change, it also sends its hardware and display settings (<see cref="ClientSystemReport"/>). The
     /// server logs one <c>ClientHealth</c> line per report and one <c>ClientSystem</c> line per system report, with the
     /// player's ckey.
     /// A player build also writes a <c>Client hitch</c> line to its own log for a frame of
@@ -126,7 +125,7 @@ namespace SS3D.Systems.PlayerControl
         private async UniTaskVoid ClientHealthLoop(CancellationToken cancellationToken)
         {
             int exceptionsAtStart = RuntimeLogHandler.TotalExceptions;
-            ClientSystemReport? lastSystem = null;
+            ClientSystemWatch systemWatch = new();
 
             while (!cancellationToken.IsCancellationRequested)
             {
@@ -143,6 +142,12 @@ namespace SS3D.Systems.PlayerControl
 
                     samples++;
                     LogClientHitchIfDue();
+                    ClientSystemReport system = ClientSystemProbe.Read();
+                    if (ClientManager.Started && systemWatch.ShouldSend(system, Time.realtimeSinceStartup))
+                    {
+                        ClientManager.Broadcast(system);
+                    }
+
                     if (IsLocalPlayerInRound())
                     {
                         inRoundSamples++;
@@ -152,13 +157,6 @@ namespace SS3D.Systems.PlayerControl
                 if (!ClientManager.Started || _clientFrames.Frames == 0)
                 {
                     continue;
-                }
-
-                ClientSystemReport system = ClientSystemProbe.Read();
-                if (lastSystem == null || !EqualityComparer<ClientSystemReport>.Default.Equals(system, lastSystem.Value))
-                {
-                    ClientManager.Broadcast(system);
-                    lastSystem = system;
                 }
 
                 ClientFrameWindow.Summary frames = _clientFrames.Summarise();
@@ -217,12 +215,13 @@ namespace SS3D.Systems.PlayerControl
             Log.Information(this,
                 "ClientSystem {ckey} gpu={gpu} vramMb={vramMb} api={api} cpu={cpu} cores={cores} ramMb={ramMb} os={os} " +
                 "screen={width}x{height} refreshHz={refreshHz:F0} window={window} quality={quality} vsync={vsync} frameCap={frameCap} " +
-                "renderScale={renderScale:F2} client={clientId}",
+                "renderScale={renderScale:F2} upscaler={upscaler} aa={antiAliasing} client={clientId}",
                 Logs.ServerOnly, GetCkey(conn) ?? "?", Clip(report.Gpu, MaxSystemFieldLength), report.VramMb,
                 Clip(report.GraphicsApi, MaxSystemFieldLength), Clip(report.Cpu, MaxSystemFieldLength), report.Cores, report.RamMb,
                 Clip(report.Os, MaxSystemFieldLength), report.ScreenWidth, report.ScreenHeight, report.RefreshHz,
                 Clip(report.WindowMode, MaxSystemFieldLength), Clip(report.Quality, MaxSystemFieldLength), report.VSyncCount,
-                report.FrameCap, report.RenderScale, conn.ClientId);
+                report.FrameCap, report.RenderScale, Clip(report.Upscaler, MaxSystemFieldLength),
+                Clip(report.AntiAliasing, MaxSystemFieldLength), conn.ClientId);
         }
 
         /// <summary>A client-sent string, cut to what the server is willing to log.</summary>

@@ -133,8 +133,7 @@ namespace SS3D.Systems.Bots
             {
                 if (inventory != null && SubSystems.TryGet(out ActionMessageSubSystem messages))
                 {
-                    messages.Narrate(ActionMessageKeys.BotLocked, NetworkObject, inventory.NetworkObject, null,
-                        ActionVisibility.TargetOnly);
+                    messages.Warn(ActionMessageKeys.BotLocked, inventory.NetworkObject, item: NetworkObject);
                 }
 
                 return false;

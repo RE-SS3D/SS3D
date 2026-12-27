@@ -223,7 +223,7 @@ namespace EditorTests
 
             Assert.AreEqual(RoundWinner.None, outcome.Winner);
             Assert.AreEqual("The emergency shuttle reached CentCom.", outcome.Reason);
-            Assert.AreEqual("1 of 2 escaped", model.CrewCount);
+            Assert.AreEqual("1 / 2 escaped", model.CrewCount);
             Assert.AreEqual("Left behind", model.FateText);
             Assert.AreEqual(RoundSummaryModel.FateKind.LeftBehind, model.Fate);
             Assert.AreEqual("Escaped", model.Crew[0].Status);

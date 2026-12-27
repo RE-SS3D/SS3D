@@ -1,0 +1,27 @@
+/*
+ * The F12 console's own values (Documents/plans/assets/ui-bible/gameplay/dev-console.css). Everything else in it is a
+ * shared --ui-* token.
+ */
+.con-host {
+    --con-type-row: 14px;  /* a suggestion, and a line that ran */
+    --con-type-line: 15px; /* the line you type */
+    --con-well: rgba(0, 0, 0, 0.5);
+    --con-select: rgba(86, 178, 255, 0.35);
+    --con-name: rgba(255, 255, 255, 0.72); /* a suggestion's letters that didn't match */
+    --con-clear: rgba(0, 0, 0, 0);
+    /* White over the near-black plate. UI Toolkit blends in linear space, where the drawing's 7, 14 and 20 % glare: these
+       come out as the greys it shows. */
+    --con-tint: rgba(255, 255, 255, 0.0095);
+    --con-tint-hover: rgba(255, 255, 255, 0.025);
+    --con-tint-on: rgba(255, 255, 255, 0.044);
+}
+
+/* The line's caret, and selected text in it and in the answers. */
+.con-line__input > .unity-base-text-field__input {
+    --unity-cursor-color: var(--ui-text);
+    --unity-selection-color: var(--con-select);
+}
+
+.con-entry__text,
+.con-cols__name,
+.con-cols__note { --unity-selection-color: var(--con-select); }

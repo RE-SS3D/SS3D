@@ -105,7 +105,6 @@ namespace SS3D.UI.MainHud
         private IntentType? _cachedIntent;
         private Hand _cachedSelectedHand;
         private SessionModalWatch _modals;
-        private readonly HudNotices _notices = new();
         private StoragePanelHost _boundPanelHost;
 
         /// <summary>Every HUD well with the item it shows, for open buttons and right-click menus.</summary>
@@ -116,7 +115,7 @@ namespace SS3D.UI.MainHud
 
         protected override void OnAwake()
         {
-            _modals = new SessionModalWatch(ApplyVisibility, _notices.Show);
+            _modals = new SessionModalWatch(ApplyVisibility, HudNotices.Show);
             base.OnAwake();
             SessionScope.Register(this);
 
@@ -215,7 +214,6 @@ namespace SS3D.UI.MainHud
             base.OnStart();
             _modals.Follow();
             EnsureMenuSubscription();
-            _notices.Follow(_view);
             TryBindExistingLocalPlayer();
         }
 
@@ -225,7 +223,6 @@ namespace SS3D.UI.MainHud
             MeleeConnectFeedback.LocalConnectHitLanded -= HandleMeleeConnectHitLanded;
             _modals.Forget();
             UnsubscribeMenu();
-            _notices.Unfollow();
             UnbindLocalPlayer();
             _view?.Detach();
             InputInterface.UnregisterDocument(_document);
@@ -236,7 +233,6 @@ namespace SS3D.UI.MainHud
         {
             _modals.Follow();
             EnsureMenuSubscription();
-            _notices.Follow(_view);
 
             // Late-joining clients can miss one-shot spawn events (SyncList Complete is ignored in
             // EntitySubSystem; mind may sync before Mind.player is linked). Keep trying until bound.

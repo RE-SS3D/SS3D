@@ -25,6 +25,11 @@ namespace SS3D.Systems.Comms
         /// or writes to them first (PM, with <see cref="OocChatMessage.Recipient"/>). Never muted, never kept in history.
         /// </summary>
         Help = 4,
+        /// <summary>
+        /// What the player saw done around them (action-messages.md §6): the client writes these into its own log
+        /// (<see cref="ClientChatLog"/>). Never sent, and the server refuses a line that claims it.
+        /// </summary>
+        Action = 5,
     }
 
     /// <summary>Why the server refuses a chat line; <see cref="None"/> lets it through.</summary>
@@ -125,7 +130,8 @@ namespace SS3D.Systems.Comms
             return true;
         }
 
-        public static bool IsValidChannel(OocChannel channel) => Enum.IsDefined(typeof(OocChannel), channel);
+        /// <summary>A channel a player can write in; <see cref="OocChannel.Action"/> is the client's own.</summary>
+        public static bool IsValidChannel(OocChannel channel) => channel != OocChannel.Action && Enum.IsDefined(typeof(OocChannel), channel);
 
         public static bool KeepsHistory(OocChannel channel) => channel is OocChannel.Ooc or OocChannel.Admin;
 
@@ -177,6 +183,7 @@ namespace SS3D.Systems.Comms
             OocChannel.Admin => "ADMIN",
             OocChannel.Dead => "DEAD",
             OocChannel.Help => "AHELP",
+            OocChannel.Action => "ACTION",
             _ => "OOC",
         };
 
@@ -184,17 +191,18 @@ namespace SS3D.Systems.Comms
         public static string Tag(OocChatMessage message) =>
             message.Channel == OocChannel.Help && !string.IsNullOrEmpty(message.Recipient) ? "PM" : Tag(message.Channel);
 
-        /// <summary>The lowercase name used in style classes: <c>ooc</c>, <c>looc</c>, <c>admin</c>, <c>dead</c>, <c>ahelp</c>.</summary>
+        /// <summary>The lowercase name used in style classes: <c>ooc</c>, <c>looc</c>, <c>admin</c>, <c>dead</c>, <c>ahelp</c>, <c>action</c>.</summary>
         public static string ClassSuffix(OocChannel channel) => Tag(channel).ToLowerInvariant();
 
         /// <summary>
         /// The account name for OOC and admin chat, so OOC can't casually tie a player to who they're playing;
         /// "Character (account)" for LOOC, since it's about the people around you (comms.md §7); the character the
-        /// ghost joined as for dead chat (owner, 2026-12-01), the account if they only observed. Empty for a system line.
+        /// ghost joined as for dead chat (owner, 2026-12-01), the account if they only observed. Empty for a system line and for an
+        /// action line, which names who acts in its words.
         /// </summary>
         public static string SenderName(OocChatMessage message)
         {
-            if (message.IsSystem) return string.Empty;
+            if (message.IsSystem || message.Channel == OocChannel.Action) return string.Empty;
             string account = message.Sender ?? string.Empty;
             if (message.Channel == OocChannel.Help && !string.IsNullOrEmpty(message.Recipient)) return $"{account} → {message.Recipient}";
             if (message.Channel == OocChannel.Dead) return string.IsNullOrWhiteSpace(message.Character) ? account : message.Character;

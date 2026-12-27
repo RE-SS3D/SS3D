@@ -1,0 +1,366 @@
+/*
+ * The F12 console (DevConsoleView.cs), as drawn in the UI bible: Documents/plans/assets/ui-bible/gameplay/dev-console.css.
+ * Out of fiction like the admin inspector: its near-solid plate and red top edge, hanging from the top of the screen.
+ */
+.con-host {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    align-items: center;
+}
+
+.con {
+    width: 960px;
+    transition-property: translate;
+    transition-duration: 160ms;
+    transition-timing-function: ease-out;
+}
+
+.con--closed { translate: 0 -110%; }
+.con--gone { display: none; }
+
+.con-panel {
+    border-width: 2px;
+    border-top-width: 3px;
+    border-color: var(--ui-panel-edge);
+    border-top-color: var(--ui-danger);
+    border-bottom-left-radius: 12px;
+    border-bottom-right-radius: 12px;
+    background-color: var(--ui-float);
+}
+
+.con-fill { flex-grow: 1; flex-shrink: 1; flex-basis: 0; }
+
+.con-text {
+    margin: 0;
+    padding: 0;
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/KodeMonoSDF.asset");
+    white-space: nowrap;
+}
+
+.con-icon {
+    width: 13px;
+    height: 13px;
+    flex-shrink: 0;
+    -unity-background-scale-mode: scale-to-fit;
+    -unity-background-image-tint-color: var(--ui-text-dim);
+}
+
+.con-key {
+    padding: 1px 5px;
+    border-width: 1px;
+    border-color: var(--ui-cell-edge);
+    border-radius: 4px;
+    background-color: var(--con-tint);
+    font-size: var(--ui-type-label);
+    color: var(--ui-text-dim);
+}
+
+/* ---- Header ---- */
+.con-head {
+    flex-direction: row;
+    align-items: center;
+    padding: 6px 8px 5px 12px;
+}
+
+.con-head__icon {
+    width: 16px;
+    height: 16px;
+    margin-right: 7px;
+    -unity-background-image-tint-color: var(--ui-danger);
+}
+
+.con-head__title {
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+    font-size: var(--ui-type-state);
+    color: var(--ui-text);
+}
+
+.con-role { flex-direction: row; align-items: center; margin-left: 11px; }
+.con-role > .con-icon { width: 11px; height: 11px; margin-right: 4px; -unity-background-image-tint-color: var(--ui-text-faint); }
+.con-role__name { font-size: var(--ui-type-label); color: var(--ui-text-faint); }
+
+.con-btn {
+    width: 24px;
+    height: 24px;
+    margin-left: 7px;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--ui-cell-radius);
+}
+
+.con-btn:hover { background-color: var(--con-tint-hover); }
+.con-btn:hover > .con-icon { -unity-background-image-tint-color: var(--ui-text); }
+.con-btn--tall > .con-icon { rotate: 90deg; }
+.con--tall .con-btn--tall > .con-icon { rotate: -90deg; }
+
+/* ---- Scrolling ---- */
+.con-scroll > .unity-scroll-view__content-and-vertical-scroll-container > .unity-scroll-view__content-viewport { overflow: hidden; }
+
+.con-scroll .unity-scroller--vertical {
+    width: 6px;
+    min-width: 6px;
+    margin-left: 3px;
+    border-width: 0;
+    background-color: var(--con-clear);
+}
+
+.con-scroll .unity-scroller__low-button,
+.con-scroll .unity-scroller__high-button { display: none; }
+
+.con-scroll .unity-scroller--vertical > .unity-scroller__slider { margin: 0; width: 6px; min-width: 6px; }
+
+.con-scroll .unity-base-slider__tracker { border-width: 0; background-color: var(--con-clear); }
+
+.con-scroll .unity-base-slider__dragger {
+    left: 0;
+    width: 6px;
+    border-width: 0;
+    border-radius: 3px;
+    background-color: var(--ui-text-faint);
+}
+
+/* ---- What ran, oldest first ---- */
+.con-log {
+    height: 250px;
+    padding: 2px 8px 6px 8px;
+    transition-property: height;
+    transition-duration: 160ms;
+    transition-timing-function: ease-out;
+}
+
+.con--tall .con-log { height: 560px; }
+
+/* The last answer sits on the line. */
+.con-log .unity-scroll-view__content-container { min-height: 100%; justify-content: flex-end; }
+
+.con-entry {
+    flex-shrink: 0;
+    margin-top: 4px;
+    padding: 3px 6px 4px 6px;
+    border-left-width: 2px;
+    border-left-color: var(--ui-ok);
+    border-radius: 3px;
+    background-color: var(--con-tint);
+}
+
+.con-entry--waiting { border-left-color: var(--ui-text-faint); }
+.con-entry--failed { border-left-color: var(--ui-danger); background-color: var(--ui-danger-soft); }
+
+.con-entry__head { flex-direction: row; align-items: center; min-height: 20px; }
+.con-entry__mark { width: 9px; height: 9px; margin-right: 5px; rotate: -90deg; -unity-background-image-tint-color: var(--ui-text-faint); }
+
+/* Square: a rounded element that clips draws as a white block over its text (UITK; inventory.md pitfalls). */
+.con-entry__line {
+    flex-shrink: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding: 0 3px;
+    font-size: var(--con-type-row);
+    color: var(--ui-text);
+}
+
+.con-entry__line:hover { background-color: var(--con-tint-hover); }
+
+.con-entry__acts { flex-direction: row; flex-shrink: 0; visibility: hidden; }
+.con-entry:hover .con-entry__acts { visibility: visible; }
+.con-entry__acts > .con-btn { width: 20px; height: 20px; margin-left: 0; margin-right: 5px; }
+.con-entry__acts > .con-btn > .con-icon { width: 12px; height: 12px; }
+.con-entry__time { font-size: var(--ui-type-label); color: var(--ui-text-faint); }
+
+.con-entry__answer { padding-left: 17px; } /* under the first letter of its line */
+
+.con-entry__text,
+.con-cols__name,
+.con-cols__note {
+    min-height: 19px;
+    font-size: var(--ui-type-state);
+    white-space: pre-wrap;
+    color: var(--ui-text-dim);
+}
+
+.con-cols { flex-direction: row; padding-left: 14px; }
+.con-cols__name { width: 372px; margin-right: 14px; flex-shrink: 0; color: var(--ui-text); }
+.con-cols__note { flex-grow: 1; flex-shrink: 1; flex-basis: 0; }
+.con-entry--failed .con-entry__text { color: var(--ui-danger); }
+
+/* ---- The line: a coloured copy draws the letters, and the field over it holds the caret, its own letters clear ---- */
+.con-line {
+    flex-direction: row;
+    align-items: center;
+    height: 36px;
+    margin: 0 8px;
+    padding: 0 8px 0 10px;
+    border-width: var(--ui-hairline);
+    border-color: var(--ui-line-frame);
+    border-radius: var(--ui-frame-radius);
+    background-color: var(--con-well);
+}
+
+.con-line--focus { border-color: var(--ui-line-active); }
+.con-line__mark { margin-right: 8px; font-size: var(--con-type-line); color: var(--ui-danger); }
+.con-line__field { flex-grow: 1; flex-shrink: 1; flex-basis: 0; height: 32px; overflow: hidden; }
+
+.con-line__paint {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    font-size: var(--con-type-line);
+    white-space: pre;
+    -unity-text-align: middle-left;
+    color: var(--ui-text);
+}
+
+.con-line__input { position: absolute; left: 0; top: 0; right: 0; bottom: 0; margin: 0; padding: 0; }
+
+.con-line__input > .unity-base-text-field__input,
+.con-line__input > .unity-base-text-field__input:hover,
+.con-line__input > .unity-base-text-field__input:focus {
+    margin: 0;
+    padding: 0;
+    min-height: 0;
+    border-width: 0;
+    border-radius: 0;
+    background-color: var(--con-clear);
+}
+
+.con-line__input .unity-base-text-field__input > TextElement {
+    margin: 0;
+    padding: 0;
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/KodeMonoSDF.asset");
+    font-size: var(--con-type-line);
+    white-space: pre;
+    -unity-text-align: middle-left;
+    color: var(--con-clear);
+}
+
+.con-line__ready { flex-direction: row; align-items: center; margin-left: 8px; display: none; }
+.con-line__ready--on { display: flex; }
+.con-line__ready > .con-icon { margin-left: 6px; -unity-background-image-tint-color: var(--ui-ok); }
+.con-line__wrong { margin-left: 8px; display: none; -unity-background-image-tint-color: var(--ui-danger); }
+.con-line__wrong--on { display: flex; }
+
+/* What a word is. Never seen: DevConsoleWords reads the colours off one label of each. */
+.con-words { position: absolute; width: 0; height: 0; overflow: hidden; visibility: hidden; }
+.con-word--command { color: var(--ui-text); }
+.con-word--target { color: var(--ui-cat-medical); }
+.con-word--number { color: var(--ui-cat-power); }
+.con-word--choice { color: var(--ui-cat-access); }
+.con-word--item { color: var(--ui-cat-items); }
+.con-word--text { color: var(--ui-text); }
+.con-word--bad { color: var(--ui-danger); }
+.con-word--ghost { color: var(--ui-text-faint); }
+.con-word--lit { color: var(--ui-text); }
+
+/* ---- Under it: the keys, or the command's arguments ---- */
+.con-strip {
+    flex-direction: row;
+    align-items: center;
+    height: 28px;
+    padding: 0 12px;
+    transition-property: translate;
+    transition-duration: 60ms;
+}
+
+.con-strip--refused { translate: 5px 0; }
+
+.con-hint { flex-direction: row; align-items: center; margin-right: 14px; }
+.con-hint__does { margin-left: 5px; font-size: var(--ui-type-body); color: var(--ui-text-faint); }
+
+.con-sig { flex-direction: row; align-items: center; flex-shrink: 0; margin-right: 14px; }
+.con-sig__name { font-size: var(--ui-type-body); color: var(--ui-text-dim); }
+.con-sig__arg { margin-left: 8px; padding: 1px 6px; border-radius: 4px; font-size: var(--ui-type-body); color: var(--ui-text-dim); }
+.con-sig__arg--optional { color: var(--ui-text-faint); }
+.con-sig__arg--on { color: var(--ui-text); background-color: var(--con-tint-on); }
+
+.con-strip__takes,
+.con-strip__reason {
+    flex-shrink: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: var(--ui-type-body);
+    color: var(--ui-text-faint);
+}
+
+.con-strip__error { flex-direction: row; align-items: center; flex-shrink: 1; }
+.con-strip__error > .con-icon { margin-right: 5px; -unity-background-image-tint-color: var(--ui-danger); }
+.con-strip__reason { color: var(--ui-danger); }
+
+/* ---- The list, hanging under the panel so it never covers the log ---- */
+.con-list {
+    position: absolute;
+    left: 8px;
+    right: 8px;
+    top: 100%;
+    display: none;
+    max-height: 236px;
+    margin-top: 3px;
+    padding: 4px;
+    border-width: 2px;
+    border-color: var(--ui-panel-edge);
+    border-radius: 8px;
+    background-color: var(--ui-float);
+}
+
+.con-list--open { display: flex; }
+.con--closed .con-list { display: none; }
+
+.con-row {
+    flex-direction: row;
+    flex-shrink: 0;
+    align-items: center;
+    height: 28px;
+    padding: 0 8px;
+    border-radius: var(--ui-cell-radius);
+}
+
+.con-row--gone { display: none; }
+.con-row:hover,
+.con-row--first { background-color: var(--con-tint); }
+.con-row--picked,
+.con-row--picked:hover { background-color: var(--con-tint-on); }
+
+.con-row > .con-icon { margin-right: 8px; }
+.con-row__name { flex-shrink: 0; font-size: var(--con-type-row); color: var(--con-name); }
+
+.con-row__args,
+.con-row__note {
+    flex-shrink: 1;
+    margin-left: 8px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: var(--ui-type-body);
+}
+
+.con-row__args { color: var(--ui-text-faint); }
+.con-row__note { max-width: 480px; color: var(--ui-text-dim); }
+.con-row > .con-key { display: none; flex-shrink: 0; margin-left: 8px; }
+.con-row--first > .con-key,
+.con-row--picked > .con-key { display: flex; }
+
+/* ---- Icons ---- the smooth PNGs: UI Toolkit draws a vector icon's edges unsmoothed, and a detailed one is a smudge at 13 px */
+.con-icon--terminal { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Terminal.png"); }
+.con-icon--admin { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/BadgeCheck.png"); }
+.con-icon--code { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Code.png"); }
+.con-icon--creature { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Heart.png"); }
+.con-icon--power { background-image: url("project://database/Assets/Art/Icons/External/lord-berandas/power-button.svg"); }
+.con-icon--target { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/LocationMarker.png"); }
+.con-icon--box { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Cube.png"); }
+.con-icon--user { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/User.png"); }
+.con-icon--users { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Users.png"); }
+.con-icon--hand { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Hand.png"); }
+.con-icon--arrow { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/ArrowRight.png"); }
+.con-icon--beaker { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Beaker.png"); }
+.con-icon--key { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Key.png"); }
+.con-icon--list { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/ClipboardList.png"); }
+.con-icon--trash { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Trash.png"); }
+.con-icon--x { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/X.png"); }
+.con-icon--check { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Check.png"); }
+.con-icon--warn { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Exclamation.png"); }
+.con-icon--refresh { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Refresh.png"); }
+.con-icon--copy { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/ClipboardCopy.png"); }
+.con-icon--chevron { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/ChevronDown.png"); }

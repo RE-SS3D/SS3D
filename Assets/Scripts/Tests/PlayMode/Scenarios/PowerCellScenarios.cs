@@ -326,7 +326,7 @@ namespace SS3D.Tests
             insert.Start(withCell, null);
             Assert.AreSame(cell, charger.Cell, "the cell sits in the slot");
             Assert.IsTrue(hand.IsEmpty());
-            Assert.IsFalse(charger.isIdle, "a part-charged cell asks for the full rate");
+            Assert.IsFalse(charger.IsIdle, "a part-charged cell asks for the full rate");
             Assert.IsFalse(charger.AcceptsCell, "the slot is taken");
             yield return Hold(1.5f);
             Assert.AreEqual(half, cell.StoredEnergyKwh, 0.000001f, "unpowered, it charges nothing");
@@ -354,7 +354,7 @@ namespace SS3D.Tests
             take.Start(bare, null);
             Assert.IsNull(charger.Cell);
             Assert.IsFalse(leads.activeSelf, "the leads come off with the cell");
-            Assert.IsTrue(charger.isIdle);
+            Assert.IsTrue(charger.IsIdle);
             Assert.IsTrue(hand.ItemInHand != null && hand.ItemInHand.GetComponent<PowerCellItem>() == cell);
         }
 

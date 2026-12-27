@@ -168,11 +168,11 @@ namespace SS3D.Systems.Rounds
                 : $"{time.Minutes:00}:{time.Seconds:00}";
         }
 
-        /// <summary>"3 of 5 alive".</summary>
-        public static string AliveCount(int alive, int total) => $"{alive} of {total} alive";
+        /// <summary>Alive out of the roster: "3 / 5".</summary>
+        public static string AliveCount(int alive, int total) => $"{alive} / {total}";
 
-        /// <summary>"3 of 5 escaped".</summary>
-        public static string EscapedCount(int escaped, int total) => $"{escaped} of {total} escaped";
+        /// <summary>"3 / 5 escaped".</summary>
+        public static string EscapedCount(int escaped, int total) => $"{escaped} / {total} escaped";
 
         /// <summary>A roster row's status and the viewer's own fate; without an evacuation, whether they lived.</summary>
         public static string Fate(EscapeFate fate, bool alive) => fate switch

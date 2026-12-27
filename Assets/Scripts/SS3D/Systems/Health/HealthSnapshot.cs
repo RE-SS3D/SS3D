@@ -58,6 +58,15 @@ namespace SS3D.Systems.Health
         /// <summary>A painkiller is at work: the patient's own shock and bleeding cues are hidden (health.md §6). Onlookers and scanners aren't fooled.</summary>
         public bool PainDulled;
 
+        /// <summary>A stimulant is at work: knockdowns pass sooner and nothing shakes the body (<see cref="Nerves"/>).</summary>
+        public bool Stimulated;
+
+        /// <summary>How hard withdrawal shakes the body, 0–1 in steps of 0.05.</summary>
+        public float Shake;
+
+        /// <summary>The stage of the body's worst withdrawal, 0 for none (<see cref="Addiction"/>). Stamina comes back slower for it.</summary>
+        public int Withdrawal;
+
         public bool IsDowned => State == HealthState.Downed;
 
         public bool IsZoneDisabled(BodyZone zone) => (DisabledZoneMask & (1 << (int)zone)) != 0;
@@ -152,6 +161,9 @@ namespace SS3D.Systems.Health
             Drunk = 0f,
             Trip = 0f,
             PainDulled = false,
+            Stimulated = false,
+            Shake = 0f,
+            Withdrawal = 0,
         };
 
         // A synced struct: without IEquatable, FishNet's SyncVar compare boxes it and reflects over every field each tick.

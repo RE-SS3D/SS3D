@@ -1,3 +1,5 @@
+using System;
+
 namespace SS3D.Systems.Settings
 {
     public readonly struct FramePacing
@@ -57,6 +59,22 @@ namespace SS3D.Systems.Settings
         public static TierDefaults DefaultsFor(PlayerQualityTier tier) => tier == PlayerQualityTier.Low
             ? new TierDefaults(0.67f, PlayerUpscaler.Fsr1, PlayerAntiAliasing.Fxaa)
             : new TierDefaults(1f, PlayerUpscaler.Stp, PlayerAntiAliasing.Smaa);
+
+        /// <summary>A graphics card with less memory than this starts on Low: 2 GB cards and older integrated graphics.</summary>
+        public const int LowTierBelowVramMb = 2560;
+
+        /// <summary>
+        /// The Display defaults for a graphics card: Low on a weak one, else the first-launch values as they are. Intel's
+        /// (U)HD Graphics count as weak by name, because they may report shared system memory as their own.
+        /// </summary>
+        public static PlayerDisplaySettings FirstLaunch(string gpu, int vramMb)
+        {
+            PlayerDisplaySettings display = new();
+            bool weak = vramMb is > 0 and < LowTierBelowVramMb
+                || (gpu != null && gpu.Contains("HD Graphics", StringComparison.OrdinalIgnoreCase));
+            if (weak) ChangeTier(display, PlayerQualityTier.Low);
+            return display;
+        }
 
         /// <summary>
         /// Picks <paramref name="tier"/>. A row still at the old tier's default moves to the new one's; a value the player

@@ -110,6 +110,20 @@ namespace SS3D.Systems.Roles
         }
 
         /// <summary>
+        /// The file name of <paramref name="job"/>'s symbol under <c>Icons/Lobby/Jobs/Job Symbols</c>: its roster name without
+        /// spaces ("SecurityOfficer" for the "Security" role).
+        /// </summary>
+        public static string IconIdOf(string job)
+        {
+            foreach (Entry entry in All)
+            {
+                if (entry.Key == job) return entry.Name.Replace(" ", "");
+            }
+
+            return job.Replace(" ", "");
+        }
+
+        /// <summary>
         /// The server's jobs merged into the roster: every roster job in order, the server's entry where it has one,
         /// and any server job the roster lacks after its department's roster jobs. <paramref name="locked"/> gets the
         /// roster jobs this server doesn't run.

@@ -366,7 +366,12 @@ namespace FishNet.Component.Transforming
         /// <summary>
         /// Sets if to synchronize the parent, on this peer only.
         /// </summary>
-        public void SetSynchronizeParent(bool value) => _synchronizeParent = value;
+        public void SetSynchronizeParent(bool value)
+        {
+            _synchronizeParent = value;
+            _serverRests = false;
+        }
+
         /// <summary>
         /// How much to compress each transform property.
         /// </summary>
@@ -467,7 +472,11 @@ namespace FishNet.Component.Transforming
         /// Sets if to synchronize position.
         /// </summary>
         /// <param name = "value">New value.</param>
-        public void SetSynchronizePosition(bool value) => _synchronizePosition = value;
+        public void SetSynchronizePosition(bool value)
+        {
+            _synchronizePosition = value;
+            _serverRests = false;
+        }
 
         /// <summary>
         /// Distance sensitivity on position checks.
@@ -500,7 +509,21 @@ namespace FishNet.Component.Transforming
         /// Sets if to synchronize rotation.
         /// </summary>
         /// <param name = "value">New value.</param>
-        public void SetSynchronizeRotation(bool value) => _synchronizeRotation = value;
+        public void SetSynchronizeRotation(bool value)
+        {
+            _synchronizeRotation = value;
+            _serverRests = false;
+        }
+
+        /// <summary>
+        /// Degrees a rotation must differ by to be sent again.
+        /// </summary>
+        /* SS3D patch: rotation had no sensitivity, unlike position and scale. A loose part trembling where it lies turns by a
+         * hair every tick, and each such turn was sent. */
+        [Tooltip("Degrees a rotation must differ by to be sent again. 0 sends every change.")]
+        [Range(0f, 45f)]
+        [SerializeField]
+        private float _rotationSensitivity = 0.5f;
 
         /// <summary>
         /// Axes to snap on rotation.
@@ -533,7 +556,11 @@ namespace FishNet.Component.Transforming
         /// Sets if to synchronize scale.
         /// </summary>
         /// <param name = "value">New value.</param>
-        public void SetSynchronizeScale(bool value) => _synchronizeScale = value;
+        public void SetSynchronizeScale(bool value)
+        {
+            _synchronizeScale = value;
+            _serverRests = false;
+        }
 
         /// <summary>
         /// Axes to snap on scale.
@@ -583,6 +610,13 @@ namespace FishNet.Component.Transforming
         private ChangedDelta _serverSettled;
         private float _serverSettledAt;
         private const float RepeatSettledSeconds = 1f;
+        // SS3D patch: a large station has some 4000 of these, nearly all lying still, and comparing each one's pose every tick
+        // was the largest single cost on its server.
+        /// <summary>
+        /// True once the server has sent all there is to send. Until the engine says the transform changed, or a setting here
+        /// does, a tick has nothing to look at.
+        /// </summary>
+        private bool _serverRests;
         /// <summary>
         /// Values changed over time that client has sent to server since last reliable has been sent.
         /// </summary>
@@ -707,11 +741,14 @@ namespace FishNet.Component.Transforming
             _cachedTransform = transform;
             _timeManager = TimeManager;
 
-            ChangeTickSubscription(true);
+            // SS3D patch: on a remote client only an owner with authority sends, so the others have nothing to do on a tick.
+            if (IsServerStarted || _clientAuthoritative)
+                ChangeTickSubscription(true);
         }
 
         public override void OnStartServer()
         {
+            _serverRests = false;
             _lastReceivedClientTransformData = ObjectCaches<TransformData>.Retrieve();
             InitializeFields(true);
             SetDefaultGoalData();
@@ -744,6 +781,7 @@ namespace FishNet.Component.Transforming
 
         public override void OnOwnershipServer(NetworkConnection prevOwner)
         {
+            _serverRests = false;
             ConfigureComponents();
             _intervalsRemaining = 0;
             // Reset last tick since each client sends their own ticks.
@@ -952,6 +990,10 @@ namespace FishNet.Component.Transforming
         /// </summary>
         private void TimeManager_OnPostTick()
         {
+            // SS3D patch: see _serverRests.
+            if (_serverRests && !_cachedTransform.hasChanged)
+                return;
+
             using (_pm_OnPostTick.Auto())
             {
                 //If to force send via tick delay do so and reset force send tick.
@@ -1099,6 +1141,7 @@ namespace FishNet.Component.Transforming
         /// </summary>
         public void ForceSend(uint ticks)
         {
+            _serverRests = false;
             using (_pm_ForceSend1.Auto())
             {
                 /* If there is a pending delayed force send then queue it
@@ -1114,6 +1157,7 @@ namespace FishNet.Component.Transforming
         /// </summary>
         public void ForceSend()
         {
+            _serverRests = false;
             using (_pm_ForceSend0.Auto())
             {
                 _lastSentTransformData.ResetState();
@@ -1834,6 +1878,11 @@ namespace FishNet.Component.Transforming
 
                     if (hasPacket)
                         ObserversUpdateClientAuthoritativeTransform(_toClientChangedWriter.GetArraySegment(), channel);
+
+                    // SS3D patch: see _serverRests. A move too small to send raises the flag again, so small ones still add up.
+                    _serverRests = !hasPacket && _currentGoalData == null && _forceSendTick == TimeManager.UNSET_TICK;
+                    if (_serverRests)
+                        _cachedTransform.hasChanged = false;
                 }
             }
         }
@@ -2059,7 +2108,7 @@ namespace FishNet.Component.Transforming
             if (_synchronizeRotation)
             {
                 Quaternion rotation = t.localRotation;
-                if (!rotation.Matches(lastRotation, true))
+                if (HasTurned(lastRotation, rotation))
                     changed |= ChangedDelta.Rotation;
             }
             
@@ -2084,6 +2133,21 @@ namespace FishNet.Component.Transforming
                 changed |= ChangedDelta.Extended;
 
             return changed;
+        }
+
+        /// <summary>
+        /// SS3D patch: see _rotationSensitivity. Goes by the distance between the two, which is about half the angle in radians:
+        /// their dot product can't tell angles under a tenth of a degree apart.
+        /// </summary>
+        private bool HasTurned(Quaternion last, Quaternion now)
+        {
+            if (now.Matches(last, true))
+                return false;
+
+            Vector4 from = new(last.x, last.y, last.z, last.w);
+            Vector4 to = new(now.x, now.y, now.z, now.w);
+            float half = 0.5f * _rotationSensitivity * Mathf.Deg2Rad;
+            return Mathf.Min((to - from).sqrMagnitude, (to + from).sqrMagnitude) >= half * half;
         }
         #endregion
 
@@ -2537,6 +2601,7 @@ namespace FishNet.Component.Transforming
                 ResettableObjectCaches<GoalData>.Store(_currentGoalData);
 
             _currentGoalData = data;
+            _serverRests = false;
             OnNextGoal?.Invoke(data);
         }
 
@@ -2638,6 +2703,7 @@ namespace FishNet.Component.Transforming
         /// </summary>
         private void SetSynchronizedPropertiesInternal(SynchronizedProperty value)
         {
+            _serverRests = false;
             _synchronizeParent = SynchronizedPropertyContains(value, SynchronizedProperty.Parent);
             _synchronizePosition = SynchronizedPropertyContains(value, SynchronizedProperty.Position);
             _synchronizeRotation = SynchronizedPropertyContains(value, SynchronizedProperty.Rotation);
@@ -2655,6 +2721,7 @@ namespace FishNet.Component.Transforming
         private void ResetState()
         {
             _teleport = false;
+            _serverRests = false;
             ChangeTickSubscription(false);
             /* Reset server and client side since this is called from
              * OnStopNetwork. */

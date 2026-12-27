@@ -328,9 +328,9 @@ MonoBehaviour:
   _networkObjectCache: {fileID: 8767567404870203102}
   _contents:
     OxygenMoles: 0
-    PlasmaMoles: 45
+    PlasmaMoles: 120
     Kelvin: 0
-  _volume: 0.361
+  _volume: 0.963
 --- !u!114 &5576167570157325932
 MonoBehaviour:
   m_ObjectHideFlags: 0

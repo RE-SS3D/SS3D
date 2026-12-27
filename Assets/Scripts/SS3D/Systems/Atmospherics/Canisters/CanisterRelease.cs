@@ -41,11 +41,10 @@ namespace SS3D.Systems.Atmospherics.Canisters
         public const float TankFailureIntegrity = 0.2f;
 
         /// <summary>
-        /// A holed casing leaks at least this share of the device's leak rate, so the first round through the casing
-        /// hisses even while /tg/'s formula alone would still hold (SS3D's 3D addition). The floor doesn't grow with
-        /// more holes: /tg/'s curve overtakes it around the fourth round and keeps speeding the leak up to the burst.
+        /// What each hole in a casing leaks at (SS3D's 3D addition; /tg/'s formula alone would take many minutes). One hole
+        /// takes nine tenths of a full canister's pressure in about 45 s and a large tank's in about a minute.
         /// </summary>
-        public const float HoleLeakShare = 0.2f;
+        public const float HoleLeakRate = 0.04f;
 
         public const int MaxHoles = 4;
 
@@ -78,13 +77,13 @@ namespace SS3D.Systems.Atmospherics.Canisters
 
         /// <summary>
         /// /tg/ <c>gas_leaker</c>: <c>(1 - integrity) * leak_rate</c> once integrity is below 90%, and at least
-        /// <see cref="HoleLeakShare"/> of the leak rate once the casing has a hole.
+        /// <see cref="HoleLeakRate"/> for each hole in the casing.
         /// </summary>
         public static float LeakRate(float integrityFraction, float failureIntegrity, float leakRate, int holes)
         {
             float tg = TgIntegrity(integrityFraction, failureIntegrity);
             float rate = tg < LeakStartIntegrity ? (1f - tg) * leakRate : 0f;
-            float holeRate = holes > 0 ? leakRate * HoleLeakShare : 0f;
+            float holeRate = HoleLeakRate * Mathf.Clamp(holes, 0, MaxHoles);
             return Mathf.Max(rate, holeRate);
         }
 

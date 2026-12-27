@@ -76,6 +76,9 @@ namespace SS3D.UI.MachineInterface
                 case MachineInterfaceControlIds.Atmos.ChecksLine:
                     _vent.ServerSetChecks(_vent.ChecksRoom, value);
                     break;
+                case MachineInterfaceControlIds.Atmos.Overclock:
+                    _vent.ServerSetOverclocked(value);
+                    break;
                 default:
                     return false;
             }
@@ -185,7 +188,7 @@ namespace SS3D.UI.MachineInterface
             _vent?.GetPressures(out roomPressure, out linePressure);
 
             VentScenario scenario;
-            if (!powerOk)
+            if (!powerOk || (_vent != null && _vent.IsBroken))
             {
                 scenario = VentScenario.Fault;
             }
@@ -223,6 +226,9 @@ namespace SS3D.UI.MachineInterface
                 ChecksRoom = _vent == null || _vent.ChecksRoom,
                 ChecksLine = _vent != null && _vent.ChecksLine,
                 LineMinimumKpa = _vent != null ? _vent.LineMinimumKpa : 0,
+                Overclocked = _vent != null && _vent.IsOverclocked,
+                FanWearPercent = _vent != null ? _vent.FanWearPercent : 0,
+                FanBroken = _vent != null && _vent.IsBroken,
             };
         }
     }

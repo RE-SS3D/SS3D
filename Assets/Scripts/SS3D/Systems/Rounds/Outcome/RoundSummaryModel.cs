@@ -39,8 +39,10 @@ namespace SS3D.Systems.Rounds
         public FateKind Fate { get; }
         /// <summary>"Alive", "Dead", what an evacuation came to for them, or "Not played".</summary>
         public string FateText { get; }
-        /// <summary>"Ada Vance · Chief Engineer", with " · ghost" when dead; or "In the lobby this round".</summary>
+        /// <summary>"Ada Vance, Chief Engineer"; or "In the lobby this round".</summary>
         public string FateWho { get; }
+        /// <summary>The same in a word or two, for the in-round panel: "Ghost" when dead, else the job.</summary>
+        public string FateNote { get; }
         public IReadOnlyList<Row> Antagonists { get; }
         public IReadOnlyList<Row> Crew { get; }
         public bool HasAntagonists => Antagonists.Count > 0;
@@ -81,24 +83,28 @@ namespace SS3D.Systems.Rounds
             {
                 Fate = FateKind.NotPlayed;
                 FateText = "Not played";
-                FateWho = "In the lobby this round";
+                FateWho = FateNote = "In the lobby this round";
                 return;
             }
 
             RoundOutcomePlayer me = viewer.Value;
             Fate = KindOf(me.Fate, me.Alive);
             FateText = RoundOutcomeText.Fate(me.Fate, me.Alive);
-            FateWho = $"{me.Name} · {me.Job}{(me.Alive ? "" : " · ghost")}";
+            FateWho = $"{me.Name}, {me.Job}";
+            FateNote = me.Alive ? me.Job : "Ghost";
         }
 
-        /// <summary>"Returning to lobby in 0:24" / "Lobby in 0:24", or the hold notice.</summary>
+        /// <summary>
+        /// "Lobby in 0:24", or the hold notice; <paramref name="shortForm"/> is the summary's own, beside its clock
+        /// or pause icon: "Lobby 0:24" / "Held".
+        /// </summary>
         public static string Countdown(int secondsLeft, bool held, bool shortForm)
         {
             if (held)
-                return "Held by an admin";
+                return shortForm ? "Held" : "Held by an admin";
 
             string time = $"{Math.Max(0, secondsLeft) / 60}:{Math.Max(0, secondsLeft) % 60:00}";
-            return shortForm ? $"Lobby in {time}" : $"Returning to lobby in {time}";
+            return shortForm ? $"Lobby {time}" : $"Lobby in {time}";
         }
 
         /// <summary>Progress bar fill, 0–1; full while held.</summary>

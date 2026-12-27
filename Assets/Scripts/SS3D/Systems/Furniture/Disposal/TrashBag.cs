@@ -298,7 +298,7 @@ namespace SS3D.Systems.Furniture.Disposal
         {
             if (actor != null && IsServerInitialized && SubSystems.TryGet(out ActionMessageSubSystem messages))
             {
-                messages.Narrate(key, actor, actor, NetworkObject, ActionVisibility.TargetOnly);
+                messages.TellActor(key, actor, item: NetworkObject);
             }
         }
 

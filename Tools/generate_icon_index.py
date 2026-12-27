@@ -28,6 +28,7 @@ ICON_ROOTS: list[tuple[str, str]] = [
     ("map-editor", "Assets/Art/Icons/map-editor"),
     ("heroicons", "Assets/Art/Icons/Heroicons"),
     ("interaction-icons", "Assets/Art/Graphics/UI/Interactions/InteractionIcons"),
+    ("interactions", "Assets/Art/Icons/Interactions"),
     ("inventory-icons", "Assets/Art/Icons/Inventory"),
     ("rendered-icons", "Assets/Art/Icons/Rendered"),
     ("alert-stack", "Assets/Art/Icons/Alerts"),

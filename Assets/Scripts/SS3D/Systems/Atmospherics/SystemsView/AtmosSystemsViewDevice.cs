@@ -42,7 +42,7 @@ namespace SS3D.Systems.Atmospherics.SystemsView
             byte switchState = !controller.IsEnabled ? Off : !controller.IsPowered() ? NoPower : On;
             byte mode = controller switch
             {
-                ScrubberController scrubber => IsSiphoning(scrubber) ? ModeSiphon : ModeScrub,
+                ScrubberController scrubber => scrubber.Siphons ? ModeSiphon : ModeScrub,
                 AtmosPumpController pump => pump.Regulation == PumpRegulation.Volume ? ModeVolume : ModePressure,
                 _ => 0,
             };
@@ -57,13 +57,6 @@ namespace SS3D.Systems.Atmospherics.SystemsView
                 Facing = placed.Direction,
             };
             return true;
-        }
-
-        /// <summary>The air alarm's panic settings: flat out on every gas.</summary>
-        private static bool IsSiphoning(ScrubberController scrubber)
-        {
-            scrubber.GetFilterStates(out bool o2, out bool n2, out bool co2, out bool toxins);
-            return scrubber.FlowRate >= AtmosPortConstants.ScrubberMaxFlowRate && o2 && n2 && co2 && toxins;
         }
     }
 }

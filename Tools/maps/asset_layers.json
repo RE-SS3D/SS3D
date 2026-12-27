@@ -328,6 +328,7 @@
     "ea2f4524a3168f7dfa1b34a5c0002f35": {"name": "LargeTankOxygen", "layer": "FurnitureBase", "width": 1, "height": 1},
     "eb9bd509b5c95acd9b58790888386a32": {"name": "PosterClean", "layer": "WallMountLow", "width": 1, "height": 1},
     "ebddb1721dcbe36499e4d093e5a7ff09": {"name": "TablePoker", "layer": "FurnitureBase", "width": 1, "height": 1},
+    "ed0e0599d044856458bfb9c2ccf24682": {"name": "VendorGetmore", "layer": "FurnitureBase", "width": 1, "height": 1},
     "eeff72b775384ee4d909e0f6df514158": {"name": "DisposalTrunk", "layer": "Disposal", "width": 1, "height": 1},
     "ef9ab2d094f77348d9a2f53838ba1620": {"name": "AtmosPipesSurfaceBlue", "layer": "PipeSurface", "width": 1, "height": 1},
     "f02e3e2d72289feb691a276a40de27f1": {"name": "AtmosConnectorPort", "layer": "PipeSurface", "width": 1, "height": 1},

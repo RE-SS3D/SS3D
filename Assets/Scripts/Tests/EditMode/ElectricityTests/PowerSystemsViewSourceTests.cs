@@ -409,6 +409,34 @@ namespace EditorTests
             Assert.IsTrue(_source.LastRescannedCables);
         }
 
+        [Test]
+        public void WhenPowerIsReady_EachListenerIsCalledOnce_AndLetGo()
+        {
+            GameObject go = new("ElectricityReadyTest");
+            _instantiated.Add(go);
+            ElectricitySubSystem electricity = go.AddComponent<ElectricitySubSystem>();
+            int stayed = 0, unsubscribed = 0, left = 0;
+            void Unsubscribing()
+            {
+                electricity.WhenReady -= Unsubscribing;
+                unsubscribed++;
+            }
+
+            void Leaving() => left++;
+            electricity.WhenReady += () => stayed++;
+            electricity.WhenReady += Unsubscribing;
+            electricity.WhenReady += Leaving;
+            electricity.WhenReady -= Leaving;
+
+            MethodInfo markReady = typeof(ElectricitySubSystem).GetMethod("MarkReady", BindingFlags.Instance | BindingFlags.NonPublic);
+            PropertyInfo isReady = typeof(ElectricitySubSystem).GetProperty(nameof(ElectricitySubSystem.IsReady));
+            markReady.Invoke(electricity, null);
+            isReady.GetSetMethod(true).Invoke(electricity, new object[] { false });
+            markReady.Invoke(electricity, null);
+
+            Assert.AreEqual((1, 1, 0), (stayed, unsubscribed, left));
+        }
+
         // Phase 4: the Storeroom has a machine and no APC; everything else on this map is sound (the lone run powers nothing).
         [Test]
         public void Structure_CarriesTheAnalyzersMarkers_AndAFixRemovesItsMarker()
@@ -517,9 +545,9 @@ namespace EditorTests
             MachinePowerConsumer machine = go.AddComponent<MachinePowerConsumer>();
             SetPrivateField(machine, "_powerConsumptionIdle", 0.5f);
             SetPrivateField(machine, "_powerConsumptionInUse", 3f);
-            machine.isIdle = true;
+            machine.IsIdle = true;
             Assert.AreEqual(3f, machine.RatedPowerKw);
-            machine.isIdle = false;
+            machine.IsIdle = false;
             Assert.AreEqual(3f, machine.RatedPowerKw);
         }
 

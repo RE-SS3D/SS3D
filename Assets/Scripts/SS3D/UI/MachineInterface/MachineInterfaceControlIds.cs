@@ -189,6 +189,8 @@ namespace SS3D.UI.MachineInterface
 
             /// <summary>An air alarm's switch for warning on unsafe air.</summary>
             public const byte Warnings = 15;
+
+            public const byte Overclock = 16;
         }
     }
 }

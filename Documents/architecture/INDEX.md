@@ -63,6 +63,7 @@ One row per gameplay domain that has, or should eventually have, a design doc. A
 | round-end | [round-end](../design/round-end.md) | [round-end-loop](../archive/architecture/2026-11_round-end-loop.md) — shipped | [rounds-lobby](systems/rounds-lobby.md) — partial; [evacuation](systems/evacuation.md) — shipped |
 | sandbox-server | [sandbox-server](../design/sandbox-server.md) | [sandbox-server](2026-11_sandbox-server.md) — in-progress | [rounds-lobby](systems/rounds-lobby.md), [map-editor-creative-hooks](systems/map-editor-creative-hooks.md), [entities](systems/entities.md) — partial |
 | shuttles | [shuttles](../design/shuttles.md) | [shuttle-grids plan](../plans/shuttle-grids.plan.md) — shipped; [shuttle-templates plan](../plans/shuttle-templates.plan.md) (hull art and templates) — planned; [evacuation-shuttle plan](../archive/plans/evacuation-shuttle.plan.md) — shipped | [shuttles](systems/shuttles.md) — partial; [evacuation](systems/evacuation.md) — shipped |
+| smoking | [smoking](../design/smoking.md) | [smoking effects plan](../plans/smoking-effects.plan.md) — in progress; the rest was built without one | [smoking](systems/smoking.md) — partial |
 | stamina | [stamina](../design/stamina.md) | [inventory-storage-redesign](../archive/architecture/2026-07_inventory-storage-redesign.md) — shipped; [health-gitbook-parity](../archive/plans/health-gitbook-parity.plan.md) slice 4b (posture) — shipped | [stamina](systems/stamina.md) — partial |
 | surgery | [surgery](../design/surgery.md) — draft | none yet | none yet |
 | virology | [virology](../design/virology.md) | [health plan](../plans/health_implementation_plan.md) Phase 9 — pending (live scan built early) | [machine-interface](systems/machine-interface.md) (health scanner only) |
@@ -102,7 +103,7 @@ Infrastructure and gameplay maps, including the ones with no design doc (interac
 | [entities](systems/entities.md) | partial | Humanoids, minds, spawning, body animation; [Entity prefab recipes](systems/entities-prefab-recipes.md); child map [body network](systems/body-network.md) (timeline, predicted walking, server ragdolls); child map [procedural body poses](systems/entities-procedural-poses.md) (pose sources, tuning) |
 | [abilities](systems/abilities.md) | partial | Ability bar slots and keys (Ability 1–9), sources that register themselves, the ghost's jump to a player (rules, roster, rate limit), the living's gear switches, the bar and picker on the Hud layer |
 | [admin-inspector](systems/admin-inspector.md) | partial | Ctrl+Shift+click panel to see and edit any character, container, door, tile, item or other spawned thing: server-described snapshots, All fields by reflection, the round's admin log with undo; also the `inspect` command |
-| [action-messages](systems/action-messages.md) | partial | Narrated action lines: server recipient split, chips on the speech controller, examine cue |
+| [action-messages](systems/action-messages.md) | partial | Narrated action lines: server recipient split, top-centre feed and chat window, examine cue |
 | [examine](systems/examine.md) | partial | Hover/detailed examine, Search paperdoll |
 | [furniture](systems/furniture.md) | partial | Airlocks, lockers, seats, vendors, jukebox; material-specific table, locker, machine and airlock damage |
 | [gamemodes-roles-traits](systems/gamemodes-roles-traits.md) | partial | Gamemodes, objectives, jobs, traits |
@@ -135,6 +136,7 @@ Infrastructure and gameplay maps, including the ones with no design doc (interac
 | [selection](systems/selection.md) | shipped | Shader-ID mesh picking, pick-grid index |
 | [evacuation](systems/evacuation.md) | shipped | The called shuttle: countdowns, automatic call, its flight and hatch, who escaped, the communications console |
 | [shuttles](systems/shuttles.md) | partial | Moving grids: one networked root per shuttle, its own tile map, what rides on it, docking; no helm or collisions yet |
+| [smoking](systems/smoking.md) | partial | Cigars and cigarettes that shrink as they burn, held or between the lips, what is in them and reaches the blood, the Zippo, the packs, and smoke that bodies, walls and wind move |
 | [stamina](systems/stamina.md) | partial | Regen, encumbrance, sprint, exertion |
 | [structural-destruction](systems/structural-destruction.md) | partial | Turf/table/opt-in furniture integrity, wall/table/airlock damage visuals, steel wall/table breakup and wreckage, structural force, blast floor/plenum damage, C4/X4 and syndicate minibomb ([explosive items](systems/structural-destruction-explosives.md), [floors](systems/structural-destruction-floors.md)) |
 | [substances](systems/substances.md) | partial | Networked containers, reactions, heat |
@@ -212,6 +214,7 @@ Only work that is in flight, planned, or kept as standing reference. Everything 
 | [pipe-wrenching.plan](../plans/pipe-wrenching.plan.md) | in-progress |
 | [power-cells.plan](../plans/power-cells.plan.md) | in-progress |
 | [sitting.plan](../plans/sitting.plan.md) | in-progress |
+| [smoking-effects.plan](../plans/smoking-effects.plan.md) | in-progress |
 | [power-tg-parity.plan](../plans/power-tg-parity.plan.md) | planned |
 | [item-size-weight-balance.plan](../plans/item-size-weight-balance.plan.md) | shipped (reference) |
 

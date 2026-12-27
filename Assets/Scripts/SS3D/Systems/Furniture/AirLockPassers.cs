@@ -14,8 +14,6 @@ namespace SS3D.Systems.Furniture
     /// </summary>
     internal sealed class AirLockPassers
     {
-        private const float SampleHeight = 0.5f;
-
         private readonly HashSet<IAirLockPasser> _here = new();
         private readonly HashSet<IAirLockPasser> _held = new();
 
@@ -34,27 +32,23 @@ namespace SS3D.Systems.Furniture
         public void Hold() => _held.UnionWith(_here);
 
         /// <summary>
-        /// Server: looks again. True while a passer the door opens for is within <paramref name="reach"/> of it. While the door is
-        /// <paramref name="open"/> nobody is held, as the door's held people are let go when it opens, unless a
+        /// Server: looks again among the <paramref name="passers"/> about. True while one the door opens for is within
+        /// <paramref name="reach"/> of it. While the door is <paramref name="open"/> nobody is held, as the door's held people are let go when it opens, unless a
         /// <paramref name="closeWaiting"/> for the doorway to clear: then they stay held, or the passer would cancel it.
         /// </summary>
-        public bool Scan(Collider volume, float reach, bool live, AirLockAccessGate gate, bool open, bool closeWaiting)
+        public bool Scan(IReadOnlyList<AirLockPasserAt> passers, Collider volume, float reach, bool live, AirLockAccessGate gate, bool open, bool closeWaiting)
         {
             _here.Clear();
-            IReadOnlyList<IAirLockPasser> passers = SceneRegistry<IAirLockPasser>.All;
+            Bounds box = volume.bounds;
             for (int i = 0; i < passers.Count && !live; i++)
             {
-                IAirLockPasser passer = passers[i];
-                if (!passer.Passing)
+                // The box alone rules out all but the few at the door.
+                Vector3 sample = passers[i].Here;
+                if (box.SqrDistance(sample) <= reach * reach
+                    && (volume.ClosestPoint(sample) - sample).sqrMagnitude <= reach * reach
+                    && (gate == null || gate.Allows(passers[i].Passer.Access)))
                 {
-                    continue;
-                }
-
-                Vector3 sample = passer.Position + (Vector3.up * SampleHeight);
-                if ((volume.ClosestPoint(sample) - sample).sqrMagnitude <= reach * reach
-                    && (gate == null || gate.Allows(passer.Access)))
-                {
-                    _here.Add(passer);
+                    _here.Add(passers[i].Passer);
                 }
             }
 

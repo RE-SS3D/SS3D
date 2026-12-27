@@ -151,7 +151,8 @@ Painted over every connected player's screen — living, ghost (`observer.md` §
 — the summary reports the round's ledger. It doesn't take control away: players can collapse it and keep
 playing or watching until the round is gone.
 
-- **The result** — who won and what ended the round.
+- **The result** — who won and what ended the round. The winner has an emblem; a round nobody won shows none,
+  so it doesn't read as a victory.
 
 - **Gamemode, revealed** — the true gamemode identity from §4.
 - **Objective outcomes** — per antagonist (or team), each objective shown met or failed, as a real

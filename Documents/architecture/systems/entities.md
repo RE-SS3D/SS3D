@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/Systems/Entities/
 > Entry points: EntitySubSystem, MindSubSystem, HumanoidBodyStateMachine
 > Status: partial
-> Verified: b0d94d4d8 — 2026-12-03
+> Verified: d1ab5ca5b — 2026-12-27
 
 # Entities
 
@@ -133,7 +133,7 @@ Humanoid/silicon entity spawning, minds, and join/round ordering with [rounds-lo
 - **Spaced ragdolls falling below the deck:** dynamic bones must update `useGravity` from plenum support, including after death transfers physics to the server. Unknown client occupancy preserves known Floating or probes nearby floor; never use an unlimited alignment ray or count bodies/items as floor.
 
 - **Remote client stops dead at the ledge:** a pure client never reads `Unsupported` (client AOI returns `Unknown`), so when it decided floating itself it reached the coast with a zero velocity (henkhooft/SS3D#124, 2026-11-04). Since P4.4 the server's step decides floating and captures the walk's velocity as the coast on the same tick, and the reconcile brings both.
-- **`AlignToHips` keeps the previous root Y when support is known but the floor ray misses:** otherwise the root would stay at hip height with nothing pulling a recovered body down. Only unsupported bodies follow the hips. This does not explain the server/client height offset in henkhooft/SS3D#127: for a living owned body `AlignToHips` runs on the owner, not the server (`IsRagdollPhysicsAuthority`). The offset did not reproduce on a dedicated server after collapse and recovery or while floating (2026-11-04); henkhooft/SS3D#127 stays open.
+- **`AlignToHips` keeps the previous root Y when support is known but the floor ray misses:** otherwise the root would stay at hip height with nothing pulling a recovered body down. Over open space the root is at the deck's height, where a floating body stays ([gravity](gravity.md) Pitfalls). This does not explain the server/client height offset in henkhooft/SS3D#127: for a living owned body `AlignToHips` runs on the owner, not the server (`IsRagdollPhysicsAuthority`). The offset did not reproduce on a dedicated server after collapse and recovery or while floating (2026-11-04); henkhooft/SS3D#127 stays open.
 
 - **Critical movement:** the living movement loop also checks health presentation intent and clears pending movement when incapacitated; do not rely on component disabling alone (Coimbra update subscriptions can still fire).
 - **Ranged fire resets feet / snaps every shot:** FireRifle + Reload must stay on **Upper Body** (mask excludes hips/legs) — Base oneshots restart FreeformCartesian and pop foot phase. Keep Upper Body **weighted for the whole Ranged stance** on **Rifle Aim Idle**; oneshots return there. Pulsing layer weight 0→1→0 per shot (or exiting into Hold Default) is the arm snap/twitch.

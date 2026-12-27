@@ -32,6 +32,8 @@ namespace SS3D.UI.MachineInterface.Components
         private readonly NumericStepper _lineStepper;
         private readonly CompactFilterToggle _roomCheck;
         private readonly CompactFilterToggle _lineCheck;
+        private readonly CompactFilterToggle _overclock;
+        private readonly Label _fan;
         private readonly VisualElement _scrubberControls;
         private readonly NumericStepper _flowStepper;
         private readonly CompactFilterToggle _siphonMode;
@@ -100,6 +102,7 @@ namespace SS3D.UI.MachineInterface.Components
 
             _roomCheck = CreateSwitch("Room", MachineInterfaceControlIds.Atmos.ChecksRoom);
             _lineCheck = CreateSwitch("Pipe", MachineInterfaceControlIds.Atmos.ChecksLine);
+            _overclock = CreateSwitch("Overclock", MachineInterfaceControlIds.Atmos.Overclock);
             _siphonMode = CreateSwitch("Siphon", MachineInterfaceControlIds.Atmos.Siphon);
             _wideMode = CreateSwitch("Wide 3x3", MachineInterfaceControlIds.Atmos.Wide);
 
@@ -114,6 +117,9 @@ namespace SS3D.UI.MachineInterface.Components
             _ventControls.Add(_targetStepper);
             _ventControls.Add(_lineStepper);
             _ventControls.Add(CreateRow("Checks pressure of", _roomCheck, _lineCheck));
+            VisualElement fanRow = CreateRow("Fan", _overclock);
+            _fan = fanRow.Q<Label>(className: "air-alarm-device-detail__row-title");
+            _ventControls.Add(fanRow);
 
             _scrubberControls = new VisualElement();
             _scrubberControls.AddToClassList("air-alarm-device-detail__scrubber-controls");
@@ -191,6 +197,14 @@ namespace SS3D.UI.MachineInterface.Components
             _lineCheck.IsOn = checksLine;
         }
 
+        /// <summary>A vent's fan; a broken one can't be overclocked.</summary>
+        public void SetFan(int wearPercent, bool broken, bool overclocked)
+        {
+            _fan.text = broken ? "Fan broken" : wearPercent > 0 ? $"Fan {wearPercent}% worn" : "Fan";
+            _overclock.IsOn = overclocked;
+            _overclock.Locked = _controlsLocked || broken;
+        }
+
         /// <summary>A scrubber's filters, speed and modes. A siphon takes every gas, so the filters have no say while it runs.</summary>
         public void SetScrubber(IReadOnlyDictionary<string, bool> filters, int flowRate, bool siphons, bool wide)
         {
@@ -220,7 +234,7 @@ namespace SS3D.UI.MachineInterface.Components
                 EnableInClassList("air-alarm-device-detail--locked", value);
                 _powerToggle.Locked = value;
                 _flowStepper.Locked = value;
-                foreach (CompactFilterToggle toggle in new[] { _roomCheck, _lineCheck, _siphonMode, _wideMode })
+                foreach (CompactFilterToggle toggle in new[] { _roomCheck, _lineCheck, _overclock, _siphonMode, _wideMode })
                 {
                     toggle.Locked = value;
                 }

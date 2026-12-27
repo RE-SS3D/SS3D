@@ -1,10 +1,10 @@
 {
-  "generated_at": "2026-12-26T16:50:57.821770+00:00",
+  "generated_at": "2026-12-27T00:12:32.352136+00:00",
   "purpose": "Agent reference for locating SS3D art assets and determining import status.",
   "sources": {
     "in_game": {
       "root": "Assets/Art",
-      "file_count": 6139
+      "file_count": 6196
     },
     "ss3d_art": {
       "repo": "https://github.com/RE-SS3D/SS3D-Art",
@@ -13,22 +13,22 @@
     }
   },
   "summary": {
-    "in_game_files": 6139,
+    "in_game_files": 6196,
     "ss3d_art_files": 2605,
-    "unique_assets": 8326,
-    "imported": 418,
-    "in_game_only": 5731,
-    "ss3d_art_only": 2177,
-    "available_for_import": 1961,
+    "unique_assets": 8362,
+    "imported": 439,
+    "in_game_only": 5767,
+    "ss3d_art_only": 2156,
+    "available_for_import": 1940,
     "artwork_only": 216
   },
   "categories": [
     {
       "path": "Animations",
-      "in_game": 184,
+      "in_game": 195,
       "ss3d_art": 32,
       "imported": 3,
-      "in_game_only": 184,
+      "in_game_only": 195,
       "ss3d_art_only": 29
     },
     {
@@ -65,26 +65,26 @@
     },
     {
       "path": "Icons",
-      "in_game": 4858,
+      "in_game": 4869,
       "ss3d_art": 0,
       "imported": 0,
-      "in_game_only": 4858,
+      "in_game_only": 4869,
       "ss3d_art_only": 0
     },
     {
       "path": "Models",
-      "in_game": 270,
+      "in_game": 298,
       "ss3d_art": 756,
-      "imported": 137,
-      "in_game_only": 133,
-      "ss3d_art_only": 619
+      "imported": 158,
+      "in_game_only": 140,
+      "ss3d_art_only": 598
     },
     {
       "path": "Sound",
-      "in_game": 464,
+      "in_game": 471,
       "ss3d_art": 266,
       "imported": 95,
-      "in_game_only": 369,
+      "in_game_only": 376,
       "ss3d_art_only": 171
     },
     {
@@ -144,6 +144,14 @@
       "imported": 0,
       "in_game_only": 0,
       "ss3d_art_only": 2
+    },
+    {
+      "path": "Animations/Characters/Humanoid/Actions/SmokingSet",
+      "in_game": 11,
+      "ss3d_art": 0,
+      "imported": 0,
+      "in_game_only": 11,
+      "ss3d_art_only": 0
     },
     {
       "path": "Animations/Characters/Humanoid/Actions/SmokingSet/Export",
@@ -1098,6 +1106,14 @@
       "ss3d_art_only": 0
     },
     {
+      "path": "Icons/Interactions",
+      "in_game": 1,
+      "ss3d_art": 0,
+      "imported": 0,
+      "in_game_only": 1,
+      "ss3d_art_only": 0
+    },
+    {
       "path": "Icons/Inventory",
       "in_game": 19,
       "ss3d_art": 0,
@@ -1115,10 +1131,10 @@
     },
     {
       "path": "Icons/Lobby/Jobs/Job Symbols",
-      "in_game": 31,
+      "in_game": 41,
       "ss3d_art": 0,
       "imported": 0,
-      "in_game_only": 31,
+      "in_game_only": 41,
       "ss3d_art_only": 0
     },
     {
@@ -1651,10 +1667,10 @@
     },
     {
       "path": "Models/Items/Consumable/Chemical/Drugs",
-      "in_game": 0,
+      "in_game": 7,
       "ss3d_art": 3,
       "imported": 0,
-      "in_game_only": 0,
+      "in_game_only": 7,
       "ss3d_art_only": 3
     },
     {
@@ -1691,51 +1707,51 @@
     },
     {
       "path": "Models/Items/Consumable/Food/General/Dessert",
-      "in_game": 0,
+      "in_game": 1,
       "ss3d_art": 6,
-      "imported": 0,
-      "in_game_only": 0,
-      "ss3d_art_only": 6
-    },
-    {
-      "path": "Models/Items/Consumable/Food/General/Fruit",
-      "in_game": 2,
-      "ss3d_art": 10,
-      "imported": 0,
-      "in_game_only": 2,
-      "ss3d_art_only": 10
-    },
-    {
-      "path": "Models/Items/Consumable/Food/General/Grain",
-      "in_game": 0,
-      "ss3d_art": 5,
-      "imported": 0,
+      "imported": 1,
       "in_game_only": 0,
       "ss3d_art_only": 5
     },
     {
-      "path": "Models/Items/Consumable/Food/General/Meat",
-      "in_game": 0,
-      "ss3d_art": 9,
-      "imported": 0,
+      "path": "Models/Items/Consumable/Food/General/Fruit",
+      "in_game": 6,
+      "ss3d_art": 10,
+      "imported": 4,
+      "in_game_only": 2,
+      "ss3d_art_only": 6
+    },
+    {
+      "path": "Models/Items/Consumable/Food/General/Grain",
+      "in_game": 4,
+      "ss3d_art": 5,
+      "imported": 4,
       "in_game_only": 0,
-      "ss3d_art_only": 9
+      "ss3d_art_only": 1
+    },
+    {
+      "path": "Models/Items/Consumable/Food/General/Meat",
+      "in_game": 4,
+      "ss3d_art": 9,
+      "imported": 4,
+      "in_game_only": 0,
+      "ss3d_art_only": 5
     },
     {
       "path": "Models/Items/Consumable/Food/General/Snacks",
-      "in_game": 1,
+      "in_game": 7,
       "ss3d_art": 19,
-      "imported": 1,
+      "imported": 7,
       "in_game_only": 0,
-      "ss3d_art_only": 18
+      "ss3d_art_only": 12
     },
     {
       "path": "Models/Items/Consumable/Food/General/Vegetables",
-      "in_game": 0,
+      "in_game": 1,
       "ss3d_art": 9,
-      "imported": 0,
+      "imported": 1,
       "in_game_only": 0,
-      "ss3d_art_only": 9
+      "ss3d_art_only": 8
     },
     {
       "path": "Models/Items/Consumable/Food/Ingredients",
@@ -1851,11 +1867,11 @@
     },
     {
       "path": "Models/Items/Functional/Generic",
-      "in_game": 22,
+      "in_game": 23,
       "ss3d_art": 20,
-      "imported": 6,
+      "imported": 7,
       "in_game_only": 16,
-      "ss3d_art_only": 14
+      "ss3d_art_only": 13
     },
     {
       "path": "Models/Items/Functional/Generic/BooksPapersPens",
@@ -2338,6 +2354,14 @@
       "ss3d_art_only": 4
     },
     {
+      "path": "Sound/Entities/Humanoids/Human/Vocal/Cough",
+      "in_game": 4,
+      "ss3d_art": 0,
+      "imported": 0,
+      "in_game_only": 4,
+      "ss3d_art_only": 0
+    },
+    {
       "path": "Sound/Entities/Humanoids/Human/Vocal/Cough&ThroatClear",
       "in_game": 0,
       "ss3d_art": 10,
@@ -2568,6 +2592,14 @@
       "imported": 0,
       "in_game_only": 0,
       "ss3d_art_only": 4
+    },
+    {
+      "path": "Sound/Items/Functional/Zippo",
+      "in_game": 3,
+      "ss3d_art": 0,
+      "imported": 0,
+      "in_game_only": 3,
+      "ss3d_art_only": 0
     },
     {
       "path": "Sound/Items/Medical/TG",
@@ -3532,11 +3564,11 @@
   ],
   "extensions": {
     "svg": 4260,
-    "png": 2260,
-    "blend": 624,
-    "fbx": 470,
+    "png": 2271,
+    "blend": 603,
+    "fbx": 509,
     "ogg": 407,
-    "wav": 200,
+    "wav": 207,
     "ttf": 31,
     "mp3": 28,
     "ma": 13,
@@ -3833,6 +3865,127 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Animations/Characters/Humanoid/Actions/HumanActionSetDEF.fbx",
       "import_target_path": "Assets/Art/Animations/Characters/Humanoid/Actions/HumanActionSetDEF.fbx",
       "status": "ss3d_art_only"
+    },
+    {
+      "name": "CHR_DEF_Cigarette_Equip.fbx",
+      "stem": "chr_def_cigarette_equip",
+      "extension": "fbx",
+      "category": "Animations/Characters/Humanoid/Actions/SmokingSet",
+      "in_game_path": "Assets/Art/Animations/Characters/Humanoid/Actions/SmokingSet/CHR_DEF_Cigarette_Equip.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "CHR_DEF_Cigarette_HoldPose.fbx",
+      "stem": "chr_def_cigarette_holdpose",
+      "extension": "fbx",
+      "category": "Animations/Characters/Humanoid/Actions/SmokingSet",
+      "in_game_path": "Assets/Art/Animations/Characters/Humanoid/Actions/SmokingSet/CHR_DEF_Cigarette_HoldPose.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "CHR_DEF_Cigarette_Unequip.fbx",
+      "stem": "chr_def_cigarette_unequip",
+      "extension": "fbx",
+      "category": "Animations/Characters/Humanoid/Actions/SmokingSet",
+      "in_game_path": "Assets/Art/Animations/Characters/Humanoid/Actions/SmokingSet/CHR_DEF_Cigarette_Unequip.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "CHR_DEF_CigarettePack_Open.fbx",
+      "stem": "chr_def_cigarettepack_open",
+      "extension": "fbx",
+      "category": "Animations/Characters/Humanoid/Actions/SmokingSet",
+      "in_game_path": "Assets/Art/Animations/Characters/Humanoid/Actions/SmokingSet/CHR_DEF_CigarettePack_Open.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "CHR_DEF_CigarettePack_TakeCigarette.fbx",
+      "stem": "chr_def_cigarettepack_takecigarette",
+      "extension": "fbx",
+      "category": "Animations/Characters/Humanoid/Actions/SmokingSet",
+      "in_game_path": "Assets/Art/Animations/Characters/Humanoid/Actions/SmokingSet/CHR_DEF_CigarettePack_TakeCigarette.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "CHR_DEF_Smoke_End.fbx",
+      "stem": "chr_def_smoke_end",
+      "extension": "fbx",
+      "category": "Animations/Characters/Humanoid/Actions/SmokingSet",
+      "in_game_path": "Assets/Art/Animations/Characters/Humanoid/Actions/SmokingSet/CHR_DEF_Smoke_End.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "CHR_DEF_Smoke_Loop.fbx",
+      "stem": "chr_def_smoke_loop",
+      "extension": "fbx",
+      "category": "Animations/Characters/Humanoid/Actions/SmokingSet",
+      "in_game_path": "Assets/Art/Animations/Characters/Humanoid/Actions/SmokingSet/CHR_DEF_Smoke_Loop.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "CHR_DEF_Smoke_Start.fbx",
+      "stem": "chr_def_smoke_start",
+      "extension": "fbx",
+      "category": "Animations/Characters/Humanoid/Actions/SmokingSet",
+      "in_game_path": "Assets/Art/Animations/Characters/Humanoid/Actions/SmokingSet/CHR_DEF_Smoke_Start.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "CHR_DEF_Zippo_DownLightCigarette.fbx",
+      "stem": "chr_def_zippo_downlightcigarette",
+      "extension": "fbx",
+      "category": "Animations/Characters/Humanoid/Actions/SmokingSet",
+      "in_game_path": "Assets/Art/Animations/Characters/Humanoid/Actions/SmokingSet/CHR_DEF_Zippo_DownLightCigarette.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "CHR_DEF_Zippo_LightHeldCIgarette.fbx",
+      "stem": "chr_def_zippo_lightheldcigarette",
+      "extension": "fbx",
+      "category": "Animations/Characters/Humanoid/Actions/SmokingSet",
+      "in_game_path": "Assets/Art/Animations/Characters/Humanoid/Actions/SmokingSet/CHR_DEF_Zippo_LightHeldCIgarette.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "CHR_DEF_Zippo_UpLightCigarette.fbx",
+      "stem": "chr_def_zippo_uplightcigarette",
+      "extension": "fbx",
+      "category": "Animations/Characters/Humanoid/Actions/SmokingSet",
+      "in_game_path": "Assets/Art/Animations/Characters/Humanoid/Actions/SmokingSet/CHR_DEF_Zippo_UpLightCigarette.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
     },
     {
       "name": "CHR_DEF_Cigarette_Equip.fbx",
@@ -68900,6 +69053,17 @@
       "status": "in_game_only"
     },
     {
+      "name": "Smoke.png",
+      "stem": "smoke",
+      "extension": "png",
+      "category": "Icons/Interactions",
+      "in_game_path": "Assets/Art/Icons/Interactions/Smoke.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
       "name": "BeepBack.png",
       "stem": "beepback",
       "extension": "png",
@@ -69274,6 +69438,28 @@
       "status": "in_game_only"
     },
     {
+      "name": "AI.png",
+      "stem": "ai",
+      "extension": "png",
+      "category": "Icons/Lobby/Jobs/Job Symbols",
+      "in_game_path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/AI.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "AI_PDA.png",
+      "stem": "ai_pda",
+      "extension": "png",
+      "category": "Icons/Lobby/Jobs/Job Symbols",
+      "in_game_path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/AI_PDA.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
       "name": "Assistant.png",
       "stem": "assistant",
       "extension": "png",
@@ -69406,6 +69592,17 @@
       "status": "in_game_only"
     },
     {
+      "name": "Cultist.png",
+      "stem": "cultist",
+      "extension": "png",
+      "category": "Icons/Lobby/Jobs/Job Symbols",
+      "in_game_path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/Cultist.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
       "name": "Detective.png",
       "stem": "detective",
       "extension": "png",
@@ -69472,6 +69669,17 @@
       "status": "in_game_only"
     },
     {
+      "name": "Ian.png",
+      "stem": "ian",
+      "extension": "png",
+      "category": "Icons/Lobby/Jobs/Job Symbols",
+      "in_game_path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/Ian.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
       "name": "Janitor.png",
       "stem": "janitor",
       "extension": "png",
@@ -69527,6 +69735,17 @@
       "status": "in_game_only"
     },
     {
+      "name": "NT_Official.png",
+      "stem": "nt_official",
+      "extension": "png",
+      "category": "Icons/Lobby/Jobs/Job Symbols",
+      "in_game_path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/NT_Official.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
       "name": "Nurse.png",
       "stem": "nurse",
       "extension": "png",
@@ -69549,11 +69768,33 @@
       "status": "in_game_only"
     },
     {
+      "name": "Random.png",
+      "stem": "random",
+      "extension": "png",
+      "category": "Icons/Lobby/Jobs/Job Symbols",
+      "in_game_path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/Random.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
       "name": "ResearchDirector.png",
       "stem": "researchdirector",
       "extension": "png",
       "category": "Icons/Lobby/Jobs/Job Symbols",
       "in_game_path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/ResearchDirector.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Revolutionary.png",
+      "stem": "revolutionary",
+      "extension": "png",
+      "category": "Icons/Lobby/Jobs/Job Symbols",
+      "in_game_path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/Revolutionary.png",
       "ss3d_art_path": null,
       "github_url": null,
       "import_target_path": null,
@@ -69593,6 +69834,28 @@
       "status": "in_game_only"
     },
     {
+      "name": "Spy.png",
+      "stem": "spy",
+      "extension": "png",
+      "category": "Icons/Lobby/Jobs/Job Symbols",
+      "in_game_path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/Spy.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Syndicate.png",
+      "stem": "syndicate",
+      "extension": "png",
+      "category": "Icons/Lobby/Jobs/Job Symbols",
+      "in_game_path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/Syndicate.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
       "name": "Virologist.png",
       "stem": "virologist",
       "extension": "png",
@@ -69609,6 +69872,17 @@
       "extension": "png",
       "category": "Icons/Lobby/Jobs/Job Symbols",
       "in_game_path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/Warden.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Wizard.png",
+      "stem": "wizard",
+      "extension": "png",
+      "category": "Icons/Lobby/Jobs/Job Symbols",
+      "in_game_path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/Wizard.png",
       "ss3d_art_path": null,
       "github_url": null,
       "import_target_path": null,
@@ -74466,6 +74740,83 @@
       "status": "in_game_only"
     },
     {
+      "name": "Cigar.fbx",
+      "stem": "cigar",
+      "extension": "fbx",
+      "category": "Models/Items/Consumable/Chemical/Drugs",
+      "in_game_path": "Assets/Art/Models/Items/Consumable/Chemical/Drugs/Cigar.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "CigarButt.fbx",
+      "stem": "cigarbutt",
+      "extension": "fbx",
+      "category": "Models/Items/Consumable/Chemical/Drugs",
+      "in_game_path": "Assets/Art/Models/Items/Consumable/Chemical/Drugs/CigarButt.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Cigarette.fbx",
+      "stem": "cigarette",
+      "extension": "fbx",
+      "category": "Models/Items/Consumable/Chemical/Drugs",
+      "in_game_path": "Assets/Art/Models/Items/Consumable/Chemical/Drugs/Cigarette.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "CigaretteButt.fbx",
+      "stem": "cigarettebutt",
+      "extension": "fbx",
+      "category": "Models/Items/Consumable/Chemical/Drugs",
+      "in_game_path": "Assets/Art/Models/Items/Consumable/Chemical/Drugs/CigaretteButt.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "CigaretteLit.fbx",
+      "stem": "cigarettelit",
+      "extension": "fbx",
+      "category": "Models/Items/Consumable/Chemical/Drugs",
+      "in_game_path": "Assets/Art/Models/Items/Consumable/Chemical/Drugs/CigaretteLit.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "CigarettePack.fbx",
+      "stem": "cigarettepack",
+      "extension": "fbx",
+      "category": "Models/Items/Consumable/Chemical/Drugs",
+      "in_game_path": "Assets/Art/Models/Items/Consumable/Chemical/Drugs/CigarettePack.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "CigarLit.fbx",
+      "stem": "cigarlit",
+      "extension": "fbx",
+      "category": "Models/Items/Consumable/Chemical/Drugs",
+      "in_game_path": "Assets/Art/Models/Items/Consumable/Chemical/Drugs/CigarLit.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
       "name": "ECigarette.blend",
       "stem": "ecigarette",
       "extension": "blend",
@@ -74741,15 +75092,15 @@
       "status": "ss3d_art_only"
     },
     {
-      "name": "Cookies.blend",
+      "name": "Cookies.fbx",
       "stem": "cookies",
-      "extension": "blend",
+      "extension": "fbx",
       "category": "Models/Items/Consumable/Food/General/Dessert",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Items/Consumable/Food/General/Dessert/Cookies.fbx",
       "ss3d_art_path": "Assets/Models/Items/Consumable/Food/General/Dessert/Cookies.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/General/Dessert/Cookies.blend",
       "import_target_path": "Assets/Art/Models/Items/Consumable/Food/General/Dessert/Cookies.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
       "name": "Donuts.blend",
@@ -74807,15 +75158,15 @@
       "status": "ss3d_art_only"
     },
     {
-      "name": "Apples.blend",
+      "name": "Apples.fbx",
       "stem": "apples",
-      "extension": "blend",
+      "extension": "fbx",
       "category": "Models/Items/Consumable/Food/General/Fruit",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Items/Consumable/Food/General/Fruit/Apples.fbx",
       "ss3d_art_path": "Assets/Models/Items/Consumable/Food/General/Fruit/Apples.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/General/Fruit/Apples.blend",
       "import_target_path": "Assets/Art/Models/Items/Consumable/Food/General/Fruit/Apples.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
       "name": "Banana.fbx",
@@ -74851,15 +75202,15 @@
       "status": "in_game_only"
     },
     {
-      "name": "Cherries.blend",
+      "name": "Cherries.fbx",
       "stem": "cherries",
-      "extension": "blend",
+      "extension": "fbx",
       "category": "Models/Items/Consumable/Food/General/Fruit",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Items/Consumable/Food/General/Fruit/Cherries.fbx",
       "ss3d_art_path": "Assets/Models/Items/Consumable/Food/General/Fruit/Cherries.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/General/Fruit/Cherries.blend",
       "import_target_path": "Assets/Art/Models/Items/Consumable/Food/General/Fruit/Cherries.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
       "name": "Grapefruit.blend",
@@ -74884,15 +75235,15 @@
       "status": "ss3d_art_only"
     },
     {
-      "name": "LemonLimeOrange.blend",
+      "name": "LemonLimeOrange.fbx",
       "stem": "lemonlimeorange",
-      "extension": "blend",
+      "extension": "fbx",
       "category": "Models/Items/Consumable/Food/General/Fruit",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Items/Consumable/Food/General/Fruit/LemonLimeOrange.fbx",
       "ss3d_art_path": "Assets/Models/Items/Consumable/Food/General/Fruit/LemonLimeOrange.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/General/Fruit/LemonLimeOrange.blend",
       "import_target_path": "Assets/Art/Models/Items/Consumable/Food/General/Fruit/LemonLimeOrange.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
       "name": "Mango.blend",
@@ -74917,15 +75268,15 @@
       "status": "ss3d_art_only"
     },
     {
-      "name": "Pumpkin.blend",
+      "name": "Pumpkin.fbx",
       "stem": "pumpkin",
-      "extension": "blend",
+      "extension": "fbx",
       "category": "Models/Items/Consumable/Food/General/Fruit",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Items/Consumable/Food/General/Fruit/Pumpkin.fbx",
       "ss3d_art_path": "Assets/Models/Items/Consumable/Food/General/Fruit/Pumpkin.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/General/Fruit/Pumpkin.blend",
       "import_target_path": "Assets/Art/Models/Items/Consumable/Food/General/Fruit/Pumpkin.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
       "name": "WatermelonV2.blend",
@@ -74939,37 +75290,37 @@
       "status": "ss3d_art_only"
     },
     {
-      "name": "Baguette.blend",
+      "name": "Baguette.fbx",
       "stem": "baguette",
-      "extension": "blend",
+      "extension": "fbx",
       "category": "Models/Items/Consumable/Food/General/Grain",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Items/Consumable/Food/General/Grain/Baguette.fbx",
       "ss3d_art_path": "Assets/Models/Items/Consumable/Food/General/Grain/Baguette.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/General/Grain/Baguette.blend",
       "import_target_path": "Assets/Art/Models/Items/Consumable/Food/General/Grain/Baguette.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
-      "name": "Bread.blend",
+      "name": "Bread.fbx",
       "stem": "bread",
-      "extension": "blend",
+      "extension": "fbx",
       "category": "Models/Items/Consumable/Food/General/Grain",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Items/Consumable/Food/General/Grain/Bread.fbx",
       "ss3d_art_path": "Assets/Models/Items/Consumable/Food/General/Grain/Bread.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/General/Grain/Bread.blend",
       "import_target_path": "Assets/Art/Models/Items/Consumable/Food/General/Grain/Bread.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
-      "name": "Dough.blend",
+      "name": "Dough.fbx",
       "stem": "dough",
-      "extension": "blend",
+      "extension": "fbx",
       "category": "Models/Items/Consumable/Food/General/Grain",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Items/Consumable/Food/General/Grain/Dough.fbx",
       "ss3d_art_path": "Assets/Models/Items/Consumable/Food/General/Grain/Dough.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/General/Grain/Dough.blend",
       "import_target_path": "Assets/Art/Models/Items/Consumable/Food/General/Grain/Dough.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
       "name": "RawSpaghetti.blend",
@@ -74983,15 +75334,15 @@
       "status": "ss3d_art_only"
     },
     {
-      "name": "Tortilla.blend",
+      "name": "Tortilla.fbx",
       "stem": "tortilla",
-      "extension": "blend",
+      "extension": "fbx",
       "category": "Models/Items/Consumable/Food/General/Grain",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Items/Consumable/Food/General/Grain/Tortilla.fbx",
       "ss3d_art_path": "Assets/Models/Items/Consumable/Food/General/Grain/Tortilla.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/General/Grain/Tortilla.blend",
       "import_target_path": "Assets/Art/Models/Items/Consumable/Food/General/Grain/Tortilla.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
       "name": "Bacon.blend",
@@ -75005,26 +75356,26 @@
       "status": "ss3d_art_only"
     },
     {
-      "name": "Drumsticks.blend",
+      "name": "Drumsticks.fbx",
       "stem": "drumsticks",
-      "extension": "blend",
+      "extension": "fbx",
       "category": "Models/Items/Consumable/Food/General/Meat",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Items/Consumable/Food/General/Meat/Drumsticks.fbx",
       "ss3d_art_path": "Assets/Models/Items/Consumable/Food/General/Meat/Drumsticks.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/General/Meat/Drumsticks.blend",
       "import_target_path": "Assets/Art/Models/Items/Consumable/Food/General/Meat/Drumsticks.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
-      "name": "Eggs.blend",
+      "name": "Eggs.fbx",
       "stem": "eggs",
-      "extension": "blend",
+      "extension": "fbx",
       "category": "Models/Items/Consumable/Food/General/Meat",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Items/Consumable/Food/General/Meat/Eggs.fbx",
       "ss3d_art_path": "Assets/Models/Items/Consumable/Food/General/Meat/Eggs.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/General/Meat/Eggs.blend",
       "import_target_path": "Assets/Art/Models/Items/Consumable/Food/General/Meat/Eggs.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
       "name": "FishFillet.blend",
@@ -75038,15 +75389,15 @@
       "status": "ss3d_art_only"
     },
     {
-      "name": "MeatPatty.blend",
+      "name": "MeatPatty.fbx",
       "stem": "meatpatty",
-      "extension": "blend",
+      "extension": "fbx",
       "category": "Models/Items/Consumable/Food/General/Meat",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Items/Consumable/Food/General/Meat/MeatPatty.fbx",
       "ss3d_art_path": "Assets/Models/Items/Consumable/Food/General/Meat/MeatPatty.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/General/Meat/MeatPatty.blend",
       "import_target_path": "Assets/Art/Models/Items/Consumable/Food/General/Meat/MeatPatty.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
       "name": "Salmon.blend",
@@ -75071,15 +75422,15 @@
       "status": "ss3d_art_only"
     },
     {
-      "name": "Steaks.blend",
+      "name": "Steaks.fbx",
       "stem": "steaks",
-      "extension": "blend",
+      "extension": "fbx",
       "category": "Models/Items/Consumable/Food/General/Meat",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Items/Consumable/Food/General/Meat/Steaks.fbx",
       "ss3d_art_path": "Assets/Models/Items/Consumable/Food/General/Meat/Steaks.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/General/Meat/Steaks.blend",
       "import_target_path": "Assets/Art/Models/Items/Consumable/Food/General/Meat/Steaks.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
       "name": "SteaksV2.blend",
@@ -75093,15 +75444,15 @@
       "status": "ss3d_art_only"
     },
     {
-      "name": "4NoRaisins.blend",
+      "name": "4NoRaisins.fbx",
       "stem": "4noraisins",
-      "extension": "blend",
+      "extension": "fbx",
       "category": "Models/Items/Consumable/Food/General/Snacks",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Items/Consumable/Food/General/Snacks/4NoRaisins.fbx",
       "ss3d_art_path": "Assets/Models/Items/Consumable/Food/General/Snacks/4NoRaisins.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/General/Snacks/4NoRaisins.blend",
       "import_target_path": "Assets/Art/Models/Items/Consumable/Food/General/Snacks/4NoRaisins.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
       "name": "CandyCane.blend",
@@ -75148,26 +75499,26 @@
       "status": "ss3d_art_only"
     },
     {
-      "name": "Chips.blend",
+      "name": "Chips.fbx",
       "stem": "chips",
-      "extension": "blend",
+      "extension": "fbx",
       "category": "Models/Items/Consumable/Food/General/Snacks",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Items/Consumable/Food/General/Snacks/Chips.fbx",
       "ss3d_art_path": "Assets/Models/Items/Consumable/Food/General/Snacks/Chips.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/General/Snacks/Chips.blend",
       "import_target_path": "Assets/Art/Models/Items/Consumable/Food/General/Snacks/Chips.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
-      "name": "ChocolateBar.blend",
+      "name": "ChocolateBar.fbx",
       "stem": "chocolatebar",
-      "extension": "blend",
+      "extension": "fbx",
       "category": "Models/Items/Consumable/Food/General/Snacks",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Items/Consumable/Food/General/Snacks/ChocolateBar.fbx",
       "ss3d_art_path": "Assets/Models/Items/Consumable/Food/General/Snacks/ChocolateBar.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/General/Snacks/ChocolateBar.blend",
       "import_target_path": "Assets/Art/Models/Items/Consumable/Food/General/Snacks/ChocolateBar.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
       "name": "CupRamen.blend",
@@ -75269,37 +75620,37 @@
       "status": "ss3d_art_only"
     },
     {
-      "name": "Popcorn.blend",
+      "name": "Popcorn.fbx",
       "stem": "popcorn",
-      "extension": "blend",
+      "extension": "fbx",
       "category": "Models/Items/Consumable/Food/General/Snacks",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Items/Consumable/Food/General/Snacks/Popcorn.fbx",
       "ss3d_art_path": "Assets/Models/Items/Consumable/Food/General/Snacks/Popcorn.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/General/Snacks/Popcorn.blend",
       "import_target_path": "Assets/Art/Models/Items/Consumable/Food/General/Snacks/Popcorn.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
-      "name": "SpaceFries.blend",
+      "name": "SpaceFries.fbx",
       "stem": "spacefries",
-      "extension": "blend",
+      "extension": "fbx",
       "category": "Models/Items/Consumable/Food/General/Snacks",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Items/Consumable/Food/General/Snacks/SpaceFries.fbx",
       "ss3d_art_path": "Assets/Models/Items/Consumable/Food/General/Snacks/SpaceFries.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/General/Snacks/SpaceFries.blend",
       "import_target_path": "Assets/Art/Models/Items/Consumable/Food/General/Snacks/SpaceFries.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
-      "name": "SpaceTwinkie.blend",
+      "name": "SpaceTwinkie.fbx",
       "stem": "spacetwinkie",
-      "extension": "blend",
+      "extension": "fbx",
       "category": "Models/Items/Consumable/Food/General/Snacks",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Items/Consumable/Food/General/Snacks/SpaceTwinkie.fbx",
       "ss3d_art_path": "Assets/Models/Items/Consumable/Food/General/Snacks/SpaceTwinkie.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/General/Snacks/SpaceTwinkie.blend",
       "import_target_path": "Assets/Art/Models/Items/Consumable/Food/General/Snacks/SpaceTwinkie.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
       "name": "Bungo.blend",
@@ -75357,15 +75708,15 @@
       "status": "ss3d_art_only"
     },
     {
-      "name": "Potatos.blend",
+      "name": "Potatos.fbx",
       "stem": "potatos",
-      "extension": "blend",
+      "extension": "fbx",
       "category": "Models/Items/Consumable/Food/General/Vegetables",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Items/Consumable/Food/General/Vegetables/Potatos.fbx",
       "ss3d_art_path": "Assets/Models/Items/Consumable/Food/General/Vegetables/Potatos.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/General/Vegetables/Potatos.blend",
       "import_target_path": "Assets/Art/Models/Items/Consumable/Food/General/Vegetables/Potatos.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
       "name": "Tofu.blend",
@@ -76358,15 +76709,15 @@
       "status": "ss3d_art_only"
     },
     {
-      "name": "ZippoLighter.blend",
+      "name": "ZippoLighter.fbx",
       "stem": "zippolighter",
-      "extension": "blend",
+      "extension": "fbx",
       "category": "Models/Items/Functional/Generic",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Items/Functional/Generic/ZippoLighter.fbx",
       "ss3d_art_path": "Assets/Models/Items/Functional/Generic/ZippoLighter.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Generic/ZippoLighter.blend",
       "import_target_path": "Assets/Art/Models/Items/Functional/Generic/ZippoLighter.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
       "name": "Bibles.blend",
@@ -82081,6 +82432,50 @@
       "name": "Cough1.wav",
       "stem": "cough1",
       "extension": "wav",
+      "category": "Sound/Entities/Humanoids/Human/Vocal/Cough",
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoids/Human/Vocal/Cough/Cough1.wav",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Cough2.wav",
+      "stem": "cough2",
+      "extension": "wav",
+      "category": "Sound/Entities/Humanoids/Human/Vocal/Cough",
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoids/Human/Vocal/Cough/Cough2.wav",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Cough3.wav",
+      "stem": "cough3",
+      "extension": "wav",
+      "category": "Sound/Entities/Humanoids/Human/Vocal/Cough",
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoids/Human/Vocal/Cough/Cough3.wav",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Cough4.wav",
+      "stem": "cough4",
+      "extension": "wav",
+      "category": "Sound/Entities/Humanoids/Human/Vocal/Cough",
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoids/Human/Vocal/Cough/Cough4.wav",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Cough1.wav",
+      "stem": "cough1",
+      "extension": "wav",
       "category": "Sound/Entities/Humanoids/Human/Vocal/Cough&ThroatClear",
       "in_game_path": null,
       "ss3d_art_path": "Assets/Sound/Entities/Humanoids/Human/Vocal/Cough&ThroatClear/Cough1.wav",
@@ -83660,6 +84055,39 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/Items/Functional/Tools/Construction Tools/Drill4.wav",
       "import_target_path": "Assets/Art/Sound/Items/Functional/Tools/Construction Tools/Drill4.wav",
       "status": "ss3d_art_only"
+    },
+    {
+      "name": "ZippoClose.wav",
+      "stem": "zippoclose",
+      "extension": "wav",
+      "category": "Sound/Items/Functional/Zippo",
+      "in_game_path": "Assets/Art/Sound/Items/Functional/Zippo/ZippoClose.wav",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "ZippoOpen.wav",
+      "stem": "zippoopen",
+      "extension": "wav",
+      "category": "Sound/Items/Functional/Zippo",
+      "in_game_path": "Assets/Art/Sound/Items/Functional/Zippo/ZippoOpen.wav",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "ZippoStrike.wav",
+      "stem": "zippostrike",
+      "extension": "wav",
+      "category": "Sound/Items/Functional/Zippo",
+      "in_game_path": "Assets/Art/Sound/Items/Functional/Zippo/ZippoStrike.wav",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
     },
     {
       "name": "DefibFailed.ogg",

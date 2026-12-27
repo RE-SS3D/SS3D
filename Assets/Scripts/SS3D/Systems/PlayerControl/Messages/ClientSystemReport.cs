@@ -4,7 +4,7 @@ using FishNet.Broadcast;
 namespace SS3D.Systems.PlayerControl.Messages
 {
     /// <summary>
-    /// Client → server, with the first <see cref="ClientHealthReport"/> and again whenever it changes: the machine and
+    /// Client → server, a few seconds after joining and again after each change (<see cref="ClientSystemWatch"/>): the machine and
     /// the display settings the game actually runs with, so a <c>ClientHealth</c> frame rate can be read against them
     /// (2026-12-06 playtest: a steady 57–60 fps could be a 60 Hz VSync cap or a slow PC, and the log could not say).
     /// </summary>
@@ -44,5 +44,11 @@ namespace SS3D.Systems.PlayerControl.Messages
 
         /// <summary>The URP render scale: below 1 renders fewer pixels and upscales.</summary>
         public float RenderScale;
+
+        /// <summary>The URP upscaling filter, such as <c>FSR</c> or <c>STP</c>; <c>none</c> at full render scale.</summary>
+        public string Upscaler;
+
+        /// <summary>The main camera's URP anti-aliasing mode; <c>?</c> while there is no such camera.</summary>
+        public string AntiAliasing;
     }
 }

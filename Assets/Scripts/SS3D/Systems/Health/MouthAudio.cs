@@ -7,8 +7,8 @@ using AudioType = SS3D.Systems.Audio.AudioType;
 namespace SS3D.Systems.Health
 {
     /// <summary>
-    /// Server: what a body's mouth sounds like as it eats, drinks and gets full (hunger.md §3–§4), everyone near hearing the
-    /// same. Each sound is a random one of its set: a new recording needs registering and its id adding to the set.
+    /// Server: what a body's mouth sounds like as it eats, drinks and gets full (hunger.md §3–§4), and as it coughs, everyone
+    /// near hearing the same. Each sound is a random one of its set: a new recording needs registering and its id adding to the set.
     /// </summary>
     public static class MouthAudio
     {
@@ -31,6 +31,12 @@ namespace SS3D.Systems.Health
             "b804df1948194e846af323613b5fc4e6", "3fa5601174478c343b75b068d5a5bc2f", "dfdfbf5b72413a44bb5ab571cff724b0",
         };
 
+        /// <summary>SS3D-Art's <c>Cough1-4</c>.</summary>
+        public static readonly string[] Cough =
+        {
+            "791ab8e71b2c2d5428b3b57e187774f0", "9b24b233c624e424fa6cf5d1bf779b99", "067c57ace596da3429caee50a330b686", "15d76b590a5512f49b16f5c3d9ff232f",
+        };
+
         /// <summary>Seconds of near silence a recording opens with, skipped so that it is heard as the gesture starts.</summary>
         private static float LeadIn(string clip) => clip switch
         {
@@ -48,6 +54,9 @@ namespace SS3D.Systems.Health
 
         /// <summary><paramref name="body"/> ate until full.</summary>
         public static void PlayBurp(MonoBehaviour body) => Play(body, Burp, BurpSeconds, 0.6f);
+
+        /// <summary>One cough of <paramref name="body"/>'s, from smoke or for want of it.</summary>
+        public static void PlayCough(MonoBehaviour body) => Play(body, Cough, 0f, 0.6f);
 
         private static void Play(MonoBehaviour body, string[] clips, float delay, float volume)
         {

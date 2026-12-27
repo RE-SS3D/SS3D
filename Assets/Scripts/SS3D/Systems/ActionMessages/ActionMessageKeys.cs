@@ -250,6 +250,30 @@ namespace SS3D.Systems.ActionMessages
             { LightReplacerStatus, "Your light replacer holds {0}." },
             { MopIsDry, "Your mop is dry." },
             { IsEmpty, "The {2} is empty." },
+            { SmokingLines.Lit, "{0} lights the {2}." },
+            { SmokingLines.LitFor, "{0} lights the {2} for {1}." },
+            { SmokingLines.NoAir, "There isn't enough air here to light the {2}." },
+            { SmokingLines.PutOut, "{0} drops their smoke and treads on it." },
+            { SmokingLines.BurntOut, "The {2} has burnt out." },
+            { SmokingLines.BigCloud, "{0} blows out a big cloud of smoke." },
+            { SmokingLines.InFace, "{0} blows a cloud of smoke right in {1}'s face!" },
+            { SmokingLines.Coughs, "{0} coughs." },
+            { SmokingLines.PackEmpty, "The {2} is empty." },
+            { SmokingLines.Dipped, "You dip your smoke in the {2}. It soaks up {3}." },
+            { SmokingLines.DippedInPuddle, "You dip your smoke in the puddle. It soaks up {3}." },
+            { SmokingLines.GoesOff, "{0} lights a smoke, and it blows up!" },
+            { Addiction.CravesSmoke1, "You feel like having a smoke." },
+            { Addiction.CravesSmoke2, "You're getting jittery. You could really use a smoke." },
+            { Addiction.CravesSmoke3, "You can't take it! You need a smoke!" },
+            { Addiction.CravesDrink1, "You could do with a drink." },
+            { Addiction.CravesDrink2, "Your hands are shaking. You need a drink." },
+            { Addiction.CravesDrink3, "You can't stop shaking! You need a drink!" },
+            { Addiction.CravesOpioid1, "You ache all over." },
+            { Addiction.CravesOpioid2, "You ache, and you can't get warm." },
+            { Addiction.CravesOpioid3, "Everything hurts, and your stomach turns." },
+            { Addiction.OverSmoke, "You no longer feel you need a smoke." },
+            { Addiction.OverDrink, "You no longer feel you need a drink." },
+            { Addiction.OverOpioid, "The aches are gone." },
             { PourLines.PouredInto, "You pour {3} into the {2}." },
             { PourLines.FilledFrom, "You take {3} from the {2}." },
             { PourLines.Drank, "You drink {3} from the {2}." },
@@ -288,7 +312,7 @@ namespace SS3D.Systems.ActionMessages
             { HitCreatureNamed, "{0} hits {1}." },
             { KickCreature, "{0} kicks the {1}." },
             { KickCreatureNamed, "{0} kicks {1}." },
-            { BotLocked, "The {0}'s controls are locked." },
+            { BotLocked, "The {2}'s controls are locked." },
             { DisposalInsert, "{0} puts the {2} into the {1}." },
             { DisposalEmptyBag, "{0} empties the {2} into the {1}." },
             { DisposalHandleDown, "{0} pulls the {1}'s handle." },
@@ -410,8 +434,8 @@ namespace SS3D.Systems.ActionMessages
             !hasTarget ? PointAtNothing : targetIsActor ? PointAtSelf : targetIsPerson ? PointAtPerson : PointAtThing;
 
         /// <summary>
-        /// Gesture lines (the point; the rest are plain action lines): body language told in the speech chip's own look, led
-        /// by the gesture's icon, with the actor's and the target's names drawn in <see cref="ActionNameColours"/>.
+        /// Gesture lines (the point; the rest are plain action lines): body language, which the action feed leads with the
+        /// gesture's own icon.
         /// </summary>
         public static bool IsGesture(string key) => key is PointAtPerson or PointAtThing or PointAtNothing or PointAtSelf;
 
@@ -419,8 +443,20 @@ namespace SS3D.Systems.ActionMessages
         public static bool NamesViewerAsYou(string key) =>
             key is PointAtPerson or Hug or PatHead or Shake or HelpedUp;
 
-        /// <summary>Lines aimed at the viewer that should outrank routine ones (action-messages.md §5).</summary>
-        public static bool IsHostile(string key) => key == TakeBlind || key == TakeOpen || key == PutOn || key == BatonStun;
+        /// <summary>
+        /// Lines the one they are about should not miss (action-messages.md §5): someone doing something hostile to them, or
+        /// an injury with nobody behind it, which is sent to them alone.
+        /// </summary>
+        public static bool IsHostile(string key) => key is TakeBlind or TakeOpen or PutOn or BatonStun or ShockFelt or CrushFelt;
+
+        /// <summary>
+        /// Lines an interaction narrates to say why it didn't work: they go to the one who tried as a warning
+        /// (<see cref="ActionMessageSubSystem.Warn"/>), so their templates may only name the item ({2}).
+        /// </summary>
+        public static bool IsRefusal(string key) =>
+            key is PourLines.IsFull or PourLines.IsEmpty or PourLines.IsSealed or PourLines.IsFrozen or PourLines.StomachFull
+                or PillLines.StomachFull or PillLines.NoRoom or InjectInteraction.BloodFull or TooFull
+                or SmokingLines.PackEmpty or OtherHandBusy;
 
         public static string EnglishFor(string key) => key != null && English.TryGetValue(key, out string text) ? text : null;
 

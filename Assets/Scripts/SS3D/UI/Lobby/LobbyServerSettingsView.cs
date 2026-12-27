@@ -333,7 +333,7 @@ namespace SS3D.UI.Lobby
             else if (idle && _session.AutoStartHeld) detail = "Auto start held. Start resumes it.";
             else if (idle) detail = $"Auto start at {Math.Max(1, _session.MinimumConnected)} connected";
             else if (round == RoundState.Ongoing) detail = $"{LobbySidebarModel.LongClock(_session.TimerSeconds)} elapsed";
-            else if (round == RoundState.Ending) detail = RoundSummaryModel.Countdown(_session.EndSecondsLeft, _session.EndHeld, shortForm: true);
+            else if (round == RoundState.Ending) detail = RoundSummaryModel.Countdown(_session.EndSecondsLeft, _session.EndHeld, shortForm: false);
             _form.Q<Label>("server-round-detail").text = detail;
             _form.Q<Label>("server-ready-ratio").text = $"{_ready}/{_online}";
             PaintTone(LobbySidebarModel.Round(_session, _session.AutoStartSecondsLeft).Tone);

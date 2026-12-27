@@ -904,6 +904,12 @@
     height: 62px;
 }
 
+/* A job symbol: larger than the glyphs, as its image has a transparent margin of its own. */
+.map-editor-slot__icon--job-symbol {
+    width: 100px;
+    height: 100px;
+}
+
 .map-editor-slot__icon--spawn-job {
     -unity-background-image-tint-color: rgb(64, 191, 255);
 }

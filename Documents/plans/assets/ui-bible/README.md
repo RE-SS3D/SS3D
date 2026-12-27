@@ -48,6 +48,7 @@ A drawing's bar picks the view (**new**, **old**, **side by side**, **overlay**,
 | `gameplay/pda-os.*` | The home screen of the PDA (a touchscreen, large icons) and of computers (a mouse, small icons), its themes and its apps, on those effects, in the machines’ window | New screens |
 | `gameplay/apc-wt.js`, `.css` | The APC on the SMES terminal's parts (`wt.js`), laid out as /tg/'s | `UI/MachineInterface/WardTakahashi/` |
 | `gameplay/escape-shuttle.js`, `.css` | The escape shuttle's console, on the SMES terminal's parts (`wt.js`) | Not built |
+| `gameplay/dev-console.js`, `.css` | The F12 console, working: its suggestions, checks and keys, on a copy of the game’s command declarations | In game: `UI/DevConsole/`; `complete` and `check` are `CommandCompletion` and `CommandLineCheck` |
 | `gameplay/console-screens.js` | The loops machines play on their screens while nobody uses them, frame by frame | A flipbook texture on the monitor's material |
 | `gameplay/render.js` | Draws a tree, or one element of it | Nothing |
 | `gameplay/ss13.js`, `ss13.css` | How /tg/station does the same job | Nothing |
@@ -86,9 +87,9 @@ A drawing's bar picks the view (**new**, **old**, **side by side**, **overlay**,
 |---|---|
 | Map editor | `MapEditor/MapEditor.uss` ([tile](../../../architecture/systems/tile.md)) |
 | Main menu and settings | `MainMenu/MainMenu.uss`, `SettingsPanel/Resources/PlayerSettingsPanel.uss` ([ui-shell-main-menu](../../../architecture/systems/ui-shell-main-menu.md)) |
-| Lobby | `Lobby/Lobby.uss`, `LobbyJoin.uss`, `CharacterSwitcher.uss`, `LobbyPlayers.uss` ([rounds-lobby](../../../architecture/systems/rounds-lobby.md)); Last round is not ported |
+| Lobby | `Lobby/Lobby.uss`, `LobbyJoin.uss`, `CharacterSwitcher.uss`, `LobbyPlayers.uss`, `RoundEnd/RoundEnd.uss` for Last round ([rounds-lobby](../../../architecture/systems/rounds-lobby.md)) |
 | Character | `Lobby/CharacterWindow.uss` |
-| In-round screens | The radial menu, speech bubbles, side chat, ability bar, ghost jump, wire panel, comms feed, equipment grid, examine and the search window; the rest wait ([gameplay-ui-restyle plan](../../gameplay-ui-restyle.plan.md)) |
+| In-round screens | The radial menu, speech bubbles, side chat, ability bar, ghost jump, wire panel, comms feed, round end, equipment grid, examine and the search window; the rest wait ([gameplay-ui-restyle plan](../../gameplay-ui-restyle.plan.md)) |
 
 Paths are under `Assets/Content/Systems/UI/`. `--ui-float` is opaque in the game on purpose, because UI Toolkit blends in linear space. The 2026-11-21 polish went into the game first: `tokens.css` has its colours, and its motion is in USS transitions and `UiMotion`.
 

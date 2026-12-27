@@ -5,15 +5,15 @@ namespace SS3D.Systems.Atmospherics
 {
     /// <summary>
     /// Atmos's per-gas arrays, read from the reagents with a gas form (2026-12_matter-model.md Decision 5): a gas's slot is its
-    /// gas index in the <see cref="ReagentRegistry"/>. The core five keep the slots <see cref="AtmosConstants"/> names, so
+    /// gas index in the <see cref="ReagentRegistry"/>. The core six keep the slots <see cref="AtmosConstants"/> names, so
     /// the registry lists them first, in that order.
     /// </summary>
     public static class AtmosGasTable
     {
-        /// <summary>The reagent ids of <see cref="AtmosConstants.Oxygen"/> to <see cref="AtmosConstants.WaterVapour"/>, by slot.</summary>
-        public static readonly string[] CoreReagentIds = { "oxygen", "nitrogen", "carbon_dioxide", "plasma", "water" };
+        /// <summary>The reagent ids of <see cref="AtmosConstants.Oxygen"/> to <see cref="AtmosConstants.TobaccoSmoke"/>, by slot.</summary>
+        public static readonly string[] CoreReagentIds = { "oxygen", "nitrogen", "carbon_dioxide", "plasma", "water", "tobacco_smoke" };
 
-        /// <summary>The slots the simulation iterates: every gas, and at least the core five.</summary>
+        /// <summary>The slots the simulation iterates: every gas, and at least the core six.</summary>
         public static int SlotCount(ReagentRegistry registry) =>
             Mathf.Clamp(Mathf.Max(GasDefaults.CoreGasCount, registry.Gases.Count), 1, AtmosConstants.MaxGasTypes);
 

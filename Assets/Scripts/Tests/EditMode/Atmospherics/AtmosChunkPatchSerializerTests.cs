@@ -39,7 +39,7 @@ namespace EditorTests.Atmospherics
                 Assert.AreEqual(original.Composition[i], roundTripped.Composition[i]);
                 Assert.AreEqual(original.FireIntensity[i], roundTripped.FireIntensity[i], 0.5f / 254f);
                 Assert.AreEqual(original.Mask[i], roundTripped.Mask[i]);
-                Assert.AreEqual(original.Vapour[i], roundTripped.Vapour[i]);
+                Assert.AreEqual(original.Haze[i], roundTripped.Haze[i]);
             }
 
             for (int i = 0; i < AtmosChunkPatch.CellCount * 2; i++)
@@ -58,7 +58,7 @@ namespace EditorTests.Atmospherics
                 patch.Pressure[i] = 101.325f;
                 patch.Temperature[i] = 293.15f;
                 patch.Composition[i] = new Color32(200, 50, 0, 0);
-                patch.Vapour[i] = 0;
+                patch.Haze[i] = 0;
                 patch.Flow[i * 2] = 0.5f;
                 patch.Flow[i * 2 + 1] = 0.5f;
                 patch.FireIntensity[i] = 0f;
@@ -133,7 +133,7 @@ namespace EditorTests.Atmospherics
                 Assert.AreEqual(Mathf.HalfToFloat(Mathf.FloatToHalf(expected.Pressure[i])), actual.Pressure[i], $"pressure {i}");
                 Assert.AreEqual(Mathf.HalfToFloat(Mathf.FloatToHalf(expected.Temperature[i])), actual.Temperature[i], $"temperature {i}");
                 Assert.AreEqual(expected.Composition[i], actual.Composition[i], $"composition {i}");
-                Assert.AreEqual(expected.Vapour[i], actual.Vapour[i], $"vapour {i}");
+                Assert.AreEqual(expected.Haze[i], actual.Haze[i], $"haze {i}");
                 Assert.AreEqual(expected.Mask[i], actual.Mask[i], $"mask {i}");
                 Assert.AreEqual(expected.FireIntensity[i], actual.FireIntensity[i], 0.5f / 254f, $"fire {i}");
                 Assert.AreEqual(expected.Flow[i * 2], actual.Flow[i * 2], 0.5f / 254f, $"flow x {i}");
@@ -150,7 +150,7 @@ namespace EditorTests.Atmospherics
                 Pressure = new float[AtmosChunkPatch.CellCount],
                 Temperature = new float[AtmosChunkPatch.CellCount],
                 Composition = new Color32[AtmosChunkPatch.CellCount],
-                Vapour = new byte[AtmosChunkPatch.CellCount],
+                Haze = new ushort[AtmosChunkPatch.CellCount],
                 Flow = new float[AtmosChunkPatch.CellCount * 2],
                 FireIntensity = new float[AtmosChunkPatch.CellCount],
                 Mask = new byte[AtmosChunkPatch.CellCount],
@@ -163,7 +163,7 @@ namespace EditorTests.Atmospherics
                 patch.Composition[i] = new Color32((byte)(i % 256), (byte)((i * 3) % 256), (byte)((i * 7) % 256), (byte)((i * 11) % 256));
                 patch.FireIntensity[i] = (i % 10) * 0.1f;
                 patch.Mask[i] = (byte)(i % 4);
-                patch.Vapour[i] = (byte)((i * 5) % 256);
+                patch.Haze[i] = (ushort)((i * 263) % 65536);
                 patch.Flow[i * 2] = 0.5f + (i % 5) * 0.01f;
                 patch.Flow[i * 2 + 1] = 0.5f - (i % 5) * 0.01f;
             }

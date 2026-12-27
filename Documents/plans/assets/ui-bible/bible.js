@@ -3026,7 +3026,7 @@
         ops.id = 'round-end-antagonists';
         const oh = lbEl(ops, 'round-end__section-head');
         lbText(oh, 'Operatives', 'round-end__section-label round-end__section-label--antag');
-        lbText(oh, '3', '');
+        lbText(oh, '2 / 3', '');
         const obj = lbEl(ops, 'round-end__objective');
         lbText(obj, 'Objective', 'round-end__objective-label');
         lbText(obj, 'Detonate the nuclear device on the station', 'round-end__objective-text');
@@ -3038,7 +3038,7 @@
         crew.id = 'round-end-crew';
         const ch = lbEl(crew, 'round-end__section-head');
         lbText(ch, 'Crew', 'round-end__section-label');
-        lbText(ch, String(LB_LAST_CREW.length), '');
+        lbText(ch, `${LB_LAST_CREW.filter(r => r.alive).length} / ${LB_LAST_CREW.length}`, '');
         const roster = lbEl(crew, 'round-end__roster');
         LB_LAST_CREW.forEach(r => row(roster, r, false));
     }
@@ -4461,17 +4461,17 @@
                 ['Plate', 'Navy at 85 %, set inline', 'Near-black plate with the dark edge (C#: inline styles move to a stylesheet)'],
                 ['Button', 'Default Unity button', 'The white plate; faded while counting down'],
             ] },
-        { id: 'round-end', group: 'Overlays', name: 'Round-end summary and banner', layer: OVERLAY, status: 'redrawn', specimen: ['lobby'],
+        { id: 'round-end', group: 'Overlays', name: 'Round-end summary and banner', layer: OVERLAY, status: 'ported', since: '2026-12-27', specimen: ['lobby'],
             files: { uss: 'RoundEnd/RoundEnd.uss', view: 'UI/Lobby/RoundEnd/RoundEndOverlay.cs, RoundSummaryView.cs' },
-            summary: 'The in-round summary and its collapsed banner. The same view draws the lobby’s Last Round tab, so this settles the lobby tab’s open question: restyle both.',
+            summary: 'The in-round summary and its collapsed banner. The same view draws the lobby’s Last Round tab, ported with it.',
             changed: [
-                ['Panel', 'Solid #353538, dark header', 'The floating surface (opaque in game) with the dark edge'],
+                ['Panel', 'Solid #353538, dark header', 'The floating surface (opaque in game) with the dark edge, as tall as its content; a long crew list scrolls'],
                 ['Result', 'Team-coloured block, arcade and terminal fonts', 'A tint with the winner as a 3 px edge; Disket title in the winner’s colour (crew info, operatives danger)'],
                 ['Facts, objectives, roster', 'Grey rows', 'Tinted rows; met and alive ok, failed and dead danger; operatives a danger edge; you outlined with a white chip'],
                 ['Countdown, hold', 'Amber', '`--ui-warn`; progress info, warn when held'],
                 ['Banner', 'Grey strip', 'Floating strip, the same result tint'],
             ],
-            calls: ['Drawn like the lobby tab’s Last Round (same `RoundSummaryView`), so the arcade look goes from both.'] },
+            calls: ['Drawn like the lobby tab’s Last Round (same `RoundSummaryView`), so the arcade look is gone from both. The tab keeps its words and department colours; the summary has icons and fewer words.', 'A round nobody won has no glyph: a trophy would read as a win.'] },
         { id: 'construction-label', group: 'Overlays', name: 'Construction placement label', layer: OVERLAY, status: 'redrawn',
             files: { view: 'Systems/Construction/ConstructionPlacementSubSystem.cs (inline styles)' },
             summary: 'The cost or refusal over the construction ghost: the only construction UI besides the radial and the ring.',
@@ -4663,6 +4663,16 @@
                 'Links to other things (the APC a door draws from, a player’s account) open in the same panel, with a back arrow.',
                 'Only Administrator and up: for anyone else the chord does nothing special, and the server refuses a forged request.',
             ] },
+        { id: 'dev-console', group: 'AI, admin, ghost', name: 'Console (F12)', layer: 'Shell · Debug', status: 'ported', since: '2026-12-26', design: 'admin-tools.md §1; the ingame-console map',
+            files: { uss: 'DevConsole/DevConsole.uss', view: 'UI/DevConsole/DevConsoleView.cs' },
+            summary: 'Commands with suggestions as you type: names, players, items and every value an argument takes, with the mistake shown before you press Enter.',
+            calls: [
+                'Down goes into the list under the line, Up into earlier lines, as they sit on screen.',
+                'A line that can’t work isn’t sent: it stays, with the reason, so it can be fixed. An unknown player is still the server’s to refuse.',
+                'Closing it keeps what you were typing and the log.',
+                'Anyone can open it, and is only offered what their role can run.',
+                'In game: a player’s row shows their character only to admins, and no job (clients don’t know it). Items, creatures, the nearest person and debug commands have simpler icons, since UI Toolkit draws detailed vector ones as smudges this small.',
+            ] },
         { id: 'ooc-column', group: 'Inventory and HUD', name: 'Out-of-character column', layer: 'Shell · Hud', status: 'ported', since: '2026-12-02, PR #1585; the bigger version 2026-12-06, PR #1634', fresh: true, design: 'comms.md §7', pending: true,
             needs: 'The dock moved up in the game with the [vitals](#gameplay/vitals) (2026-12-14): `PlayerSettings.DefaultOocColumnTabPosition` is (1, 0.5), and a tab still saved at the old (1, 0.6) moves with it on load. Otherwise nothing: `OocColumn.uss` has the bigger version drawn here, with F5 and the chips on top. Left for later: its motion (the slide in, the pinned line’s ring) and the compose box’s tag icon.',
             summary: 'OOC, LOOC, dead chat, admin chat, admin help and server lines beside a tab the player can drag anywhere; hovering opens the history and the filters. An admin’s message to you is pinned, bwoinks and can be answered. F5 writes in OOC from anywhere (said once, in the open panel’s last line), and the text is about 40 % bigger.',
@@ -4708,16 +4718,13 @@
             files: { uss: 'SettingsPanel/Resources/PlayerSettingsPanel.uss', view: 'UI/SettingsPanel/PlayerSettingsPanel.cs' } },
         { id: 'lobby', group: 'Menus', name: 'Lobby', layer: 'Shell · Modal', status: 'ported', since: '2026-11-21', link: '#lobby',
             files: { uxml: 'Lobby/Lobby.uxml', uss: ['Lobby/Lobby.uss', 'Lobby/LobbyJoin.uss', 'Lobby/LobbyPlayers.uss', 'Lobby/CharacterSwitcher.uss'], view: 'UI/Lobby/LobbyView.cs' },
-            notes: 'Its Last Round tab still draws with RoundEnd.uss, redrawn on the round-end card.' },
+            notes: 'Its Last Round tab is RoundEnd.uss, ported 2026-12-27 with the round-end card.' },
         { id: 'charwin', group: 'Menus', name: 'Character window', layer: 'Shell · Modal', status: 'ported', since: '2026-11-21', link: '#charwin',
             files: { uxml: 'Lobby/CharacterWindow.uxml', uss: 'Lobby/CharacterWindow.uss', view: 'UI/Lobby/CharacterWindowView.cs' } },
         { id: 'map-editor', group: 'Menus', name: 'Map editor', layer: 'Map editor document (own)', status: 'ported', since: '2026-11-20', link: '#editor',
             files: { uxml: 'MapEditor/MapEditor.uxml', uss: 'MapEditor/MapEditor.uss', view: 'Systems/Tile/MapEditor/UI/MapEditorView.cs' } },
 
         // ── Not porting ──
-        { id: 'console', group: 'Not porting', name: 'In-game console', layer: 'uGUI (third-party plugin)', status: 'not-porting',
-            files: { view: 'Systems/IngameConsoleSystem/ConsolePanelView.cs' },
-            reason: 'Not porting: condemned uGUI (the console plugin). A UI Toolkit console, if wanted, is a replacement, not a restyle.' },
         { id: 'screen-effects-debug', group: 'Not porting', name: 'Screen effects debug menu', layer: 'uGUI', status: 'not-porting',
             files: { view: 'Systems/ScreenEffects/ScreenEffectsDebugMenuView.cs' }, reason: 'Not porting: a condemned uGUI debug menu.' },
         { id: 'objectives', group: 'Not porting', name: 'Gamemode objectives panel', layer: 'uGUI', status: 'not-porting',
@@ -4851,7 +4858,7 @@
             'round-end': 'trophy', 'construction-label': 'wrench', 'bug-report': 'bug' }],
         ['Handhelds', 'var(--ui-dept-civilian)', { paper: 'pencil', pda: 'chip', 'pda-os': 'grid4', fdu: 'multitool' }],
         ['AI, admin, ghost', 'var(--ui-gas-plasma)', { 'ai-cameras': 'cctv', 'ai-laws': 'robot', notes: 'crown', 'admin-help': 'megaphone', 'admin-tools': 'badge', ghost: 'ghost', 'clone-prompt': 'dna',
-            'ghost-jump': 'teleport', inspect: 'search' }],
+            'ghost-jump': 'teleport', inspect: 'search', 'dev-console': 'terminal' }],
         ['Reference', '#b9b3a6', { questions: 'check', port: 'swap' }],
         ['Not porting', '#85847e', {}],
     ];

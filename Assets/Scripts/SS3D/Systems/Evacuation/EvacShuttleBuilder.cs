@@ -20,6 +20,9 @@ namespace SS3D.Systems.Evacuation
         /// <summary>The official template (<see cref="TileGroupStore"/>) every evacuation flies.</summary>
         public const string Template = "Evacuation";
 
+        /// <summary>The round goes on while it is built, so a frame takes less than a map load's would.</summary>
+        private const int PlacedPerFrame = 64;
+
         public static IEnumerator Build(TileSubSystem tiles, TileMap map, TileGroup group)
         {
             if (PeerGuard.RefuseOnClient(typeof(EvacShuttleBuilder))) yield break;
@@ -41,7 +44,7 @@ namespace SS3D.Systems.Evacuation
             {
                 map.PlaceTileObject(so, new Vector3(saved.origin.x, 0f, saved.origin.y), saved.dir, true, false, true, saved.setup,
                     map.CountSkipped, saved.yaw, out _);
-                if (++placed % TileMap.BulkLoadYieldEveryPlacements == 0)
+                if (++placed % PlacedPerFrame == 0)
                     yield return null;
             }
 

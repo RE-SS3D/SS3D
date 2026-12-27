@@ -31,7 +31,7 @@ namespace SS3D.Systems.Substances
         private byte _level;
         private float _moved;
         private NetworkObject _syringe;
-        private NetworkObject _victim;
+        private bool _toActor;
         private Transform _otherBody;
         private GroundedPoint _otherBodyStart;
 
@@ -131,7 +131,10 @@ namespace SS3D.Systems.Substances
                 return false;
             }
 
-            narration = new InteractionNarration(_line, _level, InteractionNarration.ActorOf(interactionEvent), _victim, _syringe, _moved);
+            narration = _toActor
+                ? PourLines.ToActor(interactionEvent, _line, _syringe, _moved)
+                : new InteractionNarration(_line, _level, InteractionNarration.ActorOf(interactionEvent),
+                    InteractionNarration.TargetOf(interactionEvent), _syringe, _moved);
             return true;
         }
 
@@ -141,7 +144,7 @@ namespace SS3D.Systems.Substances
             _line = key;
             _level = level;
             _moved = amountMl;
-            _victim = toActor ? InteractionNarration.ActorOf(interactionEvent) : InteractionNarration.TargetOf(interactionEvent);
+            _toActor = toActor;
             _syringe = HeldVessel.TryGetSource(interactionEvent, out SubstanceContainer syringe) ? syringe.NetworkObject : null;
         }
     }

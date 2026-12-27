@@ -407,7 +407,7 @@ namespace SS3D.Systems.Electricity.Editor
                 so.FindProperty("_leads").objectReferenceValue = leads;
                 so.FindProperty("_powerConsumptionIdle").floatValue = ChargerIdleKw;
                 so.FindProperty("_powerConsumptionInUse").floatValue = ChargerInUseKw;
-                so.FindProperty("isIdle").boolValue = true;
+                so.FindProperty("_isIdle").boolValue = true;
                 so.ApplyModifiedPropertiesWithoutUndo();
 
                 NetworkPrefabBehaviours.Rebuild(root.GetComponent<NetworkObject>());

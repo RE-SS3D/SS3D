@@ -185,6 +185,7 @@ namespace SS3D.Systems.Interactions
                 outlineEvent.ClearResolvedHit();
             }
 
+            TellPointedAt(outlineEvent);
             outlineEvent.Target = null;
 
             // Outline LateUpdate must not run full Discover (source-only Drop, ToArray, Filter lists).
@@ -194,6 +195,18 @@ namespace SS3D.Systems.Interactions
                 outlineEvent,
                 intent,
                 out hasViableInteractions);
+        }
+
+        private void TellPointedAt(InteractionEvent outlineEvent)
+        {
+            foreach (IInteractionTarget target in _outlineTargets)
+            {
+                if (target is IPointedAtTarget pointedAt)
+                {
+                    outlineEvent.Target = target;
+                    pointedAt.OnPointedAt(outlineEvent);
+                }
+            }
         }
 
         private InteractionEvent GetOrCreateOutlineEvent(IInteractionSource source)

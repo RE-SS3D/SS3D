@@ -61,7 +61,7 @@ Do not extend or restyle. Replace per design + Phase 0 purge.
 | TileMap creator uGUI | Construction prefabs and the residual `AssetSlot.cs` purged. Live hologram/layer helpers stay — see [tile](systems/tile.md) §Overview |
 | ScreenEffects debug Canvas | Still present, opened through the F1 tool registry; delete with owning debug presentation replacement |
 | Examine uGUI views | **Phase 0 purged** (2026-07-26) — `ExamineOverlaySubSystem` on UITK per [examine.md](systems/examine.md) |
-| In-game console uGUI | when debug layer moves to UITK |
+| In-game console uGUI | **Purged** (2026-12-26): UITK panel on the shell’s Debug layer, [ingame-console](systems/ingame-console.md) |
 
 ## Prefab composition debt
 

@@ -7073,6 +7073,164 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 314551290976870410
     m_Key: action.helped_up
+  - m_Id: 314377254502211584
+    m_Key: items.smoking.cigar_butt.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377254552543232
+    m_Key: items.smoking.cigar_butt.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377258553909248
+    m_Key: items.smoking.cigarette_butt.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377258553909249
+    m_Key: items.smoking.cigarette_butt.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377261951295488
+    m_Key: items.smoking.cigar.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377261951295489
+    m_Key: items.smoking.cigar.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377265151549440
+    m_Key: items.smoking.cigarette.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377265151549441
+    m_Key: items.smoking.cigarette.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377268389552128
+    m_Key: items.smoking.cigarette_pack.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377268389552129
+    m_Key: items.smoking.cigarette_pack.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377271631749120
+    m_Key: items.smoking.zippo.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377271631749121
+    m_Key: items.smoking.zippo.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525135872
+    m_Key: action.smoke_lit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525135873
+    m_Key: action.smoke_lit_for
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525135874
+    m_Key: action.smoke_no_air
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525135875
+    m_Key: action.smoke_put_out
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525135876
+    m_Key: action.smoke_burnt_out
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525135877
+    m_Key: action.smoke_big_cloud
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525135878
+    m_Key: action.smoke_in_face
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525135879
+    m_Key: action.smoke_coughs
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525135880
+    m_Key: action.cigarette_pack_empty
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525136001
+    m_Key: action.smoke_dipped
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525136016
+    m_Key: action.smoke_dipped_puddle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525136002
+    m_Key: action.smoke_goes_off
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525136003
+    m_Key: action.craves_smoke_1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525136004
+    m_Key: action.craves_smoke_2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525136005
+    m_Key: action.craves_smoke_3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525136006
+    m_Key: action.craves_drink_1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525136007
+    m_Key: action.craves_drink_2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525136008
+    m_Key: action.craves_drink_3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525136009
+    m_Key: action.craves_opioid_1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525136010
+    m_Key: action.craves_opioid_2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525136011
+    m_Key: action.craves_opioid_3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525136012
+    m_Key: action.over_smoke
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525136013
+    m_Key: action.over_drink
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525136014
+    m_Key: action.over_opioid
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525136015
+    m_Key: items.smoking.syndicate_cigarette_pack.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525135881
+    m_Key: examine.smoke.lit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525135882
+    m_Key: examine.smoke.half_smoked
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525135883
+    m_Key: examine.smoke.cigarettes_left
     m_Metadata:
       m_Items: []
   - m_Id: 314590029086269440
@@ -7417,6 +7575,314 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 314617073516179456
     m_Key: furniture.machines.general.communications_console.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615675280076800
+    m_Key: items.consumable.food.general.fruit.apple.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615675317825536
+    m_Key: items.consumable.food.general.fruit.apple.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615677289148416
+    m_Key: items.consumable.food.general.fruit.cherry.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615677289148417
+    m_Key: items.consumable.food.general.fruit.cherry.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615679235305472
+    m_Key: items.consumable.food.general.fruit.lemon.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615679235305473
+    m_Key: items.consumable.food.general.fruit.lemon.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615681160491008
+    m_Key: items.consumable.food.general.fruit.lime.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615681160491009
+    m_Key: items.consumable.food.general.fruit.lime.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615682775298048
+    m_Key: items.consumable.food.general.fruit.orange.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615682775298049
+    m_Key: items.consumable.food.general.fruit.orange.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615684964724736
+    m_Key: items.consumable.food.general.fruit.pumpkin.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615684964724737
+    m_Key: items.consumable.food.general.fruit.pumpkin.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615687103819776
+    m_Key: items.consumable.food.general.grain.baguette.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615687103819777
+    m_Key: items.consumable.food.general.grain.baguette.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615689398104064
+    m_Key: items.consumable.food.general.grain.bread_loaf.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615689398104065
+    m_Key: items.consumable.food.general.grain.bread_loaf.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615691377815552
+    m_Key: items.consumable.food.general.grain.bread_slice.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615691377815553
+    m_Key: items.consumable.food.general.grain.bread_slice.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615693307195392
+    m_Key: items.consumable.food.general.grain.dough_round.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615693311389696
+    m_Key: items.consumable.food.general.grain.dough_round.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615695278518272
+    m_Key: items.consumable.food.general.grain.dough_flat.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615695278518273
+    m_Key: items.consumable.food.general.grain.dough_flat.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615697207898112
+    m_Key: items.consumable.food.general.grain.tortilla.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615697207898113
+    m_Key: items.consumable.food.general.grain.tortilla.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615699330215936
+    m_Key: items.consumable.food.general.dessert.chocolate_chip_cookie.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615699330215937
+    m_Key: items.consumable.food.general.dessert.chocolate_chip_cookie.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615701486088192
+    m_Key: items.consumable.food.general.meat.boneloaf_raw.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615701486088193
+    m_Key: items.consumable.food.general.meat.boneloaf_raw.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615703860064256
+    m_Key: items.consumable.food.general.meat.boneloaf_cooked.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615703860064257
+    m_Key: items.consumable.food.general.meat.boneloaf_cooked.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615705852358656
+    m_Key: items.consumable.food.general.meat.drumstick_raw.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615705852358657
+    m_Key: items.consumable.food.general.meat.drumstick_raw.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615707853041664
+    m_Key: items.consumable.food.general.meat.drumstick_cooked.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615707853041665
+    m_Key: items.consumable.food.general.meat.drumstick_cooked.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615709790810112
+    m_Key: items.consumable.food.general.meat.egg.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615709790810113
+    m_Key: items.consumable.food.general.meat.egg.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615711569195008
+    m_Key: items.consumable.food.general.meat.burger_patty_raw.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615711569195009
+    m_Key: items.consumable.food.general.meat.burger_patty_raw.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615713456631808
+    m_Key: items.consumable.food.general.meat.burger_patty_cooked.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615713456631809
+    m_Key: items.consumable.food.general.meat.burger_patty_cooked.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615715406983168
+    m_Key: items.consumable.food.general.meat.steak_raw.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615715406983169
+    m_Key: items.consumable.food.general.meat.steak_raw.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615717357334528
+    m_Key: items.consumable.food.general.meat.steak_cooked.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615717357334529
+    m_Key: items.consumable.food.general.meat.steak_cooked.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615719269937152
+    m_Key: items.consumable.food.general.snacks.four_no_raisins.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615719269937153
+    m_Key: items.consumable.food.general.snacks.four_no_raisins.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615721199316992
+    m_Key: items.consumable.food.general.snacks.chips.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615721199316993
+    m_Key: items.consumable.food.general.snacks.chips.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615723132891136
+    m_Key: items.consumable.food.general.snacks.chocolate_bar.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615723132891137
+    m_Key: items.consumable.food.general.snacks.chocolate_bar.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615725087436800
+    m_Key: items.consumable.food.general.snacks.popcorn.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615725087436801
+    m_Key: items.consumable.food.general.snacks.popcorn.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615726723215360
+    m_Key: items.consumable.food.general.snacks.space_fries.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615726723215361
+    m_Key: items.consumable.food.general.snacks.space_fries.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615728384159744
+    m_Key: items.consumable.food.general.snacks.space_twinkie.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615728384159745
+    m_Key: items.consumable.food.general.snacks.space_twinkie.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615730498088960
+    m_Key: items.consumable.food.general.vegetables.potato.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615730498088961
+    m_Key: items.consumable.food.general.vegetables.potato.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615732989505536
+    m_Key: items.consumable.food.general.meat.egg_carton.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615732989505537
+    m_Key: items.consumable.food.general.meat.egg_carton.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314642466174578688
+    m_Key: furniture.machines.vendors.vendor_getmore.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314642466212327424
+    m_Key: furniture.machines.vendors.vendor_getmore.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314646641709068288
+    m_Key: items.consumable.food.general.meat.steak_raw_bone.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314646641742622720
+    m_Key: items.consumable.food.general.meat.steak_raw_bone.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314646644162736128
+    m_Key: items.consumable.food.general.meat.steak_cooked_bone.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314646644162736129
+    m_Key: items.consumable.food.general.meat.steak_cooked_bone.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314649717295722496
+    m_Key: items.consumable.food.general.snacks.popcorn_bucket.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314649717337665536
+    m_Key: items.consumable.food.general.snacks.popcorn_bucket.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314649720009437184
+    m_Key: items.consumable.food.general.snacks.space_fries_bucket.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314649720009437185
+    m_Key: items.consumable.food.general.snacks.space_fries_bucket.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314704498936688640
+    m_Key: items.consumable.food.general.meat.boneloaf_bone.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314704498978631680
+    m_Key: items.consumable.food.general.meat.boneloaf_bone.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314704501591683072
+    m_Key: items.consumable.food.general.meat.drumstick_bone.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314704501591683073
+    m_Key: items.consumable.food.general.meat.drumstick_bone.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314972756889378816
+    m_Key: examine.device.vent_overclocked
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314972756935516160
+    m_Key: examine.device.vent_fan_worn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314972756935516161
+    m_Key: examine.device.vent_fan_broken
     m_Metadata:
       m_Items: []
   m_Metadata:

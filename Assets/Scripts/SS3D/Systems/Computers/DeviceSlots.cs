@@ -305,7 +305,7 @@ namespace SS3D.Systems.Computers
             NetworkObject actor = ActorOf(hand);
             if (actor != null && SubSystems.TryGet(out ActionMessageSubSystem messages))
             {
-                messages.Narrate(key, actor, actor, item.NetworkObject, ActionVisibility.TargetOnly);
+                messages.TellActor(key, actor, item: item.NetworkObject);
             }
         }
 
