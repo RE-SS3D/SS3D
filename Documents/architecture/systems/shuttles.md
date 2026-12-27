@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/Systems/Shuttles/ (tile maps, frames, chart and seams in Systems/Tile/, mapped by [tile](tile.md))
 > Entry points: ShuttleGrid, GridDocking, TileMapRegistry, GridRider, GridCargo, GridPoint
 > Status: partial
-> Verified: abaa58e3b — 2026-12-26
+> Verified: 7b78b2dfa — 2026-12-27
 
 # Shuttles
 
@@ -22,6 +22,8 @@ A shuttle is a moving grid ([shuttles.md](../../design/shuttles.md) §2): one ne
 | Loose items | `GridCargo`: children of the root on every peer, from a synced list. `GridCargo` only names an item's deck; `ItemPlacementApplier.SetDeck` parents it while nothing holds it; `GridRest` puts still ones back to sleep after each move |
 | Loose furniture | `Draggable.ServerFollowDeck`: hangs under the hull whose floor it stands on, but stays registered on the tile it was built on until bolted down |
 
+**Engines and hyperspace.** `ShuttleDrive` says what the engines do (off, thrust, charging, hyperspace) and which way the nose points; it moves nothing, so whoever flies the grid sets both. From it each client lights the engines (`ShuttleEngineGlow`, on the engine prefabs) and, for a player aboard, shakes the camera and shows hyperspace in the sky (`ShuttleDriveView`, `SpaceSkySubSystem.ShowHyperspace`). A jump is a pose far from the last: above `GridFrame.JumpSpeed` nothing is drawn between the two and nothing aboard gets a speed from it. `HyperspaceJolt` knocks down whoever isn't seated.
+
 **Docking** (`GridDocking`, `DockFit`): within 3 m and 20° of a dock the server draws the grid in to an exact whole-tile, quarter-turn fit, holds the clamps for 2 s, then joins a `TileSeam`. Maps never merge: air and blasts cross at the seam only (`TileSeams`; no air while a door on either side of it is shut), while bodies, reach, rays and sound go through the world as anywhere.
 
 ## Start here
@@ -30,6 +32,7 @@ A shuttle is a moving grid ([shuttles.md](../../design/shuttles.md) §2): one ne
 - `Systems/Shuttles/GridFrame.cs` / `GridTrack.cs` / `GridClock.cs` — pure: world ↔ local, held poses, the render clock
 - `Systems/Shuttles/GridDocking.cs` / `DockFit.cs` — pure: drawing in, the clamps, what stands in the way
 - `Systems/Shuttles/GridPoint.cs` — a clicked, aimed or thrown-at place, relative to the grid at that spot
+- `Systems/Shuttles/ShuttleDrive.cs` / `ShuttleEngineGlow.cs` — the engines; `Systems/ScreenEffects/ShuttleDriveView.cs` — what a rider sees and feels; `Systems/Entities/Humanoid/HyperspaceJolt.cs` — the fall
 - `Systems/Shuttles/GridHull.cs` — which local spots have floor, and the distance to the hull
 - `Systems/Entities/Humanoid/GridRider.cs` / `BodyGridFrame.cs` — bodies ([body-network](body-network.md))
 - `Systems/Inventory/Items/GridCargo.cs` — loose items

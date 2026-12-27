@@ -147,12 +147,8 @@ namespace SS3D.Systems.Evacuation
                 return;
 
             float seconds = (float)TimeManager.TickDelta;
-            EvacPhase before = _machine.Phase;
-            float left = _machine.SecondsLeft;
             if (rounds.CurrentRoundState == RoundState.Ongoing && _machine.Tick(seconds))
                 HandlePhaseStarted(rounds);
-
-            SoundEngines(EvacEngineAudio.Due(before, left, _machine.Phase, _machine.SecondsLeft));
 
             Fly(seconds);
             Publish();
@@ -161,32 +157,43 @@ namespace SS3D.Systems.Evacuation
         private void SoundEngines(EvacEngineCue cue)
         {
             if (this.RefuseOnClient()) return;
-            if (cue == EvacEngineCue.None || _shuttle == null || _shuttle.Grid == null || Template is not { } template)
+            if (cue == EvacEngineCue.None || Template is not { } template)
                 return;
 
-            RpcSoundEngines(cue, _shuttle.Grid, EvacEngineAudio.EnginesOf(template));
+            // The grid is still drawn where it was before this tick.
+            Vector3 engines = EvacEngineAudio.EnginesOf(template);
+            RpcSoundEngines(cue, _shuttle.Grid, engines, _shuttle.Grid.Shown.PointToWorld(engines));
         }
 
         [ObserversRpc]
-        private void RpcSoundEngines(EvacEngineCue cue, ShuttleGrid grid, Vector3 engines) => EvacEngineAudio.Play(cue, grid, engines);
+        private void RpcSoundEngines(EvacEngineCue cue, ShuttleGrid grid, Vector3 engines, Vector3 from) =>
+            EvacEngineAudio.Play(cue, grid, engines, from);
 
         /// <summary>It flies on while the round is ending, though nothing counts down any more.</summary>
         private void Fly(float seconds)
         {
+            if (_shuttle == null || _shuttle.Grid == null)
+                return;
+
+            ShuttleDriveState before = _shuttle.Drive.State;
             switch (_machine.Phase)
             {
                 case EvacPhase.Called:
-                    _shuttle?.FlyIn(_machine.SecondsLeft, seconds);
+                    _shuttle.FlyIn(_machine.SecondsLeft, seconds);
                     break;
                 case EvacPhase.Docked:
-                    _shuttle?.Hold(seconds);
+                    _shuttle.Hold(seconds);
                     break;
                 case EvacPhase.InTransit:
                 case EvacPhase.Arrived:
+                    _shuttle.Leave(_machine.SecondsLeft, seconds);
+                    break;
                 case EvacPhase.Returning:
-                    _shuttle?.Leave(seconds);
+                    _shuttle.Leave(float.PositiveInfinity, seconds);
                     break;
             }
+
+            SoundEngines(EvacEngineAudio.Due(before, _shuttle.Drive.State));
         }
 
         private void HandlePhaseStarted(RoundSubSystem rounds)
@@ -321,6 +328,8 @@ namespace SS3D.Systems.Evacuation
 
             TileEdge hatch = new(new TileCoord(grid.Id, template.dock.cell), template.dock.outward);
             _shuttle = new EvacShuttle(new EvacShuttleParts(tiles, grid, map, hatch, dock));
+            _shuttle.Drive.ServerSetNose(EvacEngineAudio.NoseOf(template));
+            _shuttle.Drive.ServerSet(ShuttleDriveState.Hyperspace);
             _building = StartCoroutine(BuildShuttle(tiles, map, template, _shuttle));
         }
 

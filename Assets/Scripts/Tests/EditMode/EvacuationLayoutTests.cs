@@ -59,6 +59,9 @@ namespace EditorTests
         public void ItsEngines_AreAtItsStern() =>
             Assert.AreEqual(new Vector3(3f, 1f, 0.5f), EvacEngineAudio.EnginesOf(_shuttle), "where the hyperspace sounds come from");
 
+        [Test]
+        public void ItsNose_PointsAwayFromThem() => Assert.AreEqual(Direction.North, EvacEngineAudio.NoseOf(_shuttle));
+
         [TestCase("Firststation")]
         [TestCase("classic-ministation")]
         public void AStation_HasAConsole_AndAnAirlockWithRoomForTheHull(string station)

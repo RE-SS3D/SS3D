@@ -5,6 +5,7 @@ using SS3D.Systems.Entities;
 using SS3D.Systems.Evacuation;
 using SS3D.Systems.Gamemodes;
 using SS3D.Systems.Rounds;
+using SS3D.Systems.Shuttles;
 using UnityEngine;
 
 namespace EditorTests
@@ -60,28 +61,14 @@ namespace EditorTests
         }
 
         [Test]
-        public void ItsEngines_AreHeardComingIn_RevvingUp_JumpingAndComingOut()
+        public void ItsEngines_AreHeardChargingJumpingAndComingOut()
         {
-            EvacStateMachine evac = new();
-            evac.Call(Late, hasDock: true);
-            List<(EvacEngineCue, EvacPhase, int)> heard = new();
-            while (evac.Phase != EvacPhase.Arrived)
-            {
-                (EvacPhase phase, float left) = (evac.Phase, evac.SecondsLeft);
-                evac.Tick(0.25f);
-                EvacEngineCue cue = EvacEngineAudio.Due(phase, left, evac.Phase, evac.SecondsLeft);
-                if (cue != EvacEngineCue.None)
-                    heard.Add((cue, evac.Phase, Mathf.RoundToInt(evac.SecondsLeft)));
-            }
-
-            CollectionAssert.AreEqual(new[]
-            {
-                (EvacEngineCue.Arrival, EvacPhase.Called, 6),
-                (EvacEngineCue.SpoolUp, EvacPhase.Docked, 5),
-                (EvacEngineCue.Launch, EvacPhase.InTransit, 60),
-                (EvacEngineCue.Arrival, EvacPhase.InTransit, 6),
-            }, heard);
-            Assert.Greater(EvacTimes.Skipped, Mathf.Max(EvacEngineAudio.ArrivalLead, EvacEngineAudio.SpoolUpLead), "An admin's skip leaves them to be heard");
+            Assert.AreEqual(EvacEngineCue.Arrival, EvacEngineAudio.Due(ShuttleDriveState.Hyperspace, ShuttleDriveState.Thrust), "At the station and at CentCom");
+            Assert.AreEqual(EvacEngineCue.None, EvacEngineAudio.Due(ShuttleDriveState.Thrust, ShuttleDriveState.Off), "It docks");
+            Assert.AreEqual(EvacEngineCue.None, EvacEngineAudio.Due(ShuttleDriveState.Off, ShuttleDriveState.Thrust), "It backs off");
+            Assert.AreEqual(EvacEngineCue.SpoolUp, EvacEngineAudio.Due(ShuttleDriveState.Thrust, ShuttleDriveState.Charging));
+            Assert.AreEqual(EvacEngineCue.Launch, EvacEngineAudio.Due(ShuttleDriveState.Charging, ShuttleDriveState.Hyperspace));
+            Assert.AreEqual(EvacEngineCue.None, EvacEngineAudio.Due(ShuttleDriveState.Hyperspace, ShuttleDriveState.Hyperspace));
         }
 
         [Test]

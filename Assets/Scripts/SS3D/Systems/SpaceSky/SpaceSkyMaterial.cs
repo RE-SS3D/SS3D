@@ -39,6 +39,7 @@ namespace SS3D.Systems.SpaceSky
         private static readonly int RingColorId = Shader.PropertyToID("_RingColor");
         private static readonly int MoonDirId = Shader.PropertyToID("_MoonDir");
         private static readonly int MoonColorId = Shader.PropertyToID("_MoonColor");
+        private static readonly int HyperspaceId = Shader.PropertyToID("_Hyperspace");
 
         /// <summary>A new sky material, or null when the shader is missing from the build.</summary>
         public static Material Create()
@@ -92,6 +93,10 @@ namespace SS3D.Systems.SpaceSky
             material.SetVector(MoonDirId, WithW(look.MoonDirection, look.HasMoon ? look.MoonAngularRadius : 0f));
             material.SetVector(MoonColorId, ToVector(look.MoonColor));
         }
+
+        /// <summary>How much of the sky is hyperspace (0–1), rushing past on the way to <paramref name="heading"/>.</summary>
+        public static void SetHyperspace(Material material, float amount, Vector3 heading) =>
+            material.SetVector(HyperspaceId, new Vector4(heading.x, 0f, heading.z, amount));
 
         private static Vector4 ToVector(Color colour) => new(colour.r, colour.g, colour.b, 0f);
 

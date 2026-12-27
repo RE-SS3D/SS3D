@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/Systems/Evacuation/, Assets/Scripts/SS3D/UI/MachineInterface/CommsConsole*.cs, Assets/Scripts/SS3D/UI/MainHud/Components/EvacChip.cs
 > Entry points: EvacuationSubSystem, EvacStateMachine, EvacShuttle, CommsConsoleController
 > Status: shipped
-> Verified: abaa58e3b — 2026-12-26
+> Verified: 7b78b2dfa — 2026-12-27
 
 # Evacuation
 
@@ -19,9 +19,9 @@ The crew's way to end a round ([round-end.md](../../design/round-end.md) §3): a
 
 - `Systems/Evacuation/EvacuationSubSystem.cs` — calls, recalls, the automatic call, announcements, the round's side; on `NetworkSystemsHub`
 - `Systems/Comms/CommsAudioTrackIds.cs` — the announcer's clips for called, docked and recalled (/tg/), played after the chime; the departure has none, as in /tg/
-- `Systems/Evacuation/EvacEngineAudio.cs` — the hyperspace sounds (/tg/), from the engines: out of hyperspace 6 s before it docks and before CentCom, revving up 5 s before it leaves, the jump as it does. `Due` is pure; the hum aboard is the generic room ambience
+- `Systems/Evacuation/EvacEngineAudio.cs` — the hyperspace sounds (/tg/), from the engines, on each change of the drive's state (`Due`, pure): revving up as it charges, the jump, and coming out at the station and before CentCom. The jump is also heard where it was made, by those left behind. The hum aboard is the generic room ambience
 - `Systems/Evacuation/EvacStateMachine.cs`, `EvacAutoCallRule.cs`, `EscapeRoster.cs`, `EvacTimes.cs` — pure rules and durations
-- `Systems/Evacuation/EvacShuttle.cs`, `EvacShuttleRoute.cs` — the flight: set off 40 s out at 8 m/s, a 1.5 m standoff, then `GridDocking`
+- `Systems/Evacuation/EvacShuttle.cs`, `EvacShuttleRoute.cs` — the flight. In: hyperspace (270 m out, at rest), out of it 8 s before the dock takes over, 25 m in front, slowing to a 1.5 m standoff, then `GridDocking`. Out: backs off 4.5 m in 6 s, charges for 5.5 s, jumps, and comes out 6 s before CentCom. Both set the `ShuttleDrive`, and a jump with people aboard calls `HyperspaceJolt`
 - `Systems/Evacuation/EvacShuttleBuilder.cs` — lays the template on the shuttle's own map over some frames, out of sight
 - `Systems/Evacuation/EvacDockClearing.cs`, `LooseThings.cs` — empties the place it docks at; people and items are moved out, builds removed
 - `Systems/Evacuation/EvacHatch.cs` — shuts and bolts the hatch in any power state, and moves whoever stands in it inside

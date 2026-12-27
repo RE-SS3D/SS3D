@@ -161,6 +161,9 @@ namespace SS3D.Systems.Shuttles
         /// <summary>Server: lets go of the dock. It stays where it is until <see cref="ServerSetFrame"/> moves it.</summary>
         public void ServerUndock() => _docking?.Release();
 
+        /// <summary>What goes along with it, on this peer.</summary>
+        public IReadOnlyList<IGridPassenger> Passengers => _passengers;
+
         /// <summary>It goes where the grid goes from now on.</summary>
         public void AddPassenger(IGridPassenger passenger) => _passengers.Add(passenger);
 

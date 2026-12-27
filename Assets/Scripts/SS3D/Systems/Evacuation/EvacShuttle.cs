@@ -49,12 +49,15 @@ namespace SS3D.Systems.Evacuation
         private bool _hatchFreed;
         private bool _leaving;
         private float _leftSeconds;
+        private int _joltWait;
+        private Vector3 _joltToward;
 
         public EvacShuttle(EvacShuttleParts parts)
         {
             _parts = parts;
             _clearing = new EvacDockClearing(parts);
             _hatch = new EvacHatch(parts);
+            Drive = parts.Grid.GetComponent<ShuttleDrive>();
             Vector2Int outward = TileHelper.CoordinateDifferenceInFrontFacingDirection(parts.Dock.Outward);
             _outward = new Vector3(outward.x, 0f, outward.y);
             GridFrame standOff = new(parts.Place.Position + (_outward * EvacShuttleRoute.StandOff), parts.Place.Yaw);
@@ -62,6 +65,8 @@ namespace SS3D.Systems.Evacuation
         }
 
         public ShuttleGrid Grid => _parts.Grid;
+
+        public ShuttleDrive Drive { get; }
 
         /// <summary>Its tiles all stand. It doesn't dock before.</summary>
         public bool Built { get; set; }
@@ -87,6 +92,7 @@ namespace SS3D.Systems.Evacuation
             _clearWait -= tickSeconds;
             _speed = EvacShuttleRoute.SpeedBefore(untilDocking);
             Put(EvacShuttleRoute.DistanceBefore(untilDocking));
+            Jolt();
         }
 
         /// <summary>At the dock, or getting there: whatever undoes it, it docks again.</summary>
@@ -109,8 +115,11 @@ namespace SS3D.Systems.Evacuation
                 Dock();
         }
 
-        /// <summary>Away from the dock, or back from wherever it was on its way in.</summary>
-        public void Leave(float tickSeconds)
+        /// <summary>
+        /// Away from the dock, or back from wherever it was on its way in, <paramref name="untilCentCom"/> seconds before it is
+        /// there; a recalled one never is.
+        /// </summary>
+        public void Leave(float untilCentCom, float tickSeconds)
         {
             if (PeerGuard.RefuseOnClient(this)) return;
             if (!_leaving)
@@ -130,6 +139,8 @@ namespace SS3D.Systems.Evacuation
             _leftSeconds += tickSeconds;
             _hatch.HoldShut();
             Grid.ServerSetFrame(At(EvacShuttleRoute.DistanceAfter(_leftSeconds, _distance, _speed)), _parts.Place.Yaw);
+            SetDrive(EvacShuttleRoute.DriveAfter(_leftSeconds, _distance, _speed, untilCentCom));
+            Jolt();
         }
 
         /// <summary>
@@ -161,6 +172,29 @@ namespace SS3D.Systems.Evacuation
                 Grid.ServerDespawn();
         }
 
+        /// <summary>Its engines' state, and what a jump does to those aboard.</summary>
+        private void SetDrive(ShuttleDriveState state)
+        {
+            ShuttleDriveState before = Drive.State;
+            if (before == state)
+                return;
+
+            Drive.ServerSet(state);
+            if (ShuttleDrive.IsJump(before, state))
+            {
+                // They fall behind as it goes in, and forward as it comes out.
+                _joltToward = state == ShuttleDriveState.Hyperspace ? -Drive.Heading : Drive.Heading;
+                _joltWait = SettlingTicks;
+            }
+        }
+
+        /// <summary>Those aboard fall once the jump's own tick is over, where they are then.</summary>
+        private void Jolt()
+        {
+            if (_joltWait > 0 && --_joltWait == 0)
+                HyperspaceJolt.ServerApply(Grid, _joltToward);
+        }
+
         private Vector3 At(float distance) => _parts.Place.Position + (_outward * distance);
 
         private void Put(float distance)
@@ -173,6 +207,7 @@ namespace SS3D.Systems.Evacuation
 
             _distance = distance;
             Grid.ServerSetFrame(At(distance), _parts.Place.Yaw);
+            SetDrive(EvacShuttleRoute.DriveAt(distance));
         }
 
         private void Dock()
@@ -207,6 +242,7 @@ namespace SS3D.Systems.Evacuation
 
             _hatchFreed = true;
             AtDock = true;
+            SetDrive(ShuttleDriveState.Off);
             _speed = 0f;
 
             // Whoever walked in under it while it was drawn in.

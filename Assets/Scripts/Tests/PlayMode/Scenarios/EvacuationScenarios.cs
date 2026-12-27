@@ -25,7 +25,7 @@ namespace SS3D.Tests
 {
     /// <summary>An evacuation from the call to CentCom, with the shipped shuttle at an airlock in the test room's west wall.</summary>
     // Guards: a called shuttle clears a wall, a body and loose furniture from its dock and docks when the countdown ends, its hatch
-    // opens for ordinary crew onto ordinary air, it leaves with a breach, whoever stood in the hatch is taken along and whoever
+    // opens for ordinary crew onto ordinary air, it leaves with a breach, charges and jumps, which throws whoever stands, whoever stood in the hatch is taken along and whoever
     // stayed isn't, and its arrival ends the round with the seated player escaped · Not cheaper because: it needs a flying grid,
     // live atmos, doors and spawned bodies
     [Category(TestCategories.Scenarios)]
@@ -45,6 +45,8 @@ namespace SS3D.Tests
         private static EvacuationSubSystem Evacuation => SubSystems.Get<EvacuationSubSystem>();
 
         private static ShuttleGrid Grid => Evacuation.ServerGrid;
+
+        private static ShuttleDrive Drive => Grid.GetComponent<ShuttleDrive>();
 
         [UnityTest]
         public IEnumerator CalledShuttle_Docks_TakesWhoeverIsAboard_AndEndsTheRound()
@@ -75,10 +77,14 @@ namespace SS3D.Tests
             Assert.AreEqual(EvacPhase.Called, Evacuation.Phase);
             Assert.IsTrue(rounds.Holds.TimeLimitHeld, "The round timer waits for it");
             yield return Hold(2f);
+            Assert.AreEqual(ShuttleDriveState.Hyperspace, Drive.State, "It is still on its way");
             yield return Console.Expect("evac dock", "docks now");
+            yield return WaitFor(() => Drive.State == ShuttleDriveState.Thrust, "it comes out of hyperspace", 6f);
+            yield return Hold(0.3f);
+            EnginesPlayed("HyperspaceEnd");
             yield return WaitFor(() => Evacuation.Phase == EvacPhase.Docked, "the countdown runs out", 12f);
             yield return WaitFor(() => Evacuation.ServerAtDock, "the shuttle is there when it does", 1.5f);
-            EnginesPlayed("HyperspaceEnd");
+            Assert.AreEqual(ShuttleDriveState.Off, Drive.State);
 
             Assert.AreEqual(DockPhase.Docked, Grid.ServerDockPhase);
             Assert.IsFalse(TileMapRegistry.HasFloor(station, walled), "What was built in its way is gone");
@@ -111,20 +117,35 @@ namespace SS3D.Tests
             Body.GetComponent<HumanoidBodyStateMachine>().ServerTrySit(seat);
             yield return WaitFor(() => seat.Phase == SeatPhase.Seated && seat.Sitter == Body.gameObject, "the host sits down");
 
+            int jumps = 0;
+            Drive.Changed += (before, now) => jumps += ShuttleDrive.IsJump(before, now) ? 1 : 0;
             yield return Console.Expect("evac launch", "leaves now");
             yield return WaitFor(() => Evacuation.SecondsLeft <= 1, "it is about to leave", 12f);
             Assert.IsTrue(hatch.ServerDebugHoldOpen(), "The hatch stands open"); // A dummy opens no doors.
             Entity last = Dummy(Shown(3, 13, 0f));
             yield return WaitFor(() => Evacuation.Phase == EvacPhase.InTransit, "it leaves", 5f);
             Assert.IsTrue(rounds.Holds.ArrivalsClosed, "Nobody joins any more");
-            yield return Hold(0.5f);
-            EnginesPlayed("HyperspaceProgress");
             yield return WaitFor(() => !hatch.IsOpen && hatch.IsBolted, "the hatch shuts and bolts", 3f);
             Assert.IsTrue(Grid.HasDeckUnder(last.transform.position), "Whoever stood in it is aboard");
             yield return WaitFor(() => Grid.Shown.PointToLocal(last.transform.position).z < 12.6f, "and inside", 1f);
 
-            yield return Hold(12f);
-            Assert.Less(Grid.Shown.PointToWorld(Vector3.zero).x, DockTile.x - 30f, "It flies off");
+            yield return WaitFor(() => Drive.State == ShuttleDriveState.Charging, "it stops and charges its engines", 10f);
+            Vector3 stopped = Grid.Shown.Position;
+            Assert.IsFalse(last.GetComponentInChildren<Ragdoll>().IsKnockedDown, "Backing off throws nobody");
+            yield return Hold(0.5f);
+            EnginesPlayed("HyperspaceBegin");
+            ShuttleEngineGlow[] engines = Object.FindObjectsByType<ShuttleEngineGlow>(FindObjectsSortMode.None);
+            float charging = engines.Min(engine => engine.Level);
+            Assert.That(charging, Is.InRange(0.1f, 0.9f), "Its engines light up");
+            yield return WaitFor(() => Drive.State == ShuttleDriveState.Hyperspace, "it jumps", 7f);
+            Assert.Less(Vector3.Distance(stopped, Grid.Shown.Position), 0.5f, "from where it charged");
+            yield return Hold(0.5f);
+            EnginesPlayed("HyperspaceProgress");
+            Assert.AreEqual(1f, engines.Min(engine => engine.Level), 0.01f, "Its engines burn in full");
+            Assert.Less(Grid.Shown.PointToWorld(Vector3.zero).x, DockTile.x - 100f, "It is gone");
+            Assert.IsTrue(last.GetComponentInChildren<Ragdoll>().IsKnockedDown, "The jump throws whoever stands");
+            Assert.IsFalse(Body.GetComponentInChildren<Ragdoll>().IsKnockedDown, "but no one in a seat");
+            yield return WaitFor(() => !last.GetComponentInChildren<Ragdoll>().IsKnockedDown, "they get up again", 12f);
             Assert.AreSame(Body.gameObject, seat.Sitter, "The host still sits");
             Assert.IsTrue(Grid.HasDeckUnder(Body.transform.position), "aboard");
             foreach (string part in new[] { "FireExtinguisherCabinet", "APC", "ShuttleConsole" })
@@ -133,6 +154,11 @@ namespace SS3D.Tests
             Assert.IsFalse(Grid.HasDeckUnder(bystander.transform.position), "The bystander is left behind");
             Assert.Less(PressureAt(Aboard(3, 8)), 5f, "The breach is still open");
 
+            yield return WaitFor(() => Drive.State != ShuttleDriveState.Hyperspace, "it comes out at CentCom", 40f);
+            yield return Hold(0.5f);
+            Assert.IsTrue(last.GetComponentInChildren<Ragdoll>().IsKnockedDown, "which throws them again");
+            Assert.AreSame(Body.gameObject, seat.Sitter);
+            Assert.AreEqual(2, jumps, "The host's own view is told of both jumps, once each");
             yield return WaitFor(() => rounds.LastOutcome?.Trigger == RoundEndTrigger.Evacuation, "its arrival ends the round", 60f);
             Assert.AreEqual(EscapeFate.Escaped, rounds.LastOutcome.Players.Single(player => player.Ckey == ServerHelpers.LocalCkey).Fate);
             Assert.AreEqual(RoundWinner.None, rounds.LastOutcome.Winner, "Nobody wins an Extended round");

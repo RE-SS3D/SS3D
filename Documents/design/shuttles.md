@@ -118,11 +118,13 @@ The emergency shuttle is a shuttle instance on a scripted route between a statio
 | Step | What happens | Shuttle state |
 |---|---|---|
 | 1 | The Captain calls the shuttle at the communications console (`round-end.md` §3) | Arrival countdown runs; the shuttle is still away |
-| 2 | The arrival countdown ends | The shuttle has flown in on its route, in sight of the station, and docks at the evac dock at that moment |
+| 2 | The arrival countdown ends | The shuttle has dropped out of hyperspace in front of the evac dock, slows down, and docks at that moment |
 | 3 | The departure countdown runs; crew board | Docked, doors open |
-| 4 | Departure — the point of no return | Doors close, the shuttle undocks and leaves along its route; the escape roster is locked |
-| 5 | Transit | The shuttle travels its fixed path; nobody can steer or board it |
+| 4 | Departure — the point of no return | Doors close and the escape roster is locked. The shuttle undocks and backs off slowly, stops, charges its engines, and jumps into hyperspace |
+| 5 | Transit | Hyperspace; nobody can steer or board it. It drops out just before CentCom |
 | 6 | Arrival at CentCom | The round ends (`round-end.md` §2) |
+
+**Going into hyperspace and out of it** (owner, 2026-12-27) shakes the view of everyone aboard and throws whoever isn't in a seat off their feet, as in SS14 (`ShuttleSystem.FasterThanLight.cs`). Outside, the stars give way to hyperspace rushing past. The engines burn in their cones: low in flight, building up as they charge, in full in hyperspace.
 
 **Later pass — a hijacked evac run.** With manual flight in, an antagonist can reach the open helm mid-transit, take control, and ram the station: a real collision applies structural force to the shuttle's and station's walls (§6), the struck section decompresses, and crew there take impact damage and a knockdown. Autopilot resumes once they're removed from the helm.
 

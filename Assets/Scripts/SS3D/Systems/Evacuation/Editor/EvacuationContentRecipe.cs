@@ -9,6 +9,7 @@ using SS3D.Systems.Electricity;
 using SS3D.Systems.IdAccess;
 using SS3D.Systems.Inventory.Containers.Editor;
 using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.ScreenEffects;
 using SS3D.Systems.Shuttles;
 using SS3D.Systems.StructuralDamage.Editor;
 using SS3D.Systems.Tile;
@@ -52,6 +53,7 @@ namespace SS3D.Systems.Evacuation.Editor
             // Stripping the template took its damage presentation off.
             StructuralIntegrityPrefabSetup.SetupAll();
             BuildShuttle();
+            LightEngines();
             AddToHub();
             AssetDatabase.SaveAssets();
             Debug.Log("[EvacuationContentRecipe] Built the console, the shuttle and the hub's subsystem");
@@ -136,12 +138,49 @@ namespace SS3D.Systems.Evacuation.Editor
             {
                 root.AddComponent<NetworkObject>();
                 root.AddComponent<ShuttleGrid>();
+                root.AddComponent<ShuttleDrive>();
+                root.AddComponent<ShuttleDriveView>();
                 root.AddComponent<GridCargo>();
                 Register(PrefabUtility.SaveAsPrefabAsset(root, ShuttlePath));
             }
             finally
             {
                 Object.DestroyImmediate(root);
+            }
+        }
+
+        /// <summary>Gives the shuttle engines their burn, one flame at the blue disc in each cone's throat.</summary>
+        public static void LightEngines()
+        {
+            foreach (string name in new string[] { "ShuttleEngine", "ShuttleEngineDark" })
+            {
+                string path = "Assets/Content/WorldObjects/Furniture/Machines/Engineering/" + name + ".prefab";
+                GameObject root = PrefabUtility.LoadPrefabContents(path);
+                try
+                {
+                    Mesh mesh = root.GetComponent<MeshFilter>().sharedMesh;
+                    int disc = Array.FindIndex(root.GetComponent<MeshRenderer>().sharedMaterials, m => m.name == "PaletteEmission");
+                    Bounds discs = mesh.GetSubMesh(disc).bounds;
+                    // A light engine is two cones, one on the other; a dark one is a single cone.
+                    int cones = Mathf.Max(1, Mathf.RoundToInt(mesh.bounds.size.y));
+                    if (!root.TryGetComponent(out ShuttleEngineGlow glow))
+                        glow = root.AddComponent<ShuttleEngineGlow>();
+                    SerializedObject so = new(glow);
+                    SerializedProperty throats = so.FindProperty("_throats");
+                    throats.arraySize = cones;
+                    for (int i = 0; i < cones; i++)
+                    {
+                        float height = cones == 1 ? discs.center.y : Mathf.Lerp(discs.min.y + discs.extents.x, discs.max.y - discs.extents.x, i);
+                        throats.GetArrayElementAtIndex(i).vector3Value = new Vector3(discs.center.x, height, discs.max.z);
+                    }
+
+                    so.ApplyModifiedPropertiesWithoutUndo();
+                    PrefabUtility.SaveAsPrefabAsset(root, path);
+                }
+                finally
+                {
+                    PrefabUtility.UnloadPrefabContents(root);
+                }
             }
         }
 
