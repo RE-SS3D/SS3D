@@ -117,7 +117,7 @@ namespace SS3D.Systems.Npc
         public bool StaysAwake => (_mind != null && _mind.StaysAwake) || IsDriven;
 
         /// <summary>Server: a player moves it, not its brain.</summary>
-        private bool IsDriven => _body != null && _body.IsDriven;
+        public bool IsDriven => _body != null && _body.IsDriven;
 
         protected override void OnAwake()
         {

@@ -78,7 +78,7 @@ namespace SS3D.Systems.Npc.Editor
         };
 
         /// <summary>
-        /// The plan's numbers: 40 health, a 1.5 m/s walker, not solid, uncapped, never stunned, and nothing in the air or
+        /// The plan's numbers: 40 health, a 1.5 m/s walker, not solid, under the bots' own cap, never stunned, and nothing in the air or
         /// time changes its health (only a welder mends it).
         /// </summary>
         private static void InitProfile(NpcProfile profile)
@@ -90,6 +90,7 @@ namespace SS3D.Systems.Npc.Editor
             profile.Solid = false;
             profile.BreaksObstacles = false;
             profile.CountsTowardCap = false;
+            profile.CountsTowardBotCap = true;
             profile.MaxHealth = 40f;
             profile.Stuns = false;
             profile.CruiseSpeed = 1.5f;

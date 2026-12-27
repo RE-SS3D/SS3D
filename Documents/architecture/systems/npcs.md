@@ -19,10 +19,10 @@ Creatures the server runs ([npcs.md](../../design/npcs.md)): the space carp, a h
      - **Pet** (Ian, corgi): potters by single tile steps (`StepChancePerSecond`), spins after its tail, barks, and never bites. A hit sends it into Scurry: running from the seen person nearest where the hit came from, by local steps, until 9 tiles away or 3 s unseen. Its idle steps keep off door tiles and the tiles beside them, and it steps out of a doorway it finds itself in.
      - **Timid** (rat): potters like a pet (no spin or bark), and Scurries by local steps from the nearest seen person within 3 tiles (`NpcBrainSettings.TimidFleeDistance`), or from where a hit came from, until nobody has been that close for 1 s (`TimidReleaseSeconds`). Cornered, it stays and faces them.
   3. The mover and the bite act on the intent.
-- An NPC with no living person within 24 m sleeps.
+- An NPC with no living person within 24 m sleeps. A bot that is on (`StaysAwake`) works on instead, but thinks and moves only every fourth tick (`UnwatchedStride`), with a time step four times as long, so it covers the same ground. A player's own creature is never slowed.
 - When the round goes back to Stopped, every NPC is despawned, corpses too.
 
-**Catalog and cap:** `NpcCatalog` maps an id to a prefab plus `Variants`; `TryGet` picks one at random on every call, so each rat spawned is grey or brown. Only profiles with `CountsTowardCap` (carp, hostile rat) count toward `NpcSubSystem.MaxLiving` (30); pets and rats are uncapped (see Performance). A marker that finds the cap full logs one warning per round.
+**Catalog and cap:** `NpcCatalog` maps an id to a prefab plus `Variants`; `TryGet` picks one at random on every call, so each rat spawned is grey or brown. Only profiles with `CountsTowardCap` (carp, hostile rat) count toward `NpcSubSystem.MaxLiving` (30); pets and rats are uncapped (see Performance). Bots (`CountsTowardBotCap`) have their own cap, `MaxLivingBots` (60). `ServerSpawn` returns null past either; `HasRoomFor` asks first. A marker that finds the cap full logs one warning per round.
 
 **Map markers:** on the server only, `NpcMapMarkers` keeps one NPC per `SpawnPointKind.Creature` marker in `TileSubSystem.SpawnPoints` from round Ongoing to Stopped: a marker added mid-round spawns at once, a removed one despawns its NPC, and a dead or cleared NPC isn't replaced until the next round.
 
@@ -157,7 +157,7 @@ Rerun with rats 2026-12-12, every player invincible (100 hostile rats killed the
   the fix every solid creature gathered every other one each tick (`GatherCrowd`), 6.5–6.8 ms at 100.
 - Rats cost about 14 µs each at 100: they skip the crowd entirely and never search a path. A hundred rats are cheaper than thirty carp.
 - Hunters send most: their transforms change every tick. Corpses and sleepers send nothing.
-- No cap beyond `MaxLiving` (hostiles) is needed for these numbers.
+- `MaxLiving` (hostiles) is cap enough for these numbers. Bots needed one of their own: they never sleep, and a stress test on the live server (2026-12-27) spawned them by the hundred. 63 ran at 60 fps, 413 at about 40, 482 at 1.7, 1,234 at 0.3. What each one costs there hasn't been profiled.
 
 ## Pitfalls
 

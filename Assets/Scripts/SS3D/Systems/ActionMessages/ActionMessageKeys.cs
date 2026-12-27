@@ -101,6 +101,7 @@ namespace SS3D.Systems.ActionMessages
         public const string DisposalBusy = "action.disposal_busy";
         public const string DisposalNotWelded = "action.disposal_not_welded";
         public const string AssemblyBoltFrameFirst = "action.assembly_bolt_frame_first";
+        public const string AssemblyTooManyBots = "action.assembly_too_many_bots";
         public const string WelderOff = "action.welder_off";
         public const string WelderNoFuel = "action.welder_no_fuel";
         public const string WelderRefuelled = "action.welder_refuelled";
@@ -352,6 +353,7 @@ namespace SS3D.Systems.ActionMessages
             { DisposalBusy, "It won't open while it pumps, holds pressure or flushes." },
             { DisposalNotWelded, "It isn't welded in place yet." },
             { AssemblyBoltFrameFirst, "Bolt the frame down with a wrench before that board goes in." },
+            { AssemblyTooManyBots, "The station can't run any more bots." },
             { WelderOff, "The welder has to be on for that." },
             { WelderNoFuel, "The {2} is out of fuel." },
             { WelderRefuelled, "You refill the {2}." },

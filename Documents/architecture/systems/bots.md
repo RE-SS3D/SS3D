@@ -14,6 +14,7 @@ Simple robots the server runs ([bots.md](../../design/bots.md)). The first is th
 A bot is an `NpcActor` with a mind (`INpcMind`): the actor hands it thinking, hits and destruction, so it has no creature brain, bite, bark or corpse. A player can be put in one as in a creature ([npcs](npcs.md)): they drive it, and its cleaning and patrol wait (`INpcMind.ServerPause`) until they leave. Health, mover, navigation, the catalog and map markers are the creatures' ([npcs.md](npcs.md)).
 
 - `BotMind` (server) answers `BotBrain` (plain C#: look, go, get onto the middle of the tile, clean, patrol, ignore what it can't reach, `BotClaims` shared through `NpcSubSystem.Shared`) from `FloorMessSearch` and the tile map, and wipes with `FloorLiquidSubSystem.ServerMop` and no mop, so it lays no film.
+- The cap (`NpcSubSystem.MaxLivingBots`, [npcs](npcs.md)): `BotSpawns` tells `AssemblySpawns.HasRoom`, and `AssemblyEngine.BlockedWarning` then refuses the build before its timer starts.
 - Patrol: `PatrolBeacons.Collect` gathers the map's beacon markers and any `IPatrolBeacon` in `SceneRegistry`; `BotPatrolRoute` picks the next one. With none, the bot strolls.
 - The map editor's **Patrol** view (`Bots/SystemsView/`): each beacon's walk, found by the same pathfinder as the bots', and the route's problems ([map-editor-systems-views](map-editor-systems-views.md)). Placing and ordering beacons: [map-editor-creative-hooks](map-editor-creative-hooks.md).
 - Sounds: none while cleaning; sparks when damaged and destroyed.
