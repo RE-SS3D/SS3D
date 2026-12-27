@@ -1,0 +1,46 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: ScrubberLightWide
+  m_Shader: {fileID: 4800000, guid: 436931e8898a4c0f8a9fae6de6742454, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 1
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs: []
+    m_Ints: []
+    m_Floats:
+    - _Clockwise: 0
+    - _Count: 1
+    - _HeadShare: 0.3
+    - _Length: 0.14
+    - _Pattern: 0
+    - _Period: 0.78
+    - _PullFrom: 1
+    - _PullTo: 0.2
+    - _SideBlink: 0.5
+    - _SideHalfLength: 0
+    - _Square: 0
+    - _Trail: 0
+    m_Colors:
+    - _HeadColor: {r: 0.039726, g: 0.22538, b: 1.1059, a: 1}
+    - _LightColor: {r: 0.039726, g: 0.22538, b: 1.1059, a: 1}
+    - _RestColor: {r: 0.039726, g: 0.22538, b: 1.1059, a: 1}
+    - _SideColor: {r: 0, g: 0, b: 0, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

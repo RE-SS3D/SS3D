@@ -25,6 +25,8 @@ namespace SS3D.UI.MachineInterface.Bindings
         private readonly NumericStepper _targetStepper;
         private readonly CompactFilterToggle _roomCheck;
         private readonly CompactFilterToggle _lineCheck;
+        private readonly CompactFilterToggle _overclock;
+        private readonly Label _fanWear;
         private readonly NumericStepper _lineStepper;
         private readonly DeviceFooter _footer;
 
@@ -43,6 +45,8 @@ namespace SS3D.UI.MachineInterface.Bindings
             _targetStepper = queryRoot.Q<NumericStepper>("target-stepper");
             _roomCheck = queryRoot.Q<CompactFilterToggle>("check-room");
             _lineCheck = queryRoot.Q<CompactFilterToggle>("check-line");
+            _overclock = queryRoot.Q<CompactFilterToggle>("overclock");
+            _fanWear = queryRoot.Q<Label>("fan-wear");
             _lineStepper = queryRoot.Q<NumericStepper>("line-stepper");
             _footer = queryRoot.Q<DeviceFooter>("footer");
 
@@ -79,6 +83,11 @@ namespace SS3D.UI.MachineInterface.Bindings
             if (_lineCheck != null)
             {
                 _lineCheck.ValueChanged += HandleLineCheckChanged;
+            }
+
+            if (_overclock != null)
+            {
+                _overclock.ValueChanged += HandleOverclockChanged;
             }
 
             if (_lineStepper != null)
@@ -167,6 +176,17 @@ namespace SS3D.UI.MachineInterface.Bindings
                 _lineCheck.Locked = locked;
             }
 
+            if (_overclock != null)
+            {
+                _overclock.IsOn = model.Overclocked;
+                _overclock.Locked = locked || model.FanBroken;
+            }
+
+            if (_fanWear != null)
+            {
+                _fanWear.text = model.FanBroken ? "FAN · BROKEN" : model.FanWearPercent > 0 ? $"FAN · {model.FanWearPercent}% WORN" : "FAN";
+            }
+
             if (_footer != null)
             {
                 _footer.Text = model.FooterText;
@@ -206,6 +226,11 @@ namespace SS3D.UI.MachineInterface.Bindings
                 _lineCheck.ValueChanged -= HandleLineCheckChanged;
             }
 
+            if (_overclock != null)
+            {
+                _overclock.ValueChanged -= HandleOverclockChanged;
+            }
+
             if (_lineStepper != null)
             {
                 _lineStepper.DeltaRequested -= HandleLineDeltaRequested;
@@ -238,6 +263,9 @@ namespace SS3D.UI.MachineInterface.Bindings
 
         private void HandleLineCheckChanged(bool value) =>
             BoolControlChanged?.Invoke(MachineInterfaceControlIds.Atmos.ChecksLine, value);
+
+        private void HandleOverclockChanged(bool value) =>
+            BoolControlChanged?.Invoke(MachineInterfaceControlIds.Atmos.Overclock, value);
 
         private void BindAccess(VentInterfaceViewModel model)
         {

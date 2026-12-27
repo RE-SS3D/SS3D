@@ -7865,6 +7865,18 @@ MonoBehaviour:
     m_Key: items.consumable.food.general.meat.drumstick_bone.desc
     m_Metadata:
       m_Items: []
+  - m_Id: 314972756889378816
+    m_Key: examine.device.vent_overclocked
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314972756935516160
+    m_Key: examine.device.vent_fan_worn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314972756935516161
+    m_Key: examine.device.vent_fan_broken
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

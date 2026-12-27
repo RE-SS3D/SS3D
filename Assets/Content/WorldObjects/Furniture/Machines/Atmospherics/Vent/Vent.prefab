@@ -101,7 +101,7 @@ GameObject:
   - component: {fileID: 3181543451529469322}
   - component: {fileID: 4109803754476989557}
   - component: {fileID: 3409554715360446247}
-  - component: {fileID: 9018827270936400976}
+  - component: {fileID: 4401927365518203713}
   - component: {fileID: 7551927119831908791}
   - component: {fileID: 2293443202380502657}
   - component: {fileID: -2473204136432335067}
@@ -115,6 +115,8 @@ GameObject:
   - component: {fileID: 2432446114476015351}
   - component: {fileID: 6933257207129531429}
   - component: {fileID: 2428759146057632626}
+  - component: {fileID: 4401927365518203711}
+  - component: {fileID: 4401927365518203712}
   m_Layer: 0
   m_Name: Vent
   m_TagString: Untagged
@@ -172,8 +174,7 @@ MeshRenderer:
   m_RendererPriority: 0
   m_Materials:
   - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
-  - {fileID: 2100000, guid: b35e5d5edbcc63442bf15e5482e4cfe4, type: 2}
-  - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
+  - {fileID: 2100000, guid: 392a14424a644e4f99ab44aa86a21699, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -197,8 +198,8 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!64 &9018827270936400976
-MeshCollider:
+--- !u!65 &4401927365518203713
+BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
@@ -215,10 +216,9 @@ MeshCollider:
   m_IsTrigger: 0
   m_ProvidesContacts: 0
   m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 1
-  m_CookingOptions: 30
-  m_Mesh: {fileID: -4761363251635094410, guid: 0ad4ea13dc590464db8b60a64bc7fc31, type: 3}
+  serializedVersion: 3
+  m_Size: {x: 0.6, y: 0.048, z: 0.6}
+  m_Center: {x: 0, y: -0.012, z: 0}
 --- !u!95 &7551927119831908791
 Animator:
   serializedVersion: 7
@@ -357,6 +357,7 @@ MonoBehaviour:
   _animator: {fileID: 7551927119831908791}
   _powerConsumer: {fileID: 8827364519023341192}
   _previewAnimatorInEditor: 1
+  _lights: {fileID: 4401927365518203711}
 --- !u!114 &8827364519023341192
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -467,3 +468,42 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Examine.StructuralIntegrityExaminable
   key: {fileID: 11400000, guid: d153c3c88de82c84bb201442ec2dc5ac, type: 2}
+--- !u!114 &4401927365518203711
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9154955770433736351}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1258092bcd5345efab998307e84b7548, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Atmospherics.Pipes.AtmosPortLights
+  _body: {fileID: 3409554715360446247}
+  _looks:
+  - state: 0
+    lights:
+    - {fileID: 2100000, guid: 392a14424a644e4f99ab44aa86a21699, type: 2}
+  - state: 1
+    lights:
+    - {fileID: 2100000, guid: 66d8a7adbbe840f8991f1bdc41ced9ea, type: 2}
+  - state: 2
+    lights:
+    - {fileID: 2100000, guid: dce81f1bec1c40239e554c215a702a75, type: 2}
+  - state: 3
+    lights:
+    - {fileID: 2100000, guid: d4cc9d147df642c5906f46e2c9ef9efe, type: 2}
+--- !u!114 &4401927365518203712
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9154955770433736351}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0e656bf54e1f4e71acad11702222d9f6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Tile.FloorVisuals.FloorCutout
+  _shape: {fileID: -4238936498587220727, guid: 0ad4ea13dc590464db8b60a64bc7fc31, type: 3}

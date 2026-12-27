@@ -144,14 +144,12 @@ namespace SS3D.Systems.Atmospherics.Pipes
                     return;
                 }
 
-                if (candidate is not VentController and not ScrubberController)
+                if (AtmosAreaPortIndex.KindOf(candidate) is not { } candidateKind)
                 {
                     return;
                 }
 
-                resolvedKind = candidate is VentController
-                    ? AtmosAreaPortKind.Vent
-                    : AtmosAreaPortKind.Scrubber;
+                resolvedKind = candidateKind;
                 resolvedController = candidate;
                 found = true;
             });

@@ -28,6 +28,9 @@ namespace SS3D.UI.MachineInterface
             model.ChecksRoom = snapshot.ChecksRoom;
             model.ChecksLine = snapshot.ChecksLine;
             model.LineMinimumKpa = snapshot.LineMinimumKpa;
+            model.Overclocked = snapshot.Overclocked;
+            model.FanWearPercent = snapshot.FanWearPercent;
+            model.FanBroken = snapshot.FanBroken;
             model.ExternalPressureText = $"{snapshot.RoomPressureKpa:F1} kPa";
             model.InternalPressureText = $"{snapshot.LinePressureKpa:F1} kPa";
             model.ExternalTone = snapshot.RoomPressureKpa < AirAlarmConstants.LowPressureKpa
@@ -42,6 +45,9 @@ namespace SS3D.UI.MachineInterface
                     : snapshot.ChecksLine && snapshot.LinePressureKpa > 0f && snapshot.LinePressureKpa <= snapshot.LineMinimumKpa + 1f ? "Pipe at its minimum."
                     : "No flow from pipe network.";
             }
+
+            if (snapshot.FanBroken && snapshot.PowerOk)
+                model.StatusSubline = "Fan broken. Repair it with a screwdriver.";
 
             if (!snapshot.Connected && scenario is VentScenario.Pressurizing or VentScenario.Depressurizing)
             {

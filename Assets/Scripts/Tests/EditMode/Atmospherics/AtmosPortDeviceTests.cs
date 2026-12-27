@@ -42,6 +42,38 @@ namespace EditorTests.Atmospherics
             Assert.AreEqual(0f, Vent(roomKpa: AtmosPortConstants.VentMaxPressureKpa, roomTarget: null, lineKpa: 9000f));
         }
 
+        [Test]
+        public void Vent_Overclocked_PushesPast50Atmospheres_ButStillMindsItsChecks()
+        {
+            const float Limit = AtmosPortConstants.VentMaxPressureKpa;
+            Assert.AreEqual(20f, VentController.ComputeVentMoles(Limit, null, 9000f, null, 293f, 10f, 0.2f, overclocked: true), 0.001f);
+            Assert.AreEqual(0f, VentController.ComputeVentMoles(Limit, 101, 9000f, null, 293f, 10f, 0.2f, overclocked: true));
+        }
+
+        [TestCase(true, true, false, false, PortLightState.On)]
+        [TestCase(true, true, false, true, PortLightState.Overclocked)]
+        [TestCase(true, true, true, true, PortLightState.Broken)]
+        [TestCase(false, true, true, false, PortLightState.Broken)]
+        [TestCase(false, true, false, true, PortLightState.Off)]
+        [TestCase(true, false, true, true, PortLightState.Off)]
+        public void VentLights_NeedPower_AndABrokenFanShowsOverAnythingElse(bool on, bool powered, bool broken, bool overclocked, PortLightState expected) =>
+            Assert.AreEqual(expected, VentController.LightOf(on, powered, broken, overclocked));
+
+        [TestCase(false, true, true, PortLightState.Off)]
+        [TestCase(true, false, false, PortLightState.On)]
+        [TestCase(true, false, true, PortLightState.Wide)]
+        [TestCase(true, true, false, PortLightState.Siphon)]
+        [TestCase(true, true, true, PortLightState.SiphonWide)]
+        public void ScrubberLights_FollowItsModeAndReach(bool running, bool siphons, bool wide, PortLightState expected) =>
+            Assert.AreEqual(expected, ScrubberController.LightOf(running, siphons, wide));
+
+        [TestCase(0, 0f)]
+        [TestCase(40, 4f)]
+        [TestCase(100, 10f)]
+        [TestCase(250, 10f)]
+        public void VentFan_TakesLongerToRepairTheMoreItIsWorn(int wear, float seconds) =>
+            Assert.AreEqual(seconds, VentController.RepairSeconds(wear), 0.001f);
+
         [TestCase(0, 1f, 10)]
         [TestCase(101, 1f, 110)]
         [TestCase(101, -1f, 100)]
