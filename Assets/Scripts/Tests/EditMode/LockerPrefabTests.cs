@@ -58,6 +58,7 @@ namespace EditorTests
                 Assert.IsFalse(door.OpensDoor);
                 Assert.Greater(door.Priority, view, "Open, a click shuts it, and its contents list is in the menu");
                 Assert.Less(door.Priority, new StoreInteraction(null).Priority, "An item in hand goes in instead");
+                Assert.Less(door.Priority, new PutDownByLockerInteraction(locker, null).Priority, "or down before a full one");
             }
             finally
             {

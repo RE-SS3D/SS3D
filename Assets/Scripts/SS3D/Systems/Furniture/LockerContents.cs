@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using Coimbra;
 using FishNet.Object;
+using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using UnityEngine;
@@ -76,6 +77,7 @@ namespace SS3D.Systems.Furniture
         private readonly LockerRegrowth _regrowth = new();
         private AttachedContainer _container;
         private LockerDoor _door;
+        private PutDownByLockerInteraction _whenFull;
         private LockerPile _pile;
         private bool _showing;
         private int _appearedOn = -1;
@@ -83,6 +85,9 @@ namespace SS3D.Systems.Furniture
 
         /// <inheritdoc />
         public bool ItemsInReach { get; private set; }
+
+        /// <inheritdoc />
+        public IInteraction WhenFull => _whenFull;
 
         /// <summary>The items the heap shows now.</summary>
         public int ShownCount => _slots.Count;
@@ -101,6 +106,7 @@ namespace SS3D.Systems.Furniture
         {
             _container = GetComponent<AttachedContainer>();
             _door = GetComponentInParent<LockerDoor>();
+            _whenFull = new PutDownByLockerInteraction(GetComponentInParent<Locker>(), _container);
             _container.SetPresenter(this);
             if (_door != null)
             {

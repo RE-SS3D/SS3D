@@ -59,7 +59,8 @@ namespace SS3D.Systems.Inventory.Containers
         /// <summary>
         /// What a hand can do with an item: pick it up, add it to the matching stack it holds, or drag it
         /// (<paramref name="drag"/>, null when it can't be). An item in an open container also stands for the container: what
-        /// the hand holds goes in with it, for a full locker shows little else to click.
+        /// the hand holds goes in with it, for a full locker shows little else to click, or where it goes when that is full
+        /// (<see cref="IOpenStorage.WhenFull"/>).
         /// </summary>
         public static IInteraction[] InteractionsOn(Item item, IInteraction drag, InteractionEvent interactionEvent)
         {
@@ -67,7 +68,9 @@ namespace SS3D.Systems.Inventory.Containers
             IInteraction stack = new StackPickupInteraction();
             if (TryGet(item, out AttachedContainer container))
             {
-                return new[] { pickup, stack, StoreInteraction.For(container, interactionEvent) };
+                IInteraction store = StoreInteraction.For(container, interactionEvent);
+                IInteraction whenFull = container.TryGetComponent(out IOpenStorage open) ? open.WhenFull : null;
+                return whenFull == null ? new[] { pickup, stack, store } : new[] { pickup, stack, store, whenFull };
             }
 
             return drag == null ? new[] { pickup, stack } : new[] { pickup, stack, drag };

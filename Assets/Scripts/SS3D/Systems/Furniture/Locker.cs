@@ -262,6 +262,10 @@ namespace SS3D.Systems.Furniture
             interactions.Add(unlockLockerInteraction);
 
             interactions.Add(lockerDoorInteraction);
+            if (_contents != null)
+            {
+                interactions.Add(_contents.WhenFull);
+            }
 
             IInteraction[] targetInteractions = interactions.ToArray();
             ListPool.Push(interactions);

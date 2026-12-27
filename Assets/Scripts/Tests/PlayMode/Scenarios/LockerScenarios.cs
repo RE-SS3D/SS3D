@@ -144,6 +144,22 @@ namespace SS3D.Tests
             yield return WaitFor(() => !_contents.IsMoving, "the heap comes to rest", 10f);
             AssertHeap(16);
 
+            // As in SS13, what no longer fits goes down before it and the door stays open: a click on its body or on its heap.
+            foreach (GameObject clicked in new GameObject[] { _locker.gameObject, _storage.Items.First().gameObject })
+            {
+                Item extra = InHand(Items.Medkit);
+                Assert.AreEqual(nameof(PutDownByLockerInteraction),
+                    Body.GetComponent<InteractionController>().ClickForTesting(clicked, clicked.transform.position), "A click puts the item down");
+                Assert.IsNull(Run(clicked, nameof(PutDownByLockerInteraction)));
+                yield return WaitFor(() => !extra.IsInContainer(), "the item leaves the hand");
+                yield return Hold(1f);
+                Assert.IsTrue(_locker.IsOpen.Value, "The locker stays open");
+                Assert.AreEqual(16, _storage.ItemCount, "with what it had");
+                Assert.Less(Vector3.Distance(OnDeck(extra.transform.position), OnDeck(_locker.transform.position + (Front * 0.5f))), 0.8f,
+                    "and the item lies before it");
+                extra.Delete();
+            }
+
             // Out and back in at once, and shut while the heap may still be worked out.
             _locker.ServerSetOpen(false);
             yield return WaitFor(() => _door.IsShut, "the door shuts");

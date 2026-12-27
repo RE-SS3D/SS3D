@@ -1,3 +1,5 @@
+using SS3D.Interactions.Interfaces;
+
 namespace SS3D.Systems.Inventory.Containers
 {
     /// <summary>
@@ -7,5 +9,8 @@ namespace SS3D.Systems.Inventory.Containers
     public interface IOpenStorage
     {
         bool ItemsInReach { get; }
+
+        /// <summary>What a click with an item that doesn't fit does, on the container and on what lies in it. Null: nothing of its own.</summary>
+        IInteraction WhenFull => null;
     }
 }
