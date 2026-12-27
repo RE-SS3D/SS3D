@@ -1,7 +1,10 @@
+using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
+using SS3D.Systems.IdAccess;
 using SS3D.Systems.Rounds;
 using SS3D.UI.Lobby;
+using SS3D.UI.Shell;
 using UnityEngine.UIElements;
 
 namespace SS3D.Tests.EditMode
@@ -141,6 +144,55 @@ namespace SS3D.Tests.EditMode
 
             // Once on the panel's footer, once on the collapsed banner.
             Assert.AreEqual(expected, layer.Query<Label>("round-end-restart").ToList().Count);
+        }
+
+        [Test]
+        public void Overlay_HeldThenResumed_DropsThePauseIconsAndThePulse()
+        {
+            RoundSummaryModel model = new(Outcome(RoundEndRequest.Timer, Player("ada", "Ada", "Engineer", alive: true)), "ada");
+            RoundEndOverlay overlay = new(null);
+            VisualElement layer = new();
+            overlay.Attach(layer);
+
+            overlay.Show(model, 30, held: true);
+
+            Label paused = layer.Q<Label>("round-end-paused");
+            List<VisualElement> icons = layer.Query(className: "round-end__icon--pause").ToList();
+            Assert.AreEqual(2, icons.Count, "One on the panel, one on the banner");
+            Assert.AreEqual(DisplayStyle.Flex, paused.style.display.value);
+
+            // Without a panel no timer runs, so put the pulse in its far look by hand.
+            foreach (VisualElement pulsing in icons.Append(paused))
+                pulsing.AddToClassList(UiMotion.PulseClass);
+
+            overlay.Show(model, 30, held: false);
+
+            Assert.IsEmpty(layer.Query(className: "round-end__icon--pause").ToList());
+            Assert.IsEmpty(layer.Query(className: UiMotion.PulseClass).ToList());
+            Assert.IsTrue(icons.All(icon => icon.ClassListContains("round-end__icon--clock")));
+            Assert.AreEqual(DisplayStyle.None, paused.style.display.value);
+        }
+
+        [TestCase(RoundWinner.Operatives, "skull")]
+        [TestCase(RoundWinner.OperativesMinor, "skull")]
+        [TestCase(RoundWinner.Crew, "trophy")]
+        [TestCase(RoundWinner.None, null)]
+        public void WinnerGlyph_IsOnlyForAWinner(RoundWinner winner, string expected) =>
+            Assert.AreEqual(expected, RoundSummaryView.WinnerGlyph(winner));
+
+        [Test]
+        public void LastRoundTab_CrewRowsTakeTheirDepartment_OnceTheJobsArrive()
+        {
+            RoundOutcome outcome = Outcome(RoundEndRequest.Timer, Player("ada", "Ada Vance", "Chief Engineer", alive: true));
+            string engineering = LobbyView.DepartmentClass(Department.Engineering);
+            LobbyLastRoundView tab = new();
+
+            tab.Set(new RoundSummaryModel(outcome, "ada"), null, _ => Department.None);
+            Assert.IsFalse(tab.Root.Q("round-end-row-you").ClassListContains(engineering));
+
+            // The lobby passes a new model of the same round once it has the job list.
+            tab.Set(new RoundSummaryModel(outcome, "ada"), null, _ => Department.Engineering);
+            Assert.IsTrue(tab.Root.Q("round-end-row-you").ClassListContains(engineering));
         }
 
         [Test]

@@ -197,7 +197,7 @@ namespace SS3D.UI.Lobby
             _banner.style.display = IsCollapsed ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
-        /// <summary>The panel fades in, its title slides in, the winner's glyph stamps down and the rows rise in turn.</summary>
+        /// <summary>The panel fades in, its title slides in, the winner's glyph stamps down and the rows follow in turn.</summary>
         private void PlayArrival()
         {
             UiMotion.Enter(IsCollapsed ? _banner : _panel);
@@ -271,7 +271,8 @@ namespace SS3D.UI.Lobby
             VisualElement row = RoundSummaryView.Box("round-end__banner-row");
 
             VisualElement result = RoundSummaryView.Box("round-end__banner-result");
-            result.Add(RoundSummaryView.Icon(RoundSummaryView.WinnerGlyph(model.Outcome.Winner)));
+            if (RoundSummaryView.WinnerGlyph(model.Outcome.Winner) is { } glyph)
+                result.Add(RoundSummaryView.Icon(glyph));
             result.Add(RoundSummaryView.Caps(model.Title, "round-end__title"));
             row.Add(result);
 

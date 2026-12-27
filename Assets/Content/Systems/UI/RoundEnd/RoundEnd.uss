@@ -18,16 +18,65 @@
     color: var(--ui-text);
     /* The baked fonts are static font assets, which only the standard text generator draws. */
     -unity-text-generator: standard;
-    /* On the opaque plates the bible's 7 to 14 % white fills would glare: UI Toolkit blends in linear space. */
-    --round-end-fill: var(--ui-section-faint);
-    --round-end-fill-strong: rgba(255, 255, 255, 0.03);
-    --round-end-line: rgba(255, 255, 255, 0.035);
 }
 
-/* The winner's colour: the result's edge, its title and its glyph. */
-.round-end--none { --round-end-tone: var(--ui-text-faint); --round-end-title: var(--ui-text); }
-.round-end--ops { --round-end-tone: var(--ui-danger); --round-end-title: var(--ui-danger); }
-.round-end--crew { --round-end-tone: var(--ui-info); --round-end-title: var(--ui-info); }
+/* ══ The winner's colour: the result's edge, its title and its glyph (none when nobody won) ══ */
+
+.round-end--none .round-end__result,
+.round-end--none .round-end__banner-result {
+    border-color: var(--ui-text-faint);
+}
+
+.round-end--none .round-end__title {
+    color: var(--ui-text);
+}
+
+.round-end--ops .round-end__result,
+.round-end--ops .round-end__banner-result {
+    border-color: var(--ui-danger);
+}
+
+.round-end--ops .round-end__title {
+    color: var(--ui-danger);
+}
+
+.round-end--ops .round-end__result .round-end__result-icon,
+.round-end--ops .round-end__banner-result .round-end__icon {
+    -unity-background-image-tint-color: var(--ui-danger);
+}
+
+.round-end--crew .round-end__result,
+.round-end--crew .round-end__banner-result {
+    border-color: var(--ui-info);
+}
+
+.round-end--crew .round-end__title {
+    color: var(--ui-info);
+}
+
+.round-end--crew .round-end__result .round-end__result-icon,
+.round-end--crew .round-end__banner-result .round-end__icon {
+    -unity-background-image-tint-color: var(--ui-info);
+}
+
+/* ══ Fills ══ */
+
+/* Fainter than the bible's 7 to 14 % white, which would glare: UI Toolkit blends in linear space. */
+.round-end .round-end__result,
+.round-end .round-end__fact,
+.round-end .round-end__objective,
+.round-end .round-end__row,
+.round-end .round-end__chevron,
+.round-end .round-end__banner-result {
+    background-color: var(--ui-section-faint);
+}
+
+.round-end .round-end__row--you,
+.round-end .round-end__key,
+.round-end .round-end__chevron:hover,
+.round-end .round-end__chevron:active {
+    background-color: rgba(255, 255, 255, 0.03);
+}
 
 /* ══ Shared parts ══ */
 
@@ -126,13 +175,7 @@
 }
 
 .round-end .round-end__result {
-    background-color: var(--round-end-fill);
     border-left-width: 3px;
-    border-color: var(--round-end-tone);
-}
-
-.round-end .round-end__title {
-    color: var(--round-end-title);
 }
 
 .round-end .round-end__reason {
@@ -145,7 +188,6 @@
     flex-grow: 1;
     flex-basis: 0;
     min-width: 0;
-    background-color: var(--round-end-fill);
 }
 
 .round-end .round-end__facts {
@@ -158,7 +200,7 @@
     color: var(--ui-text-faint);
 }
 
-.round-end .round-end__mode-arrow {
+.round-end .round-end__fact-value .round-end__mode-arrow {
     margin-right: 8px;
     -unity-background-image-tint-color: var(--ui-text-faint);
 }
@@ -184,11 +226,6 @@
     -unity-background-image-tint-color: var(--ui-danger);
 }
 
-.round-end .round-end__objective,
-.round-end .round-end__row {
-    background-color: var(--round-end-fill);
-}
-
 .round-end .round-end__objective-text {
     flex-grow: 1;
     flex-shrink: 1;
@@ -207,10 +244,6 @@
 
 .round-end .round-end__row--antag {
     border-left-color: var(--ui-danger);
-}
-
-.round-end .round-end__row--you {
-    background-color: var(--round-end-fill-strong);
 }
 
 .round-end .round-end__row--dead .round-end__row-name {
@@ -329,14 +362,8 @@
     padding: 0;
     border-width: 0;
     border-radius: var(--ui-cell-radius);
-    background-color: var(--round-end-fill);
     align-items: center;
     justify-content: center;
-}
-
-.round-end--overlay .round-end__chevron:hover,
-.round-end--overlay .round-end__chevron:active {
-    background-color: var(--round-end-fill-strong);
 }
 
 .round-end--overlay .round-end__chevron .round-end__icon {
@@ -390,7 +417,6 @@
     width: 54px;
     height: 54px;
     margin: 0;
-    -unity-background-image-tint-color: var(--round-end-tone);
 }
 
 .round-end--overlay .round-end__destroyed {
@@ -414,7 +440,7 @@
 .round-end--overlay .round-end__facts,
 .round-end--overlay .round-end__section {
     border-bottom-width: 1px;
-    border-color: var(--round-end-line);
+    border-color: rgba(255, 255, 255, 0.035);
 }
 
 .round-end--overlay .round-end__fact {
@@ -423,7 +449,7 @@
 
 .round-end--overlay .round-end__fact--divided {
     border-left-width: 1px;
-    border-color: var(--round-end-line);
+    border-color: rgba(255, 255, 255, 0.035);
 }
 
 .round-end--overlay .round-end__fact-value {
@@ -561,7 +587,6 @@
 
 .round-end--overlay .round-end__key {
     margin-right: 8px;
-    background-color: var(--round-end-fill-strong);
     border-radius: 3px;
     color: var(--ui-text);
 }
@@ -621,9 +646,7 @@
     align-items: center;
     flex-shrink: 0;
     padding: 0 10px;
-    background-color: var(--round-end-fill);
     border-left-width: 3px;
-    border-color: var(--round-end-tone);
     border-top-left-radius: 8.5px;
     border-bottom-left-radius: 3px;
 }
@@ -637,7 +660,6 @@
     width: 14px;
     height: 14px;
     margin-right: 6px;
-    -unity-background-image-tint-color: var(--round-end-title);
 }
 
 .round-end--overlay .round-end__banner-body {

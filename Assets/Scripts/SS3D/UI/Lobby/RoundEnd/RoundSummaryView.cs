@@ -61,18 +61,17 @@ namespace SS3D.UI.Lobby
 
         private static Label MakeLabel(string text, string font, string[] classes)
         {
-            Label label = new(text) { enableRichText = false, pickingMode = PickingMode.Ignore };
+            Label label = LobbyUi.Text(text, classes);
             label.AddToClassList(font);
-            foreach (string cls in classes)
-                label.AddToClassList(cls);
+            label.pickingMode = PickingMode.Ignore;
             return label;
         }
 
+        /// <summary><see cref="LobbyUi.Box"/>, but clicks go through it: the summary lies over a live round.</summary>
         public static VisualElement Box(params string[] classes)
         {
-            VisualElement element = new() { pickingMode = PickingMode.Ignore };
-            foreach (string cls in classes)
-                element.AddToClassList(cls);
+            VisualElement element = LobbyUi.Box(classes);
+            element.pickingMode = PickingMode.Ignore;
             return element;
         }
 
@@ -85,9 +84,13 @@ namespace SS3D.UI.Lobby
             return icon;
         }
 
-        /// <summary>The winner's glyph: a skull for the operatives, a trophy for anyone else.</summary>
-        public static string WinnerGlyph(RoundWinner winner) =>
-            winner is RoundWinner.Operatives or RoundWinner.OperativesMinor ? "skull" : "trophy";
+        /// <summary>The winner's glyph: a skull for the operatives, a trophy for the crew; null when nobody won.</summary>
+        public static string WinnerGlyph(RoundWinner winner) => winner switch
+        {
+            RoundWinner.Operatives or RoundWinner.OperativesMinor => "skull",
+            RoundWinner.Crew => "trophy",
+            _ => null,
+        };
 
         public static VisualElement DestroyedTag(Look look)
         {
@@ -125,8 +128,8 @@ namespace SS3D.UI.Lobby
                 row.Add(DestroyedTag(look));
             result.Add(row);
             result.Add(Text(model.Outcome.Reason, "round-end__reason"));
-            if (look == Look.Overlay)
-                result.Add(Icon(WinnerGlyph(model.Outcome.Winner), "round-end__result-icon"));
+            if (look == Look.Overlay && WinnerGlyph(model.Outcome.Winner) is { } glyph)
+                result.Add(Icon(glyph, "round-end__result-icon"));
             return result;
         }
 
@@ -172,8 +175,7 @@ namespace SS3D.UI.Lobby
         {
             VisualElement section = Box("round-end__section");
             section.name = "round-end-antagonists";
-            section.Add(SectionHead(model.Outcome.AntagonistLabel, look == Look.Overlay ? model.AntagonistCount : model.Antagonists.Count.ToString(),
-                "skull", look, antagonist: true));
+            section.Add(SectionHead(model.Outcome.AntagonistLabel, model.AntagonistCount, "skull", look, antagonist: true));
 
             foreach (RoundOutcomeObjective objective in model.Outcome.Objectives)
                 section.Add(ObjectiveRow(objective, look));
@@ -202,7 +204,7 @@ namespace SS3D.UI.Lobby
         {
             VisualElement crew = Box("round-end__crew");
             crew.name = "round-end-crew";
-            crew.Add(SectionHead(model.CrewLabel, look == Look.Overlay ? model.CrewCount : model.Crew.Count.ToString(), "users", look, antagonist: false));
+            crew.Add(SectionHead(model.CrewLabel, model.CrewCount, "users", look, antagonist: false));
 
             ScrollView roster = new(ScrollViewMode.Vertical) { name = "round-end-roster" };
             roster.AddToClassList("round-end__roster");

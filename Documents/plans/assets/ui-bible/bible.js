@@ -3026,7 +3026,7 @@
         ops.id = 'round-end-antagonists';
         const oh = lbEl(ops, 'round-end__section-head');
         lbText(oh, 'Operatives', 'round-end__section-label round-end__section-label--antag');
-        lbText(oh, '3', '');
+        lbText(oh, '2 / 3', '');
         const obj = lbEl(ops, 'round-end__objective');
         lbText(obj, 'Objective', 'round-end__objective-label');
         lbText(obj, 'Detonate the nuclear device on the station', 'round-end__objective-text');
@@ -3038,7 +3038,7 @@
         crew.id = 'round-end-crew';
         const ch = lbEl(crew, 'round-end__section-head');
         lbText(ch, 'Crew', 'round-end__section-label');
-        lbText(ch, String(LB_LAST_CREW.length), '');
+        lbText(ch, `${LB_LAST_CREW.filter(r => r.alive).length} / ${LB_LAST_CREW.length}`, '');
         const roster = lbEl(crew, 'round-end__roster');
         LB_LAST_CREW.forEach(r => row(roster, r, false));
     }
@@ -4471,7 +4471,7 @@
                 ['Countdown, hold', 'Amber', '`--ui-warn`; progress info, warn when held'],
                 ['Banner', 'Grey strip', 'Floating strip, the same result tint'],
             ],
-            calls: ['Drawn like the lobby tab’s Last Round (same `RoundSummaryView`), so the arcade look is gone from both. The tab keeps its words and department colours; the summary has icons and fewer words.'] },
+            calls: ['Drawn like the lobby tab’s Last Round (same `RoundSummaryView`), so the arcade look is gone from both. The tab keeps its words and department colours; the summary has icons and fewer words.', 'A round nobody won has no glyph: a trophy would read as a win.'] },
         { id: 'construction-label', group: 'Overlays', name: 'Construction placement label', layer: OVERLAY, status: 'redrawn',
             files: { view: 'Systems/Construction/ConstructionPlacementSubSystem.cs (inline styles)' },
             summary: 'The cost or refusal over the construction ghost: the only construction UI besides the radial and the ring.',
