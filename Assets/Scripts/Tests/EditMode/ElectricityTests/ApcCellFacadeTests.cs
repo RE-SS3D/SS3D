@@ -131,13 +131,13 @@ namespace EditorTests
         {
             ApcController apc = NewApc();
 
-            CircuitStats withNone = AreaApcPowerDistribution.BuildApcStats(10f, apc, new List<IPowerConsumer>());
+            CircuitStats withNone = AreaApcPowerDistribution.BuildApcStats(10f, apc, new PowerLoad(), ApcControlFlags.All);
             Assert.IsTrue(withNone.ApcCellMissing);
             Assert.AreEqual(ApcBatteryState.Missing, ApcStatusDeriver.DeriveBatteryState(withNone, apc.CellState));
             Assert.AreEqual(ApcPowerState.Critical, ApcStatusDeriver.DerivePowerState(withNone));
 
             Insert(apc, NewCell());
-            CircuitStats withCell = AreaApcPowerDistribution.BuildApcStats(10f, apc, new List<IPowerConsumer>());
+            CircuitStats withCell = AreaApcPowerDistribution.BuildApcStats(10f, apc, new PowerLoad(), ApcControlFlags.All);
             Assert.IsFalse(withCell.ApcCellMissing);
             Assert.AreEqual(1f, withCell.ApcBatteryCharge, Tolerance);
             apc.ServerShedForCellCharge();

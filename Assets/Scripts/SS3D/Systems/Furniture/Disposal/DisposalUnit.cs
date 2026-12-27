@@ -704,7 +704,7 @@ namespace SS3D.Systems.Furniture.Disposal
             _pressure.Value = (byte)Mathf.RoundToInt(_rules.Charge01 * 100f);
             if (_power != null)
             {
-                _power.isIdle = !(_rules.Charging && !_rules.Full);
+                _power.IsIdle = !(_rules.Charging && !_rules.Full);
             }
         }
 

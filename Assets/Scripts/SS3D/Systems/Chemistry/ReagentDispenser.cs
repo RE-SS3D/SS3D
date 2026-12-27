@@ -104,7 +104,7 @@ namespace SS3D.Systems.Chemistry
 
             float added = vessel.Add(MatterAccount.Supply, reagent, amount, _dispenseKelvin > 0f ? _dispenseKelvin : float.NaN);
             _chargeJoules = Mathf.Max(0f, ChargeJoules - added * _joulesPerMl);
-            Power.isIdle = !DispenserRules.NeedsCharge(ChargeJoules, _storeJoules);
+            Power.IsIdle = !DispenserRules.NeedsCharge(ChargeJoules, _storeJoules);
             return added;
         }
 
@@ -121,7 +121,7 @@ namespace SS3D.Systems.Chemistry
                 _chargeJoules = DispenserRules.Recharged(ChargeJoules, _storeJoules, _rechargeWatts, seconds);
             }
 
-            Power.isIdle = !DispenserRules.NeedsCharge(ChargeJoules, _storeJoules);
+            Power.IsIdle = !DispenserRules.NeedsCharge(ChargeJoules, _storeJoules);
         }
 
         protected override void ServerPowerTick(float seconds) => ServerRecharge(seconds);
