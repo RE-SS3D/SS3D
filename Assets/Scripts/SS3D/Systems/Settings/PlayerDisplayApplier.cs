@@ -150,6 +150,10 @@ namespace SS3D.Systems.Settings
 #endif
         }
 
+        /// <summary>The Display defaults on this computer; see <see cref="PlayerDisplayPlan.FirstLaunch"/>.</summary>
+        public static PlayerDisplaySettings MachineDefaults() =>
+            PlayerDisplayPlan.FirstLaunch(SystemInfo.graphicsDeviceName, SystemInfo.graphicsMemorySize);
+
         /// <summary>Tier, then frame pacing (each level carries its own vSyncCount), then the URP asset fields.</summary>
         public void ApplyQuality(PlayerDisplaySettings display)
         {
@@ -159,9 +163,7 @@ namespace SS3D.Systems.Settings
 #endif
             if (QualitySettings.GetQualityLevel() != level) QualitySettings.SetQualityLevel(level, true);
 
-            FramePacing pacing = PlayerDisplayPlan.Pace(display.VSync, display.FrameCap);
-            QualitySettings.vSyncCount = pacing.VSyncCount;
-            UnityEngine.Application.targetFrameRate = pacing.TargetFrameRate;
+            ApplyPacing(display);
 
             RenderPlan plan = PlayerDisplayPlan.Resolve(display, StpSupported);
             _antiAliasing = plan.AntiAliasing;
@@ -178,6 +180,13 @@ namespace SS3D.Systems.Settings
                 PlayerUpscaler.Bilinear => UpscalingFilterSelection.Linear,
                 _ => UpscalingFilterSelection.Auto,
             };
+        }
+
+        public void ApplyPacing(PlayerDisplaySettings display)
+        {
+            FramePacing pacing = PlayerDisplayPlan.Pace(display.VSync, display.FrameCap);
+            QualitySettings.vSyncCount = pacing.VSyncCount;
+            UnityEngine.Application.targetFrameRate = pacing.TargetFrameRate;
         }
 
         /// <summary>
