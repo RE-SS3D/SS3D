@@ -27,13 +27,16 @@ namespace SS3D.Systems.Comms
         private readonly AdminDeadChat _adminDeadChat = new();
         private long _nextOocId;
 
-        private readonly OocChatHistory _clientOocLog = new(OocHistoryCapacity);
+        private readonly ClientChatLog _clientOocLog = new(OocHistoryCapacity);
 
-        /// <summary>Client: the received chat lines (all channels) in server order.</summary>
+        /// <summary>
+        /// Client: what the chat window lists: the received chat lines (all channels) in server order, with the action lines
+        /// this player saw among them.
+        /// </summary>
         public IEnumerable<OocChatMessage> OocLog => _clientOocLog.Messages;
 
         /// <summary>Client: increments whenever <see cref="OocLog"/> changes.</summary>
-        public int OocLogVersion { get; private set; }
+        public int OocLogVersion => _clientOocLog.Version;
 
         public event Action<OocChatMessage> OocMessageReceived;
 
@@ -66,7 +69,6 @@ namespace SS3D.Systems.Comms
             }
 
             _clientOocLog.Clear();
-            OocLogVersion++;
         }
 
         /// <summary>
@@ -86,8 +88,11 @@ namespace SS3D.Systems.Comms
         public void RequestOocHistory()
         {
             if (InstanceFinder.ClientManager == null || !InstanceFinder.ClientManager.Started) return;
-            InstanceFinder.ClientManager.Broadcast(new OocChatHistoryRequest { AfterId = _clientOocLog.LastId });
+            InstanceFinder.ClientManager.Broadcast(new OocChatHistoryRequest { AfterId = _clientOocLog.LastChatId });
         }
+
+        /// <summary>Client: an action line this player saw goes in the chat window's log, and nowhere else.</summary>
+        public void LogAction(string text) => _clientOocLog.AddAction(text);
 
         /// <summary>Server: a system line (round state, notices) on a history-keeping channel.</summary>
         public void PostOocSystem(OocChannel channel, string text)
@@ -125,7 +130,6 @@ namespace SS3D.Systems.Comms
         private void OnClientReceiveOoc(OocChatMessage message, Channel channel)
         {
             if (!_clientOocLog.Add(message)) return;
-            OocLogVersion++;
             OocMessageReceived?.Invoke(message);
         }
 

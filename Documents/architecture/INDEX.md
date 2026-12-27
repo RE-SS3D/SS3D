@@ -103,7 +103,7 @@ Infrastructure and gameplay maps, including the ones with no design doc (interac
 | [entities](systems/entities.md) | partial | Humanoids, minds, spawning, body animation; [Entity prefab recipes](systems/entities-prefab-recipes.md); child map [body network](systems/body-network.md) (timeline, predicted walking, server ragdolls); child map [procedural body poses](systems/entities-procedural-poses.md) (pose sources, tuning) |
 | [abilities](systems/abilities.md) | partial | Ability bar slots and keys (Ability 1–9), sources that register themselves, the ghost's jump to a player (rules, roster, rate limit), the living's gear switches, the bar and picker on the Hud layer |
 | [admin-inspector](systems/admin-inspector.md) | partial | Ctrl+Shift+click panel to see and edit any character, container, door, tile, item or other spawned thing: server-described snapshots, All fields by reflection, the round's admin log with undo; also the `inspect` command |
-| [action-messages](systems/action-messages.md) | partial | Narrated action lines: server recipient split, chips on the speech controller, examine cue |
+| [action-messages](systems/action-messages.md) | partial | Narrated action lines: server recipient split, top-centre feed and chat window, examine cue |
 | [examine](systems/examine.md) | partial | Hover/detailed examine, Search paperdoll |
 | [furniture](systems/furniture.md) | partial | Airlocks, lockers, seats, vendors, jukebox; material-specific table, locker, machine and airlock damage |
 | [gamemodes-roles-traits](systems/gamemodes-roles-traits.md) | partial | Gamemodes, objectives, jobs, traits |

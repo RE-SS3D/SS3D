@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using SS3D.Systems.Abilities;
+using SS3D.Systems.ActionMessages;
 using SS3D.Systems.Comms;
 using SS3D.Systems.Comms.UI;
 using SS3D.Systems.Health;
@@ -259,6 +260,19 @@ namespace SS3D.Editor
             _feed.PushRadio("ENGINEERING", "Rory Lindqvist", "Power's back on the east wing.", new Color(0.95f, 0.65f, 0.2f));
             _feed.ShowAnnouncement("ALL-STATION", "All crew to the bridge for a briefing in five minutes.", "Lena Grimaldi", "Captain",
                 Department.Command);
+
+            ActionFeedModel actions = new();
+            actions.Add(ActionMessageSubSystem.FormatColoured(ActionMessageKeys.PointAtThing, "Rory Lindqvist", "toolbox", null),
+                ActionFeedKind.Routine, gesture: true, Time.time);
+            actions.Add(ActionMessageSubSystem.FormatColoured(ActionMessageKeys.TakeOpen, "Kai Brandt", null, "wrench"),
+                ActionFeedKind.Hostile, gesture: false, Time.time);
+            for (int i = 0; i < 2; i++)
+                actions.Add(ActionMessageSubSystem.FormatColoured(ActionMessageKeys.Hug, "Lena Grimaldi", "you", null),
+                    ActionFeedKind.AimedAtYou, gesture: false, Time.time);
+            actions.Add("Remove your headgear first.", ActionFeedKind.Refusal, gesture: false, Time.time);
+            _feed.ShowActions(actions.Lines);
+            // Once the banner is laid out, the feed moves down from under it.
+            _layer.schedule.Execute(() => _feed?.Tick()).ExecuteLater(200);
         }
 
         // The Overlay layer's speech, under the HUD as in the round: subtitles over two people (bottom-left screen
@@ -316,13 +330,14 @@ namespace SS3D.Editor
         private void RenderOoc()
         {
             if (_ooc == null) return;
+            const string Pointed = "Rory Lindqvist is pointing at the toolbox.";
             string[] said =
             {
                 "anyone know where the disk is kept on this map?", "sorry, lagged", "brb, doorbell",
                 "who keeps bolting the bridge doors", "the round ends in 5 minutes", "gg all, that was a fun one",
                 "is there a wiki page for the chem dispenser?", "medbay is on fire again", "anyone want to play clown",
                 "nice shot with the extinguisher", "how do I open my backpack?", "click the little grid in its corner",
-                "thanks!", "anyone seen the captain", "he went to the bar", "of course he did",
+                "thanks!", "anyone seen the captain", "he went to the bar", Pointed, "of course he did",
             };
             OocChannel[] channels = { OocChannel.Ooc, OocChannel.Looc, OocChannel.Ooc, OocChannel.Admin, OocChannel.Dead };
             string[] names = { "JOHN", "LARS VAN-DIJK", "HENK", "KAI", "ROSA" };
@@ -332,7 +347,7 @@ namespace SS3D.Editor
             {
                 OocChatMessage message = new()
                 {
-                    Id = i + 1, Channel = channels[i % channels.Length], Sender = names[i % names.Length], Text = said[i],
+                    Id = i + 1, Channel = said[i] == Pointed ? OocChannel.Action : channels[i % channels.Length], Sender = names[i % names.Length], Text = said[i],
                 };
                 shown.Add(new OocColumnModel.Shown(message, 1f));
             }

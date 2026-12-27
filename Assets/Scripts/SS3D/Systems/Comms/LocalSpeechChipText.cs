@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace SS3D.Systems.Comms
 {
-    /// <summary>Text and fade rules for local speech and action chips (comms.md §3, action-messages.md §5).</summary>
+    /// <summary>Text and fade rules for local speech chips (comms.md §3).</summary>
     internal static class LocalSpeechChipText
     {
         private const float FadeOutTailSeconds = 1f;
@@ -23,32 +23,6 @@ namespace SS3D.Systems.Comms
         {
             int index = (int)department;
             return index > 0 && index < DepartmentClasses.Length ? DepartmentClasses[index] : null;
-        }
-
-        /// <summary>
-        /// Splits an action line ("Maria Santos waves at you.") into the speaker's name and the rest, so the chip can
-        /// colour the name as a label of its own: never a rich-text tag, since the name is whatever the player chose.
-        /// Only a name that opens the line and ends at a word edge counts ("Bob" is not found in "Bobby waves.").
-        /// <paramref name="rest"/> comes back without the space after the name.
-        /// </summary>
-        internal static bool TrySplitActionName(string text, string actorName, out string name, out string rest)
-        {
-            name = null;
-            rest = text;
-            if (string.IsNullOrEmpty(text) || string.IsNullOrEmpty(actorName)
-                || !text.StartsWith(actorName, StringComparison.Ordinal))
-            {
-                return false;
-            }
-
-            if (text.Length > actorName.Length && char.IsLetterOrDigit(text[actorName.Length]))
-            {
-                return false;
-            }
-
-            name = actorName;
-            rest = text.Substring(actorName.Length).TrimStart();
-            return true;
         }
 
         private static string[] BuildDepartmentClasses()
@@ -77,7 +51,7 @@ namespace SS3D.Systems.Comms
             // Local-chat head chips only. Radio / announcements use other UI surfaces and never
             // supply a name label through this path.
             if (!isNewest || mode is SpeechMode.Whisper or SpeechMode.Emote
-                or SpeechMode.Radio or SpeechMode.Announcement or SpeechMode.Action)
+                or SpeechMode.Radio or SpeechMode.Announcement)
             {
                 return string.Empty;
             }
@@ -107,7 +81,6 @@ namespace SS3D.Systems.Comms
                 SpeechMode.Radio => body,
                 SpeechMode.Announcement => body,
                 SpeechMode.Whisper => body,
-                SpeechMode.Action => body,
                 SpeechMode.Shout => body.ToUpperInvariant(),
                 _ => body,
             };

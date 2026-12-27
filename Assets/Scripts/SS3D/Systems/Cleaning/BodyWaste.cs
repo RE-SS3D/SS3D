@@ -117,7 +117,7 @@ namespace SS3D.Systems.Cleaning
             Vector3 velocity = ThrowRules.LaunchVelocity(from, aim.Point, Physics.gravity, flight);
             Color colour = LiquidDrops.ColourOf(FloorLiquidKinds.Current, Of(CoreReagents.Urine, 1f));
             ObserversStream(from, velocity, flight, colour, PeeSeconds);
-            Narrate(aim.Into != null ? ActionMessageKeys.PeesInto : ActionMessageKeys.Pees, ActionVisibility.Public, aim.Into);
+            Narrate(aim.Into != null ? ActionMessageKeys.PeesInto : ActionMessageKeys.Pees, aim.Into);
             CleaningSounds.ServerPlay(CleaningSounds.Pour, aim.Point, NetworkObject, 0.5f, 1.1f);
             return true;
         }
@@ -152,7 +152,7 @@ namespace SS3D.Systems.Cleaning
             Put(aim, CoreReagents.Feces, _bowel);
             _bowel = 0f;
             ObserversSplash(from, velocity, 0.15f, LiquidDrops.ColourOf(FloorLiquidKinds.Current, mess), mess[0].VolumeMl * 0.001f, flight);
-            Narrate(aim.Into != null ? ActionMessageKeys.PoopsInto : ActionMessageKeys.Poops, ActionVisibility.Public, aim.Into);
+            Narrate(aim.Into != null ? ActionMessageKeys.PoopsInto : ActionMessageKeys.Poops, aim.Into);
             CleaningSounds.ServerPlay(CleaningSounds.Splat, aim.Point, NetworkObject, 0.6f, 0.75f);
         }
 
@@ -168,7 +168,7 @@ namespace SS3D.Systems.Cleaning
             Vector3 from = Head() + forward * 0.15f - Vector3.up * 0.08f;
             Throw(CoreReagents.Vomit, VomitLitres, from, forward * 1.5f + Vector3.down * 0.3f, 0.45f);
             _nextVomit = Time.time + VomitGap;
-            Narrate(ActionMessageKeys.ThrowsUp, ActionVisibility.Public);
+            Narrate(ActionMessageKeys.ThrowsUp);
             CleaningSounds.ServerPlay(CleaningSounds.Splat, from, NetworkObject, 0.8f);
         }
 
@@ -236,7 +236,11 @@ namespace SS3D.Systems.Cleaning
                 return true;
             }
 
-            Narrate(ActionMessageKeys.NoNeedToGo, ActionVisibility.TargetOnly);
+            if (SubSystems.TryGet(out ActionMessageSubSystem messages))
+            {
+                messages.Warn(ActionMessageKeys.NoNeedToGo, NetworkObject);
+            }
+
             return false;
         }
 
@@ -265,13 +269,11 @@ namespace SS3D.Systems.Cleaning
             ObserversSplash(from, velocity, spread, LiquidDrops.ColourOf(FloorLiquidKinds.Current, mess), litres, 0f);
         }
 
-        private void Narrate(string key, ActionVisibility visibility, SubstanceContainer into = null)
+        private void Narrate(string key, SubstanceContainer into = null)
         {
             if (SubSystems.TryGet(out ActionMessageSubSystem messages))
             {
-                NetworkObject body = NetworkObject;
-                messages.Narrate(key, visibility == ActionVisibility.TargetOnly ? null : body,
-                    visibility == ActionVisibility.TargetOnly ? body : null, into != null ? into.NetworkObject : null, visibility);
+                messages.Narrate(key, NetworkObject, null, into != null ? into.NetworkObject : null, ActionVisibility.Public);
             }
         }
 

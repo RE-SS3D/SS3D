@@ -2125,6 +2125,10 @@
     color: var(--chan);
 }
 
+.lobby .lobby-chat__channel--action {
+    color: var(--ui-cat-sweet);
+}
+
 .lobby .lobby-chat__channel-button--active,
 .lobby .lobby-chat__channel-button--active:hover,
 .lobby .lobby-chat__channel-button--active:hover:active {

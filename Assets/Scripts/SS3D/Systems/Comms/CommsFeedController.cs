@@ -2,11 +2,13 @@ using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Data;
 using SS3D.Data.Generated;
+using SS3D.Systems.ActionMessages;
 using SS3D.Systems.Comms.UI;
 using SS3D.Systems.Inputs;
 using SS3D.UI.Shell;
 using System.Collections;
 using System.Collections.Generic;
+using System.Threading;
 using SS3D.Systems.Audio;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -14,10 +16,12 @@ using UnityEngine.UIElements;
 namespace SS3D.Systems.Comms
 {
     /// <summary>
-    /// Drives the non-diegetic radio feed and announcement banner on the UiShell HUD layer.
+    /// Drives the non-diegetic radio feed, announcement banner and action feed on the UiShell HUD layer.
     /// Announcements always play <see cref="CommsAudioTrackIds.StationAnnounce"/> first; when that
     /// ends, the banner reveals and any optional follow-up clip (<see cref="CommsMessage.SoundId"/>,
     /// e.g. welcome.ogg) starts in parallel.
+    /// The action feed shows what is done around the player and why something they tried didn't work
+    /// (action-messages.md §5); each line also goes in the chat window's log (§6).
     /// </summary>
     public sealed class CommsFeedController : SubSystem
     {
@@ -30,6 +34,9 @@ namespace SS3D.Systems.Comms
 
         private CommsFeedView _view;
         private CommsSubSystem _comms;
+        private ActionMessageSubSystem _actionMessages;
+        private CancellationTokenSource _actionMessagesWait;
+        private readonly ActionFeedModel _actionFeed = new();
         private InputSubSystem _input;
         private bool _attached;
         private AudioSource _announceSource;
@@ -55,6 +62,10 @@ namespace SS3D.Systems.Comms
                 _comms.OnCommsMessageReceived += HandleCommsMessage;
                 _comms.StationCueReceived += HandleStationCue;
             }
+
+            // On the same hub prefab, but it may wake after this does.
+            _actionMessagesWait = new CancellationTokenSource();
+            SubSystems.WhenRegistered<ActionMessageSubSystem>(_actionMessagesWait.Token, BindActionMessages);
         }
 
         protected override void OnDisabled()
@@ -66,6 +77,17 @@ namespace SS3D.Systems.Comms
                 _comms = null;
             }
 
+            _actionMessagesWait?.Cancel();
+            _actionMessagesWait?.Dispose();
+            _actionMessagesWait = null;
+            if (_actionMessages != null)
+            {
+                _actionMessages.ClientLineReceived -= HandleActionLine;
+                _actionMessages.ClientWarningReceived -= ShowNotice;
+                _actionMessages = null;
+            }
+
+            _actionFeed.Clear();
             StopAllCoroutines();
             _pendingAnnouncements.Clear();
             _announceSequenceRunning = false;
@@ -92,7 +114,40 @@ namespace SS3D.Systems.Comms
             }
 
             _view.SetVisible(_input == null || !_input.IsContextPushed(InputContext.MapEditor));
+            _actionFeed.Expire(Time.time);
+            _view.ShowActions(_actionFeed.Lines);
             _view.Tick();
+        }
+
+        /// <summary>
+        /// Client: a short plain-text line for this player alone, such as why something they tried didn't work: in the action
+        /// feed and the chat window.
+        /// </summary>
+        public void ShowNotice(string message)
+        {
+            _actionFeed.Add(message, ActionFeedKind.Refusal, gesture: false, Time.time);
+            LogAction(message);
+        }
+
+        private void HandleActionLine(ActionLine line)
+        {
+            _actionFeed.Add(line.Markup, ActionFeedModel.KindOf(line), line.Gesture, Time.time, line.ActorId);
+            LogAction(line.Text);
+        }
+
+        private void LogAction(string text)
+        {
+            if (_comms != null)
+            {
+                _comms.LogAction(text);
+            }
+        }
+
+        private void BindActionMessages(ActionMessageSubSystem messages)
+        {
+            _actionMessages = messages;
+            _actionMessages.ClientLineReceived += HandleActionLine;
+            _actionMessages.ClientWarningReceived += ShowNotice;
         }
 
         private void HandleCommsMessage(CommsMessage message)

@@ -389,7 +389,7 @@ namespace SS3D.Systems.Furniture.Disposal
                 unit.ServerBuilt();
             }
 
-            DisposalBuilding.Tell(ActionMessageKeys.DisposalWelded, actor, null);
+            DisposalBuilding.Tell(ActionMessageKeys.DisposalWelded, actor);
             Body.Delete();
         }
 

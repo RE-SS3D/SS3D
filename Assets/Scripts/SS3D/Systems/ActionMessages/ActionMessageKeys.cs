@@ -312,7 +312,7 @@ namespace SS3D.Systems.ActionMessages
             { HitCreatureNamed, "{0} hits {1}." },
             { KickCreature, "{0} kicks the {1}." },
             { KickCreatureNamed, "{0} kicks {1}." },
-            { BotLocked, "The {0}'s controls are locked." },
+            { BotLocked, "The {2}'s controls are locked." },
             { DisposalInsert, "{0} puts the {2} into the {1}." },
             { DisposalEmptyBag, "{0} empties the {2} into the {1}." },
             { DisposalHandleDown, "{0} pulls the {1}'s handle." },
@@ -434,8 +434,8 @@ namespace SS3D.Systems.ActionMessages
             !hasTarget ? PointAtNothing : targetIsActor ? PointAtSelf : targetIsPerson ? PointAtPerson : PointAtThing;
 
         /// <summary>
-        /// Gesture lines (the point; the rest are plain action lines): body language told in the speech chip's own look, led
-        /// by the gesture's icon, with the actor's and the target's names drawn in <see cref="ActionNameColours"/>.
+        /// Gesture lines (the point; the rest are plain action lines): body language, which the action feed leads with the
+        /// gesture's own icon.
         /// </summary>
         public static bool IsGesture(string key) => key is PointAtPerson or PointAtThing or PointAtNothing or PointAtSelf;
 
@@ -443,8 +443,20 @@ namespace SS3D.Systems.ActionMessages
         public static bool NamesViewerAsYou(string key) =>
             key is PointAtPerson or Hug or PatHead or Shake or HelpedUp;
 
-        /// <summary>Lines aimed at the viewer that should outrank routine ones (action-messages.md §5).</summary>
-        public static bool IsHostile(string key) => key == TakeBlind || key == TakeOpen || key == PutOn || key == BatonStun;
+        /// <summary>
+        /// Lines the one they are about should not miss (action-messages.md §5): someone doing something hostile to them, or
+        /// an injury with nobody behind it, which is sent to them alone.
+        /// </summary>
+        public static bool IsHostile(string key) => key is TakeBlind or TakeOpen or PutOn or BatonStun or ShockFelt or CrushFelt;
+
+        /// <summary>
+        /// Lines an interaction narrates to say why it didn't work: they go to the one who tried as a warning
+        /// (<see cref="ActionMessageSubSystem.Warn"/>), so their templates may only name the item ({2}).
+        /// </summary>
+        public static bool IsRefusal(string key) =>
+            key is PourLines.IsFull or PourLines.IsEmpty or PourLines.IsSealed or PourLines.IsFrozen or PourLines.StomachFull
+                or PillLines.StomachFull or PillLines.NoRoom or InjectInteraction.BloodFull or TooFull
+                or SmokingLines.PackEmpty or OtherHandBusy;
 
         public static string EnglishFor(string key) => key != null && English.TryGetValue(key, out string text) ? text : null;
 
