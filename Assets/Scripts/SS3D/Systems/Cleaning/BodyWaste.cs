@@ -55,6 +55,7 @@ namespace SS3D.Systems.Cleaning
         private static readonly Vector2 FlightSeconds = new(0.18f, 0.5f);
 
         private HumanHealthController _health;
+        private BodyReagents _reagents;
         private Transform _head;
         private Transform _hips;
 
@@ -76,6 +77,7 @@ namespace SS3D.Systems.Cleaning
         {
             base.OnAwake();
             _health = GetComponent<HumanHealthController>();
+            _reagents = GetComponent<BodyReagents>();
             _head = FindBone(transform, "head");
             _hips = FindBone(transform, "hips");
             _stream = new LiquidStream(transform);
@@ -215,6 +217,7 @@ namespace SS3D.Systems.Cleaning
             HealthSnapshot health = _health.Snapshot;
             float vomitEvery = health.Pools.ToxinConcentration >= NauseousToxin ? VomitEvery
                 : health.Drunk >= Drunkenness.VomitsFrom ? Drunkenness.VomitEverySeconds
+                : _reagents != null ? _reagents.Addictions.VomitEverySeconds
                 : float.PositiveInfinity;
             if (health.IsConscious && health.State != HealthState.Dead && Time.time >= _nextVomit && Random.value < dt / vomitEvery)
             {

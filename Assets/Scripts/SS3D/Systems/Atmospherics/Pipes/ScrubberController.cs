@@ -285,6 +285,7 @@ namespace SS3D.Systems.Atmospherics.Pipes
             if (budgetMoles <= 0f)
                 return false;
 
+            bool movedAny = !_siphons && _filterCo2 && ScrubSmoke(pipeSimulation, turfSimulation, networkId, turfCell);
             ulong gases = SelectedGases(pipeSimulation.ToxicGases);
             int gasCount = pipeSimulation.GasTypeCount;
             float selected = 0f;
@@ -298,14 +299,13 @@ namespace SS3D.Systems.Atmospherics.Pipes
             }
 
             if (selected <= 0f)
-                return false;
+                return movedAny;
 
             // Each gas moves in proportion to its share of the tile, so an intake carries the mix it
             // sits in and a trace of CO₂ isn't starved by the air around it.
             float fraction = Mathf.Min(budgetMoles / selected, 1f);
 
             // A mask, not yield/IEnumerable: an iterator allocates per scrubber per tick.
-            bool movedAny = false;
             for (int gasId = 0; gasId < gasCount; gasId++)
             {
                 if ((gases & (1UL << gasId)) != 0UL)
@@ -313,6 +313,19 @@ namespace SS3D.Systems.Atmospherics.Pipes
             }
 
             return movedAny;
+        }
+
+        // Tobacco smoke goes with the CO₂, but it clings: a scrubber that took it whole, as it does a trace of any other gas, would
+        // clear a bar in seconds and no room could ever fill with it. A siphon takes it with everything else.
+        private bool ScrubSmoke(AtmosPipeSimulation pipeSimulation, AtmosSimulation turfSimulation, GasPipeNetworkId networkId, TileCoord turfCell)
+        {
+            if (!turfSimulation.TryGetGasMoles(turfCell, AtmosConstants.TobaccoSmoke, out float smoke))
+                return false;
+
+            float share = smoke <= AtmosPortConstants.ScrubberSmokeTraceMoles
+                ? 1f
+                : AtmosPortConstants.ScrubberSmokeShare * _flowRate.Value / AtmosPortConstants.ScrubberNormalFlowRate;
+            return TryScrubGas(pipeSimulation, turfSimulation, networkId, turfCell, AtmosConstants.TobaccoSmoke, share);
         }
 
         private ulong SelectedGases(ulong toxicGases)

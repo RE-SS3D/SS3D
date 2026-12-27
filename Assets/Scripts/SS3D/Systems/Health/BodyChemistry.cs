@@ -59,19 +59,21 @@ namespace SS3D.Systems.Health
             return moved;
         }
 
-        /// <summary>Whether <paramref name="blood"/> holds a critical body, and whether it holds enough of a painkiller to dull pain.</summary>
-        public static (bool Critical, bool Pain) Holds(List<MixtureEntry> blood, ReagentRegistry registry)
+        /// <summary>Whether <paramref name="blood"/> holds a critical body, whether it holds enough of a painkiller to dull pain, and whether it holds a stimulant.</summary>
+        public static (bool Critical, bool Pain, bool Stimulant) Holds(List<MixtureEntry> blood, ReagentRegistry registry)
         {
             bool critical = false;
             bool pain = false;
+            bool stimulant = false;
             for (int i = 0; registry != null && i < blood.Count; i++)
             {
                 ReagentDefinition reagent = registry.Get(blood[i].Reagent);
                 critical |= reagent != null && reagent.HoldsCritical;
                 pain |= reagent != null && reagent.PainkillerFromMl > 0f && blood[i].VolumeMl >= reagent.PainkillerFromMl;
+                stimulant |= reagent != null && reagent.IsStimulant;
             }
 
-            return (critical, pain);
+            return (critical, pain, stimulant);
         }
 
         /// <summary>Whether <paramref name="blood"/> holds anything that stops toxin recovery (<see cref="ReagentBodyEffect.StopsToxinRecovery"/>).</summary>
@@ -143,13 +145,18 @@ namespace SS3D.Systems.Health
                 }
 
                 overdoseMl += Math.Max(0f, entry.VolumeMl - reagent.OverdoseThresholdMl);
-                float clearing = reagent.ClearsWithoutLiver ? 1f : liver;
-                float cleared = Math.Max(entry.VolumeMl * reagent.MetabolismRate, MetabolisedMinMlPerSecond) * clearing * seconds;
-                MixtureOperations.Remove(blood, entry.Reagent, cleared);
+                MixtureOperations.Remove(blood, entry.Reagent, Cleared(entry.VolumeMl, reagent, liver, seconds));
             }
 
             pools = Move(pools, BodyPool.Toxin, OverdoseToxinPerMlSecond * overdoseMl * seconds);
             return pools;
+        }
+
+        /// <summary>mL the liver clears of <paramref name="volumeMl"/> of a reagent in the blood: its share, or the least there is, and no more than there is.</summary>
+        public static float Cleared(float volumeMl, ReagentDefinition reagent, float liverFunction01, float seconds)
+        {
+            float clearing = reagent.ClearsWithoutLiver ? 1f : Math.Clamp(liverFunction01, 0f, 1f);
+            return Math.Min(volumeMl, Math.Max(volumeMl * reagent.MetabolismRate, MetabolisedMinMlPerSecond) * clearing * seconds);
         }
 
         /// <summary>

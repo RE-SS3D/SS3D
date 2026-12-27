@@ -134,6 +134,7 @@ namespace EditorTests.Atmospherics
             using var simulation = AtmosTestFixtures.CreateSealedRoomSimulation(context, 5, out int mapId);
             simulation.DebugAddMoles(new TileCoord(mapId, 2, 2), AtmosConstants.Plasma, 300f);
             simulation.DebugAddMoles(new TileCoord(mapId, 4, 3), AtmosConstants.WaterVapour, 5f);
+            simulation.DebugAddMoles(new TileCoord(mapId, 3, 4), AtmosConstants.TobaccoSmoke, 2f);
             simulation.Tick(AtmosConstants.TickInterval);
 
             using var uploader = new AtmosGpuUploader();
@@ -144,7 +145,7 @@ namespace EditorTests.Atmospherics
 
             var snapshot = uploader.BuildSnapshot(GasVisualProfileBuilder.CoreDefaults);
             var composition = snapshot.Composition.GetPixelData<Color32>(0);
-            var vapour = snapshot.Vapour.GetPixelData<byte>(0);
+            var haze = snapshot.Haze.GetPixelData<ushort>(0);
             var flow = new float[2];
             int checkedCells = 0;
             float strongest = 0f;
@@ -162,7 +163,7 @@ namespace EditorTests.Atmospherics
                 Assert.That(snapshot.PressureData[texel], Is.EqualTo(simulation.GetCellPressure(cell)).Within(0.01f), $"pressure at {coord.Grid}");
                 Assert.That(snapshot.TemperatureData[texel], Is.EqualTo(simulation.CellMeta[cell].Temperature).Within(0.01f), $"heat at {coord.Grid}");
                 Assert.That(composition[texel], Is.EqualTo(AtmosCellVisualEncoding.EncodeComposition(simulation, cell, mask)), $"gas at {coord.Grid}");
-                Assert.That(vapour[texel], Is.EqualTo(AtmosCellVisualEncoding.EncodeVapour(simulation, cell, mask)), $"vapour at {coord.Grid}");
+                Assert.That(haze[texel], Is.EqualTo(AtmosCellVisualEncoding.EncodeHaze(simulation, cell, mask)), $"haze at {coord.Grid}");
                 Assert.That(snapshot.FlowData[texel * 2], Is.EqualTo(flow[0]).Within(1e-3f), $"wind at {coord.Grid}");
                 Assert.That(snapshot.FlowData[(texel * 2) + 1], Is.EqualTo(flow[1]).Within(1e-3f), $"wind at {coord.Grid}");
                 checkedCells++;

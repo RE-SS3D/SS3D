@@ -26,6 +26,7 @@ Consumers: the examine cue (holding examine on someone within `CueRange`, one pe
 - `Systems/ActionMessages/ActionMessageSubSystem.cs` — `Narrate` (server), `RequestExamineCue` / `CmdExamineCue`, `TargetLine` → `ClientLineReceived`, `Warn` → `ClientWarningReceived`
 - `Systems/ActionMessages/ActionMessageRecipients.cs` — the recipient split (pure, EditMode-tested)
 - `Systems/ActionMessages/ActionMessageKeys.cs` — keys and English templates (`{0}` actor, `{1}` target, `{2}` item)
+- `Systems/ActionMessages/SmokingLines.cs` — smoking's keys, here so that this folder doesn't use `Smoking`
 - `Systems/ActionMessages/ActionNameColours.cs` — the two name colours, the markup guard and `Strip` (pure, EditMode-tested)
 - `Systems/ActionMessages/ExamineCueLimiter.cs`, `ActionMessageConfig.cs`, `ActionLine.cs`, `ActionVisibility.cs`
 - `Systems/ActionMessages/Editor/ActionMessageHubRecipe.cs` — puts the subsystem on `NetworkSystemsHub.prefab`

@@ -45,5 +45,29 @@ namespace SS3D.Interactions
 
         /// <summary>Step in and pat someone on the head.</summary>
         PatHead = 13,
+
+        /// <summary>Raise the held smoke to the lips for a puff.</summary>
+        Smoke = 14,
+
+        /// <summary>Keep it there for a longer drag: starts at the lips.</summary>
+        SmokeHold = 15,
+
+        /// <summary>Bring the held lighter to the smoke in the other hand.</summary>
+        LightHeld = 16,
+
+        /// <summary>Bring the held lighter up to the smoke in the mouth.</summary>
+        LightMouth = 17,
+
+        /// <summary>Put the held smoke between the lips.</summary>
+        SmokeToMouth = 18,
+
+        /// <summary>Take the smoke from the lips.</summary>
+        SmokeFromMouth = 19,
+
+        /// <summary>Flip the held pack open and pull a cigarette out with the other hand.</summary>
+        TakeCigarette = 20,
+
+        /// <summary>Hold what is in the hand out to someone, upright and level (a light); down to them on the floor.</summary>
+        HoldOut = 21,
     }
 }

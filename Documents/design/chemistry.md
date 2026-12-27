@@ -112,7 +112,7 @@ This is the integration point the rest of the doc exists to set up. Once a reage
 - **Metabolism.** Each reagent in the bloodstream depletes at its own rate. While present, it continuously applies its defined effect.
 - **Medicinal reagents** subtract directly from the brute, burn, or toxin pools `health.md` §2 already tracks — this is what antitoxin (already name-checked there, never defined) turns out to be: a reagent whose effect is "reduce toxin pool per tick while present," nothing more exotic.
 - **Healing from the blood is shared out.** A medicine that heals wounds or burns heals every hurt body part at once, each in proportion to how hurt it is, where a patch or a dressing heals the one it is put on. It never reopens a wound that was bandaged. A severed limb gets nothing.
-- **Organ side effects are left out.** /tg/'s libital harms the liver, its aiuri the eyes and its multiver the lungs. Organs don't recover by themselves here, so the right dose would maim; overdose is the price of too much instead.
+- **Organ side effects are left out.** /tg/'s libital harms the liver, its aiuri the eyes and its multiver the lungs. Organs mend far slower than a course of medicine is taken (`health.md` §3), so the right dose would leave a patient worse off; overdose is the price of too much instead.
 - **Raw chemicals are poison.** The acid, the halogens, the heavy metals, fuel and the half-made steps of a medicine all poison whoever swallows them, as in /tg/.
 - **Medicine doesn't need a working liver.** It is used up at its own rate in any patient, so a dose is worth the same in all of them and sleep always ends. Poisons and drink are cleared by the liver.
 - **Overdose is not a separate exotic state.** It grows with how far over the line the dose is: a little over makes someone sick, far over kills. That goes for antitoxin too: past its line it clears no more toxin. Crossing a reagent's dose threshold routes into the same toxin pool everything else poisons through — "too much of a good thing" and "poison" are mechanically the same event, the "one shared mechanism" principle already used elsewhere in this project rather than a parallel overdose system.
@@ -130,6 +130,7 @@ This is the integration point the rest of the doc exists to set up. Once a reage
 | Saline-glucose | Restores blood volume slowly, where a transfusion does it at once | over 60 mL |
 | Mannitol | Heals the brain. It does nothing while the heart is stopped, so it can't stretch the time a defibrillator has | over 15 mL |
 | Morphine | A painkiller (`health.md` §6) at any dose. Above about 10 mL the patient grows drowsy, then sleeps for a minute or more, and wakes by themselves | over 30 mL |
+| Omnizine | Heals wounds, burns, toxin and oxygen debt all at once, slowly. It can't be made on the station; it comes in the Syndicate's cigarettes (`smoking.md` §2b) | over 30 mL |
 
 ### 8a. Alcohol
 
@@ -164,11 +165,29 @@ LSD is /tg/'s mindbreaker toxin (`code/modules/reagents/chemistry/reagents/toxin
 - **Nobody else notices anything**, and nothing false is ever said about another player's actions.
 - **Left out for now:** /tg/'s false people, items and fires, which need things in the world only one player sees. The health scanner has no special line: it lists LSD and its amount like any reagent in the blood.
 
+### 8c. Addiction
+
+A body that has used up enough of a drug starts to need it. The rule is /tg/'s (`code/modules/reagents/withdrawal/_addiction.dm`), and one rule serves every drug (owner, 2026-12-26). What is used up in the blood counts, not what is in it, so one large dose hooks nobody sooner than the same amount spread out.
+
+| Drug | Hooked after | Early on | Then | At worst |
+|---|---|---|---|---|
+| Nicotine | 10 mL, about a cigarette and a half | A craving, a slight shiver | Shaking, a cough now and then | Shaking hard, coughing often |
+| Alcohol | 375 mL of whiskey, 625 mL of beer: the stronger, the less | A craving, a slight shiver | Shaking | Shaking hard |
+| Morphine | 30 mL | Aches | Aches, a slight shiver | Vomiting now and then |
+
+- **It starts a minute after the last of the drug has left the blood**, and gets worse at two and at three minutes. Any of the drug stops it at once: a single puff, a sip, a small dose.
+- **Withdrawal tires you.** Stamina comes back a tenth slower at first, then a fifth, then three tenths. This stands in for /tg/'s mood penalty, which SS3D has no system for. It is a nuisance, never a danger: no withdrawal does harm.
+- **It passes.** Going without wears the addiction off, faster the worse it feels: about four minutes for someone barely hooked, at most nine for the heaviest user. Each player reads when a craving sets in, when it gets worse and when they are over it.
+- **Others see the shaking and hear the coughs**, and the health scanner names the addiction. It is a tremble of the hands and head that comes and goes, with a shiver through the shoulders now and then, not the jolts of an electric shock (owner, 2026-12-26).
+- **It belongs to the body.** A new body starts clean.
+- **Left out:** hallucinations and seizures from alcohol, since both would do harm or need systems of their own, and addiction to hallucinogens, which here do no damage and have no overdose (§8b).
+
 ## 9. Delivery methods
 
 - **Ingestion** (drinks, pills) — slowest onset; enters the bloodstream at a metabolism-gated rate rather than instantly, giving food/drink a real, if minor, timing cost.
 - **Pills** — swallowed at once by yourself; giving one to someone else takes 3 seconds, they're warned as it starts, and either of you moving stops it, as with a syringe (/tg/'s `applicator.dm`). An unconscious patient can be given one, a dead one can't. A pill can also be dissolved in any open vessel that has liquid in it. It goes through the stomach, so it is the wrong tool for a dying patient: that is what the syringe is for.
 - **Injection** (syringe) — a Tier 2 targeted action against an exposed zone; fastest onset, direct to bloodstream. Into yourself it's at once; into someone else it takes 3 seconds, they're warned as it starts, and either of you moving stops it (/tg/'s `CHEM_INTERACT_DELAY(3 SECONDS)`). No more goes in than the blood has room for. Thick clothing over the zone blocks a needle, as in /tg/ (`try_inject`).
+- **Inhaling** (a smoke, `smoking.md` §2a) — goes from the lungs straight into the blood, a little with every puff, as fast as an injection but never as much at once. It is the only way in that leaves both hands free.
 - **Patches** (transdermal) — applied to a zone, delivers passively over time. Sits in the same family as bandages and burn dressings in the health doc's field-treatment tier (§6 there) — a zone-applied item with a gradual effect, not a new interaction pattern.
 - **IV** — a container attached and left running, continuous delivery over time. Reuses the existing "Blood transfusion / IV" field-treatment entry health §6 already names without defining the mechanism; the furniture/attachment specifics are out of scope (§13).
 

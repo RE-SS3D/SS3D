@@ -6,8 +6,8 @@ using UnityEngine;
 namespace SS3D.Systems.Entities.Humanoid.Procedural
 {
     /// <summary>
-    /// The actions done with the held item itself (<see cref="HeldItemGestures"/>: drinking it, opening a can), and the clip an item does them with, in the
-    /// game and in the viewer: its own once the action library holds one ("Interact Drink SodaCanBeepsSoda"), else the one its
+    /// The actions done with the held item itself (<see cref="HeldItemGestures"/>: drinking it, opening a can, smoking), and the
+    /// clip an item does them with, in the game and in the viewer: its own once the action library holds one ("Interact Drink SodaCanBeepsSoda"), else the one its
     /// kind shares, the soda cans' or, for a cup its prefab says is drunk by the handle (<see cref="ItemHoldStyle.DrunkByHandle"/>), the mug's.
     /// </summary>
     internal static class ItemActionClips

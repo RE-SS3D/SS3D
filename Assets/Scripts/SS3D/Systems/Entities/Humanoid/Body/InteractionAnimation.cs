@@ -76,6 +76,15 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         /// <summary>The gesture is done to someone, whom the body steps in to, not with what the hand holds.</summary>
         public static bool TouchesSomeone(int interaction) => interaction is Hug or PatHead;
 
+        /// <summary>The smoking gestures (smoking.md §3), as <see cref="Drink"/>: clips over takes that move nothing.</summary>
+        public const int Smoke = 15;
+        public const int SmokeHold = 16;
+        public const int LightHeld = 17;
+        public const int LightMouth = 18;
+        public const int SmokeToMouth = 19;
+        public const int SmokeFromMouth = 20;
+        public const int TakeCigarette = 21;
+
         /// <summary>Items and drop points lower than this above the feet use the floor clips.</summary>
         public const float FloorHeight = 0.5f;
 
@@ -296,11 +305,19 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             InteractionClip.PutDown => heightAboveFeet < FloorHeight ? FloorPutDown : Reach,
             InteractionClip.LockerDoor => closesLocker ? LockerClose : LockerOpen,
             InteractionClip.LockerTap => LockerTap,
+            InteractionClip.HoldOut => heightAboveFeet < FloorHeight ? FloorPickup : LockerTap,
             InteractionClip.LightSwitch => LightSwitch,
             InteractionClip.Drink => Drink,
             InteractionClip.OpenCan => OpenCan,
             InteractionClip.Hug => Hug,
             InteractionClip.PatHead => PatHead,
+            InteractionClip.Smoke => Smoke,
+            InteractionClip.SmokeHold => SmokeHold,
+            InteractionClip.LightHeld => LightHeld,
+            InteractionClip.LightMouth => LightMouth,
+            InteractionClip.SmokeToMouth => SmokeToMouth,
+            InteractionClip.SmokeFromMouth => SmokeFromMouth,
+            InteractionClip.TakeCigarette => TakeCigarette,
             InteractionClip.Reach => DoorReach,
             InteractionClip.Kneel => Kneel,
             InteractionClip.WallWork => WallWork,
