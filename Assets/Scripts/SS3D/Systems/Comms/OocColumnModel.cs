@@ -7,7 +7,8 @@ namespace SS3D.Systems.Comms
     /// What the HUD's out-of-character column shows (comms.md §7), with no Unity in it (EditMode-tested). The column
     /// is quiet when idle: a new line shows for <see cref="ShowSeconds"/>, fades over <see cref="FadeSeconds"/> and
     /// goes. Recalling it (a held key, hovering it, or the always-visible setting) shows the last
-    /// <see cref="RecallLines"/> lines of the log instead. A persistent line (an admin's message to this player)
+    /// <see cref="RecallLines"/> lines of the log instead, with the last <see cref="RecallActionLines"/> action lines
+    /// among them. A persistent line (an admin's message to this player)
     /// stays at the top until dismissed. Channels the player filtered out (<see cref="Hidden"/>) never show; server
     /// notices and persistent lines can't be filtered.
     /// </summary>
@@ -16,6 +17,11 @@ namespace SS3D.Systems.Comms
         public const float ShowSeconds = 8f;
         public const float FadeSeconds = 1.5f;
         public const int RecallLines = 30;
+        /// <summary>
+        /// Action lines recalled beside the talk. The panel doesn't scroll and holds about seven lines of talk at its
+        /// default place, so more of these would push the talk off its far edge.
+        /// </summary>
+        public const int RecallActionLines = 6;
         /// <summary>Fresh lines shown at once; older ones drop off the top early.</summary>
         public const int MaxFresh = 6;
 
@@ -94,9 +100,10 @@ namespace SS3D.Systems.Comms
 
         /// <summary>
         /// The lines to draw, top to bottom: persistent lines first, then either the recalled history from
-        /// <paramref name="log"/> (oldest first) or the fresh lines still fading.
+        /// <paramref name="log"/> (oldest first) or the fresh lines still fading. Without <paramref name="withActions"/> the
+        /// history is the talk alone: a column that is only kept in view must not repeat the action feed as it happens.
         /// </summary>
-        public void Collect(float now, bool recalled, IEnumerable<OocChatMessage> log, List<Shown> into)
+        public void Collect(float now, bool recalled, IEnumerable<OocChatMessage> log, List<Shown> into, bool withActions = true)
         {
             into.Clear();
             foreach (OocChatMessage message in _persistent) into.Add(new Shown(message, 1f, pinned: true));
@@ -105,6 +112,8 @@ namespace SS3D.Systems.Comms
             if (recalled)
             {
                 List<OocChatMessage> recent = new();
+                int talk = 0;
+                int actions = 0;
                 if (log != null)
                 {
                     foreach (OocChatMessage message in log)
@@ -112,12 +121,22 @@ namespace SS3D.Systems.Comms
                         // An admin's message to you is pinned above until dismissed; after that it's history like any
                         // other line.
                         if (IsPinned(message.Id) || Hides(message)) continue;
+                        if (message.Channel != OocChannel.Action) talk++;
+                        else if (withActions) actions++;
+                        else continue;
                         recent.Add(message);
                     }
                 }
 
-                for (int i = System.Math.Max(0, recent.Count - RecallLines); i < recent.Count; i++)
-                    into.Add(new Shown(recent[i], 1f));
+                // Each kind drops its own oldest lines. With no talk to show, the action lines get all the room.
+                int oldTalk = talk - RecallLines;
+                int oldActions = actions - (talk > 0 ? RecallActionLines : RecallLines);
+                foreach (OocChatMessage message in recent)
+                {
+                    bool old = message.Channel == OocChannel.Action ? oldActions-- > 0 : oldTalk-- > 0;
+                    if (!old) into.Add(new Shown(message, 1f));
+                }
+
                 return;
             }
 

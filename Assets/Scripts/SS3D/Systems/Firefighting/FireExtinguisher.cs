@@ -251,7 +251,7 @@ namespace SS3D.Systems.Firefighting
             {
                 Entity user = hands.GetComponentInParent<Entity>();
                 if (user != null && SubSystems.TryGet(out ActionMessageSubSystem messages))
-                    messages.Narrate(ActionMessageKeys.OtherHandBusy, null, user.NetworkObject, NetworkObject, ActionVisibility.TargetOnly);
+                    messages.Warn(ActionMessageKeys.OtherHandBusy, user.NetworkObject);
 
                 return false;
             }

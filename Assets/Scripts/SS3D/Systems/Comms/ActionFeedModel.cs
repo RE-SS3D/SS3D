@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using SS3D.Systems.ActionMessages;
 using UnityEngine;
 
 namespace SS3D.Systems.Comms
@@ -6,7 +7,7 @@ namespace SS3D.Systems.Comms
     /// <summary>What a line in the action feed is to the reader; the higher ones stay when the feed is full.</summary>
     public enum ActionFeedKind : byte
     {
-        /// <summary>Someone near you did something, or what came of something you did.</summary>
+        /// <summary>Someone near you did something, or a line with nobody in it: what came of something you did, what you feel.</summary>
         Routine = 0,
 
         /// <summary>Someone did something to you.</summary>
@@ -21,8 +22,8 @@ namespace SS3D.Systems.Comms
 
     /// <summary>
     /// What the action feed at the top of the screen shows (action-messages.md §5), with no UI in it (EditMode-tested).
-    /// Newest first, each line for <see cref="ShowSeconds"/>. A line that is still up when it comes again is counted
-    /// ("×3") and moved to the top instead of stacking. Past <see cref="MaxShown"/> the oldest of the least important
+    /// Newest first, each line for <see cref="ShowSeconds"/>. A line that is still up when the same one does it again is
+    /// counted ("×3") and moved to the top instead of stacking. Past <see cref="MaxShown"/> the oldest of the least important
     /// goes, so a busy room can't push out what was done to you.
     /// </summary>
     public sealed class ActionFeedModel
@@ -36,18 +37,23 @@ namespace SS3D.Systems.Comms
         /// <summary>The lines to draw, newest first.</summary>
         public IReadOnlyList<Line> Lines => _lines;
 
+        /// <summary>What an action line is to the reader. A refusal comes as a warning, not as one of these.</summary>
+        public static ActionFeedKind KindOf(ActionLine line) =>
+            !line.AimedAtViewer ? ActionFeedKind.Routine : line.Hostile ? ActionFeedKind.Hostile : ActionFeedKind.AimedAtYou;
+
         /// <summary>
         /// A line arrived. <paramref name="text"/> is rich text whose names are already safe, or plain text for a refusal;
         /// <paramref name="gesture"/> marks body language (the point), which has an icon of its own.
+        /// <paramref name="actorId"/> keeps two people who read the same ("someone in a red hardsuit") apart.
         /// </summary>
-        public void Add(string text, ActionFeedKind kind, bool gesture, float now)
+        public void Add(string text, ActionFeedKind kind, bool gesture, float now, int actorId = ActionLine.NoActor)
         {
             if (string.IsNullOrEmpty(text))
             {
                 return;
             }
 
-            int shown = _lines.FindIndex(line => line.Kind == kind && line.Text == text);
+            int shown = _lines.FindIndex(line => line.Kind == kind && line.ActorId == actorId && line.Text == text);
             Line added;
             if (shown >= 0)
             {
@@ -57,7 +63,7 @@ namespace SS3D.Systems.Comms
             }
             else
             {
-                added = new Line(text, kind, gesture);
+                added = new Line(text, kind, gesture, actorId);
             }
 
             added.ExpiresAt = now + ShowSeconds;
@@ -88,11 +94,12 @@ namespace SS3D.Systems.Comms
 
         public sealed class Line
         {
-            internal Line(string text, ActionFeedKind kind, bool gesture)
+            internal Line(string text, ActionFeedKind kind, bool gesture, int actorId)
             {
                 Text = text;
                 Kind = kind;
                 Gesture = gesture;
+                ActorId = actorId;
             }
 
             public string Text { get; }
@@ -100,6 +107,8 @@ namespace SS3D.Systems.Comms
             public ActionFeedKind Kind { get; }
 
             public bool Gesture { get; }
+
+            internal int ActorId { get; }
 
             /// <summary>How many times it has come while it was up.</summary>
             public int Count { get; internal set; } = 1;

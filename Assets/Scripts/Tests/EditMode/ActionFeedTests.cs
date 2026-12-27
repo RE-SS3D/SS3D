@@ -1,8 +1,12 @@
 using System.Collections.Generic;
 using System.Linq;
+using FishNet.Object;
 using NUnit.Framework;
+using SS3D.Systems.ActionMessages;
 using SS3D.Systems.Comms;
 using SS3D.Systems.Settings;
+using SS3D.Systems.Substances;
+using UnityEngine;
 
 namespace EditorTests
 {
@@ -41,6 +45,66 @@ namespace EditorTests
             Assert.AreEqual(2, feed.Lines[0].Count);
             feed.Expire(7f);
             CollectionAssert.AreEqual(new[] { "a" }, Texts(feed), "its time starts over");
+        }
+
+        [Test]
+        public void TwoPeopleWhoReadTheSameAreNotCountedAsOne()
+        {
+            ActionFeedModel feed = new();
+            feed.Add("someone flicks the switch", ActionFeedKind.Routine, gesture: false, 0f, actorId: 1);
+            feed.Add("someone flicks the switch", ActionFeedKind.Routine, gesture: false, 1f, actorId: 2);
+            feed.Add("someone flicks the switch", ActionFeedKind.Routine, gesture: false, 2f, actorId: 1);
+
+            CollectionAssert.AreEqual(new[] { 2, 1 }, feed.Lines.Select(line => line.Count).ToArray());
+        }
+
+        [Test]
+        public void ALinesKindFollowsWhoDidItToWhom()
+        {
+            GameObject viewerBody = new("viewer");
+            GameObject otherBody = new("other");
+            try
+            {
+                NetworkObject viewer = viewerBody.AddComponent<NetworkObject>();
+                NetworkObject other = otherBody.AddComponent<NetworkObject>();
+                ActionFeedKind Kind(string key, NetworkObject actor, NetworkObject target) => ActionFeedModel.KindOf(new ActionLine(
+                    key, ActionMessageSubSystem.IsAimedAtViewer(actor, target, target == viewer), ActionMessageKeys.IsHostile(key)));
+
+                Assert.AreEqual(ActionFeedKind.Routine, Kind(PourLines.PouredInto, null, viewer), "what came of your own pour");
+                Assert.AreEqual(ActionFeedKind.Routine, Kind(ActionMessageKeys.ShockFelt, null, viewer), "what your body feels");
+                Assert.AreEqual(ActionFeedKind.Routine, Kind(ActionMessageKeys.PointAtSelf, viewer, viewer), "what you do to yourself");
+                Assert.AreEqual(ActionFeedKind.Routine, Kind(ActionMessageKeys.TakeOpen, viewer, other), "what you do to someone else");
+                Assert.AreEqual(ActionFeedKind.AimedAtYou, Kind(ActionMessageKeys.Hug, other, viewer));
+                Assert.AreEqual(ActionFeedKind.Hostile, Kind(ActionMessageKeys.TakeOpen, other, viewer));
+            }
+            finally
+            {
+                Object.DestroyImmediate(viewerBody);
+                Object.DestroyImmediate(otherBody);
+            }
+        }
+
+        [Test]
+        public void ARefusalIsAWarningAndNamesOnlyTheItem()
+        {
+            string[] refusals = ActionMessageKeys.All.Select(line => line.Key).Where(ActionMessageKeys.IsRefusal).ToArray();
+            CollectionAssert.IsSupersetOf(refusals, new[]
+            {
+                PourLines.IsFull, PourLines.IsEmpty, PourLines.IsSealed, PourLines.IsFrozen, PourLines.StomachFull,
+                PillLines.StomachFull, PillLines.NoRoom, ActionMessageKeys.TooFull, SmokingLines.PackEmpty, ActionMessageKeys.OtherHandBusy,
+            });
+            foreach (string key in new[] { PourLines.PouredInto, PourLines.FilledFrom, PourLines.Drank, PourLines.Opened, PillLines.Dissolved, null })
+            {
+                Assert.IsFalse(ActionMessageKeys.IsRefusal(key), key);
+            }
+
+            foreach (string key in refusals)
+            {
+                string warning = ActionMessageSubSystem.Format(key, "ACTOR", "TARGET", "cup", "25 mL");
+                StringAssert.DoesNotContain("ACTOR", warning, "a warning has no actor to name");
+                StringAssert.DoesNotContain("TARGET", warning);
+                StringAssert.DoesNotContain("25 mL", warning, "nothing moved");
+            }
         }
 
         [Test]
@@ -101,6 +165,42 @@ namespace EditorTests
             Assert.AreEqual(version, log.Version);
             log.AddAction("waves");
             Assert.AreNotEqual(version, log.Version);
+        }
+
+        [Test]
+        public void ABusyRoomCannotPushTheTalkOutOfTheOpenColumn()
+        {
+            ClientChatLog log = new(50);
+            log.Add(Chat(1, "hello"));
+            for (int i = 0; i < OocColumnModel.RecallLines; i++)
+            {
+                log.AddAction("action " + i);
+            }
+
+            OocColumnModel column = new();
+            List<OocColumnModel.Shown> shown = new();
+            column.Collect(0f, recalled: true, log.Messages, shown);
+            Assert.AreEqual("hello", shown[0].Message.Text);
+            Assert.AreEqual(1 + OocColumnModel.RecallActionLines, shown.Count);
+            Assert.AreEqual("action " + (OocColumnModel.RecallLines - 1), shown[shown.Count - 1].Message.Text, "the newest stay");
+
+            column.Hidden = OocColumnFilter.Ooc;
+            column.Collect(0f, recalled: true, log.Messages, shown);
+            Assert.AreEqual(OocColumnModel.RecallLines, shown.Count, "with no talk to show, the action lines get the room");
+        }
+
+        [Test]
+        public void AColumnKeptInViewDoesNotRepeatTheFeed()
+        {
+            ClientChatLog log = new(10);
+            log.Add(Chat(1, "hello"));
+            log.AddAction("waves");
+            log.Add(Chat(2, "bye"));
+            OocColumnModel column = new();
+            List<OocColumnModel.Shown> shown = new();
+
+            column.Collect(0f, recalled: true, log.Messages, shown, withActions: false);
+            CollectionAssert.AreEqual(new[] { "hello", "bye" }, shown.Select(line => line.Message.Text).ToArray());
         }
 
         [Test]

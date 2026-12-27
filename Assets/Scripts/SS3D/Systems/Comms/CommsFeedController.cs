@@ -8,6 +8,7 @@ using SS3D.Systems.Inputs;
 using SS3D.UI.Shell;
 using System.Collections;
 using System.Collections.Generic;
+using System.Threading;
 using SS3D.Systems.Audio;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -34,6 +35,7 @@ namespace SS3D.Systems.Comms
         private CommsFeedView _view;
         private CommsSubSystem _comms;
         private ActionMessageSubSystem _actionMessages;
+        private CancellationTokenSource _actionMessagesWait;
         private readonly ActionFeedModel _actionFeed = new();
         private InputSubSystem _input;
         private bool _attached;
@@ -60,6 +62,10 @@ namespace SS3D.Systems.Comms
                 _comms.OnCommsMessageReceived += HandleCommsMessage;
                 _comms.StationCueReceived += HandleStationCue;
             }
+
+            // On the same hub prefab, but it may wake after this does.
+            _actionMessagesWait = new CancellationTokenSource();
+            SubSystems.WhenRegistered<ActionMessageSubSystem>(_actionMessagesWait.Token, BindActionMessages);
         }
 
         protected override void OnDisabled()
@@ -71,6 +77,9 @@ namespace SS3D.Systems.Comms
                 _comms = null;
             }
 
+            _actionMessagesWait?.Cancel();
+            _actionMessagesWait?.Dispose();
+            _actionMessagesWait = null;
             if (_actionMessages != null)
             {
                 _actionMessages.ClientLineReceived -= HandleActionLine;
@@ -93,7 +102,6 @@ namespace SS3D.Systems.Comms
 
         private void Update()
         {
-            BindActionMessages();
             if (!EnsureView())
             {
                 return;
@@ -123,10 +131,7 @@ namespace SS3D.Systems.Comms
 
         private void HandleActionLine(ActionLine line)
         {
-            ActionFeedKind kind = !line.AimedAtViewer ? ActionFeedKind.Routine
-                : line.Hostile ? ActionFeedKind.Hostile
-                : ActionFeedKind.AimedAtYou;
-            _actionFeed.Add(line.Markup, kind, line.Gesture, Time.time);
+            _actionFeed.Add(line.Markup, ActionFeedModel.KindOf(line), line.Gesture, Time.time, line.ActorId);
             LogAction(line.Text);
         }
 
@@ -138,14 +143,8 @@ namespace SS3D.Systems.Comms
             }
         }
 
-        // Asked every frame: this outlives the session, and each session brings new action messages.
-        private void BindActionMessages()
+        private void BindActionMessages(ActionMessageSubSystem messages)
         {
-            if (_actionMessages != null || !SubSystems.TryGet(out ActionMessageSubSystem messages))
-            {
-                return;
-            }
-
             _actionMessages = messages;
             _actionMessages.ClientLineReceived += HandleActionLine;
             _actionMessages.ClientWarningReceived += ShowNotice;

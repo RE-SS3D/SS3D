@@ -89,8 +89,17 @@ namespace SS3D.Systems.ActionMessages
             base.OnStopClient();
         }
 
-        private void HandleInteractionNarrated(SS3D.Interactions.Interfaces.InteractionNarration narration) =>
+        // A refusal is said to the one who tried, whom the interaction names as its target.
+        private void HandleInteractionNarrated(SS3D.Interactions.Interfaces.InteractionNarration narration)
+        {
+            if (ActionMessageKeys.IsRefusal(narration.Key))
+            {
+                Warn(narration.Key, narration.Target, item: narration.Item);
+                return;
+            }
+
             Narrate(narration.Key, narration.Actor, narration.Target, narration.Item, (ActionVisibility)narration.Level, narration.AmountMl);
+        }
 
         /// <summary>Server: a body pointed (<see cref="Hands.ServerPointed"/>); everyone who can see it is told at what.</summary>
         private void HandleServerPointed(NetworkObject actor, NetworkObject target) =>
@@ -276,13 +285,20 @@ namespace SS3D.Systems.ActionMessages
                 return;
             }
 
-            // What you do to yourself is not done to you by someone, which the feed ranks higher.
-            bool aimedAtViewer = target != null && target != actor && target.IsOwner;
+            bool aimedAtViewer = IsAimedAtViewer(actor, target, target != null && target.IsOwner);
             bool gesture = ActionMessageKeys.IsGesture(key);
             string targetName = aimedAtViewer && ActionMessageKeys.NamesViewerAsYou(key) ? "you" : Name(target);
             string markup = FormatColoured(key, Name(actor), targetName, Name(item), AmountText(amountMl));
-            ClientLineReceived?.Invoke(new ActionLine(markup, aimedAtViewer, ActionMessageKeys.IsHostile(key), gesture));
+            ClientLineReceived?.Invoke(new ActionLine(markup, aimedAtViewer, ActionMessageKeys.IsHostile(key), gesture,
+                actor != null ? actor.ObjectId : ActionLine.NoActor));
         }
+
+        /// <summary>
+        /// Someone else did it to the viewer, which the feed ranks higher. What you do to yourself isn't that, and neither is
+        /// a line with no actor: what came of your own action ("You pour 25 mL into the cup.") or what your body feels.
+        /// </summary>
+        public static bool IsAimedAtViewer(NetworkObject actor, NetworkObject target, bool viewerOwnsTarget) =>
+            viewerOwnsTarget && actor != null && actor != target;
 
         /// <summary>Fills the line's template with names already formatted for this viewer, and the amount it says ({3}).</summary>
         public static string Format(string key, string actorName, string targetName, string itemName, string amount = null) =>

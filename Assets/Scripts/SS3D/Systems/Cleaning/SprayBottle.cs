@@ -121,7 +121,7 @@ namespace SS3D.Systems.Cleaning
             {
                 if (SubSystems.TryGet(out ActionMessageSubSystem messages))
                 {
-                    messages.Narrate(ActionMessageKeys.SprayNotEnough, null, user.NetworkObject, NetworkObject, ActionVisibility.TargetOnly);
+                    messages.Warn(ActionMessageKeys.SprayNotEnough, user.NetworkObject);
                 }
 
                 return false;

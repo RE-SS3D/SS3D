@@ -50,7 +50,7 @@ namespace SS3D.Systems.Cleaning
             {
                 if (SubSystems.TryGet(out ActionMessageSubSystem messages))
                 {
-                    messages.Narrate(ActionMessageKeys.MopIsDry, null, body, null, ActionVisibility.TargetOnly);
+                    messages.Warn(ActionMessageKeys.MopIsDry, body);
                 }
 
                 return false;

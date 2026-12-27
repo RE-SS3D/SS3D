@@ -56,15 +56,15 @@ Each action's own design doc decides whether it's narrated, by this test, and at
 
 **One small stack at the top centre of the screen, like a list of alerts** (owner, 2026-12-27). Bubbles over heads are only for what characters say and emote (`comms.md` §3–§4), so a bubble always means someone is talking. SS13 kept all of this in its side chat and SS14 pops it up over the actor; the first version here did as SS14 does, and the lines competed with speech over the same heads. The line names its actor, so it doesn't need to sit on them.
 
-- **Newest on top, at most five, each for about five seconds.** The same line again is counted ("×3") instead of repeated.
-- **The left edge and icon say what the line is to you:** quiet for what others do around you, pink for what is done to you, red when that is hostile, amber for why something you tried didn't work. When the stack is full, the oldest quiet line goes first and a refusal last.
+- **Newest on top, at most five, each for about five seconds.** The same line again from the same person is counted ("×3") instead of repeated; two people who look alike stay two lines.
+- **The left edge and icon say what the line is to you:** quiet for what others do around you, what came of your own action and what your body feels, pink for what someone does to you, red when that is hostile, amber for why something you tried didn't work. When the stack is full, the oldest quiet line goes first and a refusal last.
 - **It moves down while a station announcement shows** (`comms.md` §8), and back up when the banner goes, so neither covers the other.
 
 A sound line sits at the edge of the view toward the sound.
 
 ## 6. History
 
-**Every line you got is in the chat window too** (owner, 2026-12-27: "all of that needs to be viewable on the chat window too, that's how SS13 worked"), refusals included: in the column at the right edge when you open it, and in the Escape menu's Chat tab for longer reading (`comms.md` §7). The column has an **Action** filter, on by default. A new line never flashes up in the closed column, since the stack at the top already shows it. The record is where investigation happens — "who took the disk, and when?" Lines you didn't perceive are never backfilled, the same rule comms applies to whispers.
+**Every line you got is in the chat window too** (owner, 2026-12-27: "all of that needs to be viewable on the chat window too, that's how SS13 worked"), refusals included: in the column at the right edge when you open it, and in the Escape menu's Chat tab for longer reading (`comms.md` §7). The column has an **Action** filter, on by default. A new line never flashes up in the closed column, not even one set to always show, since the stack at the top already shows it. The open column keeps only the newest few beside the talk, so a busy room can't push the talk out of it; the Chat tab has them all. The record is where investigation happens — "who took the disk, and when?" Lines you didn't perceive are never backfilled, the same rule comms applies to whispers.
 
 ## 7. Worked examples
 

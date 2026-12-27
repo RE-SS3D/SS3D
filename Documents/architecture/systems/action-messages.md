@@ -18,7 +18,7 @@ Short narrated lines for what an animation alone doesn't explain ([action-messag
 - **The action feed**, top centre of `UiLayer.Hud`: `ActionFeedModel` (pure; five lines, 5 s and a 0.4 s fade, a repeat counted, the oldest of the lowest `ActionFeedKind` dropped when full) drawn by `ActionFeedView` inside `CommsFeedView`. While the announcement banner is up, `CommsFeedView.Tick` moves the stack down by the banner's height (`MoveDown`, eased by the USS transition).
 - **The chat window:** `CommsSubSystem.LogAction` puts the plain text in `ClientChatLog` as `OocChannel.Action`, which the chat column and the Chat tab read.
 
-The kind comes from the line: not aimed at the viewer is Routine, aimed and hostile is Hostile, otherwise AimedAtYou; a warning is a Refusal. Nothing here is drawn over a head (owner, 2026-12-27).
+The kind comes from the line (`ActionFeedModel.KindOf`): not aimed at the viewer is Routine, aimed and hostile is Hostile, otherwise AimedAtYou; a warning is a Refusal. Only a line with an actor other than the viewer is aimed at them (`IsAimedAtViewer`), so what came of your own action or what your body feels, sent with no actor, is Routine. Repeats are counted per actor (`ActionLine.ActorId`). Nothing here is drawn over a head (owner, 2026-12-27).
 
 Every line's names are coloured, the actor in amber and the target in cyan (`ActionNameColours`; an item's name only loses its angle brackets, `Plain`), with the words between them italic (`ItalicAround` wraps each stretch of text outside a name from its first letter to its last). `ActionLine.Markup` carries the tags and `ActionLine.Text` is the same line without them, for the log. Names are player-authored, so `ActionNameColours` removes their angle brackets before wrapping them. The point is the one gesture line (`ActionMessageKeys.IsGesture`, `ActionLine.Gesture`): its row has a pointing hand. A person is named bare and said as "you" when it is the viewer, a thing takes "the", the pointer's own body says "is pointing at themselves" (`PointAtSelf`, for everyone, the pointer included), and a bare spot says "is pointing over there". The actor sees their own copy: `ShowOwnLine` raises it on the owner's client, from the target their screen already shows, since the server never sends an actor their own line. Both come from Inventory's events (`Hands.ServerPointed` on the server, `PointAim.OwnerPointed` on the owner), and `PointKeyFor` picks the key here, so Inventory doesn't use this system.
 
@@ -44,6 +44,7 @@ Consumers: the examine cue (holding examine on someone within `CueRange`, one pe
 
 - **Narrate an interaction:** implement `INarratedInteraction.TryGetNarration` (return false when nothing happened; failures are private, design §3). `ToggleInteraction.NarrationKey` covers simple toggles. Capture anything the effect destroys (a held item's parent) during `Start`.
 - **Narrate a non-interaction event:** `SubSystems.Get<ActionMessageSubSystem>().Narrate(key, actor, target, item, level)` on the server.
+- **Why something didn't work:** `Warn(key, actor, word, item)`, never a target-only `Narrate`, which the feed shows as an ordinary line. An interaction that narrates its refusal lists the key in `ActionMessageKeys.IsRefusal`, and `ActionMessageSubSystem` warns with it; such a template may only name the item ({2}).
 - **New line:** add the key and English template to `ActionMessageKeys`, then run `ExamineIdentificationKeySetup.AddExamineFeedbackKeys` to write it into the Examine table.
 
 ## Pitfalls
@@ -57,7 +58,7 @@ Consumers: the examine cue (holding examine on someone within `CueRange`, one pe
 
 ## Tests
 
-- EditMode: `ActionMessageTests` (recipient split per level, cue rate limit, formatting, the point's keys and coloured names, markup guard, `Strip`, toggle narration); `ActionFeedTests` (the feed's order, count, cap and expiry, and the merged chat log).
+- EditMode: `ActionMessageTests` (recipient split per level, cue rate limit, formatting, the point's keys and coloured names, markup guard, `Strip`, toggle narration); `ActionFeedTests` (the feed's order, count, cap and expiry, each line's kind, the refusals, the merged chat log and what the column recalls of it).
 - PlayMode: `ExplosivesScenarios.AttachedCharge_FallsWhenItsWallIsDestroyed` (plant narration on a live host).
 - AssetAudit: `ServerRpcAuthorityAuditTests` lists `CmdExamineCue` as Revalidated.
 

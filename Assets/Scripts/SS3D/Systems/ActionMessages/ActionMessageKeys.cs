@@ -446,6 +446,15 @@ namespace SS3D.Systems.ActionMessages
         /// <summary>Lines aimed at the viewer that should outrank routine ones (action-messages.md §5).</summary>
         public static bool IsHostile(string key) => key == TakeBlind || key == TakeOpen || key == PutOn || key == BatonStun;
 
+        /// <summary>
+        /// Lines an interaction narrates to say why it didn't work: they go to the one who tried as a warning
+        /// (<see cref="ActionMessageSubSystem.Warn"/>), so their templates may only name the item ({2}).
+        /// </summary>
+        public static bool IsRefusal(string key) =>
+            key is PourLines.IsFull or PourLines.IsEmpty or PourLines.IsSealed or PourLines.IsFrozen or PourLines.StomachFull
+                or PillLines.StomachFull or PillLines.NoRoom or InjectInteraction.BloodFull or TooFull
+                or SmokingLines.PackEmpty or OtherHandBusy;
+
         public static string EnglishFor(string key) => key != null && English.TryGetValue(key, out string text) ? text : null;
 
         public static IEnumerable<(string Key, string English)> All

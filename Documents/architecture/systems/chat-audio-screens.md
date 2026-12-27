@@ -38,6 +38,9 @@ column (`OocColumnController`); the lobby/Escape Chat tab shows the same log. Th
 server's messages (`OocChatHistory`) merged with this client's own action lines (`CommsSubSystem.LogAction`,
 `OocChannel.Action`), each kind capped by itself so a busy room can't push the talk out. The server refuses the Action
 channel (`OocChatRules.IsValidChannel`), and action lines never flash up in the closed column: the feed shows them live.
+The column recalls them only while its panel is open or the key is held, not for *Always show OOC chat*
+(`OocColumnModel.Collect`, `withActions`), and only the last 6 (`RecallActionLines`) beside the last 30 lines of talk: the
+panel doesn't scroll, so more would push the talk off its far edge. With no talk to show they get all 30.
 
 ## Start here
 
