@@ -214,6 +214,37 @@ namespace EditorTests
             Assert.AreEqual(1 + actions, shown.Count);
         }
 
+        // An admin's message takes 68 px, a line of talk 46 and an action line 24; 421 is the full height at 1080p.
+        [TestCase(114f, 1, 1, 0)]
+        [TestCase(421f, 6, 4, 6)]
+        [TestCase(200f, 0, 0, 5)]
+        [TestCase(43f, 1, 0, 0)]
+        public void AnAdminsMessageIsNotPushedOutOfTheOpenColumn(float room, int talkSaid, int talk, int actions)
+        {
+            OocColumnModel column = new();
+            column.Receive(new OocChatMessage { Id = 1, Channel = OocChannel.Help, Sender = "admin", Text = "please stop", Persistent = true }, 0f);
+            ClientChatLog log = new(50);
+            for (int i = 0; i < talkSaid; i++)
+            {
+                log.Add(Chat(2 + i, "hello"));
+            }
+
+            for (int i = 0; i < 10; i++)
+            {
+                log.AddAction("waves");
+            }
+
+            List<OocColumnModel.Shown> shown = new();
+            column.Collect(0f, recalled: true, log.Messages, shown, room: room);
+            Assert.IsTrue(shown[0].Pinned);
+            Assert.AreEqual(talk, shown.Count(line => line.Message.Channel == OocChannel.Ooc));
+            Assert.AreEqual(actions, shown.Count(line => line.Message.Channel == OocChannel.Action));
+
+            column.Dismiss(1);
+            column.Collect(0f, recalled: true, log.Messages, shown, room: room);
+            Assert.AreEqual(talkSaid, shown.Count(line => line.Message.Channel == OocChannel.Ooc), "read, it makes way");
+        }
+
         [Test]
         public void ALongLastLineOfTalkIsNotCutOffByActionLines()
         {

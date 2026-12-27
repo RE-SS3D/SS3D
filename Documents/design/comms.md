@@ -121,7 +121,7 @@ OOC, LOOC, dead chat, and admin messages get **their own column on the right edg
 
 **Every line carries its channel.** A short tag and colour per channel (OOC, LOOC, DEAD, ADMIN), so four channels in one column stay distinct. In the lobby's Chat tab, where OOC is the default, OOC lines go untagged and the other channels keep their tag and a coloured edge. OOC and admin lines show the sender's **account name**, never their character, so OOC can't casually tie a player to who they're playing. LOOC shows both — "Marcus Voss (henk)" — since it's about the people around you.
 
-**Admin messages can't be missed.** A message from an admin to you persists in the column until you dismiss it, with its own sound. Server and system notices (a round restarting, a bug-report confirmation) sit in the same column in neutral grey.
+**Admin messages can't be missed.** A message from an admin to you persists in the column until you dismiss it, with its own sound. In the open column older lines make way for it, talk included. Server and system notices (a round restarting, a bug-report confirmation) sit in the same column in neutral grey.
 
 Each channel can be **filtered** out of the column, with the buttons on the open column, by a player who'd rather not see it. The same channels also live in the **Chat tab** of the lobby and the Escape menu, for longer reading.
 
