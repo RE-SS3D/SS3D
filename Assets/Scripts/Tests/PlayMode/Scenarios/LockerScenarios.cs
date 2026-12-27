@@ -122,11 +122,20 @@ namespace SS3D.Tests
             Assert.AreEqual(16, _storage.ItemCount, "The locker is full");
             Assert.IsNull(Run(_locker.gameObject, "LockerDoorInteraction"), "A click opens the locker");
             yield return WaitFor(() => _locker.IsOpen.Value, "the locker opens");
+
+            // Shut and opened again before the heap is there: the door waits for it this time too.
+            _locker.ServerSetOpen(false);
+            _locker.ServerSetOpen(true);
             int frames = 0;
             while (_contents.ShownCount == 0 && frames < 120)
             {
                 Assert.IsTrue(_contents.IsMoving, "The heap is on its way");
                 Assert.IsFalse(_storage.Items.Any(Shows), "Until it is there, nothing shows");
+                if (frames < 15)
+                {
+                    Assert.AreEqual(0f, _door.Angle, "and the door waits for it, so nothing pops in behind it");
+                }
+
                 frames++;
                 yield return null;
             }
@@ -134,6 +143,34 @@ namespace SS3D.Tests
             Assert.AreEqual(16, _contents.ShownCount, "Then all of it does");
             yield return WaitFor(() => !_contents.IsMoving, "the heap comes to rest", 10f);
             AssertHeap(16);
+
+            // As in SS13, what no longer fits goes down before it and the door stays open: a click on its body or on its heap,
+            // and one from behind, where the locker is in the way.
+            GameObject onHeap = _storage.Items.First().gameObject;
+            foreach ((GameObject clicked, bool behind) in new[] { (_locker.gameObject, false), (onHeap, false), (_locker.gameObject, true) })
+            {
+                if (behind)
+                {
+                    Teleport(Body, OnDeck(_locker.transform.position - (Front * 0.8f)));
+                    Body.transform.rotation = Quaternion.LookRotation(Front);
+                    yield return Hold(0.2f);
+                }
+
+                Item extra = InHand(Items.Medkit);
+                Assert.AreEqual(nameof(PutDownByLockerInteraction),
+                    Body.GetComponent<InteractionController>().ClickForTesting(clicked, clicked.transform.position), "A click puts the item down");
+                Assert.IsNull(Run(clicked, nameof(PutDownByLockerInteraction)));
+                yield return WaitFor(() => !extra.IsInContainer(), "the item leaves the hand");
+                yield return Hold(1f);
+                Assert.IsTrue(_locker.IsOpen.Value, "The locker stays open");
+                Assert.AreEqual(16, _storage.ItemCount, "with what it had");
+                Assert.Less(Vector3.Distance(OnDeck(extra.transform.position), OnDeck(_locker.transform.position + (Front * 0.5f))), 0.8f,
+                    "and the item lies before it");
+                Assert.Greater(Vector3.Dot(extra.transform.position - _locker.transform.position, Front), 0.25f, "not behind or beside it");
+                extra.Delete();
+            }
+
+            StandInFront(0.8f);
 
             // Out and back in at once, and shut while the heap may still be worked out.
             _locker.ServerSetOpen(false);
