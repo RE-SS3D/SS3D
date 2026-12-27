@@ -1,4 +1,6 @@
+using SS3D.Systems.Tile.TileMapCreator;
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace SS3D.Systems.Atmospherics.Pipes
@@ -39,6 +41,8 @@ namespace SS3D.Systems.Atmospherics.Pipes
             public Material[] lights;
         }
 
+        private readonly List<Material> _materials = new();
+
         [SerializeField]
         private MeshRenderer _body;
 
@@ -62,16 +66,18 @@ namespace SS3D.Systems.Atmospherics.Pipes
 
         private void Show(Material[] lights)
         {
-            Material[] before = _body.sharedMaterials;
-            Material[] slots = new Material[FirstLightSlot + lights.Length];
-            Array.Copy(before, slots, FirstLightSlot);
-            lights.CopyTo(slots, FirstLightSlot);
-            bool changed = slots.Length != before.Length;
-            for (int i = FirstLightSlot; i < slots.Length && !changed; i++)
-                changed = slots[i] != before[i];
+            // The map editor may have it dimmed: then this changes what it puts back.
+            TileLayerVisibilityService.GetMaterials(_body, _materials);
+            bool changed = _materials.Count != FirstLightSlot + lights.Length;
+            for (int i = 0; i < lights.Length && !changed; i++)
+                changed = _materials[FirstLightSlot + i] != lights[i];
 
-            if (changed)
-                _body.sharedMaterials = slots;
+            if (!changed)
+                return;
+
+            _materials.RemoveRange(FirstLightSlot, _materials.Count - FirstLightSlot);
+            _materials.AddRange(lights);
+            TileLayerVisibilityService.SetMaterials(_body, _materials);
         }
     }
 }

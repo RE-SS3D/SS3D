@@ -2,6 +2,7 @@ using NUnit.Framework;
 using SS3D.Systems.Atmospherics.Pipes;
 using SS3D.Systems.Tile;
 using SS3D.Systems.Tile.FloorVisuals;
+using SS3D.Utils;
 using System;
 using System.IO;
 using System.Linq;
@@ -70,6 +71,27 @@ namespace EditorTests
 
                     Assert.AreEqual(TopOf(part) > LidHeight, tile.naturalGround,
                         $"{tile.name} is {TopOf(part)} m high and the lid lies at {LidHeight}: only a floor that buries a vent is {nameof(TileObjectSo.naturalGround)}");
+                }
+            }
+        }
+
+        [Test]
+        public void AnIcon_IsMadeWithoutTheLid()
+        {
+            foreach ((TileObjectSo tile, GameObject prefab) in Tiles(TileLayer.FurnitureBase, "Furniture").Where(device => device.Tile.sitsInFloor))
+            {
+                GameObject device = Object.Instantiate(prefab);
+                try
+                {
+                    MeshRenderer lid = device.GetComponentInChildren<FloorInsetLid>().GetComponent<MeshRenderer>();
+                    using (IconPreviewGenerator.SwapMaterials(device.transform, Shader.Find(IconPreviewGenerator.ObjectIconShaderName)))
+                        Assert.IsEmpty(lid.sharedMaterials, $"{tile.name}: the lid covers the icon");
+
+                    Assert.AreEqual(LidQueue, lid.sharedMaterial.renderQueue, $"{tile.name}: the lid is put back");
+                }
+                finally
+                {
+                    Object.DestroyImmediate(device);
                 }
             }
         }

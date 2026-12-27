@@ -171,7 +171,7 @@ namespace SS3D.Systems.Atmospherics.Pipes
             _overclocked.Value = overclocked && !IsBroken;
         }
 
-        /// <summary>Server: the fan is as good as new. It stays at its normal speed until someone overclocks it again.</summary>
+        /// <summary>Server: the fan is as good as new. Only a break ends an overclock, so a worn vent goes on overclocked, as in /tg/.</summary>
         public void ServerRepairFan()
         {
             if (this.RefuseOnClient()) return;

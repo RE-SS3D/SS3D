@@ -1,6 +1,9 @@
+using FishNet.Object;
 using NUnit.Framework;
 using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Atmospherics.Pipes;
+using SS3D.Tests;
+using System.Reflection;
 using UnityEngine;
 
 namespace EditorTests.Atmospherics
@@ -73,6 +76,43 @@ namespace EditorTests.Atmospherics
         [TestCase(250, 10f)]
         public void VentFan_TakesLongerToRepairTheMoreItIsWorn(int wear, float seconds) =>
             Assert.AreEqual(seconds, VentController.RepairSeconds(wear), 0.001f);
+
+        [Test]
+        public void VentFan_WearsWhileOverclocked_BreaksAt100_AndARepairResetsIt()
+        {
+            GameObject device = new("Vent");
+            try
+            {
+                NetworkObject networkObject = device.AddComponent<NetworkObject>();
+                VentController vent = device.AddComponent<VentController>();
+                PrivateFields.Set(vent, "_networkObjectCache", networkObject);
+                vent.ServerSetOverclocked(true);
+                Wear(vent, 40f);
+                Assert.AreEqual(40, vent.FanWearPercent);
+                vent.ServerRepairFan();
+                Assert.AreEqual(0, vent.FanWearPercent);
+                Assert.IsTrue(vent.IsOverclocked, "only a break ends an overclock, as in /tg/");
+
+                Wear(vent, 99.5f);
+                Assert.IsFalse(vent.IsBroken);
+                Wear(vent, 0.5f);
+                Assert.IsTrue(vent.IsBroken);
+                Assert.IsFalse(vent.IsOverclocked, "the break ends it");
+                vent.ServerSetOverclocked(true);
+                Assert.IsFalse(vent.IsOverclocked, "a broken fan can't be overclocked");
+
+                vent.ServerRepairFan();
+                Assert.IsFalse(vent.IsBroken || vent.IsOverclocked, "it comes back at normal speed");
+            }
+            finally
+            {
+                Object.DestroyImmediate(device);
+            }
+
+            static void Wear(VentController vent, float seconds) => typeof(VentController)
+                .GetMethod("WearFan", BindingFlags.Instance | BindingFlags.NonPublic)
+                .Invoke(vent, new object[] { seconds / AtmosPortConstants.VentOverclockWearPerSecond });
+        }
 
         [TestCase(0, 1f, 10)]
         [TestCase(101, 1f, 110)]

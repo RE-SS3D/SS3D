@@ -1,6 +1,8 @@
 using NUnit.Framework;
 using SS3D.Systems.Atmospherics.Pipes;
+using SS3D.Systems.Tile.TileMapCreator;
 using System;
+using System.Reflection;
 using UnityEditor;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -31,6 +33,39 @@ namespace EditorTests.Atmospherics
         [TestCase("Scrubber/ScrubberIntake.prefab")]
         public void AScrubber_ShowsEachOfItsStatesDifferently_AndItsWaveOnlyWhileItSiphons(string path) =>
             AssertShows(path, ScrubberStates, state => state is PortLightState.Siphon or PortLightState.SiphonWide);
+
+        // A siphoning scrubber draws one slot more than one that is off.
+        [TestCase("Vent/Vent.prefab", PortLightState.Broken)]
+        [TestCase("Scrubber/Scrubber.prefab", PortLightState.Siphon)]
+        public void LightsThatChangeWhileFurnitureIsHidden_ShowOnceItIsBack(string path, PortLightState next)
+        {
+            GameObject device = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(Folder + path));
+            MeshRenderer body = device.GetComponent<MeshRenderer>();
+            AtmosPortLights lights = device.GetComponent<AtmosPortLights>();
+            try
+            {
+                lights.Show(next);
+                Material[] expected = body.sharedMaterials;
+                lights.Show(PortLightState.Off);
+                CollectionAssert.AreNotEqual(expected, body.sharedMaterials);
+
+                InMapEditor("DimRenderer", body);
+                Material[] dimmed = body.sharedMaterials;
+                lights.Show(next);
+                CollectionAssert.AreEqual(dimmed, body.sharedMaterials, "still dimmed");
+
+                InMapEditor("RestoreRenderer", body);
+                CollectionAssert.AreEqual(expected, body.sharedMaterials);
+            }
+            finally
+            {
+                InMapEditor("RestoreRenderer", body);
+                Object.DestroyImmediate(device);
+            }
+        }
+
+        private static void InMapEditor(string method, Renderer body) => typeof(TileLayerVisibilityService)
+            .GetMethod(method, BindingFlags.Static | BindingFlags.NonPublic).Invoke(null, new object[] { body });
 
         private static void AssertShows(string path, PortLightState[] states, Predicate<PortLightState> fillsEverySlot)
         {
