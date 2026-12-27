@@ -32,8 +32,9 @@ Visual language matches the diagnostic interface and radial menu work already do
 | Zone | Contents | Always visible? |
 |---|---|---|
 | Top-right | Alert icon stack (§9) | Only active alerts |
+| Top-center | Station announcements (`comms.md` §8) and the action feed: what people around you just did, and why something you tried didn't work (`action-messages.md` §5) | Only while there are lines; the feed moves down while an announcement shows |
 | Center | Aim reticle + zone label (§6) | Only while a valid target is under the cursor |
-| Right edge, middle | Out-of-character column — OOC, LOOC, dead chat, admin (`comms.md` §7) | Empty when idle; lines appear and fade |
+| Right edge, middle | Chat column — OOC, LOOC, dead chat, admin, and the action lines' history (`comms.md` §7) | Empty when idle; lines appear and fade |
 | Bottom-left | Comms feed, in-character only — see `comms.md` | Collapsed strip, expands on activity |
 | Bottom-center | Hands + gear strip (§8) | Yes |
 | Just above the hands | The disk pinpointer's arrow and distance | Only while you hold or wear one (owner, 2026-11-30 and 2026-12-20) |

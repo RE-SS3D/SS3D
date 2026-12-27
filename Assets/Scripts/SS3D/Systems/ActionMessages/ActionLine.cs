@@ -1,35 +1,28 @@
-using SS3D.Systems.Entities;
-
 namespace SS3D.Systems.ActionMessages
 {
     /// <summary>A received action line, formatted for this viewer.</summary>
     public readonly struct ActionLine
     {
-        public ActionLine(string text, Entity actor, ActionVisibility level, bool aimedAtViewer, bool hostile, bool gesture = false)
+        public ActionLine(string markup, bool aimedAtViewer, bool hostile, bool gesture = false)
         {
-            Text = text;
-            Actor = actor;
-            Level = level;
+            Markup = markup;
             AimedAtViewer = aimedAtViewer;
             Hostile = hostile;
             Gesture = gesture;
         }
 
-        public string Text { get; }
+        /// <summary>The line as rich text, its names coloured (<see cref="ActionNameColours"/>), for the action feed.</summary>
+        public string Markup { get; }
 
-        /// <summary>The character the chip anchors to; null for a line with no visible actor.</summary>
-        public Entity Actor { get; }
+        /// <summary>The line as plain text, for the chat log.</summary>
+        public string Text => ActionNameColours.Strip(Markup);
 
-        public ActionVisibility Level { get; }
-
+        /// <summary>Someone did this to the viewer.</summary>
         public bool AimedAtViewer { get; }
 
         public bool Hostile { get; }
 
-        /// <summary>
-        /// A gesture (<see cref="ActionMessageKeys.IsGesture"/>): the chip wears the speech chip's look and its gesture icon
-        /// instead of the quiet italic action look, and the text carries coloured names as rich text.
-        /// </summary>
+        /// <summary>Body language (<see cref="ActionMessageKeys.IsGesture"/>), which the feed gives its own icon.</summary>
         public bool Gesture { get; }
     }
 }

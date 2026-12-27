@@ -8,7 +8,7 @@ Defines action messages: the short line that tells you what someone just did —
 
 **Animation shows the motion; the line names what it couldn't.** SS3D characters animate their actions, and the world carries a lot on its own — a door opening, a light coming on, a wound on the model (`main-hud.md` §1 rule 1). But an animation often shows only that someone did *something*. A hand reaching to the wall could be a light switch, an APC or a lock; a hand moving to someone's arm could be a bandage or a syringe. Where the onlooker can't tell **what was used, on what, and whether it worked**, a short line fills the gap. Where the world already said it, no line is needed.
 
-**Not a chat log, not silence.** BYOND's version scrolls every action into the same box as speech and radio, so the important ones drown. Narrating nothing loses SS13's information density, which `vision.md` §3 says 3D must not cost. The middle path: a few momentary lines anchored at the actor, the ones that matter kept in history.
+**Not a chat log, not silence.** BYOND's version scrolls every action into the same box as speech and radio, so the important ones drown. Narrating nothing loses SS13's information density, which `vision.md` §3 says 3D must not cost. The middle path: a few momentary lines in one small stack on screen, and every one of them kept in the chat window to read back.
 
 **Actions on people are always worth a line.** Trust, investigation and antagonist play all run on knowing who did what to whom. Whatever an animation shows, an action done to another person is always narrated.
 
@@ -19,7 +19,7 @@ The test for any action: **could an onlooker tell from the animation and the wor
 - **Actions on another person** — always: treating, injecting, restraining, taking an item, attacking, examining them up close (`examine.md` §4).
 - **Actions on objects where the animation is ambiguous** — flicking a switch, using a console, prying a crate, tagging a package, arming a device.
 - **Not narrated** — actions the world already shows plainly: walking, picking an item off the floor in plain view, opening a door that visibly opens.
-- **Pointing** (`main-hud.md` §7, owner request 2026-12-05) — always, public: "Marcus Voss is pointing at Ana Ruiz", "… at the toolbox" (on the floor or in someone's hand), "… at themselves", or "… over there" for a spot with nothing named on it. An arm pointing across a room doesn't say what it means, which is the test above. SS13 draws an arrow over the target and a picture of it over the pointer; the line does that job here. Unlike other actions (§3), the pointer sees the line too. It renders as a gesture chip: the speech chip's look, led by a hand icon, smaller than speech. A ghost's pointing is told to ghosts only (`observer.md` §3).
+- **Pointing** (`main-hud.md` §7, owner request 2026-12-05) — always, public: "Marcus Voss is pointing at Ana Ruiz", "… at the toolbox" (on the floor or in someone's hand), "… at themselves", or "… over there" for a spot with nothing named on it. An arm pointing across a room doesn't say what it means, which is the test above. SS13 draws an arrow over the target and a picture of it over the pointer; the line does that job here. Unlike other actions (§3), the pointer sees the line too. It shows in the action feed with the rest (§5), led by a pointing hand. A ghost's pointing is told to ghosts only (`observer.md` §3).
 
 Each action's own design doc decides whether it's narrated, by this test, and at which visibility level (§4).
 
@@ -34,7 +34,7 @@ Each action's own design doc decides whether it's narrated, by this test, and at
 - **Failures and reasons** — "It won't budge." "You need a free hand." "Your hands are full."
 - **Hidden results** — "The light doesn't come on." "Nothing happens."
 
-**A refusal you have to notice shows as a notice line at the top of your screen**, not as a chip over your own head, where it was missed (owner play, 2026-12-16).
+**A refusal you have to notice shows in the action feed at the top of your screen** (§5), marked in amber, not as a chip over your own head, where it was missed (owner play, 2026-12-16).
 
 **Failure text is private.** Onlookers never get a line for someone else's failure. They get the world's own feedback — a door's denied buzz, a locker that stays shut. A line saying "X tries the door; it doesn't open" would reveal that X lacks access, which examine keeps private (`examine.md` §5).
 
@@ -54,13 +54,17 @@ Each action's own design doc decides whether it's narrated, by this test, and at
 
 ## 5. Where it renders
 
-**A short chip anchored at the actor**, using the same grammar as a speech subtitle (`comms.md` §3) — flat surface, hairline border, fades after a few seconds — but styled so it never reads as speech: smaller, italic, quicker to fade. A sound line sits at the edge of the view toward the sound.
+**One small stack at the top centre of the screen, like a list of alerts** (owner, 2026-12-27). Bubbles over heads are only for what characters say and emote (`comms.md` §3–§4), so a bubble always means someone is talking. SS13 kept all of this in its side chat and SS14 pops it up over the actor; the first version here did as SS14 does, and the lines competed with speech over the same heads. The line names its actor, so it doesn't need to sit on them.
 
-**One shared crowd cap.** Action chips share the per-viewer cap speech already uses (`comms.md` §4); two floating-text systems competing near the same heads would be worse than either alone. Within that cap, speech and shouts outrank action lines; among action lines, hostile actions and actions done to you outrank routine ones.
+- **Newest on top, at most five, each for about five seconds.** The same line again is counted ("×3") instead of repeated.
+- **The left edge and icon say what the line is to you:** quiet for what others do around you, pink for what is done to you, red when that is hostile, amber for why something you tried didn't work. When the stack is full, the oldest quiet line goes first and a refusal last.
+- **It moves down while a station announcement shows** (`comms.md` §8), and back up when the banner goes, so neither covers the other.
+
+A sound line sits at the edge of the view toward the sound.
 
 ## 6. History
 
-Every action line you perceived is logged to the comms feed's scrollback (`comms.md` §9) under an **Actions** filter, on by default. Live, the line is only the momentary chip; the record is where investigation happens — "who took the disk, and when?" Lines you didn't perceive are never backfilled, the same rule comms applies to whispers.
+**Every line you got is in the chat window too** (owner, 2026-12-27: "all of that needs to be viewable on the chat window too, that's how SS13 worked"), refusals included: in the column at the right edge when you open it, and in the Escape menu's Chat tab for longer reading (`comms.md` §7). The column has an **Action** filter, on by default. A new line never flashes up in the closed column, since the stack at the top already shows it. The record is where investigation happens — "who took the disk, and when?" Lines you didn't perceive are never backfilled, the same rule comms applies to whispers.
 
 ## 7. Worked examples
 
@@ -77,7 +81,7 @@ Every action line you perceived is logged to the comms feed's scrollback (`comms
 |---|---|---|
 | 1 | A traitor reaches blind into a conscious officer's pocket via Search (`examine.md` §5) | The officer: a target-only warning. A crew member standing beside them: nothing — the reach itself is target-only |
 | 2 | The traitor pulls out the ID card and pockets it | The take is an action on a person: a close line for anyone within a tile or two; logged for the officer |
-| 3 | Later, the officer scrolls the feed's Actions filter | The warning and the take are there, with the traitor named by ID or look |
+| 3 | Later, the officer reads back through the chat window | The warning and the take are there, with the traitor named by ID or look |
 
 **C — Nuke ops at the vault door:**
 
@@ -93,8 +97,8 @@ Every action line you perceived is logged to the comms feed's scrollback (`comms
 | Names and the look descriptor | `examine.md` §5 identity rule; `combat.md` §6 disguises |
 | Examine cue, blind-take warning | `examine.md` §4–§5 |
 | Line of sight, hearing range | `comms.md` §3 |
-| Chip grammar, crowd cap | `comms.md` §3–§4 |
-| History and filter | `comms.md` §9 |
+| Making room for the announcement banner | `comms.md` §8, `main-hud.md` §4 |
+| History and filter | `comms.md` §7 |
 | World feedback carrying the rest | `main-hud.md` §1 rule 1 |
 | Hidden contents stay hidden | `examine.md` §5 |
 | Taking from people | `inventory-storage.md` §9 |

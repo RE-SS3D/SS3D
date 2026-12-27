@@ -434,8 +434,8 @@ namespace SS3D.Systems.ActionMessages
             !hasTarget ? PointAtNothing : targetIsActor ? PointAtSelf : targetIsPerson ? PointAtPerson : PointAtThing;
 
         /// <summary>
-        /// Gesture lines (the point; the rest are plain action lines): body language told in the speech chip's own look, led
-        /// by the gesture's icon, with the actor's and the target's names drawn in <see cref="ActionNameColours"/>.
+        /// Gesture lines (the point; the rest are plain action lines): body language, which the action feed leads with the
+        /// gesture's own icon.
         /// </summary>
         public static bool IsGesture(string key) => key is PointAtPerson or PointAtThing or PointAtNothing or PointAtSelf;
 

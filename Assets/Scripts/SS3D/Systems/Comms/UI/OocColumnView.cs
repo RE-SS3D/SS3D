@@ -9,8 +9,9 @@ using UnityEngine.UIElements;
 namespace SS3D.Systems.Comms.UI
 {
     /// <summary>
-    /// The out-of-character column on the HUD layer (comms.md §7): draws what <see cref="OocColumnModel"/> collects.
-    /// Lines stack from a small OOC tab, the one piece always on screen, toward the middle of the screen: above the tab
+    /// The chat column on the HUD layer (comms.md §7): draws what <see cref="OocColumnModel"/> collects, the
+    /// out-of-character channels and, recalled, the action lines the player saw.
+    /// Lines stack from a small CHAT tab, the one piece always on screen, toward the middle of the screen: above the tab
     /// on the lower half, below it on the upper half, against the tab's outer side. New and recalled lines grow the same
     /// way, so nothing under the pointer jumps. Hovering the tab or a showing line opens the panel: a frame a little
     /// apart from the tab, flush with the screen's edge where the tab is docked, with the write key and the channel
@@ -40,12 +41,13 @@ namespace SS3D.Systems.Comms.UI
             (OocColumnFilter.Looc, "LOOC", "looc"),
             (OocColumnFilter.Dead, "DEAD", "dead"),
             (OocColumnFilter.Admin, "ADMIN", "admin"),
+            (OocColumnFilter.Action, "ACTION", "action"),
         };
 
         // The bible card's icon per channel (white sprites, tinted by the line's --tone in OocColumn.uss).
         private static readonly Dictionary<string, string> ChannelIcons = new()
         {
-            ["ooc"] = "chat", ["looc"] = "users", ["dead"] = "ghost", ["admin"] = "badge",
+            ["ooc"] = "chat", ["looc"] = "users", ["dead"] = "ghost", ["admin"] = "badge", ["action"] = "hand",
         };
 
         private readonly StyleSheet _styleSheet;
@@ -146,7 +148,7 @@ namespace SS3D.Systems.Comms.UI
             _lines.AddToClassList("ooc-column__lines");
             _body.Add(_lines);
 
-            _empty = Text("No out-of-character chat yet.", "ooc-column__empty");
+            _empty = Text("Nothing here yet.", "ooc-column__empty");
             _body.Add(_empty);
             _body.Add(BuildCompose());
             _body.Add(BuildGrip());
@@ -440,10 +442,10 @@ namespace SS3D.Systems.Comms.UI
 
         private VisualElement BuildTab()
         {
-            _tab = new VisualElement { name = "ooc-column-tab", tooltip = "Out-of-character chat. Drag to move; double-click to put it back." };
+            _tab = new VisualElement { name = "ooc-column-tab", tooltip = "Chat, and what happened around you. Drag to move; double-click to put it back." };
             _tab.AddToClassList("ooc-column__tab");
             _tab.Add(Icon("chat"));
-            _tab.Add(Text("OOC", "ooc-column__tab-label"));
+            _tab.Add(Text("CHAT", "ooc-column__tab-label"));
             _tab.RegisterCallback<PointerDownEvent>(OnTabPointerDown);
             _tab.RegisterCallback<PointerMoveEvent>(OnTabPointerMove);
             _tab.RegisterCallback<PointerUpEvent>(OnTabPointerUp);
@@ -714,6 +716,14 @@ namespace SS3D.Systems.Comms.UI
             row.EnableInClassList("ooc-line--persistent", pinned);
             // Dismissed, an admin's message to you stays marked as yours in the history.
             row.EnableInClassList("ooc-line--direct", !pinned && message.Persistent);
+
+            // What someone did names them in its words: its icon and one line, so a busy room leaves space for the talk.
+            if (message.Channel == OocChannel.Action)
+            {
+                row.Add(Icon(ChannelIcons["action"]));
+                row.Add(Text(message.Text, "ooc-line__text"));
+                return row;
+            }
 
             // The channel and who said it on one line, the words under them.
             VisualElement content = new() { pickingMode = PickingMode.Ignore };

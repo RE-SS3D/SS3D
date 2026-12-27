@@ -149,6 +149,8 @@
     --ui-cat-atmos-line: rgba(96, 204, 236, 0.16);
     --ui-cat-medical: rgb(70, 220, 190);
     --ui-cat-trade: rgb(240, 158, 90);
+    --ui-cat-sweet: rgb(240, 132, 196); /* also what people do: action lines, */
+    --ui-cat-sweet-wash: rgba(240, 132, 196, 0.24); /* and behind their chat filter while it is on */
     /* Soft fills: a state as an area (a ready card, a notice, a working row). UI Toolkit blends in linear space, so a
        few percent here reads as the bible's 10 to 15 % tint over the dark plates. */
     --ui-danger-soft: rgba(242, 88, 74, 0.06);

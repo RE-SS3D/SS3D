@@ -9,7 +9,8 @@ using UnityEngine.UIElements;
 namespace SS3D.Systems.Comms.UI
 {
     /// <summary>
-    /// Screen-space radio stack (middle-left) and all-station announcement banner (top-middle).
+    /// Screen-space radio stack (middle-left), all-station announcement banner (top-middle) and the action feed
+    /// (<see cref="ActionFeedView"/>), top-middle too, which the banner pushes down while it shows.
     /// Radio cards: radio-tower icon beside the channel over the sender's name, the line below; the channel's colour on
     /// the card's edge, header and icon, and a lighter tone of it on the name. The banner stands apart: its title on an
     /// amber band between chevrons, then the line and the signature (name, then job in its department's colour; none for
@@ -52,6 +53,7 @@ namespace SS3D.Systems.Comms.UI
         private readonly StyleSheet _styleSheet;
         private readonly VectorImage _radioIcon;
         private readonly List<RadioCard> _radioCards = new();
+        private readonly ActionFeedView _actions = new();
 
         private VisualElement _root;
         private VisualElement _radioStack;
@@ -134,6 +136,9 @@ namespace SS3D.Systems.Comms.UI
             row.Add(main);
             row.Add(Badge("comms-feed__announce-badge--right"));
             _announceBanner.Add(row);
+
+            // Before the banner, which draws over it while it moves out of the way.
+            _root.Add(_actions.Root);
 
             _announceStrip = Part("comms-feed__announce-strip");
             _announceStrip.Add(_announceBanner);
@@ -268,8 +273,13 @@ namespace SS3D.Systems.Comms.UI
             // Where even the narrowest banner reaches the OOC column, the strip ends short of the right edge.
             float overlap = BannerMinWidth + 2f * SideColumnReserve - screenWidth;
             float mostInset = screenWidth - BannerMinWidth - 2f * BannerEdgeGap;
-            _announceStrip.style.right = Mathf.Max(0f, Mathf.Min(overlap, mostInset));
+            float right = Mathf.Max(0f, Mathf.Min(overlap, mostInset));
+            _announceStrip.style.right = right;
+            _actions.Root.style.right = right;
         }
+
+        /// <summary>Draws the action feed's lines, newest first.</summary>
+        public void ShowActions(IReadOnlyList<ActionFeedModel.Line> lines) => _actions.Render(lines, Time.time);
 
         public void Tick()
         {
@@ -305,6 +315,20 @@ namespace SS3D.Systems.Comms.UI
                     _announceBanner.style.opacity = remaining / 1.5f;
                 }
             }
+
+            _actions.MoveDown(BannerHeight());
+        }
+
+        // How far down the banner reaches: 0 with none up, or before it is laid out.
+        private float BannerHeight()
+        {
+            if (_announceBanner == null || _announceBanner.style.display == DisplayStyle.None)
+            {
+                return 0f;
+            }
+
+            float height = _announceBanner.layout.height;
+            return float.IsNaN(height) ? 0f : height;
         }
 
         private RadioCard AcquireRadioCard()

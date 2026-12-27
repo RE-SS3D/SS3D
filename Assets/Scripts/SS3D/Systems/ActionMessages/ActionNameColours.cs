@@ -5,10 +5,10 @@ using System.Text.RegularExpressions;
 namespace SS3D.Systems.ActionMessages
 {
     /// <summary>
-    /// The colours of the names in a gesture line (<see cref="ActionMessageKeys.IsGesture"/>): whoever acts in
-    /// amber and whatever it is aimed at in cyan, both light enough to read over the chip's dark, quiet surface and apart
-    /// from each other and from the line's grey. Names are player-authored, so they go in as rich text only after their
-    /// angle brackets are taken out: a character called <c>&lt;size=90&gt;</c> must not restyle the chip.
+    /// The colours of the names in an action line: whoever acts in amber and whatever it is aimed at in cyan, both light
+    /// enough to read over the feed's dark rows and apart from each other and from the line's grey. Names are
+    /// player-authored, so they go in as rich text only after their angle brackets are taken out: a character called
+    /// <c>&lt;size=90&gt;</c> must not restyle the row.
     /// </summary>
     public static class ActionNameColours
     {
@@ -23,6 +23,10 @@ namespace SS3D.Systems.ActionMessages
 
         /// <summary>The name of what the line is aimed at, coloured.</summary>
         public static string Target(string name) => Wrap(name, TargetHex);
+
+        /// <summary>A word a player may have written, safe to put in rich text: its angle brackets are taken out.</summary>
+        public static string Plain(string word) =>
+            string.IsNullOrEmpty(word) ? string.Empty : word.Replace("<", string.Empty).Replace(">", string.Empty);
 
         /// <summary>
         /// The words between the coloured names in italics (the owner, 2026-12-05: italic for "is pointing at", names as
@@ -54,7 +58,7 @@ namespace SS3D.Systems.ActionMessages
             return result.ToString();
         }
 
-        /// <summary>The text with the colour and italic tags this class adds taken out, which is what the line measures as.</summary>
+        /// <summary>The text with the colour and italic tags this class adds taken out: the line as plain text.</summary>
         public static string Strip(string text) => string.IsNullOrEmpty(text) ? text : OurMarkup.Replace(text, string.Empty);
 
         private static int IndexOfWordCharacter(string text, bool fromEnd)
@@ -73,12 +77,7 @@ namespace SS3D.Systems.ActionMessages
 
         private static string Wrap(string name, string hex)
         {
-            if (string.IsNullOrEmpty(name))
-            {
-                return string.Empty;
-            }
-
-            string plain = name.Replace("<", string.Empty).Replace(">", string.Empty);
+            string plain = Plain(name);
             return plain.Length == 0 ? string.Empty : $"<color={hex}>{plain}</color>";
         }
     }

@@ -35,6 +35,7 @@ namespace EditorTests
         {
             Assert.IsTrue(OocChatRules.IsValidChannel(OocChannel.Admin));
             Assert.IsFalse(OocChatRules.IsValidChannel((OocChannel)42));
+            Assert.IsFalse(OocChatRules.IsValidChannel(OocChannel.Action), "action lines are the client's own; nobody can send one");
         }
 
         [Test]

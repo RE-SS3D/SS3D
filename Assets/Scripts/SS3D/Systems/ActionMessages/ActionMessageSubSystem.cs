@@ -21,15 +21,15 @@ namespace SS3D.Systems.ActionMessages
     /// <summary>
     /// Narrated action lines (action-messages.md): the server picks recipients by visibility level
     /// and sends a key plus object references; each client formats names with
-    /// <see cref="PresentedIdentity"/> and raises <see cref="ClientLineReceived"/> for the chip
-    /// controller. Lives on the NetworkSystemsHub (added by <c>ActionMessageHubRecipe</c>).
+    /// <see cref="PresentedIdentity"/> and raises <see cref="ClientLineReceived"/> for the action feed
+    /// and the chat log. Lives on the NetworkSystemsHub (added by <c>ActionMessageHubRecipe</c>).
     /// </summary>
     public sealed class ActionMessageSubSystem : NetworkSubSystem
     {
         /// <summary>Raised on a client for every line this viewer perceives.</summary>
         public event Action<ActionLine> ClientLineReceived;
 
-        /// <summary>Client: why something the local player tried didn't work, for the HUD's warning line.</summary>
+        /// <summary>Client: why something the local player tried didn't work, for the action feed. Plain text.</summary>
         public event Action<string> ClientWarningReceived;
 
         private readonly ExamineCueLimiter _cueLimiter = new();
@@ -172,9 +172,8 @@ namespace SS3D.Systems.ActionMessages
         }
 
         /// <summary>
-        /// Server: warns <paramref name="actor"/> alone that what they tried didn't work, on the HUD's warning line rather than
-        /// over a head, where it is easily missed. The template takes <paramref name="word"/> as <c>{0}</c> and the item's name
-        /// as <c>{2}</c>.
+        /// Server: warns <paramref name="actor"/> alone that what they tried didn't work, as a refusal in the action feed. The
+        /// template takes <paramref name="word"/> as <c>{0}</c> and the item's name as <c>{2}</c>.
         /// </summary>
         public void Warn(string key, NetworkObject actor, string word = null, NetworkObject item = null)
         {
@@ -189,12 +188,12 @@ namespace SS3D.Systems.ActionMessages
         private void TargetWarning(NetworkConnection connection, string key, string word, NetworkObject item) =>
             ClientWarningReceived?.Invoke(Format(key, word, string.Empty, Name(item)));
 
+        // The actor isn't read; taking it out would change the message older clients know.
         [TargetRpc]
         private void TargetWord(NetworkConnection connection, string key, NetworkObject actor, string word)
         {
-            Entity actorEntity = actor != null ? actor.GetComponent<Entity>() : null;
-            string text = ExamineText.Get(key, ActionMessageKeys.EnglishFor(key) ?? key, word ?? string.Empty);
-            ClientLineReceived?.Invoke(new ActionLine(text, actorEntity, ActionVisibility.TargetOnly, false, false, false));
+            string text = ExamineText.Get(key, ActionMessageKeys.EnglishFor(key) ?? key, ActionNameColours.Plain(word));
+            ClientLineReceived?.Invoke(new ActionLine(ActionNameColours.ItalicAround(text), aimedAtViewer: false, hostile: false));
         }
 
         /// <summary>
@@ -269,19 +268,20 @@ namespace SS3D.Systems.ActionMessages
             Entity actorEntity = actor != null ? actor.GetComponent<Entity>() : null;
 
             // Public lines follow the screen: what the FOV hides, you didn't see (examine map Pitfall).
-            if (visibility == ActionVisibility.Public && actorEntity != null && !IsVisibleToViewer(actorEntity))
+            // A ghost the viewer has hidden says nothing either.
+            if (visibility == ActionVisibility.Public && actor != null
+                && (GhostHideAbility.IsHidden(actor)
+                    || !(actorEntity != null ? IsVisibleToViewer(actorEntity) : IsInSight(actor.transform.position))))
             {
                 return;
             }
 
-            // What you do to yourself is not done to you by someone, which the crowd cap ranks higher.
+            // What you do to yourself is not done to you by someone, which the feed ranks higher.
             bool aimedAtViewer = target != null && target != actor && target.IsOwner;
             bool gesture = ActionMessageKeys.IsGesture(key);
             string targetName = aimedAtViewer && ActionMessageKeys.NamesViewerAsYou(key) ? "you" : Name(target);
-            string text = gesture
-                ? FormatColoured(key, Name(actor), targetName, Name(item))
-                : Format(key, Name(actor), targetName, Name(item), AmountText(amountMl));
-            ClientLineReceived?.Invoke(new ActionLine(text, actorEntity, visibility, aimedAtViewer, ActionMessageKeys.IsHostile(key), gesture));
+            string markup = FormatColoured(key, Name(actor), targetName, Name(item), AmountText(amountMl));
+            ClientLineReceived?.Invoke(new ActionLine(markup, aimedAtViewer, ActionMessageKeys.IsHostile(key), gesture));
         }
 
         /// <summary>Fills the line's template with names already formatted for this viewer, and the amount it says ({3}).</summary>
@@ -294,10 +294,11 @@ namespace SS3D.Systems.ActionMessages
 
         /// <summary>
         /// <see cref="Format"/> with the actor's and the target's names in <see cref="ActionNameColours"/> and the words
-        /// around them in italics (rich text; the chip's line label reads it, and strips it to measure).
+        /// around them in italics: the rich text the action feed shows.
         /// </summary>
-        public static string FormatColoured(string key, string actorName, string targetName, string itemName) =>
-            ActionNameColours.ItalicAround(Format(key, ActionNameColours.Actor(actorName), ActionNameColours.Target(targetName), itemName));
+        public static string FormatColoured(string key, string actorName, string targetName, string itemName, string amount = null) =>
+            ActionNameColours.ItalicAround(Format(key, ActionNameColours.Actor(actorName), ActionNameColours.Target(targetName),
+                ActionNameColours.Plain(itemName), amount));
 
         private void CollectListeners()
         {
