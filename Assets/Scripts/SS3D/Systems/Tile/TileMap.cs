@@ -900,10 +900,7 @@ namespace SS3D.Systems.Tile
                 {
                     if (++cleared % objectsPerStep != 0) continue;
                     yield return null;
-                    if (generation != _clearGeneration)
-                    {
-                        yield break;
-                    }
+                    if (generation != _clearGeneration) yield break;
                 }
 
                 pair.Value.gameObject.Dispose(true);
