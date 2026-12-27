@@ -28,6 +28,9 @@ The renderer is Forward+, so on every tier each pixel is lit by every fixture in
 | High | half resolution, 12 samples, 8 px blur (16 until 2026-12-25) | off (pipeline); atlas kept at 4096, 512 px, soft High | 0.50 ms |
 | Ultra | half resolution, 16 samples, 8 px blur (full until 2026-12-25) | off (pipeline); atlas kept at 4096, 512 px, soft High | 0.45 ms |
 
+A weak graphics card starts on Low at first launch, any other on High (`PlayerDisplayPlan.FirstLaunch`,
+[player-settings](../2026-10_player-settings.md) Decision 14).
+
 Low also trades outside its URP asset (owner, 2026-12-23: it may look worse):
 
 - **Render scale 67 %, FSR 1 and FXAA.** Picking Low moves those three settings rows there, and picking another tier moves

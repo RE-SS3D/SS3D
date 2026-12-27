@@ -10,7 +10,7 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands.IdAccessCommands
     /// </summary>
     public class AccessCheckCommand : Command
     {
-        private static readonly IReadOnlyList<CommandParameter> Params = new[] { P.Target(), P.Text("level").Optional() };
+        private static readonly IReadOnlyList<CommandParameter> Params = new[] { P.Target(), P.Text("level").Optional().Suggest(CommandValues.AccessLevels) };
 
         public override string Name => "accesscheck";
         public override CommandCategory Category => CommandCategory.Admin;

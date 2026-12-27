@@ -203,6 +203,11 @@ namespace SS3D.Systems.Examine.Editor
                 UpsertEntry(englishTable, key, value);
             }
 
+            foreach ((string key, string value) in ExamineSmokingKeys.All)
+            {
+                UpsertEntry(englishTable, key, value);
+            }
+
             foreach ((string key, string value) in ExamineLiquidKeys.All)
             {
                 UpsertEntry(englishTable, key, value);

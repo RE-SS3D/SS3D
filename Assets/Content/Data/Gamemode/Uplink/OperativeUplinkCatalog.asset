@@ -173,6 +173,18 @@ MonoBehaviour:
     _squadStock: -1
     _restriction: 
     _bundle: 0
+  - _id: cigarettes
+    _category: Medical
+    _name: Syndicate cigarettes
+    _price: 2
+    _kind: "Medical \xB7 smokes"
+    _description: Six smokes laced with omnizine, which heals. They burn fast.
+    _items:
+    - {fileID: 11400000, guid: fca1bacabc4e4d7bab75cff296fe7774, type: 2}
+    _includes: 
+    _squadStock: -1
+    _restriction: 
+    _bundle: 0
   - _id: defib
     _category: Medical
     _name: Defibrillator

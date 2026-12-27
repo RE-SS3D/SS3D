@@ -38,6 +38,15 @@ namespace SS3D.Systems.Atmospherics.Pipes
         /// <summary>Highest scrubber flow rate setting.</summary>
         public const int ScrubberMaxFlowRate = 10;
 
+        /// <summary>
+        /// The share of its tile's tobacco smoke a scrubber takes each tick at its normal flow (smoking.md §6a): in a small room
+        /// one halves the smoke every minute and a half or so once nobody smokes in it.
+        /// </summary>
+        public const float ScrubberSmokeShare = 0.05f;
+
+        /// <summary>Moles of smoke too thin to see, which a scrubber takes whole, so that it comes to rest.</summary>
+        public const float ScrubberSmokeTraceMoles = 0.01f;
+
         /// <summary>Starting set rate of a volume pump (L/s).</summary>
         public const int VolumePumpDefaultLitresPerSecond = 500;
 

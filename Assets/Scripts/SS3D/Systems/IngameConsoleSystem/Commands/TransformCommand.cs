@@ -10,7 +10,7 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands
     {
         private static readonly IReadOnlyList<CommandParameter> Params = new[]
         {
-            P.Text("body"),
+            P.Text("body").Suggest(CommandValues.Bodies),
             P.Target().Optional(),
         };
 

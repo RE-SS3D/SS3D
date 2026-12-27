@@ -35,7 +35,9 @@ The speeds are starting values for playtests to tune.
 
 **Food has nutrition.** One point of nutrition takes away one point of hunger, so it reads as minutes: a donk pocket is worth ten minutes. Nutrition is a property of the food, and the same for everyone.
 
-**You eat in bites.** Use the food in your hand to take a bite; hold the use key to keep eating, bite after bite, the same as drinking (`chemistry.md` §8a). Each bite takes effect at once. When the last one is gone, so is the food, along with anything it leaves behind: a banana leaves its peel (`cleaning.md` §3).
+**You eat in bites.** Use the food in your hand to take a bite; hold the use key to keep eating, bite after bite, the same as drinking (`chemistry.md` §8a). Each bite takes effect at once. When the last one is gone, so is the food, along with anything it leaves behind: a banana leaves its peel (`cleaning.md` §3), a steak, boneloaf or drumstick its bone, popcorn and space fries their empty bucket. None of these can be eaten.
+
+**Some food shows how much is left** (owner, 2026-12-26). Popcorn and space fries lose a few pieces with each bite, and a steak loses a part with each of its three, until only the bone is left.
 
 **Crumbs fall from the mouth** while you eat, in the colours of the food, for everyone to see. They land on the floor, lie there for half a second and fade: a look, not a mess to clean (owner, 2026-12-24). A refused bite drops none.
 
@@ -49,9 +51,28 @@ The speeds are starting values for playtests to tune.
 |---|---|---|---|
 | Banana | 2 | 3 | 6 |
 | Donk pocket | 2 | 5 | 10 |
+| Cherry | 1 | 2 | 2 |
+| Egg | 1 | 3 | 3 |
+| Lemon, lime, potato, bread slice, tortilla, chocolate chip cookie, raw patty | 2 | 2 | 4 |
+| Apple, orange, Space Twinkie | 2 | 3 | 6 |
+| Dough, flat dough, raw drumstick, 4no Raisins | 3 | 2 | 6 |
+| Popcorn | 8 | 1 | 8 |
+| Raw boneloaf, chips, space fries, chocolate bar | 4 | 2 | 8 |
+| Raw steak | 3 | 3 | 9 |
+| Patty | 2 | 5 | 10 |
+| Pumpkin | 6 | 2 | 12 |
+| Drumstick | 3 | 4 | 12 |
+| Baguette | 4 | 4 | 16 |
+| Bread loaf | 5 | 4 | 20 |
+| Boneloaf | 4 | 5 | 20 |
+| Steak | 3 | 7 | 21 |
 | A cooked meal (guide for the kitchen) | 4 | 5 | 20 |
 
-A snack buys back one stage and a cooked meal two, which is what makes the Cook worth the walk. From very hungry to full takes 40: two meals or four donk pockets.
+A donk pocket or a cooked patty buys back one stage (10) and a cooked meal two, which is what makes the Cook worth the walk. A snack such as chips or a cookie buys back less than one (4 to 8). From very hungry to full takes 40: two meals or four donk pockets.
+
+**The order of the numbers follows /tg/** (nutriment and vitamins in `code/modules/food_and_drinks/food/` and `code/modules/hydroponics/grown/`): snacks and raw produce are small, cooking a piece of meat at least doubles what it is worth, and a whole loaf feeds as much as a meal. The amounts are ours, as /tg/'s run on its own scale. Raw meat, eggs and dough can be eaten, as there, but do no harm yet (§9).
+
+**Eggs come in a carton of twelve**, as /tg/'s egg box does (`code/game/objects/items/storage/fancy.dm`). It holds only eggs, one in each cup, and its lid swings up while someone looks inside.
 
 ## 4. Being full
 

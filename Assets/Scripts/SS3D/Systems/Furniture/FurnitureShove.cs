@@ -13,12 +13,21 @@ namespace SS3D.Systems.Furniture
     /// </summary>
     public sealed class FurnitureShove : IShoveTarget
     {
+        /// <summary>A jet's push lasts this long past the last word of it: an atmos tick comes five times a second.</summary>
+        private const float JetSeconds = 0.5f;
+
+        /// <summary>How fast the furniture takes up a jet's speed, and loses it (m/s²).</summary>
+        private const float JetAcceleration = 3f;
+
         private readonly Draggable _draggable;
         private readonly DeckSweep _sweep = new();
         private Vector3 _velocity;
         /// <summary>A push from a hit (a chair bumped by another), sliding on its own at <see cref="_glideDecay"/>: wheels glide on.</summary>
         private Vector3 _glide;
         private float _glideDecay = ShoveRules.DecayRate;
+        private Vector3 _jet;
+        private Vector3 _jetTarget;
+        private float _jetLeft;
 
         public FurnitureShove(Draggable draggable)
         {
@@ -27,7 +36,7 @@ namespace SS3D.Systems.Furniture
 
         public Transform Root => _draggable != null ? _draggable.transform : null;
 
-        public bool IsSliding => _velocity != Vector3.zero || _glide != Vector3.zero;
+        public bool IsSliding => _velocity != Vector3.zero || _glide != Vector3.zero || _jet != Vector3.zero;
 
         /// <summary>Unbolted furniture on no one's rope; an occupied seat goes out from under its sitter, who falls.</summary>
         public bool CanBeShovedBy(Transform shover) =>
@@ -80,10 +89,29 @@ namespace SS3D.Systems.Furniture
             _glideDecay = decayRate;
         }
 
+        /// <summary>Server: gas jetting from its holes slides it at <paramref name="velocity"/> until the next call or <see cref="JetSeconds"/>.</summary>
+        public void ServerSetJet(Vector3 velocity)
+        {
+            velocity.y = 0f;
+            if (velocity != Vector3.zero && (!_sweep.HasBox || (!IsSliding && _jetTarget == Vector3.zero)))
+            {
+                _sweep.Capture(_draggable.transform);
+            }
+
+            _jetTarget = velocity;
+            _jetLeft = JetSeconds;
+        }
+
         /// <summary>Server, every frame the furniture isn't dragged: one step of the slide, until it stops or hits something.</summary>
         public void Tick(float seconds)
         {
-            if (!IsSliding || _draggable == null)
+            if (_draggable == null)
+            {
+                return;
+            }
+
+            TickJet(seconds);
+            if (_velocity == Vector3.zero && _glide == Vector3.zero)
             {
                 return;
             }
@@ -97,6 +125,30 @@ namespace SS3D.Systems.Furniture
         }
 
         /// <summary>Ends a slide (a drag took the furniture).</summary>
-        public void Stop() => _velocity = _glide = Vector3.zero;
+        public void Stop() => _velocity = _glide = _jet = _jetTarget = Vector3.zero;
+
+        // Along a wall it scrapes by; held up altogether it is at rest until there is a way on.
+        private void TickJet(float seconds)
+        {
+            _jetLeft -= seconds;
+            if (_jetLeft <= 0f)
+            {
+                _jetTarget = Vector3.zero;
+            }
+
+            _jet = Vector3.MoveTowards(_jet, _jetTarget, JetAcceleration * seconds);
+            if (_jet == Vector3.zero)
+            {
+                return;
+            }
+
+            Vector3 from = _draggable.transform.position;
+            Vector3 step = _jet * seconds;
+            if (_sweep.Slide(_draggable.transform, step)
+                && (_draggable.transform.position - from).sqrMagnitude < step.sqrMagnitude * 0.01f)
+            {
+                _jet = Vector3.zero;
+            }
+        }
     }
 }

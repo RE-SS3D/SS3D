@@ -19,7 +19,7 @@ namespace SS3D.Systems.Construction
     /// Watches the synced state rather than a change callback: the first state seen (a late joiner) shows with no click.
     /// </remarks>
     [RequireComponent(typeof(WeldingTool))]
-    public sealed class WeldingToolVisuals : MonoBehaviour
+    public sealed class WeldingToolVisuals : MonoBehaviour, IIconPose
     {
         private const float ClickMinRange = 1f;
         private const float ClickMaxRange = 10f;
@@ -61,6 +61,15 @@ namespace SS3D.Systems.Construction
 
         /// <summary>A flame shows at the nozzle now (never on a headless server).</summary>
         public bool ShowsFlame => _flame != null && _flame.gameObject.activeSelf;
+
+        /// <summary>Without the flame.</summary>
+        public void PoseForIcon()
+        {
+            for (int i = _nozzle.childCount - 1; i >= 0; i--)
+            {
+                DestroyImmediate(_nozzle.GetChild(i).gameObject);
+            }
+        }
 
         private void Awake()
         {

@@ -535,7 +535,7 @@ namespace SS3D.Systems.Furniture
         }
 
         /// <summary>Called by <see cref="AirLockProximityService"/> for doors someone is at (or needing an empty pass).</summary>
-        internal void ServerUpdateProximityFromService(IReadOnlyList<AirLockApproach> people)
+        internal void ServerUpdateProximityFromService(IReadOnlyList<AirLockApproach> people, IReadOnlyList<AirLockPasserAt> passers)
         {
             if (this.RefuseOnClient()) return;
             if (_proximityVolume == null)
@@ -612,7 +612,7 @@ namespace SS3D.Systems.Furniture
             _shockTouch.Prune(_proximityScratch, ShocksOnTouch);
             _closeHeldOccupants.RemoveWhere(_notInProximity);
 
-            bool isEmpty = !_passers.Scan(_proximityVolume, ProximityPadding, ShocksOnTouch, _accessGate, _isOpen.Value, _blockedCloseTimer != null) && _authorizedOccupants.Count == 0;
+            bool isEmpty = !_passers.Scan(passers, _proximityVolume, ProximityPadding, ShocksOnTouch, _accessGate, _isOpen.Value, _blockedCloseTimer != null) && _authorizedOccupants.Count == 0;
             if (!isEmpty)
             {
                 // With safeties off the timer runs from the opening, whoever stands in the doorway (the crusher).

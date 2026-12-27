@@ -72,6 +72,7 @@ namespace SS3D.Systems.Furniture
                     return false;
 
                 _port = port;
+                GetComponent<Draggable>().ServerStopSlide();
             }
             else
             {

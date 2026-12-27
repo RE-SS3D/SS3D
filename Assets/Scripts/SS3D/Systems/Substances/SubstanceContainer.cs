@@ -579,7 +579,7 @@ namespace SS3D.Systems.Substances
             SubSystems.TryGet(out SubstancesSubSystem substances) ? substances.Ledger : null;
 
         /// <summary>Its hand verbs (<see cref="VesselVerbs"/>).</summary>
-        public override IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent) => VesselVerbs.For(this);
+        public override IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent) => VesselVerbs.For(this, interactionEvent);
 
         private void MaybeIgniteFromFlash()
         {

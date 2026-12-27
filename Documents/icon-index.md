@@ -8,7 +8,7 @@ Phase 1 consolidation moved Heroicons, Inventory, Rendered, and Alerts here;
 `interaction-icons` still lives under Graphics until Phase 2 (see
 [2026-07_asset-file-structure-taxonomy.md](architecture/2026-07_asset-file-structure-taxonomy.md)).
 
-**Generated:** 2026-12-26T16:50:58.639857+00:00
+**Generated:** 2026-12-26T21:30:30.450153+00:00
 
 ## When to use
 
@@ -51,8 +51,8 @@ grep -i "wrench" Documents/icon-index.json
 
 | Metric | Count |
 |--------|------:|
-| Total icons | 4912 |
-| Sources | 10 |
+| Total icons | 4923 |
+| Sources | 11 |
 | Contributor packs (`external` source) | 37 |
 | SVG icons | 4231 |
 
@@ -64,10 +64,11 @@ grep -i "wrench" Documents/icon-index.json
 | map-editor | 43 | `Assets/Art/Icons/map-editor` |
 | heroicons | 460 | `Assets/Art/Icons/Heroicons` |
 | interaction-icons | 54 | `Assets/Art/Graphics/UI/Interactions/InteractionIcons` |
+| interactions | 1 | `Assets/Art/Icons/Interactions` |
 | inventory-icons | 19 | `Assets/Art/Icons/Inventory` |
 | rendered-icons | 16 | `Assets/Art/Icons/Rendered` |
 | alert-stack | 21 | `Assets/Art/Icons/Alerts` |
-| lobby-icons | 101 | `Assets/Art/Icons/Lobby` |
+| lobby-icons | 111 | `Assets/Art/Icons/Lobby` |
 | game-cursors | 6 | `Assets/Art/Icons/Cursors` |
 | pda-icons | 6 | `Assets/Art/Icons/Pda` |
 

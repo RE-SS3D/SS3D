@@ -23,6 +23,15 @@ namespace SS3D.Systems.Health
         /// <summary>Pain is dulled: hits bring less shock, and the patient's own warnings of shock and bleeding are gone (morphine).</summary>
         bool DullsPain => false;
 
+        /// <summary>A stimulant is at work: knockdowns pass sooner and nothing shakes the body (<see cref="Nerves"/>).</summary>
+        bool Stimulates => false;
+
+        /// <summary>How hard it shakes the body, 0–1.</summary>
+        float Shake => 0f;
+
+        /// <summary>The stage of the body's worst withdrawal, 0 for none (<see cref="Addiction"/>).</summary>
+        int Withdrawal => 0;
+
         /// <summary>What its last <see cref="ApplyTick"/> did to the zones and the brain, for the controller to apply.</summary>
         BodyChange Change => default;
 

@@ -25,7 +25,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
         private Texture2D _pressure;
         private Texture2D _temperature;
         private Texture2D _composition;
-        private Texture2D _vapour;
+        private Texture2D _haze;
         private Texture2D _flow;
         private Texture2D _fireIntensity;
         private Texture2D _mask;
@@ -34,7 +34,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
         private NativeArray<float> _pressureTexels;
         private NativeArray<float> _temperatureTexels;
         private NativeArray<Color32> _compositionTexels;
-        private NativeArray<byte> _vapourTexels;
+        private NativeArray<ushort> _hazeTexels;
         private NativeArray<Vector2> _flowTexels;
         private NativeArray<float> _fireTexels;
         private NativeArray<byte> _maskTexels;
@@ -43,12 +43,12 @@ namespace SS3D.Systems.Atmospherics.Visualization
         private float[] _pressureScratch;
         private float[] _temperatureScratch;
         private Color32[] _compositionScratch;
-        private byte[] _vapourScratch;
+        private ushort[] _hazeScratch;
         private float[] _flowScratch;
         private float[] _fireScratch;
         private byte[] _maskScratch;
 
-        private readonly AtmosVisualActivity _activity = new(AtmosCellVisualEncoding.VapourHazeByte);
+        private readonly AtmosVisualActivity _activity = new(AtmosCellVisualEncoding.VapourHazeByte, AtmosCellVisualEncoding.SmokeHazeByte);
 
         private int _atlasWidth;
         private int _atlasHeight;
@@ -155,7 +155,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
                 Pressure = _pressureTexels,
                 Temperature = _temperatureTexels,
                 Composition = _compositionTexels,
-                Vapour = _vapourTexels,
+                Haze = _hazeTexels,
                 Flow = _flowTexels,
                 LastFire = _lastFireTexels,
                 LastOffset = new Vector2Int(_minTileX, _minTileZ) - lastOrigin,
@@ -167,7 +167,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
             _pressureTexels.CopyTo(_pressureScratch);
             _temperatureTexels.CopyTo(_temperatureScratch);
             _compositionTexels.CopyTo(_compositionScratch);
-            _vapourTexels.CopyTo(_vapourScratch);
+            _hazeTexels.CopyTo(_hazeScratch);
             _flowTexels.Reinterpret<float>(sizeof(float) * 2).CopyTo(_flowScratch);
             _fireTexels.CopyTo(_fireScratch);
             _maskTexels.CopyTo(_maskScratch);
@@ -184,7 +184,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
                 Temperature = _temperatureScratch,
                 Composition = _compositionScratch,
                 Fire = _fireScratch,
-                Vapour = _vapourScratch,
+                Haze = _hazeScratch,
                 Scatter = gasProfiles.Scatter,
                 Emission = gasProfiles.Emission,
                 Misc = gasProfiles.Misc,
@@ -197,7 +197,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
                 Pressure = _pressure,
                 Temperature = _temperature,
                 Composition = _composition,
-                Vapour = _vapour,
+                Haze = _haze,
                 Flow = _flow,
                 FlowData = _flowScratch,
                 FlowVisualGain = AtmosCellVisualEncoding.VisualFlowGain,
@@ -223,14 +223,14 @@ namespace SS3D.Systems.Atmospherics.Visualization
             DestroyTexture(ref _pressure);
             DestroyTexture(ref _temperature);
             DestroyTexture(ref _composition);
-            DestroyTexture(ref _vapour);
+            DestroyTexture(ref _haze);
             DestroyTexture(ref _flow);
             DestroyTexture(ref _fireIntensity);
             DestroyTexture(ref _mask);
             Free(ref _pressureTexels);
             Free(ref _temperatureTexels);
             Free(ref _compositionTexels);
-            Free(ref _vapourTexels);
+            Free(ref _hazeTexels);
             Free(ref _flowTexels);
             Free(ref _fireTexels);
             Free(ref _lastFireTexels);
@@ -298,7 +298,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
             AtmosGpuAtlasTextureUtility.EnsureTexture(ref _pressure, width, height, TextureFormat.RFloat, FilterMode.Bilinear);
             AtmosGpuAtlasTextureUtility.EnsureTexture(ref _temperature, width, height, TextureFormat.RFloat, FilterMode.Bilinear);
             AtmosGpuAtlasTextureUtility.EnsureTexture(ref _composition, width, height, TextureFormat.RGBA32, FilterMode.Bilinear);
-            AtmosGpuAtlasTextureUtility.EnsureTexture(ref _vapour, width, height, TextureFormat.R8, FilterMode.Bilinear);
+            AtmosGpuAtlasTextureUtility.EnsureTexture(ref _haze, width, height, TextureFormat.RG16, FilterMode.Bilinear);
             AtmosGpuAtlasTextureUtility.EnsureTexture(ref _flow, width, height, TextureFormat.RGFloat, FilterMode.Bilinear);
             AtmosGpuAtlasTextureUtility.EnsureTexture(ref _fireIntensity, width, height, TextureFormat.RFloat, FilterMode.Bilinear);
             AtmosGpuAtlasTextureUtility.EnsureTexture(ref _mask, width, height, TextureFormat.R8, FilterMode.Point);
@@ -306,7 +306,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
             EnsureScratch(ref _pressureScratch, pixelCount);
             EnsureScratch(ref _temperatureScratch, pixelCount);
             EnsureScratch(ref _compositionScratch, pixelCount);
-            EnsureScratch(ref _vapourScratch, pixelCount);
+            EnsureScratch(ref _hazeScratch, pixelCount);
             EnsureScratch(ref _flowScratch, pixelCount * 2);
             EnsureScratch(ref _fireScratch, pixelCount);
             EnsureScratch(ref _maskScratch, pixelCount);
@@ -314,7 +314,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
             EnsureTexels(ref _pressureTexels, pixelCount);
             EnsureTexels(ref _temperatureTexels, pixelCount);
             EnsureTexels(ref _compositionTexels, pixelCount);
-            EnsureTexels(ref _vapourTexels, pixelCount);
+            EnsureTexels(ref _hazeTexels, pixelCount);
             EnsureTexels(ref _flowTexels, pixelCount);
             EnsureTexels(ref _fireTexels, pixelCount);
             EnsureTexels(ref _lastFireTexels, pixelCount);
@@ -357,8 +357,8 @@ namespace SS3D.Systems.Atmospherics.Visualization
             _composition.SetPixelData(_compositionScratch, 0);
             _composition.Apply(updateMipmaps: false, makeNoLongerReadable: false);
 
-            _vapour.SetPixelData(_vapourScratch, 0);
-            _vapour.Apply(updateMipmaps: false, makeNoLongerReadable: false);
+            _haze.SetPixelData(_hazeScratch, 0);
+            _haze.Apply(updateMipmaps: false, makeNoLongerReadable: false);
 
             _flow.SetPixelData(_flowScratch, 0);
             _flow.Apply(updateMipmaps: false, makeNoLongerReadable: false);
@@ -392,7 +392,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
             public NativeArray<float> Pressure;
             public NativeArray<float> Temperature;
             public NativeArray<Color32> Composition;
-            public NativeArray<byte> Vapour;
+            public NativeArray<ushort> Haze;
             public NativeArray<Vector2> Flow;
             [ReadOnly] public NativeArray<float> LastFire;
 
@@ -409,7 +409,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
                     Pressure[i] = 0f;
                     Temperature[i] = 0f;
                     Composition[i] = default;
-                    Vapour[i] = 0;
+                    Haze[i] = 0;
                     Flow[i] = new Vector2(0.5f, 0.5f);
                     Fire[i] = 0f;
                     Mask[i] = 0;
@@ -451,9 +451,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
                 if (mask != AtmosCellVisualEncoding.MaskBlocked)
                 {
                     Composition[texel] = AtmosCellVisualEncoding.EncodeComposition(Moles, cell);
-                    Vapour[texel] = GasTypes <= AtmosConstants.WaterVapour.Value
-                        ? (byte)0
-                        : AtmosCellVisualEncoding.EncodeVapour(Moles[GasMixture.GetMoleIndex(cell, AtmosConstants.WaterVapour)]);
+                    Haze[texel] = AtmosCellVisualEncoding.EncodeHaze(Moles, cell, GasTypes);
                 }
 
                 Vector2 flow = AtmosCellVisualEncoding.EncodeFlow(AtmosWind.SampleCell(Meta, Flows, Links, Moles, GasTypes, cell));

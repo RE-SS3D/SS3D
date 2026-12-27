@@ -13,6 +13,8 @@ Actions are **not** hard-locked at zero (`CanCommenceInteraction` / `CanContinue
 
 Posture scales regen ([health parity plan](../../archive/plans/health-gitbook-parity.plan.md) slice 4b): Downed ×1.75, standing still ×1.25, moving ×1.0, and a timed knockdown gets no bonus so the taser follow-up window holds (`StaminaPosture.RegenScale`).
 
+Going without a drug the body needs slows regen by a tenth a stage (`Addiction.StaminaRecovery`, from `HealthSnapshot.Withdrawal`, [health](health.md)).
+
 ## Start here
 
 - `Assets/Scripts/SS3D/Systems/Stamina/StaminaController.cs` — networking, modifiers, overdraw → oxy
