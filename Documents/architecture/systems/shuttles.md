@@ -62,6 +62,7 @@ A shuttle is a moving grid ([shuttles.md](../../design/shuttles.md) §2): one ne
 - **Loose furniture dies with the tile it is registered on**, not the one it stands on: clearing the plenum it was built on destroys it, also when it has flown off since.
 - **Despawn the map before the root:** use `ServerDespawn`. The tiles hang under the root.
 - **The chart is per peer** and is laid out anew as maps grow. Never send chart coordinates, and rewrite what you wrote when `TileChart.Version` moves.
+- **An item's pose and the list that says it is aboard arrive in any order.** The pose is against the deck from the first tick, the list goes out up to 0.1 s later, and an item at rest is never sent again. `GridCargo.ServerFollow` sends the pose once more after 0.5 s; without that a beaker lay 80 m off its deck on a client.
 - **A client at a low frame rate fails `mppm:shuttle-grid` on snap and step** (a 333 ms frame was seen). Rerun before looking for a cause.
 - **A tile without its map id is the station's.** A `Vector2Int` from `WorldOrigin`, or a world point rounded to a tile, hits the station's tile of the same coordinates once a shuttle has one too. Foam, the extinguisher and the Atmos view all did (2026-12-25). Use `TileMaps.TileUnder` and `TileCoord`; a view keyed by bare tiles must leave out other maps.
 - **Never parent an item to a grid yourself.** The deck's list and the item's holder arrive in either order; two owners of the parent pulled an item out of the hand.
