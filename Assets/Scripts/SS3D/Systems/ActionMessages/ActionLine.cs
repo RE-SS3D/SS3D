@@ -24,6 +24,7 @@ namespace SS3D.Systems.ActionMessages
         /// <summary>Someone else did this to the viewer (<see cref="ActionMessageSubSystem.IsAimedAtViewer"/>).</summary>
         public bool AimedAtViewer { get; }
 
+        /// <summary>Done to harm someone, or an injury (<see cref="ActionMessageKeys.IsHostile"/>); the viewer may only be watching.</summary>
         public bool Hostile { get; }
 
         /// <summary>Body language (<see cref="ActionMessageKeys.IsGesture"/>), which the feed gives its own icon.</summary>

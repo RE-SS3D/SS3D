@@ -13,7 +13,7 @@ namespace SS3D.Systems.Comms
         /// <summary>Someone did something to you.</summary>
         AimedAtYou = 1,
 
-        /// <summary>Someone did something hostile to you.</summary>
+        /// <summary>Someone did something hostile to you, or something hurt you: a shock, a closing door.</summary>
         Hostile = 2,
 
         /// <summary>Why something you tried didn't work.</summary>
@@ -39,7 +39,9 @@ namespace SS3D.Systems.Comms
 
         /// <summary>What an action line is to the reader. A refusal comes as a warning, not as one of these.</summary>
         public static ActionFeedKind KindOf(ActionLine line) =>
-            !line.AimedAtViewer ? ActionFeedKind.Routine : line.Hostile ? ActionFeedKind.Hostile : ActionFeedKind.AimedAtYou;
+            line.Hostile && (line.AimedAtViewer || line.ActorId == ActionLine.NoActor) ? ActionFeedKind.Hostile
+            : line.AimedAtViewer ? ActionFeedKind.AimedAtYou
+            : ActionFeedKind.Routine;
 
         /// <summary>
         /// A line arrived. <paramref name="text"/> is rich text whose names are already safe, or plain text for a refusal;

@@ -68,14 +68,18 @@ namespace EditorTests
                 NetworkObject viewer = viewerBody.AddComponent<NetworkObject>();
                 NetworkObject other = otherBody.AddComponent<NetworkObject>();
                 ActionFeedKind Kind(string key, NetworkObject actor, NetworkObject target) => ActionFeedModel.KindOf(new ActionLine(
-                    key, ActionMessageSubSystem.IsAimedAtViewer(actor, target, target == viewer), ActionMessageKeys.IsHostile(key)));
+                    key, ActionMessageSubSystem.IsAimedAtViewer(actor, target, target == viewer), ActionMessageKeys.IsHostile(key),
+                    actorId: actor == null ? ActionLine.NoActor : actor == viewer ? 1 : 2));
 
                 Assert.AreEqual(ActionFeedKind.Routine, Kind(PourLines.PouredInto, null, viewer), "what came of your own pour");
-                Assert.AreEqual(ActionFeedKind.Routine, Kind(ActionMessageKeys.ShockFelt, null, viewer), "what your body feels");
+                Assert.AreEqual(ActionFeedKind.Routine, Kind(ActionMessageKeys.DrowsyFelt, null, viewer), "what your body feels");
+                Assert.AreEqual(ActionFeedKind.Hostile, Kind(ActionMessageKeys.ShockFelt, null, viewer), "what hurts you");
+                Assert.AreEqual(ActionFeedKind.Hostile, Kind(ActionMessageKeys.CrushFelt, null, viewer), "what hurts you");
                 Assert.AreEqual(ActionFeedKind.Routine, Kind(ActionMessageKeys.PointAtSelf, viewer, viewer), "what you do to yourself");
                 Assert.AreEqual(ActionFeedKind.Routine, Kind(ActionMessageKeys.TakeOpen, viewer, other), "what you do to someone else");
                 Assert.AreEqual(ActionFeedKind.AimedAtYou, Kind(ActionMessageKeys.Hug, other, viewer));
                 Assert.AreEqual(ActionFeedKind.Hostile, Kind(ActionMessageKeys.TakeOpen, other, viewer));
+                Assert.AreEqual(ActionFeedKind.Routine, Kind(ActionMessageKeys.TakeOpen, other, other), "done to someone else");
             }
             finally
             {

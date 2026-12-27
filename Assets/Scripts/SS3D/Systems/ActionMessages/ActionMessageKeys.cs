@@ -443,8 +443,11 @@ namespace SS3D.Systems.ActionMessages
         public static bool NamesViewerAsYou(string key) =>
             key is PointAtPerson or Hug or PatHead or Shake or HelpedUp;
 
-        /// <summary>Lines aimed at the viewer that should outrank routine ones (action-messages.md §5).</summary>
-        public static bool IsHostile(string key) => key == TakeBlind || key == TakeOpen || key == PutOn || key == BatonStun;
+        /// <summary>
+        /// Lines the one they are about should not miss (action-messages.md §5): someone doing something hostile to them, or
+        /// an injury with nobody behind it, which is sent to them alone.
+        /// </summary>
+        public static bool IsHostile(string key) => key is TakeBlind or TakeOpen or PutOn or BatonStun or ShockFelt or CrushFelt;
 
         /// <summary>
         /// Lines an interaction narrates to say why it didn't work: they go to the one who tried as a warning

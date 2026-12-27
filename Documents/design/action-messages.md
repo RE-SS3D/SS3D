@@ -58,7 +58,7 @@ Each action's own design doc decides whether it's narrated, by this test, and at
 **One small stack at the top centre of the screen, like a list of alerts** (owner, 2026-12-27). Bubbles over heads are only for what characters say and emote (`comms.md` §3–§4), so a bubble always means someone is talking. SS13 kept all of this in its side chat and SS14 pops it up over the actor; the first version here did as SS14 does, and the lines competed with speech over the same heads. The line names its actor, so it doesn't need to sit on them.
 
 - **Newest on top, at most five, each for about five seconds.** The same line again from the same person is counted ("×3") instead of repeated; two people who look alike stay two lines.
-- **The left edge and icon say what the line is to you:** quiet for what others do around you, what came of your own action and what your body feels, pink for what someone does to you, red when that is hostile, amber for why something you tried didn't work. When the stack is full, the oldest quiet line goes first and a refusal last.
+- **The left edge and icon say what the line is to you:** quiet for what others do around you, what came of your own action and what your body feels, pink for what someone does to you, red when that is hostile or when a shock or a closing door hurts you (owner, 2026-12-27; /tg/ prints both as `userdanger`), amber for why something you tried didn't work. When the stack is full, the oldest quiet line goes first and a refusal last.
 - **It moves down while a station announcement shows** (`comms.md` §8), and back up when the banner goes, so neither covers the other.
 
 A sound line sits at the edge of the view toward the sound.
