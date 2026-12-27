@@ -1,6 +1,8 @@
 using SS3D.Systems.Tile.Connections.AdjacencyTypes;
+using System.Collections;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Linq;
 using UnityEngine;
 
 namespace SS3D.Systems.Tile.Connections
@@ -10,6 +12,9 @@ namespace SS3D.Systems.Tile.Connections
     /// </summary>
     public sealed class AdjacencyEngine
     {
+        /// <summary>What a load's refresh takes of a frame. In one go it froze a 54,000-object station for over a second.</summary>
+        public const float LoadFrameMilliseconds = 16f;
+
         private readonly TileMap _map;
         private readonly Queue<PlacedTileObject> _queue = new();
         private readonly HashSet<PlacedTileObject> _enqueued = new();
@@ -84,6 +89,37 @@ namespace SS3D.Systems.Tile.Connections
                 if (neighbour != null && ShuttleHullRules.IsHull(neighbour))
                     QueueUpdate(neighbour);
             }
+        }
+
+        /// <summary>
+        /// Refreshes every tile of the map, about this long a frame. Each gets a turn of its own, so none queues its neighbours,
+        /// and a pipe port has nothing to do: its pipes redraw themselves.
+        /// </summary>
+        public IEnumerator RefreshAll(float frameMilliseconds)
+        {
+            Stopwatch frame = Stopwatch.StartNew();
+            foreach (TileChunk chunk in _map.GetAllChunks().ToList())
+            {
+                foreach (PlacedTileObject tile in chunk.GetAllTilePlacedObjects())
+                {
+                    if (tile == null || !tile.HasAdjacencyConnector)
+                        continue;
+
+                    if (tile.TryGetComponent<IEngineDrivenAdjacency>(out _))
+                        QueueUpdate(tile);
+                    else if (!tile.TryGetComponent<IPipePortDevice>(out _))
+                        tile.UpdateAdjacencies();
+                }
+
+                if (frame.Elapsed.TotalMilliseconds < frameMilliseconds)
+                    continue;
+
+                yield return null;
+                frame.Restart();
+            }
+
+            while (ProcessFor(frameMilliseconds))
+                yield return null;
         }
 
         public void ProcessQueue() => ProcessFor(float.MaxValue);

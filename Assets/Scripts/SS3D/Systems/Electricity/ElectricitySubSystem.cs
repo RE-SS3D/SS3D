@@ -31,17 +31,9 @@ namespace SS3D.Systems.Electricity
         private static readonly ProfilerMarker LightsPerformanceMarker = new("SS3D.Electricity.Lights");
         private static readonly ProfilerMarker OnTickPerformanceMarker = new("SS3D.Electricity.OnTick");
 
-        private readonly HashSet<Action> _awaitingReady = new();
+        private readonly ReadyListeners _awaitingReady = new();
 
-        /// <summary>
-        /// Raised once per wait: a listener is let go as it is called. A station has thousands of devices waiting, and in a
-        /// delegate each arrival and departure copied the whole list (0.8 s of the load on 54,000 objects).
-        /// </summary>
-        public event Action WhenReady
-        {
-            add => _awaitingReady.Add(value);
-            remove => _awaitingReady.Remove(value);
-        }
+        public event Action WhenReady { add => _awaitingReady.Add(value); remove => _awaitingReady.Remove(value); }
 
         /// <summary>
         /// Called each time the electricity system updates, on the server and on every client (each runs the
@@ -188,10 +180,7 @@ namespace SS3D.Systems.Electricity
             }
 
             IsReady = true;
-            Action[] waiting = _awaitingReady.ToArray();
-            _awaitingReady.Clear();
-            foreach (Action listener in waiting)
-                listener();
+            _awaitingReady.CallAndLetGo();
 
             if (SubSystems.TryGet(out WorldReadinessSubSystem readiness))
             {

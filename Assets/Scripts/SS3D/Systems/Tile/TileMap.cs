@@ -38,9 +38,6 @@ namespace SS3D.Systems.Tile
         /// <summary>Placements between yields during time-sliced <see cref="LoadRoutine"/> / DMM apply.</summary>
         public const int BulkLoadYieldEveryPlacements = 64;
 
-        /// <summary>What a load's adjacency refresh takes of a frame. In one go it froze a 54,000-object station for over a second.</summary>
-        private const float BulkLoadFrameMilliseconds = 16f;
-
         public int MapId { get; private set; }
 
         public MapFrame Frame { get; private set; }
@@ -1150,7 +1147,7 @@ namespace SS3D.Systems.Tile
             if (yieldFrames)
                 yield return null;
             long adjacencyStartMs = loadTimer.ElapsedMilliseconds;
-            IEnumerator adjacency = RefreshAdjacenciesRoutine(yieldFrames ? BulkLoadFrameMilliseconds : float.MaxValue);
+            IEnumerator adjacency = _adjacencyEngine.RefreshAll(yieldFrames ? AdjacencyEngine.LoadFrameMilliseconds : float.MaxValue);
             while (adjacency.MoveNext())
                 yield return adjacency.Current;
             long adjacencyMs = loadTimer.ElapsedMilliseconds - adjacencyStartMs;
@@ -1197,38 +1194,7 @@ namespace SS3D.Systems.Tile
         /// Recompute adjacency for every placed tile that has a connector.
         /// Used after bulk load/import that skipped per-tile adjacency.
         /// </summary>
-        public void RefreshAllAdjacencies() => RunToEnd(RefreshAdjacenciesRoutine(float.MaxValue));
-
-        /// <summary>
-        /// Every tile gets a turn of its own, so none queues its neighbours, and a pipe port has nothing to do: its pipes redraw
-        /// themselves.
-        /// </summary>
-        private IEnumerator RefreshAdjacenciesRoutine(float frameMilliseconds)
-        {
-            Stopwatch frame = Stopwatch.StartNew();
-            foreach (TileChunk chunk in _chunks.Values.ToList())
-            {
-                foreach (PlacedTileObject obj in chunk.GetAllTilePlacedObjects())
-                {
-                    if (obj == null || !obj.HasAdjacencyConnector)
-                        continue;
-
-                    if (obj.TryGetComponent<IEngineDrivenAdjacency>(out _))
-                        _adjacencyEngine.QueueUpdate(obj);
-                    else if (!obj.TryGetComponent<IPipePortDevice>(out _))
-                        obj.UpdateAdjacencies();
-                }
-
-                if (frame.Elapsed.TotalMilliseconds < frameMilliseconds)
-                    continue;
-
-                yield return null;
-                frame.Restart();
-            }
-
-            while (_adjacencyEngine.ProcessFor(frameMilliseconds))
-                yield return null;
-        }
+        public void RefreshAllAdjacencies() => RunToEnd(_adjacencyEngine.RefreshAll(float.MaxValue));
 
         /// <summary>
         /// Re-apply host MeshRenderer visibility for every placed tile (Map Editor open → all
