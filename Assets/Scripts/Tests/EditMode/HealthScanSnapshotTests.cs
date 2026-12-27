@@ -152,6 +152,7 @@ namespace EditorTests
             original.DeviceTitle = "VSU-5R";
             original.Irradiated = true;
             original.InStasis = true;
+            original.Addictions = "nicotine, alcohol";
             original.BloodReagentNames = new[] { "Toxin", "Antitoxin" };
             original.BloodReagentMl = new[] { 9.5f, 2f };
 
@@ -175,6 +176,8 @@ namespace EditorTests
             Assert.AreEqual(0.5f, read.TotalBleedingRate);
             Assert.IsTrue(read.Irradiated);
             Assert.IsTrue(read.InStasis);
+            Assert.AreEqual("nicotine, alcohol", read.Addictions);
+            StringAssert.EndsWith(HealthScanSnapshotMapper.AddictedPrefix + "nicotine, alcohol", HealthScanSnapshotMapper.ToViewModel(read).SubText);
             CollectionAssert.AreEqual(original.BloodReagentNames, read.BloodReagentNames);
             CollectionAssert.AreEqual(original.BloodReagentMl, read.BloodReagentMl);
 

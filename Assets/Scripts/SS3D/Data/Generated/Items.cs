@@ -120,6 +120,11 @@ namespace SS3D.Data.Generated
         public const string Chips = "fbb870160b2bcf34fb7154d9fddb86b1";
         public const string ChocolateBar = "ca89d967d86483045880b26b01d7a22a";
         public const string ChocolateChipCookie = "9fe41ea014b32fd488075a1c0ea20f9e";
+        public const string Cigar = "07fe165bbf2aa21459842be4504c0c1f";
+        public const string CigarButt = "a3e70f6deab017944afb719cb2ca71c3";
+        public const string Cigarette = "6714a8a2cb8b7fb4bad37f3f9a89e5e8";
+        public const string CigaretteButt = "4dd4ec56fb6743241b80d9e872f3e821";
+        public const string CigarettePack = "1ae703a16b9f47f478766345ae65ba68";
         public const string CircuitBoardBlender = "e6d7ccd34c8e7d949bcc695215e97030";
         public const string CircuitBoardBoozeDispenser = "846aeb3f68468c4469f336b4916bc2f6";
         public const string CircuitBoardCargoPad = "acd8b2c8c38979f49a95c3ac917e9ec8";
@@ -707,6 +712,8 @@ namespace SS3D.Data.Generated
         public const string SurvivalBox = "0a62e47a8ebe56147929293b02be7e27";
         public const string SyndicateBomb = "4f33f4e24e81db98f94f16cd4bfe04c1";
         public const string SyndicateBombBeacon = "3f4cb34ca7d313d9497131616ada230b";
+        public const string SyndicateCigarette = "d7d493f988934564a14a75052d96f923";
+        public const string SyndicateCigarettePack = "3cc63ea064b841dfab60dbe0f60075f2";
         public const string SyndicateHardsuit = "e5e035169e67c766b8bc119007b84634";
         public const string SyndicateHardsuitHelmet = "9ae653f88306f6f55bc8000fcbfc2b67";
         public const string SyndicateMagboots = "2ba59995b958400888f44509d7530731";
@@ -769,6 +776,7 @@ namespace SS3D.Data.Generated
         public const string WoodPlank = "4aee3fb97a6a2d442804c8c0b8347a92";
         public const string Wrench = "772da386eb7b01745913050fee544c32";
         public const string X4 = "a80afacc2627cce2eb94db4ffc35559b";
+        public const string ZippoLighter = "54a2ac12c158d524cabbc291bf5fd1ca";
     }
 }
 

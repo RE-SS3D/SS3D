@@ -999,6 +999,51 @@ MonoBehaviour:
     SearchTags:
     - item
     - food & drink
+  - AssetName: Cigar
+    Mode: 2
+    Subcategory: 303
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - medical
+  - AssetName: CigarButt
+    Mode: 2
+    Subcategory: 303
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - medical
+  - AssetName: Cigarette
+    Mode: 2
+    Subcategory: 303
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - medical
+  - AssetName: CigaretteButt
+    Mode: 2
+    Subcategory: 303
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - medical
+  - AssetName: CigarettePack
+    Mode: 2
+    Subcategory: 303
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - medical
   - AssetName: CircuitBoardBlender
     Mode: 2
     Subcategory: 301
@@ -5950,6 +5995,24 @@ MonoBehaviour:
     SearchTags:
     - item
     - weapons
+  - AssetName: SyndicateCigarette
+    Mode: 2
+    Subcategory: 303
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - medical
+  - AssetName: SyndicateCigarettePack
+    Mode: 2
+    Subcategory: 303
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - medical
   - AssetName: SyndicateHardsuit
     Mode: 2
     Subcategory: 302
@@ -6546,3 +6609,12 @@ MonoBehaviour:
     SearchTags:
     - item
     - weapons
+  - AssetName: ZippoLighter
+    Mode: 2
+    Subcategory: 307
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - misc

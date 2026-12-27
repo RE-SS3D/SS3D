@@ -76,7 +76,9 @@ namespace SS3D.Systems.Health
             {
                 if (organs[i].Type == type)
                 {
-                    return organs[i];
+                    OrganState organ = organs[i];
+                    organ.FunctionPercent = OrganState.SentPercent(organ.FunctionPercent);
+                    return organ;
                 }
             }
 

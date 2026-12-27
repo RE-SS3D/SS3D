@@ -107,6 +107,7 @@ namespace SS3D.UI.MachineInterface
             {
                 ReagentRegistry registry = SubSystems.TryGet(out SubstancesSubSystem substances) ? substances.Registry : null;
                 SetBloodstream(ref snapshot, body.Blood, registry);
+                snapshot.Addictions = body.Addictions.Names();
             }
 
             return snapshot;

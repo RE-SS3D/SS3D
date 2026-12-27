@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-26T22:39:35.997361+00:00",
+  "generated_at": "2026-12-27T00:12:32.352136+00:00",
   "purpose": "Game-ready SS3D-Art assets not yet imported into Assets/Art/.",
-  "count": 1941,
+  "count": 1940,
   "assets": [
     {
       "name": "HumanAnimRig.ma",
@@ -9524,15 +9524,6 @@
       "ss3d_art_path": "Assets/Models/Items/Functional/Generic/Walkman.blend",
       "import_target_path": "Assets/Art/Models/Items/Functional/Generic/Walkman.fbx",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Generic/Walkman.blend"
-    },
-    {
-      "name": "ZippoLighter.blend",
-      "stem": "zippolighter",
-      "extension": "blend",
-      "category": "Models/Items/Functional/Generic",
-      "ss3d_art_path": "Assets/Models/Items/Functional/Generic/ZippoLighter.blend",
-      "import_target_path": "Assets/Art/Models/Items/Functional/Generic/ZippoLighter.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Generic/ZippoLighter.blend"
     },
     {
       "name": "Bibles.blend",

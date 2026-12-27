@@ -99,6 +99,15 @@ ITEMS = {
     'ToiletPaper': ('Items/Functional/Tools/Custodial/ToiletPaper', 'ToiletPaper', [], []),
     # A tape roll's bare core: the cardboard tube a used-up package wrapper leaves.
     'CardboardTube': ('Items/Functional/Tools/Generic/Tape', 'TapeLargeRoll', [], []),
+    # Smoking: the lit twins are only read for their ash and glowing tip, which the game slides down the burning one.
+    'Cigar': ('Items/Consumable/Chemical/Drugs/Smokes', 'Cigar', [], []),
+    'CigarLit': ('Items/Consumable/Chemical/Drugs/Smokes', 'CigarLit', [], []),
+    'CigarButt': ('Items/Consumable/Chemical/Drugs/Smokes', 'CigarButt', [], []),
+    'Cigarette': ('Items/Consumable/Chemical/Drugs/Smokes', 'Cigarette', [], []),
+    'CigaretteLit': ('Items/Consumable/Chemical/Drugs/Smokes', 'CigaretteLit', [], []),
+    'CigaretteButt': ('Items/Consumable/Chemical/Drugs/Smokes', 'CigaretteButt', [], []),
+    'CigarettePack': ('Items/Consumable/Chemical/Drugs/Smokes', 'CigarettePackCigPacketBody', ['CigarettePackCigPacketLid'], []),
+    'ZippoLighter': ('Items/Functional/Generic/ZippoLighter', 'Zippo', ['ZippoTop'], []),
     'RapidPipingDeviceRPD': ('Items/Functional/Tools/Engineering/RapidPipingDeviceRPD', 'RapidPipingDeviceRPD', [], []),
     'CaffeLatte': ('Items/Consumable/Food/Drinks/CaffeLatte', 'CaffeLatte', [], []),
     'DukePurpleTea': ('Items/Consumable/Food/Drinks/DukePurpleTea', 'DukePurpleTea', [], []),

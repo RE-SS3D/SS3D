@@ -200,7 +200,7 @@ namespace SS3D.Systems.Entities.Humanoid
             long started = Stopwatch.GetTimestamp();
             if (IsServerInitialized && _isKnockdownTimed && IsKnockedDown && !_deathRagdoll)
             {
-                _knockdownTimer -= Time.deltaTime;
+                _knockdownTimer -= Time.deltaTime * Health.Nerves.KnockdownPaceOf(this);
                 if (_knockdownTimer <= 0 && MayRecoverFromKnockdown())
                 {
                     // Server-side recovery: ServerRecover is the only way up. Over open space the living controller

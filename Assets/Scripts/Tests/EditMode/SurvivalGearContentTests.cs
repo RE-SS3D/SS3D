@@ -64,8 +64,8 @@ namespace SS3D.Tests.EditMode
         }
 
         [TestCase(TankPath, 12)]
-        [TestCase(Items + "Functional/Generic/Tanks/OxygenTank.prefab", 168)]
-        public void OxygenTank_LastsItsMinutes(string path, int minutes)
+        [TestCase(Items + "Functional/Generic/Tanks/OxygenTank.prefab", 250f / 3f)]
+        public void OxygenTank_LastsItsMinutes(string path, float minutes)
         {
             float moles = Load<GameObject>(path).GetComponent<GasTankItemExtension>().Contents.TotalMoles;
             float perSecond = HealthConstants.BreathOxygenMolesPerTick / HealthConstants.TickIntervalSeconds;

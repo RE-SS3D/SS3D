@@ -17,8 +17,10 @@ TEXTURE2D(_AtmosFlow);
 SAMPLER(sampler_AtmosFlow);
 TEXTURE2D(_AtmosMask);
 SAMPLER(sampler_AtmosMask);
-TEXTURE2D(_AtmosVapour);
-SAMPLER(sampler_AtmosVapour);
+TEXTURE2D(_AtmosHaze);
+SAMPLER(sampler_AtmosHaze);
+// AtmosScatter.shader's map of the light on the floor: brightness, and how much of each texel is floor.
+TEXTURE2D_X(_AtmosFloorLight);
 
 float4 _AtmosAtlasBounds;
 float _AtmosVolumeHeight;
@@ -52,6 +54,9 @@ float _AtmosScatterAmountStart;
 float _AtmosScatterAmountFull;
 float _AtmosHotSmokeGlow;
 float _AtmosGlowMax;
+// Tobacco smoke: moles in a tile from which it shows, moles at full, thickness at full, how unevenly it hangs.
+float4 _AtmosTobacco;
+float4 _AtmosTobaccoColor;
 
 #define ATMOS_COMPOSITION_GAS_CHANNELS 4
 float4 _AtmosGasScatter[ATMOS_COMPOSITION_GAS_CHANNELS];
@@ -122,14 +127,15 @@ float4 AtmosSampleComposition(float2 worldXZ)
     return SAMPLE_TEXTURE2D_LOD(_AtmosComposition, sampler_AtmosComposition, atlasUV, 0);
 }
 
-// Water vapour in moles (2026-12_matter-model.md Decision 74): R8 in steps of 0.1 mol (AtmosCellVisualEncoding).
-float AtmosSampleVapour(float2 worldXZ)
+// Moles of water vapour (2026-12_matter-model.md Decision 74) and of tobacco smoke (smoking.md, section 6a): a byte each, in steps
+// of 0.1 and 0.01 mol (AtmosCellVisualEncoding).
+float2 AtmosSampleHaze(float2 worldXZ)
 {
     float2 atlasUV = AtmosWorldToAtlasUV(worldXZ);
     if (!AtmosIsAtlasUVValid(atlasUV))
         return 0.0;
 
-    return SAMPLE_TEXTURE2D_LOD(_AtmosVapour, sampler_AtmosVapour, atlasUV, 0).r * 25.5;
+    return SAMPLE_TEXTURE2D_LOD(_AtmosHaze, sampler_AtmosHaze, atlasUV, 0).rg * float2(25.5, 2.55);
 }
 
 // Vapour shows as a pale haze from a quarter mole in a tile (/tg/'s steam), full at five.
@@ -497,6 +503,32 @@ float AtmosPoolCoverage(float2 stepY, float top)
     return saturate((top - low) / (high - low));
 }
 
+// How lit tobacco smoke is over a spot: as the floor there is. It fills the room, so the light under the pixel won't do: a wall
+// has no floor under it, and smoke in front of one would glow in a dark room. Where no floor is in sight, a dim level.
+float AtmosTobaccoLight(float2 chartXZ)
+{
+    float2 worldXZ = TileChart_ToWorld(chartXZ);
+    float4 clipPos = TransformWorldToHClip(float3(worldXZ.x, 0.0, worldXZ.y));
+    float2 uv = clipPos.xy / clipPos.w * 0.5 + 0.5;
+#if UNITY_UV_STARTS_AT_TOP
+    uv.y = 1.0 - uv.y;
+#endif
+    float2 floorLight = SAMPLE_TEXTURE2D_X_LOD(_AtmosFloorLight, sampler_AtmosHaze, uv, 0).rg;
+    float lit = clamp(sqrt(floorLight.r / max(floorLight.g, 1e-4)) * 1.6, 0.1, 1.2);
+    return lerp(0.25, lit, saturate(floorLight.g * 20.0));
+}
+
+// Tobacco smoke hangs in slow banks: broad ones that drift through the room, and shreds in them. Lower down they lie a little
+// to one side, so the smoke has a depth to it and doesn't read as a stain on the floor. About 1 on average.
+float AtmosTobaccoBanks(float2 worldXZ, float sampleY)
+{
+    float2 at = worldXZ + sampleY * float2(0.35, -0.2);
+    float2 drift = _Time.y * float2(0.05, 0.03);
+    float broad = AtmosDistortionNoise(at * 0.55 + drift);
+    float shreds = AtmosDistortionNoise(at * float2(1.9, 1.3) - drift * 2.3 + broad * 1.6);
+    return lerp(1.0, 2.0 * smoothstep(0.15, 0.85, broad * 0.65 + shreds * 0.35), _AtmosTobacco.w);
+}
+
 void AtmosSampleCompositionScatter(
     float2 worldXZ,
     float sampleY,
@@ -579,13 +611,22 @@ void AtmosSampleCompositionScatter(
     }
 
     // Steam: its own texture, outside the composition's four shares; it rises, so thinner near the floor.
-    float vapour = AtmosSampleVapour(worldXZ);
+    float2 haze = AtmosSampleHaze(worldXZ);
+    float vapour = haze.x;
     if (vapour > ATMOS_VAPOUR_HAZE_MOLES)
     {
         float vapourWeight = ATMOS_VAPOUR_STRENGTH * smoothstep(ATMOS_VAPOUR_HAZE_MOLES, ATMOS_VAPOUR_FULL_MOLES, vapour)
             * lerp(0.6, 1.0, saturate(heightNorm * 1.5));
         weightedDensity += vapourWeight;
         weightedColor += AtmosVapourColor * poolLight * vapourWeight;
+    }
+
+    // A room people smoke in: thin enough to see through at its thickest, and lit by the room.
+    if (haze.y > _AtmosTobacco.x)
+    {
+        float tobaccoWeight = _AtmosTobacco.z * smoothstep(_AtmosTobacco.x, _AtmosTobacco.y, haze.y) * AtmosTobaccoBanks(worldXZ, sampleY);
+        weightedDensity += tobaccoWeight;
+        weightedColor += _AtmosTobaccoColor.rgb * AtmosTobaccoLight(worldXZ) * tobaccoWeight;
     }
 
     if (weightedDensity <= 0.001)

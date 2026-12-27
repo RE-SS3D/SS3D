@@ -29,6 +29,10 @@ MonoBehaviour:
   _holdsCritical: 0
   _painkillerFromMl: 2
   _sedationMl: 10
+  _tripMl: 0
+  _isStimulant: 0
+  _addiction: 3
+  _hooksAfterMl: 30
   _solidHeatCapacity: 38
   _liquidHeatCapacity: 75.3
   _gasHeatCapacity: 33.6

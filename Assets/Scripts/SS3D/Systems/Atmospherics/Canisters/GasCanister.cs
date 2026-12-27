@@ -110,6 +110,12 @@ namespace SS3D.Systems.Atmospherics.Canisters
         /// <summary>Server: pressure or fire wore away this share (0–1) of the whole casing; <c>CanisterDamageLink</c> applies it.</summary>
         public event Action<float> OnServerStress;
 
+        /// <summary>
+        /// Server: each atmos tick while it is holed, the velocity its jets slide it at (<see cref="PunctureThrust.SlideVelocity"/>);
+        /// <c>CanisterDamageLink</c> moves it.
+        /// </summary>
+        public event Action<Vector3> OnServerJet;
+
         /// <summary>Server: the casing burst.</summary>
         public event Action OnServerBurst;
 
@@ -319,8 +325,10 @@ namespace SS3D.Systems.Atmospherics.Canisters
             if (_contents == null || turfSimulation == null || deltaTime <= 0f)
                 return;
 
-            TileCoord coord = Coord;
-            if (!turfSimulation.TryGetCellTemperature(coord, out float airKelvin))
+            TileCoord coord = VesselAir.TileFor(turfSimulation, Coord, transform.position);
+            bool onGrid = turfSimulation.TryGetCellTemperature(coord, out float airKelvin);
+            // Off the grid only a hole or a burst lets gas go, into space: the valve waits, for a map's cells may still be loading.
+            if (!onGrid && !_dumpPending && (_burst.Value || _holes.Count == 0))
                 return;
 
             ServerRoomPressureKpa = turfSimulation.GetCellPressure(coord);
@@ -334,13 +342,16 @@ namespace SS3D.Systems.Atmospherics.Canisters
                 return;
             }
 
-            TradeHeat(cells, coord, airKelvin, deltaTime);
-            Strain(airKelvin, deltaTime);
-            if (_burst.Value)
-                return;
+            if (onGrid)
+            {
+                TradeHeat(cells, coord, airKelvin, deltaTime);
+                Strain(airKelvin, deltaTime);
+                if (_burst.Value)
+                    return;
+            }
 
             float valveMoles = 0f;
-            if (_valveOpen.Value)
+            if (_valveOpen.Value && onGrid)
             {
                 float moles = CanisterRelease.ReleaseMoles(_contents.PressureKpa, turfSimulation.GetCellPressure(coord),
                     _releaseKpa.Value, AtmosConstants.CellVolume, _contents.Temperature, 1f, deltaTime);
@@ -359,6 +370,8 @@ namespace SS3D.Systems.Atmospherics.Canisters
             }
 
             SetFlows(valveMoles / deltaTime, leakMoles / deltaTime);
+            if (_holes.Count > 0)
+                OnServerJet?.Invoke(PunctureThrust.SlideVelocity(_holes, transform, _contents.PressureKpa - ServerRoomPressureKpa));
         }
 
         public void AppendSections(IExaminable examinable, List<ExamineSection> sections)
@@ -446,8 +459,11 @@ namespace SS3D.Systems.Atmospherics.Canisters
         {
             float total = _contents.TotalMoles;
             float share = total > 0f ? Mathf.Min(Mathf.Max(0f, moles), total) / total : 0f;
-            if (share <= 0f || !cells.TryGetSite(coord, out MatterSite cell) || !_contents.TryJoin(cells, out MatterSite canister))
+            if (share <= 0f || !_contents.TryJoin(cells, out MatterSite canister))
                 return 0f;
+
+            if (!cells.TryGetSite(coord, out MatterSite cell))
+                cell = MatterSite.External(MatterAccount.Space);
 
             float taken = 0f;
             for (int gas = 0; gas < _contents.Moles.Length; gas++)

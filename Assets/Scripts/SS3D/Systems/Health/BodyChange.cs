@@ -16,6 +16,9 @@ namespace SS3D.Systems.Health
         /// <summary>% of the brain's function.</summary>
         public float Brain;
 
+        /// <summary>% of both lungs' function worn off by smoke, which stops where thin air's damage does (<see cref="OrganSimulation.ApplyLungDamage"/>).</summary>
+        public float Lungs;
+
         /// <summary>Of the radiation load, 0–1; <see cref="BodyReagents"/> hands it to <see cref="BodyRadiation"/>.</summary>
         public float Irradiation;
 
@@ -41,6 +44,12 @@ namespace SS3D.Systems.Health
             if (change.Brain != 0f && !IsHeartStopped(organs))
             {
                 changed |= MoveBrain(organs, -change.Brain);
+            }
+
+            if (change.Lungs > 0f)
+            {
+                OrganSimulation.ApplyLungDamage(organs, change.Lungs);
+                changed = true;
             }
 
             return changed;

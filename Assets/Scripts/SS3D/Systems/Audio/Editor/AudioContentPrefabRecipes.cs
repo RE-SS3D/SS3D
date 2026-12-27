@@ -114,6 +114,7 @@ namespace SS3D.Systems.Audio.Editor
             { "SteelSheet", ItemCollisionMaterial.Metal },
             { "PlasmaSheet", ItemCollisionMaterial.Metal },
             { "Welder", ItemCollisionMaterial.Metal },
+            { "ZippoLighter", ItemCollisionMaterial.Metal },
             { "Wirecutters", ItemCollisionMaterial.Metal },
             { "Wrench", ItemCollisionMaterial.Metal },
             { "EmergencyOxygenTank", ItemCollisionMaterial.Metal },
@@ -268,6 +269,9 @@ namespace SS3D.Systems.Audio.Editor
             "Chips", "ChocolateBar", "Popcorn", "SpaceFries", "SpaceTwinkie", "Potato",
             // A dead rat (RatPrefabRecipe) is soft: it lands with no sound.
             "DeadRatGrey", "DeadRatBrown",
+            // Smokes weigh nothing.
+            "Cigar", "CigarButt", "Cigarette", "CigaretteButt", "CigarettePack",
+            "SyndicateCigarette", "SyndicateCigarettePack",
             // Rubber.
             "ShoeGaloshes",
             // The janitor's clothes and belt.
@@ -391,7 +395,8 @@ namespace SS3D.Systems.Audio.Editor
                 string path = AssetDatabase.GUIDToAssetPath(guid);
                 GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
                 // Pipes are too many to carry a source each: RupturablePipe adds one while it strains or leaks.
-                if (prefab.GetComponentInChildren<IAmbientLoopState>(true) is not (null or RupturablePipe) && !IsListedMachine(prefab))
+                if (prefab.GetComponentInChildren<IAmbientLoopState>(true) is not (null or RupturablePipe) && !IsListedMachine(prefab)
+                    && !IsWiredItem(prefab))
                 {
                     drift.Add($"{prefab.name} can run a loop but isn't in {nameof(MachineLoops)}");
                 }
@@ -399,6 +404,10 @@ namespace SS3D.Systems.Audio.Editor
 
             return drift;
         }
+
+        /// <summary>An item whose own prefab has the loop: a new item is wired there and joins no list.</summary>
+        private static bool IsWiredItem(GameObject prefab) =>
+            prefab.TryGetComponent(out Item _) && prefab.TryGetComponent(out AmbientLoopSource _);
 
         /// <summary>The prefab or its nearest base is in <see cref="MachineLoops"/>.</summary>
         private static bool IsListedMachine(GameObject prefab)

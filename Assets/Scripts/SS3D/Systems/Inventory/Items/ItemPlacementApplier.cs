@@ -298,6 +298,11 @@ namespace SS3D.Systems.Inventory.Items
         /// </summary>
         public static void ShowCopy(Item copy, bool wornForm = false)
         {
+            foreach (IIconPose part in copy.GetComponentsInChildren<IIconPose>(true))
+            {
+                part.PoseForIcon();
+            }
+
             if (wornForm && copy.TryGetComponent(out ClothingItemPresentation clothing))
             {
                 clothing.ApplyWornShapedForm();

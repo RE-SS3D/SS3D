@@ -44,7 +44,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
         private NativeArray<Vector2> _prevFlow;
         private NativeArray<float> _prevComposition;
         private NativeArray<byte> _prevMask;
-        private NativeArray<byte> _prevVapour;
+        private NativeArray<ushort> _prevHaze;
         private NativeList<int> _changedChunks;
         private NativeList<int> _reshapedCells;
 
@@ -72,7 +72,6 @@ namespace SS3D.Systems.Atmospherics.Visualization
                 // Tick rebuilds the active list; EditMode tests may call Update without Tick, and every cell is read then.
                 Cells = simulation.ActiveCells,
                 Reshaped = _reshapedCells.AsArray(),
-                VapourSlot = AtmosConstants.WaterVapour.Value,
                 ChunkCount = simulation.Chunks.Count,
                 Meta = simulation.CellMeta,
                 Links = simulation.Neighbours,
@@ -86,7 +85,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
                 Flow = _prevFlow,
                 Composition = _prevComposition,
                 Mask = _prevMask,
-                Vapour = _prevVapour,
+                Haze = _prevHaze,
                 ChangedCells = _changedCells,
                 ChangedChunks = _changedChunks,
             }.Run();
@@ -179,7 +178,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
             _prevFlow.Dispose();
             _prevComposition.Dispose();
             _prevMask.Dispose();
-            _prevVapour.Dispose();
+            _prevHaze.Dispose();
             _changedChunks.Dispose();
             _reshapedCells.Dispose();
             _changedCells.Dispose();
@@ -200,7 +199,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
             Grow(ref _prevFire, cellCount);
             Grow(ref _prevFlow, cellCount);
             Grow(ref _prevMask, cellCount);
-            Grow(ref _prevVapour, cellCount);
+            Grow(ref _prevHaze, cellCount);
             Grow(ref _prevComposition, cellCount * CompositionChannels);
             Grow(ref _changedCells, (cellCount + AtmosConstants.CellsPerChunk - 1) / AtmosConstants.CellsPerChunk * AtmosChunkPatch.ChangedWords);
         }
@@ -224,7 +223,6 @@ namespace SS3D.Systems.Atmospherics.Visualization
         {
             [ReadOnly] public NativeArray<int> Cells;
             [ReadOnly] public NativeArray<int> Reshaped;
-            public int VapourSlot;
             public int ChunkCount;
             public NativeArray<AtmosCellMeta>.ReadOnly Meta;
             public NativeArray<AtmosNeighbours>.ReadOnly Links;
@@ -238,7 +236,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
             public NativeArray<Vector2> Flow;
             public NativeArray<float> Composition;
             public NativeArray<byte> Mask;
-            public NativeArray<byte> Vapour;
+            public NativeArray<ushort> Haze;
             public NativeArray<ulong> ChangedCells;
             public NativeList<int> ChangedChunks;
 
@@ -296,11 +294,10 @@ namespace SS3D.Systems.Atmospherics.Visualization
                     changed = true;
                 }
 
-                // Any step of the vapour byte: under the pressure epsilon, vapour can still cross the haze threshold.
-                byte vapour = VapourSlot < GasTypes ? AtmosCellVisualEncoding.EncodeVapour(Moles[(cell * AtmosConstants.MaxGasTypes) + VapourSlot]) : (byte)0;
-                if (vapour != Vapour[cell])
+                ushort haze = AtmosCellVisualEncoding.EncodeHaze(Moles, cell, GasTypes);
+                if (AtmosCellVisualEncoding.HazeMoved(Haze[cell], haze))
                 {
-                    Vapour[cell] = vapour;
+                    Haze[cell] = haze;
                     changed = true;
                 }
 

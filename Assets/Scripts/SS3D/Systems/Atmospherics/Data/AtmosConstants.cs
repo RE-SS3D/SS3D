@@ -28,8 +28,9 @@ namespace SS3D.Systems.Atmospherics
         public static readonly GasId CarbonDioxide = new(2);
         public static readonly GasId Plasma = new(3);
         public static readonly GasId WaterVapour = new(4);
+        public static readonly GasId TobaccoSmoke = new(5);
 
-        public const int DefaultGasCount = 5;
+        public const int DefaultGasCount = 6;
 
         public const int CellsPerChunk = 256;
         public const int ChunkSize = 16;

@@ -25,9 +25,9 @@ namespace SS3D.Systems.Inventory.Containers.Editor
         private const string Loadouts = "Assets/Content/Data/Roles/Loadouts/";
         private const string GasMaskPath = "Assets/Content/WorldObjects/Items/Clothing/FacewearGasMask.prefab";
         private const string ItemsDatabase = "c2644d7b34e956743a0bc485e7ca5e37";
-        /// <summary>/tg/ fills its 70 L tank to 6 atm and the 3 L emergency one to 10: fourteen to one.</summary>
-        private const float FullOxygenMoles = EmergencyTankMoles * 14f;
-        private const float FullPlasmaMoles = 45f;
+        /// <summary>At /tg/'s 6 atm, in about half its volume (<see cref="HandheldTankRules.OxygenTankVolume"/>).</summary>
+        private const float FullOxygenMoles = 250f;
+        private const float FullPlasmaMoles = 120f;
         private const float EmergencyTankMoles = 36f;
         private const float FullTankMaxIntegrity = 16f;
         private const float EmergencyTankMaxIntegrity = 10f;
