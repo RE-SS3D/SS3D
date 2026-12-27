@@ -517,9 +517,9 @@ namespace EditorTests
             MachinePowerConsumer machine = go.AddComponent<MachinePowerConsumer>();
             SetPrivateField(machine, "_powerConsumptionIdle", 0.5f);
             SetPrivateField(machine, "_powerConsumptionInUse", 3f);
-            machine.isIdle = true;
+            machine.IsIdle = true;
             Assert.AreEqual(3f, machine.RatedPowerKw);
-            machine.isIdle = false;
+            machine.IsIdle = false;
             Assert.AreEqual(3f, machine.RatedPowerKw);
         }
 

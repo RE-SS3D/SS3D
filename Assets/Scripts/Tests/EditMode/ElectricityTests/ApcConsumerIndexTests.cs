@@ -55,19 +55,13 @@ namespace EditorTests
         }
 
         [Test]
-        public void PowerAreaConsumers_AssignsFinalStatusOnceWithoutFlicker()
+        public void PowerRoom_AssignsFinalStatusOnceWithoutFlicker()
         {
             CountingConsumer lighting = new CountingConsumer(1f, PowerChannel.Lighting, PowerStatus.Powered);
             CountingConsumer equipment = new CountingConsumer(1f, PowerChannel.Equipment, PowerStatus.Powered);
             TestApcStorage apc = new TestApcStorage(storedEnergyKwh: 0f, maxCapacityKwh: 5f, maxDischargeRateKw: 0f);
 
-            AreaApcPowerDistribution.PowerAreaConsumers(
-                apc,
-                apc,
-                gridSupplyKw: 1f,
-                new IPowerConsumer[] { lighting, equipment },
-                new IPowerConsumer[] { lighting, equipment },
-                tickSeconds: 3600f);
+            AreaApcPowerDistribution.PowerRoom(apc, gridSupplyKw: 1f, new PowerLoad(new IPowerConsumer[] { lighting, equipment }), ApcControlFlags.All, 3600f);
 
             Assert.AreEqual(PowerStatus.Powered, lighting.PowerStatus);
             Assert.AreEqual(PowerStatus.Inactive, equipment.PowerStatus);

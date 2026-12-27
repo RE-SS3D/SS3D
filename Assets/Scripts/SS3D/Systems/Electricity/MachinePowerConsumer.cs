@@ -6,6 +6,8 @@ using SS3D.Systems.Furniture;
 using SS3D.Systems.Tile.Connections;
 using System;
 using UnityEngine;
+using UnityEngine.Serialization;
+
 namespace SS3D.Systems.Electricity
 {
     public class MachinePowerConsumer : BasicElectricDevice, IRatedPowerConsumer, IExamineContentProvider
@@ -15,7 +17,8 @@ namespace SS3D.Systems.Electricity
         [SerializeField]
         private float _powerConsumptionInUse = 1f;
 
-        public bool isIdle = true;
+        [SerializeField, FormerlySerializedAs("isIdle")]
+        private bool _isIdle = true;
         private bool _machineUsedOnce;
 
         private readonly SyncVar<PowerStatus> _powerStatus = new();
@@ -27,11 +30,25 @@ namespace SS3D.Systems.Electricity
         }
         private float _inUseScale = 1f;
 
+        /// <summary>Server: whether it draws its idle or its in-use power.</summary>
+        public bool IsIdle
+        {
+            get => _isIdle;
+            set
+            {
+                if (_isIdle != value)
+                {
+                    _isIdle = value;
+                    NotifyDrawChanged();
+                }
+            }
+        }
+
         public float PowerNeeded 
         {
             get
             {
-                return isIdle ? _powerConsumptionIdle : _powerConsumptionInUse * _inUseScale;
+                return _isIdle ? _powerConsumptionIdle : _powerConsumptionInUse * _inUseScale;
             }
         }
 
@@ -43,7 +60,11 @@ namespace SS3D.Systems.Electricity
         public float InUseScale
         {
             get => _inUseScale;
-            set => _inUseScale = Mathf.Max(1f, value);
+            set
+            {
+                _inUseScale = Mathf.Max(1f, value);
+                NotifyDrawChanged();
+            }
         }
         
         public event EventHandler<PowerStatus> OnPowerStatusUpdated;
@@ -71,6 +92,14 @@ namespace SS3D.Systems.Electricity
             OnPowerStatusUpdated?.Invoke(this, _powerStatus.Value);
         }
 
+        private void NotifyDrawChanged()
+        {
+            if (SubSystems.TryGet(out ElectricitySubSystem electricity))
+            {
+                electricity.NotifyDrawChanged(this);
+            }
+        }
+
         private void SyncPowerStatus(PowerStatus oldValue, PowerStatus newValue, bool asServer)
         {
             OnPowerStatusUpdated?.Invoke(this, newValue);
@@ -78,14 +107,14 @@ namespace SS3D.Systems.Electricity
 
         public void UseMachineOnce()
         {
-            isIdle = false;
+            IsIdle = false;
             _machineUsedOnce = true;
             SubSystems.Get<ElectricitySubSystem>().OnTick += HandleMachineWasUsed;
         }
         
         private void HandleMachineWasUsed()
         {
-            isIdle = true;
+            IsIdle = true;
             _machineUsedOnce = false;
             SubSystems.Get<ElectricitySubSystem>().OnTick -= HandleMachineWasUsed;
         }

@@ -270,7 +270,7 @@ namespace SS3D.Systems.Furniture.Medical
 
             if (_power != null)
             {
-                _power.isIdle = !StasisActive;
+                _power.IsIdle = !StasisActive;
             }
         }
 
