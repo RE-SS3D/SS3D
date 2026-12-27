@@ -144,9 +144,18 @@ namespace SS3D.Tests
             yield return WaitFor(() => !_contents.IsMoving, "the heap comes to rest", 10f);
             AssertHeap(16);
 
-            // As in SS13, what no longer fits goes down before it and the door stays open: a click on its body or on its heap.
-            foreach (GameObject clicked in new GameObject[] { _locker.gameObject, _storage.Items.First().gameObject })
+            // As in SS13, what no longer fits goes down before it and the door stays open: a click on its body or on its heap,
+            // and one from behind, where the locker is in the way.
+            GameObject onHeap = _storage.Items.First().gameObject;
+            foreach ((GameObject clicked, bool behind) in new[] { (_locker.gameObject, false), (onHeap, false), (_locker.gameObject, true) })
             {
+                if (behind)
+                {
+                    Teleport(Body, OnDeck(_locker.transform.position - (Front * 0.8f)));
+                    Body.transform.rotation = Quaternion.LookRotation(Front);
+                    yield return Hold(0.2f);
+                }
+
                 Item extra = InHand(Items.Medkit);
                 Assert.AreEqual(nameof(PutDownByLockerInteraction),
                     Body.GetComponent<InteractionController>().ClickForTesting(clicked, clicked.transform.position), "A click puts the item down");
@@ -157,8 +166,11 @@ namespace SS3D.Tests
                 Assert.AreEqual(16, _storage.ItemCount, "with what it had");
                 Assert.Less(Vector3.Distance(OnDeck(extra.transform.position), OnDeck(_locker.transform.position + (Front * 0.5f))), 0.8f,
                     "and the item lies before it");
+                Assert.Greater(Vector3.Dot(extra.transform.position - _locker.transform.position, Front), 0.25f, "not behind or beside it");
                 extra.Delete();
             }
+
+            StandInFront(0.8f);
 
             // Out and back in at once, and shut while the heap may still be worked out.
             _locker.ServerSetOpen(false);

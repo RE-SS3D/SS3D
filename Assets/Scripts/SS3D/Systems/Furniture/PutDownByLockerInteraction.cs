@@ -18,8 +18,12 @@ namespace SS3D.Systems.Furniture
     /// </summary>
     public sealed class PutDownByLockerInteraction : IPlaceInteraction
     {
-        /// <summary>From the locker's middle to where the item goes, metres: past its front (0.3), on its own tile.</summary>
+        /// <summary>From the locker's middle to where the item is tossed, metres: past its front, on its own tile.</summary>
         private const float BeforeIt = 0.5f;
+
+        /// <summary>From the locker's middle to just clear of its front, and how high the way there is looked along, metres.</summary>
+        private const float ClearOfFront = 0.35f;
+        private const float LookHeight = 0.5f;
 
         private readonly Locker _locker;
         private readonly AttachedContainer _container;
@@ -47,13 +51,42 @@ namespace SS3D.Systems.Furniture
 
         public bool Start(InteractionEvent interactionEvent, InteractionReference reference)
         {
-            if (TryGetHeld(interactionEvent, out Hand hand, out Item item))
+            if (!TryGetHeld(interactionEvent, out Hand hand, out Item item))
             {
-                Transform locker = _locker.transform;
-                hand.DropToward(locker.position + (locker.forward * BeforeIt), item.transform.position);
+                return false;
             }
 
+            Transform locker = _locker.transform;
+            Component body = hand.HandsController != null ? hand.HandsController : hand;
+            if (!IsTossClear(locker, body.transform.position) && TryFindSpot(locker, item, out Vector3 spot))
+            {
+                hand.PlaceHeldItemOutOfHand(spot, ItemPlacement.WorldRotation(item, locker.eulerAngles.y));
+                return false;
+            }
+
+            hand.DropToward(locker.position + (locker.forward * BeforeIt), item.transform.position);
             return false;
+        }
+
+        /// <summary>
+        /// Whether a body at <paramref name="body"/> can toss an item before the locker: it stands level with that spot or
+        /// further out. From behind or beside, the locker itself is in the way, a solid box even when open.
+        /// </summary>
+        public static bool IsTossClear(Transform locker, Vector3 body) =>
+            Vector3.Dot(body - locker.position, locker.forward) >= BeforeIt;
+
+        /// <summary>
+        /// Where <paramref name="item"/> lies on the floor clear of the locker's front, turned as the locker is. False when a
+        /// wall or furniture leaves no room for it there.
+        /// </summary>
+        public static bool TryFindSpot(Transform locker, Item item, out Vector3 spot)
+        {
+            Bounds size = DispenseSpot.AtRest(item, locker.eulerAngles.y);
+            float halfWidth = DispenseSpot.HalfWidth(size);
+            Vector3 farEdge = locker.position + (locker.forward * (ClearOfFront + (2f * halfWidth))) + (Vector3.up * LookHeight);
+            Vector3 middle = locker.position + (locker.forward * (ClearOfFront + halfWidth));
+            spot = DropRules.OnSurface(locker.position, middle, locker) - new Vector3(size.center.x, 0f, size.center.z);
+            return DropRules.ClearOfWalls(locker.position, farEdge, locker) == farEdge;
         }
 
         private static bool TryGetHeld(InteractionEvent interactionEvent, out Hand hand, out Item item)
