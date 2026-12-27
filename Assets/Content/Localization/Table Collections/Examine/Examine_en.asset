@@ -8073,6 +8073,18 @@ MonoBehaviour:
     m_Localized: A drumstick bone. There's no meat left on it.
     m_Metadata:
       m_Items: []
+  - m_Id: 314972756889378816
+    m_Localized: It's <k=warn>overclocked</k>, which is wearing its fan out.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314972756935516160
+    m_Localized: Its fan is <k=warn>{0}% worn</k>. A screwdriver would put it right.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314972756935516161
+    m_Localized: Its fan is <k=danger>broken</k>. A screwdriver would put it right.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

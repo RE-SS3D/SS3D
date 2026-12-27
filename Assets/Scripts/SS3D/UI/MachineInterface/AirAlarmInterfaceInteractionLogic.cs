@@ -97,6 +97,9 @@ namespace SS3D.UI.MachineInterface
                 case MachineInterfaceControlIds.Atmos.ChecksLine:
                     device.ChecksLine = value;
                     break;
+                case MachineInterfaceControlIds.Atmos.Overclock:
+                    device.Overclocked = value && device.Kind == AirAlarmConnectedDeviceKind.Vent && !device.FanBroken;
+                    break;
                 case MachineInterfaceControlIds.Atmos.Siphon:
                     device.Siphons = value;
                     break;

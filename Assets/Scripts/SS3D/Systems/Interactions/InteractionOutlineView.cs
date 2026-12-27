@@ -8,6 +8,7 @@ using SS3D.Interactions.Interfaces;
 using SS3D.Logging;
 using SS3D.Rendering.URP;
 using SS3D.Systems.Selection;
+using SS3D.Systems.Tile.FloorVisuals;
 using UnityEngine;
 using UnityEngine.Rendering;
 using Actor = SS3D.Core.Behaviours.Actor;
@@ -377,7 +378,7 @@ namespace SS3D.Systems.Interactions
                 return;
             }
 
-            if (root.name == OutlineObjectName)
+            if (root.name == OutlineObjectName || root.TryGetComponent(out FloorInsetLid _))
             {
                 return;
             }

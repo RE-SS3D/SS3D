@@ -139,8 +139,17 @@ namespace SS3D.Systems.Tile
             if (IsSolidTurf(tileObjectSo) && !replaceExisting && !tileLocations[(int)TileLayer.GlassPane].IsFullyEmpty())
                 failures.Add(BuildFailReason.NoWallsOnPane);
 
+            if ((tileObjectSo.sitsInFloor && StandingOn(tileLocations, TileLayer.Turf) is { naturalGround: true })
+                || (tileObjectSo.naturalGround && StandingOn(tileLocations, TileLayer.FurnitureBase) is { sitsInFloor: true }))
+            {
+                failures.Add(BuildFailReason.NaturalGroundBuriesIt);
+            }
+
             return failures.Count == 0 ? EmptyFailures : failures.ToArray();
         }
+
+        private static TileObjectSo StandingOn(ITileLocation[] tileLocations, TileLayer layer) =>
+            tileLocations[(int)layer] is SingleTileLocation single && !single.IsEmpty() ? single.PlacedObject.tileObjectSO : null;
 
         private static bool BlocksWalls(ITileLocation furniture) =>
             furniture is SingleTileLocation single

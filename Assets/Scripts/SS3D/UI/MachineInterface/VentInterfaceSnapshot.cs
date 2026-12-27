@@ -39,5 +39,11 @@ namespace SS3D.UI.MachineInterface
     public bool ChecksLine;
 
     public int LineMinimumKpa;
+
+    public bool Overclocked;
+
+    public int FanWearPercent;
+
+    public bool FanBroken;
   }
 }

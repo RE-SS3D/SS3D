@@ -271,6 +271,9 @@ namespace SS3D.UI.MachineInterface
                 case MachineInterfaceControlIds.Atmos.ChecksLine:
                     vent.ChecksLine = isOn;
                     break;
+                case MachineInterfaceControlIds.Atmos.Overclock:
+                    vent.Overclocked = isOn && !vent.FanBroken;
+                    break;
             }
         }
 
