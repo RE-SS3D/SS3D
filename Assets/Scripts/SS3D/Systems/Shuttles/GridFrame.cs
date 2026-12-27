@@ -84,10 +84,14 @@ namespace SS3D.Systems.Shuttles
         {
             _from = from.Position;
             _to = to.Position;
-            Turn = Quaternion.Euler(0f, Mathf.DeltaAngle(from.Yaw, to.Yaw), 0f);
+            Degrees = Mathf.DeltaAngle(from.Yaw, to.Yaw);
+            Turn = Quaternion.Euler(0f, Degrees, 0f);
         }
 
         public Quaternion Turn { get; }
+
+        /// <summary>The turn about the vertical: what a heading kept in the world changes by.</summary>
+        public float Degrees { get; }
 
         public Vector3 Point(Vector3 world) => _to + (Turn * (world - _from));
 

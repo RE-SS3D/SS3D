@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using SS3D.Systems.Entities.Humanoid.Body;
+using SS3D.Systems.Shuttles;
 using UnityEngine;
 
 namespace SS3D.Systems.Entities.Humanoid.Procedural
@@ -70,6 +71,18 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
         /// <summary>The body is easing between poses: it poses every frame meanwhile.</summary>
         public bool Moving => _carry > 0f;
+
+        /// <summary>The moving grid under the body took it along, and the pose it eases from with it.</summary>
+        public void Carry(in GridShift shift)
+        {
+            _shownHips = shift.Point(_shownHips);
+            _shownHipsRotation = shift.Rotation(_shownHipsRotation);
+            _fromHips = shift.Point(_fromHips);
+            _fromHipsRotation = shift.Rotation(_fromHipsRotation);
+            _lastRoot = shift.Point(_lastRoot);
+            _lastYaw += shift.Degrees;
+            _flop.Carry(shift);
+        }
 
         /// <summary>
         /// Sits the body in its seat, before what is aimed, thrown and swung is laid on it. <paramref name="gun"/> is the hold of
