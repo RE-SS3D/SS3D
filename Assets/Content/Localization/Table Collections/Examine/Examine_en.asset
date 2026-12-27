@@ -7776,6 +7776,303 @@ MonoBehaviour:
     m_Localized: Oversized red and yellow shoes, standard issue for clowns.
     m_Metadata:
       m_Items: []
+  - m_Id: 314615675280076800
+    m_Localized: Apple
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615675317825536
+    m_Localized: It's a little piece of Eden.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615677289148416
+    m_Localized: Cherry
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615677289148417
+    m_Localized: Great for toppings!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615679235305472
+    m_Localized: Lemon
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615679235305473
+    m_Localized: When life gives you lemons, make lemonade.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615681160491008
+    m_Localized: Lime
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615681160491009
+    m_Localized: It's so sour, your face will twist.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615682775298048
+    m_Localized: Orange
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615682775298049
+    m_Localized: It's a tangy fruit.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615684964724736
+    m_Localized: Pumpkin
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615684964724737
+    m_Localized: It's large and scary.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615687103819776
+    m_Localized: Baguette
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615687103819777
+    m_Localized: Bon appetit!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615689398104064
+    m_Localized: Bread Loaf
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615689398104065
+    m_Localized: Some plain old earthen bread.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615691377815552
+    m_Localized: Bread Slice
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615691377815553
+    m_Localized: A slice of home.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615693307195392
+    m_Localized: Dough
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615693311389696
+    m_Localized: A piece of dough.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615695278518272
+    m_Localized: Flat Dough
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615695278518273
+    m_Localized: A flattened dough.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615697207898112
+    m_Localized: Tortilla
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615697207898113
+    m_Localized: The base for all your burritos.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615699330215936
+    m_Localized: Chocolate Chip Cookie
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615699330215937
+    m_Localized: COOKIE!!!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615701486088192
+    m_Localized: Raw Boneloaf
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615701486088193
+    m_Localized: A thick cut of raw meat, still on the bone.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615703860064256
+    m_Localized: Boneloaf
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615703860064257
+    m_Localized: A thick cut of meat, cooked on the bone. Hold it by both ends.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615705852358656
+    m_Localized: Raw Drumstick
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615705852358657
+    m_Localized: A raw drumstick. Remember to wash your hands!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615707853041664
+    m_Localized: Drumstick
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615707853041665
+    m_Localized: A juicy drumstick, cooked to perfection.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615709790810112
+    m_Localized: Egg
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615709790810113
+    m_Localized: An egg!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615711569195008
+    m_Localized: Raw Patty
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615711569195009
+    m_Localized: I'm.....NOT REAAADDYY.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615713456631808
+    m_Localized: Patty
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615713456631809
+    m_Localized: The Nanotrasen patty is the patty for you and me!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615715406983168
+    m_Localized: Raw Steak
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615715406983169
+    m_Localized: A slab of raw meat.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615717357334528
+    m_Localized: Steak
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615717357334529
+    m_Localized: A piece of hot spicy meat.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615719269937152
+    m_Localized: 4no Raisins
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615719269937153
+    m_Localized: Best raisins in the universe. Not sure why.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615721199316992
+    m_Localized: Chips
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615721199316993
+    m_Localized: Commander Riker's What-The-Crisps.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615723132891136
+    m_Localized: Chocolate Bar
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615723132891137
+    m_Localized: Such, sweet, fattening food.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615725087436800
+    m_Localized: Popcorn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615725087436801
+    m_Localized: Now let's find some cinema.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615726723215360
+    m_Localized: Space Fries
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615726723215361
+    m_Localized: 'AKA: French Fries, Freedom Fries, etc.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615728384159744
+    m_Localized: Space Twinkie
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615728384159745
+    m_Localized: Guaranteed to survive longer than you will.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615730498088960
+    m_Localized: Potato
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615730498088961
+    m_Localized: Boil 'em! Mash 'em! Stick 'em in a stew!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615732989505536
+    m_Localized: Egg Carton
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615732989505537
+    m_Localized: A carton for containing eggs.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314642466174578688
+    m_Localized: Getmore Chocolate Corp
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314642466212327424
+    m_Localized: A snack machine courtesy of the Getmore Chocolate Corporation, based
+      out of Mars.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314646641709068288
+    m_Localized: Raw Steak Bone
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314646641742622720
+    m_Localized: All that is left of a steak. There is nothing on it to eat.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314646644162736128
+    m_Localized: Steak Bone
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314646644162736129
+    m_Localized: All that is left of a steak. There is nothing on it to eat.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314649717295722496
+    m_Localized: Empty Popcorn Bucket
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314649717337665536
+    m_Localized: An empty popcorn bucket. The film must be over.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314649720009437184
+    m_Localized: Empty Fries Bucket
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314649720009437185
+    m_Localized: An empty bucket with a few grains of salt at the bottom.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314704498936688640
+    m_Localized: Boneloaf Bone
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314704498978631680
+    m_Localized: A long bone, with barely a scrap of meat left on it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314704501591683072
+    m_Localized: Drumstick Bone
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314704501591683073
+    m_Localized: A drumstick bone. There's no meat left on it.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []
