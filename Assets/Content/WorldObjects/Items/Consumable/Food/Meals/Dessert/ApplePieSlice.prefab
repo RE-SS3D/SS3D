@@ -24,8 +24,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 716931857196434506}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0.08454742, w: 0.9964195}
-  m_LocalPosition: {x: 0.09226315, y: 0.0000000037252903, z: 0.000000078231096}
+  m_LocalRotation: {x: -0.03298489, y: -0.8189924, z: -0.022721447, w: 0.5724048}
+  m_LocalPosition: {x: -0.02947, y: -0.0392, z: 0.00043}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -50,6 +50,7 @@ GameObject:
   - component: {fileID: 4409328410246831102}
   - component: {fileID: 7856069271420499939}
   - component: {fileID: 3625362876690889836}
+  - component: {fileID: 1920481117215437120}
   m_Layer: 10
   m_Name: ApplePieSlice
   m_TagString: Untagged
@@ -358,3 +359,17 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.24603505, y: 0.15130123, z: 0.16974276}
   m_Center: {x: 0, y: 0.0000000037252903, z: 0.000000078231096}
+--- !u!114 &1920481117215437120
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3969530706517246485}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 335e9aaf403a26845a8bb18166e34aca, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Inventory.Items.ItemHoldStyle
+  _style: 6
+  _drunkByHandle: 0

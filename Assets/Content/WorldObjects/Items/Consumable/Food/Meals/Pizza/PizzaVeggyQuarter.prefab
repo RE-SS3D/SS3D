@@ -24,13 +24,44 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 716931857196434506}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.035818025, y: -0.9943714, z: -0.040941566, w: -0.090919666}
-  m_LocalPosition: {x: 0.14490928, y: -0.067391545, z: 0.13794482}
+  m_LocalRotation: {x: 0.040377952, y: 0.995164, z: -0.009891745, w: 0.08899684}
+  m_LocalPosition: {x: 0.10048, y: -0.065, z: 0.10087}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 93945561432043526}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 90}
+--- !u!1 &2349974775580514678
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 3861164174134431997}
+  m_Layer: 0
+  m_Name: AttachmentPointAlt
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &3861164174134431997
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2349974775580514678}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.04037811, y: -0.995164, z: 0.009891733, w: 0.08899681}
+  m_LocalPosition: {x: 0.15407, y: -0.04452, z: 0.11375}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 93945561432043526}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &3969530706517246485
 GameObject:
   m_ObjectHideFlags: 0
@@ -72,6 +103,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 8693672357343424519}
+  - {fileID: 3861164174134431997}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &8941549900616600112
@@ -287,7 +319,7 @@ MonoBehaviour:
   _startingTraits: []
   _rigidbody: {fileID: 2748903352563225919}
   AttachmentPoint: {fileID: 8693672357343424519}
-  AttachmentPointAlt: {fileID: 8693672357343424519}
+  AttachmentPointAlt: {fileID: 3861164174134431997}
   MirrorGripAcrossZ: 0
   _restRotation: {x: 0, y: 0, z: 0}
   _restsUpright: 0

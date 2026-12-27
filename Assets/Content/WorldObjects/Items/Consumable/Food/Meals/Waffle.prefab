@@ -24,8 +24,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 716931857196434506}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0.08454742, w: 0.9964195}
-  m_LocalPosition: {x: 0.09843748, y: -0.0000000018626451, z: 0}
+  m_LocalRotation: {x: 0.039841644, y: 0.9952096, z: -0.0037945316, w: 0.08919727}
+  m_LocalPosition: {x: -0.01862, y: -0.0396, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -50,6 +50,7 @@ GameObject:
   - component: {fileID: 4409328410246831102}
   - component: {fileID: 7856069271420499939}
   - component: {fileID: 8313713436090186670}
+  - component: {fileID: 4059880258468871836}
   m_Layer: 10
   m_Name: Waffle
   m_TagString: Untagged
@@ -358,3 +359,17 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.2625, y: 0.038255997, z: 0.26250002}
   m_Center: {x: -0.000000014901161, y: -0.0000000018626451, z: 0}
+--- !u!114 &4059880258468871836
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3969530706517246485}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 335e9aaf403a26845a8bb18166e34aca, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Inventory.Items.ItemHoldStyle
+  _style: 6
+  _drunkByHandle: 0

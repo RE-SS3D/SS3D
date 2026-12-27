@@ -24,8 +24,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 716931857196434506}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0.08454742, w: 0.9964195}
-  m_LocalPosition: {x: 0.08699831, y: -9.313226e-10, z: 0.000000037252903}
+  m_LocalRotation: {x: -0.04944875, y: 0.5822934, z: -0.06862173, w: -0.8085668}
+  m_LocalPosition: {x: -0.00248, y: -0.0149, z: 0.11861}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -71,6 +71,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 8693672357343424519}
+  - {fileID: 1720924566305711862}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &8941549900616600112
@@ -286,7 +287,7 @@ MonoBehaviour:
   _startingTraits: []
   _rigidbody: {fileID: 2748903352563225919}
   AttachmentPoint: {fileID: 8693672357343424519}
-  AttachmentPointAlt: {fileID: 8693672357343424519}
+  AttachmentPointAlt: {fileID: 1720924566305711862}
   MirrorGripAcrossZ: 0
   _restRotation: {x: 0, y: 0, z: 0}
   _restsUpright: 0
@@ -358,3 +359,34 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.23199537, y: 0.056993507, z: 0.33463472}
   m_Center: {x: 0.000000048428774, y: -9.313226e-10, z: 0.000000037252903}
+--- !u!1 &8619856022627856501
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1720924566305711862}
+  m_Layer: 0
+  m_Name: AttachmentPointAlt
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1720924566305711862
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8619856022627856501}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.07338241, y: 0.86473936, z: -0.04195648, w: 0.49505612}
+  m_LocalPosition: {x: 0.00988, y: -0.00077, z: 0.13273}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 93945561432043526}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}

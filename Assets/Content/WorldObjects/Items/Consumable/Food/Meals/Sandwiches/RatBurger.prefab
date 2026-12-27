@@ -25,7 +25,7 @@ Transform:
   m_GameObject: {fileID: 716931857196434506}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0.08454742, w: 0.9964195}
-  m_LocalPosition: {x: 0.10466097, y: 0, z: -0.000000074505806}
+  m_LocalPosition: {x: 0.01186, y: -0.069, z: 0.02259}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -51,6 +51,7 @@ GameObject:
   - component: {fileID: 7856069271420499939}
   - component: {fileID: 275048841134879972}
   - component: {fileID: 6441638208183076285}
+  - component: {fileID: 8246629961440165631}
   m_Layer: 10
   m_Name: RatBurger
   m_TagString: Untagged
@@ -388,3 +389,17 @@ MonoBehaviour:
     Position: {x: 0.003911391, y: 0.013105333, z: -0.030639648}
   - Prefab: {fileID: 3938643034119177363, guid: 96553018288df724791f1ba2fbdbcc56, type: 3}
     Position: {x: -0.0040674657, y: 0.060747147, z: -0.021654844}
+--- !u!114 &8246629961440165631
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3969530706517246485}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 335e9aaf403a26845a8bb18166e34aca, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Inventory.Items.ItemHoldStyle
+  _style: 6
+  _drunkByHandle: 0
