@@ -503,6 +503,16 @@ namespace FishNet.Component.Transforming
         public void SetSynchronizeRotation(bool value) => _synchronizeRotation = value;
 
         /// <summary>
+        /// Degrees a rotation must differ by to be sent again.
+        /// </summary>
+        /* SS3D patch: rotation had no sensitivity, unlike position and scale. A loose part trembling where it lies turns by a
+         * hair every tick, and each such turn was sent. */
+        [Tooltip("Degrees a rotation must differ by to be sent again. 0 sends every change.")]
+        [Range(0f, 45f)]
+        [SerializeField]
+        private float _rotationSensitivity = 0.5f;
+
+        /// <summary>
         /// Axes to snap on rotation.
         /// </summary>
         [Tooltip("Axes to snap on rotation.")]
@@ -2059,7 +2069,7 @@ namespace FishNet.Component.Transforming
             if (_synchronizeRotation)
             {
                 Quaternion rotation = t.localRotation;
-                if (!rotation.Matches(lastRotation, true))
+                if (HasTurned(lastRotation, rotation))
                     changed |= ChangedDelta.Rotation;
             }
             
@@ -2084,6 +2094,21 @@ namespace FishNet.Component.Transforming
                 changed |= ChangedDelta.Extended;
 
             return changed;
+        }
+
+        /// <summary>
+        /// SS3D patch: see _rotationSensitivity. Goes by the distance between the two, which is about half the angle in radians:
+        /// their dot product can't tell angles under a tenth of a degree apart.
+        /// </summary>
+        private bool HasTurned(Quaternion last, Quaternion now)
+        {
+            if (now.Matches(last, true))
+                return false;
+
+            Vector4 from = new(last.x, last.y, last.z, last.w);
+            Vector4 to = new(now.x, now.y, now.z, now.w);
+            float half = 0.5f * _rotationSensitivity * Mathf.Deg2Rad;
+            return Mathf.Min((to - from).sqrMagnitude, (to + from).sqrMagnitude) >= half * half;
         }
         #endregion
 
