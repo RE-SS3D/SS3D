@@ -43,6 +43,36 @@ namespace EditorTests.Atmospherics
         }
 
         [Test]
+        public void ChunksAddedTogether_MatchChunksAddedOneByOne()
+        {
+            TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_instantiated);
+            Vector3 lastOfFirst = new(TileConstants.ChunkSize - 1, 0, 0);
+            Vector3 firstOfNext = new(TileConstants.ChunkSize, 0, 0);
+            TileMapTestUtilities.PlacePlenum(context, lastOfFirst);
+            TileMapTestUtilities.PlacePlenum(context, firstOfNext);
+            TileChunkRef[] chunks = { CreateChunkRef(context.Map, Vector2Int.zero), CreateChunkRef(context.Map, Vector2Int.right) };
+
+            using var together = CreateSimulation(context);
+            together.CreateChunks(chunks);
+            together.CreateChunks(chunks);
+            using var oneByOne = CreateSimulation(context);
+            foreach (TileChunkRef chunk in chunks)
+                oneByOne.CreateChunk(chunk);
+
+            Assert.AreEqual(2 * AtmosConstants.CellsPerChunk, together.CellCount);
+            Assert.AreEqual(together.CellCount, together.CellMeta.Length);
+            foreach (Vector3 tile in new[] { lastOfFirst, firstOfNext })
+            {
+                TileCoord coord = new(context.Map.MapId, (int)tile.x, 0);
+                Assert.IsTrue(together.TryGetCellDebugInfo(coord, out AtmosCellDebugInfo cell));
+                Assert.IsTrue(oneByOne.TryGetCellDebugInfo(coord, out AtmosCellDebugInfo expected));
+                Assert.AreEqual(AtmosCellState.Active, cell.State);
+                Assert.AreEqual(expected.Neighbours.East, cell.Neighbours.East);
+                Assert.AreEqual(expected.Neighbours.West, cell.Neighbours.West);
+            }
+        }
+
+        [Test]
         public void SealedRoomCells_DoNotLinkThroughVacuum()
         {
             TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_instantiated);

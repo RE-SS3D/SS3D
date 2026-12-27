@@ -23,6 +23,7 @@ namespace SS3D.Systems.Tile.MapImport
             structuralKinds.TryGetValue((cell.X, cell.Y), out MapImportKind structural);
             bool solid = structural is MapImportKind.Wall or MapImportKind.Window;
             HashSet<(string, Direction)> placed = new HashSet<(string, Direction)>();
+            bool hasSpawn = false;
 
             for (int i = 0; i < cell.Atoms.Count; i++)
             {
@@ -44,6 +45,10 @@ namespace SS3D.Systems.Tile.MapImport
                         {
                             cellPlan.Placements.Add(new MapImportPlacement { SoName = so, Direction = facing, CheckBuild = true });
                             plan.OverlayPlacements++;
+                        }
+                        else
+                        {
+                            mapper.RecordUnmapped(atom.Path);
                         }
 
                         break;
@@ -67,8 +72,15 @@ namespace SS3D.Systems.Tile.MapImport
                     case MapImportKind.Item when !solid:
                         AddItem(plan, cellPlan, cell, match, i);
                         break;
-                    case MapImportKind.SpawnPoint when !solid:
+                    case MapImportKind.SpawnPoint when !solid && !hasSpawn:
                         plan.Spawns.Add(new MapImportSpawn(match.SoName, new Vector3(cellPlan.WorldX, 0f, cellPlan.WorldZ)));
+                        hasSpawn = true;
+                        break;
+
+                    // A wall or a window has its cell to itself, and a tile keeps one spawn point.
+                    case MapImportKind.Overlay or MapImportKind.Item or MapImportKind.SpawnPoint:
+                    case MapImportKind.Door when solid:
+                        mapper.RecordUnmapped(atom.Path);
                         break;
                 }
             }
@@ -100,6 +112,22 @@ namespace SS3D.Systems.Tile.MapImport
             }
 
             return true;
+        }
+
+        /// <summary>
+        /// How high this furniture is solid, in metres above the floor it stands on. An item starts above that and falls
+        /// beside it at worst: one that starts inside an office chair is flung up to 7 m (simulated, 2026-12-27).
+        /// </summary>
+        public static float SolidTopOf(GameObject furniture)
+        {
+            float top = 0f;
+            foreach (Collider collider in furniture.GetComponentsInChildren<Collider>())
+            {
+                if (collider.enabled && !collider.isTrigger)
+                    top = Mathf.Max(top, collider.bounds.max.y - furniture.transform.position.y);
+            }
+
+            return top;
         }
 
         private static void AddItem(MapImportPlan plan, MapImportCellPlan cellPlan, DmmCell cell, Ss13TypeMatch match, int atom)

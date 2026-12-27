@@ -158,10 +158,17 @@ namespace SS3D.Systems.Tile.MapImport
                         continue;
                     }
 
-                    if (!MapImportFixtures.TryRest(FurnitureAt(map, item.Position), out float height))
+                    List<PlacedTileObject> furniture = FurnitureAt(map, item.Position).ToList();
+                    if (!MapImportFixtures.TryRest(furniture.Select(placed => placed.tileObjectSO), out float height))
                     {
                         result.CoveredItems++;
                         continue;
+                    }
+
+                    foreach (PlacedTileObject placed in furniture)
+                    {
+                        if (placed.tileObjectSO.surfaceHeight <= 0f)
+                            height = Mathf.Max(height, MapImportFixtures.SolidTopOf(placed.gameObject));
                     }
 
                     map.PlaceItemObject(item.Position + (Vector3.up * height), Quaternion.Euler(0f, item.Yaw, 0f), so);
@@ -240,14 +247,14 @@ namespace SS3D.Systems.Tile.MapImport
         }
 
         /// <summary>What stands on the tile a loose item lies on; it may lie up to the tile's edge.</summary>
-        internal static IEnumerable<TileObjectSo> FurnitureAt(TileMap map, Vector3 position)
+        internal static IEnumerable<PlacedTileObject> FurnitureAt(TileMap map, Vector3 position)
         {
             position = TileHelper.GetClosestPosition(position);
             foreach (TileLayer layer in new[] { TileLayer.FurnitureBase, TileLayer.FurnitureTop })
             {
                 if (map.TryGetTileLocation(layer, position, out ITileLocation location)
                     && location.TryGetPlacedObject(out PlacedTileObject placed) && placed.tileObjectSO != null)
-                    yield return placed.tileObjectSO;
+                    yield return placed;
             }
         }
 

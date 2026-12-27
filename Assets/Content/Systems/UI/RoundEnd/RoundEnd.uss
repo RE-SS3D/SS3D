@@ -1,8 +1,13 @@
 /*
- * Round-end summary (round-end.md §5): the in-round overlay, its collapsed banner and the lobby's
- * Last Round tab. Sizes come from the "Round End Summary" design at 1920×1080, used as-is: the shell panel is
- * constant physical size at 96 dpi, so one USS px is one screen px on a normal display. Solid fills only: it must stay readable over a white flash.
+ * Round-end summary (round-end.md §5), as drawn in the UI bible: the in-round panel and its collapsed banner
+ * (#gameplay/round-end; .round-end--overlay) and the lobby's Last Round tab (#lobby, "last round"; .round-end--tab).
+ * RoundSummaryView builds the same ledger for both: the overlay says things with icons, the tab in words.
+ * The overlay is 1 px per screen px at 96 dpi; the tab is in the lobby's reference px (LobbyView scales it).
+ * Every rule carries two classes, to win over Lobby.uss's ".lobby Label" reset. Disket Mono Bold (__caps) draws
+ * capitals only; Kode Mono is __text. UiMotion's ui-enter and ui-pulse looks for the overlay are at the end.
  */
+
+@import url("../Tokens/ui-tokens.uss");
 
 .round-end {
     position: absolute;
@@ -10,589 +15,927 @@
     top: 0;
     right: 0;
     bottom: 0;
+    color: var(--ui-text);
+    /* The baked fonts are static font assets, which only the standard text generator draws. */
+    -unity-text-generator: standard;
 }
 
-/* UI Toolkit's runtime theme adds Label padding. Keep web line boxes explicit where
- * the reference uses line-height: 1 / 1.1, and centre text inside fixed roster rows. */
-.round-end__arcade,
-.round-end__terminal,
-.round-end__titling {
+/* ══ The winner's colour: the result's edge, its title and its glyph (none when nobody won) ══ */
+
+.round-end--none .round-end__result,
+.round-end--none .round-end__banner-result {
+    border-color: var(--ui-text-faint);
+}
+
+.round-end--none .round-end__title {
+    color: var(--ui-text);
+}
+
+.round-end--ops .round-end__result,
+.round-end--ops .round-end__banner-result {
+    border-color: var(--ui-danger);
+}
+
+.round-end--ops .round-end__title {
+    color: var(--ui-danger);
+}
+
+.round-end--ops .round-end__result .round-end__result-icon,
+.round-end--ops .round-end__banner-result .round-end__icon {
+    -unity-background-image-tint-color: var(--ui-danger);
+}
+
+.round-end--crew .round-end__result,
+.round-end--crew .round-end__banner-result {
+    border-color: var(--ui-info);
+}
+
+.round-end--crew .round-end__title {
+    color: var(--ui-info);
+}
+
+.round-end--crew .round-end__result .round-end__result-icon,
+.round-end--crew .round-end__banner-result .round-end__icon {
+    -unity-background-image-tint-color: var(--ui-info);
+}
+
+/* ══ Fills ══ */
+
+/* Fainter than the bible's 7 to 14 % white, which would glare: UI Toolkit blends in linear space. */
+.round-end .round-end__result,
+.round-end .round-end__fact,
+.round-end .round-end__objective,
+.round-end .round-end__row,
+.round-end .round-end__chevron,
+.round-end .round-end__banner-result {
+    background-color: var(--ui-section-faint);
+}
+
+.round-end .round-end__row--you,
+.round-end .round-end__key,
+.round-end .round-end__chevron:hover,
+.round-end .round-end__chevron:active {
+    background-color: rgba(255, 255, 255, 0.03);
+}
+
+/* ══ Shared parts ══ */
+
+.round-end .round-end__text,
+.round-end .round-end__caps {
     margin: 0;
     padding: 0;
+    flex-shrink: 0;
+    font-size: var(--ui-type-body);
+    -unity-font-style: normal;
     -unity-text-align: middle-left;
-}
-
-/* ---- Fonts ---- */
-.round-end__arcade {
-    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/RoundEnd/RoundEndArcade.asset");
-    -unity-font-style: normal;
-    font-size: 10px;
-    /* TextCore measures tracking in percent of the font size (12 → 0.12em). */
-    letter-spacing: 12px;
-    color: #aaaaaa;
-}
-
-.round-end__terminal {
-    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/SpessmanFontSDF.asset");
-    -unity-font-style: normal;
-    font-size: 13px;
-    color: #aaaaaa;
-}
-
-.round-end__titling {
-    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/GurajadaRegularSDF.asset");
-    -unity-font-style: normal;
-    font-size: 19px;
-    color: #d8d8d8;
-}
-
-.round-end__ellipsis {
     white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+}
+
+.round-end .round-end__text {
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/KodeMonoSDF.asset");
+}
+
+.round-end .round-end__caps {
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+}
+
+.round-end .round-end__ellipsis {
     flex-shrink: 1;
     min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
-/* ---- Overlay panel ---- */
-.round-end__panel {
-    position: absolute;
-    top: 40px;
-    /* Clears the bottom HUD (hands strip: 80px well + slot label + 20px gutter, about 120px). */
-    bottom: 140px;
-    width: 760px;
-    max-width: 92%;
-    left: 50%;
-    translate: -50% 0;
-    flex-direction: column;
-    background-color: #353538;
-    border-width: 1px;
-    border-color: rgba(216, 216, 216, 0.18);
-}
-
-.round-end__header {
-    flex-direction: row;
-    align-items: center;
-    height: 40px;
+.round-end .round-end__icon {
+    width: 12px;
+    height: 12px;
     flex-shrink: 0;
-    padding-left: 16px;
-    padding-right: 8px;
-    background-color: #161616;
+    -unity-background-scale-mode: scale-to-fit;
+    -unity-background-image-tint-color: var(--ui-text-dim);
 }
 
-.round-end__header-round {
-    margin-right: 12px;
-}
+/* Heroicons, and game-icons.net (CC BY 3.0; see Art/Icons/External/license.txt). */
+.round-end__icon--clock { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Clock.png"); }
+.round-end__icon--pause { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Pause.png"); }
+.round-end__icon--user { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/User.png"); }
+.round-end__icon--users { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Users.png"); }
+.round-end__icon--check { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Check.png"); }
+.round-end__icon--x { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/X.png"); }
+.round-end__icon--arrow { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/ArrowRight.png"); }
+.round-end__icon--chevron-up { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/ChevronUp.png"); }
+.round-end__icon--chevron-down { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/ChevronDown.png"); }
+.round-end__icon--heart { background-image: url("project://database/Assets/Art/Icons/Heroicons/Solid/Heart.png"); }
+.round-end__icon--skull { background-image: url("project://database/Assets/Art/Icons/External/sbed/death-skull.svg"); }
+.round-end__icon--trophy { background-image: url("project://database/Assets/Art/Icons/External/lorc/trophy.svg"); }
+.round-end__icon--bomb { background-image: url("project://database/Assets/Art/Icons/External/lorc/time-bomb.svg"); }
+.round-end__icon--dice { background-image: url("project://database/Assets/Art/Icons/External/delapouite/dice-six-faces-five.svg"); }
 
-.round-end__spacer {
+/* Alive or met, dead or failed, or not played. */
+.round-end .round-end__alive .round-end__text,
+.round-end .round-end__alive .round-end__caps { color: var(--ui-ok); }
+.round-end .round-end__alive .round-end__icon { -unity-background-image-tint-color: var(--ui-ok); }
+.round-end .round-end__dead .round-end__text,
+.round-end .round-end__dead .round-end__caps { color: var(--ui-danger); }
+.round-end .round-end__dead .round-end__icon { -unity-background-image-tint-color: var(--ui-danger); }
+.round-end .round-end__neutral .round-end__text,
+.round-end .round-end__neutral .round-end__caps { color: var(--ui-text-dim); }
+
+.round-end .round-end__spacer {
     flex-grow: 1;
 }
 
-.round-end__paused {
-    background-color: #c98f38;
-    color: #161616;
-    padding: 4px 6px;
+.round-end .round-end__eyebrow {
+    color: var(--ui-text-dim);
+}
+
+.round-end .round-end__header,
+.round-end .round-end__result-row,
+.round-end .round-end__facts,
+.round-end .round-end__fact-head,
+.round-end .round-end__fact-value,
+.round-end .round-end__section-head,
+.round-end .round-end__objective,
+.round-end .round-end__row,
+.round-end .round-end__fate,
+.round-end .round-end__destroyed {
+    flex-direction: row;
+    align-items: center;
+}
+
+.round-end .round-end__header,
+.round-end .round-end__result,
+.round-end .round-end__facts,
+.round-end .round-end__section,
+.round-end .round-end__section-head,
+.round-end .round-end__objective,
+.round-end .round-end__row,
+.round-end .round-end__fate,
+.round-end .round-end__destroyed {
+    flex-shrink: 0;
+}
+
+.round-end .round-end__result {
+    border-left-width: 3px;
+}
+
+.round-end .round-end__reason {
+    flex-shrink: 1;
+    color: var(--ui-text-dim);
+    white-space: normal;
+}
+
+.round-end .round-end__fact {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-width: 0;
+}
+
+.round-end .round-end__facts {
+    align-items: stretch;
+}
+
+/* The configured mode, struck through, and the arrow to the one it really was. */
+.round-end .round-end__mode-configured {
+    margin-right: 6px;
+    color: var(--ui-text-faint);
+}
+
+.round-end .round-end__fact-value .round-end__mode-arrow {
+    margin-right: 8px;
+    -unity-background-image-tint-color: var(--ui-text-faint);
+}
+
+.round-end .round-end__fate {
+    margin-right: 10px;
+}
+
+.round-end .round-end__fate-who {
+    color: var(--ui-text-dim);
+}
+
+.round-end .round-end__section-count {
+    margin-left: 8px;
+    color: var(--ui-text-dim);
+}
+
+.round-end .round-end__section-head--antag .round-end__eyebrow {
+    color: var(--ui-danger);
+}
+
+.round-end .round-end__section-head--antag .round-end__icon {
+    -unity-background-image-tint-color: var(--ui-danger);
+}
+
+.round-end .round-end__objective-text {
+    flex-grow: 1;
+    flex-shrink: 1;
+    white-space: normal;
+}
+
+.round-end .round-end__ops-grid {
+    flex-direction: row;
+    flex-wrap: wrap;
+}
+
+.round-end .round-end__row {
+    border-left-width: 3px;
+    border-color: rgba(0, 0, 0, 0);
+}
+
+.round-end .round-end__row--antag {
+    border-left-color: var(--ui-danger);
+}
+
+.round-end .round-end__row--dead .round-end__row-name {
+    color: var(--ui-text-dim);
+}
+
+.round-end .round-end__row-job {
+    color: var(--ui-text-dim);
+}
+
+.round-end .round-end__you {
+    background-color: var(--ui-menu-selected);
+    border-radius: 3px;
+    color: var(--ui-text-on-light);
+}
+
+.round-end .round-end__empty {
+    color: var(--ui-text-faint);
+}
+
+/* ══ In-round: the panel ══ */
+
+/* Bottom: clears the HUD's hands strip (80 px well, slot label and gutter, about 120 px). */
+.round-end--overlay .round-end__frame {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 40px;
+    bottom: 140px;
+    align-items: center;
+}
+
+/* Never add overflow: hidden here: UI Toolkit draws a rounded element that clips as a white block. */
+.round-end--overlay .round-end__panel,
+.round-end--overlay .round-end__banner {
+    width: 760px;
+    max-width: 92%;
+    background-color: var(--ui-float);
+    border-width: 1px;
+    border-color: var(--ui-panel-edge);
+    border-radius: var(--ui-panel-radius);
+}
+
+/* As tall as its content; past the frame's height the crew roster scrolls. */
+.round-end--overlay .round-end__panel {
+    flex-shrink: 1;
+    min-height: 0;
+}
+
+.round-end--overlay .round-end__eyebrow {
+    font-size: var(--ui-type-tag);
+}
+
+.round-end--overlay .round-end__icon {
+    margin-right: 4px;
+}
+
+.round-end--overlay .round-end__header {
+    height: 40px;
+    padding: 0 6px 0 14px;
+}
+
+.round-end--overlay .round-end__header-time {
+    margin-left: 12px;
+    color: var(--ui-text-dim);
+}
+
+.round-end--overlay .round-end__paused,
+.round-end--overlay .round-end__restart,
+.round-end--overlay .round-end__key,
+.round-end--overlay .round-end__you {
+    height: 14px;
+    padding: 0 5px;
+    font-size: var(--ui-type-tag);
+    -unity-text-align: middle-center;
+}
+
+.round-end--overlay .round-end__paused,
+.round-end--overlay .round-end__restart {
+    margin-right: 12px;
+    background-color: var(--ui-warn);
+    border-radius: 3px;
+    color: var(--ui-text-on-light);
+}
+
+.round-end--overlay .round-end__countdown {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
     margin-right: 12px;
 }
 
-.round-end__countdown {
-    font-size: 14px;
-    color: #d8d8d8;
-    margin-right: 12px;
+.round-end--overlay .round-end__countdown .round-end__text {
+    font-size: var(--ui-type-state);
 }
 
-.round-end__countdown--held {
-    color: #e6ad53;
+.round-end--overlay .round-end__countdown .round-end__icon {
+    width: 14px;
+    height: 14px;
+    -unity-background-image-tint-color: var(--ui-text);
 }
 
-.round-end__chevron {
+.round-end--overlay .round-end__countdown--held .round-end__text {
+    color: var(--ui-warn);
+}
+
+.round-end--overlay .round-end__countdown--held .round-end__icon {
+    -unity-background-image-tint-color: var(--ui-warn);
+}
+
+.round-end--overlay .round-end__chevron {
     width: 28px;
     height: 28px;
+    flex-shrink: 0;
     margin: 0;
     padding: 0;
     border-width: 0;
-    border-radius: 0;
-    background-color: #2a2a2e;
+    border-radius: var(--ui-cell-radius);
     align-items: center;
     justify-content: center;
 }
 
-.round-end__chevron:hover {
-    background-color: #45454a;
+.round-end--overlay .round-end__chevron .round-end__icon {
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    -unity-background-image-tint-color: var(--ui-text);
 }
 
-.round-end__chevron-glyph {
-    width: 8px;
-    height: 8px;
-    border-top-width: 1.5px;
-    border-left-width: 1.5px;
-    border-color: #d8d8d8;
-    rotate: 45deg;
-    translate: 0 1px;
-}
-
-.round-end__chevron-glyph--down {
-    rotate: 225deg;
-    translate: 0 -1px;
-}
-
-.round-end__progress {
+.round-end--overlay .round-end__progress {
     height: 3px;
     flex-shrink: 0;
     flex-direction: row;
-    background-color: #2a2a2e;
+    background-color: var(--ui-menu-field);
 }
 
-.round-end__progress-fill {
-    background-color: #aaaaaa;
+.round-end--overlay .round-end__progress-fill {
+    background-color: var(--ui-info);
 }
 
-.round-end__progress-fill--held {
-    background-color: #c98f38;
+.round-end--overlay .round-end__progress-fill--held {
+    background-color: var(--ui-warn);
 }
 
-/* ---- Result block ---- */
-.round-end__result {
-    flex-shrink: 0;
-    padding: 20px 24px 18px 24px;
-    background-color: #2a2a2e;
+/* Right padding: the winner's glyph. */
+.round-end--overlay .round-end__result {
+    min-height: 78px;
+    justify-content: center;
+    padding: 8px 90px 8px 11px;
     border-top-width: 4px;
-    border-top-color: #717c7f;
 }
 
-.round-end__result-row {
-    flex-direction: row;
-    align-items: center;
+.round-end--overlay .round-end__result-row {
     flex-wrap: wrap;
-    margin-top: 8px;
-    margin-bottom: 8px;
+    margin-bottom: 4px;
 }
 
-.round-end__title {
-    height: 32px;
-    flex-shrink: 0;
-    font-size: 32px;
-    color: #d8d8d8;
+.round-end--overlay .round-end__result .round-end__title {
     margin-right: 16px;
+    font-size: 25px;
 }
 
-.round-end__destroyed {
-    background-color: #b13d3d;
-    color: #fff8ef;
-    padding: 6px 8px;
+.round-end--overlay .round-end__reason {
+    font-size: var(--ui-type-state);
 }
 
-.round-end__reason {
-    height: 22px;
-    font-size: 20px;
-    color: #d8d8d8;
-}
-
-/* Winner tints: rule colour on the block, tint on the title. */
-.round-end--ops .round-end__result,
-.round-end--ops .round-end__banner-result {
-    border-color: #b13d3d;
-}
-.round-end--ops .round-end__title {
-    color: #d17a7a;
-}
-.round-end--crew .round-end__result,
-.round-end--crew .round-end__banner-result {
-    border-color: #3d6089;
-}
-.round-end--crew .round-end__title {
-    color: #7fa3cc;
-}
-.round-end--none .round-end__result,
-.round-end--none .round-end__banner-result {
-    border-color: #717c7f;
-}
-
-/* ---- Facts: gamemode + your fate ---- */
-.round-end__facts {
-    flex-direction: row;
-    flex-shrink: 0;
-    border-bottom-width: 1px;
-    border-bottom-color: rgba(216, 216, 216, 0.1);
-}
-
-.round-end__fact {
-    flex-grow: 1;
-    flex-basis: 0;
-    min-width: 0;
-    padding: 14px 24px;
-}
-
-.round-end__fact--divided {
-    border-left-width: 1px;
-    border-left-color: rgba(216, 216, 216, 0.1);
-}
-
-.round-end__fact-value {
-    flex-direction: row;
-    align-items: center;
-    min-height: 42px;
-    margin-top: 6px;
-    min-width: 0;
-}
-
-.round-end__mode-configured {
-    -unity-text-overflow-position: end;
-    color: #aaaaaa;
-    margin-right: 10px;
-}
-
-.round-end__strike {
+.round-end--overlay .round-end__result .round-end__result-icon {
     position: absolute;
-    left: 0;
-    right: 0;
-    top: 50%;
-    height: 1px;
-    background-color: #aaaaaa;
+    right: 18px;
+    top: 10px;
+    width: 54px;
+    height: 54px;
+    margin: 0;
 }
 
-.round-end__mode {
-    font-size: 20px;
-    color: #ffffff;
+.round-end--overlay .round-end__destroyed {
+    height: 18px;
+    padding: 0 6px;
+    background-color: var(--ui-danger);
+    border-radius: 3px;
 }
 
-.round-end__fate {
-    font-size: 20px;
-    margin-right: 10px;
-    flex-shrink: 0;
+.round-end--overlay .round-end__destroyed .round-end__caps {
+    font-size: var(--ui-type-tag);
+    color: var(--ui-text-on-light);
 }
 
-.round-end__fate-who {
-    font-size: 18px;
-    color: #aaaaaa;
+.round-end--overlay .round-end__destroyed .round-end__icon {
+    width: 13px;
+    height: 13px;
+    -unity-background-image-tint-color: var(--ui-text-on-light);
 }
 
-.round-end__alive {
-    color: #88b36a;
-}
-
-.round-end__dead {
-    color: #d17a7a;
-}
-
-.round-end__neutral {
-    color: #d8d8d8;
-}
-
-/* ---- Antagonists ---- */
-.round-end__section {
-    flex-shrink: 0;
-    padding: 14px 24px 12px 24px;
+.round-end--overlay .round-end__facts,
+.round-end--overlay .round-end__section {
     border-bottom-width: 1px;
-    border-bottom-color: rgba(216, 216, 216, 0.1);
+    border-color: rgba(255, 255, 255, 0.035);
 }
 
-.round-end__section-head {
-    flex-direction: row;
-    align-items: center;
-    padding-bottom: 8px;
+.round-end--overlay .round-end__fact {
+    padding: 6px 14px 8px 14px;
 }
 
-.round-end__section-label {
-    margin-right: 10px;
+.round-end--overlay .round-end__fact--divided {
+    border-left-width: 1px;
+    border-color: rgba(255, 255, 255, 0.035);
 }
 
-.round-end__section-label--antag {
-    color: #d17a7a;
+.round-end--overlay .round-end__fact-value {
+    min-height: 26px;
+    margin-top: 4px;
 }
 
-.round-end__objective {
-    flex-direction: row;
-    align-items: center;
-    background-color: #2a2a2e;
-    padding: 8px 12px;
-    margin-bottom: 8px;
-}
-
-.round-end__objective-label {
-    font-size: 9px;
-    margin-right: 12px;
-}
-
-.round-end__objective-text {
-    flex-grow: 1;
-    color: #ffffff;
+.round-end--overlay .round-end__mode,
+.round-end--overlay .round-end__fact .round-end__fate .round-end__text {
     font-size: 18px;
 }
 
-.round-end__objective-result {
-    font-size: 10px;
-    padding: 4px 6px;
-    border-width: 1px;
+.round-end--overlay .round-end__fate .round-end__icon {
+    width: 17px;
+    height: 17px;
 }
 
-.round-end__objective-result--met {
-    color: #88b36a;
-    border-color: #88b36a;
+.round-end--overlay .round-end__section,
+.round-end--overlay .round-end__crew {
+    padding: 7px 14px 8px 14px;
 }
 
-.round-end__objective-result--failed {
-    color: #d17a7a;
-    border-color: #d17a7a;
+.round-end--overlay .round-end__section-head {
+    padding-bottom: 4px;
 }
 
-/* ---- Rosters ---- */
-.round-end__crew {
-    flex-grow: 1;
-    flex-basis: 0;
-    min-height: 0;
-    padding: 14px 24px 0 24px;
+.round-end--overlay .round-end__section-head .round-end__icon {
+    width: 13px;
+    height: 13px;
 }
 
-.round-end__roster {
-    flex-grow: 1;
-    flex-basis: 0;
-    min-height: 0;
-    background-color: #2a2a2e;
+.round-end--overlay .round-end__section-count {
+    font-size: var(--ui-type-label);
 }
 
-.round-end__roster--grid > .unity-scroll-view__content-viewport > .unity-scroll-view__content-container {
-    flex-direction: row;
-    flex-wrap: wrap;
+.round-end--overlay .round-end__objective {
+    min-height: 23px;
+    margin-bottom: 3px;
+    padding: 3px 4px 3px 8px;
+    border-radius: var(--ui-cell-radius);
 }
 
-.round-end__ops-grid {
-    flex-direction: row;
-    flex-wrap: wrap;
-}
-
-.round-end__row {
-    flex-direction: row;
-    align-items: center;
-    height: 30px;
+/* Boxed, in its own colour. */
+.round-end--overlay .round-end__objective-result {
     flex-shrink: 0;
-    padding: 0 12px;
+    margin-left: 8px;
+    padding: 1px 4px;
     border-width: 1px;
-    border-color: rgba(0, 0, 0, 0);
-    border-bottom-color: rgba(216, 216, 216, 0.06);
 }
 
-.round-end__row--half {
+.round-end--overlay .round-end__objective-result.round-end__alive {
+    border-color: var(--ui-ok);
+}
+
+.round-end--overlay .round-end__objective-result.round-end__dead {
+    border-color: var(--ui-danger);
+}
+
+.round-end--overlay .round-end__objective-result .round-end__icon {
+    width: 13px;
+    height: 13px;
+    margin: 0;
+}
+
+.round-end--overlay .round-end__crew {
+    flex-shrink: 1;
+    min-height: 60px;
+}
+
+.round-end--overlay .round-end__roster {
+    flex-shrink: 1;
+    min-height: 0;
+}
+
+.round-end--overlay .round-end__row {
+    height: 24px;
+    padding: 0 8px 0 6px;
+    border-width: 1px;
+    border-left-width: 3px;
+    border-radius: var(--ui-cell-radius);
+}
+
+.round-end--overlay .round-end__row--antag {
     width: 50%;
 }
 
-.round-end__row--you {
-    background-color: #4a3d28;
-    border-color: #c98f38;
+.round-end--overlay .round-end__row--you {
+    padding-left: 8px;
+    border-left-width: 1px;
+    border-color: var(--ui-line-active);
 }
 
-.round-end__row-name {
-    height: 28px;
+/* An operative keeps the danger edge on their own row too. */
+.round-end--overlay .round-end__row--antag.round-end__row--you {
+    padding-left: 6px;
+    border-left-width: 3px;
+    border-left-color: var(--ui-danger);
+}
+
+.round-end--overlay .round-end__row-name {
     flex-grow: 1;
     flex-basis: 0;
-    font-size: 19px;
-    color: #ffffff;
 }
 
-.round-end__row-name--dead {
-    color: #aaaaaa;
-}
-
-.round-end__you {
-    font-size: 9px;
-    background-color: #e6ad53;
-    color: #161616;
-    padding: 3px 5px;
+.round-end--overlay .round-end__you {
     margin-left: 12px;
-    flex-shrink: 0;
 }
 
-.round-end__row-job {
-    height: 28px;
+.round-end--overlay .round-end__row-job {
     width: 220px;
-    flex-shrink: 0;
     margin-left: 12px;
-    font-size: 18px;
-    color: #aaaaaa;
 }
 
-.round-end__row-status {
-    margin-left: 12px;
-    width: 44px;
+.round-end--overlay .round-end__row-status {
+    width: 34px;
     flex-shrink: 0;
-    -unity-text-align: middle-right;
+    align-items: flex-end;
 }
 
-.round-end__empty {
-    padding: 12px;
-    font-size: 18px;
-    color: #aaaaaa;
+.round-end--overlay .round-end__row-status .round-end__icon {
+    margin: 0;
 }
 
-.round-end__footer {
+.round-end--overlay .round-end__footer {
     flex-direction: row;
     align-items: center;
+    flex-shrink: 0;
     height: 32px;
-    flex-shrink: 0;
-    padding: 0 24px;
+    padding: 0 14px;
 }
 
-.round-end__key {
-    font-size: 9px;
-    color: #161616;
-    background-color: #aaaaaa;
-    padding: 3px 5px;
+.round-end--overlay .round-end__footer .round-end__restart {
+    margin-right: 0;
+}
+
+.round-end--overlay .round-end__key {
     margin-right: 8px;
+    border-radius: 3px;
+    color: var(--ui-text);
 }
 
-.round-end__hint {
-    font-size: 17px;
-    color: #aaaaaa;
+.round-end--overlay .round-end__hint {
+    font-size: var(--ui-type-label);
+    color: var(--ui-text-dim);
 }
 
-/* The server exits after this round: amber, like the paused badge. */
-.round-end__restart {
-    font-size: 9px;
-    color: #161616;
-    background-color: #c98f38;
-    padding: 3px 6px;
+/* The map editor's thin scroller (Lobby.uss draws the tab's). */
+.round-end--overlay .unity-scroller--vertical {
+    width: 6px;
+    min-width: 6px;
+    margin-left: 3px;
+    border-width: 0;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.round-end--overlay .unity-scroller__low-button,
+.round-end--overlay .unity-scroller__high-button {
+    display: none;
+}
+
+.round-end--overlay .unity-scroller--vertical > .unity-scroller__slider {
+    width: 6px;
+    min-width: 6px;
+    margin: 0;
+}
+
+.round-end--overlay .unity-base-slider__tracker {
+    border-width: 0;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.round-end--overlay .unity-base-slider__dragger {
+    left: 0;
+    width: 6px;
+    border-width: 0;
+    border-radius: 3px;
+    background-color: var(--ui-text-faint);
+}
+
+/* ══ In-round: the collapsed banner ══ */
+
+.round-end--overlay .round-end__banner {
     flex-shrink: 0;
 }
 
-.round-end__banner-end .round-end__restart {
-    margin-right: 10px;
-}
-
-/* ---- Collapsed banner ---- */
-.round-end__banner {
-    position: absolute;
-    top: 40px;
-    width: 760px;
-    max-width: 92%;
-    left: 50%;
-    translate: -50% 0;
-    background-color: #161616;
-    border-width: 1px;
-    border-color: rgba(216, 216, 216, 0.18);
-}
-
-.round-end__banner-row {
+.round-end--overlay .round-end__banner-row {
     flex-direction: row;
     align-items: stretch;
     height: 40px;
 }
 
-.round-end__banner-result {
-    justify-content: center;
-    padding: 0 14px;
-    background-color: #2a2a2e;
-    border-left-width: 4px;
+.round-end--overlay .round-end__banner-result {
+    flex-direction: row;
+    align-items: center;
     flex-shrink: 0;
+    padding: 0 10px;
+    border-left-width: 3px;
+    border-top-left-radius: 8.5px;
+    border-bottom-left-radius: 3px;
 }
 
-.round-end__banner-title {
-    height: 27px;
-    font-size: 16px;
-    margin-right: 0;
+/* Short of the banner's rounded corners. */
+.round-end--overlay .round-end__banner .round-end__progress {
+    margin: 0 8px;
 }
 
-.round-end__banner-body {
+.round-end--overlay .round-end__banner-result .round-end__icon {
+    width: 14px;
+    height: 14px;
+    margin-right: 6px;
+}
+
+.round-end--overlay .round-end__banner-body {
     flex-direction: row;
     align-items: center;
     flex-grow: 1;
     flex-basis: 0;
     min-width: 0;
-    padding: 0 14px;
+    padding: 0 10px;
 }
 
-.round-end__banner-body > * {
+.round-end--overlay .round-end__banner-body > * {
     margin-right: 10px;
 }
 
-.round-end__banner-text {
-    font-size: 18px;
-    color: #d8d8d8;
+.round-end--overlay .round-end__banner-text {
+    color: var(--ui-text-dim);
 }
 
-.round-end__banner-dot {
-    font-size: 18px;
-    color: #717c7f;
-}
-
-.round-end__banner-end {
+.round-end--overlay .round-end__banner-end {
     flex-direction: row;
     align-items: center;
-    padding: 0 6px 0 12px;
     flex-shrink: 0;
+    padding: 0 6px 0 2px;
 }
 
-/* ---- Lobby Last Round tab ---- */
+/* At 720p the panel narrows; the HUD keeps its pixel size, so the space kept under it hardly shrinks. */
+.round-end--compact .round-end__frame {
+    top: 16px;
+    bottom: 136px;
+}
+
+.round-end--compact .round-end__panel,
+.round-end--compact .round-end__banner {
+    width: 680px;
+}
+
+/* ══ The lobby's Last Round tab ══ */
+
 .round-end--tab {
     position: relative;
     flex-grow: 1;
-    left: auto;
-    top: auto;
-    right: auto;
-    bottom: auto;
-    background-color: #353538;
+    flex-shrink: 1;
+    min-height: 0;
+    padding: 16px 20px 20px 20px;
+}
+
+.round-end--tab .round-end__eyebrow {
+    font-size: var(--ui-type-note);
 }
 
 .round-end--tab .round-end__header {
-    padding-right: 16px;
+    margin-bottom: 10px;
 }
 
-.round-end__tab-note {
-    font-size: 16px;
-    color: #aaaaaa;
+.round-end--tab .round-end__header-time {
+    margin-left: 10px;
+    font-size: var(--ui-type-label);
+    color: var(--ui-text-dim);
 }
 
-.round-end__tab-empty {
+.round-end--tab .round-end__tab-note {
+    font-size: var(--ui-type-label);
+    color: var(--ui-mark);
+}
+
+.round-end--tab .round-end__tab-empty {
     flex-grow: 1;
     align-items: center;
     justify-content: center;
 }
 
-/* At 720p the panel narrows to 680px. The HUD keeps its pixel size, so the bottom reserve does not shrink. */
-.round-end--compact .round-end__panel {
-    top: 16px;
-    bottom: 136px;
-    width: 680px;
+.round-end--tab .round-end__result {
+    padding: 12px 14px 14px 14px;
 }
-.round-end--compact .round-end__banner {
-    top: 16px;
-    width: 680px;
+
+.round-end--tab .round-end__result-row {
+    margin-top: 8px;
 }
-.round-end--compact .round-end__panel .round-end__title {
-    height: 28px;
-    font-size: 28px;
+
+.round-end--tab .round-end__title {
+    font-size: 22px;
 }
-.round-end__section-head .round-end__terminal {
-    font-size: 12px;
+
+.round-end--tab .round-end__destroyed {
+    height: 18px;
+    margin-left: 12px;
+    padding: 0 6px;
+    border-width: var(--ui-hairline);
+    border-color: var(--ui-danger);
 }
-.round-end__banner-body .round-end__destroyed {
-    font-size: 9px;
-    padding: 4px 6px;
+
+.round-end--tab .round-end__destroyed .round-end__caps {
+    font-size: var(--ui-type-tag);
+    color: var(--ui-danger);
+}
+
+.round-end--tab .round-end__reason {
+    margin-top: 6px;
+}
+
+.round-end--tab .round-end__facts {
+    margin-top: 4px;
+}
+
+.round-end--tab .round-end__fact {
+    padding: 10px 14px;
+}
+
+.round-end--tab .round-end__fact--divided {
+    margin-left: 4px;
+}
+
+.round-end--tab .round-end__fact-value {
+    margin-top: 6px;
+}
+
+.round-end--tab .round-end__fact-value > .round-end__text,
+.round-end--tab .round-end__fate .round-end__caps {
+    font-size: var(--ui-type-state);
+}
+
+.round-end--tab .round-end__fact-value > .round-end__fate-who {
+    font-size: var(--ui-type-label);
+}
+
+.round-end--tab .round-end__section {
+    margin-top: 14px;
+}
+
+.round-end--tab .round-end__crew {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    min-height: 0;
+    margin-top: 14px;
+}
+
+.round-end--tab .round-end__section-head {
+    margin-bottom: 8px;
+}
+
+.round-end--tab .round-end__section-count,
+.round-end--tab .round-end__objective-text,
+.round-end--tab .round-end__row-job,
+.round-end--tab .round-end__empty {
+    font-size: var(--ui-type-label);
+}
+
+.round-end--tab .round-end__objective {
+    min-height: 32px;
+    margin-bottom: 4px;
+    padding: 6px 10px;
+}
+
+.round-end--tab .round-end__objective-label {
+    height: 16px;
+    margin-right: 10px;
+    padding: 0 4px;
+    border-radius: 2.4px;
+    background-color: var(--ui-menu-tab);
+    font-size: 8px;
+    color: var(--ui-text-dim);
+}
+
+.round-end--tab .round-end__objective-result,
+.round-end--tab .round-end__row-status {
     flex-shrink: 0;
+    margin-left: 10px;
 }
-.round-end__banner-body .round-end__fate,
-.round-end__countdown--short {
-    font-size: 13px;
+
+.round-end--tab .round-end__objective-result .round-end__caps {
+    font-size: var(--ui-type-note);
 }
-.round-end__countdown--short {
+
+.round-end--tab .round-end__roster {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    min-height: 0;
+}
+
+.round-end--tab .round-end__row {
+    height: 30px;
+    margin-bottom: 2px;
+    padding: 0 10px;
+}
+
+.round-end--tab .round-end__row--antag {
+    width: 49.5%;
+    margin-right: 0.5%;
+}
+
+/* --dept: the job's department (its lb-dept class, Lobby.uss). */
+.round-end--tab .round-end__row--dept {
+    border-left-color: var(--dept);
+}
+
+.round-end--tab .round-end__row--dept .round-end__row-job {
+    color: var(--dept);
+}
+
+.round-end--tab .round-end__row-name {
+    width: 180px;
     margin-right: 10px;
 }
-.round-end__ops-grid .round-end__row {
-    padding: 0 10px;
-    border-bottom-color: transparent;
+
+.round-end--tab .round-end__row--antag .round-end__row-name {
+    width: auto;
+    margin-right: 0;
+    flex-grow: 1;
 }
 
-/* Badges/statuses use untracked arcade text in the reference. */
-.round-end__row-status,
-.round-end__you,
-.round-end__key,
-.round-end__objective-label,
-.round-end__paused,
-.round-end__restart,
-.round-end__banner-body .round-end__destroyed {
-    letter-spacing: 0;
+.round-end--tab .round-end__you {
+    height: 14px;
+    margin-right: 10px;
+    padding: 0 4px;
+    font-size: 8px;
 }
 
-.round-end__ops-grid .round-end__row-status,
-.round-end__ops-grid .round-end__you {
-    margin-left: 10px;
+.round-end--tab .round-end__row-job {
+    flex-grow: 1;
+}
+
+.round-end--tab .round-end__row-status .round-end__caps {
+    font-size: var(--ui-type-tag);
+}
+
+/* ══ Motion, in round (UiMotion) ══ */
+
+.round-end--overlay .round-end__panel.ui-enter,
+.round-end--overlay .round-end__banner.ui-enter {
+    opacity: 0;
+}
+
+.round-end--overlay .round-end__objective.ui-enter {
+    opacity: 0;
+    translate: 0 7px;
+}
+
+/* No shift: the roster's scroll view counts it as height, and keeps a scroll bar for it afterwards. */
+.round-end--overlay .round-end__row.ui-enter {
+    opacity: 0;
+    translate: 0 0;
+}
+
+.round-end--overlay .round-end__title.ui-enter {
+    opacity: 0;
+    translate: -26px 0;
+}
+
+/* Stamped down, with no bounce. */
+.round-end--overlay .round-end__result-icon.ui-enter,
+.round-end--overlay .round-end__destroyed.ui-enter {
+    opacity: 0;
+    scale: 1.6 1.6;
+    rotate: -10deg;
+}
+
+.round-end--overlay .ui-enter.ui-enter--in {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1 1;
+    rotate: 0deg;
+    transition-property: opacity, translate, scale, rotate;
+    transition-duration: 0.24s;
+    transition-timing-function: ease-out-cubic;
+}
+
+.round-end--overlay .round-end__paused,
+.round-end--overlay .round-end__countdown--held .round-end__icon {
+    transition-property: opacity;
+    transition-duration: 0.6s;
+    transition-timing-function: ease-in-out-sine;
+}
+
+.round-end--overlay .ui-pulse--on {
+    opacity: 0.35;
 }

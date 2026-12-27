@@ -372,6 +372,60 @@ aab
             Assert.IsFalse(plan.UnmappedCounts.ContainsKey("/obj/machinery/airalarm/directional/north"));
         }
 
+        [Test]
+        public void Planner_WhatLosesItsPlace_IsInTheGapReport()
+        {
+            const string dmm = @"
+""aaa"" = (
+/obj/structure/chair,
+/obj/machinery/atmospherics/components/unary/vent_pump,
+/obj/machinery/light/directional/north,
+/obj/machinery/light/directional/south,
+/obj/effect/landmark/start/assistant,
+/obj/effect/landmark/start/janitor,
+/turf/open/floor/iron,
+/area/station/a)
+""aab"" = (
+/obj/structure/table,
+/obj/item/kirbyplants,
+/obj/structure/table/wood,
+/turf/open/floor/iron,
+/area/station/a)
+""aac"" = (
+/obj/item/wrench,
+/obj/machinery/door/firedoor,
+/obj/machinery/door/airlock/public,
+/obj/effect/landmark/start/assistant,
+/turf/closed/wall,
+/area/station/a)
+""aad"" = (
+/obj/item/crowbar,
+/turf/open/space/basic,
+/area/space)
+
+(1,1,1) = {""
+aaa
+aab
+aac
+aad
+""}
+";
+            Ss13TypeMapper mapper = new Ss13TypeMapper(Ss13TypeMapYaml.ParseFile(TypeMapPath));
+            MapImportPlan plan = MapImportPlanner.Build(DmmParser.Parse(dmm), mapper);
+
+            CollectionAssert.AreEquivalent(
+                new[]
+                {
+                    "/obj/structure/chair", "/obj/machinery/light/directional/south", "/obj/effect/landmark/start/janitor",
+                    "/obj/structure/table", "/obj/structure/table/wood", "/obj/item/wrench", "/obj/machinery/door/firedoor",
+                    "/obj/machinery/door/airlock/public", "/obj/effect/landmark/start/assistant", "/obj/item/crowbar",
+                },
+                plan.UnmappedCounts.Keys);
+            Assert.IsTrue(plan.UnmappedCounts.Values.All(count => count == 1), "each is listed once");
+            Assert.IsEmpty(plan.Items);
+            Assert.AreEqual("Assistant", plan.Spawns.Single().JobName, "the first of the two");
+        }
+
         [TestCase("SecurityLocker", false)]
         [TestCase("LockerOxygen", false)]
         [TestCase("SupplyCrate", false)]
@@ -385,6 +439,25 @@ aab
             Assert.AreEqual(rests, height > 0f);
             Assert.IsTrue(MapImportFixtures.TryRest(new TileObjectSo[0], out float floor));
             Assert.AreEqual(0f, floor);
+        }
+
+        [Test]
+        public void ALooseItem_StartsAboveAChair_NotInsideIt()
+        {
+            GameObject chair = Object.Instantiate(UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(
+                "Assets/Content/WorldObjects/Furniture/Generic/Seats/Chairs/Office/OfficeChairGrey.prefab"), new Vector3(3f, 2f, 5f), Quaternion.identity);
+            try
+            {
+                float top = MapImportFixtures.SolidTopOf(chair);
+
+                // Its base is a solid box 0.33 m high, its back higher.
+                Assert.Greater(top, 0.33f);
+                Assert.Less(top, 1.5f, "measured from the floor it stands on");
+            }
+            finally
+            {
+                Object.DestroyImmediate(chair);
+            }
         }
 
         [TestCase("/obj/structure/rack")]

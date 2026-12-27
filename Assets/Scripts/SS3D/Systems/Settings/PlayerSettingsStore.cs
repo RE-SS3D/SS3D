@@ -22,8 +22,14 @@ namespace SS3D.Systems.Settings
         }
 
         private readonly string _path;
+        private readonly Func<PlayerDisplaySettings> _displayDefaults;
 
-        public PlayerSettingsStore(string path) => _path = path;
+        /// <param name="displayDefaults">Display values when there is no readable file; the plain defaults if left out.</param>
+        public PlayerSettingsStore(string path, Func<PlayerDisplaySettings> displayDefaults = null)
+        {
+            _path = path;
+            _displayDefaults = displayDefaults ?? (() => new PlayerDisplaySettings());
+        }
 
         /// <summary>
         /// Never null. Keys the file lacks keep their defaults and unknown keys are ignored. An unreadable
@@ -31,7 +37,7 @@ namespace SS3D.Systems.Settings
         /// </summary>
         public PlayerSettings Load()
         {
-            if (!File.Exists(_path)) return new PlayerSettings();
+            if (!File.Exists(_path)) return Defaults();
             try
             {
                 string json = File.ReadAllText(_path);
@@ -46,9 +52,11 @@ namespace SS3D.Systems.Settings
             {
                 BackUpUnreadableFile();
                 Debug.LogWarning($"[Settings] Could not read player settings at {_path}; using defaults: {exception.Message}");
-                return new PlayerSettings();
+                return Defaults();
             }
         }
+
+        private PlayerSettings Defaults() => new() { Display = _displayDefaults() };
 
         private void BackUpUnreadableFile()
         {

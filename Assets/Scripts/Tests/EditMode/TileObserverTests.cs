@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using FishNet.Component.Observing;
+using FishNet.Object;
 using NUnit.Framework;
 using SS3D.Systems.Networking;
 using SS3D.Systems.Shuttles;
@@ -49,6 +50,51 @@ namespace EditorTests
             for (int tick = 0; tick < ObserverPacer.MostTicks; tick++)
                 sent = ObserverPacer.SliceEnd(window, sent);
             Assert.AreEqual(window.Count, sent, "a whole window is there within MostTicks");
+        }
+
+        [Test]
+        public void ALongQueue_IsThroughBeforeTheNextCrossing()
+        {
+            // Metastation: a walker leaves up to ~3,500 objects at a cell edge, and is at the next one 3.5 s later.
+            List<(float SqrDistance, int Object)> leaving = Enumerable.Range(0, 3500).Select(i => (9000f - i, i)).ToList();
+            const float walkSpeed = 4.5f;
+            int ticks = 0;
+            for (int gone = 0; gone < leaving.Count; ticks++)
+                gone = ObserverPacer.SliceEnd(leaving, gone);
+
+            Assert.Less(ticks / 30f, TileChunk.ChunkSize / walkSpeed);
+        }
+
+        [Test]
+        public void WhatACrossingLeavesBehind_GoesBeforeFishNetsOwnRound()
+        {
+            GameObject tile = new("tile");
+            try
+            {
+                NetworkObject far = tile.AddComponent<NetworkObject>();
+                Vector2Int body = new(0, 0);
+                bool Reaches(int cells) => HysteresisGridCondition.IsObserved(body, new Vector2Int(cells, 0), currentlyObserved: true);
+
+                ObserverPacer pacer = new();
+                pacer.Queue(far, 400f, observed: true, inReach: Reaches(2));
+                pacer.TakeSlices();
+                Assert.IsTrue(pacer.TakeDrop(), "two cells away stays, so nothing holds FishNet's round");
+
+                int leaving = (ObserverPacer.ObjectsPerTick * 2) + 1;
+                for (int i = 0; i < leaving; i++)
+                    pacer.Queue(far, 9000f - i, observed: true, inReach: Reaches(3));
+
+                pacer.TakeSlices();
+                Assert.IsFalse(pacer.TakeDrop(), "three cells away is queued, and goes first");
+                pacer.TakeSlices();
+                Assert.IsFalse(pacer.TakeDrop(), "one is left");
+                pacer.TakeSlices();
+                Assert.IsTrue(pacer.TakeDrop(), "the queue is empty");
+            }
+            finally
+            {
+                Object.DestroyImmediate(tile);
+            }
         }
 
         [Test]

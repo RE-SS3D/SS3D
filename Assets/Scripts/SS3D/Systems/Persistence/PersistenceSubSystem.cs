@@ -503,12 +503,21 @@ namespace SS3D.Systems.Persistence
                 }
             }
 
+            // The areas flooded and power starts on that; atmos and disposal start on the map being loaded. Each of those takes
+            // a large station long enough to have a frame of its own.
+            if (timeSlice)
+                yield return null;
+
             OnAfterRestore?.Invoke(PersistenceLayer.StationTemplate);
 
             if (SubSystems.TryGet(out WorldReadiness.WorldReadinessSubSystem readinessAfter))
             {
                 readinessAfter.NotifyTileMapLoaded();
             }
+
+            // Atmos starts this frame; what the caller does next (the round checks the map) waits for the one after.
+            if (timeSlice)
+                yield return null;
         }
 
         private bool TryLoadEnvelope(string templateName, out StationMapFile file, out PersistenceEnvelope envelope)

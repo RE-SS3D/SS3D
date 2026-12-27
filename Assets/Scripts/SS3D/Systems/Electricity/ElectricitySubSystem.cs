@@ -31,7 +31,9 @@ namespace SS3D.Systems.Electricity
         private static readonly ProfilerMarker LightsPerformanceMarker = new("SS3D.Electricity.Lights");
         private static readonly ProfilerMarker OnTickPerformanceMarker = new("SS3D.Electricity.OnTick");
 
-        public event Action WhenReady;
+        private readonly ReadyListeners _awaitingReady = new();
+
+        public event Action WhenReady { add => _awaitingReady.Add(value); remove => _awaitingReady.Remove(value); }
 
         /// <summary>
         /// Called each time the electricity system updates, on the server and on every client (each runs the
@@ -51,6 +53,7 @@ namespace SS3D.Systems.Electricity
         private readonly LightFixtureTicker _lightFixtures = new();
         private readonly List<IPowerConsumer> _registeredConsumers = new();
         private readonly List<IElectricDevice> _registeredDevices = new();
+        private readonly HashSet<IElectricDevice> _registeredSet = new();
         private readonly Dictionary<IApcChannelSource, List<IPowerConsumer>> _consumersByApc = new();
         private readonly Dictionary<IPowerConsumer, IApcChannelSource> _apcByConsumer = new();
         private readonly HashSet<IPowerConsumer> _areaScopedConsumers = new();
@@ -177,7 +180,7 @@ namespace SS3D.Systems.Electricity
             }
 
             IsReady = true;
-            WhenReady?.Invoke();
+            _awaitingReady.CallAndLetGo();
 
             if (SubSystems.TryGet(out WorldReadinessSubSystem readiness))
             {
@@ -242,6 +245,7 @@ namespace SS3D.Systems.Electricity
         public void ClearRegisteredDevices()
         {
             _registeredDevices.Clear();
+            _registeredSet.Clear();
             _registeredConsumers.Clear();
             _lastApcGridInputKw.Clear();
             _lastApcGridAvailableKw.Clear();
@@ -504,14 +508,11 @@ namespace SS3D.Systems.Electricity
                 return;
             }
 
-            if (!_registeredDevices.Contains(device))
+            if (_registeredSet.Add(device))
             {
                 _registeredDevices.Add(device);
-            }
-
-            if (device is IPowerConsumer consumer && !_registeredConsumers.Contains(consumer))
-            {
-                _registeredConsumers.Add(consumer);
+                if (device is IPowerConsumer consumer)
+                    _registeredConsumers.Add(consumer);
             }
 
             _graphIsDirty = true;
@@ -531,11 +532,11 @@ namespace SS3D.Systems.Electricity
                 return;
             }
 
-            _registeredDevices.Remove(device);
-
-            if (device is IPowerConsumer consumer)
+            if (_registeredSet.Remove(device))
             {
-                _registeredConsumers.Remove(consumer);
+                _registeredDevices.Remove(device);
+                if (device is IPowerConsumer consumer)
+                    _registeredConsumers.Remove(consumer);
             }
 
             if (device is IApcChannelSource apc)
@@ -573,6 +574,7 @@ namespace SS3D.Systems.Electricity
                     || IsOrphanedAfterMapClear(tileObject))
                 {
                     _registeredDevices.RemoveAt(i);
+                    _registeredSet.Remove(device);
                     if (device is IPowerConsumer consumer)
                         _registeredConsumers.Remove(consumer);
                     continue;

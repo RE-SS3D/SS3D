@@ -444,6 +444,9 @@ prefixes:
   - match: /obj/machinery/vending/tool
     kind: furniture
     so: VendorYouTool
+  - match: /obj/machinery/vending/snack
+    kind: furniture
+    so: VendorGetmore
   - match: /obj/machinery/vending/coffee
     kind: furniture
     so: VendorHotDrinks

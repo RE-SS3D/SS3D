@@ -35,8 +35,8 @@ namespace SS3D.Systems.Tile
         private int _structureVersion;
         private List<RemovedTileRecord> _removalRecord;
 
-        /// <summary>Placements between yields during time-sliced <see cref="LoadRoutine"/> / DMM apply.</summary>
-        public const int BulkLoadYieldEveryPlacements = 64;
+        /// <summary>Despawns a frame of a round reset's clear. Unity destroys at the end of the frame, so this is a count and not a time.</summary>
+        public const int ClearedPerFrame = 192;
 
         public int MapId { get; private set; }
 
@@ -882,26 +882,25 @@ namespace SS3D.Systems.Tile
 
         public void Clear() => RunToEnd(ClearSteps(int.MaxValue));
 
-        /// <summary><see cref="Clear"/> yielding every <see cref="BulkLoadYieldEveryPlacements"/> despawns, for a round reset
+        /// <summary><see cref="Clear"/> yielding every <paramref name="objectsPerStep"/> despawns, for a round reset
         /// (in one frame Firststation froze the server 1.8 s). A clear or load started meanwhile takes over and finishes it.</summary>
-        public IEnumerator ClearRoutine() => ClearSteps(BulkLoadYieldEveryPlacements);
+        public IEnumerator ClearRoutine(int objectsPerStep = ClearedPerFrame) => ClearSteps(objectsPerStep);
 
         private IEnumerator ClearSteps(int objectsPerStep)
         {
             int generation = ++_clearGeneration;
+            int cleared = 0; // Over all chunks and items: most chunks hold less than one step.
             if (SubSystems.TryGet(out TileSubSystem owner) && owner.CurrentMap == this) owner.NotifyStationClearing();
 
             // Each chunk leaves the map as it's disposed, so between frames nothing finds a destroyed chunk.
             foreach (KeyValuePair<Vector2Int, TileChunk> pair in new List<KeyValuePair<Vector2Int, TileChunk>>(_chunks))
             {
-                IEnumerator chunkSteps = pair.Value.ClearSteps(objectsPerStep);
+                IEnumerator chunkSteps = pair.Value.ClearSteps();
                 while (chunkSteps.MoveNext())
                 {
+                    if (++cleared % objectsPerStep != 0) continue;
                     yield return null;
-                    if (generation != _clearGeneration)
-                    {
-                        yield break;
-                    }
+                    if (generation != _clearGeneration) yield break;
                 }
 
                 pair.Value.gameObject.Dispose(true);
@@ -911,7 +910,6 @@ namespace SS3D.Systems.Tile
             BumpStructureVersion();
 
             // Take each entry out before destroying it: destruction calls back into ForgetDestroyedItem.
-            int destroyed = 0;
             while (_items.Count > 0)
             {
                 PlacedItemObject item = _items[_items.Count - 1];
@@ -919,7 +917,7 @@ namespace SS3D.Systems.Tile
                 if (item != null)
                 {
                     item.DestroySelf();
-                    if (++destroyed % objectsPerStep == 0)
+                    if (++cleared % objectsPerStep == 0)
                     {
                         yield return null;
                         if (generation != _clearGeneration)
@@ -983,8 +981,8 @@ namespace SS3D.Systems.Tile
         }
 
         /// <summary>
-        /// Time-sliced station template restore. Yield every
-        /// <see cref="BulkLoadYieldEveryPlacements"/> so FishNet heartbeats keep ticking on MetaStation.
+        /// Time-sliced station template restore. Yields every <see cref="AdjacencyEngine.LoadFrameMilliseconds"/> of work
+        /// so FishNet heartbeats keep ticking on MetaStation.
         /// Pair with <see cref="BeginBulkMutation"/> and deferred area/disposal rebuilds.
         /// </summary>
         public IEnumerator LoadRoutine(
@@ -1014,7 +1012,7 @@ namespace SS3D.Systems.Tile
             SubSystems.TryGet(out TileSubSystem tileSystem);
 
             SavedTileChunk[] savedChunks = saveObject.savedChunkList ?? Array.Empty<SavedTileChunk>();
-            int sinceYield = 0;
+            Stopwatch slice = Stopwatch.StartNew();
             int chunkIndex = 0;
             int placedTiles = 0;
             int placedItems = 0;
@@ -1086,12 +1084,11 @@ namespace SS3D.Systems.Tile
                         toBePlaced == so ? savedObject.setup : null, CountSkipped, toBePlaced == so ? savedObject.yaw : 0f,
                         out GameObject placedObject);
                     placedTiles++;
-                    sinceYield++;
 
-                    if (yieldFrames && sinceYield >= BulkLoadYieldEveryPlacements)
+                    if (yieldFrames && slice.ElapsedMilliseconds >= AdjacencyEngine.LoadFrameMilliseconds)
                     {
-                        sinceYield = 0;
                         yield return null;
+                        slice.Restart();
                     }
                 }
             }
@@ -1129,11 +1126,10 @@ namespace SS3D.Systems.Tile
 
                 PlaceItemObject(savedItem.worldPosition, savedItem.rotation, toBePlaced, null, savedItem.setup, CountSkipped);
                 placedItems++;
-                sinceYield++;
-                if (yieldFrames && sinceYield >= BulkLoadYieldEveryPlacements)
+                if (yieldFrames && slice.ElapsedMilliseconds >= AdjacencyEngine.LoadFrameMilliseconds)
                 {
-                    sinceYield = 0;
                     yield return null;
+                    slice.Restart();
                 }
             }
 
@@ -1147,7 +1143,9 @@ namespace SS3D.Systems.Tile
             if (yieldFrames)
                 yield return null;
             long adjacencyStartMs = loadTimer.ElapsedMilliseconds;
-            RefreshAllAdjacencies();
+            IEnumerator adjacency = _adjacencyEngine.RefreshAll(yieldFrames ? AdjacencyEngine.LoadFrameMilliseconds : float.MaxValue);
+            while (adjacency.MoveNext())
+                yield return adjacency.Current;
             long adjacencyMs = loadTimer.ElapsedMilliseconds - adjacencyStartMs;
 
             if (yieldFrames)
@@ -1192,19 +1190,7 @@ namespace SS3D.Systems.Tile
         /// Recompute adjacency for every placed tile that has a connector.
         /// Used after bulk load/import that skipped per-tile adjacency.
         /// </summary>
-        public void RefreshAllAdjacencies()
-        {
-            foreach (TileChunk chunk in _chunks.Values)
-            {
-                foreach (PlacedTileObject obj in chunk.GetAllTilePlacedObjects())
-                {
-                    if (obj.HasAdjacencyConnector)
-                        UpdateAdjacenciesFor(obj);
-                }
-            }
-
-            _adjacencyEngine.ProcessQueue();
-        }
+        public void RefreshAllAdjacencies() => RunToEnd(_adjacencyEngine.RefreshAll(float.MaxValue));
 
         /// <summary>
         /// Re-apply host MeshRenderer visibility for every placed tile (Map Editor open → all
