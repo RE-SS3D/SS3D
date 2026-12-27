@@ -18,7 +18,11 @@ namespace SS3D.Systems.Furniture
             _locker = locker;
         }
 
-        public int Priority => _locker.IsOpen.Value ? 15 : 30;
+        /// <summary>
+        /// A plain click on the locker's body opens it and shuts it again: over View (25), which is in the menu, but under
+        /// Store (27), so an item in hand goes in. A click on something lying inside takes that instead.
+        /// </summary>
+        public int Priority => _locker.IsOpen.Value ? 26 : 30;
 
         /// <summary>True when running this opens the door, false when it shuts it.</summary>
         public bool OpensDoor => !_locker.IsOpen.Value;

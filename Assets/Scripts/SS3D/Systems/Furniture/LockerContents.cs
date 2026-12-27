@@ -13,7 +13,12 @@ namespace SS3D.Systems.Furniture
     /// <summary>
     /// What an open locker shows: its items in a heap (<see cref="LockerPile"/>). One put in drops on from the top and jolts
     /// the rest, one taken out lets the rest slump, and any of them can be clicked (<see cref="IOpenStorage"/>). Behind a
-    /// shut door nothing shows and nothing runs. Sits on the locker's storage, beside its <see cref="AttachedContainer"/>.
+    /// shut door nothing shows. Sits on the locker's storage, beside its <see cref="AttachedContainer"/>.
+    /// <para>
+    /// The heap is there before the door swings, so nothing pops in behind it: it is worked out while someone points at the
+    /// shut locker (<see cref="WorkOutAhead"/>), it is kept as it lay when the door shuts, and a door opened on a heap that
+    /// isn't ready waits for it (<see cref="LockerDoor.Hold"/>).
+    /// </para>
     /// <para>
     /// Every peer builds its own heap from the replicated contents, so two players may see the same items lying
     /// differently. Each item hangs from a pivot of its own, which carries its place and any shrinking; the item's own scale
@@ -39,9 +44,9 @@ namespace SS3D.Systems.Furniture
         private const float OpeningJolt = 0.35f;
 
         /// <summary>
-        /// How much of a frame all the lockers that just opened may spend together on working out their heaps. A packed one
-        /// needs tens of milliseconds in all, so it takes a few frames while the door swings, rather than one long one, and
-        /// the next waits for it. An item is added whole, so one with an intricate shape can take a frame some way past this.
+        /// How much of a frame all lockers may spend together on working out their heaps. A packed one needs tens of
+        /// milliseconds in all, so it takes a few frames rather than one long one, and the next waits for it. An item is added
+        /// whole, so one with an intricate shape can take a frame some way past this.
         /// </summary>
         private const double PrepareMillisecondsPerFrame = 4d;
         private const float RockPerSpeed = 3.5f;
@@ -63,7 +68,7 @@ namespace SS3D.Systems.Furniture
 
         private readonly List<Slot> _slots = new();
 
-        // Opened, and the heap is still being worked out: these are not in it yet, and nothing shows until all of it lies still.
+        // The heap is still being worked out: these are not in it yet, and nothing shows until all of it lies still.
         private readonly List<Item> _waiting = new();
         private bool _preparing;
         private bool _appeared;
@@ -83,7 +88,7 @@ namespace SS3D.Systems.Furniture
         public int ShownCount => _slots.Count;
 
         /// <summary>Something in the heap still moves, or it isn't there yet.</summary>
-        public bool IsMoving => _preparing || (_pile != null && _pile.IsAwake);
+        public bool IsMoving => _showing && (_preparing || (_pile != null && _pile.IsAwake));
 
         private static Bounds FromEdges(Vector3 min, Vector3 max)
         {
@@ -144,20 +149,50 @@ namespace SS3D.Systems.Furniture
             }
 
             _showing = true;
-            _preparing = true;
             _appeared = instantly;
+            TakeStock();
+            Prepare();
+            if (_preparing && !instantly && _door != null)
+            {
+                _door.Hold();
+            }
+        }
+
+        /// <summary>
+        /// Works out the heap behind the shut door, for whoever is about to open it. Asked again and again while they point at
+        /// the locker, so it costs next to nothing once the heap is there.
+        /// </summary>
+        public void WorkOutAhead()
+        {
+            int inHeap = _pile != null && _pile.IsAlive ? _pile.Count : 0;
+            if (_showing || _preparing || _container.AppliedItems.Count == inHeap)
+            {
+                return;
+            }
+
+            TakeStock();
+            enabled = true;
+        }
+
+        /// <summary>Puts what the heap doesn't hold yet in line for it.</summary>
+        private void TakeStock()
+        {
+            _preparing = true;
+            if (_pile != null && !_pile.IsAlive)
+            {
+                DropPile();
+            }
+
             foreach (Item item in _container.AppliedItems)
             {
-                if (item != null)
+                if (item != null && !_waiting.Contains(item) && (_pile == null || !_pile.TryGetPlace(item, out _, out _)))
                 {
                     _waiting.Add(item);
                 }
             }
-
-            Prepare();
         }
 
-        /// <summary>Works on the heap of a locker that just opened for a part of this frame, and shows it once it lies still.</summary>
+        /// <summary>Works on the heap for a part of this frame, and once it lies still shows it, if the locker is open.</summary>
         private void Prepare()
         {
             enabled = true;
@@ -170,7 +205,13 @@ namespace SS3D.Systems.Furniture
             Preparing.Start();
             bool ready = WorkOut(Preparing);
             Preparing.Stop();
-            if (ready)
+            if (!ready)
+            {
+                return;
+            }
+
+            _preparing = false;
+            if (_showing)
             {
                 ShowAll();
             }
@@ -201,7 +242,6 @@ namespace SS3D.Systems.Furniture
 
         private void ShowAll()
         {
-            _preparing = false;
             foreach (Item item in _container.AppliedItems.ToArray())
             {
                 if (item != null && _pile != null && _pile.TryGetPlace(item, out _, out _))
@@ -216,6 +256,10 @@ namespace SS3D.Systems.Furniture
             }
 
             Present();
+            if (_door != null)
+            {
+                _door.LetGo();
+            }
         }
 
         /// <summary>The item lying highest, the next to fall out.</summary>
@@ -254,7 +298,7 @@ namespace SS3D.Systems.Furniture
         public void Present(Item item, AttachedContainer from)
         {
             ItemPlacementApplier.PlaceAtOffset(_container, item);
-            if (!_showing || item == null || Find(item) != null)
+            if (item == null || Find(item) != null)
             {
                 return;
             }
@@ -262,6 +306,11 @@ namespace SS3D.Systems.Furniture
             if (_preparing)
             {
                 _waiting.Add(item);
+                return;
+            }
+
+            if (!_showing)
+            {
                 return;
             }
 
@@ -290,7 +339,16 @@ namespace SS3D.Systems.Furniture
             if (slot == null)
             {
                 _waiting.Remove(item);
-                _pile?.Remove(item);
+                if (_showing || _preparing)
+                {
+                    _pile?.Remove(item);
+                }
+                else
+                {
+                    // Out of a kept heap, which nothing runs behind a shut door for the rest to slump: it is worked out afresh.
+                    DropPile();
+                }
+
                 return;
             }
 
@@ -358,7 +416,7 @@ namespace SS3D.Systems.Furniture
             return held;
         }
 
-        /// <summary>The door is shut: the items go back to being stored out of sight, and the heap is let go.</summary>
+        /// <summary>The door is shut: the items go back to being stored out of sight, and the heap is kept as it lies.</summary>
         private void Hide()
         {
             if (!_showing)
@@ -366,6 +424,7 @@ namespace SS3D.Systems.Furniture
                 return;
             }
 
+            bool settled = !IsMoving;
             _showing = false;
             _preparing = false;
             _waiting.Clear();
@@ -381,7 +440,11 @@ namespace SS3D.Systems.Furniture
                 }
             }
 
-            DropPile();
+            if (!settled)
+            {
+                DropPile();
+            }
+
             enabled = _regrowth.IsBusy;
         }
 
@@ -412,7 +475,8 @@ namespace SS3D.Systems.Furniture
 
         private void HandleLanded(float speed)
         {
-            if (_door != null)
+            // Only what drops in on an open locker's heap is felt, not the heap being worked out.
+            if (_door != null && !_preparing)
             {
                 _door.Rock(new Vector2(speed, UnityEngine.Random.Range(-speed, speed)) * RockPerSpeed);
             }
@@ -424,6 +488,13 @@ namespace SS3D.Systems.Furniture
             {
                 _regrowth.Advance();
                 Prepare();
+                return;
+            }
+
+            if (!_showing)
+            {
+                _regrowth.Advance();
+                enabled = _regrowth.IsBusy;
                 return;
             }
 

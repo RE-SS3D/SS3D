@@ -608,30 +608,13 @@ namespace SS3D.Systems.Entities.Humanoid
                 return;
             }
 
-            bool useGravity = HasFloorSupport();
-            foreach (Transform part in _ragdollParts)
-            {
-                Rigidbody body = part.GetComponent<Rigidbody>();
-                if (body.useGravity && !useGravity && !body.isKinematic)
-                {
-                    // Do not carry deck-settling fall speed into planar space float.
-                    Vector3 velocity = body.linearVelocity;
-                    velocity.y = 0f;
-                    body.linearVelocity = velocity;
-                }
-
-                // Only on a change; a resting body wakes for it (the deck went from under it, or came back).
-                if (body.useGravity != useGravity)
-                {
-                    _muscles.Wake();
-                    body.useGravity = useGravity;
-                }
-            }
+            RagdollGravity.Apply(_ragdollParts, _hips, _muscles, HasFloorSupport(), Time.deltaTime);
         }
 
         /// <summary>
         /// Keeps the root under the ragdoll: its x and z are the hips', its y the floor's, gravity or not, so a body that gets up
-        /// from under the ceiling stands on the deck and not through the ceiling. It does not turn the root
+        /// from under the ceiling stands on the deck and not through the ceiling. Over open space it is the deck's height, where
+        /// a floating body stays (<see cref="ZeroGravityRules.SettleToDeck"/>). It does not turn the root
         /// (<see cref="TurnToHips"/>): other peers interpolate the root and the bones apart, so a turn undone by the hips
         /// the same frame swings the whole body there.
         /// </summary>
@@ -653,6 +636,11 @@ namespace SS3D.Systems.Entities.Humanoid
                     newPosition.y = previousRootPosition.y;
                 }
             }
+            else
+            {
+                newPosition.y = StationBounds.DeckHeight;
+            }
+
             // A settled body is already there: moving the root moves every bone and wakes the ragdoll, which then never sleeps.
             if ((newPosition - previousRootPosition).sqrMagnitude < RootFollowEpsilon * RootFollowEpsilon)
             {

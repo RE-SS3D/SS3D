@@ -127,6 +127,11 @@ namespace SS3D.Tests
             {
                 Assert.IsTrue(_contents.IsMoving, "The heap is on its way");
                 Assert.IsFalse(_storage.Items.Any(Shows), "Until it is there, nothing shows");
+                if (frames < 15)
+                {
+                    Assert.AreEqual(0f, _door.Angle, "and the door waits for it, so nothing pops in behind it");
+                }
+
                 frames++;
                 yield return null;
             }

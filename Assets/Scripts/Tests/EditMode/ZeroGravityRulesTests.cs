@@ -1,4 +1,5 @@
 using NUnit.Framework;
+using SS3D.Core;
 using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Humanoid.Body;
@@ -362,6 +363,47 @@ namespace EditorTests
 
             Vector3 frozen = ZeroGravityRules.JetpackStep(new Vector3(1f, 0f, 0f), new Vector3(1f, 0f, 0f), 0f, ZeroGravityRules.JetpackThrust, Tick);
             Assert.That(frozen, Is.EqualTo(new Vector3(1f, 0f, 0f)), "no top speed to thrust to, no change");
+        }
+
+        [TestCase(0.3f)]
+        [TestCase(2f)]
+        [TestCase(-0.4f)]
+        public void SettleToDeck_BringsAFloatBackToTheDecksHeight_AndHoldsItThere(float offDeck)
+        {
+            float height = StationBounds.DeckHeight + offDeck;
+            float first = ZeroGravityRules.SettleToDeck(height, Tick);
+            Assert.AreEqual(-Mathf.Sign(offDeck) * ZeroGravityRules.SettleSpeed * Tick, first, 1e-4f, "It eases back, it doesn't snap");
+            for (float time = 0f; time < 1f; time += Tick)
+            {
+                height += ZeroGravityRules.SettleToDeck(height, Tick);
+            }
+
+            Assert.AreEqual(StationBounds.DeckHeight, height, 1e-4f, "Within a second it is back");
+            Assert.AreEqual(0f, ZeroGravityRules.SettleToDeck(StationBounds.DeckHeight, Tick), "and stays");
+        }
+
+        [Test]
+        public void RagdollSink_KeepsAWeightlessRagdollUnderTheWallTops()
+        {
+            // Knocked up off the deck, as hard as it gets on foot.
+            float height = 0.3f;
+            float speed = 3f;
+            float highest = height;
+            for (float time = 0f; time < 5f; time += Tick)
+            {
+                speed += ZeroGravityRules.RagdollSink(height, speed, Tick);
+                height += speed * Tick;
+                highest = Mathf.Max(highest, height);
+                Assert.GreaterOrEqual(speed, -ZeroGravityRules.RagdollSinkSpeed - 1e-4f, "It sinks slowly, it doesn't drop");
+                if (height < 0.3f)
+                {
+                    break;
+                }
+            }
+
+            Assert.Less(highest, StationBounds.LowWallTop, "Every wall still stops it");
+            Assert.Less(height, ZeroGravityRules.RagdollFloatHeight, "It comes back down");
+            Assert.AreEqual(0f, ZeroGravityRules.RagdollSink(0.5f, 1f, Tick), "Low down it floats as it likes");
         }
 
         [TestCase(true, false, true)]

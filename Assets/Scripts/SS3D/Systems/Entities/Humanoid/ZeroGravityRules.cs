@@ -1,3 +1,4 @@
+using SS3D.Core;
 using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Entities.Humanoid.Body;
 using UnityEngine;
@@ -16,7 +17,8 @@ namespace SS3D.Systems.Entities.Humanoid
 
     /// <summary>
     /// Pure rules for moving in zero gravity (Documents/archive/plans/drag-and-zero-g.plan.md R4–R6, Decisions 4–6). Coasting
-    /// is planar, like the rest of space float: nothing here lifts a body off the deck plane. The numbers are owner
+    /// is planar, like the rest of space float: nothing here lifts a body off the deck plane, and what else lifted it
+    /// (<see cref="SettleToDeck"/>) doesn't keep it there; the floating is for the eye alone. The numbers are owner
     /// question 4's first guesses, tuned at the hand test.
     /// </summary>
     public static class ZeroGravityRules
@@ -36,6 +38,43 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>Whether a floating body drifts fast enough to turn to face its drift (<see cref="FaceDriftSpeed"/>).</summary>
         public static bool FacesDrift(Vector3 coast) =>
             new Vector2(coast.x, coast.z).sqrMagnitude >= FaceDriftSpeed * FaceDriftSpeed;
+
+        /// <summary>How fast a floating body off the deck's height comes back to it, m/s (<see cref="SettleToDeck"/>).</summary>
+        public const float SettleSpeed = 3f;
+
+        /// <summary>
+        /// A weightless ragdoll's hips float up to here, metres over the deck: about where a standing body has them, and low
+        /// enough that every wall stops it. The ceiling is above the walls (<see cref="StationBounds.LowWallTop"/>).
+        /// </summary>
+        public const float RagdollFloatHeight = 1f;
+
+        /// <summary>Above <see cref="RagdollFloatHeight"/> a weightless ragdoll sinks at up to this, m/s.</summary>
+        public const float RagdollSinkSpeed = 1f;
+
+        /// <summary>How hard it is turned back there, m/s²: about gravity's pull, so a knock upward carries it no further than on the deck.</summary>
+        public const float RagdollSinkAcceleration = 10f;
+
+        /// <summary>
+        /// A floating body's move back to the deck's height this step, metres, up when positive. A float is planar, but the
+        /// controller steps up onto what it drifts over and a ragdoll gets up wherever it was, and with no gravity a body
+        /// kept that height: it caught on door frames and drifted over the walls (the owner, 2026-12-27).
+        /// </summary>
+        public static float SettleToDeck(float height, float seconds) =>
+            float.IsNaN(height) ? 0f : Mathf.MoveTowards(height, StationBounds.DeckHeight, SettleSpeed * seconds) - height;
+
+        /// <summary>
+        /// The change to every bone's vertical speed this frame, m/s, that keeps a weightless ragdoll low: none until its hips
+        /// are above <see cref="RagdollFloatHeight"/>, then down to a slow sink. The same for all bones, so it goes on tumbling.
+        /// </summary>
+        public static float RagdollSink(float hipsHeight, float hipsVerticalSpeed, float seconds)
+        {
+            if (hipsHeight <= StationBounds.DeckHeight + RagdollFloatHeight || hipsVerticalSpeed <= -RagdollSinkSpeed)
+            {
+                return 0f;
+            }
+
+            return Mathf.MoveTowards(hipsVerticalSpeed, -RagdollSinkSpeed, RagdollSinkAcceleration * seconds) - hipsVerticalSpeed;
+        }
 
         /// <summary>
         /// The push one shot gives a floating shooter, m/s: /tg/ <c>fire_casing()</c> calls <c>newtonian_move</c> on the

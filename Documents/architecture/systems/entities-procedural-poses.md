@@ -2,7 +2,7 @@
 > Code paths: Assets/Scripts/SS3D/Systems/Entities/Humanoid/Procedural/, Assets/Content/WorldObjects/Entities/Humanoids/Human/
 > Entry points: ProceduralAnimationSettings, ProceduralAnimationViewer
 > Status: partial
-> Verified: 10db04bb3 — 2026-12-23
+> Verified: d1ab5ca5b — 2026-12-27
 
 # Procedural body poses
 
@@ -20,7 +20,7 @@ Most of it is captured from the **twin**: the Animator body (`HumanCharacterAnim
 
 | Baked pose or action | Source | Taken by |
 |---|---|---|
-| `Idle` (Peaceful) | SS3D-Art's `HumanStancesDef.fbx` (`Characters/Humanoid/Stances/`), hand-keyed single frames | `HumanoidKeyPoseBaker.BakeStances` |
+| `Idle` (Peaceful) | SS3D-Art's `HumanStancesDef.fbx` (`Characters/Humanoid/Stances/`), hand-keyed single frames; the take's right foot is turned out 25°, which the bake straightens (`FeetAhead`, 2026-12-27), as a body walks and runs on its stance's feet | `HumanoidKeyPoseBaker.BakeStances` |
 | `Melee` (the unarmed fists guard; not shown in the game since 2026-12-08) | the same FBX | the same |
 | `Crawl`, `Crouched`, `Prone`, `Rifle`, `SpineBend` | the same FBX; baked, not played | the same |
 | `Walk Cycle` (in `HumanActions.asset`) | the hand-keyed `WalkNorth` take of `Probably Not/Locomotion/HumanWalkingSetDef.fbx`, a key per frame, the planted feet centred on the root | `HumanoidKeyPoseBaker.BakeWalkCycle` |

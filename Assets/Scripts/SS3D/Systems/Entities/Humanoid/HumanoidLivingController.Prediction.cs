@@ -424,7 +424,8 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>
         /// Floating: within reach held keys push off, the wind drags the coast along, and the body coasts on until something
         /// stops it (<see cref="MoveCoasting"/>). The walk eases to rest without moving it, and it turns to where it drifts, as a
-        /// walk does to where it goes, or to an aim. Never sprints. A jetpack flies it (<see cref="ThrustStep"/>).
+        /// walk does to where it goes, or to an aim. Never sprints. A jetpack flies it (<see cref="ThrustStep"/>). Either way it
+        /// stays at the deck's height (<see cref="ZeroGravityRules.SettleToDeck"/>), so doors and walls work on it as on a walker.
         /// </summary>
         private float FloatStep(in BodyMoveReplicate input, bool sideEffects, float deltaTime)
         {
@@ -442,6 +443,8 @@ namespace SS3D.Systems.Entities.Humanoid
                 }
             }
 
+            // Apart from the coast's move, which loses speed to what stops it.
+            MoveController(Vector3.up * ZeroGravityRules.SettleToDeck(transform.position.y, deltaTime));
             if (sideEffects)
             {
                 IntendedMovement = Vector3.zero;

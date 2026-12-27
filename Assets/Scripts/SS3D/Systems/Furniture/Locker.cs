@@ -262,6 +262,11 @@ namespace SS3D.Systems.Furniture
             interactions.Add(unlockLockerInteraction);
 
             interactions.Add(lockerDoorInteraction);
+            if (_contents != null && !IsOpen.Value && lockerDoorInteraction.CanInteract(interactionEvent))
+            {
+                // Asked by whoever points at a locker they could open now: what lies inside is there when they do.
+                _contents.WorkOutAhead();
+            }
 
             IInteraction[] targetInteractions = interactions.ToArray();
             ListPool.Push(interactions);

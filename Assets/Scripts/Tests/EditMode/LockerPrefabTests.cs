@@ -3,6 +3,7 @@ using FishNet.Object;
 using NUnit.Framework;
 using SS3D.Systems.Furniture;
 using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Inventory.Interactions;
 using UnityEditor;
 using UnityEngine;
 
@@ -41,6 +42,27 @@ namespace EditorTests
             AttachedContainer storage = prefab.GetComponentInChildren<AttachedContainer>(true);
             Assert.IsTrue(storage.TryGetComponent(out LockerContents _), "The storage shows its contents");
             Assert.IsTrue(storage.HideItems, "and hides them behind the shut door");
+        }
+
+        [Test]
+        public void AClickOnAnOpenLocker_ShutsIt_ButStoresWhatIsInHand()
+        {
+            GameObject made = new("Locker");
+            try
+            {
+                Locker locker = made.AddComponent<Locker>();
+                LockerDoorInteraction door = new(locker);
+                int view = new ViewContainerInteraction(null).Priority;
+                Assert.Greater(door.Priority, view, "Shut, a click opens it");
+                locker.IsOpen.SetInitialValues(true);
+                Assert.IsFalse(door.OpensDoor);
+                Assert.Greater(door.Priority, view, "Open, a click shuts it, and its contents list is in the menu");
+                Assert.Less(door.Priority, new StoreInteraction(null).Priority, "An item in hand goes in instead");
+            }
+            finally
+            {
+                Object.DestroyImmediate(made);
+            }
         }
     }
 }
