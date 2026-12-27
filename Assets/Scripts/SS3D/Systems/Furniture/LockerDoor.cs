@@ -120,11 +120,12 @@ namespace SS3D.Systems.Furniture
 
         /// <summary>
         /// Keeps a door that was just opened on its frame until <see cref="LetGo"/>: what lies inside isn't worked out yet, and
-        /// would pop in behind a door already swinging. The locker rocks from the pull meanwhile.
+        /// would pop in behind a door already swinging. The locker rocks from the pull meanwhile. One that has already left
+        /// its frame swings on.
         /// </summary>
         public void Hold()
         {
-            if (_open)
+            if (_open && _angle <= 0f)
             {
                 _holdFor = LongestHold;
             }

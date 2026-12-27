@@ -1,3 +1,4 @@
+using SS3D.Systems.Entities.Humanoid.Body;
 using UnityEngine;
 
 namespace SS3D.Systems.Entities.Humanoid
@@ -35,7 +36,7 @@ namespace SS3D.Systems.Entities.Humanoid
 
         /// <summary>
         /// A ragdoll with no gravity stays low (<see cref="ZeroGravityRules.RagdollSink"/>). Left alone it rose to the ceiling,
-        /// over the walls, and got up on top of one.
+        /// over the walls, and got up on top of one; over open space nothing but this stops it from sinking past the deck.
         /// </summary>
         private static void Sink(Transform[] parts, Transform hips, float seconds)
         {
@@ -44,7 +45,24 @@ namespace SS3D.Systems.Entities.Humanoid
                 return;
             }
 
-            float change = ZeroGravityRules.RagdollSink(hipsBody.position.y, hipsBody.linearVelocity.y, seconds);
+            float mass = 0f;
+            float momentum = 0f;
+            foreach (Transform part in parts)
+            {
+                if (part.TryGetComponent(out Rigidbody body) && !body.isKinematic)
+                {
+                    mass += body.mass;
+                    momentum += body.mass * body.linearVelocity.y;
+                }
+            }
+
+            if (mass <= 0f)
+            {
+                return;
+            }
+
+            bool deckUnder = HumanoidSpaceSupport.GetDeckAt(hipsBody.position) == HumanoidSupportState.Supported;
+            float change = ZeroGravityRules.RagdollSink(hipsBody.position.y, momentum / mass, deckUnder, seconds);
             if (change == 0f)
             {
                 return;

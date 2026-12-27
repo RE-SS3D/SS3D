@@ -25,7 +25,7 @@ namespace SS3D.Systems.Furniture
     /// <see cref="LockerDoor"/> and what lies inside <see cref="LockerContents"/>.
     /// </summary>
     [RequireComponent(typeof(Selectable))]
-    public class Locker : NetworkActor, IInteractionTarget, IStorageAccessGate, IEditableSetup, IUseTarget
+    public class Locker : NetworkActor, IInteractionTarget, IStorageAccessGate, IEditableSetup, IUseTarget, IPointedAtTarget
     {
         private static readonly int ColorPropertyIndex = Shader.PropertyToID("_Color");
 
@@ -262,16 +262,20 @@ namespace SS3D.Systems.Furniture
             interactions.Add(unlockLockerInteraction);
 
             interactions.Add(lockerDoorInteraction);
-            if (_contents != null && !IsOpen.Value && lockerDoorInteraction.CanInteract(interactionEvent))
-            {
-                // Asked by whoever points at a locker they could open now: what lies inside is there when they do.
-                _contents.WorkOutAhead();
-            }
 
             IInteraction[] targetInteractions = interactions.ToArray();
             ListPool.Push(interactions);
 
             return targetInteractions;
+        }
+
+        /// <summary>Pointed at by a player who could open it now: what lies inside is there when they do.</summary>
+        public void OnPointedAt(InteractionEvent interactionEvent)
+        {
+            if (_contents != null && !IsOpen.Value && new LockerDoorInteraction(this).CanInteract(interactionEvent))
+            {
+                _contents.WorkOutAhead();
+            }
         }
     }
 }

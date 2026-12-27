@@ -62,18 +62,22 @@ namespace SS3D.Systems.Entities.Humanoid
         public static float SettleToDeck(float height, float seconds) =>
             float.IsNaN(height) ? 0f : Mathf.MoveTowards(height, StationBounds.DeckHeight, SettleSpeed * seconds) - height;
 
-        /// <summary>
-        /// The change to every bone's vertical speed this frame, m/s, that keeps a weightless ragdoll low: none until its hips
-        /// are above <see cref="RagdollFloatHeight"/>, then down to a slow sink. The same for all bones, so it goes on tumbling.
-        /// </summary>
-        public static float RagdollSink(float hipsHeight, float hipsVerticalSpeed, float seconds)
-        {
-            if (hipsHeight <= StationBounds.DeckHeight + RagdollFloatHeight || hipsVerticalSpeed <= -RagdollSinkSpeed)
-            {
-                return 0f;
-            }
+        /// <summary>Over open space a sinking ragdoll's hips stop here, metres over the deck's height: about where a lying body has them.</summary>
+        public const float RagdollRestHeight = 0.3f;
 
-            return Mathf.MoveTowards(hipsVerticalSpeed, -RagdollSinkSpeed, RagdollSinkAcceleration * seconds) - hipsVerticalSpeed;
+        /// <summary>
+        /// The change to every bone's vertical speed this frame, m/s, that keeps a weightless ragdoll between the deck and the
+        /// wall tops: down to a slow sink while its hips are above <see cref="RagdollFloatHeight"/>. Below that a floor stops
+        /// it, and where there is none (<paramref name="deckUnder"/> false) the sink eases out by
+        /// <see cref="RagdollRestHeight"/>. The same for all bones, so it goes on tumbling; <paramref name="bodySpeed"/> is the
+        /// whole body's, for a tumbling one's hips swing up and down, and a push on each swing would add up.
+        /// </summary>
+        public static float RagdollSink(float hipsHeight, float bodySpeed, bool deckUnder, float seconds)
+        {
+            float height = hipsHeight - StationBounds.DeckHeight;
+            float sink = -RagdollSinkSpeed * Mathf.InverseLerp(RagdollRestHeight, RagdollFloatHeight, height);
+            bool changes = height > RagdollFloatHeight ? bodySpeed > sink : !deckUnder && bodySpeed < sink;
+            return changes ? Mathf.MoveTowards(bodySpeed, sink, RagdollSinkAcceleration * seconds) - bodySpeed : 0f;
         }
 
         /// <summary>

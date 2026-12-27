@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/Systems/Interactions/
 > Entry points: InteractionController, InteractionDiscovery, InteractionDispatch, RadialInteractionSubSystem, ArmedInteractionSubSystem
 > Status: shipped
-> Verified: 77eafc63d — 2026-12-14
+> Verified: d1ab5ca5b — 2026-12-27
 
 # Interactions (runtime)
 
@@ -118,6 +118,7 @@ The hands (open, closed, and the pointing hand of a point's confirmation) and th
 - New world interactions: implement in domain system via framework contracts; they appear automatically when source/target resolution succeeds.
 - Shared discover/resolve logic: extend `InteractionDiscovery` / `InteractionDispatch` — do not grow `InteractionController` for list building or RPC match helpers. Radial input (opening, picking, cancelling, closing) goes in `RadialMenuFlow`.
 - Radial menu tiers: implement `IInteractionTierProvider` on sources/targets.
+- Work to do while a player points at something (a locker's heap): implement `IPointedAtTarget`, told by `InteractionOutlineDriver` on that player's client about ten times a second. Not in `CreateTargetInteractions`: the hover probes and the server's click check ask that too.
 - Armed mode: extend `ArmedTargetEvaluation` for new armed interaction categories.
 - Character paperdoll open: `SearchInteraction` via `HandSearchExtension` (Discover/`CmdRunInteraction`); Shift+Click is only a shortcut — do not re-add overlay click bypasses. It is an `IMenuOnlyInteraction`: a plain click never opens it (owner, 2026-12-26).
 - UI-started delayed takes (character examine): `InteractionController.RequestTakeFromCharacter` (with the item for a drop on the slot; `CharacterSlotInteractions.TryCreateRequested` checks what the client sent) — do not force paperdoll slots through Discover/`CmdRunInteraction`.

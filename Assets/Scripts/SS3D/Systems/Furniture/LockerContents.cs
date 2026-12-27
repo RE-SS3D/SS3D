@@ -143,15 +143,15 @@ namespace SS3D.Systems.Furniture
                 _appearedOn = Time.frameCount;
             }
 
-            if (_showing)
+            if (!_showing)
             {
-                return;
+                _showing = true;
+                _appeared = instantly;
+                TakeStock();
+                Prepare();
             }
 
-            _showing = true;
-            _appeared = instantly;
-            TakeStock();
-            Prepare();
+            // Also when it was shut and opened again before the heap was there.
             if (_preparing && !instantly && _door != null)
             {
                 _door.Hold();

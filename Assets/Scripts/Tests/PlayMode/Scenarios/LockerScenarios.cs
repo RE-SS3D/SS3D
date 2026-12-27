@@ -122,6 +122,10 @@ namespace SS3D.Tests
             Assert.AreEqual(16, _storage.ItemCount, "The locker is full");
             Assert.IsNull(Run(_locker.gameObject, "LockerDoorInteraction"), "A click opens the locker");
             yield return WaitFor(() => _locker.IsOpen.Value, "the locker opens");
+
+            // Shut and opened again before the heap is there: the door waits for it this time too.
+            _locker.ServerSetOpen(false);
+            _locker.ServerSetOpen(true);
             int frames = 0;
             while (_contents.ShownCount == 0 && frames < 120)
             {
