@@ -110,7 +110,8 @@ namespace SS3D.Systems.Comms
             _view.SetOptions(_model.Hidden, LocalChatRole.IsAdmin());
 
             // Kept in view by the setting alone, the column stays the talk's: the action feed shows the action lines live.
-            _model.Collect(Time.unscaledTime, recalled, _comms != null ? _comms.OocLog : null, _shown, withActions: held || open);
+            _model.Collect(Time.unscaledTime, recalled, _comms != null ? _comms.OocLog : null, _shown, withActions: held || open,
+                room: _view.LinesRoom);
             _view.Render(_shown);
         }
 

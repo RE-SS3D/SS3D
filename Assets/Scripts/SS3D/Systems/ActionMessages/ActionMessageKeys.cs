@@ -312,7 +312,7 @@ namespace SS3D.Systems.ActionMessages
             { HitCreatureNamed, "{0} hits {1}." },
             { KickCreature, "{0} kicks the {1}." },
             { KickCreatureNamed, "{0} kicks {1}." },
-            { BotLocked, "The {0}'s controls are locked." },
+            { BotLocked, "The {2}'s controls are locked." },
             { DisposalInsert, "{0} puts the {2} into the {1}." },
             { DisposalEmptyBag, "{0} empties the {2} into the {1}." },
             { DisposalHandleDown, "{0} pulls the {1}'s handle." },

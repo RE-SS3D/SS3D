@@ -98,7 +98,7 @@ namespace EditorTests
                 Assert.IsFalse(ActionMessageKeys.IsRefusal(key), key);
             }
 
-            foreach (string key in refusals)
+            foreach (string key in refusals.Append(ActionMessageKeys.BotLocked))
             {
                 string warning = ActionMessageSubSystem.Format(key, "ACTOR", "TARGET", "cup", "25 mL");
                 StringAssert.DoesNotContain("ACTOR", warning, "a warning has no actor to name");
@@ -187,6 +187,41 @@ namespace EditorTests
             column.Hidden = OocColumnFilter.Ooc;
             column.Collect(0f, recalled: true, log.Messages, shown);
             Assert.AreEqual(OocColumnModel.RecallLines, shown.Count, "with no talk to show, the action lines get the room");
+        }
+
+        // The heights: 43 is what the smallest panel leaves its lines, one line of talk; 337 is the default place at 1080p.
+        [TestCase(43f, 20, 0)]
+        [TestCase(100f, 20, 2)]
+        [TestCase(100f, 90, 1)]
+        [TestCase(337f, 20, OocColumnModel.RecallActionLines)]
+        public void AShortPanelKeepsTheLastLineOfTalk(float room, int letters, int actions)
+        {
+            ClientChatLog log = new(50);
+            log.Add(Chat(1, "hello"));
+            for (int i = 0; i < 10; i++)
+            {
+                log.AddAction(new string('x', letters));
+            }
+
+            OocColumnModel column = new();
+            List<OocColumnModel.Shown> shown = new();
+            column.Collect(0f, recalled: true, log.Messages, shown, room: room);
+            Assert.AreEqual("hello", shown[0].Message.Text);
+            Assert.AreEqual(1 + actions, shown.Count);
+        }
+
+        [Test]
+        public void ALongLastLineOfTalkIsNotCutOffByActionLines()
+        {
+            ClientChatLog log = new(50);
+            log.Add(Chat(1, new string('x', 140)));
+            log.AddAction("waves");
+            log.AddAction("bows");
+            OocColumnModel column = new();
+            List<OocColumnModel.Shown> shown = new();
+
+            column.Collect(0f, recalled: true, log.Messages, shown, room: 105f);
+            CollectionAssert.AreEqual(new[] { 140, 4 }, shown.Select(line => line.Message.Text.Length).ToArray(), "78 px of talk leave room for one");
         }
 
         [Test]

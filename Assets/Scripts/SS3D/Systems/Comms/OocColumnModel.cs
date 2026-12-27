@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using SS3D.Systems.Settings;
 
@@ -18,10 +19,19 @@ namespace SS3D.Systems.Comms
         public const float FadeSeconds = 1.5f;
         public const int RecallLines = 30;
         /// <summary>
-        /// Action lines recalled beside the talk. The panel doesn't scroll and holds about seven lines of talk at its
-        /// default place, so more of these would push the talk off its far edge.
+        /// Action lines recalled beside the talk, at most. The panel doesn't scroll and holds about seven lines of talk at
+        /// its default place, so more of these would push the talk off its far edge. A shorter one keeps fewer
+        /// (<see cref="ActionLinesBeside"/>).
         /// </summary>
         public const int RecallActionLines = 6;
+
+        // What a line takes in the column with its gap, in its own pixels (OocColumn.uss): a row of words, and around it an
+        // action line's padding, or a talk line's with who said it above. An admin help line can add "Click to reply".
+        private const float RowHeight = 16f;
+        private const int RowLetters = 48;
+        private const float ActionFrame = 8f;
+        private const float TalkFrame = 30f;
+
         /// <summary>Fresh lines shown at once; older ones drop off the top early.</summary>
         public const int MaxFresh = 6;
 
@@ -102,8 +112,10 @@ namespace SS3D.Systems.Comms
         /// The lines to draw, top to bottom: persistent lines first, then either the recalled history from
         /// <paramref name="log"/> (oldest first) or the fresh lines still fading. Without <paramref name="withActions"/> the
         /// history is the talk alone: a column that is only kept in view must not repeat the action feed as it happens.
+        /// <paramref name="room"/> is the height the lines have, in the column's pixels.
         /// </summary>
-        public void Collect(float now, bool recalled, IEnumerable<OocChatMessage> log, List<Shown> into, bool withActions = true)
+        public void Collect(float now, bool recalled, IEnumerable<OocChatMessage> log, List<Shown> into, bool withActions = true,
+            float room = float.PositiveInfinity)
         {
             into.Clear();
             foreach (OocChatMessage message in _persistent) into.Add(new Shown(message, 1f, pinned: true));
@@ -130,7 +142,7 @@ namespace SS3D.Systems.Comms
 
                 // Each kind drops its own oldest lines. With no talk to show, the action lines get all the room.
                 int oldTalk = talk - RecallLines;
-                int oldActions = actions - (talk > 0 ? RecallActionLines : RecallLines);
+                int oldActions = actions - (talk > 0 ? ActionLinesBeside(recent, room) : RecallLines);
                 foreach (OocChatMessage message in recent)
                 {
                     bool old = message.Channel == OocChannel.Action ? oldActions-- > 0 : oldTalk-- > 0;
@@ -142,6 +154,32 @@ namespace SS3D.Systems.Comms
 
             foreach ((OocChatMessage message, float arrivedAt) in _fresh)
                 if (!Hides(message)) into.Add(new Shown(message, Opacity(now - arrivedAt)));
+        }
+
+        /// <summary>
+        /// How many of the newest action lines go beside the talk: they take half of <paramref name="room"/> at most, and never
+        /// so much that the newest line of talk is cut off. In the smallest panel that is none.
+        /// </summary>
+        private static int ActionLinesBeside(List<OocChatMessage> recent, float room)
+        {
+            float left = Math.Min(room / 2f, room - HeightOf(recent.FindLast(message => message.Channel != OocChannel.Action)));
+            int kept = 0;
+            for (int i = recent.Count - 1; i >= 0 && kept < RecallActionLines; i--)
+            {
+                if (recent[i].Channel != OocChannel.Action) continue;
+                left -= HeightOf(recent[i]);
+                if (left < 0f) break;
+                kept++;
+            }
+
+            return kept;
+        }
+
+        private static float HeightOf(OocChatMessage message)
+        {
+            int rows = Math.Max(1, ((message.Text?.Length ?? 0) + RowLetters - 1) / RowLetters);
+            if (message.Channel == OocChannel.Help) rows++;
+            return (rows * RowHeight) + (message.Channel == OocChannel.Action ? ActionFrame : TalkFrame);
         }
     }
 }

@@ -65,7 +65,7 @@ A sound line sits at the edge of the view toward the sound.
 
 ## 6. History
 
-**Every line you got is in the chat window too** (owner, 2026-12-27: "all of that needs to be viewable on the chat window too, that's how SS13 worked"), refusals included: in the column at the right edge when you open it, and in the Escape menu's Chat tab for longer reading (`comms.md` §7). The column has an **Action** filter, on by default. A new line never flashes up in the closed column, not even one set to always show, since the stack at the top already shows it. The open column keeps only the newest few beside the talk, so a busy room can't push the talk out of it; the Chat tab has them all. The record is where investigation happens — "who took the disk, and when?" Lines you didn't perceive are never backfilled, the same rule comms applies to whispers.
+**Every line you got is in the chat window too** (owner, 2026-12-27: "all of that needs to be viewable on the chat window too, that's how SS13 worked"), refusals included: in the column at the right edge when you open it, and in the Escape menu's Chat tab for longer reading (`comms.md` §7). The column has an **Action** filter, on by default. A new line never flashes up in the closed column, not even one set to always show, since the stack at the top already shows it. The open column keeps only the newest few beside the talk, so a busy room can't push the talk out of it; the shorter the player drags the panel, the fewer, down to none in the smallest. The Chat tab has them all. The record is where investigation happens — "who took the disk, and when?" Lines you didn't perceive are never backfilled, the same rule comms applies to whispers.
 
 ## 7. Worked examples
 

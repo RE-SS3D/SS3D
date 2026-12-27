@@ -35,6 +35,10 @@ namespace SS3D.Systems.Comms.UI
         // The open panel's width (OocColumn.uss), for what above it it must stay under.
         private const float PanelWidth = 472f;
 
+        // What the body's padding takes from the lines, and the chips and the field with their gaps when open (OocColumn.uss).
+        private const float BodyPadding = 16f;
+        private const float OpenExtras = 61f;
+
         private static readonly (OocColumnFilter Channel, string Tag, string Suffix)[] FilterChips =
         {
             (OocColumnFilter.Ooc, "OOC", "ooc"),
@@ -99,6 +103,9 @@ namespace SS3D.Systems.Comms.UI
         public bool Hovered => _hovered || _dragging || _resizing || _composing || IsMenuOpen;
 
         private bool IsMenuOpen => _channelMenu != null && _channelMenu.style.display == DisplayStyle.Flex;
+
+        /// <summary>The height the lines have at the panel's present size, in the column's own pixels.</summary>
+        public float LinesRoom => Mathf.Max(0f, _shownHeight - BodyPadding - (_open ? OpenExtras : 0f));
 
         /// <summary>Whether a line offers "Click to reply"; set by the controller, which knows who the player is.</summary>
         public Func<OocChatMessage, bool> CanReply { get; set; }

@@ -40,7 +40,9 @@ server's messages (`OocChatHistory`) merged with this client's own action lines 
 channel (`OocChatRules.IsValidChannel`), and action lines never flash up in the closed column: the feed shows them live.
 The column recalls them only while its panel is open or the key is held, not for *Always show OOC chat*
 (`OocColumnModel.Collect`, `withActions`), and only the last 6 (`RecallActionLines`) beside the last 30 lines of talk: the
-panel doesn't scroll, so more would push the talk off its far edge. With no talk to show they get all 30.
+panel doesn't scroll, so more would push the talk off its far edge. In a panel dragged short they get at most half of
+`OocColumnView.LinesRoom`, and none if the newest line of talk would be cut off. The row heights the model and the view
+reckon with are constants that follow `OocColumn.uss`. With no talk to show they get all 30.
 
 ## Start here
 
