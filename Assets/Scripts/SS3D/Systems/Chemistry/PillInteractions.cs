@@ -90,16 +90,15 @@ namespace SS3D.Systems.Chemistry
                 return;
             }
 
-            NetworkObject actor = InteractionNarration.ActorOf(interactionEvent);
             if (ServerSwallow(pill, body))
             {
                 _line = self
-                    ? Line(interactionEvent, PillLines.Swallowed, TargetOnly, actor, pill)
+                    ? PourLines.ToActor(interactionEvent, PillLines.Swallowed, pill.Dose.NetworkObject)
                     : Line(interactionEvent, PillLines.Given, Close, InteractionNarration.TargetOf(interactionEvent), pill);
             }
             else
             {
-                _line = Line(interactionEvent, PillLines.StomachFull, TargetOnly, actor, pill);
+                _line = PourLines.ToActor(interactionEvent, PillLines.StomachFull, pill.Dose.NetworkObject);
             }
 
             InteractionNarration.TryRaise(this, interactionEvent);

@@ -33,6 +33,7 @@ Each action's own design doc decides whether it's narrated, by this test, and at
 
 - **Failures and reasons** — "It won't budge." "You need a free hand." "Your hands are full."
 - **Hidden results** — "The light doesn't come on." "Nothing happens."
+- **A few handling lines, though you can see them happen** (owner, 2026-12-27) — what goes in or out of a device's slots or into a trash bag, a pill swallowed, a welder refilled, what a dispenser pours: "You put the ID card in."
 
 **A refusal you have to notice shows in the action feed at the top of your screen** (§5), marked in amber, not as a chip over your own head, where it was missed (owner play, 2026-12-16).
 

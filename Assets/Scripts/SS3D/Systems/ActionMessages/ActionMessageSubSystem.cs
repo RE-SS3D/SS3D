@@ -181,6 +181,20 @@ namespace SS3D.Systems.ActionMessages
         }
 
         /// <summary>
+        /// Server: tells <paramref name="actor"/> alone what came of something they did ("You refill the welder."), naming
+        /// <paramref name="target"/> as <c>{1}</c>, <paramref name="item"/> as <c>{2}</c> and the amount as <c>{3}</c>.
+        /// <see cref="Narrate"/> can't: it never sends an actor their own line. Why it didn't work is a <see cref="Warn"/>.
+        /// </summary>
+        public void TellActor(string key, NetworkObject actor, NetworkObject target = null, NetworkObject item = null, float amountMl = float.NaN)
+        {
+            if (this.RefuseOnClient()) return;
+            if (!string.IsNullOrEmpty(key) && actor != null && actor.Owner != null && actor.Owner.IsActive)
+            {
+                TargetLine(actor.Owner, key, null, target, item, (byte)ActionVisibility.TargetOnly, amountMl);
+            }
+        }
+
+        /// <summary>
         /// Server: warns <paramref name="actor"/> alone that what they tried didn't work, as a refusal in the action feed. The
         /// template takes <paramref name="word"/> as <c>{0}</c> and the item's name as <c>{2}</c>.
         /// </summary>

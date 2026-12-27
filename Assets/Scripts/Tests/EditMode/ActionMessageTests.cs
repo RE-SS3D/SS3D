@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using NUnit.Framework;
 using SS3D.Systems.ActionMessages;
+using SS3D.Systems.Chemistry;
+using SS3D.Systems.Substances;
 using UnityEngine;
 
 namespace EditorTests
@@ -44,6 +46,32 @@ namespace EditorTests
             List<string> selfTargeted = new();
             ActionMessageRecipients.Select(ActionVisibility.TargetOnly, Vector3.zero, "actor", "actor", Listeners, selfTargeted);
             Assert.IsEmpty(selfTargeted, "nobody is told about their own action");
+
+            List<string> told = new();
+            ActionMessageRecipients.Select(ActionVisibility.TargetOnly, Vector3.zero, null, "actor", Listeners, told);
+            CollectionAssert.AreEqual(new[] { "actor" }, told, "a line with no actor does reach them: what came of it");
+        }
+
+        [Test]
+        public void LinesToldToTheActorNameNobodyAsDoingIt()
+        {
+            string[] lines =
+            {
+                ActionMessageKeys.DeviceInserted, ActionMessageKeys.DeviceSwapped, ActionMessageKeys.DeviceTakenOut,
+                ActionMessageKeys.DeviceCellRemoved, ActionMessageKeys.TrashBagGathered, ActionMessageKeys.TrashBagModeAll,
+                ActionMessageKeys.TrashBagModeSame, ActionMessageKeys.TrashBagModeOne, ActionMessageKeys.DisposalWelded,
+                ActionMessageKeys.DisposalStopped, ActionMessageKeys.DisposalStruggle, ActionMessageKeys.WelderRefuelled,
+                DispenserLines.Dispensed, InjectInteraction.IntoYourself, PillLines.Swallowed,
+            };
+            foreach (string key in lines)
+            {
+                string line = ActionMessageSubSystem.Format(key, "ACTOR", "TARGET", "cup", "25 mL");
+                Assert.AreNotEqual(key, line, "it has words");
+                StringAssert.DoesNotContain("ACTOR", line, key);
+                StringAssert.DoesNotContain("TARGET", line, key);
+            }
+
+            StringAssert.Contains("the TARGET", ActionMessageSubSystem.Format(ActionMessageKeys.DisposalOutletAdjusted, "ACTOR", "TARGET", null));
         }
 
         [Test]

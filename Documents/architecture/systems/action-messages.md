@@ -11,7 +11,7 @@ Short narrated lines for what an animation alone doesn't explain ([action-messag
 
 - **Public** — everyone within `ActionMessageConfig.PublicRange` (hearing range); each client drops the line if its `VisionSubSystem.IsVisible` rejects the actor, or if the actor is a ghost the viewer has hidden.
 - **Close** — filtered on the server to `CloseRange` (2.5 m).
-- **TargetOnly** — the target's owner only. The actor never gets their own line.
+- **TargetOnly** — the target's owner only. The actor never gets their own line, so a line for the one who did it goes out with no actor (`TellActor`, Extension points).
 
 `CommsFeedController` binds both client events, `ClientLineReceived` (an `ActionLine`) and `ClientWarningReceived`, and does two things with each line ([chat-audio-screens](chat-audio-screens.md)):
 
@@ -44,6 +44,7 @@ Consumers: the examine cue (holding examine on someone within `CueRange`, one pe
 
 - **Narrate an interaction:** implement `INarratedInteraction.TryGetNarration` (return false when nothing happened; failures are private, design §3). `ToggleInteraction.NarrationKey` covers simple toggles. Capture anything the effect destroys (a held item's parent) during `Start`.
 - **Narrate a non-interaction event:** `SubSystems.Get<ActionMessageSubSystem>().Narrate(key, actor, target, item, level)` on the server.
+- **What came of the player's own action** ("You refill the welder."): `TellActor(key, actor, target, item, amountMl)`, or `PourLines.ToActor` from an interaction's `TryGetNarration`; `Tell(key, actor, word)` when the line says a word no object carries. `Narrate` with the player as actor, at target-only, reaches nobody. Design §3 says which of these a player should get.
 - **Why something didn't work:** `Warn(key, actor, word, item)`, never a target-only `Narrate`, which the feed shows as an ordinary line. An interaction that narrates its refusal lists the key in `ActionMessageKeys.IsRefusal`, and `ActionMessageSubSystem` warns with it; such a template may only name the item ({2}).
 - **New line:** add the key and English template to `ActionMessageKeys`, then run `ExamineIdentificationKeySetup.AddExamineFeedbackKeys` to write it into the Examine table.
 
@@ -58,7 +59,7 @@ Consumers: the examine cue (holding examine on someone within `CueRange`, one pe
 
 ## Tests
 
-- EditMode: `ActionMessageTests` (recipient split per level, cue rate limit, formatting, the point's keys and coloured names, markup guard, `Strip`, toggle narration); `ActionFeedTests` (the feed's order, count, cap and expiry, each line's kind, the refusals, the merged chat log and what the column recalls of it).
+- EditMode: `ActionMessageTests` (recipient split per level, cue rate limit, formatting, the lines told to the actor, the point's keys and coloured names, markup guard, `Strip`, toggle narration); `ActionFeedTests` (the feed's order, count, cap and expiry, each line's kind, the refusals, the merged chat log and what the column recalls of it).
 - PlayMode: `ExplosivesScenarios.AttachedCharge_FallsWhenItsWallIsDestroyed` (plant narration on a live host).
 - AssetAudit: `ServerRpcAuthorityAuditTests` lists `CmdExamineCue` as Revalidated.
 

@@ -1,7 +1,6 @@
 using SS3D.Core;
 using SS3D.Systems.ActionMessages;
 using SS3D.Systems.Construction;
-using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Tile;
 using SS3D.Systems.Tile.Connections;
 using UnityEngine;
@@ -128,11 +127,11 @@ namespace SS3D.Systems.Furniture.Disposal
         }
 
         /// <summary>A line only <paramref name="actor"/> gets.</summary>
-        public static void Tell(string key, FishNet.Object.NetworkObject actor, Item item = null)
+        public static void Tell(string key, FishNet.Object.NetworkObject actor)
         {
             if (actor != null && actor.IsServerInitialized && SubSystems.TryGet(out ActionMessageSubSystem messages))
             {
-                messages.Narrate(key, actor, actor, item != null ? item.NetworkObject : null, ActionVisibility.TargetOnly);
+                messages.TellActor(key, actor);
             }
         }
     }
