@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-27T00:12:32.352136+00:00",
+  "generated_at": "2026-12-27T05:48:38.602072+00:00",
   "purpose": "Game-ready SS3D-Art assets not yet imported into Assets/Art/.",
-  "count": 1940,
+  "count": 1927,
   "assets": [
     {
       "name": "HumanAnimRig.ma",
@@ -9040,15 +9040,6 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/Ingredients/Spices/Salt&Pepper.blend"
     },
     {
-      "name": "BurritosTacosNachos.blend",
-      "stem": "burritostacosnachos",
-      "extension": "blend",
-      "category": "Models/Items/Consumable/Food/Meals",
-      "ss3d_art_path": "Assets/Models/Items/Consumable/Food/Meals/BurritosTacosNachos.blend",
-      "import_target_path": "Assets/Art/Models/Items/Consumable/Food/Meals/BurritosTacosNachos.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/Meals/BurritosTacosNachos.blend"
-    },
-    {
       "name": "CarpSashimi.blend",
       "stem": "carpsashimi",
       "extension": "blend",
@@ -9056,15 +9047,6 @@
       "ss3d_art_path": "Assets/Models/Items/Consumable/Food/Meals/CarpSashimi.blend",
       "import_target_path": "Assets/Art/Models/Items/Consumable/Food/Meals/CarpSashimi.fbx",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/Meals/CarpSashimi.blend"
-    },
-    {
-      "name": "CookedEggs.blend",
-      "stem": "cookedeggs",
-      "extension": "blend",
-      "category": "Models/Items/Consumable/Food/Meals",
-      "ss3d_art_path": "Assets/Models/Items/Consumable/Food/Meals/CookedEggs.blend",
-      "import_target_path": "Assets/Art/Models/Items/Consumable/Food/Meals/CookedEggs.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/Meals/CookedEggs.blend"
     },
     {
       "name": "CubanCarp.blend",
@@ -9094,15 +9076,6 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/Meals/Kebabs.blend"
     },
     {
-      "name": "PancakeWaffle.blend",
-      "stem": "pancakewaffle",
-      "extension": "blend",
-      "category": "Models/Items/Consumable/Food/Meals",
-      "ss3d_art_path": "Assets/Models/Items/Consumable/Food/Meals/PancakeWaffle.blend",
-      "import_target_path": "Assets/Art/Models/Items/Consumable/Food/Meals/PancakeWaffle.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/Meals/PancakeWaffle.blend"
-    },
-    {
       "name": "PigInABlanket.blend",
       "stem": "piginablanket",
       "extension": "blend",
@@ -9110,96 +9083,6 @@
       "ss3d_art_path": "Assets/Models/Items/Consumable/Food/Meals/PigInABlanket.blend",
       "import_target_path": "Assets/Art/Models/Items/Consumable/Food/Meals/PigInABlanket.fbx",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/Meals/PigInABlanket.blend"
-    },
-    {
-      "name": "PotatoMeals.blend",
-      "stem": "potatomeals",
-      "extension": "blend",
-      "category": "Models/Items/Consumable/Food/Meals",
-      "ss3d_art_path": "Assets/Models/Items/Consumable/Food/Meals/PotatoMeals.blend",
-      "import_target_path": "Assets/Art/Models/Items/Consumable/Food/Meals/PotatoMeals.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/Meals/PotatoMeals.blend"
-    },
-    {
-      "name": "ApplePie.blend",
-      "stem": "applepie",
-      "extension": "blend",
-      "category": "Models/Items/Consumable/Food/Meals/Dessert",
-      "ss3d_art_path": "Assets/Models/Items/Consumable/Food/Meals/Dessert/ApplePie.blend",
-      "import_target_path": "Assets/Art/Models/Items/Consumable/Food/Meals/Dessert/ApplePie.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/Meals/Dessert/ApplePie.blend"
-    },
-    {
-      "name": "Cakes.blend",
-      "stem": "cakes",
-      "extension": "blend",
-      "category": "Models/Items/Consumable/Food/Meals/Dessert",
-      "ss3d_art_path": "Assets/Models/Items/Consumable/Food/Meals/Dessert/Cakes.blend",
-      "import_target_path": "Assets/Art/Models/Items/Consumable/Food/Meals/Dessert/Cakes.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/Meals/Dessert/Cakes.blend"
-    },
-    {
-      "name": "Pies.blend",
-      "stem": "pies",
-      "extension": "blend",
-      "category": "Models/Items/Consumable/Food/Meals/Dessert",
-      "ss3d_art_path": "Assets/Models/Items/Consumable/Food/Meals/Dessert/Pies.blend",
-      "import_target_path": "Assets/Art/Models/Items/Consumable/Food/Meals/Dessert/Pies.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/Meals/Dessert/Pies.blend"
-    },
-    {
-      "name": "Pastas.blend",
-      "stem": "pastas",
-      "extension": "blend",
-      "category": "Models/Items/Consumable/Food/Meals/Pasta",
-      "ss3d_art_path": "Assets/Models/Items/Consumable/Food/Meals/Pasta/Pastas.blend",
-      "import_target_path": "Assets/Art/Models/Items/Consumable/Food/Meals/Pasta/Pastas.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/Meals/Pasta/Pastas.blend"
-    },
-    {
-      "name": "Pizza.blend",
-      "stem": "pizza",
-      "extension": "blend",
-      "category": "Models/Items/Consumable/Food/Meals/Pizza",
-      "ss3d_art_path": "Assets/Models/Items/Consumable/Food/Meals/Pizza/Pizza.blend",
-      "import_target_path": "Assets/Art/Models/Items/Consumable/Food/Meals/Pizza/Pizza.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/Meals/Pizza/Pizza.blend"
-    },
-    {
-      "name": "Salads.blend",
-      "stem": "salads",
-      "extension": "blend",
-      "category": "Models/Items/Consumable/Food/Meals/Salads",
-      "ss3d_art_path": "Assets/Models/Items/Consumable/Food/Meals/Salads/Salads.blend",
-      "import_target_path": "Assets/Art/Models/Items/Consumable/Food/Meals/Salads/Salads.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/Meals/Salads/Salads.blend"
-    },
-    {
-      "name": "Burgers.blend",
-      "stem": "burgers",
-      "extension": "blend",
-      "category": "Models/Items/Consumable/Food/Meals/Sandwiches",
-      "ss3d_art_path": "Assets/Models/Items/Consumable/Food/Meals/Sandwiches/Burgers.blend",
-      "import_target_path": "Assets/Art/Models/Items/Consumable/Food/Meals/Sandwiches/Burgers.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/Meals/Sandwiches/Burgers.blend"
-    },
-    {
-      "name": "HotDog.blend",
-      "stem": "hotdog",
-      "extension": "blend",
-      "category": "Models/Items/Consumable/Food/Meals/Sandwiches",
-      "ss3d_art_path": "Assets/Models/Items/Consumable/Food/Meals/Sandwiches/HotDog.blend",
-      "import_target_path": "Assets/Art/Models/Items/Consumable/Food/Meals/Sandwiches/HotDog.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/Meals/Sandwiches/HotDog.blend"
-    },
-    {
-      "name": "Soups.blend",
-      "stem": "soups",
-      "extension": "blend",
-      "category": "Models/Items/Consumable/Food/Meals/Soups",
-      "ss3d_art_path": "Assets/Models/Items/Consumable/Food/Meals/Soups/Soups.blend",
-      "import_target_path": "Assets/Art/Models/Items/Consumable/Food/Meals/Soups/Soups.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/Meals/Soups/Soups.blend"
     },
     {
       "name": "SeedPacketOLD.blend",

@@ -35,9 +35,9 @@ The speeds are starting values for playtests to tune.
 
 **Food has nutrition.** One point of nutrition takes away one point of hunger, so it reads as minutes: a donk pocket is worth ten minutes. Nutrition is a property of the food, and the same for everyone.
 
-**You eat in bites.** Use the food in your hand to take a bite; hold the use key to keep eating, bite after bite, the same as drinking (`chemistry.md` §8a). Each bite takes effect at once. When the last one is gone, so is the food, along with anything it leaves behind: a banana leaves its peel (`cleaning.md` §3), a steak, boneloaf or drumstick its bone, popcorn and space fries their empty bucket. None of these can be eaten.
+**You eat in bites.** Use the food in your hand to take a bite; hold the use key to keep eating, bite after bite, the same as drinking (`chemistry.md` §8a). Each bite takes effect at once. When the last one is gone, so is the food, along with anything it leaves behind: a banana leaves its peel (`cleaning.md` §3), a steak, boneloaf or drumstick its bone, popcorn and space fries their empty bucket, a soup its dirty bowl, an apple pie its tin (owner, 2026-12-27). None of these can be eaten.
 
-**Some food shows how much is left** (owner, 2026-12-26). Popcorn and space fries lose a few pieces with each bite, and a steak loses a part with each of its three, until only the bone is left.
+**Some food shows how much is left** (owner, 2026-12-26). Popcorn and space fries lose a few pieces with each bite, and a steak loses a part with each of its three, until only the bone is left. A pizza loses a quarter with each bite, and a hot dog a third (owner, 2026-12-27).
 
 **Crumbs fall from the mouth** while you eat, in the colours of the food, for everyone to see. They land on the floor, lie there for half a second and fade: a look, not a mess to clean (owner, 2026-12-24). A refused bite drops none.
 
@@ -66,11 +66,30 @@ The speeds are starting values for playtests to tune.
 | Bread loaf | 5 | 4 | 20 |
 | Boneloaf | 4 | 5 | 20 |
 | Steak | 3 | 7 | 21 |
-| A cooked meal (guide for the kitchen) | 4 | 5 | 20 |
+| Burger ingredients: tomato, lettuce | 1 | 1 | 1 |
+| Burger ingredients: either half of the bun, cheese | 1 | 2 | 2 |
+| Slice of apple pie | 2 | 2 | 4 |
+| Slice of pizza or meat pie | 2 | 3 | 6 |
+| Fried egg | 2 | 4 | 8 |
+| Pancake, waffle, baked potato, raw hot dog | 3 | 3 | 9 |
+| Beef patty, rat patty | 2 | 5 | 10 |
+| Nachos, scrambled eggs, mashed potatoes, spaghetti, the salads, tomato and blood soup | 4 | 3 | 12 |
+| Tacos | 3 | 4 | 12 |
+| Omelettes, loaded baked potato | 3 | 5 | 15 |
+| Cheesy nachos, burrito, butter noodles, vegetable and French onion soup | 4 | 4 | 16 |
+| Hot dog | 3 | 6 | 18 |
+| **A cooked meal** (guide for the kitchen): cheesy burrito, enchiladas, tomato pasta, burger, rat burger, stew, meatball soup | 4 | 5 | 20 |
+| Apple pie, apple and chocolate cake | 8 | 4 | 32 |
+| Pizza | 4 | 12 | 48 |
+| Meat pie | 8 | 6 | 48 |
 
 A donk pocket or a cooked patty buys back one stage (10) and a cooked meal two, which is what makes the Cook worth the walk. A snack such as chips or a cookie buys back less than one (4 to 8). From very hungry to full takes 40: two meals or four donk pockets.
 
 **The order of the numbers follows /tg/** (nutriment and vitamins in `code/modules/food_and_drinks/food/` and `code/modules/hydroponics/grown/`): snacks and raw produce are small, cooking a piece of meat at least doubles what it is worth, and a whole loaf feeds as much as a meal. The amounts are ours, as /tg/'s run on its own scale. Raw meat, eggs and dough can be eaten, as there, but do no harm yet (§9).
+
+**A whole pizza or pie is worth its eight slices**, so it is food for a table: from very hungry to full takes less than one pizza. A pizza of three quarters, a half or a quarter is also an item of its own, worth what is left.
+
+**A burger is only stacked, so it falls apart** (owner, 2026-12-27). Thrown, or dropped hard enough to break a glass, it becomes its ingredients: the two halves of its bun, the patty, the cheese, three slices of tomato and the lettuce, each an item that can still be eaten. Set down, it stays whole. A bitten burger drops only its share of them, and together they feed no more than a whole burger. A rat burger does the same, with its rat patty.
 
 **Eggs come in a carton of twelve**, as /tg/'s egg box does (`code/game/objects/items/storage/fancy.dm`). It holds only eggs, one in each cup, and its lid swings up while someone looks inside.
 

@@ -144,6 +144,43 @@ FOOD = {
 }
 ITEMS.update({path.split('/')[1]: ('Items/Consumable/Food/General/' + path, None, [], []) for path in FOOD})
 
+def pizzas(*kinds):
+    return {name: [source] for kind in kinds for name, source in (
+        (f'Pizza{kind}Whole', f'Pizza{kind}Whole'), (f'Pizza{kind}Slice', f'Pizza{kind}Slice'))}
+
+
+# The same for Food/Meals. A meal's parts are copied, as two meals may share one (a bun).
+BURGER = ('BunBottom', 'BeefPatty', 'Cheese', 'Tomato', 'Lettuce', 'BunTop')
+MEALS = {
+    'BurritosTacosNachos': {name: [name] for name in (
+        'Nachos', 'NachosCheesy', 'Burrito', 'BurritoCheesy', 'TacoCheese', 'TacoVeggy', 'Enchiladas')},
+    'CookedEggs': {'FriedEgg': ['FriedEgg'], 'Omellete': ['Omellete'], 'OmelleteVeggie': ['OmelleteVeggie'], 'ScrambledEggs': []},
+    'PancakeWaffle': {'Pancake': ['Pancake'], 'Waffle': ['Waffles']},
+    'PotatoMeals': {name: [name] for name in ('BakedPotato', 'LoadedBakedPotato', 'MashedPotatoes')},
+    'Dessert/ApplePie': {name: [name] for name in ('ApplePie', 'ApplePieSlice', 'PieTin')},
+    'Dessert/Pies': {name: [name] for name in ('PieMeat', 'PieMeatSlice')},
+    'Dessert/Cakes': {name: [name] for name in ('CakeApple', 'CakeChoco')},
+    'Pasta/Pastas': {name: [name] for name in ('PastaSpaghetti', 'PastaButterNoodles', 'PastaTomatoPasta')},
+    'Pizza/Pizza': pizzas('Meat', 'Veggy', 'Margherita'),
+    'Salads/Salads': {name: [name] for name in ('SaladHerb', 'SaladJungleSalad', 'SaladCitrusDelight')},
+    'Sandwiches/Burgers': {name: [name] for name in ('Burger', *('Burger' + part for part in BURGER), 'RatBurger', 'RatBurgerRatPatty')},
+    'Sandwiches/HotDog': {name: ['Bun', name] for name in ('HotDogCooked', 'HotDogUncooked')},
+    'Soups/Soups': {name: [name] for name in ('SoupTomato', 'SoupStew', 'SoupVegetable', 'SoupBlood', 'SoupFrenchOnion',
+        'SoupMeatball', 'BowlClean', 'BowlDirty')},
+}
+ITEMS.update({path.split('/')[-1]: ('Items/Consumable/Food/Meals/' + path, None, [], []) for path in MEALS})
+# Meals whose source has a model for after each bite but the last: its own name and parts, exported over the whole one.
+EATEN = {
+    **{f'Pizza{kind}Whole': {f'Pizza{kind}{name}': [f'Pizza{kind}{left}/4']
+        for name, left in (('ThreeQuarters', 3), ('Half', 2), ('Quarter', 1))} for kind in ('Meat', 'Veggy', 'Margherita')},
+    **{name: {f'{name}Bite{n - 1}': [f'Bun{n}', f'{name}{n}'] for n in (2, 3)} for name in ('HotDogCooked', 'HotDogUncooked')},
+}
+# The source's empties in the whole burger, where each ingredient stands in it, by the ingredient that goes there. Exported as
+# "<burger><empty>", each at its ingredient's middle.
+BURGER_SPOTS = {'SpotBunBottom': 'BurgerBunBottom', 'SpotPatty': 'BurgerBeefPatty', 'SpotCheese': 'BurgerCheese',
+                'SpotTomato1': 'BurgerTomato', 'SpotTomato2': 'BurgerTomato', 'SpotTomato3': 'BurgerTomato',
+                'SpotLettuce': 'BurgerLettuce', 'SpotBunTop': 'BurgerBunTop'}
+
 # Cups modelled full, by the palette cells (32 to a side, from the bottom left) their liquid is painted from. The liquid is
 # left out, since the game draws what a cup holds (LiquidSurface), and what floats on it becomes a mesh of its own. The cup
 # keeps its axis at the origin, where the game's liquid stands, whichever side its handle is on. 'inside_out': the walls under
@@ -197,6 +234,7 @@ CARTON = {'Eggs': ('EggCartonBottom', 'EggCartonTop', [f'EggSlot{i}' for i in ra
 FILL_SEED = 13
 POPCORN = 25
 FRIES = (5, 4)
+SCRAMBLED_EGGS = 10
 # Food that shows how much of it is left, and its bites. Each gets a mesh for after every bite but the last, "<item>Bite<n>",
 # about the whole one's middle. A steak loses its parts in order and leaves its bone, a
 # mesh of its own; popcorn and fries leave their bucket, where it was.
@@ -387,7 +425,37 @@ def fries():
     return scatter([fry], matrices)
 
 
-FILLS = {'Popcorn': popcorn, 'SpaceFries': fries}
+def scrambled_eggs():
+    """Pieces of egg dropped one by one into a heap, each lying where it first touches the floor or another."""
+    kinds = [bpy.data.objects[f'ScrambledEggs{i}'] for i in range(1, 6)]
+    # The big pieces first, so the small ones lie on top.
+    order = [kinds[i % 5] for i in range(SCRAMBLED_EGGS)]
+    order.sort(key=lambda piece: -piece.dimensions.length)
+    heap, trees = [], []
+    for i, kind in enumerate(order):
+        away = 0.058 if i < 5 else 0.032 if i < 8 else 0.012
+        heading = i * 2 * pi / (5 if i < 5 else 3) + random.uniform(-0.3, 0.3)
+        turn = Euler((random.uniform(-0.5, 0.5), random.uniform(-0.5, 0.5), random.uniform(0, 2 * pi))).to_matrix().to_4x4()
+        piece = scatter([kind], [turn])[0]
+        points = [turn @ v.co for v in piece.data.vertices]
+        faces = [tuple(p.vertices) for p in piece.data.polygons]
+        lowest = -min(p.z for p in points)
+        z = lowest + 0.3
+        while z > lowest:
+            at = Vector((cos(heading) * away, sin(heading) * away, z - 0.002))
+            tree = BVHTree.FromPolygons([p + at for p in points], faces)
+            if any(tree.overlap(other) for other in trees):
+                break
+            z -= 0.002
+        # Pressed a little into what it lies on, as soft egg is.
+        at = Vector((cos(heading) * away, sin(heading) * away, max(lowest, z - 0.018)))
+        piece.matrix_world = Matrix.Translation(at) @ turn
+        trees.append(BVHTree.FromPolygons([p + at for p in points], faces))
+        heap.append(piece)
+    return heap
+
+
+FILLS = {'Popcorn': popcorn, 'SpaceFries': fries, 'ScrambledEggs': scrambled_eggs}
 
 
 def middle_of(objects):
@@ -456,6 +524,59 @@ def carton(name):
     return [bottom, top] + slots
 
 
+def burger_spots(burger, centre):
+    """Empties where the burger's ingredients stand, about its own middle. The rat burger's are the plain one's, with its own patty."""
+    whole, plain = bpy.data.objects[burger + '_source'], bpy.data.objects['Burger_source']
+    spots = []
+    for spot, part in BURGER_SPOTS.items():
+        piece = bpy.data.objects[part + '_source']
+        at = bpy.data.objects[spot].matrix_world.translation - plain.matrix_world.translation + whole.matrix_world.translation
+        if burger == 'RatBurger' and spot == 'SpotPatty':
+            piece = bpy.data.objects['RatBurgerRatPatty_source']
+            # The pieces stand in columns of their own a metre beside the whole one, the patty lifted 10 cm.
+            at = piece.matrix_world.translation - Vector((1, 0, 0.1))
+        empty = bpy.data.objects.new(burger + spot, None)
+        bpy.context.scene.collection.objects.link(empty)
+        empty.matrix_world = Matrix.Translation(at + middle_of([piece]) - piece.matrix_world.translation - centre)
+        spots.append(empty)
+    return spots
+
+
+def meals(name):
+    """Each meal of the file as one mesh, with those for after its bites and what a burger's ingredients stand on."""
+    if name == 'HotDog':
+        # Each sausage lies beside the bun it belongs in.
+        for obj in bpy.data.objects:
+            if obj.name.startswith('HotDog'):
+                obj.matrix_world.translation.x = bpy.data.objects['Bun' + obj.name[-1].strip('d')].matrix_world.translation.x
+        bpy.context.view_layer.update()
+    items = MEALS[next(path for path in MEALS if path.split('/')[-1] == name)]
+    parts = {item: ([bpy.data.objects[part] for part in names], {look: [bpy.data.objects[part] for part in left] for look, left in EATEN.get(item, {}).items()})
+             for item, names in items.items()}
+    fillings = {item: FILLS[item]() for item in items if item in FILLS}
+    # A new mesh can't take its item's name while the source has it.
+    for obj in list(bpy.data.objects):
+        if obj.type == 'MESH' and not any(obj in filling for filling in fillings.values()):
+            obj.name += '_source'
+    bpy.context.view_layer.update()
+    kept = []
+    for item, (whole, eaten) in parts.items():
+        objects = duplicate(whole) + fillings.get(item, [])
+        bpy.context.view_layer.update()
+        centre = middle_of(objects)
+        kept.append(merge(objects, item))
+        for look, left in eaten.items():
+            shift = whole[0].matrix_world.translation - left[0].matrix_world.translation
+            remains = duplicate(left)
+            for obj in remains:
+                obj.matrix_world.translation += shift
+            bpy.context.view_layer.update()
+            kept.append(merge(remains, look, centre))
+        if item in ('Burger', 'RatBurger'):
+            kept += burger_spots(item, centre)
+    return kept
+
+
 for name in wanted:
     relative, main_name, extras, joins = ITEMS[name]
     bpy.ops.wm.open_mainfile(filepath=str(source / 'Assets/Models' / (relative + '.blend')))
@@ -471,6 +592,10 @@ for name in wanted:
                 obj.data.transform(Matrix.Scale(height / (high - low).z, 4))
                 kept.append(obj)
         export(relative, name, kept)
+        continue
+    if relative.startswith('Items/Consumable/Food/Meals/'):
+        random.seed(FILL_SEED)
+        export(relative, name, meals(name), {'MESH', 'EMPTY'} if name == 'Burgers' else {'MESH'})
         continue
     food = next((meshes for path, meshes in FOOD.items() if path.split('/')[1] == name), None)
     if food:

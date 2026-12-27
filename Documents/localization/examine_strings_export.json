@@ -1,6 +1,6 @@
 {
     "Version": 1,
-    "ExportedAt": "2026-12-26T23:54:45.1543950Z",
+    "ExportedAt": "2026-12-27T05:47:07.7957958Z",
     "Entries": [
         {
             "AssetPath": "Assets/Content/Data/Examine/String/Entities/Fauna/Cleanbot.asset",
@@ -1940,6 +1940,447 @@
             "DescriptionKey": "items.food.dead_rat.desc",
             "EnName": "dead rat",
             "EnDescription": "They look like somebody dropped the bass on it."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/Meals/BakedPotato.asset",
+            "NameKey": "items.consumable.food.meals.baked_potato.name",
+            "DescriptionKey": "items.consumable.food.meals.baked_potato.desc",
+            "EnName": "Baked Potato",
+            "EnDescription": "A potato baked in its foil, split open and buttered."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/Meals/Burrito.asset",
+            "NameKey": "items.consumable.food.meals.burrito.name",
+            "DescriptionKey": "items.consumable.food.meals.burrito.desc",
+            "EnName": "Burrito",
+            "EnDescription": "Beans and meat, rolled up tight in a tortilla."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/Meals/BurritoCheesy.asset",
+            "NameKey": "items.consumable.food.meals.burrito_cheesy.name",
+            "DescriptionKey": "items.consumable.food.meals.burrito_cheesy.desc",
+            "EnName": "Cheesy Burrito",
+            "EnDescription": "A burrito with more cheese than it can hold."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/Meals/Dessert/ApplePie.asset",
+            "NameKey": "items.consumable.food.meals.dessert.apple_pie.name",
+            "DescriptionKey": "items.consumable.food.meals.dessert.apple_pie.desc",
+            "EnName": "Apple Pie",
+            "EnDescription": "A pie full of sweet apples, still in its tin. It serves eight."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/Meals/Dessert/ApplePieSlice.asset",
+            "NameKey": "items.consumable.food.meals.dessert.apple_pie_slice.name",
+            "DescriptionKey": "items.consumable.food.meals.dessert.apple_pie_slice.desc",
+            "EnName": "Slice of Apple Pie",
+            "EnDescription": "A slice of apple pie, best eaten warm."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/Meals/Dessert/CakeApple.asset",
+            "NameKey": "items.consumable.food.meals.dessert.cake_apple.name",
+            "DescriptionKey": "items.consumable.food.meals.dessert.cake_apple.desc",
+            "EnName": "Apple Cake",
+            "EnDescription": "A cake with an apple in the middle."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/Meals/Dessert/CakeChoco.asset",
+            "NameKey": "items.consumable.food.meals.dessert.cake_choco.name",
+            "DescriptionKey": "items.consumable.food.meals.dessert.cake_choco.desc",
+            "EnName": "Chocolate Cake",
+            "EnDescription": "A cake with chocolate on its chocolate."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/Meals/Dessert/PieMeat.asset",
+            "NameKey": "items.consumable.food.meals.dessert.pie_meat.name",
+            "DescriptionKey": "items.consumable.food.meals.dessert.pie_meat.desc",
+            "EnName": "Meat Pie",
+            "EnDescription": "A savory pie, packed with meat. It serves eight."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/Meals/Dessert/PieMeatSlice.asset",
+            "NameKey": "items.consumable.food.meals.dessert.pie_meat_slice.name",
+            "DescriptionKey": "items.consumable.food.meals.dessert.pie_meat_slice.desc",
+            "EnName": "Slice of Meat Pie",
+            "EnDescription": "A slice of meat pie. Best not to ask which meat."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/Meals/Dessert/PieTin.asset",
+            "NameKey": "items.consumable.food.meals.dessert.pie_tin.name",
+            "DescriptionKey": "items.consumable.food.meals.dessert.pie_tin.desc",
+            "EnName": "Pie Tin",
+            "EnDescription": "A round tin for baking pies in. This one is empty."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/Meals/Enchiladas.asset",
+            "NameKey": "items.consumable.food.meals.enchiladas.name",
+            "DescriptionKey": "items.consumable.food.meals.enchiladas.desc",
+            "EnName": "Enchiladas",
+            "EnDescription": "Three rolled tortillas, baked under sauce and cheese."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/Meals/FriedEgg.asset",
+            "NameKey": "items.consumable.food.meals.fried_egg.name",
+            "DescriptionKey": "items.consumable.food.meals.fried_egg.desc",
+            "EnName": "Fried Egg",
+            "EnDescription": "Sunny side up."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/Meals/LoadedBakedPotato.asset",
+            "NameKey": "items.consumable.food.meals.loaded_baked_potato.name",
+            "DescriptionKey": "items.consumable.food.meals.loaded_baked_potato.desc",
+            "EnName": "Loaded Baked Potato",
+            "EnDescription": "A baked potato with everything on it."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/Meals/MashedPotatoes.asset",
+            "NameKey": "items.consumable.food.meals.mashed_potatoes.name",
+            "DescriptionKey": "items.consumable.food.meals.mashed_potatoes.desc",
+            "EnName": "Mashed Potatoes",
+            "EnDescription": "A smooth heap of potato with a well of gravy."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/Meals/Nachos.asset",
+            "NameKey": "items.consumable.food.meals.nachos.name",
+            "DescriptionKey": "items.consumable.food.meals.nachos.desc",
+            "EnName": "Nachos",
+            "EnDescription": "A plate of crisp corn chips."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/Meals/NachosCheesy.asset",
+            "NameKey": "items.consumable.food.meals.nachos_cheesy.name",
+            "DescriptionKey": "items.consumable.food.meals.nachos_cheesy.desc",
+            "EnName": "Cheesy Nachos",
+            "EnDescription": "A plate of corn chips under melted cheese. Eat it before it sets."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/Meals/Omellete.asset",
+            "NameKey": "items.consumable.food.meals.omellete.name",
+            "DescriptionKey": "items.consumable.food.meals.omellete.desc",
+            "EnName": "Omelette",
+            "EnDescription": "Eggs, beaten and folded."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/Meals/OmelleteVeggie.asset",
+            "NameKey": "items.consumable.food.meals.omellete_veggie.name",
+            "DescriptionKey": "items.consumable.food.meals.omellete_veggie.desc",
+            "EnName": "Veggie Omelette",
+            "EnDescription": "Eggs folded over chopped vegetables."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/Meals/Pancake.asset",
+            "NameKey": "items.consumable.food.meals.pancake.name",
+            "DescriptionKey": "items.consumable.food.meals.pancake.desc",
+            "EnName": "Pancake",
+            "EnDescription": "A flat, fluffy cake, shining with syrup."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/Meals/Pasta/PastaButterNoodles.asset",
+            "NameKey": "items.consumable.food.meals.pasta.pasta_butter_noodles.name",
+            "DescriptionKey": "items.consumable.food.meals.pasta.pasta_butter_noodles.desc",
+            "EnName": "Butter Noodles",
+            "EnDescription": "Noodles in melted butter. Simple and slippery."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/Meals/Pasta/PastaSpaghetti.asset",
+            "NameKey": "items.consumable.food.meals.pasta.pasta_spaghetti.name",
+            "DescriptionKey": "items.consumable.food.meals.pasta.pasta_spaghetti.desc",
+            "EnName": "Spaghetti",
+            "EnDescription": "A plate of plain spaghetti. It could use a sauce."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/Meals/Pasta/PastaTomatoPasta.asset",
+            "NameKey": "items.consumable.food.meals.pasta.pasta_tomato_pasta.name",
+            "DescriptionKey": "items.consumable.food.meals.pasta.pasta_tomato_pasta.desc",
+            "EnName": "Tomato Pasta",
+            "EnDescription": "Spaghetti under a tomato sauce. Mind your uniform."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/Meals/Pizza/PizzaMargheritaHalf.asset",
+            "NameKey": "items.consumable.food.meals.pizza.pizza_margherita_half.name",
+            "DescriptionKey": "items.consumable.food.meals.pizza.pizza_margherita_half.desc",
+            "EnName": "Half a Margherita Pizza",
+            "EnDescription": "Half of a pizza with tomato, cheese and basil."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/Meals/Pizza/PizzaMargheritaQuarter.asset",
+            "NameKey": "items.consumable.food.meals.pizza.pizza_margherita_quarter.name",
+            "DescriptionKey": "items.consumable.food.meals.pizza.pizza_margherita_quarter.desc",
+            "EnName": "Quarter of a Margherita Pizza",
+            "EnDescription": "The last quarter of a pizza with tomato, cheese and basil."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/Meals/Pizza/PizzaMargheritaSlice.asset",
+            "NameKey": "items.consumable.food.meals.pizza.pizza_margherita_slice.name",
+            "DescriptionKey": "items.consumable.food.meals.pizza.pizza_margherita_slice.desc",
+            "EnName": "Slice of Margherita Pizza",
+            "EnDescription": "A slice of pizza with tomato, cheese and basil."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/Meals/Pizza/PizzaMargheritaThreeQuarters.asset",
+            "NameKey": "items.consumable.food.meals.pizza.pizza_margherita_three_quarters.name",
+            "DescriptionKey": "items.consumable.food.meals.pizza.pizza_margherita_three_quarters.desc",
+            "EnName": "Three Quarters of a Margherita Pizza",
+            "EnDescription": "A pizza with tomato, cheese and basil. A quarter of it is gone."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/Meals/Pizza/PizzaMargheritaWhole.asset",
+            "NameKey": "items.consumable.food.meals.pizza.pizza_margherita_whole.name",
+            "DescriptionKey": "items.consumable.food.meals.pizza.pizza_margherita_whole.desc",
+            "EnName": "Margherita Pizza",
+            "EnDescription": "A pizza with tomato, cheese and basil. It serves eight."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/Meals/Pizza/PizzaMeatHalf.asset",
+            "NameKey": "items.consumable.food.meals.pizza.pizza_meat_half.name",
+            "DescriptionKey": "items.consumable.food.meals.pizza.pizza_meat_half.desc",
+            "EnName": "Half a Meat Pizza",
+            "EnDescription": "Half of a pizza covered in meat."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/Meals/Pizza/PizzaMeatQuarter.asset",
+            "NameKey": "items.consumable.food.meals.pizza.pizza_meat_quarter.name",
+            "DescriptionKey": "items.consumable.food.meals.pizza.pizza_meat_quarter.desc",
+            "EnName": "Quarter of a Meat Pizza",
+            "EnDescription": "The last quarter of a pizza covered in meat."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/Meals/Pizza/PizzaMeatSlice.asset",
+            "NameKey": "items.consumable.food.meals.pizza.pizza_meat_slice.name",
+            "DescriptionKey": "items.consumable.food.meals.pizza.pizza_meat_slice.desc",
+            "EnName": "Slice of Meat Pizza",
+            "EnDescription": "A slice of pizza covered in meat."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/Meals/Pizza/PizzaMeatThreeQuarters.asset",
+            "NameKey": "items.consumable.food.meals.pizza.pizza_meat_three_quarters.name",
+            "DescriptionKey": "items.consumable.food.meals.pizza.pizza_meat_three_quarters.desc",
+            "EnName": "Three Quarters of a Meat Pizza",
+            "EnDescription": "A pizza covered in meat. A quarter of it is gone."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/Meals/Pizza/PizzaMeatWhole.asset",
+            "NameKey": "items.consumable.food.meals.pizza.pizza_meat_whole.name",
+            "DescriptionKey": "items.consumable.food.meals.pizza.pizza_meat_whole.desc",
+            "EnName": "Meat Pizza",
+            "EnDescription": "A pizza covered in meat. It serves eight."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/Meals/Pizza/PizzaVeggyHalf.asset",
+            "NameKey": "items.consumable.food.meals.pizza.pizza_veggy_half.name",
+            "DescriptionKey": "items.consumable.food.meals.pizza.pizza_veggy_half.desc",
+            "EnName": "Half a Veggie Pizza",
+            "EnDescription": "Half of a pizza covered in vegetables."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/Meals/Pizza/PizzaVeggyQuarter.asset",
+            "NameKey": "items.consumable.food.meals.pizza.pizza_veggy_quarter.name",
+            "DescriptionKey": "items.consumable.food.meals.pizza.pizza_veggy_quarter.desc",
+            "EnName": "Quarter of a Veggie Pizza",
+            "EnDescription": "The last quarter of a pizza covered in vegetables."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/Meals/Pizza/PizzaVeggySlice.asset",
+            "NameKey": "items.consumable.food.meals.pizza.pizza_veggy_slice.name",
+            "DescriptionKey": "items.consumable.food.meals.pizza.pizza_veggy_slice.desc",
+            "EnName": "Slice of Veggie Pizza",
+            "EnDescription": "A slice of pizza covered in vegetables."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/Meals/Pizza/PizzaVeggyThreeQuarters.asset",
+            "NameKey": "items.consumable.food.meals.pizza.pizza_veggy_three_quarters.name",
+            "DescriptionKey": "items.consumable.food.meals.pizza.pizza_veggy_three_quarters.desc",
+            "EnName": "Three Quarters of a Veggie Pizza",
+            "EnDescription": "A pizza covered in vegetables. A quarter of it is gone."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/Meals/Pizza/PizzaVeggyWhole.asset",
+            "NameKey": "items.consumable.food.meals.pizza.pizza_veggy_whole.name",
+            "DescriptionKey": "items.consumable.food.meals.pizza.pizza_veggy_whole.desc",
+            "EnName": "Veggie Pizza",
+            "EnDescription": "A pizza covered in vegetables. It serves eight."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/Meals/Salads/SaladCitrusDelight.asset",
+            "NameKey": "items.consumable.food.meals.salads.salad_citrus_delight.name",
+            "DescriptionKey": "items.consumable.food.meals.salads.salad_citrus_delight.desc",
+            "EnName": "Citrus Delight",
+            "EnDescription": "A bowl of sliced citrus. Your mouth waters already."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/Meals/Salads/SaladHerb.asset",
+            "NameKey": "items.consumable.food.meals.salads.salad_herb.name",
+            "DescriptionKey": "items.consumable.food.meals.salads.salad_herb.desc",
+            "EnName": "Herb Salad",
+            "EnDescription": "A bowl of fresh green herbs."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/Meals/Salads/SaladJungleSalad.asset",
+            "NameKey": "items.consumable.food.meals.salads.salad_jungle_salad.name",
+            "DescriptionKey": "items.consumable.food.meals.salads.salad_jungle_salad.desc",
+            "EnName": "Jungle Salad",
+            "EnDescription": "A bowl of fruit from somewhere warmer than here."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/Meals/Sandwiches/Burger.asset",
+            "NameKey": "items.consumable.food.meals.sandwiches.burger.name",
+            "DescriptionKey": "items.consumable.food.meals.sandwiches.burger.desc",
+            "EnName": "Burger",
+            "EnDescription": "A beef patty with cheese, tomato and lettuce in a bun. It is only stacked, so carry it with care."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/Meals/Sandwiches/BurgerBeefPatty.asset",
+            "NameKey": "items.consumable.food.meals.sandwiches.burger_beef_patty.name",
+            "DescriptionKey": "items.consumable.food.meals.sandwiches.burger_beef_patty.desc",
+            "EnName": "Beef Patty",
+            "EnDescription": "A cooked patty of beef, made to go in a burger."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/Meals/Sandwiches/BurgerBunBottom.asset",
+            "NameKey": "items.consumable.food.meals.sandwiches.burger_bun_bottom.name",
+            "DescriptionKey": "items.consumable.food.meals.sandwiches.burger_bun_bottom.desc",
+            "EnName": "Bottom Bun",
+            "EnDescription": "The half of a bun that does the work."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/Meals/Sandwiches/BurgerBunTop.asset",
+            "NameKey": "items.consumable.food.meals.sandwiches.burger_bun_top.name",
+            "DescriptionKey": "items.consumable.food.meals.sandwiches.burger_bun_top.desc",
+            "EnName": "Top Bun",
+            "EnDescription": "The half of a bun that gets the looks."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/Meals/Sandwiches/BurgerCheese.asset",
+            "NameKey": "items.consumable.food.meals.sandwiches.burger_cheese.name",
+            "DescriptionKey": "items.consumable.food.meals.sandwiches.burger_cheese.desc",
+            "EnName": "Slice of Cheese",
+            "EnDescription": "A slice of cheese, cut to fit a burger."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/Meals/Sandwiches/BurgerLettuce.asset",
+            "NameKey": "items.consumable.food.meals.sandwiches.burger_lettuce.name",
+            "DescriptionKey": "items.consumable.food.meals.sandwiches.burger_lettuce.desc",
+            "EnName": "Leaf of Lettuce",
+            "EnDescription": "A crisp leaf of lettuce."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/Meals/Sandwiches/BurgerTomato.asset",
+            "NameKey": "items.consumable.food.meals.sandwiches.burger_tomato.name",
+            "DescriptionKey": "items.consumable.food.meals.sandwiches.burger_tomato.desc",
+            "EnName": "Slice of Tomato",
+            "EnDescription": "A slice of tomato. It wants to slide out of something."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/Meals/Sandwiches/HotDogCooked.asset",
+            "NameKey": "items.consumable.food.meals.sandwiches.hot_dog_cooked.name",
+            "DescriptionKey": "items.consumable.food.meals.sandwiches.hot_dog_cooked.desc",
+            "EnName": "Hot Dog",
+            "EnDescription": "A grilled sausage in a bun."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/Meals/Sandwiches/HotDogUncooked.asset",
+            "NameKey": "items.consumable.food.meals.sandwiches.hot_dog_uncooked.name",
+            "DescriptionKey": "items.consumable.food.meals.sandwiches.hot_dog_uncooked.desc",
+            "EnName": "Raw Hot Dog",
+            "EnDescription": "A cold sausage in a bun. It wants grilling."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/Meals/Sandwiches/RatBurger.asset",
+            "NameKey": "items.consumable.food.meals.sandwiches.rat_burger.name",
+            "DescriptionKey": "items.consumable.food.meals.sandwiches.rat_burger.desc",
+            "EnName": "Rat Burger",
+            "EnDescription": "A burger with a tail."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/Meals/Sandwiches/RatBurgerRatPatty.asset",
+            "NameKey": "items.consumable.food.meals.sandwiches.rat_burger_rat_patty.name",
+            "DescriptionKey": "items.consumable.food.meals.sandwiches.rat_burger_rat_patty.desc",
+            "EnName": "Rat Patty",
+            "EnDescription": "A whole rat, flattened and cooked. The tail is still on it."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/Meals/ScrambledEggs.asset",
+            "NameKey": "items.consumable.food.meals.scrambled_eggs.name",
+            "DescriptionKey": "items.consumable.food.meals.scrambled_eggs.desc",
+            "EnName": "Scrambled Eggs",
+            "EnDescription": "It was going to be an omelette."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/Meals/Soups/BowlClean.asset",
+            "NameKey": "items.consumable.food.meals.soups.bowl_clean.name",
+            "DescriptionKey": "items.consumable.food.meals.soups.bowl_clean.desc",
+            "EnName": "Bowl",
+            "EnDescription": "A clean bowl, waiting for a cook to fill it."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/Meals/Soups/BowlDirty.asset",
+            "NameKey": "items.consumable.food.meals.soups.bowl_dirty.name",
+            "DescriptionKey": "items.consumable.food.meals.soups.bowl_dirty.desc",
+            "EnName": "Dirty Bowl",
+            "EnDescription": "Whatever was in it, someone enjoyed it."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/Meals/Soups/SoupBlood.asset",
+            "NameKey": "items.consumable.food.meals.soups.soup_blood.name",
+            "DescriptionKey": "items.consumable.food.meals.soups.soup_blood.desc",
+            "EnName": "Blood Soup",
+            "EnDescription": "It smells of iron."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/Meals/Soups/SoupFrenchOnion.asset",
+            "NameKey": "items.consumable.food.meals.soups.soup_french_onion.name",
+            "DescriptionKey": "items.consumable.food.meals.soups.soup_french_onion.desc",
+            "EnName": "French Onion Soup",
+            "EnDescription": "Onions, cooked until everyone in the kitchen cried."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/Meals/Soups/SoupMeatball.asset",
+            "NameKey": "items.consumable.food.meals.soups.soup_meatball.name",
+            "DescriptionKey": "items.consumable.food.meals.soups.soup_meatball.desc",
+            "EnName": "Meatball Soup",
+            "EnDescription": "Fat meatballs in a thick broth."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/Meals/Soups/SoupStew.asset",
+            "NameKey": "items.consumable.food.meals.soups.soup_stew.name",
+            "DescriptionKey": "items.consumable.food.meals.soups.soup_stew.desc",
+            "EnName": "Stew",
+            "EnDescription": "Thick and hearty. It has been on the stove all shift."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/Meals/Soups/SoupTomato.asset",
+            "NameKey": "items.consumable.food.meals.soups.soup_tomato.name",
+            "DescriptionKey": "items.consumable.food.meals.soups.soup_tomato.desc",
+            "EnName": "Tomato Soup",
+            "EnDescription": "A smooth red soup. Yes, it is tomato."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/Meals/Soups/SoupVegetable.asset",
+            "NameKey": "items.consumable.food.meals.soups.soup_vegetable.name",
+            "DescriptionKey": "items.consumable.food.meals.soups.soup_vegetable.desc",
+            "EnName": "Vegetable Soup",
+            "EnDescription": "Chopped vegetables in a clear broth."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/Meals/TacoCheese.asset",
+            "NameKey": "items.consumable.food.meals.taco_cheese.name",
+            "DescriptionKey": "items.consumable.food.meals.taco_cheese.desc",
+            "EnName": "Cheese Taco",
+            "EnDescription": "A crunchy shell of meat and cheese. It will break on the first bite."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/Meals/TacoVeggy.asset",
+            "NameKey": "items.consumable.food.meals.taco_veggy.name",
+            "DescriptionKey": "items.consumable.food.meals.taco_veggy.desc",
+            "EnName": "Veggie Taco",
+            "EnDescription": "A crunchy shell full of greens."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/Meals/Waffle.asset",
+            "NameKey": "items.consumable.food.meals.waffle.name",
+            "DescriptionKey": "items.consumable.food.meals.waffle.desc",
+            "EnName": "Waffle",
+            "EnDescription": "Its squares are for holding syrup."
         },
         {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Cosmetic/BikeHorn.asset",

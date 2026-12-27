@@ -8073,6 +8073,511 @@ MonoBehaviour:
     m_Localized: A drumstick bone. There's no meat left on it.
     m_Metadata:
       m_Items: []
+  - m_Id: 314793059107123200
+    m_Localized: Pie Tin
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793059144871936
+    m_Localized: A round tin for baking pies in. This one is empty.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793062609367040
+    m_Localized: Bowl
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793062609367041
+    m_Localized: A clean bowl, waiting for a cook to fill it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793064740073472
+    m_Localized: Dirty Bowl
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793064740073473
+    m_Localized: Whatever was in it, someone enjoyed it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793066522652672
+    m_Localized: Nachos
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793066522652673
+    m_Localized: A plate of crisp corn chips.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793068250705920
+    m_Localized: Cheesy Nachos
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793068250705921
+    m_Localized: A plate of corn chips under melted cheese. Eat it before it sets.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793070012313600
+    m_Localized: Burrito
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793070012313601
+    m_Localized: Beans and meat, rolled up tight in a tortilla.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793071765532672
+    m_Localized: Cheesy Burrito
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793071765532673
+    m_Localized: A burrito with more cheese than it can hold.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793073501974528
+    m_Localized: Cheese Taco
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793073501974529
+    m_Localized: A crunchy shell of meat and cheese. It will break on the first bite.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793075288748032
+    m_Localized: Veggie Taco
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793075288748033
+    m_Localized: A crunchy shell full of greens.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793077008412672
+    m_Localized: Enchiladas
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793077008412673
+    m_Localized: Three rolled tortillas, baked under sauce and cheese.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793078765826048
+    m_Localized: Fried Egg
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793078765826049
+    m_Localized: Sunny side up.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793080531628032
+    m_Localized: Omelette
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793080531628033
+    m_Localized: Eggs, beaten and folded.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793082305818624
+    m_Localized: Veggie Omelette
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793082305818625
+    m_Localized: Eggs folded over chopped vegetables.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793084050649088
+    m_Localized: Scrambled Eggs
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793084050649089
+    m_Localized: It was going to be an omelette.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793085816451072
+    m_Localized: Pancake
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793085816451073
+    m_Localized: A flat, fluffy cake, shining with syrup.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793087565475840
+    m_Localized: Waffle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793087565475841
+    m_Localized: Its squares are for holding syrup.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793089306112000
+    m_Localized: Baked Potato
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793089306112001
+    m_Localized: A potato baked in its foil, split open and buttered.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793091071913984
+    m_Localized: Loaded Baked Potato
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793091071913985
+    m_Localized: A baked potato with everything on it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793092825133056
+    m_Localized: Mashed Potatoes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793092825133057
+    m_Localized: A smooth heap of potato with a well of gravy.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793094578352128
+    m_Localized: Apple Pie
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793094578352129
+    m_Localized: A pie full of sweet apples, still in its tin. It serves eight.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793096323182592
+    m_Localized: Slice of Apple Pie
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793096323182593
+    m_Localized: A slice of apple pie, best eaten warm.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793098026070016
+    m_Localized: Meat Pie
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793098026070017
+    m_Localized: A savory pie, packed with meat. It serves eight.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793099796066304
+    m_Localized: Slice of Meat Pie
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793099796066305
+    m_Localized: A slice of meat pie. Best not to ask which meat.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793101553479680
+    m_Localized: Apple Cake
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793101553479681
+    m_Localized: A cake with an apple in the middle.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793103302504448
+    m_Localized: Chocolate Cake
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793103302504449
+    m_Localized: A cake with chocolate on its chocolate.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793105248661504
+    m_Localized: Spaghetti
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793105248661505
+    m_Localized: A plate of plain spaghetti. It could use a sauce.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793107446476800
+    m_Localized: Butter Noodles
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793107446476801
+    m_Localized: Noodles in melted butter. Simple and slippery.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793109208084480
+    m_Localized: Tomato Pasta
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793109208084481
+    m_Localized: Spaghetti under a tomato sauce. Mind your uniform.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793111171018752
+    m_Localized: Meat Pizza
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793111171018753
+    m_Localized: A pizza covered in meat. It serves eight.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793113322696704
+    m_Localized: Three Quarters of a Meat Pizza
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793113322696705
+    m_Localized: A pizza covered in meat. A quarter of it is gone.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793115138830336
+    m_Localized: Half a Meat Pizza
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793115138830337
+    m_Localized: Half of a pizza covered in meat.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793116933992448
+    m_Localized: Quarter of a Meat Pizza
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793116933992449
+    m_Localized: The last quarter of a pizza covered in meat.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793118817234944
+    m_Localized: Slice of Meat Pizza
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793118817234945
+    m_Localized: A slice of pizza covered in meat.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793120591425536
+    m_Localized: Veggie Pizza
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793120591425537
+    m_Localized: A pizza covered in vegetables. It serves eight.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793122336256000
+    m_Localized: Three Quarters of a Veggie Pizza
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793122336256001
+    m_Localized: A pizza covered in vegetables. A quarter of it is gone.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793124043337728
+    m_Localized: Half a Veggie Pizza
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793124043337729
+    m_Localized: Half of a pizza covered in vegetables.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793125863665664
+    m_Localized: Quarter of a Veggie Pizza
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793125863665665
+    m_Localized: The last quarter of a pizza covered in vegetables.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793127679799296
+    m_Localized: Slice of Veggie Pizza
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793127679799297
+    m_Localized: A slice of pizza covered in vegetables.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793129512710144
+    m_Localized: Margherita Pizza
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793129512710145
+    m_Localized: A pizza with tomato, cheese and basil. It serves eight.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793131320455168
+    m_Localized: Three Quarters of a Margherita Pizza
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793131320455169
+    m_Localized: A pizza with tomato, cheese and basil. A quarter of it is gone.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793133157560320
+    m_Localized: Half a Margherita Pizza
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793133157560321
+    m_Localized: Half of a pizza with tomato, cheese and basil.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793134935945216
+    m_Localized: Quarter of a Margherita Pizza
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793134935945217
+    m_Localized: The last quarter of a pizza with tomato, cheese and basil.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793136731107328
+    m_Localized: Slice of Margherita Pizza
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793136731107329
+    m_Localized: A slice of pizza with tomato, cheese and basil.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793138752761856
+    m_Localized: Herb Salad
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793138752761857
+    m_Localized: A bowl of fresh green herbs.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793140958965760
+    m_Localized: Jungle Salad
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793140958965761
+    m_Localized: A bowl of fruit from somewhere warmer than here.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793142766710784
+    m_Localized: Citrus Delight
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793142766710785
+    m_Localized: A bowl of sliced citrus. Your mouth waters already.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793144855474176
+    m_Localized: Bottom Bun
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793144855474177
+    m_Localized: The half of a bun that does the work.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793147107815424
+    m_Localized: Top Bun
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793147107815425
+    m_Localized: The half of a bun that gets the looks.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793148991057920
+    m_Localized: Beef Patty
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793148991057921
+    m_Localized: A cooked patty of beef, made to go in a burger.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793150786220032
+    m_Localized: Slice of Cheese
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793150786220033
+    m_Localized: A slice of cheese, cut to fit a burger.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793152568799232
+    m_Localized: Slice of Tomato
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793152568799233
+    m_Localized: A slice of tomato. It wants to slide out of something.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793154368155648
+    m_Localized: Leaf of Lettuce
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793154368155649
+    m_Localized: A crisp leaf of lettuce.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793156108791808
+    m_Localized: Rat Patty
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793156108791809
+    m_Localized: A whole rat, flattened and cooked. The tail is still on it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793157857816576
+    m_Localized: Burger
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793157857816577
+    m_Localized: A beef patty with cheese, tomato and lettuce in a bun. It is only
+      stacked, so carry it with care.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793159661367296
+    m_Localized: Rat Burger
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793159661367297
+    m_Localized: A burger with a tail.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793161397809152
+    m_Localized: Hot Dog
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793161397809153
+    m_Localized: A grilled sausage in a bun.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793163167805440
+    m_Localized: Raw Hot Dog
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793163167805441
+    m_Localized: A cold sausage in a bun. It wants grilling.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793164929413120
+    m_Localized: Tomato Soup
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793164929413121
+    m_Localized: A smooth red soup. Yes, it is tomato.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793166980427776
+    m_Localized: Stew
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793166980427777
+    m_Localized: Thick and hearty. It has been on the stove all shift.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793168788172800
+    m_Localized: Vegetable Soup
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793168788172801
+    m_Localized: Chopped vegetables in a clear broth.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793170889519104
+    m_Localized: Blood Soup
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793170889519105
+    m_Localized: It smells of iron.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793172927950848
+    m_Localized: French Onion Soup
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793172927950849
+    m_Localized: Onions, cooked until everyone in the kitchen cried.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793174995742720
+    m_Localized: Meatball Soup
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314793174995742721
+    m_Localized: Fat meatballs in a thick broth.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []
