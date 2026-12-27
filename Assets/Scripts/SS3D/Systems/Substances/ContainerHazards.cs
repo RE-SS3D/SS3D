@@ -10,14 +10,16 @@ namespace SS3D.Systems.Substances
     /// </summary>
     internal static class ContainerHazards
     {
-        public static void Raise(SubstanceContainer container, HazardKind hazard)
+        public static void Raise(SubstanceContainer container, HazardKind hazard) => Raise(container, hazard, container.transform.position);
+
+        /// <param name="position">Where it happens, when that is not where the container is: a held one can poke into a wall.</param>
+        public static void Raise(SubstanceContainer container, HazardKind hazard, Vector3 position)
         {
             if (hazard == HazardKind.None)
             {
                 return;
             }
 
-            Vector3 position = container.transform.position;
             ICellAir air = SubstanceContainer.CellAir;
             switch (hazard)
             {

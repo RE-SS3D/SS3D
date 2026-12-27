@@ -135,6 +135,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 07fe165bbf2aa21459842be4504c0c1f
+    m_Address: Cigar
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 081d9ee3e54295d49a4970a88f4943a9
     m_Address: Assets/Content/WorldObjects/Furniture/Machines/Medical/Cryotube.prefab
     m_ReadOnly: 0
@@ -407,6 +412,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 1ae18785d74e9fa4699b6f6de889c243
     m_Address: Assets/Content/WorldObjects/Items/Functional/Tools/Command/NuclearAuthenticationDisk.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 1ae703a16b9f47f478766345ae65ba68
+    m_Address: CigarettePack
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -920,6 +930,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 3cc63ea064b841dfab60dbe0f60075f2
+    m_Address: SyndicateCigarettePack
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 3d1f0336b8fd2d045b7ee531a2fb68a0
     m_Address: WaterJug
     m_ReadOnly: 0
@@ -1200,6 +1215,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 4dd4ec56fb6743241b80d9e872f3e821
+    m_Address: CigaretteButt
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 4dea9d13d4279d74e9a0e2892ef66fd9
     m_Address: WetFloorSign
     m_ReadOnly: 0
@@ -1297,6 +1317,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 547ed798077752943bdf95b6b6bc6775
     m_Address: Assets/Content/WorldObjects/Structures/Floors/Tiles/Light/TileLight.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 54a2ac12c158d524cabbc291bf5fd1ca
+    m_Address: ZippoLighter
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1550,6 +1575,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a3e70f6deab017944afb719cb2ca71c3
+    m_Address: CigarButt
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 64178f6bb96d5a641b22e93c1baaea99
     m_Address: JumpsuitMiner
     m_ReadOnly: 0
@@ -1587,6 +1617,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 66f6206faf2f7fb4a993d935c83fc239
     m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Lights/LightTubeFixture.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 6714a8a2cb8b7fb4bad37f3f9a89e5e8
+    m_Address: Cigarette
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -3187,6 +3222,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: d75ff9a3ac207a84487ec1ee73a676fc
     m_Address: Assets/Content/WorldObjects/Entities/Humanoids/Human/HumanOrgans/HumanLiver.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: d7d493f988934564a14a75052d96f923
+    m_Address: SyndicateCigarette
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

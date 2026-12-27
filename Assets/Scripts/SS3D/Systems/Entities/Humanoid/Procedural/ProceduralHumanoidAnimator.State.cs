@@ -173,6 +173,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>How far the head and arms lag behind the torso's tip this frame, degrees, in root space.</summary>
         public Vector3 FlinchLag => _reactions.Lag;
 
+        /// <summary>Whether both hands hold the held item now, and how to put the other one back on it after moving the arms.</summary>
+        internal bool TryHoldWithBoth(out SupportGrip grip) => SupportGrip.TryHold(_frame, out grip);
+
         /// <summary>How many stumble steps the body has started (each stagger starts one).</summary>
         public int StumbleCount => _reactions.StumbleCount;
     }

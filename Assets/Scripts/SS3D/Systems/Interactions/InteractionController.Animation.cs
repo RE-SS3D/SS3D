@@ -5,7 +5,6 @@ using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Humanoid.Body;
-using SS3D.Systems.Entities.Humanoid.Procedural;
 using SS3D.Systems.Furniture;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Shuttles;
@@ -38,15 +37,7 @@ namespace SS3D.Systems.Interactions
         {
             targetPoint = InteractionFacing.TargetPoint(interaction, interactionEvent);
             bool closesLocker = interaction is LockerDoorInteraction locker && !locker.OpensDoor;
-            int clip = InteractionAnimation.ChooseClip(interaction.Clip, targetPoint.y - transform.position.y, closesLocker);
-
-            // Using, eating, drinking or opening what the hand holds turns the body toward nothing.
-            if (ItemActionClips.Plays(clip) || (clip == InteractionAnimation.None && InteractionFacing.ActsOnHeldItem(interactionEvent)))
-            {
-                targetPoint = transform.position;
-            }
-
-            return clip;
+            return InteractionAnimation.ChooseClip(interaction.Clip, targetPoint.y - transform.position.y, closesLocker);
         }
 
         /// <summary>
@@ -58,11 +49,11 @@ namespace SS3D.Systems.Interactions
         {
             if (this.RefuseOffClient()) return false;
             int clip = ChooseInteractionClip(interaction, interactionEvent, out Vector3 targetPoint);
-            return BeginOwnerHandAction(clip, targetPoint);
+            return BeginOwnerHandAction(clip, targetPoint, !InteractionFacing.ActsOnCarriedItem(interactionEvent));
         }
 
         /// <summary>Owner: <see cref="BeginOwnerInteraction"/> for a clip chosen by the caller (drop hotkey, inventory drag).</summary>
-        public bool BeginOwnerHandAction(int clip, Vector3 targetPoint)
+        public bool BeginOwnerHandAction(int clip, Vector3 targetPoint, bool turnsBody = true)
         {
             if (this.RefuseOffClient()) return false;
             float contact = InteractionAnimation.ContactSeconds(clip);
@@ -72,13 +63,17 @@ namespace SS3D.Systems.Interactions
             }
 
             // Every interaction turns the body toward what it acts on, with a clip or without one (Eiko's character
-            // controller port). Something in the body's own hands or on its own tile gives no direction to turn to.
+            // controller port). Something the body carries (turnsBody false) or on its own tile gives no direction to turn to.
             if (clip != InteractionAnimation.None)
             {
-                PlayInteractionLocally(clip, InteractionFacing.YawToward(transform, targetPoint), targetPoint);
+                PlayInteractionLocally(clip, InteractionFacing.YawToward(transform, turnsBody ? targetPoint : transform.position), targetPoint);
             }
 
-            InteractionFacing.HoldToward(this, targetPoint, contact);
+            if (turnsBody)
+            {
+                InteractionFacing.HoldToward(this, targetPoint, contact);
+            }
+
             return true;
         }
 

@@ -45,7 +45,7 @@ namespace EditorTests.Atmospherics
         }
 
         [Test]
-        public void ChunkPatchBuilder_SendsACellsVapour_OutsideTheComposition()
+        public void ChunkPatchBuilder_SendsACellsVapourAndSmoke_OutsideTheComposition()
         {
             TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_instantiated);
             using var simulation = AtmosTestFixtures.CreateSealedRoomSimulation(context, 2, out int mapId);
@@ -55,9 +55,11 @@ namespace EditorTests.Atmospherics
             Assert.IsTrue(simulation.TryGetChunkIndex(Vector2Int.zero, out int chunkIndex));
             Color32 before = builder.Build(simulation, chunkIndex).Composition[LocalIndex(coord)];
             simulation.DebugAddMoles(coord, AtmosConstants.WaterVapour, 2f);
+            simulation.DebugAddMoles(coord, AtmosConstants.TobaccoSmoke, 0.5f);
             AtmosChunkPatch patch = builder.Build(simulation, chunkIndex);
 
-            Assert.AreEqual(20, patch.Vapour[LocalIndex(coord)], "2 mol in 0.1 mol steps");
+            Assert.AreEqual(20, patch.Haze[LocalIndex(coord)] & 0xFF, "2 mol of vapour in 0.1 mol steps");
+            Assert.AreEqual(50, patch.Haze[LocalIndex(coord)] >> 8, "half a mole of smoke in 0.01 mol steps");
             Assert.AreEqual(before, patch.Composition[LocalIndex(coord)], "the core four's shares");
         }
 

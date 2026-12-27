@@ -473,9 +473,9 @@ namespace SS3D.Systems.Health
                 BleedingRatePacked = bleedingRatePacked,
                 ZoneBurnPacked = zoneBurnPacked,
                 TotalBleedingRate = totalBleedingRate,
-                BrainFunctionPercent = brainStored,
-                HeartFunctionPercent = heartStored,
-                LungFunction01 = StoredLungFunction01(organs),
+                BrainFunctionPercent = OrganState.SentPercent(brainStored),
+                HeartFunctionPercent = OrganState.SentPercent(heartStored),
+                LungFunction01 = OrganState.SentPercent(StoredLungFunction01(organs) * 100f) / 100f,
                 MovementSpeedMultiplier = !canAct ? 0f
                     : state == HealthState.Downed ? HealthConstants.DownedCrawlSpeedMultiplier
                     : OrganSimulation.ComputeMovementSpeedMultiplier(zones) * WholeBodySpeedCap(shock.Shock, faint),

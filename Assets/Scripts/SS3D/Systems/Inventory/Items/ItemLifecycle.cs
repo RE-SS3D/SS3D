@@ -92,7 +92,8 @@ namespace SS3D.Systems.Inventory.Items
                 container.ServerForgetDeleted(item);
             }
 
-            if (item.IsSpawned && InstanceFinder.ServerManager != null)
+            // One made in an EditMode test has no NetworkObject for IsSpawned to ask.
+            if (item.NetworkObject != null && item.IsSpawned && InstanceFinder.ServerManager != null)
             {
                 InstanceFinder.ServerManager.Despawn(item.gameObject);
             }

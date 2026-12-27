@@ -13,6 +13,7 @@ using SS3D.Systems.Entities;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Liquids;
+using SS3D.Systems.Smoking;
 using SS3D.Systems.StructuralDamage;
 using SS3D.Systems.Substances;
 using UnityEngine;
@@ -29,7 +30,7 @@ namespace SS3D.Systems.Construction
     /// flame out fills it again.
     /// </summary>
     public sealed class WeldingTool : InteractionTargetNetworkBehaviour, IToggleable, ISwitchedTool, IMeleeProfileSource,
-        IInteractionSourceExtension
+        IInteractionSourceExtension, ISmokeLight
     {
         /// <summary>mL it holds: /tg/'s <c>max_fuel</c> of 20 units, at the 1 mL a unit beakers have.</summary>
         public const int FuelCapacityMl = 20;
@@ -46,19 +47,20 @@ namespace SS3D.Systems.Construction
         /// </summary>
         private const int TogglePriority = 20;
 
-        /// <summary>Seconds between the lit flame's heat on its tile.</summary>
-        private const float FlameSeconds = 0.5f;
-
         private readonly SyncVar<bool> _isLit = new();
 
         private readonly SyncVar<int> _fuelMl = new(FuelCapacityMl);
 
-        private IInteraction[] _interactions;
+        private readonly CarriedFlame _flame = new();
+
+        private ToggleInteraction _toggle;
         private Item _item;
-        private float _sinceFlame;
         private float _burnt;
 
         public bool IsSwitchedOn => _isLit.Value;
+
+        /// <summary>A lit welder lights a cigar as well as anything.</summary>
+        public bool IsBurning => _isLit.Value;
 
         public bool GetState() => _isLit.Value;
 
@@ -141,6 +143,7 @@ namespace SS3D.Systems.Construction
 
         public void GetSourceInteractions(IInteractionTarget[] targets, List<InteractionEntry> interactions, InteractionEvent context)
         {
+            LightSmokeInteraction.AddFor(GetComponent<Item>(), targets, interactions);
             foreach (IInteractionTarget target in targets)
             {
                 // Source-only: a tank's reagents can sit on a child the server's target isn't, and no id would match.
@@ -194,38 +197,10 @@ namespace SS3D.Systems.Construction
                 BurnFuel();
             }
 
-            _sinceFlame += Time.deltaTime;
-            if (_sinceFlame < FlameSeconds)
+            if (_flame.IsDue(Time.deltaTime) && CarriedFlame.IsInTheOpen(HeldItem, out Vector3 position))
             {
-                return;
+                CarriedFlame.HeatAt(position);
             }
-
-            _sinceFlame = 0f;
-            if (TryGetFlamePosition(out Vector3 position) && SubSystems.TryGet(out AtmosSubSystem atmos))
-            {
-                atmos.ServerExposeHeat(position, AtmosIgnition.OpenFlameTemperature, openFlame: true);
-            }
-        }
-
-        // Where the flame is in the open: lying loose, or in a hand (on its holder's tile, at the hand's height). Put away in
-        // a bag, a pocket or on a belt it lights nothing, as /tg/'s open_flame (mask and hand slots only).
-        private bool TryGetFlamePosition(out Vector3 position)
-        {
-            position = transform.position;
-            AttachedContainer container = HeldItem.Container;
-            if (container == null)
-            {
-                return true;
-            }
-
-            Entity holder = container.GetComponentInParent<Entity>();
-            if (holder != null)
-            {
-                Vector3 feet = holder.transform.position;
-                position = new Vector3(feet.x, position.y, feet.z);
-            }
-
-            return container.Type == ContainerType.Hand;
         }
 
         public bool TryGetMeleeProfile(out MeleeWeaponProfile profile)
@@ -261,10 +236,12 @@ namespace SS3D.Systems.Construction
             item != null && item.TryGetComponent(out ISwitchedTool tool) && !tool.IsSwitchedOn;
 
         public override IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent) =>
-            _interactions ??= new IInteraction[]
+            new IInteraction[]
             {
+                LightSmokeInteraction.WithClicked(HeldItem, interactionEvent),
+
                 // The reach check can miss a held item (its colliders are off), so holding it is enough.
-                new ToggleInteraction { Device = this, Priority = TogglePriority, RangeCheck = false, CanInteractCallback = CanSwitch },
+                _toggle ??= new ToggleInteraction { Device = this, Priority = TogglePriority, RangeCheck = false, CanInteractCallback = CanSwitch },
             };
 
         private bool CanSwitch(InteractionEvent interactionEvent) =>

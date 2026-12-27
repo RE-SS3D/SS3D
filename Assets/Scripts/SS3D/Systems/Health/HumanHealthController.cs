@@ -729,7 +729,7 @@ namespace SS3D.Systems.Health
         public void TickHealth(float atmosphereO2 = 1f, float toxinIntake = HealthConstants.BaseToxinIntake)
         {
             if (this.RefuseOnClient()) return;
-            OrganSimulation.TickOrganFunction(_pools, _organs, _modifiers.Exists(modifier => modifier.HoldsCritical));
+            OrganSimulation.TickOrganFunction(_pools, _organs, _modifiers.Exists(modifier => modifier.HoldsCritical), OrganSimulation.MendsIn(_snapshot.Value.State));
             _pools = HealthSimulation.TickPools(_pools, _zones, _organs, atmosphereO2, toxinIntake, HealthSimulation.IsToxinRecoveryStopped(_modifiers));
 
             if (_modifiers.Count > 0)
@@ -1024,7 +1024,7 @@ namespace SS3D.Systems.Health
         {
             if (this.RefuseOnClient()) return;
             HealthSnapshot snapshot = HealthSimulation.BuildSnapshot(_pools, _zones, _organs, _shock, _snapshot.Value.State);
-            snapshot = Tripping.Apply(Drunkenness.Apply(HealthSimulation.ApplyUnsteady(snapshot, Time.time < _unsteadyUntil), _modifiers), _modifiers);
+            snapshot = Nerves.Apply(Tripping.Apply(Drunkenness.Apply(HealthSimulation.ApplyUnsteady(snapshot, Time.time < _unsteadyUntil), _modifiers), _modifiers), _modifiers);
             snapshot.Environment = _environment;
             bool lostArmControl = _snapshot.Value.CanUseArms && !snapshot.CanUseArms;
             int dropArms = HealthSimulation.HeldItemDropMask(_snapshot.Value, snapshot, armDropHit);

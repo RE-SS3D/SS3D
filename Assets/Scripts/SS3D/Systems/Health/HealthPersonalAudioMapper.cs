@@ -97,7 +97,7 @@ namespace SS3D.Systems.Health
             }
 
             // Lungs too damaged to hold a resting body steady labour (health.md §3): silent down to
-            // BreathingLungFunctionStart, ramping to full at none. Lungs don't heal on their own, so anything milder would play all round.
+            // BreathingLungFunctionStart, ramping to full at none. Lungs mend slowly, so anything milder would play for minutes on end.
             float fromLungs = Mathf.InverseLerp(BreathingLungFunctionStart, 0f, snapshot.LungFunction01);
 
             return Mathf.Max(fromOxy, Mathf.Max(fromCritical, fromLungs));

@@ -61,21 +61,25 @@ namespace SS3D.Systems.Inventory.Containers
             if (hands == null || container == null)
                 return false;
 
-            // A worn bag isn't the body's child, so its container is followed back to the body.
-            for (AttachedContainer at = container; at != null; at = OwnerOf(at)?.Container)
-            {
-                if (at.GetComponentInParent<Hands>() is { } carrier)
-                {
-                    if (carrier == hands)
-                        return true;
-
-                    break;
-                }
-            }
+            if (IsCarriedBy(hands, item))
+                return true;
 
             // The server knows what each body has open; a client only knows its own panels.
             return hands.TryGetComponent(out ContainerViewer viewer)
                 && (viewer.IsServerInitialized ? viewer.CanModifyContainer(container) : container.OpenPanel != null);
+        }
+
+        /// <summary>Whether the body with <paramref name="hands"/> carries <paramref name="item"/> at any depth: held, worn or packed.</summary>
+        public static bool IsCarriedBy(Hands hands, Item item)
+        {
+            // A worn bag isn't the body's child, so its container is followed back to the body.
+            for (AttachedContainer at = item != null ? item.Container : null; at != null; at = OwnerOf(at)?.Container)
+            {
+                if (at.GetComponentInParent<Hands>() is { } carrier)
+                    return carrier == hands;
+            }
+
+            return false;
         }
 
         private static Item OwnerOf(AttachedContainer container) => container.GetComponentInParent<Item>();

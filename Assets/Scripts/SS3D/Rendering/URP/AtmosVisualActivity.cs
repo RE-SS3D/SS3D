@@ -20,6 +20,7 @@ namespace SS3D.Rendering.URP
         private const float ReadMargin = 1f;
 
         private readonly byte _steamFrom;
+        private readonly byte _smokeFrom;
         private readonly Plane[] _view = new Plane[6];
         private AtmosVisualPeaks[] _blocks = System.Array.Empty<AtmosVisualPeaks>();
         private bool[] _isStale = System.Array.Empty<bool>();
@@ -28,9 +29,11 @@ namespace SS3D.Rendering.URP
         private int _columns;
 
         /// <param name="steamFrom">The least vapour byte that shows as steam.</param>
-        public AtmosVisualActivity(byte steamFrom)
+        /// <param name="smokeFrom">The least tobacco smoke byte that shows.</param>
+        public AtmosVisualActivity(byte steamFrom, byte smokeFrom)
         {
             _steamFrom = steamFrom;
+            _smokeFrom = smokeFrom;
         }
 
         /// <summary>The atlas has new cells. Cheap: they are read when a camera next looks at them.</summary>
@@ -120,7 +123,7 @@ namespace SS3D.Rendering.URP
                 {
                     int cell = (z * _cells.Width) + x;
                     peaks.Fire |= _cells.Fire[cell] > AtmosVisualPeaks.Visible;
-                    peaks.Steam |= _cells.Vapour != null && _cells.Vapour[cell] >= _steamFrom;
+                    peaks.Haze |= _cells.Haze != null && ((byte)_cells.Haze[cell] >= _steamFrom || _cells.Haze[cell] >> 8 >= _smokeFrom);
                     float heat = Heat(_cells.Temperature[cell]);
                     peaks.Heat = Mathf.Max(peaks.Heat, heat);
 

@@ -24,7 +24,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
         // Map id and chunk key at their largest (packed ints), plus the kind byte.
         private const int HeaderBytes = 16;
 
-        // Pressure, temperature, composition, vapour, flow (x and z in one value), fire, mask.
+        // Pressure, temperature, composition, haze (vapour and smoke in one value), flow (x and z in one value), fire, mask.
         private const int Channels = 7;
 
         // One channel of every cell, raw, plus a control byte per value at worst.
@@ -66,7 +66,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
                 Pressure = new float[AtmosChunkPatch.CellCount],
                 Temperature = new float[AtmosChunkPatch.CellCount],
                 Composition = new Color32[AtmosChunkPatch.CellCount],
-                Vapour = new byte[AtmosChunkPatch.CellCount],
+                Haze = new ushort[AtmosChunkPatch.CellCount],
                 Flow = new float[AtmosChunkPatch.CellCount * 2],
                 FireIntensity = new float[AtmosChunkPatch.CellCount],
                 Mask = new byte[AtmosChunkPatch.CellCount],
@@ -110,7 +110,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
 
         private static int Width(int channel) => channel switch
         {
-            0 or 1 or 4 => 2,
+            0 or 1 or 3 or 4 => 2,
             2 => 4,
             _ => 1,
         };
@@ -137,7 +137,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
                     0 => Mathf.FloatToHalf(patch.Pressure[cell]),
                     1 => Mathf.FloatToHalf(patch.Temperature[cell]),
                     2 => PackColor(patch.Composition[cell]),
-                    3 => patch.Vapour[cell],
+                    3 => patch.Haze[cell],
                     4 => (uint)(PackUnit(patch.Flow[cell * 2]) | (PackUnit(patch.Flow[cell * 2 + 1]) << 8)),
                     5 => PackUnit(patch.FireIntensity[cell]),
                     _ => patch.Mask[cell],
@@ -163,7 +163,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
                         patch.Composition[cell] = new Color32((byte)value, (byte)(value >> 8), (byte)(value >> 16), (byte)(value >> 24));
                         break;
                     case 3:
-                        patch.Vapour[cell] = (byte)value;
+                        patch.Haze[cell] = (ushort)value;
                         break;
                     case 4:
                         patch.Flow[cell * 2] = UnpackUnit((byte)value);
