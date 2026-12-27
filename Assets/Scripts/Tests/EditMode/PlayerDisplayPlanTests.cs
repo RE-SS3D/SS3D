@@ -34,6 +34,21 @@ namespace EditorTests
                 Is.EqualTo((firstLaunch.RenderScale, firstLaunch.Upscaler, firstLaunch.AntiAliasing)));
         }
 
+        [TestCase("AMD Radeon HD 8570D", 754, PlayerQualityTier.Low)]
+        [TestCase("Intel(R) HD Graphics 4000 (IVB GT2)", 1536, PlayerQualityTier.Low)]
+        [TestCase("Intel(R) UHD Graphics 620", 8100, PlayerQualityTier.Low)]
+        [TestCase("NVIDIA GeForce GTX 1650 Ti", 3935, PlayerQualityTier.High)]
+        [TestCase("AMD Custom GPU 0405 (RADV VANGOGH)", 6144, PlayerQualityTier.High)]
+        [TestCase("AMD Radeon RX 6950 XT", 16384, PlayerQualityTier.High)]
+        [TestCase(null, 0, PlayerQualityTier.High)]
+        public void AWeakGraphicsCardStartsOnLow(string gpu, int vramMb, PlayerQualityTier tier)
+        {
+            PlayerDisplaySettings display = PlayerDisplayPlan.FirstLaunch(gpu, vramMb);
+
+            Assert.That(display.Quality, Is.EqualTo(tier));
+            Assert.That(display.RenderScale, Is.EqualTo(PlayerDisplayPlan.DefaultsFor(tier).RenderScale));
+        }
+
         [Test]
         public void ChangingTheTierKeepsWhatThePlayerChose()
         {
