@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using SS3D.Core;
 using SS3D.Systems.Inputs;
 using SS3D.Systems.Rounds;
@@ -10,16 +11,23 @@ namespace SS3D.UI.Lobby
 {
     /// <summary>
     /// The in-round summary (<c>round-end.md</c> §5, effort Decision 4) on the UiShell Overlay layer: a solid,
-    /// centred panel that only takes the pointer over itself, so movement and combat stay live. It collapses
-    /// to a top banner (chevron or Tab). Presentation only; <see cref="RoundEndUiSubSystem"/> drives it.
+    /// centred panel, as tall as its content, that only takes the pointer over itself, so movement and combat stay
+    /// live. It collapses to a top banner (chevron or Tab). Drawn as the UI bible's <c>#gameplay/round-end</c>.
+    /// Presentation only; <see cref="RoundEndUiSubSystem"/> drives it.
     /// </summary>
     public sealed class RoundEndOverlay : IUiSurface
     {
+        private const long HeldPulseMs = 600;
+
         private readonly RoundEndAssetCatalog _catalog;
+        private readonly List<CountdownParts> _countdowns = new();
+        private readonly List<VisualElement> _progressFills = new();
+        private readonly List<(VisualElement Element, IVisualElementScheduledItem Item)> _pulses = new();
 
         private VisualElement _root;
         private VisualElement _panel;
         private VisualElement _banner;
+        private Label _paused;
         private int _shownRoundId = -1;
         private int _secondsLeft;
         private bool _held;
@@ -41,6 +49,21 @@ namespace SS3D.UI.Lobby
         /// <summary>The overlay's root, for automation.</summary>
         public VisualElement Root => _root;
 
+        /// <summary>The panel and the banner each carry one: a clock (a pause while held) and the time left.</summary>
+        private readonly struct CountdownParts
+        {
+            public readonly VisualElement Row;
+            public readonly VisualElement Icon;
+            public readonly Label Text;
+
+            public CountdownParts(VisualElement row, VisualElement icon, Label text)
+            {
+                Row = row;
+                Icon = icon;
+                Text = text;
+            }
+        }
+
         public void Attach(VisualElement layerRoot)
         {
             if (_root != null)
@@ -48,6 +71,7 @@ namespace SS3D.UI.Lobby
 
             _root = new VisualElement { name = "round-end-overlay", pickingMode = PickingMode.Ignore };
             _root.AddToClassList(RoundSummaryView.RootClass);
+            _root.AddToClassList("round-end--overlay");
             if (_catalog != null && _catalog.Style != null)
                 _root.styleSheets.Add(_catalog.Style);
             _root.style.display = DisplayStyle.None;
@@ -62,6 +86,7 @@ namespace SS3D.UI.Lobby
 
         public void Detach()
         {
+            StopPulses();
             _root?.RemoveFromHierarchy();
             _root = null;
             _panel = null;
@@ -75,52 +100,92 @@ namespace SS3D.UI.Lobby
             if (_root == null)
                 return;
 
+            bool arriving = !IsVisible;
+            _root.style.display = DisplayStyle.Flex;
             if (_shownRoundId != model.Outcome.RoundId || _panel == null)
             {
-                Build(model);
+                Build(model, secondsLeft, held);
                 _shownRoundId = model.Outcome.RoundId;
+                arriving = true;
+            }
+            else if (secondsLeft != _secondsLeft || held != _held)
+            {
+                SetCountdown(secondsLeft, held);
             }
 
-            _root.style.display = DisplayStyle.Flex;
-            SetCountdown(secondsLeft, held);
+            if (!arriving)
+                return;
+
             ApplyCollapsed();
+            PlayArrival();
         }
 
         public void Hide()
         {
-            if (_root != null)
-                _root.style.display = DisplayStyle.None;
+            if (!IsVisible)
+                return;
+
+            _root.style.display = DisplayStyle.None;
             IsCollapsed = false;
+            StopPulses();
+            _shownRoundId = -1;
         }
 
         public void SetCollapsed(bool collapsed)
         {
+            if (IsCollapsed == collapsed)
+                return;
+
             IsCollapsed = collapsed;
             ApplyCollapsed();
+            UiMotion.Enter(collapsed ? _banner : _panel);
         }
 
-        public void SetCountdown(int secondsLeft, bool held)
+        private void SetCountdown(int secondsLeft, bool held)
         {
             _secondsLeft = secondsLeft;
             _held = held;
-            if (_root == null)
-                return;
 
-            foreach (Label label in _root.Query<Label>("round-end-countdown").ToList())
+            foreach (CountdownParts countdown in _countdowns)
             {
-                label.text = RoundSummaryModel.Countdown(secondsLeft, held, label.ClassListContains("round-end__countdown--short"));
-                label.EnableInClassList("round-end__countdown--held", held);
+                countdown.Text.text = RoundSummaryModel.Countdown(secondsLeft, held, shortForm: true);
+                countdown.Row.EnableInClassList("round-end__countdown--held", held);
+                countdown.Icon.EnableInClassList("round-end__icon--clock", !held);
+                countdown.Icon.EnableInClassList("round-end__icon--pause", held);
             }
 
-            foreach (VisualElement fill in _root.Query("round-end-progress-fill").ToList())
+            foreach (VisualElement fill in _progressFills)
             {
                 fill.style.width = Length.Percent(RoundSummaryModel.Progress(secondsLeft, held) * 100f);
                 fill.EnableInClassList("round-end__progress-fill--held", held);
             }
 
-            Label paused = _root.Q<Label>("round-end-paused");
-            if (paused != null)
-                paused.style.display = held ? DisplayStyle.Flex : DisplayStyle.None;
+            _paused.style.display = held ? DisplayStyle.Flex : DisplayStyle.None;
+            PulseWhileHeld(held);
+        }
+
+        /// <summary>A held beat is the one thing here waiting on somebody, so it alone keeps moving.</summary>
+        private void PulseWhileHeld(bool held)
+        {
+            if (held == _pulses.Count > 0)
+                return;
+
+            if (!held)
+            {
+                StopPulses();
+                return;
+            }
+
+            _pulses.Add((_paused, UiMotion.Pulse(_paused, HeldPulseMs)));
+            foreach (CountdownParts countdown in _countdowns)
+                _pulses.Add((countdown.Icon, UiMotion.Pulse(countdown.Icon, HeldPulseMs)));
+        }
+
+        private void StopPulses()
+        {
+            foreach ((VisualElement element, IVisualElementScheduledItem item) in _pulses)
+                UiMotion.StopPulse(element, item);
+            _pulses.Clear();
         }
 
         private void ApplyCollapsed()
@@ -132,15 +197,38 @@ namespace SS3D.UI.Lobby
             _banner.style.display = IsCollapsed ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
-        private void Build(RoundSummaryModel model)
+        /// <summary>The panel fades in, its title slides in, the winner's glyph stamps down and the rows rise in turn.</summary>
+        private void PlayArrival()
         {
+            UiMotion.Enter(IsCollapsed ? _banner : _panel);
+            UiMotion.Enter(_panel.Q(className: "round-end__title"), 80);
+            UiMotion.Enter(_panel.Q(className: "round-end__result-icon"), 200);
+            UiMotion.Enter(_panel.Q(className: "round-end__destroyed"), 320);
+
+            long delay = 140;
+            foreach (VisualElement row in _panel.Query().Where(e =>
+                e.ClassListContains("round-end__objective") || e.ClassListContains("round-end__row")).ToList())
+            {
+                UiMotion.Enter(row, delay);
+                delay = Math.Min(delay + 30, 500);
+            }
+        }
+
+        private void Build(RoundSummaryModel model, int secondsLeft, bool held)
+        {
+            StopPulses();
+            _countdowns.Clear();
+            _progressFills.Clear();
             _root.Clear();
             RoundSummaryView.ApplyWinner(_root, model.Outcome.Winner);
             _panel = BuildPanel(model);
             _banner = BuildBanner(model);
-            _root.Add(_panel);
-            _root.Add(_banner);
-            SetCountdown(_secondsLeft, _held);
+            // The frame keeps the panel off the HUD: it ends above the hands strip, and the panel only shrinks into it.
+            VisualElement frame = RoundSummaryView.Box("round-end__frame");
+            frame.Add(_panel);
+            frame.Add(_banner);
+            _root.Add(frame);
+            SetCountdown(secondsLeft, held);
         }
 
         private VisualElement BuildPanel(RoundSummaryModel model)
@@ -148,28 +236,27 @@ namespace SS3D.UI.Lobby
             VisualElement panel = new() { name = "round-end-panel" };
             panel.AddToClassList("round-end__panel");
 
-            VisualElement header = new();
-            header.AddToClassList("round-end__header");
-            header.Add(RoundSummaryView.Arcade($"ROUND {model.Outcome.RoundId}", "round-end__header-round"));
-            header.Add(RoundSummaryView.Terminal(RoundOutcomeText.Duration(model.Outcome.DurationSeconds)));
-            header.Add(Spacer());
-            Label paused = RoundSummaryView.Arcade("PAUSED", "round-end__paused");
-            paused.name = "round-end-paused";
-            header.Add(paused);
-            header.Add(Countdown(shortForm: false));
+            VisualElement header = RoundSummaryView.Box("round-end__header");
+            header.Add(RoundSummaryView.Icon("clock"));
+            header.Add(RoundSummaryView.Caps($"Round {model.Outcome.RoundId}", "round-end__eyebrow"));
+            header.Add(RoundSummaryView.Text(RoundOutcomeText.Duration(model.Outcome.DurationSeconds), "round-end__header-time"));
+            header.Add(RoundSummaryView.Box("round-end__spacer"));
+            _paused = RoundSummaryView.Caps("Paused", "round-end__paused");
+            _paused.name = "round-end-paused";
+            header.Add(_paused);
+            header.Add(Countdown());
             header.Add(Chevron("round-end-collapse", up: true, $"Collapse ({SummaryKey()})"));
             panel.Add(header);
             panel.Add(Progress());
 
-            RoundSummaryView.BuildBody(panel, model);
+            RoundSummaryView.BuildBody(panel, model, RoundSummaryView.Look.Overlay);
 
-            VisualElement footer = new();
-            footer.AddToClassList("round-end__footer");
-            footer.Add(RoundSummaryView.Arcade(SummaryKey().ToUpperInvariant(), "round-end__key"));
-            footer.Add(RoundSummaryView.Titling("Collapse · movement and combat stay active", "round-end__hint"));
+            VisualElement footer = RoundSummaryView.Box("round-end__footer");
+            footer.Add(RoundSummaryView.Caps(SummaryKey(), "round-end__key"));
+            footer.Add(RoundSummaryView.Text("Collapse", "round-end__hint"));
             if (model.Outcome.ServerRestarts)
             {
-                footer.Add(Spacer());
+                footer.Add(RoundSummaryView.Box("round-end__spacer"));
                 footer.Add(RestartNotice());
             }
             panel.Add(footer);
@@ -181,29 +268,26 @@ namespace SS3D.UI.Lobby
             VisualElement banner = new() { name = "round-end-banner" };
             banner.AddToClassList("round-end__banner");
 
-            VisualElement row = new();
-            row.AddToClassList("round-end__banner-row");
+            VisualElement row = RoundSummaryView.Box("round-end__banner-row");
 
-            VisualElement result = new();
-            result.AddToClassList("round-end__banner-result");
-            result.Add(RoundSummaryView.Terminal(model.Title.ToUpperInvariant(), "round-end__title", "round-end__banner-title"));
+            VisualElement result = RoundSummaryView.Box("round-end__banner-result");
+            result.Add(RoundSummaryView.Icon(RoundSummaryView.WinnerGlyph(model.Outcome.Winner)));
+            result.Add(RoundSummaryView.Caps(model.Title, "round-end__title"));
             row.Add(result);
 
-            VisualElement body = new();
-            body.AddToClassList("round-end__banner-body");
+            VisualElement body = RoundSummaryView.Box("round-end__banner-body");
             if (model.Outcome.StationDestroyed)
-                body.Add(RoundSummaryView.DestroyedBadge());
-            body.Add(RoundSummaryView.Titling(model.Outcome.Mode, "round-end__banner-text", "round-end__ellipsis"));
-            body.Add(RoundSummaryView.Titling("·", "round-end__banner-dot"));
-            body.Add(RoundSummaryView.Titling("You:", "round-end__hint"));
-            body.Add(RoundSummaryView.Terminal(model.FateText, "round-end__fate", RoundSummaryView.FateClass(model.Fate)));
+                body.Add(RoundSummaryView.DestroyedTag(RoundSummaryView.Look.Overlay));
+            body.Add(RoundSummaryView.Text(model.Outcome.Mode, "round-end__banner-text", "round-end__ellipsis"));
+            body.Add(RoundSummaryView.Text("·", "round-end__banner-text"));
+            body.Add(RoundSummaryView.Text("You:", "round-end__hint"));
+            body.Add(RoundSummaryView.Fate(model, RoundSummaryView.Look.Overlay));
             row.Add(body);
 
-            VisualElement end = new();
-            end.AddToClassList("round-end__banner-end");
+            VisualElement end = RoundSummaryView.Box("round-end__banner-end");
             if (model.Outcome.ServerRestarts)
                 end.Add(RestartNotice());
-            end.Add(Countdown(shortForm: true));
+            end.Add(Countdown());
             end.Add(Chevron("round-end-expand", up: false, $"Expand ({SummaryKey()})"));
             row.Add(end);
 
@@ -217,49 +301,42 @@ namespace SS3D.UI.Lobby
             ? KeybindRules.DisplayName(input.ToggleRoundSummary.bindings[0].effectivePath, null)
             : "Tab";
 
-        private static VisualElement Spacer()
-        {
-            VisualElement spacer = new() { pickingMode = PickingMode.Ignore };
-            spacer.AddToClassList("round-end__spacer");
-            return spacer;
-        }
-
         /// <summary>The last round before the server's restart (<c>-exit-after-rounds</c>).</summary>
         private static Label RestartNotice()
         {
-            Label label = RoundSummaryView.Arcade("SERVER RESTARTS AFTER THIS ROUND", "round-end__restart");
+            Label label = RoundSummaryView.Caps("Server restarts after this round", "round-end__restart");
             label.name = "round-end-restart";
             return label;
         }
 
-        private static Label Countdown(bool shortForm)
+        private VisualElement Countdown()
         {
-            Label label = RoundSummaryView.Terminal("", "round-end__countdown");
-            label.name = "round-end-countdown";
-            label.EnableInClassList("round-end__countdown--short", shortForm);
-            return label;
+            VisualElement row = RoundSummaryView.Box("round-end__countdown");
+            VisualElement icon = RoundSummaryView.Icon("clock");
+            Label text = RoundSummaryView.Text("");
+            text.name = "round-end-countdown";
+            row.Add(icon);
+            row.Add(text);
+            _countdowns.Add(new CountdownParts(row, icon, text));
+            return row;
         }
 
-        private static VisualElement Progress()
+        private VisualElement Progress()
         {
-            VisualElement track = new() { pickingMode = PickingMode.Ignore };
-            track.AddToClassList("round-end__progress");
-            VisualElement fill = new() { name = "round-end-progress-fill", pickingMode = PickingMode.Ignore };
-            fill.AddToClassList("round-end__progress-fill");
+            VisualElement track = RoundSummaryView.Box("round-end__progress");
+            VisualElement fill = RoundSummaryView.Box("round-end__progress-fill");
+            fill.name = "round-end-progress-fill";
             track.Add(fill);
+            _progressFills.Add(fill);
             return track;
         }
 
-        /// <summary>A drawn chevron (two borders of a rotated square); the game fonts have no arrow glyphs.</summary>
         private Button Chevron(string name, bool up, string tooltip)
         {
             Button button = new(() => CollapseToggleRequested?.Invoke()) { name = name, text = "", tooltip = tooltip };
             button.AddToClassList("round-end__chevron");
             button.focusable = false;
-            VisualElement glyph = new() { pickingMode = PickingMode.Ignore };
-            glyph.AddToClassList("round-end__chevron-glyph");
-            glyph.EnableInClassList("round-end__chevron-glyph--down", !up);
-            button.Add(glyph);
+            button.Add(RoundSummaryView.Icon(up ? "chevron-up" : "chevron-down"));
             return button;
         }
     }

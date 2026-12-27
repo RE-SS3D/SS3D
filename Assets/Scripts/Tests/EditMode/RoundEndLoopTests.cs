@@ -105,12 +105,14 @@ namespace SS3D.Tests.EditMode
 
             Assert.AreEqual(RoundSummaryModel.FateKind.Dead, model.Fate);
             Assert.AreEqual("Dead", model.FateText);
-            Assert.AreEqual("Ada Vance · Chief Engineer · ghost", model.FateWho);
+            Assert.AreEqual("Ada Vance, Chief Engineer", model.FateWho);
+            Assert.AreEqual("Ghost", model.FateNote);
+            Assert.AreEqual("Cargo Technician", new RoundSummaryModel(outcome, "bo").FateNote, "The living read their job");
             Assert.AreEqual(1, model.Crew.Count(r => r.IsViewer));
             Assert.AreEqual(2, model.Crew.Count);
             Assert.AreEqual(1, model.Antagonists.Count);
             Assert.AreEqual("CREW", model.CrewLabel);
-            Assert.AreEqual("1 of 2 alive", model.CrewCount);
+            Assert.AreEqual("1 / 2", model.CrewCount);
             Assert.IsTrue(model.ShowConfiguredMode);
         }
 
@@ -121,6 +123,7 @@ namespace SS3D.Tests.EditMode
 
             Assert.AreEqual(RoundSummaryModel.FateKind.NotPlayed, model.Fate);
             Assert.AreEqual("In the lobby this round", model.FateWho);
+            Assert.AreEqual("In the lobby this round", model.FateNote);
             Assert.IsFalse(model.Crew.Any(r => r.IsViewer));
         }
 
@@ -227,9 +230,10 @@ namespace SS3D.Tests.EditMode
         [Test]
         public void Countdown_Text_AndProgress()
         {
-            Assert.AreEqual("Returning to lobby in 0:24", RoundSummaryModel.Countdown(24, held: false, shortForm: false));
-            Assert.AreEqual("Lobby in 0:09", RoundSummaryModel.Countdown(9, held: false, shortForm: true));
-            Assert.AreEqual("Held by an admin", RoundSummaryModel.Countdown(9, held: true, shortForm: true));
+            Assert.AreEqual("Lobby in 0:24", RoundSummaryModel.Countdown(24, held: false, shortForm: false));
+            Assert.AreEqual("Lobby 0:09", RoundSummaryModel.Countdown(9, held: false, shortForm: true));
+            Assert.AreEqual("Held by an admin", RoundSummaryModel.Countdown(9, held: true, shortForm: false));
+            Assert.AreEqual("Held", RoundSummaryModel.Countdown(9, held: true, shortForm: true));
             Assert.AreEqual(1f, RoundSummaryModel.Progress(3, held: true));
             Assert.AreEqual(0.5f, RoundSummaryModel.Progress(15, held: false), 0.001f);
         }
