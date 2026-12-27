@@ -5,6 +5,7 @@ using SS3D.Systems.Npc;
 using System.Collections.Generic;
 using UnityEditor;
 using SS3D.Systems.Tile;
+using SS3D.Systems.Vision;
 using UnityEngine;
 
 namespace EditorTests.Npc
@@ -149,6 +150,13 @@ namespace EditorTests.Npc
             Assert.AreEqual(1u, NpcSubSystem.StrideOf(isDead: false, isDriven: true, staysAwake: true, anyoneNear: false), "a player in it");
             Assert.AreEqual(1u, NpcSubSystem.StrideOf(isDead: true, isDriven: false, staysAwake: false, anyoneNear: false), "a corpse");
             Assert.AreEqual(0u, NpcSubSystem.StrideOf(isDead: false, isDriven: false, staysAwake: false, anyoneNear: false), "asleep");
+        }
+
+        [Test]
+        public void ABotTakesEveryTurn_AsFarAsAnyoneSees()
+        {
+            Assert.That(NpcSubSystem.NearRangeOf(staysAwake: true), Is.GreaterThanOrEqualTo(VisionSubSystem.ViewRange));
+            Assert.AreEqual(NpcSubSystem.SleepRange, NpcSubSystem.NearRangeOf(staysAwake: false));
         }
 
         [Test]

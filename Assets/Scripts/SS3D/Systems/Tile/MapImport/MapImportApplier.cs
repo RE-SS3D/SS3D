@@ -34,7 +34,7 @@ namespace SS3D.Systems.Tile.MapImport
     public static class MapImportApplier
     {
         /// <summary>Placements between <c>yield return null</c> so transport / Editor can tick.</summary>
-        public const int YieldEveryPlacements = TileMap.BulkLoadYieldEveryPlacements;
+        public const int YieldEveryPlacements = 64;
 
         public static MapImportApplyResult Apply(
             MapImportPlan plan,
@@ -139,7 +139,7 @@ namespace SS3D.Systems.Tile.MapImport
                         result.PlacedObjects++;
                         sinceYield++;
 
-                        if (yieldFrames && sinceYield >= TileMap.BulkLoadYieldEveryPlacements)
+                        if (yieldFrames && sinceYield >= YieldEveryPlacements)
                         {
                             sinceYield = 0;
                             onProgress?.Invoke($"Placing {cellIndex}/{cellTotal} cells ({result.PlacedObjects} objects)…");

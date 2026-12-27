@@ -2,6 +2,7 @@ using SS3D.Systems.Atmospherics.Jobs;
 using SS3D.Systems.Atmospherics.Pipes;
 using SS3D.Systems.Tile;
 using System.Collections.Generic;
+using System.Linq;
 using Unity.Collections;
 using Unity.Jobs;
 using UnityEngine;
@@ -314,6 +315,18 @@ namespace SS3D.Systems.Atmospherics
 
         public AtmosCellState GetCellState(int cellIndex) => _cellMeta[cellIndex].State;
 
+        /// <summary>Adds many chunks at once, making room for all of them first: growing copies every cell there is.</summary>
+        [SS3D.Attributes.SingleWriter("SS3D.Systems.Atmospherics.AtmosSubSystem")] public void CreateChunks(IEnumerable<TileChunkRef> chunkRefs)
+        {
+            List<TileChunkRef> added = chunkRefs.Where(chunk => !_coordToIndex.ContainsKey(FirstTile(chunk.MapId, chunk.ChunkKey))).Distinct().ToList();
+            if (added.Count == 0)
+                return;
+
+            ResizeBuffers(_cellCount + added.Count * AtmosConstants.CellsPerChunk);
+            foreach (TileChunkRef chunk in added)
+                CreateChunk(chunk);
+        }
+
         [SS3D.Attributes.SingleWriter("SS3D.Systems.Atmospherics.AtmosSubSystem", "SS3D.Systems.Atmospherics.AtmosTileObserver")] public void CreateChunk(TileChunkRef chunkRef)
         {
             if (_coordToIndex.ContainsKey(FirstTile(chunkRef.MapId, chunkRef.ChunkKey)))
@@ -323,7 +336,8 @@ namespace SS3D.Systems.Atmospherics
 
             int baseIndex = _cellCount;
             _cellCount += AtmosConstants.CellsPerChunk;
-            ResizeBuffers(_cellCount);
+            if (_cellMeta.Length < _cellCount)
+                ResizeBuffers(_cellCount);
 
             for (int localY = 0; localY < AtmosConstants.ChunkSize; localY++)
             {

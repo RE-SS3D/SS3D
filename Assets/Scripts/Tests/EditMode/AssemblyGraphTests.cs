@@ -278,7 +278,7 @@ namespace EditorTests
         {
             const string thing = "AssemblyGraphTests.Thing";
             bool room = false;
-            AssemblySpawns.Register(thing, (_, _) => room, () => room);
+            AssemblySpawns.Register(thing, (_, _) => room, () => room ? null : ActionMessageKeys.AssemblyTooManyBots);
             AssemblyStepRule build = new()
             {
                 FromNode = AssemblyNodes.Bucket,

@@ -86,6 +86,16 @@ namespace EditorTests
         }
 
         [Test]
+        public void TheMachinesDisplayDefaults_ApplyOnlyWithoutAReadableFile()
+        {
+            PlayerSettingsStore store = new(SettingsPath, () => PlayerDisplayPlan.FirstLaunch("old card", 754));
+            Assert.That(store.Load().Display.Quality, Is.EqualTo(PlayerQualityTier.Low));
+
+            store.Save(new PlayerSettings());
+            Assert.That(store.Load().Display.Quality, Is.EqualTo(PlayerQualityTier.High), "a saved choice stays");
+        }
+
+        [Test]
         public void SavedFileRecordsItsFormatVersion()
         {
             new PlayerSettingsStore(SettingsPath).Save(new PlayerSettings());

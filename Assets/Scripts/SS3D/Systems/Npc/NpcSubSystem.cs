@@ -8,6 +8,7 @@ using SS3D.Systems.Entities;
 using SS3D.Systems.Rounds;
 using SS3D.Systems.Rounds.Events;
 using SS3D.Systems.Tile.MapEditor;
+using SS3D.Systems.Vision;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -15,8 +16,8 @@ namespace SS3D.Systems.Npc
 {
     /// <summary>
     /// Server: runs every NPC (npcs.md). Each thinks <see cref="ThinksPerSecond"/> times a second, in turns spread over the
-    /// ticks, and moves every network tick; one with no living person within <see cref="SleepRange"/> sleeps, or takes
-    /// a turn every <see cref="UnwatchedStride"/> ticks if it is a bot that works unwatched. Spawns and clears them for the
+    /// ticks, and moves every network tick; one with no living person within <see cref="SleepRange"/> sleeps, or, if it
+    /// is a bot that works unwatched, takes a turn every <see cref="UnwatchedStride"/> ticks past <see cref="WatchedRange"/>. Spawns and clears them for the
     /// admin commands, and clears them all when the round stops. Plain and process-wide (SystemsBootstrap); it syncs
     /// nothing itself, each NPC's own NetworkObject does.
     /// </summary>
@@ -37,11 +38,17 @@ namespace SS3D.Systems.Npc
         /// </summary>
         public const int MaxLivingBots = 60;
 
-        /// <summary>A bot with nobody within <see cref="SleepRange"/> thinks and moves this many times less often, as far as ever.</summary>
+        /// <summary>A bot with nobody within <see cref="WatchedRange"/> thinks and moves this many times less often, as far as ever.</summary>
         public const uint UnwatchedStride = 4;
 
         /// <summary>Metres: nobody this close, nothing to do (/tg/ AI sleeps off-screen, <c>_ai_controller.dm</c>).</summary>
         public const float SleepRange = 24f;
+
+        /// <summary>
+        /// Metres: nobody living this close, and a working bot takes fewer turns. As far as anyone sees: zoomed out, a wide
+        /// screen shows a bot well past <see cref="SleepRange"/>, where its longer steps would show as jumps.
+        /// </summary>
+        public const float WatchedRange = VisionSubSystem.ViewRange;
 
         /// <summary>The <see cref="SimulationClock"/> channel every NPC thinks and moves on (<c>SS3D.Clock.npc</c>).</summary>
         public const string ChannelName = "npc";
@@ -114,6 +121,9 @@ namespace SS3D.Systems.Npc
         /// <summary>What fills the cap <paramref name="profile"/> counts toward, for a refusal: "60 living bots".</summary>
         public static string DescribeCap(NpcProfile profile) =>
             CountsTowardBotCap(profile) ? $"{MaxLivingBots} living bots" : $"{MaxLiving} living hostile NPCs";
+
+        /// <summary>How near a living person must be for an NPC to take every turn.</summary>
+        public static float NearRangeOf(bool staysAwake) => staysAwake ? WatchedRange : SleepRange;
 
         /// <summary>
         /// How many ticks apart an NPC's turns are: 1, each tick; 0, it sleeps. A corpse still settles and turns into its item,
@@ -257,7 +267,7 @@ namespace SS3D.Systems.Npc
                 }
 
                 uint stride = StrideOf(npc.IsDead, npc.IsDriven, npc.StaysAwake,
-                    NpcPerception.AnyoneNear(npc.transform.position, SleepRange));
+                    NpcPerception.AnyoneNear(npc.transform.position, NearRangeOf(npc.StaysAwake)));
                 uint turn = _tick + (uint)i;
                 if (stride == 0 || turn % stride != 0)
                 {

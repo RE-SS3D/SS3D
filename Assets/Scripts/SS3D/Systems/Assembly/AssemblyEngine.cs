@@ -209,10 +209,10 @@ namespace SS3D.Systems.Assembly
                 return ActionMessageKeys.WelderOff;
             }
 
-            // Said before the work starts, so nobody spends the time on a bot that can't be made (bots.md §2).
-            if (step is { Outcome: AssemblyOutcomeKind.BecomeThing } && !AssemblySpawns.HasRoom(step.ResultAssetName))
+            // Said before the work starts, so nobody spends the time on a thing that can't be made, such as a bot past the cap (bots.md §2).
+            if (step is { Outcome: AssemblyOutcomeKind.BecomeThing } && AssemblySpawns.Refusal(step.ResultAssetName) is { } refusal)
             {
-                return ActionMessageKeys.AssemblyTooManyBots;
+                return refusal;
             }
 
             if (host == null || step == null || step.Requirement != AssemblyRequirementKind.CircuitBoard || host.Anchored

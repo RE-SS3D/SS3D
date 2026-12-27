@@ -259,6 +259,14 @@ namespace SS3D.Systems.Audio.Editor
             "RadiationSuit", "RadiationHood", "AshPile",
             // Soft fruit (BananaPrefabSetup): its landing squish comes from Slippery, not a collision sound.
             "Banana", "BananaPeel",
+            // Food, its bags and its card boxes: soft, or too light to hear.
+            "Apple", "Cherry", "Lemon", "Lime", "Orange", "Pumpkin",
+            "Baguette", "BreadLoaf", "BreadSlice", "DoughRound", "DoughFlat", "Tortilla",
+            "ChocolateChipCookie", "BoneloafRaw", "BoneloafCooked", "DrumstickRaw", "DrumstickCooked", "Egg",
+            "EggCarton", "BurgerPattyRaw", "BurgerPattyCooked", "SteakRaw", "SteakCooked", "SteakRawBone", "SteakCookedBone",
+            "BoneloafBone", "DrumstickBone",
+            "PopcornBucket", "SpaceFriesBucket", "FourNoRaisins",
+            "Chips", "ChocolateBar", "Popcorn", "SpaceFries", "SpaceTwinkie", "Potato",
             // A dead rat (RatPrefabRecipe) is soft: it lands with no sound.
             "DeadRatGrey", "DeadRatBrown",
             // Smokes weigh nothing.
@@ -285,6 +293,7 @@ namespace SS3D.Systems.Audio.Editor
             { "Assets/Content/WorldObjects/Structures/Pipes/Atmospherics/Devices/AtmosMixerR.prefab", AmbientLoopKind.GasFilter },
             { "Assets/Content/WorldObjects/Furniture/Machines/Engineering/SMES.prefab", AmbientLoopKind.Smes },
             { "Assets/Content/WorldObjects/Furniture/Machines/Vendors/VendorBoozeOMat.prefab", AmbientLoopKind.Vendor },
+            { "Assets/Content/WorldObjects/Furniture/Machines/Vendors/VendorGetmore.prefab", AmbientLoopKind.Vendor },
             { "Assets/Content/WorldObjects/Furniture/Machines/Vendors/VendorHotDrinks.prefab", AmbientLoopKind.Vendor },
             { "Assets/Content/WorldObjects/Furniture/Machines/Vendors/VendorJaniDrobe.prefab", AmbientLoopKind.Vendor },
             { "Assets/Content/WorldObjects/Furniture/Machines/Vendors/VendorRobustSoftdrinks.prefab", AmbientLoopKind.Vendor },

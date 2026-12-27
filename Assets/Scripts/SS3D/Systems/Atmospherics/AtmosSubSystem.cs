@@ -15,6 +15,7 @@ using SS3D.Systems.Tile;
 using SS3D.Systems.WorldReadiness;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using Unity.Profiling;
 using UnityEngine;
@@ -241,11 +242,7 @@ namespace SS3D.Systems.Atmospherics
             _heatGlow = new HeatGlowPublisher(_pipeRegistry, tileSubSystem.CurrentMap, gasTypeCount);
 
             // Seed any chunks that were created before the observer registered.
-            foreach (TileMap map in tileSubSystem.Maps.All)
-            {
-                foreach (TileChunkRef chunkRef in map.GetChunkRefs())
-                    _simulation.CreateChunk(chunkRef);
-            }
+            _simulation.CreateChunks(tileSubSystem.Maps.All.SelectMany(map => map.GetChunkRefs()));
 
             _gasMarkers.FillRooms(_simulation);
 
