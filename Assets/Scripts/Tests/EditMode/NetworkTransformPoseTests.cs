@@ -89,6 +89,32 @@ namespace EditorTests
             AssertSeenWhereItIs();
         }
 
+        [Test]
+        public void APartThatTremblesWhereItLies_SendsNothing_AndATurnDoes()
+        {
+            _moved.transform.rotation = Quaternion.Euler(0f, 0.1f, 0f);
+            Assert.That(Send(arrives: true), Is.Null);
+            _moved.transform.rotation = Quaternion.Euler(0f, -0.1f, 0f);
+            Assert.That(Send(arrives: true), Is.Null);
+
+            _moved.transform.rotation = Quaternion.Euler(0f, 2f, 0f);
+            Assert.That(Send(arrives: true), Is.EqualTo(Channel.Unreliable));
+            Assert.That(Send(arrives: true), Is.EqualTo(Channel.Reliable));
+            AssertSeenWhereItIs();
+        }
+
+        [Test]
+        public void ASlowTurn_IsNeverMoreThanItsSensitivityBehind()
+        {
+            for (int i = 1; i <= 100; i++)
+            {
+                _moved.transform.rotation = Quaternion.Euler(0f, i * 0.1f, 0f);
+                Send(arrives: true);
+                // Half a degree, and what packing the rotation loses.
+                Assert.That(Quaternion.Angle(_seen.Rotation, _moved.transform.rotation), Is.LessThan(0.8f), $"after {i} steps");
+            }
+        }
+
         private void AssertSeenWhereItIs()
         {
             Assert.That(Vector3.Distance(_seen.Position, _moved.transform.position), Is.LessThan(0.02f), $"seen at {_seen.Position}");
