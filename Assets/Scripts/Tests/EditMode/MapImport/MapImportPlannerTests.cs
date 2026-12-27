@@ -387,6 +387,19 @@ aab
             Assert.AreEqual(0f, floor);
         }
 
+        [TestCase("/obj/structure/rack")]
+        [TestCase("/obj/structure/table")]
+        [TestCase("/obj/structure/table/wood")]
+        public void WhatHoldsItemsInSs13_BecomesFurnitureWithATop(string atom)
+        {
+            Ss13TypeMapper mapper = new Ss13TypeMapper(Ss13TypeMapYaml.ParseFile(TypeMapPath));
+            Assert.IsTrue(mapper.TryMatch(atom, out Ss13TypeMatch match));
+            TileObjectSo so = Resources.LoadAll<TileObjectSo>(string.Empty).First(asset => asset.name == match.SoName);
+
+            Assert.IsTrue(MapImportFixtures.TryRest(new[] { so }, out float height));
+            Assert.Greater(height, 0f, $"items on {atom} would start inside {so.name}");
+        }
+
         [Test]
         public void Pick_IsTheSameForTheSameAtom()
         {

@@ -408,9 +408,10 @@ prefixes:
   - match: /obj/effect/spawner/random/structure/closet_empty/crate
     kind: overlay
     so: SupplyCrate
+  # No rack here yet. A finished table, not a bare frame: a frame has no top for the rack's items to lie on.
   - match: /obj/structure/rack
     kind: furniture
-    so: TableFrameSteel
+    so: TableSteel
   - match: /obj/structure/grille
     kind: furniture
     so: DualGridGrille
