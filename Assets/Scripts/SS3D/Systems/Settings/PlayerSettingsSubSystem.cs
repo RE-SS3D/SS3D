@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using Coimbra.Services.Events;
 using Coimbra.Services.PlayerLoopEvents;
+using FishNet;
+using FishNet.Transporting;
 using SS3D.Attributes;
 using SS3D.Core.Behaviours;
 using SS3D.Core;
@@ -64,6 +66,9 @@ namespace SS3D.Systems.Settings
 
         public event Action Changed;
 
+        /// <summary>The Display values this machine starts with, before the player changes any.</summary>
+        public static PlayerDisplaySettings DisplayDefaults => PlayerDisplayApplier.MachineDefaults();
+
         public static bool IsHeadless =>
 #if UNITY_SERVER
             true;
@@ -77,7 +82,7 @@ namespace SS3D.Systems.Settings
             if (IsHeadless) return;
 
             _active = true;
-            _store = new PlayerSettingsStore(PlayerSettingsStore.DefaultPath);
+            _store = new PlayerSettingsStore(PlayerSettingsStore.DefaultPath, PlayerDisplayApplier.MachineDefaults);
             Settings = _store.Load();
             _focused = UnityEngine.Application.isFocused;
             UnityEngine.Application.focusChanged += HandleFocusChanged;
@@ -96,11 +101,15 @@ namespace SS3D.Systems.Settings
             // InputSubSystem is created after this one in SystemsBootstrap; by Start it exists.
             ApplyControls();
             BindHoverHintsKey();
+            if (InstanceFinder.ClientManager != null) InstanceFinder.ClientManager.OnClientConnectionState += HandleClientConnectionState;
+            if (InstanceFinder.ServerManager != null) InstanceFinder.ServerManager.OnServerConnectionState += HandleServerConnectionState;
         }
 
         protected override void OnDestroyed()
         {
             UnityEngine.Application.focusChanged -= HandleFocusChanged;
+            if (InstanceFinder.ClientManager != null) InstanceFinder.ClientManager.OnClientConnectionState -= HandleClientConnectionState;
+            if (InstanceFinder.ServerManager != null) InstanceFinder.ServerManager.OnServerConnectionState -= HandleServerConnectionState;
             if (_toggleHoverHints != null) _toggleHoverHints.performed -= HandleToggleHoverHints;
             _toggleHoverHints = null;
             _capture?.Dispose();
@@ -352,7 +361,7 @@ namespace SS3D.Systems.Settings
         public void ResetDisplay()
         {
             WindowState before = new(Settings.Display);
-            Settings.Display = new PlayerDisplaySettings();
+            Settings.Display = PlayerDisplayApplier.MachineDefaults();
             if (!before.Equals(new WindowState(Settings.Display))) _windowConfirmation.Begin(before, Time.unscaledTime);
             _display.ApplyAll(Settings.Display);
             ApplyWorld();
@@ -520,6 +529,11 @@ namespace SS3D.Systems.Settings
             mixer.SetFloat(MainAudioMixer.AmbienceVolume, PlayerAudioMix.ToDecibels(audio.Ambience));
             mixer.SetFloat(MainAudioMixer.PersonalVolume, PlayerAudioMix.ToDecibels(audio.Personal));
         }
+
+        /// <summary>FishNet sets its own frame rate each time a client or host connects, just before these events.</summary>
+        private void HandleClientConnectionState(ClientConnectionStateArgs args) => _display.ApplyPacing(Settings.Display);
+
+        private void HandleServerConnectionState(ServerConnectionStateArgs args) => _display.ApplyPacing(Settings.Display);
 
         private void HandleFocusChanged(bool focused)
         {

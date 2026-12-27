@@ -1,8 +1,12 @@
 using NUnit.Framework;
+using SS3D.Core;
 using SS3D.Systems.Electricity;
 using SS3D.Systems.Tile;
+using SS3D.Tests;
+using System;
 using System.Collections.Generic;
 using System.Linq;
+using UnityEngine;
 
 namespace EditorTests
 {
@@ -182,6 +186,45 @@ namespace EditorTests
             Assert.AreEqual(5f, circuit.GetStats(null).TotalDemandKw);
         }
 
+        [Test]
+        public void ARealConsumersNewDraw_ReachesItsRoomsSum()
+        {
+            GameObject host = new("ElectricityDrawTest");
+            ElectricitySubSystem electricity = host.AddComponent<ElectricitySubSystem>();
+            BasicPowerConsumer door = host.AddComponent<BasicPowerConsumer>();
+            MachinePowerConsumer lathe = host.AddComponent<MachinePowerConsumer>();
+            PrivateFields.Set(lathe, "_powerConsumptionIdle", 1f);
+            PrivateFields.Set(lathe, "_powerConsumptionInUse", 10f);
+            PowerLoad room = new(new IPowerConsumer[] { door, lathe });
+            PowerLoads loads = (PowerLoads)PrivateFields.Get(electricity, "_loads");
+            loads.Assign(door, room);
+            loads.Assign(lathe, room);
+            SubSystems.Register(electricity);
+            try
+            {
+                Assert.AreSame(electricity, SubSystems.Get<ElectricitySubSystem>());
+                float Draw() => room.DemandKw(ApcControlFlags.All);
+                Assert.That(Draw(), Is.EqualTo(2f).Within(Tolerance));
+
+                door.SetPowerNeeded(3f);
+                Assert.That(Draw(), Is.EqualTo(4f).Within(Tolerance), "a new standing draw");
+                lathe.IsIdle = false;
+                Assert.That(Draw(), Is.EqualTo(13f).Within(Tolerance), "in use");
+                lathe.InUseScale = 2f;
+                Assert.That(Draw(), Is.EqualTo(23f).Within(Tolerance), "better parts");
+
+                door.UseEnergyOnce(5000f * electricity.TickSeconds);
+                Assert.That(Draw(), Is.EqualTo(28f).Within(Tolerance), "5 kW more for one tick");
+                ((Action)PrivateFields.Get(electricity, "OnTick")).Invoke();
+                Assert.That(Draw(), Is.EqualTo(23f).Within(Tolerance), "and gone after it");
+            }
+            finally
+            {
+                SubSystems.Unregister(electricity);
+                UnityEngine.Object.DestroyImmediate(host);
+            }
+        }
+
         /// <summary>
         /// A consumer whose draw changes unannounced would keep its old figure. Only these two classes work out a draw, and both
         /// announce it: a third one must call <c>ElectricitySubSystem.NotifyDrawChanged</c> before it joins this list.
@@ -203,17 +246,29 @@ namespace EditorTests
         {
             private PowerStatus _status = PowerStatus.Inactive;
 
+            private readonly PowerChannel _channel;
+
             public Machine(float kw, PowerChannel channel)
             {
                 PowerNeededKw = kw;
-                Channel = channel;
+                _channel = channel;
             }
 
             public float PowerNeededKw { get; set; }
+
+            /// <summary>Every look at it, not only at its draw: a tick that has nothing to do here asks it nothing.</summary>
             public int Reads { get; private set; }
             public int Writes { get; private set; }
-            public PowerChannel Channel { get; }
             public PlacedTileObject TileObject => null;
+
+            public PowerChannel Channel
+            {
+                get
+                {
+                    Reads++;
+                    return _channel;
+                }
+            }
 
             public float PowerNeeded
             {
@@ -226,7 +281,12 @@ namespace EditorTests
 
             public PowerStatus PowerStatus
             {
-                get => _status;
+                get
+                {
+                    Reads++;
+                    return _status;
+                }
+
                 set
                 {
                     _status = value;

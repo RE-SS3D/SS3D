@@ -17,7 +17,7 @@ namespace SS3D.UI.SettingsPanel
         private static readonly string[] Upscalers = { "STP", "FSR 1", "Bilinear" };
         private static readonly string[] AntiAliasings = { "Off", "FXAA", "SMAA", "TAA" };
 
-        private static readonly PlayerDisplaySettings DisplayDefaults = new();
+        private static readonly PlayerDisplaySettings DisplayDefaults = PlayerSettingsSubSystem.DisplayDefaults;
         private static readonly PlayerAudioSettings AudioDefaults = new();
 
         private PlayerDisplaySettings Display => _settings.Settings.Display;

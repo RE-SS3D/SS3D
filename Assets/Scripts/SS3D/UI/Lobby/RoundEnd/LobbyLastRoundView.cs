@@ -1,3 +1,5 @@
+using System;
+using SS3D.Systems.IdAccess;
 using SS3D.Systems.Rounds;
 using UnityEngine.UIElements;
 
@@ -5,12 +7,13 @@ namespace SS3D.UI.Lobby
 {
     /// <summary>
     /// The lobby's Last Round tab (effort <c>2026-11_round-end-loop</c> Decision 6): the last outcome, kept until the
-    /// next round ends, so lobby players and latecomers can read it.
+    /// next round ends, so lobby players and latecomers can read it. Drawn as the UI bible's lobby, "last round".
     /// </summary>
     public sealed class LobbyLastRoundView
     {
         private RoundSummaryModel _model;
         private StyleSheet _style;
+        private Func<string, Department> _departmentOf;
 
         public VisualElement Root { get; }
 
@@ -24,8 +27,11 @@ namespace SS3D.UI.Lobby
             Rebuild();
         }
 
-        /// <summary>Shows <paramref name="model"/>; a different outcome rebuilds the tab.</summary>
-        public void Set(RoundSummaryModel model, StyleSheet style)
+        /// <summary>
+        /// Shows <paramref name="model"/>; another one rebuilds the tab. <paramref name="departmentOf"/> gives a job's
+        /// department, for the crew rows' colours.
+        /// </summary>
+        public void Set(RoundSummaryModel model, StyleSheet style, Func<string, Department> departmentOf)
         {
             if (style != null && style != _style)
             {
@@ -34,38 +40,33 @@ namespace SS3D.UI.Lobby
                 Root.styleSheets.Add(style);
             }
 
-            if (ReferenceEquals(model?.Outcome, _model?.Outcome)) return;
+            if (ReferenceEquals(model, _model)) return;
             _model = model;
+            _departmentOf = departmentOf;
             Rebuild();
         }
 
         private void Rebuild()
         {
             Root.Clear();
-            RoundSummaryView.ApplyWinner(Root, RoundWinner.None);
+            RoundSummaryView.ApplyWinner(Root, _model?.Outcome.Winner ?? RoundWinner.None);
             if (_model == null)
             {
-                VisualElement empty = new();
-                empty.AddToClassList("round-end__tab-empty");
-                empty.Add(RoundSummaryView.Titling("No round has ended on this server yet.", "round-end__tab-note"));
+                VisualElement empty = RoundSummaryView.Box("round-end__tab-empty");
+                empty.Add(RoundSummaryView.Text("No round has ended on this server yet.", "round-end__tab-note"));
                 Root.Add(empty);
                 return;
             }
 
             RoundOutcome outcome = _model.Outcome;
-            RoundSummaryView.ApplyWinner(Root, outcome.Winner);
-
-            VisualElement header = new();
-            header.AddToClassList("round-end__header");
-            header.Add(RoundSummaryView.Arcade("LAST ROUND", "round-end__header-round"));
-            header.Add(RoundSummaryView.Terminal($"Round {outcome.RoundId} · {RoundOutcomeText.Duration(outcome.DurationSeconds)}"));
-            VisualElement spacer = new() { pickingMode = PickingMode.Ignore };
-            spacer.AddToClassList("round-end__spacer");
-            header.Add(spacer);
-            header.Add(RoundSummaryView.Titling("Kept until the next round ends.", "round-end__tab-note"));
+            VisualElement header = RoundSummaryView.Box("round-end__header");
+            header.Add(RoundSummaryView.Caps("Last round", "round-end__eyebrow"));
+            header.Add(RoundSummaryView.Text($"Round {outcome.RoundId} · {RoundOutcomeText.Duration(outcome.DurationSeconds)}", "round-end__header-time"));
+            header.Add(RoundSummaryView.Box("round-end__spacer"));
+            header.Add(RoundSummaryView.Text("Kept until the next round ends.", "round-end__tab-note"));
             Root.Add(header);
 
-            RoundSummaryView.BuildBody(Root, _model);
+            RoundSummaryView.BuildBody(Root, _model, RoundSummaryView.Look.Tab, _departmentOf);
         }
     }
 }

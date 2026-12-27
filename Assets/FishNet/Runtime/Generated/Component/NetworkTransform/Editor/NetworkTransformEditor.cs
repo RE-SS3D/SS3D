@@ -28,6 +28,7 @@ namespace FishNet.Component.Transforming.Editing
         private SerializedProperty _positionSnapping;
         private SerializedProperty _synchronizeRotation;
         private SerializedProperty _rotationSnapping;
+        private SerializedProperty _rotationSensitivity; // SS3D patch.
         private SerializedProperty _synchronizeScale;
         private SerializedProperty _scaleSensitivity;
         private SerializedProperty _scaleSnapping;
@@ -51,6 +52,7 @@ namespace FishNet.Component.Transforming.Editing
             _positionSnapping = serializedObject.FindProperty(nameof(_positionSnapping));
             _synchronizeRotation = serializedObject.FindProperty(nameof(_synchronizeRotation));
             _rotationSnapping = serializedObject.FindProperty(nameof(_rotationSnapping));
+            _rotationSensitivity = serializedObject.FindProperty(nameof(_rotationSensitivity));
             _synchronizeScale = serializedObject.FindProperty(nameof(_synchronizeScale));
             _scaleSensitivity = serializedObject.FindProperty(nameof(_scaleSensitivity));
             _scaleSnapping = serializedObject.FindProperty(nameof(_scaleSnapping));
@@ -133,6 +135,7 @@ namespace FishNet.Component.Transforming.Editing
             {
                 EditorGUI.indentLevel += 2;
                 EditorGUILayout.PropertyField(_rotationSnapping);
+                EditorGUILayout.PropertyField(_rotationSensitivity);
                 EditorGUI.indentLevel -= 2;
             }
 

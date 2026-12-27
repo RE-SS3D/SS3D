@@ -1,4 +1,6 @@
 #pragma warning disable SS3D0015 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
+using SS3D.Attributes;
+using SS3D.Core;
 using SS3D.Systems.Area;
 using System.Collections.Generic;
 
@@ -22,6 +24,7 @@ namespace SS3D.Systems.Electricity
         };
 
         // The cells with room left this tick. Server main thread only.
+        [RoundScoped]
         private static readonly List<Refill> Refills = new();
 
         public static void Run(ElectricitySubSystem electricity, IReadOnlyList<AreaRecord> areas, float tickSeconds)
@@ -56,6 +59,14 @@ namespace SS3D.Systems.Electricity
 
             // They hold the round's APCs and circuits, which must not outlive it.
             Refills.Clear();
+        }
+
+        [SessionReset(StateScope.Round)]
+        private static int ForgetRound()
+        {
+            int held = Refills.Count;
+            Refills.Clear();
+            return held;
         }
 
         private struct Refill

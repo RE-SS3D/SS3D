@@ -64,13 +64,6 @@ namespace SS3D.Systems.Electricity
         /// <summary>One of its consumers draws more or less than it did: the sums are added up again when next read.</summary>
         public void DrawChanged() => _sumsStale = true;
 
-        /// <summary>What one channel draws, whether or not it is switched on.</summary>
-        public float ChannelKw(PowerChannel channel)
-        {
-            EnsureSums();
-            return _regularKw[(int)channel] + _gridOnlyKw[(int)channel];
-        }
-
         /// <summary>What everything on these channels draws.</summary>
         public float DemandKw(ApcControlFlags channels) => RegularDemandKw(channels) + Sum(_gridOnlyKw, channels);
 
