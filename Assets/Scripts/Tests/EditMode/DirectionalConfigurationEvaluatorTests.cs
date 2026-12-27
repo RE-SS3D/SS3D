@@ -220,6 +220,25 @@ namespace EditorTests
             Assert.AreEqual(AdjacencyShape.ULeft, GetCurrentShape(eastConnector));
         }
 
+        /// <summary>A station load gives the queue a slice of each frame, so what is left has to wait for the next one.</summary>
+        [Test]
+        public void AdjacencyEngine_OutOfTime_KeepsTheRestOfTheQueue()
+        {
+            TileMap map = TileMap.Create("AdjacencySliceTest");
+            instantiated.Add(map.gameObject);
+            PlacedTileObject west = CreateDirectionalTileWithConnector(new Vector2Int(4, 5), Direction.North);
+            PlacedTileObject east = CreateDirectionalTileWithConnector(new Vector2Int(5, 5), Direction.North);
+            RegisterOnMap(map, west, TileLayer.FurnitureBase, new Vector3(4, 0, 5));
+            RegisterOnMap(map, east, TileLayer.FurnitureBase, new Vector3(5, 0, 5));
+            map.AdjacencyEngine.QueueUpdate(west);
+            map.AdjacencyEngine.QueueUpdate(east);
+
+            Assert.IsTrue(map.AdjacencyEngine.ProcessFor(0f), "no time, all of it is left");
+            Assert.IsFalse(map.AdjacencyEngine.ProcessFor(float.MaxValue));
+            Assert.AreEqual(AdjacencyShape.URight, GetCurrentShape(west.GetComponent<DirectionalAdjacencyConnector>()));
+            Assert.AreEqual(AdjacencyShape.ULeft, GetCurrentShape(east.GetComponent<DirectionalAdjacencyConnector>()));
+        }
+
         private static AdjacencyShape GetCurrentShape(DirectionalAdjacencyConnector connector)
         {
             FieldInfo field = typeof(DirectionalAdjacencyConnector).GetField("_currentShape",

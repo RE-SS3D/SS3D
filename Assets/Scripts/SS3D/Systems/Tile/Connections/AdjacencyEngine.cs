@@ -1,5 +1,6 @@
 using SS3D.Systems.Tile.Connections.AdjacencyTypes;
 using System.Collections.Generic;
+using System.Diagnostics;
 using UnityEngine;
 
 namespace SS3D.Systems.Tile.Connections
@@ -85,10 +86,17 @@ namespace SS3D.Systems.Tile.Connections
             }
         }
 
-        public void ProcessQueue()
+        public void ProcessQueue() => ProcessFor(float.MaxValue);
+
+        /// <summary>Works on the queue for about this long. True while some of it is left.</summary>
+        public bool ProcessFor(float milliseconds)
         {
+            Stopwatch spent = Stopwatch.StartNew();
             while (_queue.Count > 0)
             {
+                if (spent.Elapsed.TotalMilliseconds >= milliseconds)
+                    return true;
+
                 PlacedTileObject tile = _queue.Dequeue();
                 _enqueued.Remove(tile);
 
@@ -97,6 +105,8 @@ namespace SS3D.Systems.Tile.Connections
 
                 UpdateTile(tile);
             }
+
+            return false;
         }
 
         private void UpdateTile(PlacedTileObject tile)
