@@ -557,6 +557,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - materials & parts
+  - AssetName: BoneloafBone
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
   - AssetName: BoneloafCooked
     Mode: 2
     Subcategory: 304
@@ -1525,6 +1534,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - tools
+  - AssetName: DrumstickBone
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
   - AssetName: DrumstickCooked
     Mode: 2
     Subcategory: 304

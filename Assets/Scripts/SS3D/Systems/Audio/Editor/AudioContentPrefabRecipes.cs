@@ -263,6 +263,7 @@ namespace SS3D.Systems.Audio.Editor
             "Baguette", "BreadLoaf", "BreadSlice", "DoughRound", "DoughFlat", "Tortilla",
             "ChocolateChipCookie", "BoneloafRaw", "BoneloafCooked", "DrumstickRaw", "DrumstickCooked", "Egg",
             "EggCarton", "BurgerPattyRaw", "BurgerPattyCooked", "SteakRaw", "SteakCooked", "SteakRawBone", "SteakCookedBone",
+            "BoneloafBone", "DrumstickBone",
             "PopcornBucket", "SpaceFriesBucket", "FourNoRaisins",
             "Chips", "ChocolateBar", "Popcorn", "SpaceFries", "SpaceTwinkie", "Potato",
             // A dead rat (RatPrefabRecipe) is soft: it lands with no sound.

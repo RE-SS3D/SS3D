@@ -334,7 +334,7 @@ MonoBehaviour:
   _networkObjectCache: {fileID: 0}
   _nutritionPerBite: 5
   _bites: 4
-  _leftover: {fileID: 0}
+  _leftover: {fileID: 3938643034119177363, guid: 94b1abb6ad1e9cf4ca6e947539701b2b, type: 3}
   _foodColours: []
   _bittenLooks: []
 --- !u!65 &388224954531260072

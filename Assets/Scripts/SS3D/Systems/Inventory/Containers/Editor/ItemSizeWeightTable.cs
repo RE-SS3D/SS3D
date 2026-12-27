@@ -107,6 +107,8 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             new("Consumable/Food/General/Snacks/SpaceFriesBucket", SizeClass.Tiny, 0.1f),
             new("Consumable/Food/General/Meat/SteakRawBone", SizeClass.Tiny, 0.1f),
             new("Consumable/Food/General/Meat/SteakCookedBone", SizeClass.Tiny, 0.1f),
+            new("Consumable/Food/General/Meat/BoneloafBone", SizeClass.Small, 0.2f),
+            new("Consumable/Food/General/Meat/DrumstickBone", SizeClass.Tiny, 0.1f),
             new("Consumable/Food/General/Snacks/FourNoRaisins", SizeClass.Small, 0.1f),
             new("Consumable/Food/General/Snacks/Chips", SizeClass.Small, 0.1f),
             new("Consumable/Food/General/Snacks/ChocolateBar", SizeClass.Tiny, 0.1f),

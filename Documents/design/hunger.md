@@ -35,7 +35,7 @@ The speeds are starting values for playtests to tune.
 
 **Food has nutrition.** One point of nutrition takes away one point of hunger, so it reads as minutes: a donk pocket is worth ten minutes. Nutrition is a property of the food, and the same for everyone.
 
-**You eat in bites.** Use the food in your hand to take a bite; hold the use key to keep eating, bite after bite, the same as drinking (`chemistry.md` §8a). Each bite takes effect at once. When the last one is gone, so is the food, along with anything it leaves behind: a banana leaves its peel (`cleaning.md` §3), a steak its bone, popcorn and space fries their empty bucket. None of these can be eaten.
+**You eat in bites.** Use the food in your hand to take a bite; hold the use key to keep eating, bite after bite, the same as drinking (`chemistry.md` §8a). Each bite takes effect at once. When the last one is gone, so is the food, along with anything it leaves behind: a banana leaves its peel (`cleaning.md` §3), a steak, boneloaf or drumstick its bone, popcorn and space fries their empty bucket. None of these can be eaten.
 
 **Some food shows how much is left** (owner, 2026-12-26). Popcorn and space fries lose a few pieces with each bite, and a steak loses a part with each of its three, until only the bone is left.
 

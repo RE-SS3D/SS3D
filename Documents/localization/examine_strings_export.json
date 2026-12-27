@@ -1,6 +1,6 @@
 {
     "Version": 1,
-    "ExportedAt": "2026-12-26T20:17:04.1588894Z",
+    "ExportedAt": "2026-12-26T23:54:45.1543950Z",
     "Entries": [
         {
             "AssetPath": "Assets/Content/Data/Examine/String/Entities/Fauna/Cleanbot.asset",
@@ -1767,6 +1767,13 @@
             "EnDescription": "The base for all your burritos."
         },
         {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/General/Meat/BoneloafBone.asset",
+            "NameKey": "items.consumable.food.general.meat.boneloaf_bone.name",
+            "DescriptionKey": "items.consumable.food.general.meat.boneloaf_bone.desc",
+            "EnName": "Boneloaf Bone",
+            "EnDescription": "A long bone, with barely a scrap of meat left on it."
+        },
+        {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/General/Meat/BoneloafCooked.asset",
             "NameKey": "items.consumable.food.general.meat.boneloaf_cooked.name",
             "DescriptionKey": "items.consumable.food.general.meat.boneloaf_cooked.desc",
@@ -1793,6 +1800,13 @@
             "DescriptionKey": "items.consumable.food.general.meat.burger_patty_raw.desc",
             "EnName": "Raw Patty",
             "EnDescription": "I'm.....NOT REAAADDYY."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/General/Meat/DrumstickBone.asset",
+            "NameKey": "items.consumable.food.general.meat.drumstick_bone.name",
+            "DescriptionKey": "items.consumable.food.general.meat.drumstick_bone.desc",
+            "EnName": "Drumstick Bone",
+            "EnDescription": "A drumstick bone. There's no meat left on it."
         },
         {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Consumable/Food/General/Meat/DrumstickCooked.asset",

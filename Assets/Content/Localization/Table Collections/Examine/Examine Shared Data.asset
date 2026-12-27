@@ -7691,6 +7691,22 @@ MonoBehaviour:
     m_Key: items.consumable.food.general.snacks.space_fries_bucket.desc
     m_Metadata:
       m_Items: []
+  - m_Id: 314704498936688640
+    m_Key: items.consumable.food.general.meat.boneloaf_bone.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314704498978631680
+    m_Key: items.consumable.food.general.meat.boneloaf_bone.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314704501591683072
+    m_Key: items.consumable.food.general.meat.drumstick_bone.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314704501591683073
+    m_Key: items.consumable.food.general.meat.drumstick_bone.desc
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

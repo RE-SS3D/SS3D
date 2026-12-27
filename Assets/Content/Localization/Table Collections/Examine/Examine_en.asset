@@ -7898,6 +7898,22 @@ MonoBehaviour:
     m_Localized: An empty bucket with a few grains of salt at the bottom.
     m_Metadata:
       m_Items: []
+  - m_Id: 314704498936688640
+    m_Localized: Boneloaf Bone
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314704498978631680
+    m_Localized: A long bone, with barely a scrap of meat left on it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314704501591683072
+    m_Localized: Drumstick Bone
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314704501591683073
+    m_Localized: A drumstick bone. There's no meat left on it.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

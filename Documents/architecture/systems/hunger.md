@@ -44,7 +44,7 @@ Humans get hungrier by a point a minute and walk slower for it in three steps; f
 - **A recording's quiet opening sounds like lag:** `Drink` is near silent for its first 0.3 s, so it was heard late though it played as the gesture started. `MouthAudio.LeadIn` skips it.
 - **Bites taken aren't saved:** bitten food loads whole from a map save. Nor are an egg carton's eggs: it fills itself, so it loads with all twelve.
 - **A hand through a bucket shows once it empties:** grip its outside wall, not its middle.
-- **The bucket jumps in the hand on the last bite** when its grips differ from the full one's: the leftover is a prefab of its own. Set the same grips on `Popcorn` and `PopcornBucket`, `SpaceFries` and `SpaceFriesBucket`. The steaks also have a left-hand grip of their own (`AttachmentPointAlt`), so change both hands. Holds are set in the procedural viewer ([entities](entities.md), Authoring).
+- **The bucket jumps in the hand on the last bite** when its grips differ from the full one's: the leftover is a prefab of its own. Set the same grips on `Popcorn` and `PopcornBucket`, `SpaceFries` and `SpaceFriesBucket`, and the boneloaves and `BoneloafBone`. The raw and cooked boneloaf share one bone item, as the drumsticks do; each steak has its own. The steaks also have a left-hand grip of their own (`AttachmentPointAlt`), so change both hands. Holds are set in the procedural viewer ([entities](entities.md), Authoring).
 
 ## Tests
 

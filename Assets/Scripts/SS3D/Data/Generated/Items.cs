@@ -69,6 +69,7 @@ namespace SS3D.Data.Generated
         public const string BiosuitJanitorHood = "f06ae1e942f5ab5408beab41f7d1258b";
         public const string Blender = "5a09b3e93f0022b468da150e3c4a78c6";
         public const string BluespaceMatterBin = "4cd802a1b3f35074e9a1900198bb8d94";
+        public const string BoneloafBone = "94b1abb6ad1e9cf4ca6e947539701b2b";
         public const string BoneloafCooked = "79433ce826567494cbd3c345b2af6367";
         public const string BoneloafRaw = "32a6e11fb178fef4796cb7c60a492451";
         public const string Boombox = "1d2cf546d53e3fe4c9103007427aaec7";
@@ -181,6 +182,7 @@ namespace SS3D.Data.Generated
         public const string DoughRound = "e80ef2f19d8371d40b2ece38a121c29f";
         public const string DrinkingGlass = "590309f5abc1c17aba62957529db3756";
         public const string Dropper = "9e31f63ac3965195494fc284b9ab9e7b";
+        public const string DrumstickBone = "c336f9d8ec2ea0f4f8280f78ce3da14a";
         public const string DrumstickCooked = "e1cc342ecdb10a6409b87db394d1b631";
         public const string DrumstickRaw = "88db43d771541154181475970d43ca94";
         public const string DualGridGlassPanelGrille = "2e9ff944342c3694287104c9480b98a2";

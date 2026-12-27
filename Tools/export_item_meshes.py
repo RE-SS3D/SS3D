@@ -119,7 +119,8 @@ FOOD = {
     'Grain/Dough': {'DoughRound': ['DoughRound'], 'DoughFlat': ['DoughFlat']},
     'Grain/Tortilla': {'Tortilla': ['Tortilla']},
     'Dessert/Cookies': {'ChocolateChipCookie': ['ChocolateChipCookie']},
-    'Meat/Drumsticks': {name: [name] for name in ('BoneloafRaw', 'BoneloafCooked', 'DrumstickRaw', 'DrumstickCooked')},
+    'Meat/Drumsticks': {name: [name] for name in (
+        'BoneloafRaw', 'BoneloafCooked', 'BoneloafBone', 'DrumstickRaw', 'DrumstickCooked', 'DrumstickBone')},
     'Meat/Eggs': {'Egg': ['Egg']},
     # The source misspells the cooked one.
     'Meat/MeatPatty': {'BurgerPattyRaw': ['BurgerPattyRaw'], 'BurgerPattyCooked': ['BurgerPattCooked']},
