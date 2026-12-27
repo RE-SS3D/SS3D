@@ -29,7 +29,7 @@ namespace SS3D.Systems.Tile.MapImport
         public IReadOnlyList<SavedSetupEntry> Setup { get; set; }
     }
 
-    /// <summary>A loose item at its own spot on the tile.</summary>
+    /// <summary>A loose item at its own spot on the tile, as if nothing stood there.</summary>
     public sealed class MapImportItem
     {
         public string SoName { get; set; } = string.Empty;
@@ -110,9 +110,6 @@ namespace SS3D.Systems.Tile.MapImport
         public int WallMountPlacements { get; set; }
 
         public List<MapImportItem> Items { get; } = new List<MapImportItem>();
-
-        /// <summary>Items left out because a locker or a machine stands on their tile.</summary>
-        public int CoveredItems { get; set; }
 
         public List<MapImportSpawn> Spawns { get; } = new List<MapImportSpawn>();
 

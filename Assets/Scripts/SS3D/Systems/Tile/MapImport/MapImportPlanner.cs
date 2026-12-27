@@ -189,6 +189,9 @@ namespace SS3D.Systems.Tile.MapImport
 
                 switch (match.Kind)
                 {
+                    case MapImportKind.Skip:
+                        mapper.RecordUnmapped(atom.Path);
+                        break;
                     case MapImportKind.Wall:
                     case MapImportKind.Window:
                     case MapImportKind.Door:

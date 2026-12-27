@@ -11,9 +11,8 @@ namespace SS3D.Systems.Tile.MapImport
     /// </summary>
     public static class MapImportFixtures
     {
-        /// <summary>Heights loose items start from, a little above what they land on.</summary>
-        private const float TableItemHeight = 1f;
-        private const float FloorItemHeight = 0.15f;
+        /// <summary>How far above what it lands on a loose item starts.</summary>
+        private const float ItemDrop = 0.15f;
 
         /// <summary>How far from the middle of the tile an item may lie, so a pile doesn't start inside itself.</summary>
         private const float ItemSpread = 0.3f;
@@ -53,7 +52,11 @@ namespace SS3D.Systems.Tile.MapImport
                     {
                         // Without a facing there is no telling which wall it hangs on.
                         if (!MapImportDirection.TryResolveExplicit(atom, out Direction towardWall))
+                        {
+                            mapper.RecordUnmapped(atom.Path);
                             break;
+                        }
+
                         MapImportPlacement mount = MapImportPlanner.CreateWallMountPlacement(Pick(match.SoName, cell, i),
                             towardWall, cellPlan.WorldX, cellPlan.WorldZ);
                         mount.CheckBuild = true;
@@ -81,29 +84,33 @@ namespace SS3D.Systems.Tile.MapImport
             return choices[Hash(cell.X, cell.Y, atom) % choices.Length];
         }
 
-        private static void AddItem(MapImportPlan plan, MapImportCellPlan cellPlan, DmmCell cell, Ss13TypeMatch match, int atom)
+        /// <summary>
+        /// Whether a loose item has room on a tile with <paramref name="furniture"/> on it, and how far up: on a table's top,
+        /// but not inside a locker, a crate or a machine. Asked once the furniture stands, so its order in the cell doesn't matter.
+        /// </summary>
+        public static bool TryRest(IEnumerable<TileObjectSo> furniture, out float height)
         {
-            bool onTable = false;
-            foreach (MapImportPlacement placement in cellPlan.Placements)
+            height = 0f;
+            foreach (TileObjectSo so in furniture)
             {
-                if (placement.HasWorldOverride)
-                    continue;
-                if (placement.SoName.StartsWith("Table", StringComparison.Ordinal))
-                    onTable = true;
-                else if (placement.SoName.StartsWith("Locker", StringComparison.Ordinal) || placement.SoName is "SupplyCrate" or "Locker")
-                {
-                    plan.CoveredItems++;
-                    return;
-                }
+                if (so.surfaceHeight > 0f)
+                    height = Mathf.Max(height, so.surfaceHeight);
+                else if (so.blocksWalkers)
+                    return false;
             }
 
+            return true;
+        }
+
+        private static void AddItem(MapImportPlan plan, MapImportCellPlan cellPlan, DmmCell cell, Ss13TypeMatch match, int atom)
+        {
             int hash = Hash(cell.X, cell.Y, atom);
             float x = (((hash % 101) / 50f) - 1f) * ItemSpread;
             float z = ((((hash / 101) % 101) / 50f) - 1f) * ItemSpread;
             plan.Items.Add(new MapImportItem
             {
                 SoName = Pick(match.SoName, cell, atom),
-                Position = new Vector3(cellPlan.WorldX + x, onTable ? TableItemHeight : FloorItemHeight, cellPlan.WorldZ + z),
+                Position = new Vector3(cellPlan.WorldX + x, ItemDrop, cellPlan.WorldZ + z),
                 Yaw = hash % 360,
             });
         }

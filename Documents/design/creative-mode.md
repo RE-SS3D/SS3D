@@ -189,7 +189,7 @@ The editor runs inside an ordinary session (§1), so it needs nothing from round
 
 ## 11. Importing an SS13 map
 
-An existing SS13 map can be imported as a **starting point**. The import converts what it can — walls, floors, doors, windows, common devices and their positions — and produces a **gap report**: every object it couldn't convert, by type and count, so the author knows exactly what to place by hand. Areas start from the APC default (§7). An imported map is never playable unedited; it's a head start, not a port.
+An existing SS13 map can be imported as a **starting point**. The import converts what it can — walls, floors, doors, windows, common devices and their positions — and produces a **gap report**: every object it couldn't convert, by type and count, so the author knows exactly what to place by hand. Rooms come in furnished, with loose items and job spawn points, and all of it follows the same build rules as a placement by hand: what doesn't fit is left out and counted. Something without a counterpart here (a shutter, a windoor, an officer's start point) is left out and listed rather than stood in for by a thing that does another job. Areas start from the APC default (§7). An imported map is never playable unedited; it's a head start, not a port.
 
 ## 12. HUD touchpoints
 

@@ -22,6 +22,11 @@ namespace SS3D.Systems.Tile.MapImport
 
         public int PlacedItems { get; set; }
 
+        /// <summary>Items left out because a locker, a crate or a machine stands on their tile.</summary>
+        public int CoveredItems { get; set; }
+
+        public int PlacedSpawns { get; set; }
+
         /// <summary>Checked placements (<see cref="MapImportPlacement.CheckBuild"/>) the build rules turned down.</summary>
         public int RefusedPlacements { get; set; }
 
@@ -40,7 +45,7 @@ namespace SS3D.Systems.Tile.MapImport
     public static class MapImportApplier
     {
         /// <summary>Placements between <c>yield return null</c> so transport / Editor can tick.</summary>
-        public const int YieldEveryPlacements = TileMap.BulkLoadYieldEveryPlacements;
+        public const int YieldEveryPlacements = 64;
 
         public static MapImportApplyResult Apply(
             MapImportPlan plan,
@@ -135,7 +140,7 @@ namespace SS3D.Systems.Tile.MapImport
                                 continue;
 
                             Place(tileSystem, map, cell, placement, dualGrid, result);
-                            if (yieldFrames && ++sinceYield >= TileMap.BulkLoadYieldEveryPlacements)
+                            if (yieldFrames && ++sinceYield >= YieldEveryPlacements)
                             {
                                 sinceYield = 0;
                                 onProgress?.Invoke($"Placing {cellIndex}/{cellTotal} cells ({result.PlacedObjects} objects)…");
@@ -153,9 +158,15 @@ namespace SS3D.Systems.Tile.MapImport
                         continue;
                     }
 
-                    map.PlaceItemObject(item.Position, Quaternion.Euler(0f, item.Yaw, 0f), so);
+                    if (!MapImportFixtures.TryRest(FurnitureAt(map, item.Position), out float height))
+                    {
+                        result.CoveredItems++;
+                        continue;
+                    }
+
+                    map.PlaceItemObject(item.Position + (Vector3.up * height), Quaternion.Euler(0f, item.Yaw, 0f), so);
                     result.PlacedItems++;
-                    if (yieldFrames && ++sinceYield >= TileMap.BulkLoadYieldEveryPlacements)
+                    if (yieldFrames && ++sinceYield >= YieldEveryPlacements)
                     {
                         sinceYield = 0;
                         onProgress?.Invoke($"Placing items ({result.PlacedItems}/{plan.Items.Count})…");
@@ -165,8 +176,10 @@ namespace SS3D.Systems.Tile.MapImport
 
                 if (clearMap)
                     tileSystem.SpawnPoints.Clear();
+                int markers = tileSystem.SpawnPoints.Count;
                 foreach (MapImportSpawn spawn in plan.Spawns)
                     tileSystem.SpawnPoints.TryPlace(SpawnPointRecord.ForJob(spawn.JobName, spawn.Position, Direction.South));
+                result.PlacedSpawns = tileSystem.SpawnPoints.Count - markers; // One per tile is kept.
 
                 onProgress?.Invoke("Refreshing adjacencies…");
                 if (yieldFrames)
@@ -226,6 +239,18 @@ namespace SS3D.Systems.Tile.MapImport
                 result.RefusedPlacements++;
         }
 
+        /// <summary>What stands on the tile a loose item lies on; it may lie up to the tile's edge.</summary>
+        internal static IEnumerable<TileObjectSo> FurnitureAt(TileMap map, Vector3 position)
+        {
+            position = TileHelper.GetClosestPosition(position);
+            foreach (TileLayer layer in new[] { TileLayer.FurnitureBase, TileLayer.FurnitureTop })
+            {
+                if (map.TryGetTileLocation(layer, position, out ITileLocation location)
+                    && location.TryGetPlacedObject(out PlacedTileObject placed) && placed.tileObjectSO != null)
+                    yield return placed.tileObjectSO;
+            }
+        }
+
         private static void ReportMissing(string asset, MapImportApplyResult result)
         {
             result.MissingAssets++;
@@ -277,8 +302,8 @@ namespace SS3D.Systems.Tile.MapImport
                 .Append(" overlays=").Append(plan.OverlayPlacements)
                 .Append(" wallMounts=").Append(plan.WallMountPlacements)
                 .Append(" items=").Append(apply?.PlacedItems ?? 0)
-                .Append(" coveredItems=").Append(plan.CoveredItems)
-                .Append(" spawns=").Append(plan.Spawns.Count)
+                .Append(" coveredItems=").Append(apply?.CoveredItems ?? 0)
+                .Append(" spawns=").Append(apply?.PlacedSpawns ?? 0)
                 .Append(" refused=").Append(apply?.RefusedPlacements ?? 0)
                 .Append(" skipped=").Append(plan.SkippedCells)
                 .Append(" placed=").Append(apply?.PlacedObjects ?? 0)

@@ -359,13 +359,32 @@ aab
             Assert.AreEqual(Direction.South, alarm.Direction);
             Assert.IsFalse(table.Placements.Any(p => p.SoName == "FireAlarm"), "a mount without a facing hangs on no wall");
 
-            Assert.AreEqual(2, plan.Items.Count);
+            Assert.AreEqual(3, plan.Items.Count);
             Assert.AreNotEqual(plan.Items[0].Position, plan.Items[1].Position);
-            Assert.AreEqual(1, plan.CoveredItems, "the wrench under the locker");
 
             MapImportCellPlan locker = plan.Cells.Find(c => c.Placements.Any(p => p.SoName == "LockerOxygen"));
             Assert.AreEqual(3, locker.Placements.Count, "a shutter is no airlock");
             Assert.AreEqual("Assistant", plan.Spawns.Single().JobName);
+
+            // Left out on purpose or for want of a wall, but still work for the author.
+            Assert.AreEqual(1, plan.UnmappedCounts["/obj/machinery/door/poddoor/shutters"]);
+            Assert.AreEqual(1, plan.UnmappedCounts["/obj/machinery/firealarm"]);
+            Assert.IsFalse(plan.UnmappedCounts.ContainsKey("/obj/machinery/airalarm/directional/north"));
+        }
+
+        [TestCase("SecurityLocker", false)]
+        [TestCase("LockerOxygen", false)]
+        [TestCase("SupplyCrate", false)]
+        [TestCase("StationComputer", false)]
+        [TestCase("TableSteel", true)]
+        public void LooseItems_LieOnATable_ButNotInWhatFillsTheTile(string furniture, bool rests)
+        {
+            TileObjectSo so = Resources.LoadAll<TileObjectSo>(string.Empty).First(asset => asset.name == furniture);
+
+            Assert.AreEqual(rests, MapImportFixtures.TryRest(new[] { so }, out float height));
+            Assert.AreEqual(rests, height > 0f);
+            Assert.IsTrue(MapImportFixtures.TryRest(new TileObjectSo[0], out float floor));
+            Assert.AreEqual(0f, floor);
         }
 
         [Test]

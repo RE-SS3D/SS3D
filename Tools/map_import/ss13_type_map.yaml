@@ -309,8 +309,7 @@ prefixes:
     kind: furniture
     so: DinnerBooth
   - match: /obj/structure/bed/medical
-    kind: furniture
-    so: SleeperBed
+    kind: skip
 
   # --- Lockers and crates ---
   - match: /obj/structure/closet
@@ -440,6 +439,8 @@ prefixes:
     kind: furniture
     so: ShuttleConsole
   - match: /obj/machinery/vending
+    kind: skip
+  - match: /obj/machinery/vending/tool
     kind: furniture
     so: VendorYouTool
   - match: /obj/machinery/vending/coffee
@@ -454,16 +455,13 @@ prefixes:
   - match: /obj/effect/spawner/random/vending/snackvend
     kind: furniture
     so: VendorGetmore
-  - match: /obj/machinery/vending/cigarette
-    kind: furniture
-    so: VendorGetmore
   - match: /obj/machinery/vending/boozeomat
     kind: furniture
     so: VendorBoozeOMat
   - match: /obj/machinery/vending/security
     kind: furniture
     so: VendorSecTech
-  - match: /obj/machinery/vending/wardrobe
+  - match: /obj/machinery/vending/wardrobe/jani_wardrobe
     kind: furniture
     so: VendorJaniDrobe
   - match: /obj/effect/spawner/random/entertainment/slot_machine
@@ -694,6 +692,9 @@ prefixes:
   - match: /obj/item/stamp
     kind: item
     so: StampAccepted
+  - match: /obj/item/stamp/denied
+    kind: item
+    so: StampDenied
   - match: /obj/item/dest_tagger
     kind: item
     so: DestinationTagger
@@ -829,8 +830,7 @@ prefixes:
     kind: spawnpoint
     so: Doctor
   - match: /obj/effect/landmark/start/chief_medical_officer
-    kind: spawnpoint
-    so: Doctor
+    kind: skip
   - match: /obj/effect/landmark/start/chemist
     kind: spawnpoint
     so: Chemist
@@ -847,8 +847,7 @@ prefixes:
     kind: spawnpoint
     so: Engineer
   - match: /obj/effect/landmark/start/chief_engineer
-    kind: spawnpoint
-    so: Engineer
+    kind: skip
   - match: /obj/effect/landmark/start/atmospheric_technician
     kind: spawnpoint
     so: Engineer
@@ -856,14 +855,11 @@ prefixes:
     kind: spawnpoint
     so: Security
   - match: /obj/effect/landmark/start/warden
-    kind: spawnpoint
-    so: Security
+    kind: skip
   - match: /obj/effect/landmark/start/head_of_security
-    kind: spawnpoint
-    so: Security
+    kind: skip
   - match: /obj/effect/landmark/start/detective
-    kind: spawnpoint
-    so: Security
+    kind: skip
 
   # --- The nuke round ---
   - match: /obj/machinery/nuclearbomb/selfdestruct
