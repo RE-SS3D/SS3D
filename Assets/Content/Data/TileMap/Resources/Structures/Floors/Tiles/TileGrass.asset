@@ -30,3 +30,4 @@ MonoBehaviour:
   reinforced: 0
   impactMaterial: 0
   footstepSurface: 5
+  naturalGround: 1

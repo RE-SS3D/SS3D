@@ -32,3 +32,4 @@ MonoBehaviour:
   impactMaterial: 0
   hasMechanism: 1
   footstepSurface: 0
+  sitsInFloor: 1

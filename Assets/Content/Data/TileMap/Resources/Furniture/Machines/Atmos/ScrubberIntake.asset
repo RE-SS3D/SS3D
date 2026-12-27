@@ -29,3 +29,4 @@ MonoBehaviour:
   reinforced: 0
   impactMaterial: 0
   hasMechanism: 1
+  sitsInFloor: 1
