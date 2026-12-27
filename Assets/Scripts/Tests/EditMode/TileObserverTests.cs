@@ -52,6 +52,19 @@ namespace EditorTests
         }
 
         [Test]
+        public void WhatACrossingLeavesBehind_IsGoneBeforeTheNextOne()
+        {
+            // Metastation: a walker leaves up to ~3,500 objects at a cell edge, and is at the next one 3.5 s later.
+            List<(float SqrDistance, int Object)> leaving = Enumerable.Range(0, 3500).Select(i => (9000f - i, i)).ToList();
+            const float walkSpeed = 4.5f;
+            int ticks = 0;
+            for (int gone = 0; gone < leaving.Count; ticks++)
+                gone = ObserverPacer.SliceEnd(leaving, gone);
+
+            Assert.Less(ticks / 30f, TileChunk.ChunkSize / walkSpeed);
+        }
+
+        [Test]
         public void MovingGrid_ComesNearWhole_AndStaysALittleFurther()
         {
             Assert.IsTrue(NearGrids.IsNear(NearGrids.ShowMetres, already: false));
