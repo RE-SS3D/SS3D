@@ -15,12 +15,13 @@ namespace SS3D.Systems.Tile.MapImport
     {
         public const string PlenumSoName = "Plenum";
 
-        // FurnitureBase is single-occupant: SMES > Vent > Scrubber > DisposalBin > DisposalOutlet > Table.
-        private const int FurniturePrioritySmes = 5;
-        private const int FurniturePriorityVent = 4;
-        private const int FurniturePriorityScrubber = 3;
-        private const int FurniturePriorityDisposalBin = 2;
-        private const int FurniturePriorityDisposalOutlet = 1;
+        // FurnitureBase is single-occupant: SMES > Vent > Scrubber > DisposalBin > DisposalOutlet > other furniture > Table.
+        private const int FurniturePrioritySmes = 6;
+        private const int FurniturePriorityVent = 5;
+        private const int FurniturePriorityScrubber = 4;
+        private const int FurniturePriorityDisposalBin = 3;
+        private const int FurniturePriorityDisposalOutlet = 2;
+        private const int FurniturePriorityOther = 1;
         private const int FurniturePriorityTable = 0;
 
         public static MapImportPlan Build(
@@ -113,6 +114,8 @@ namespace SS3D.Systems.Tile.MapImport
                 plan.LatticePlacements += overlays.Lattice;
                 plan.TablePlacements += overlays.Table;
                 plan.SmesPlacements += overlays.Smes;
+                plan.FurniturePlacements += overlays.Furniture;
+                MapImportFixtures.AddTo(plan, cellPlan, cell, mapper, structuralKinds);
             }
 
             foreach (KeyValuePair<string, int> pair in mapper.UnmappedCounts)
@@ -134,6 +137,7 @@ namespace SS3D.Systems.Tile.MapImport
             public int Lattice;
             public int Table;
             public int Smes;
+            public int Furniture;
         }
 
         private static bool TryBuildCell(
@@ -240,6 +244,11 @@ namespace SS3D.Systems.Tile.MapImport
                         ConsiderFurniture(FurniturePriorityTable, match.SoName, MapImportDirection.Resolve(atom),
                             MapImportKind.Table, ref furniturePriority, ref furnitureSo, ref furnitureDir, ref furnitureKind);
                         break;
+                    case MapImportKind.Furniture:
+                        ConsiderFurniture(FurniturePriorityOther, MapImportFixtures.Pick(match.SoName, cell, 0),
+                            MapImportDirection.Resolve(atom), MapImportKind.Furniture, ref furniturePriority,
+                            ref furnitureSo, ref furnitureDir, ref furnitureKind);
+                        break;
                     case MapImportKind.Apc:
                         if (TakeIfBetter(ref apc, match))
                         {
@@ -299,6 +308,7 @@ namespace SS3D.Systems.Tile.MapImport
                     SoName = furnitureSo,
                     Direction = furnitureDir,
                     Setup = furnitureSo == "DisposalBin" ? unitSetup : null,
+                    CheckBuild = furnitureKind == MapImportKind.Furniture,
                 });
                 switch (furnitureKind)
                 {
@@ -316,6 +326,9 @@ namespace SS3D.Systems.Tile.MapImport
                         break;
                     case MapImportKind.Table:
                         overlays.Table = 1;
+                        break;
+                    case MapImportKind.Furniture:
+                        overlays.Furniture = 1;
                         break;
                 }
             }
@@ -414,7 +427,7 @@ namespace SS3D.Systems.Tile.MapImport
             return false;
         }
 
-        private static MapImportPlacement CreateWallMountPlacement(
+        internal static MapImportPlacement CreateWallMountPlacement(
             string soName,
             Direction towardWall,
             int floorWorldX,

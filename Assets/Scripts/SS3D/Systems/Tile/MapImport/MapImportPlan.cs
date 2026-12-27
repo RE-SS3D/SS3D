@@ -19,8 +19,38 @@ namespace SS3D.Systems.Tile.MapImport
 
         public int WorldZ { get; set; }
 
+        /// <summary>
+        /// Place it after the station's shell and only where the build rules take it. Off for the shell and its pipes and
+        /// cables, which the plan already lays out.
+        /// </summary>
+        public bool CheckBuild { get; set; }
+
         /// <summary>Per-object setup to place it with; null for the prefab's own.</summary>
         public IReadOnlyList<SavedSetupEntry> Setup { get; set; }
+    }
+
+    /// <summary>A loose item at its own spot on the tile.</summary>
+    public sealed class MapImportItem
+    {
+        public string SoName { get; set; } = string.Empty;
+
+        public UnityEngine.Vector3 Position { get; set; }
+
+        public float Yaw { get; set; }
+    }
+
+    /// <summary>A job's spawn marker.</summary>
+    public readonly struct MapImportSpawn
+    {
+        public string JobName { get; }
+
+        public UnityEngine.Vector3 Position { get; }
+
+        public MapImportSpawn(string jobName, UnityEngine.Vector3 position)
+        {
+            JobName = jobName;
+            Position = position;
+        }
     }
 
     /// <summary>
@@ -72,6 +102,19 @@ namespace SS3D.Systems.Tile.MapImport
         public int TablePlacements { get; set; }
 
         public int SmesPlacements { get; set; }
+
+        public int FurniturePlacements { get; set; }
+
+        public int OverlayPlacements { get; set; }
+
+        public int WallMountPlacements { get; set; }
+
+        public List<MapImportItem> Items { get; } = new List<MapImportItem>();
+
+        /// <summary>Items left out because a locker or a machine stands on their tile.</summary>
+        public int CoveredItems { get; set; }
+
+        public List<MapImportSpawn> Spawns { get; } = new List<MapImportSpawn>();
 
         public int SkippedCells { get; set; }
 

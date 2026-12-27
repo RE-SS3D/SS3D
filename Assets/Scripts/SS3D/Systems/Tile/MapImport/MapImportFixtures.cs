@@ -1,0 +1,123 @@
+using SS3D.Systems.Tile.MapImport.Dmm;
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace SS3D.Systems.Tile.MapImport
+{
+    /// <summary>
+    /// What fills a cell once <see cref="MapImportPlanner"/> has its shell, pipes and furniture: firelocks and panes, wall
+    /// mounts, loose items and spawn markers. Any number share a cell.
+    /// </summary>
+    public static class MapImportFixtures
+    {
+        /// <summary>Heights loose items start from, a little above what they land on.</summary>
+        private const float TableItemHeight = 1f;
+        private const float FloorItemHeight = 0.15f;
+
+        /// <summary>How far from the middle of the tile an item may lie, so a pile doesn't start inside itself.</summary>
+        private const float ItemSpread = 0.3f;
+
+        public static void AddTo(MapImportPlan plan, MapImportCellPlan cellPlan, DmmCell cell, Ss13TypeMapper mapper,
+            IReadOnlyDictionary<(int X, int Y), MapImportKind> structuralKinds)
+        {
+            structuralKinds.TryGetValue((cell.X, cell.Y), out MapImportKind structural);
+            bool solid = structural is MapImportKind.Wall or MapImportKind.Window;
+            HashSet<(string, Direction)> placed = new HashSet<(string, Direction)>();
+
+            for (int i = 0; i < cell.Atoms.Count; i++)
+            {
+                DmmAtom atom = cell.Atoms[i];
+
+                // The planner has counted the unmapped ones.
+                if (!mapper.TryMatch(atom.Path, out Ss13TypeMatch match, recordUnmapped: false))
+                    continue;
+
+                switch (match.Kind)
+                {
+                    case MapImportKind.Overlay when !solid:
+                    {
+                        // A firelock without a facing stands across its passage, as an airlock does.
+                        if (!MapImportDirection.TryResolveExplicit(atom, out Direction facing))
+                            facing = MapImportDirection.InferDoorDirection(cell.X, cell.Y, structuralKinds);
+                        string so = Pick(match.SoName, cell, i);
+                        if (placed.Add((so, facing)))
+                        {
+                            cellPlan.Placements.Add(new MapImportPlacement { SoName = so, Direction = facing, CheckBuild = true });
+                            plan.OverlayPlacements++;
+                        }
+
+                        break;
+                    }
+                    case MapImportKind.WallMount:
+                    {
+                        // Without a facing there is no telling which wall it hangs on.
+                        if (!MapImportDirection.TryResolveExplicit(atom, out Direction towardWall))
+                            break;
+                        MapImportPlacement mount = MapImportPlanner.CreateWallMountPlacement(Pick(match.SoName, cell, i),
+                            towardWall, cellPlan.WorldX, cellPlan.WorldZ);
+                        mount.CheckBuild = true;
+                        cellPlan.Placements.Add(mount);
+                        plan.WallMountPlacements++;
+                        break;
+                    }
+                    case MapImportKind.Item when !solid:
+                        AddItem(plan, cellPlan, cell, match, i);
+                        break;
+                    case MapImportKind.SpawnPoint when !solid:
+                        plan.Spawns.Add(new MapImportSpawn(match.SoName, new Vector3(cellPlan.WorldX, 0f, cellPlan.WorldZ)));
+                        break;
+                }
+            }
+        }
+
+        /// <summary>One of a type map entry's <c>A|B|C</c> names, always the same one for the same atom.</summary>
+        public static string Pick(string names, DmmCell cell, int atom)
+        {
+            if (names == null || names.IndexOf('|') < 0)
+                return names;
+
+            string[] choices = names.Split('|');
+            return choices[Hash(cell.X, cell.Y, atom) % choices.Length];
+        }
+
+        private static void AddItem(MapImportPlan plan, MapImportCellPlan cellPlan, DmmCell cell, Ss13TypeMatch match, int atom)
+        {
+            bool onTable = false;
+            foreach (MapImportPlacement placement in cellPlan.Placements)
+            {
+                if (placement.HasWorldOverride)
+                    continue;
+                if (placement.SoName.StartsWith("Table", StringComparison.Ordinal))
+                    onTable = true;
+                else if (placement.SoName.StartsWith("Locker", StringComparison.Ordinal) || placement.SoName is "SupplyCrate" or "Locker")
+                {
+                    plan.CoveredItems++;
+                    return;
+                }
+            }
+
+            int hash = Hash(cell.X, cell.Y, atom);
+            float x = (((hash % 101) / 50f) - 1f) * ItemSpread;
+            float z = ((((hash / 101) % 101) / 50f) - 1f) * ItemSpread;
+            plan.Items.Add(new MapImportItem
+            {
+                SoName = Pick(match.SoName, cell, atom),
+                Position = new Vector3(cellPlan.WorldX + x, onTable ? TableItemHeight : FloorItemHeight, cellPlan.WorldZ + z),
+                Yaw = hash % 360,
+            });
+        }
+
+        private static int Hash(int x, int y, int atom)
+        {
+            unchecked
+            {
+                uint hash = ((uint)x * 73856093u) ^ ((uint)y * 19349663u) ^ ((uint)atom * 83492791u);
+                hash ^= hash >> 13;
+                hash *= 0x5bd1e995u;
+                hash ^= hash >> 15;
+                return (int)(hash & 0x7fffffff);
+            }
+        }
+    }
+}

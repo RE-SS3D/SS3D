@@ -107,7 +107,8 @@ namespace SS3D.Systems.Tile.MapImport
         {
             if (current == null)
                 return;
-            if (!string.IsNullOrEmpty(current.Match) && current.Kind != MapImportKind.Skip)
+            // A skip entry stays in: it keeps the mapper's own fallbacks off paths with no counterpart here.
+            if (!string.IsNullOrEmpty(current.Match))
                 config.Prefixes.Add(current);
             current = null;
         }

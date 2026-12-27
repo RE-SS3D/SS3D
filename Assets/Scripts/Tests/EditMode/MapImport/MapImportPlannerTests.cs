@@ -320,6 +320,65 @@ aaa
         }
 
         [Test]
+        public void Planner_Fixtures_FillTheCellAroundItsFurniture()
+        {
+            const string dmm = @"
+""aaa"" = (
+/obj/structure/table,
+/obj/item/wrench,
+/obj/item/crowbar,
+/obj/machinery/microwave{
+	dir = 1
+	},
+/obj/machinery/airalarm/directional/north,
+/obj/machinery/firealarm,
+/turf/open/floor/iron/white,
+/area/station/a)
+""aab"" = (
+/obj/structure/closet/emcloset,
+/obj/item/wrench,
+/obj/machinery/door/poddoor/shutters,
+/obj/effect/landmark/start/assistant,
+/turf/open/floor/iron,
+/area/station/a)
+
+(1,1,1) = {""
+aaa
+aab
+""}
+";
+            Ss13TypeMapper mapper = new Ss13TypeMapper(Ss13TypeMapYaml.ParseFile(TypeMapPath));
+            MapImportPlan plan = MapImportPlanner.Build(DmmParser.Parse(dmm), mapper);
+
+            MapImportCellPlan table = plan.Cells.Find(c => c.Placements.Any(p => p.SoName == "TableSteel"));
+            Assert.IsTrue(table.Placements.Any(p => p.SoName == "TileWhite"));
+            Assert.IsTrue(table.Placements.Find(p => p.SoName == "Microwave").CheckBuild);
+
+            MapImportPlacement alarm = table.Placements.Find(p => p.SoName == "AirAlarm");
+            Assert.AreEqual(table.WorldZ + 1, alarm.WorldZ);
+            Assert.AreEqual(Direction.South, alarm.Direction);
+            Assert.IsFalse(table.Placements.Any(p => p.SoName == "FireAlarm"), "a mount without a facing hangs on no wall");
+
+            Assert.AreEqual(2, plan.Items.Count);
+            Assert.AreNotEqual(plan.Items[0].Position, plan.Items[1].Position);
+            Assert.AreEqual(1, plan.CoveredItems, "the wrench under the locker");
+
+            MapImportCellPlan locker = plan.Cells.Find(c => c.Placements.Any(p => p.SoName == "LockerOxygen"));
+            Assert.AreEqual(3, locker.Placements.Count, "a shutter is no airlock");
+            Assert.AreEqual("Assistant", plan.Spawns.Single().JobName);
+        }
+
+        [Test]
+        public void Pick_IsTheSameForTheSameAtom()
+        {
+            DmmCell cell = new DmmCell { X = 12, Y = 7 };
+            string first = MapImportFixtures.Pick("A|B|C", cell, 3);
+            Assert.AreEqual(first, MapImportFixtures.Pick("A|B|C", cell, 3));
+            CollectionAssert.Contains(new[] { "A", "B", "C" }, first);
+            Assert.AreEqual("Wrench", MapImportFixtures.Pick("Wrench", cell, 3));
+        }
+
+        [Test]
         public void Planner_BBox_FiltersCells()
         {
             DmmMap map = DmmParser.ParseFile(FixturePath);

@@ -10,6 +10,8 @@
 # face into the room. Airlocks without dir infer facing from walls along cardinals
 # (scanning through neighbouring doors so multi-door runs orient correctly).
 
+# `so: A|B|C` picks one per object, always the same one for the same map. `kind: skip` leaves a path out on purpose.
+
 defaults:
   floor: TileGrey
   wall: SteelWall
@@ -131,9 +133,6 @@ prefixes:
   - match: /obj/machinery/door/airlock
     kind: door
     so: Airlock
-  - match: /obj/machinery/door/firedoor
-    kind: door
-    so: CivillianAirlock
   - match: /obj/machinery/door
     kind: door
     so: CivillianAirlock
@@ -191,3 +190,685 @@ prefixes:
   - match: /obj/machinery/power/smes
     kind: smes
     so: SMES
+
+  # --- No counterpart here: shutters, windoors and the like would otherwise import as airlocks ---
+  - match: /obj/machinery/door/poddoor
+    kind: skip
+  - match: /obj/machinery/door/window
+    kind: skip
+  - match: /obj/machinery/door_buttons
+    kind: skip
+
+  # --- Floors ---
+  - match: /turf/open/floor/iron/dark
+    kind: floor
+    so: TileGreyDark
+  - match: /turf/open/floor/circuit
+    kind: floor
+    so: TileGreyDark
+  - match: /turf/open/floor/iron/recharge_floor
+    kind: floor
+    so: TileGreyDark
+  - match: /turf/open/floor/iron/white
+    kind: floor
+    so: TileWhite
+  - match: /turf/open/floor/iron/showroomfloor
+    kind: floor
+    so: TileWhite
+  - match: /turf/open/floor/iron/freezer
+    kind: floor
+    so: TileWhite
+  - match: /turf/open/floor/iron/cafeteria
+    kind: floor
+    so: TileKitchen
+  - match: /turf/open/floor/iron/kitchen_coldroom
+    kind: floor
+    so: TileKitchen
+  - match: /turf/open/floor/iron/checker
+    kind: floor
+    so: TileKitchen
+  - match: /turf/open/floor/iron/grimy
+    kind: floor
+    so: TileCarpetGrimy
+  - match: /turf/open/floor/engine
+    kind: floor
+    so: TileReinforced
+
+  # --- Firelocks, thin windows and tabletop machines share a tile with its furniture ---
+  - match: /obj/machinery/door/firedoor
+    kind: overlay
+    so: Firelock
+  - match: /obj/structure/window/spawner/directional
+    kind: overlay
+    so: GlassPane
+  - match: /obj/structure/window/reinforced/spawner/directional
+    kind: overlay
+    so: GlassPane
+  - match: /obj/structure/window/reinforced/tinted/spawner/directional
+    kind: overlay
+    so: GlassPane
+  - match: /obj/structure/window/reinforced/plasma/spawner/directional
+    kind: overlay
+    so: GlassPane
+  - match: /obj/machinery/microwave
+    kind: overlay
+    so: Microwave
+  - match: /obj/machinery/reagentgrinder
+    kind: overlay
+    so: Blender
+  - match: /obj/machinery/cell_charger
+    kind: overlay
+    so: PowerCellCharger
+  - match: /obj/machinery/recharger
+    kind: overlay
+    so: PowerCellCharger
+  - match: /obj/machinery/chem_dispenser/drinks/beer
+    kind: overlay
+    so: TableBoozeDispenser
+  - match: /obj/machinery/chem_dispenser/drinks
+    kind: overlay
+    so: TableSodaDispenser
+
+  # --- Wall mounts ---
+  - match: /obj/machinery/airalarm
+    kind: wallmount
+    so: AirAlarm
+  - match: /obj/machinery/firealarm
+    kind: wallmount
+    so: FireAlarm
+  - match: /obj/machinery/light_switch
+    kind: wallmount
+    so: LightSwitch
+  - match: /obj/structure/extinguisher_cabinet
+    kind: wallmount
+    so: FireExtinguisherCabinet
+  - match: /obj/structure/mirror
+    kind: wallmount
+    so: Mirror
+  - match: /obj/structure/sign/poster
+    kind: wallmount
+    so: PosterVertical|PosterHonk|PosterCola|PosterSafe|PosterEat|PosterNanotrasen|PosterRock|PosterSS13
+
+  # --- Seats and beds ---
+  - match: /obj/structure/chair
+    kind: furniture
+    so: PlasticChair
+  - match: /obj/structure/chair/stool
+    kind: furniture
+    so: PlasticChairGrey
+  - match: /obj/structure/chair/office
+    kind: furniture
+    so: OfficeChairGrey
+  - match: /obj/structure/chair/comfy
+    kind: furniture
+    so: OfficeChair
+  - match: /obj/structure/chair/sofa
+    kind: furniture
+    so: DinnerBooth
+  - match: /obj/structure/chair/pew
+    kind: furniture
+    so: DinnerBooth
+  - match: /obj/structure/bed/medical
+    kind: furniture
+    so: SleeperBed
+
+  # --- Lockers and crates ---
+  - match: /obj/structure/closet
+    kind: furniture
+    so: Locker
+  - match: /obj/effect/spawner/random/structure/closet_maintenance
+    kind: furniture
+    so: Locker
+  - match: /obj/effect/spawner/random/structure/closet_private
+    kind: furniture
+    so: Locker
+  - match: /obj/structure/dresser
+    kind: furniture
+    so: Locker
+  - match: /obj/structure/filingcabinet
+    kind: furniture
+    so: Locker
+  - match: /obj/structure/closet/secure_closet
+    kind: furniture
+    so: LockerSecure
+  - match: /obj/structure/closet/secure_closet/security
+    kind: furniture
+    so: SecurityLocker
+  - match: /obj/structure/closet/secure_closet/brig
+    kind: furniture
+    so: SecurityLocker
+  - match: /obj/structure/closet/secure_closet/medical
+    kind: furniture
+    so: LockerMedical
+  - match: /obj/structure/closet/secure_closet/paramedic
+    kind: furniture
+    so: LockerMedical
+  - match: /obj/structure/closet/secure_closet/chief_medical
+    kind: furniture
+    so: LockerCMO
+  - match: /obj/structure/closet/secure_closet/research_director
+    kind: furniture
+    so: LockerRD
+  - match: /obj/structure/closet/secure_closet/hos
+    kind: furniture
+    so: LockerHOS
+  - match: /obj/structure/closet/secure_closet/quartermaster
+    kind: furniture
+    so: LockerQM
+  - match: /obj/structure/closet/secure_closet/engineering_chief
+    kind: furniture
+    so: LockerCE
+  - match: /obj/structure/closet/secure_closet/warden
+    kind: furniture
+    so: LockerWarden
+  - match: /obj/structure/closet/secure_closet/evidence
+    kind: furniture
+    so: LockerEvidence
+  - match: /obj/structure/closet/secure_closet/atmospherics
+    kind: furniture
+    so: LockerAtmospherics
+  - match: /obj/structure/closet/secure_closet/engineering
+    kind: furniture
+    so: LockerEngineering
+  - match: /obj/structure/closet/secure_closet/miner
+    kind: furniture
+    so: LockerMining
+  - match: /obj/structure/closet/secure_closet/chemical
+    kind: furniture
+    so: LockerChemistry
+  - match: /obj/structure/closet/secure_closet/freezer
+    kind: furniture
+    so: LockerFreezer
+  - match: /obj/structure/closet/emcloset
+    kind: furniture
+    so: LockerOxygen
+  - match: /obj/structure/closet/firecloset
+    kind: furniture
+    so: LockerFire
+  - match: /obj/structure/closet/toolcloset
+    kind: furniture
+    so: LockerTools
+  - match: /obj/structure/closet/radiation
+    kind: furniture
+    so: LockerRadiation
+  - match: /obj/structure/closet/l3closet
+    kind: furniture
+    so: LockerBiohazard
+  - match: /obj/structure/closet/bombcloset
+    kind: furniture
+    so: LockerBomb
+  - match: /obj/structure/closet/wardrobe
+    kind: furniture
+    so: LockerWardrobeGrey|LockerWardrobeBlue|LockerWardrobeWhite
+  - match: /obj/structure/closet/crate
+    kind: overlay
+    so: SupplyCrate
+  - match: /obj/effect/spawner/random/structure/crate
+    kind: overlay
+    so: SupplyCrate
+  - match: /obj/effect/spawner/random/structure/closet_empty/crate
+    kind: overlay
+    so: SupplyCrate
+  - match: /obj/structure/rack
+    kind: furniture
+    so: TableFrameSteel
+  - match: /obj/structure/grille
+    kind: furniture
+    so: DualGridGrille
+  - match: /obj/effect/spawner/random/structure/grille
+    kind: furniture
+    so: DualGridGrille
+
+  # --- Machines ---
+  - match: /obj/machinery/computer
+    kind: furniture
+    so: StationComputer
+  - match: /obj/machinery/modular_computer
+    kind: furniture
+    so: StationComputer
+  - match: /obj/machinery/rnd/production
+    kind: furniture
+    so: StationComputer
+  - match: /obj/machinery/computer/security/telescreen
+    kind: skip
+  - match: /obj/machinery/computer/records/medical/laptop
+    kind: skip
+  - match: /obj/machinery/computer/cargo
+    kind: furniture
+    so: CargoOrderingConsole
+  - match: /obj/machinery/computer/shuttle
+    kind: furniture
+    so: ShuttleConsole
+  - match: /obj/machinery/vending
+    kind: furniture
+    so: VendorYouTool
+  - match: /obj/machinery/vending/coffee
+    kind: furniture
+    so: VendorHotDrinks
+  - match: /obj/machinery/vending/cola
+    kind: furniture
+    so: VendorRobustSoftdrinks
+  - match: /obj/effect/spawner/random/vending/colavend
+    kind: furniture
+    so: VendorRobustSoftdrinks
+  - match: /obj/effect/spawner/random/vending/snackvend
+    kind: furniture
+    so: VendorGetmore
+  - match: /obj/machinery/vending/cigarette
+    kind: furniture
+    so: VendorGetmore
+  - match: /obj/machinery/vending/boozeomat
+    kind: furniture
+    so: VendorBoozeOMat
+  - match: /obj/machinery/vending/security
+    kind: furniture
+    so: VendorSecTech
+  - match: /obj/machinery/vending/wardrobe
+    kind: furniture
+    so: VendorJaniDrobe
+  - match: /obj/effect/spawner/random/entertainment/slot_machine
+    kind: furniture
+    so: SlotMachine
+  - match: /obj/effect/spawner/random/entertainment/arcade
+    kind: furniture
+    so: SlotMachine
+  - match: /obj/structure/reagent_dispensers/watertank
+    kind: furniture
+    so: WaterTank
+  - match: /obj/structure/reagent_dispensers/fueltank
+    kind: furniture
+    so: FuelTank
+  - match: /obj/structure/reagent_dispensers/water_cooler
+    kind: furniture
+    so: WaterCooler
+  - match: /obj/structure/sink
+    kind: furniture
+    so: Sink
+  - match: /obj/machinery/chem_dispenser
+    kind: furniture
+    so: ChemicalDispenser
+  - match: /obj/machinery/chem_master
+    kind: furniture
+    so: ChemMaster
+  - match: /obj/machinery/chem_heater
+    kind: furniture
+    so: ChemicalHeater
+  - match: /obj/machinery/cryo_cell
+    kind: furniture
+    so: Cryotube
+  - match: /obj/machinery/atmospherics/components/unary/cryo_cell
+    kind: furniture
+    so: Cryotube
+  - match: /obj/machinery/sleeper
+    kind: furniture
+    so: SleeperBed
+  - match: /obj/machinery/gibber
+    kind: furniture
+    so: Gibber
+  - match: /obj/structure/frame
+    kind: furniture
+    so: AssemblyFrame
+  - match: /obj/machinery/telecomms
+    kind: furniture
+    so: AssemblyFrame
+  - match: /obj/machinery/suit_storage_unit
+    kind: furniture
+    so: AssemblyFrame
+  - match: /obj/machinery/recharge_station
+    kind: furniture
+    so: AssemblyFrame
+  - match: /obj/machinery/hydroponics
+    kind: furniture
+    so: PlantEarth
+  - match: /obj/item/kirbyplants
+    kind: furniture
+    so: PlantExotic
+  - match: /obj/structure/flora/bush
+    kind: furniture
+    so: PlantExotic
+  - match: /obj/structure/mop_bucket
+    kind: furniture
+    so: JanitorialCart
+
+  # --- Power and atmospherics ---
+  - match: /obj/machinery/power/solar
+    kind: furniture
+    so: SolarPanel
+  - match: /obj/machinery/power/solar_control
+    kind: skip
+  - match: /obj/machinery/power/tracker
+    kind: furniture
+    so: SolarTrackingBeacon
+  - match: /obj/machinery/power/port_gen
+    kind: furniture
+    so: PacManGenerator
+  - match: /obj/machinery/power/emitter
+    kind: furniture
+    so: Emitter
+  - match: /obj/machinery/power/energy_accumulator/tesla_coil
+    kind: furniture
+    so: TeslaCoil
+  - match: /obj/machinery/power/energy_accumulator/grounding_rod
+    kind: furniture
+    so: GroundingRod
+  - match: /obj/machinery/portable_atmospherics/canister
+    kind: furniture
+    so: CanisterGeneric
+  - match: /obj/machinery/portable_atmospherics/canister/air
+    kind: furniture
+    so: CanisterAir
+  - match: /obj/machinery/portable_atmospherics/canister/nitrogen
+    kind: furniture
+    so: CanisterNitrogen
+  - match: /obj/machinery/portable_atmospherics/canister/oxygen
+    kind: furniture
+    so: CanisterOxygen
+  - match: /obj/machinery/portable_atmospherics/canister/plasma
+    kind: furniture
+    so: CanisterPlasma
+  - match: /obj/machinery/portable_atmospherics/canister/carbon_dioxide
+    kind: furniture
+    so: CanisterCarbonDioxide
+  - match: /obj/machinery/meter
+    kind: furniture
+    so: AtmosMeter
+
+  # --- Items ---
+  - match: /obj/effect/spawner/random/maintenance
+    kind: item
+    so: Crowbar|ScrewdriverBlue|Wrench|Wirecutters|FlashlightBlue|SteelRod|TrashBag|Cigarette|Mug|PenBlack
+  - match: /obj/effect/spawner/random/trash
+    kind: item
+    so: TrashBag|BananaPeel|CigaretteButt|SodaCanCola
+  - match: /obj/effect/spawner/random/engineering/flashlight
+    kind: item
+    so: FlashlightBlue
+  - match: /obj/item/flashlight
+    kind: item
+    so: FlashlightBlue
+  - match: /obj/effect/spawner/random/engineering/tank
+    kind: item
+    so: OxygenTank
+  - match: /obj/item/tank/internals
+    kind: item
+    so: OxygenTank
+  - match: /obj/effect/spawner/random/food_or_drink
+    kind: item
+    so: DonkPocket
+  - match: /obj/item/crowbar
+    kind: item
+    so: Crowbar
+  - match: /obj/item/wrench
+    kind: item
+    so: Wrench
+  - match: /obj/item/screwdriver
+    kind: item
+    so: ScrewdriverBlue
+  - match: /obj/item/wirecutters
+    kind: item
+    so: Wirecutters
+  - match: /obj/item/multitool
+    kind: item
+    so: Multitool
+  - match: /obj/item/weldingtool
+    kind: item
+    so: Welder
+  - match: /obj/item/storage/toolbox
+    kind: item
+    so: ToolboxBlue
+  - match: /obj/item/storage/belt
+    kind: item
+    so: Toolbelt
+  - match: /obj/item/storage/belt/medical
+    kind: item
+    so: MedicalBelt
+  - match: /obj/item/storage/medkit
+    kind: item
+    so: Medkit
+  - match: /obj/item/storage/bag/trash
+    kind: item
+    so: TrashBag
+  - match: /obj/item/storage/box
+    kind: item
+    so: SurvivalBox
+  - match: /obj/item/storage/box/lights
+    kind: item
+    so: LightBoxMixed
+  - match: /obj/item/storage/fancy/cigarettes
+    kind: item
+    so: CigarettePack
+  - match: /obj/item/storage/pill_bottle
+    kind: item
+    so: PillBottle
+  - match: /obj/item/storage/backpack
+    kind: item
+    so: Backpack
+  - match: /obj/item/stack/sheet/iron
+    kind: item
+    so: SteelSheet
+  - match: /obj/item/stack/sheet/plasteel
+    kind: item
+    so: SteelSheet
+  - match: /obj/item/stack/sheet/glass
+    kind: item
+    so: GlassSheet
+  - match: /obj/item/stack/sheet/mineral/plasma
+    kind: item
+    so: PlasmaSheet
+  - match: /obj/item/stack/rods
+    kind: item
+    so: SteelRod
+  - match: /obj/item/stack/cable_coil
+    kind: item
+    so: ElectricalCable
+  - match: /obj/item/stack/package_wrap
+    kind: item
+    so: PackageWrapper
+  - match: /obj/item/stack/medical
+    kind: item
+    so: Gauze
+  - match: /obj/item/paper
+    kind: item
+    so: Paper
+  - match: /obj/item/folder
+    kind: item
+    so: Paper
+  - match: /obj/item/book
+    kind: item
+    so: Paper
+  - match: /obj/item/clipboard
+    kind: item
+    so: Paper
+  - match: /obj/item/paper_bin
+    kind: item
+    so: PaperBin
+  - match: /obj/item/pen
+    kind: item
+    so: PenBlack
+  - match: /obj/item/pen/red
+    kind: item
+    so: PenRed
+  - match: /obj/item/pen/blue
+    kind: item
+    so: PenBlue
+  - match: /obj/item/stamp
+    kind: item
+    so: StampAccepted
+  - match: /obj/item/dest_tagger
+    kind: item
+    so: DestinationTagger
+  - match: /obj/item/reagent_containers/cup/beaker
+    kind: item
+    so: Beaker
+  - match: /obj/item/reagent_containers/cup/beaker/large
+    kind: item
+    so: BeakerLarge
+  - match: /obj/item/reagent_containers/cup/bottle
+    kind: item
+    so: ReagentBottle
+  - match: /obj/item/reagent_containers/cup/glass
+    kind: item
+    so: DrinkingGlass
+  - match: /obj/item/reagent_containers/cup/glass/mug
+    kind: item
+    so: Mug
+  - match: /obj/item/reagent_containers/cup/glass/coffee
+    kind: item
+    so: Mug
+  - match: /obj/item/reagent_containers/cup/soda_cans
+    kind: item
+    so: SodaCanCola
+  - match: /obj/item/reagent_containers/cup/bucket
+    kind: item
+    so: Bucket
+  - match: /obj/item/reagent_containers/syringe
+    kind: item
+    so: Syringe
+  - match: /obj/item/reagent_containers/dropper
+    kind: item
+    so: Dropper
+  - match: /obj/item/reagent_containers/spray
+    kind: item
+    so: SpaceCleaner
+  - match: /obj/item/reagent_containers/applicator
+    kind: item
+    so: Pill
+  - match: /obj/item/clothing/under
+    kind: item
+    so: JumpsuitGreyAlt|JumpsuitWhite|JumpsuitYellow
+  - match: /obj/item/clothing/mask/gas
+    kind: item
+    so: FacewearGasMask
+  - match: /obj/item/clothing/head/utility/welding
+    kind: item
+    so: WeldingMask
+  - match: /obj/item/clothing/head/utility/hardhat
+    kind: item
+    so: HardHatYellow
+  - match: /obj/item/clothing/head/cone
+    kind: item
+    so: WetFloorSign
+  - match: /obj/item/clothing/glasses/meson
+    kind: item
+    so: GogglesMeson
+  - match: /obj/item/clothing/glasses
+    kind: item
+    so: Glasses
+  - match: /obj/item/clothing/gloves/color/yellow
+    kind: item
+    so: GloveInsulated
+  - match: /obj/item/clothing/gloves/color/fyellow
+    kind: item
+    so: GloveInsulated
+  - match: /obj/item/clothing/gloves/latex
+    kind: item
+    so: GloveLatex
+  - match: /obj/item/clothing/shoes
+    kind: item
+    so: ShoeBoots
+  - match: /obj/item/mop
+    kind: item
+    so: Mop
+  - match: /obj/item/extinguisher
+    kind: item
+    so: FireExtinguisher
+  - match: /obj/item/healthanalyzer
+    kind: item
+    so: HealthScanner
+  - match: /obj/item/analyzer
+    kind: item
+    so: GasAnalyzer
+  - match: /obj/item/t_scanner
+    kind: item
+    so: TRayScanner
+  - match: /obj/item/stock_parts/power_store
+    kind: item
+    so: PowerCell
+  - match: /obj/item/stock_parts
+    kind: item
+    so: MicroLaser
+  - match: /obj/item/assembly
+    kind: item
+    so: ProximitySensor
+  - match: /obj/item/knife
+    kind: item
+    so: KitchenKnife
+  - match: /obj/item/hatchet
+    kind: item
+    so: Hatchet
+  - match: /obj/item/food/breadslice
+    kind: item
+    so: BreadSlice
+  - match: /obj/item/food/grown/banana
+    kind: item
+    so: Banana
+  - match: /obj/item/food/grown/potato
+    kind: item
+    so: Potato
+  - match: /obj/item/lighter
+    kind: item
+    so: ZippoLighter
+  - match: /obj/item/modular_computer
+    kind: item
+    so: PDA
+  - match: /obj/item/pipe_dispenser
+    kind: item
+    so: RapidPipeDispenser
+
+  # --- Spawn markers ---
+  - match: /obj/effect/landmark/start/assistant
+    kind: spawnpoint
+    so: Assistant
+  - match: /obj/effect/landmark/start/hangover
+    kind: spawnpoint
+    so: Assistant
+  - match: /obj/effect/landmark/start/medical_doctor
+    kind: spawnpoint
+    so: Doctor
+  - match: /obj/effect/landmark/start/paramedic
+    kind: spawnpoint
+    so: Doctor
+  - match: /obj/effect/landmark/start/chief_medical_officer
+    kind: spawnpoint
+    so: Doctor
+  - match: /obj/effect/landmark/start/chemist
+    kind: spawnpoint
+    so: Chemist
+  - match: /obj/effect/landmark/start/captain
+    kind: spawnpoint
+    so: Captain
+  - match: /obj/effect/landmark/start/bartender
+    kind: spawnpoint
+    so: Bartender
+  - match: /obj/effect/landmark/start/janitor
+    kind: spawnpoint
+    so: Janitor
+  - match: /obj/effect/landmark/start/station_engineer
+    kind: spawnpoint
+    so: Engineer
+  - match: /obj/effect/landmark/start/chief_engineer
+    kind: spawnpoint
+    so: Engineer
+  - match: /obj/effect/landmark/start/atmospheric_technician
+    kind: spawnpoint
+    so: Engineer
+  - match: /obj/effect/landmark/start/security_officer
+    kind: spawnpoint
+    so: Security
+  - match: /obj/effect/landmark/start/warden
+    kind: spawnpoint
+    so: Security
+  - match: /obj/effect/landmark/start/head_of_security
+    kind: spawnpoint
+    so: Security
+  - match: /obj/effect/landmark/start/detective
+    kind: spawnpoint
+    so: Security
+
+  # --- The nuke round ---
+  - match: /obj/machinery/nuclearbomb/selfdestruct
+    kind: furniture
+    so: NukeCart
+  - match: /obj/item/disk/nuclear
+    kind: item
+    so: NuclearAuthenticationDisk
