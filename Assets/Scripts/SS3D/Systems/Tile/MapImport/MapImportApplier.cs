@@ -11,6 +11,7 @@ using SS3D.Logging;
 using SS3D.Systems.Area;
 using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Electricity;
+using SS3D.Systems.Tile.SpawnPoints;
 using UnityEngine;
 
 namespace SS3D.Systems.Tile.MapImport
@@ -18,6 +19,16 @@ namespace SS3D.Systems.Tile.MapImport
     public sealed class MapImportApplyResult
     {
         public int PlacedObjects { get; set; }
+
+        public int PlacedItems { get; set; }
+
+        /// <summary>Items left out because a locker, a crate or a machine stands on their tile.</summary>
+        public int CoveredItems { get; set; }
+
+        public int PlacedSpawns { get; set; }
+
+        /// <summary>Checked placements (<see cref="MapImportPlacement.CheckBuild"/>) the build rules turned down.</summary>
+        public int RefusedPlacements { get; set; }
 
         public int MissingAssets { get; set; }
 
@@ -115,38 +126,67 @@ namespace SS3D.Systems.Tile.MapImport
                 int cellTotal = plan.Cells.Count;
                 bool dualGrid = map.Tags.Has(ExperimentalWallRules.MapTag);
 
-                foreach (MapImportCellPlan cell in plan.Cells)
+                // What the build rules check goes second: the wall a mount hangs on may be in a later cell than the mount.
+                for (int pass = 0; pass < 2; pass++)
                 {
-                    cellIndex++;
-                    foreach (MapImportPlacement placement in cell.Placements)
+                    bool checkBuild = pass == 1;
+                    cellIndex = 0;
+                    foreach (MapImportCellPlan cell in plan.Cells)
                     {
-                        // The type map names the classic walls; the map's own set stands in for them.
-                        if (tileSystem.GetAsset(ExperimentalWallRules.ForMap(placement.SoName, dualGrid)) is not TileObjectSo so)
+                        cellIndex++;
+                        foreach (MapImportPlacement placement in cell.Placements)
                         {
-                            result.MissingAssets++;
-                            Log.Warning(typeof(MapImportApplier),
-                                "Map import skipping missing tile asset '{asset}'",
-                                Logs.Generic,
-                                placement.SoName);
-                            continue;
-                        }
+                            if (placement.CheckBuild != checkBuild)
+                                continue;
 
-                        float wx = placement.HasWorldOverride ? placement.WorldX : cell.WorldX;
-                        float wz = placement.HasWorldOverride ? placement.WorldZ : cell.WorldZ;
-                        Vector3 world = new Vector3(wx, 0f, wz);
-                        map.PlaceTileObject(so, world, placement.Direction,
-                            skipBuildCheck: true, replaceExisting: true, skipAdjacency: true, placement.Setup, null, out _);
-                        result.PlacedObjects++;
-                        sinceYield++;
-
-                        if (yieldFrames && sinceYield >= YieldEveryPlacements)
-                        {
-                            sinceYield = 0;
-                            onProgress?.Invoke($"Placing {cellIndex}/{cellTotal} cells ({result.PlacedObjects} objects)…");
-                            yield return null;
+                            Place(tileSystem, map, cell, placement, dualGrid, result);
+                            if (yieldFrames && ++sinceYield >= YieldEveryPlacements)
+                            {
+                                sinceYield = 0;
+                                onProgress?.Invoke($"Placing {cellIndex}/{cellTotal} cells ({result.PlacedObjects} objects)…");
+                                yield return null;
+                            }
                         }
                     }
                 }
+
+                foreach (MapImportItem item in plan.Items)
+                {
+                    if (tileSystem.GetAsset(item.SoName) is not ItemObjectSo so)
+                    {
+                        ReportMissing(item.SoName, result);
+                        continue;
+                    }
+
+                    List<PlacedTileObject> furniture = FurnitureAt(map, item.Position).ToList();
+                    if (!MapImportFixtures.TryRest(furniture.Select(placed => placed.tileObjectSO), out float height))
+                    {
+                        result.CoveredItems++;
+                        continue;
+                    }
+
+                    foreach (PlacedTileObject placed in furniture)
+                    {
+                        if (placed.tileObjectSO.surfaceHeight <= 0f)
+                            height = Mathf.Max(height, MapImportFixtures.SolidTopOf(placed.gameObject));
+                    }
+
+                    map.PlaceItemObject(item.Position + (Vector3.up * height), Quaternion.Euler(0f, item.Yaw, 0f), so);
+                    result.PlacedItems++;
+                    if (yieldFrames && ++sinceYield >= YieldEveryPlacements)
+                    {
+                        sinceYield = 0;
+                        onProgress?.Invoke($"Placing items ({result.PlacedItems}/{plan.Items.Count})…");
+                        yield return null;
+                    }
+                }
+
+                if (clearMap)
+                    tileSystem.SpawnPoints.Clear();
+                int markers = tileSystem.SpawnPoints.Count;
+                foreach (MapImportSpawn spawn in plan.Spawns)
+                    tileSystem.SpawnPoints.TryPlace(SpawnPointRecord.ForJob(spawn.JobName, spawn.Position, Direction.South));
+                result.PlacedSpawns = tileSystem.SpawnPoints.Count - markers; // One per tile is kept.
 
                 onProgress?.Invoke("Refreshing adjacencies…");
                 if (yieldFrames)
@@ -184,6 +224,44 @@ namespace SS3D.Systems.Tile.MapImport
 
             onProgress?.Invoke("Done.");
             onComplete?.Invoke(result);
+        }
+
+        private static void Place(TileSubSystem tileSystem, TileMap map, MapImportCellPlan cell, MapImportPlacement placement,
+            bool dualGrid, MapImportApplyResult result)
+        {
+            // The type map names the classic walls; the map's own set stands in for them.
+            if (tileSystem.GetAsset(ExperimentalWallRules.ForMap(placement.SoName, dualGrid)) is not TileObjectSo so)
+            {
+                ReportMissing(placement.SoName, result);
+                return;
+            }
+
+            float x = placement.HasWorldOverride ? placement.WorldX : cell.WorldX;
+            float z = placement.HasWorldOverride ? placement.WorldZ : cell.WorldZ;
+            bool placed = map.PlaceTileObject(so, new Vector3(x, 0f, z), placement.Direction, skipBuildCheck: !placement.CheckBuild,
+                replaceExisting: !placement.CheckBuild, skipAdjacency: true, placement.Setup, null, out _);
+            if (placed || !placement.CheckBuild)
+                result.PlacedObjects++;
+            else
+                result.RefusedPlacements++;
+        }
+
+        /// <summary>What stands on the tile a loose item lies on; it may lie up to the tile's edge.</summary>
+        internal static IEnumerable<PlacedTileObject> FurnitureAt(TileMap map, Vector3 position)
+        {
+            position = TileHelper.GetClosestPosition(position);
+            foreach (TileLayer layer in new[] { TileLayer.FurnitureBase, TileLayer.FurnitureTop })
+            {
+                if (map.TryGetTileLocation(layer, position, out ITileLocation location)
+                    && location.TryGetPlacedObject(out PlacedTileObject placed) && placed.tileObjectSO != null)
+                    yield return placed;
+            }
+        }
+
+        private static void ReportMissing(string asset, MapImportApplyResult result)
+        {
+            result.MissingAssets++;
+            Log.Warning(typeof(MapImportApplier), "Map import skipping missing asset '{asset}'", Logs.Generic, asset);
         }
 
         private static void RebuildHostObservers(TileMap map)
@@ -227,6 +305,13 @@ namespace SS3D.Systems.Tile.MapImport
                 .Append(" lattices=").Append(plan.LatticePlacements)
                 .Append(" tables=").Append(plan.TablePlacements)
                 .Append(" smes=").Append(plan.SmesPlacements)
+                .Append(" furniture=").Append(plan.FurniturePlacements)
+                .Append(" overlays=").Append(plan.OverlayPlacements)
+                .Append(" wallMounts=").Append(plan.WallMountPlacements)
+                .Append(" items=").Append(apply?.PlacedItems ?? 0)
+                .Append(" coveredItems=").Append(apply?.CoveredItems ?? 0)
+                .Append(" spawns=").Append(apply?.PlacedSpawns ?? 0)
+                .Append(" refused=").Append(apply?.RefusedPlacements ?? 0)
                 .Append(" skipped=").Append(plan.SkippedCells)
                 .Append(" placed=").Append(apply?.PlacedObjects ?? 0)
                 .Append(" missingAssets=").Append(apply?.MissingAssets ?? 0)

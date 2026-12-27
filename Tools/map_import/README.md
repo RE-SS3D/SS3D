@@ -1,8 +1,11 @@
 # SS13 DMM map import helpers
 
 - `ss13_type_map.yaml` — prefix table used by the Play Mode importer (`SS3D/Map Import/Import DMM…`) and this CLI.
-  Covers structural shell (floors/walls/windows/doors) plus infrastructure (cables, pipes,
-  disposals, vents/scrubbers, APCs, lights). Pipe `so:` is a fallback; Unity resolves
+  Covers structural shell (floors/walls/windows/doors), infrastructure (cables, pipes,
+  disposals, vents/scrubbers, APCs, lights), and what stands in the rooms: furniture, overlays
+  (firelocks, glass panes), wall mounts, loose items and spawn points. `so: A|B|C` picks one of several
+  per cell, the same one on every import. `kind: skip` leaves a type out on purpose, so no fallback
+  guesses at it (shutters used to come in as airlocks). Pipe `so:` is a fallback; Unity resolves
   supply→`AtmosPipesSupply`, scrubbers→`AtmosPipesMixed`, waste/general/yellow→`AtmosPipesWaste`, else `piping_layer` 1–4.
 - `dmm_gap_report.py` — list frequent unmapped type paths without Unity:
 
