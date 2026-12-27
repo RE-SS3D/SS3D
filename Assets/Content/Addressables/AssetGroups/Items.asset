@@ -395,6 +395,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 164aa47bdd0332e4ba01a9fdd45340bf
+    m_Address: PizzaVeggyThreeQuarters
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 16b385905ae5b7d45a7c41d4153cb0d6
     m_Address: JumpsuitWarden
     m_ReadOnly: 0
@@ -427,6 +432,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 1927b699e71f9833a82ed74dffe4acfd
     m_Address: Assets/Content/WorldObjects/Structures/Pipes/Atmospherics/Devices/AtmosPumpVolume.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 19ff5afb834b3af4ab0f393999a92c5a
+    m_Address: PizzaVeggyWhole
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -505,6 +515,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 1e759292b7291174c8e3e8a175e2a948
+    m_Address: PizzaMargheritaSlice
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 1ed4506bf4c75e5fb236fe0c78fef346
     m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterArf.prefab
     m_ReadOnly: 0
@@ -562,6 +577,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 2332a158259900e4f8a237fa8daff266
     m_Address: Assets/Content/WorldObjects/Items/Consumable/Chemical/Medications/MedicalPatch.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 23499886b274c6342ab2fc9b6f8a2b9e
+    m_Address: CakeApple
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -635,6 +655,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 2659a6c348c040c41983986592d8b58b
+    m_Address: MashedPotatoes
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 265b34481d556fe4588e001f927c683f
     m_Address: BurgerPattyCooked
     m_ReadOnly: 0
@@ -657,6 +682,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 2729b9ab4b72540da6ce21cda08f4e10
     m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterPunch.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 273b6a21dfb5f674288552abb97bd99e
+    m_Address: PastaSpaghetti
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -805,6 +835,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 2f09af87433f28c4da78b633319cb607
+    m_Address: PizzaVeggySlice
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 2f5c3782e596b0a4e981f89c89725f33
     m_Address: DestinationTagger
     m_ReadOnly: 0
@@ -842,6 +877,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 30dd11872092fbff1aac7f0475c07bbc
     m_Address: Assets/Content/WorldObjects/Furniture/Storage/Lockers/LockerReinforced.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 3100bfa034eefa4459e84cfa12f760d1
+    m_Address: SoupFrenchOnion
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -902,6 +942,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 346e4239b9647a1f3addc29bd4e39883
     m_Address: Pill
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 34a99714ac4bd3a429f9b43471653b16
+    m_Address: PizzaMargheritaThreeQuarters
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1110,6 +1155,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 45a17b24df746f34fad3ae0ba6e40659
+    m_Address: HotDogCooked
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 45affce16f7a5aefab9ca63298d53361
     m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterTheCaptainNeedsYou.prefab
     m_ReadOnly: 0
@@ -1155,8 +1205,18 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 473134a49398c884eaafe7ab6008cd2f
+    m_Address: PizzaMeatWhole
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 47670bc1b0905db93ae1b295fb27cd33
     m_Address: Assets/Content/WorldObjects/Structures/Doors/Firelock.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 479cb57a3061d3448a2c572df6174662
+    m_Address: PizzaVeggyHalf
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1177,6 +1237,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 4811e29913a0aea408748f708e56de7b
     m_Address: HumanLegRightFoot
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 48d6c7be030db204f919fa7c4b5d22b5
+    m_Address: PizzaMargheritaQuarter
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1237,6 +1302,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 4baa61d370aaa060fa3a225b10e0fa46
     m_Address: HelmetSecurity
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 4bba25255d4bb35409acb5e72c763dd3
+    m_Address: Burrito
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1335,6 +1405,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 5055cbdf705460540b976340ab7b683b
+    m_Address: ScrambledEggs
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 505e43a6d836c98d79d5cc4b845030b9
     m_Address: Assets/Content/WorldObjects/Items/Functional/Parts/CircuitBoards/CircuitBoardSodaDispenser.prefab
     m_ReadOnly: 0
@@ -1380,13 +1455,13 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
-  - m_GUID: 54a2ac12c158d524cabbc291bf5fd1ca
-    m_Address: ZippoLighter
+  - m_GUID: 548ddcafdaba4b0fac0e1f9e2734f48f
+    m_Address: Assets/Content/WorldObjects/Items/Clothing/HeadsetResearchDirector.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
-  - m_GUID: 548ddcafdaba4b0fac0e1f9e2734f48f
-    m_Address: Assets/Content/WorldObjects/Items/Clothing/HeadsetResearchDirector.prefab
+  - m_GUID: 54a2ac12c158d524cabbc291bf5fd1ca
+    m_Address: ZippoLighter
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1530,6 +1605,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 5cbd0b12f3bfafd4db0fa03f00f3913f
+    m_Address: Waffle
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 5cd526e767c394d45a37a5a691e66c30
     m_Address: Assets/Content/WorldObjects/Items/Functional/Parts/MachineParts/NanoManipulator.prefab
     m_ReadOnly: 0
@@ -1630,6 +1710,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 6392cc903d50802429bf6289c9d4d304
+    m_Address: LoadedBakedPotato
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 63af46bf3ef75ff7bff8691d44222180
     m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterColoroid1.prefab
     m_ReadOnly: 0
@@ -1640,11 +1725,6 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
-  - m_GUID: a3e70f6deab017944afb719cb2ca71c3
-    m_Address: CigarButt
-    m_ReadOnly: 0
-    m_SerializedLabels: []
-    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 64178f6bb96d5a641b22e93c1baaea99
     m_Address: JumpsuitMiner
     m_ReadOnly: 0
@@ -1652,6 +1732,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 64963df29d853dae7bf5ad269a6ff64f
     m_Address: Assets/Content/WorldObjects/Structures/Doors/SecurityAirlockDoubleGlass.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 64ad00b427bca4442bb09dcca64260dd
+    m_Address: PizzaMargheritaHalf
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1795,6 +1880,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 6e04eb3ef1cb4344b9bdd14b159bf341
+    m_Address: CakeChoco
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 6e5eb55f1bdb70eefba047eaa48efb2f
     m_Address: Assets/Content/WorldObjects/Structures/Doors/CivillianAirlockGlass.prefab
     m_ReadOnly: 0
@@ -1832,6 +1922,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 70c6614741c545b139266e90818692d3
     m_Address: Assets/Content/WorldObjects/Structures/Doors/ChemistryAirlockDouble.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 71589c43ec2b48a4aabb82b7fd94dade
+    m_Address: PastaTomatoPasta
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1897,6 +1992,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 76276b8d33bd5a378c8a6f3de4c8bb22
     m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterEat.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 762811e98636eaf47bc091b64c7cf639
+    m_Address: Nachos
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1990,6 +2090,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 7c09fb9b3f819064ba22ef425272e26f
+    m_Address: NachosCheesy
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 7c6bebf2e12702d48abd76acad4d1272
     m_Address: Assets/Content/WorldObjects/Furniture/Machines/Supply/DisposalOutlet.prefab
     m_ReadOnly: 0
@@ -2020,6 +2125,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 7efea4b793ac2714d89cf088ec38de17
+    m_Address: PieTin
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 7f383f0fce761424b8753b2c658c2766
     m_Address: Assets/Content/WorldObjects/Items/Functional/Parts/MachineParts/ScanningModule.prefab
     m_ReadOnly: 0
@@ -2040,8 +2150,23 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 80011b8362eab464b80c323f1a4f827e
+    m_Address: HotDogUncooked
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 803cb8d23ca1af949b23b2b6377f574d
     m_Address: Assets/Content/WorldObjects/Items/Functional/Parts/CircuitBoards/CircuitBoardJukebox.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 808e63e3eb6adc64bb040ef3b975a612
+    m_Address: TacoVeggy
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 8099c7e5fe2adeb489c22832835d3e0b
+    m_Address: OmelleteVeggie
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -2067,6 +2192,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 8253969df7cf4374baa16167d7eac2eb
     m_Address: PenBlack
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 825c728a7107ba9489dabcc44d2ee2a4
+    m_Address: SaladJungleSalad
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -2115,6 +2245,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 8528b8d66c004bc4596c64a7e536e6e1
+    m_Address: PizzaMeatQuarter
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 852d57bdb0508494fb6047f36e813c69
     m_Address: Assets/Content/WorldObjects/Furniture/Machines/Generic/Tanks/FuelTank.prefab
     m_ReadOnly: 0
@@ -2137,6 +2272,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 8686fbdb413e33b4395a775c4f2ba990
     m_Address: Assets/Content/WorldObjects/Structures/Floors/Tiles/TilePlating.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 86bf04b17574762439ebc276a63cb372
+    m_Address: Enchiladas
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -2250,6 +2390,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 8d4042bc48a91914baef676fbbef14e5
+    m_Address: SoupTomato
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 8dc5399c58290d54f9a6cc2f6c1c9d9f
     m_Address: Assets/Content/WorldObjects/Furniture/Generic/JukeboxBlueGreen.prefab
     m_ReadOnly: 0
@@ -2257,6 +2402,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 8eb79a916f17f4339888eeb43288ad4e
     m_Address: Assets/Content/WorldObjects/Structures/Pipes/Atmospherics/Devices/AtmosValveManual.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 8f0e61635e6d4af44b2b9d6406d28494
+    m_Address: PizzaMeatHalf
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -2312,6 +2462,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 91f3f9d1de05e6c4fa795631c6cd838a
     m_Address: RobertRobustsCoffeeLiqueur
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 91fa46c42056f484ebbc330284e273b9
+    m_Address: FriedEgg
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -2415,6 +2570,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 96553018288df724791f1ba2fbdbcc56
+    m_Address: BurgerBunTop
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 9672ccd71cbbd69499b4c5c9f1c4f572
     m_Address: Stamp
     m_ReadOnly: 0
@@ -2475,6 +2635,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 9a97d56e6bd00b04f9df9e8c5126c36b
+    m_Address: PizzaMargheritaWhole
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 9a9b55a8af9b53a49c0d1189530e41e3
     m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterKC13DOESNOTEXIST.prefab
     m_ReadOnly: 0
@@ -2497,6 +2662,16 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 9b9f6bd470226a74b903e74dbe9e423a
     m_Address: Assets/Content/WorldObjects/Items/Clothing/Sunglasses.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 9bb58e24bf6ab4140ab8a92d329e5f5e
+    m_Address: PastaButterNoodles
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 9c3f7011fe8303543a3d1a5bb12e8a5a
+    m_Address: PieMeat
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -2527,6 +2702,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 9cdf15c03c5be96bd9cad80217e28dbb
     m_Address: Assets/Content/WorldObjects/Structures/Doors/GeneticsAirlock.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 9d88e7bef4ae4b341bb6ed603d467130
+    m_Address: PizzaVeggyQuarter
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -2620,6 +2800,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a2b8ebc64ad72ff4e8724cc852c320a8
+    m_Address: ApplePie
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: a2c2e18418d90f51a9bb19a4be9b74a9
     m_Address: Assets/Content/WorldObjects/Structures/Pipes/Atmospherics/AtmosPipesHeatExchangeJunction.prefab
     m_ReadOnly: 0
@@ -2647,6 +2832,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: a38ee818c953a404787757d8d20d2851
     m_Address: Assets/Content/WorldObjects/Items/Clothing/HeadsetSecurity.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a3e70f6deab017944afb719cb2ca71c3
+    m_Address: CigarButt
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -2780,6 +2970,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: abef705eab919c1489805b7224ce0821
+    m_Address: SoupVegetable
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: abf30059bebb1a140a2112a5a5bd7c9a
     m_Address: LightBoxBulbs
     m_ReadOnly: 0
@@ -2875,6 +3070,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: b2d09456744ad6d428b4bb31306b9189
+    m_Address: SaladHerb
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: b35a2498ed516c0ad8a703bd70069a85
     m_Address: Taser
     m_ReadOnly: 0
@@ -2882,6 +3082,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: b38ae683afaacc4419ac13936cecd1a5
     m_Address: Assets/Content/WorldObjects/Furniture/Machines/Engineering/SMES.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: b44825c216697e24eafbf36137ec32c8
+    m_Address: TacoCheese
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -2932,6 +3137,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: b7cbf98788c8a2746a3d744dd46a14ce
     m_Address: BurgerPattyRaw
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: b82c1a2bc2ab5984a8cd555888b32ba6
+    m_Address: SoupStew
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -3002,6 +3212,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: bca9dc0f88f251c499b64b2ee98c5e4e
     m_Address: Assets/Content/WorldObjects/Items/Functional/Generic/Identification/MedicalPDA.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: bd4497cc126b1c541b6ef4da20271c0c
+    m_Address: BowlDirty
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -3115,6 +3330,16 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: c3eaf4b8ff9300c47ac89c2650aebd65
+    m_Address: SoupMeatball
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: c4028dcccbcc0f047923f9ab3870086a
+    m_Address: BurritoCheesy
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: c446f01d813343950a82b2a2ea9fd87f
     m_Address: RadiationHood
     m_ReadOnly: 0
@@ -3132,6 +3357,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: c59a799e3a7795440a35af8c11404df2
     m_Address: Pinpointer
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: c5ab336e97523c04d80c298e97b5490d
+    m_Address: BurgerBeefPatty
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -3385,6 +3615,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: d742bb4590529b5408d980487c32b973
+    m_Address: BowlClean
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: d75ff9a3ac207a84487ec1ee73a676fc
     m_Address: Assets/Content/WorldObjects/Entities/Humanoids/Human/HumanOrgans/HumanLiver.prefab
     m_ReadOnly: 0
@@ -3435,6 +3670,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: da96ec7412a348646b5e5af9db74536d
+    m_Address: RatBurgerRatPatty
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: daeaa9e49c660bf4fa8d680a28ec57d2
     m_Address: CargoOrderingConsole
     m_ReadOnly: 0
@@ -3467,6 +3707,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: dcc88642be56594528a53c74eb601601
     m_Address: Assets/Content/WorldObjects/Structures/Pipes/Atmospherics/Devices/AtmosFilterR2.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: dcd8f2fcf1ad3554d9518889c4be70c1
+    m_Address: BurgerBunBottom
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -3595,6 +3840,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e2a5f97f65012de49b88ef98138662b8
+    m_Address: BurgerCheese
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: e2c74fe17cc5b10489f97dd3206d0f6b
     m_Address: Assets/Content/WorldObjects/Structures/Walls/DualGridShuttleWindow.prefab
     m_ReadOnly: 0
@@ -3607,6 +3857,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: e3c05b5b07421f033bd9baa5e5032c0d
     m_Address: Assets/Content/WorldObjects/Structures/Doors/GeneticsAirlockDouble.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e3d578e6d5741524794399cbb9f51220
+    m_Address: Omellete
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -3647,6 +3902,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: e60ba1e09be8316448e419ecbdfb64a6
     m_Address: Assets/Content/WorldObjects/Entities/Humanoids/Human/HumanBodyParts/HumanFootRight.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e6171ed098dda944f93c76284a05944c
+    m_Address: RatBurger
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -3720,6 +3980,16 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e911b3fd77357164f9058fd35f669f78
+    m_Address: BurgerTomato
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e9cf3ad4e6825d146bfec4b3110fbbf5
+    m_Address: BakedPotato
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: e9d5345dcaec9dc41a4bb500501c482d
     m_Address: Assets/Content/WorldObjects/Structures/Walls/DualGridShuttleWindowGrille.prefab
     m_ReadOnly: 0
@@ -3760,6 +4030,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: eaf7e3038d984304e987941dccf2211d
+    m_Address: Burger
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: eb38fa7642e17bd21965ba3f5470555c
     m_Address: PipeItemSurfaceOrange
     m_ReadOnly: 0
@@ -3770,8 +4045,18 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: ebda97166b9fbf8428ac65ecfe9ba584
+    m_Address: Pancake
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: ebddb1721dcbe36499e4d093e5a7ff09
     m_Address: Assets/Content/WorldObjects/Furniture/Generic/Surfaces/Tables/TablePoker.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: ec3fe2a46e38fb44e9e8a1d3cb975cea
+    m_Address: SoupBlood
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -3792,6 +4077,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: ed77d98d3e75b7946b404face1fe8f82
     m_Address: Assets/Content/WorldObjects/Items/Functional/Parts/MachineParts/MatterBin.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: ed8f8b175661de647b71166ae8923d6d
+    m_Address: PizzaMeatSlice
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -3832,6 +4122,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: f0824ff63eca5273b86b38b9267240cb
     m_Address: Assets/Content/WorldObjects/Items/Functional/Generic/Identification/BotanistPDA.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: f0ce098a6b5cf104faa27b524862f028
+    m_Address: PieMeatSlice
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -3925,6 +4220,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: f9a2d43e28b9c8745b12d8c459ab485c
+    m_Address: SaladCitrusDelight
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: fa063b63f40750959e915f0330cca1a6
     m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterBuild.prefab
     m_ReadOnly: 0
@@ -3940,6 +4240,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: fa8ec5dd8a2dfb043a38b99217e9b531
+    m_Address: BurgerLettuce
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: fb2b2753eb3fb2d438d54cb625134fc1
     m_Address: Assets/Content/WorldObjects/Structures/Floors/Tiles/Shuttle/TileShuttleBlue.prefab
     m_ReadOnly: 0
@@ -3952,6 +4257,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: fb5036c3c7ed963f2bf89c8d637526a3
     m_Address: Assets/Content/WorldObjects/Structures/Pipes/Atmospherics/Devices/AtmosHeater.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: fb539542030264c4a96b08ec3b144d92
+    m_Address: PizzaMeatThreeQuarters
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -4027,6 +4337,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: ffd0a0c00120607f89c0c4f7cd5092a6
     m_Address: Assets/Content/WorldObjects/Furniture/Storage/Lockers/LockerWardrobeGreen.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: ffd64d1cdd7199447b35db01c5c7d188
+    m_Address: ApplePieSlice
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
