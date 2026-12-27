@@ -86,7 +86,6 @@ namespace SS3D.Systems.Networking
         /// <summary>Once a network tick, for the body a client looks out from.</summary>
         public void Tick(ServerObjects objects, NetworkConnection viewer, Vector3 position)
         {
-            _drops = 0;
             Vector2Int cell = TileObserverConstants.GetHashGridCell(position);
             bool gridCame = _grids.Update(SceneRegistry<ShuttleGrid>.All, position);
             if (_cell != cell || gridCame)
@@ -95,9 +94,7 @@ namespace SS3D.Systems.Networking
                 Collect(objects, viewer, position, cell);
             }
 
-            _slice.Clear();
-            TakeSlice(_waiting, ref _next);
-            TakeSlice(_leaving, ref _nextLeaving);
+            TakeSlices();
             if (_slice.Count == 0)
                 return;
 
@@ -172,12 +169,27 @@ namespace SS3D.Systems.Networking
                 bool inReach = grid != null
                     ? _grids.Contains(grid)
                     : HysteresisGridCondition.IsObserved(cell, TileObserverConstants.GetHashGridCell(at), observed);
-                if (inReach != observed)
-                    (observed ? _leaving : _waiting).Add(((at - position).sqrMagnitude, candidate));
+                Queue(candidate, (at - position).sqrMagnitude, observed, inReach);
             }
 
             _waiting.Sort((a, b) => a.SqrDistance.CompareTo(b.SqrDistance));
             _leaving.Sort((a, b) => b.SqrDistance.CompareTo(a.SqrDistance)); // The furthest goes first.
+        }
+
+        /// <summary>An object the client has but no longer reaches is queued to go, and the other way round to come.</summary>
+        internal void Queue(NetworkObject candidate, float sqrDistance, bool observed, bool inReach)
+        {
+            if (inReach != observed)
+                (observed ? _leaving : _waiting).Add((sqrDistance, candidate));
+        }
+
+        /// <summary>Takes the tick's share of both queues, and starts its count of <see cref="TakeDrop"/> again.</summary>
+        internal void TakeSlices()
+        {
+            _drops = 0;
+            _slice.Clear();
+            TakeSlice(_waiting, ref _next);
+            TakeSlice(_leaving, ref _nextLeaving);
         }
     }
 }

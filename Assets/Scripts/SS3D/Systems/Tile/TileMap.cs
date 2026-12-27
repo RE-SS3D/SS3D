@@ -35,8 +35,8 @@ namespace SS3D.Systems.Tile
         private int _structureVersion;
         private List<RemovedTileRecord> _removalRecord;
 
-        /// <summary>Placements between yields during time-sliced <see cref="LoadRoutine"/> / DMM apply.</summary>
-        public const int BulkLoadYieldEveryPlacements = 64;
+        /// <summary>Despawns a frame of a round reset's clear. Unity destroys at the end of the frame, so this is a count and not a time.</summary>
+        public const int ClearedPerFrame = 192;
 
         public int MapId { get; private set; }
 
@@ -882,9 +882,9 @@ namespace SS3D.Systems.Tile
 
         public void Clear() => RunToEnd(ClearSteps(int.MaxValue));
 
-        /// <summary><see cref="Clear"/> yielding every <see cref="BulkLoadYieldEveryPlacements"/> despawns, for a round reset
+        /// <summary><see cref="Clear"/> yielding every <paramref name="objectsPerStep"/> despawns, for a round reset
         /// (in one frame Firststation froze the server 1.8 s). A clear or load started meanwhile takes over and finishes it.</summary>
-        public IEnumerator ClearRoutine() => ClearSteps(BulkLoadYieldEveryPlacements);
+        public IEnumerator ClearRoutine(int objectsPerStep = ClearedPerFrame) => ClearSteps(objectsPerStep);
 
         private IEnumerator ClearSteps(int objectsPerStep)
         {
@@ -983,8 +983,8 @@ namespace SS3D.Systems.Tile
         }
 
         /// <summary>
-        /// Time-sliced station template restore. Yield every
-        /// <see cref="BulkLoadYieldEveryPlacements"/> so FishNet heartbeats keep ticking on MetaStation.
+        /// Time-sliced station template restore. Yields every <see cref="AdjacencyEngine.LoadFrameMilliseconds"/> of work
+        /// so FishNet heartbeats keep ticking on MetaStation.
         /// Pair with <see cref="BeginBulkMutation"/> and deferred area/disposal rebuilds.
         /// </summary>
         public IEnumerator LoadRoutine(
@@ -1014,7 +1014,7 @@ namespace SS3D.Systems.Tile
             SubSystems.TryGet(out TileSubSystem tileSystem);
 
             SavedTileChunk[] savedChunks = saveObject.savedChunkList ?? Array.Empty<SavedTileChunk>();
-            int sinceYield = 0;
+            Stopwatch slice = Stopwatch.StartNew();
             int chunkIndex = 0;
             int placedTiles = 0;
             int placedItems = 0;
@@ -1086,12 +1086,11 @@ namespace SS3D.Systems.Tile
                         toBePlaced == so ? savedObject.setup : null, CountSkipped, toBePlaced == so ? savedObject.yaw : 0f,
                         out GameObject placedObject);
                     placedTiles++;
-                    sinceYield++;
 
-                    if (yieldFrames && sinceYield >= BulkLoadYieldEveryPlacements)
+                    if (yieldFrames && slice.ElapsedMilliseconds >= AdjacencyEngine.LoadFrameMilliseconds)
                     {
-                        sinceYield = 0;
                         yield return null;
+                        slice.Restart();
                     }
                 }
             }
@@ -1129,11 +1128,10 @@ namespace SS3D.Systems.Tile
 
                 PlaceItemObject(savedItem.worldPosition, savedItem.rotation, toBePlaced, null, savedItem.setup, CountSkipped);
                 placedItems++;
-                sinceYield++;
-                if (yieldFrames && sinceYield >= BulkLoadYieldEveryPlacements)
+                if (yieldFrames && slice.ElapsedMilliseconds >= AdjacencyEngine.LoadFrameMilliseconds)
                 {
-                    sinceYield = 0;
                     yield return null;
+                    slice.Restart();
                 }
             }
 

@@ -12,10 +12,14 @@ namespace SS3D.Systems.Tile.Connections
     /// </summary>
     public sealed class AdjacencyEngine
     {
-        /// <summary>What a load's refresh takes of a frame. In one go it froze a 54,000-object station for over a second.</summary>
+        /// <summary>
+        /// What a load's placing and refresh take of a frame. In one go the refresh froze a 54,000-object station for over a second;
+        /// placing a fixed 64 objects a frame instead left the server waiting for its 60 fps cap, 14 of the load's 17 s.
+        /// </summary>
         public const float LoadFrameMilliseconds = 16f;
 
         private readonly TileMap _map;
+        private bool _holdQueue;
         private readonly Queue<PlacedTileObject> _queue = new();
         private readonly HashSet<PlacedTileObject> _enqueued = new();
 
@@ -108,7 +112,18 @@ namespace SS3D.Systems.Tile.Connections
                     if (tile.TryGetComponent<IEngineDrivenAdjacency>(out _))
                         QueueUpdate(tile);
                     else if (!tile.TryGetComponent<IPipePortDevice>(out _))
-                        tile.UpdateAdjacencies();
+                    {
+                        // A bin or chute works the queue off to see its pipe redrawn. Here the pipe gets its turn like the rest.
+                        _holdQueue = true;
+                        try
+                        {
+                            tile.UpdateAdjacencies();
+                        }
+                        finally
+                        {
+                            _holdQueue = false;
+                        }
+                    }
                 }
 
                 if (frame.Elapsed.TotalMilliseconds < frameMilliseconds)
@@ -122,7 +137,11 @@ namespace SS3D.Systems.Tile.Connections
                 yield return null;
         }
 
-        public void ProcessQueue() => ProcessFor(float.MaxValue);
+        public void ProcessQueue()
+        {
+            if (!_holdQueue)
+                ProcessFor(float.MaxValue);
+        }
 
         /// <summary>Works on the queue for about this long. True while some of it is left.</summary>
         public bool ProcessFor(float milliseconds)

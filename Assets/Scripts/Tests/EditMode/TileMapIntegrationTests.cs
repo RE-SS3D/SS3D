@@ -179,14 +179,14 @@ namespace EditorTests
 
             TileMapTestUtilities.PlacePlenum(context, new Vector3(40, 0, 40));
 
-            IEnumerator clear = context.Map.ClearRoutine();
+            IEnumerator clear = context.Map.ClearRoutine(64);
             int steps = 0;
             while (clear.MoveNext())
             {
                 steps++;
             }
 
-            // 101 tiles at TileMap.BulkLoadYieldEveryPlacements (64) a step: a round reset no longer despawns a station in one frame.
+            // 101 tiles at 64 a step: a round reset no longer despawns a station in one frame.
             Assert.GreaterOrEqual(steps, 1);
             Assert.AreEqual(0, context.Map.ChunkCount);
             Assert.AreEqual(0, context.Map.transform.childCount);
@@ -206,7 +206,7 @@ namespace EditorTests
 
             TileMapTestUtilities.PlacePlenum(context, new Vector3(40, 0, 40));
 
-            IEnumerator clear = context.Map.ClearRoutine();
+            IEnumerator clear = context.Map.ClearRoutine(64);
             Assert.IsTrue(clear.MoveNext(), "the first step yields with tiles left");
 
             // A round start's station load clears the map itself while the reset's clear is between frames.
