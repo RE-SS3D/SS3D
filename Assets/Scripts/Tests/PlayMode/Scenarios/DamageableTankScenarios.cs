@@ -380,6 +380,8 @@ namespace SS3D.Tests
             }
 
             Assert.IsTrue(strained, "it strains before it bursts");
+            yield return WaitFor(() => GameObject.Find("GasBurst") != null, "the burst shows", 1f);
+            yield return WaitFor(() => !canister.GetComponent<CanisterLeakVfx>().enabled, "and nothing runs after it", 1f);
             Assert.IsFalse(fastener.Fastened, "/tg/: a burst canister is off its port");
             yield return WaitFor(() => canister.Contents.TotalMoles < 0.01f, "everything left goes into the room", 2f);
         }
@@ -437,7 +439,7 @@ namespace SS3D.Tests
             Assert.AreEqual(0, extinguisher.Water, "a burst one is empty");
         }
 
-        // Guards: as above, for canisters
+        // Guards: as above, for canisters; and their jets are drawn while the valve or a hole lets gas out, their component off otherwise (CanisterLeakVfx)
         [UnityTest]
         public IEnumerator HoledCanister_SlidesUntilAWall_ButNotFastenedOrLarge()
         {
@@ -447,10 +449,19 @@ namespace SS3D.Tests
             Place("AtmosConnectorPort", at, Direction.North);
             GasCanister canister = Place("CanisterNitrogen", at, Direction.North).GetComponent<GasCanister>();
             yield return Hold(0.25f);
+            CanisterLeakVfx jets = canister.GetComponent<CanisterLeakVfx>();
+            Assert.IsFalse(jets.enabled, "a whole canister runs nothing each frame");
+            canister.ServerSetReleasePressure(500f);
+            canister.ServerSetValveOpen(true);
+            yield return WaitFor(() => jets.enabled && IsJetting(canister), "the open valve jets", 3f);
+            canister.ServerSetValveOpen(false);
+            yield return WaitFor(() => !jets.enabled && !IsJetting(canister), "shut, it stops", 3f);
+
             CanisterPortFastener fastener = canister.GetComponent<CanisterPortFastener>();
             Assert.IsTrue(fastener.ServerSetFastened(Tiles.CurrentMap, true));
             Pierce(canister.gameObject, at + new Vector3(0.3f, 0.5f, 0f), Vector3.right);
             yield return Hold(1f);
+            Assert.IsTrue(jets.enabled && IsJetting(canister), "the hole jets");
             Assert.Less(Vector3.Distance(canister.transform.position, at + (Vector3.up * PortSeat.PlateHeight)), 0.01f, "fastened, it stays on the port");
 
             Assert.IsTrue(fastener.ServerSetFastened(Tiles.CurrentMap, false));
@@ -529,6 +540,17 @@ namespace SS3D.Tests
                     moles += Atmos.Simulation.GetMoles(new TileCoord(middle.MapId, middle.Grid + new Vector2Int(x, z)), AtmosConstants.Oxygen);
 
             return moles;
+        }
+
+        private static bool IsJetting(GasCanister canister)
+        {
+            foreach (ParticleSystem jet in canister.GetComponentsInChildren<ParticleSystem>())
+            {
+                if (jet.name == "GasJet" && jet.isEmitting)
+                    return true;
+            }
+
+            return false;
         }
 
         private static void Pierce(GameObject vessel, Vector3 point, Vector3 normal) =>

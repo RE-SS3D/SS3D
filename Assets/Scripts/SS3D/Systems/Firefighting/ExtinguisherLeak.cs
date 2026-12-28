@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
@@ -38,6 +39,8 @@ namespace SS3D.Systems.Firefighting
         private float _leaked;
         private int _sinceCooled;
 
+        public event Action OnLeakChanged;
+
         public bool IsBurst => _burst.Value;
 
         public IReadOnlyList<CanisterHole> Holes => _holes;
@@ -71,6 +74,14 @@ namespace SS3D.Systems.Firefighting
             _extinguisher = GetComponent<FireExtinguisher>();
             _item = GetComponent<Item>();
             _body = GetComponent<Rigidbody>();
+            _burst.OnChange += (_, _, _) => OnLeakChanged?.Invoke();
+            _holes.OnChange += (_, _, _, _, _) => OnLeakChanged?.Invoke();
+        }
+
+        public override void OnStartClient()
+        {
+            base.OnStartClient();
+            OnLeakChanged?.Invoke();
         }
 
         public override void OnStopServer()
