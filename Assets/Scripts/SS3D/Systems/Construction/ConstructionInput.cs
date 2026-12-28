@@ -3,7 +3,7 @@ using SS3D.Systems.Inventory.Items;
 
 namespace SS3D.Systems.Construction
 {
-    /// <summary>The tools and materials of construction.md §2.</summary>
+    /// <summary>The tools and materials of construction.md §2, and cable (electricity.md §3).</summary>
     public enum ConstructionInput : byte
     {
         Welder = 0,
@@ -13,7 +13,7 @@ namespace SS3D.Systems.Construction
         FloorTile = 4,
         WoodPlank = 5,
         SteelRod = 6,
-        // 7 is Cable (RE-SS3D/SS3D#2013).
+        Cable = 7,
         Wrench = 8,
     }
 
@@ -40,6 +40,7 @@ namespace SS3D.Systems.Construction
                 ConstructionInput.FloorTile => step.Requirement == AssemblyRequirementKind.FloorTile,
                 ConstructionInput.WoodPlank => step.Requirement == AssemblyRequirementKind.Item && step.ItemAssetName == AssemblyNames.WoodPlank,
                 ConstructionInput.SteelRod => step.Requirement == AssemblyRequirementKind.Item && step.ItemAssetName == AssemblyNames.SteelRod,
+                ConstructionInput.Cable => step.Requirement == AssemblyRequirementKind.Item && step.ItemAssetName == AssemblyNames.ElectricalCable,
                 _ => false,
             };
         }
@@ -59,6 +60,7 @@ namespace SS3D.Systems.Construction
                 AssemblyRequirementKind.Item when step.ItemAssetName == AssemblyNames.GlassSheet => ConstructionInput.GlassSheet,
                 AssemblyRequirementKind.Item when step.ItemAssetName == AssemblyNames.WoodPlank => ConstructionInput.WoodPlank,
                 AssemblyRequirementKind.Item when step.ItemAssetName == AssemblyNames.SteelRod => ConstructionInput.SteelRod,
+                AssemblyRequirementKind.Item when step.ItemAssetName == AssemblyNames.ElectricalCable => ConstructionInput.Cable,
                 AssemblyRequirementKind.Item => ConstructionInput.SteelSheet,
                 AssemblyRequirementKind.FloorTile => ConstructionInput.FloorTile,
                 _ => ConstructionInput.Welder,
@@ -100,6 +102,7 @@ namespace SS3D.Systems.Construction
                 ConstructionInput.FloorTile => "floor tiles",
                 ConstructionInput.WoodPlank => "wood planks",
                 ConstructionInput.SteelRod => "steel rods",
+                ConstructionInput.Cable => "cable",
                 _ => input.ToString(),
             };
     }

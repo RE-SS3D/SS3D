@@ -30,7 +30,7 @@ namespace SS3D.Systems.Construction
         DismantleFrameReinforced = 16,
         BuildMachineFrame = 17,
         WeldMachineFrame = 18,
-        // 19 is LayCable (RE-SS3D/SS3D#2013).
+        LayCable = 19,
         ReinforceFloor = 20,
         TakeUpReinforcedFloor = 21,
     }
@@ -63,6 +63,7 @@ namespace SS3D.Systems.Construction
             (ConstructionStep.DismantleGirder, "ConstructionDismantleGirder"),
             (ConstructionStep.BuildMachineFrame, "ConstructionBuildMachineFrame"),
             (ConstructionStep.WeldMachineFrame, "ConstructionWeldMachineFrame"),
+            (ConstructionStep.LayCable, "ConstructionLayCable"),
             (ConstructionStep.ReinforceFloor, "ConstructionReinforceFloor"),
             (ConstructionStep.TakeUpReinforcedFloor, "ConstructionTakeUpReinforcedFloor"),
         };

@@ -50,7 +50,7 @@ Sheets and tiles are real, countable stacks (`inventory-storage.md` §5). Walls 
 
 Everything in this doc is one action: **use the item in your active hand on a target in the world.** Sheets on a hull hole, a welder on a cracked wall, a crowbar on a floor tile. Hand crafting uses the same action on items (`crafting.md` §2).
 
-**A placement ghost shows what a click will build** (owner, 2026-12-28). With a building material in your active hand, the tile or girder you point at shows the finished piece as a ghost: green where it can go, red with a short reason where it can't, and what it will use against what you hold ("2 / 14 steel sheets"). It covers every step that puts something new down: plating in a hull hole, the very floor tile you hold on bare plating, a reinforced floor, a girder or a table frame on a floor, and the plated girder or the window a girder becomes. A tabletop on its frame shows none yet. The ghost is of what a plain click does, and red only when the click can build nothing there; other choices stay in the radial menu. Repairing, prying and cutting show none, because they put nothing down.
+**A placement ghost shows what a click will build** (owner, 2026-12-28). With a building material in your active hand, the tile or girder you point at shows the finished piece as a ghost: green where it can go, red with a short reason where it can't, and what it will use against what you hold ("2 / 14 steel sheets"). It covers every step that puts something new down: plating in a hull hole, a cable on open plating, a catwalk or a lattice, the very floor tile you hold on bare plating, a reinforced floor, a girder or a table frame on a floor, the top on a table frame, and the plated girder or the window a girder becomes. The ghost is of what a plain click does, and red only when the click can build nothing there; other choices stay in the radial menu. Repairing, prying and cutting show none, because they put nothing down.
 
 **You build within your hand's reach:** 1.5 m from your arm's shoulder to the tile's near edge, the reach of every hand verb (`inventory-storage.md` §9; owner, 2026-12-05). That covers the tile you stand on and its eight neighbours, and the next tile along a line when you stand toward it. In SS13 you build on a turf next to you, the same one-tile adjacency as any click (`code/_onclick/click.dm`).
 
@@ -69,6 +69,7 @@ A floor has two layers, as `explosives-destruction.md` §3 defines: the floor ti
 | Hull hole (no plating) | Steel sheets on the hole, one placement | Plating; the tile is airtight again at once |
 | Damaged or Cracked plating | Welder | Plating back to Intact |
 | Bare plating | Floor tiles | A walkable floor; cosmetic, you can already walk on plating |
+| Bare plating, catwalk or lattice | Cable coil | A length of cable on that tile, joined to its neighbours (`electricity.md` §3) |
 | Floor tile, on purpose | Crowbar | The tile comes up into your hands; the plating, pipes and cables underneath are exposed |
 | Bare plating | 2 steel rods, 3 s | A reinforced floor |
 | Reinforced floor, on purpose | Wrench, 3 s | The two rods come back, or none from a cracked one; the plating underneath is exposed |

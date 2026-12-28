@@ -687,7 +687,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 252934895022239908
-    m_Localized: Cable used for high-voltage electrical purposes.
+    m_Localized: Cable used for high-voltage electrical purposes. Lay it on bare plating or a catwalk.
     m_Metadata:
       m_Items: []
   - m_Id: 252934895022239909

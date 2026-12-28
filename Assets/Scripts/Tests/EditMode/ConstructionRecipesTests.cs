@@ -55,6 +55,9 @@ namespace EditorTests
             Assert.IsFalse(runs);
             Assert.IsNull(ConstructionInteractions.PreviewStep(new AssemblyStepInteraction(null, clear), girder, out runs), "Other work shows no ghost");
             Assert.IsFalse(runs);
+            AssemblyStepRule tabletop = AssemblyRecipes.Steps.First(step => step.ResultAssetName == "TableSteel");
+            Assert.AreSame(tabletop, ConstructionInteractions.PreviewStep(new AssemblyStepInteraction(null, tabletop), null, out runs), "A top on its frame");
+            Assert.IsTrue(runs);
         }
 
         [TestCase(typeof(FloorBolts), "WrenchInteraction")]
@@ -133,7 +136,7 @@ namespace EditorTests
             foreach (AssemblyStepRule rule in ConstructionRecipes.Rules)
             {
                 int clip = InteractionAnimation.ChooseClip(rule.Clip);
-                int expected = rule.Layer == TileLayer.Plenum || rule.FromNode is AssemblyNodes.FloorTurf
+                int expected = rule.Layer is TileLayer.Plenum or TileLayer.Wire || rule.FromNode is AssemblyNodes.FloorTurf
                     or AssemblyNodes.BarePlating or AssemblyNodes.Wreckage or AssemblyNodes.ReinforcedFloor
                     ? InteractionAnimation.Kneel
                     : InteractionAnimation.WallWork;
