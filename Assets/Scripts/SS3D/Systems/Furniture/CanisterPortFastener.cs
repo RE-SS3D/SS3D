@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using Cysharp.Threading.Tasks;
 using FishNet.Object.Synchronizing;
 using SS3D.Core;
 using SS3D.Core.WorldReadiness;
@@ -27,13 +28,17 @@ namespace SS3D.Systems.Furniture
     /// fastened or not (<see cref="PortSeat"/>).
     /// </summary>
     [RequireComponent(typeof(GasCanister), typeof(Draggable))]
-    public sealed class CanisterPortFastener : InteractionTargetNetworkBehaviour, IDragLock, IPersistentSetup, IExamineContentProvider
+    public sealed class CanisterPortFastener : InteractionTargetNetworkBehaviour, IDragLock, IPersistentSetup, IExamineContentProvider,
+        ITileMutationObserver
     {
         /// <summary>/tg/'s wrench on a portable machine is instant; a short delay reads better with the ratchet sound.</summary>
         public const float WrenchSeconds = 1f;
 
         /// <summary>How long the canister takes to slide onto the port's middle.</summary>
         public const float SlideSeconds = 0.45f;
+
+        /// <summary>A port further off than this doesn't touch the canister's foot, m.</summary>
+        private const float PortReach = 1.5f;
 
         private const float CollarSeconds = 0.25f;
 
@@ -47,6 +52,8 @@ namespace SS3D.Systems.Furniture
         private AtmosConnectorPort _port;
         private Coroutine _slide;
         private Coroutine _collarMove;
+        private readonly CollarRaise _raise = new();
+        private TileMapRegistry _maps;
         private bool _lifted;
 
         public bool Fastened => _fastened.Value;
@@ -113,19 +120,27 @@ namespace SS3D.Systems.Furniture
             base.OnStartServer();
             GetComponent<GasCanister>().OnServerBurst += HandleBurst;
             GetComponent<Draggable>().ServerMoved += StandOnPort;
-            StartCoroutine(StandOnceLoaded());
+            if (SubSystems.TryGet(out TileSubSystem tiles))
+            {
+                _maps = tiles.Maps;
+                _maps.AddObserver(this);
+            }
+
+            StandOnceLoaded().Forget();
         }
 
         public override void OnStartClient()
         {
             base.OnStartClient();
             _fastened.OnChange += HandleFastenedChanged;
-            PlaceCollar(_fastened.Value ? 1f : 0f);
+            _raise.Place(_fastened.Value);
+            ShowCollar(_raise.Height);
         }
 
         public override void OnStopClient()
         {
             _fastened.OnChange -= HandleFastenedChanged;
+            StopCollar();
             base.OnStopClient();
         }
 
@@ -139,8 +154,22 @@ namespace SS3D.Systems.Furniture
         {
             GetComponent<GasCanister>().OnServerBurst -= HandleBurst;
             GetComponent<Draggable>().ServerMoved -= StandOnPort;
+            _maps?.RemoveObserver(this);
+            _maps = null;
             Release();
             base.OnStopServer();
+        }
+
+        public void OnTilePlaced(ITileOccupant occupant, TileCoord coord) => StandAgainBy(occupant);
+
+        public void OnTileCleared(ITileOccupant occupant, TileCoord coord, TileLayer layer) => StandAgainBy(occupant);
+
+        public void OnChunkCreated(TileChunkRef chunk)
+        {
+        }
+
+        public void OnTileStateChanged(TileCoord coord)
+        {
         }
 
         public string CaptureSetup() => _fastened.Value ? JsonUtility.ToJson(new FastenSetup { fastened = true }) : null;
@@ -166,14 +195,46 @@ namespace SS3D.Systems.Furniture
                 && placed.TryGetComponent(out port);
         }
 
+        // By the map: on a host, FishNet keeps a port taken up alive a little longer.
+        private bool IsOnItsTile(AtmosConnectorPort port)
+        {
+            TileMap map = Map;
+            return port != null && map != null && TryGetPort(map, TileRelocation.CellAt(map, port.transform.position), out AtmosConnectorPort there)
+                && there == port;
+        }
+
         private static Vector3 SeatOn(AtmosConnectorPort port) => port.transform.position + (Vector3.up * PortSeat.PlateHeight);
 
         // One placed on a port, not dragged there: the map may put the port down after it.
-        private IEnumerator StandOnceLoaded()
+        private async UniTaskVoid StandOnceLoaded()
         {
+            await UniTask.NextFrame(destroyCancellationToken);
+            if (SubSystems.TryGet(out WorldReadinessSubSystem world))
+                await world.WaitUntilAsync(WorldReadyPhase.TileMapLoaded, destroyCancellationToken);
+
+            if (IsServerInitialized)
+                StandOnPort();
+        }
+
+        // A port put down or taken up under it or beside it, as in the map editor.
+        private void StandAgainBy(ITileOccupant occupant)
+        {
+            if (isActiveAndEnabled && occupant is PlacedTileObject placed && placed.TryGetComponent(out AtmosConnectorPort _)
+                && (placed.transform.position - transform.position).sqrMagnitude < PortReach * PortReach)
+            {
+                StartCoroutine(StandAgain());
+            }
+        }
+
+        private IEnumerator StandAgain()
+        {
+            // One taken up is still on its tile while the map says so.
             yield return null;
-            while (SubSystems.TryGet(out WorldReadinessSubSystem world) && !world.IsReady(WorldReadyPhase.TileMapLoaded))
-                yield return null;
+            if (!IsServerInitialized)
+                yield break;
+
+            if (_fastened.Value && !IsOnItsTile(_port))
+                ServerSetFastened(Map, false);
 
             StandOnPort();
         }
@@ -229,29 +290,38 @@ namespace SS3D.Systems.Furniture
             if (asServer)
                 return;
 
+            // FishNet tells the spawn value again after OnStartClient, which placed the collar for it.
+            if (!_raise.TryTurn(now))
+                return;
+
+            StopCollar();
+            _collarMove = StartCoroutine(MoveCollar());
+        }
+
+        private void StopCollar()
+        {
             if (_collarMove != null)
                 StopCoroutine(_collarMove);
 
-            _collarMove = StartCoroutine(MoveCollar(now));
+            _collarMove = null;
         }
 
-        private IEnumerator MoveCollar(bool up)
+        private IEnumerator MoveCollar()
         {
-            if (up)
+            if (_raise.Up)
                 yield return new WaitForSeconds(SlideSeconds);
 
             for (float seconds = 0f; seconds < CollarSeconds; seconds += Time.deltaTime)
             {
-                float raised = Mathf.SmoothStep(0f, 1f, seconds / CollarSeconds);
-                PlaceCollar(up ? raised : 1f - raised);
+                ShowCollar(_raise.Advance(seconds / CollarSeconds));
                 yield return null;
             }
 
-            PlaceCollar(up ? 1f : 0f);
+            ShowCollar(_raise.Advance(1f));
             _collarMove = null;
         }
 
-        private void PlaceCollar(float raised)
+        private void ShowCollar(float raised)
         {
             if (_collar == null)
                 return;
@@ -266,7 +336,8 @@ namespace SS3D.Systems.Furniture
                 StopCoroutine(_slide);
 
             _slide = null;
-            if (_port != null && Contents != null)
+            // Also from a port that is gone, or its gas would still count as a line's.
+            if (_port is not null && Contents != null)
                 _port.ServerDetach(Contents);
 
             _port = null;

@@ -4,6 +4,7 @@ using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Dragging;
 using SS3D.Systems.Furniture;
 using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Selection;
 using UnityEngine;
 
 namespace EditorTests
@@ -494,9 +495,12 @@ namespace EditorTests
         }
 
         // A connector port is a solid plate 0.17 m high: a canister dragged to it stopped at its edge.
-        [TestCase(0.17f, false)]
-        [TestCase(0.55f, true)]
-        public void Sweep_PassesOverALowFittingButNotATallOne(float height, bool stops)
+        // Standing on a port, it still passes over no more than a step above the deck. A loose machine stops it, however low.
+        [TestCase(0.17f, 0f, false, false)]
+        [TestCase(0.55f, 0f, false, true)]
+        [TestCase(0.4f, 0.172f, false, true)]
+        [TestCase(0.19f, 0f, true, true)]
+        public void Sweep_PassesOverALowFittingButNotATallOrLooseOne(float height, float stands, bool loose, bool stops)
         {
             Vector3 far = new(700f, 0f, 700f);
             GameObject fitting = new("fitting", typeof(BoxCollider));
@@ -507,10 +511,13 @@ namespace EditorTests
                 BoxCollider plate = fitting.GetComponent<BoxCollider>();
                 plate.size = new Vector3(0.78f, height, 0.78f);
                 plate.center = new Vector3(0f, height / 2f, 0f);
+                if (loose)
+                    fitting.AddComponent<LooseMachine>();
+
                 BoxCollider shell = canister.GetComponent<BoxCollider>();
                 shell.size = new Vector3(0.6f, 1.09f, 0.6f);
                 shell.center = new Vector3(0f, 0.545f, 0f);
-                canister.transform.position = far + new Vector3(1f, 0f, 0f);
+                canister.transform.position = far + new Vector3(1f, stands, 0f);
                 Physics.SyncTransforms();
                 DeckSweep sweep = new();
                 sweep.Capture(canister.transform);
@@ -590,6 +597,11 @@ namespace EditorTests
             public bool CanBeDraggedBy(Transform dragger) => true;
             public bool IsInStartCone(Transform dragger) => true;
             public void ServerSetDrag(bool drag, Transform dragger, HandSide hand = HandSide.Right) => Dragged = drag;
+        }
+
+        /// <summary>A machine that can be carried off, with no rope to drag it by.</summary>
+        private sealed class LooseMachine : MonoBehaviour, IMovableTileObject
+        {
         }
 
         private static DragEndInputs Healthy() => new()

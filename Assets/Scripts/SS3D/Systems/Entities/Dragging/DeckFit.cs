@@ -75,10 +75,11 @@ namespace SS3D.Systems.Entities.Dragging
             float deepest = 0f;
             Quaternion turn = rotation * Quaternion.Inverse(target.rotation);
             int count = Physics.OverlapBoxNonAlloc(position + (rotation * _centre), _extents, _near, rotation, _mask, QueryTriggerInteraction.Ignore);
+            float deck = count > 0 ? DeckSweep.DeckUnder(target) : 0f;
             for (int i = 0; i < count; i++)
             {
                 Transform thing = _near[i].transform;
-                if (thing.IsChildOf(target) || DeckSweep.PassesOver(_near[i], position.y))
+                if (thing.IsChildOf(target) || DeckSweep.PassesOver(_near[i], deck))
                 {
                     continue;
                 }

@@ -1,4 +1,6 @@
 #pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
+using SS3D.Systems.Selection;
+using SS3D.Systems.Tile;
 using SS3D.Utils;
 using UnityEngine;
 
@@ -79,10 +81,14 @@ namespace SS3D.Systems.Entities.Dragging
         /// <summary>
         /// Whether furniture on a deck at height <paramref name="deck"/> passes over <paramref name="thing"/>: fixed, and no
         /// higher than a step (<see cref="DragRules.StepOverHeight"/>). A canister has to get onto its connector port. What can
-        /// be dragged itself is bumped into, however low a part of it is (the janitorial cart's base).
+        /// be moved itself is bumped into, however low it is: the janitorial cart's base, a cell charger put down on the floor.
         /// </summary>
         public static bool PassesOver(Collider thing, float deck) =>
-            thing.bounds.max.y <= deck + DragRules.StepOverHeight && thing.GetComponentInParent<IDragTarget>() == null;
+            thing.bounds.max.y <= deck + DragRules.StepOverHeight && thing.GetComponentInParent<IDragTarget>() == null
+            && thing.GetComponentInParent<IMovableTileObject>() == null;
+
+        /// <summary>The height of the deck <paramref name="target"/> is on, which one standing on a connector port is above.</summary>
+        internal static float DeckUnder(Transform target) => TileMaps.FrameHolding(target).ToWorld(Vector3.zero).y;
 
         /// <summary>Turns <paramref name="target"/> to <paramref name="facing"/>, off a wall it would swing into; it waits, and this is false, while there is no room.</summary>
         public bool Turn(Transform target, Quaternion facing)
@@ -212,12 +218,13 @@ namespace SS3D.Systems.Entities.Dragging
                 Mask, QueryTriggerInteraction.Ignore);
 
             bool hit = false;
+            float deck = count > 0 ? DeckUnder(target) : 0f;
             hitDistance = distance;
             for (int i = 0; i < count; i++)
             {
                 RaycastHit candidate = Hits[i];
                 if (candidate.collider == null || candidate.collider.transform.IsChildOf(target)
-                    || PassesOver(candidate.collider, from.y))
+                    || PassesOver(candidate.collider, deck))
                 {
                     continue;
                 }

@@ -2,6 +2,7 @@ using System.Collections;
 using System.Linq;
 using NUnit.Framework;
 using SS3D.Core;
+using SS3D.Systems.Atmospherics.Canisters;
 using SS3D.Systems.Combat;
 using SS3D.Systems.Electricity;
 using SS3D.Systems.Entities;
@@ -213,6 +214,13 @@ namespace SS3D.Tests
             Assert.IsTrue(fastener.ServerSetFastened(map, false), "It lets go");
             yield return Hold(0.6f);
             Assert.IsFalse(collar.gameObject.activeSelf, "The collar is gone");
+
+            Assert.IsTrue(fastener.ServerSetFastened(map, true), "It fastens again");
+            map.ClearTileObject(new Vector3(0f, 0f, -2f), ((TileObjectSo)Tiles.GetAsset("AtmosConnectorPort")).layer, Direction.North);
+            yield return Hold(0.6f);
+            Assert.IsFalse(fastener.Fastened, "With its port erased it is loose");
+            Assert.IsFalse(canister.GetComponent<GasCanister>().Contents.Pooled, "and its gas is its own");
+            Assert.AreEqual(0f, canister.transform.position.y, 0.01f, "and it stands on the floor");
         }
 
         [UnityTest]

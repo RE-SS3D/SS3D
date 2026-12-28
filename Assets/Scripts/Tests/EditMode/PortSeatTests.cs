@@ -30,6 +30,36 @@ namespace EditorTests
             }
         }
 
+        [TestCase(true)]
+        [TestCase(false)]
+        public void Collar_IsPlacedForItsSpawnValue_AndMovesOnlyForAChange(bool fastened)
+        {
+            CollarRaise collar = new();
+            collar.Place(fastened);
+            Assert.AreEqual(fastened ? 1f : 0f, collar.Height);
+            Assert.IsFalse(collar.TryTurn(fastened), "the spawn value told again");
+
+            Assert.IsTrue(collar.TryTurn(!fastened));
+            Assert.AreEqual(fastened ? 1f : 0f, collar.Advance(0f), "from where it is");
+            Assert.AreEqual(fastened ? 0f : 1f, collar.Advance(1f));
+        }
+
+        [Test]
+        public void Collar_LetGoOnItsWayUp_GoesDownFromThere()
+        {
+            CollarRaise collar = new();
+            collar.Place(false);
+            collar.TryTurn(true);
+            Assert.IsTrue(collar.TryTurn(false));
+            Assert.AreEqual(0f, collar.Advance(0f), "before it rose, it stays down");
+
+            collar.TryTurn(true);
+            float half = collar.Advance(0.5f);
+            Assert.IsTrue(collar.TryTurn(false));
+            Assert.AreEqual(half, collar.Advance(0f), 1e-4f);
+            Assert.AreEqual(0f, collar.Advance(1f));
+        }
+
         [Test]
         public void EveryCanister_HasItsCollar_HiddenUntilFastened()
         {

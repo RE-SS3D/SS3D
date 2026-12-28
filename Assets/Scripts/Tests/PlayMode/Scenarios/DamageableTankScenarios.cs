@@ -451,10 +451,10 @@ namespace SS3D.Tests
             Assert.IsTrue(fastener.ServerSetFastened(Tiles.CurrentMap, true));
             Pierce(canister.gameObject, at + new Vector3(0.3f, 0.5f, 0f), Vector3.right);
             yield return Hold(1f);
-            Assert.Less(Vector3.Distance(canister.transform.position, at), 0.01f, "fastened, it stays");
+            Assert.Less(Vector3.Distance(canister.transform.position, at + (Vector3.up * PortSeat.PlateHeight)), 0.01f, "fastened, it stays on the port");
 
             Assert.IsTrue(fastener.ServerSetFastened(Tiles.CurrentMap, false));
-            yield return WaitFor(() => canister.transform.position.x < at.x - 0.5f, "loose, it slides away from its hole", 5f);
+            yield return WaitFor(() => canister.transform.position.x < at.x - 0.8f, "loose, it slides away from its hole, off the port", 5f);
             Assert.AreEqual(at.y, canister.transform.position.y, 0.01f, "along the floor");
             yield return Hold(5f);
             Vector3 stopped = canister.transform.position;
