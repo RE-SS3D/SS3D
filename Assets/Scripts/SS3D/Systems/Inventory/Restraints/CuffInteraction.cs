@@ -1,5 +1,4 @@
 using SS3D.Interactions;
-using SS3D.Interactions.Extensions;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 
@@ -28,7 +27,7 @@ namespace SS3D.Systems.Inventory.Restraints
             interactionEvent.Source is Item item && item != null && !item.Deleting && item.TryGetComponent(out Handcuffs _)
             && HeldItems.GetActingHand(interactionEvent) is { } hand && hand != null && hand.ItemInHand == item
             && Body(interactionEvent) is { } body && body != null && body.CanBeCuffed && !IsOwn(interactionEvent, body)
-            && InteractionExtensions.RangeCheck(interactionEvent)
+            && InReach(interactionEvent)
             && !OtherMoved();
 
         public override bool Start(InteractionEvent interactionEvent, InteractionReference reference)

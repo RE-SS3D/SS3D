@@ -82,6 +82,13 @@ namespace SS3D.Systems.Inventory.Restraints
         protected static BodyRestraint Body(InteractionEvent interactionEvent) =>
             interactionEvent.Target is Component target && target != null && target.TryGetComponent(out BodyRestraint body) ? body : null;
 
+        /// <summary>
+        /// The person is in the hand's reach, not only the spot that was clicked: they may have crawled or been dragged off since,
+        /// and a client picks that spot itself.
+        /// </summary>
+        protected static bool InReach(InteractionEvent interactionEvent) =>
+            InteractionExtensions.RangeCheck(new InteractionEvent(interactionEvent.Source, interactionEvent.Target));
+
         protected static bool IsOwn(InteractionEvent interactionEvent, BodyRestraint body)
         {
             NetworkObject actor = InteractionNarration.ActorOf(interactionEvent);

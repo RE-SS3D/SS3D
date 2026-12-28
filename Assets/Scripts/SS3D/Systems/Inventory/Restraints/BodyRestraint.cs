@@ -34,6 +34,9 @@ namespace SS3D.Systems.Inventory.Restraints
         private const float SoundRange = 10f;
         private const float ChestHeight = 1.2f;
 
+        /// <summary>How long a struggle asked for keeps the key quiet when the server refuses it, which nothing here is told, seconds.</summary>
+        private const float RequestSeconds = 2f;
+
         [SessionScoped]
         private static BodyRestraint LocalBody;
 
@@ -54,6 +57,7 @@ namespace SS3D.Systems.Inventory.Restraints
         private HumanHealthController _health;
         private Ragdoll _ragdoll;
         private InputAction _key;
+        private float _requestedUntil;
 
         /// <summary>The local player's cuffs went on or came off, or the local player took or left a body (the HUD's alert listens).</summary>
         [SessionScoped]
@@ -205,12 +209,13 @@ namespace SS3D.Systems.Inventory.Restraints
 
         /// <summary>
         /// Owner: starts working at the cuffs, by the request the menu's "Struggle free" sends, so the Cancel key and the
-        /// server's checks treat both alike. False when there is nothing to start.
+        /// server's checks treat both alike. False when there is nothing to start, or while the last request is unanswered: the
+        /// server would refuse the second, and that refusal clears the first one's ring and what Cancel stops.
         /// </summary>
         public bool RequestStruggle()
         {
             if (this.RefuseOffClient()) return false;
-            if (!IsOwner || !TryGetComponent(out InteractionController interactions))
+            if (!IsOwner || Time.unscaledTime < _requestedUntil || !TryGetComponent(out InteractionController interactions))
             {
                 return false;
             }
@@ -227,6 +232,7 @@ namespace SS3D.Systems.Inventory.Restraints
                         return false;
                     }
 
+                    _requestedUntil = Time.unscaledTime + RequestSeconds;
                     interactions.SendRunInteraction(NetworkObject, at, entry);
                     return true;
                 }
@@ -241,6 +247,7 @@ namespace SS3D.Systems.Inventory.Restraints
             _health = GetComponent<HumanHealthController>();
             _ragdoll = GetComponent<Ragdoll>();
             _cuffed.OnChange += HandleCuffedChanged;
+            _struggling.OnChange += HandleStrugglingChanged;
         }
 
         protected override void OnDestroyed()
@@ -286,6 +293,9 @@ namespace SS3D.Systems.Inventory.Restraints
                 LocalChanged?.Invoke();
             }
         }
+
+        /// <summary>The server answered: from here <see cref="IsStruggling"/> refuses a second go.</summary>
+        private void HandleStrugglingChanged(bool previous, bool next, bool asServer) => _requestedUntil = 0f;
 
         /// <summary>The player's own body, or no longer it: its key and what the HUD reads.</summary>
         private void FollowOwner()

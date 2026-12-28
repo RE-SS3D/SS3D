@@ -44,7 +44,8 @@ namespace SS3D.Tests
 
             // A client can name any item on its body as the source, so the pair itself has to be in the hand.
             AttachedContainer pocket = Body.GetComponentsInChildren<AttachedContainer>()
-                .First(container => container.Type == ContainerType.Pocket && container.CanContainItem(cuffs));
+                .First(container => container.Type == ContainerType.Pocket);
+            pocket.Dump(); // Some jobs start with both pockets full.
             hand.Container.RemoveItem(cuffs);
             Assert.IsTrue(pocket.AddItem(cuffs));
             InteractionEvent stowed = new(cuffs, dummy.GetComponent<BodyDraggable>(), dummy.transform.position, Vector3.up);
@@ -101,6 +102,7 @@ namespace SS3D.Tests
             Assert.IsTrue(BodyRestraint.IsLocalPlayerCuffed, "The HUD's alert reads the local body");
 
             Assert.IsTrue(restraint.RequestStruggle());
+            Assert.IsFalse(restraint.RequestStruggle(), "A second press waits for the server's answer to the first");
             yield return WaitFor(() => restraint.IsStruggling, "the resist key starts it");
             Body.GetComponent<InteractionController>().CancelActiveDelayedInteraction();
             yield return WaitFor(() => !restraint.IsStruggling, "the Cancel key stops it");
@@ -139,6 +141,45 @@ namespace SS3D.Tests
             yield return WaitFor(() => restraint.IsOffItsFeet, "they go down", 2f);
             Teleport(dummy, dummy.transform.position + (Vector3.right * 0.3f));
             yield return WaitFor(() => restraint.IsCuffed, "the cuffs go on all the same", CuffInteraction.Seconds + 2f);
+        }
+
+        [UnityTest]
+        public IEnumerator SomeoneTakenOutOfReach_IsNeitherCuffedNorFreed()
+        {
+            Vector3 beside = Body.transform.position + (Vector3.back * 0.9f);
+            Vector3 away = Body.transform.position + (Vector3.back * 2.9f);
+            Body.transform.rotation = Quaternion.LookRotation(Vector3.back, Vector3.up);
+            Entity dummy = SubSystems.Get<EntitySubSystem>().ServerSpawnCombatDummy(beside, Quaternion.identity);
+            yield return Hold(0.5f);
+            BodyRestraint restraint = dummy.GetComponent<BodyRestraint>();
+            Ragdoll ragdoll = dummy.GetComponent<Ragdoll>();
+            EmptyHands(Body);
+            Hand hand = Body.GetComponent<Hands>().SelectedHand;
+            Item cuffs = SubSystems.Get<ItemSubSystem>().SpawnItemInContainer(ItemIds.Handcuffs, hand.Container);
+            yield return Hold(0.2f);
+
+            // Off their feet, so that they moved doesn't end the step: only that they are out of reach does.
+            Assert.IsNull(Run(dummy.gameObject, nameof(CuffInteraction)));
+            yield return Hold(0.3f);
+            ragdoll.ServerKnockdown(CuffInteraction.Seconds + 2f);
+            yield return WaitFor(() => restraint.IsOffItsFeet, "they go down", 2f);
+            Teleport(dummy, away);
+            yield return Hold(CuffInteraction.Seconds + 0.5f);
+            Assert.IsFalse(restraint.IsCuffed, "Nobody is cuffed from across the room");
+            Assert.AreEqual(cuffs, hand.ItemInHand, "and the pair stays in the hand");
+
+            yield return WaitFor(() => !restraint.IsOffItsFeet, "they get up", 10f);
+            Teleport(dummy, beside);
+            EmptyHands(Body);
+            Assert.IsTrue(restraint.ServerCuff());
+            yield return Hold(0.5f);
+            Assert.IsNull(Run(dummy.gameObject, nameof(UncuffInteraction)));
+            yield return Hold(0.3f);
+            ragdoll.ServerKnockdown(UncuffInteraction.Seconds + 2f);
+            yield return WaitFor(() => restraint.IsOffItsFeet, "they go down again", 2f);
+            Teleport(dummy, away);
+            yield return Hold(UncuffInteraction.Seconds + 0.5f);
+            Assert.IsTrue(restraint.IsCuffed, "nor freed from there");
         }
 
         private string Run(GameObject target, string genericName) =>
