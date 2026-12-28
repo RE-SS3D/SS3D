@@ -21,8 +21,8 @@ todos:
     content: "The bible's character tab in game: CharacterWindow.uxml / .uss rewritten (imports Lobby.uss), SquareDealSDF baked (Kode Mono fallback), seven tabs with the appearance split into five panes, Front / Side / Back plus drag to turn, the job outfit preview as a UiSelect (High job, naked, any job), the switcher under the title's dropdown, UiReferenceScale (UI scale shrinks only). The booth renders unlit, on the stage and in the window (owner, 2026-11-21). LobbyClassic.uss, CharacterSwitcherClassic.uss and LobbyTokens.uss deleted. Tests and pilots updated; LobbyUiPilot passed (143 checks). Done 2026-11-21"
     status: completed
   - id: round-end-tab
-    content: "Last Round on the bible's parts: RoundEnd.uss is shared with the in-round summary overlay, so this waits for the owner's call (open question 2)"
-    status: pending
+    content: "Last Round on the bible's parts, together with the in-round summary and banner that share RoundEnd.uss (owner, 2026-12-27). Done 2026-12-27"
+    status: completed
   - id: captures
     content: "LobbyUiPilot captures of every state at 1920 × 1080 for review. Ad hoc captures done 2026-11-21 (pre-round, chat, settings, switcher, server settings, in progress, Join picker); the pilot's layout checks are updated for layout B but not yet run"
     status: in_progress
@@ -64,6 +64,6 @@ The shell panel (`HudOverlayPanelSettings`) is constant pixel size: 1 px is 1 sc
 
 0. **Scale (settled by the main menu's port, 2026-11-21).** The lobby's root goes through `UiReferenceScale` as the menu's does: laid out at 1200 × 675 and scaled to the screen, times the UI scale, so the USS keeps the bible's numbers. Until then the restyled Settings tab draws at 1:1 in the old lobby.
 1. **The call to action:** keep Ready up, Join and Start Round white (the main menu's primary), or give the primary its own colour, as the shipped rust?
-2. **Last Round and the overlay:** the tab is `RoundEnd.uss`, which also draws the in-round summary. Restyle both in this pass, or keep the arcade look until the overlay gets its own bible tab?
+2. **Last Round and the overlay** (settled by the owner, 2026-12-27): both were ported together, each as its own bible drawing has it (the tab on the **lobby** page, the overlay and banner on the **round end** card).
 3. **The character window:** drawn 2026-11-21 as the bible's **character** tab (the shipped window's content in the old character setup reference's look, with the shipped window behind **design → old**); its own questions are in that tab. Decided: it keeps the reference's SquareDeal (`SquareDealSDF.asset`). Ported 2026-11-21 (todo character-window). Departures from the tab: facial hair and eyebrows keep their own colour rows (the game saves them apart; the tab had them follow the hair), and the switcher stays the lobby's popover (duplicate, delete, portraits) rather than a plain list.
 4. **Layout B's open points** (B was chosen over A on 2026-11-21): how the model turns, and whether Settings, Last Round and Server Settings cover it (the tab's layout B section).

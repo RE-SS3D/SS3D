@@ -3,6 +3,7 @@ using FishNet;
 using SS3D.Core;
 using SS3D.Core.WorldReadiness;
 using SS3D.Systems.Gravity;
+using SS3D.Systems.Shuttles;
 using SS3D.Systems.Tile;
 using SS3D.Systems.WorldReadiness;
 using UnityEngine;
@@ -40,6 +41,11 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         /// </summary>
         public static HumanoidSupportState GetDeckAt(Vector3 worldPosition)
         {
+            if (ShuttleGrid.At(worldPosition) != null)
+            {
+                return HumanoidSupportState.Supported;
+            }
+
             if (!SubSystems.TryGet(out TileSubSystem tiles)
                 || tiles.CurrentMap == null
                 || tiles.QueryService == null)
@@ -47,7 +53,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
                 return HumanoidSupportState.Unknown;
             }
 
-            TileCoord coord = tiles.QueryService.WorldToTile(worldPosition, tiles.CurrentMap.MapId);
+            TileCoord coord = tiles.QueryService.WorldToTile(worldPosition);
             if (!tiles.QueryService.TryGetOccupancy(coord, out TileOccupancy occupancy))
             {
                 // Empty chunk: only the server may treat this as open space, and only after the
@@ -79,14 +85,16 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         /// floats with everyone else when the station's gravity is off. Magboots that grip hold a body to the deck when
         /// the station's gravity is off (/tg/ <c>negates_gravity</c>), one already floating over it included, but not over
         /// open space: pass <c>EvaGearController.MagbootsGrip</c>, not whether they hold now. A body in a seat is held the same
-        /// way: /tg/'s <c>Process_Spacemove</c> lets a buckled mob stay put, and buckling stops its floating bob.
+        /// way: /tg/'s <c>Process_Spacemove</c> lets a buckled mob stay put, and buckling stops its floating bob. A vehicle holds
+        /// nobody, boots or not: its wheels need the deck, so it drifts off with its rider (cleaning.md §4a).
         /// </summary>
         public static HumanoidSupportState GetSupportFor(Component entity, Vector3 worldPosition, bool magbootsGrip = false)
         {
             // An invincible walker stands anywhere, so its deck needn't be looked up.
             bool invincible = EntityInvincibility.IsInvincible(entity);
             HumanoidSupportState deck = invincible ? HumanoidSupportState.Supported : GetDeckAt(worldPosition);
-            bool held = magbootsGrip || SeatRegistry.TryGetSeatOf(entity.gameObject, out _);
+            bool held = !SeatRegistry.TryGetVehicle(entity.gameObject, out _)
+                && (magbootsGrip || SeatRegistry.TryGetSeatOf(entity.gameObject, out _));
             return SupportFor(deck, invincible, held, StationGravity.IsOn);
         }
 
@@ -121,7 +129,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
                 return 0f;
             }
 
-            TileCoord coord = tiles.QueryService.WorldToTile(worldPosition, tiles.CurrentMap.MapId);
+            TileCoord coord = tiles.QueryService.WorldToTile(worldPosition);
             float aboveDeck = worldPosition.y - tiles.QueryService.TileToWorld(coord).y;
             return aboveDeck > StrandedHeightAboveDeck ? Mathf.Min(maxDrop, aboveDeck) : 0f;
         }

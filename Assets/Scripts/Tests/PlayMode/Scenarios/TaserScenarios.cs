@@ -44,7 +44,7 @@ namespace SS3D.Tests
         {
             var sections = new System.Collections.Generic.List<SS3D.Systems.Examine.ExamineSection>();
             readout.AppendSections(null, sections);
-            return sections.Single().Text;
+            return SS3D.Systems.Examine.ExamineKeywordFormatter.StripTags(sections.Single().Text);
         }
 
         [UnityTest]

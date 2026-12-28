@@ -55,6 +55,13 @@ namespace SS3D.Systems.Cleaning
             return FloorLiquidSlip.None;
         }
 
+        /// <summary>
+        /// Mainly water or lube: /tg/'s wet floor, which a floor buffer leaves as it is. Anything else that lies there is a mess
+        /// (<c>decal/cleanable</c>), however much of it.
+        /// </summary>
+        public static bool IsOnlyWet(IReadOnlyList<FloorLiquidTraits> kinds, in FloorLiquidMix mix) =>
+            mix.Total > 0f && kinds[mix.Main].Slip != FloorLiquidSlip.None;
+
         /// <summary>Whether a body moving at <paramref name="speed"/> slips on it, given how fast it walks.</summary>
         public static bool Slips(FloorLiquidSlip slip, float speed, float walkSpeed) => slip switch
         {

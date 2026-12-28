@@ -55,6 +55,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 067c57ace596da3429caee50a330b686
+    m_Address: Cough3
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 0702e6490a794ddda8ae5c6c5897fd8c
     m_Address: FootstepWood1
     m_ReadOnly: 0
@@ -135,8 +140,18 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 15d76b590a5512f49b16f5c3d9ff232f
+    m_Address: Cough4
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 16296956290847d08910e1853a81153e
     m_Address: Slosh
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 174bc2267c929d544ad7759efa5f84aa
+    m_Address: ZippoStrike
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -500,6 +515,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 5166d139e96fd0e418fd36d2a6474bf8
+    m_Address: ZippoOpen
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 52e21acb637e4160beb8747b8834cceb
     m_Address: Assets/Art/Sound/Entities/Humanoid/Footsteps/Boots.mp3
     m_ReadOnly: 0
@@ -667,6 +687,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 78b23eb8868346bdb19dcd51031379f3
     m_Address: BodyFall3
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 791ab8e71b2c2d5428b3b57e187774f0
+    m_Address: Cough1
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -857,6 +882,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 9b05554d202efd04baabc1f031d8f37e
     m_Address: DisposalPipeClang
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 9b24b233c624e424fa6cf5d1bf779b99
+    m_Address: Cough2
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1232,6 +1262,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: d9993f151949408bae8e18ffd3be93d5
     m_Address: TerminalButton05
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: da404e49cb9530a4e8b16a5a1f131a6d
+    m_Address: ZippoClose
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

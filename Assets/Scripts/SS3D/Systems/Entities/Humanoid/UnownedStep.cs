@@ -7,7 +7,7 @@ namespace SS3D.Systems.Entities.Humanoid
     /// The server's movement step for a body nobody owns (<see cref="HumanoidLivingController"/>, contributor-scale debt K2):
     /// a disconnected player's, a dummy's. Nobody walks it, so it only takes what moves an owned body from outside: a stow,
     /// the wind, a shove and a drag's pull. It asks the <see cref="Ragdoll"/> whether the body stands, not whether the living
-    /// controller is on: a combat dummy keeps its controller off.
+    /// controller is on: a combat dummy keeps its controller off. On a vehicle only a pull moves it (cleaning.md §4a).
     /// </summary>
     internal static class UnownedStep
     {
@@ -21,7 +21,7 @@ namespace SS3D.Systems.Entities.Humanoid
             }
             else
             {
-                Vector3 push = TakePush(ragdoll, pushes, ref move, SeatedStep.ShoveDecayRate(root.gameObject), seconds);
+                Vector3 push = SeatRegistry.TryGetVehicle(root.gameObject, out _) ? DropPush(pushes, ref move) : TakePush(ragdoll, pushes, ref move, SeatedStep.ShoveDecayRate(root.gameObject), seconds);
                 BodyMover.Slide(controller, push);
                 if (root.TryGetComponent(out BodyDraggable draggable) && draggable.TryServerPull(seconds, out Vector3 pull))
                 {
@@ -31,6 +31,18 @@ namespace SS3D.Systems.Entities.Humanoid
 
             (move.Position, move.Rotation) = (root.position, root.rotation);
             return move.Position != position || move.Rotation != rotation;
+        }
+
+        /// <summary>What it rides stands on its wheels: neither the wind nor a push moves it, now or once the body is off.</summary>
+        private static Vector3 DropPush(ServerBodyPushes pushes, ref BodyMoveState move)
+        {
+            BodyMoveStep.Stop(ref move);
+            BodyPushStep.SetFloating(ref move, false, Vector3.zero);
+            pushes.Reset();
+            move.Wind = Vector3.zero;
+            move.Shove = Vector3.zero;
+            move.SeatSpin = 0f;
+            return Vector3.zero;
         }
 
         /// <summary>

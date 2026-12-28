@@ -64,6 +64,27 @@ namespace SS3D.Systems.Entities.Humanoid.Body
 
         public const float OpenCanSeconds = 1.6f;
 
+        /// <summary>
+        /// Both arms round someone (health.md §4), a clip over a take that moves nothing as <see cref="Drink"/> is, but toward
+        /// them: the body steps in to them (<c>TouchStep</c>).
+        /// </summary>
+        public const int Hug = 13;
+
+        /// <summary>A pat on someone's head, as <see cref="Hug"/> with one arm.</summary>
+        public const int PatHead = 14;
+
+        /// <summary>The gesture is done to someone, whom the body steps in to, not with what the hand holds.</summary>
+        public static bool TouchesSomeone(int interaction) => interaction is Hug or PatHead;
+
+        /// <summary>The smoking gestures (smoking.md §3), as <see cref="Drink"/>: clips over takes that move nothing.</summary>
+        public const int Smoke = 15;
+        public const int SmokeHold = 16;
+        public const int LightHeld = 17;
+        public const int LightMouth = 18;
+        public const int SmokeToMouth = 19;
+        public const int SmokeFromMouth = 20;
+        public const int TakeCigarette = 21;
+
         /// <summary>Items and drop points lower than this above the feet use the floor clips.</summary>
         public const float FloorHeight = 0.5f;
 
@@ -241,17 +262,8 @@ namespace SS3D.Systems.Entities.Humanoid.Body
 
         public static bool TryGetClip(int index, out Clip clip)
         {
-            // These two take effect when the owner's clips show it, later than MaxContactSeconds allows a captured take: the can
-            // at the mouth after 1 s, the tab pulled after 0.9 s.
-            if (index == Drink)
+            if (HeldItemGestures.TryGet(index, out clip))
             {
-                clip = new Clip(DrinkActionName, null, null, 0, Mathf.RoundToInt(DrinkSeconds * ClipFps), 1f, contactFrame: 30);
-                return true;
-            }
-
-            if (index == OpenCan)
-            {
-                clip = new Clip(OpenCanActionName, null, null, 0, Mathf.RoundToInt(OpenCanSeconds * ClipFps), 1f, contactFrame: 27);
                 return true;
             }
 
@@ -293,9 +305,19 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             InteractionClip.PutDown => heightAboveFeet < FloorHeight ? FloorPutDown : Reach,
             InteractionClip.LockerDoor => closesLocker ? LockerClose : LockerOpen,
             InteractionClip.LockerTap => LockerTap,
+            InteractionClip.HoldOut => heightAboveFeet < FloorHeight ? FloorPickup : LockerTap,
             InteractionClip.LightSwitch => LightSwitch,
             InteractionClip.Drink => Drink,
             InteractionClip.OpenCan => OpenCan,
+            InteractionClip.Hug => Hug,
+            InteractionClip.PatHead => PatHead,
+            InteractionClip.Smoke => Smoke,
+            InteractionClip.SmokeHold => SmokeHold,
+            InteractionClip.LightHeld => LightHeld,
+            InteractionClip.LightMouth => LightMouth,
+            InteractionClip.SmokeToMouth => SmokeToMouth,
+            InteractionClip.SmokeFromMouth => SmokeFromMouth,
+            InteractionClip.TakeCigarette => TakeCigarette,
             InteractionClip.Reach => DoorReach,
             InteractionClip.Kneel => Kneel,
             InteractionClip.WallWork => WallWork,

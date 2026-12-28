@@ -105,7 +105,7 @@ namespace SS3D.Systems.Audio
         private void SetPlayback(JukeboxPlayback playback)
         {
             _playback.Value = playback;
-            _powerConsumer.isIdle = !playback.IsOn;
+            _powerConsumer.IsIdle = !playback.IsOn;
         }
 
         private void HandlePlaybackChanged(JukeboxPlayback previous, JukeboxPlayback next, bool asServer)

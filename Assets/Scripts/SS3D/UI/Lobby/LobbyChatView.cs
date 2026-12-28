@@ -11,8 +11,8 @@ using UnityEngine.UIElements;
 namespace SS3D.UI.Lobby
 {
     /// <summary>
-    /// The lobby's Chat tab (comms.md §7): one log of every out-of-character channel the player can read, channel
-    /// buttons that pick where a line goes, and a one-line composer. Admin chat is shown only to admins; the server
+    /// The lobby's and the Escape menu's Chat tab (comms.md §7): one log of every out-of-character channel the player can
+    /// read and, in a round, the action lines they saw, channel buttons that pick where a line goes, and a one-line composer. Admin chat is shown only to admins; the server
     /// accepts it only from them. Compact (owner, 2026-12-04): no channel column (OOC is unlabelled; LOOC and Admin
     /// lines carry a tag and a 2 px edge in their colour), no help line, an icon Send. The log follows new lines while
     /// the reader is at its end (<see cref="LobbyChatFollow"/>); further up it stays put and a pill counts what came in.
@@ -233,19 +233,20 @@ namespace SS3D.UI.Lobby
         }
 
         /// <summary>
-        /// The lines shown that come after the newest line of <paramref name="before"/> (ids are ordered), so a log that
-        /// drops its oldest lines as it fills still counts what is new.
+        /// The lines shown that come after the newest line of <paramref name="before"/>, so a log that drops its oldest lines
+        /// as it fills still counts what is new. Found by its place, as action lines number apart from the server's; if it
+        /// is gone, everything here is new.
         /// </summary>
         private int CountNewerThan(OocChatMessage[] before)
         {
-            long newest = before.Length > 0 ? before[before.Length - 1].Id : long.MinValue;
+            int newest = before.Length > 0 ? Array.FindLastIndex(_messages, message => message.Id == before[before.Length - 1].Id) : -1;
             int count = 0;
-            foreach (OocChatMessage message in _messages)
-                if (message.Id > newest && Shows(message)) count++;
+            for (int i = newest + 1; i < _messages.Length; i++)
+                if (Shows(_messages[i])) count++;
             return count;
         }
 
-        /// <summary>The new snapshot is the old one with lines added at its end (ids are unique and ordered).</summary>
+        /// <summary>The new snapshot is the old one with lines added at its end (ids are unique, and lines never swap places).</summary>
         private static bool Extends(OocChatMessage[] before, OocChatMessage[] after)
         {
             if (before.Length == 0) return true;
@@ -389,9 +390,14 @@ namespace SS3D.UI.Lobby
                 }
 
                 // Player-supplied text: never interpret rich-text tags.
-                Label name = LobbyUi.Text($"{OocChatFormat.SenderName(message)}:", "lobby-chat__name");
-                name.EnableInClassList("lobby-chat__name--admin", message.SenderRole >= ServerRoleTypes.Administrator);
-                body.Add(name);
+                string sender = OocChatFormat.SenderName(message);
+                if (sender.Length > 0)
+                {
+                    Label name = LobbyUi.Text($"{sender}:", "lobby-chat__name");
+                    name.EnableInClassList("lobby-chat__name--admin", message.SenderRole >= ServerRoleTypes.Administrator);
+                    body.Add(name);
+                }
+
                 body.Add(LobbyUi.Text(message.Text, "lobby-chat__text"));
             }
 

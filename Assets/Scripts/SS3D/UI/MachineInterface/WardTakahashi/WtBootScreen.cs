@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using SS3D.UI.MachineInterface.Components;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -6,8 +7,7 @@ using UnityEngine.UIElements;
 namespace SS3D.UI.MachineInterface.WardTakahashi
 {
     /// <summary>The short start-up each time the panel is opened. A click skips it.</summary>
-    [UxmlElement]
-    public partial class WtBootScreen : VisualElement
+    public sealed class WtBootScreen : VisualElement
     {
         /// <summary>The start-up is over and the terminal shows through.</summary>
         public event Action Finished;
@@ -21,7 +21,7 @@ namespace SS3D.UI.MachineInterface.WardTakahashi
         private float _startedAt = -1f;
         private bool _finished;
 
-        public WtBootScreen()
+        public WtBootScreen(string system, params string[] checks)
         {
             AddToClassList("wt-boot");
 
@@ -34,7 +34,8 @@ namespace SS3D.UI.MachineInterface.WardTakahashi
             brand.AddToClassList(WtParts.TitleClass);
             Add(brand);
 
-            string[] text = { "PWR-OS 2.1", "ROM CHECK .......... OK", "CELL BANK .......... OK", "POWER BUS .......... OK" };
+            string[] text = { system, "ROM CHECK .......... OK" };
+            text = text.Concat(checks).ToArray();
             _lines = new Label[text.Length];
             for (int i = 0; i < text.Length; i++)
             {

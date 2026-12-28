@@ -23,6 +23,9 @@ namespace SS3D.Systems.Entities.Humanoid
         /// </summary>
         public byte Collapse;
 
+        /// <summary>The moving grid the root is relative to (<see cref="BodyGridFrame"/>); 0 is the world.</summary>
+        public ushort Grid;
+
         public Vector3 RootPosition;
         public Quaternion RootRotation;
 
@@ -48,6 +51,7 @@ namespace SS3D.Systems.Entities.Humanoid
 
             Tick = source.Tick;
             Collapse = source.Collapse;
+            Grid = source.Grid;
             RootPosition = source.RootPosition;
             RootRotation = source.RootRotation;
             HipsLocalPosition = source.HipsLocalPosition;
@@ -57,13 +61,15 @@ namespace SS3D.Systems.Entities.Humanoid
 
         /// <summary>
         /// Writes the pose <paramref name="t"/> of the way from <paramref name="from"/> to <paramref name="to"/> into
-        /// <paramref name="into"/>, whose tick stays as it was. All three must have the same bone count.
+        /// <paramref name="into"/>, whose tick stays as it was; a root that changed grids holds until the later pose. All three must have the same bone count.
         /// </summary>
         public static void Lerp(in RagdollPoseSnapshot from, in RagdollPoseSnapshot to, float t, ref RagdollPoseSnapshot into)
         {
             into.Collapse = to.Collapse;
-            into.RootPosition = Vector3.Lerp(from.RootPosition, to.RootPosition, t);
-            into.RootRotation = Quaternion.Slerp(from.RootRotation, to.RootRotation, t);
+            float root = from.Grid == to.Grid ? t : t >= 1f ? 1f : 0f;
+            into.Grid = root >= 1f ? to.Grid : from.Grid;
+            into.RootPosition = Vector3.Lerp(from.RootPosition, to.RootPosition, root);
+            into.RootRotation = Quaternion.Slerp(from.RootRotation, to.RootRotation, root);
             into.HipsLocalPosition = Vector3.Lerp(from.HipsLocalPosition, to.HipsLocalPosition, t);
             for (int i = 0; i < into.BoneRotations.Length; i++)
             {
@@ -77,7 +83,7 @@ namespace SS3D.Systems.Entities.Humanoid
         /// </summary>
         public bool Differs(in RagdollPoseSnapshot other, float metres = 0.001f, float degrees = 0.2f)
         {
-            if (other.BoneCount != BoneCount)
+            if (other.BoneCount != BoneCount || other.Grid != Grid)
             {
                 return true;
             }
@@ -121,6 +127,7 @@ namespace SS3D.Systems.Entities.Humanoid
         {
             writer.WriteUInt32(snapshot.Tick);
             writer.WriteUInt8Unpacked(snapshot.Collapse);
+            writer.WriteUInt16(snapshot.Grid);
             writer.WriteVector3(snapshot.RootPosition);
             writer.WriteQuaternion32(snapshot.RootRotation);
             writer.WriteVector3(snapshot.HipsLocalPosition);
@@ -138,6 +145,7 @@ namespace SS3D.Systems.Entities.Humanoid
             {
                 Tick = reader.ReadUInt32(),
                 Collapse = reader.ReadUInt8Unpacked(),
+                Grid = reader.ReadUInt16(),
                 RootPosition = reader.ReadVector3(),
                 RootRotation = reader.ReadQuaternion32(),
                 HipsLocalPosition = reader.ReadVector3(),

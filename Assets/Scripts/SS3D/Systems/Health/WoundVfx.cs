@@ -111,7 +111,8 @@ namespace SS3D.Systems.Health
         /// Immediate directional blood spray for a hit. Safe to call on every meaningful
         /// brute hit — independent of whether the zone has started continuous bleeding.
         /// </summary>
-        public void PlayImpactBurst(BodyZone zone, float intensity)
+        /// <param name="struckAt">Where the blow landed, from the body's position; zero sprays from the zone's middle.</param>
+        public void PlayImpactBurst(BodyZone zone, float intensity, Vector3 struckAt = default)
         {
             intensity = Mathf.Clamp01(intensity);
             if (intensity <= 0f)
@@ -139,7 +140,7 @@ namespace SS3D.Systems.Health
                 _particlesInitialized.Add(zone);
             }
 
-            EmitImpactSpray(particleSystem, anchor, intensity);
+            EmitImpactSpray(particleSystem, anchor, intensity, struckAt);
 
             if (!particleSystem.isPlaying)
             {
@@ -819,11 +820,11 @@ namespace SS3D.Systems.Health
             force.z = push.z;
         }
 
-        private void EmitImpactSpray(ParticleSystem particleSystem, Transform anchor, float intensity)
+        private void EmitImpactSpray(ParticleSystem particleSystem, Transform anchor, float intensity, Vector3 struckAt)
         {
             int count = Mathf.RoundToInt(Mathf.Lerp(ImpactBurstCountMin, ImpactBurstCountMax, intensity));
             Vector3 outward = ComputeOutward(anchor);
-            Vector3 origin = anchor.position + outward * 0.04f;
+            Vector3 origin = (struckAt == Vector3.zero ? anchor.position : transform.position + struckAt) + (outward * 0.04f);
 
             for (int i = 0; i < count; i++)
             {

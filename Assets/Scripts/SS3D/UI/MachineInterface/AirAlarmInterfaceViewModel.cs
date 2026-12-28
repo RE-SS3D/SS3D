@@ -54,6 +54,12 @@ namespace SS3D.UI.MachineInterface
 
         public int LineMinimumKpa;
 
+        public bool Overclocked;
+
+        public int FanWearPercent;
+
+        public bool FanBroken;
+
         public bool Siphons;
 
         public bool Wide;

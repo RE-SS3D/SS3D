@@ -71,12 +71,14 @@ namespace SS3D.Tests
             Hunger.ServerSet(12);
             EdibleItemExtension pocket = HoldFood(Items.DonkPocket);
             yield return Hold(0.3f);
+            float facing = Body.transform.eulerAngles.y;
             yield return Eat(pocket);
             yield return WaitFor(() => Hunger.ServerValue == 7, "a bite takes five points");
             Assert.AreEqual(1, pocket.BitesLeft);
             EatingCrumbs crumbs = Body.GetComponent<EatingCrumbs>();
             yield return WaitFor(() => crumbs.Dropped > 0, "crumbs fall from the mouth");
             yield return WaitFor(() => CrumbsOnTheFloor() > 0, "and land on the floor");
+            Assert.AreEqual(0f, Mathf.DeltaAngle(facing, Body.transform.eulerAngles.y), 1f, "eating doesn't turn the body");
             yield return WaitFor(() => Heard("Eat"), "it is heard chewing");
             Assert.IsFalse(Heard("Burp"), "only a full body burps");
             Assert.AreEqual(HungerStage.NotHungry, Hunger.Stage);

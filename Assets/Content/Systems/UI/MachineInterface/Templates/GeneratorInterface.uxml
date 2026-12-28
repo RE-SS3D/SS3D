@@ -16,10 +16,9 @@
 
     <!-- After /tg/'s PortableGenerator.jsx, in the UI bible's "Gravity generator" look: it shares that page's classes. -->
     <ss3d:DiegeticDeviceShell name="device-shell"
-        class="gravity-interface generator-interface"
+        class="device-cat--power gravity-interface generator-interface"
         model-label="PACMAN · portable generator"
-        power-ok="true"
-        style="align-self: center; margin-top: 24px;">
+        power-ok="true">
         <ui:VisualElement class="gravity-titlerow">
             <ss3d:DeviceIdentityBlock name="identity" title="P.A.C.M.A.N. generator" subtitle="Portable Generator" />
             <ss3d:GlanceableStatusChip name="status-chip" />

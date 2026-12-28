@@ -15,7 +15,7 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
         /// <summary>A bit per corner of <paramref name="wall"/> that faces outside.</summary>
         public static byte CornersOf(TileMap map, PlacedTileObject wall, byte connections, bool loneEastWest)
         {
-            Vector3 position = wall.transform.position;
+            Vector3 position = TileFootprint.Position(map, wall);
             byte outside = 0;
             for (Direction direction = Direction.North; direction <= Direction.NorthWest; direction++)
             {

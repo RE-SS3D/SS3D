@@ -25,6 +25,9 @@ namespace SS3D.UI.MachineInterface
             writer.WriteBoolean(snapshot.ChecksRoom);
             writer.WriteBoolean(snapshot.ChecksLine);
             writer.WriteInt32(snapshot.LineMinimumKpa);
+            writer.WriteBoolean(snapshot.Overclocked);
+            writer.WriteInt32(snapshot.FanWearPercent);
+            writer.WriteBoolean(snapshot.FanBroken);
         }
 
         public static VentInterfaceSnapshot ReadVentInterfaceSnapshot(this Reader reader)
@@ -50,6 +53,9 @@ namespace SS3D.UI.MachineInterface
                 ChecksRoom = reader.ReadBoolean(),
                 ChecksLine = reader.ReadBoolean(),
                 LineMinimumKpa = reader.ReadInt32(),
+                Overclocked = reader.ReadBoolean(),
+                FanWearPercent = reader.ReadInt32(),
+                FanBroken = reader.ReadBoolean(),
             };
         }
     }

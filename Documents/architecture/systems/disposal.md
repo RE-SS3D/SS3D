@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/Systems/Furniture/Disposal/, Assets/Scripts/SS3D/Systems/Furniture/DisposalBin.cs, DisposalOutlet.cs, DisposalDoors.cs, Assets/Scripts/SS3D/Systems/Tile/Connections/Disposal*
 > Entry points: DisposalSubSystem, DisposalPipeAdjacencyConnector, DisposalPipeRouting, DisposalUnit, DisposalOutlet, Parcel
 > Status: partial
-> Verified: 6c21fcbd8 — 2026-12-17
+> Verified: 83c692545 — 2026-12-25
 
 # Disposal
 
@@ -23,7 +23,7 @@ Server-authoritative disposal pipes for items and bodies, playing as /tg/'s. Pip
 - `Disposal/DisposalTaggerMount.cs`, `DisposalTaggerSlot.cs` — the unit's hook: an open storage that takes only a tagger
 - A parcel's note is a `PaperMount` marked `OnParcel` ([paper](paper.md)), added by the parcel and furniture recipes
 - `Disposal/DisposalRide.cs` (`DisposalStow : IBodyStow`) with `Entities/Humanoid/Body/StowRegistry.cs` — what being inside does to a body; `Entities/Humanoid/StowedStep.cs` is the movement step's part ([body network](body-network.md))
-- `Disposal/DisposalStuffInteraction.cs`, `DisposalDropInInteraction.cs`, `DisposalMouth.cs` (thrown items), `TrashBag.cs` (its click gathers from an item or any floor point, over Drop)
+- `Disposal/DisposalStuffInteraction.cs`, `DisposalDropInInteraction.cs`, `DisposalMouth.cs` (thrown items), `TrashBag.cs` (its click gathers from an item or any floor point, over Drop; the janicart's vacuum calls `ServerVacuum`)
 - `Disposal/DisposalUnitLampView.cs`, `DisposalEffects.cs` (sounds, tossing), `DisposalTileAir.cs` (room air, booked to `MatterAccount.Disposal`)
 - `Furniture/DisposalBin.cs` — the unit and chute prefabs' size ceiling, interactions and animation
 - `Disposal/DisposalConstruct.cs`, `DisposalPiece.cs`, `DisposalBuilding.cs` — the loose piece (wrench, turn, weld; also the broken stub), which kind it is, and what stops it going down
@@ -51,6 +51,7 @@ Server-authoritative disposal pipes for items and bodies, playing as /tg/'s. Pip
 
 ## Pitfalls
 
+- **A line never leaves its map**, so one can't run through a dock. A parcel travels in its map's coordinates; `DisposalCapsule.World(cell)` gives the place in the world ([shuttles](shuttles.md)).
 - **A pipe laid beside another's open end joins it:** a new segment joins what points at it, then pieces with a spare end, and keeps those two ends. A stored `ends` mask wins over the neighbours, so hand-edited map setup must be open from both sides or nothing passes. A segment with an end to spare also turns it toward a pipe that points at it, so a trunk's spare end in hand-edited setup points at an empty tile.
 - **Maps saved before schema 6** have no stored ends: a segment keeps two ends of a three-way join, and a unit or outlet partway along a run is off the pipe. Nothing migrates them; re-lay those places in the editor.
 - **A junction drawn wrong still routes right:** its mesh is fixed and only the root turns (`UpdateMeshAndDirection` knows which way each prefab's marking is drawn, and the recipe turns the arrow child to match). Check a new mesh by rendering it.

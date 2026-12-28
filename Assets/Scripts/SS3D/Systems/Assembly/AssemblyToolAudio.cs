@@ -102,7 +102,7 @@ namespace SS3D.Systems.Assembly
             if (InstanceFinder.IsServerStarted && SubSystems.TryGet(out AudioSubSystem audio))
             {
                 string clip = StorageAudio.Rustle[Random.Range(0, StorageAudio.Rustle.Length)];
-                audio.PlayAudioSource(AudioType.Sfx, clip, position, null, false, Volume, Random.Range(0.9f, 1.1f), 1f, 10f);
+                audio.PlayAudioSource(AudioType.Sfx, clip, position, null, false, Volume, SoundPitch.Vary(), 1f, 10f);
             }
         }
 
@@ -110,7 +110,7 @@ namespace SS3D.Systems.Assembly
         {
             if (InstanceFinder.IsServerStarted && SubSystems.TryGet(out AudioSubSystem audio))
             {
-                audio.PlayAudioSource(AudioType.Sfx, clipId, position, null, false, Volume, Random.Range(0.95f, 1.05f),
+                audio.PlayAudioSource(AudioType.Sfx, clipId, position, null, false, Volume, SoundPitch.Vary(),
                     1f, MaxRange);
             }
         }

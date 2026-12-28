@@ -15,6 +15,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         // there and returns there. From the bare stance, the hold letting go would drag the hand down through it.
         private Quaternion[] _shown;
         private bool _fromShown;
+        // How far the torso is turned over for a left hand's still take: over the blend in, and kept into one that follows.
+        private float _torsoMirrored;
         // The last frame's final pose, which a whole-body action blends in from.
         private Quaternion[] _wholeSnapshot;
         // World space: a body that turns to its target as the action starts (the facing hold snaps the root) turns over
@@ -88,6 +90,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             {
                 _output[b] = upper[b].localRotation;
             }
+
+            _torsoMirrored = 0f;
         }
 
         /// <summary>
@@ -134,9 +138,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
                 // The body stands turned a few degrees and a mirrored clip does not turn that over, so a left hand's drink
                 // ended beside the mouth: the torso under it goes to the mirror of the right hand's.
-                if (action.Source.BoneNames.Count == 0 && action.Mirrored)
+                bool mirrors = action.Source.BoneNames.Count == 0 && action.Mirrored;
+                _torsoMirrored = mirrors ? Mathf.Max(playback.Weight * (1f - playback.SnapshotWeight), Mathf.Min(_torsoMirrored, playback.Weight)) : 0f;
+                if (mirrors)
                 {
-                    MirrorTorso(frame.Rig, playback.Weight);
+                    MirrorTorso(frame.Rig, clip, _torsoMirrored);
                 }
             }
 
@@ -180,12 +186,17 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             }
         }
 
-        /// <summary>The chest reflected in the root's frame (the spine under it stays), the neck and head on their parents.</summary>
-        private static void MirrorTorso(ProceduralRig rig, float weight)
+        /// <summary>
+        /// The chest reflected in the root's frame (the spine under it stays), the neck and head on their parents. A spine
+        /// <paramref name="clip"/> turns itself (a hug's lean) is mirrored already.
+        /// </summary>
+        private static void MirrorTorso(ProceduralRig rig, PreparedClip clip, float weight)
         {
             Transform chest = rig.Chest;
+            Transform spine = rig.Spine;
             Quaternion toRoot = Quaternion.Inverse(rig.Root.rotation);
-            Quaternion right = toRoot * chest.parent.rotation * rig.MirrorLocalRotation(chest, chest.localRotation);
+            Quaternion under = clip.Turns(spine) ? spine.parent.rotation * rig.MirrorLocalRotation(spine, spine.localRotation) : chest.parent.rotation;
+            Quaternion right = toRoot * under * rig.MirrorLocalRotation(chest, chest.localRotation);
             Quaternion mirrored = rig.Root.rotation * rig.MirrorRootRotation(chest, right);
             chest.rotation = Quaternion.Slerp(chest.rotation, mirrored, weight);
             rig.Neck.localRotation = Quaternion.Slerp(rig.Neck.localRotation, rig.MirrorLocalRotation(rig.Neck, rig.Neck.localRotation), weight);
@@ -211,10 +222,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                         rotation = Quaternion.Slerp(rotation, _snapshot[b], playback.SnapshotWeight);
                     }
 
-                    if (playback.Weight < 1f)
+                    float reach = playback.Weight * playback.Amplitude;
+                    if (reach < 1f)
                     {
                         Quaternion back = _fromShown && b >= 0 && IsArm(frame.Rig, bone) ? _shown[b] : arm.Stance[i];
-                        rotation = Quaternion.Slerp(back, rotation, playback.Weight);
+                        rotation = Quaternion.Slerp(back, rotation, reach);
                     }
 
                     bone.localRotation = rotation;

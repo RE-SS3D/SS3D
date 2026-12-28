@@ -31,11 +31,11 @@ namespace SS3D.Systems.Inventory.Interactions
                 : new StoreInteraction(container);
 
         /// <summary>
-        /// One above View/Open/Take (25): Store is only viable with an item in hand that fits, and
-        /// then a plain click on the container should put it in. The tie used to resolve by an
+        /// Above View/Open/Take (25) and shutting an open locker (26): Store is only viable with an item in hand
+        /// that fits, and then a plain click on the container should put it in. The tie used to resolve by an
         /// unstable sort, so the click often opened or viewed the container instead.
         /// </summary>
-        public int Priority => 26;
+        public int Priority => 27;
 
         public string GetName(InteractionEvent interactionEvent)
         {

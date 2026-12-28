@@ -16,6 +16,10 @@ PrefabInstance:
       propertyPath: _asset
       value: 
       objectReference: {fileID: 11400000, guid: 1c4488c42b15c364b91b3ebc97c3a840, type: 2}
+    - target: {fileID: -1409642175327164469, guid: 56ac854f77351fa46b6a17fbb1cf45d9, type: 3}
+      propertyPath: _initialMixture.Array.data[0].ReagentId
+      value: space_cola
+      objectReference: {fileID: 0}
     - target: {fileID: 1335663030982295525, guid: 56ac854f77351fa46b6a17fbb1cf45d9, type: 3}
       propertyPath: key
       value: 

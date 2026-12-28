@@ -795,4 +795,4 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 4a12bf5425b5d06db9b298027346b48f, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Electricity.GeneratorFuelBay
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Inventory.Containers.ShutContainer

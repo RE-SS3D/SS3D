@@ -1,5 +1,5 @@
 /*
- * The Ward-Takahashi terminal's palette and type sizes (UI bible, gameplay "smes-wt"). UI Toolkit blends in linear
+ * The Ward-Takahashi terminal's palette and type sizes (UI bible, gameplay "smes-wt" and "apc-wt"). UI Toolkit blends in linear
  * space, so faint shades are written already mixed with the screen's near-black, not as see-through colours.
  */
 :root {
@@ -21,6 +21,7 @@
     --wt-type-small: 10px;
     --wt-type-value: 13px;
     --wt-type-status: 15px;
+    --wt-type-row: 18px;
     --wt-type-brand: 20px;
     --wt-type-reading: 26px;
 }

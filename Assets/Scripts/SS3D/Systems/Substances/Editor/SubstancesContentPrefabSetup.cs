@@ -92,7 +92,8 @@ namespace SS3D.Systems.Substances.Editor
         private static readonly Target[] Targets =
         {
             new(Mug, 300f, null, 0f, true),
-            new(SodaCan, 330f, "space_cola", 330f, true),
+            // The base can: its variants inherit how it pours, and each names its own drink on its own prefab.
+            new(SodaCan, 330f, "soda_water", 330f, true),
             new(CannedAir, 330f, "oxygen", 330f),
             new(FuelTank, 5000f, "welding_fuel", 5000f),
             new(Beaker, 50f, null, 0f, true),

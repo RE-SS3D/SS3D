@@ -59,6 +59,7 @@ namespace SS3D.Systems.Entities.Editor
             bool idHoldWired = IdHoldPrefabSetup.Wire();
             bool fallDownWired = FallDownActionPrefabSetup.Wire();
             bool restraintWired = BodyRestraintPrefabSetup.Wire();
+            bool mouthAdded = MouthPresenterPrefabSetup.Wire();
             HumanPrefabHygiene.ResyncNestedPrefabInstances();
 
             EditorUtility.DisplayDialog(
@@ -90,6 +91,7 @@ namespace SS3D.Systems.Entities.Editor
                 $"ID slot swing (IDHold): {(idHoldWired ? "added" : "already present")}.\n" +
                 $"Fall down by choice (FallDownAction): {(fallDownWired ? "wired" : "already wired")}.\n" +
                 $"Handcuffs (BodyRestraint): {(restraintWired ? "wired" : "already wired")}.\n" +
+                $"Smokes between the lips (MouthPresenter): {(mouthAdded ? "added" : "already present")}.\n" +
                 "Resynced Human.prefab against its body-part prefabs.",
                 "OK");
         }
@@ -127,6 +129,7 @@ namespace SS3D.Systems.Entities.Editor
             bool idHoldWired = IdHoldPrefabSetup.Wire();
             bool fallDownWired = FallDownActionPrefabSetup.Wire();
             bool restraintWired = BodyRestraintPrefabSetup.Wire();
+            bool mouthAdded = MouthPresenterPrefabSetup.Wire();
             HumanPrefabHygiene.ResyncNestedPrefabInstances();
 
             UnityEngine.Debug.Log(
@@ -156,6 +159,7 @@ namespace SS3D.Systems.Entities.Editor
                 $"ragdoll limb joint limits {(jointLimitsSet ? "set" : "already set")}; " +
                 $"ID slot swing {(idHoldWired ? "added" : "already present")}; " +
                 $"fall down by choice {(fallDownWired ? "wired" : "already wired")}; " +
+                $"smokes between the lips {(mouthAdded ? "added" : "already present")}; " +
                 "resynced Human.prefab against its body-part prefabs.");
 
             if (UnityEngine.Application.isBatchMode)

@@ -401,7 +401,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             ProceduralCombatState state = new()
             {
                 Mode = GameStance ? mode.ShownStance() : mode,
-                FollowsAim = GameStance && mode == HumanoidCombatMode.Melee,
+                FollowsAim = GameStance && mode == HumanoidCombatMode.Melee && _proceduralAnimator.IsSwinging,
                 ArmHold = Loadout.ArmHold,
                 PistolHold = pistol,
                 WeaponInLeftHand = Loadout.WeaponInLeftHand,

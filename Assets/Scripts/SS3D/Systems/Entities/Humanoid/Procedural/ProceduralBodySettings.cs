@@ -308,8 +308,20 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             + "(the game's look-at body weight during a swing); the head keeps looking.")]
         public float SwingAimStepAsideRate = 6f;
         [Tooltip("An empty hand's punch plays its follow-through (after the strike) this many times faster than the take, so the "
-            + "fist snaps back (the owner, 2026-12-08: \"speed the punching up\"). Its windup already matches the fists'.")]
-        public float PunchFollowThroughRate = 1.6f;
+            + "fist snaps back (the owner, 2026-12-08: \"speed the punching up\"). Its windup already matches the fists'. Near 2 the "
+            + "torso springs back up in a frame after a punch it bowed for.")]
+        public float PunchFollowThroughRate = 1.7f;
+        [Tooltip("A held weapon's swing plays its follow-through (after the strike) this many times faster than the take.")]
+        public float SwingFollowThroughRate = 3f;
+        [Tooltip("A swing or punch that strikes something holds still at its contact this long, seconds, so the blow reads as "
+            + "landing (the owner, 2026-12-25); the body a melee blow hits holds as long. 0 turns both off.")]
+        public float HitPauseSeconds = 0.05f;
+        [Tooltip("A body hit by a melee blow gives way for this long, seconds, before it holds.")]
+        public float HitPauseLeadSeconds = 0.04f;
+        [Tooltip("A punch leaves for the body's own pose over at most this long, seconds.")]
+        public float PunchBlendOutSeconds = 0.18f;
+        [Tooltip("A weapon's swing leaves for the body's own pose over at most this long, seconds.")]
+        public float SwingBlendOutSeconds = 0.1f;
         [Tooltip("Furthest a swing's striking end is pulled toward its target by the arm, metres. Beyond it the swing plays as captured.")]
         public float MaxStrikePull = 0.25f;
         [Tooltip("Seconds of the follow-through over which the strike pull eases off after contact.")]
@@ -351,6 +363,27 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         [Tooltip("Furthest a whole-body reach (a floor bend) sinks its hips for a target below its hand, or carries them toward one "
             + "the lean cannot reach, metres; the legs bend and the feet stay put.")]
         public float MaxReachCrouch = 0.25f;
+        [Tooltip("How far the middles of two bodies are apart in a hug, metres: its clip closes the arms round someone there, and from "
+            + "further off the body steps in to them.")]
+        public float HugDistance = 0.34f;
+        [Tooltip("As the hug's distance, for a pat on the head.")]
+        public float PatDistance = 0.37f;
+        [Tooltip("Furthest a hug or a pat steps in, metres.")]
+        public float MaxHugStep = 1.25f;
+        [Tooltip("Furthest a hug or a pat sinks for someone lower (seated), metres.")]
+        public float MaxHugSink = 0.3f;
+        [Tooltip("How far a hugged body leans in to the hugger, degrees.")]
+        public float HuggedLeanDegrees = 8f;
+        [Tooltip("How far a hugged body's head tilts past the hugger's, degrees.")]
+        public float HuggedHeadDegrees = 16f;
+        [Tooltip("How far a patted head nods at each pat, degrees.")]
+        public float PatNodDegrees = 14f;
+        [Tooltip("The nod's spring: how fast the head goes down under a pat and comes back.")]
+        public SpringShape PatNodSpring = new(4.5f, 0.5f, 0f);
+        [Tooltip("How far the hips give under a pat or a hug, metres.")]
+        public float TouchDip = 0.015f;
+        [Tooltip("How far a shaken body on the floor rocks to each side, degrees.")]
+        public float ShakeRockDegrees = 10f;
         [Tooltip("A whole-body one-shot (a floor bend) leaves for the walk as soon as the body moves faster than this, m/s "
             + "(the controller's exit on Speed).")]
         public float WholeBodyMoveExitSpeed = 0.1f;
@@ -497,6 +530,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         public float SeatHandAlongThigh = 0.65f;
         public float SeatHandAboveThigh = 0.07f;
         public float SeatHandOut = 0.04f;
+        [Tooltip("Hands on handles that turn (a vehicle's bars): the share of the turn the shoulders follow.")]
+        [Range(0f, 1f)]
+        public float SeatHandlesTorsoShare = 0.3f;
         [Tooltip("Sitting down and getting up, the torso leans forward over the knees by up to this many degrees, most at "
             + "the middle.")]
         public float SeatTransitionLean = 28f;

@@ -120,6 +120,7 @@ namespace SS3D.Systems.Entities.Humanoid
             base.OnStartClient();
             ApplyCharacterControllerOwnership();
             EatingCrumbs.AddTo(gameObject);
+            TremorView.AddTo(gameObject);
         }
 
         protected override void OnAwake()
@@ -187,7 +188,7 @@ namespace SS3D.Systems.Entities.Humanoid
             }
         }
 
-        /// <summary>The owner each frame it can move: the combat aim, which the next step turns toward.</summary>
+        /// <summary>The owner each frame it can move: the combat aim, which the next step turns toward with a gun aimed.</summary>
         protected override void ProcessCharacterMovement()
         {
             if (IsRagdolledForMovement())

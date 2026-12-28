@@ -13,9 +13,6 @@ namespace SS3D.Systems.Liquids
     /// </summary>
     public sealed partial class FloorLiquidSubSystem
     {
-        // Liquid this far above or below a foot isn't under it.
-        private const float FootHeight = 0.3f;
-
         private readonly List<FloorMark> _markChanges = new();
 
         private FloorMarks _marks;
@@ -33,37 +30,10 @@ namespace SS3D.Systems.Liquids
             mix = default;
             dryness = 0f;
             FloorLiquidCatalog catalog = FloorLiquidCatalog.Instance;
-            if (!IsServerInitialized || _tiles == null || _tiles.Count == 0 || catalog == null
-                || !SubSystems.TryGet(out TileSubSystem tileSystem) || tileSystem.QueryService == null)
-            {
+            if (!IsServerInitialized || _tiles == null || _tiles.Count == 0 || catalog == null)
                 return false;
-            }
 
-            TileCoord tile = tileSystem.QueryService.WorldToTile(point);
-            float most = 0f;
-            for (int dz = -1; dz <= 1; dz++)
-            {
-                for (int dx = -1; dx <= 1; dx++)
-                {
-                    TileCoord from = new(tile.MapId, tile.Grid + new Vector2Int(dx, dz));
-                    if (!_tiles.TryGetPool(from, out FloorLiquidPool pool) || pool.Litres <= most
-                        || !FloorLiquidMound.Reaches(pool.Open, -dx, -dz) || Mathf.Abs(pool.FloorY - point.y) > FootHeight)
-                    {
-                        continue;
-                    }
-
-                    Vector2 centre = from.Grid + FloorLiquidMound.Centre(catalog, pool.Entry, pool.Litres, pool.Thickness, 0f);
-                    float reach = FloorLiquidMound.Reach(catalog, pool.Litres, pool.Thickness);
-                    if ((new Vector2(point.x, point.z) - centre).sqrMagnitude <= reach * reach)
-                    {
-                        most = pool.Litres;
-                        mix = pool.Mix;
-                        dryness = pool.Dryness;
-                    }
-                }
-            }
-
-            return most > 0f;
+            return FloorLiquidUnderfoot.TryAt(_tiles, catalog, MapPoint.Under(point), out mix, out dryness);
         }
 
         /// <summary>
@@ -80,20 +50,20 @@ namespace SS3D.Systems.Liquids
             }
 
             _marks ??= new FloorMarks(FloorLiquidKinds.Current.Traits);
-            _marks.Add(FloorMark.At(new Vector3(point.x, floorY, point.z), yaw, shape, metres, strength, mix), Time.time, millilitres);
+            point.y = floorY;
+            MapPoint here = MapPoint.Under(point);
+            yaw = TileMaps.FrameOf(here.Tile.MapId).HeadingToMap(yaw);
+            _marks.Add(FloorMark.At(here.Position, yaw, shape, metres, strength, mix, here.Tile.MapId), Time.time, millilitres);
             return true;
         }
 
         /// <summary>Server: drips lying on <paramref name="tile"/>.</summary>
-        internal int DripsOn(Vector2Int tile) => _marks?.DripsOn(tile) ?? 0;
+        internal int DripsOn(TileCoord tile) => _marks?.DripsOn(tile) ?? 0;
 
         private void RecheckMarks()
         {
-            if (_marks != null && _marks.Count > 0 && SubSystems.TryGet(out TileSubSystem tileSystem) && tileSystem.CurrentMap != null)
-            {
-                int mapId = tileSystem.CurrentMap.MapId;
-                _marks.Recheck(Time.time, tile => _tiles.HasFloor(new TileCoord(mapId, tile)));
-            }
+            if (_marks != null && _marks.Count > 0 && _tiles != null)
+                _marks.Recheck(Time.time, _tiles.HasFloor);
         }
 
         private void SendMarks()

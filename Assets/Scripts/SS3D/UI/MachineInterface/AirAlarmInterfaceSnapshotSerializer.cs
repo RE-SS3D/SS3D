@@ -99,6 +99,9 @@ namespace SS3D.UI.MachineInterface
                 ChecksRoom = device.ChecksRoom,
                 ChecksLine = device.ChecksLine,
                 LineMinimumKpa = device.LineMinimumKpa,
+                Overclocked = device.Overclocked,
+                FanWearPercent = device.FanWearPercent,
+                FanBroken = device.FanBroken,
                 Siphons = device.Siphons,
                 Wide = device.Wide,
                 FlowRate = device.FlowRate,
@@ -123,6 +126,9 @@ namespace SS3D.UI.MachineInterface
                 ChecksRoom = snapshot.ChecksRoom,
                 ChecksLine = snapshot.ChecksLine,
                 LineMinimumKpa = snapshot.LineMinimumKpa,
+                Overclocked = snapshot.Overclocked,
+                FanWearPercent = snapshot.FanWearPercent,
+                FanBroken = snapshot.FanBroken,
                 Siphons = snapshot.Siphons,
                 Wide = snapshot.Wide,
                 FlowRate = snapshot.FlowRate,
@@ -152,6 +158,9 @@ namespace SS3D.UI.MachineInterface
             writer.WriteBoolean(device.ChecksRoom);
             writer.WriteBoolean(device.ChecksLine);
             writer.WriteInt32(device.LineMinimumKpa);
+            writer.WriteBoolean(device.Overclocked);
+            writer.WriteInt32(device.FanWearPercent);
+            writer.WriteBoolean(device.FanBroken);
             writer.WriteBoolean(device.Siphons);
             writer.WriteBoolean(device.Wide);
             writer.WriteInt32(device.FlowRate);
@@ -175,6 +184,9 @@ namespace SS3D.UI.MachineInterface
                 ChecksRoom = reader.ReadBoolean(),
                 ChecksLine = reader.ReadBoolean(),
                 LineMinimumKpa = reader.ReadInt32(),
+                Overclocked = reader.ReadBoolean(),
+                FanWearPercent = reader.ReadInt32(),
+                FanBroken = reader.ReadBoolean(),
                 Siphons = reader.ReadBoolean(),
                 Wide = reader.ReadBoolean(),
                 FlowRate = reader.ReadInt32(),

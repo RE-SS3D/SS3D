@@ -3,6 +3,12 @@
 Third-party audio imported into `Assets/Art/Sound/`. Add a row when you bring in a clip that is
 not original SS3D / SS3D-Art work. Keep paths relative to the repo root.
 
+**Modified:** the near silence before the blow was trimmed off these hit sounds (2026-12-25), and the OGG ones re-encoded:
+`Punch1`–`4`, `GenHit1`–`2`, `BladeSlice`, `EGloves`, `PunchMiss` and `ThudSwoosh` in `Entities/Humanoid/Combat/TG/`; `Punch1`–`2`,
+`GenHit1` and `WeakHit1` in `Entities/Humanoid/Combat/`; `Items/Tools/TG/Welder`; `Pierce` and `BulletHit` in
+`Items/Weapons/Firearms/`; `Blood1` and `Splat` in `World/Fluids/`; `MetalHit1`, `WoodHit1`, `Medium Hit Metal Thin1`–`4`,
+`Medium Hit Wood1` and `Light Hit Wood1`–`2` in `World/Collisions/`.
+
 | Path | License | Copyright / notes | Source |
 |------|---------|-------------------|--------|
 | `Assets/Art/Sound/UI/Comms/Announce.ogg` | CC-BY-SA-3.0 | Taken from tgstation (cut from the beginning); via Space Station 14 Announcements pack | [tgstation shuttlerecalled.ogg](https://github.com/tgstation/tgstation/blob/40d89d11ea4a5cb81d61dc1018b46f4e7d32c62a/sound/ai/default/shuttlerecalled.ogg); SS14 `Resources/Audio/Announcements/announce.ogg` |
@@ -220,10 +226,11 @@ not original SS3D / SS3D-Art work. Keep paths relative to the repo root.
 | `Assets/Art/Sound/World/Ambience/Morgue/AmbiMo2.ogg` | CC-BY-SA-3.0 | Taken from /tg/station; via Space Station 14 Ambience | SS14 `Resources/Audio/Ambience/ambimo2.ogg` |
 | `Assets/Art/Sound/World/Ambience/Space/SpaceAmbience2.ogg` | CC-BY-SA-3.0 | Taken from /tg/station; via Space Station 14 Ambience | [tgstation ae97676](https://github.com/tgstation/tgstation/tree/ae9767664701396501af5dcef8e34c4b5add3d47/sound/ambience); SS14 `Resources/Audio/Ambience/ambispace2.ogg` |
 
-SS3D-Art vocals under `Assets/Art/Sound/Entities/Humanoids/Human/Vocal/` (Burp, Choke&Gasp, Eat&Drink, Scream)
+SS3D-Art vocals under `Assets/Art/Sound/Entities/Humanoids/Human/Vocal/` (Burp, Choke&Gasp, Cough, Eat&Drink, Scream)
 default to [Documents/LICENSE-ASSETS.md](../../Documents/LICENSE-ASSETS.md) (CC BY-NC-SA 4.0), as do
 the flashlight clicks `Assets/Art/Sound/Items/Functional/FlashlightOn.wav` and `FlashlightOff.wav`, trimmed
-from SS3D-Art `Furniture/Machines/Interacting Sounds/Old Lamp Switch.wav` and `Knob Clicks2.wav`.
+from SS3D-Art `Furniture/Machines/Interacting Sounds/Old Lamp Switch.wav` and `Knob Clicks2.wav`, and the
+lighter in `Assets/Art/Sound/Items/Functional/Zippo/`.
 | `Assets/Art/Sound/Furniture/Machines/Atmospherics/GasVent.ogg` | CC0-1.0 | By kyles; via Space Station 14 Ambience/Objects | [Freesound 453642](https://freesound.org/people/kyles/sounds/453642/); SS14 `Resources/Audio/Ambience/Objects/gas_vent.ogg` |
 | `Assets/Art/Sound/Furniture/Machines/Atmospherics/PortableScrubber.ogg` | CC0-1.0 | By Beethovenboy; via Space Station 14 Ambience/Objects | [Freesound 384335](https://freesound.org/people/Beethovenboy/sounds/384335/); SS14 `Resources/Audio/Ambience/Objects/portable_scrubber.ogg` |
 | `Assets/Art/Sound/Furniture/Machines/Atmospherics/GasPump.ogg` | CC0-1.0 | By karinalarasart; via Space Station 14 Ambience/Objects | [Freesound 441419](https://freesound.org/people/karinalarasart/sounds/441419/); SS14 `Resources/Audio/Ambience/Objects/gas_pump.ogg` |

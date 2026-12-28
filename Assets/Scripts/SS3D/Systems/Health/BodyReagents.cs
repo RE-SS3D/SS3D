@@ -22,7 +22,7 @@ namespace SS3D.Systems.Health
     /// </para>
     /// </summary>
     [MatterReservoir]
-    public sealed class BodyReagents : MonoBehaviour, IHealthEffectModifier, IIngestor, IInjectable
+    public sealed class BodyReagents : MonoBehaviour, IHealthEffectModifier, IIngestor, IInjectable, IInhaler
     {
         /// <summary>A body's kelvin, what comes in is brought to and what leaves carries.</summary>
         public const float BodyKelvin = 310.15f;
@@ -36,6 +36,7 @@ namespace SS3D.Systems.Health
         private float _lastBloodRatio = 1f;
         private bool _drunkOut;
         private bool _asleep;
+        private float _lungWear;
         private BodyRadiation _radiation;
         private HumanoidBodyStateMachine _stateMachine;
         private BodySite _stomachSite;
@@ -69,6 +70,18 @@ namespace SS3D.Systems.Health
 
         /// <inheritdoc/>
         public float Trip { get; private set; }
+
+        /// <inheritdoc/>
+        public bool Stimulates { get; private set; }
+
+        /// <inheritdoc/>
+        public float Shake => Addictions.Shake;
+
+        /// <inheritdoc/>
+        public int Withdrawal => Addictions.Stage;
+
+        /// <summary>Server: what the body is hooked on.</summary>
+        public BodyAddictions Addictions { get; } = new();
 
         /// <summary>Server: how sedated the body is (<see cref="Sedation"/>).</summary>
         public float SedationLevel { get; private set; }
@@ -170,6 +183,13 @@ namespace SS3D.Systems.Health
         /// <inheritdoc/>
         public float BloodRoomMl => Mathf.Max(0f, BodyChemistry.BloodReagentCapacityMl - MixtureOperations.TotalVolumeMl(_blood));
 
+        /// <inheritdoc/>
+        public float ServerInhaleFrom(SubstanceContainer smoke, float volumeMl, float lungWear)
+        {
+            _lungWear += lungWear;
+            return ServerInjectFrom(smoke, volumeMl);
+        }
+
         /// <summary>
         /// Server: injects up to <paramref name="volumeMl"/> of what pours from <paramref name="vessel"/> into the blood, capped by
         /// its room for reagents, through the ledger; it arrives at body heat, as a drink does (<see cref="ServerIngestFrom"/>).
@@ -182,6 +202,16 @@ namespace SS3D.Systems.Health
                 : 0f;
         }
 
+        /// <summary>
+        /// Server: someone shakes this body (<see cref="HelpTouchRules"/>). It wakes on the next tick if the drink or the sedative
+        /// has worn below the line that put it out; a dose still that strong keeps it under.
+        /// </summary>
+        public void ServerShakeAwake()
+        {
+            _drunkOut &= Drunkenness.PassedOut(Drunk, false);
+            _asleep &= Sedation.IsAsleep(SedationLevel, false);
+        }
+
         /// <summary>Server: empties the stomach and blood mixes, and what was shed, to the admin account (an admin full heal).</summary>
         public void ServerClear()
         {
@@ -192,6 +222,9 @@ namespace SS3D.Systems.Health
             Trip = 0f;
             HoldsCritical = false;
             DullsPain = false;
+            Stimulates = false;
+            _lungWear = 0f;
+            Addictions.Clear();
             Change = default;
             MatterLedger ledger = Ledger;
             if (ledger == null)
@@ -251,11 +284,20 @@ namespace SS3D.Systems.Health
             _drunkOut = Drunkenness.PassedOut(Drunk, _drunkOut);
             StepSedation(seconds);
             StepTrip(seconds);
-            (HoldsCritical, DullsPain) = BodyChemistry.Holds(_blood, Registry);
+            (HoldsCritical, DullsPain, Stimulates) = BodyChemistry.Holds(_blood, Registry);
             Stumble(seconds);
+            Addictions.Tick(_blood, Registry, liver, seconds);
+            for (int i = 0; i < Addictions.Lines.Count; i++)
+            {
+                Tell(Addictions.Lines[i]);
+            }
+
+            Cough(seconds);
             SystemicPools moved = BodyChemistry.Metabolise(_blood, Registry, liver, seconds, pools, out BodyChange change);
 
             moved = BodyChemistry.Move(moved, BodyPool.Toxin, Drunkenness.ToxinRate(Drunk) * seconds);
+            change.Lungs = _lungWear;
+            _lungWear = 0f;
 
             // Invincibility stops the harm, not the metabolism.
             if (!EntityInvincibility.IsInvincible(this))
@@ -292,9 +334,39 @@ namespace SS3D.Systems.Health
 
         private void TellAsItPasses(float from, float before, float now, string line)
         {
-            if (before < from && now >= from && _health != null && _health.NetworkObject != null)
+            if (before < from && now >= from)
+            {
+                Tell(line);
+            }
+        }
+
+        // A line only this body reads.
+        private void Tell(string line)
+        {
+            if (line != null && _health != null && _health.NetworkObject != null)
             {
                 InteractionNarration.Raise(new InteractionNarration(line, Sedation.OnlyThePatient, null, _health.NetworkObject, null));
+            }
+        }
+
+        // For want of a smoke, or for too much of it in the air: seen and heard by everyone near.
+        private void Cough(float seconds)
+        {
+            if (_health == null || !_health.Snapshot.IsConscious)
+            {
+                return;
+            }
+
+            float often = 1f / Addictions.CoughEverySeconds;
+            if (!_health.Snapshot.Environment.OnInternals)
+            {
+                often += SmokeCough.PerSecond(HealthEnvironmentExposure.TobaccoSmokeMolesRound(gameObject), Addictions[AddictionKind.Nicotine].IsHooked);
+            }
+
+            if (Random.value < seconds * often)
+            {
+                MouthAudio.PlayCough(this);
+                InteractionNarration.Raise(new InteractionNarration(Addiction.CoughsLine, 0, _health.NetworkObject, null, null));
             }
         }
 
@@ -345,19 +417,38 @@ namespace SS3D.Systems.Health
             return definition.MolesToVolumeMl(moles);
         }
 
-        private void SendAll(MatterLedger ledger, MatterSite site, List<MixtureEntry> entries, MatterAccount to)
+        /// <summary>Server: puts the body in a stage of withdrawal (<see cref="BodyAddictions.Set"/>), with none of the drug left in it to stop that.</summary>
+        public void ServerSetAddiction(AddictionKind kind, int stage)
+        {
+            MatterLedger ledger = Ledger;
+            if (ledger != null && stage > 0)
+            {
+                SendAll(ledger, StomachSite, _stomach, MatterAccount.Admin, kind);
+                SendAll(ledger, BloodSite, _blood, MatterAccount.Admin, kind);
+            }
+
+            Addictions.Set(kind, stage);
+        }
+
+        // All of it, or only the drugs of a kind.
+        private void SendAll(MatterLedger ledger, MatterSite site, List<MixtureEntry> entries, MatterAccount to, AddictionKind only = AddictionKind.None)
         {
             for (int i = entries.Count - 1; i >= 0; i--)
             {
                 MixtureEntry entry = entries[i];
                 ReagentDefinition definition = Registry?.Get(entry.Reagent);
+                if (only != AddictionKind.None && (definition == null || definition.Addiction != only))
+                {
+                    continue;
+                }
+
                 if (definition != null)
                 {
                     ledger.TransferNow(site, MatterSite.External(to), entry.Reagent, definition.VolumeMlToMoles(entry.VolumeMl));
                 }
-            }
 
-            entries.Clear();
+                entries.RemoveAll(left => left.Reagent == entry.Reagent);
+            }
         }
 
         private float VolumeOf(BodyPart part, ushort reagent)

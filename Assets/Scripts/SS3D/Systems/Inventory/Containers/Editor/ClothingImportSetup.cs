@@ -292,11 +292,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
         private static (Mesh Worn, Mesh Preview) ShapedMeshes(GameObject model, SkinnedMeshRenderer source, SkinnedMeshRenderer target, Garment garment)
         {
             Mesh mesh = Hardsuit.SaveMesh(Hardsuit.AdaptMesh(source, target), Meshes + garment.Name + "Worn.asset");
-            // The artist's own "<name>Preview" mesh when the set has one (the radiation suit), else the worn shape baked.
-            Mesh preview = ArtistMesh(model, garment.Name + "Preview");
-            if (preview == null)
-                preview = Hardsuit.BakePreview(model, source, garment.Name + "Preview");
-            preview = Hardsuit.SaveMesh(preview, Meshes + garment.Name + "Preview.asset");
+            Mesh preview = Hardsuit.SaveMesh(Hardsuit.BakePreview(model, source, garment.Name + "Preview"), Meshes + garment.Name + "Preview.asset");
             return (mesh, preview);
         }
 

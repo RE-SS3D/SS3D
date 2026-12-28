@@ -1,5 +1,8 @@
 using SS3D.Systems.Tile.Connections.AdjacencyTypes;
+using System.Collections;
 using System.Collections.Generic;
+using System.Diagnostics;
+using System.Linq;
 using UnityEngine;
 
 namespace SS3D.Systems.Tile.Connections
@@ -9,7 +12,14 @@ namespace SS3D.Systems.Tile.Connections
     /// </summary>
     public sealed class AdjacencyEngine
     {
+        /// <summary>
+        /// What a load's placing and refresh take of a frame. In one go the refresh froze a 54,000-object station for over a second;
+        /// placing a fixed 64 objects a frame instead left the server waiting for its 60 fps cap, 14 of the load's 17 s.
+        /// </summary>
+        public const float LoadFrameMilliseconds = 16f;
+
         private readonly TileMap _map;
+        private bool _holdQueue;
         private readonly Queue<PlacedTileObject> _queue = new();
         private readonly HashSet<PlacedTileObject> _enqueued = new();
 
@@ -34,7 +44,7 @@ namespace SS3D.Systems.Tile.Connections
             QueueUpdate(tile);
             if (tile.tileObjectSO == null || !tile.tileObjectSO.IsMultiTile)
             {
-                QueueNeighbours(tile.Layer, tile.transform.position);
+                QueueNeighbours(tile.Layer, TileFootprint.Position(_map, tile));
                 return;
             }
 
@@ -85,10 +95,63 @@ namespace SS3D.Systems.Tile.Connections
             }
         }
 
+        /// <summary>
+        /// Refreshes every tile of the map, about this long a frame. Each gets a turn of its own, so none queues its neighbours,
+        /// and a pipe port has nothing to do: its pipes redraw themselves.
+        /// </summary>
+        public IEnumerator RefreshAll(float frameMilliseconds)
+        {
+            Stopwatch frame = Stopwatch.StartNew();
+            foreach (TileChunk chunk in _map.GetAllChunks().ToList())
+            {
+                foreach (PlacedTileObject tile in chunk.GetAllTilePlacedObjects())
+                {
+                    if (tile == null || !tile.HasAdjacencyConnector)
+                        continue;
+
+                    if (tile.TryGetComponent<IEngineDrivenAdjacency>(out _))
+                        QueueUpdate(tile);
+                    else if (!tile.TryGetComponent<IPipePortDevice>(out _))
+                    {
+                        // A bin or chute works the queue off to see its pipe redrawn. Here the pipe gets its turn like the rest.
+                        _holdQueue = true;
+                        try
+                        {
+                            tile.UpdateAdjacencies();
+                        }
+                        finally
+                        {
+                            _holdQueue = false;
+                        }
+                    }
+                }
+
+                if (frame.Elapsed.TotalMilliseconds < frameMilliseconds)
+                    continue;
+
+                yield return null;
+                frame.Restart();
+            }
+
+            while (ProcessFor(frameMilliseconds))
+                yield return null;
+        }
+
         public void ProcessQueue()
         {
+            if (!_holdQueue)
+                ProcessFor(float.MaxValue);
+        }
+
+        /// <summary>Works on the queue for about this long. True while some of it is left.</summary>
+        public bool ProcessFor(float milliseconds)
+        {
+            Stopwatch spent = Stopwatch.StartNew();
             while (_queue.Count > 0)
             {
+                if (spent.Elapsed.TotalMilliseconds >= milliseconds)
+                    return true;
+
                 PlacedTileObject tile = _queue.Dequeue();
                 _enqueued.Remove(tile);
 
@@ -97,6 +160,8 @@ namespace SS3D.Systems.Tile.Connections
 
                 UpdateTile(tile);
             }
+
+            return false;
         }
 
         private void UpdateTile(PlacedTileObject tile)
@@ -124,7 +189,7 @@ namespace SS3D.Systems.Tile.Connections
                 return ComputeFootprintAdjacencyMap(tile, rule, map);
 
             AdjacencyMap adjacencyMap = new();
-            PlacedTileObject[] neighbours = map.GetNeighbourPlacedObjects(tile.Layer, tile.transform.position);
+            PlacedTileObject[] neighbours = map.GetNeighbourPlacedObjects(tile.Layer, TileFootprint.Position(map, tile));
 
             for (Direction direction = Direction.North; direction <= Direction.NorthWest; direction++)
             {
@@ -144,7 +209,7 @@ namespace SS3D.Systems.Tile.Connections
         {
             bool isMultiTile = tile.tileObjectSO != null && tile.tileObjectSO.IsMultiTile;
             AdjacencyMap footprint = isMultiTile ? ComputeFootprintAdjacencyMap(tile, rule, map) : null;
-            Vector3 position = tile.transform.position;
+            Vector3 position = TileFootprint.Position(map, tile);
             byte connections = 0;
             for (int side = 0; side < 4; side++)
             {

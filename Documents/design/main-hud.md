@@ -32,8 +32,9 @@ Visual language matches the diagnostic interface and radial menu work already do
 | Zone | Contents | Always visible? |
 |---|---|---|
 | Top-right | Alert icon stack (§9) | Only active alerts |
+| Top-center | Station announcements (`comms.md` §8) and the action feed: what people around you just did, and why something you tried didn't work (`action-messages.md` §5) | Only while there are lines; the feed moves down while an announcement shows |
 | Center | Aim reticle + zone label (§6) | Only while a valid target is under the cursor |
-| Right edge, middle | Out-of-character column — OOC, LOOC, dead chat, admin (`comms.md` §7) | Empty when idle; lines appear and fade |
+| Right edge, middle | Chat column — OOC, LOOC, dead chat, admin, and the action lines' history (`comms.md` §7) | Empty when idle; lines appear and fade |
 | Bottom-left | Comms feed, in-character only — see `comms.md` | Collapsed strip, expands on activity |
 | Bottom-center | Hands + gear strip (§8) | Yes |
 | Just above the hands | The disk pinpointer's arrow and distance | Only while you hold or wear one (owner, 2026-11-30 and 2026-12-20) |
@@ -125,6 +126,8 @@ A plain click never starts a drag, on a body, furniture or an item; only Ctrl + 
   - The **Restrained** alert (§9) shows for as long as they're cuffed.
 
 No hidden state changes what a click means: a click with cuffs in hand cuffs, a drag drags, and nothing escalates.
+
+**Harm doesn't turn or slow you** (owner, 2026-12-25; it replaces the choice of 2026-12-08, when Harm faced the cursor and slowed the walk). You face where you go at your everyday speed, and a click turns you to what you clicked for half a second (`combat.md` §2). An aimed gun and an armed throw still face the cursor.
 
 **Aiming a gun is a hold** (owner request 2026-12-04). With a gun wielded, holding the right mouse button switches to harm for as long as it's held, and letting go switches back to help; a quick right click still opens the interaction menu. It moves the same help/harm state the toggle does rather than adding a third. With harm already on, the hold only raises the gun, and letting go lowers it and keeps harm. The raised gun, the aim reticle and firing follow the hold itself: in harm, an unaimed gun is carried and a click swings it like any held item, and only an aimed one fires (owner, 2026-12-08; `combat.md` §3). SS13 has no equivalent, since its combat mode is only a toggle: this is a shooter's aim button on top of that toggle, for the moment a gun comes out.
 

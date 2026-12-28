@@ -110,7 +110,7 @@ namespace SS3D.Systems.Chemistry.Editor
                 SerializedObject power = new(root.GetComponent<MachinePowerConsumer>());
                 power.FindProperty("_powerConsumptionIdle").floatValue = IdleKw;
                 power.FindProperty("_powerConsumptionInUse").floatValue = RechargingKw;
-                power.FindProperty("isIdle").boolValue = true;
+                power.FindProperty("_isIdle").boolValue = true;
                 power.ApplyModifiedPropertiesWithoutUndo();
 
                 NetworkPrefabBehaviours.Rebuild(root.GetComponent<NetworkObject>());

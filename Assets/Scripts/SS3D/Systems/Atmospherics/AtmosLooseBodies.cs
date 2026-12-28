@@ -67,13 +67,12 @@ namespace SS3D.Systems.Atmospherics
 
                 if (AtmosWind.BodiesIgnoreWind) continue;
 
-                Vector3 position = body.position;
+                MapPoint at = MapPoint.Under(body.position);
                 // A sleeping cell has no flow, and most of a station is asleep. This is what keeps the
                 // scan cheap: a tile lookup per body instead of a blended wind sample.
-                var coord = new TileCoord(simulation.MapId, Mathf.RoundToInt(position.x), Mathf.RoundToInt(position.z));
-                if (!simulation.TryGetCellIndex(coord, out int index) || !simulation.CellMeta[index].IsSimulated) continue;
+                if (!simulation.TryGetCellIndex(at.Tile, out int index) || !simulation.CellMeta[index].IsSimulated) continue;
 
-                Vector3 wind = AtmosWind.SampleAt(simulation, position);
+                Vector3 wind = AtmosWind.SampleAt(simulation, at);
                 float speed = wind.magnitude;
                 if (speed >= AtmosWind.MinSpeed) _pushed.Add(new Push(body, wind, speed));
             }

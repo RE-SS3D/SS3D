@@ -415,7 +415,7 @@ namespace EditorTests
                 }
             }
 
-            public static TileCoord TileOf(Vector3 point) => TileCoord.At(point);
+            public static TileCoord TileOf(Vector3 point) => TileCoord.At(point, TileMapRegistry.StationId);
 
             public float LitresAt(Vector3 point) => Balls.LitresAt(TileOf(point));
 

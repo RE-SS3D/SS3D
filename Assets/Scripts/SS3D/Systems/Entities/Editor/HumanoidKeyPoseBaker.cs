@@ -54,7 +54,8 @@ namespace SS3D.Systems.Entities.Editor
                     if (asset is AnimationClip clip && !clip.name.StartsWith("__preview__"))
                     {
                         clip.SampleAnimation(instance, 0f);
-                        poses.Add(Capture(clip.name, instance.transform));
+                        HumanoidKeyPose pose = Capture(clip.name, instance.transform);
+                        poses.Add(clip.name == HumanoidKeyPoseLibrary.IdlePose ? FeetAhead(pose) : pose);
                     }
                 }
             }
@@ -302,6 +303,59 @@ namespace SS3D.Systems.Entities.Editor
             }
 
             return new HumanoidKeyPose(pose.Name, pose.HipsPosition + offset, pose.HipsRotation, names, rotations);
+        }
+
+        /// <summary>
+        /// The same pose with both feet pointing straight ahead. The source stands with its right foot turned out 25 degrees,
+        /// and a body walks and runs on the feet of the stance it stands in, so that foot pointed aside in every step. Each leg
+        /// turns about the line from its hip to its ankle: the ankle stays where it was and the knee goes with the foot.
+        /// </summary>
+        private static HumanoidKeyPose FeetAhead(HumanoidKeyPose pose)
+        {
+            GameObject human = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(AvatarSourcePath));
+            try
+            {
+                human.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+                if (!ProceduralRig.TryCreate(human.transform, out ProceduralRig rig, out string error))
+                {
+                    throw new System.InvalidOperationException(error);
+                }
+
+                // At rest both feet point straight ahead.
+                Quaternion restLeft = rig.LegLeft.End.rotation;
+                Quaternion restRight = rig.LegRight.End.rotation;
+                rig.ApplyPose(pose);
+                TurnFootAhead(rig.LegLeft, restLeft);
+                TurnFootAhead(rig.LegRight, restRight);
+
+                string[] names = new string[pose.BoneCount];
+                Quaternion[] rotations = new Quaternion[pose.BoneCount];
+                for (int b = 0; b < names.Length; b++)
+                {
+                    names[b] = pose.GetBoneName(b);
+                    rotations[b] = pose.GetLocalRotation(b);
+                }
+
+                foreach (Transform bone in new Transform[] { rig.LegLeft.Upper, rig.LegLeft.End, rig.LegRight.Upper, rig.LegRight.End })
+                {
+                    rotations[System.Array.IndexOf(names, bone.name)] = bone.localRotation;
+                }
+
+                return new HumanoidKeyPose(pose.Name, pose.HipsPosition, pose.HipsRotation, names, rotations);
+            }
+            finally
+            {
+                Object.DestroyImmediate(human);
+            }
+        }
+
+        private static void TurnFootAhead(TwoBoneChain leg, Quaternion rest)
+        {
+            Vector3 ahead = leg.End.rotation * Quaternion.Inverse(rest) * Vector3.forward;
+            float turnedOut = Mathf.Atan2(ahead.x, ahead.z) * Mathf.Rad2Deg;
+            Quaternion foot = Quaternion.AngleAxis(-turnedOut, Vector3.up) * leg.End.rotation;
+            leg.Upper.rotation = Quaternion.AngleAxis(-turnedOut, leg.Upper.position - leg.End.position) * leg.Upper.rotation;
+            leg.End.rotation = foot;
         }
 
         private static HumanoidKeyPose Capture(string poseName, Transform root)

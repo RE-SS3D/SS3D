@@ -54,6 +54,34 @@ namespace EditorTests
             }
         }
 
+        [Test]
+        public void IdlePose_PointsBothFeetStraightAhead()
+        {
+            // The body walks and runs on the feet of the stance it stands in, so a foot turned out here points aside in every step.
+            GameObject human = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(HumanPrefabPath));
+            try
+            {
+                human.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+                Assert.IsTrue(ProceduralRig.TryCreate(human.transform, out ProceduralRig rig, out string error), error);
+                HumanoidKeyPoseLibrary library = AssetDatabase.LoadAssetAtPath<HumanoidKeyPoseLibrary>(KeyPosesPath);
+                Assert.IsTrue(library.TryGet(HumanoidKeyPoseLibrary.IdlePose, out HumanoidKeyPose idle), "No idle key pose.");
+
+                Transform[] feet = { rig.LegLeft.End, rig.LegRight.End, rig.ToesLeft, rig.ToesRight };
+                Quaternion[] rest = System.Array.ConvertAll(feet, foot => foot.rotation);
+                rig.ApplyPose(idle);
+                for (int i = 0; i < feet.Length; i++)
+                {
+                    Vector3 ahead = feet[i].rotation * Quaternion.Inverse(rest[i]) * Vector3.forward;
+                    float turnedAside = Mathf.Atan2(ahead.x, ahead.z) * Mathf.Rad2Deg;
+                    Assert.That(turnedAside, Is.EqualTo(0f).Within(1f), $"{feet[i].name} points aside.");
+                }
+            }
+            finally
+            {
+                Object.DestroyImmediate(human);
+            }
+        }
+
         [TestCase(0f, 0f, 1f)]
         [TestCase(0f, 1f, 0f)]
         [TestCase(90f, -1f, 0f)]

@@ -352,7 +352,7 @@ MonoBehaviour:
   _addedNetworkObject: {fileID: 5958074810027370513}
   _networkObjectCache: {fileID: 5958074810027370513}
   _initialMixture:
-  - ReagentId: space_cola
+  - ReagentId: soda_water
     VolumeMl: 330
   _defaultVolumeMl: 330
   _poursByHand: 1
@@ -444,6 +444,8 @@ MonoBehaviour:
   _mouth: {x: 0, y: 0.14, z: 0.023}
   _tipAngle: 65
   _sloshSpeed: 2.5
+  _throwsOut: 1
+  _shatterSpeed: 0
   _reach: 0.25
   _kick: {x: 0.5, y: 0.9}
   _knockSpeed: {x: 2, y: 3.5}

@@ -49,8 +49,7 @@ namespace SS3D.Systems.Furniture.Disposal
             NetworkObject actor = DisposalActor.Of(interactionEvent);
             if (actor != null && SubSystems.TryGet(out ActionMessageSubSystem messages))
             {
-                messages.Narrate(ActionMessageKeys.DisposalOutletAdjusted, actor, _outlet.GetComponent<NetworkObject>(), null,
-                    ActionVisibility.TargetOnly);
+                messages.TellActor(ActionMessageKeys.DisposalOutletAdjusted, actor, _outlet.GetComponent<NetworkObject>());
             }
 
             return false;

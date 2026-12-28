@@ -33,7 +33,6 @@ Shader "Custom/AtmosScatter"
 
             // Scene color copied into this texture by the render feature before the scatter draw.
             TEXTURE2D_X(_BlitTexture);
-            TEXTURE2D_X(_AtmosFloorLight);
 
             half4 AtmosFrag(AtmosVaryings input) : SV_Target
             {

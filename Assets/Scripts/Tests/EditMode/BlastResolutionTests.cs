@@ -169,6 +169,21 @@ namespace EditorTests
             Assert.AreEqual(beyondMax, beyondRemaining, 0.01f, "Cracked wall must still block blast hops.");
         }
 
+        // Why what goes off in someone's hands goes off on their tile, not where the hand pokes into the wall (Smokable).
+        [TestCase(0, true)]
+        [TestCase(1, false)]
+        public void AContainersBlast_ReachesOneBesideAWall_FromTheirOwnTile_NotFromInsideTheWall(int x, bool reaches)
+        {
+            TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_instantiated);
+            PlaceFloor(context, 0, 0);
+            PlaceFloor(context, 1, 0);
+            TileMapTestUtilities.PlaceAirtightWall(context, new Vector3(1, 0, 0));
+
+            IReadOnlyDictionary<TileCoord, float> forces = Resolve(context, x, 0, ContainerBlast.Yield, ContainerBlast.Falloff);
+
+            Assert.AreEqual(reaches, forces.ContainsKey(context.Query.WorldToTile(Vector3.zero)));
+        }
+
         [Test]
         public void OpenSpace_DiagonalsCostRootTwo_SoTheShapeIsRoundNotADiamond()
         {

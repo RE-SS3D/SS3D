@@ -3,6 +3,7 @@ using FishNet.Object;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Data.Generated;
+using SS3D.Systems.Assembly;
 using SS3D.Systems.Audio;
 using SS3D.Systems.Combat;
 using SS3D.Systems.Economy;
@@ -185,13 +186,23 @@ namespace SS3D.UI.MachineInterface
 
             VendingMachineProductStock stock = _productsToDispense[stocked[Random.Range(0, stocked.Count)]];
             stock.Stock--;
-            Item item = SubSystems.Get<ItemSubSystem>().SpawnItem(stock.Product.PrefabAsset.Id, _dispensingTransform.position, Random.rotation);
+            string assetId = stock.Product.PrefabAsset.Id;
+            Vector3 start = CommandResolver.TryResolveItemAsset(assetId, out Item prefab, out _)
+                ? DispenseSpot.Flung(prefab, transform, _dispensingTransform.position)
+                : _dispensingTransform.position;
+            Item item = SubSystems.Get<ItemSubSystem>().SpawnItem(assetId, start, Random.rotation);
             if (item != null && item.TryGetComponent(out Rigidbody body))
             {
                 Vector3 gravity = body.useGravity ? Physics.gravity : Vector3.zero;
                 float flight = Mathf.Max(0.25f, ThrowRules.FlightSeconds(item.transform.position, target));
                 item.ServerLaunch(ThrowRules.LaunchVelocity(item.transform.position, target, gravity, flight),
                     Random.insideUnitSphere * 8f);
+
+                // Thrown as from a hand, so a bottle keeps its drink until it lands.
+                foreach (IThrowReleaseHandler handler in item.GetComponents<IThrowReleaseHandler>())
+                {
+                    handler.ServerOnThrown(null);
+                }
             }
 
             PushLog($"{DisplayName(stock)} flung from the slot");
@@ -610,18 +621,30 @@ namespace SS3D.UI.MachineInterface
             string assetId = productStock.Product.PrefabAsset.Id;
             if (!TryPutInTakersHand(itemSystem, taker, assetId))
             {
-                // Hands full or out of reach: it drops into the slot.
-                Quaternion quaternion = Quaternion.Euler(
-                    Random.Range(0, 360),
-                    Random.Range(0, 360),
-                    Random.Range(0, 360));
-                itemSystem.SpawnItem(assetId, _dispensingTransform.position, quaternion);
+                // Hands full or out of reach: it is stood before the slot, clear of what is there, so an open cup or bottle keeps its drink.
+                float yaw = _dispensingTransform.eulerAngles.y;
+                itemSystem.SpawnItemAtRest(assetId, StandingSpot(assetId, yaw), yaw);
             }
 
             _trayItems.RemoveAt(trayIndex);
             PushLog($"{trayEntry.Name} taken from tray");
             RefreshAllViewers();
             return true;
+        }
+
+        /// <summary>The first free spot on the floor before the machine or beside it, or the slot when all of it is walled in.</summary>
+        private Vector3 StandingSpot(string assetId, float yaw)
+        {
+            Vector3 slot = _dispensingTransform.position;
+            if (!CommandResolver.TryResolveItemAsset(assetId, out Item prefab, out _))
+            {
+                return slot;
+            }
+
+            Bounds size = DispenseSpot.AtRest(prefab, yaw);
+            Vector3 front = transform.position + DispenseSpot.Outward(transform, slot);
+            AssemblyDropSpots spots = AssemblyDropSpots.ForGoods(transform, front, DispenseSpot.HalfWidth(size));
+            return spots.TryNext(out Vector3 ground) ? DispenseSpot.StandOn(ground, size) : slot;
         }
 
         /// <summary>Puts the item in the taker's selected hand if it is empty and can reach the slot.</summary>

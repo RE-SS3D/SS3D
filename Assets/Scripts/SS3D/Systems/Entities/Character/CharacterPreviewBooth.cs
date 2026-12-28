@@ -650,7 +650,7 @@ namespace SS3D.Systems.Entities.Character
                     bounds.Encapsulate(renderer.bounds);
                 }
             }
-            Destroy(bakedMesh);
+            bakedMesh.Dispose(true);
             return bounds;
         }
 

@@ -1,4 +1,5 @@
 using FishNet.Object.Synchronizing;
+using SS3D.Core;
 using SS3D.Systems.Atmospherics.Visualization;
 using SS3D.Systems.Tile;
 
@@ -10,11 +11,13 @@ namespace SS3D.Systems.Atmospherics
         private readonly AtmosScorchSync _scorch = new();
 
         /// <summary>
-        /// Char level (byte) per packed tile (<see cref="AtmosScorch.Pack"/>). FishNet sends only the cells that changed, at
+        /// Char level (byte) per tile (<see cref="AtmosScorch.KeyOf"/>). FishNet sends only the cells that changed, at
         /// most once a second, and the whole set to a client that joins after the fire. Whole-set resends every second
         /// came to 8 KB/s per client for one burning room and up to 40 KB/s at the cell cap.
         /// </summary>
-        private readonly SyncDictionary<int, byte> _scorchCells = new(new SyncTypeSettings(1f));
+        private readonly SyncDictionary<long, byte> _scorchCells = new(new SyncTypeSettings(1f));
+
+        private int _scorchLayout;
 
         /// <summary>Server: how charred the cell at a tile is, 0..1.</summary>
         public float ScorchAt(TileCoord coord) => _scorch.Scorch.LevelAt(coord);
@@ -35,7 +38,21 @@ namespace SS3D.Systems.Atmospherics
         {
             _scorchCells.OnChange += HandleScorchCellsChanged;
             if (_scorchCells.Count > 0)
-                AtmosScorchView.Apply(_scorchCells, _scorchCells.Count);
+                DrawScorch();
+        }
+
+        // A shuttle's cells may come before its map, and move when the chart is laid out anew.
+        private void Update()
+        {
+            if (IsClientStarted && _scorchCells.Count > 0 && SubSystems.TryGet(out TileSubSystem tiles) && tiles.Maps.Chart.Version != _scorchLayout)
+                DrawScorch();
+        }
+
+        private void DrawScorch()
+        {
+            TileChart chart = SubSystems.TryGet(out TileSubSystem tiles) ? tiles.Maps.Chart : null;
+            _scorchLayout = chart?.Version ?? 0;
+            AtmosScorchView.Apply(_scorchCells, _scorchCells.Count, chart);
         }
 
         public override void OnStopClient()
@@ -46,12 +63,12 @@ namespace SS3D.Systems.Atmospherics
         }
 
         // Clients (the host's included) rebuild the texture once per received batch, not once per cell.
-        private void HandleScorchCellsChanged(SyncDictionaryOperation op, int key, byte level, bool asServer)
+        private void HandleScorchCellsChanged(SyncDictionaryOperation op, long key, byte level, bool asServer)
         {
             if (asServer || op != SyncDictionaryOperation.Complete && op != SyncDictionaryOperation.Clear)
                 return;
 
-            AtmosScorchView.Apply(_scorchCells, _scorchCells.Count);
+            DrawScorch();
         }
     }
 }

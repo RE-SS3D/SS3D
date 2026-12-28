@@ -9,7 +9,8 @@ using UnityEngine.UIElements;
 namespace SS3D.Systems.Comms.UI
 {
     /// <summary>
-    /// Screen-space radio stack (middle-left) and all-station announcement banner (top-middle).
+    /// Screen-space radio stack (middle-left), all-station announcement banner (top-middle) and the action feed
+    /// (<see cref="ActionFeedView"/>), top-middle too, which the banner pushes down while it shows.
     /// Radio cards: radio-tower icon beside the channel over the sender's name, the line below; the channel's colour on
     /// the card's edge, header and icon, and a lighter tone of it on the name. The banner stands apart: its title on an
     /// amber band between chevrons, then the line and the signature (name, then job in its department's colour; none for
@@ -52,9 +53,11 @@ namespace SS3D.Systems.Comms.UI
         private readonly StyleSheet _styleSheet;
         private readonly VectorImage _radioIcon;
         private readonly List<RadioCard> _radioCards = new();
+        private readonly ActionFeedView _actions = new();
 
         private VisualElement _root;
         private VisualElement _radioStack;
+        private VisualElement _announceStrip;
         private VisualElement _announceBanner;
         private Label _announceTitle;
         private Label _announceBody;
@@ -67,7 +70,6 @@ namespace SS3D.Systems.Comms.UI
         private readonly List<VisualElement> _rightChevrons = new();
         private IVisualElementScheduledItem _announceLights;
         private long _announceShownMs = -1;
-        private float _announceMaxWidth = BannerMaxWidth;
 
         private sealed class RadioCard
         {
@@ -135,7 +137,13 @@ namespace SS3D.Systems.Comms.UI
             row.Add(Badge("comms-feed__announce-badge--right"));
             _announceBanner.Add(row);
 
-            _root.Add(_announceBanner);
+            // Before the banner, which draws over it while it moves out of the way.
+            _root.Add(_actions.Root);
+
+            _announceStrip = Part("comms-feed__announce-strip");
+            _announceStrip.Add(_announceBanner);
+            _root.Add(_announceStrip);
+            _root.RegisterCallback<GeometryChangedEvent>(OnScreenResized);
 
             // Scaled as one surface (HudSettings Radio feed). The cards come and go, so nothing is moved for them, and they
             // draw behind the rest of the HUD: the equipment grid and storage panels open over them (owner, 2026-12-16).
@@ -146,9 +154,9 @@ namespace SS3D.Systems.Comms.UI
 
         public void Detach()
         {
+            _root?.UnregisterCallback<GeometryChangedEvent>(OnScreenResized);
             if (_announceBanner != null)
             {
-                _announceBanner.UnregisterCallback<GeometryChangedEvent>(OnAnnounceGeometryChanged);
                 StopBannerLights();
             }
 
@@ -158,6 +166,7 @@ namespace SS3D.Systems.Comms.UI
             _root?.RemoveFromHierarchy();
             _root = null;
             _radioStack = null;
+            _announceStrip = null;
             _announceBanner = null;
             _announceTitle = null;
             _announceBody = null;
@@ -225,7 +234,6 @@ namespace SS3D.Systems.Comms.UI
                 return;
             }
 
-            _announceBanner.UnregisterCallback<GeometryChangedEvent>(OnAnnounceGeometryChanged);
             _announceTitle.text = title ?? "ALL-STATION";
             _announceBody.text = body ?? string.Empty;
             bool signed = !string.IsNullOrEmpty(signer);
@@ -248,40 +256,30 @@ namespace SS3D.Systems.Comms.UI
             UiMotion.Enter(_announceBanner);
             StopBannerLights();
             _announceLights = _announceBanner.schedule.Execute(TickBanner).Every(BannerStepMs);
-            _announceBanner.RegisterCallback<GeometryChangedEvent>(OnAnnounceGeometryChanged);
-            CenterAnnounceBanner();
         }
 
-        private void OnAnnounceGeometryChanged(GeometryChangedEvent evt)
+        // Fits the banner's strip, which centres it, to the screen. Only the screen's width may decide this: placing the
+        // banner by its own measured width never settles, as each move can round that width a pixel the other way.
+        private void OnScreenResized(GeometryChangedEvent evt)
         {
-            CenterAnnounceBanner();
-        }
-
-        private void CenterAnnounceBanner()
-        {
-            if (_announceBanner == null || _root == null)
+            float screenWidth = evt.newRect.width;
+            if (evt.target != _root || float.IsNaN(screenWidth) || screenWidth <= 0f)
             {
                 return;
             }
 
-            float panelWidth = _root.resolvedStyle.width;
-            float bannerWidth = _announceBanner.resolvedStyle.width;
-            if (float.IsNaN(panelWidth) || float.IsNaN(bannerWidth) || panelWidth <= 0f || bannerWidth <= 0f)
-            {
-                return;
-            }
+            _announceBanner.style.maxWidth = Mathf.Clamp(screenWidth - 2f * SideColumnReserve, BannerMinWidth, BannerMaxWidth);
 
-            float maxWidth = Mathf.Clamp(panelWidth - 2f * SideColumnReserve, BannerMinWidth, BannerMaxWidth);
-            if (!Mathf.Approximately(maxWidth, _announceMaxWidth))
-            {
-                _announceMaxWidth = maxWidth;
-                _announceBanner.style.maxWidth = maxWidth;
-            }
-
-            float centred = (panelWidth - bannerWidth) * 0.5f;
-            float clearOfColumn = panelWidth - SideColumnReserve - bannerWidth;
-            _announceBanner.style.left = Mathf.Max(BannerEdgeGap, Mathf.Min(centred, clearOfColumn));
+            // Where even the narrowest banner reaches the OOC column, the strip ends short of the right edge.
+            float overlap = BannerMinWidth + 2f * SideColumnReserve - screenWidth;
+            float mostInset = screenWidth - BannerMinWidth - 2f * BannerEdgeGap;
+            float right = Mathf.Max(0f, Mathf.Min(overlap, mostInset));
+            _announceStrip.style.right = right;
+            _actions.Root.style.right = right;
         }
+
+        /// <summary>Draws the action feed's lines, newest first.</summary>
+        public void ShowActions(IReadOnlyList<ActionFeedModel.Line> lines) => _actions.Render(lines, Time.time);
 
         public void Tick()
         {
@@ -309,7 +307,6 @@ namespace SS3D.Systems.Comms.UI
                 float remaining = _announceExpiry - now;
                 if (remaining <= 0f)
                 {
-                    _announceBanner.UnregisterCallback<GeometryChangedEvent>(OnAnnounceGeometryChanged);
                     _announceBanner.style.display = DisplayStyle.None;
                     StopBannerLights();
                 }
@@ -318,6 +315,20 @@ namespace SS3D.Systems.Comms.UI
                     _announceBanner.style.opacity = remaining / 1.5f;
                 }
             }
+
+            _actions.MoveDown(BannerHeight());
+        }
+
+        // How far down the banner reaches: 0 with none up, or before it is laid out.
+        private float BannerHeight()
+        {
+            if (_announceBanner == null || _announceBanner.style.display == DisplayStyle.None)
+            {
+                return 0f;
+            }
+
+            float height = _announceBanner.layout.height;
+            return float.IsNaN(height) ? 0f : height;
         }
 
         private RadioCard AcquireRadioCard()

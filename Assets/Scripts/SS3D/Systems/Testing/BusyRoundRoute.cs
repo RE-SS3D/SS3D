@@ -44,7 +44,7 @@ namespace SS3D.Systems.Testing
         {
             TileSubSystem tiles = SubSystems.Get<TileSubSystem>();
             TileNavGrid grid = new(tiles.CurrentMap, tiles.QueryService, NavMode.Walker, opensDoor: _ => true);
-            Vector2Int start = TileCoord.At(from).Grid;
+            Vector2Int start = TileCoord.At(from, TileMapRegistry.StationId).Grid;
             cameFrom[start] = start;
             Queue<Vector2Int> open = new();
             open.Enqueue(start);

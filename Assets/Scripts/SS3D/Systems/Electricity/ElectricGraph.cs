@@ -12,7 +12,8 @@ namespace SS3D.Systems.Electricity
     /// </summary>
     /// <remarks>
     /// It works from the devices' own tiles and never searches the map. Cable runs need no walk: each cable is a device too,
-    /// so it joins the cables beside it and whatever stands on its tile.
+    /// so it joins the cables beside it and whatever stands on its tile. A tile is a map's: a shuttle's circuits never touch the
+    /// station's.
     /// </remarks>
     internal sealed class ElectricGraph
     {
@@ -24,7 +25,7 @@ namespace SS3D.Systems.Electricity
         private readonly List<int> _size = new();
 
         // The devices covering each tile, as a chain through _standing: a station has thousands of tiles with one or two.
-        private readonly Dictionary<Vector2Int, int> _firstStanding = new();
+        private readonly CellMap<int> _firstStanding = new();
         private readonly List<Standing> _standing = new();
 
         private readonly struct Standing
@@ -69,15 +70,15 @@ namespace SS3D.Systems.Electricity
         {
             if (tileObject.tileObjectSO is not { IsMultiTile: true })
             {
-                StandOn(tileObject.WorldOrigin, device, tileObject.Layer);
+                StandOn(new TileCoord(tileObject.MapId, tileObject.WorldOrigin), device, tileObject.Layer);
                 return;
             }
 
             foreach (Vector2Int cell in TileFootprint.WorldCells(tileObject))
-                StandOn(cell, device, tileObject.Layer);
+                StandOn(new TileCoord(tileObject.MapId, cell), device, tileObject.Layer);
         }
 
-        private void StandOn(Vector2Int cell, int device, TileLayer layer)
+        private void StandOn(TileCoord cell, int device, TileLayer layer)
         {
             int next = _firstStanding.TryGetValue(cell, out int first) ? first : None;
             _firstStanding[cell] = _standing.Count;
@@ -94,17 +95,17 @@ namespace SS3D.Systems.Electricity
             }
 
             // The rule of ElectricNeighbourLookup.AddObjectsNear.
-            Vector2Int cell = tileObject.WorldOrigin;
+            TileCoord cell = new(tileObject.MapId, tileObject.WorldOrigin);
             for (int i = FirstOn(cell); i != None; i = _standing[i].Next)
                 Union(device, _standing[i].Device);
 
-            JoinBeside(device, tileObject.Layer, cell + Vector2Int.up);
-            JoinBeside(device, tileObject.Layer, cell + Vector2Int.right);
-            JoinBeside(device, tileObject.Layer, cell + Vector2Int.down);
-            JoinBeside(device, tileObject.Layer, cell + Vector2Int.left);
+            JoinBeside(device, tileObject.Layer, cell.Offset(Vector2Int.up));
+            JoinBeside(device, tileObject.Layer, cell.Offset(Vector2Int.right));
+            JoinBeside(device, tileObject.Layer, cell.Offset(Vector2Int.down));
+            JoinBeside(device, tileObject.Layer, cell.Offset(Vector2Int.left));
         }
 
-        private void JoinBeside(int device, TileLayer layer, Vector2Int cell)
+        private void JoinBeside(int device, TileLayer layer, TileCoord cell)
         {
             for (int i = FirstOn(cell); i != None; i = _standing[i].Next)
             {
@@ -113,7 +114,7 @@ namespace SS3D.Systems.Electricity
             }
         }
 
-        private int FirstOn(Vector2Int cell) => _firstStanding.TryGetValue(cell, out int first) ? first : None;
+        private int FirstOn(TileCoord cell) => _firstStanding.TryGetValue(cell, out int first) ? first : None;
 
         // A device with another connector (an airlock, a vent) joins what that one calls its neighbours, electric or not.
         private void JoinConnectorNeighbours(int device, PlacedTileObject tileObject)

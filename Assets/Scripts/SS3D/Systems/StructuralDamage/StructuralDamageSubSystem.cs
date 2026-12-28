@@ -204,8 +204,8 @@ namespace SS3D.Systems.StructuralDamage
                 long start = Stopwatch.GetTimestamp();
                 TileSubSystem tiles = Announce(epicenter, falloff > 0f ? yield / falloff : yield);
                 _lastBlastForces = null;
-                IndexCrew(epicenter.MapId);
-                _looseItems.Gather(_boundQuery, epicenter.MapId, yield);
+                IndexCrew();
+                _looseItems.Gather(yield);
                 try
                 {
                     blast.Resolve(epicenter, yield, falloff);
@@ -217,7 +217,7 @@ namespace SS3D.Systems.StructuralDamage
 
                 ExposeBlastHeat();
                 LogBlast(epicenter, yield, _looseItems.Destroy(_lastBlastForces));
-                tiles?.ServerNotifyBlastDetonated(_boundQuery.TileToWorld(epicenter), yield, falloff > 0f ? yield / falloff : yield, smallSound,
+                tiles?.ServerNotifyBlastDetonated(epicenter, yield, falloff > 0f ? yield / falloff : yield, smallSound,
                     BlastFlameTiles.Pack(epicenter, _lastBlastForces));
                 DemolishWithin(start);
             }
@@ -238,8 +238,8 @@ namespace SS3D.Systems.StructuralDamage
                 long start = Stopwatch.GetTimestamp();
                 TileSubSystem tiles = Announce(target, Mathf.Max(240f / 60f, 180f / 40f));
                 _lastBlastForces = null;
-                IndexCrew(target.MapId);
-                _looseItems.Gather(_boundQuery, target.MapId, 240f + 180f);
+                IndexCrew();
+                _looseItems.Gather(240f + 180f);
                 try
                 {
                     _blast.ResolveShaped(target, 240f, 60f, 180f, 40f, direction);
@@ -251,7 +251,7 @@ namespace SS3D.Systems.StructuralDamage
 
                 ExposeBlastHeat();
                 LogBlast(target, 240f, _looseItems.Destroy(_lastBlastForces));
-                tiles?.ServerNotifyBlastDetonated(_boundQuery.TileToWorld(target), 300f, Mathf.Max(240f / 60f, 180f / 40f), flameTiles: BlastFlameTiles.Pack(target, _lastBlastForces));
+                tiles?.ServerNotifyBlastDetonated(target, 300f, Mathf.Max(240f / 60f, 180f / 40f), flameTiles: BlastFlameTiles.Pack(target, _lastBlastForces));
                 DemolishWithin(start);
             }
             finally
@@ -439,7 +439,7 @@ namespace SS3D.Systems.StructuralDamage
             // A rebind means a new map: anything still queued went with the old one.
             _service = new StructuralDamageService(_boundQuery, _boundConstruction) { DefersBlastDemolition = true };
             _blast = new BlastResolutionService(_boundQuery, _service, ApplyCrewBlastBrute, _service.ApplyBlastFloorDamage,
-                ApplyCrewBlastPush, BlastResolutionService.GameRoughness);
+                ApplyCrewBlastPush, BlastResolutionService.GameRoughness, tiles.Maps.Seams);
         }
 
         /// <summary>
@@ -472,15 +472,18 @@ namespace SS3D.Systems.StructuralDamage
             for (int i = creatures.Count - 1; i >= 0; i--)
             {
                 ICreatureHealth creature = creatures[i];
-                if (_boundQuery.WorldToTile(creature.Root.position, coord.MapId) == coord)
+                if (MapPoint.Near(creature.Root.position).Tile == coord)
                 {
                     creature.ServerApplyBlast(force, _boundQuery.TileToWorld(coord));
                 }
             }
         }
 
-        /// <summary>Sorts every body and creature, corpses included, on <paramref name="mapId"/> by the tile it stands on.</summary>
-        private void IndexCrew(int mapId)
+        /// <summary>
+        /// Sorts every body and creature, corpses included, by the tile it stands on, on whichever map: a blast goes through a
+        /// docked hatch.
+        /// </summary>
+        private void IndexCrew()
         {
             ForgetCrew();
             if (_boundQuery == null)
@@ -491,7 +494,7 @@ namespace SS3D.Systems.StructuralDamage
                 if (health == null)
                     continue;
 
-                TileCoord tile = _boundQuery.WorldToTile(health.transform.position, mapId);
+                TileCoord tile = MapPoint.Near(health.transform.position).Tile;
                 if (!_bodiesByTile.TryGetValue(tile, out List<HumanHealthController> bodies))
                     _bodiesByTile[tile] = bodies = new List<HumanHealthController>(1);
                 bodies.Add(health);
@@ -504,7 +507,7 @@ namespace SS3D.Systems.StructuralDamage
                 if (creature == null)
                     continue;
 
-                TileCoord tile = _boundQuery.WorldToTile(creature.Root.position, mapId);
+                TileCoord tile = MapPoint.Near(creature.Root.position).Tile;
                 if (!_creaturesByTile.TryGetValue(tile, out List<ICreatureHealth> onTile))
                     _creaturesByTile[tile] = onTile = new List<ICreatureHealth>(1);
                 onTile.Add(creature);
@@ -560,7 +563,7 @@ namespace SS3D.Systems.StructuralDamage
                 }
 
                 Vector3 position = body.WindSamplePosition;
-                TileCoord tile = _boundQuery.WorldToTile(position, epicenter.MapId);
+                TileCoord tile = MapPoint.Near(position).Tile;
                 if (!forces.TryGetValue(tile, out float force))
                 {
                     continue;
@@ -574,7 +577,7 @@ namespace SS3D.Systems.StructuralDamage
 
         private void TryDamageIfOnTile(HumanHealthController health, TileCoord coord, float force)
         {
-            TileCoord standing = _boundQuery.WorldToTile(health.transform.position, coord.MapId);
+            TileCoord standing = MapPoint.Near(health.transform.position).Tile;
             if (standing != coord)
             {
                 return;

@@ -6,6 +6,7 @@ using SS3D.Systems.Tile.Connections;
 using SS3D.Systems.Tile.MapEditor.SystemsView;
 using UnityEngine;
 using static SS3D.Systems.Atmospherics.SystemsView.AtmosSystemsViewCodes;
+using Device = SS3D.Systems.Atmospherics.SystemsView.AtmosSystemsViewDevice;
 
 namespace SS3D.Systems.Atmospherics.SystemsView
 {
@@ -21,7 +22,7 @@ namespace SS3D.Systems.Atmospherics.SystemsView
     /// polls the ports when the publisher asks (four times a second, and only while an editor watches) and moves when the
     /// topology or any device changed. A pipe edit walks only the records the registry replaced; a device added, removed,
     /// moved or turned re-links only the pipes beside it; a state change walks none. The networks of all three ports of a
-    /// filter or mixer are on its badge, so the trace panel lists them.
+    /// filter or mixer are on its badge, so the trace panel lists them. Only the map's own are shown (<see cref="Shows"/>).
     /// </para>
     /// <para>
     /// <see cref="ReadLive"/> (Phase 2's trace) reads a traced network's record from the current registry, through the
@@ -143,7 +144,7 @@ namespace SS3D.Systems.Atmospherics.SystemsView
             IReadOnlyList<IAtmosPortDevice> ports = _ports.Ports;
             for (int i = 0; i < ports.Count; i++)
             {
-                if (!TryDescribe(ports[i], out Device device))
+                if (!Device.TryDescribe(ports[i], out Device device) || !Shows(device.Coord.MapId))
                     continue;
 
                 SystemsViewBadge badge = Badge(map, registry, device);
@@ -211,6 +212,9 @@ namespace SS3D.Systems.Atmospherics.SystemsView
 
             foreach (AtmosLineFill fill in _fills)
             {
+                if (!Shows(fill.Coord.MapId))
+                    continue;
+
                 TileLayer[] line = { fill.Line };
                 AtmosDevicePipeResolver.TryResolveNetwork(map, registry, fill.Coord, line, out GasPipeNetworkId id, out _);
                 input.Devices.Add(new AtmosProblemDevice
@@ -232,7 +236,7 @@ namespace SS3D.Systems.Atmospherics.SystemsView
         {
             device = default;
             if (port is not AtmosPortControllerBase controller || controller == null
-                || !controller.TryGetComponent(out PlacedTileObject placed))
+                || !controller.TryGetComponent(out PlacedTileObject placed) || !Shows(placed.MapId))
                 return false;
 
             AtmosProblemDeviceKind? kind = controller switch
@@ -438,7 +442,7 @@ namespace SS3D.Systems.Atmospherics.SystemsView
             for (int i = 0; i < ports.Count; i++)
             {
                 if (ports[i] is AtmosMeterController or AtmosInjectorController && ports[i] is AtmosPortControllerBase reader
-                    && reader != null && reader.TryGetComponent(out PlacedTileObject placed))
+                    && reader != null && reader.TryGetComponent(out PlacedTileObject placed) && Shows(placed.MapId))
                     _readersNow.Add((reader, new TileCoord(placed.MapId, placed.WorldOrigin)));
             }
 
@@ -492,6 +496,17 @@ namespace SS3D.Systems.Atmospherics.SystemsView
             return changed;
         }
 
+        /// <summary>A tile's key has no map in it, so the view is of one: a shuttle's pipes would lie over the station's.</summary>
+        private bool Shows(int mapId) => _map() is not { } map || map.MapId == mapId;
+
+        private bool Shows(GasPipeNetworkRecord record)
+        {
+            foreach (GasPipeSegmentKey segment in record.Segments)
+                return Shows(segment.Coord.MapId);
+
+            return true;
+        }
+
         private bool SameReaders()
         {
             if (_readers.Count != _readersNow.Count)
@@ -518,7 +533,7 @@ namespace SS3D.Systems.Atmospherics.SystemsView
             IReadOnlyList<IAtmosPortDevice> ports = _ports.Ports;
             for (int i = 0; i < ports.Count; i++)
             {
-                if (TryDescribe(ports[i], out Device device))
+                if (Device.TryDescribe(ports[i], out Device device) && Shows(device.Coord.MapId))
                     _current[device.Port] = new Seen(device);
             }
 
@@ -577,6 +592,9 @@ namespace SS3D.Systems.Atmospherics.SystemsView
             {
                 foreach (TileCoord around in AtmosPipeConnectivity.EnumerateCoordsAround(map, coord))
                 {
+                    if (!Shows(around.MapId))
+                        continue;
+
                     foreach (TileLayer layer in AtmosPipeConnectivity.GasPipeLayers)
                     {
                         if (!TryGetLineSlot(layer, out byte slot)
@@ -607,6 +625,9 @@ namespace SS3D.Systems.Atmospherics.SystemsView
             int walked = 0;
             foreach (GasPipeNetworkRecord record in registry.NetworkRecords)
             {
+                if (!Shows(record))
+                    continue;
+
                 live.Add(record);
                 if (!_runs.TryGetValue(record, out NetworkRuns runs))
                 {
@@ -755,67 +776,6 @@ namespace SS3D.Systems.Atmospherics.SystemsView
         }
 
         private int ViewIdOf(GasPipeNetworkId id) => !id.IsNone && _viewIds.TryGetValue(id, out int viewId) ? viewId : 0;
-
-        /// <summary>A port's badge code, state and place; false for a port the view has no badge for.</summary>
-        public static bool TryDescribe(IAtmosPortDevice port, out Device device)
-        {
-            device = default;
-            if (port is not AtmosPortControllerBase controller || controller == null
-                || !controller.TryGetComponent(out PlacedTileObject placed))
-                return false;
-
-            byte kind = controller switch
-            {
-                VentController => KindVent,
-                ScrubberController { IsAirIntake: true } => KindIntake,
-                ScrubberController => KindScrubber,
-                AtmosPumpController => KindPump,
-                AtmosValveController => KindValve,
-                AtmosFilterController => KindFilter,
-                AtmosMixerController => KindMixer,
-                _ => 0,
-            };
-            if (kind == 0)
-                return false;
-
-            byte switchState = !controller.IsEnabled ? Off : !controller.IsPowered() ? NoPower : On;
-            byte mode = controller switch
-            {
-                ScrubberController scrubber => IsSiphoning(scrubber) ? ModeSiphon : ModeScrub,
-                AtmosPumpController pump => pump.Regulation == PumpRegulation.Volume ? ModeVolume : ModePressure,
-                _ => 0,
-            };
-            bool sideOnLeft = controller is AtmosThreeWayDeviceBase threeWay && threeWay.SideOnLeft;
-            device = new Device
-            {
-                Port = controller,
-                Coord = new TileCoord(placed.MapId, placed.WorldOrigin),
-                Slot = (byte)placed.Layer,
-                Kind = kind,
-                State = State(switchState, mode, sideOnLeft),
-                Facing = placed.Direction,
-            };
-            return true;
-        }
-
-        /// <summary>The air alarm's panic settings: flat out on every gas.</summary>
-        private static bool IsSiphoning(ScrubberController scrubber)
-        {
-            scrubber.GetFilterStates(out bool o2, out bool n2, out bool co2, out bool toxins);
-            return scrubber.FlowRate >= AtmosPortConstants.ScrubberMaxFlowRate && o2 && n2 && co2 && toxins;
-        }
-
-        public struct Device
-        {
-            public AtmosPortControllerBase Port;
-            public TileCoord Coord;
-            public byte Slot;
-            public byte Kind;
-            public byte State;
-            public Direction Facing;
-
-            public Vector2Int Tile => Coord.Grid;
-        }
 
         private readonly struct Seen
         {

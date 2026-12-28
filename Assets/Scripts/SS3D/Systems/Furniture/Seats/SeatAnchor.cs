@@ -6,6 +6,7 @@ using FishNet.Object.Synchronizing;
 using SS3D.Core.Behaviours;
 using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
+using SS3D.Systems.Entities.Dragging;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Entities.Shoving;
@@ -56,7 +57,7 @@ namespace SS3D.Systems.Furniture
         private readonly SyncVar<SeatPhase> _phase = new();
 
         /// <summary>
-        /// Where the sitter left the seat (world position and yaw of <see cref="Turns"/>), once a sitter has moved it: a seat
+        /// Where the sitter left the seat (position and yaw of <see cref="Turns"/> on the map it hangs under), once a sitter has moved it: a seat
         /// without a network transform of its own (a plastic chair) is put there on every client, late joiners too.
         /// </summary>
         private readonly SyncVar<Vector3> _restPosition = new();
@@ -81,6 +82,8 @@ namespace SS3D.Systems.Furniture
 
         public Transform SitTransform => _sitTransform != null ? _sitTransform : transform;
 
+        public Vector3 RootPosition => SitTransform.position;
+
         /// <summary>The object that turns with the sitter.</summary>
         public Transform Turns => _turns != null ? _turns : NetworkObject != null ? NetworkObject.transform : transform;
 
@@ -95,6 +98,8 @@ namespace SS3D.Systems.Furniture
         public bool Rolls => _rolls;
 
         public bool Spins => _spins;
+
+        public bool ComesAlong => Turns.TryGetComponent(out IDragTarget _);
 
         /// <summary>Server: a bump can move this seat (an empty one free to slide, or a rolling one with its sitter); otherwise it is a wall.</summary>
         internal bool Movable => _phase.Value == SeatPhase.Seated
@@ -119,6 +124,23 @@ namespace SS3D.Systems.Furniture
                 forward.y = 0f;
                 return forward.sqrMagnitude > 1e-6f ? Quaternion.LookRotation(forward, Vector3.up) : Quaternion.identity;
             }
+        }
+
+        public Vector3[] ExitSpots(Vector3 spot) => SeatRules.ExitSpots(spot, SitTransform.forward, SitTransform.right);
+
+        /// <summary>A chair has nothing to hold on to.</summary>
+        public bool TryGetHandles(out Vector3 pivot, out Quaternion turned)
+        {
+            pivot = default;
+            turned = Quaternion.identity;
+            return false;
+        }
+
+        /// <summary>A chair turns toward the aim, so nothing limits it.</summary>
+        public bool TryGetAimArc(out AimArc arc)
+        {
+            arc = default;
+            return false;
         }
 
         private void Reset()
@@ -205,8 +227,9 @@ namespace SS3D.Systems.Furniture
         private void ServerKeepRest()
         {
             Transform turns = Turns;
-            _restPosition.Value = turns.position;
-            _restYaw.Value = turns.eulerAngles.y;
+            MapFrame frame = TileMaps.FrameHolding(turns);
+            _restPosition.Value = frame.ToMap(turns.position);
+            _restYaw.Value = frame.HeadingToMap(turns.eulerAngles.y);
             _restSwivelYaw.Value = _swivel != null ? _swivel.localEulerAngles.y : 0f;
             _hasRest.Value = true;
         }
@@ -231,7 +254,8 @@ namespace SS3D.Systems.Furniture
             if (!turns.TryGetComponent(out NetworkTransform _))
             {
                 Vector3 euler = turns.eulerAngles;
-                turns.SetPositionAndRotation(_restPosition.Value, Quaternion.Euler(euler.x, _restYaw.Value, euler.z));
+                MapFrame frame = TileMaps.FrameHolding(turns);
+                turns.SetPositionAndRotation(frame.ToWorld(_restPosition.Value), Quaternion.Euler(euler.x, frame.Heading + _restYaw.Value, euler.z));
             }
 
             if (_swivel != null)
@@ -400,6 +424,10 @@ namespace SS3D.Systems.Furniture
             {
                 Vector3 offset = body.position - SitTransform.position;
                 turns.position += new Vector3(offset.x, 0f, offset.z);
+                if (TryGetComponent(out Draggable draggable))
+                {
+                    draggable.ServerFollowDeck();
+                }
             }
         }
 

@@ -61,6 +61,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// </summary>
         internal bool TargetPullOff { get; set; }
 
+        /// <summary>How far this frame's punch carried the hips toward its target, world (<see cref="StrikePull"/>).</summary>
+        public Vector3 PunchLunge => _actions.Strike.Lunge;
+
         /// <summary>The windup's playback rate of the playing (or last) action.</summary>
         public float ActionWindupRate => _actions.WindupRate;
 
@@ -87,6 +90,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
         /// <summary>The playing (or last) action's kind.</summary>
         public ProceduralAction ActionKind => _actions.Kind;
+
+        /// <summary>A swing plays now.</summary>
+        public bool IsSwinging => _actions.Current != null && _actions.Kind == ProceduralAction.Swing;
 
         /// <summary>The last <see cref="ProceduralCombatState.ActionSequence"/> the body has seen (and started, if it had the action).</summary>
         public int ActionSequence => _actions.Sequence;
@@ -161,8 +167,14 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>The torso's tip this frame, degrees, in root space (x toward the right, z forward): where the hit pushed it.</summary>
         public Vector3 FlinchTip => _reactions.Tip;
 
+        /// <summary>Where the body last showed its head, or its chest, world space.</summary>
+        internal Vector3 ShownPoint(bool head) => transform.position + (transform.rotation * (head ? _reactions.Touch.ShownHead : _reactions.Touch.ShownChest));
+
         /// <summary>How far the head and arms lag behind the torso's tip this frame, degrees, in root space.</summary>
         public Vector3 FlinchLag => _reactions.Lag;
+
+        /// <summary>Whether both hands hold the held item now, and how to put the other one back on it after moving the arms.</summary>
+        internal bool TryHoldWithBoth(out SupportGrip grip) => SupportGrip.TryHold(_frame, out grip);
 
         /// <summary>How many stumble steps the body has started (each stagger starts one).</summary>
         public int StumbleCount => _reactions.StumbleCount;

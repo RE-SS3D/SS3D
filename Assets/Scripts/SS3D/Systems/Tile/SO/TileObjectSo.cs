@@ -73,6 +73,12 @@ namespace SS3D.Systems.Tile
         [Tooltip("What a floor sounds like underfoot (Turf and Plenum layers). Set it on the floor asset; FootstepSounds picks the clips.")]
         public FootstepSurface footstepSurface;
 
+        [Tooltip("FurnitureBase: it sits in the floor, under a FloorInsetLid (a vent, a scrubber). It can't share a tile with natural ground.")]
+        public bool sitsInFloor;
+
+        [Tooltip("Turf: natural ground (grass, dirt). It stands higher than a laid floor and would bury what sits in the floor, so neither goes on the other.")]
+        public bool naturalGround;
+
         /// <summary>
         /// World position for a tile grid anchor, including any placement height offset.
         /// </summary>

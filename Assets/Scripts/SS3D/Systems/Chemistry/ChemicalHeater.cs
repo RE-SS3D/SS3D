@@ -122,7 +122,7 @@ namespace SS3D.Systems.Chemistry
         // Its draw and its chamber follow whether it is working on a vessel.
         private void Refresh()
         {
-            Power.isIdle = !SwitchedOn || Vessel == null;
+            Power.IsIdle = !SwitchedOn || Vessel == null;
             SetInsulated(Vessel, Running);
         }
 

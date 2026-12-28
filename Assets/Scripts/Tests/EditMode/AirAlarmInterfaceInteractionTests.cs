@@ -110,6 +110,13 @@ namespace EditorTests
             AirAlarmInterfaceInteractionLogic.ApplyAction(model, MachineInterfaceControlIds.Atmos.LineMinimum, 99999);
             Assert.AreEqual(150f, vent.TargetKpa);
             Assert.AreEqual(AtmosPortConstants.VentMaxPressureKpa, vent.LineMinimumKpa, "A typed pressure is clamped");
+
+            AirAlarmInterfaceInteractionLogic.ApplyBool(model, MachineInterfaceControlIds.Atmos.Overclock, true);
+            Assert.IsTrue(vent.Overclocked);
+            Assert.IsFalse(scrubber.Overclocked);
+            vent.FanBroken = true;
+            AirAlarmInterfaceInteractionLogic.ApplyBool(model, MachineInterfaceControlIds.Atmos.Overclock, true);
+            Assert.IsFalse(vent.Overclocked, "A broken fan can't be overclocked");
         }
     }
 }

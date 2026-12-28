@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-24T19:59:44.159438+00:00",
+  "generated_at": "2026-12-26T21:30:30.450153+00:00",
   "purpose": "Agent reference for locating icon assets under Assets/Art/Icons/ (plus Phase 2 InteractionIcons scatter; see asset-file-structure-taxonomy).",
   "sources": [
     {
@@ -23,6 +23,11 @@
       "root": "Assets/Art/Graphics/UI/Interactions/InteractionIcons"
     },
     {
+      "source": "interactions",
+      "count": 1,
+      "root": "Assets/Art/Icons/Interactions"
+    },
+    {
       "source": "inventory-icons",
       "count": 19,
       "root": "Assets/Art/Icons/Inventory"
@@ -39,7 +44,7 @@
     },
     {
       "source": "lobby-icons",
-      "count": 103,
+      "count": 111,
       "root": "Assets/Art/Icons/Lobby"
     },
     {
@@ -54,8 +59,8 @@
     }
   ],
   "summary": {
-    "total_icons": 4914,
-    "source_count": 10,
+    "total_icons": 4923,
+    "source_count": 11,
     "pack_count": 37,
     "svg_count": 4231
   },
@@ -55553,6 +55558,17 @@
       ]
     },
     {
+      "name": "Smoke.png",
+      "stem": "Smoke",
+      "extension": "png",
+      "source": "interactions",
+      "pack": "Interactions",
+      "path": "Assets/Art/Icons/Interactions/Smoke.png",
+      "tags": [
+        "smoke"
+      ]
+    },
+    {
       "name": "BeepBack.png",
       "stem": "BeepBack",
       "extension": "png",
@@ -56293,6 +56309,28 @@
       ]
     },
     {
+      "name": "AI.png",
+      "stem": "AI",
+      "extension": "png",
+      "source": "lobby-icons",
+      "pack": "Job Symbols",
+      "path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/AI.png",
+      "tags": [
+        "ai"
+      ]
+    },
+    {
+      "name": "AI_PDA.png",
+      "stem": "AI_PDA",
+      "extension": "png",
+      "source": "lobby-icons",
+      "pack": "Job Symbols",
+      "path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/AI_PDA.png",
+      "tags": [
+        "ai_pda"
+      ]
+    },
+    {
       "name": "Assistant.png",
       "stem": "Assistant",
       "extension": "png",
@@ -56425,6 +56463,17 @@
       ]
     },
     {
+      "name": "Cultist.png",
+      "stem": "Cultist",
+      "extension": "png",
+      "source": "lobby-icons",
+      "pack": "Job Symbols",
+      "path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/Cultist.png",
+      "tags": [
+        "cultist"
+      ]
+    },
+    {
       "name": "Detective.png",
       "stem": "Detective",
       "extension": "png",
@@ -56491,6 +56540,17 @@
       ]
     },
     {
+      "name": "Ian.png",
+      "stem": "Ian",
+      "extension": "png",
+      "source": "lobby-icons",
+      "pack": "Job Symbols",
+      "path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/Ian.png",
+      "tags": [
+        "ian"
+      ]
+    },
+    {
       "name": "Janitor.png",
       "stem": "Janitor",
       "extension": "png",
@@ -56546,6 +56606,17 @@
       ]
     },
     {
+      "name": "NT_Official.png",
+      "stem": "NT_Official",
+      "extension": "png",
+      "source": "lobby-icons",
+      "pack": "Job Symbols",
+      "path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/NT_Official.png",
+      "tags": [
+        "nt_official"
+      ]
+    },
+    {
       "name": "Nurse.png",
       "stem": "Nurse",
       "extension": "png",
@@ -56568,6 +56639,17 @@
       ]
     },
     {
+      "name": "Random.png",
+      "stem": "Random",
+      "extension": "png",
+      "source": "lobby-icons",
+      "pack": "Job Symbols",
+      "path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/Random.png",
+      "tags": [
+        "random"
+      ]
+    },
+    {
       "name": "ResearchDirector.png",
       "stem": "ResearchDirector",
       "extension": "png",
@@ -56576,6 +56658,17 @@
       "path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/ResearchDirector.png",
       "tags": [
         "researchdirector"
+      ]
+    },
+    {
+      "name": "Revolutionary.png",
+      "stem": "Revolutionary",
+      "extension": "png",
+      "source": "lobby-icons",
+      "pack": "Job Symbols",
+      "path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/Revolutionary.png",
+      "tags": [
+        "revolutionary"
       ]
     },
     {
@@ -56612,6 +56705,28 @@
       ]
     },
     {
+      "name": "Spy.png",
+      "stem": "Spy",
+      "extension": "png",
+      "source": "lobby-icons",
+      "pack": "Job Symbols",
+      "path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/Spy.png",
+      "tags": [
+        "spy"
+      ]
+    },
+    {
+      "name": "Syndicate.png",
+      "stem": "Syndicate",
+      "extension": "png",
+      "source": "lobby-icons",
+      "pack": "Job Symbols",
+      "path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/Syndicate.png",
+      "tags": [
+        "syndicate"
+      ]
+    },
+    {
       "name": "Virologist.png",
       "stem": "Virologist",
       "extension": "png",
@@ -56631,6 +56746,17 @@
       "path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/Warden.png",
       "tags": [
         "warden"
+      ]
+    },
+    {
+      "name": "Wizard.png",
+      "stem": "Wizard",
+      "extension": "png",
+      "source": "lobby-icons",
+      "pack": "Job Symbols",
+      "path": "Assets/Art/Icons/Lobby/Jobs/Job Symbols/Wizard.png",
+      "tags": [
+        "wizard"
       ]
     },
     {
@@ -56881,18 +57007,6 @@
       ]
     },
     {
-      "name": "beard-humanfacehairrancher.png",
-      "stem": "beard-humanfacehairrancher",
-      "extension": "png",
-      "source": "lobby-icons",
-      "pack": "Styles",
-      "path": "Assets/Art/Icons/Lobby/Styles/beard-humanfacehairrancher.png",
-      "tags": [
-        "beard",
-        "humanfacehairrancher"
-      ]
-    },
-    {
       "name": "beard-humanfacehairsaxonthegnsstache.png",
       "stem": "beard-humanfacehairsaxonthegnsstache",
       "extension": "png",
@@ -56902,18 +57016,6 @@
       "tags": [
         "beard",
         "humanfacehairsaxonthegnsstache"
-      ]
-    },
-    {
-      "name": "beard-humanfacehairshadow.png",
-      "stem": "beard-humanfacehairshadow",
-      "extension": "png",
-      "source": "lobby-icons",
-      "pack": "Styles",
-      "path": "Assets/Art/Icons/Lobby/Styles/beard-humanfacehairshadow.png",
-      "tags": [
-        "beard",
-        "humanfacehairshadow"
       ]
     },
     {

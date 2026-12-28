@@ -97,6 +97,12 @@ uint2 CortaoDeinterleave(uint index)
 // its occlusion is then only blurred with unoccluded neighbours.
 bool CortaoIsOutOfSight(int2 pixelCoords)
 {
+    [branch]
+    if (_CortaoSightReach <= 0)
+    {
+        return false;
+    }
+
     int2 pixel = CortaoInputPixel(pixelCoords);
     int2 last = CortaoInputPixel(int2(cortao_getResolution(_CortaoPackedResolution)) - 1);
     float seen = 0.0;
@@ -107,7 +113,7 @@ bool CortaoIsOutOfSight(int2 pixelCoords)
         seen = max(seen, _CortaoSightMask.Load(int3(clamp(pixel + offset, 0, last), 0)));
     }
 
-    return _CortaoSightReach > 0 && seen < VISION_HIDDEN_BELOW;
+    return seen < VISION_HIDDEN_BELOW;
 }
 
 void CortaoMainPassEntry(uint2 groupId, uint localIndex)

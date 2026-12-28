@@ -1,6 +1,8 @@
 using System.Collections;
+using System.Linq;
 using NUnit.Framework;
 using SS3D.Systems.Tile;
+using SS3D.Systems.Tile.MapImport;
 using SS3D.Tests;
 using UnityEngine;
 
@@ -24,6 +26,20 @@ namespace EditorTests
 
             Assert.AreEqual(1, observer.PlacedCount);
             Assert.AreEqual(new TileCoord(context.Map.MapId, 5, 5), observer.LastPlacedCoord);
+        }
+
+        /// <summary>An imported item lies up to 0.3 m off its tile's middle, which at a chunk's edge is past the chunk.</summary>
+        [Test]
+        public void ImportedItem_AtAChunksEdge_FindsTheFurnitureOnItsTile()
+        {
+            TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(instantiated);
+            Vector3 corner = new(TileChunk.ChunkSize - 1, 0, TileChunk.ChunkSize - 1);
+            TileMapTestUtilities.PlacePlenum(context, corner);
+            TileObjectSo locker = TileMapTestUtilities.CreateTileSo(TileLayer.FurnitureBase);
+            Assert.IsTrue(context.Map.PlaceTileObject(locker, corner, Direction.North, true, false, true, out GameObject _));
+
+            CollectionAssert.AreEqual(new[] { locker }, MapImportApplier.FurnitureAt(context.Map, corner + new Vector3(0.3f, 0.15f, 0.3f)).Select(placed => placed.tileObjectSO));
+            CollectionAssert.IsEmpty(MapImportApplier.FurnitureAt(context.Map, corner - new Vector3(0.7f, 0f, 0f)));
         }
 
         [Test]
@@ -179,17 +195,38 @@ namespace EditorTests
 
             TileMapTestUtilities.PlacePlenum(context, new Vector3(40, 0, 40));
 
-            IEnumerator clear = context.Map.ClearRoutine();
+            IEnumerator clear = context.Map.ClearRoutine(64);
             int steps = 0;
             while (clear.MoveNext())
             {
                 steps++;
             }
 
-            // 101 tiles at TileMap.BulkLoadYieldEveryPlacements (64) a step: a round reset no longer despawns a station in one frame.
+            // 101 tiles at 64 a step: a round reset no longer despawns a station in one frame.
             Assert.GreaterOrEqual(steps, 1);
             Assert.AreEqual(0, context.Map.ChunkCount);
             Assert.AreEqual(0, context.Map.transform.childCount);
+        }
+
+        [Test]
+        public void ClearRoutine_CountsOverAllChunks()
+        {
+            TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(instantiated);
+            for (int chunk = 0; chunk < 3; chunk++)
+            {
+                for (int i = 0; i < 40; i++)
+                {
+                    TileMapTestUtilities.PlacePlenum(context, new Vector3((chunk * 32) + (i % 8), 0, i / 8));
+                }
+            }
+
+            Assert.AreEqual(3, context.Map.ChunkCount);
+
+            IEnumerator clear = context.Map.ClearRoutine(64);
+            Assert.IsTrue(clear.MoveNext(), "no chunk holds 64, but together they do");
+            Assert.AreEqual(2, context.Map.ChunkCount, "the first step ends inside the second chunk");
+            Assert.IsFalse(clear.MoveNext(), "56 are left");
+            Assert.AreEqual(0, context.Map.ChunkCount);
         }
 
         [Test]
@@ -206,7 +243,7 @@ namespace EditorTests
 
             TileMapTestUtilities.PlacePlenum(context, new Vector3(40, 0, 40));
 
-            IEnumerator clear = context.Map.ClearRoutine();
+            IEnumerator clear = context.Map.ClearRoutine(64);
             Assert.IsTrue(clear.MoveNext(), "the first step yields with tiles left");
 
             // A round start's station load clears the map itself while the reset's clear is between frames.

@@ -33,10 +33,10 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands
             new Subcommand("heat", "Heat every tile of your room, or only yours", PerformHeat, P.Float("kelvin"),
                 P.Choice("where", Room, OwnTile).Default(Room)),
             new Subcommand("gas", "Add moles of a gas, spread over your room or on your tile", PerformGas,
-                P.Choice("gas", "oxygen", "nitrogen", "carbondioxide", "plasma", "watervapour"), P.Float("moles"),
+                P.Choice("gas", "oxygen", "nitrogen", "carbondioxide", "plasma", "watervapour", "smoke"), P.Float("moles"),
                 P.Choice("where", Room, OwnTile).Default(Room)),
             new Subcommand("pipe", "Fill the pipes on your tile up to a pressure, and heat their gas", PerformPipe, P.Float("kpa"),
-                P.Choice("gas", "oxygen", "nitrogen", "carbondioxide", "plasma", "watervapour").Default("nitrogen"),
+                P.Choice("gas", "oxygen", "nitrogen", "carbondioxide", "plasma", "watervapour", "smoke").Default("nitrogen"),
                 P.Float("kelvin").Range(3, 10000).Optional()),
             new Subcommand("wake", "Wake atmos cells around your tile", PerformWake, P.Int("radius")),
         };
@@ -144,7 +144,7 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands
                 return false;
             }
 
-            coord = tileSubSystem.QueryService.WorldToTile(entity.Transform.position, tileSubSystem.CurrentMap.MapId);
+            coord = tileSubSystem.QueryService.WorldToTile(entity.Transform.position);
             return true;
         }
 
@@ -157,6 +157,7 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands
                 "nitrogen" => AtmosConstants.Nitrogen,
                 "carbondioxide" => AtmosConstants.CarbonDioxide,
                 "watervapour" => AtmosConstants.WaterVapour,
+                "smoke" => AtmosConstants.TobaccoSmoke,
                 _ => AtmosConstants.Plasma,
             };
         }

@@ -28,6 +28,15 @@ namespace SS3D.Systems.Entities.Humanoid
             return spins;
         }
 
+        /// <summary>Seated in a fixed seat: the body stays put and spins (<see cref="SpinYaw"/>); the seat follows.</summary>
+        public static void TakeSpin(Transform root, in BodyMoveReplicate input, ref BodyMoveState move, float deltaTime)
+        {
+            root.rotation = Quaternion.Euler(0f, SpinYaw(input, root.eulerAngles.y, ref move.SeatSpin, deltaTime), 0f);
+            move.Rotation = root.rotation;
+            move.Position = root.position;
+            move.Movement = Vector3.zero;
+        }
+
         /// <summary>
         /// A seat's spin this step (<see cref="SeatRules.Spin"/>): toward a held move key, else toward what the body looks or aims
         /// at, else coasting on. Returns the body's new yaw from <paramref name="yaw"/>.

@@ -218,6 +218,7 @@ namespace SS3D.Systems.Stamina
             float lungs = 1f;
             float blood = 1f;
             float shockCap = 1f;
+            float nerves = 1f;
             bool downed = false;
             if (_health != null)
             {
@@ -227,6 +228,7 @@ namespace SS3D.Systems.Stamina
                 lungs = Mathf.Clamp01(snapshot.LungFunction01);
                 blood = Mathf.Clamp01(snapshot.Pools.BloodVolumeRatio);
                 downed = snapshot.IsDowned;
+                nerves = Addiction.StaminaRecovery(snapshot.Withdrawal);
             }
 
             float healthRegen = Mathf.Clamp01((heart + lungs) * 0.5f * blood);
@@ -240,7 +242,7 @@ namespace SS3D.Systems.Stamina
             float weightMaxScale = Mathf.Lerp(1f, 0.5f, encumbrance);
             float weightRegenScale = Mathf.Lerp(1f, 0.4f, encumbrance);
 
-            _stamina.ApplyModifiers(weightMaxScale * shockCap, healthRegen * weightRegenScale * postureRegen);
+            _stamina.ApplyModifiers(weightMaxScale * shockCap, healthRegen * weightRegenScale * postureRegen * nerves);
         }
 
         private void PublishState()

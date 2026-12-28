@@ -99,6 +99,31 @@ namespace SS3D.Tests.EditMode
             Assert.AreEqual(allowed, preview.CanBuild, string.Join(", ", preview.Failures));
         }
 
+        // Grass and dirt stand higher than a vent sitting in the floor (owner, 2026-12-27: it isn't placeable there).
+        [TestCase(true, false)]
+        [TestCase(false, true)]
+        public void Preview_VentAndGround_ShareATileOnlyOnALaidFloor(bool natural, bool allowed)
+        {
+            TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_instantiated);
+            TileMapTestUtilities.PlacePlenum(context, CellA);
+            TileMapTestUtilities.PlacePlenum(context, CellB);
+            TileObjectSo ground = TileMapTestUtilities.CreateTileSo(TileLayer.Turf, "Ground");
+            ground.genericType = TileObjectGenericType.Floor;
+            ground.naturalGround = natural;
+            TileObjectSo vent = TileMapTestUtilities.CreateTileSo(TileLayer.FurnitureBase, "InsetVent");
+            vent.sitsInFloor = true;
+            Assert.IsTrue(context.Construction.TryPlaceTile(ground, CellA, Direction.North, replaceExisting: false).Success);
+            Assert.IsTrue(context.Construction.TryPlaceTile(vent, CellB, Direction.North, replaceExisting: false).Success);
+
+            PreviewResult ventOnGround = context.Construction.TryPreviewTile(vent, CellA, Direction.North, replaceExisting: false);
+            PreviewResult groundUnderVent = context.Construction.TryPreviewTile(ground, CellB, Direction.North, replaceExisting: true);
+
+            Assert.AreEqual(allowed, ventOnGround.CanBuild, string.Join(", ", ventOnGround.Failures));
+            Assert.AreEqual(allowed, groundUnderVent.CanBuild, string.Join(", ", groundUnderVent.Failures));
+            if (!allowed)
+                CollectionAssert.Contains(ventOnGround.Failures, BuildFailReason.NaturalGroundBuriesIt);
+        }
+
         // Playtest bug "Noclipping doors": a door or wall built on the builder's own tile spawned its
         // colliders on the body, which got pushed into the next wall and could walk out anywhere.
         [TestCase(TileObjectGenericType.Wall)]

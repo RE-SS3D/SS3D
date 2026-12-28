@@ -177,6 +177,7 @@ namespace SS3D.UI.MachineInterface
                 vent.ServerSetTargetPressureKpa(Mathf.RoundToInt(selected.TargetKpa));
                 vent.ServerSetLineMinimumKpa(selected.LineMinimumKpa);
                 vent.ServerSetChecks(selected.ChecksRoom, selected.ChecksLine);
+                vent.ServerSetOverclocked(selected.Overclocked);
             }
             else if (port is ScrubberController scrubber)
             {

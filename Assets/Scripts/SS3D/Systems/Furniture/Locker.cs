@@ -25,7 +25,7 @@ namespace SS3D.Systems.Furniture
     /// <see cref="LockerDoor"/> and what lies inside <see cref="LockerContents"/>.
     /// </summary>
     [RequireComponent(typeof(Selectable))]
-    public class Locker : NetworkActor, IInteractionTarget, IStorageAccessGate, IEditableSetup, IUseTarget
+    public class Locker : NetworkActor, IInteractionTarget, IStorageAccessGate, IEditableSetup, IUseTarget, IPointedAtTarget
     {
         private static readonly int ColorPropertyIndex = Shader.PropertyToID("_Color");
 
@@ -212,7 +212,7 @@ namespace SS3D.Systems.Furniture
             if (IsServerInitialized && SubSystems.TryGet(out SS3D.Systems.Audio.AudioSubSystem audio))
             {
                 audio.PlayAudioSource(SS3D.Systems.Audio.AudioType.Sfx, clipId, transform.position, null, false,
-                    LockerAudioTrackIds.Volume);
+                    LockerAudioTrackIds.Volume, SS3D.Systems.Audio.SoundPitch.Vary());
             }
         }
 
@@ -262,11 +262,24 @@ namespace SS3D.Systems.Furniture
             interactions.Add(unlockLockerInteraction);
 
             interactions.Add(lockerDoorInteraction);
+            if (_contents != null)
+            {
+                interactions.Add(_contents.WhenFull);
+            }
 
             IInteraction[] targetInteractions = interactions.ToArray();
             ListPool.Push(interactions);
 
             return targetInteractions;
+        }
+
+        /// <summary>Pointed at by a player who could open it now: what lies inside is there when they do.</summary>
+        public void OnPointedAt(InteractionEvent interactionEvent)
+        {
+            if (_contents != null && !IsOpen.Value && new LockerDoorInteraction(this).CanInteract(interactionEvent))
+            {
+                _contents.WorkOutAhead();
+            }
         }
     }
 }

@@ -374,7 +374,7 @@ namespace SS3D.Systems.Inventory.Items.Generic
 
             audioSubSystem.PlayAudioSourceLocal(AudioType.Sfx,
                 on ? HandheldLightAudioTrackIds.On : HandheldLightAudioTrackIds.Off, transform.position, null, false,
-                on ? _onVolume : _offVolume, Random.Range(0.98f, 1.02f), ClickMinRange, ClickMaxRange);
+                on ? _onVolume : _offVolume, SoundPitch.Vary(), ClickMinRange, ClickMaxRange);
         }
     }
 }

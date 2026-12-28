@@ -1,8 +1,8 @@
 using System.Collections.Generic;
-using System.Linq;
 using NUnit.Framework;
 using SS3D.Systems.ActionMessages;
-using SS3D.Systems.Comms;
+using SS3D.Systems.Chemistry;
+using SS3D.Systems.Substances;
 using UnityEngine;
 
 namespace EditorTests
@@ -46,6 +46,32 @@ namespace EditorTests
             List<string> selfTargeted = new();
             ActionMessageRecipients.Select(ActionVisibility.TargetOnly, Vector3.zero, "actor", "actor", Listeners, selfTargeted);
             Assert.IsEmpty(selfTargeted, "nobody is told about their own action");
+
+            List<string> told = new();
+            ActionMessageRecipients.Select(ActionVisibility.TargetOnly, Vector3.zero, null, "actor", Listeners, told);
+            CollectionAssert.AreEqual(new[] { "actor" }, told, "a line with no actor does reach them: what came of it");
+        }
+
+        [Test]
+        public void LinesToldToTheActorNameNobodyAsDoingIt()
+        {
+            string[] lines =
+            {
+                ActionMessageKeys.DeviceInserted, ActionMessageKeys.DeviceSwapped, ActionMessageKeys.DeviceTakenOut,
+                ActionMessageKeys.DeviceCellRemoved, ActionMessageKeys.TrashBagGathered, ActionMessageKeys.TrashBagModeAll,
+                ActionMessageKeys.TrashBagModeSame, ActionMessageKeys.TrashBagModeOne, ActionMessageKeys.DisposalWelded,
+                ActionMessageKeys.DisposalStopped, ActionMessageKeys.DisposalStruggle, ActionMessageKeys.WelderRefuelled,
+                DispenserLines.Dispensed, InjectInteraction.IntoYourself, PillLines.Swallowed,
+            };
+            foreach (string key in lines)
+            {
+                string line = ActionMessageSubSystem.Format(key, "ACTOR", "TARGET", "cup", "25 mL");
+                Assert.AreNotEqual(key, line, "it has words");
+                StringAssert.DoesNotContain("ACTOR", line, key);
+                StringAssert.DoesNotContain("TARGET", line, key);
+            }
+
+            StringAssert.Contains("the TARGET", ActionMessageSubSystem.Format(ActionMessageKeys.DisposalOutletAdjusted, "ACTOR", "TARGET", null));
         }
 
         [Test]
@@ -103,12 +129,14 @@ namespace EditorTests
         }
 
         [Test]
-        public void OnlyAPointAtAPersonReadsYouForTheViewer()
+        public void APointOrAHelpingHandReadsYouForTheViewer()
         {
             Assert.IsTrue(ActionMessageKeys.NamesViewerAsYou(ActionMessageKeys.PointAtPerson));
             Assert.AreEqual(
                 "<color=#FFC857>Marcus Voss</color> <i>is pointing at</i> <color=#6FD3F0>you</color>.",
                 ActionMessageSubSystem.FormatColoured(ActionMessageKeys.PointAtPerson, "Marcus Voss", "you", null));
+            Assert.IsTrue(ActionMessageKeys.NamesViewerAsYou(ActionMessageKeys.Hug));
+            Assert.AreEqual("Marcus Voss gives you a hug.", ActionMessageSubSystem.Format(ActionMessageKeys.Hug, "Marcus Voss", "you", null));
             Assert.IsFalse(ActionMessageKeys.NamesViewerAsYou(ActionMessageKeys.PointAtThing));
             Assert.IsFalse(ActionMessageKeys.NamesViewerAsYou(ActionMessageKeys.ExamineCue));
         }
@@ -123,6 +151,25 @@ namespace EditorTests
             Assert.AreEqual(2, System.Text.RegularExpressions.Regex.Matches(line, "</color>").Count, "one closing tag per name, none smuggled in");
             Assert.AreEqual("size=90Eve is pointing at Ana/colorsize=90.", ActionNameColours.Strip(line),
                 "what is left of the names is plain text");
+        }
+
+        [Test]
+        public void AnItemsNameCannotCarryMarkupEither()
+        {
+            string line = ActionMessageSubSystem.FormatColoured(ActionMessageKeys.TakeOpen, "Eve", null, "<size=90>wrench");
+
+            Assert.AreEqual("<color=#FFC857>Eve</color> <i>is trying to take your size=90wrench</i>!", line);
+            Assert.AreEqual(string.Empty, ActionNameColours.Plain(null));
+        }
+
+        [Test]
+        public void ALineReadsColouredInTheFeedAndPlainInTheLog()
+        {
+            ActionLine line = new(ActionMessageSubSystem.FormatColoured(ActionMessageKeys.Hug, "Marcus Voss", "you", null),
+                aimedAtViewer: true, hostile: false);
+
+            Assert.AreEqual("<color=#FFC857>Marcus Voss</color> <i>gives</i> <color=#6FD3F0>you</color> <i>a hug</i>.", line.Markup);
+            Assert.AreEqual("Marcus Voss gives you a hug.", line.Text);
         }
 
         [Test]
@@ -169,25 +216,6 @@ namespace EditorTests
             {
                 SS3D.Interactions.Interfaces.InteractionNarration.ServerNarrated -= Handle;
             }
-        }
-
-        [Test]
-        public void SpeechOutranksHostileOutranksAimedOutranksRoutineThenProximity()
-        {
-            var items = new[]
-            {
-                (Name: "routine-near", Tier: CrowdCapRanker.RoutineActionTier, Distance: 1f),
-                (Name: "aimed", Tier: CrowdCapRanker.ActionOnViewerTier, Distance: 9f),
-                (Name: "speech-far", Tier: CrowdCapRanker.SpeechTier, Distance: 50f),
-                (Name: "hostile", Tier: CrowdCapRanker.HostileActionTier, Distance: 20f),
-                (Name: "speech-near", Tier: CrowdCapRanker.SpeechTier, Distance: 4f),
-            };
-
-            List<(string Name, int Tier, float Distance)> shown =
-                CrowdCapRanker.RankByTier(items, i => i.Tier, i => i.Distance, 4, out int overflow);
-
-            CollectionAssert.AreEqual(new[] { "speech-near", "speech-far", "hostile", "aimed" }, shown.Select(i => i.Name).ToArray());
-            Assert.AreEqual(1, overflow, "the routine line drops into the overflow chip");
         }
     }
 }

@@ -46,10 +46,10 @@ namespace SS3D.Systems.Construction.Posters
 
         /// <summary>
         /// Server: puts the ripped poster <paramref name="tileName"/>, torn from <paramref name="tornKind"/>, on
-        /// <paramref name="face"/> of the wall at <paramref name="wallWorld"/>, where that poster just was. False when the tile
+        /// <paramref name="face"/> of the wall at <paramref name="wall"/>, where that poster just was. False when the tile
         /// system or the asset isn't there.
         /// </summary>
-        public static bool ServerPlace(Vector3 wallWorld, Direction face, string tornKind, string tileName)
+        public static bool ServerPlace(TileCoord wall, Direction face, string tornKind, string tileName)
         {
             if (!InstanceFinder.IsServerStarted || !SubSystems.TryGet(out TileSubSystem tiles)
                 || tiles.GetAsset(tileName) is not TileObjectSo ripped)
@@ -57,7 +57,7 @@ namespace SS3D.Systems.Construction.Posters
                 return false;
             }
 
-            PlaceResult placed = tiles.Construction.TryPlaceTile(ripped, wallWorld, face, replaceExisting: false);
+            PlaceResult placed = tiles.Construction.On(wall.MapId).TryPlaceTile(ripped, wall.Centre, face, replaceExisting: false);
             if (!placed.Success || placed.Instance == null || !placed.Instance.TryGetComponent(out RippedPoster remnant))
             {
                 return false;

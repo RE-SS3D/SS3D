@@ -17,7 +17,11 @@ namespace SS3D.Systems.Tile
 
         bool TryFindFreeTile(TileCoord near, TileLayer layer, out TileCoord free);
 
-        TileCoord WorldToTile(Vector3 world, int mapId = 0);
+        /// <summary>The tile under a world position, on the grid it stands over: a shuttle with floor there, else the station.</summary>
+        TileCoord WorldToTile(Vector3 world);
+
+        /// <summary>Where a world position lies on map <paramref name="mapId"/>, whether or not that map reaches it.</summary>
+        TileCoord WorldToTile(Vector3 world, int mapId);
 
         Vector3 TileToWorld(TileCoord coord);
 

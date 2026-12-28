@@ -82,6 +82,10 @@
                         <ss3d:CompactFilterToggle name="check-room" filter-label="Room" is-on="true" />
                         <ss3d:CompactFilterToggle name="check-line" filter-label="Pipe" />
                     </ui:VisualElement>
+                    <ui:VisualElement class="vent-check-row">
+                        <ui:Label name="fan-wear" text="FAN" class="vent-check-title font-titling" />
+                        <ss3d:CompactFilterToggle name="overclock" filter-label="Overclock" />
+                    </ui:VisualElement>
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>

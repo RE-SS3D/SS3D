@@ -54,6 +54,7 @@ Each organ's function state drives one part of the systemic model:
 - **Lungs** — intake. Failing lung function raises oxy debt accumulation even in breathable air; destroyed lungs can't process air regardless of atmosphere. One working lung holds a resting body steady. A chest hit damages the lung on its side more.
 - **Weakest link.** Breathing and circulation don't add up: whichever is worse — lungs and air, or heart and blood — sets how fast oxy debt builds or clears. That's why someone shot a few times in the chest, with a hurt heart and a hurt lung, still recovers once bandaged (§4).
 - **Liver + kidneys** — toxin clearance rate, as above.
+- **Recovery.** A hurt heart, lung or liver mends by itself, 3 % of its full function a minute, /tg/'s rate (`organs/_organ.dm`, `STANDARD_ORGAN_HEALING`): half an hour for one shot to ruin. It takes a living body that isn't Critical, and an organ that still works at all. One that has stopped stays stopped until it is treated, and the brain never mends without mannitol (`chemistry.md` §8). It is too slow to matter in a fight, and spares someone hurt early from a whole round out of breath (owner, 2026-12-26).
 - **Brain** — consciousness, and the sole death trigger. Reduced function degrades vision/control before it's fatal (a natural extension of the existing screen-space feedback pattern — blurred vision, sluggish response); zero function is death.
 - Any additional organs (eyes, stomach, etc.) plug into their own existing effects (vision, the existing hunger alert) the same way — this doc doesn't need to invent those if they're already handled elsewhere.
 
@@ -78,7 +79,7 @@ Shock never kills on its own. Its last threshold hands off to Critical, below, a
 
 When shock crosses its first threshold, or both legs are disabled (§5), the body goes **Downed**: it falls to the floor, still conscious. It drops limp and ends on its belly, ready to crawl, whichever way it fell (owner, 2026-12-08).
 
-- **What you can still do:** crawl slowly, and turn slowly too, at most 200° a second (owner, 2026-12-08), talk, use the radio, and keep what you are holding. You can use a one-handed item, such as a pistol with a very wide reticle or a bandage on yourself. You cannot fire a two-handed weapon. Others can drag you.
+- **What you can still do:** crawl slowly, and turn slowly too, at most 200° a second (owner, 2026-12-08), talk, use the radio, and keep what you are holding. You can use a one-handed item, such as a pistol with a very wide reticle or a bandage on yourself. You cannot fire a two-handed weapon, and you cannot hit anything, with your fists, a weapon or a stun baton, or shove anyone (owner, 2026-12-25): that keeps being down different from standing. Others can drag you.
 - **What it is for:** the downed crew member crawling into cover, calling for a medic, or taking a last shot, and the attacker's choice to finish them, drag them off, or leave them for later.
 - **It is not knockdown.** A knockdown (`combat.md` §5) is a fixed couple of seconds on the floor; Downed lasts as long as the shock does.
 - **There is no finishing move.** You finish a downed body by doing what put it down: more damage builds more shock, toward Critical.
@@ -87,6 +88,18 @@ When shock crosses its first threshold, or both legs are disabled (§5), the bod
 **Dragging.** Anyone can be dragged, whether standing, downed, unconscious or dead (`main-hud.md` §7). Dragging takes an empty hand, which stays busy until you let go, and you walk while you do it; you can't sprint. Someone on their feet breaks free by walking away. A downed or cuffed person can't.
 
 **Getting back up.** A Downed body stands up on its own once shock falls below a **stand threshold**, set lower than the one that put it down, so a body near the line doesn't flicker up and down. Another player can **help it up** sooner, once shock is no higher than the Downed threshold. The helped-up body is unsteady for a few seconds. A body downed because both legs are disabled can't stand, on its own or with help, until at least one leg is splinted (§6).
+
+**A helping hand** (owner, 2026-12-26). A plain click in help with an empty hand on another person always does something for them, as /tg/'s does. What the body needs comes first: CPR (§6), then helping up. Otherwise:
+
+- **Lying down: a shake.** It takes 6 seconds off a knockdown (`combat.md` §5), /tg/'s number, so a friend gets you up from most of them at once. It wakes a sleeper only once the drink or the sedative has worn below the point that put them out (`chemistry.md` §8); a full dose keeps them under. It does nothing for someone Downed by shock, dying or dead, and someone playing dead stays down.
+- **The head of someone standing: a pat.** You step up to them and pat the top of their head three times. A click just off the edge of the head still means the head.
+- **Anywhere else: a hug.** You step in to them, put both arms round them and step back, wherever within reach they stand. A table between you stops the step. If they walk, the step follows them, and two people who hug each other meet half way.
+
+Nobody can be touched while they are getting up, and someone who is Downed can shake a body beside them but not hug or pat.
+
+Whoever is touched shows it, without being moved or stopped in what they do: patted, their head nods under each pat; hugged, they lean in, put their head past the other's and hold them back with whichever hands are free, unless they face away; shaken, the body on the floor rocks.
+
+Everyone in sight reads who did it to whom (`action-messages.md` §2), and the shake reads the same whether the body is stunned, asleep, dead or only playing dead. The hand then waits 0.8 seconds, /tg/'s click delay, the same wait as after a punch or a shove. Left out from /tg/: the mood a hug gives, warming each other up, bloody hands staining clothes and the tail pull, as SS3D has none of those yet. Clicking yourself to check for injuries is examining yourself here (`examine.md` §2).
 
 ### Critical
 

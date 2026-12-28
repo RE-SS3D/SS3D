@@ -137,7 +137,8 @@ namespace SS3D.Systems.Assembly
                 return false;
             }
 
-            if (!SubSystems.TryGet(out TileSubSystem tiles) || tiles.CurrentMap == null || tiles.Construction == null)
+            TileMap map = TileMaps.MapOf(_placed);
+            if (!SubSystems.TryGet(out TileSubSystem tiles) || map == null || tiles.Construction == null)
             {
                 return false;
             }
@@ -148,7 +149,7 @@ namespace SS3D.Systems.Assembly
             }
 
             Vector3 world = GridWorld(_placed);
-            return tiles.CurrentMap.EvaluateBuild(nextSo, world, _placed.Direction, replaceExisting: true).Length == 0;
+            return map.EvaluateBuild(nextSo, world, _placed.Direction, replaceExisting: true).Length == 0;
         }
 
         public bool TryReplace(string resultAssetName) => false;
@@ -191,7 +192,7 @@ namespace SS3D.Systems.Assembly
             float yaw = _placed.YawOffset;
             Vector3 dropPosition = transform.position;
 
-            PlaceResult placed = tiles.Construction.TryPlaceTile(nextSo, world, direction, replaceExisting: true, yaw: yaw);
+            PlaceResult placed = tiles.Construction.On(_placed.MapId).TryPlaceTile(nextSo, world, direction, replaceExisting: true, yaw: yaw);
             if (!placed.Success)
             {
                 return false;
@@ -220,7 +221,7 @@ namespace SS3D.Systems.Assembly
 
             Vector3 world = GridWorld(_placed);
             Vector3 dropPosition = transform.position;
-            if (!tiles.Construction.TryClearTile(world, step.Layer, _placed.Direction).Success)
+            if (!tiles.Construction.On(_placed.MapId).TryClearTile(world, step.Layer, _placed.Direction).Success)
             {
                 return false;
             }
@@ -323,8 +324,7 @@ namespace SS3D.Systems.Assembly
         }
 
         private bool HasMachineOnTop() =>
-            _placed != null && SubSystems.TryGet(out TileSubSystem tiles)
-            && FurnitureStacking.TryGetTabletop(tiles.CurrentMap, GridWorld(_placed), out _);
+            _placed != null && FurnitureStacking.TryGetTabletop(TileMaps.MapOf(_placed), GridWorld(_placed), out _);
 
         private bool HasLooseItemOnSurface()
         {

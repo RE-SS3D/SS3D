@@ -60,6 +60,7 @@ Lower mirrors §4's three run types one for one, under the subfloor they all res
 - **Spawn points** — job spawn points, and antagonist spawn points such as the Nuclear Operative spawn pad.
 - **Creatures** — a marker on a tile holds one creature, which is there when the round starts (/tg/ `_maps/`, mobs placed on the map). Placed while building, it comes alive at once.
 - **Patrol beacons** — a marker a patrolling bot walks to (`bots.md` §2), one to a tile and never alongside a spawn point or creature. Each has a **name** and the name of the **next** one. A new beacon joins the route after the last one placed, so placing them in walking order makes a loop; removing one joins its neighbours up again (/tg/ `_maps/`, `next_patrol`).
+- **An evac dock** — where the evacuation shuttle docks (`round-end.md` §3): a spot and the direction it leaves in. The editor shows the shuttle's outline, which has to be over empty space. A station without one can't be evacuated, and the map check says so.
 - **Areas** — painted onto tiles, each with a **name, department and access** (§7).
 - **Starting air** — enclosed rooms start the round full of breathable air; the author can mark a room as vacuum or as holding something else.
 
@@ -188,7 +189,7 @@ The editor runs inside an ordinary session (§1), so it needs nothing from round
 
 ## 11. Importing an SS13 map
 
-An existing SS13 map can be imported as a **starting point**. The import converts what it can — walls, floors, doors, windows, common devices and their positions — and produces a **gap report**: every object it couldn't convert, by type and count, so the author knows exactly what to place by hand. Areas start from the APC default (§7). An imported map is never playable unedited; it's a head start, not a port.
+An existing SS13 map can be imported as a **starting point**. The import converts what it can — walls, floors, doors, windows, common devices and their positions — and produces a **gap report**: every object it couldn't convert, by type and count, so the author knows exactly what to place by hand. Rooms come in furnished, with loose items and job spawn points, and all of it follows the same build rules as a placement by hand: what doesn't fit is left out and counted. Something without a counterpart here (a shutter, a windoor, an officer's start point) is left out and listed rather than stood in for by a thing that does another job. Areas start from the APC default (§7). An imported map is never playable unedited; it's a head start, not a port.
 
 ## 12. HUD touchpoints
 

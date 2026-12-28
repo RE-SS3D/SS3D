@@ -122,6 +122,11 @@ namespace SS3D.Systems.Tile.Connections
 
         public bool SortsWrapped => (Sorts & WrappedBit) != 0;
 
+        /// <summary>Its tile on its own map; one that isn't placed goes by where it stands.</summary>
+        private TileCoord Cell => _placedObject != null
+            ? new TileCoord(_placedObject.MapId, _placedObject.WorldOrigin)
+            : DisposalBuilding.CellOf(transform.position);
+
         private Direction PlacedDirection => _placedObject != null ? _placedObject.Direction : Direction.North;
 
         public IConnectionRule ConnectionRule
@@ -178,7 +183,7 @@ namespace SS3D.Systems.Tile.Connections
         /// <summary>A trunk can't be cut from under its machine (/tg/ <c>can_be_deconstructed</c>).</summary>
         private bool MaySlice(InteractionEvent interactionEvent)
         {
-            TileMap map = SubSystems.GetOrNull<TileSubSystem>()?.CurrentMap;
+            TileMap map = TileMaps.MapOf(_placedObject);
             if (map == null || !_verticalConnection || !HasMachine(map))
                 return true;
 
@@ -189,20 +194,20 @@ namespace SS3D.Systems.Tile.Connections
         /// <summary>Server: the welder takes it up as a piece still attached there; what was inside spills.</summary>
         private void ServerSlice(InteractionEvent interactionEvent)
         {
-            if (!IsServerInitialized || !SubSystems.TryGet(out TileSubSystem tiles))
+            if (!IsServerInitialized)
                 return;
 
             (DisposalPiece piece, Direction facing) = DisposalPieces.Of(_kind, Ends, PlacedDirection);
-            Vector3 world = DisposalBuilding.World(DisposalBuilding.CellOf(transform.position));
-            if (tiles.Construction.TryClearTile(world, TileLayer.Disposal, PlacedDirection).Success)
-                DisposalConstruct.ServerSpawn(piece, facing, world, anchored: true);
+            TileCoord cell = Cell;
+            if (DisposalBuilding.TryClear(cell, TileLayer.Disposal, PlacedDirection))
+                DisposalConstruct.ServerSpawn(piece, facing, DisposalBuilding.World(cell), anchored: true);
         }
 
         /// <summary>A destroyed pipe leaves a broken stub toward each end (/tg/ <c>atom_deconstruct</c>).</summary>
         void IStructuralBreak.ServerBrokenByDamage()
         {
             byte ends = Ends;
-            Vector3 world = DisposalBuilding.World(DisposalBuilding.CellOf(transform.position));
+            Vector3 world = DisposalBuilding.World(Cell);
             foreach (Direction direction in DisposalPipeRouting.Cardinals)
             {
                 if (!DisposalPipeRouting.Has(ends, direction))
@@ -214,7 +219,7 @@ namespace SS3D.Systems.Tile.Connections
 
         private void Reshape()
         {
-            TileMap map = SubSystems.GetOrNull<TileSubSystem>()?.CurrentMap;
+            TileMap map = TileMaps.MapOf(_placedObject);
             if (map == null)
                 return;
 
@@ -348,7 +353,7 @@ namespace SS3D.Systems.Tile.Connections
         {
             Setup();
 
-            TileMap map = SubSystems.Get<TileSubSystem>().CurrentMap;
+            TileMap map = TileMaps.MapOf(_placedObject);
             if (map == null)
                 return false;
 
@@ -368,7 +373,7 @@ namespace SS3D.Systems.Tile.Connections
         {
             Setup();
 
-            TileMap map = SubSystems.Get<TileSubSystem>().CurrentMap;
+            TileMap map = TileMaps.MapOf(_placedObject);
             if (map == null)
                 return;
 
@@ -381,7 +386,7 @@ namespace SS3D.Systems.Tile.Connections
             Setup();
 
             List<PlacedTileObject> neighbours = new();
-            TileMap map = SubSystems.Get<TileSubSystem>().CurrentMap;
+            TileMap map = TileMaps.MapOf(_placedObject);
             if (DisposalPipeConnectionRule.TryGetDisposalElementAbovePipe(map, _placedObject, out IDisposalElement disposalElement))
             {
                 PlacedTileObject placedDisposal = disposalElement.GameObject.GetComponent<PlacedTileObject>();
@@ -391,7 +396,7 @@ namespace SS3D.Systems.Tile.Connections
 
             if (map != null)
             {
-                neighbours.AddRange(map.GetNeighbourPlacedObjects(_placedObject.Layer, _placedObject.transform.position));
+                neighbours.AddRange(map.GetNeighbourPlacedObjects(_placedObject.Layer, TileFootprint.Position(map, _placedObject)));
                 neighbours.RemoveAll(x => x == null);
             }
 
@@ -567,7 +572,7 @@ namespace SS3D.Systems.Tile.Connections
         private bool TryGetNeighbour(TileMap map, Direction direction, out DisposalPipeAdjacencyConnector other)
         {
             other = null;
-            PlacedTileObject[] neighbours = map.GetNeighbourPlacedObjects(_placedObject.Layer, _placedObject.transform.position);
+            PlacedTileObject[] neighbours = map.GetNeighbourPlacedObjects(_placedObject.Layer, TileFootprint.Position(map, _placedObject));
             PlacedTileObject neighbour = neighbours[(int)direction];
             if (neighbour == null || !neighbour.TryGetComponent(out other))
                 return false;
@@ -578,7 +583,7 @@ namespace SS3D.Systems.Tile.Connections
 
         private void QueueCardinalDisposalNeighbours(TileMap map)
         {
-            PlacedTileObject[] neighbours = map.GetNeighbourPlacedObjects(_placedObject.Layer, _placedObject.transform.position);
+            PlacedTileObject[] neighbours = map.GetNeighbourPlacedObjects(_placedObject.Layer, TileFootprint.Position(map, _placedObject));
             foreach (Direction direction in TileHelper.CardinalDirections())
             {
                 PlacedTileObject neighbour = neighbours[(int)direction];

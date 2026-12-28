@@ -24,6 +24,9 @@ namespace SS3D.Systems.Atmospherics.Pipes
         public bool ChecksRoom;
         public bool ChecksLine;
         public int LineMinimumKpa;
+        public bool Overclocked;
+        public int FanWearPercent;
+        public bool FanBroken;
 
         public bool FilterO2;
         public bool FilterN2;
@@ -144,14 +147,12 @@ namespace SS3D.Systems.Atmospherics.Pipes
                     return;
                 }
 
-                if (candidate is not VentController and not ScrubberController)
+                if (AtmosAreaPortIndex.KindOf(candidate) is not { } candidateKind)
                 {
                     return;
                 }
 
-                resolvedKind = candidate is VentController
-                    ? AtmosAreaPortKind.Vent
-                    : AtmosAreaPortKind.Scrubber;
+                resolvedKind = candidateKind;
                 resolvedController = candidate;
                 found = true;
             });
@@ -189,6 +190,9 @@ namespace SS3D.Systems.Atmospherics.Pipes
                 record.ChecksRoom = vent.ChecksRoom;
                 record.ChecksLine = vent.ChecksLine;
                 record.LineMinimumKpa = vent.LineMinimumKpa;
+                record.Overclocked = vent.IsOverclocked;
+                record.FanWearPercent = vent.FanWearPercent;
+                record.FanBroken = vent.IsBroken;
             }
             else if (controller is ScrubberController scrubber)
             {

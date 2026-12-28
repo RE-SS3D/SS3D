@@ -207,6 +207,8 @@ namespace SS3D.Systems.Vision
         {
             target.SeenFrame = _frame;
             bool isItem = target.Item is not null;
+            if (!isItem && target.Owner is PlacedTileObject { MapId: not TileMapRegistry.StationId } mount)
+                target.FacingFloor = ClientWallMounts.FacingFloor(mount); // a shuttle's moves
             Vector3 position = isItem ? target.Transform.position : target.FacingFloor;
             RefreshIfDue(target, IsNear(position, eye, reach));
             if (!isItem)

@@ -385,11 +385,16 @@ namespace SS3D.Systems.Atmospherics.Pipes
             };
             string status = $"<k={key}>{described.Headline.ToLowerInvariant().Replace("co2", "CO₂")}</k>";
             float temperatureC = _sampleTemperatureKelvin.Value - 273.15f;
+            AirAlarmState state = _alarmState.Value;
+            bool hasLimits = _hasSample.Value && WarnsOnUnsafeAir;
+            string pressure = AirAlarmStatusText.TagReading($"{_samplePressureKpa.Value:F1} kPa", hasLimits, state, AirAlarmState.LowPressure | AirAlarmState.HighPressure);
+            string temperature = AirAlarmStatusText.TagReading($"{temperatureC:F1}°C", hasLimits, state, AirAlarmState.LowTemperature | AirAlarmState.HighTemperature);
+            string oxygen = AirAlarmStatusText.TagReading($"{_sampleOxygenFraction.Value * 100f:F1}%", hasLimits, state, AirAlarmState.LowOxygen);
+            string carbonDioxide = AirAlarmStatusText.TagReading($"{_sampleCarbonDioxideFraction.Value * 100f:F2}%", hasLimits, state, AirAlarmState.HighCarbonDioxide);
+            string plasma = AirAlarmStatusText.TagReading($"{_samplePlasmaFraction.Value * 100f:F2}%", hasLimits, state, AirAlarmState.HighPlasma);
             sections.Add(new ExamineSection($"Air alarm: {status}."));
             sections.Add(new ExamineSection(
-                $"Pressure {_samplePressureKpa.Value:F1} kPa. " +
-                $"Temp {temperatureC:F1}°C. O₂ {_sampleOxygenFraction.Value:P1}. " +
-                $"CO₂ {_sampleCarbonDioxideFraction.Value:P2}. Plasma {_samplePlasmaFraction.Value:P2}.",
+                $"Pressure {pressure}. Temp {temperature}. O₂ {oxygen}. CO₂ {carbonDioxide}. Plasma {plasma}.",
                 ExamineBand.Close));
         }
 

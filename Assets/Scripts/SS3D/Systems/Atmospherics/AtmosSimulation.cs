@@ -2,6 +2,7 @@ using SS3D.Systems.Atmospherics.Jobs;
 using SS3D.Systems.Atmospherics.Pipes;
 using SS3D.Systems.Tile;
 using System.Collections.Generic;
+using System.Linq;
 using Unity.Collections;
 using Unity.Jobs;
 using UnityEngine;
@@ -19,10 +20,11 @@ namespace SS3D.Systems.Atmospherics
         private readonly ITileQueryService _query;
         private readonly int _mapId;
         private readonly int _gasTypeCount;
+        private readonly TileSeams _seams;
+        private readonly List<(int A, int B)> _openSeams = new();
 
         private readonly List<TileChunkRef> _chunks = new();
         private readonly Dictionary<TileCoord, int> _coordToIndex = new();
-        private readonly Dictionary<Vector2Int, int> _chunkKeyToIndex = new();
         private readonly HashSet<TileCoord> _pendingRefresh = new();
         private readonly HashSet<int> _pendingActivate = new();
         private readonly HashSet<int> _setScratch = new();
@@ -75,8 +77,9 @@ namespace SS3D.Systems.Atmospherics
             _edgeFlow.IsCreated ? _edgeFlow.AsReadOnly() : default;
 
         public AtmosSimulation(ITileQueryService query, int mapId, int gasTypeCount, float[] specificHeats = null, float[] molarMasses = null,
-            AtmosGasReactions reactions = null)
+            AtmosGasReactions reactions = null, TileSeams seams = null)
         {
+            _seams = seams;
             _query = query;
             _mapId = mapId;
             _gasTypeCount = Mathf.Clamp(gasTypeCount, 1, AtmosConstants.MaxGasTypes);
@@ -139,10 +142,15 @@ namespace SS3D.Systems.Atmospherics
             return _coordToIndex.TryGetValue(coord, out cellIndex);
         }
 
+        /// <summary>The index in <see cref="Chunks"/> of this chunk of the simulation's own map (<see cref="MapId"/>).</summary>
         public bool TryGetChunkIndex(Vector2Int chunkKey, out int chunkIndex)
         {
-            return _chunkKeyToIndex.TryGetValue(chunkKey, out chunkIndex);
+            bool known = _coordToIndex.TryGetValue(FirstTile(_mapId, chunkKey), out int firstCell);
+            chunkIndex = firstCell / AtmosConstants.CellsPerChunk;
+            return known;
         }
+
+        private static TileCoord FirstTile(int mapId, Vector2Int chunkKey) => new(mapId, chunkKey * AtmosConstants.ChunkSize);
 
         public bool TryGetCellTemperature(TileCoord coord, out float temperature)
         {
@@ -307,18 +315,29 @@ namespace SS3D.Systems.Atmospherics
 
         public AtmosCellState GetCellState(int cellIndex) => _cellMeta[cellIndex].State;
 
-        [SS3D.Attributes.SingleWriter("SS3D.Systems.Atmospherics.AtmosSubSystem", "SS3D.Systems.Atmospherics.AtmosTileObserver")] public void CreateChunk(TileChunkRef chunkRef)
+        /// <summary>Adds many chunks at once, making room for all of them first: growing copies every cell there is.</summary>
+        [SS3D.Attributes.SingleWriter("SS3D.Systems.Atmospherics.AtmosSubSystem")] public void CreateChunks(IEnumerable<TileChunkRef> chunkRefs)
         {
-            if (_chunkKeyToIndex.ContainsKey(chunkRef.ChunkKey))
+            List<TileChunkRef> added = chunkRefs.Where(chunk => !_coordToIndex.ContainsKey(FirstTile(chunk.MapId, chunk.ChunkKey))).Distinct().ToList();
+            if (added.Count == 0)
                 return;
 
-            int chunkIndex = _chunks.Count;
+            ResizeBuffers(_cellCount + added.Count * AtmosConstants.CellsPerChunk);
+            foreach (TileChunkRef chunk in added)
+                CreateChunk(chunk);
+        }
+
+        [SS3D.Attributes.SingleWriter("SS3D.Systems.Atmospherics.AtmosSubSystem", "SS3D.Systems.Atmospherics.AtmosTileObserver")] public void CreateChunk(TileChunkRef chunkRef)
+        {
+            if (_coordToIndex.ContainsKey(FirstTile(chunkRef.MapId, chunkRef.ChunkKey)))
+                return;
+
             _chunks.Add(chunkRef);
-            _chunkKeyToIndex[chunkRef.ChunkKey] = chunkIndex;
 
             int baseIndex = _cellCount;
             _cellCount += AtmosConstants.CellsPerChunk;
-            ResizeBuffers(_cellCount);
+            if (_cellMeta.Length < _cellCount)
+                ResizeBuffers(_cellCount);
 
             for (int localY = 0; localY < AtmosConstants.ChunkSize; localY++)
             {
@@ -408,6 +427,8 @@ namespace SS3D.Systems.Atmospherics
             if (_cellCount == 0)
                 return;
 
+            AtmosSeamFlow.FindOpen(_seams, _coordToIndex, _query, _openSeams);
+            MixSeams();
             RebuildActiveList();
             if (_activeCells.Length == 0)
                 return;
@@ -421,7 +442,10 @@ namespace SS3D.Systems.Atmospherics
 
             // Only edge flow has a wave to keep stable. Everything else runs once, as on a calm tick.
             for (int step = 0; step < substeps; step++)
+            {
                 RunShareGasJob(subDelta, step == substeps - 1 ? deltaTime : 0f);
+                MixSeams();
+            }
 
             RunReactJob(deltaTime);
             RunConductHeatJob(deltaTime);
@@ -545,9 +569,8 @@ namespace SS3D.Systems.Atmospherics
 
         private void InitCell(int cellIndex, TileCoord coord)
         {
-            if (!_query.TryGetOccupancy(coord, out TileOccupancy occupancy))
-                return;
-
+            // No map there, or no longer: nothing on the tile, so space.
+            _query.TryGetOccupancy(coord, out TileOccupancy occupancy);
             ClearMoles(cellIndex);
 
             var meta = new AtmosCellMeta
@@ -687,26 +710,14 @@ namespace SS3D.Systems.Atmospherics
         {
             RebuildNeighboursForCoord(coord);
 
-            for (int directionIndex = 0; directionIndex < 4; directionIndex++)
-            {
-                Direction direction = directionIndex switch
-                {
-                    0 => Direction.North,
-                    1 => Direction.East,
-                    2 => Direction.South,
-                    _ => Direction.West,
-                };
-                TileCoord neighbourCoord = AtmosNeighbourBuilder.GetNeighbourCoord(coord, direction);
-                RebuildNeighboursForCoord(neighbourCoord);
-            }
+            foreach (Direction direction in AtmosNeighbourBuilder.CardinalDirections)
+                RebuildNeighboursForCoord(AtmosNeighbourBuilder.GetNeighbourCoord(coord, direction));
         }
 
         private void RebuildNeighboursForCoord(TileCoord coord)
         {
-            if (!_coordToIndex.TryGetValue(coord, out int cellIndex))
-                return;
-
-            AtmosNeighbourBuilder.RebuildNeighbours(cellIndex, coord, _coordToIndex, _query, _neighbours);
+            if (_coordToIndex.TryGetValue(coord, out int cellIndex))
+                AtmosNeighbourBuilder.RebuildNeighbours(cellIndex, coord, _coordToIndex, _query, _seams, _neighbours);
         }
 
         private void FlushPendingRefresh()
@@ -744,6 +755,12 @@ namespace SS3D.Systems.Atmospherics
                     _activeCells.Add(cellIndex);
             }
         }
+
+        private void MixSeams() => new AtmosSeamFlow
+        {
+            Moles = _molesRead, MolesWrite = _molesWrite, Cells = _cellMeta, CellsWrite = _cellMetaWrite,
+            SpecificHeats = _specificHeats, Vented = Losses.Vented, GasTypeCount = _gasTypeCount,
+        }.MixAll(_openSeams, _pendingActivate);
 
         private void BuildWorkingSet() => new WorkingSetJob
         {
@@ -903,6 +920,8 @@ namespace SS3D.Systems.Atmospherics
                 _molesRead[baseIndex + gasId] = 0f;
                 _molesWrite[baseIndex + gasId] = 0f;
             }
+
+            if (_burnIntensity.IsCreated) _burnIntensity[cellIndex] = 0f;
         }
 
         private void SetMoles(int cellIndex, GasId gasId, float moles)

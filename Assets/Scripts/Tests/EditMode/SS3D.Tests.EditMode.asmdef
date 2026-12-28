@@ -36,6 +36,7 @@
         "SS3D.Launcher",
         "SS3D.UI.Shell",
         "SS3D.UI.AdminInspector",
+        "SS3D.UI.DevConsole",
         "ContainerEditorAssembly",
         "SS3D.Editor.CodeEntropy",
         "Unity.Mathematics",

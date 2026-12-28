@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Permissions;
@@ -20,7 +21,7 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands
 
         private static readonly IReadOnlyList<CommandParameter> Declared = new[]
         {
-            P.Text("profile"),
+            P.Text("profile").Suggest(role => CommandValues.AmbienceProfiles(role).Append(new CommandValue(ClearToken, "drop the override"))),
         };
 
         public override string Name => "areaambience";

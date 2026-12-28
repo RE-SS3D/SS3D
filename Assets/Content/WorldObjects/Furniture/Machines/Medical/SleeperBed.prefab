@@ -485,7 +485,7 @@ MonoBehaviour:
   _networkObjectCache: {fileID: -1017730440408669943}
   _powerConsumptionIdle: 0.05
   _powerConsumptionInUse: 0.35
-  isIdle: 1
+  _isIdle: 1
 --- !u!114 &1511012883583011651
 MonoBehaviour:
   m_ObjectHideFlags: 0

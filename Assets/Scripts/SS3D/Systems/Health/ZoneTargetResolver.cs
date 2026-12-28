@@ -220,6 +220,22 @@ namespace SS3D.Systems.Health
             return range.IsInRange(reachOrigin, reachPoint);
         }
 
+        /// <summary>The middle of the head's collider; false for a body without a head.</summary>
+        public static bool TryGetHeadCenter(HumanHealthController health, out Vector3 center)
+        {
+            foreach (ZoneTargetCollider zoneCollider in health.GetComponentsInChildren<ZoneTargetCollider>())
+            {
+                if (zoneCollider.Zone == BodyZone.Head && zoneCollider.TryGetComponent(out Collider head) && head.enabled)
+                {
+                    center = head.bounds.center;
+                    return true;
+                }
+            }
+
+            center = default;
+            return false;
+        }
+
         public static bool TryResolveZone(Vector3 worldPoint, HumanHealthController health, out BodyZone zone)
         {
             return TryResolveZoneFromPoint(worldPoint, health, out zone);

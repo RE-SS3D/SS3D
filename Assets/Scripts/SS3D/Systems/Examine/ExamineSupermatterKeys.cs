@@ -28,7 +28,7 @@ namespace SS3D.Systems.Examine
         public const string HeadacheFallback = "You get headaches just from looking at it.";
 
         public const string CoilReadout = "examine.supermatter.coil_readout";
-        public const string CoilReadoutFallback = "Its display reads: generation at {0}%, {1} stored, putting out {2}.";
+        public const string CoilReadoutFallback = "Its display reads: generation at <k=amount>{0}%</k>, <k=amount>{1}</k> stored, putting out <k=amount>{2}</k>.";
 
         public const string CoilLoose = "examine.supermatter.coil_loose";
         public const string CoilLooseFallback = "It isn't bolted down, so it catches nothing.";

@@ -65,9 +65,10 @@ namespace SS3D.Systems.Furniture.Disposal
             Vector3 forward = transform.forward;
             forward.y = 0f;
             forward.Normalize();
-            int quarter = Mathf.RoundToInt(Quaternion.LookRotation(forward).eulerAngles.y / 90f) % 4;
-            DisposalConstruct.ServerSpawn(piece, (Tile.Direction)(quarter * 2), transform.position + (forward * OutDistance),
-                anchored: false);
+            Vector3 at = transform.position + (forward * OutDistance);
+            float yaw = Tile.TileMaps.FrameOf(DisposalBuilding.CellOf(at).MapId).HeadingToMap(Quaternion.LookRotation(forward).eulerAngles.y);
+            int quarter = Mathf.RoundToInt(Mathf.Repeat(yaw, 360f) / 90f) % 4;
+            DisposalConstruct.ServerSpawn(piece, (Tile.Direction)(quarter * 2), at, anchored: false);
         }
 
         /// <summary>The loose piece <paramref name="interactionEvent"/>'s body is dragging.</summary>
