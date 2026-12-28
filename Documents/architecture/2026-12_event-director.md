@@ -149,7 +149,7 @@ Planned in detail when Phase 2 works. They matter more than their place in the o
 
 ## Risks
 
-- **Carp may never get in.** They only break windows and doors, and need a window with people behind it. If a school often gives up outside, let it aim for a window of any occupied room and stay longer.
+- **Carp may never get in.** They only break windows and doors, and need a window with people behind it. If a school often gives up outside, let it aim for a window of any occupied room and stay longer. The owner's hand test (2026-12-28): the event works, but parts of the station have few windows, so carp there don't see anyone. Taken as a mapping matter, not a change to the event.
 - **Most work goes to the Engineer:** the main job of five of the seven events. Favouring whoever waited longest can't help jobs that no event serves, so the shadow log should count work per job.
 - **Small crews have few choices.** With 3–5 players, many events lose their main job. The log's reasons show whether anything is left to pick.
 - **Server cost.** One step a second over people and 61 rooms is small. Choosing a target scans pipes or the hull, so only a picked event plans. If it finds no target, that is logged and the next one tries a step later.

@@ -82,7 +82,7 @@ A good event gives work to several jobs in a chain, happens somewhere so that pe
 | **Gas leak** | Medium | A pipe leaks plasma or CO₂ into a room. See below | **Engineer**, Doctor | No |
 | **Gravity outage** | Medium | The gravity generator's breaker trips and the station floats until it is reset and has spun up again ([gravity](gravity.md) §1). Once a round. /tg/ `gravity_generator_blackout.dm` | **Engineer**, everyone | Yes |
 | **Grid check** | Medium | The whole station loses power. Each room gets it back by itself after 1–4 minutes, or sooner when someone resets its APC ([electricity](electricity.md) §4). The main engine's rooms and the gravity generator's keep theirs. Once a round. /tg/ `grid_check.dm` (owner, 2026-12-28) | **Engineer**, everyone | Yes, and when it is over |
-| **Carp migration** | Medium; large with more carp | Space carp come in from outside ([npcs](npcs.md)). /tg/ `carp_migration.dm` | **Security**, Doctor, Engineer, Janitor | Yes |
+| **Carp migration** | Medium; large with more carp | Space carp come in from outside ([npcs](npcs.md)). /tg/ `carp_migration.dm` | **Security**, Doctor, Engineer, Janitor | Yes, as unidentified lifesigns: what they are is for the crew to find out (owner, 2026-12-28) |
 | **Supply request** | Request | Central Command wants medicine, drinks or materials by a deadline. Anyone can put them on a cargo pad, and the credits go to the department that made them ([cargo](cargo.md)) | One of **Chemist**, **Bartender** or **Engineer**; Assistant | Yes |
 | **Inspection** | Request | Ten minutes' warning, then the station is graded on dirt, dead lights, unpowered rooms and breaches. A good grade pays every department | **Captain**, Janitor, Engineer, Assistant | Yes |
 
