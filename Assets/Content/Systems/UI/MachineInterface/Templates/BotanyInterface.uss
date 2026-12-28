@@ -1,0 +1,36 @@
+/*
+ * The biogenerator's and the plant analyzer's own parts (Documents/design/botany.md section 7). They wear the reagent
+ * dispenser's sheet (.dispenser-interface); only what it has no part for is here.
+ */
+.botany-interface .diegetic-device-shell__model-group,
+.botany-interface .botany-icon--plant {
+    background-image: url("project://database/Assets/Art/Icons/External/delapouite/seedling.svg");
+}
+
+.botany-interface .botany-icon--grain {
+    background-image: url("project://database/Assets/Art/Icons/External/delapouite/grain.svg");
+}
+
+.botany-interface .botany-icon--genes {
+    background-image: url("project://database/Assets/Art/Icons/External/lorc/dna2.svg");
+}
+
+.botany-interface .botany-biomass {
+    font-size: var(--ui-type-name);
+    color: var(--ui-text);
+    margin: 0 0 6px 0;
+    padding: 0;
+}
+
+.dispenser-interface.plant-analyzer-interface.diegetic-device-shell {
+    width: 620px;
+}
+
+/* One tile a row wouldn't fill, three wouldn't fit the names. */
+.dispenser-interface.botany-interface .dispenser-tile {
+    width: 49%;
+}
+
+.dispenser-interface .dispenser-tile:disabled {
+    opacity: 0.35;
+}

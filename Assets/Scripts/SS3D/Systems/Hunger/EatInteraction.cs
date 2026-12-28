@@ -48,6 +48,11 @@ namespace SS3D.Systems.Hunger
                 return false;
             }
 
+            if (_food.TryGetComponent(out IBiteListener contents))
+            {
+                contents.ServerBitten(body.gameObject, _food.BitesLeft);
+            }
+
             Hand hand = interactionEvent.Source.GetRootSource() as Hand;
             _line = _food.ServerTakeBite(hand != null ? hand.Container : null) ? ActionMessageKeys.EatLastBite : ActionMessageKeys.EatBite;
             return false;

@@ -42,6 +42,12 @@ namespace SS3D.UI.MachineInterface
         /// <summary>The chem and drinks dispensers (Systems/Chemistry ReagentDispenser).</summary>
         public const string ReagentDispenser = "substances.reagent-dispenser";
 
+        /// <summary>The biogenerator (Systems/Botany Biogenerator).</summary>
+        public const string Biogenerator = "botany.biogenerator";
+
+        /// <summary>The handheld plant analyzer.</summary>
+        public const string PlantAnalyzer = "botany.plant-analyzer";
+
         public const string ChemicalHeater = "substances.chemical-heater";
         public const string ChemMaster = "substances.chem-master";
 

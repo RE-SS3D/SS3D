@@ -687,7 +687,8 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 252934895022239908
-    m_Localized: Cable used for high-voltage electrical purposes. Lay it on bare plating or a catwalk.
+    m_Localized: Cable used for high-voltage electrical purposes. Lay it on bare
+      plating or a catwalk.
     m_Metadata:
       m_Items: []
   - m_Id: 252934895022239909
@@ -3995,7 +3996,8 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 309559228304171013
-    m_Localized: 'Its display reads: generation at <k=amount>{0}%</k>, <k=amount>{1}</k> stored, putting out <k=amount>{2}</k>.'
+    m_Localized: 'Its display reads: generation at <k=amount>{0}%</k>, <k=amount>{1}</k>
+      stored, putting out <k=amount>{2}</k>.'
     m_Metadata:
       m_Items: []
   - m_Id: 309559228304171014
@@ -6458,6 +6460,8 @@ MonoBehaviour:
   - m_Id: 314127505839857664
     m_Localized: A handheld scanner that reads the gas in a room, a canister, a tank
       or a pipe.
+    m_Metadata:
+      m_Items: []
   - m_Id: 313971890568011776
     m_Localized: Handcuffs
     m_Metadata:
@@ -7132,19 +7136,20 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 314147437021474829
-    m_Localized: It has <k=warn>no key</k> in it. Click it with its key to put it in.
+    m_Localized: It has <k=warn>no key</k> in it. Click it with its key to put it
+      in.
     m_Metadata:
       m_Items: []
   - m_Id: 314147437021474830
-    m_Localized: 'The {2} has no key inserted!'
+    m_Localized: The {2} has no key inserted!
     m_Metadata:
       m_Items: []
   - m_Id: 314147437021474831
-    m_Localized: 'There is already a key in the {2}.'
+    m_Localized: There is already a key in the {2}.
     m_Metadata:
       m_Items: []
   - m_Id: 314147437021474832
-    m_Localized: 'There is no room to ride the {2} here.'
+    m_Localized: There is no room to ride the {2} here.
     m_Metadata:
       m_Items: []
   - m_Id: 314147437021478928
@@ -7152,7 +7157,8 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 314147437021478929
-    m_Localized: A floor buffer that fits under a janicart. It cleans every bit of floor the cart goes over.
+    m_Localized: A floor buffer that fits under a janicart. It cleans every bit of
+      floor the cart goes over.
     m_Metadata:
       m_Items: []
   - m_Id: 314147437021478930
@@ -7160,23 +7166,24 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 314147437021478931
-    m_Localized: A vacuum that fits under a janicart. It puts whatever lies on the floor in the trash bag on the cart.
+    m_Localized: A vacuum that fits under a janicart. It puts whatever lies on the
+      floor in the trash bag on the cart.
     m_Metadata:
       m_Items: []
   - m_Id: 314147437021478932
-    m_Localized: 'It has been upgraded with a {0}. A screwdriver takes it out.'
+    m_Localized: It has been upgraded with a {0}. A screwdriver takes it out.
     m_Metadata:
       m_Items: []
   - m_Id: 314147437021478933
-    m_Localized: 'There is already a trash bag hooked on the {2}.'
+    m_Localized: There is already a trash bag hooked on the {2}.
     m_Metadata:
       m_Items: []
   - m_Id: 314147437021478934
-    m_Localized: 'The {2} already has an upgrade. Take it out with a screwdriver first.'
+    m_Localized: The {2} already has an upgrade. Take it out with a screwdriver first.
     m_Metadata:
       m_Items: []
   - m_Id: 314147437021478935
-    m_Localized: 'The {2} cleans your face!'
+    m_Localized: The {2} cleans your face!
     m_Metadata:
       m_Items: []
   - m_Id: 314297109875961856
@@ -7311,6 +7318,8 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 314551290976870410
     m_Localized: '{0} helps {1} up.'
+    m_Metadata:
+      m_Items: []
   - m_Id: 314377254502211584
     m_Localized: Cigar Butt
     m_Metadata:
@@ -7820,8 +7829,8 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 314617073516179456
-    m_Localized: The bridge's line to CentCom. A Command ID calls the emergency
-      shuttle here, or recalls it while it is on its way.
+    m_Localized: The bridge's line to CentCom. A Command ID calls the emergency shuttle
+      here, or recalls it while it is on its way.
     m_Metadata:
       m_Items: []
   - m_Id: 314615675280076800
@@ -8139,6 +8148,742 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 315307739264032768
     m_Localized: It is fastened to a connector port. A wrench lets it go.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417141551800320
+    m_Localized: Wheat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417141652463616
+    m_Localized: A sheaf of wheat. Bread is the long way round.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417153555898368
+    m_Localized: Wheat seeds
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417153555898369
+    m_Localized: A packet of wheat seeds. Plant it in a hydroponics tray or a dirt
+      mound.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417164767272960
+    m_Localized: Meatwheat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417164767272961
+    m_Localized: Grain that bleeds when you bite it. Not for vegetarians.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417173877301248
+    m_Localized: Meatwheat seeds
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417173877301249
+    m_Localized: A packet of meatwheat seeds. Plant it in a hydroponics tray or a
+      dirt mound.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417183427731456
+    m_Localized: Potato seeds
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417183427731457
+    m_Localized: A packet of potato seeds. Plant it in a hydroponics tray or a dirt
+      mound.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417193636667392
+    m_Localized: Carrot
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417193636667393
+    m_Localized: Good for the eyes, as everyone's mother says.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417202390179840
+    m_Localized: Carrot seeds
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417202390179841
+    m_Localized: A packet of carrot seeds. Plant it in a hydroponics tray or a dirt
+      mound.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417211206606848
+    m_Localized: Parsnip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417211206606849
+    m_Localized: A carrot that never got any sun. It tastes faintly of metal.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417220064976896
+    m_Localized: Parsnip seeds
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417220064976897
+    m_Localized: A packet of parsnip seeds. Plant it in a hydroponics tray or a dirt
+      mound.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417229078536192
+    m_Localized: Cabbage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417229078536193
+    m_Localized: A head of cabbage. It keeps the whole department regular.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417238029180928
+    m_Localized: Cabbage seeds
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417238029180929
+    m_Localized: A packet of cabbage seeds. Plant it in a hydroponics tray or a dirt
+      mound.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417246979825664
+    m_Localized: White beet
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417246979825665
+    m_Localized: A sugar beet, sweeter than it looks.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417255930470400
+    m_Localized: White beet seeds
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417255930470401
+    m_Localized: A packet of white beet seeds. Plant it in a hydroponics tray or
+      a dirt mound.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417264969195520
+    m_Localized: Red beet
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417264969195521
+    m_Localized: Dense, dark red, and it stains everything it touches.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417274054057984
+    m_Localized: Red beet seeds
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417274054057985
+    m_Localized: A packet of red beet seeds. Plant it in a hydroponics tray or a
+      dirt mound.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417283105366016
+    m_Localized: Onion
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417283105366017
+    m_Localized: Nothing to cry over.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417292194422784
+    m_Localized: Onion seeds
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417292194422785
+    m_Localized: A packet of onion seeds. Plant it in a hydroponics tray or a dirt
+      mound.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417301338005504
+    m_Localized: Red onion
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417301338005505
+    m_Localized: Purple, whatever the label says.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417310456422400
+    m_Localized: Red onion seeds
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417310456422401
+    m_Localized: A packet of red onion seeds. Plant it in a hydroponics tray or a
+      dirt mound.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417319612588032
+    m_Localized: Garlic
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417319612588033
+    m_Localized: Delicious, but with a potentially overwhelming odour.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417328798113792
+    m_Localized: Garlic seeds
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417328798113793
+    m_Localized: A packet of garlic seeds. Plant it in a hydroponics tray or a dirt
+      mound.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417338004611072
+    m_Localized: Watermelon
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417338008805376
+    m_Localized: It's full of watery goodness.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417347236274176
+    m_Localized: Watermelon seeds
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417347236274177
+    m_Localized: A packet of watermelon seeds. Plant it in a hydroponics tray or
+      a dirt mound.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417356488908800
+    m_Localized: Holymelon
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417356488908801
+    m_Localized: The water within this melon has been blessed by some deity that's
+      particularly fond of watermelon.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417365854789632
+    m_Localized: Holymelon seeds
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417365854789633
+    m_Localized: A packet of holymelon seeds. Plant it in a hydroponics tray or a
+      dirt mound.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417375493300224
+    m_Localized: Banana seeds
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417375493300225
+    m_Localized: A packet of banana seeds. Plant it in a hydroponics tray or a dirt
+      mound.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417384913707008
+    m_Localized: Mimana
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417384913707009
+    m_Localized: It's an excellent prop for a mime. It leaves you lost for words.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417394317336576
+    m_Localized: Mimana seeds
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417394317336577
+    m_Localized: A packet of mimana seeds. Plant it in a hydroponics tray or a dirt
+      mound.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417403662245888
+    m_Localized: Giant coffee bean
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417403662245889
+    m_Localized: One of these is a whole pot.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417413028126720
+    m_Localized: Giant coffee bean seeds
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417413028126721
+    m_Localized: A packet of giant coffee bean seeds. Plant it in a hydroponics tray
+      or a dirt mound.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417422461116416
+    m_Localized: Glowshroom
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417422461116417
+    m_Localized: This species of mushroom glows in the dark. Eating it is a choice.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417432061878272
+    m_Localized: Glowshroom mycelium
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417432061878273
+    m_Localized: A dish of glowshroom mycelium. Plant it in a hydroponics tray or
+      a dirt mound.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417441578754048
+    m_Localized: Glowcap
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417441578754049
+    m_Localized: A hotter, brighter cousin of the glowshroom.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417451083046912
+    m_Localized: Glowcap mycelium
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417451083046913
+    m_Localized: A dish of glowcap mycelium. Plant it in a hydroponics tray or a
+      dirt mound.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417460620894208
+    m_Localized: Shadowshroom
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417460620894209
+    m_Localized: This species of mushroom emits shadow instead of light.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417470288764928
+    m_Localized: Shadowshroom mycelium
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417470288764929
+    m_Localized: A dish of shadowshroom mycelium. Plant it in a hydroponics tray
+      or a dirt mound.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417479944052736
+    m_Localized: Plump helmet
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417479944052737
+    m_Localized: Plump, soft, and s-so inviting. Dwarves swear by it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417489649672192
+    m_Localized: Plump helmet mycelium
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417489649672193
+    m_Localized: A dish of plump helmet mycelium. Plant it in a hydroponics tray
+      or a dirt mound.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417499384651776
+    m_Localized: Reishi
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417499384651777
+    m_Localized: A special fungus known for its medicinal and stress relieving properties.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417509086076928
+    m_Localized: Reishi mycelium
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417509086076929
+    m_Localized: A dish of reishi mycelium. Plant it in a hydroponics tray or a dirt
+      mound.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417518892359680
+    m_Localized: Ambrosia vulgaris
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417518892359681
+    m_Localized: This is a plant containing various healing chemicals, and some that
+      aren't.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417528627339264
+    m_Localized: Ambrosia vulgaris seeds
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417528627339265
+    m_Localized: A packet of ambrosia vulgaris seeds. Plant it in a hydroponics tray
+      or a dirt mound.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417538546868224
+    m_Localized: Ambrosia deus
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417538546868225
+    m_Localized: Eating this makes you feel immortal!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417548365733888
+    m_Localized: Ambrosia deus seeds
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417548365733889
+    m_Localized: A packet of ambrosia deus seeds. Plant it in a hydroponics tray
+      or a dirt mound.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417558218153984
+    m_Localized: Ambrosia gaia
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417558218153985
+    m_Localized: Eating this makes you immortal, or so the weeds around it seem to
+      think.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417568087351296
+    m_Localized: Ambrosia gaia seeds
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417568087351297
+    m_Localized: A packet of ambrosia gaia seeds. Plant it in a hydroponics tray
+      or a dirt mound.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417578006880256
+    m_Localized: Cannabis
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417578006880257
+    m_Localized: Recently legalized in most galaxies.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417587955769344
+    m_Localized: Cannabis seeds
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417587955769345
+    m_Localized: A packet of cannabis seeds. Plant it in a hydroponics tray or a
+      dirt mound.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417597942407168
+    m_Localized: Lifeweed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417597946601472
+    m_Localized: A rare strain that mends the smoker.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417608168120320
+    m_Localized: Lifeweed seeds
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417608168120321
+    m_Localized: A packet of lifeweed seeds. Plant it in a hydroponics tray or a
+      dirt mound.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417618272198656
+    m_Localized: Deathweed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417618272198657
+    m_Localized: Looks like a bad time, smells like almonds.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417628351111168
+    m_Localized: Deathweed seeds
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417628351111169
+    m_Localized: A packet of deathweed seeds. Plant it in a hydroponics tray or a
+      dirt mound.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417638434217984
+    m_Localized: Omega weed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417638434217985
+    m_Localized: You feel dizzy looking at it. What the hell?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417648605405184
+    m_Localized: Omega weed seeds
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417648605405185
+    m_Localized: A packet of omega weed seeds. Plant it in a hydroponics tray or
+      a dirt mound.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417658994696192
+    m_Localized: Cultivator
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417658994696193
+    m_Localized: It's used for removing weeds or scratching your back.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417669354627072
+    m_Localized: Spade
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417669354627073
+    m_Localized: A small tool for digging and moving dirt.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417680440172544
+    m_Localized: Secateurs
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417680440172545
+    m_Localized: It's a tool for cutting grafts off plants.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417691345362944
+    m_Localized: Botanogenetic plant shears
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417691345362945
+    m_Localized: A high tech, high fidelity pair of plant shears, capable of cutting
+      genetic traits out of a plant.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417702409936896
+    m_Localized: Plant graft
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417702409936897
+    m_Localized: A carefully cut graft off of a freshly grown plant. It can be grafted
+      onto a plant in order to share unique plant traits onto a plant.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417713411596288
+    m_Localized: Bottle of E-Z-Nutrient
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417713411596289
+    m_Localized: Contains a fertilizer that causes minor gains in potency and yield.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417725713489920
+    m_Localized: Bottle of Left 4 Zed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417725713489921
+    m_Localized: Contains a fertilizer that makes a plant's genes unstable.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417736660623360
+    m_Localized: Bottle of Robust Harvest
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417736660623361
+    m_Localized: Contains a fertilizer that increases the yield of a plant while
+      gradually preventing mutations.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417747175743488
+    m_Localized: Bottle of weed killer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417747175743489
+    m_Localized: Contains a herbicide.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417757678280704
+    m_Localized: Bottle of pest spray
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417757682475008
+    m_Localized: Contains a pesticide.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417769141313536
+    m_Localized: Hydroponics tray
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417769141313537
+    m_Localized: A tray of water and nutriment with a lamp over it. It wants power.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417788737101824
+    m_Localized: Dirt mound
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315417788737101825
+    m_Localized: A pile of dirt. It looks fertile.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315418056061067264
+    m_Localized: Nothing is planted in it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315418056065261568
+    m_Localized: '{0} grows in it.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315418056065261569
+    m_Localized: The {0} in it is <k=warn>dead</k>.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315418056065261570
+    m_Localized: It is <k=good>ready to harvest</k>.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315418056065261571
+    m_Localized: It looks <k=warn>unhealthy</k>.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315418056065261572
+    m_Localized: 'Water: <k=amount>{0}</k> of {1}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315418056065261573
+    m_Localized: 'Nutriment: <k=amount>{0}</k> of {1}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315418056065261574
+    m_Localized: It is <k=warn>full of weeds</k>.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315418056065261575
+    m_Localized: It is <k=warn>full of tiny worms</k>.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315418056073650176
+    m_Localized: '{0} takes a bite of the {2}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315418056073650177
+    m_Localized: '{0} finishes eating.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315418056073650178
+    m_Localized: You're too full to eat.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315418056073650179
+    m_Localized: You feel a little hungry.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315418056073650180
+    m_Localized: You are hungry. Your legs feel heavy.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315418056073650181
+    m_Localized: You are starving. You can barely keep up.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315418056073650182
+    m_Localized: You no longer feel hungry.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315418056073650183
+    m_Localized: You are full.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315418056073650184
+    m_Localized: The station can't run any more bots.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315418056073650185
+    m_Localized: Rods hold this floor down. A wrench would undo them.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315418056073650186
+    m_Localized: '{0} starts cutting the {1}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315418056073650187
+    m_Localized: '{0}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315418056077844480
+    m_Localized: '{0} plants seeds in the {1}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315418056077844481
+    m_Localized: '{0} harvests from the {1}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315418056077844482
+    m_Localized: You fail to harvest anything useful.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315418056077844483
+    m_Localized: '{0} removes the dead plant from the {1}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315418056077844484
+    m_Localized: '{0} uproots the weeds in the {1}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315418056077844485
+    m_Localized: '{0} digs out the {1}''s plant.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315418056077844486
+    m_Localized: '{0} composts produce in the {1}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315418056077844487
+    m_Localized: There's no room for that in the {2}.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315418056077844488
+    m_Localized: '{0} cuts a graft from the plant in the {1}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315418056077844489
+    m_Localized: '{0} grafts a cutting onto the plant in the {1}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315418056077844490
+    m_Localized: '{0} trims a gene from the plant in the {1}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315418056077844491
+    m_Localized: '{0} feeds produce into the {1}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315418056077844492
+    m_Localized: The {2} is full.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315418056077844493
+    m_Localized: '{0} puts produce in the {1}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315421149486096384
+    m_Localized: Seed extractor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315421149502873600
+    m_Localized: Extracts and bags seeds from produce.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315421165076324352
+    m_Localized: Biogenerator
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315421165076324353
+    m_Localized: Converts plants into biomass, which can be used to construct useful
+      items.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315421187012534272
+    m_Localized: Plant analyzer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315421187012534273
+    m_Localized: A scanner used to evaluate a plant's various areas of growth, and
+      genetic traits. Use it on a tray, seeds or produce.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315421205849153536
+    m_Localized: MegaSeed Servitor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315421205849153537
+    m_Localized: When you need seeds fast! It also stocks what makes them grow.
     m_Metadata:
       m_Items: []
   references:

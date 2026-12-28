@@ -1,0 +1,63 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e83b77c9362559e8e9533c791ee9272c, type: 3}
+  m_Name: Glowcap
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Botany.PlantSpecies
+  _displayName: Glowcap
+  _potency: 30
+  _yield: 3
+  _maturation: 15
+  _production: 1
+  _lifespan: 100
+  _endurance: 30
+  _instability: 20
+  _weedRate: 1
+  _weedChance: 5
+  _traits: 32772
+  _reagents:
+  - ReagentId: radium
+    Rate: 0.1
+  - ReagentId: phosphorus
+    Rate: 0.3
+  - ReagentId: nutriment
+    Rate: 0.04
+  _graftGene: 4
+  _mutations: []
+  _wild: 0
+  _stages:
+  - Mesh: {fileID: -5749305153668700439, guid: 0b570418e320a994382037d5b7185c94, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
+    - {fileID: 2100000, guid: b35e5d5edbcc63442bf15e5482e4cfe4, type: 2}
+  - Mesh: {fileID: -210017509000324676, guid: 0b570418e320a994382037d5b7185c94, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
+    - {fileID: 2100000, guid: b35e5d5edbcc63442bf15e5482e4cfe4, type: 2}
+  - Mesh: {fileID: -2935499346551339910, guid: 0b570418e320a994382037d5b7185c94, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
+    - {fileID: 2100000, guid: b35e5d5edbcc63442bf15e5482e4cfe4, type: 2}
+  - Mesh: {fileID: -1374514496602560928, guid: 0b570418e320a994382037d5b7185c94, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
+    - {fileID: 2100000, guid: b35e5d5edbcc63442bf15e5482e4cfe4, type: 2}
+  _ripe:
+    Mesh: {fileID: -4520816357575564623, guid: 0b570418e320a994382037d5b7185c94, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
+    - {fileID: 2100000, guid: b35e5d5edbcc63442bf15e5482e4cfe4, type: 2}
+  _dead:
+    Mesh: {fileID: -6047239730394061871, guid: 0b570418e320a994382037d5b7185c94, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
+  _produce: {fileID: 11400000, guid: ec66034d5e55bce74a274f21a849d09b, type: 2}
+  _seeds: {fileID: 11400000, guid: cfe93036b4b4377e9b1276063c946829, type: 2}

@@ -1,0 +1,59 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e83b77c9362559e8e9533c791ee9272c, type: 3}
+  m_Name: OmegaWeed
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Botany.PlantSpecies
+  _displayName: Omega weed
+  _potency: 20
+  _yield: 3
+  _maturation: 8
+  _production: 6
+  _lifespan: 25
+  _endurance: 15
+  _instability: 40
+  _weedRate: 1
+  _weedChance: 5
+  _traits: 17
+  _reagents:
+  - ReagentId: thc
+    Rate: 0.3
+  _graftGene: 16
+  _mutations: []
+  _wild: 0
+  _stages:
+  - Mesh: {fileID: 4310482615978496784, guid: ae368d51d96fc8ca1934a074975be2fb, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
+    - {fileID: 2100000, guid: b35e5d5edbcc63442bf15e5482e4cfe4, type: 2}
+  - Mesh: {fileID: -230185217326559803, guid: ae368d51d96fc8ca1934a074975be2fb, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: b35e5d5edbcc63442bf15e5482e4cfe4, type: 2}
+    - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
+  - Mesh: {fileID: 3192571739221244667, guid: ae368d51d96fc8ca1934a074975be2fb, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: b35e5d5edbcc63442bf15e5482e4cfe4, type: 2}
+    - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
+  - Mesh: {fileID: 1951371698058963454, guid: ae368d51d96fc8ca1934a074975be2fb, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
+    - {fileID: 2100000, guid: b35e5d5edbcc63442bf15e5482e4cfe4, type: 2}
+  _ripe:
+    Mesh: {fileID: 2903759976185788819, guid: ae368d51d96fc8ca1934a074975be2fb, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
+    - {fileID: 2100000, guid: b35e5d5edbcc63442bf15e5482e4cfe4, type: 2}
+  _dead:
+    Mesh: {fileID: -993143054292330248, guid: ae368d51d96fc8ca1934a074975be2fb, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
+  _produce: {fileID: 11400000, guid: f7c217edd2015c4cfa11cb24fc318c3d, type: 2}
+  _seeds: {fileID: 11400000, guid: 1d450cf097bfaa34f8d9a8a4cd75618b, type: 2}

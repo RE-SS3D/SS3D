@@ -85,6 +85,18 @@ namespace SS3D.UI.MachineInterface
             public const byte TakeOut = 2;
         }
 
+        public static class Biogenerator
+        {
+            /// <summary>Pour the vessel's amount of this product.</summary>
+            public const byte Pour = 0;
+
+            /// <summary>Set the vessel's pour amount to this step.</summary>
+            public const byte Amount = 1;
+
+            /// <summary>Take the vessel out into a free hand.</summary>
+            public const byte TakeOut = 2;
+        }
+
         public static class ChemMaster
         {
             /// <summary>Switch the reagent with this registry index in or out.</summary>
