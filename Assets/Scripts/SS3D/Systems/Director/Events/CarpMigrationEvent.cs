@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using SS3D.Systems.Comms;
 using SS3D.Systems.Rounds;
 using SS3D.Systems.Tile;
 using UnityEngine;
@@ -41,6 +42,8 @@ namespace SS3D.Systems.Director.Events
         public override float MinGap => 900f;
 
         public override string Announcement => "A school of space carp is heading for the station. Stay away from the windows.";
+
+        public override string AnnouncementSound => CommsAudioTrackIds.Lifesigns;
 
         public override StationSystem Occupies => StationSystem.Space;
 

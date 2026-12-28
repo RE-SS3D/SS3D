@@ -59,8 +59,8 @@ namespace SS3D.Systems.Director
             Journal.RoundBegan(now, seed, TellerName, Shadow);
         }
 
-        /// <summary>An event with something to announce has started on the station: what Central Command says.</summary>
-        public event Action<string> StationTold;
+        /// <summary>An event with something to announce has started on the station, for Central Command to say so.</summary>
+        public event Action<IStationEvent> StationTold;
 
         /// <summary>Seconds into the round, less what it was paused.</summary>
         public float Now { get; private set; }
@@ -293,7 +293,7 @@ namespace SS3D.Systems.Director
             Journal.Started(Now, started.Event, started.Shadow);
             if (!started.Shadow && started.Event.Announcement != null)
             {
-                StationTold?.Invoke(started.Event.Announcement);
+                StationTold?.Invoke(started.Event);
             }
         }
 

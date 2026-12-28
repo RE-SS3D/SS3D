@@ -124,7 +124,7 @@ Each is still to be checked by hand on Firststation with `director start <event>
 - [x] **Space dust.** Breaks the window or wall `DustLine` found: the glass leaves its frame, a wall its girder, and both let the air out. Over once the tile is airtight again.
 - [x] **Vent infestation.** 3–5 rats, or 2–3 hostile ones as the medium version, at a vent nobody can see, preferring Service and Maintenance. Dropped when someone walks into view during the warning.
 - [x] **Carp migration.** `NpcBrain.Migrate`: swim to a point outside a window near people, awake the whole way, then live as any carp. It gives up after 2 minutes, and ends early if it sees someone. The school appears 8–10 tiles off the map's edge, at most 60 from its window, one carp per 3 crew: 2–4, or 5–8 as the large version, within the cap of 30 hostiles. A school of 5 took 25 s on Firststation.
-- [x] Announcements from Central Command, for the two events that have one.
+- [x] Announcements from Central Command, for the two events that have one, each followed by /tg/'s announcer: `granomalies.ogg` for gravity and `aliens.ogg` ("unidentified lifesigns") for carp, where /tg/ itself plays its general `attention.ogg`. The other five stay silent, hostile rats too (owner, 2026-12-28).
 - [ ] A round on Firststation with the director on.
 
 ### Phase 3: The four that need something new

@@ -43,6 +43,8 @@ namespace EditorTests.Director
 
         public string Announcement { get; set; }
 
+        public string AnnouncementSound => null;
+
         public bool CanAct { get; set; }
 
         /// <summary>What <see cref="WhyNot"/> says.</summary>

@@ -237,11 +237,11 @@ namespace SS3D.Systems.Director
             _sense = null;
         }
 
-        private static void TellStation(string text)
+        private static void TellStation(IStationEvent started)
         {
             if (SubSystems.TryGet(out CommsSubSystem comms))
             {
-                comms.SendAnnouncement(text);
+                comms.SendAnnouncement(started.Announcement, started.AnnouncementSound);
             }
         }
 

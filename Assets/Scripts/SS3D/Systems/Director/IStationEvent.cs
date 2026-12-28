@@ -84,6 +84,9 @@ namespace SS3D.Systems.Director
         /// <summary>What Central Command says as it starts; null when the crew has to find it.</summary>
         string Announcement { get; }
 
+        /// <summary>The announcer's clip that follows the chime (<see cref="SS3D.Systems.Comms.CommsAudioTrackIds"/>); null for the chime alone.</summary>
+        string AnnouncementSound { get; }
+
         /// <summary>
         /// False while only its description is built (2026-12_event-director.md): shadow mode can pick it, and nothing can start it.
         /// </summary>

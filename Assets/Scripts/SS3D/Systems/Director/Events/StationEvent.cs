@@ -40,6 +40,8 @@ namespace SS3D.Systems.Director.Events
 
         public virtual string Announcement => null;
 
+        public virtual string AnnouncementSound => null;
+
         public virtual bool CanAct => true;
 
         public virtual string WhyNot(in StationReading reading) => null;

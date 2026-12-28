@@ -153,7 +153,7 @@ namespace EditorTests.Director
             FakeStationEvent dust = new("dust", StationEventSize.Small, "Engineer") { CanAct = true, Announcement = "Look out." };
             DirectorRun run = NewRealRun(dust);
             List<string> told = new();
-            run.StationTold += told.Add;
+            run.StationTold += started => told.Add(started.Announcement);
             StepUntilPending(run);
             Assert.IsEmpty(told, "the warning is for admins");
             Assert.AreEqual(0, dust.Starts);
