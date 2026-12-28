@@ -1,5 +1,6 @@
 #if UNITY_EDITOR
 using System.Collections.Generic;
+using System.Linq;
 using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Atmospherics.Jobs;
 using SS3D.Systems.Atmospherics.Visualization;
@@ -197,7 +198,7 @@ namespace SS3D.Systems.Substances.Editor
                 recipeAssets.Add(CreateMix(mix));
             }
 
-            foreach (MedicineSeeds.Recipe recipe in MedicineSeeds.Recipes)
+            foreach (MedicineSeeds.Recipe recipe in MedicineSeeds.Recipes.Concat(BotanySeeds.Recipes))
             {
                 recipeAssets.Add(CreateRecipe($"Chem_{recipe.Id}", recipe.Id, 0f, System.Array.ConvertAll(recipe.From, part => Ml(part.Id, part.Parts)),
                     System.Array.ConvertAll(recipe.Makes, part => Ml(part.Id, part.Parts)),
@@ -275,7 +276,7 @@ namespace SS3D.Systems.Substances.Editor
             visual.FindPropertyRelative("GroundPool").floatValue = profile.GroundPool;
         }
 
-        // The core reagents keep their places; the drinks and then the chemist's follow. Every drink is watery, so it warms,
+        // The core reagents keep their places; the drinks, the chemist's and then hydroponics' follow. Every drink is watery, so it warms,
         // chills and freezes as water does.
         private static IEnumerable<ReagentSeed> AllSeeds()
         {
@@ -296,7 +297,7 @@ namespace SS3D.Systems.Substances.Editor
                     float.PositiveInfinity, WaterHeat);
             }
 
-            foreach (MedicineSeeds.Chemical chemical in MedicineSeeds.Chemicals)
+            foreach (MedicineSeeds.Chemical chemical in MedicineSeeds.Chemicals.Concat(BotanySeeds.Chemicals))
             {
                 if (!ColorUtility.TryParseHtmlString(chemical.Colour, out Color colour))
                 {
@@ -343,7 +344,7 @@ namespace SS3D.Systems.Substances.Editor
             (float metabolism, float overdoseMl, ReagentBodyEffect[] effects) = BodySeeds.TryGetValue(reagentId, out var seed)
                 ? seed
                 : (0.05f, 1000f, System.Array.Empty<ReagentBodyEffect>());
-            MedicineSeeds.Dose dose = MedicineSeeds.DoseOf(reagentId);
+            MedicineSeeds.Dose dose = MedicineSeeds.DoseOf(reagentId) ?? BotanySeeds.DoseOf(reagentId);
             if (dose != null)
             {
                 metabolism = dose.Rate;

@@ -1,0 +1,182 @@
+# Botany — design document
+
+> Status: active
+
+Formalizes growing plants: the tray and what its plant needs, the crops, what is in their produce, how seeds breed and mutate, and the Botanist's job. The Cook needs ingredients, the Chemist can use a second source of medicine, and `hunger.md` wants raw food that isn't a crate. The owner set the scope on 2026-12-28: the whole /tg/ loop with genetics, trait genes and grafting, at /tg/'s pace.
+
+## 1. Design philosophy
+
+**A plant is a slow machine you keep fed.** Nothing happens in the first minute and nothing is lost in the first five. The work is a round of small visits: water, feed, weed, harvest. A Botanist with six trays always has one that wants something, and a crewmate who takes a single tray can manage it too.
+
+**Neglect shows before it kills.** Every need has a light on the tray and a line on examine. A plant declines over minutes, so a Botanist called away comes back to a poor harvest more often than to a dead one.
+
+**Genetics is the long game.** A first harvest feeds people. Breeding the same crop for potency, or coaxing out a mutation, is what a whole shift in hydroponics is for. Every seed carries its own numbers, and what a player does to a plant is passed on to its seeds.
+
+**Precedent.** /tg/station (`code/modules/hydroponics/`): the tray's cycle in `hydroponics.dm`, seed stats and mutation in `seeds.dm`, `plant_genes.dm` and `hydroponics_chemreact.dm`, crops in `grown/`. The numbers below are its numbers unless §9 says otherwise.
+
+## 2. The tray
+
+A tray holds one plant, up to **100** water, **20** nutriment (fertiliser or anything else poured in), and keeps count of weeds (0–10), pests (0–10) and toxicity (0–100). Trays placed on a map start full of water, with 10 units of E-Z Nutrient.
+
+Every **20 seconds** the tray takes one step. A living plant ages by one, and:
+
+| Condition | What it does each step |
+|---|---|
+| Water | Drinks 1–6. At 10 or less it loses 0–1 health, and at 0 up to 2 more. Mushrooms don't mind being dry |
+| Nutriment | Uses 1 in all. With none left it loses 1–3 health |
+| Watered and fed | Gains 1–2 health, up to its endurance |
+| Dark | Loses 2 health; mushrooms are unharmed |
+| Toxicity 40 / 80 | Loses 1 / 3 health; toxicity falls by 2 / 3 |
+| Pests 4 / 8 | Potency falls by 1–4 / 2–6, never below 30 this way |
+| Weeds 5 | Yield falls by 1–2, never below 3 this way |
+| Older than its lifespan | Loses 1–5 health |
+
+Weeds and pests arrive on their own: weeds by the plant's own weed chance and rate, pests one step in twenty. Weeds that fill a tray (10) can take it over with a wild mushroom when nothing grows there. At 0 health the plant dies and stays as a dead plant until someone clears it.
+
+**The lamp needs power.** A tray's own lamp is its daylight, so an unpowered tray is dark. A **dirt mound** has no lamp, no lights and needs no power: slower to read, impossible to cut off.
+
+**Lights on the tray**: water 10 or less, nutriment 2 or less, health at half of endurance or less, weeds or pests at 5 or toxicity at 40, and ready to harvest. Examining says the same in words and gives the water and nutriment figures.
+
+## 3. Growing and tending
+
+1. **Plant** a seed packet in an empty tray. The packet is used up.
+2. It grows through four looks until its **maturation** age, and carries its first produce **production** steps later.
+3. **Harvest** by hand. It gives its **yield** in produce. A plant with perennial growth keeps standing and bears again after another production time; any other is used up.
+
+| Tool | Use |
+|---|---|
+| Any open vessel | Pours into the tray: water tops up the water, anything else goes to the nutriment. Fresh water dilutes toxicity |
+| Cultivator | Clears all weeds |
+| Spade | Digs the plant out, 5 seconds |
+| Secateurs | Cut a graft (§6) |
+| Gene shears | Cut a trait gene out (§6) |
+| Plant analyzer | Reads the tray, a plant, a seed, produce or a graft (§5) |
+| Produce | Put back in a tray, it composts into nutriment |
+
+**Fertilisers and chemicals**, each step while at least a unit is in the tray:
+
+| Reagent | Effect |
+|---|---|
+| E-Z Nutrient | Potency and yield creep up, instability a little |
+| Left 4 Zed | Instability climbs fast; heals a little |
+| Robust Harvest | Yield creeps up faster, instability falls |
+| Weed killer | Weeds fall by 1–2; slightly toxic |
+| Pest killer | Pests fall by 1–2; toxic |
+| Unstable mutagen | Instability climbs |
+| Ammonia, diethylamine | Health and potency; diethylamine also harms pests |
+| Sugar | Feeds weeds and pests |
+| Toxins, acids, fuels | Toxicity and lost health |
+
+A new tray's first dose is already a fertiliser, so a crop grows with nothing but water for its first ten steps.
+
+## 4. Crops
+
+Ages are in steps of 20 seconds. **Yield** is produce a harvest, **potency** the starting potency.
+
+| Crop | Mature | Then bears every | Yield | Potency | Starts with | Notable contents |
+|---|---|---|---|---|---|---|
+| Wheat | 6 | 1 | 4 | 15 | | nutriment |
+| Potato | 10 | 1 | 4 | 10 | soil lover | nutriment, vitamin |
+| Carrot | 10 | 1 | 5 | 10 | soil lover | oculine, vitamin |
+| Cabbage | 3 | 5 | 4 | 10 | perennial | nutriment, vitamin |
+| White beet | 6 | 6 | 6 | 10 | soil lover | sugar, vitamin |
+| Onion | 3 | 4 | 6 | 10 | | nutriment, vitamin |
+| Garlic | 6 | 6 | 6 | 25 | | garlic juice, nutriment |
+| Watermelon | 6 | 6 | 3 | 10 | perennial | water, nutriment |
+| Banana | 6 | 6 | 3 | 10 | slippery, perennial | banana juice, potassium |
+| Coffee | 5 | 5 | 5 | 10 | perennial | coffee, nitrogen |
+| Glowshroom | 15 | 1 | 3 | 30 | glow, fungal | radium, phosphorus |
+| Plump helmet | 8 | 1 | 4 | 15 | fungal | nutriment, vitamin |
+| Reishi | 10 | 5 | 4 | 15 | fungal | morphine, antitoxin |
+| Ambrosia vulgaris | 6 | 6 | 6 | 5 | perennial | libital, aiuri, LSD, a little toxin |
+| Cannabis | 8 | 6 | 3 | 20 | perennial | THC |
+
+**Mutations.** An unstable plant can turn into a relative (§5). These never come from the vendor.
+
+| From | Into |
+|---|---|
+| Wheat | Meatwheat: grain that bleeds |
+| Carrot | Parsnip |
+| White beet | Red beet, with densified chemicals |
+| Onion | Red onion |
+| Watermelon | Holymelon, glowing yellow |
+| Banana | Mimana: tranquillising |
+| Glowshroom | Glowcap; shadowshroom, twice the radium and a dim purple light |
+| Ambrosia vulgaris | Ambrosia deus: omnizine; and from that, ambrosia gaia: more of it, and weeds with it |
+| Cannabis | Lifeweed: omnizine; deathweed: poison; omega weed: far stronger, glowing green |
+
+## 5. Seeds and genetics
+
+Every seed has nine numbers: **potency** (0–100), **yield** (0–10), **maturation**, **production** (1–10), **lifespan** (10–100), **endurance** (10–100), **instability** (0–100), **weed rate** (0–10) and **weed chance** (0–67); and a set of trait genes. Produce carries its plant's genes, and seeds taken from produce are copies of them, so a harvest from a well-bred plant is worth replanting.
+
+**Potency** sets how much of each reagent produce holds and how big it is. Potency 100 fills 100 units split by the crop's own rates; potency 10 a tenth of that.
+
+**Drift.** While growing, instability does its work each step:
+
+| Instability | Chance each step |
+|---|---|
+| 20 and up | Its own value, in percent: numbers shift a little (40 and up: twice as far) |
+| 60 and up | Half its value: it turns into a mutation (§4), and its instability halves |
+| 80 and up | Its value less 75: it gains a random trait gene |
+
+**Cross-pollination.** A living plant next to another, corners included, moves toward its neighbour: each step it closes 10% of the difference in potency and instability, and half the difference in yield. With instability 20 or more it may also take up one of the neighbour's reagents.
+
+**Produce of an unstable plant** can come out as a mutation: instability 30 and up, at a third of its value in percent.
+
+**The plant analyzer** shows a plant's or seed's numbers, its trait genes, its reagents and which mutations it can reach, and a tray's water, nutriment, weeds, pests, toxicity and health.
+
+## 6. Trait genes and grafting
+
+A trait gene does one thing and is inherited by every seed.
+
+| Gene | Effect |
+|---|---|
+| Perennial growth | Bears again after a harvest |
+| Slippery skin | Produce on the floor slips whoever steps on it |
+| Bioluminescence | Plant and produce give off light, farther with potency; yellow, green and shadow versions |
+| Densified chemicals | Produce holds twice as much; yield can't pass 5 |
+| Liquid contents | Produce bursts where it lands when thrown, spilling what it holds |
+| Hypodermic prickles | Thrown at someone, produce injects them |
+| Prosophobic inclination | Never turns into a mutation |
+| Symbiotic resilience | Its numbers never drift |
+| Conserved genetics | Neighbours don't change its instability |
+| Toxin resistance | Toxicity doesn't hurt it |
+| Carnivory | Eats pests and heals from them |
+| Weed adaptation | Weeds don't hurt it, and it doesn't need feeding |
+| Fungal vitality | Does without water and light |
+| Invasive spreading | Now and then seeds an empty tray beside it |
+| Soil lover | In a hydroponics tray, seven tenths of the yield and less potent; in dirt, all of it |
+
+Weed adaptation and fungal vitality are plant types: a plant has one at most, and gene shears can't cut them. Carnivory and soil lover can't be cut either.
+
+**Gene shears** cut one chosen gene out of a growing plant. It needs more than 15 health and costs 15.
+
+**Grafting.** Secateurs take one graft from each plant that is ready to harvest, for 5 health. Applied to another growing plant, the graft passes on its crop's own graft gene (perennial growth for most) and two thirds of the way to its donor's lifespan, endurance, production, weed numbers and yield, wherever the donor's are better. The graft is used up. A graft of a crop whose gene the plant already has still passes on the numbers.
+
+## 7. Machines
+
+- **Seed vendor**: every crop in §4 except the mutations, with the tools and fertilisers. Cheap for anyone in Service.
+- **Seed extractor**: turns one produce into 1–4 packets of its seeds.
+- **Biogenerator**: takes up to 20 produce, grinds their nutriment into biomass, and makes fertilisers and killers into a vessel.
+
+## 8. The Botanist
+
+Service department, 2 jobs open at round start and 3 in all, as /tg/. Starts with overalls, gloves, a plant analyzer and a service headset, and has access to hydroponics. The room has trays, the three machines, a water source and the tools, so the first harvest needs nobody else.
+
+## 9. Where this departs from SS13
+
+| Departure | Why |
+|---|---|
+| Darkness means an unpowered tray, not a dark room | The server doesn't measure light; the tray's lamp stands in for it, and losing power still matters |
+| Eating produce feeds its reagents bite by bite and its nutrition is fixed per crop (`hunger.md` §3) | Hunger here runs on bites, not on nutriment |
+| Red beet is the only beet mutation, and bluespace fruit, rainbow weed and electrical genes don't exist | No art, or nothing in SS3D for the gene to act on |
+| Gene shears offer each gene as its own action | No dialog needed |
+| The biogenerator grinds by itself | One press less |
+
+## 10. Out of scope for this pass
+
+- Bees, replica pods, killer tomatoes and walking mushrooms
+- Cooking, grinding and brewing produce
+- Plant bags and automatic irrigation
+- The DNA manipulator, which /tg/ has retired too
+- Trays that are saved while something grows in them
