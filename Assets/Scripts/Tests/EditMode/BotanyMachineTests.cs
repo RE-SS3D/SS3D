@@ -105,11 +105,11 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
-        public void TwoBotanists_WorkForService()
+        public void ThreeBotanists_WorkForService()
         {
             RolesAvailable offered = AssetDatabase.LoadAssetAtPath<RolesAvailable>("Assets/Content/Data/Roles/StartingRoles.asset");
             RolesData offer = offered.Roles.Single(role => role.Data.Name == "Botanist");
-            Assert.AreEqual(2, offer.AvailableRoles);
+            Assert.AreEqual(3, offer.AvailableRoles);
             Assert.AreEqual(Department.Service, offer.Data.PayDepartment);
             Assert.AreEqual(Department.Service, IdAccessSubSystem.DepartmentForRole("Botanist"));
             Assert.AreEqual((ulong)(AccessLevel.Service | AccessLevel.Maintenance | AccessLevel.Crew), offer.Data.StartingAccess.Value);

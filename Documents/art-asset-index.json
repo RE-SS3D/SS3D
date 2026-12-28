@@ -1,10 +1,10 @@
 {
-  "generated_at": "2026-12-28T12:12:29.878502+00:00",
+  "generated_at": "2026-12-28T23:39:10.680356+00:00",
   "purpose": "Agent reference for locating SS3D art assets and determining import status.",
   "sources": {
     "in_game": {
       "root": "Assets/Art",
-      "file_count": 6199
+      "file_count": 6226
     },
     "ss3d_art": {
       "repo": "https://github.com/RE-SS3D/SS3D-Art",
@@ -13,13 +13,13 @@
     }
   },
   "summary": {
-    "in_game_files": 6199,
+    "in_game_files": 6226,
     "ss3d_art_files": 2605,
-    "unique_assets": 8364,
-    "imported": 440,
-    "in_game_only": 5769,
-    "ss3d_art_only": 2155,
-    "available_for_import": 1939,
+    "unique_assets": 8372,
+    "imported": 459,
+    "in_game_only": 5777,
+    "ss3d_art_only": 2136,
+    "available_for_import": 1920,
     "artwork_only": 216
   },
   "categories": [
@@ -73,18 +73,18 @@
     },
     {
       "path": "Models",
-      "in_game": 299,
+      "in_game": 320,
       "ss3d_art": 756,
-      "imported": 159,
-      "in_game_only": 140,
-      "ss3d_art_only": 597
+      "imported": 178,
+      "in_game_only": 142,
+      "ss3d_art_only": 578
     },
     {
       "path": "Sound",
-      "in_game": 473,
+      "in_game": 479,
       "ss3d_art": 266,
       "imported": 95,
-      "in_game_only": 378,
+      "in_game_only": 384,
       "ss3d_art_only": 171
     },
     {
@@ -1395,11 +1395,11 @@
     },
     {
       "path": "Models/Furniture/Flora/BotanyPlants",
-      "in_game": 0,
+      "in_game": 14,
       "ss3d_art": 14,
-      "imported": 0,
-      "in_game_only": 0,
-      "ss3d_art_only": 14
+      "imported": 12,
+      "in_game_only": 2,
+      "ss3d_art_only": 2
     },
     {
       "path": "Models/Furniture/Flora/LavalandPlants",
@@ -1499,11 +1499,11 @@
     },
     {
       "path": "Models/Furniture/Machines/Botany",
-      "in_game": 0,
+      "in_game": 4,
       "ss3d_art": 8,
-      "imported": 0,
+      "imported": 4,
       "in_game_only": 0,
-      "ss3d_art_only": 8
+      "ss3d_art_only": 4
     },
     {
       "path": "Models/Furniture/Machines/Computers",
@@ -1947,11 +1947,11 @@
     },
     {
       "path": "Models/Items/Functional/Tools/Botany",
-      "in_game": 1,
+      "in_game": 4,
       "ss3d_art": 5,
-      "imported": 1,
+      "imported": 4,
       "in_game_only": 0,
-      "ss3d_art_only": 4
+      "ss3d_art_only": 1
     },
     {
       "path": "Models/Items/Functional/Tools/Custodial",
@@ -2787,10 +2787,10 @@
     },
     {
       "path": "Sound/UI/Comms/TG",
-      "in_game": 1,
+      "in_game": 4,
       "ss3d_art": 0,
       "imported": 0,
-      "in_game_only": 1,
+      "in_game_only": 4,
       "ss3d_art_only": 0
     },
     {
@@ -2992,6 +2992,14 @@
       "imported": 0,
       "in_game_only": 0,
       "ss3d_art_only": 10
+    },
+    {
+      "path": "Sound/World/Shuttles/TG",
+      "in_game": 3,
+      "ss3d_art": 0,
+      "imported": 0,
+      "in_game_only": 3,
+      "ss3d_art_only": 0
     },
     {
       "path": "Textures",
@@ -3573,9 +3581,9 @@
   "extensions": {
     "svg": 4260,
     "png": 2271,
-    "blend": 602,
-    "fbx": 510,
-    "ogg": 409,
+    "blend": 583,
+    "fbx": 531,
+    "ogg": 415,
     "wav": 207,
     "ttf": 31,
     "mp3": 28,
@@ -72680,59 +72688,59 @@
       "status": "ss3d_art_only"
     },
     {
-      "name": "Ambrosia.blend",
+      "name": "Ambrosia.fbx",
       "stem": "ambrosia",
-      "extension": "blend",
+      "extension": "fbx",
       "category": "Models/Furniture/Flora/BotanyPlants",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Furniture/Flora/BotanyPlants/Ambrosia.fbx",
       "ss3d_art_path": "Assets/Models/Furniture/Flora/BotanyPlants/Ambrosia.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Flora/BotanyPlants/Ambrosia.blend",
       "import_target_path": "Assets/Art/Models/Furniture/Flora/BotanyPlants/Ambrosia.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
-      "name": "Bananas.blend",
+      "name": "Bananas.fbx",
       "stem": "bananas",
-      "extension": "blend",
+      "extension": "fbx",
       "category": "Models/Furniture/Flora/BotanyPlants",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Furniture/Flora/BotanyPlants/Bananas.fbx",
       "ss3d_art_path": "Assets/Models/Furniture/Flora/BotanyPlants/Bananas.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Flora/BotanyPlants/Bananas.blend",
       "import_target_path": "Assets/Art/Models/Furniture/Flora/BotanyPlants/Bananas.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
-      "name": "Beets.blend",
+      "name": "Beets.fbx",
       "stem": "beets",
-      "extension": "blend",
+      "extension": "fbx",
       "category": "Models/Furniture/Flora/BotanyPlants",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Furniture/Flora/BotanyPlants/Beets.fbx",
       "ss3d_art_path": "Assets/Models/Furniture/Flora/BotanyPlants/Beets.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Flora/BotanyPlants/Beets.blend",
       "import_target_path": "Assets/Art/Models/Furniture/Flora/BotanyPlants/Beets.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
-      "name": "Cabbage.blend",
+      "name": "Cabbage.fbx",
       "stem": "cabbage",
-      "extension": "blend",
+      "extension": "fbx",
       "category": "Models/Furniture/Flora/BotanyPlants",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Furniture/Flora/BotanyPlants/Cabbage.fbx",
       "ss3d_art_path": "Assets/Models/Furniture/Flora/BotanyPlants/Cabbage.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Flora/BotanyPlants/Cabbage.blend",
       "import_target_path": "Assets/Art/Models/Furniture/Flora/BotanyPlants/Cabbage.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
-      "name": "Cannabis.blend",
+      "name": "Cannabis.fbx",
       "stem": "cannabis",
-      "extension": "blend",
+      "extension": "fbx",
       "category": "Models/Furniture/Flora/BotanyPlants",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Furniture/Flora/BotanyPlants/Cannabis.fbx",
       "ss3d_art_path": "Assets/Models/Furniture/Flora/BotanyPlants/Cannabis.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Flora/BotanyPlants/Cannabis.blend",
       "import_target_path": "Assets/Art/Models/Furniture/Flora/BotanyPlants/Cannabis.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
       "name": "Carrots&Parsnip.blend",
@@ -72746,37 +72754,48 @@
       "status": "ss3d_art_only"
     },
     {
-      "name": "GiantCoffeeBean.blend",
-      "stem": "giantcoffeebean",
-      "extension": "blend",
+      "name": "CarrotsAndParsnip.fbx",
+      "stem": "carrotsandparsnip",
+      "extension": "fbx",
       "category": "Models/Furniture/Flora/BotanyPlants",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Furniture/Flora/BotanyPlants/CarrotsAndParsnip.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "GiantCoffeeBean.fbx",
+      "stem": "giantcoffeebean",
+      "extension": "fbx",
+      "category": "Models/Furniture/Flora/BotanyPlants",
+      "in_game_path": "Assets/Art/Models/Furniture/Flora/BotanyPlants/GiantCoffeeBean.fbx",
       "ss3d_art_path": "Assets/Models/Furniture/Flora/BotanyPlants/GiantCoffeeBean.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Flora/BotanyPlants/GiantCoffeeBean.blend",
       "import_target_path": "Assets/Art/Models/Furniture/Flora/BotanyPlants/GiantCoffeeBean.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
-      "name": "Glowshrooms.blend",
+      "name": "Glowshrooms.fbx",
       "stem": "glowshrooms",
-      "extension": "blend",
+      "extension": "fbx",
       "category": "Models/Furniture/Flora/BotanyPlants",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Furniture/Flora/BotanyPlants/Glowshrooms.fbx",
       "ss3d_art_path": "Assets/Models/Furniture/Flora/BotanyPlants/Glowshrooms.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Flora/BotanyPlants/Glowshrooms.blend",
       "import_target_path": "Assets/Art/Models/Furniture/Flora/BotanyPlants/Glowshrooms.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
-      "name": "Melons.blend",
+      "name": "Melons.fbx",
       "stem": "melons",
-      "extension": "blend",
+      "extension": "fbx",
       "category": "Models/Furniture/Flora/BotanyPlants",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Furniture/Flora/BotanyPlants/Melons.fbx",
       "ss3d_art_path": "Assets/Models/Furniture/Flora/BotanyPlants/Melons.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Flora/BotanyPlants/Melons.blend",
       "import_target_path": "Assets/Art/Models/Furniture/Flora/BotanyPlants/Melons.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
       "name": "Onions&Garlic.blend",
@@ -72790,48 +72809,59 @@
       "status": "ss3d_art_only"
     },
     {
-      "name": "PlumpHelmets.blend",
-      "stem": "plumphelmets",
-      "extension": "blend",
+      "name": "OnionsAndGarlic.fbx",
+      "stem": "onionsandgarlic",
+      "extension": "fbx",
       "category": "Models/Furniture/Flora/BotanyPlants",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Furniture/Flora/BotanyPlants/OnionsAndGarlic.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "PlumpHelmets.fbx",
+      "stem": "plumphelmets",
+      "extension": "fbx",
+      "category": "Models/Furniture/Flora/BotanyPlants",
+      "in_game_path": "Assets/Art/Models/Furniture/Flora/BotanyPlants/PlumpHelmets.fbx",
       "ss3d_art_path": "Assets/Models/Furniture/Flora/BotanyPlants/PlumpHelmets.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Flora/BotanyPlants/PlumpHelmets.blend",
       "import_target_path": "Assets/Art/Models/Furniture/Flora/BotanyPlants/PlumpHelmets.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
-      "name": "Potatos.blend",
+      "name": "Potatos.fbx",
       "stem": "potatos",
-      "extension": "blend",
+      "extension": "fbx",
       "category": "Models/Furniture/Flora/BotanyPlants",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Furniture/Flora/BotanyPlants/Potatos.fbx",
       "ss3d_art_path": "Assets/Models/Furniture/Flora/BotanyPlants/Potatos.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Flora/BotanyPlants/Potatos.blend",
       "import_target_path": "Assets/Art/Models/Furniture/Flora/BotanyPlants/Potatos.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
-      "name": "ReishiMushrooms.blend",
+      "name": "ReishiMushrooms.fbx",
       "stem": "reishimushrooms",
-      "extension": "blend",
+      "extension": "fbx",
       "category": "Models/Furniture/Flora/BotanyPlants",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Furniture/Flora/BotanyPlants/ReishiMushrooms.fbx",
       "ss3d_art_path": "Assets/Models/Furniture/Flora/BotanyPlants/ReishiMushrooms.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Flora/BotanyPlants/ReishiMushrooms.blend",
       "import_target_path": "Assets/Art/Models/Furniture/Flora/BotanyPlants/ReishiMushrooms.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
-      "name": "Wheat.blend",
+      "name": "Wheat.fbx",
       "stem": "wheat",
-      "extension": "blend",
+      "extension": "fbx",
       "category": "Models/Furniture/Flora/BotanyPlants",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Furniture/Flora/BotanyPlants/Wheat.fbx",
       "ss3d_art_path": "Assets/Models/Furniture/Flora/BotanyPlants/Wheat.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Flora/BotanyPlants/Wheat.blend",
       "import_target_path": "Assets/Art/Models/Furniture/Flora/BotanyPlants/Wheat.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
       "name": "PorciniMushrooms.blend",
@@ -73395,15 +73425,15 @@
       "status": "ss3d_art_only"
     },
     {
-      "name": "Biogenerator.blend",
+      "name": "Biogenerator.fbx",
       "stem": "biogenerator",
-      "extension": "blend",
+      "extension": "fbx",
       "category": "Models/Furniture/Machines/Botany",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Furniture/Machines/Botany/Biogenerator.fbx",
       "ss3d_art_path": "Assets/Models/Furniture/Machines/Botany/Biogenerator.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Machines/Botany/Biogenerator.blend",
       "import_target_path": "Assets/Art/Models/Furniture/Machines/Botany/Biogenerator.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
       "name": "Bioprinter.blend",
@@ -73417,15 +73447,15 @@
       "status": "ss3d_art_only"
     },
     {
-      "name": "DirtMound.blend",
+      "name": "DirtMound.fbx",
       "stem": "dirtmound",
-      "extension": "blend",
+      "extension": "fbx",
       "category": "Models/Furniture/Machines/Botany",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Furniture/Machines/Botany/DirtMound.fbx",
       "ss3d_art_path": "Assets/Models/Furniture/Machines/Botany/DirtMound.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Machines/Botany/DirtMound.blend",
       "import_target_path": "Assets/Art/Models/Furniture/Machines/Botany/DirtMound.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
       "name": "DryingRack.blend",
@@ -73439,15 +73469,15 @@
       "status": "ss3d_art_only"
     },
     {
-      "name": "HydroponicsTray.blend",
+      "name": "HydroponicsTray.fbx",
       "stem": "hydroponicstray",
-      "extension": "blend",
+      "extension": "fbx",
       "category": "Models/Furniture/Machines/Botany",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Furniture/Machines/Botany/HydroponicsTray.fbx",
       "ss3d_art_path": "Assets/Models/Furniture/Machines/Botany/HydroponicsTray.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Machines/Botany/HydroponicsTray.blend",
       "import_target_path": "Assets/Art/Models/Furniture/Machines/Botany/HydroponicsTray.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
       "name": "SeedProcessor.blend",
@@ -73461,15 +73491,15 @@
       "status": "ss3d_art_only"
     },
     {
-      "name": "SeedProcessorV2.blend",
+      "name": "SeedProcessorV2.fbx",
       "stem": "seedprocessorv2",
-      "extension": "blend",
+      "extension": "fbx",
       "category": "Models/Furniture/Machines/Botany",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Furniture/Machines/Botany/SeedProcessorV2.fbx",
       "ss3d_art_path": "Assets/Models/Furniture/Machines/Botany/SeedProcessorV2.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Machines/Botany/SeedProcessorV2.blend",
       "import_target_path": "Assets/Art/Models/Furniture/Machines/Botany/SeedProcessorV2.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
       "name": "ClassicComputer.blend",
@@ -77674,15 +77704,15 @@
       "status": "ss3d_art_only"
     },
     {
-      "name": "CultivatorV2.blend",
+      "name": "CultivatorV2.fbx",
       "stem": "cultivatorv2",
-      "extension": "blend",
+      "extension": "fbx",
       "category": "Models/Items/Functional/Tools/Botany",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Items/Functional/Tools/Botany/CultivatorV2.fbx",
       "ss3d_art_path": "Assets/Models/Items/Functional/Tools/Botany/CultivatorV2.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Tools/Botany/CultivatorV2.blend",
       "import_target_path": "Assets/Art/Models/Items/Functional/Tools/Botany/CultivatorV2.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
       "name": "Hatchet.fbx",
@@ -77696,26 +77726,26 @@
       "status": "imported"
     },
     {
-      "name": "PlantAnalyzer.blend",
+      "name": "PlantAnalyzer.fbx",
       "stem": "plantanalyzer",
-      "extension": "blend",
+      "extension": "fbx",
       "category": "Models/Items/Functional/Tools/Botany",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Items/Functional/Tools/Botany/PlantAnalyzer.fbx",
       "ss3d_art_path": "Assets/Models/Items/Functional/Tools/Botany/PlantAnalyzer.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Tools/Botany/PlantAnalyzer.blend",
       "import_target_path": "Assets/Art/Models/Items/Functional/Tools/Botany/PlantAnalyzer.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
-      "name": "Spade.blend",
+      "name": "Spade.fbx",
       "stem": "spade",
-      "extension": "blend",
+      "extension": "fbx",
       "category": "Models/Items/Functional/Tools/Botany",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Items/Functional/Tools/Botany/Spade.fbx",
       "ss3d_art_path": "Assets/Models/Items/Functional/Tools/Botany/Spade.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Tools/Botany/Spade.blend",
       "import_target_path": "Assets/Art/Models/Items/Functional/Tools/Botany/Spade.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
       "name": "HolographicSignProjector.blend",
@@ -85858,6 +85888,39 @@
       "status": "in_game_only"
     },
     {
+      "name": "ShuttleCalled.ogg",
+      "stem": "shuttlecalled",
+      "extension": "ogg",
+      "category": "Sound/UI/Comms/TG",
+      "in_game_path": "Assets/Art/Sound/UI/Comms/TG/ShuttleCalled.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "ShuttleDocked.ogg",
+      "stem": "shuttledocked",
+      "extension": "ogg",
+      "category": "Sound/UI/Comms/TG",
+      "in_game_path": "Assets/Art/Sound/UI/Comms/TG/ShuttleDocked.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "ShuttleRecalled.ogg",
+      "stem": "shuttlerecalled",
+      "extension": "ogg",
+      "category": "Sound/UI/Comms/TG",
+      "in_game_path": "Assets/Art/Sound/UI/Comms/TG/ShuttleRecalled.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
       "name": "Beep1.ogg",
       "stem": "beep1",
       "extension": "ogg",
@@ -88155,6 +88218,39 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/World/Music/Stellardrone - Light Years/Stellardrone - Light Years - 10 Messier 45.mp3",
       "import_target_path": "Assets/Art/Sound/World/Music/Stellardrone - Light Years/Stellardrone - Light Years - 10 Messier 45.mp3",
       "status": "ss3d_art_only"
+    },
+    {
+      "name": "HyperspaceBegin.ogg",
+      "stem": "hyperspacebegin",
+      "extension": "ogg",
+      "category": "Sound/World/Shuttles/TG",
+      "in_game_path": "Assets/Art/Sound/World/Shuttles/TG/HyperspaceBegin.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "HyperspaceEnd.ogg",
+      "stem": "hyperspaceend",
+      "extension": "ogg",
+      "category": "Sound/World/Shuttles/TG",
+      "in_game_path": "Assets/Art/Sound/World/Shuttles/TG/HyperspaceEnd.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "HyperspaceProgress.ogg",
+      "stem": "hyperspaceprogress",
+      "extension": "ogg",
+      "category": "Sound/World/Shuttles/TG",
+      "in_game_path": "Assets/Art/Sound/World/Shuttles/TG/HyperspaceProgress.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
     },
     {
       "name": "Palette.png",

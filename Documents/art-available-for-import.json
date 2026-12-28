@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-28T12:12:29.878502+00:00",
+  "generated_at": "2026-12-28T23:39:10.680356+00:00",
   "purpose": "Game-ready SS3D-Art assets not yet imported into Assets/Art/.",
-  "count": 1939,
+  "count": 1920,
   "assets": [
     {
       "name": "HumanAnimRig.ma",
@@ -7312,51 +7312,6 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Entities/Vehicles/Mechs/Ripley.blend"
     },
     {
-      "name": "Ambrosia.blend",
-      "stem": "ambrosia",
-      "extension": "blend",
-      "category": "Models/Furniture/Flora/BotanyPlants",
-      "ss3d_art_path": "Assets/Models/Furniture/Flora/BotanyPlants/Ambrosia.blend",
-      "import_target_path": "Assets/Art/Models/Furniture/Flora/BotanyPlants/Ambrosia.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Flora/BotanyPlants/Ambrosia.blend"
-    },
-    {
-      "name": "Bananas.blend",
-      "stem": "bananas",
-      "extension": "blend",
-      "category": "Models/Furniture/Flora/BotanyPlants",
-      "ss3d_art_path": "Assets/Models/Furniture/Flora/BotanyPlants/Bananas.blend",
-      "import_target_path": "Assets/Art/Models/Furniture/Flora/BotanyPlants/Bananas.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Flora/BotanyPlants/Bananas.blend"
-    },
-    {
-      "name": "Beets.blend",
-      "stem": "beets",
-      "extension": "blend",
-      "category": "Models/Furniture/Flora/BotanyPlants",
-      "ss3d_art_path": "Assets/Models/Furniture/Flora/BotanyPlants/Beets.blend",
-      "import_target_path": "Assets/Art/Models/Furniture/Flora/BotanyPlants/Beets.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Flora/BotanyPlants/Beets.blend"
-    },
-    {
-      "name": "Cabbage.blend",
-      "stem": "cabbage",
-      "extension": "blend",
-      "category": "Models/Furniture/Flora/BotanyPlants",
-      "ss3d_art_path": "Assets/Models/Furniture/Flora/BotanyPlants/Cabbage.blend",
-      "import_target_path": "Assets/Art/Models/Furniture/Flora/BotanyPlants/Cabbage.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Flora/BotanyPlants/Cabbage.blend"
-    },
-    {
-      "name": "Cannabis.blend",
-      "stem": "cannabis",
-      "extension": "blend",
-      "category": "Models/Furniture/Flora/BotanyPlants",
-      "ss3d_art_path": "Assets/Models/Furniture/Flora/BotanyPlants/Cannabis.blend",
-      "import_target_path": "Assets/Art/Models/Furniture/Flora/BotanyPlants/Cannabis.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Flora/BotanyPlants/Cannabis.blend"
-    },
-    {
       "name": "Carrots&Parsnip.blend",
       "stem": "carrots&parsnip",
       "extension": "blend",
@@ -7366,33 +7321,6 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Flora/BotanyPlants/Carrots&Parsnip.blend"
     },
     {
-      "name": "GiantCoffeeBean.blend",
-      "stem": "giantcoffeebean",
-      "extension": "blend",
-      "category": "Models/Furniture/Flora/BotanyPlants",
-      "ss3d_art_path": "Assets/Models/Furniture/Flora/BotanyPlants/GiantCoffeeBean.blend",
-      "import_target_path": "Assets/Art/Models/Furniture/Flora/BotanyPlants/GiantCoffeeBean.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Flora/BotanyPlants/GiantCoffeeBean.blend"
-    },
-    {
-      "name": "Glowshrooms.blend",
-      "stem": "glowshrooms",
-      "extension": "blend",
-      "category": "Models/Furniture/Flora/BotanyPlants",
-      "ss3d_art_path": "Assets/Models/Furniture/Flora/BotanyPlants/Glowshrooms.blend",
-      "import_target_path": "Assets/Art/Models/Furniture/Flora/BotanyPlants/Glowshrooms.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Flora/BotanyPlants/Glowshrooms.blend"
-    },
-    {
-      "name": "Melons.blend",
-      "stem": "melons",
-      "extension": "blend",
-      "category": "Models/Furniture/Flora/BotanyPlants",
-      "ss3d_art_path": "Assets/Models/Furniture/Flora/BotanyPlants/Melons.blend",
-      "import_target_path": "Assets/Art/Models/Furniture/Flora/BotanyPlants/Melons.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Flora/BotanyPlants/Melons.blend"
-    },
-    {
       "name": "Onions&Garlic.blend",
       "stem": "onions&garlic",
       "extension": "blend",
@@ -7400,42 +7328,6 @@
       "ss3d_art_path": "Assets/Models/Furniture/Flora/BotanyPlants/Onions&Garlic.blend",
       "import_target_path": "Assets/Art/Models/Furniture/Flora/BotanyPlants/Onions&Garlic.fbx",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Flora/BotanyPlants/Onions&Garlic.blend"
-    },
-    {
-      "name": "PlumpHelmets.blend",
-      "stem": "plumphelmets",
-      "extension": "blend",
-      "category": "Models/Furniture/Flora/BotanyPlants",
-      "ss3d_art_path": "Assets/Models/Furniture/Flora/BotanyPlants/PlumpHelmets.blend",
-      "import_target_path": "Assets/Art/Models/Furniture/Flora/BotanyPlants/PlumpHelmets.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Flora/BotanyPlants/PlumpHelmets.blend"
-    },
-    {
-      "name": "Potatos.blend",
-      "stem": "potatos",
-      "extension": "blend",
-      "category": "Models/Furniture/Flora/BotanyPlants",
-      "ss3d_art_path": "Assets/Models/Furniture/Flora/BotanyPlants/Potatos.blend",
-      "import_target_path": "Assets/Art/Models/Furniture/Flora/BotanyPlants/Potatos.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Flora/BotanyPlants/Potatos.blend"
-    },
-    {
-      "name": "ReishiMushrooms.blend",
-      "stem": "reishimushrooms",
-      "extension": "blend",
-      "category": "Models/Furniture/Flora/BotanyPlants",
-      "ss3d_art_path": "Assets/Models/Furniture/Flora/BotanyPlants/ReishiMushrooms.blend",
-      "import_target_path": "Assets/Art/Models/Furniture/Flora/BotanyPlants/ReishiMushrooms.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Flora/BotanyPlants/ReishiMushrooms.blend"
-    },
-    {
-      "name": "Wheat.blend",
-      "stem": "wheat",
-      "extension": "blend",
-      "category": "Models/Furniture/Flora/BotanyPlants",
-      "ss3d_art_path": "Assets/Models/Furniture/Flora/BotanyPlants/Wheat.blend",
-      "import_target_path": "Assets/Art/Models/Furniture/Flora/BotanyPlants/Wheat.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Flora/BotanyPlants/Wheat.blend"
     },
     {
       "name": "PorciniMushrooms.blend",
@@ -7771,15 +7663,6 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Machines/Botany/Apiary.blend"
     },
     {
-      "name": "Biogenerator.blend",
-      "stem": "biogenerator",
-      "extension": "blend",
-      "category": "Models/Furniture/Machines/Botany",
-      "ss3d_art_path": "Assets/Models/Furniture/Machines/Botany/Biogenerator.blend",
-      "import_target_path": "Assets/Art/Models/Furniture/Machines/Botany/Biogenerator.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Machines/Botany/Biogenerator.blend"
-    },
-    {
       "name": "Bioprinter.blend",
       "stem": "bioprinter",
       "extension": "blend",
@@ -7787,15 +7670,6 @@
       "ss3d_art_path": "Assets/Models/Furniture/Machines/Botany/Bioprinter.blend",
       "import_target_path": "Assets/Art/Models/Furniture/Machines/Botany/Bioprinter.fbx",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Machines/Botany/Bioprinter.blend"
-    },
-    {
-      "name": "DirtMound.blend",
-      "stem": "dirtmound",
-      "extension": "blend",
-      "category": "Models/Furniture/Machines/Botany",
-      "ss3d_art_path": "Assets/Models/Furniture/Machines/Botany/DirtMound.blend",
-      "import_target_path": "Assets/Art/Models/Furniture/Machines/Botany/DirtMound.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Machines/Botany/DirtMound.blend"
     },
     {
       "name": "DryingRack.blend",
@@ -7807,15 +7681,6 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Machines/Botany/DryingRack.blend"
     },
     {
-      "name": "HydroponicsTray.blend",
-      "stem": "hydroponicstray",
-      "extension": "blend",
-      "category": "Models/Furniture/Machines/Botany",
-      "ss3d_art_path": "Assets/Models/Furniture/Machines/Botany/HydroponicsTray.blend",
-      "import_target_path": "Assets/Art/Models/Furniture/Machines/Botany/HydroponicsTray.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Machines/Botany/HydroponicsTray.blend"
-    },
-    {
       "name": "SeedProcessor.blend",
       "stem": "seedprocessor",
       "extension": "blend",
@@ -7823,15 +7688,6 @@
       "ss3d_art_path": "Assets/Models/Furniture/Machines/Botany/SeedProcessor.blend",
       "import_target_path": "Assets/Art/Models/Furniture/Machines/Botany/SeedProcessor.fbx",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Machines/Botany/SeedProcessor.blend"
-    },
-    {
-      "name": "SeedProcessorV2.blend",
-      "stem": "seedprocessorv2",
-      "extension": "blend",
-      "category": "Models/Furniture/Machines/Botany",
-      "ss3d_art_path": "Assets/Models/Furniture/Machines/Botany/SeedProcessorV2.blend",
-      "import_target_path": "Assets/Art/Models/Furniture/Machines/Botany/SeedProcessorV2.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Machines/Botany/SeedProcessorV2.blend"
     },
     {
       "name": "ClassicComputer.blend",
@@ -10028,33 +9884,6 @@
       "ss3d_art_path": "Assets/Models/Items/Functional/Tools/Botany/Cultivator.blend",
       "import_target_path": "Assets/Art/Models/Items/Functional/Tools/Botany/Cultivator.fbx",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Tools/Botany/Cultivator.blend"
-    },
-    {
-      "name": "CultivatorV2.blend",
-      "stem": "cultivatorv2",
-      "extension": "blend",
-      "category": "Models/Items/Functional/Tools/Botany",
-      "ss3d_art_path": "Assets/Models/Items/Functional/Tools/Botany/CultivatorV2.blend",
-      "import_target_path": "Assets/Art/Models/Items/Functional/Tools/Botany/CultivatorV2.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Tools/Botany/CultivatorV2.blend"
-    },
-    {
-      "name": "PlantAnalyzer.blend",
-      "stem": "plantanalyzer",
-      "extension": "blend",
-      "category": "Models/Items/Functional/Tools/Botany",
-      "ss3d_art_path": "Assets/Models/Items/Functional/Tools/Botany/PlantAnalyzer.blend",
-      "import_target_path": "Assets/Art/Models/Items/Functional/Tools/Botany/PlantAnalyzer.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Tools/Botany/PlantAnalyzer.blend"
-    },
-    {
-      "name": "Spade.blend",
-      "stem": "spade",
-      "extension": "blend",
-      "category": "Models/Items/Functional/Tools/Botany",
-      "ss3d_art_path": "Assets/Models/Items/Functional/Tools/Botany/Spade.blend",
-      "import_target_path": "Assets/Art/Models/Items/Functional/Tools/Botany/Spade.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Tools/Botany/Spade.blend"
     },
     {
       "name": "HolographicSignProjector.blend",

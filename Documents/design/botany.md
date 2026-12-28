@@ -155,13 +155,13 @@ Weed adaptation and fungal vitality are plant types: a plant has one at most, an
 
 ## 7. Machines
 
-- **Seed vendor**: every crop in §4 except the mutations, with the tools and fertilisers. Cheap for anyone in Service.
+- **Seed vendor (MegaSeed)**: every crop in §4 except the mutations, with the tools and fertilisers, so one vendor does the work of /tg/'s MegaSeed and NutriMax. Cheap for anyone in Service. Reishi and glowshroom are on its contraband shelf.
 - **Seed extractor**: turns one produce into 1–4 packets of its seeds.
-- **Biogenerator**: takes up to 20 produce, grinds their nutriment into biomass, and makes fertilisers and killers into a vessel.
+- **Biogenerator**: takes up to 20 produce, grinds their nutriment into biomass by itself, and makes the three fertilisers and two killers into a vessel.
 
 ## 8. The Botanist
 
-Service department, 2 jobs open at round start and 3 in all, as /tg/. Starts with overalls, gloves, a plant analyzer and a service headset, and has access to hydroponics. The room has trays, the three machines, a water source and the tools, so the first harvest needs nobody else.
+Service department, 3 jobs, /tg/'s total. Starts with the hydroponics jumpsuit, a service headset, a PDA and a plant analyzer in the backpack, and has Service access. /tg/'s apron and leather gloves have no art yet. The room has trays, the three machines, a water source and the tools, so the first harvest needs nobody else.
 
 ## 9. Where this departs from SS13
 

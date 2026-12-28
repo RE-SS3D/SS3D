@@ -70,6 +70,9 @@ namespace SS3D.Tests
         /// <summary>Cable laid, cut and read by hand.</summary>
         public const string Cable = "Cable";
 
+        /// <summary>Crops grown, picked and bred in hydroponics trays.</summary>
+        public const string Botany = "Botany";
+
         /// <summary>Machine frames, teardown and hand-assembled items in the test room.</summary>
         public const string Assembly = "Assembly";
 

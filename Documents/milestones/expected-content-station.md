@@ -45,7 +45,7 @@ The roster comes in waves. The **first jobs** make a small station round and get
 | Scientist | Science | 5 / 3 | 6/6 | Same: the whole department waits for a science design |
 | Bartender | Service | 1 / 1 | 6/6 | Playable: pours, mixes and serves drinks that make you drunk. Needs a bow tie and a bar on each map |
 | Cook (SS14: Chef) | Service | 2 / 2 | 6/6 | Needs food and cooking. /tg/ titles the first cook "Chef" (`JOB_CHEF` alt title, `id_trim/job/cook/chef`) |
-| Botanist | Service | 3 / 2 | 6/6 | Needs plant growing; feeds the Cook and Bartender |
+| Botanist | Service | 3 / 2 | 6/6 | Playable: grows, breeds and harvests crops. Needs a hydroponics room on each map but Firststation |
 
 ### Full ensemble
 
@@ -441,11 +441,11 @@ Grows plants in hydroponics trays, keeps them watered and fed and free of pests 
 
 | Id | Interaction | Tier | SS3D | Art | /tg/ | Note |
 |---|---|---|---|---|---|---|
-| BOT1 | Join as Botanist; hydroponics on the map | must | missing | in game `JumpsuitBotany`, `TileGrass`, `TileDirt1` | `code/modules/jobs/job_types/botanist.dm` `/datum/outfit/job/botanist` | `JobRoster` lists the job with no role asset. /tg/ kit adds a plant analyzer and botanic gloves |
-| BOT2 | Plant a seed in a tray | must | missing | SS3D-Art `hydroponicstray`, `seedpacketold`, `dirtmound` | `code/modules/hydroponics/hydroponics.dm` `/obj/machinery/hydroponics/constructable`; `code/modules/hydroponics/seeds.dm` `/obj/item/seeds` |  |
-| BOT3 | Tend it: water and nutrients; it grows in stages and dies if neglected | must | missing | SS3D-Art plant models (`wheat`, `potatos`, `cabbage`, `carrots&parsnip`, `melons`, `bananas` and more); `spade`, `cultivator` | `hydroponics.dm` `/obj/machinery/hydroponics` (water, nutrients, pests, weeds) | /tg/ adds pests and weeds as the "neglected" pressure. Water reuses substance containers |
-| BOT4 | Harvest produce and hand it to the kitchen or bar | must | missing | in game `Banana`, `Apple`, `Cherry`, `Lemon`, `Lime`, `Orange`, `Pumpkin`, `Potato`; SS3D-Art produce (`eggplant`, `watermelonv2`) | `code/modules/hydroponics/grown.dm` `/obj/item/food/grown` | Feeds CHF2–CHF3 and BAR2 |
-| BOT5 | Get seeds from the seed vendor and turn spare produce into nutrients at the biogenerator | expected | missing | none: seed vendor (SS3D-Art has `biogenerator`) | `code/modules/vending/megaseed.dm` `/obj/machinery/vending/hydroseeds`; `code/modules/hydroponics/biogenerator.dm` `/obj/machinery/biogenerator` | (proposed) Where a /tg/ botanist's seeds and fertiliser come from; without them BOT2–BOT3 need a fixed stock |
+| BOT1 | Join as Botanist; hydroponics on the map | must | partial | in game `JumpsuitBotany`, `TileGrass`, `TileDirt1`; missing: apron, botanic leather gloves | `code/modules/jobs/job_types/botanist.dm` `/datum/outfit/job/botanist` | Since 2026-12-29 ([botany](../architecture/systems/botany.md)). Three slots with Service access, a plant analyzer and hydroponics on Firststation. Left: the apron and gloves, and a room on the other maps |
+| BOT2 | Plant a seed in a tray | must | done | in game `HydroponicsTray`, `DirtMound`, 28 seed packets | `code/modules/hydroponics/hydroponics.dm` `/obj/machinery/hydroponics/constructable`; `code/modules/hydroponics/seeds.dm` `/obj/item/seeds` | Since 2026-12-29 ([botany](../architecture/systems/botany.md)). Trays and dirt mounds, 15 crops and 13 mutations |
+| BOT3 | Tend it: water and nutrients; it grows in stages and dies if neglected | must | done | in game: plants of all 28 species, `Spade`, `Cultivator` | `hydroponics.dm` `/obj/machinery/hydroponics` (water, nutrients, pests, weeds) | Since 2026-12-29 ([botany](../architecture/systems/botany.md)). Water, nutriment, weeds, pests and toxicity at /tg/'s pace, and /tg/'s genetics, trait genes and grafting |
+| BOT4 | Harvest produce and hand it to the kitchen or bar | must | done | in game: produce of all 28 species | `code/modules/hydroponics/grown.dm` `/obj/item/food/grown` | Since 2026-12-29 ([botany](../architecture/systems/botany.md)). Produce is eaten and holds its plant's reagents. Cooking it is CHF2–CHF3, grinding it the chemist's grinder |
+| BOT5 | Get seeds from the seed vendor and turn spare produce into nutrients at the biogenerator | expected | done | in game `VendorMegaSeed`, `Biogenerator`, `SeedExtractor` | `code/modules/vending/megaseed.dm` `/obj/machinery/vending/hydroseeds`; `code/modules/hydroponics/biogenerator.dm` `/obj/machinery/biogenerator` | Since 2026-12-29 ([botany](../architecture/systems/botany.md)). The seed extractor turns produce back into seeds |
 
 ## Full-ensemble jobs
 

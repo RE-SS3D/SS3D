@@ -51,6 +51,7 @@ The speeds are starting values for playtests to tune.
 |---|---|---|---|
 | Banana | 2 | 3 | 6 |
 | Donk pocket | 2 | 5 | 10 |
+| Grown produce ([botany](botany.md)): most; cabbage and coffee beans; melons | 2; 3; 5 | 2 | 4; 6; 10 |
 | Cherry | 1 | 2 | 2 |
 | Egg | 1 | 3 | 3 |
 | Lemon, lime, potato, bread slice, tortilla, chocolate chip cookie, raw patty | 2 | 2 | 4 |
