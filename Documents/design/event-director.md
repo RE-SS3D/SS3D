@@ -73,7 +73,7 @@ A good event gives work to several jobs in a chain, happens somewhere so that pe
 
 | Event | Size | What happens | Gives work to | Announced? |
 |---|---|---|---|---|
-| **Breaker trip** | Small | One department loses power until someone resets its APC ([electricity](electricity.md) §4). SS14 `BreakerFlip` | **Engineer** | No |
+| **Breaker trip** | Small | One room loses power until someone resets its APC ([electricity](electricity.md) §4). One room and not a department, while stations are this small (owner, 2026-12-28). SS14 `BreakerFlip` | **Engineer** | No |
 | **Burst pipe** | Small | A supply or waste pipe tears open. Its line loses pressure until the pipe is welded ([atmospherics](atmospherics.md) §8) | **Engineer** | No |
 | **Space dust** | Small | A speck of debris opens a small breach in the hull ([explosives-destruction](explosives-destruction.md) §4). /tg/ `dust.dm` | **Engineer**, Doctor | No |
 | **Vent infestation** | Small; medium with hostile rats | Rats climb out of a vent ([npcs](npcs.md) §8). /tg/ `vent_clog.dm` | **Janitor**; hostile: **Security**, Doctor | No |
@@ -99,7 +99,7 @@ The job in bold is the main job. A request may only ask for what this station ca
 | **Ian** | A quiet shift. Fewer events, longer rests, nothing large, and more requests |
 | **The Honkmother** | No waves and no regard for who has been waiting. Events come at random gaps and in odd combinations. It ignores tension except at its maximum, and still respects settling in and the shuttle |
 
-An administrator picks the storyteller in the server settings, and the lobby shows it. **How often** events come and **how large** they may be are separate settings, so a server can have frequent small trouble or rare disasters under any storyteller. Events can also be switched off one by one, and the director as a whole. It runs under every gamemode.
+The director is on by default (owner, 2026-12-28). An administrator picks the storyteller in the server settings, where each has a short explanation, and the lobby shows it. **How often** events come and **how large** they may be are separate settings, so a server can have frequent small trouble or rare disasters under any storyteller. Events can also be switched off one by one, and the director as a whole. It runs under every gamemode.
 
 ## 7. Administrators
 

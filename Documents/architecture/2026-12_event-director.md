@@ -51,7 +51,7 @@ A director that starts station events by how the round is going. It is built fir
 7. **Shadow mode pretends.** An event that never starts raises no tension, so a wave would never peak. In shadow, a picked event adds its nominal tension for its nominal length and occupies its system for that time. Those log lines are marked. Shadow mode can therefore tune picks, gaps, targets and who gets work; how hard a peak lands can only be tuned with events on.
 8. **An event occupies its system until it is over** (breaker on, pipe welded, creatures dead or gone), at most 10 minutes. An ignored fault stays broken after that, but no longer blocks others of its kind.
 9. **Two clocks, one wave.** `DirectorWave` goes Settling in → Build-up → Peak → Recovery → Build-up, with Holding (the crew is losing), Shuttle called (small events only) and Stopped on top. A recall re-enters at Recovery. The last five minutes of the round timer count as Shuttle called.
-10. **Settings:** director off, shadow or on; storyteller; how often; largest size; a list of disabled event ids. They apply at once in any round state, since §7 of the design switches storyteller mid-round, and are saved beside the OOC mute so that a restart keeps them. The lobby's Server Info tab shows the storyteller, except when the director is off or in shadow. This adds to a struct sent to clients, so the commit has `Protocol-Bump: yes`.
+10. **Settings:** director on (the default), shadow or off; storyteller, with a line or two under the choice saying how the selected one behaves; how often; largest size; a list of disabled event ids. They apply at once in any round state, since §7 of the design switches storyteller mid-round, and are saved beside the OOC mute so that a restart keeps them. The lobby's Server Info tab shows the storyteller, except when the director is off or in shadow. This adds to a struct sent to clients, so the commit has `Protocol-Bump: yes`.
 11. **Admins use a console command first**, `director`: `status`, `log`, `pause`, `resume`, `cancel`, `start <event>`, `storyteller <name>`, `watch`. Its actions go through `AdminActionLog`. A chosen event waits 30 seconds before it starts, and `cancel` stops it. Only admins who typed `watch` are told what is coming, because an admin who plays would otherwise have every event spoiled.
 12. **The log is one structured line per decision** (`DirectorPick`, `DirectorPhase`, `DirectorEventOver`), with the tension's parts, the pick, and every event passed over with its reason. A line is written when something is picked or the wave changes, plus one tension line a minute.
 
@@ -88,7 +88,8 @@ All to be tuned from shadow logs.
 - [ ] `Director/` rules with EditMode tests: `Tension`, `DirectorWave`, `Storyteller`, `JobDemand`, `EventPicker`, `DirectorTuning`.
 - [ ] `StationSense`, `DirectorSubSystem`, the event list, and the *describe* half of the seven events.
 - [ ] The log and the `director` command. `start` refuses until an event can act.
-- [ ] The lobby: a **Station events** section in Server Settings, a **Storyteller** row in Server Info.
+- [ ] The lobby: a **Station events** section in Server Settings (director, storyteller with its explanation, how often, largest size, events), a **Storyteller** row in Server Info.
+- [ ] The default stays shadow on the branch until Phase 2 works, then becomes on.
 - [ ] Run a full round on Firststation in shadow and read the log: every event finds a target there, or says why not.
 
 **Done when** a round's log reads like the design's worked example, with nothing on the station changed by it.
@@ -121,12 +122,10 @@ Planned in detail when Phase 2 works. They matter more than their place in the o
 - [ ] A `director` system map, the INDEX row, slice R7 and row ENG14, and the design doc where the build differed (`update-system-docs`).
 - [ ] The full checks below, then the owner's playtest.
 
-## Owner questions
+## Owner answers (2026-12-28)
 
-| # | Question | What the build follows until you say otherwise |
-|---|---|---|
-| Q1 | The design says a breaker trip darkens "one department". An APC feeds one room, and Engineering has 11. One room, or all of a department's? | One room, chosen among the rooms people work in. It is a small event, and resetting eleven APCs is not. I'd change the design line to match |
-| Q2 | When the PR merges, is the director on or in shadow by default? | Shadow. You turn it on in Server Settings after reading a playtest's log, and the default changes later |
+- **A breaker trip darkens one room**, chosen among the rooms people work in. Stations aren't big enough yet for a whole department.
+- **The director is on by default** when the PR merges, and is a server setting from Phase 1. The storyteller is picked beside it, with a brief explanation of each. Shadow stays as a third choice, for tuning.
 
 ## Risks
 
