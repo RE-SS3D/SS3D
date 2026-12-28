@@ -74,7 +74,7 @@ A good event gives work to several jobs in a chain, happens somewhere so that pe
 | Event | Size | What happens | Gives work to | Announced? |
 |---|---|---|---|---|
 | **Breaker trip** | Small | One room loses power until someone resets its APC ([electricity](electricity.md) §4). One room and not a department, while stations are this small (owner, 2026-12-28). SS14 `BreakerFlip` | **Engineer** | No |
-| **Burst pipe** | Small | A supply or waste pipe tears open. Its line loses pressure until the pipe is welded ([atmospherics](atmospherics.md) §8) | **Engineer** | No |
+| **Burst pipe** | Small | A pipe tears open, and the room and its line trade air until it is welded: a waste line draws the room's air out, a line under pressure blows into it. Never a line at the room's own pressure, where nobody would notice ([atmospherics](atmospherics.md) §8) | **Engineer** | No |
 | **Space dust** | Small | A speck of debris opens a small breach in the hull ([explosives-destruction](explosives-destruction.md) §4). /tg/ `dust.dm` | **Engineer**, Doctor | No |
 | **Vent infestation** | Small; medium with hostile rats | Rats climb out of a vent ([npcs](npcs.md) §8). /tg/ `vent_clog.dm` | **Janitor**; hostile: **Security**, Doctor | No |
 | **Scrubber overflow** | Small | Scrubbers in a few rooms spill slippery froth, which stays until mopped ([cleaning](cleaning.md) §2–§3). /tg/ `scrubber_overflow.dm` | **Janitor**, Doctor | Yes |

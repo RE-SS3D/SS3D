@@ -10,9 +10,10 @@ namespace SS3D.Systems.Director
     /// <summary>Server: a wall or window of the station with space outside it and a room behind it.</summary>
     public readonly struct HullSpot
     {
-        public HullSpot(TileCoord hull, Vector2Int inward, bool isWindow)
+        public HullSpot(TileCoord hull, Vector2Int inward, bool isWindow, int outside)
         {
             Hull = hull;
+            Outside = outside;
             Inward = inward;
             IsWindow = isWindow;
         }
@@ -23,6 +24,9 @@ namespace SS3D.Systems.Director
         public Vector2Int Inward { get; }
 
         public bool IsWindow { get; }
+
+        /// <summary>Tiles of open space straight out from it to just past the map's edge.</summary>
+        public int Outside { get; }
 
         /// <summary>The tile of the room behind it.</summary>
         public TileCoord Behind => Hull.Offset(Inward);
@@ -65,9 +69,18 @@ namespace SS3D.Systems.Director
 
         /// <summary>Null while there is no station.</summary>
         public static StationHull Read() =>
-            SubSystems.TryGet(out TileSubSystem tiles) && tiles.QueryService != null && tiles.CurrentMap != null && tiles.CurrentMap.ChunkCount > 0
-                ? new StationHull(tiles.QueryService, tiles.CurrentMap)
+            SubSystems.TryGet(out TileSubSystem tiles) && tiles.QueryService != null
+            && TileMaps.MapWithId(TileMapRegistry.StationId) is { ChunkCount: > 0 } station
+                ? new StationHull(tiles.QueryService, station)
                 : null;
+
+        /// <summary>Whether the wall or window on <paramref name="tile"/> stands whole and keeps the air in.</summary>
+        public static bool IsSealed(TileCoord tile) =>
+            SubSystems.TryGet(out TileSubSystem tiles) && tiles.QueryService != null
+            && tiles.QueryService.TryGetOccupancy(tile, out TileOccupancy occupancy) && IsHull(occupancy);
+
+        /// <summary>Nothing built there, or beyond the map.</summary>
+        public bool IsSpace(TileCoord tile) => TileAt(tile.Grid) == HullTile.Space;
 
         /// <summary>The first spot met, lines taken in a random order.</summary>
         public bool TryFind(System.Random random, out HullSpot spot)
@@ -121,9 +134,12 @@ namespace SS3D.Systems.Director
                 return false;
             }
 
-            spot = new HullSpot(tile, way, occupancy.IsWindow);
+            spot = new HullSpot(tile, way, occupancy.IsWindow, Math.Abs(hull.x - from.x) + Math.Abs(hull.y - from.y));
             return true;
         }
+
+        // A girder and an empty window frame stand in the way too, but there is a hole there already.
+        private static bool IsHull(in TileOccupancy occupancy) => occupancy.HasWall && occupancy.IsAirtight;
 
         private HullTile TileAt(Vector2Int cell)
         {
@@ -133,7 +149,7 @@ namespace SS3D.Systems.Director
                 return HullTile.Space;
             }
 
-            if (occupancy.HasWall && !occupancy.IsDoor && !occupancy.IsEmptyWindowFrame)
+            if (IsHull(occupancy))
             {
                 return HullTile.Hull;
             }

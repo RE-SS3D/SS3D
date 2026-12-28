@@ -41,7 +41,7 @@ namespace EditorTests.Director
 
         public StationSystem Occupies { get; set; }
 
-        public string Announcement => null;
+        public string Announcement { get; set; }
 
         public bool CanAct { get; set; }
 
@@ -50,6 +50,22 @@ namespace EditorTests.Director
 
         /// <summary>Why there is no target; null for one.</summary>
         public string NoTarget { get; set; }
+
+        /// <summary>Why it can't start after all; null when it can.</summary>
+        public string StartRefusal { get; set; }
+
+        public int Starts { get; private set; }
+
+        /// <summary>The crew dealt with it.</summary>
+        public bool Fixed { get; set; }
+
+        public string Start(EventPlan plan)
+        {
+            Starts += StartRefusal == null ? 1 : 0;
+            return StartRefusal;
+        }
+
+        public bool IsOver(EventPlan plan) => Fixed;
 
         public string WhyNot(in StationReading reading) => Refusal;
 

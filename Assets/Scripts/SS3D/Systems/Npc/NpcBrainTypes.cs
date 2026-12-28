@@ -18,6 +18,9 @@ namespace SS3D.Systems.Npc
 
         /// <summary>A pet or a rat runs off by local steps, from whoever hurt it or came too close (npcs.md §8).</summary>
         Scurry = 7,
+
+        /// <summary>On its way in from outside, for a window with people near it (npcs.md §7).</summary>
+        Migrate = 8,
     }
 
     /// <summary>How a creature treats people (npcs.md §8).</summary>
@@ -92,6 +95,9 @@ namespace SS3D.Systems.Npc
 
         /// <summary>Who hurt it: the person in sight nearest where the hit came from, within this (m).</summary>
         public const float AttackerMatchDistance = 2f;
+
+        /// <summary>A migrating school doesn't fit on one tile: this near is there (m).</summary>
+        public const float MigrationArriveDistance = 1.5f;
 
         /// <summary>Close enough to a goal to call it reached.</summary>
         public const float ArriveDistance = 0.6f;

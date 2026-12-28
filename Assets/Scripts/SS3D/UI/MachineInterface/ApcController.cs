@@ -26,7 +26,7 @@ namespace SS3D.UI.MachineInterface
     /// </summary>
     [RequireComponent(typeof(ElectricDeviceAdjacencyConnector))]
     [RequireComponent(typeof(AuthLogDeviceBehaviour))]
-    public sealed class ApcController : AccessGatedMachineInterfaceBehaviour, IApcChannelSource, IApcLoadShedder, IPowerStorage, IAreaApcOrigin, IAmbientLoopState
+    public sealed class ApcController : AccessGatedMachineInterfaceBehaviour, IApcChannelSource, IApcLoadShedder, IApcMainBreaker, IPowerStorage, IAreaApcOrigin, IAmbientLoopState
     {
         private const float ChargePerSecond = 0.01f;
 
@@ -99,6 +99,17 @@ namespace SS3D.UI.MachineInterface
         public ApcControlFlags Channels => IsBroken || !CellPresent || !MainBreakerOn
             ? ApcControlFlags.None
             : _breakers.Value.Feeding(_shed.Value);
+
+        public void ServerTripMainBreaker()
+        {
+            if (!IsServerInitialized || !MainBreakerOn)
+            {
+                return;
+            }
+
+            _mainBreaker.Value = false;
+            Sparks.ServerEmit(transform.position, this);
+        }
 
         public ApcChannelSetting SettingOf(ApcControlFlags channel) => _breakers.Value.SettingOf(channel);
 

@@ -94,7 +94,7 @@ Walking creatures that aren't there to hunt anyone. **Ian** is the station's cor
 - `combat.md`: creatures are a second kind of target for the same weapons; a hit resolves to whatever the swing or shot reaches first.
 - `health.md`: a bite is an ordinary brute hit on a person. A creature's own health is a pool and is not part of the health model.
 - `observer.md` §5: an admin can put a player in a creature. They move at its speeds and bite with its bite, wind-up and damage, and it hunts, flees and wanders no more until they leave. A door that asks for no access opens for them, as /tg/ `bumpopen`; other creatures still wait for someone to open one. Ghost roles (§9 there) may later let a player choose one.
-- `event-director.md` §5: the carp migration (/tg/ `code/modules/events/carp_migration.dm`) and the vent infestation bring creatures in mid-round.
+- `event-director.md` §5: a migrating school heads for a window near people, awake with nobody by, and hunts whoever it sees on the way; the carp migration (/tg/ `code/modules/events/carp_migration.dm`) and the vent infestation bring creatures in mid-round.
 - `armor.md`: armour reduces a bite like any brute hit.
 
 ## Out of scope for this pass

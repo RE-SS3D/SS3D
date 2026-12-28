@@ -35,9 +35,28 @@ namespace SS3D.Systems.Director.Events
             }
 
             TileCoord tile = TileMaps.TileOf(generator.transform);
-            plan = new EventPlan(tile, StationRooms.NameAt(tile), "trips the gravity generator's breaker");
+            plan = new GeneratorPlan(generator, tile, StationRooms.NameAt(tile));
             whyNot = null;
             return true;
+        }
+
+        // It runs down for 100 seconds before anyone floats, so a quick Engineer saves the gravity (gravity.md §1).
+        public override string Start(EventPlan plan)
+        {
+            GravityGenerator generator = ((GeneratorPlan)plan).Generator;
+            if (generator == null || !generator.Breaker)
+            {
+                return "the gravity generator is already off";
+            }
+
+            generator.ServerSetBreaker(false);
+            return null;
+        }
+
+        public override bool IsOver(EventPlan plan)
+        {
+            GravityGenerator generator = ((GeneratorPlan)plan).Generator;
+            return generator == null || (generator.Breaker && generator.ProducesGravity);
         }
 
         private static GravityGenerator Running()
@@ -51,6 +70,14 @@ namespace SS3D.Systems.Director.Events
             }
 
             return null;
+        }
+
+        private sealed class GeneratorPlan : EventPlan
+        {
+            public GeneratorPlan(GravityGenerator generator, TileCoord tile, string where)
+                : base(tile, where, "trips the gravity generator's breaker") => Generator = generator;
+
+            public GravityGenerator Generator { get; }
         }
     }
 }

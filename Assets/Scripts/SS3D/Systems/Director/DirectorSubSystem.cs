@@ -80,7 +80,7 @@ namespace SS3D.Systems.Director
                 return $"there is no event \"{id}\"";
             }
 
-            return stationEvent.CanAct ? "no event can be started by hand yet" : $"{stationEvent.Id} can't act yet: it is only described";
+            return _run == null ? "the director isn't running: no round is on, or it is switched off" : _run.StartByHand(stationEvent);
         }
 
         /// <summary>What the wave, the tension and the next pick look like, for an admin.</summary>
@@ -207,6 +207,7 @@ namespace SS3D.Systems.Director
                 _applied = settings.EventDirector;
                 _run = new DirectorRun(StationEvents.All, _applied, Environment.TickCount, clock);
                 _run.Journal.Announced += TellWatchers;
+                _run.StationTold += TellStation;
                 _sense = new StationSense();
                 _clock = clock;
             }
@@ -230,9 +231,18 @@ namespace SS3D.Systems.Director
             }
 
             _run.Journal.Announced -= TellWatchers;
+            _run.StationTold -= TellStation;
             _run.End();
             _run = null;
             _sense = null;
+        }
+
+        private static void TellStation(string text)
+        {
+            if (SubSystems.TryGet(out CommsSubSystem comms))
+            {
+                comms.SendAnnouncement(text);
+            }
         }
 
         private void TellWatchers(string text)

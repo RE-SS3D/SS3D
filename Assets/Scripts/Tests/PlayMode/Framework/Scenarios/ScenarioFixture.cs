@@ -226,6 +226,9 @@ namespace SS3D.Tests
             settings.RoundLengthMinutes = 120;
             settings.AutoStart = false;
             settings.AllowLateJoin = true;
+            // No station event may break into a scenario; those that want one start it themselves.
+            settings.EventDirector = EventDirectorSettings.Default;
+            settings.EventDirector.Mode = DirectorMode.Shadow;
             service.ApplyServerSettingsForTesting(settings);
 
             BeforeRoundStart();

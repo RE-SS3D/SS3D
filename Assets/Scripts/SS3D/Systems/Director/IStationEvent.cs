@@ -20,8 +20,11 @@ namespace SS3D.Systems.Director
         Gravity,
     }
 
-    /// <summary>What an event would hit: a real thing on this station, found when it was picked.</summary>
-    public sealed class EventPlan
+    /// <summary>
+    /// What an event would hit: a real thing on this station, found when it was picked. An event that has to remember more than
+    /// the tile (the pipe, the creatures it let in) plans with a subclass of its own.
+    /// </summary>
+    public class EventPlan
     {
         public EventPlan(TileCoord tile, string where, string what)
         {
@@ -82,8 +85,7 @@ namespace SS3D.Systems.Director
         string Announcement { get; }
 
         /// <summary>
-        /// False while only its description is built (2026-12_event-director.md, Phase 1): shadow mode can pick it, and nothing can
-        /// start it.
+        /// False while only its description is built (2026-12_event-director.md): shadow mode can pick it, and nothing can start it.
         /// </summary>
         bool CanAct { get; }
 
@@ -92,5 +94,13 @@ namespace SS3D.Systems.Director
 
         /// <summary>Looks for something to hit. False says why there is nothing.</summary>
         bool TryPlan(in StationReading reading, Random random, out EventPlan plan, out string whyNot);
+
+        /// <summary>
+        /// Does it to the station: null, or why it couldn't after all. The plan may be half a minute old, so what it hits may be gone.
+        /// </summary>
+        string Start(EventPlan plan);
+
+        /// <summary>Whether what it started is dealt with: repaired, reset, dead or gone. Asked once a second.</summary>
+        bool IsOver(EventPlan plan);
     }
 }

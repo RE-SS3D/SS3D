@@ -3,8 +3,11 @@ using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using SS3D.Core;
+using SS3D.Systems.Area;
 using SS3D.Systems.Atmospherics;
+using SS3D.Systems.Atmospherics.Pipes;
 using SS3D.Systems.Director;
+using SS3D.Systems.Gravity;
 using SS3D.Systems.Npc;
 using SS3D.Systems.Rounds;
 using SS3D.Systems.Tile;
@@ -102,8 +105,110 @@ namespace SS3D.Tests
             yield return Console.Expect("director resume", "Director resumed");
             yield return WaitFor(() => director.Run.Now > now, "it goes on");
 
-            yield return Console.Expect("director start space-dust", "can't act yet");
             yield return Console.Expect("director cancel", "no event is about to start");
+            GravityGenerator generator = SceneRegistry<GravityGenerator>.All.Single();
+            yield return Console.Expect("director start gravity-outage", "Started gravity-outage");
+            Assert.IsFalse(generator.Breaker);
+            Assert.AreEqual("gravity-outage", director.Run.Active.Single(running => !running.Shadow).Event.Id);
+            generator.ServerSetBreaker(true);
+            yield return WaitFor(() => director.Run.Active.All(running => running.Shadow), "it is over once an Engineer resets the breaker");
+        }
+
+        // Guards: what each event hits is found on one map and broken through another system; a room that stays lit, a wall that
+        // still holds or a pipe that isn't torn would be an event nobody notices.
+        [UnityTest]
+        public IEnumerator BreakerTrip_DarkensItsRoom()
+        {
+            yield return null;
+            (IStationEvent trip, EventPlan plan) = Begin("breaker-trip");
+            AreaSubSystem areas = SubSystems.Get<AreaSubSystem>();
+            AreaRecord room = areas.GetAllAreas().Single(area => area.Apc != null && area.Apc.OriginTile == plan.Tile);
+            yield return WaitFor(() => !areas.IsAreaEquipmentPowered(room.Id), "the room goes dark");
+            Assert.IsFalse(trip.IsOver(plan));
+            Assert.IsNotNull(trip.Start(plan), "it is dark already");
+        }
+
+        [UnityTest]
+        public IEnumerator SpaceDust_OpensTheHull()
+        {
+            yield return null;
+            (IStationEvent dust, EventPlan plan) = Begin("space-dust");
+            yield return null;
+            Assert.IsFalse(StationHull.IsSealed(plan.Tile), plan.ToString());
+            Assert.IsFalse(dust.IsOver(plan));
+        }
+
+        [UnityTest]
+        public IEnumerator PipeEvents_TearAPipe_AndAreOverOnceItIsWelded()
+        {
+            PipeFaultSync sync = SubSystems.Get<AtmosSubSystem>().PipeFaultSync;
+            foreach (string id in new[] { "burst-pipe", "gas-leak" })
+            {
+                (IStationEvent tear, EventPlan plan) = Begin(id);
+                PipeFaults.Entry torn = sync.Faults.Entries.Single(entry => entry.Ruptured);
+                Assert.AreEqual(plan.Tile, torn.Key.Coord);
+                Assert.IsFalse(tear.IsOver(plan));
+                if (id == "burst-pipe")
+                {
+                    Assert.That(Mathf.Abs(sync.Faults.PressureInside(torn.Key)), Is.GreaterThan(40f), "a tear nobody would notice");
+                }
+                else
+                {
+                    yield return WaitFor(() => torn.FlowMolesPerSecond > 0f, "gas pours out, whatever the line's pressure");
+                }
+
+                Assert.IsTrue(sync.Repair(torn.Key.Coord, torn.Key.Layer));
+                Assert.IsTrue(tear.IsOver(plan), id);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Rats_ClimbOutOfTheirVent_AndAreOverOnceGone()
+        {
+            SubSystems.Get<NpcSubSystem>().ServerClearAll();
+            yield return null;
+            (IStationEvent rats, EventPlan plan) = Begin("vent-infestation");
+            yield return null;
+            List<NpcActor> came = SceneRegistry<NpcActor>.All.ToList();
+            Assert.That(came.Count, Is.InRange(3, 5));
+            Assert.IsFalse(rats.IsOver(plan));
+            SubSystems.Get<NpcSubSystem>().ServerClearAll();
+            yield return WaitFor(() => rats.IsOver(plan), "over once they are gone");
+        }
+
+        // Guards: a school starts past the map's edge, where a creature sleeps unless it is migrating and paths soon end.
+        [UnityTest]
+        public IEnumerator ASchoolOfCarp_SwimsInToTheWindow()
+        {
+            SubSystems.Get<NpcSubSystem>().ServerClearAll();
+            yield return null;
+            (_, EventPlan plan) = Begin("carp-migration-large");
+            yield return null;
+            List<NpcActor> school = SceneRegistry<NpcActor>.All.ToList();
+            Assert.That(school.Count, Is.InRange(5, 8));
+            float began = Time.time;
+            Assert.That(school.Min(carp => Apart(carp, plan)), Is.GreaterThan(8f), "it comes from outside");
+            yield return WaitFor(() => school.All(carp => Apart(carp, plan) < 6f || carp.BrainState == NpcBrainState.Chase),
+                "all of them get to the window", 60f);
+            Debug.Log($"[Scenario] {plan}: the school took {Time.time - began:0} s");
+            SubSystems.Get<NpcSubSystem>().ServerClearAll();
+        }
+
+        private static float Apart(NpcActor carp, EventPlan plan)
+        {
+            Vector3 apart = carp.transform.position - plan.Tile.Centre;
+            apart.y = 0f;
+            return apart.magnitude;
+        }
+
+        /// <summary>Starts an event on the first target it finds.</summary>
+        private static (IStationEvent Event, EventPlan Plan) Begin(string id)
+        {
+            IStationEvent stationEvent = StationEvents.Find(id);
+            Assert.IsTrue(stationEvent.TryPlan(FullCrew(), new Random(3), out EventPlan plan, out string whyNot), $"{id}: {whyNot}");
+            Assert.IsNull(stationEvent.Start(plan), $"{id}: {plan}");
+            Debug.Log($"[Scenario] {id}: {plan}");
+            return (stationEvent, plan);
         }
 
         private static StationReading FullCrew() => new()

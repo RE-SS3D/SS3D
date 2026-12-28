@@ -40,12 +40,15 @@ namespace SS3D.Systems.Director.Events
 
         public virtual string Announcement => null;
 
-        // Phase 2 of 2026-12_event-director.md writes the half that acts, one event at a time.
-        public virtual bool CanAct => false;
+        public virtual bool CanAct => true;
 
         public virtual string WhyNot(in StationReading reading) => null;
 
         public abstract bool TryPlan(in StationReading reading, Random random, out EventPlan plan, out string whyNot);
+
+        public abstract string Start(EventPlan plan);
+
+        public abstract bool IsOver(EventPlan plan);
 
         protected static bool Refuse(string why, out EventPlan plan, out string whyNot)
         {

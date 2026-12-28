@@ -2,7 +2,7 @@
 > Touches systems: rounds-lobby, npcs, electricity, atmospherics, gravity, structural-destruction, evacuation, chat-audio-screens, ingame-console
 > Status: in-progress
 
-**Progress:** Phase 1 (the director in shadow mode) is built. Phase 2 (the seven events) is next. The Server Settings redraw (Phase 1b) is approved in the UI bible and not yet in the game.
+**Progress:** Phase 1 (the director in shadow mode) is built. The seven events of Phase 2 are built and tested on Firststation; a hand check of each and a round with the director on are next. The Server Settings redraw (Phase 1b) is approved in the UI bible and not yet in the game.
 
 # Event director (Dec 2026)
 
@@ -114,16 +114,17 @@ The owner found the form too long with the events in it (2026-12-28), and approv
 
 ### Phase 2: The seven events
 
-In this order, easiest first. Each is checked by hand on Firststation with `director start <event>`.
+Each is still to be checked by hand on Firststation with `director start <event>`, which works in shadow mode too.
 
-- [ ] **Gravity outage.** Turns the breaker off and announces it then. The generator takes 100 s to run down, so a quick Engineer saves the gravity.
-- [ ] **Breaker trip.** A small `IApcMainBreaker` interface in `Electricity/`, implemented by `ApcController`, leaves the existing test fakes alone. Trips with sparks. An APC's panel needs Engineering access, so it is only picked while someone alive has a job that opens it.
-- [ ] **Burst pipe.** `PipeFaults` gets a public list of the pipes in a room that can tear. Picks a room that isn't Maintenance. **Measure first:** the supply line may be one network for the whole station. If a tear starves every vent, or overfills the room, pick waste pipes and dead-end branches only, or make the event medium.
-- [ ] **Gas leak.** A `PipeFaults` entry can carry its own charge of gas and pour that out instead of the line's, from `MatterAccount.Supply`, over about 2 minutes. The charge is sized to the room: about 10 % of the air in it. Once empty it is an ordinary torn pipe. Welding it stops it. Plasma or CO₂, at random.
-- [ ] **Space dust.** A pure `DustLine` picks a straight line in from space whose first solid tile has a room right behind it, and breaks that window or wall. Never beside the supermatter, the nuke or the evac dock.
-- [ ] **Vent infestation.** 3–5 rats, or 2–3 hostile ones as the medium version, at a vent nobody can see, preferring Service and Maintenance.
-- [ ] **Carp migration.** A migration goal for `NpcBrain`: swim to a point outside a window near people, awake the whole way, then live as any carp. It gives up after 2 minutes, and ends early if it sees someone. The school appears about 10 m off the map's edge (paths reach only 12 m past it), one carp per 3 crew: 2–4, or 5–8 as the large version, within the cap of 30 hostiles.
-- [ ] Announcements from Central Command, for the two events that have one.
+- [x] **The machinery.** `IStationEvent.Start` and `IsOver`; an event that can't start after its warning is dropped with the reason. Plans that must remember more than a tile (the pipe, the creatures) are subclasses of `EventPlan`.
+- [x] **Gravity outage.** Turns the breaker off and announces it then. The generator takes 100 s to run down, so a quick Engineer saves the gravity.
+- [x] **Breaker trip.** `IApcMainBreaker` in `Electricity/`, implemented by `ApcController`. Trips with a crackle of sparks. An APC's panel needs Engineering access, so it is only picked while someone alive has a job that opens it.
+- [x] **Burst pipe.** Only a pipe whose line is at least 50 kPa above or below its room. Measured on Firststation (2026-12-28): supply and waste are one line each, about 440 pipes. The waste line is near vacuum, and a tear draws a 30-tile room from 101 to 85 kPa in 90 s. The supply line settles near the room's own pressure, so a tear there does nothing and starves no vent. In practice every burst is a waste pipe.
+- [x] **Gas leak.** `PipeFaults.RuptureWithCharge`: the tear pours out a charge of its own over 2 minutes, from `MatterAccount.Supply`, while the line keeps its gas. The charge is 10 % of the air in the room, counted up to 60 tiles. Once empty it is an ordinary torn pipe. Welding it stops it. Plasma or CO₂, at random.
+- [x] **Space dust.** Breaks the window or wall `DustLine` found: the glass leaves its frame, a wall its girder, and both let the air out. Over once the tile is airtight again.
+- [x] **Vent infestation.** 3–5 rats, or 2–3 hostile ones as the medium version, at a vent nobody can see, preferring Service and Maintenance. Dropped when someone walks into view during the warning.
+- [x] **Carp migration.** `NpcBrain.Migrate`: swim to a point outside a window near people, awake the whole way, then live as any carp. It gives up after 2 minutes, and ends early if it sees someone. The school appears 8–10 tiles off the map's edge, at most 60 from its window, one carp per 3 crew: 2–4, or 5–8 as the large version, within the cap of 30 hostiles. A school of 5 took 25 s on Firststation.
+- [x] Announcements from Central Command, for the two events that have one.
 - [ ] A round on Firststation with the director on.
 
 ### Phase 3: The four that need something new
@@ -147,7 +148,6 @@ Planned in detail when Phase 2 works. They matter more than their place in the o
 
 ## Risks
 
-- **A burst supply pipe may be a station-wide event** (Phase 2, measured before it is tuned).
 - **Carp may never get in.** They only break windows and doors, and need a window with people behind it. If a school often gives up outside, let it aim for a window of any occupied room and stay longer.
 - **Most work goes to the Engineer:** the main job of five of the seven events. Favouring whoever waited longest can't help jobs that no event serves, so the shadow log should count work per job.
 - **Small crews have few choices.** With 3–5 players, many events lose their main job. The log's reasons show whether anything is left to pick.

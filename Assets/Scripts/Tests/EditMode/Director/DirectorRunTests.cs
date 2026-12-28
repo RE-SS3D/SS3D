@@ -126,6 +126,83 @@ namespace EditorTests.Director
             Assert.IsTrue(run.Journal.Lines.Any(line => line.EndsWith("No target for lost: nowhere to go")));
         }
 
+        [Test]
+        public void SwitchedOn_AnEventStartsForReal_IsAnnouncedThen_AndIsOverOnceFixed()
+        {
+            FakeStationEvent dust = new("dust", StationEventSize.Small, "Engineer") { CanAct = true, Announcement = "Look out." };
+            DirectorRun run = NewRealRun(dust);
+            List<string> told = new();
+            run.StationTold += told.Add;
+            StepUntilPending(run);
+            Assert.IsEmpty(told, "the warning is for admins");
+            Assert.AreEqual(0, dust.Starts);
+
+            Step(run, (int)DirectorTuning.Warning);
+            Assert.AreEqual(1, dust.Starts);
+            CollectionAssert.AreEqual(new[] { "Look out." }, told);
+            Assert.IsFalse(run.Active.Single().Shadow);
+
+            Step(run, 300);
+            Assert.AreEqual(1, run.Active.Count, "nobody fixed it");
+            dust.Fixed = true;
+            Step(run, 1);
+            Assert.IsEmpty(run.Active);
+        }
+
+        [Test]
+        public void AnIgnoredEvent_StopsHoldingItsSystem_After10Minutes()
+        {
+            DirectorRun run = NewRealRun(new FakeStationEvent("dust", StationEventSize.Small, "Engineer") { CanAct = true, MaxPerRound = 1 });
+            StepUntilPending(run);
+            Step(run, (int)DirectorTuning.Warning + (int)DirectorTuning.LongestOccupation - 1);
+            Assert.AreEqual(1, run.Active.Count);
+            Step(run, 1);
+            Assert.IsEmpty(run.Active);
+        }
+
+        [Test]
+        public void AnEventThatCantStartAfterAll_IsDropped_AndNotAnnounced()
+        {
+            FakeStationEvent dust = new("dust", StationEventSize.Small, "Engineer") { CanAct = true, Announcement = "Look out.", StartRefusal = "it is gone" };
+            DirectorRun run = NewRealRun(dust);
+            run.StationTold += _ => Assert.Fail("nothing happened");
+            StepUntilPending(run);
+            Step(run, (int)DirectorTuning.Warning);
+            Assert.IsNull(run.Pending);
+            Assert.IsEmpty(run.Active);
+            Assert.IsTrue(run.Journal.Lines.Any(line => line.EndsWith("Dropped dust: it is gone")));
+        }
+
+        [Test]
+        public void AnAdmin_StartsAnEventAtOnce_InShadowModeToo()
+        {
+            FakeStationEvent dust = new("dust", StationEventSize.Large, "Engineer") { CanAct = true };
+            DirectorRun run = new(new IStationEvent[] { dust }, EventDirectorSettings.Default, 1, 0f);
+            run.Step(1f, Reading());
+            Assert.IsNull(run.StartByHand(dust), "settling in or not");
+            Assert.AreEqual(1, dust.Starts);
+            Assert.IsFalse(run.Active.Single().Shadow);
+
+            dust.Refusal = "no hull";
+            Assert.AreEqual("no hull", run.StartByHand(dust));
+            Assert.AreEqual(1, run.Active.Count);
+        }
+
+        private static DirectorRun NewRealRun(IStationEvent stationEvent)
+        {
+            EventDirectorSettings on = EventDirectorSettings.Default;
+            on.Mode = DirectorMode.On;
+            return new DirectorRun(new[] { stationEvent }, on, 1, 0f);
+        }
+
+        private static void Step(DirectorRun run, int seconds)
+        {
+            for (int second = 0; second < seconds; second++)
+            {
+                run.Step(1f, Reading());
+            }
+        }
+
         private static DirectorRun NewRun(int seed = 1) => new(new IStationEvent[]
         {
             new FakeStationEvent("pipe", StationEventSize.Small, "Engineer") { Occupies = StationSystem.Pipes },

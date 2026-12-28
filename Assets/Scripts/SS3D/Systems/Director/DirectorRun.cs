@@ -58,6 +58,9 @@ namespace SS3D.Systems.Director
             Journal.RoundBegan(now, seed, StorytellerText.NameOf(settings.Storyteller), Shadow);
         }
 
+        /// <summary>An event with something to announce has started on the station: what Central Command says.</summary>
+        public event Action<string> StationTold;
+
         /// <summary>Seconds into the round, less what it was paused.</summary>
         public float Now { get; private set; }
 
@@ -152,6 +155,33 @@ namespace SS3D.Systems.Director
             return true;
         }
 
+        /// <summary>
+        /// An admin starts <paramref name="stationEvent"/> at once, whatever the wave, the mode and the caps say. Null when it did,
+        /// else why not. It counts as any other: for its cap, its jobs and the wave.
+        /// </summary>
+        public string StartByHand(IStationEvent stationEvent)
+        {
+            if (!stationEvent.CanAct)
+            {
+                return $"{stationEvent.Id} can't act yet: it is only described";
+            }
+
+            string whyNot = stationEvent.WhyNot(_reading);
+            if (whyNot != null || !stationEvent.TryPlan(_reading, _random, out EventPlan plan, out whyNot))
+            {
+                return whyNot;
+            }
+
+            whyNot = stationEvent.Start(plan);
+            if (whyNot == null)
+            {
+                Journal.Told(Now, $"An admin started {stationEvent.Id}: {plan}");
+                Begin(new DirectedEvent(stationEvent, plan, false, Now));
+            }
+
+            return whyNot;
+        }
+
         /// <summary>What it would pick from now, and what it would pass over: for <c>director status</c>.</summary>
         public (IReadOnlyList<IStationEvent> Able, IReadOnlyList<PassedOver> Passed) Consider()
         {
@@ -223,13 +253,31 @@ namespace SS3D.Systems.Director
             }
 
             DirectedEvent started = Pending;
+            reason = started.Shadow ? null : started.Event.Start(started.Plan);
+            if (reason != null)
+            {
+                _history.FoundNoTarget(started.Event, Now);
+                Drop(reason);
+                return;
+            }
+
             Pending = null;
+            Begin(started);
+            ScheduleNext(1f);
+        }
+
+        /// <summary>It is under way, for real or in shadow.</summary>
+        private void Begin(DirectedEvent started)
+        {
             _active.Add(started);
             _history.Started(started.Event, Now);
             _demand.Serve(started.Event, Now);
             Wave.Note(started.Event.Size, Now);
             Journal.Started(Now, started.Event, started.Shadow);
-            ScheduleNext(1f);
+            if (!started.Shadow && started.Event.Announcement != null)
+            {
+                StationTold?.Invoke(started.Event.Announcement);
+            }
         }
 
         private void EndEvents()
@@ -238,8 +286,10 @@ namespace SS3D.Systems.Director
             {
                 DirectedEvent running = _active[i];
                 float lasted = Now - running.At;
-                float lasts = running.Shadow ? DirectorTuning.NominalSeconds(running.Event.Size) : DirectorTuning.LongestOccupation;
-                if (lasted >= lasts)
+                bool over = running.Shadow
+                    ? lasted >= DirectorTuning.NominalSeconds(running.Event.Size)
+                    : lasted >= DirectorTuning.LongestOccupation || running.Event.IsOver(running.Plan);
+                if (over)
                 {
                     _active.RemoveAt(i);
                     Journal.Over(Now, running.Event, lasted, running.Shadow);

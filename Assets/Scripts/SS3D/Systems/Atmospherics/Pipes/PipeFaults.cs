@@ -35,6 +35,13 @@ namespace SS3D.Systems.Atmospherics.Pipes
             /// <summary>The gas its line holds most of, or <see cref="GasCanister.NoGas"/>.</summary>
             public byte Gas { get; internal set; } = GasCanister.NoGas;
 
+            /// <summary>Moles of <see cref="ChargeGas"/> it still pours out before its line's own gas does (<see cref="RuptureWithCharge"/>).</summary>
+            public float Charge { get; internal set; }
+
+            internal GasId ChargeGas { get; set; }
+
+            internal float ChargePerSecond { get; set; }
+
             /// <summary>The pipe itself, so one laid in its place doesn't inherit the damage.</summary>
             internal PlacedTileObject Pipe { get; set; }
 
@@ -107,6 +114,32 @@ namespace SS3D.Systems.Atmospherics.Pipes
             _burst.Add(entry);
             return true;
         }
+
+        /// <summary>
+        /// As <see cref="Rupture"/>, and first <paramref name="moles"/> of <paramref name="gas"/> from outside the station pour out
+        /// over <paramref name="seconds"/>, while the line keeps its own. After that it is a torn pipe like any other.
+        /// </summary>
+        public bool RuptureWithCharge(GasPipeSegmentKey key, GasId gas, float moles, float seconds)
+        {
+            if (!Rupture(key))
+                return false;
+
+            Entry entry = Find(key);
+            entry.ChargeGas = gas;
+            entry.Charge = moles;
+            entry.ChargePerSecond = moles / seconds;
+            return true;
+        }
+
+        /// <summary>
+        /// How far (kPa) the pipe's line is above the room over it, negative when below: what a tear there would blow out, or suck in.
+        /// 0 for no such pipe.
+        /// </summary>
+        public float PressureInside(GasPipeSegmentKey key) =>
+            _pipes.Registry.TryGetNetworkForSegment(key, out _, out GasPipeNetworkRecord line)
+                ? line.GetPressure(_pipes.GasTypeCount) - _pipes.Cells.Simulation.GetCellPressure(key.Coord) : 0f;
+
+        public bool IsRuptured(GasPipeSegmentKey key) => Find(key) is { Ruptured: true };
 
         /// <summary>Adds every sound pipe that can rupture, on the tiles <paramref name="on"/> accepts, to <paramref name="pipes"/>.</summary>
         public void CollectIntact(Func<TileCoord, bool> on, List<GasPipeSegmentKey> pipes)
@@ -273,9 +306,27 @@ namespace SS3D.Systems.Atmospherics.Pipes
                 || turf.GenericType == TileObjectGenericType.Floor;
         }
 
+        // A tick's share of the charge into the room, at room temperature.
+        private void PourCharge(Entry entry, float deltaTime)
+        {
+            float moles = Mathf.Min(entry.ChargePerSecond * deltaTime, entry.Charge);
+            float poured = _pipes.Cells.GiveGasNow(entry.Key.Coord, entry.ChargeGas, moles, AtmosConstants.StandardTemperature, MatterAccount.Supply);
+            entry.Charge -= moles;
+            entry.Gas = (byte)entry.ChargeGas.Value;
+            entry.FlowMolesPerSecond = poured / deltaTime;
+            if (poured > 0f)
+                _pipes.Cells.Simulation.ActivateRegion(entry.Key.Coord, 1);
+        }
+
         private void Vent(Entry entry, float deltaTime)
         {
             entry.FlowMolesPerSecond = 0f;
+            if (entry.Charge > 0f)
+            {
+                PourCharge(entry, deltaTime);
+                return;
+            }
+
             GasPipeNetworkRecord line = entry.Line;
             AtmosSimulation turf = _pipes.Cells.Simulation;
             TileCoord coord = entry.Key.Coord;

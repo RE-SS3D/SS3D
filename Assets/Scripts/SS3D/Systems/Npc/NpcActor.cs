@@ -113,8 +113,8 @@ namespace SS3D.Systems.Npc
 
         public NpcBrainState BrainState => _brain?.State ?? NpcBrainState.Idle;
 
-        /// <summary>Server: it thinks and moves with nobody near (a bot that is switched on, or a player in it).</summary>
-        public bool StaysAwake => (_mind != null && _mind.StaysAwake) || IsDriven;
+        /// <summary>Server: it thinks and moves with nobody near (a bot that is switched on, a player in it, or a carp on its way in).</summary>
+        public bool StaysAwake => (_mind != null && _mind.StaysAwake) || IsDriven || _brain is { IsMigrating: true };
 
         /// <summary>Server: a player moves it, not its brain.</summary>
         public bool IsDriven => _body != null && _body.IsDriven;
@@ -163,6 +163,9 @@ namespace SS3D.Systems.Npc
             _health.ServerHit -= HandleServerHit;
             _health.ServerDied -= HandleServerDied;
         }
+
+        /// <summary>Server: it makes for <paramref name="goal"/>, awake all the way, for at most <paramref name="seconds"/> (<see cref="NpcBrain.Migrate"/>).</summary>
+        public void ServerMigrate(Vector3 goal, float seconds) => _brain?.Migrate(goal, Now() + seconds);
 
         /// <summary>Server, a few times a second: look, decide.</summary>
         public void ServerThink(float now, float deltaTime, NpcNavigator navigator)
