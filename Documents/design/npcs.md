@@ -94,14 +94,14 @@ Walking creatures that aren't there to hunt anyone. **Ian** is the station's cor
 - `combat.md`: creatures are a second kind of target for the same weapons; a hit resolves to whatever the swing or shot reaches first.
 - `health.md`: a bite is an ordinary brute hit on a person. A creature's own health is a pool and is not part of the health model.
 - `observer.md` §5: an admin can put a player in a creature. They move at its speeds and bite with its bite, wind-up and damage, and it hunts, flees and wanders no more until they leave. A door that asks for no access opens for them, as /tg/ `bumpopen`; other creatures still wait for someone to open one. Ghost roles (§9 there) may later let a player choose one.
-- `round-config.md` §8: a random event that brings in carp ("carp migration", /tg/ `code/modules/events/carp_migration.dm`) is later; for now creatures come only from admins and the map.
+- `event-director.md` §5: the carp migration (/tg/ `code/modules/events/carp_migration.dm`) and the vent infestation bring creatures in mid-round.
 - `armor.md`: armour reduces a bite like any brute hit.
 
 ## Out of scope for this pass
 
 - Smashing tables, lockers, vending machines and the other furniture on /tg/'s list: a flying carp goes over them, so they are never in its way.
 - The glow /tg/ shows while a carp heals.
-- Carp rifts and teleporting, taming and riding, eating, megacarp, magicarp, and the carp migration event.
+- Carp rifts and teleporting, taming and riding, eating, megacarp, and magicarp.
 - Butchering a corpse, picking it up or putting it in a container.
 - Thrown objects hurting a creature.
 - Onlookers' lines about a bite, and speech. Ian's barks and a rat's squeak are in (§8); other idle sounds are not.

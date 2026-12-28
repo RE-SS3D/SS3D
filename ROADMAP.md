@@ -305,7 +305,7 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 | 🟡 | **Arrest and the brig** | Cuff a suspect, search them and lock them up (no cuffs yet) | 🟡🟡🟡⬜⬜⬜⬜⬜⬜⬜⬜ |
 | ✅ | **Evacuation** | Call the shuttle, get to it in time, and the round ends when it reaches CentCom | ✅✅ |
 | 🟡 | **Alerts and announcements** | The whole station hears when something is wrong, and the Captain can address the crew (only the nuke does so far) | 🟡🟡⬜⬜ |
-| ⬜ | **Station events** | Power failures, meteors and stranger things break up a quiet shift | ⬜ |
+| ⬜ | **Station events** | Leaks, power failures, carp and orders from Central Command break up a quiet shift, paced to how the round is going | ⬜ |
 | ✅ | **Ghosts** | Watch the rest of the round after you die, and jump to any player | ✅✅ |
 | 🟡 | **Round end** | A summary of who won and who was who, then the next round starts by itself | — |
 
@@ -350,7 +350,7 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 | ⬜ | Alerts and announcements | Captain: station announcement from a console |
 | 🟡 | Alerts and announcements | Make a station announcement from the communications console |
 | ⬜ | Alerts and announcements | Set the station alert level (green / blue / red) |
-| ⬜ | Station events | Station events that make work during a quiet shift (grid check, space dust, scrubber overflow) |
+| ⬜ | Station events | Station events that make work during a quiet shift (breaker trip, gas leak, space dust, carp, an order from Central Command) |
 | ✅ | Ghosts | Observe as a ghost after death |
 | ✅ | Ghosts | Ghost: jump to a player, from the ability bar |
 
