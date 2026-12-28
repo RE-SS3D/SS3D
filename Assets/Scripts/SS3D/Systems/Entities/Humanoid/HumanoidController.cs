@@ -161,8 +161,9 @@ namespace SS3D.Systems.Entities.Humanoid
             {
                 SubscribeToInput();
             }
-            else if (prevOwner.Equals(LocalConnection))
+            else
             {
+                // Whoever had it: on a host prevOwner is already the new owner, and both do nothing on a body that has no input.
                 UnsubscribeFromInput();
                 BindRunToggle(false);
             }

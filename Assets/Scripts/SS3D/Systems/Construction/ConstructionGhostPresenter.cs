@@ -29,6 +29,8 @@ namespace SS3D.Systems.Construction
         private TileMap _joins;
         private float _nextShape;
         private Label _ghostLabel;
+        private Vector3 _labelAt;
+        private Camera _labelCamera;
 
         /// <param name="heading">Which way the tile's grid faces in the world (degrees): a shuttle's turns.</param>
         /// <param name="joins">The map whose walls and cables the ghost joins (<see cref="ConstructionGhostAdjacency"/>); null shows it alone.</param>
@@ -74,6 +76,7 @@ namespace SS3D.Systems.Construction
         public void Hide()
         {
             DestroyHologram();
+            _labelCamera = null;
             if (_ghostLabel != null)
             {
                 _ghostLabel.style.display = DisplayStyle.None;
@@ -131,17 +134,28 @@ namespace SS3D.Systems.Construction
                 return;
             }
 
+            _labelAt = grid + Vector3.up * 0.6f;
+            _labelCamera = string.IsNullOrEmpty(text) ? null : camera;
+            _ghostLabel.text = text;
+            _ghostLabel.style.color = valid ? new Color(0.75f, 1f, 0.75f) : new Color(1f, 0.6f, 0.55f);
+        }
+
+        /// <summary>Hangs the text over the ghost: the owner passes it to <see cref="ScreenProjector.EachFrame"/>.</summary>
+        public void PlaceLabel(ScreenProjector screen)
+        {
+            if (_ghostLabel == null)
+            {
+                return;
+            }
+
             IPanel panel = _ghostLabel.panel;
-            Vector3 screen = camera != null ? camera.WorldToScreenPoint(grid + Vector3.up * 0.6f) : Vector3.back;
-            if (panel == null || screen.z <= 0f || string.IsNullOrEmpty(text))
+            if (panel == null || !screen.TryProject(_labelCamera, _labelAt, out Vector2 pixels))
             {
                 _ghostLabel.style.display = DisplayStyle.None;
                 return;
             }
 
-            Vector2 point = InputInterface.ScreenToPanel(panel, new Vector2(screen.x, screen.y));
-            _ghostLabel.text = text;
-            _ghostLabel.style.color = valid ? new Color(0.75f, 1f, 0.75f) : new Color(1f, 0.6f, 0.55f);
+            Vector2 point = InputInterface.ScreenToPanel(panel, pixels);
             _ghostLabel.style.left = point.x - 150f;
             _ghostLabel.style.top = point.y - 24f;
             _ghostLabel.style.display = DisplayStyle.Flex;

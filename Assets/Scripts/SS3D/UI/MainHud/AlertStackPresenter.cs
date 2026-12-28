@@ -2,14 +2,15 @@ using SS3D.Core;
 using SS3D.Systems.Audio;
 using SS3D.Systems.Health;
 using SS3D.Systems.Hunger;
+using SS3D.Systems.Inventory.Restraints;
 using SS3D.UI.MainHud.Components;
 using UnityEngine;
 
 namespace SS3D.UI.MainHud
 {
     /// <summary>
-    /// Feeds the main HUD's alert stack from the bound body: its health snapshot and its hunger, or the debug override while
-    /// one is set. Hunger is a source of its own, as a healthy body's snapshot doesn't change when it gets hungry. Kept out of
+    /// Feeds the main HUD's alert stack from the bound body: its health snapshot, its hunger and its cuffs, or the debug
+    /// override while one is set. Hunger and cuffs are sources of their own, as a healthy body's snapshot doesn't change with them. Kept out of
     /// <see cref="MainHudSubSystem"/>, which is at its class-size ratchet.
     /// </summary>
     public sealed class AlertStackPresenter
@@ -46,6 +47,8 @@ namespace SS3D.UI.MainHud
                 _hunger.Changed += Refresh;
             }
 
+            BodyRestraint.LocalChanged += Refresh;
+
             Refresh();
         }
 
@@ -60,6 +63,8 @@ namespace SS3D.UI.MainHud
             {
                 _hunger.Changed -= Refresh;
             }
+
+            BodyRestraint.LocalChanged -= Refresh;
 
             _health = null;
             _hunger = null;

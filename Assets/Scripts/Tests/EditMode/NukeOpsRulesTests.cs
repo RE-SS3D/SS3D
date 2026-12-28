@@ -13,6 +13,7 @@ namespace EditorTests
     {
         private static OperativeBody Up(string ckey) => new(ckey, hasBody: true, dead: false);
         private static OperativeBody Dead(string ckey) => new(ckey, hasBody: true, dead: true);
+        private static OperativeBody Cuffed(string ckey) => new(ckey, hasBody: true, dead: false, restrained: true);
         private static OperativeBody Gone(string ckey) => new(ckey, hasBody: false, dead: false);
         private static OperativeBody Ssd(string ckey) => new(ckey, hasBody: true, dead: false, connected: false);
 
@@ -44,6 +45,13 @@ namespace EditorTests
         public void OneOperativeUp_IsNotACrewWin()
         {
             Assert.IsFalse(NukeOpsRules.TryCrewWin(Snapshot(null, Dead("a"), Up("b")), out _));
+        }
+
+        [Test]
+        public void CrewWin_CountsAnOperativeInHandcuffsAsOut()
+        {
+            Assert.IsTrue(NukeOpsRules.TryCrewWin(Snapshot(null, Dead("a"), Cuffed("b")), out _));
+            Assert.IsFalse(NukeOpsRules.TryCrewWin(Snapshot(null, Up("a"), Cuffed("b")), out _));
         }
 
         [Test]

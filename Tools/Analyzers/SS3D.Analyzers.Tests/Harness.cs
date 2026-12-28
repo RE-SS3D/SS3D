@@ -50,6 +50,7 @@ namespace UnityEngine
     public class Component : Object { public T GetComponent<T>() => default; public GameObject gameObject => null; }
     public class Behaviour : Component { public bool enabled { get; set; } }
     public sealed class Light : Behaviour { }
+    public class Camera : Behaviour { public Vector3 WorldToScreenPoint(Vector3 p) => default; public Vector3 WorldToViewportPoint(Vector3 p) => default; }
     public class Animator : Behaviour { public void SetLayerWeight(int layer, float weight) { } }
     public class Rigidbody : Component { public bool isKinematic { get; set; } }
     public class Collider : Component { public bool enabled { get; set; } }

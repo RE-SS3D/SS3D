@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using SS3D.Systems.Health;
 using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Inventory.Restraints;
 
 namespace SS3D.Systems.Examine
 {
@@ -17,12 +18,19 @@ namespace SS3D.Systems.Examine
         public const string PresentingNothingKey = "examine.self.presenting_nothing";
         public const string PresentingNothingFallback = "You are presenting no ID.";
 
+        public const string CuffedKey = "examine.character.handcuffed";
+        public const string CuffedFallback = "Is handcuffed.";
+        public const string CuffedSelfKey = "examine.self.handcuffed";
+        public const string CuffedSelfFallback = "You are handcuffed.";
+
         /// <summary>English seed for the Examine table.</summary>
         public static readonly (string Key, string English)[] TableEntries =
         {
             (PresentingKey, PresentingFallback),
             (PresentingNoJobKey, PresentingNoJobFallback),
             (PresentingNothingKey, PresentingNothingFallback),
+            (CuffedKey, CuffedFallback),
+            (CuffedSelfKey, CuffedSelfFallback),
         };
 
         public static string Build(ExamineContent content, HumanInventory inventory, bool isSelf, bool withinCloseRange)
@@ -35,6 +43,12 @@ namespace SS3D.Systems.Examine
             }
 
             CharacterExamineHealthBuilder.AppendSections(ResolveHealthController(inventory), isSelf, sections);
+            if (BodyRestraint.Holds(inventory))
+            {
+                sections.Add(new ExamineSection(isSelf
+                    ? ExamineText.Get(CuffedSelfKey, CuffedSelfFallback)
+                    : ExamineText.Get(CuffedKey, CuffedFallback)));
+            }
 
             if (isSelf)
             {
