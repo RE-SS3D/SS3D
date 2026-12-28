@@ -18,7 +18,7 @@ namespace SS3D.Systems.Assembly
         public static bool CanRun(IAssemblyHost host, AssemblyStepRule step, AssemblyInputInfo input, out int spendCount)
         {
             spendCount = 0;
-            if (host == null || step == null)
+            if (host == null || step == null || step.Refusal != null)
             {
                 return false;
             }
@@ -203,6 +203,12 @@ namespace SS3D.Systems.Assembly
         /// </summary>
         public static string BlockedWarning(IAssemblyHost host, AssemblyStepRule step, AssemblyInputInfo input)
         {
+            if (step is { Refusal: not null })
+            {
+                return host != null && string.Equals(host.Node, step.FromNode, StringComparison.Ordinal)
+                    && MatchRequirement(host, step, input, out _) ? step.Refusal : null;
+            }
+
             // A welder that is off offers what it could do lit, to say it has to be on.
             if (input.SwitchedOff && CanRun(host, step, input.SwitchedOn(), out _))
             {

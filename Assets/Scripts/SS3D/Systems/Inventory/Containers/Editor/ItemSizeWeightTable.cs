@@ -302,6 +302,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             new("Functional/Parts/Pipes/PipeItemHeatExchange", SizeClass.Normal, 1.0f),
             new("Functional/Generic/FloorTileCarpet", SizeClass.Normal, 0.6f),
             new("Functional/Generic/FloorTileCarpetGrimy", SizeClass.Normal, 0.6f),
+            new("Functional/Generic/FloorTilePlating", SizeClass.Normal, 0.6f),
             new("Functional/Generic/FloorTileLight", SizeClass.Normal, 0.6f),
             new("Functional/Generic/FloorTileShuttleBlack", SizeClass.Normal, 0.6f),
             new("Functional/Generic/FloorTileShuttleBlue", SizeClass.Normal, 0.6f),

@@ -89,7 +89,7 @@ namespace SS3D.Systems.Construction
             {
                 string resultName = ResultNameFor(rule, item, tiles);
                 TileObjectSo result = string.IsNullOrEmpty(resultName) ? null : tiles.GetAsset(resultName) as TileObjectSo;
-                Direction direction = rule.FacesBuilder ? FacingBuilder(target, hand) : Direction.North;
+                Direction direction = PlacedDirection(rule, target, hand);
                 return TryApplyCell(rule, new TileCoord(target.MapId, target.WorldOrigin), result, item, hand, direction);
             }
 
@@ -273,6 +273,10 @@ namespace SS3D.Systems.Construction
 
             return toBuilder.z >= 0f ? Direction.North : Direction.South;
         }
+
+        /// <summary>The way the result of <paramref name="rule"/> faces on <paramref name="target"/>'s own map, placed or previewed.</summary>
+        public static Direction PlacedDirection(AssemblyStepRule rule, PlacedTileObject target, Hand hand) =>
+            !rule.ActsOnCell ? target.Direction : rule.FacesBuilder ? FacingBuilder(target, hand) : Direction.North;
 
         /// <summary>The way toward the builder on <paramref name="target"/>'s own map.</summary>
         private static Direction FacingBuilder(PlacedTileObject target, Hand hand)

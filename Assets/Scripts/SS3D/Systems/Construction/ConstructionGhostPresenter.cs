@@ -5,6 +5,7 @@ using SS3D.Systems.Inputs;
 using SS3D.Systems.Tile;
 using SS3D.Systems.Tile.TileMapCreator;
 using SS3D.UI.Shell;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -18,16 +19,24 @@ namespace SS3D.Systems.Construction
     {
         private const float GhostLift = 0.02f;
 
+        /// <summary>How often a ghost that stays put is shaped again, seconds: a neighbour may have been built or torn down.</summary>
+        private const float ReshapeInterval = 0.25f;
+
         private ConstructionHologram _hologram;
         private object _hologramSource;
+        private readonly List<ConstructionHologram> _shaped = new(1);
+        private Vector3 _shapedAt;
+        private TileMap _joins;
+        private float _nextShape;
         private Label _ghostLabel;
         private Vector3 _labelAt;
         private Camera _labelCamera;
 
         /// <param name="heading">Which way the tile's grid faces in the world (degrees): a shuttle's turns.</param>
-        public void Show(TileObjectSo result, Vector3 grid, float heading, string text, bool valid, Camera camera)
+        /// <param name="joins">The map whose walls and cables the ghost joins (<see cref="ConstructionGhostAdjacency"/>); null shows it alone.</param>
+        public void Show(TileObjectSo result, Vector3 grid, float heading, string text, bool valid, Camera camera, TileMap joins)
         {
-            ShowHologram(result, grid, heading, valid);
+            ShowHologram(result, grid, heading, valid, joins);
             ShowLabel(grid, text, valid, camera);
         }
 
@@ -74,7 +83,7 @@ namespace SS3D.Systems.Construction
             }
         }
 
-        private void ShowHologram(TileObjectSo result, Vector3 grid, float heading, bool valid)
+        private void ShowHologram(TileObjectSo result, Vector3 grid, float heading, bool valid, TileMap joins)
         {
             if (result == null)
             {
@@ -82,9 +91,11 @@ namespace SS3D.Systems.Construction
                 return;
             }
 
-            if (_hologram == null || !Equals(_hologramSource, result))
+            // From the station onto a shuttle, where nothing joins, a new ghost drops the old one's joined shape.
+            if (_hologram == null || !Equals(_hologramSource, result) || _joins != joins)
             {
                 DestroyHologram();
+                _joins = joins;
                 GameObject prefab = Assets.Get<GameObject>(result.PrefabAsset);
                 if (prefab == null)
                 {
@@ -103,6 +114,15 @@ namespace SS3D.Systems.Construction
 
             _hologram.SetHeading(heading);
             _hologram.TargetPosition = grid;
+            if (joins != null && (_shaped.Count == 0 || _shapedAt != grid || Time.time >= _nextShape))
+            {
+                _shaped.Clear();
+                _shaped.Add(_hologram);
+                _shapedAt = grid;
+                _nextShape = Time.time + ReshapeInterval;
+                ConstructionGhostAdjacency.Apply(joins, result, _shaped);
+            }
+
             _hologram.ChangeHologramColor(valid ? ConstructionMode.Valid : ConstructionMode.Invalid);
             _hologram.UpdateRotationAndPosition();
         }
@@ -172,6 +192,7 @@ namespace SS3D.Systems.Construction
 
             _hologram = null;
             _hologramSource = null;
+            _shaped.Clear();
         }
     }
 }

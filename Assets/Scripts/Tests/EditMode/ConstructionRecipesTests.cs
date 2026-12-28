@@ -1,11 +1,17 @@
 using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
+using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Assembly;
 using SS3D.Systems.Construction;
 using SS3D.Systems.Construction.Editor;
 using SS3D.Systems.Entities.Humanoid.Body;
+using SS3D.Systems.Furniture;
+using SS3D.Systems.Furniture.Disposal;
+using SS3D.Systems.Inventory.Interactions;
 using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Liquids;
+using SS3D.Systems.StructuralDamage;
 using SS3D.Systems.Tile;
 using UnityEditor;
 using UnityEngine;
@@ -31,6 +37,42 @@ namespace EditorTests
             }
 
             return byName;
+        }
+
+        [Test]
+        public void Preview_IsTheStepTheClickRuns_AndRedOnlyWhenItBuildsNothing()
+        {
+            AssemblyStepRule girder = ConstructionRecipes.Get(ConstructionStep.PlaceGirder);
+            AssemblyStepRule frame = ConstructionRecipes.Get(ConstructionStep.BuildMachineFrame);
+            AssemblyStepRule clear = ConstructionRecipes.Get(ConstructionStep.ClearWreckage);
+
+            Assert.AreSame(frame, ConstructionInteractions.PreviewStep(new AssemblyStepInteraction(null, frame), girder, out bool runs),
+                "A body on the tile blocks the girder, and the click builds the frame");
+            Assert.IsTrue(runs);
+            Assert.AreSame(girder, ConstructionInteractions.PreviewStep(null, girder, out runs), "Nothing runs: say why the girder can't");
+            Assert.IsFalse(runs);
+            Assert.AreSame(girder, ConstructionInteractions.PreviewStep(new DropInteraction(), girder, out runs), "A click that only drops the sheets");
+            Assert.IsFalse(runs);
+            Assert.IsNull(ConstructionInteractions.PreviewStep(new AssemblyStepInteraction(null, clear), girder, out runs), "Other work shows no ghost");
+            Assert.IsFalse(runs);
+            AssemblyStepRule tabletop = AssemblyRecipes.Steps.First(step => step.ResultAssetName == "TableSteel");
+            Assert.AreSame(tabletop, ConstructionInteractions.PreviewStep(new AssemblyStepInteraction(null, tabletop), null, out runs), "A top on its frame");
+            Assert.IsTrue(runs);
+        }
+
+        [TestCase(typeof(FloorBolts), "WrenchInteraction")]
+        [TestCase(typeof(PipeFitting), "FitInteraction")]
+        [TestCase(typeof(PipeWrench), "TakeOutInteraction")]
+        [TestCase(typeof(CanisterPortFastener), "WrenchInteraction")]
+        [TestCase(typeof(DisposalConstruct), "WrenchInteraction")]
+        [TestCase(typeof(LeakableLiquidContainer), "ToggleTapInteraction")]
+        [TestCase(typeof(SyndicateBomb), "WrenchInteraction")]
+        public void WrenchWork_LightsGreenUnderAHeldWrench(System.Type target, string interaction)
+        {
+            // The wrench is a ConstructionTool, and the outline counts only held-item work as viable for those.
+            System.Type type = target.GetNestedType(interaction, System.Reflection.BindingFlags.NonPublic);
+            Assert.IsNotNull(type, $"{target.Name}.{interaction}");
+            Assert.IsTrue(typeof(IHeldItemInteraction).IsAssignableFrom(type), $"{target.Name}.{interaction}");
         }
 
         [Test]
@@ -95,7 +137,7 @@ namespace EditorTests
             {
                 int clip = InteractionAnimation.ChooseClip(rule.Clip);
                 int expected = rule.Layer is TileLayer.Plenum or TileLayer.Wire || rule.FromNode is AssemblyNodes.FloorTurf
-                    or AssemblyNodes.BarePlating or AssemblyNodes.Wreckage
+                    or AssemblyNodes.BarePlating or AssemblyNodes.Wreckage or AssemblyNodes.ReinforcedFloor
                     ? InteractionAnimation.Kneel
                     : InteractionAnimation.WallWork;
                 Assert.AreEqual(expected, clip, $"{rule.GenericName}: floor work kneels, wall work holds the wall-work loop");
@@ -126,6 +168,13 @@ namespace EditorTests
                 Assert.IsNotNull(prefab, path);
                 Assert.IsTrue(ConstructionTool.Is(prefab.GetComponent<Item>(), kind), $"{path} is not a {kind}");
             }
+        }
+
+        [Test]
+        public void WrenchPrefab_IsAConstructionTool()
+        {
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Content/WorldObjects/Items/Functional/Tools/Engineering/Wrench.prefab");
+            Assert.IsTrue(ConstructionTool.Is(prefab.GetComponent<Item>(), ConstructionToolKind.Wrench));
         }
 
         [Test]

@@ -349,7 +349,7 @@ namespace SS3D.Systems.Furniture
             public bool fastened;
         }
 
-        private sealed class WrenchInteraction : DelayedInteraction, IInteraction, IToolInteraction
+        private sealed class WrenchInteraction : DelayedInteraction, IInteraction, IToolInteraction, IHeldItemInteraction
         {
             private readonly CanisterPortFastener _fastener;
             private bool _fastening;

@@ -73,6 +73,13 @@ namespace SS3D.Systems.Examine
 
             if (placed.Layer == TileLayer.Turf && placed.GenericType == TileObjectGenericType.Floor)
             {
+                if (placed.NameString == ConstructionNames.ReinforcedFloor)
+                {
+                    key = ExamineConstructionKeys.FloorReinforced;
+                    fallback = ExamineConstructionKeys.FloorReinforcedFallback;
+                    return true;
+                }
+
                 if (ConstructionObjectRules.IsDamaged(placed) && ConstructionFloorTiles.IsPryable(placed.NameString))
                 {
                     key = ExamineConstructionKeys.FloorDamaged;

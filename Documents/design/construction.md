@@ -25,12 +25,12 @@ Four decisions fall out of that:
 | **Welder** | Repairs damaged walls, windows and plating; seals a plated wall; cuts a finished wall's seams and a bare girder apart |
 | **Crowbar** | Pries floor tiles up; pulls a cut plate off a girder; lifts a window pane out |
 | **Steel sheets** | Hull plating, girders, wall plates, frames, chairs, lockers |
-| **Steel rods** | Steel table frames (crafted from steel sheets or welded back into sheets) |
+| **Steel rods** | Reinforced floors, steel table frames (crafted from steel sheets or welded back into sheets) |
 | **Glass sheets** | Window panes, glass tabletops |
 | **Floor tiles** | The walkable surface over plating (including red carpet tiles, pried up from a red carpet, for poker tables) |
-| **Wrench** | Secures furniture to the floor and frees it; takes pipes out of their line and fits them back (`atmospherics.md` §8) |
+| **Wrench** | Takes a reinforced floor up; secures furniture to the floor and frees it; takes pipes out of their line and fits them back (`atmospherics.md` §8) |
 
-Sheets and tiles are real, countable stacks (`inventory-storage.md` §5). Walls, floors and windows have no screwdriver or rod step; machine frames use a screwdriver and wirecutters (§9a).
+Sheets and tiles are real, countable stacks (`inventory-storage.md` §5). Walls and windows have no screwdriver, rod or wrench step, and the only floor that has one is the reinforced floor (§4); machine frames use a screwdriver and wirecutters (§9a).
 
 **The welder works only while lit** (/tg/'s `tool_use_check`, `weldingtool.dm`). Using it in hand switches it on or off, with the igniter's click. Lit, it burns a small blue-white flame at the nozzle, like a jetpack thruster's, and throws a little light, so everyone nearby can see it is on. Off, it still offers its work, and choosing it says the welder has to be on. That covers every welding job: building and repair, pipes, disposal parts, a door's weld and mending a bot. Switching it off partway cancels the job. A welder put away stays lit with its flame hidden. A lit welder is also a worse thing to be hit with (`combat.md` §2).
 
@@ -50,7 +50,7 @@ Sheets and tiles are real, countable stacks (`inventory-storage.md` §5). Walls,
 
 Everything in this doc is one action: **use the item in your active hand on a target in the world.** Sheets on a hull hole, a welder on a cracked wall, a crowbar on a floor tile. Hand crafting uses the same action on items (`crafting.md` §2).
 
-**A placement ghost shows where plating and cable will go.** A hull hole has nothing in it to point at, so with steel sheets in your active hand the hovered hole shows a ghost of the plating: green where it can go, red with a short reason where it can't, and what it will use against what you hold ("2 / 14 steel sheets"). A held cable coil gives the same ghost on open plating, a catwalk or a lattice, since the shape a cable takes is worth seeing before it goes down. Nothing else needs a ghost, because there is always something to point at: floor tiles go on the bare plating, a girder or a frame on the floor, plates on the girder.
+**A placement ghost shows what a click will build** (owner, 2026-12-28). With a building material in your active hand, the tile or girder you point at shows the finished piece as a ghost: green where it can go, red with a short reason where it can't, and what it will use against what you hold ("2 / 14 steel sheets"). It covers every step that puts something new down: plating in a hull hole, a cable on open plating, a catwalk or a lattice, the very floor tile you hold on bare plating, a reinforced floor, a girder or a table frame on a floor, the top on a table frame, and the plated girder or the window a girder becomes. The ghost is of what a plain click does, and red only when the click can build nothing there; other choices stay in the radial menu. Repairing, prying and cutting show none, because they put nothing down.
 
 **You build within your hand's reach:** 1.5 m from your arm's shoulder to the tile's near edge, the reach of every hand verb (`inventory-storage.md` §9; owner, 2026-12-05). That covers the tile you stand on and its eight neighbours, and the next tile along a line when you stand toward it. In SS13 you build on a turf next to you, the same one-tile adjacency as any click (`code/_onclick/click.dm`).
 
@@ -71,8 +71,12 @@ A floor has two layers, as `explosives-destruction.md` §3 defines: the floor ti
 | Bare plating | Floor tiles | A walkable floor; cosmetic, you can already walk on plating |
 | Bare plating, catwalk or lattice | Cable coil | A length of cable on that tile, joined to its neighbours (`electricity.md` §3) |
 | Floor tile, on purpose | Crowbar | The tile comes up into your hands; the plating, pipes and cables underneath are exposed |
+| Bare plating | 2 steel rods, 3 s | A reinforced floor |
+| Reinforced floor, on purpose | Wrench, 3 s | The two rods come back, or none from a cracked one; the plating underneath is exposed |
 
 The floor is built from the bottom up and every layer shows. Prying a tile never vents a room; only a missing plating layer does.
+
+**Rods hold a reinforced floor down** (owner, 2026-12-28), as around the supermatter. It is /tg/'s reinforced floor (`code/game/turfs/open/floor/reinforced_floor.dm`): the same wrench, rods and times. A crowbar does nothing to it there without a word; here it tells you a wrench is what you need. The plating-coloured floor tile, which /tg/ doesn't have, is an ordinary floor tile and pries up like one.
 
 **Paint goes with the tile.** A floor's tile paint (`creative-mode.md` §2, Tile Paints) belongs to the tile it is on: prying the tile up, breaking it or building a wall on it takes the paint, and a tile laid there later starts bare. This is /tg/'s rule for turf decals, which go when the floor turf is replaced by plating (`/datum/element/decal` detaches when its turf is destroyed, and `ChangeTurf` destroys it). A door built over a floor keeps the floor, and its paint, under it.
 
@@ -361,7 +365,7 @@ A paper engineering quick reference in the engineering closet is a possible late
 - **Reinforced walls and windows**: building or deconstructing them (repairing them is in)
 - **Glass panes**: building, unscrewing and moving them, as /tg/ does with its directional windows (§7)
 - **Grilles**
-- **Screwdriver, rod and wrench steps** in walls, floors and windows (the wrench secures furniture, §2)
+- **Screwdriver, rod and wrench steps** in walls, windows and ordinary floors (reinforced floors have theirs, §4)
 - **A build menu, blueprints or multi-tile templates**, and RCD-style instant building
 - **The PDA construction guide**, until the PDA exists
 - **Area changes from construction**, by the 2026-10 review (`area.md` §3)

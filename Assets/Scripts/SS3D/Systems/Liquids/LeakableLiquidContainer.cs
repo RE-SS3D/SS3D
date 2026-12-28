@@ -552,7 +552,7 @@ namespace SS3D.Systems.Liquids
 
         private bool CanWrite() => NetworkObject == null || !NetworkObject.IsSpawned || IsServerInitialized;
 
-        private sealed class ToggleTapInteraction : DelayedInteraction, IInteraction, IToolInteraction
+        private sealed class ToggleTapInteraction : DelayedInteraction, IInteraction, IToolInteraction, IHeldItemInteraction
         {
             private readonly LeakableLiquidContainer _tank;
             private bool _targetOpen;

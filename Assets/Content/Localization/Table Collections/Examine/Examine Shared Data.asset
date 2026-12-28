@@ -7111,6 +7111,8 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 314551290976870410
     m_Key: action.helped_up
+    m_Metadata:
+      m_Items: []
   - m_Id: 314377254502211584
     m_Key: items.smoking.cigar_butt.name
     m_Metadata:
@@ -7921,6 +7923,10 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 314972756935516161
     m_Key: examine.device.vent_fan_broken
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315292676755005440
+    m_Key: examine.construction.floor_reinforced
     m_Metadata:
       m_Items: []
   - m_Id: 315307739264032768

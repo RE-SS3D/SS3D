@@ -544,7 +544,7 @@ namespace SS3D.Systems.Furniture.Disposal
             }
         }
 
-        private sealed class WrenchInteraction : IInteraction
+        private sealed class WrenchInteraction : IInteraction, IHeldItemInteraction
         {
             private readonly DisposalConstruct _construct;
 
