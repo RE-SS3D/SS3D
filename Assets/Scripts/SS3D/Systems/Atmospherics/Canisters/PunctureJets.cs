@@ -77,7 +77,8 @@ namespace SS3D.Systems.Atmospherics.Canisters
             StopShort(body, push);
             body.AddForce(push, ForceMode.Acceleration);
             body.AddTorque(turn - (body.angularVelocity * PunctureThrust.SpinDamping), ForceMode.Acceleration);
-            if (!PunctureThrust.IsStalled(push, body.linearVelocity))
+            // Not body.linearVelocity: StopShort has just set that against the coming push, so a pinned vessel would seem to move.
+            if (!PunctureThrust.IsStalled(push, velocity))
                 return 0;
 
             if (++stalled < PunctureThrust.StallSteps)

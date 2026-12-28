@@ -24,6 +24,9 @@ namespace SS3D.Systems.Examine
         public const string Burst = "examine.canister.burst";
         public const string BurstFallback = "It has <k=danger>burst open</k>. It's empty.";
 
+        public const string Fastened = "examine.canister.fastened";
+        public const string FastenedFallback = "It is fastened to a connector port. A wrench lets it go.";
+
         public static readonly (string Key, string Value)[] All =
         {
             (Gauge, GaugeFallback),
@@ -33,6 +36,7 @@ namespace SS3D.Systems.Examine
             (Leaking, LeakingFallback),
             (Dented, DentedFallback),
             (Burst, BurstFallback),
+            (Fastened, FastenedFallback),
         };
     }
 }
