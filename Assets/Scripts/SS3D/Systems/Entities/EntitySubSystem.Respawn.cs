@@ -15,48 +15,6 @@ using UnityEngine;
 namespace SS3D.Systems.Entities
 {
     /// <summary>
-    /// Per-player respawn cooldown, counted from death (<c>death-cloning-respawn.md</c> §6).
-    /// Times are in seconds on any monotonic clock.
-    /// </summary>
-    public sealed class RespawnCooldown
-    {
-        private readonly Dictionary<string, double> _deaths = new(StringComparer.Ordinal);
-
-        public void RecordDeath(string ckey, double now)
-        {
-            if (!string.IsNullOrEmpty(ckey))
-                _deaths[ckey] = now;
-        }
-
-        /// <summary>Whole seconds until <paramref name="ckey"/> may respawn; 0 when allowed or never died.</summary>
-        public int SecondsLeft(string ckey, double now, int cooldownSeconds)
-        {
-            if (string.IsNullOrEmpty(ckey) || !_deaths.TryGetValue(ckey, out double died))
-                return 0;
-
-            return Math.Max(0, (int)Math.Ceiling(died + cooldownSeconds - now));
-        }
-
-        public void Forget(string ckey) => _deaths.Remove(ckey);
-
-        public void Clear() => _deaths.Clear();
-    }
-
-    public static class RespawnRules
-    {
-        /// <summary>Why a respawn is refused, or null when it is allowed.</summary>
-        public static string Refusal(bool enabled, bool roundOngoing, bool isGhost, int secondsLeft, bool isObserver = false)
-        {
-            // Observers chose to watch, not play (observer.md §2): never a body this round.
-            if (isObserver) return "Observers can't respawn.";
-            if (!enabled) return "Respawn is off on this server.";
-            if (!roundOngoing) return "You can only respawn during a round.";
-            if (!isGhost) return "Only ghosts can respawn.";
-            return secondsLeft > 0 ? $"You can respawn in {secondsLeft} seconds." : null;
-        }
-    }
-
-    /// <summary>
     /// Respawn (<c>sandbox-server.md</c> §4): a ghost asks the server for a fresh body. The server checks
     /// <see cref="ServerSettings.RespawnEnabled"/> and the cooldown, despawns the ghost and runs the normal
     /// spawn path, so the player always gets a new body at a spawn point. The sandbox profile removes the previous corpse.
@@ -95,8 +53,17 @@ namespace SS3D.Systems.Entities
             _previousCorpseByPlayer[player.Ckey] = corpse;
             _respawnCooldown.RecordDeath(player.Ckey, Now);
             ServerSettings settings = Settings;
-            if (settings.RespawnEnabled && player.Owner != null && player.Owner.IsActive)
+            bool arrivalsClosed = SubSystems.Get<RoundSubSystem>().Holds.ArrivalsClosed;
+            if (settings.RespawnEnabled && !arrivalsClosed && player.Owner != null && player.Owner.IsActive)
                 TargetRespawnOffered(player.Owner, settings.RespawnCooldownSeconds);
+        }
+
+        /// <summary>Server: nobody respawns any more this round, so no ghost keeps the button.</summary>
+        public void ServerWithdrawRespawns()
+        {
+            if (this.RefuseOnClient()) return;
+            foreach (NetworkConnection conn in Observers)
+                TargetRespawnWithdrawn(conn);
         }
 
         [AuthorityCheck(AuthorityKind.ServerDerived)]
@@ -112,14 +79,17 @@ namespace SS3D.Systems.Entities
             TryGetSpawnedEntity(conn, out Entity current);
             bool isGhost = player != null && current != null && current.GetComponent<HumanoidGhostController>() != null;
             ServerSettings settings = Settings;
-            bool ongoing = SubSystems.Get<RoundSubSystem>().CurrentRoundState == RoundState.Ongoing;
+            RoundSubSystem round = SubSystems.Get<RoundSubSystem>();
+            bool ongoing = round.CurrentRoundState == RoundState.Ongoing;
             int secondsLeft = player == null ? 0 : _respawnCooldown.SecondsLeft(player.Ckey, Now, settings.RespawnCooldownSeconds);
 
-            refusal = RespawnRules.Refusal(settings.RespawnEnabled, ongoing, isGhost, secondsLeft, IsObserver(player));
+            refusal = RespawnRules.Refusal(settings.RespawnEnabled, ongoing, isGhost, secondsLeft, IsObserver(player), round.Holds.ArrivalsClosed);
             if (refusal != null)
             {
                 Log.Information(this, "Respawn refused for {ckey}: {reason}", Logs.ServerOnly, player?.Ckey, refusal);
-                if (conn != null && conn.IsActive)
+                if (conn != null && conn.IsActive && round.Holds.ArrivalsClosed)
+                    TargetRespawnWithdrawn(conn);
+                else if (conn != null && conn.IsActive)
                     TargetRespawnRefused(conn, secondsLeft);
                 return false;
             }

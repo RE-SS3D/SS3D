@@ -1,3 +1,4 @@
+using SS3D.Systems.Shuttles;
 using UnityEngine;
 
 namespace SS3D.Systems.Entities.Humanoid.Procedural
@@ -42,6 +43,15 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         {
             _lastRootPosition = position;
             _lastRootYaw = yaw;
+        }
+
+        /// <summary>The moving grid under the body took it along: that is no move of its own.</summary>
+        public void Carry(in GridShift shift)
+        {
+            _lastRootPosition = shift.Point(_lastRootPosition);
+            _lastRootYaw += shift.Degrees;
+            _velocity = shift.Direction(_velocity);
+            _velocitySmoothing = shift.Direction(_velocitySmoothing);
         }
 
         /// <summary>

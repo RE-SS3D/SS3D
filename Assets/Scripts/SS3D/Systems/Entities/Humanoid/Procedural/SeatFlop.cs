@@ -1,4 +1,5 @@
 using SS3D.Systems.Entities.Humanoid.Body;
+using SS3D.Systems.Shuttles;
 using UnityEngine;
 
 namespace SS3D.Systems.Entities.Humanoid.Procedural
@@ -39,6 +40,15 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _head.Reset(Vector3.zero);
             _arms.Reset(Vector3.zero);
             _lift = 0f;
+        }
+
+        /// <summary>The moving grid under the seat took it along: the body rides that as one with the seat.</summary>
+        public void Carry(in GridShift shift)
+        {
+            _lastPosition = shift.Point(_lastPosition);
+            _lastYaw += shift.Degrees;
+            _velocity = shift.Direction(_velocity);
+            _acceleration = shift.Direction(_acceleration);
         }
 
         /// <summary>Lays the flop over the seated pose, <paramref name="weight"/> of it (less while easing in or out of the seat).</summary>

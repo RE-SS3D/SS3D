@@ -1,0 +1,56 @@
+/* Communications console. */
+
+/* The window: what is this device's own in the shared frame (Components/DiegeticDeviceShell.uss). */
+.diegetic-device-shell.comms-interface {
+    width: 480px;
+}
+
+.comms-interface .diegetic-device-shell__model-group {
+    background-image: url("project://database/Assets/Art/Icons/External/delapouite/space-shuttle.svg");
+}
+
+.comms__title {
+    font-size: var(--ui-type-name);
+    color: var(--ss3d-text-primary);
+}
+
+.comms__location {
+    font-size: var(--ui-type-body);
+    margin-bottom: var(--ss3d-space-3);
+    color: var(--ss3d-text-secondary);
+}
+
+.comms__buttons {
+    flex-direction: row;
+    justify-content: space-between;
+    margin-top: var(--ss3d-space-3);
+}
+
+.comms__button {
+    width: 49%;
+}
+
+.comms__note,
+.comms__question,
+.comms__refusal {
+    font-size: var(--ui-type-body);
+    margin-top: var(--ss3d-space-3);
+    white-space: normal;
+    color: var(--ss3d-text-secondary);
+}
+
+.comms__question {
+    color: var(--ss3d-text-primary);
+}
+
+.comms__refusal {
+    padding: var(--ss3d-space-2) var(--ss3d-space-3);
+    border-left-width: 3px;
+    border-left-color: var(--ss3d-feedback-danger);
+    background-color: var(--ss3d-feedback-danger-bg);
+    color: var(--ss3d-text-primary);
+}
+
+.comms--hidden {
+    display: none;
+}

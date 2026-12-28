@@ -7569,6 +7569,14 @@ MonoBehaviour:
     m_Key: items.clothing.shoe_clown.desc
     m_Metadata:
       m_Items: []
+  - m_Id: 314617073465847808
+    m_Key: furniture.machines.general.communications_console.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314617073516179456
+    m_Key: furniture.machines.general.communications_console.desc
+    m_Metadata:
+      m_Items: []
   - m_Id: 314615675280076800
     m_Key: items.consumable.food.general.fruit.apple.name
     m_Metadata:

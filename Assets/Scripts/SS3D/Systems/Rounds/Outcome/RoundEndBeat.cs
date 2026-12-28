@@ -98,6 +98,7 @@ namespace SS3D.Systems.Rounds
                 {
                     p.Name = string.IsNullOrEmpty(p.Name) ? p.Ckey : p.Name;
                     p.Job = string.IsNullOrEmpty(p.Job) ? "Crew" : p.Job;
+                    p.Fate = request.Evacuation != null && request.Evacuation.Fates.TryGetValue(p.Ckey, out EscapeFate fate) ? fate : EscapeFate.None;
                     return p;
                 })
                 .ToArray();

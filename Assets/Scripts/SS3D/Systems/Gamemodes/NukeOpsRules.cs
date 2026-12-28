@@ -36,11 +36,15 @@ namespace SS3D.Systems.Gamemodes
         /// <summary>The disk is loaded in the nuclear device, which counts as an operative holder (§6).</summary>
         public readonly bool DiskInDevice;
 
-        public NukeOpsSnapshot(IReadOnlyList<OperativeBody> squad, string diskCarrierCkey, bool diskInDevice = false)
+        /// <summary>The disk is on the emergency shuttle that reached CentCom, whoever has it (§6).</summary>
+        public readonly bool DiskAboard;
+
+        public NukeOpsSnapshot(IReadOnlyList<OperativeBody> squad, string diskCarrierCkey, bool diskInDevice = false, bool diskAboard = false)
         {
             Squad = squad ?? Array.Empty<OperativeBody>();
             DiskCarrierCkey = diskCarrierCkey;
             DiskInDevice = diskInDevice;
+            DiskAboard = diskAboard;
         }
     }
 
@@ -58,6 +62,9 @@ namespace SS3D.Systems.Gamemodes
         public const string AdminDiskHeldReason = "Ended by an admin with the disk in operative hands.";
         public const string AdminDiskInDeviceReason = "Ended by an admin with the disk loaded in the device.";
         public const string AdminDiskSafeReason = "Ended by an admin with the disk still on the station.";
+
+        public const string EvacuatedWithDiskReason = "The emergency shuttle reached CentCom with the disk aboard.";
+        public const string EvacuatedWithoutDiskReason = "The emergency shuttle reached CentCom without the disk.";
 
         /// <summary>
         /// Crew win the moment every drawn operative is out (§6 row 2, Decision 17). A round without a squad
@@ -103,7 +110,7 @@ namespace SS3D.Systems.Gamemodes
 
         /// <summary>
         /// Gives a timer or admin end its Nuke Ops winner (§6 rows 3–4; Decision 8 resolves an admin end as a
-        /// timeout). Gamemode conditions (detonation, squad out) already carry theirs and pass through, as
+        /// timeout), and an evacuation one by whether the disk came along. Gamemode conditions (detonation, squad out) already carry theirs and pass through, as
         /// does any request in a round without a squad.
         /// </summary>
         public static RoundEndRequest Resolve(RoundEndRequest request, NukeOpsSnapshot snapshot)
@@ -111,13 +118,19 @@ namespace SS3D.Systems.Gamemodes
             if (request.Trigger == RoundEndTrigger.GamemodeCondition || snapshot.Squad.Count == 0)
                 return request;
 
+            if (request.Trigger == RoundEndTrigger.Evacuation)
+            {
+                return snapshot.DiskAboard
+                    ? request.WonBy(RoundWinner.Crew, EvacuatedWithDiskReason)
+                    : request.WonBy(RoundWinner.OperativesMinor, EvacuatedWithoutDiskReason);
+            }
+
             bool held = DiskHeldByOperative(snapshot);
             bool admin = request.Trigger == RoundEndTrigger.Admin;
             string reason = !held ? admin ? AdminDiskSafeReason : TimerDiskSafeReason
                 : snapshot.DiskInDevice ? admin ? AdminDiskInDeviceReason : TimerDiskInDeviceReason
                 : admin ? AdminDiskHeldReason : TimerDiskHeldReason;
-            return new RoundEndRequest(request.Trigger, held ? RoundWinner.OperativesMinor : RoundWinner.Crew,
-                request.StationDestroyed, reason);
+            return request.WonBy(held ? RoundWinner.OperativesMinor : RoundWinner.Crew, reason);
         }
 
         /// <summary>

@@ -1625,6 +1625,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 6378ff7197bf26ffca3904822c380ebf
+    m_Address: CommunicationsConsole
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 6391f4bf0fddfe84ca1c19b941685e14
     m_Address: StampHOS
     m_ReadOnly: 0
@@ -2300,13 +2305,13 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
-  - m_GUID: 9164e2e04a1a44ab0814c98f1e61f226
-    m_Address: GasAnalyzer
+  - m_GUID: 91ebb3835df46df86b43d98085d29fc9
+    m_Address: ReagentBottle
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
-  - m_GUID: 91ebb3835df46df86b43d98085d29fc9
-    m_Address: ReagentBottle
+  - m_GUID: 9164e2e04a1a44ab0814c98f1e61f226
+    m_Address: GasAnalyzer
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -2775,6 +2780,46 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: be8084724bdebb644b06751932974874
+    m_Address: JumpsuitSecurityAlt
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: beab92f640fea9848b32e8c0ca759e62
+    m_Address: JumpsuitScienceYellow
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: c189c5808bbbbb442aa5d17e3fc0a73d
+    m_Address: GloveYellow
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: c1ffb8524785bf447a3bb0c774048db2
+    m_Address: JumpsuitQuartermasterOrange
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: c2463ce2f7e548a43b45b835c7dd576d
+    m_Address: SteakRawBone
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: c68b43c8bbc66004181cdc194a186821
+    m_Address: JumpsuitSecurityUniform
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: caf5526b7c675bd418bfd3cb8192f2d4
+    m_Address: ShoeSneakersBlack
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: d6616227789ee5be57c5830b18c5f165
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Tools/Custodial/JanicartVacuum.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: abcc60752234e584d8d98c9dec03e7cc
     m_Address: Assets/Content/WorldObjects/Structures/Walls/SteelWallReinforced.prefab
     m_ReadOnly: 0
@@ -3035,16 +3080,6 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
-  - m_GUID: be8084724bdebb644b06751932974874
-    m_Address: JumpsuitSecurityAlt
-    m_ReadOnly: 0
-    m_SerializedLabels: []
-    FlaggedDuringContentUpdateRestriction: 0
-  - m_GUID: beab92f640fea9848b32e8c0ca759e62
-    m_Address: JumpsuitScienceYellow
-    m_ReadOnly: 0
-    m_SerializedLabels: []
-    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: beebcc4aa2df40143959afbca38c4607
     m_Address: Assets/Content/WorldObjects/Items/Functional/Parts/MachineParts/AdvancedCapacitor.prefab
     m_ReadOnly: 0
@@ -3065,11 +3100,6 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
-  - m_GUID: c189c5808bbbbb442aa5d17e3fc0a73d
-    m_Address: GloveYellow
-    m_ReadOnly: 0
-    m_SerializedLabels: []
-    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: c19bf573c82f40d338294dad7250c7f0
     m_Address: Assets/Content/WorldObjects/Structures/WallMounts/EmergencyBeacon.prefab
     m_ReadOnly: 0
@@ -3077,16 +3107,6 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: c1bc9e998c907032baffafeada44c893
     m_Address: Assets/Content/WorldObjects/Structures/Doors/SupplyAirlockGlass.prefab
-    m_ReadOnly: 0
-    m_SerializedLabels: []
-    FlaggedDuringContentUpdateRestriction: 0
-  - m_GUID: c1ffb8524785bf447a3bb0c774048db2
-    m_Address: JumpsuitQuartermasterOrange
-    m_ReadOnly: 0
-    m_SerializedLabels: []
-    FlaggedDuringContentUpdateRestriction: 0
-  - m_GUID: c2463ce2f7e548a43b45b835c7dd576d
-    m_Address: SteakRawBone
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -3137,11 +3157,6 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: c66b1d3b12d85d079a820dc51924712d
     m_Address: Assets/Content/WorldObjects/Furniture/Storage/Lockers/LockerWardrobeBlack.prefab
-    m_ReadOnly: 0
-    m_SerializedLabels: []
-    FlaggedDuringContentUpdateRestriction: 0
-  - m_GUID: c68b43c8bbc66004181cdc194a186821
-    m_Address: JumpsuitSecurityUniform
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -3207,11 +3222,6 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: caefadf157e85cff1999bc036185ae60
     m_Address: Assets/Content/WorldObjects/Structures/Doors/VirologyAirlockDouble.prefab
-    m_ReadOnly: 0
-    m_SerializedLabels: []
-    FlaggedDuringContentUpdateRestriction: 0
-  - m_GUID: caf5526b7c675bd418bfd3cb8192f2d4
-    m_Address: ShoeSneakersBlack
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -3357,11 +3367,6 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: d586c32e3fd5312c8a1a9bc633c7db8b
     m_Address: Assets/Content/WorldObjects/Structures/Doors/MedicalAirlock.prefab
-    m_ReadOnly: 0
-    m_SerializedLabels: []
-    FlaggedDuringContentUpdateRestriction: 0
-  - m_GUID: d6616227789ee5be57c5830b18c5f165
-    m_Address: Assets/Content/WorldObjects/Items/Functional/Tools/Custodial/JanicartVacuum.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

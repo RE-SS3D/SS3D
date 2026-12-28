@@ -238,8 +238,8 @@ Every Nuclear Operatives round has a winner (`round-end.md` §2):
 | Every operative is dead or restrained | **Crew win.** The round ends at once. |
 | The round timer runs out with the disk held by a living operative, or loaded in the device | **Minor operative win.** They got the disk but not the bang. |
 | The round timer runs out with the disk anywhere else | **Crew win.** |
-| The evacuation shuttle reaches CentCom with the disk aboard, whoever carries it | **Crew win.** |
-| The evacuation shuttle reaches CentCom without the disk | **Minor operative win.** The crew ran and left it behind. |
+| The emergency shuttle reaches CentCom with the disk aboard, whoever carries it | **Crew win.** |
+| The emergency shuttle reaches CentCom without the disk | **Minor operative win.** The crew ran and left it behind. |
 
 **Evacuating with the disk is the crew's way to win early** (`round-end.md` §3). Only the disk's place
 counts, so an operative who carries it aboard has delivered it, as in /tg/

@@ -96,6 +96,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _procedural.Configure(_settings.KeyPoses, _settings.Actions);
             _procedural.DebugDraw = false;
             _procedural.GroundMask = GroundMask;
+            GridRider.Of(gameObject, _procedural.Carry);
             _held = new GameBodyHeldItem(gameObject, _procedural, _hands, _settings);
             _offHand = new GameBodyOffHandGun(_procedural, _hands, _settings);
             _gunSwitch = new GameBodyGunSwitch(_procedural, _hands, _settings);
@@ -126,6 +127,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
             if (_procedural != null)
             {
+                if (TryGetComponent(out GridRider rider))
+                {
+                    rider.Carried -= _procedural.Carry;
+                }
+
                 _procedural.Dispose(true);
             }
         }

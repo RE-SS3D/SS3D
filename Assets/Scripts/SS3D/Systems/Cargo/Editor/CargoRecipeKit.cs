@@ -18,7 +18,7 @@ namespace SS3D.Systems.Cargo.Editor
     /// Shared steps of the cargo recipes: registering a prefab in the Items database (items and machines both live
     /// there), its tile-map asset, material and mesh helpers, and the generated <c>Items.cs</c> constants.
     /// </summary>
-    internal static class CargoRecipeKit
+    public static class CargoRecipeKit
     {
         public const string ItemsConstantsPath = "Assets/Scripts/SS3D/Data/Generated/Items.cs";
 

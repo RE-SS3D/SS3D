@@ -120,6 +120,12 @@ namespace EditorTests
                 Assert.IsTrue(near.Contains(grid));
                 near.Update(grids, new Vector3(NearGrids.KeepMetres + 1f, 0f, 0f));
                 Assert.IsFalse(near.Contains(grid));
+
+                // One about to jump there is sent beforehand.
+                Vector3 far = new(1000f, 0f, 0f);
+                grid.ServerBoundFor = new GridFrame(far, 0f);
+                Assert.IsTrue(near.Update(grids, far));
+                Assert.IsTrue(near.Contains(grid));
             }
             finally
             {

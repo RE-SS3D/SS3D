@@ -1,3 +1,4 @@
+using SS3D.Systems.Shuttles;
 using UnityEngine;
 
 namespace SS3D.Systems.Entities.Humanoid.Procedural
@@ -80,6 +81,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             {
                 _fromShown &= still;
             }
+        }
+
+        /// <summary>The moving grid under the body took the pose a whole-body action blends in from along.</summary>
+        public void Carry(in GridShift shift)
+        {
+            _wholeSnapshotHipsPosition = shift.Point(_wholeSnapshotHipsPosition);
+            _wholeSnapshotHipsRotation = shift.Rotation(_wholeSnapshotHipsRotation);
         }
 
         /// <summary>No upper-body action plays: the next one blends in from the stance.</summary>

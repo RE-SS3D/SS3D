@@ -18,7 +18,7 @@ runs side by side, and regular public playtests try out whatever is new.
 | [A working station](#a-working-station) | Keep air, power, fire and structure in check, and take apart, rebuild or sabotage any of it | 5 of 12 done, 7 partial |
 | [Bodies and senses](#bodies-and-senses) | Move, fight, carry and get hurt as a physical body, and know only what you can see and hear | 3 of 10 done, 7 partial |
 | [Crew life](#crew-life) | Hold a job other people rely on, get paid, eat, drink, trade and keep the place running | 2 of 11 done, 9 partial |
-| [The story of a round](#the-story-of-a-round) | Traitors and operatives, arrests, disasters, and an evacuation that ends it | 2 of 9 done, 4 partial |
+| [The story of a round](#the-story-of-a-round) | Traitors and operatives, arrests, disasters, and an evacuation that ends it | 3 of 9 done, 4 partial |
 | [Playing together](#playing-together) | Download a release, join a server that's always up, and build your own station | 3 of 8 done, 4 partial |
 
 What already works, system by system, is in the
@@ -303,7 +303,7 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 | 🟡 | **Operatives in depth** | Squad roles, a fuller uplink and a declaration of war (a first uplink stock works) | 🟡🟡⬜⬜⬜⬜ |
 | ⬜ | **Traitor** | Someone in the crew has secret orders and an uplink | ⬜ |
 | 🟡 | **Arrest and the brig** | Cuff a suspect, search them and lock them up (no cuffs yet) | 🟡🟡🟡⬜⬜⬜⬜⬜⬜⬜⬜ |
-| ⬜ | **Evacuation** | Call the shuttle, get to it in time, and the round ends when it reaches CentCom | ⬜⬜ |
+| ✅ | **Evacuation** | Call the shuttle, get to it in time, and the round ends when it reaches CentCom | ✅✅ |
 | 🟡 | **Alerts and announcements** | The whole station hears when something is wrong, and the Captain can address the crew (only the nuke does so far) | 🟡🟡⬜⬜ |
 | ⬜ | **Station events** | Power failures, meteors and stranger things break up a quiet shift | ⬜ |
 | ✅ | **Ghosts** | Watch the rest of the round after you die, and jump to any player | ✅✅ |
@@ -344,8 +344,8 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 | 🟡 | Arrest and the brig | Book a prisoner: store their belongings in a locker, give them back on release |
 | ⬜ | Arrest and the brig | Criminal records console: Wanted, Detained, Released, with a reason and crime history |
 | ⬜ | Arrest and the brig | Hold the armory and issue lethal weapons when needed |
-| ⬜ | Evacuation | Call, and recall, the evacuation shuttle |
-| ⬜ | Evacuation | Call the emergency shuttle and evacuate; the round ends when it reaches CentCom |
+| ✅ | Evacuation | Call, and recall, the emergency shuttle |
+| ✅ | Evacuation | Call the emergency shuttle and evacuate; the round ends when it reaches CentCom |
 | 🟡 | Alerts and announcements | Station alert level on nuke arm |
 | ⬜ | Alerts and announcements | Captain: station announcement from a console |
 | 🟡 | Alerts and announcements | Make a station announcement from the communications console |
@@ -381,7 +381,7 @@ job worth playing, **full shift** what an SS13 player expects of it.
 
 | Job | Basics | Full shift |
 |---|---|---|
-| Captain | ✅✅⬜ | ✅✅🟡🟡⬜⬜⬜ |
+| Captain | ✅✅✅ | ✅✅🟡🟡⬜⬜⬜ |
 | Security Officer | ✅✅✅✅🟡🟡⬜ | ✅🟡🟡⬜⬜ |
 | Station Engineer | ✅✅✅✅✅⬜ | ✅✅✅✅✅🟡🟡🟡🟡⬜⬜⬜ |
 | Medical Doctor | ✅✅✅✅✅ | ✅✅⬜⬜⬜⬜⬜ |
