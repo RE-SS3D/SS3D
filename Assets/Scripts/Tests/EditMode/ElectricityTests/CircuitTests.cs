@@ -47,23 +47,23 @@ namespace EditorTests
         }
 
         [Test]
-        public void ReadStorage_IsLiveOnlyWithABatteryThatIsOnChargedAndLetsPowerOut()
+        public void ReadStorage_CountsOnlyWhatABatteryThatIsOnAndChargedLetsOut()
         {
             BasicBattery charged = CreateBasicBattery(5f, 50f, 20f);
             BasicBattery empty = CreateBasicBattery(5f, 50f, 0f);
             Circuit circuit = CreateCircuit(charged, empty);
 
-            circuit.ReadStorage(out float stored, out float capacity, out bool live);
+            circuit.ReadStorage(TestTickSeconds, out float stored, out float capacity, out float output);
             Assert.That(stored, Is.EqualTo(20f).Within(Tolerance));
             Assert.That(capacity, Is.EqualTo(100f).Within(Tolerance));
-            Assert.IsTrue(live);
+            Assert.That(output, Is.EqualTo(5f).Within(Tolerance), "The empty one adds nothing");
 
             charged.IsOn = false;
-            circuit.ReadStorage(out _, out _, out live);
-            Assert.IsFalse(live, "A switched-off SMES puts nothing on the line");
+            circuit.ReadStorage(TestTickSeconds, out _, out _, out output);
+            Assert.AreEqual(0f, output, "A switched-off SMES puts nothing on the line");
 
-            CreateCircuit(CreateBasicBattery(0f, 50f, 20f)).ReadStorage(out _, out _, out live);
-            Assert.IsFalse(live, "Nor does one with its output turned down to 0");
+            CreateCircuit(CreateBasicBattery(0f, 50f, 20f)).ReadStorage(TestTickSeconds, out _, out _, out output);
+            Assert.AreEqual(0f, output, "Nor does one with its output turned down to 0");
         }
 
         [Test]

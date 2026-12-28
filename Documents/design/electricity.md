@@ -52,7 +52,7 @@ The parts, as on /tg/ (`code/modules/power/supermatter/`, `singularity/emitter.d
 
 ## 3. The network — physical distribution
 
-**Cable is a real object.** Use a cable coil on a tile to lay a segment, half a second and one length each; it joins any cable on the neighbouring tiles. The tile needs plating, a catwalk or a lattice with no floor tile over it (/tg/ `cable_coil` `place_turf`). Wirecutters cut it and give the length back. A multitool reads what a run carries: supply, demand and stored charge. Map authors place cable in the Map Editor (`creative-mode.md` §4). This is construction and destruction gameplay in the world, not a puzzle on a screen.
+**Cable is a real object.** Use a cable coil on a tile to lay a segment, half a second and one length each; it joins any cable on the neighbouring tiles. The tile needs plating, a catwalk or a lattice with no floor tile over it (/tg/ `cable_coil` `place_turf`). Wirecutters cut it and give the length back. A multitool reads what a run carries: supply (what its generators make plus what its SMES units can put out), demand and stored charge. Map authors place cable in the Map Editor (`creative-mode.md` §4). This is construction and destruction gameplay in the world, not a puzzle on a screen.
 
 **One kind of cable.** As in SS13, there's a single cable type. Generators, SMES units and APCs all connect to the same network; an APC wired straight to a generator works.
 

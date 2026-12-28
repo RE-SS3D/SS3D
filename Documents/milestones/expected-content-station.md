@@ -471,14 +471,14 @@ Most systems are there, but several jobs still have little to do between emergen
 
 - **Captain:** no announcements or alert level at the comms console, no placed ID console.
 - **Security Officer:** nobody to arrest until handcuffs (SEC3) and a traitor exist.
-- **Station Engineer:** no events that break things, no cable laying and no APC repair.
+- **Station Engineer:** no events that break things and no APC repair.
 - **Medical Doctor:** nothing tells them someone is hurt: no crew monitor or medical HUD. No medical vendor is placed either.
 - **Cargo Technician:** the work exists, the role doesn't. It also earns nothing beyond its grant and the packing slips.
 - **Assistant:** no maintenance loot.
 
 **Built but not placed:** the ID console (`IdConsoleController`), a medical vendor, the armory locker, and the engineering, atmospherics and medical hardsuits. On the default map also a cargo bay, a brig and a solar array, which only `Firststation` has.
 
-**Not about one job:** the crew can't make a station-wide announcement (`/announce` is for admins), and hull holes delete cables for the rest of the round.
+**Not about one job:** the crew can't make a station-wide announcement (`/announce` is for admins).
 
 `JobRoster` lacks the Paramedic.
 

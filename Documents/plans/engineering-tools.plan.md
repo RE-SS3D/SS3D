@@ -70,7 +70,7 @@ PRs 2–4 are covered by the design. PR 1 went past it in two places, both the o
 - **Laying:** a cable coil uses the construction placement ghost on a floor tile whose floor tile is up (plating). It places a cable on `TileLayer.Wire`, joins its neighbours, uses one length from the stack, and rebuilds the electric graph.
 - **Cutting:** wirecutters on a cable tile take it off and drop one length.
 - **Shock:** cutting a cable that carries power shocks you through `Electrocution.ServerShock` unless you wear insulated gloves. That's already built for the wire panel.
-- **Multitool reading:** the multitool on a cable or grid machine reports what's on that run: supply, demand and stored charge. It's a short examine-style line, not a screen (`electricity.md` §8).
+- **Multitool reading:** the multitool on a cable reports what's on that run: supply, demand and stored charge. It's a short examine-style line, not a screen (`electricity.md` §8).
 - Floor tiles have to come up to reach cable. `construction.md` §4 already pries floor tiles with a crowbar.
 
 **APC (PR 4).** `electricity.md` §4.

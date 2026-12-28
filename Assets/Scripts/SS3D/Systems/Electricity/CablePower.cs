@@ -7,21 +7,21 @@ namespace SS3D.Systems.Electricity
     /// <summary>What a cable run carries now, for a multitool and for whether touching it shocks.</summary>
     public readonly struct CableReading
     {
+        /// <summary>What the generators produce plus what the SMES units can put out: in a blackout the SMES is the supply.</summary>
         public readonly float SupplyKw;
         public readonly float DemandKw;
         public readonly float StoredKwh;
         public readonly float CapacityKwh;
 
         /// <summary>A generator is producing, or an SMES that is switched on holds charge (/tg/'s <c>powernet.avail</c>).</summary>
-        public readonly bool IsLive;
+        public bool IsLive => SupplyKw > 0f;
 
-        public CableReading(float supplyKw, float demandKw, float storedKwh, float capacityKwh, bool isLive)
+        public CableReading(float supplyKw, float demandKw, float storedKwh, float capacityKwh)
         {
             SupplyKw = supplyKw;
             DemandKw = demandKw;
             StoredKwh = storedKwh;
             CapacityKwh = capacityKwh;
-            IsLive = isLive;
         }
     }
 
@@ -56,9 +56,8 @@ namespace SS3D.Systems.Electricity
                     demandKw += stats.TotalDemandKw;
             }
 
-            circuit.ReadStorage(out float storedKwh, out float capacityKwh, out bool storageLive);
-            float supplyKw = circuit.GetProducerSupplyKw();
-            reading = new CableReading(supplyKw, demandKw, storedKwh, capacityKwh, supplyKw > 0f || storageLive);
+            circuit.ReadStorage(power.TickSeconds, out float storedKwh, out float capacityKwh, out float storageKw);
+            reading = new CableReading(circuit.GetProducerSupplyKw() + storageKw, demandKw, storedKwh, capacityKwh);
             return true;
         }
 
