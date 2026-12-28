@@ -103,6 +103,7 @@ namespace SS3D.Systems.ActionMessages
         public const string AssemblyBoltFrameFirst = "action.assembly_bolt_frame_first";
         public const string AssemblyTooManyBots = "action.assembly_too_many_bots";
         public const string WelderOff = "action.welder_off";
+        public const string FloorNeedsWrench = "action.floor_needs_wrench";
         public const string WelderNoFuel = "action.welder_no_fuel";
         public const string WelderRefuelled = "action.welder_refuelled";
         public const string WelderRefuelledLit = "action.welder_refuelled_lit";
@@ -355,6 +356,7 @@ namespace SS3D.Systems.ActionMessages
             { AssemblyBoltFrameFirst, "Bolt the frame down with a wrench before that board goes in." },
             { AssemblyTooManyBots, "The station can't run any more bots." },
             { WelderOff, "The welder has to be on for that." },
+            { FloorNeedsWrench, "Rods hold this floor down. A wrench would undo them." },
             { WelderNoFuel, "The {2} is out of fuel." },
             { WelderRefuelled, "You refill the {2}." },
             { WelderRefuelledLit, "{0} catastrophically fails at refilling the {2}!" },

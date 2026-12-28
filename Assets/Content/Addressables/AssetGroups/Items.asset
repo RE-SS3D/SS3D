@@ -1645,6 +1645,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 8591e541f1102bfb2a5d4b8b21bb1184
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Generic/FloorTilePlating.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: a3e70f6deab017944afb719cb2ca71c3
     m_Address: CigarButt
     m_ReadOnly: 0

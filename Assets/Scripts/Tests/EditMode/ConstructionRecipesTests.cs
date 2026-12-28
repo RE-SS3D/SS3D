@@ -95,7 +95,7 @@ namespace EditorTests
             {
                 int clip = InteractionAnimation.ChooseClip(rule.Clip);
                 int expected = rule.Layer == TileLayer.Plenum || rule.FromNode is AssemblyNodes.FloorTurf
-                    or AssemblyNodes.BarePlating or AssemblyNodes.Wreckage
+                    or AssemblyNodes.BarePlating or AssemblyNodes.Wreckage or AssemblyNodes.ReinforcedFloor
                     ? InteractionAnimation.Kneel
                     : InteractionAnimation.WallWork;
                 Assert.AreEqual(expected, clip, $"{rule.GenericName}: floor work kneels, wall work holds the wall-work loop");
@@ -126,6 +126,13 @@ namespace EditorTests
                 Assert.IsNotNull(prefab, path);
                 Assert.IsTrue(ConstructionTool.Is(prefab.GetComponent<Item>(), kind), $"{path} is not a {kind}");
             }
+        }
+
+        [Test]
+        public void WrenchPrefab_IsAConstructionTool()
+        {
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Content/WorldObjects/Items/Functional/Tools/Engineering/Wrench.prefab");
+            Assert.IsTrue(ConstructionTool.Is(prefab.GetComponent<Item>(), ConstructionToolKind.Wrench));
         }
 
         [Test]

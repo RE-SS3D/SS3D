@@ -13,10 +13,15 @@ using SS3D.Systems.Health;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Selection;
 using SS3D.Systems.StructuralDamage;
 using SS3D.Systems.Tile;
+using SS3D.UI.Shell;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.TestTools;
+using UnityEngine.UIElements;
 
 namespace SS3D.Tests
 {
@@ -33,6 +38,8 @@ namespace SS3D.Tests
         private const string Welder = "06d944205e6b6dd489af078fa85fb878";
         private const string Crowbar = "7becfab153276864f9fc7636a839d837";
         private const string Magboots = "2ba59995b958400888f44509d7530731";
+        private const string SteelRod = "48fa93e2da7acb3499e400becf2afc26";
+        private const string Wrench = "772da386eb7b01745913050fee544c32";
 
         private const float C4Yield = 180f;
         private const float C4Falloff = 45f;
@@ -230,6 +237,81 @@ namespace SS3D.Tests
         }
 
         /// <summary>Swaps the loadout shoes for magboots and switches them on.</summary>
+        // Guards: what you hold previews what a click on the hovered floor, plating or girder builds, without taking the click; rods reinforce bare plating and a wrench gives them back · Not cheaper because: the pick is a render pass of the live camera and the steps run on a live host
+        [UnityTest]
+        public IEnumerator HeldMaterial_PreviewsWhatAClickBuilds_AndReinforcedFloorsComeUpAgain()
+        {
+            ChangesRoom = true;
+            yield return StandBeside(Epicenter);
+            ConstructionPlacementSubSystem placement = SubSystems.Get<ConstructionPlacementSubSystem>();
+
+            // As PosterScenarios: batchmode renders no camera unless asked, and the pick skips the world under the HUD.
+            using System.IDisposable rendering = BatchModeCameraDriver.Render();
+            VisualElement hud = SubSystems.TryGet(out UiShellSubSystem shell) && shell.TryGetLayer(UiLayer.Hud, out VisualElement layer) ? layer : null;
+            StyleEnum<DisplayStyle> hudDisplay = hud != null ? hud.style.display : default;
+            Mouse mouse = InputSystem.AddDevice<Mouse>("ConstructionScenarioMouse");
+            try
+            {
+                if (hud != null)
+                    hud.style.display = DisplayStyle.None;
+
+                Hand hand = HoldNew(SteelSheet);
+                yield return PointUntilPreview(mouse, ConstructionStep.PlaceGirder);
+                Assert.IsTrue(placement.PreviewValid, "Ten sheets are enough for a girder");
+                Assert.IsFalse(placement.HasGhost || placement.TryHandlePrimaryClick(), "The click stays the floor's");
+
+                yield return Swap(hand, SteelRod);
+                Assert.IsTrue(Tiles.Construction.TryClearTile(Epicenter, TileLayer.Turf, Direction.North).Success);
+                yield return PointUntilPreview(mouse, ConstructionStep.ReinforceFloor);
+                hand.ItemInHand.SetStackCount(1);
+                yield return WaitFor(() => !placement.PreviewValid, "one rod is too few, so the ghost turns red");
+                hand.ItemInHand.SetStackCount(4);
+                yield return RunObjectStep(Plenum(Epicenter).gameObject, "ConstructionReinforceFloor");
+                yield return WaitFor(() => TurfNamed(Epicenter, "TileReinforced"), "rods reinforce the plating",
+                    ConstructionRecipes.Get(ConstructionStep.ReinforceFloor).Seconds + 3f);
+                Assert.AreEqual(2, hand.ItemInHand.StackCount, "for two rods");
+
+                yield return Swap(hand, Wrench);
+                Assert.IsTrue(TryGetTurf(Epicenter, out PlacedTileObject floor));
+                yield return RunObjectStep(floor.gameObject, "ConstructionTakeUpReinforcedFloor");
+                yield return WaitFor(() => !HasTurf(Epicenter), "the wrench takes it up",
+                    ConstructionRecipes.Get(ConstructionStep.TakeUpReinforcedFloor).Seconds + 3f);
+
+                yield return Swap(hand, FloorTile);
+                yield return PointUntilPreview(mouse, ConstructionStep.PlaceFloorTile);
+            }
+            finally
+            {
+                if (hud != null)
+                    hud.style.display = hudDisplay;
+
+                InputSystem.RemoveDevice(mouse);
+            }
+        }
+
+        private IEnumerator Swap(Hand hand, string itemId)
+        {
+            hand.ItemInHand.Delete();
+            yield return Hold(0.3f);
+            HoldNew(itemId);
+            yield return Hold(0.3f);
+        }
+
+        private static IEnumerator PointUntilPreview(Mouse mouse, ConstructionStep step)
+        {
+            ConstructionPlacementSubSystem placement = SubSystems.Get<ConstructionPlacementSubSystem>();
+            float start = Time.time;
+            while (placement.Previewed != ConstructionRecipes.Get(step))
+            {
+                Assert.Less(Time.time - start, 5f, $"no preview of {step}; the cursor is on {SubSystems.Get<SelectionSubSystem>().GetCurrentSelectable()}");
+                // Every frame: in a batchmode editor another mouse becomes Mouse.current again, at (0, 0).
+                InputSystem.QueueStateEvent(mouse, new MouseState { position = Camera.main.WorldToScreenPoint(Epicenter) });
+                InputSystem.Update();
+                mouse.MakeCurrent();
+                yield return null;
+            }
+        }
+
         private IEnumerator WearMagboots()
         {
             EvaGearController gear = Body.GetComponent<EvaGearController>();

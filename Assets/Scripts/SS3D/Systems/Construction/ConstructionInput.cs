@@ -3,7 +3,7 @@ using SS3D.Systems.Inventory.Items;
 
 namespace SS3D.Systems.Construction
 {
-    /// <summary>The two tools and three materials of construction.md §2.</summary>
+    /// <summary>The tools and materials of construction.md §2.</summary>
     public enum ConstructionInput : byte
     {
         Welder = 0,
@@ -13,12 +13,14 @@ namespace SS3D.Systems.Construction
         FloorTile = 4,
         WoodPlank = 5,
         SteelRod = 6,
+        // 7 is Cable (RE-SS3D/SS3D#2013).
+        Wrench = 8,
     }
 
     public static class ConstructionInputs
     {
         /// <summary>Whether <paramref name="input"/> is spent by count (a material) rather than kept (a tool).</summary>
-        public static bool IsMaterial(ConstructionInput input) => input >= ConstructionInput.SteelSheet;
+        public static bool IsMaterial(ConstructionInput input) => input is not (ConstructionInput.Welder or ConstructionInput.Crowbar or ConstructionInput.Wrench);
 
         /// <summary>Whether <paramref name="step"/> in the unified assembly graph takes <paramref name="input"/>.</summary>
         public static bool MatchesStep(ConstructionInput input, AssemblyStepRule step)
@@ -32,6 +34,7 @@ namespace SS3D.Systems.Construction
             {
                 ConstructionInput.Welder => step.Requirement == AssemblyRequirementKind.Tool && step.Tool == AssemblyToolKind.Welder,
                 ConstructionInput.Crowbar => step.Requirement == AssemblyRequirementKind.Tool && step.Tool == AssemblyToolKind.Crowbar,
+                ConstructionInput.Wrench => step.Requirement == AssemblyRequirementKind.Tool && step.Tool == AssemblyToolKind.Wrench,
                 ConstructionInput.SteelSheet => step.Requirement == AssemblyRequirementKind.Item && step.ItemAssetName == AssemblyNames.SteelSheet,
                 ConstructionInput.GlassSheet => step.Requirement == AssemblyRequirementKind.Item && step.ItemAssetName == AssemblyNames.GlassSheet,
                 ConstructionInput.FloorTile => step.Requirement == AssemblyRequirementKind.FloorTile,
@@ -52,6 +55,7 @@ namespace SS3D.Systems.Construction
             return step.Requirement switch
             {
                 AssemblyRequirementKind.Tool when step.Tool == AssemblyToolKind.Crowbar => ConstructionInput.Crowbar,
+                AssemblyRequirementKind.Tool when step.Tool == AssemblyToolKind.Wrench => ConstructionInput.Wrench,
                 AssemblyRequirementKind.Item when step.ItemAssetName == AssemblyNames.GlassSheet => ConstructionInput.GlassSheet,
                 AssemblyRequirementKind.Item when step.ItemAssetName == AssemblyNames.WoodPlank => ConstructionInput.WoodPlank,
                 AssemblyRequirementKind.Item when step.ItemAssetName == AssemblyNames.SteelRod => ConstructionInput.SteelRod,
@@ -90,6 +94,7 @@ namespace SS3D.Systems.Construction
             {
                 ConstructionInput.Welder => "welder",
                 ConstructionInput.Crowbar => "crowbar",
+                ConstructionInput.Wrench => "wrench",
                 ConstructionInput.SteelSheet => "steel sheets",
                 ConstructionInput.GlassSheet => "glass sheets",
                 ConstructionInput.FloorTile => "floor tiles",

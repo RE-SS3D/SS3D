@@ -2111,7 +2111,8 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 297583453879377920
-    m_Localized: Bare hull plating. Floor tiles would cover it.
+    m_Localized: Bare hull plating. Floor tiles would cover it, or steel rods for
+      a reinforced floor.
     m_Metadata:
       m_Items: []
   - m_Id: 297583453879377921
@@ -8092,6 +8093,10 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 314972756935516161
     m_Localized: Its fan is <k=danger>broken</k>. A screwdriver would put it right.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315292676755005440
+    m_Localized: Steel rods hold it down. A wrench would undo them.
     m_Metadata:
       m_Items: []
   references:

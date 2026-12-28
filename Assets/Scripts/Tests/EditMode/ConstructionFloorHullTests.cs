@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using NUnit.Framework;
 using SS3D.Interactions;
+using SS3D.Systems.ActionMessages;
 using SS3D.Systems.Assembly;
 using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Construction;
@@ -111,6 +112,35 @@ namespace EditorTests
             Assert.False(ConstructionObjectRules.Matches(repair, floor), "The plating rule never touches the floor layer");
         }
 
+        // Guards: a reinforced floor comes up with a wrench for two rods, a crowbar only gets told so, and plating tiles pry up (construction.md §4)
+        [Test]
+        public void ReinforcedFloor_TakesAWrench_AndTellsACrowbarSo()
+        {
+            TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_objects);
+            TileMapTestUtilities.PlacePlenum(context, Vector3.zero);
+            PlacedTileObject floor = PlaceFloor(context, Vector3.zero, AssemblyNames.ReinforcedFloor);
+            floor.tileObjectSO.genericType = TileObjectGenericType.Floor;
+
+            List<string> nodes = new();
+            TileAssemblyHost.CollectNodes(floor, context.Map, null, nodes);
+            CollectionAssert.Contains(nodes, AssemblyNodes.ReinforcedFloor);
+            CollectionAssert.DoesNotContain(nodes, AssemblyNodes.FloorTurf);
+
+            AssemblyStepRule undo = Rule(ConstructionStep.TakeUpReinforcedFloor);
+            AssemblyStepRule lay = Rule(ConstructionStep.ReinforceFloor);
+            Assert.True(ConstructionObjectRules.Matches(undo, floor));
+            Assert.AreEqual((lay.ItemAssetName, lay.Count), (undo.ReturnAssetName, undo.ReturnCount), "You get back what it cost");
+
+            TileAssemblyHost host = new(AssemblyNodes.ReinforcedFloor, floor, context.Map);
+            AssemblyStepRule pry = AssemblyRecipes.GetByGenericName("ConstructionPryReinforcedFloor");
+            AssemblyInputInfo crowbar = new("Crowbar", 1, AssemblyToolKind.Crowbar);
+            Assert.False(AssemblyEngine.CanRun(host, pry, crowbar, out _), "A crowbar never takes it up");
+            Assert.AreEqual(ActionMessageKeys.FloorNeedsWrench, AssemblyEngine.BlockedWarning(host, pry, crowbar));
+            Assert.IsNull(AssemblyEngine.BlockedWarning(host, pry, new AssemblyInputInfo("Wrench", 1, AssemblyToolKind.Wrench)));
+
+            Assert.True(ConstructionFloorTiles.IsPryable("TilePlating"));
+        }
+
         // Guards: girder, floor tile and wreckage steps are offered on the hovered floor or plating (D14), not on an empty cell
         [Test]
         public void CellSteps_AreOfferedOnTheFloorOrPlatingYouHover()
@@ -133,7 +163,7 @@ namespace EditorTests
             AssemblyStepRule lay = Rule(ConstructionStep.PlaceFloorTile);
             AssemblyStepRule girder = Rule(ConstructionStep.PlaceGirder);
             AssemblyStepRule clear = Rule(ConstructionStep.ClearWreckage);
-            Assert.False(lay.IsCellAction || girder.IsCellAction || clear.IsCellAction, "Only the hull hole keeps a ghost");
+            Assert.False(lay.IsCellAction || girder.IsCellAction || clear.IsCellAction, "Only the hull hole is clicked through its ghost");
             Assert.True(lay.ActsOnCell && girder.ActsOnCell && clear.ActsOnCell);
             Assert.True(Rule(ConstructionStep.PlacePlating).IsCellAction);
 
