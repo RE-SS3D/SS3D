@@ -205,8 +205,8 @@ namespace SS3D.Systems.Combat
         };
 
         /// <summary>
-        /// Security's non-lethal option: light brute, a stamina drain and the taser's knockdown on every
-        /// living hit. Always on (no cell); first-guess balance, to tune from playtests.
+        /// Security's non-lethal option: light brute, a stamina drain and a knockdown on every living hit. When it
+        /// stuns is <see cref="StunBatonRules"/>'s.
         /// </summary>
         public static MeleeWeaponProfile StunBaton => new()
         {
@@ -218,7 +218,7 @@ namespace SS3D.Systems.Combat
             BruteType = BruteType.Blunt,
             StructuralForce = 7f * StructuralIntegrityRules.ForcePerSs14Damage, // SS14 Stunbaton, Blunt 7
             StaminaDamage = 5f,
-            KnockdownSeconds = RangedWeaponProfile.TaserKnockdownSeconds,
+            KnockdownSeconds = StunBatonRules.KnockdownSeconds,
         };
     }
 }

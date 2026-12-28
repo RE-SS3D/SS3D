@@ -10,6 +10,7 @@ namespace SS3D.Systems.Construction
     {
         Welder = 0,
         Crowbar = 1,
+        Wrench = 2,
     }
 
     /// <summary>
@@ -26,7 +27,13 @@ namespace SS3D.Systems.Construction
 
         public ConstructionToolKind Kind => _kind;
 
-        public ConstructionInput Input => _kind == ConstructionToolKind.Welder ? ConstructionInput.Welder : ConstructionInput.Crowbar;
+        public ConstructionInput Input =>
+            _kind switch
+            {
+                ConstructionToolKind.Crowbar => ConstructionInput.Crowbar,
+                ConstructionToolKind.Wrench => ConstructionInput.Wrench,
+                _ => ConstructionInput.Welder,
+            };
 
         /// <summary>Shared "is this a crowbar" check for construction and later doors and cables.</summary>
         public static bool Is(Item item, ConstructionToolKind kind) =>

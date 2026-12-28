@@ -214,6 +214,10 @@ namespace SS3D.Systems.Construction
                 {
                     into.Add(AssemblyNodes.FloorTurf);
                 }
+                else if (placed.NameString == AssemblyNames.ReinforcedFloor)
+                {
+                    into.Add(AssemblyNodes.ReinforcedFloor);
+                }
 
                 if (map != null)
                 {

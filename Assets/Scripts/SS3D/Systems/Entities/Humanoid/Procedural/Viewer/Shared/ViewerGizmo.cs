@@ -401,6 +401,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             return ray.origin + (ray.direction * distance);
         }
 
+        [System.Diagnostics.CodeAnalysis.SuppressMessage("SS3D", "SS3D0018:Hang UI on the world through ScreenProjector", Justification = "Measures the pointer against the gizmo; places no UI.")]
         internal static Vector2 ToScreen(Camera camera, Vector3 world)
         {
             Vector3 point = camera.WorldToScreenPoint(world);

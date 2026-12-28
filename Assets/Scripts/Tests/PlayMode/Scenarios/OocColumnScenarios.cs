@@ -65,6 +65,8 @@ namespace SS3D.Tests
             TextField draft = (TextField)view.GetType().GetProperty("DraftField").GetValue(view);
             draft.value = "brb, doorbell";
             yield return Hold(0.3f);
+            VisualElement focused = draft.focusController?.focusedElement as VisualElement;
+            Assert.IsTrue(focused != null && (focused == draft || draft.Contains(focused)), "the box takes the typing as it opens");
             VisualElement chip = draft.parent;
             while (chip != null && !chip.ClassListContains("comms-draft")) chip = chip.parent;
             Assert.IsTrue(chip != null && chip.ClassListContains("comms-draft--ooc-ooc"), "the draft is framed in the OOC colour");

@@ -72,8 +72,6 @@ Importing is developer work, not art work; it's listed here so nobody models the
 
 | Model | Where | What it's for |
 |---|---|---|
-| `cablerestraints` | SS3D-Art | security: handcuff someone (C7)<br>Security Officer: handcuff a downed or stunned suspect (SEC3) |
-| `handcuffs` | SS3D-Art | security: handcuff someone (C7)<br>Security Officer: handcuff a downed or stunned suspect (SEC3) |
 | `bulldogshotgun` | SS3D-Art | uplink stock: firearms, ammo, explosives, melee, wearables, medicine (N14) |
 | `Cargo Cap.fbx` | *old Google Drive* | Cargo Technician: join as Cargo Technician: Cargo + Maintenance access, cargo jumpsuit, headset, spawn in the cargo bay (CGO1) |
 | `Cargo Technician Jumpsuit.fbx` | *old Google Drive* | Cargo Technician: join as Cargo Technician: Cargo + Maintenance access, cargo jumpsuit, headset, spawn in the cargo bay (CGO1) |

@@ -687,7 +687,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 252934895022239908
-    m_Localized: Cable used for high-voltage electrical purposes.
+    m_Localized: Cable used for high-voltage electrical purposes. Lay it on bare plating or a catwalk.
     m_Metadata:
       m_Items: []
   - m_Id: 252934895022239909
@@ -2111,7 +2111,8 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 297583453879377920
-    m_Localized: Bare hull plating. Floor tiles would cover it.
+    m_Localized: Bare hull plating. Floor tiles would cover it, or steel rods for
+      a reinforced floor.
     m_Metadata:
       m_Items: []
   - m_Id: 297583453879377921
@@ -6457,6 +6458,44 @@ MonoBehaviour:
   - m_Id: 314127505839857664
     m_Localized: A handheld scanner that reads the gas in a room, a canister, a tank
       or a pipe.
+  - m_Id: 313971890568011776
+    m_Localized: Handcuffs
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313971890584788992
+    m_Localized: Use this to keep prisoners in line.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313977261995040768
+    m_Localized: '{0} is trying to put handcuffs on {1}!'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313977261995040769
+    m_Localized: '{0} handcuffs {1}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313977261995040770
+    m_Localized: '{0} is trying to take the handcuffs off {1}!'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313977261995040771
+    m_Localized: '{0} takes the handcuffs off {1}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313977261995040772
+    m_Localized: '{0} attempts to remove the handcuffs!'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313977261995040773
+    m_Localized: '{0} manages to remove the handcuffs!'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313977261995040775
+    m_Localized: Is handcuffed.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313977261995040776
+    m_Localized: You are handcuffed.
     m_Metadata:
       m_Items: []
   - m_Id: 313846520627593216
@@ -8092,6 +8131,14 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 314972756935516161
     m_Localized: Its fan is <k=danger>broken</k>. A screwdriver would put it right.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315292676755005440
+    m_Localized: Steel rods hold it down. A wrench would undo them.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315307739264032768
+    m_Localized: It is fastened to a connector port. A wrench lets it go.
     m_Metadata:
       m_Items: []
   references:

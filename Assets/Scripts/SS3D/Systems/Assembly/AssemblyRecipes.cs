@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using SS3D.Interactions;
+using SS3D.Systems.ActionMessages;
 using SS3D.Systems.Tile;
 
 namespace SS3D.Systems.Assembly
@@ -55,6 +56,22 @@ namespace SS3D.Systems.Assembly
             },
             new AssemblyStepRule
             {
+                GenericName = "ConstructionLayCable",
+                Clip = InteractionClip.Kneel,
+                Verb = "Lay cable",
+                FromNode = AssemblyNodes.OpenUnderfloor,
+                Requirement = AssemblyRequirementKind.Item,
+                ItemAssetName = AssemblyNames.ElectricalCable,
+                Count = 1,
+                Seconds = 0.5f,
+                Outcome = AssemblyOutcomeKind.PlaceTile,
+                ResultAssetName = AssemblyNames.CableTile,
+                Layer = TileLayer.Wire,
+                IsCellAction = true,
+                Priority = 35,
+            },
+            new AssemblyStepRule
+            {
                 GenericName = "ConstructionPryTile",
                 Clip = InteractionClip.Kneel,
                 Verb = "Pry tile",
@@ -68,6 +85,51 @@ namespace SS3D.Systems.Assembly
                 ReturnCount = 1,
                 NoReturnWhenCracked = true,
                 UsesWorkCue = true,
+                Priority = 35,
+            },
+            // Reinforced floor (/tg/ plating.dm item_interaction with rods, reinforced_floor.dm wrench_act: 3 s and two rods each way).
+            new AssemblyStepRule
+            {
+                GenericName = "ConstructionReinforceFloor",
+                Clip = InteractionClip.Kneel,
+                Verb = "Reinforce floor",
+                FromNode = AssemblyNodes.BarePlating,
+                Requirement = AssemblyRequirementKind.Item,
+                ItemAssetName = AssemblyNames.SteelRod,
+                Count = 2,
+                Seconds = 3f,
+                Outcome = AssemblyOutcomeKind.PlaceTile,
+                ResultAssetName = AssemblyNames.ReinforcedFloor,
+                Layer = TileLayer.Turf,
+                Priority = 35,
+            },
+            new AssemblyStepRule
+            {
+                GenericName = "ConstructionTakeUpReinforcedFloor",
+                Clip = InteractionClip.Kneel,
+                Verb = "Undo rods",
+                FromNode = AssemblyNodes.ReinforcedFloor,
+                Requirement = AssemblyRequirementKind.Tool,
+                Tool = AssemblyToolKind.Wrench,
+                Seconds = 3f,
+                Outcome = AssemblyOutcomeKind.RemoveTile,
+                Layer = TileLayer.Turf,
+                ReturnAssetName = AssemblyNames.SteelRod,
+                ReturnCount = 2,
+                NoReturnWhenCracked = true,
+                Priority = 35,
+            },
+            new AssemblyStepRule
+            {
+                GenericName = "ConstructionPryReinforcedFloor",
+                Clip = InteractionClip.Kneel,
+                Verb = "Pry tile",
+                FromNode = AssemblyNodes.ReinforcedFloor,
+                Requirement = AssemblyRequirementKind.Tool,
+                Tool = AssemblyToolKind.Crowbar,
+                Refusal = ActionMessageKeys.FloorNeedsWrench,
+                Outcome = AssemblyOutcomeKind.RemoveTile,
+                Layer = TileLayer.Turf,
                 Priority = 35,
             },
             new AssemblyStepRule

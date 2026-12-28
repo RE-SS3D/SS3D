@@ -21,6 +21,7 @@ using SS3D.Systems.Selection;
 using SS3D.Systems.Tile;
 using UnityEngine;
 using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Inventory.Restraints;
 
 /// <summary>
 /// Put this script on things that can be dragged by a player, such as unbolted furnitures.
@@ -48,6 +49,9 @@ public class Draggable : NetworkActor, IInteractionTarget, IGameObjectProvider, 
 
     /// <summary>Server: it has been let go of, or a shove or a hit has finished sliding it.</summary>
     public event System.Action ServerCameToRest;
+
+    /// <summary>Server: a drag, a shove or a hit has just moved it.</summary>
+    public event System.Action ServerMoved;
 
     public GameObject GetGameObject() => gameObject;
 
@@ -236,6 +240,7 @@ public class Draggable : NetworkActor, IInteractionTarget, IGameObjectProvider, 
 
         int deck = tiles.Maps.TryGetUnder(transform.position, out TileMap map) ? map.MapId : TileMapRegistry.StationId;
         TileRelocation.HangUnder(transform, deck);
+        ServerMoved?.Invoke();
     }
 
     public void SetDrag(bool drag, Transform dragger)
@@ -258,6 +263,10 @@ public class Draggable : NetworkActor, IInteractionTarget, IGameObjectProvider, 
     private void CmdSetDrag(bool drag, NetworkConnection conn = null)
     {
         if (!SubSystems.TryGet(out EntitySubSystem entities) || !entities.TryGetOwnedEntity(conn, out Entity entity))
+            return;
+
+        // It takes a hand to start; letting go takes none.
+        if (drag && BodyRestraint.Holds(entity))
             return;
 
         if (!MayChangeDrag(drag, entity.transform, Dragged ? _dragger : null, transform.position))

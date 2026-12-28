@@ -1,5 +1,6 @@
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Inventory.Restraints;
 using UnityEngine;
 
 namespace SS3D.Systems.Entities.Dragging
@@ -371,6 +372,11 @@ namespace SS3D.Systems.Entities.Dragging
             return overSeconds >= limitSeconds;
         }
 
+        /// <summary>The dragger is on its feet with a hand to drag with: a knockdown or handcuffs end what it drags.</summary>
+        public static bool CanDraggerAct(Transform dragger) =>
+            (!dragger.TryGetComponent(out Ragdoll body) || body.Presentation == BodyPresentationState.Locomotion)
+            && !BodyRestraint.Holds(dragger);
+
         /// <summary>
         /// Any body can be dragged, standing, SSD, Downed, Critical or dead (Decision 86, owner 2026-11-30). A standing
         /// body whose player moves walks out of it (SS14: the pullee's move input ends the pull); one nobody drives (SSD,
@@ -497,6 +503,12 @@ namespace SS3D.Systems.Entities.Dragging
 
         /// <summary>Metres per second of pull per metre the hips lie off the tether.</summary>
         public const float RagdollPullGain = 8f;
+
+        /// <summary>
+        /// Furniture passes over what reaches no higher than this above the deck, m: a walker's step (the body's
+        /// <c>CharacterController.stepOffset</c>), so it goes where its dragger walked. Connector ports, pumps, valves, filters.
+        /// </summary>
+        public const float StepOverHeight = 0.3f;
 
         /// <summary>A swept furniture move stops this far short of what it hit.</summary>
         public const float SweepSkin = 0.02f;

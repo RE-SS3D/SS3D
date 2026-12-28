@@ -12,8 +12,11 @@ namespace SS3D.Systems.Examine
         public const string FloorDamaged = "examine.construction.floor_damaged";
         public const string FloorDamagedFallback = "The tile is damaged. A crowbar would pry it up for a new one.";
 
+        public const string FloorReinforced = "examine.construction.floor_reinforced";
+        public const string FloorReinforcedFallback = "Steel rods hold it down. A wrench would undo them.";
+
         public const string BarePlating = "examine.construction.bare_plating";
-        public const string BarePlatingFallback = "Bare hull plating. Floor tiles would cover it.";
+        public const string BarePlatingFallback = "Bare hull plating. Floor tiles would cover it, or steel rods for a reinforced floor.";
 
         public const string RepairWelder = "examine.construction.repair_welder";
         public const string RepairWelderFallback = "A welder would repair it.";
@@ -41,6 +44,7 @@ namespace SS3D.Systems.Examine
         {
             (FloorPry, FloorPryFallback),
             (FloorDamaged, FloorDamagedFallback),
+            (FloorReinforced, FloorReinforcedFallback),
             (BarePlating, BarePlatingFallback),
             (RepairWelder, RepairWelderFallback),
             (Girder, GirderFallback),

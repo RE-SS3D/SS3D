@@ -11,7 +11,7 @@ namespace SS3D.Systems.Atmospherics.Canisters
     /// <summary>
     /// Client: jets of gas out of an <see cref="IGasLeakVfxSource"/>'s open valve and out of every hole in its casing,
     /// sized by the synced flows and coloured by the gas it holds, plus one cloud when it bursts (gas-canisters.plan.md).
-    /// Shared by portable gas canisters, large tanks, and handheld gas tanks.
+    /// Shared by portable gas canisters, large tanks, and handheld gas tanks. Off while nothing leaks: a station holds dozens.
     /// </summary>
     public sealed class CanisterLeakVfx : MonoBehaviour
     {
@@ -30,27 +30,34 @@ namespace SS3D.Systems.Atmospherics.Canisters
         private byte _colorGas = GasCanister.NoGas;
         private Color _color = ClearGasJet;
         private bool _wasBurst;
-        private bool _headless;
 
         private void Awake()
         {
             _source = GetComponent<IGasLeakVfxSource>();
-            _headless = SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null;
+            if (_source == null || SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null)
+            {
+                enabled = false;
+                return;
+            }
+
+            _source.OnLeakChanged += Wake;
         }
 
-        private void Start() => _wasBurst = _source != null && _source.IsBurst;
+        private void OnDestroy()
+        {
+            if (_source != null)
+                _source.OnLeakChanged -= Wake;
+        }
+
+        private void Start() => _wasBurst = _source.IsBurst;
+
+        private void Wake() => enabled = true;
 
         private void LateUpdate()
         {
-            if (_headless || _source == null)
-                return;
-
             bool burst = _source.IsBurst;
             float leak = burst ? 0f : _source.LeakFlow;
             float valveRaw = burst ? 0f : _source.ValveFlow;
-            if (!burst && !_wasBurst && leak <= 0f && valveRaw <= 0f && _valveJet == null && _holeJets.Count == 0)
-                return;
-
             if (_source.Gas != _colorGas)
             {
                 _colorGas = _source.Gas;
@@ -87,6 +94,9 @@ namespace SS3D.Systems.Atmospherics.Canisters
                 _holeJets[i] = Drive(_holeJets[i], level, color, transform.TransformPoint(hole.LocalPoint),
                     transform.TransformDirection(hole.LocalNormal), scale);
             }
+
+            // A holed vessel stays on: its jets move with it, and an extinguisher leaks again once refilled.
+            enabled = !burst && (leak > 0f || valveRaw > 0f || holes > 0);
         }
 
         /// <summary>The jet colour for a gas id, from its reagent's gas form in the registry.</summary>

@@ -317,7 +317,7 @@ MonoBehaviour:
     BruteType: 0
     StructuralForce: 2.8
     StaminaDamage: 5
-    KnockdownSeconds: 2.5
+    KnockdownSeconds: 5
 --- !u!114 &4696141545573681775
 MonoBehaviour:
   m_ObjectHideFlags: 0

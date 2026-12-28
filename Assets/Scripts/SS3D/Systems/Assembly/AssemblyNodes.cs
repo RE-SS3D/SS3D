@@ -6,8 +6,14 @@ namespace SS3D.Systems.Assembly
         // Tile cells & structural states (TileAssemblyHost).
         public const string HullHole = "HullHole";
         public const string BarePlating = "BarePlating";
+
+        /// <summary>Plating, a catwalk or a lattice with nothing over it: where cable is laid.</summary>
+        public const string OpenUnderfloor = "OpenUnderfloor";
         public const string ClearFloor = "ClearFloor";
         public const string FloorTurf = "FloorTurf";
+
+        /// <summary>A floor held down by rods: a wrench takes it up, a crowbar doesn't (/tg/ <c>reinforced_floor.dm</c>).</summary>
+        public const string ReinforcedFloor = AssemblyNames.ReinforcedFloor;
         public const string Wreckage = "Wreckage";
         public const string DamagedPlenum = "DamagedPlenum";
         public const string DamagedStructure = "DamagedStructure";

@@ -1,6 +1,7 @@
 using SS3D.Core;
 using SS3D.Data.Persistence;
 using SS3D.Systems.Assembly;
+using SS3D.Systems.Entities;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.StructuralDamage;
@@ -9,6 +10,13 @@ using UnityEngine;
 
 namespace SS3D.Systems.Construction
 {
+    /// <summary>A placed object that acts on whoever set it down by hand (a live cable shocks them).</summary>
+    public interface IHandPlaced
+    {
+        /// <summary>Server: <paramref name="body"/> just finished the step that placed this.</summary>
+        void ServerPlacedBy(Entity body);
+    }
+
     /// <summary>
     /// Server-side tile mutation helpers invoked by <see cref="TileAssemblyHost"/> via <see cref="AssemblyEngine"/>:
     /// applies the tile outcome and hands back returns. Material spending and completion audio are handled by
@@ -81,7 +89,7 @@ namespace SS3D.Systems.Construction
             {
                 string resultName = ResultNameFor(rule, item, tiles);
                 TileObjectSo result = string.IsNullOrEmpty(resultName) ? null : tiles.GetAsset(resultName) as TileObjectSo;
-                Direction direction = rule.FacesBuilder ? FacingBuilder(target, hand) : Direction.North;
+                Direction direction = PlacedDirection(rule, target, hand);
                 return TryApplyCell(rule, new TileCoord(target.MapId, target.WorldOrigin), result, item, hand, direction);
             }
 
@@ -168,6 +176,26 @@ namespace SS3D.Systems.Construction
         public static void GiveReturns(string itemName, int count, Hand hand, Vector3 world) =>
             AssemblyItemSpawner.GiveOrDrop(itemName, count, hand, world);
 
+        /// <summary>Server: the way back from <see cref="ConstructionStep.LayCable"/>: snips <paramref name="cable"/> out and hands its length back. False when it is already gone.</summary>
+        public static bool ServerTakeUpCable(PlacedTileObject cable, Hand hand)
+        {
+            Vector3 grid = GridWorld(cable);
+            TileMap map = TileMaps.MapOf(cable);
+            if (!SubSystems.TryGet(out TileSubSystem tiles) || tiles.Construction == null || map == null
+                // A cut cable lives to the end of the frame, and clearing an empty layer succeeds: two cuts would hand back two lengths.
+                || !map.TryGetTileLocation(cable.Layer, grid, out ITileLocation location)
+                || !location.TryGetPlacedObject(out PlacedTileObject laid) || laid != cable
+                || !tiles.Construction.On(cable.MapId).TryClearTile(grid, cable.Layer, cable.Direction).Success)
+            {
+                return false;
+            }
+
+            Vector3 world = TileMaps.CentreOf(cable);
+            GiveReturns(AssemblyNames.ElectricalCable, 1, hand, world);
+            AssemblyToolAudio.ServerPlayWirecutters(world);
+            return true;
+        }
+
         /// <summary>
         /// The tile a step places: the floor matching the held tile item, else the rule's result in the current map's wall
         /// set (<see cref="ResultNameOnMap"/>).
@@ -245,6 +273,10 @@ namespace SS3D.Systems.Construction
 
             return toBuilder.z >= 0f ? Direction.North : Direction.South;
         }
+
+        /// <summary>The way the result of <paramref name="rule"/> faces on <paramref name="target"/>'s own map, placed or previewed.</summary>
+        public static Direction PlacedDirection(AssemblyStepRule rule, PlacedTileObject target, Hand hand) =>
+            !rule.ActsOnCell ? target.Direction : rule.FacesBuilder ? FacingBuilder(target, hand) : Direction.North;
 
         /// <summary>The way toward the builder on <paramref name="target"/>'s own map.</summary>
         private static Direction FacingBuilder(PlacedTileObject target, Hand hand)

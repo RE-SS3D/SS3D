@@ -1,3 +1,4 @@
+using SS3D.Systems.Inputs;
 using System;
 using System.Collections.Generic;
 using SS3D.Systems.Inventory.Items;
@@ -81,9 +82,9 @@ namespace SS3D.Systems.Tile.MapEditor
         }
 
         /// <summary>Every frame: places the brackets round the target as <paramref name="camera"/> sees it.</summary>
-        public void Update(Camera camera)
+        public void Update(ScreenProjector screen, Camera camera)
         {
-            if (_target == null || camera == null || _root.panel == null || !TryGetScreenRect(camera, out Rect rect))
+            if (_target == null || camera == null || _root.panel == null || !TryGetScreenRect(screen, camera, out Rect rect))
             {
                 _root.style.display = DisplayStyle.None;
                 return;
@@ -108,7 +109,7 @@ namespace SS3D.Systems.Tile.MapEditor
         }
 
         /// <summary>The target's outline in the brackets' own coordinates, padded; false when it is off screen or behind the camera.</summary>
-        private bool TryGetScreenRect(Camera camera, out Rect rect)
+        private bool TryGetScreenRect(ScreenProjector screen, Camera camera, out Rect rect)
         {
             rect = default;
             if (!TryGetBounds(out Bounds bounds))
@@ -120,13 +121,10 @@ namespace SS3D.Systems.Tile.MapEditor
             {
                 Vector3 corner = bounds.center + Vector3.Scale(bounds.extents,
                     new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1));
-                Vector3 screen = camera.WorldToScreenPoint(corner);
-                if (screen.z <= 0f)
+                if (!screen.TryProject(camera, corner, out Vector2 pixels))
                     return false;
 
-                // Screen space starts bottom left; the panel's top left.
-                Vector2 panel = RuntimePanelUtils.ScreenToPanel(_root.panel, new Vector2(screen.x, Screen.height - screen.y));
-                Vector2 local = _root.WorldToLocal(panel);
+                Vector2 local = _root.WorldToLocal(InputInterface.ScreenToPanel(_root.panel, pixels));
                 min = Vector2.Min(min, local);
                 max = Vector2.Max(max, local);
             }

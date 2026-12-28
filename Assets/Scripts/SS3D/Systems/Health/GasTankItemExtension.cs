@@ -62,6 +62,8 @@ namespace SS3D.Systems.Health
         /// <summary>Server: raised when internal pressure exceeds <see cref="HandheldTankRules.FragmentPressureKpa"/>.</summary>
         public event Action<float, float> OnServerOverpressureRupture;
 
+        public event Action OnLeakChanged;
+
         public float Fill => _fill.Value;
 
         public bool IsEmpty => _burst.Value || _fill.Value <= 0f;
@@ -109,6 +111,15 @@ namespace SS3D.Systems.Health
         {
             _item = GetComponent<Item>();
             _body = GetComponent<Rigidbody>();
+            _leakFlow.OnChange += (_, _, _) => OnLeakChanged?.Invoke();
+            _burst.OnChange += (_, _, _) => OnLeakChanged?.Invoke();
+            _holes.OnChange += (_, _, _, _, _) => OnLeakChanged?.Invoke();
+        }
+
+        public override void OnStartClient()
+        {
+            base.OnStartClient();
+            OnLeakChanged?.Invoke();
         }
 
         public override void OnStartServer()

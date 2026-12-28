@@ -11,6 +11,7 @@ using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Inventory.Restraints;
 using SS3D.Systems.Substances;
 using Unity.Profiling;
 using UnityEngine;
@@ -106,6 +107,11 @@ namespace SS3D.Systems.Health
             HealthSnapshot snapshot = health.Snapshot;
             // It stops colliding and moving, so what is thrown out of it isn't pushed back out of its insides.
             BodyPhysics.Of(health.gameObject).Gib();
+            if (health.TryGetComponent(out BodyRestraint restraint))
+            {
+                restraint.ServerRelease();
+            }
+
             ThrowCarried(health.gameObject, whole, random);
             int pieces = ThrowPieces(health, zones, whole, snapshot, random);
             GibPools.Add(whole, snapshot.Pools.BloodVolumeRatio, random);

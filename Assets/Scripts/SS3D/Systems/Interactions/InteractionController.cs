@@ -109,7 +109,7 @@ namespace SS3D.Systems.Interactions
                 Local = this;
                 SubscribeToInput();
             }
-            else if (prevOwner.Equals(LocalConnection))
+            else if (_gameplayHandle != null) // Not prevOwner: a host's client is told the new owner there, and a body it left kept its input.
             {
                 if (Local == this)
                 {
