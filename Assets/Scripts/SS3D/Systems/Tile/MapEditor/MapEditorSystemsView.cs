@@ -44,7 +44,6 @@ namespace SS3D.Systems.Tile.MapEditor
                 RpcTraceSystemsView(_systemsViewClient.Requested, traceId, viewIds, LocalConnection);
             if (_systemsViewClient.UpdateRoomAir(_viewModel.SystemsRoomAir) && online)
                 RpcSetSystemsRoomAir(_systemsViewClient.RoomAirRequested, LocalConnection);
-            _view?.UpdateSystemsTrace(_systemsViewClient, PickCamera);
         }
 
         /// <summary>

@@ -72,6 +72,7 @@ namespace SS3D.Systems.Comms.UI
         private SpeechMode _draftMode = SpeechMode.Speak;
         private string _draftIconKind;
         private bool _draftShown;
+        private bool _focusWhenShown;
         private bool _draftOoc;
         private bool _retainDraftFocus;
         private float _draftAnchorLeft;
@@ -229,6 +230,11 @@ namespace SS3D.Systems.Comms.UI
 
             bool justOpened = !_draftShown;
             _draftShown = true;
+            if (_focusWhenShown)
+            {
+                FocusDraft();
+            }
+
             _draftChip.style.display = DisplayStyle.Flex;
             _draftAnchorLeft = left;
             _draftAnchorBottom = bottom;
@@ -282,6 +288,7 @@ namespace SS3D.Systems.Comms.UI
 
             _retainDraftFocus = false;
             _draftShown = false;
+            _focusWhenShown = false;
             _draftChip.style.display = DisplayStyle.None;
             if (_draftField != null)
             {
@@ -299,9 +306,16 @@ namespace SS3D.Systems.Comms.UI
             _retainDraftFocus = retain;
         }
 
+        /// <summary>Focuses the compose box, once it is placed on screen if it has only just been opened.</summary>
         public void FocusDraft()
         {
             if (_draftField == null)
+            {
+                return;
+            }
+
+            _focusWhenShown = !_draftShown;
+            if (_focusWhenShown)
             {
                 return;
             }

@@ -7,7 +7,7 @@ namespace EditorTests
 {
     /// <summary>
     /// The keys <see cref="InputSubSystem"/> binds in code for play (Toggle Hints, Run, the alternative camera's snaps,
-    /// the intent, the shove, Metabolism and Fall Down) are bound to nothing in the Controls asset that is live at the same time, so one press never does two things
+    /// the intent, the shove, Metabolism, Fall Down and Resist) are bound to nothing in the Controls asset that is live at the same time, so one press never does two things
     /// (keys 1 and 3 used to snap the camera and fire Ability 1 and 3 too).
     /// </summary>
     public class InputKeyClashTests
@@ -22,6 +22,7 @@ namespace EditorTests
             InputSubSystem.ShoveKey,
             InputSubSystem.MetabolismKey,
             InputSubSystem.FallDownKey,
+            InputSubSystem.ResistKey,
         };
 
         [Test]

@@ -13,6 +13,8 @@ namespace SS3D.Data.Generated
         public const string ExternalAirlockClose = "cddae0473d895fe0f9fe3abc25059a14";
         public const string ExternalAirlockOpen = "6f578c04c3e4952efba925637a7727d3";
         public const string FuelPowerGenerator = "59b65ecaf8dffbf49876ab2768490b59";
+        public const string HandcuffsLock = "74ff1e12ba7d46e69773d69d6774c4cd";
+        public const string HandcuffsRatchet = "046fea3c852b46efa08641e2496ab276";
         public const string Title1 = "ec8b849764a7e9147b2a565f81a1ca42";
         public const string Title2 = "3f51862f0b88a5243a8cceb97147489d";
         public const string Title3 = "fd331e360db5fbb448e66367e41d1893";

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using SS3D.Core;
 using SS3D.Systems.Comms.UI;
 using SS3D.Systems.Entities;
+using SS3D.Systems.Inputs;
 using SS3D.Systems.Vision;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -55,7 +56,7 @@ namespace SS3D.Systems.Comms
         internal static float Landed(float age) => EaseOut(Mathf.Clamp01(age / LandSeconds));
 
         /// <summary>Places the dots for this frame. <paramref name="talking"/> is who has a line showing.</summary>
-        internal void Render(VisualElement host, Camera camera, Entity viewer, List<Entity> talking, float now)
+        internal void Render(ScreenProjector screen, VisualElement host, Camera camera, Entity viewer, List<Entity> talking, float now)
         {
             if (_vision == null)
             {
@@ -73,7 +74,7 @@ namespace SS3D.Systems.Comms
                 TypingChip chip = _chips[i];
                 LocalSpeechEmitter speaker = chip.Speaker;
                 chip.Active = chip.Active && IsSeenWriting(speaker, viewer);
-                if (chip.Active && LocalSpeechAnchor.TryGetHostPoint(camera, speaker.Speaker, host, out Vector2 head))
+                if (chip.Active && LocalSpeechAnchor.TryGetHostPoint(screen, camera, speaker.Speaker, host, out Vector2 head))
                 {
                     chip.Show(host, head, speaker.Typing, _looks.DepartmentOf(speaker.Speaker, now));
                 }

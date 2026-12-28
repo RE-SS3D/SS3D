@@ -19,7 +19,7 @@
 | **A working station**: Keep air, power, fire and structure in check, and take apart, rebuild or sabotage any of it | ✅✅✅✅✅✅✅🟡🟡⬜ |
 | **Bodies and senses**: Move, fight, carry and get hurt as a physical body, and know only what you can see and hear | ✅✅✅✅✅✅✅🟡🟡⬜ |
 | **Crew life**: Hold a job other people rely on, get paid, eat, drink, trade and keep the place running | ✅✅✅✅🟡🟡⬜⬜⬜⬜ |
-| **The story of a round**: Traitors and operatives, arrests, disasters, and an evacuation that ends it | ✅✅✅✅🟡🟡⬜⬜⬜⬜ |
+| **The story of a round**: Traitors and operatives, arrests, disasters, and an evacuation that ends it | ✅✅✅✅✅🟡🟡⬜⬜⬜ |
 
 Each bar shows how much of what players should be able to do already works: ✅ works · 🟡 partly · ⬜ not yet.
 Behind the scenes: Playing together, 3 of 8 done, 4 partial.

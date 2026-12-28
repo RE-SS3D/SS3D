@@ -306,7 +306,7 @@ namespace SS3D.Systems.Combat
         // First-guess taser balance, to tune from playtests: every unarmored hit floors the target, so the
         // limit is charges. Three covers one engagement with a miss or a second target, then a long recharge.
 
-        /// <summary>A stun baton's knockdown (combat.md §5: roughly 2–3 s), delivered at range.</summary>
+        /// <summary>Half a stun baton's (combat.md §5: roughly 2–3 s): it lands from a distance.</summary>
         public const float TaserKnockdownSeconds = 2.5f;
 
         public const float TaserRechargeSeconds = 9f;

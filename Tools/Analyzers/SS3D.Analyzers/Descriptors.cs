@@ -144,5 +144,13 @@ namespace SS3D.Analyzers
             Category, DiagnosticSeverity.Error, isEnabledByDefault: true,
             description: "A bare grid cell doesn't say which map it is on, so the same cell of two maps would share an entry. CellMap<T> is keyed by TileCoord and is the one shape for a static registry of tiles (TECH_DEBT §1.39, contributor-scale debt E-34).",
             helpLinkUri: HelpBase + "ss3d0017");
+
+        public static readonly DiagnosticDescriptor ScreenPoint = new(
+            "SS3D0018",
+            "Hang UI on the world through ScreenProjector",
+            "'{0}' reads a world point's place on screen at any time in the frame; register with ScreenProjector.EachFrame and use the projector it hands you, so the UI doesn't shake as bodies and the camera move",
+            Category, DiagnosticSeverity.Error, isEnabledByDefault: true,
+            description: "Bodies are drawn in PreLateUpdate and the camera moves in LateUpdate, so UI placed in Update is a step behind both and shakes (the speech chips, the progress ring). ScreenProjector is handed out only after them.",
+            helpLinkUri: HelpBase + "ss3d0018");
     }
 }

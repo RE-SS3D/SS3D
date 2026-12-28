@@ -45,6 +45,7 @@ bindings. Space-held run (owner, 2026-12-04) is newer than that doc, which lists
 - `InputSubSystem.CameraStick` — a gamepad's right stick, left to right, with a deadzone (Gameplay and TileMenu); `CameraFollow` adds it to the rotate keys. The only gamepad binding; on a Steam Deck the rest comes from Steam Input as keys and mouse. Steam's virtual pad reaches a Linux editor as a `Gamepad` (checked 2026-12-23 with an emulated one).
 - `Assets/Scripts/SS3D/Systems/Inputs/InputArbiter.cs` — pure resolution engine (unit tested).
 - `Assets/Scripts/SS3D/Systems/Inputs/InputContext.cs` — the context enum (value = priority).
+- `Assets/Scripts/SS3D/Systems/Inputs/ScreenProjector.cs` — hangs UI on a world point: `EachFrame(owner, place)` after bodies and camera have moved ([SS3D0018](analyzer-gate.md#ss3d0018)).
 - `Assets/Scripts/SS3D/Systems/Inputs/InputInterface.cs` — unified pointer query + document registry.
 - `Assets/Scripts/SS3D/Systems/Inputs/InputTextEntryScope.cs` — shared focus helper for text fields; holds `TextEntry` by default, or the context passed in (the console field holds `Console`).
 - `Assets/Scripts/SS3D/Systems/Inputs/InputSubSystem.Keybinds.cs` — player rebinding ([2026-10_player-settings](../2026-10_player-settings.md) Phase 3): `BuildKeybindRows` (the Controls tab's fixed visible list; every other live binding becomes a hidden read-only row, so it is reserved), `Rebind`, override save/load/reset and `CaptureNextButton`. Pure conflict/swap rules: `KeybindRules.cs` (`KeybindRulesTests`).

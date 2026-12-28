@@ -1,5 +1,6 @@
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Inventory.Restraints;
 using UnityEngine;
 
 namespace SS3D.Systems.Entities.Dragging
@@ -370,6 +371,11 @@ namespace SS3D.Systems.Entities.Dragging
             overSeconds += seconds;
             return overSeconds >= limitSeconds;
         }
+
+        /// <summary>The dragger is on its feet with a hand to drag with: a knockdown or handcuffs end what it drags.</summary>
+        public static bool CanDraggerAct(Transform dragger) =>
+            (!dragger.TryGetComponent(out Ragdoll body) || body.Presentation == BodyPresentationState.Locomotion)
+            && !BodyRestraint.Holds(dragger);
 
         /// <summary>
         /// Any body can be dragged, standing, SSD, Downed, Critical or dead (Decision 86, owner 2026-11-30). A standing

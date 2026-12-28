@@ -73,6 +73,7 @@ namespace SS3D.Systems.Interactions
         {
             base.OnAwake();
             DelayedProgressFeedback.Presenter = this;
+            ScreenProjector.EachFrame(this, LayOutRings);
         }
 
         protected override void OnDestroyed()
@@ -111,7 +112,6 @@ namespace SS3D.Systems.Interactions
 
             BuildElements(ring);
             _rings.Add(ring);
-            PlaceRing(ring);
             return ring.Id;
         }
 
@@ -175,7 +175,7 @@ namespace SS3D.Systems.Interactions
             _rings.Clear();
         }
 
-        private void Update()
+        private void LayOutRings(ScreenProjector screen)
         {
             if (_rings.Count == 0)
             {
@@ -205,11 +205,11 @@ namespace SS3D.Systems.Interactions
                     ring.Arc.Progress = (now - ring.StartTime) / ring.Duration;
                 }
 
-                PlaceRing(ring);
+                PlaceRing(screen, ring);
             }
         }
 
-        private void PlaceRing(Ring ring)
+        private void PlaceRing(ScreenProjector screen, Ring ring)
         {
             if (ring.Anchor != null)
             {
@@ -218,20 +218,13 @@ namespace SS3D.Systems.Interactions
 
             Camera camera = ResolveCamera();
             IPanel panel = _container?.panel;
-            if (camera == null || panel == null)
+            if (panel == null || !screen.TryProject(camera, ring.LastWorld, out Vector2 pixels))
             {
                 ring.Root.style.display = DisplayStyle.None;
                 return;
             }
 
-            Vector3 screen = camera.WorldToScreenPoint(ring.LastWorld);
-            if (screen.z <= 0f)
-            {
-                ring.Root.style.display = DisplayStyle.None;
-                return;
-            }
-
-            Vector2 panelPoint = InputInterface.ScreenToPanel(panel, new Vector2(screen.x, screen.y));
+            Vector2 panelPoint = InputInterface.ScreenToPanel(panel, pixels);
             ring.Root.style.display = DisplayStyle.Flex;
             ring.Root.style.left = panelPoint.x - RingSize * 0.5f;
             ring.Root.style.top = panelPoint.y - RingSize * 0.5f;
@@ -254,6 +247,7 @@ namespace SS3D.Systems.Interactions
         private void BuildElements(Ring ring)
         {
             ring.Root = new VisualElement { name = "delayed-progress-ring", pickingMode = PickingMode.Ignore };
+            ring.Root.style.display = DisplayStyle.None; // Until LayOutRings places it, later this frame.
             ring.Root.style.position = UnityEngine.UIElements.Position.Absolute;
             ring.Root.style.width = RingSize;
             ring.Root.style.alignItems = Align.Center;

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using SS3D.Systems.IdAccess;
 using SS3D.Systems.Area;
 using SS3D.Systems.Audio;
+using SS3D.Core;
 using SS3D.Systems.Inputs;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -99,43 +100,14 @@ namespace SS3D.Systems.Tile.MapEditor.UI
             if (_vm.OpenPopover == "area") ClosePopover();
         }
 
-        private VisualElement _areaLabelsLayer;
-        private readonly Dictionary<ushort, Label> _areaNameLabels = new();
+        private readonly MapEditorAreaLabels _areaLabels = new(CreateAreaLabel);
 
-        public void UpdateAreaLabels(IReadOnlyDictionary<ushort, Vector3> anchors,
-            AreaFloorVisualCache cache, Camera camera, bool visible)
+        private static Label CreateAreaLabel(ushort area)
         {
-            if (_root == null) return;
-            SyncRoomPalette(cache);
-            if (_areaLabelsLayer == null)
-            {
-                _areaLabelsLayer = new VisualElement { name = "area-name-labels", pickingMode = PickingMode.Ignore };
-                _areaLabelsLayer.style.position = Position.Absolute;
-                _areaLabelsLayer.style.left = _areaLabelsLayer.style.top = 0;
-                _areaLabelsLayer.style.right = _areaLabelsLayer.style.bottom = 0;
-                _root.Insert(0, _areaLabelsLayer);
-            }
-            _areaLabelsLayer.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
-            if (!visible || camera == null || cache == null || _root.panel == null) return;
-            foreach (Label label in _areaNameLabels.Values) label.style.display = DisplayStyle.None;
-            foreach (KeyValuePair<ushort, Vector3> anchor in anchors)
-            {
-                Vector3 screen = camera.WorldToScreenPoint(anchor.Value);
-                if (screen.z <= 0 || !camera.pixelRect.Contains((Vector2)screen)) continue;
-                if (!_areaNameLabels.TryGetValue(anchor.Key, out Label label))
-                {
-                    label = new Label { pickingMode = PickingMode.Ignore };
-                    label.AddToClassList("map-editor-area-name");
-                    label.style.borderBottomColor = AreaDevSettings.GetColorForArea(anchor.Key);
-                    _areaNameLabels[anchor.Key] = label;
-                    _areaLabelsLayer.Add(label);
-                }
-                label.text = cache.GetAreaName(anchor.Key);
-                Vector2 point = InputInterface.ScreenToPanel(_root.panel, screen);
-                label.style.left = point.x;
-                label.style.top = point.y;
-                label.style.display = DisplayStyle.Flex;
-            }
+            Label label = new() { pickingMode = PickingMode.Ignore };
+            label.AddToClassList("map-editor-area-name");
+            label.style.borderBottomColor = AreaDevSettings.GetColorForArea(area);
+            return label;
         }
 
         private void BuildAreaPopover(VisualElement container)
