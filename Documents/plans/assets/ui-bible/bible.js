@@ -2455,8 +2455,29 @@
     const LB_BASE = {
         round: 'countdown', ready: false, spawned: false, lateJoin: true, autoStart: true, endHeld: false, tab: 'info',
         adminOn: false, join: false, picked: null, onlyFallback: false, filled: null, switcher: false, confirmDelete: null,
-        prompt: false, quitArmed: false, channel: 'ooc', noLast: false, mapName: 'Box Station (edited)',
+        prompt: false, quitArmed: false, channel: 'ooc', noLast: false, mapName: 'Box Station (edited)', srvTab: 'round', mapState: '',
     };
+    // Server Settings: what the admin has set. `max` and `step` are the steppers'.
+    const LB_SRV = {
+        gameMode: 'Secret', devMaps: false, length: 60, evac: 20, operatives: 2, connected: 4, countdown: 120, cap: 40, oocMuted: false,
+        director: 'On', teller: 'Central Command', often: 'Normal', largest: 'Large', off: [],
+    };
+    const LB_SRV_NUMBERS = {
+        length: [1, 1440, 5, 'min'], evac: [0, 100, 5, '%'], operatives: [1, 5, 1, ''], connected: [1, 256, 1, ''],
+        countdown: [5, 3600, 15, 's'], cap: [1, 256, 1, ''],
+    };
+    const LB_TELLERS = [
+        ['Central Command', 'command', 'Trouble comes in waves that slowly grow, with time to recover in between. It holds back while the crew is losing.'],
+        ['Ian', 'ian', 'A quiet shift. Fewer events, longer rests and nothing large.'],
+        ['The Honkmother', 'honk', 'Anything, at any time. No build-up and no rest, and it only lets up when the station is falling apart.'],
+        ['Random', 'random', 'One of the three, drawn anew each round. Players only see “Random”.'],
+    ];
+    const LB_DIRECTOR = {
+        On: 'Events happen on the station.',
+        Shadow: 'It chooses events and writes them to the server log, but nothing happens on the station.',
+        Off: 'No station events.',
+    };
+    const LB_EVENTS = ['Breaker trip', 'Burst pipe', 'Carp migration', 'Gas leak', 'Gravity outage', 'Space dust', 'Vent infestation'];
     // One chip per state LobbyView shows (the lobby canvas's sidebar states and boards, roughly).
     const LB_STATES = {
         'pre-round': {},
@@ -2480,12 +2501,17 @@
         'settings': { tab: 'settings' },
         'last round': { tab: 'last' },
         'server settings': { tab: 'admin', adminOn: true },
+        'server: events': { tab: 'admin', adminOn: true, srvTab: 'events' },
+        'server: events off': { tab: 'admin', adminOn: true, srvTab: 'events', srv: { director: 'Off' } },
+        'server: general': { tab: 'admin', adminOn: true, srvTab: 'server' },
+        'server: in a round': { round: 'ongoing', tab: 'admin', adminOn: true },
+        'server: map can’t start': { round: 'manual', tab: 'admin', adminOn: true, autoStart: false, mapState: 'unplayable' },
         'unsaved map': { round: 'ongoing', spawned: true, tab: 'admin', adminOn: true, prompt: true },
     };
     // chatSeen: how many lines the log has shown; unread: lines that came in while you were reading further up; chatJump:
     // the next render goes to the bottom whatever (you sent a line, or pressed the "new messages" pill).
     const lb = { ...LB_BASE, chip: 'pre-round', secs: LB_SECS.countdown, chars: [], selected: 0, chat: [], draft: '',
-        music: true, track: 0, volume: 0.5, fields: {}, layout: 'b', chatSeen: 0, unread: 0, chatJump: false, incoming: 0 };
+        music: true, track: 0, volume: 0.5, fields: {}, srv: { ...LB_SRV, off: [] }, layout: 'b', chatSeen: 0, unread: 0, chatJump: false, incoming: 0 };
     // Layout B (the character stage): these tabs need the room, so the panel widens over the stage while they're open.
     const LB_WIDE_TABS = ['settings', 'last', 'admin'];
     const lbStageLayout = () => lb.layout === 'b';
@@ -3043,67 +3069,178 @@
         LB_LAST_CREW.forEach(r => row(roster, r, false));
     }
 
-    // LobbyServerSettingsView's Refresh: the round's state in words, and which controls it offers.
+    // LobbyServerSettingsView: the round and its controls stay put on top; the settings are three sub-tabs under it, in the
+    // player Settings' rows. A setting that does nothing right now is not shown.
     function lbAdmin(parent) {
-        const scroll = lbEl(parent, 'lobby-admin__scroll');
-        const form = lbEl(scroll, 'lobby-admin');
-        form.id = 'server-settings';
+        const box = lbEl(parent, 'lobby-admin settings-theme settings-panel');
+        box.id = 'server-settings';
+        lbAdminRound(box);
+
+        const tabs = lbEl(box, 'settings-panel__tabs lobby-admin__tabs');
+        [['round', 'Round'], ['events', 'Events'], ['server', 'Server']].forEach(([id, label]) =>
+            lbOn(mmText(tabs, label, 'settings-panel__tab' + (lb.srvTab === id ? ' settings-panel__tab--active' : '')), 'srv-tab', id));
+        lbEl(tabs, 'lobby__grow');
+        lbText(tabs, 'Changes save at once', 'lobby-admin__status');
+
+        const content = lbEl(lbEl(box, 'settings-panel__scroll'), 'settings-panel__content lobby-admin__content');
+        ({ round: lbSrvRound, events: lbSrvEvents, server: lbSrvServer })[lb.srvTab](content);
+    }
+
+    function lbAdminDetail() {
         const idle = lbIdle();
         const warming = lb.round === 'starting';
-        const card = lbEl(form, 'lobby-admin__card lb-tone--' + (lbRound().tone || 'neutral'));
-        lbText(card, 'Round state', 'lobby__eyebrow');
-        const body = lbEl(card, 'lobby-admin__card-body');
-        const state = lbEl(body, '');
-        const title = warming ? 'Starting in' : ({ loading: 'Loading station', ongoing: 'Round in progress', ending: 'Ending round' }[lb.round] || 'Waiting for players');
         let detail = 'Please wait…';
         if (warming) detail = lbClock(lb.secs);
         else if (lb.round === 'countdown') detail = 'Auto start in ' + lbClock(lb.secs);
         else if (lb.round === 'manual') detail = 'Manual start';
         else if (lb.round === 'held') detail = 'Auto start held. Start resumes it.';
-        else if (idle) detail = 'Auto start at 4 connected';
+        else if (idle) detail = `Auto start at ${lb.srv.connected} connected`;
         else if (lb.round === 'ongoing') detail = lbLong(lb.secs) + ' elapsed';
         else if (lb.round === 'ending') detail = lb.endHeld ? 'Summary held' : 'Lobby in ' + lbClock(lb.secs);
-        lbText(state, title, 'lobby-admin__round-state');
-        lbText(state, detail, 'lobby-admin__round-detail');
-        const ready = lbEl(body, '');
-        lbText(ready, 'Ready', 'lobby-admin__ready-label');
-        lbText(ready, lb.round === 'waiting' ? '1/3' : `${lb.ready ? 7 : 6}/14`, 'lobby-admin__ready-ratio');
+        return detail + (idle || warming ? ` · ${lb.round === 'waiting' ? '1/3' : `${lb.ready ? 7 : 6}/14`} ready` : '');
+    }
 
-        lbText(form, 'Round controls', 'lobby-admin__section-title');
-        const controls = lbEl(form, 'lobby-admin__controls');
-        const button = (label, show, enabled, cls) => {
-            if (!show) return;
-            const b = lbText(controls, label, 'lobby-admin__button' + (cls ? ' ' + cls : '') + (enabled ? '' : ' lobby-admin__button--disabled'));
-            if (enabled) lbOn(b, 'round-admin', label);
+    // The strip: the state in words, the ready count and only the buttons that do something now.
+    function lbAdminRound(box) {
+        const idle = lbIdle();
+        const warming = lb.round === 'starting';
+        const strip = lbEl(box, 'lobby-admin__strip lb-tone--' + (lbRound().tone || 'neutral'));
+        const state = lbEl(strip, 'lobby-admin__strip-state');
+        lbText(state, warming ? 'Starting in' : ({ loading: 'Loading station', ongoing: 'Round in progress', ending: 'Ending round' }[lb.round] || 'Waiting for players'), 'lobby-admin__round-state');
+        lbText(state, lbAdminDetail(), 'lobby-admin__round-detail').id = 'server-round-detail';
+
+        const unplayable = idle && lb.mapState === 'unplayable';
+        const button = (label, show, cls) => {
+            if (show) lbOn(lbText(strip, label, 'lobby-admin__button' + (cls ? ' lobby-admin__button--' + cls : '')), 'round-admin', label);
         };
-        button('Start Round', idle, true, 'lobby-admin__button--start');
-        button('Force Start', idle || warming, warming, 'lobby-admin__button--warn');
-        button('Extend Timer', idle || warming, warming);
-        button('Cancel Countdown', idle || warming, warming || lb.round === 'countdown', 'lobby-admin__button--warn');
-        button('Stop Round', lb.round === 'ongoing', true, 'lobby-admin__button--danger');
-        button('Hold Summary', lb.round === 'ending' && !lb.endHeld, true, 'lobby-admin__button--warn');
-        button('Resume Summary', lb.round === 'ending' && lb.endHeld, true);
+        button('Hold summary', lb.round === 'ending' && !lb.endHeld, 'warn');
+        button('Resume summary', lb.round === 'ending' && lb.endHeld);
+        button('Extend timer', warming);
+        button('Cancel countdown', warming || lb.round === 'countdown', 'warn');
+        button('Force start', warming, 'warn');
+        button('Edit map anyway', unplayable);
+        button('Force end', lb.round === 'ongoing' || lb.round === 'ending', 'danger');
+        button('Stop round', lb.round === 'ongoing', 'danger');
+        button('Start round', idle, 'start');
+    }
 
-        lbText(form, 'Server info', 'lobby-admin__section-title');
-        lbField(form, 'Server Name', 'RE:SS3D Sandbox');
-        lbField(form, 'Message of the Day', LB_MOTD, true);
+    function lbSrvGroup(parent, title) {
+        const g = lbEl(parent, 'settings-panel__group');
+        mmText(g, title, 'settings-panel__group-title');
+        return g;
+    }
 
-        lbText(form, 'Map and mode', 'lobby-admin__section-title');
-        lbSelect(form, 'Map', 'Box Station', ['Box Station', 'Delta Station', 'Untitled map']);
-        if (lb.round === 'loading') lbText(form, 'Loading map: Box Station…', 'lobby-admin__map-load lobby-admin__map-load--loading');
-        else lbText(form, 'Map ready: Box Station', 'lobby-admin__map-load lobby-admin__map-load--ready');
-        lbSelect(form, 'Game Mode', 'Secret', ['Secret', 'Extended', 'Nuclear Emergency']);
-        const numbers = lbEl(form, 'lobby-admin__numbers');
-        [['Player Cap', 40], ['Round Length (min)', 60], ['Minimum Connected', 4], ['Countdown (s)', 180], ['Minimum Operatives', 2]].forEach(([label, v]) => {
-            const col = lbEl(numbers, 'lobby-admin__number');
-            lbText(col, label, 'lobby-admin__label');
-            lbInput(col, label, String(v));
+    // One setting: its name and a note on the left, its control on the right.
+    function lbSrvRow(group, label, note, tone) {
+        const r = lbEl(group, 'settings-panel__row');
+        const copy = lbEl(r, 'settings-panel__row-copy');
+        mmText(copy, label, 'settings-panel__row-label');
+        if (note) mmText(copy, note, 'settings-panel__note-text' + (tone ? ' lobby-admin__note--' + tone : ''));
+        return lbEl(r, 'settings-panel__control');
+    }
+
+    function lbSrvSegments(ctl, key, options, value, locked) {
+        const segs = lbEl(ctl, 'settings-panel__segments' + (locked ? ' settings-panel__segments--locked' : ''));
+        options.forEach(o => {
+            const s = mmText(segs, o, 'settings-panel__segment' + (o === value ? ' settings-panel__segment--on' : ''));
+            if (!locked) lbOn(s, 'srv', key + '=' + o);
+        });
+    }
+
+    // A number: type it, or step it.
+    function lbSrvNumber(ctl, key, locked) {
+        const unit = LB_SRV_NUMBERS[key][3];
+        const n = lbEl(ctl, 'lobby-admin__stepper' + (locked ? ' lobby-admin__stepper--locked' : ''));
+        const less = lbText(n, '−', 'lobby-admin__step');
+        const i = h('input', 'lobby-admin__input lobby-admin__step-value');
+        i.value = String(lb.srv[key]);
+        i.disabled = !!locked;
+        i.dataset.field = 'srv:' + key;
+        n.append(i);
+        lbText(n, unit, 'lobby-admin__step-unit');
+        const more = lbText(n, '+', 'lobby-admin__step');
+        if (locked) return;
+        lbOn(less, 'srv-step', key + '=-1');
+        lbOn(more, 'srv-step', key + '=1');
+    }
+
+    function lbSrvRound(content) {
+        const locked = !lbIdle();
+        const off = lb.srv;
+        if (locked) {
+            const note = lbEl(content, 'lobby-admin__notice');
+            lbIcon(note, 'lock', 'lobby-admin__notice-icon');
+            lbText(note, 'A round is running. Dimmed settings can change once it is over.');
+        }
+
+        const next = lbSrvGroup(content, 'Next round');
+        const failed = lb.mapState === 'unplayable';
+        const map = lbSrvRow(next, 'Map', failed ? 'Box Station can’t start a round: Missing job spawn: Doctor. “Edit map anyway” opens it in an Extended round to fix it.'
+            : lb.round === 'loading' ? 'Loading map: Box Station…' : 'Map ready: Box Station', failed ? 'danger' : lb.round === 'loading' ? 'warn' : 'ok');
+        const dev = !locked && lbOn(lbEl(map, 'lobby-admin__toggle lobby-admin__toggle--inline' + (off.devMaps ? ' lobby-admin__toggle--on' : '')), 'srv', 'devMaps=');
+        if (dev) {
+            dev.title = 'List maps made for testing. Only your own list changes.';
+            lbIcon(lbEl(dev, 'lobby-admin__checkmark'), 'tick');
+            lbText(dev, 'Dev maps', 'lobby-admin__toggle-text');
+        }
+        const dd = lbEl(map, 'menu-dropdown settings-panel__select' + (locked ? ' lobby-admin__select--locked' : ''));
+        lbText(dd, lb.fields.Map || 'Box Station', 'menu-dropdown__value');
+        lbEl(dd, 'menu-dropdown__arrow');
+        const list = lbEl(dd, 'menu-dropdown__list');
+        ['Box Station', 'Delta Station', 'Untitled map', ...(off.devMaps ? ['Disposal test (dev)'] : [])].forEach(v => lbText(list, v, 'menu-dropdown__item'));
+        dd.dataset.select = 'Map';
+        lbSrvSegments(lbSrvRow(next, 'Game mode', {
+            Secret: 'The server picks. Players only see “Secret”.', Extended: 'No antagonists.', 'Nuclear Emergency': 'Players see this mode.',
+        }[off.gameMode]), 'gameMode', ['Secret', 'Extended', 'Nuclear Emergency'], off.gameMode, locked);
+
+        const columns = lbEl(content, 'lobby-admin__columns');
+        const rules = lbSrvGroup(columns, 'Rules');
+        lbSrvNumber(lbSrvRow(rules, 'Round length'), 'length', locked);
+        lbSrvNumber(lbSrvRow(rules, 'Automatic evacuation', off.evac ? 'Calls the shuttle when this few are alive' : 'Off'), 'evac', locked);
+        if (off.gameMode !== 'Extended') lbSrvNumber(lbSrvRow(rules, 'Minimum operatives', 'Fewer runs Extended'), 'operatives', locked);
+        lbSrvSegments(lbSrvRow(rules, 'Late join'), 'lateJoin', ['Off', 'On'], lb.lateJoin ? 'On' : 'Off', locked);
+
+        const start = lbSrvGroup(columns, 'Starting');
+        lbSrvSegments(lbSrvRow(start, 'Auto start', lb.autoStart ? 'Now, and after every round' : 'An admin starts each round'), 'autoStart', ['Off', 'On'], lb.autoStart ? 'On' : 'Off');
+        if (lb.autoStart) {
+            lbSrvNumber(lbSrvRow(start, 'Players needed', 'Connected, ready or not'), 'connected', locked);
+            lbSrvNumber(lbSrvRow(start, 'Countdown'), 'countdown', locked);
+        }
+    }
+
+    function lbSrvEvents(content) {
+        const v = lb.srv;
+        const director = lbSrvGroup(content, 'Event director');
+        lbSrvSegments(lbSrvRow(director, 'Station events', LB_DIRECTOR[v.director]), 'director', ['On', 'Shadow', 'Off'], v.director);
+        if (v.director === 'Off') return;
+
+        const tellers = lbEl(lbSrvGroup(content, 'Storyteller'), 'lobby-admin__tellers');
+        LB_TELLERS.forEach(([name, look, text]) => {
+            const card = lbOn(lbEl(tellers, 'lobby-admin__teller lobby-admin__teller--' + look + (v.teller === name ? ' lobby-admin__teller--on' : '')), 'srv', 'teller=' + name);
+            lbText(card, name, 'lobby-admin__teller-name');
+            lbText(card, text, 'lobby-admin__teller-text');
         });
 
-        lbText(form, 'Round rules', 'lobby-admin__section-title');
-        lbRule(form, 'Allow Late Join', 'lateJoin', lb.lateJoin, '');
-        lbRule(form, 'Auto Start Rounds', 'autoStart', lb.autoStart, 'Counts down on its own at 4 connected');
-        lbText(form, 'Saved. Players see changes at once.', 'lobby-admin__status');
+        const pace = lbEl(lbSrvGroup(content, 'Pace'), 'lobby-admin__columns');
+        lbSrvSegments(lbSrvRow(lbEl(pace, 'lobby-admin__column'), 'How often'), 'often', ['Rare', 'Normal', 'Frequent'], v.often);
+        lbSrvSegments(lbSrvRow(lbEl(pace, 'lobby-admin__column'), 'Largest'), 'largest', ['Small', 'Medium', 'Large'], v.largest);
+
+        const events = lbSrvGroup(content, `Events · ${LB_EVENTS.length - v.off.length} of ${LB_EVENTS.length} on`);
+        const grid = lbEl(events, 'lobby-admin__events');
+        LB_EVENTS.forEach(name => {
+            const t = lbOn(lbEl(grid, 'lobby-admin__toggle lobby-admin__toggle--event' + (v.off.includes(name) ? '' : ' lobby-admin__toggle--on')), 'srv-event', name);
+            lbIcon(lbEl(t, 'lobby-admin__checkmark'), 'tick');
+            lbText(t, name, 'lobby-admin__toggle-text');
+        });
+    }
+
+    function lbSrvServer(content) {
+        const shown = lbSrvGroup(content, 'What players see');
+        lbField(shown, 'Server name', 'RE:SS3D Sandbox');
+        lbField(shown, 'Message of the day', LB_MOTD, true);
+        const players = lbSrvGroup(content, 'Players');
+        lbSrvNumber(lbSrvRow(players, 'Player cap', lbIdle() ? '' : 'Can change once the round is over'), 'cap', !lbIdle());
+        lbSrvSegments(lbSrvRow(players, 'Global OOC', 'LOOC, dead chat and admin chat always work.'), 'oocMuted', ['Open', 'Muted'], lb.srv.oocMuted ? 'Muted' : 'Open');
     }
 
     function lbInput(parent, key, value, multiline) {
@@ -3119,25 +3256,6 @@
         const f = lbEl(parent, 'lobby-admin__text' + (multiline ? ' lobby-admin__text--multiline' : ''));
         lbText(f, label, 'lobby-admin__label');
         lbInput(f, label, value, multiline);
-    }
-
-    function lbSelect(parent, label, value, items) {
-        const f = lbEl(parent, 'lobby-admin__select');
-        lbText(f, label, 'lobby-admin__label');
-        const dd = lbEl(f, 'menu-dropdown');
-        lbText(dd, lb.fields[label] || value, 'menu-dropdown__value');
-        lbEl(dd, 'menu-dropdown__arrow');
-        const list = lbEl(dd, 'menu-dropdown__list');
-        items.forEach(v => lbText(list, v, 'menu-dropdown__item'));
-        dd.dataset.select = label;
-    }
-
-    function lbRule(parent, label, key, on, reason) {
-        const t = lbOn(lbEl(parent, 'lobby-admin__toggle' + (on ? ' lobby-admin__toggle--on' : '')), 'rule', key);
-        if (reason) t.title = reason;
-        lbIcon(lbEl(t, 'lobby-admin__checkmark'), 'tick');
-        lbText(t, label, 'lobby-admin__toggle-text');
-        if (reason) lbText(t, reason, 'lobby-admin__toggle-reason');
     }
 
     function lbJoin(root) {
@@ -3403,10 +3521,13 @@
         'join: only assistant': 'join', 'switch character': 'switcher', 'delete character': 'switcher', 'chat': 'chat',
         'players': 'pre-round', 'players in round': 'in-progress', // no shipped Players tab: the nearest capture shows the panel
         'settings': 'settings', 'last round': 'round-over', 'server settings': 'server-settings', 'unsaved map': 'server-settings',
+        'server: events': 'server-settings', 'server: events off': 'server-settings', 'server: general': 'server-settings',
+        'server: in a round': 'server-settings', 'server: map can’t start': 'server-settings',
     };
 
     function lbState(name) {
-        Object.assign(lb, LB_BASE, LB_STATES[name], { chip: name, chars: LB_CHARS.map(c => ({ ...c })), selected: 0, fields: {}, chatJump: true });
+        Object.assign(lb, LB_BASE, LB_STATES[name], { chip: name, chars: LB_CHARS.map(c => ({ ...c })), selected: 0, fields: {}, chatJump: true,
+            srv: { ...LB_SRV, off: [], ...LB_STATES[name].srv } });
         lb.secs = LB_SECS[lb.round] || 0;
         lbRender();
         syncOld('#lb-stage', 'lobby-' + LB_OLD[name]);
@@ -3537,21 +3658,37 @@
             case 'jump':
                 lb.chatJump = true;
                 break;
-            case 'rule':
-                if (arg === 'lateJoin') {
-                    lb.lateJoin = !lb.lateJoin;
-                } else {
-                    lb.autoStart = !lb.autoStart;
+            case 'srv-tab':
+                lb.srvTab = arg;
+                break;
+            case 'srv': {
+                const [key, value] = arg.split('=');
+                if (key === 'lateJoin') lb.lateJoin = value === 'On';
+                else if (key === 'autoStart') {
+                    lb.autoStart = value === 'On';
                     if (lbIdle()) lbSetRound(lb.autoStart ? 'countdown' : 'manual');
-                }
+                } else if (key === 'oocMuted') lb.srv.oocMuted = value === 'Muted';
+                else if (key === 'devMaps') lb.srv.devMaps = !lb.srv.devMaps;
+                else lb.srv[key] = value;
+                break;
+            }
+            case 'srv-step': {
+                const [key, by] = arg.split('=');
+                const [lo, hi, step] = LB_SRV_NUMBERS[key];
+                lb.srv[key] = Math.min(hi, Math.max(lo, lb.srv[key] + Number(by) * step));
+                break;
+            }
+            case 'srv-event':
+                lb.srv.off = lb.srv.off.includes(arg) ? lb.srv.off.filter(e => e !== arg) : [...lb.srv.off, arg];
                 break;
             case 'round-admin':
-                if (arg === 'Start Round') lbSetRound('starting');
-                else if (arg === 'Force Start') lbSetRound('ongoing');
-                else if (arg === 'Extend Timer') lb.secs += 60;
-                else if (arg === 'Cancel Countdown') lb.round === 'starting' ? lbSetRound('countdown') : lbSetRound('held');
-                else if (arg === 'Stop Round') lb.prompt = true;
-                else lb.endHeld = arg === 'Hold Summary';
+                if (arg === 'Start round' || arg === 'Edit map anyway') lbSetRound('starting');
+                else if (arg === 'Force start') lbSetRound('ongoing');
+                else if (arg === 'Extend timer') lb.secs += 60;
+                else if (arg === 'Cancel countdown') lb.round === 'starting' ? lbSetRound('countdown') : lbSetRound('held');
+                else if (arg === 'Stop round') lb.prompt = true;
+                else if (arg === 'Force end') lbSetRound(lb.round === 'ongoing' ? 'ending' : 'countdown');
+                else lb.endHeld = arg === 'Hold summary';
                 break;
             case 'prompt':
                 lb.prompt = false;
@@ -3600,6 +3737,8 @@
         }
         $$('[data-lb-timer]').forEach(e => { e.textContent = r === 'ongoing' ? lbLong(lb.secs) : lbClock(lb.secs); });
         $$('[data-lb-clock]').forEach(e => { e.textContent = lbLong(lb.secs); });
+        const detail = $('#server-round-detail');
+        if (detail) detail.textContent = lbAdminDetail();
     }
 
     // ══════════════════════════════════════════════════════════════════════
@@ -3871,6 +4010,7 @@
             const f = e.target.dataset.field;
             if (!f) return;
             if (f === 'chat') lb.draft = e.target.value;
+            else if (f.startsWith('srv:')) lb.srv[f.slice(4)] = Number(e.target.value.replace(/\D/g, '')) || 0;
             else if (f.startsWith('admin:')) lb.fields[f.slice(6)] = e.target.value;
             else if (f === 'mapName') {
                 lb.mapName = e.target.value;
@@ -3893,6 +4033,7 @@
             if (item.closest('.settings-panel__select')) mm.settings.resolution = item.textContent;
             const dd = item.closest('[data-select]');
             if (dd) lb.fields[dd.dataset.select] = item.textContent;
+            if (dd && lb.tab === 'admin') lbRender();
         });
 
         // Esc closes the top thing while the pointer is over the screen, as in game.
@@ -5473,6 +5614,29 @@
     // When a change is approved and ported, its entry leaves this list (the system docs keep the record).
     // Text cells take `code` and [text](#link), as the gameplay cards' do.
     const PENDING = [
+        {
+            id: 'server-settings', rev: '2026-12-28', area: 'lobby',
+            title: 'Server Settings: three sub-tabs instead of one long column',
+            asked: 'need to work on the server settings because it starts to look like an abomination from a UX perspective. are too many settings that are all expanded and in one big column effectively.',
+            changed: [
+                ['Layout', 'Everything in one 600 px column, scrolled', 'Round, Events and Server sub-tabs over the panel’s full width; the first two fit without scrolling'],
+                ['Round state and controls', 'A card and a section at the top of the scroll', 'One strip that stays put on every sub-tab, with only the buttons that do something now'],
+                ['Rows', 'Label over field, and tick boxes', 'The player Settings’ rows: name and note left, control right'],
+                ['Numbers', 'Six text fields with the unit in the label', 'Steppers you can also type in, with the unit beside the number'],
+                ['Settings that do nothing now', 'Always shown', 'Hidden: players needed and countdown without auto start, minimum operatives in Extended, everything about events when they are off'],
+                ['During a round', 'Fields greyed one by one, no reason given', 'One line says why; the locked rows dim'],
+                ['Storyteller', 'A dropdown with the picked one’s text', 'Four cards, so they can be compared before picking; the picked one fills with its own colour. New: Random, which draws one of the three each round'],
+                ['Events', 'A column of tick boxes', 'A grid, with how many are on'],
+            ],
+            look: [['Round', '#lobby/server settings'], ['Events', '#lobby/server: events'], ['Server', '#lobby/server: general'], ['During a round', '#lobby/server: in a round'], ['A map that can’t start', '#lobby/server: map can’t start']],
+            decide: [],
+            code: [
+                '`LobbyServerSettingsView` keeps the strip and the sub-tabs; each sub-tab becomes a view of its own (`LobbyEventSettings` already is). Element names stay: `LobbyLifecyclePilot` looks them up.',
+                'Hidden sub-tabs stay built, so a field being typed in and the pilot’s lookups survive a switch.',
+                'Random is a new `Storyteller` value, appended (the enum is sent and saved as a number). The server draws at round start and tells players only “Random”; the `director` command shows admins the one drawn.',
+                'Nothing else that is sent or saved changes.',
+            ],
+        },
         {
             id: 'pda-os', rev: '2026-12-24', area: 'gameplay', surface: 'pda-os',
             title: 'PDA and computers: a home screen with apps',

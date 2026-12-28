@@ -98,6 +98,7 @@ The job in bold is the main job. A request may only ask for what this station ca
 | **Central Command** | The default. Clear waves, steady escalation, proper recovery. It follows tension closely |
 | **Ian** | A quiet shift. Fewer events, longer rests, nothing large, and more requests |
 | **The Honkmother** | No waves and no regard for who has been waiting. Events come at random gaps and in odd combinations. It ignores tension except at its maximum, and still respects settling in and the shuttle |
+| **Random** | One of the three, drawn at the start of each round (owner, 2026-12-28). Players are told only "Random" |
 
 The director is on by default (owner, 2026-12-28). An administrator picks the storyteller in the server settings, where each has a short explanation, and the lobby shows it. **How often** events come and **how large** they may be are separate settings, so a server can have frequent small trouble or rare disasters under any storyteller. Events can also be switched off one by one, and the director as a whole. It runs under every gamemode.
 

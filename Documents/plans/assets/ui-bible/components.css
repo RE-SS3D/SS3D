@@ -2737,7 +2737,6 @@ input.main-menu__input { /* web-only selector: in UXML this is a TextField */
 .lobby-info__motd-scroll::-webkit-scrollbar,
 .lobby-info__log::-webkit-scrollbar,
 .lobby-chat__log::-webkit-scrollbar,
-.lobby-admin__scroll::-webkit-scrollbar,
 .lobby-join__job-list::-webkit-scrollbar,
 .lobby-join__manifest-scroll::-webkit-scrollbar,
 .round-end__roster::-webkit-scrollbar,
@@ -2750,7 +2749,6 @@ input.main-menu__input { /* web-only selector: in UXML this is a TextField */
 .lobby-info__motd-scroll::-webkit-scrollbar-thumb,
 .lobby-info__log::-webkit-scrollbar-thumb,
 .lobby-chat__log::-webkit-scrollbar-thumb,
-.lobby-admin__scroll::-webkit-scrollbar-thumb,
 .lobby-join__job-list::-webkit-scrollbar-thumb,
 .lobby-join__manifest-scroll::-webkit-scrollbar-thumb,
 .round-end__roster::-webkit-scrollbar-thumb,
@@ -4165,30 +4163,220 @@ input.lobby-admin__input { /* web-only selector: in UXML these are TextFields */
 }
 
 /* ── Server Settings (admin) ── */
-.lobby-admin__scroll {
+.lobby-admin {
     flex-grow: 1;
     flex-shrink: 1;
     min-height: 0;
-    overflow-y: auto; /* web-only: a ScrollView */
 }
 
-.lobby-admin {
-    max-width: 600px;
-    padding: 16px 20px 20px 20px;
+/* The round, over every sub-tab: its tone's soft fill and left edge, as the sidebar's round. */
+.lobby-admin__strip {
+    flex-direction: row;
+    align-items: center;
     flex-shrink: 0;
+    min-height: 54px;
+    margin: 12px 20px 0 20px;
+    padding: 8px 10px 8px 11px;
+    background-color: var(--ui-editor-button);
+    border-left-width: 3px;
+    border-color: var(--tone);
 }
 
-.lobby-admin__card {
-    padding: 12px 14px;
+.lobby-admin__strip-state {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.lobby-admin__strip .lobby-admin__button {
+    margin: 0 0 0 4px;
+}
+
+.lobby-admin__tabs {
+    align-items: center;
     flex-shrink: 0;
+    margin-top: 8px;
+}
+
+.lobby-admin__tabs .lobby-admin__status {
+    margin: 0 6px 0 0;
+}
+
+.lobby-admin__content {
+    padding-top: 14px;
+}
+
+.lobby-admin__content .settings-panel__group {
+    margin-bottom: 14px;
+}
+
+.lobby-admin__note--ok {
+    color: var(--ui-ok);
+}
+
+.lobby-admin__note--warn {
+    color: var(--ui-warn);
+}
+
+.lobby-admin__note--danger {
+    color: var(--ui-danger);
+}
+
+.lobby-admin__notice {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 14px;
+    padding: 7px 10px;
+    border-left-width: 2px;
+    border-color: var(--ui-warn);
+    background-color: rgba(238, 186, 78, 0.1);
+    font-size: 11px;
+    line-height: 1.3; /* web-only */
+}
+
+.lobby-admin__notice-icon {
+    width: 13px;
+    height: 13px;
+    margin-right: 8px;
+    background-color: var(--ui-warn);
+}
+
+.lobby-admin__columns {
+    flex-direction: row;
+}
+
+.lobby-admin__columns > .settings-panel__group,
+.lobby-admin__column {
+    width: 50%;
+    padding-right: 6px;
+}
+
+.lobby-admin__columns > .settings-panel__group:last-child,
+.lobby-admin__column:last-child { /* USS: a --last class */
+    padding-right: 0;
+    padding-left: 6px;
+}
+
+/* A number: step it or type it. */
+.lobby-admin__stepper {
+    flex-direction: row;
+    align-items: center;
+    height: 28px;
+    background-color: rgba(0, 0, 0, 0.5);
+}
+
+.lobby-admin__step {
+    width: 28px;
+    height: 28px;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    line-height: 1; /* web-only */
+    color: rgba(255, 255, 255, 0.55);
+}
+
+.lobby-admin__step:hover {
+    background-color: var(--ui-editor-button-hover);
+    color: var(--ui-text);
+}
+
+input.lobby-admin__step-value {
+    width: 46px;
+    height: 28px;
+    padding: 0;
+    background-color: rgba(0, 0, 0, 0);
+    text-align: center; /* web-only. USS: -unity-text-align: middle-center */
+}
+
+.lobby-admin__step-unit {
+    width: 24px;
+    font-size: 10.5px;
+    line-height: 1; /* web-only */
+    color: rgba(255, 255, 255, 0.45);
+}
+
+.lobby-admin__stepper--locked,
+.lobby-admin__select--locked {
+    opacity: 0.45;
+    pointer-events: none; /* web-only. USS: SetEnabled(false) */
+}
+
+/* The storytellers, side by side: the picked one fills with its own colour, the others stay plain. */
+.lobby-admin__tellers {
+    flex-direction: row;
+    margin-right: -4px;
+}
+
+.lobby-admin__teller {
+    flex-grow: 1;
+    flex-basis: 0;
+    margin-right: 4px;
+    padding: 11px 12px 12px 12px;
     background-color: var(--ui-editor-button);
 }
 
-.lobby-admin__card-body {
+.lobby-admin__teller:hover {
+    background-color: var(--ui-editor-button-hover);
+}
+
+.lobby-admin__teller--command.lobby-admin__teller--on,
+.lobby-admin__teller--command.lobby-admin__teller--on:hover {
+    background-color: var(--ui-teller-command);
+}
+
+.lobby-admin__teller--ian.lobby-admin__teller--on,
+.lobby-admin__teller--ian.lobby-admin__teller--on:hover {
+    background-color: var(--ui-teller-ian);
+}
+
+.lobby-admin__teller--honk.lobby-admin__teller--on,
+.lobby-admin__teller--honk.lobby-admin__teller--on:hover {
+    background-color: var(--ui-teller-honk);
+}
+
+.lobby-admin__teller--random.lobby-admin__teller--on,
+.lobby-admin__teller--random.lobby-admin__teller--on:hover {
+    background-color: var(--ui-teller-random);
+}
+
+.lobby-admin__teller--on,
+.lobby-admin__teller--on:hover {
+    color: var(--ui-text-on-light);
+}
+
+.lobby-admin__teller-name {
+    margin-bottom: 7px;
+    font-family: var(--ui-font-label), monospace; /* web-only. USS: -unity-font-definition */
+    font-size: 12px;
+    line-height: 1; /* web-only */
+}
+
+.lobby-admin__teller-text {
+    font-size: 10.5px;
+    line-height: 1.4; /* web-only */
+    opacity: 0.75;
+    white-space: normal;
+}
+
+.lobby-admin__teller--on .lobby-admin__teller-text {
+    opacity: 0.85;
+}
+
+.lobby-admin__events {
     flex-direction: row;
-    justify-content: space-between;
-    align-items: flex-end;
-    margin-top: 10px;
+    flex-wrap: wrap;
+    margin-right: -4px;
+}
+
+.lobby-admin__toggle.lobby-admin__toggle--event {
+    width: calc(25% - 4px); /* USS: 24.5% */
+    margin: 0 4px 4px 0;
+}
+
+.lobby-admin__toggle.lobby-admin__toggle--inline {
+    height: 28px;
+    margin: 0 10px 0 0;
+    padding: 0;
+    background-color: rgba(0, 0, 0, 0);
 }
 
 .lobby-admin__round-state {
@@ -4202,35 +4390,6 @@ input.lobby-admin__input { /* web-only selector: in UXML these are TextFields */
     font-size: 11px;
     line-height: 1; /* web-only */
     color: rgba(255, 255, 255, 0.55);
-}
-
-.lobby-admin__ready-label {
-    text-align: right; /* web-only. USS: -unity-text-align: middle-right */
-    font-family: var(--ui-font-label), monospace; /* web-only. USS: -unity-font-definition */
-    font-size: 9px;
-    line-height: 1; /* web-only */
-    color: rgba(255, 255, 255, 0.5);
-}
-
-.lobby-admin__ready-ratio {
-    margin-top: 5px;
-    text-align: right; /* web-only. USS: -unity-text-align: middle-right */
-    font-size: 20px;
-    line-height: 1; /* web-only */
-}
-
-/* Section titles: the settings' group titles. */
-.lobby-admin__section-title {
-    margin: 18px 0 8px 0;
-    font-family: var(--ui-font-label), monospace; /* web-only. USS: -unity-font-definition */
-    font-size: 10px;
-    line-height: 1; /* web-only */
-    color: rgba(255, 255, 255, 0.5);
-}
-
-.lobby-admin__controls {
-    flex-direction: row;
-    flex-wrap: wrap;
 }
 
 /* The main menu's button: a tint with a Disket label, Start the white primary. */
@@ -4284,10 +4443,8 @@ input.lobby-admin__input { /* web-only selector: in UXML these are TextFields */
 }
 
 /* A field: a Disket label over the editor's near-black input. */
-.lobby-admin__text,
-.lobby-admin__select,
-.lobby-admin__number {
-    margin-bottom: 10px;
+.lobby-admin__text {
+    margin: 4px 0 10px 0;
     flex-shrink: 0;
 }
 
@@ -4319,55 +4476,6 @@ input.lobby-admin__input { /* web-only selector: in UXML these are TextFields */
     padding: 8px 10px;
     line-height: 1.4; /* web-only */
     resize: none; /* web-only */
-}
-
-.lobby-admin__select.menu-dropdown,
-.lobby-admin__select .menu-dropdown {
-    height: 30px;
-    padding: 0 8px 0 10px;
-    background-color: var(--ui-editor-search);
-    font-family: var(--ui-font-text), monospace; /* web-only. USS: -unity-font-definition */
-    font-size: 12px;
-    color: rgba(255, 255, 255, 0.85);
-}
-
-.lobby-admin__select .menu-dropdown__list {
-    z-index: 2; /* web-only: later siblings paint over it otherwise. USS: a popup on its own layer */
-}
-
-.lobby-admin__select .menu-dropdown__item {
-    height: 26px;
-    padding-left: 10px;
-}
-
-.lobby-admin__map-load {
-    margin: -4px 0 10px 0;
-    font-size: 10.5px;
-    line-height: 1.35; /* web-only */
-    color: rgba(255, 255, 255, 0.5);
-}
-
-.lobby-admin__map-load--loading {
-    color: var(--ui-warn);
-}
-
-.lobby-admin__map-load--ready {
-    color: var(--ui-ok);
-}
-
-.lobby-admin__map-load--failed {
-    color: var(--ui-danger);
-}
-
-.lobby-admin__numbers {
-    flex-direction: row;
-    flex-wrap: wrap;
-    margin-right: -8px;
-}
-
-.lobby-admin__number {
-    width: 33.33%;
-    padding-right: 8px;
 }
 
 /* A rule: a storage cell as the box, white with a dark check when on. */
@@ -5630,8 +5738,7 @@ input.lobby-admin__input { /* web-only selector: in UXML these are TextFields */
 }
 
 /* The round: its state as the section's left edge (the map editor's mode-tab edge). */
-.lobby__round,
-.lobby-admin__card {
+.lobby__round {
     padding-left: 11px;
     border-left-width: 3px;
     border-color: var(--tone);

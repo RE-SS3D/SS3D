@@ -2,7 +2,7 @@
 > Touches systems: rounds-lobby, npcs, electricity, atmospherics, gravity, structural-destruction, evacuation, chat-audio-screens, ingame-console
 > Status: in-progress
 
-**Progress:** Phase 1 (the director in shadow mode) is built. Phase 2 (the seven events) is next.
+**Progress:** Phase 1 (the director in shadow mode) is built. Phase 2 (the seven events) is next. The Server Settings redraw (Phase 1b) is approved in the UI bible and not yet in the game.
 
 # Event director (Dec 2026)
 
@@ -103,6 +103,14 @@ All to be tuned from shadow logs.
 - *A department counts as unpowered* only through a room that has both an APC and a department, so Arrivals and the Treatment Room don't count.
 
 **Done when** a round's log reads like the design's worked example, with nothing on the station changed by it.
+
+### Phase 1b: Server Settings, redrawn
+
+The owner found the form too long with the events in it (2026-12-28), and approved a redraw in the [UI bible](../plans/assets/ui-bible/index.html) (`#lobby/server settings` and the `server: …` states; its `server-settings` entry under To review lists every change). It goes in this PR as a commit of its own.
+
+- [x] Draw it: a round strip that stays on top, and Round, Events and Server sub-tabs in the player Settings' rows.
+- [ ] Port it: `LobbyServerSettingsView` keeps the strip and the sub-tabs, with a view per sub-tab. Element names stay, and hidden sub-tabs stay built, because `LobbyLifecyclePilot` looks elements up by name. Its steps that scroll the form, or expect disabled countdown buttons while waiting, change.
+- [ ] **Random**, a fourth storyteller (owner, 2026-12-28): a new `Storyteller` value, appended. The server draws one of the three at round start. Proposed, not yet confirmed by the owner: equal chances, Server Info says only "Random", and `director status` shows admins the one drawn.
 
 ### Phase 2: The seven events
 
