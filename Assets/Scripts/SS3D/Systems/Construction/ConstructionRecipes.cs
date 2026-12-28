@@ -30,6 +30,7 @@ namespace SS3D.Systems.Construction
         DismantleFrameReinforced = 16,
         BuildMachineFrame = 17,
         WeldMachineFrame = 18,
+        LayCable = 19,
     }
 
     /// <summary>
@@ -60,6 +61,7 @@ namespace SS3D.Systems.Construction
             (ConstructionStep.DismantleGirder, "ConstructionDismantleGirder"),
             (ConstructionStep.BuildMachineFrame, "ConstructionBuildMachineFrame"),
             (ConstructionStep.WeldMachineFrame, "ConstructionWeldMachineFrame"),
+            (ConstructionStep.LayCable, "ConstructionLayCable"),
         };
 
         private static readonly AssemblyStepRule[] ConstructionRules = BuildRules();
