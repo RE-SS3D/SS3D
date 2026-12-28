@@ -564,7 +564,8 @@
 }
 
 .round-end--overlay .round-end__row-status {
-    width: 34px;
+    min-width: 34px;
+    margin-left: 12px;
     flex-shrink: 0;
     align-items: flex-end;
 }

@@ -1,0 +1,45 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:ss3d="SS3D.UI.MachineInterface.Components" editor-extension-mode="False">
+    <ui:Style src="project://database/Assets/Content/Systems/UI/Tokens/ui-tokens.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/Tokens/ss3d-tokens.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/Tokens/ss3d-typography.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Tokens/diegetic-tokens.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Tokens/diegetic-tones.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/DiegeticDeviceShell.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/StatusDot.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/StatusBadge.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/StatusBanner.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/SteelButton.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/DeviceFooter.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Templates/CommsConsoleInterface.uss" />
+
+    <ss3d:DiegeticDeviceShell name="device-shell"
+        class="device-cat--command comms-interface"
+        model-label="NT-COM · communications"
+        power-ok="true">
+
+        <ui:Label class="comms__title font-titling" text="EMERGENCY SHUTTLE" />
+        <ui:Label name="location" class="comms__location font-body" text="Communications Console" />
+
+        <ss3d:StatusBanner name="status" headline="Shuttle at CentCom" badge-text="Standby" />
+
+        <ui:Label name="refusal" class="comms__refusal comms--hidden font-body" text="" />
+
+        <ui:VisualElement name="choices">
+            <ui:VisualElement class="comms__buttons">
+                <ss3d:SteelButton name="call" text="Call shuttle" variant="Danger" class="comms__button" />
+                <ss3d:SteelButton name="recall" text="Recall shuttle" class="comms__button" />
+            </ui:VisualElement>
+            <ui:Label name="why-not" class="comms__note font-body" text="" />
+        </ui:VisualElement>
+
+        <ui:VisualElement name="question" class="comms--hidden">
+            <ui:Label name="question-text" class="comms__question font-body" text="" />
+            <ui:VisualElement class="comms__buttons">
+                <ss3d:SteelButton name="confirm" text="Confirm" variant="Danger" class="comms__button" />
+                <ss3d:SteelButton name="cancel" text="Cancel" class="comms__button" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <ss3d:DeviceFooter name="footer" text="Call and recall need a Command ID" />
+    </ss3d:DiegeticDeviceShell>
+</ui:UXML>

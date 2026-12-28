@@ -249,6 +249,7 @@ namespace SS3D.Systems.Tile.MapEditor
             {
                 SpawnPointKind.Job => new Color(0.25f, 0.75f, 1f, 0.95f),
                 SpawnPointKind.PatrolBeacon => new Color(1f, 0.82f, 0.2f, 0.95f),
+                SpawnPointKind.EvacDock => new Color(0.35f, 0.9f, 0.5f, 0.95f),
                 _ => new Color(1f, 0.35f, 0.25f, 0.95f),
             };
 
@@ -258,6 +259,7 @@ namespace SS3D.Systems.Tile.MapEditor
                 SpawnPointKind.Job => record.JobName,
                 SpawnPointKind.Creature => MapEditorSpawnCatalog.FormatCreature(record.CreatureId),
                 SpawnPointKind.PatrolBeacon => record.BeaconName,
+                SpawnPointKind.EvacDock => MapEditorSpawnCatalog.DockLabel,
                 _ => MapEditorSpawnCatalog.FormatAntagonist(record.AntagonistCategory),
             };
 

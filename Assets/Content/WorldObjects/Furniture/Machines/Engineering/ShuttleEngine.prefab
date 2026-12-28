@@ -18,6 +18,7 @@ GameObject:
   - component: {fileID: 3279263496555744102}
   - component: {fileID: 8016200381383950440}
   - component: {fileID: 5460177224768313124}
+  - component: {fileID: 1973893311203159653}
   m_Layer: 0
   m_Name: ShuttleEngine
   m_TagString: Untagged
@@ -253,3 +254,21 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.9562081, y: 1.95, z: 0.9840946}
   m_Center: {x: 0.0014811158, y: 1, z: -0.007952705}
+--- !u!114 &1973893311203159653
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5161561551087789900}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a31d6afce3e14a1d7949cf6857c13b69, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Shuttles.ShuttleEngineGlow
+  _throats:
+  - {x: 0.0014813989, y: 0.5, z: 0.31885135}
+  - {x: 0.0014813989, y: 1.5000002, z: 0.31885135}
+  _radius: 0.17
+  _length: 1
+  _intensity: 2.5

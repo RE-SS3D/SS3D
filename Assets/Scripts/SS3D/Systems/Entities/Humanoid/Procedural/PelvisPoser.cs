@@ -34,6 +34,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _strideWave.Reset();
         }
 
+        /// <summary>The moving grid under the body turned it by <paramref name="degrees"/>.</summary>
+        public void Carry(float degrees) => _feetYaw += degrees;
+
         /// <summary>Places and turns the hips; returns the pelvis yaw so the spine can counter it.</summary>
         public float Place(ProceduralFrame frame, StanceMixer stances, LimpModel limp, LegPoser legs, float dt)
         {

@@ -7814,6 +7814,15 @@ MonoBehaviour:
     m_Localized: Oversized red and yellow shoes, standard issue for clowns.
     m_Metadata:
       m_Items: []
+  - m_Id: 314617073465847808
+    m_Localized: Communications console
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314617073516179456
+    m_Localized: The bridge's line to CentCom. A Command ID calls the emergency
+      shuttle here, or recalls it while it is on its way.
+    m_Metadata:
+      m_Items: []
   - m_Id: 314615675280076800
     m_Localized: Apple
     m_Metadata:

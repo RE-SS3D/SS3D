@@ -128,6 +128,16 @@ namespace SS3D.UI.MachineInterface
             public const byte Deny = 2;
         }
 
+        /// <summary>The communications console; the server checks the actor's ID for both (round-end.md §3).</summary>
+        public static class Comms
+        {
+            /// <summary>Call the emergency shuttle.</summary>
+            public const byte Call = 0;
+
+            /// <summary>Recall it.</summary>
+            public const byte Recall = 1;
+        }
+
         /// <summary>The wire panel. Each packs the wire index in the low byte and where along it was clicked in the next.</summary>
         public static class WirePanel
         {

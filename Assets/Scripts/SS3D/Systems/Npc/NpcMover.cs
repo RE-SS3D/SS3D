@@ -177,7 +177,7 @@ namespace SS3D.Systems.Npc
         /// <summary>Server: while a player holds it still, it turns to look that way.</summary>
         public void LookToward(Vector3 way) => _driveLook = Flat(way);
 
-        /// <summary>Server, every network tick.</summary>
+        /// <summary>Server, every network tick, or every few with a longer <paramref name="deltaTime"/> (an unwatched bot).</summary>
         public void Step(float now, float deltaTime, NpcNavigator navigator, bool stunned, bool dead)
         {
             Vector3 position = _body.position;

@@ -46,6 +46,16 @@ namespace SS3D.Tests.EditMode
         [TearDown]
         public void TearDown() => Directory.Delete(_root, true);
 
+        [Test]
+        public void OfficialTemplates_ComeWithTheOfficialMapsInARelease_AndFromTheRepoInABuildThatIsntPackaged()
+        {
+            Assert.AreEqual("/Templates", PersistencePaths.OfficialTemplatesIn(_root, isEditor: false));
+
+            Write(PersistencePaths.PlayerOfficialMaps + "/official.json", "{}");
+            Assert.AreEqual(PersistencePaths.PlayerOfficialMaps + "/Templates", PersistencePaths.OfficialTemplatesIn(_root, isEditor: false));
+            Assert.AreEqual("/Templates", PersistencePaths.OfficialTemplatesIn(_root, isEditor: true));
+        }
+
         private StationMaps Maps(bool copyOnWrite = true) =>
             new(_root, Official, User, copyOnWrite, MapManifest.Parse(Manifest));
 

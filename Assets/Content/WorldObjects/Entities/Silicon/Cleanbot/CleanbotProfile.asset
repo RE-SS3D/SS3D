@@ -19,6 +19,7 @@ MonoBehaviour:
   Solid: 0
   BreaksObstacles: 0
   CountsTowardCap: 0
+  CountsTowardBotCap: 1
   CorpseItem: {fileID: 0}
   MaxHealth: 40
   MaxStamina: 100

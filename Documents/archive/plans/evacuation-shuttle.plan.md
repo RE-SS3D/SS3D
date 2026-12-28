@@ -4,55 +4,55 @@ overview: The crew can call the shuttle at a communications console, watch it fl
 todos:
   - id: evac-rules
     content: "blind — pure EvacStateMachine (Idle, Called, Docked, InTransit, Arrived, Returning; deadlines, recall lock, early refusal, automatic call shortening a running one, clock pause) and EvacAutoCallRule (living share of spawned crew, floor of 5). Durations in one constants type"
-    status: pending
+    status: completed
   - id: evac-roster
     content: "blind — pure EscapeRoster: lock at departure by account, fates at arrival (Escaped, LostAboard, LeftBehind, Died). Later read by the escape objective"
-    status: pending
+    status: completed
   - id: evac-subsystem
     content: "blind — EvacuationSubSystem (networked, own type; RoundSubSystem is over the size cap): runs the machine, syncs phase, deadline, recall lock and dock name, announces, closes late join and respawn at departure, requests the round end at arrival, resets on any other end"
-    status: pending
+    status: completed
   - id: round-end-trigger
     content: "blind — RoundEndTrigger.Evacuation, escape fate per RoundOutcomePlayer, FateKind rows in the summary, default reason text; NukeOpsRules resolves the evacuation rows"
-    status: pending
+    status: completed
   - id: timer-hold
     content: "blind — the round timer waits from a call until the arrival or recall; warnings are skipped meanwhile; a recall past the limit ends the round"
-    status: pending
+    status: completed
   - id: evac-flight
     content: "blind, needs shuttle-grids grid-docking — EvacShuttleRoute: builds the shuttle grid out of sight, times the approach so it docks when the countdown ends, clears the dock, undocks, flies off to the transit stretch, and turns back on a recall"
-    status: pending
+    status: completed
   - id: hatch-shut
     content: "blind — AirLockOpener.ServerForceShut: closes and bolts whatever the power state, moving whoever stands in the doorway inside; a destroyed door does nothing"
-    status: pending
+    status: completed
   - id: dock-marker
     content: "blind — evac dock marker (position, direction) as a map marker kind, with map editor palette entry and outline, MapValidator warnings, and support in Tools/maps"
-    status: pending
+    status: completed
   - id: comms-console
     content: "blind — CommsConsoleController and its UI Toolkit page: status, countdown, call and recall behind Command, arm then confirm; catalog and registry entries"
-    status: pending
+    status: completed
   - id: hud-countdown
     content: "blind — alert-stack chip for the arrival and departure countdowns and the transit, shown to everyone in the round"
-    status: pending
+    status: completed
   - id: settings-and-admin
     content: "blind — automatic-evacuation setting (off or a percentage) in Server Settings; `evac call|recall|dock|launch|status` for Administrators"
-    status: pending
+    status: completed
   - id: shuttle-layout
     content: "blind — evac shuttle tile group (at most 150 cells, one hatch, seats, APC, lights, one emergency locker, no pipes or multi-cell objects) and dock markers and consoles on Classic MiniStation and Firststation, by script"
-    status: pending
+    status: completed
   - id: editmode-tests
     content: "blind — EditMode tests for the rules, roster, nuke outcomes, timer hold, map validation and shipped layout"
-    status: pending
+    status: completed
   - id: prefab-wiring
     content: "rig — tier-B recipes: comms console prefab, NetworkSystemsHub entry, dock marker visual; rebuild the machine UI catalogs"
-    status: pending
+    status: completed
   - id: playmode-scenario
     content: "rig — one PlayMode evacuation scenario on a small fixture map"
-    status: pending
+    status: completed
   - id: visual-check
     content: "rig — screenshots of the console page, the chip, the summary rows and the docked shuttle on both maps"
-    status: pending
+    status: completed
   - id: system-docs
     content: "blind — new systems map for shuttles and evacuation, INDEX, touched maps' Pitfalls, U36 and CAP6 cells, R5 status, both generators"
-    status: pending
+    status: completed
 isProject: false
 ---
 
@@ -60,9 +60,9 @@ isProject: false
 
 ## Implements
 
-- Slice **R5 Evacuation** ([round-story.md](../milestones/round-story.md)); rows **CAP6** and **U36** ([expected-content-station.md](../milestones/expected-content-station.md), [expected-content.md](../milestones/expected-content.md)).
-- [round-end.md](../design/round-end.md) §2, §3, §5; [shuttles.md](../design/shuttles.md) §1 First pass, §9; [antagonist-content.md](../design/antagonist-content.md) §6; [round-config.md](../design/round-config.md) §2; [admin-tools.md](../design/admin-tools.md) §6; [creative-mode.md](../design/creative-mode.md) §2; [comms.md](../design/comms.md) §8.
-- Stands on [shuttle-grids.plan.md](shuttle-grids.plan.md), which makes a shuttle a moving grid (owner, 2026-12-24). The todos marked as needing it wait for it; everything else can be built alongside.
+- Slice **R5 Evacuation** ([round-story.md](../../milestones/round-story.md)); rows **CAP6** and **U36** ([expected-content-station.md](../../milestones/expected-content-station.md), [expected-content.md](../../milestones/expected-content.md)).
+- [round-end.md](../../design/round-end.md) §2, §3, §5; [shuttles.md](../../design/shuttles.md) §1 First pass, §9; [antagonist-content.md](../../design/antagonist-content.md) §6; [round-config.md](../../design/round-config.md) §2; [admin-tools.md](../../design/admin-tools.md) §6; [creative-mode.md](../../design/creative-mode.md) §2; [comms.md](../../design/comms.md) §8.
+- Stands on [shuttle-grids.plan.md](../../plans/shuttle-grids.plan.md), which makes a shuttle a moving grid (owner, 2026-12-24). The todos marked as needing it wait for it; everything else can be built alongside.
 
 **Not in this pass:** a helm, collisions, a generator or shore power, hijacking, a brig aboard, several or purchasable shuttles, alert levels, the Captain's own announcements (R6), an acting captain (CAP13), the escape objective (R3; the roster answers for it), the shuttle art set, and /tg/'s call when every console is destroyed.
 
@@ -99,7 +99,7 @@ None open. The owner agreed to all seven recommendations on 2026-12-24: the time
 | # | Decision | Tag | Source |
 |---|---|---|---|
 | 1 | The shuttle is seen flying in, docks, leaves, and the round ends at CentCom | SS3D | `shuttles.md` §1 (owner, 2026-12-24) |
-| 2 | It is a grid of its own, built out of sight over several frames when called, and it docks at the moment the countdown ends | SS3D | `shuttles.md` §1, §9; [shuttle-grids.plan.md](shuttle-grids.plan.md) |
+| 2 | It is a grid of its own, built out of sight over several frames when called, and it docks at the moment the countdown ends | SS3D | `shuttles.md` §1, §9; [shuttle-grids.plan.md](../../plans/shuttle-grids.plan.md) |
 | 8 | Aboard = the outermost holder stands over a shuttle floor or door cell. The hatch counts; ghosts never; corpses are aboard but not escaped | SS3D | `round-end.md` §3 |
 | 10 | Whoever is in the shuttle's space at the dock is pushed out unharmed; builds there are removed; arrival never waits | adaptation | /tg/ `shuttle_move_callbacks.dm` gibs; nothing is harmed here before collisions exist |
 | 11 | Departure never waits; the hatch shuts and bolts in any power state | SS3D | `round-end.md` §3 "the doors close" |
@@ -164,3 +164,13 @@ No hand test is required.
 1. **The grid work slips and evacuation waits on it.** Early sign: shuttle-grids' prototype misses its targets. The rules, console and summary still land on their own.
 2. **The approach and the countdown drift apart.** Early sign: the shuttle docks before or after zero in `playmode-scenario`.
 3. **Rounds get shorter because the crew calls at minute 10.** Early sign: calls close to the refusal limit in server logs; raise it.
+
+## Implementation notes
+
+- The hatch is `EvacHatch`, not a new method on `AirLockOpener`: only the shuttle shuts a door on somebody.
+- Firststation docks at (2, −22) only. The way to it led through a room that needed access, so Arrivals needs none now.
+- MiniStation has no bridge: its console stands in Security.
+- The first minutes' refusal doesn't bind an administrator's call ([admin-tools.md](../../design/admin-tools.md) §6).
+- The scenario runs in the test room, not on a fixture map, and proves "left behind" with a second body.
+- No decals or painted areas aboard: clients are sent the station's only.
+- `systems/evacuation.md` is a map of its own, beside `systems/shuttles.md`.

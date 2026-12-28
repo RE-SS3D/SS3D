@@ -218,7 +218,7 @@ namespace SS3D.Systems.Tile.MapEditor
 
                 // The round's clock stands still while its simulations are paused: the round is paused, not just atmos.
                 if (SS3D.Core.SubSystems.TryGet(out Rounds.RoundSubSystem round))
-                    round.ClockHeld = SystemsViewServer.Pause.IsPaused;
+                    round.Holds.ClockHeld = SystemsViewServer.Pause.IsPaused;
             }
             if (!IsServerInitialized || !SystemsViews.HasSubscribers || Time.unscaledTime < _systemsViewNextPoll)
                 return;

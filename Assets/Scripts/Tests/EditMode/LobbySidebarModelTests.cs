@@ -122,6 +122,20 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
+        public void InRound_ShuttleLeft_DisablesJoinButNotObserve()
+        {
+            LobbySessionInfo info = PreRound();
+            info.State = RoundState.Ongoing;
+            info.LateJoinAllowed = true;
+            info.ShuttleLeft = true;
+            info.CanObserve = true;
+            LobbyEntryButton entry = LobbySidebarModel.Entry(info);
+            Assert.AreEqual("The emergency shuttle has left", entry.Subtitle);
+            Assert.IsFalse(entry.Enabled);
+            Assert.IsTrue(LobbySidebarModel.Observe(info).Enabled);
+        }
+
+        [Test]
         public void Observe_WaitsForALoadedStation()
         {
             LobbyEntryButton observe = LobbySidebarModel.Observe(PreRound());

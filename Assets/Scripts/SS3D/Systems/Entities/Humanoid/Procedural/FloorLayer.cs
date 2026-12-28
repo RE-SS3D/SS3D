@@ -1,4 +1,5 @@
 using SS3D.Systems.Entities.Humanoid.Body;
+using SS3D.Systems.Shuttles;
 using UnityEngine;
 
 namespace SS3D.Systems.Entities.Humanoid.Procedural
@@ -43,6 +44,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _pendingRootTurn = 0f;
             _hasPendingRootShift = false;
             return had;
+        }
+
+        /// <summary>The moving grid under the body took it along: that is no crawling.</summary>
+        public void Carry(in GridShift shift)
+        {
+            _floorLastRoot = shift.Point(_floorLastRoot);
+            _floorLastYaw += shift.Degrees;
         }
 
         /// <summary>Stands the body straight up with no get-up (a restart).</summary>

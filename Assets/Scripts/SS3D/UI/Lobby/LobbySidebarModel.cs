@@ -36,6 +36,9 @@ namespace SS3D.UI.Lobby
         public bool Ready;
         public bool Spawned;
         public bool LateJoinAllowed;
+
+        /// <summary>The emergency shuttle has gone, and nobody new arrives (round-end.md §3).</summary>
+        public bool ShuttleLeft;
         public bool CanObserve;
         public string FirstName;
     }
@@ -143,6 +146,9 @@ namespace SS3D.UI.Lobby
                 if (!info.LateJoinAllowed)
                     return new LobbyEntryButton("Join", "Late joining is off", LobbyButtonLook.Disabled, false,
                         "An admin has turned off late joining for this round. You can still observe.");
+                if (info.ShuttleLeft)
+                    return new LobbyEntryButton("Join", "The emergency shuttle has left", LobbyButtonLook.Disabled, false,
+                        "Nobody new arrives on the station until the next round. You can still observe.");
                 return new LobbyEntryButton("Join", "Pick an open job and spawn now", LobbyButtonLook.Accent, true);
             }
 

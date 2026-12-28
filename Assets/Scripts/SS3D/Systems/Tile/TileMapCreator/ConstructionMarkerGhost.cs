@@ -72,7 +72,12 @@ namespace SS3D.Systems.Tile.TileMapCreator
                 || kind == SpawnPointKind.Job)
                 return new Color(0.25f, 0.75f, 1f, 0.7f);
 
-            return kind == SpawnPointKind.PatrolBeacon ? new Color(1f, 0.82f, 0.2f, 0.7f) : new Color(1f, 0.35f, 0.25f, 0.7f);
+            return kind switch
+            {
+                SpawnPointKind.PatrolBeacon => new Color(1f, 0.82f, 0.2f, 0.7f),
+                SpawnPointKind.EvacDock => new Color(0.35f, 0.9f, 0.5f, 0.7f),
+                _ => new Color(1f, 0.35f, 0.25f, 0.7f),
+            };
         }
 
         private static void Tint(GameObject go, Color color)

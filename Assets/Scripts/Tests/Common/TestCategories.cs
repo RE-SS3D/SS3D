@@ -87,5 +87,8 @@ namespace SS3D.Tests
 
         /// <summary>Shuttles built of tiles: flying, docking, what is aboard and blasts.</summary>
         public const string Shuttles = "Shuttles";
+
+        /// <summary>The emergency shuttle: called, docked, boarded and gone.</summary>
+        public const string Evacuation = "Evacuation";
     }
 }

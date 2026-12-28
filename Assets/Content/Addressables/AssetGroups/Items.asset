@@ -1590,6 +1590,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 6378ff7197bf26ffca3904822c380ebf
+    m_Address: CommunicationsConsole
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 6391f4bf0fddfe84ca1c19b941685e14
     m_Address: StampHOS
     m_ReadOnly: 0

@@ -1,6 +1,7 @@
 #pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Shuttles;
 using UnityEngine;
 
 namespace SS3D.Systems.Entities.Humanoid.Procedural
@@ -56,12 +57,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private bool _floatedLastFrame;
         /// <summary>The body sat last frame: leaving the seat plants the feet afresh on the floor.</summary>
         private bool _satLastFrame;
-        /// <summary>
-        /// The game's turn lean (decision 45): it replaces the body's own lean into acceleration and bank into turns, and its lean
-        /// with speed stays off, since the moving posture leans the walk and the run.
-        /// </summary>
-        private readonly TurnLeanModel _turnLean = new() { PitchPerSpeed = 0f };
-        private Vector3 _turnLeanLastRoot;
+        private readonly TurnLeanLayer _turnLean = new();
         private string _previewPose;
         private string _rigError;
         private Animator _animator;
@@ -237,6 +233,24 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         {
             _frame.OverAnimator = true;
             ReleaseAnimator();
+        }
+
+        /// <summary>
+        /// The moving grid under the body took it along (<see cref="GridRider.Carried"/>). Everything the body keeps in world terms
+        /// goes with it, or it reads the grid's speed as its own: it ran on the spot aboard a flying shuttle (owner, 2026-12-27).
+        /// </summary>
+        public void Carry(GridShift shift)
+        {
+            _frame.Motion.Carry(shift);
+            _frame.Gait?.Carry(shift);
+            _frame.Bones.Carry(shift);
+            _pelvis.Carry(shift.Degrees);
+            _torso.Carry(shift);
+            _aim.Carry(shift);
+            _actions.Carry(shift);
+            _floor.Carry(shift);
+            _seat.Carry(shift);
+            _turnLean.Carry(shift);
         }
 
         /// <summary>Advances the body by <paramref name="dt"/> seconds and poses it: LateUpdate calls it with the frame's time, tests step it.</summary>
@@ -606,7 +620,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             }
 
             _reactions.Touch.Apply(_frame, _actions.Ownership);
-            ApplyTurnLean(dt);
+            _turnLean.Apply(_frame, _floor.Timeline.Phase == ProceduralFloorPhase.None && !_seat.Active, dt);
         }
 
         private void TrackRoot(float dt)
@@ -664,31 +678,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _torso.Reset(yaw, hips);
             _pelvis.Reset(yaw, hips.y);
             _arms.Reset();
-        }
-
-        /// <summary>
-        /// Banks into turns and pitches into starts and stops (the game's <c>HumanoidTurnLean</c>, decision 45): the whole skeleton
-        /// rotated about the feet after the pose. On the floor it settles and nothing is applied.
-        /// </summary>
-        private void ApplyTurnLean(float dt)
-        {
-            if ((transform.position - _turnLeanLastRoot).sqrMagnitude > 1f)
-            {
-                // A teleport (a restart, a respawn) is no acceleration.
-                _turnLean.Reset();
-            }
-
-            _turnLeanLastRoot = transform.position;
-            _turnLean.Step(transform.position, transform.forward, dt);
-            if (_floor.Timeline.Phase != ProceduralFloorPhase.None || _seat.Active)
-            {
-                _turnLean.Settle();
-                return;
-            }
-
-            Quaternion lean = transform.rotation * Quaternion.Euler(_turnLean.Pitch, 0f, _turnLean.Roll) * Quaternion.Inverse(transform.rotation);
-            Vector3 pivot = transform.position;
-            Rig.Hips.SetPositionAndRotation(pivot + (lean * (Rig.Hips.position - pivot)), lean * Rig.Hips.rotation);
         }
 
         private bool ProbeGround(Vector3 point, out Vector3 groundPoint, out Vector3 groundNormal)

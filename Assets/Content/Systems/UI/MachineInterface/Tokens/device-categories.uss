@@ -9,3 +9,4 @@
 .device-cat--trade { --device-color: var(--ui-cat-trade); }
 .device-cat--cargo { --device-color: var(--ui-dept-cargo); }
 .device-cat--danger { --device-color: var(--ui-danger); }
+.device-cat--command { --device-color: var(--ui-dept-command); }

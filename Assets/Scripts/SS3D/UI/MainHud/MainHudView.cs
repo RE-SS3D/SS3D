@@ -59,6 +59,7 @@ namespace SS3D.UI.MainHud
 
         private VisualElement _root;
         private AlertIconStack _alertStack;
+        private VisualElement _bodilessAlerts;
         private EquipmentGrid _equipmentGrid;
         private HandsGearStrip _handsGearStrip;
         private PinpointerChip _pinpointerChip;
@@ -97,11 +98,14 @@ namespace SS3D.UI.MainHud
             BuildTree();
             overlayRoot.Add(_root);
             SetVisibleImmediate(false);
+            BuildBodilessAlerts(overlayRoot);
         }
 
         public void Detach()
         {
             KillVisibilitySequence();
+            _bodilessAlerts?.RemoveFromHierarchy();
+            _bodilessAlerts = null;
             _root?.RemoveFromHierarchy();
             _root = null;
             ReleaseGameCursor();
@@ -129,6 +133,7 @@ namespace SS3D.UI.MainHud
             }
 
             _visible = visible;
+            ShowBodilessAlerts(!visible);
             if (visible)
             {
                 PlayShow();
@@ -136,6 +141,33 @@ namespace SS3D.UI.MainHud
             else
             {
                 PlayHide();
+            }
+        }
+
+        /// <summary>What everyone in the round is told, body or not: it stands in for the alert stack while the HUD is hidden.</summary>
+        private void BuildBodilessAlerts(VisualElement overlayRoot)
+        {
+            _bodilessAlerts = new VisualElement { pickingMode = PickingMode.Ignore };
+            _bodilessAlerts.AddToClassList("main-hud__zone");
+            _bodilessAlerts.AddToClassList("main-hud__zone--alerts");
+            foreach (StyleSheet styleSheet in _styleSheets)
+            {
+                if (styleSheet != null)
+                {
+                    _bodilessAlerts.styleSheets.Add(styleSheet);
+                }
+            }
+
+            _bodilessAlerts.Add(new EvacChip());
+            overlayRoot.Add(_bodilessAlerts);
+            ShowBodilessAlerts(!_visible);
+        }
+
+        private void ShowBodilessAlerts(bool shown)
+        {
+            if (_bodilessAlerts != null)
+            {
+                _bodilessAlerts.style.display = shown ? DisplayStyle.Flex : DisplayStyle.None;
             }
         }
 
@@ -330,6 +362,7 @@ namespace SS3D.UI.MainHud
         {
             KillVisibilitySequence();
             _visible = visible;
+            ShowBodilessAlerts(!visible);
             if (_root == null)
             {
                 return;

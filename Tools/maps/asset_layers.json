@@ -141,6 +141,7 @@
     "5f3f1a835bd0340dbbb4353fee850ec5": {"name": "ChemMaster", "layer": "FurnitureBase", "width": 1, "height": 1},
     "61201f10ccc2856459a9de99d9cdc52e": {"name": "TileWhite", "layer": "Turf", "width": 1, "height": 1},
     "6376f2b4431e46626856a42592b3bb3f": {"name": "LockerRadiation", "layer": "FurnitureBase", "width": 1, "height": 1},
+    "6378ff7197bf26ffca3904822c380ebf": {"name": "CommunicationsConsole", "layer": "FurnitureBase", "width": 1, "height": 1},
     "63af46bf3ef75ff7bff8691d44222180": {"name": "PosterColoroid1", "layer": "WallMountLow", "width": 1, "height": 1},
     "64963df29d853dae7bf5ad269a6ff64f": {"name": "SecurityAirlockDoubleGlass", "layer": "Turf", "width": 2, "height": 1},
     "65b49a382e18c9d4f887bf22ffa25c79": {"name": "ShuttleEngineCompressor", "layer": "FurnitureBase", "width": 1, "height": 1},
