@@ -81,6 +81,7 @@ A good event gives work to several jobs in a chain, happens somewhere so that pe
 | **Bad batch** | Medium | One vending machine's stock is tainted. Whoever eats or drinks from it sickens and vomits, until someone works out what the patients had in common | **Doctor**, Chemist, Janitor, Security | No |
 | **Gas leak** | Medium | A pipe leaks plasma or CO₂ into a room. See below | **Engineer**, Doctor | No |
 | **Gravity outage** | Medium | The gravity generator's breaker trips and the station floats until it is reset and has spun up again ([gravity](gravity.md) §1). Once a round. /tg/ `gravity_generator_blackout.dm` | **Engineer**, everyone | Yes |
+| **Grid check** | Medium | The whole station loses power. Each room gets it back by itself after 1–4 minutes, or sooner when someone resets its APC ([electricity](electricity.md) §4). The main engine's rooms and the gravity generator's keep theirs. Once a round. /tg/ `grid_check.dm` (owner, 2026-12-28) | **Engineer**, everyone | Yes, and when it is over |
 | **Carp migration** | Medium; large with more carp | Space carp come in from outside ([npcs](npcs.md)). /tg/ `carp_migration.dm` | **Security**, Doctor, Engineer, Janitor | Yes |
 | **Supply request** | Request | Central Command wants medicine, drinks or materials by a deadline. Anyone can put them on a cargo pad, and the credits go to the department that made them ([cargo](cargo.md)) | One of **Chemist**, **Bartender** or **Engineer**; Assistant | Yes |
 | **Inspection** | Request | Ten minutes' warning, then the station is graded on dirt, dead lights, unpowered rooms and breaches. A good grade pays every department | **Captain**, Janitor, Engineer, Assistant | Yes |
@@ -89,7 +90,7 @@ The job in bold is the main job. A request may only ask for what this station ca
 
 **The gas leak** is the one that shows what the director is for. The air alarm is the first sign ([atmospherics](atmospherics.md) §4). People in the room need masks or the door. The leak has to be welded, but plasma burns, and the welder's flame lights it: the room has to be cleared first. Hurry and it becomes a fire. The amount that can leak is limited, so one spark costs a room and not the station. SS14 `GasLeakRule` leaks from a vent and sometimes ends in a spark; here only the crew, or something hot, sets it off.
 
-**Announcing.** An event is announced when Central Command would know about it: something approaching, something the whole station feels, something it asks for. Everything else is found by the crew, through an alarm, a noise or a patient. This is a departure from /tg/, which announces most vent clogs: finding out is part of the work.
+**Announcing.** An event is announced when Central Command would know about it: something approaching, something the whole station feels, something it asks for. Everything else is found by the crew, through an alarm, a noise or a patient. This is a departure from /tg/, which announces most vent clogs: finding out is part of the work. The end of an event isn't announced, except the grid check's: the whole station is waiting for it (owner, 2026-12-28).
 
 ## 6. Storytellers
 
@@ -146,6 +147,6 @@ Central Command, seven crew: Captain, Engineer, Doctor, Chemist, Bartender, Jani
 - Antagonists created by the director. /tg/'s Dynamic does this; it waits until the traitor exists.
 - Help for a struggling crew.
 - Players voting on the storyteller.
-- A second set of events: an **electrical storm** that blows an area's lights (/tg/ `electrical_storm.dm`), a **stray supply pod** (/tg/ `stray_cargo.dm`), **engine trouble** (/tg/ `supermatter_surge.dm`), a station-wide **grid check** (/tg/ `grid_check.dm`).
+- A second set of events: an **electrical storm** that blows an area's lights (/tg/ `electrical_storm.dm`), a **stray supply pod** (/tg/ `stray_cargo.dm`), **engine trouble** (/tg/ `supermatter_surge.dm`).
 - Disease, and anything that destroys an APC or a cable, until the crew can treat or repair it.
 - Exact weights, gaps, caps and thresholds. The numbers here are starting points, to be tuned in shadow mode.

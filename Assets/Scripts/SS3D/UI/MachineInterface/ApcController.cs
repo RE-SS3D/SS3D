@@ -57,6 +57,10 @@ namespace SS3D.UI.MachineInterface
         // For the screen on the wall, on every peer: only the server knows what the grid gives. Missing while the panel is dead.
         private readonly SyncVar<ApcBatteryState> _cellState = new(ApcBatteryState.NotCharging);
 
+        // Server: when the breaker fails, and when it comes back by itself; 0 for no failure.
+        private float _powerFailsAt;
+        private float _powerReturnsAt;
+
         private bool _cellTookCharge;
 
         private bool _multipleApcsInArea;
@@ -111,6 +115,44 @@ namespace SS3D.UI.MachineInterface
             Sparks.ServerEmit(transform.position, this);
         }
 
+        public bool PowerFails => _powerReturnsAt > 0f;
+
+        public void ServerFailPower(float seconds, float delay = 0f)
+        {
+            if (!IsServerInitialized || !MainBreakerOn)
+            {
+                return;
+            }
+
+            _powerFailsAt = Time.time + delay;
+            _powerReturnsAt = _powerFailsAt + seconds;
+        }
+
+        /// <summary>Server: the switch on the panel. Whoever moves it ends a power failure.</summary>
+        public void ServerSetMainBreaker(bool on)
+        {
+            _powerReturnsAt = 0f;
+            _mainBreaker.Value = on;
+        }
+
+        // Once an electricity tick.
+        private void ServerStepPowerFailure()
+        {
+            if (!PowerFails)
+            {
+                return;
+            }
+
+            if (Time.time >= _powerReturnsAt)
+            {
+                ServerSetMainBreaker(true);
+            }
+            else if (MainBreakerOn && Time.time >= _powerFailsAt)
+            {
+                _mainBreaker.Value = false;
+            }
+        }
+
         public ApcChannelSetting SettingOf(ApcControlFlags channel) => _breakers.Value.SettingOf(channel);
 
         public void ServerSetChannel(ApcControlFlags channel, ApcChannelSetting setting) =>
@@ -118,6 +160,7 @@ namespace SS3D.UI.MachineInterface
 
         public void ServerShedForCellCharge()
         {
+            ServerStepPowerFailure();
             PowerCellItem cell = Cell;
             bool hasCell = cell != null && cell.MaxCapacityKwh > 0f;
             float charge = hasCell ? cell.StoredEnergyKwh / cell.MaxCapacityKwh : 0f;
@@ -330,7 +373,7 @@ namespace SS3D.UI.MachineInterface
             {
                 case MachineInterfaceControlIds.Apc.MainBreaker:
                 {
-                    _mainBreaker.Value = value;
+                    ServerSetMainBreaker(value);
                     break;
                 }
 

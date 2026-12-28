@@ -20,6 +20,21 @@ namespace SS3D.Systems.Director
         Gravity,
     }
 
+    /// <summary>Something Central Command tells the station.</summary>
+    public sealed class StationNews
+    {
+        public StationNews(string text, string sound = null)
+        {
+            Text = text;
+            Sound = sound;
+        }
+
+        public string Text { get; }
+
+        /// <summary>The announcer's clip that follows the chime (<see cref="SS3D.Systems.Comms.CommsAudioTrackIds"/>); null for the chime alone.</summary>
+        public string Sound { get; }
+    }
+
     /// <summary>
     /// What an event would hit: a real thing on this station, found when it was picked. An event that has to remember more than
     /// the tile (the pipe, the creatures it let in) plans with a subclass of its own.
@@ -82,10 +97,10 @@ namespace SS3D.Systems.Director
         StationSystem Occupies { get; }
 
         /// <summary>What Central Command says as it starts; null when the crew has to find it.</summary>
-        string Announcement { get; }
+        StationNews Announcement { get; }
 
-        /// <summary>The announcer's clip that follows the chime (<see cref="SS3D.Systems.Comms.CommsAudioTrackIds"/>); null for the chime alone.</summary>
-        string AnnouncementSound { get; }
+        /// <summary>What it says once it is over; null for most, whose end the crew sees for itself.</summary>
+        StationNews EndAnnouncement { get; }
 
         /// <summary>
         /// False while only its description is built (2026-12_event-director.md): shadow mode can pick it, and nothing can start it.

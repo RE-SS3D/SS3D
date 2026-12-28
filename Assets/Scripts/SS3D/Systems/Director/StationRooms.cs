@@ -65,7 +65,12 @@ namespace SS3D.Systems.Director
         public static bool IsMaintenance(AreaRecord room) => room != null && room.ParentTag == "Maintenance";
 
         /// <summary>Near the main engine, or in a gravity generator's room.</summary>
-        public static bool IsCritical(TileCoord tile)
+        public static bool IsCritical(TileCoord tile) => IsNearEngine(tile) || (TryRoom(tile, out AreaRecord room) && HasGravityGenerator(room));
+
+        /// <summary>A room whose power the main engine or gravity needs. Asked by room: the wall its APC hangs on may belong to another.</summary>
+        public static bool NeedsItsPower(AreaRecord room) => HasGravityGenerator(room) || (room.Apc != null && IsNearEngine(room.Apc.OriginTile));
+
+        private static bool IsNearEngine(TileCoord tile)
         {
             foreach (SupermatterCrystal crystal in SceneRegistry<SupermatterCrystal>.All)
             {
@@ -75,9 +80,14 @@ namespace SS3D.Systems.Director
                 }
             }
 
+            return false;
+        }
+
+        private static bool HasGravityGenerator(AreaRecord room)
+        {
             foreach (GravityGenerator generator in SceneRegistry<GravityGenerator>.All)
             {
-                if (TryRoom(tile, out AreaRecord room) && TryRoom(TileMaps.TileOf(generator.transform), out AreaRecord its) && room == its)
+                if (TryRoom(TileMaps.TileOf(generator.transform), out AreaRecord its) && room == its)
                 {
                     return true;
                 }

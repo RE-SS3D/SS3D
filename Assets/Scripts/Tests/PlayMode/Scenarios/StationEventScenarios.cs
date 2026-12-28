@@ -7,10 +7,12 @@ using SS3D.Systems.Area;
 using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Atmospherics.Pipes;
 using SS3D.Systems.Director;
+using SS3D.Systems.Electricity;
 using SS3D.Systems.Gravity;
 using SS3D.Systems.Npc;
 using SS3D.Systems.Rounds;
 using SS3D.Systems.Tile;
+using SS3D.UI.MachineInterface;
 using UnityEngine;
 using UnityEngine.TestTools;
 using Random = System.Random;
@@ -126,6 +128,47 @@ namespace SS3D.Tests
             yield return WaitFor(() => !areas.IsAreaEquipmentPowered(room.Id), "the room goes dark");
             Assert.IsFalse(trip.IsOver(plan));
             Assert.IsNotNull(trip.Start(plan), "it is dark already");
+        }
+
+        // Guards: a station-wide cut that takes the gravity or the engine with it, or a room that stays dark, would wreck the round.
+        [UnityTest]
+        public IEnumerator GridCheck_DarkensTheStation_AndEveryRoomComesBack()
+        {
+            yield return null;
+            AreaSubSystem areas = SubSystems.Get<AreaSubSystem>();
+            List<IApcMainBreaker> on = areas.GetAllAreas().Select(room => room.Apc).OfType<IApcMainBreaker>().Where(apc => apc.MainBreakerOn).ToList();
+            GravityGenerator generator = SceneRegistry<GravityGenerator>.All.Single();
+            float began = Time.realtimeSinceStartup;
+            (IStationEvent check, EventPlan plan) = Begin("grid-check");
+            float took = (Time.realtimeSinceStartup - began) * 1000f;
+            List<IApcMainBreaker> failed = on.Where(apc => apc.PowerFails).ToList();
+            Debug.Log($"[Scenario] grid-check: {failed.Count} of {on.Count} rooms, {took:0} ms");
+            Assert.That(failed.Count, Is.GreaterThan(on.Count / 2));
+            float worst = 0f;
+            for (float until = Time.time + 5f; Time.time < until;)
+            {
+                yield return null;
+                worst = Mathf.Max(worst, Time.unscaledDeltaTime);
+            }
+
+            Debug.Log($"[Scenario] grid-check: longest frame {worst * 1000f:0} ms");
+            Assert.IsTrue(failed.All(apc => !apc.MainBreakerOn), "all of them go dark");
+            Assert.IsFalse(check.IsOver(plan));
+            bool hasGravityPower = generator.Powered;
+
+            // Everything on again before the other scenarios, which need the station's power.
+            foreach (IApcMainBreaker apc in failed)
+            {
+                ((ApcController)apc).ServerSetMainBreaker(true);
+                Assert.IsFalse(apc.PowerFails, "reset by hand, it stays on");
+            }
+
+            Assert.IsTrue(hasGravityPower, "the gravity generator keeps its power");
+            Assert.IsTrue(check.IsOver(plan));
+            failed[0].ServerFailPower(1f);
+            yield return WaitFor(() => !failed[0].MainBreakerOn, "it cuts out", 3f);
+            yield return WaitFor(() => failed[0].MainBreakerOn, "it comes back by itself", 10f);
+            Assert.IsFalse(failed[0].PowerFails);
         }
 
         [UnityTest]

@@ -41,9 +41,8 @@ namespace SS3D.Systems.Director.Events
 
         public override float MinGap => 900f;
 
-        public override string Announcement => "A school of space carp is heading for the station. Stay away from the windows.";
-
-        public override string AnnouncementSound => CommsAudioTrackIds.Lifesigns;
+        public override StationNews Announcement { get; } = new(
+            "A school of space carp is heading for the station. Stay away from the windows.", CommsAudioTrackIds.Lifesigns);
 
         public override StationSystem Occupies => StationSystem.Space;
 

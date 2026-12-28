@@ -30,7 +30,7 @@ namespace EditorTests.Director
                 Assert.AreSame(stationEvent, StationEvents.Find(stationEvent.Id.ToUpperInvariant()));
             }
 
-            Assert.AreEqual(7, StationEvents.Families.Count, "the first seven of event-director.md §5");
+            Assert.AreEqual(8, StationEvents.Families.Count, "the first eight of event-director.md §5");
         }
 
         // Guards: a field like this would let the director's choices give an antagonist away.

@@ -31,7 +31,7 @@ namespace SS3D.Systems.Director.Events
                 foreach (AreaRecord room in areas.GetAllAreas())
                 {
                     if (room.Apc is IApcMainBreaker { MainBreakerOn: true } && !room.NeedsNoPower && StationRooms.IsWorkplace(room) && areas.IsAreaEquipmentPowered(room.Id)
-                        && !StationRooms.IsCritical(room.Apc.OriginTile))
+                        && !StationRooms.NeedsItsPower(room))
                     {
                         rooms.Add(room);
                     }
@@ -66,9 +66,6 @@ namespace SS3D.Systems.Director.Events
             IApcMainBreaker breaker = ((BreakerPlan)plan).Breaker;
             return IsGone(breaker) || breaker.MainBreakerOn;
         }
-
-        // An APC taken off its wall: a destroyed Unity object behind an interface isn't null.
-        private static bool IsGone(IApcMainBreaker breaker) => breaker is not UnityEngine.Object apc || apc == null;
 
         private sealed class BreakerPlan : EventPlan
         {

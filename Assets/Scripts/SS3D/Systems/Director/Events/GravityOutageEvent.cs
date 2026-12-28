@@ -23,9 +23,8 @@ namespace SS3D.Systems.Director.Events
 
         public override StationSystem Occupies => StationSystem.Gravity;
 
-        public override string Announcement => "The station's gravity generator has shut down. Engineering, please reset its breaker.";
-
-        public override string AnnouncementSound => CommsAudioTrackIds.GravityAnomalies;
+        public override StationNews Announcement { get; } = new(
+            "The station's gravity generator has shut down. Engineering, please reset its breaker.", CommsAudioTrackIds.GravityAnomalies);
 
         public override string WhyNot(in StationReading reading) => Running() == null ? "no gravity generator is running" : null;
 

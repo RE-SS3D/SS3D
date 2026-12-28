@@ -150,10 +150,10 @@ namespace EditorTests.Director
         [Test]
         public void SwitchedOn_AnEventStartsForReal_IsAnnouncedThen_AndIsOverOnceFixed()
         {
-            FakeStationEvent dust = new("dust", StationEventSize.Small, "Engineer") { CanAct = true, Announcement = "Look out." };
+            FakeStationEvent dust = new("dust", StationEventSize.Small, "Engineer") { CanAct = true, Announcement = new StationNews("Look out."), EndAnnouncement = new StationNews("All clear.") };
             DirectorRun run = NewRealRun(dust);
             List<string> told = new();
-            run.StationTold += started => told.Add(started.Announcement);
+            run.StationTold += news => told.Add(news.Text);
             StepUntilPending(run);
             Assert.IsEmpty(told, "the warning is for admins");
             Assert.AreEqual(0, dust.Starts);
@@ -168,6 +168,7 @@ namespace EditorTests.Director
             dust.Fixed = true;
             Step(run, 1);
             Assert.IsEmpty(run.Active);
+            CollectionAssert.AreEqual(new[] { "Look out.", "All clear." }, told);
         }
 
         [Test]
@@ -184,7 +185,7 @@ namespace EditorTests.Director
         [Test]
         public void AnEventThatCantStartAfterAll_IsDropped_AndNotAnnounced()
         {
-            FakeStationEvent dust = new("dust", StationEventSize.Small, "Engineer") { CanAct = true, Announcement = "Look out.", StartRefusal = "it is gone" };
+            FakeStationEvent dust = new("dust", StationEventSize.Small, "Engineer") { CanAct = true, Announcement = new StationNews("Look out."), StartRefusal = "it is gone" };
             DirectorRun run = NewRealRun(dust);
             run.StationTold += _ => Assert.Fail("nothing happened");
             StepUntilPending(run);

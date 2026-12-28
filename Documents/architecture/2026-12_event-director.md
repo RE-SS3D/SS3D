@@ -2,7 +2,7 @@
 > Touches systems: rounds-lobby, npcs, electricity, atmospherics, gravity, structural-destruction, evacuation, chat-audio-screens, ingame-console
 > Status: in-progress
 
-**Progress:** Phase 1 (the director in shadow mode) is built. The seven events of Phase 2 are built and tested on Firststation; a hand check of each and a round with the director on are next. The Server Settings redraw and the Random storyteller (Phase 1b) are in the game.
+**Progress:** Phase 1 (the director in shadow mode) is built. The seven events of Phase 2 and the grid check are built and tested on Firststation; a hand check of each and a round with the director on are next. The Server Settings redraw and the Random storyteller (Phase 1b) are in the game.
 
 # Event director (Dec 2026)
 
@@ -124,7 +124,8 @@ Each is still to be checked by hand on Firststation with `director start <event>
 - [x] **Space dust.** Breaks the window or wall `DustLine` found: the glass leaves its frame, a wall its girder, and both let the air out. Over once the tile is airtight again.
 - [x] **Vent infestation.** 3–5 rats, or 2–3 hostile ones as the medium version, at a vent nobody can see, preferring Service and Maintenance. Dropped when someone walks into view during the warning.
 - [x] **Carp migration.** `NpcBrain.Migrate`: swim to a point outside a window near people, awake the whole way, then live as any carp. It gives up after 2 minutes, and ends early if it sees someone. The school appears 8–10 tiles off the map's edge, at most 60 from its window, one carp per 3 crew: 2–4, or 5–8 as the large version, within the cap of 30 hostiles. A school of 5 took 25 s on Firststation.
-- [x] Announcements from Central Command, for the two events that have one, each followed by /tg/'s announcer: `granomalies.ogg` for gravity and `aliens.ogg` ("unidentified lifesigns") for carp, where /tg/ itself plays its general `attention.ogg`. The other five stay silent, hostile rats too (owner, 2026-12-28).
+- [x] **Grid check** (added by the owner, 2026-12-28; it was in the design's second set). `IApcMainBreaker.ServerFailPower`: every APC on the station map cuts out and comes back by itself after 60–240 s, drawn per room as in /tg/. A reset at the panel brings a room back sooner, and one that was off already stays off. The rooms go dark one after another within 3 s: 51 of them in one frame took 54 ms on Firststation. `StationRooms.NeedsItsPower` spares the main engine and the gravity generator, here and in the breaker trip. It is the only event with an `EndAnnouncement`, said once the last room is back.
+- [x] Announcements from Central Command, for the events that have one, each followed by /tg/'s announcer: `granomalies.ogg` for gravity and `aliens.ogg` ("unidentified lifesigns") for carp, where /tg/ itself plays its general `attention.ogg`. The grid check has `poweroff.ogg` and `poweron.ogg`. The other five stay silent, hostile rats too (owner, 2026-12-28).
 - [ ] A round on Firststation with the director on.
 
 ### Phase 3: The four that need something new

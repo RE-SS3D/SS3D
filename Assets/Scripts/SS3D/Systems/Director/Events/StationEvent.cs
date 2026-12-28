@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using SS3D.Systems.Electricity;
 using SS3D.Systems.Rounds;
 
 namespace SS3D.Systems.Director.Events
@@ -38,9 +39,9 @@ namespace SS3D.Systems.Director.Events
 
         public abstract StationSystem Occupies { get; }
 
-        public virtual string Announcement => null;
+        public virtual StationNews Announcement => null;
 
-        public virtual string AnnouncementSound => null;
+        public virtual StationNews EndAnnouncement => null;
 
         public virtual bool CanAct => true;
 
@@ -58,5 +59,8 @@ namespace SS3D.Systems.Director.Events
             whyNot = why;
             return false;
         }
+
+        /// <summary>An APC taken off its wall: a destroyed Unity object behind an interface isn't null.</summary>
+        protected static bool IsGone(IApcMainBreaker breaker) => breaker is not UnityEngine.Object apc || apc == null;
     }
 }

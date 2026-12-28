@@ -41,9 +41,9 @@ namespace EditorTests.Director
 
         public StationSystem Occupies { get; set; }
 
-        public string Announcement { get; set; }
+        public StationNews Announcement { get; set; }
 
-        public string AnnouncementSound => null;
+        public StationNews EndAnnouncement { get; set; }
 
         public bool CanAct { get; set; }
 

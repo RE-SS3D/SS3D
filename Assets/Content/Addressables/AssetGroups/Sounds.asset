@@ -480,6 +480,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 4977d52d34124e708e1a09169de0a9ef
+    m_Address: PowerOn
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 499fddd0b2c1a9eb7851582af7212146
     m_Address: NukeArmed
     m_ReadOnly: 0
@@ -822,6 +827,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 8d93fdf9dcada204a952e29213f0293f
     m_Address: Assets/Art/Sound/World/Collisions/can2.mp3
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 8edf24e58ce24eb1bcc190350b5ee6cf
+    m_Address: PowerOff
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
