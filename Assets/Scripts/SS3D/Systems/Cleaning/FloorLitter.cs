@@ -3,6 +3,7 @@ using FishNet.Object.Synchronizing;
 using SS3D.Attributes;
 using SS3D.Core.Behaviours;
 using SS3D.Systems.Liquids;
+using SS3D.Systems.Tile;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -72,8 +73,7 @@ namespace SS3D.Systems.Cleaning
         }
 
         private static bool SameTile(Vector3 a, Vector3 b) =>
-            Mathf.RoundToInt(a.x) == Mathf.RoundToInt(b.x) && Mathf.RoundToInt(a.z) == Mathf.RoundToInt(b.z)
-            && Mathf.Abs(a.y - b.y) < 0.5f;
+            TileMaps.TileUnder(a) == TileMaps.TileUnder(b) && Mathf.Abs(a.y - b.y) < 0.5f;
 
         // Play sessions without a domain reload must not inherit the last session's litter.
         [SessionReset(StateScope.Round)]

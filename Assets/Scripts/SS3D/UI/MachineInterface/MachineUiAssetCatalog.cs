@@ -238,6 +238,12 @@ namespace SS3D.UI.MachineInterface
         [SerializeField]
         private StyleSheet _supermatterMonitorTemplateStyle;
 
+        [SerializeField]
+        private VisualTreeAsset _commsConsoleTemplate;
+
+        [SerializeField]
+        private StyleSheet _commsConsoleTemplateStyle;
+
         public PanelSettings PanelSettings => _panelSettings;
         public StyleSheet MachineWindowStyle => _machineWindowStyle;
         public StyleSheet Ss3dTokensStyle => _ss3dTokensStyle;
@@ -318,6 +324,8 @@ namespace SS3D.UI.MachineInterface
                 WirePanelTemplateStyle = _wirePanelTemplateStyle,
                 SupermatterMonitorTemplate = _supermatterMonitorTemplate,
                 SupermatterMonitorTemplateStyle = _supermatterMonitorTemplateStyle,
+                CommsConsoleTemplate = _commsConsoleTemplate,
+                CommsConsoleTemplateStyle = _commsConsoleTemplateStyle,
             };
         }
 
@@ -418,6 +426,8 @@ namespace SS3D.UI.MachineInterface
             StyleSheet wirePanelTemplateStyle,
             VisualTreeAsset supermatterMonitorTemplate,
             StyleSheet supermatterMonitorTemplateStyle,
+            VisualTreeAsset commsConsoleTemplate,
+            StyleSheet commsConsoleTemplateStyle,
             VisualTreeAsset reagentDispenserTemplate,
             StyleSheet reagentDispenserTemplateStyle,
             StyleSheet[] reagentDispenserComponentStyles,
@@ -494,6 +504,8 @@ namespace SS3D.UI.MachineInterface
             _wirePanelTemplateStyle = wirePanelTemplateStyle;
             _supermatterMonitorTemplate = supermatterMonitorTemplate;
             _supermatterMonitorTemplateStyle = supermatterMonitorTemplateStyle;
+            _commsConsoleTemplate = commsConsoleTemplate;
+            _commsConsoleTemplateStyle = commsConsoleTemplateStyle;
             _reagentDispenserTemplate = reagentDispenserTemplate;
             _reagentDispenserTemplateStyle = reagentDispenserTemplateStyle;
             _reagentDispenserComponentStyles = reagentDispenserComponentStyles;

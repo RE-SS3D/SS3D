@@ -32,6 +32,10 @@ namespace SS3D.Systems.Hunger
         [Tooltip("The colours its crumbs come in. None takes them from its icon; set them for food in a wrapper, whose icon shows that.")]
         private Color32[] _foodColours = System.Array.Empty<Color32>();
 
+        [SerializeField]
+        [Tooltip("What it looks like after each bite but the last, in order. Empty for food that looks the same to the end.")]
+        private Mesh[] _bittenLooks = System.Array.Empty<Mesh>();
+
         private readonly SyncVar<byte> _bitesTaken = new();
 
         private Color32[] _crumbColours;
@@ -42,10 +46,18 @@ namespace SS3D.Systems.Hunger
 
         public Item Leftover => _leftover;
 
+        public IReadOnlyList<Mesh> BittenLooks => _bittenLooks;
+
         /// <summary>The colours of its crumbs, never empty: those set on it, else its icon's, read the first time it is eaten.</summary>
         public Color32[] CrumbColours => _crumbColours ??= _foodColours.Length > 0 ? _foodColours : Hunger.CrumbColours.Of(GetComponent<Item>().ItemSprite);
 
         public int BitesLeft => Mathf.Max(0, _bites - _bitesTaken.Value);
+
+        protected override void OnAwake()
+        {
+            base.OnAwake();
+            _bitesTaken.OnChange += (_, _, _) => ShowBites();
+        }
 
         public override IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent) => new IInteraction[] { new EatInteraction() };
 
@@ -62,6 +74,7 @@ namespace SS3D.Systems.Hunger
         {
             if (this.RefuseOnClient() || BitesLeft == 0) return false;
             _bitesTaken.Value++;
+            ShowBites();
             if (BitesLeft > 0)
             {
                 return false;
@@ -76,6 +89,15 @@ namespace SS3D.Systems.Hunger
             }
 
             return true;
+        }
+
+        private void ShowBites()
+        {
+            int bite = _bitesTaken.Value - 1;
+            if (bite >= 0 && bite < _bittenLooks.Length)
+            {
+                GetComponent<MeshFilter>().sharedMesh = _bittenLooks[bite];
+            }
         }
     }
 }

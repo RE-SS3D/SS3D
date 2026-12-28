@@ -50,6 +50,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 067c57ace596da3429caee50a330b686
+    m_Address: Cough3
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 0702e6490a794ddda8ae5c6c5897fd8c
     m_Address: FootstepWood1
     m_ReadOnly: 0
@@ -130,8 +135,18 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 15d76b590a5512f49b16f5c3d9ff232f
+    m_Address: Cough4
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 16296956290847d08910e1853a81153e
     m_Address: Slosh
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 174bc2267c929d544ad7759efa5f84aa
+    m_Address: ZippoStrike
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -142,6 +157,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 18fbbc02ef1e456ebd89b47555782f31
     m_Address: TerminalButton04
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 1a2bcfcba1a14c5392a5250fe8159ad5
+    m_Address: ShuttleRecalled
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -405,6 +425,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 42a0a69d09c2478fb6ffbe6d17f51cab
+    m_Address: HyperspaceBegin
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 438527d8ca84466eb86e7e3996aae557
     m_Address: MaleScream5
     m_ReadOnly: 0
@@ -495,8 +520,18 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 5166d139e96fd0e418fd36d2a6474bf8
+    m_Address: ZippoOpen
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 52e21acb637e4160beb8747b8834cceb
     m_Address: Assets/Art/Sound/Entities/Humanoid/Footsteps/Boots.mp3
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 54fc99419cdc4493aa28015b8d2c5574
+    m_Address: ShuttleDocked
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -660,6 +695,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 791ab8e71b2c2d5428b3b57e187774f0
+    m_Address: Cough1
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 796ddb1a26b440868b7f926ca039bd92
     m_Address: SinkFaucet
     m_ReadOnly: 0
@@ -795,6 +835,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 9671c7ba25a94519971c5def891cc359
+    m_Address: HyperspaceEnd
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 96a8d4bfd59a48749c0d06cbcb99ff00
     m_Address: ShotgunShot
     m_ReadOnly: 0
@@ -847,6 +892,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 9b05554d202efd04baabc1f031d8f37e
     m_Address: DisposalPipeClang
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 9b24b233c624e424fa6cf5d1bf779b99
+    m_Address: Cough2
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1115,6 +1165,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: c79fa93c3c814c8b8d16da32a6c097da
+    m_Address: ShuttleCalled
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: c8224ad691724e258348e5d92eb3c82d
     m_Address: TerminalButton06
     m_ReadOnly: 0
@@ -1225,6 +1280,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: da404e49cb9530a4e8b16a5a1f131a6d
+    m_Address: ZippoClose
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: da7a7d7edebc4f8a8f8c0c494dc35139
     m_Address: BodyFall4
     m_ReadOnly: 0
@@ -1307,6 +1367,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: e18d13637373424e80cb345f0503b37b
     m_Address: Assets/Art/Sound/Entities/Humanoid/Personal/Heartbeat.wav
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e218298c108d4fb38b2305eb7aaadc73
+    m_Address: HyperspaceProgress
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

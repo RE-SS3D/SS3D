@@ -1,9 +1,9 @@
 /*
- * Out-of-character column (comms.md §7, main-hud.md §4), ported from the UI bible's card (#gameplay/ooc-column,
- * gameplay/new.css): change it there first, then here. Never in-character, so it must not look like the radio cards,
- * speech chips or action lines: each line carries the channel's colour on its outer side, where every in-world surface
+ * The chat column (comms.md §7, main-hud.md §4), ported from the UI bible's card (#gameplay/ooc-column,
+ * gameplay/new.css): change it there first, then here. Out-of-character chat, with the action lines the player saw in its
+ * history. It must not look like the radio cards, speech chips or the action feed: each line carries the channel's colour on its outer side, where every in-world surface
  * puts its accent on the left or none at all.
- * Lines stack from a small OOC tab toward the middle of the screen, above it on the lower half and below it on the
+ * Lines stack from a small CHAT tab toward the middle of the screen, above it on the lower half and below it on the
  * upper half (--top), lined up with its outer side: new lines and recalled history grow the same way, so nothing under
  * the pointer jumps when the panel opens. The tab can be dragged anywhere (OocColumnView.Place positions the panel); on
  * the left half the column mirrors (--left). Open, the frame sits 6 px off the tab, flush with the screen's edge where
@@ -186,6 +186,7 @@
 .ooc-icon--users { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Users.png"); }
 .ooc-icon--ghost { background-image: url("project://database/Assets/Art/Icons/External/lorc/ghost.svg"); }
 .ooc-icon--badge { background-image: url("project://database/Assets/Art/Icons/External/andymeneely/police-badge.svg"); }
+.ooc-icon--hand { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Hand.png"); }
 .ooc-icon--megaphone { background-image: url("project://database/Assets/Art/Icons/External/delapouite/megaphone.svg"); }
 /* Heroicons' plane points up; the bible turns it to point along the line (dress.css). */
 .ooc-icon--send { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/PaperAirplane.png"); rotate: 90deg; }
@@ -329,6 +330,30 @@
     background-color: var(--ui-hud-panel);
 }
 
+/* An action line, in the action feed's pink: its icon and the words on one quiet line, so a busy room leaves space for
+   the talk. */
+.ooc-line--action {
+    align-items: center;
+    padding: 2px 10px 2px 8px;
+    border-right-color: var(--ui-cat-sweet);
+}
+
+.ooc-column--left .ooc-line--action {
+    border-left-color: var(--ui-cat-sweet);
+}
+
+.ooc-line--action .ooc-icon {
+    width: 13px;
+    height: 13px;
+    margin-right: 6px;
+    -unity-background-image-tint-color: var(--ui-cat-sweet);
+}
+
+.ooc-line--action .ooc-line__text {
+    font-size: var(--ui-type-body);
+    color: var(--ui-text-dim);
+}
+
 /* An admin's message to you: framed in its colour on the container plate, and it stays until dismissed. */
 .ooc-line--persistent {
     border-width: 2px;
@@ -404,6 +429,18 @@
     -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
     font-size: 11px;
     color: var(--tone);
+}
+
+.ooc-chip--action {
+    background-color: var(--ui-cat-sweet-wash);
+}
+
+.ooc-chip--action .ooc-icon {
+    -unity-background-image-tint-color: var(--ui-cat-sweet);
+}
+
+.ooc-chip--action .ooc-chip__label {
+    color: var(--ui-cat-sweet);
 }
 
 .ooc-chip--off {

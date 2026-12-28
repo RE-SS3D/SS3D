@@ -37,6 +37,15 @@ namespace EditorTests
             Assert.AreSame(first[0], list[0], "Adding rows keeps the existing one");
         }
 
+        [Test]
+        public void ABrokenVent_IsListedAsBroken_NotAsOn()
+        {
+            AirAlarmConnectedDevice vent = Device("vent-1", true);
+            StringAssert.StartsWith("On", AirAlarmInterfaceBinder.DeviceState(vent));
+            vent.FanBroken = true;
+            StringAssert.StartsWith("Broken", AirAlarmInterfaceBinder.DeviceState(vent));
+        }
+
         private static AirAlarmInterfaceViewModel Model(params AirAlarmConnectedDevice[] devices) =>
             new() { ConnectedDevices = new List<AirAlarmConnectedDevice>(devices) };
 

@@ -48,6 +48,7 @@ namespace SS3D.Tests.EditMode
             MeleeWeaponProfile[] profiles =
             {
                 MeleeWeaponProfile.Improvised, MeleeWeaponProfile.Crowbar, MeleeWeaponProfile.Hatchet, MeleeWeaponProfile.KitchenKnife,
+                MeleeWeaponProfile.StunBaton,
             };
 
             foreach (MeleeWeaponProfile profile in profiles)

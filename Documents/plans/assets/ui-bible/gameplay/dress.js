@@ -68,7 +68,7 @@ window.GpDress = (() => {
         // admin inspector
         cursor: game('delapouite/arrow-cursor'), hatch: game('delapouite/floor-hatch'), gib: game('lorc/bloody-stash'),
         explode: game('lorc/explosion-rays'), back: hero('ArrowLeft'), chevron: hero('ChevronDown'), undo: hero('Reply'),
-        eye: hero('Eye'), copy: hero('ClipboardCopy'), duplicate: hero('Duplicate'),
+        eye: hero('Eye'), terminal: hero('Terminal'), copy: hero('ClipboardCopy'), duplicate: hero('Duplicate'),
     };
     const src = name => '../../../../' + encodeURI(ICONS[name]);
 
@@ -259,7 +259,7 @@ window.GpDress = (() => {
 
     // ══ Categories: what a thing is, in colour (skin tokens --ui-cat-*) ═════════════════════════════════════════════
     const SHELLS = {
-        apc: ['bolt', 'power'], smes: ['battery', 'power'], 'air-alarm': ['wind', 'atmos'], scrubber: ['filter', 'atmos'],
+        apc: ['bolt', 'power'], 'apc-wt': ['bolt', 'power'], smes: ['battery', 'power'], 'air-alarm': ['wind', 'atmos'], scrubber: ['filter', 'atmos'],
         vent: ['fan', 'atmos'], filter: ['filter', 'atmos'], mixer: ['pipe', 'atmos'], pump: ['valve', 'atmos'], meter: ['gauge', 'atmos'],
         'health-scanner': ['heartOrgan', 'medical'], vending: ['cart', 'trade'], uplink: ['skull', 'danger'], idc: ['card', 'access'],
         parts: ['chip', 'access'], cargo: ['crate', 'cargo'],

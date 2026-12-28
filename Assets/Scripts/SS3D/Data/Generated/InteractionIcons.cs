@@ -50,6 +50,7 @@ namespace SS3D.Data.Generated
         public const string Search = "1e7e2f850b463662b9595963719e2336";
         public const string Sit = "2f82e1ee6066533d1b3294289fc46f75";
         public const string Smell = "b6841205eed52710183f583748efd296";
+        public const string Smoke = "780c7f956147bfe48a11a5602325276f";
         public const string Take = "2db953f2ae8f41d4e9842d9144a9e396";
         public const string Throw = "9facb3ac14f69a504bb0331157d483ee";
         public const string Transfer = "a977c4e9c8a42093891cff47122e1cf3";

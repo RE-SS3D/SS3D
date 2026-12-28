@@ -65,6 +65,7 @@ namespace SS3D.Tests.EditMode.Matter
         [TestCase("BeakerLarge", false)]
         [TestCase("DrinkingGlass", true)]
         [TestCase("CocktailShaker", false)]
+        [TestCase("Mug", false)]
         public void Vessel_SpillsAndGlassBreaks(string name, bool breaks)
         {
             GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(Folder + name + ".prefab");

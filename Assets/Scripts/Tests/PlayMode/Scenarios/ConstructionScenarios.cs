@@ -326,11 +326,11 @@ namespace SS3D.Tests
         {
             ConstructionPlacementSubSystem placement = SubSystems.Get<ConstructionPlacementSubSystem>();
             Hands hands = Body.GetComponent<Hands>();
-            object[] validate = { ConstructionRecipes.Get(step), cell, hands, hands.SelectedHand.ItemInHand, null };
+            object[] validate = { ConstructionRecipes.Get(step), Coord(cell), hands, hands.SelectedHand.ItemInHand, null };
             string refusal = (string)typeof(ConstructionPlacementSubSystem).GetMethod("ServerValidate", Private).Invoke(placement, validate);
             Assert.IsNull(refusal, $"{step} at {cell} from {Body.transform.position}: {refusal}");
             typeof(ConstructionPlacementSubSystem).GetMethod("CmdRequestCellAction", Private)
-                .Invoke(placement, new object[] { (byte)step, cell, null });
+                .Invoke(placement, new object[] { (byte)step, Coord(cell), null });
             yield return null;
         }
 

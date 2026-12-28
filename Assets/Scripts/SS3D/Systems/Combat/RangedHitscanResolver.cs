@@ -1,5 +1,6 @@
 #pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using SS3D.Core;
+using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Health;
 using SS3D.Systems.Tile;
 using SS3D.Utils;
@@ -58,6 +59,7 @@ namespace SS3D.Systems.Combat
             Vector3 shotDir = AccuracyCone.SampleDirection(aimRay.direction, spreadDegrees, rng);
             shotDirection = shotDir;
             Ray shotRay = new(aimRay.origin, shotDir);
+            Transform ridden = excludeHealth != null ? SeatRegistry.VehicleOf(excludeHealth.gameObject) : null;
 
             // Living first — cover is checked only along the segment to the limb (not past it).
             if (ZoneTargetResolver.TryResolveLivingTarget(shotRay, excludeHealth, maxRange, out LivingTarget living))
@@ -72,7 +74,7 @@ namespace SS3D.Systems.Combat
                         ? coverHit.distance
                         : Vector3.Distance(shotRay.origin, hitPoint);
 
-                    if (RangedStructuralHitResolver.TryResolve(shotRay, coverDistance + 0.05f, out structuralCoord, out float structuralDistance, out Vector3 structuralNormal))
+                    if (RangedStructuralHitResolver.TryResolve(shotRay, coverDistance + 0.05f, ridden, out structuralCoord, out float structuralDistance, out Vector3 structuralNormal))
                     {
                         health = null;
                         creature = null;
@@ -100,6 +102,18 @@ namespace SS3D.Systems.Combat
                     return false;
                 }
 
+                // A ridden vehicle isn't on the cover layers, but stops what meets it first, as a parked one does.
+                if (RangedStructuralHitResolver.TryResolveRidden(shotRay, Vector3.Distance(shotRay.origin, hitPoint), ridden, out structuralCoord, out float riddenDistance, out Vector3 riddenNormal))
+                {
+                    health = null;
+                    creature = null;
+                    hitStructural = true;
+                    impactPoint = shotRay.GetPoint(riddenDistance);
+                    impactNormal = riddenNormal;
+                    hasImpact = true;
+                    return true;
+                }
+
                 hitLiving = true;
                 impactPoint = hitPoint;
                 impactNormal = -shotDir;
@@ -107,7 +121,7 @@ namespace SS3D.Systems.Combat
                 return true;
             }
 
-            if (RangedStructuralHitResolver.TryResolve(shotRay, maxRange, out structuralCoord, out float structDist, out Vector3 structNormal))
+            if (RangedStructuralHitResolver.TryResolve(shotRay, maxRange, ridden, out structuralCoord, out float structDist, out Vector3 structNormal))
             {
                 hitStructural = true;
                 impactPoint = shotRay.GetPoint(structDist);

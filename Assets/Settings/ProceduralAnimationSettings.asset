@@ -222,7 +222,12 @@ MonoBehaviour:
     SupportHandOffset: {x: 0.045, y: -0.035, z: 0.01}
     PistolArmFreedom: 0.35
     SwingAimStepAsideRate: 6
-    PunchFollowThroughRate: 1.4
+    PunchFollowThroughRate: 1.7
+    SwingFollowThroughRate: 3
+    HitPauseSeconds: 0.05
+    HitPauseLeadSeconds: 0.04
+    PunchBlendOutSeconds: 0.18
+    SwingBlendOutSeconds: 0.1
     MaxStrikePull: 0.5
     StrikePullRecoverySeconds: 0.4
     SwingTargetReach: 1.2
@@ -239,6 +244,19 @@ MonoBehaviour:
     ReachLeanShare: 0.8
     MaxReachLean: 50
     MaxReachCrouch: 0.5
+    HugDistance: 0.34
+    PatDistance: 0.37
+    MaxHugStep: 1.25
+    MaxHugSink: 0.3
+    HuggedLeanDegrees: 8
+    HuggedHeadDegrees: 16
+    PatNodDegrees: 14
+    PatNodSpring:
+      Frequency: 4.5
+      Damping: 0.5
+      Response: 0
+    TouchDip: 0.015
+    ShakeRockDegrees: 10
     WholeBodyMoveExitSpeed: 0.1
     WholeBodyMoveExitSeconds: 0.15
     ShotKick:

@@ -10,7 +10,27 @@ namespace SS3D.Systems.Tile
     /// </summary>
     public static class TileFootprint
     {
-        /// <summary>The world cells <paramref name="placed"/> covers, anchor first.</summary>
+        /// <summary>
+        /// Where <paramref name="placed"/> is anchored, in <paramref name="map"/>'s coordinates. A turned map answers with the
+        /// cell itself: its transform converts back a hair off, which could fall in the next chunk.
+        /// </summary>
+        public static Vector3 Position(TileMap map, PlacedTileObject placed) =>
+            map.Frame.IsWorld ? placed.transform.position : new Vector3(placed.WorldOrigin.x, 0f, placed.WorldOrigin.y);
+
+        /// <summary>
+        /// A world position in <paramref name="map"/>'s coordinates. On a turned map it is the middle of the cell it falls in,
+        /// for the same reason as <see cref="Position"/>.
+        /// </summary>
+        public static Vector3 MapPosition(TileMap map, Vector3 world)
+        {
+            if (map.Frame.IsWorld)
+                return world;
+
+            Vector2Int cell = TileCoord.At(map.Frame.ToMap(world), map.MapId).Grid;
+            return new Vector3(cell.x, 0f, cell.y);
+        }
+
+        /// <summary>The cells of its map <paramref name="placed"/> covers, anchor first.</summary>
         public static List<Vector2Int> WorldCells(PlacedTileObject placed)
         {
             List<Vector2Int> cells = placed.GridOffsetList;

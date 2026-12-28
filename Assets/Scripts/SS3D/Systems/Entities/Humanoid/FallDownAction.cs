@@ -87,7 +87,17 @@ namespace SS3D.Systems.Entities.Humanoid
                 return;
             }
 
-            _ragdoll.ServerKnockdownAtLeast(HoldSeconds);
+            ServerHoldDown();
+        }
+
+        /// <summary>Server: tops the knockdown's time up while the body lies by choice, so nothing that shortens it gets it up.</summary>
+        public void ServerHoldDown()
+        {
+            if (this.RefuseOnClient()) return;
+            if (StaysDown && _ragdoll.IsKnockdownTimed)
+            {
+                _ragdoll.ServerKnockdownAtLeast(HoldSeconds);
+            }
         }
 
         /// <summary>Server: falls when standing, gets up when lying by choice; otherwise nothing.</summary>

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using NUnit.Framework;
 using SS3D.Systems.Tile;
 using SS3D.Systems.Vision;
@@ -42,6 +43,49 @@ namespace EditorTests
         private byte State(int x, int z) => VisionRooms.State(_tiles[x + (z * Size)]);
 
         private bool Seen(int x, int z) => State(x, z) == VisionRooms.Seen;
+
+        [TestCase(0f), TestCase(10f), TestCase(30f), TestCase(45f), TestCase(70f), TestCase(90f), TestCase(200f)]
+        public void AnotherMapsWalls_LieWhereItIsTurned_AndLetNoSightThrough(float turn)
+        {
+            // The eye stands in the middle of a room of another map, 7 tiles across with its walls.
+            const int reach = 3;
+            Vector2 middle = new(5f, 5f);
+            Quaternion turned = Quaternion.Euler(0f, turn, 0f);
+            List<Vector2Int> covered = new();
+            for (int x = -reach; x <= reach; x++)
+            {
+                for (int z = -reach; z <= reach; z++)
+                {
+                    if (Mathf.Max(Mathf.Abs(x), Mathf.Abs(z)) != reach)
+                        continue;
+
+                    Vector3 at = turned * new Vector3(x, 0f, z);
+                    SightTileGrid.Cover(middle + new Vector2(at.x, at.z), turn, covered);
+                }
+            }
+
+            System.Array.Clear(_kinds, 0, _kinds.Length);
+            foreach (Vector2Int wall in covered)
+                _kinds[wall.x + (wall.y * Size)] = SightTileKind.Solid;
+
+            new VisionRooms().Fill(_kinds, _tiles, Size, new Vector2Int(5, 5), Vector2.zero, false, 0f);
+            for (int x = 0; x < Size; x++)
+            {
+                for (int z = 0; z < Size; z++)
+                {
+                    Vector3 own = Quaternion.Inverse(turned) * new Vector3(x - middle.x, 0f, z - middle.y);
+                    float away = Mathf.Max(Mathf.Abs(own.x), Mathf.Abs(own.z));
+                    bool isWall = _kinds[x + (z * Size)] == SightTileKind.Solid;
+                    if (Mathf.Abs(away - reach) < 0.49f)
+                        Assert.IsTrue(isWall, $"({x}, {z}) lies on a wall");
+                    else if (Mathf.Abs(away - reach) > 0.51f)
+                        Assert.IsFalse(isWall, $"({x}, {z}) lies on no wall");
+
+                    if (!isWall)
+                        Assert.AreEqual(away < reach, Seen(x, z), $"({x}, {z}) is {away} tiles out");
+                }
+            }
+        }
 
         [Test]
         public void ASealedRoomNextDoor_IsHidden_WithTheSharedWallAndCornersSeen()

@@ -81,12 +81,13 @@ namespace SS3D.Rendering.URP
         [SerializeField, Range(0.05f, 0.5f)] private float _maxScreenRadius = 0.2f;
 
         [Tooltip("Exponent on the occlusion term (1 = physically based, above 1 = darker).")]
-        [SerializeField, Range(0.25f, 4f)] private float _intensity = 1f;
+        [SerializeField, Range(0.25f, 4f)] private float _intensity = 1.5f;
 
         [Tooltip("Packed depth mip bias. -4 is CORTAO's default; lower is more stable but slower.")]
         [SerializeField, Range(-6f, 0f)] private float _mipBias = -4f;
 
-        [SerializeField, Range(1f, 8f)] private float _maxSlopeCompensation = 4f;
+        [Tooltip("Extra weight for surfaces seen edge-on. Above 1 it shows as grain on curved cloth; raise the intensity instead.")]
+        [SerializeField, Range(1f, 8f)] private float _maxSlopeCompensation = 1f;
         [SerializeField, Range(0f, 1f)] private float _backfaceThreshold = 0.5f;
         [SerializeField, Range(0f, 1f)] private float _backfaceBoost = 0f;
 
@@ -100,10 +101,10 @@ namespace SS3D.Rendering.URP
 
         [Tooltip("Blur and upsample: rejects samples off the centre pixel's surface plane (distance relative "
             + "to depth).")]
-        [SerializeField, Min(0f)] private float _blurDepthSensitivity = 48f;
+        [SerializeField, Min(0f)] private float _blurDepthSensitivity = 100f;
 
-        [Tooltip("Blur and upsample: rejects samples whose normal differs from the centre pixel's.")]
-        [SerializeField, Min(0f)] private float _blurNormalPower = 8f;
+        [Tooltip("Blur and upsample: rejects samples whose normal differs from the centre's. High values leave grain on curves.")]
+        [SerializeField, Min(0f)] private float _blurNormalPower = 4f;
 
         private CortaoPass _pass;
         private GraphicsBuffer _occluderTable;
@@ -112,15 +113,15 @@ namespace SS3D.Rendering.URP
         public IReadOnlyList<QualityLevelSettings> QualityLevels => _qualityLevels;
 
         /// <summary>
-        /// Low skips AO, Medium runs 12 samples at half resolution, High 16 at half resolution, and
-        /// Ultra runs 12 at full resolution (16 looked the same once the noise became a tile).
+        /// Low skips AO; the rest run at half resolution, Medium and High with 12 samples and Ultra with 16.
+        /// Full resolution costs about four times as much and looks nearly the same.
         /// </summary>
         public static QualityLevelSettings[] DefaultQualityLevels() => new[]
         {
             new QualityLevelSettings("Low", false, SampleQuality.Low, true, 6),
             new QualityLevelSettings("Medium", true, SampleQuality.Medium, true, 8),
-            new QualityLevelSettings("High", true, SampleQuality.High, true, 8),
-            new QualityLevelSettings("Ultra", true, SampleQuality.Medium, false, 6),
+            new QualityLevelSettings("High", true, SampleQuality.Medium, true, 8),
+            new QualityLevelSettings("Ultra", true, SampleQuality.High, true, 8),
         };
 
         /// <summary>The entry for a <see cref="QualitySettings"/> level; past the end, the last entry.</summary>

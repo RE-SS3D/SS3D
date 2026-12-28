@@ -48,9 +48,18 @@ namespace SS3D.Systems.Health
             return sameSide ? HealthConstants.SameSideLungDamageScale : HealthConstants.OppositeSideLungDamageScale;
         }
 
+        /// <summary>Whether a body in <paramref name="state"/> mends its hurt organs: alive and not Critical (health.md §3).</summary>
+        public static bool MendsIn(HealthState state) => state is HealthState.Healthy or HealthState.Downed;
+
         /// <param name="held">Epinephrine holds the body: while its heart still beats, being critical wears down neither heart nor brain.</param>
-        public static void TickOrganFunction(SystemicPools pools, List<OrganState> organs, bool held = false)
+        /// <param name="mends">Its hurt organs mend (<see cref="Recover"/>), as <see cref="MendsIn"/> says of the body's state.</param>
+        public static void TickOrganFunction(SystemicPools pools, List<OrganState> organs, bool held = false, bool mends = false)
         {
+            if (mends)
+            {
+                Recover(organs);
+            }
+
             if (held && GetStoredOrganFunction(organs, OrganType.Heart) > 0f)
             {
                 UpdateCriticalFlags(organs);
@@ -85,6 +94,24 @@ namespace SS3D.Systems.Health
             }
 
             UpdateCriticalFlags(organs);
+        }
+
+        /// <summary>
+        /// A tick of a hurt heart, lung or liver mending by itself (health.md §3). One that has stopped stays stopped, and the brain
+        /// takes mannitol.
+        /// </summary>
+        public static void Recover(IList<OrganState> organs)
+        {
+            for (int i = 0; i < organs.Count; i++)
+            {
+                OrganState organ = organs[i];
+                if (organ.Type != OrganType.Brain && organ.FunctionPercent is > 0f and < 100f)
+                {
+                    organ.FunctionPercent = Math.Min(100f, organ.FunctionPercent + HealthConstants.OrganRecoveryPerTick);
+                    organ.IsCritical = organ.FunctionPercent <= HealthConstants.CriticalOrganFunctionPercent;
+                    organs[i] = organ;
+                }
+            }
         }
 
         /// <summary>

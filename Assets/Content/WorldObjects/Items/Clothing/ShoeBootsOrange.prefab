@@ -1,0 +1,115 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1001 &2633641431215703286
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 2653363475000095014, guid: 535ed7c02b5cbdc43ae2b234a963c5cc, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2653363475000095014, guid: 535ed7c02b5cbdc43ae2b234a963c5cc, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2653363475000095014, guid: 535ed7c02b5cbdc43ae2b234a963c5cc, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2653363475000095014, guid: 535ed7c02b5cbdc43ae2b234a963c5cc, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2653363475000095014, guid: 535ed7c02b5cbdc43ae2b234a963c5cc, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2653363475000095014, guid: 535ed7c02b5cbdc43ae2b234a963c5cc, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2653363475000095014, guid: 535ed7c02b5cbdc43ae2b234a963c5cc, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2653363475000095014, guid: 535ed7c02b5cbdc43ae2b234a963c5cc, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2653363475000095014, guid: 535ed7c02b5cbdc43ae2b234a963c5cc, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2653363475000095014, guid: 535ed7c02b5cbdc43ae2b234a963c5cc, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2653363475000095015, guid: 535ed7c02b5cbdc43ae2b234a963c5cc, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: 3145082824050065976, guid: f553c8289710b5e4dab99c3bcbbb802e, type: 3}
+    - target: {fileID: 2653363475000095016, guid: 535ed7c02b5cbdc43ae2b234a963c5cc, type: 3}
+      propertyPath: m_Materials.Array.size
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 2653363475000095016, guid: 535ed7c02b5cbdc43ae2b234a963c5cc, type: 3}
+      propertyPath: 'm_Materials.Array.data[1]'
+      value: 
+      objectReference: {fileID: 2100000, guid: b35e5d5edbcc63442bf15e5482e4cfe4, type: 2}
+    - target: {fileID: 2653363475000095017, guid: 535ed7c02b5cbdc43ae2b234a963c5cc, type: 3}
+      propertyPath: m_Name
+      value: ShoeBootsOrange
+      objectReference: {fileID: 0}
+    - target: {fileID: 2953780017709645008, guid: 535ed7c02b5cbdc43ae2b234a963c5cc, type: 3}
+      propertyPath: key
+      value: 
+      objectReference: {fileID: 11400000, guid: 0f319bcfc21d6074f9cb9aa475ec1836, type: 2}
+    - target: {fileID: 5115188675067491857, guid: 535ed7c02b5cbdc43ae2b234a963c5cc, type: 3}
+      propertyPath: _wornMaterials.Array.size
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 5115188675067491857, guid: 535ed7c02b5cbdc43ae2b234a963c5cc, type: 3}
+      propertyPath: '_wornMaterials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
+    - target: {fileID: 5115188675067491857, guid: 535ed7c02b5cbdc43ae2b234a963c5cc, type: 3}
+      propertyPath: '_wornMaterials.Array.data[1]'
+      value: 
+      objectReference: {fileID: 2100000, guid: b35e5d5edbcc63442bf15e5482e4cfe4, type: 2}
+    - target: {fileID: 5115188675067491857, guid: 535ed7c02b5cbdc43ae2b234a963c5cc, type: 3}
+      propertyPath: _clothMeshes._list.Array.data[0]._value
+      value: 
+      objectReference: {fileID: 3145082824050065976, guid: f553c8289710b5e4dab99c3bcbbb802e, type: 3}
+    - target: {fileID: 5115188675067491857, guid: 535ed7c02b5cbdc43ae2b234a963c5cc, type: 3}
+      propertyPath: _clothMeshes._list.Array.data[1]._value
+      value: 
+      objectReference: {fileID: 4610495115732774118, guid: f553c8289710b5e4dab99c3bcbbb802e, type: 3}
+    - target: {fileID: 7421556062366613563, guid: 535ed7c02b5cbdc43ae2b234a963c5cc, type: 3}
+      propertyPath: <AssetPathHash>k__BackingField
+      value: 1941178674484052037
+      objectReference: {fileID: 0}
+    - target: {fileID: 8747103376381415943, guid: 535ed7c02b5cbdc43ae2b234a963c5cc, type: 3}
+      propertyPath: _name
+      value: Heavy Orange Boots
+      objectReference: {fileID: 0}
+    - target: {fileID: 8747103376381415943, guid: 535ed7c02b5cbdc43ae2b234a963c5cc, type: 3}
+      propertyPath: _asset
+      value: 
+      objectReference: {fileID: 11400000, guid: ced72b11e1b533442938ba1618dcd47f, type: 2}
+    - target: {fileID: 8951779009884257322, guid: 535ed7c02b5cbdc43ae2b234a963c5cc, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.17021528
+      objectReference: {fileID: 0}
+    - target: {fileID: 8989450246752855161, guid: 535ed7c02b5cbdc43ae2b234a963c5cc, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: 3145082824050065976, guid: f553c8289710b5e4dab99c3bcbbb802e, type: 3}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 535ed7c02b5cbdc43ae2b234a963c5cc, type: 3}

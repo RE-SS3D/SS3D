@@ -9,6 +9,7 @@ using SS3D.Systems.Audio;
 using SS3D.Systems.Comms;
 using SS3D.Systems.IdAccess;
 using SS3D.Systems.Entities;
+using SS3D.Systems.Evacuation;
 using SS3D.Systems.PlayerControl;
 using SS3D.Systems.Session;
 using SS3D.Systems.Roles;
@@ -207,13 +208,12 @@ namespace SS3D.UI.Lobby
 
         private PlayerSettingsPanel _settingsPanel;
 
-        /// <summary>Same strength as a diegetic machine panel (<c>MachineInterfaceHost.DiegeticBackdropBlur</c>).</summary>
         private const float MenuBackdropBlur = 0.7f;
         private bool _menuBlurred;
 
         /// <summary>
         /// Blurs the world behind the lobby, both between rounds and as the in-round (Escape) menu. Writes only on
-        /// open/close so it never clears a blur a machine panel set while the menu stayed shut.
+        /// open/close.
         /// </summary>
         private void SetMenuBlur(bool open)
         {
@@ -246,6 +246,7 @@ namespace SS3D.UI.Lobby
         private bool _roundEndCatalogFailed;
         private RoundOutcome _lastRoundOutcome;
         private int _lastRoundSelectedId = -1;
+        private bool _lastRoundJobsKnown;
         private StationLoadState _lastStationSnapshot;
         private string _lastStationName;
 
@@ -354,6 +355,7 @@ namespace SS3D.UI.Lobby
                 Ready = local != null && ready != null && ready.IsReady(local),
                 Spawned = spawned,
                 LateJoinAllowed = serverSettings == null || serverSettings.AllowLateJoin,
+                ShuttleLeft = SubSystems.TryGet(out EvacuationSubSystem evacuation) && evacuation.HasDeparted,
                 // Observing is immediate (lobby effort Decision 9): no late-join gate, only a loaded station and no body yet.
                 CanObserve = local != null && !spawned && rounds != null
                     && ObserveRules.StationLoaded(rounds.CurrentRoundState, rounds.CurrentStationLoadState),
@@ -720,12 +722,15 @@ namespace SS3D.UI.Lobby
             bool select = visible && outcome != null && outcome.RoundId != _lastRoundSelectedId;
             if (select)
                 _lastRoundSelectedId = outcome.RoundId;
-            if (ReferenceEquals(outcome, _lastRoundOutcome) && !select)
+            // The rows wear their job's department, and a latecomer can have the outcome before the job list.
+            bool jobsKnown = SubSystems.TryGet(out RoleSubSystem roles) && roles.Jobs.Count > 0;
+            if (ReferenceEquals(outcome, _lastRoundOutcome) && jobsKnown == _lastRoundJobsKnown && !select)
                 return;
 
             _lastRoundOutcome = outcome;
+            _lastRoundJobsKnown = jobsKnown;
             RoundSummaryModel model = outcome != null ? new RoundSummaryModel(outcome, SS3D.Core.Settings.LocalPlayer.Ckey) : null;
-            _shellView.SetLastRound(model, _roundEndCatalog != null ? _roundEndCatalog.Style : null, select);
+            _shellView.SetLastRound(model, _roundEndCatalog != null ? _roundEndCatalog.Style : null, DepartmentOf, select);
         }
 
         private void HandleReturnToLobbyRequested()

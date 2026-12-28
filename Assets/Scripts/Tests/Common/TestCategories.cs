@@ -87,5 +87,11 @@ namespace SS3D.Tests
 
         /// <summary>Disposal units and their pipes: putting in, flushing, riding and coming out.</summary>
         public const string Disposal = "Disposal";
+
+        /// <summary>Shuttles built of tiles: flying, docking, what is aboard and blasts.</summary>
+        public const string Shuttles = "Shuttles";
+
+        /// <summary>The emergency shuttle: called, docked, boarded and gone.</summary>
+        public const string Evacuation = "Evacuation";
     }
 }

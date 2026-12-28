@@ -31,9 +31,9 @@ namespace SS3D.Systems.Substances
         private byte _level;
         private float _moved;
         private NetworkObject _syringe;
-        private NetworkObject _victim;
+        private bool _toActor;
         private Transform _otherBody;
-        private Vector3 _otherBodyStart;
+        private GroundedPoint _otherBodyStart;
 
         public InjectInteraction(float delaySeconds)
         {
@@ -77,7 +77,7 @@ namespace SS3D.Systems.Substances
             OtherBodyMoved() ? DelayedCancelReason.Moved : DelayedCancelReason.Interrupted;
 
         private bool OtherBodyMoved() =>
-            HasStarted && _otherBody != null && !InteractionExtensions.CharacterMoveCheck(_otherBodyStart, _otherBody.position);
+            HasStarted && _otherBody != null && !InteractionExtensions.CharacterMoveCheck(_otherBodyStart.World, _otherBody.position);
 
         public override bool Start(InteractionEvent interactionEvent, InteractionReference reference)
         {
@@ -86,7 +86,7 @@ namespace SS3D.Systems.Substances
             if (TryGetBody(interactionEvent, out IInjectable body, out bool self) && !self && body is Component component)
             {
                 _otherBody = component.transform;
-                _otherBodyStart = _otherBody.position;
+                _otherBodyStart = new GroundedPoint(_otherBody.gameObject, _otherBody.position);
             }
 
             if (Delay > 0f)
@@ -131,7 +131,10 @@ namespace SS3D.Systems.Substances
                 return false;
             }
 
-            narration = new InteractionNarration(_line, _level, InteractionNarration.ActorOf(interactionEvent), _victim, _syringe, _moved);
+            narration = _toActor
+                ? PourLines.ToActor(interactionEvent, _line, _syringe, _moved)
+                : new InteractionNarration(_line, _level, InteractionNarration.ActorOf(interactionEvent),
+                    InteractionNarration.TargetOf(interactionEvent), _syringe, _moved);
             return true;
         }
 
@@ -141,7 +144,7 @@ namespace SS3D.Systems.Substances
             _line = key;
             _level = level;
             _moved = amountMl;
-            _victim = toActor ? InteractionNarration.ActorOf(interactionEvent) : InteractionNarration.TargetOf(interactionEvent);
+            _toActor = toActor;
             _syringe = HeldVessel.TryGetSource(interactionEvent, out SubstanceContainer syringe) ? syringe.NetworkObject : null;
         }
     }

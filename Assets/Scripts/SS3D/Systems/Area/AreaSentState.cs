@@ -19,7 +19,7 @@ namespace SS3D.Systems.Area
         private string[] _ambience;
         private string[] _lighting;
         private List<(ushort areaId, bool hasTint, Color tint)> _tints;
-        private List<(Vector2Int chunkKey, ushort[] areaIds)> _chunks;
+        private List<(TileCoord chunkKey, ushort[] areaIds)> _chunks;
 
         /// <summary>Clients know nothing yet, or were told to forget it all: the next snapshots all go out.</summary>
         public void Forget()
@@ -55,7 +55,7 @@ namespace SS3D.Systems.Area
         /// arrays are kept: hand over copies.
         /// </summary>
         public bool TakeFloors(List<(ushort areaId, bool hasTint, Color tint)> tints,
-            List<(Vector2Int chunkKey, ushort[] areaIds)> chunks)
+            List<(TileCoord chunkKey, ushort[] areaIds)> chunks)
         {
             if (_tints != null && _tints.SequenceEqual(tints) && SameChunks(_chunks, chunks))
                 return false;
@@ -64,22 +64,23 @@ namespace SS3D.Systems.Area
             return true;
         }
 
-        /// <summary>The rooms' tints and every chunk's tile memberships as they are now, as copies.</summary>
-        public static void ReadFloors(TileMap map, IReadOnlyList<AreaRecord> rooms,
-            out List<(ushort areaId, bool hasTint, Color tint)> tints, out List<(Vector2Int chunkKey, ushort[] areaIds)> chunks)
+        /// <summary>The rooms' tints and every map's chunks' tile memberships as they are now, as copies.</summary>
+        public static void ReadFloors(IEnumerable<TileMap> maps, IReadOnlyList<AreaRecord> rooms,
+            out List<(ushort areaId, bool hasTint, Color tint)> tints, out List<(TileCoord chunkKey, ushort[] areaIds)> chunks)
         {
             tints = rooms.Select(room => (room.Id.Value, room.HasDepartmentalLightTint, room.DepartmentalLightTint)).ToList();
-            chunks = new List<(Vector2Int chunkKey, ushort[] areaIds)>();
+            chunks = new List<(TileCoord chunkKey, ushort[] areaIds)>();
+            foreach (TileMap map in maps)
             foreach (TileChunk chunk in map.GetAllChunks())
             {
                 ushort[] areaIds = chunk.CopyAreaIds();
                 if (areaIds != null)
-                    chunks.Add((map.GetKey(chunk.GetWorldPosition(0, 0)), areaIds));
+                    chunks.Add((new TileCoord(map.MapId, map.GetKey(chunk.GetWorldPosition(0, 0))), areaIds));
             }
         }
 
-        private static bool SameChunks(List<(Vector2Int chunkKey, ushort[] areaIds)> last,
-            List<(Vector2Int chunkKey, ushort[] areaIds)> next)
+        private static bool SameChunks(List<(TileCoord chunkKey, ushort[] areaIds)> last,
+            List<(TileCoord chunkKey, ushort[] areaIds)> next)
         {
             if (last.Count != next.Count)
                 return false;

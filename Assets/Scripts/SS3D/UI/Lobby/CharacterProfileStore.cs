@@ -16,12 +16,17 @@ namespace SS3D.UI.Lobby
     {
         public const int CurrentVersion = 2;
 
+        /// <summary>1: Rancher and Shadow were removed from the beards, which are saved by their position in the list.</summary>
+        private const int CurrentBeardList = 1;
+
         [Serializable]
         private sealed class FileData
         {
             public int Version = CurrentVersion;
             public string SelectedId;
             public Entry[] Characters;
+            // Missing, so 0, in files from before the beards changed. Not a new Version: older builds refuse those.
+            public int BeardList;
         }
 
         [Serializable]
@@ -107,6 +112,12 @@ namespace SS3D.UI.Lobby
                             draft.SetMorph(key, float.IsNaN(value) ? 0.5f : Mathf.Clamp01(value));
                         }
                     }
+
+                    if (data.BeardList < CurrentBeardList)
+                    {
+                        draft.BeardStyleIndex = ToCurrentBeardList(draft.BeardStyleIndex);
+                    }
+
                     characters.Add(draft);
                 }
                 if (!characters.Any(c => c.Id == data.SelectedId))
@@ -135,6 +146,15 @@ namespace SS3D.UI.Lobby
             }
         }
 
+        // Rancher was 17 and Shadow 19; whoever had one is clean-shaven now.
+        private static int ToCurrentBeardList(int index) => index switch
+        {
+            17 or 19 => 0,
+            18 => 17,
+            20 => 18,
+            _ => index,
+        };
+
         public bool Save(IEnumerable<SavedCharacter> characters, string selectedId)
         {
             if (_readOnly) return false;
@@ -144,6 +164,7 @@ namespace SS3D.UI.Lobby
                 FileData data = new()
                 {
                     SelectedId = selectedId,
+                    BeardList = CurrentBeardList,
                     Characters = characters.Select(draft => new Entry
                     {
                         Draft = draft,

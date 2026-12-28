@@ -159,6 +159,9 @@ class Diff(unittest.TestCase):
         found = mapdiff.diff(decode(station()), decode(station(tile("Firelock", 2, 2), item("Crowbar", 2, 2))))
         self.assertEqual("+1 tile objects, +1 items", mapdiff.summary(found))
 
+    def test_an_evac_dock_is_named(self):
+        self.assertEqual("evac dock", mapdiff.label(("spawn", 0, 0), {"kind": 4}))
+
 
 class Merge(unittest.TestCase):
     def test_edits_in_different_rooms_combine(self):

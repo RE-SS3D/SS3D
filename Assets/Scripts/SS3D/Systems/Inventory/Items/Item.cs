@@ -849,7 +849,7 @@ namespace SS3D.Systems.Inventory.Items
         }
 
         /// <summary>
-        /// Sets up a throwaway clone of this item to render as its icon: no outline shells, clothing in one form, renderers
+        /// Sets up a throwaway clone of this item to render as its icon: no outline shells, flames out, clothing in one form, renderers
         /// on. <see cref="GenerateIcon"/> and the Item Icon Baker's studio both call it, so their icons can't drift apart.
         /// </summary>
         [ServerOrClient]

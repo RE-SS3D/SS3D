@@ -86,7 +86,7 @@ namespace SS3D.Systems.Electricity
         public override void OnStartServer()
         {
             base.OnStartServer();
-            isIdle = Cell == null || Cell.IsFull;
+            IsIdle = Cell == null || Cell.IsFull;
             _parts = GetComponentInChildren<IMachineParts>(true);
             if (_parts != null)
             {
@@ -128,14 +128,14 @@ namespace SS3D.Systems.Electricity
             PowerCellItem cell = Cell;
             if (cell == null || IsBroken)
             {
-                isIdle = true;
+                IsIdle = true;
                 return;
             }
 
             cell.AddPowerKw(kw, tickSeconds);
             if (cell.IsFull)
             {
-                isIdle = true;
+                IsIdle = true;
             }
         }
 
@@ -160,7 +160,8 @@ namespace SS3D.Systems.Electricity
             PowerCellItem cell = Cell;
             if (cell != null)
             {
-                sections.Add(new ExamineSection(ExamineText.Get(ExamineDeviceKeys.CellChargerCharge, ExamineDeviceKeys.CellChargerChargeFallback, cell.Percent)));
+                sections.Add(new ExamineSection(ExamineText.GetAmount(ExamineDeviceKeys.CellChargerCharge, ExamineDeviceKeys.CellChargerChargeFallback,
+                    ExamineText.IsLow(cell.Percent, 100f), cell.Percent)));
             }
         }
 
@@ -188,7 +189,7 @@ namespace SS3D.Systems.Electricity
 
             if (IsServerInitialized)
             {
-                isIdle = _cell == null || _cell.IsFull;
+                IsIdle = _cell == null || _cell.IsFull;
             }
         }
     }

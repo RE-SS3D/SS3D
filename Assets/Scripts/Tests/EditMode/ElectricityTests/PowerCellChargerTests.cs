@@ -46,12 +46,12 @@ namespace EditorTests
             PowerCellCharger charger = NewCharger();
             PowerCellItem cell = NewCell(stored: 0f);
             PrivateFields.Set(charger, "_cell", cell);
-            charger.isIdle = false;
+            charger.IsIdle = false;
 
             charger.ServerOnFunded(2f, 3600f);
 
             Assert.That(cell.StoredEnergyKwh, Is.EqualTo(2f).Within(Tolerance), "2 kW for an hour is 2 kWh");
-            Assert.IsFalse(charger.isIdle, "still filling");
+            Assert.IsFalse(charger.IsIdle, "still filling");
         }
 
         [Test]
@@ -72,12 +72,12 @@ namespace EditorTests
             PowerCellCharger charger = NewCharger();
             PowerCellItem cell = NewCell(stored: 4.5f);
             PrivateFields.Set(charger, "_cell", cell);
-            charger.isIdle = false;
+            charger.IsIdle = false;
 
             charger.ServerOnFunded(10f, 3600f);
 
             Assert.IsTrue(cell.IsFull);
-            Assert.IsTrue(charger.isIdle, "full, it draws only the idle trickle");
+            Assert.IsTrue(charger.IsIdle, "full, it draws only the idle trickle");
             Assert.That(charger.PowerNeeded, Is.EqualTo(0.01f).Within(Tolerance));
         }
 
@@ -85,11 +85,11 @@ namespace EditorTests
         public void FundedWithNoCell_Idles()
         {
             PowerCellCharger charger = NewCharger();
-            charger.isIdle = false;
+            charger.IsIdle = false;
 
             charger.ServerOnFunded(10f, 3600f);
 
-            Assert.IsTrue(charger.isIdle);
+            Assert.IsTrue(charger.IsIdle);
         }
 
         [Test]
@@ -102,12 +102,12 @@ namespace EditorTests
             device.ServerApplyDamage(12f, StructuralDamageSource.Melee);
             device.ServerApplyDamage(12f, StructuralDamageSource.Melee);
             Assert.IsTrue(charger.IsBroken);
-            charger.isIdle = false;
+            charger.IsIdle = false;
 
             charger.ServerOnFunded(10f, 3600f);
 
             Assert.That(cell.StoredEnergyKwh, Is.EqualTo(1f).Within(Tolerance));
-            Assert.IsTrue(charger.isIdle);
+            Assert.IsTrue(charger.IsIdle);
         }
 
         [Test]
@@ -115,9 +115,9 @@ namespace EditorTests
         {
             PowerCellCharger charger = NewCharger();
 
-            charger.isIdle = false;
+            charger.IsIdle = false;
             Assert.That(charger.PowerNeeded, Is.EqualTo(10f).Within(Tolerance));
-            charger.isIdle = true;
+            charger.IsIdle = true;
             Assert.That(charger.PowerNeeded, Is.EqualTo(0.01f).Within(Tolerance));
         }
 
@@ -165,7 +165,17 @@ namespace EditorTests
             charger.AppendSections(null, loaded);
 
             Assert.AreEqual(2, loaded.Count);
-            Assert.AreEqual("Current charge: 50%.", loaded[1].Text);
+            Assert.AreEqual("Current charge: 50%.", ExamineKeywordFormatter.StripTags(loaded[1].Text));
+        }
+
+        [TestCase(0f, "<k=warn>0%</k>")]
+        [TestCase(1f, "<k=warn>20%</k>")]
+        [TestCase(2.5f, "<k=amount>50%</k>")]
+        public void Examine_AnEmptyOrLowCellReadsAsAWarning(float stored, string reading)
+        {
+            List<ExamineSection> sections = new();
+            NewCell(stored).AppendSections(null, sections);
+            StringAssert.Contains(reading, sections[0].Text);
         }
 
         [Test]

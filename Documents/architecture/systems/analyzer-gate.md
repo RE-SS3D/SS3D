@@ -19,7 +19,7 @@ No `?.` on `SubSystems.Get<T>()`: `Get` logs an error on a miss, so `?.` calls t
 `SubSystems.GetOrNull<T>()?.` where a miss is expected, else resolve once and branch.
 
 #### SS3D0002
-A ServerRpc with `RequireOwnership = false`, or a `Vector3`, `Quaternion`, `GameObject`, `NetworkObject` or
+A ServerRpc with `RequireOwnership = false`, or a `Vector3`, `GridPoint`, `Quaternion`, `GameObject`, `NetworkObject` or
 `NetworkBehaviour` parameter (or array of one), carries `[AuthorityCheck(AuthorityKind.…, "reason")]` naming the
 server-side check. Same scope as guardrail G1, which re-checks it by reflection and allows `Unchecked` only for
 Phase 1 items. It doesn't cover client-to-server broadcasts
@@ -204,7 +204,8 @@ in, so the **Growth** check (`Tools/ci/growth_check.py`, `.github/workflows/grow
 the sites per file on the PR's merge commit and fails when a file has more than on develop. As with the class-size check,
 develop is the baseline, not a stored list (contributor-scale debt Decision 3). It also counts, per file, USS colour
 literals, literal font sizes and custom-property definitions outside `Tokens/` (N1), and the item prefabs an editor
-recipe writes, so a new item adds no recipe and joins none (M); the changes to undeclared static readonly collections
+recipe writes, so a new item adds no recipe and joins none (M); the reads of `TileSubSystem.CurrentMap`
+(`station-map`), because what stands on a shuttle is on another map; the changes to undeclared static readonly collections
 (`static-collections`, SS3D0015, `Clear` left out so a reset never counts) and the assignments in a SubSystem's start
 (`start-writes`, SS3D0016); and in total the `[ProcessScoped]` declarations and `ResetExpect.Clears` resets
 (`process-scoped`, `clears-resets`), so a maintainer reads each new reason (E-16). Its total of `GetGenericName()`

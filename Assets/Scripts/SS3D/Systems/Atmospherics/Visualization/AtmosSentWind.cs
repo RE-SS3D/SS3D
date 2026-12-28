@@ -40,8 +40,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
         // By the chunk's first tile.
         [RoundScoped]
         private static readonly CellMap<Chunk> Chunks = new();
-        private static readonly float[] WindowFlow = new float[9 * 2];
-        private static readonly byte[] WindowMask = new byte[9];
+        private static readonly AtmosWindWindow Window = new();
         private static uint LastTick;
 
         /// <summary>Records <paramref name="patch"/> as broadcast at server tick <paramref name="tick"/>, and returns it to send.</summary>
@@ -100,25 +99,12 @@ namespace SS3D.Systems.Atmospherics.Visualization
         /// </summary>
         public static bool TrySampleAt(uint seenTick, Vector3 world, out Vector3 wind)
         {
-            TileCoord under = TileCoord.At(world);
-            for (int dz = -1; dz <= 1; dz++)
-            {
-                for (int dx = -1; dx <= 1; dx++)
-                {
-                    int texel = (dz + 1) * 3 + dx + 1;
-                    if (!TryGetTile(under.Offset(dx, dz), seenTick, out float flowX, out float flowZ, out byte mask))
-                    {
-                        (flowX, flowZ, mask) = (0.5f, 0.5f, AtmosCellVisualEncoding.MaskEmpty);
-                    }
-
-                    WindowFlow[texel * 2] = flowX;
-                    WindowFlow[texel * 2 + 1] = flowZ;
-                    WindowMask[texel] = mask;
-                }
-            }
-
-            return AtmosAtlasWind.TrySampleAt(WindowFlow, WindowMask, new Vector4(under.Grid.x - 1, under.Grid.y - 1, 3, 3), world, out wind);
+            return TrySampleAt(seenTick, MapPoint.Under(world), out wind);
         }
+
+        /// <summary>The same for a place on a map.</summary>
+        public static bool TrySampleAt(uint seenTick, MapPoint at, out Vector3 wind) =>
+            Window.TrySample(new SeenTiles(seenTick), at, out wind);
 
         /// <summary>Forgets every chunk (a new session, or a test).</summary>
         public static void Clear()
@@ -134,6 +120,17 @@ namespace SS3D.Systems.Atmospherics.Visualization
             int found = Chunks.Count;
             Clear();
             return found;
+        }
+
+        /// <summary>The tiles as a client that had seen a tick had them.</summary>
+        private readonly struct SeenTiles : AtmosWindWindow.ITiles
+        {
+            private readonly uint _seenTick;
+
+            public SeenTiles(uint seenTick) => _seenTick = seenTick;
+
+            public bool TryGetTile(TileCoord tile, out float flowX, out float flowZ, out byte mask) =>
+                AtmosSentWind.TryGetTile(tile, _seenTick, out flowX, out flowZ, out mask);
         }
 
         private static bool TryGetTile(TileCoord tile, uint seenTick, out float flowX, out float flowZ, out byte mask)

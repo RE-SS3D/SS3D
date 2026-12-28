@@ -1,3 +1,4 @@
+using SS3D.Systems.Shuttles;
 using UnityEngine;
 
 namespace SS3D.Systems.Entities.Humanoid.Procedural
@@ -132,6 +133,24 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             Yaw += degrees;
             TargetYaw += degrees;
             SwingFromYaw += degrees;
+        }
+
+        /// <summary>The moving grid the foot stands on, or swings over, took it along.</summary>
+        internal void Carry(in GridShift shift)
+        {
+            PlantPoint = shift.Point(PlantPoint);
+            Point = shift.Point(Point);
+            TargetPoint = shift.Point(TargetPoint);
+            SwingFromPoint = shift.Point(SwingFromPoint);
+            SwingBulge = shift.Direction(SwingBulge);
+            PlantNormal = shift.Direction(PlantNormal);
+            Normal = shift.Direction(Normal);
+            TargetNormal = shift.Direction(TargetNormal);
+            SwingFromNormal = shift.Direction(SwingFromNormal);
+            PlantYaw += shift.Degrees;
+            Yaw += shift.Degrees;
+            TargetYaw += shift.Degrees;
+            SwingFromYaw += shift.Degrees;
         }
     }
 }

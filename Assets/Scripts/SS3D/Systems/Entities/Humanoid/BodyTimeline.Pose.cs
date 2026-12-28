@@ -130,7 +130,7 @@ namespace SS3D.Systems.Entities.Humanoid
         public bool TryGetDataHips(double tick, out Vector3 hips)
         {
             hips = default;
-            if (!Cache() || !_poseBuffer.Sample(tick, ref _probe))
+            if (!Cache() || !_poseBuffer.Sample(tick, ref _probe) || !BodyGridFrame.ToWorld(ref _probe))
             {
                 return false;
             }
@@ -229,7 +229,8 @@ namespace SS3D.Systems.Entities.Humanoid
 
             _collapseStarting |= receiving && !_receiving;
             _receiving = receiving;
-            IsShowingSnapshots = _receiving && _clockRunning && _poseBuffer.Count > 0 && _poseBuffer.Sample(RenderTick, ref _shown);
+            IsShowingSnapshots = _receiving && _clockRunning && _poseBuffer.Count > 0 && _poseBuffer.Sample(RenderTick, ref _shown)
+                && BodyGridFrame.ToWorld(ref _shown);
             if (!IsShowingSnapshots)
             {
                 return;
@@ -255,6 +256,7 @@ namespace SS3D.Systems.Entities.Humanoid
             into.Collapse = collapse;
             into.RootPosition = transform.position;
             into.RootRotation = transform.rotation;
+            BodyGridFrame.ToGrid(ref into, _rider);
             into.HipsLocalPosition = _hips.localPosition;
             for (int i = 0; i < _bones.Length; i++)
             {

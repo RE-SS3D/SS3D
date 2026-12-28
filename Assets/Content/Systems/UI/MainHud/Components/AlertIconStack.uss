@@ -103,3 +103,8 @@
     right: 0;
     translate: 0 0;
 }
+
+/* The evacuation's countdown: its label is the point of it, so it always shows. */
+.alert-chip--evac .alert-chip__glyph {
+    background-image: url("project://database/Assets/Art/Icons/External/delapouite/space-shuttle.svg");
+}

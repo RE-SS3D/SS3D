@@ -102,6 +102,10 @@ namespace SS3D.Systems.Tile.TileMapCreator
             {
                 hologramOnly.gameObject.SetActive(true);
             }
+            foreach (FloorVisuals.FloorInsetLid lid in ghostObject.GetComponentsInChildren<FloorVisuals.FloorInsetLid>())
+            {
+                lid.gameObject.SetActive(false);
+            }
 
             ChangeHologramColor(mode);
         }

@@ -20,12 +20,16 @@ namespace SS3D.Systems.Atmospherics
         /// <summary>Server: the same for the cell under a world position.</summary>
         public bool ServerExposeHeat(Vector3 position, float temperature, bool openFlame = false)
         {
-            if (_simulation == null)
-                return false;
-
-            var coord = new TileCoord(_simulation.MapId, Mathf.RoundToInt(position.x), Mathf.RoundToInt(position.z));
-            return ServerExposeHeat(coord, temperature, openFlame ? position.y : (float?)null);
+            return ServerExposeAt(position, temperature, openFlame ? position.y : null);
         }
+
+        /// <summary>Server: an ember in the cell under a world position (<see cref="AtmosIgnition.TryExposeEmber"/>).</summary>
+        public bool ServerExposeEmber(Vector3 position) =>
+            IsServerInitialized && _simulation != null && AtmosIgnition.TryExposeEmber(LedgerSite, TileMaps.TileUnder(position));
+
+        private bool ServerExposeAt(Vector3 position, float temperature, float? flameHeight) =>
+            _simulation != null && ServerExposeHeat(
+                TileMaps.TileUnder(position), temperature, flameHeight);
 
         private void ListenForIgnition()
         {

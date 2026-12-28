@@ -1,3 +1,4 @@
+using SS3D.Systems.Shuttles;
 using UnityEngine;
 
 namespace SS3D.Systems.Entities.Humanoid
@@ -24,6 +25,7 @@ namespace SS3D.Systems.Entities.Humanoid
         private readonly Vector3[] _shownPositions;
         private readonly Quaternion[] _shownRotations;
         private bool _drawing;
+        private bool _carrying;
 
         /// <summary><paramref name="bones"/> in hierarchy order, each parent before its children.</summary>
         public RagdollSmoothing(Rigidbody[] bones)
@@ -91,6 +93,36 @@ namespace SS3D.Systems.Entities.Humanoid
                 if (bone != null && !bone.isKinematic)
                 {
                     bone.transform.SetPositionAndRotation(bone.position, bone.rotation);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Before a moving grid takes the body along: puts the bones back where the physics has them. The physics takes the pose
+        /// it is moved from, and one drawn behind it would pull at every joint each frame, so the body never came to rest.
+        /// </summary>
+        public void BeforeCarry()
+        {
+            _carrying = _drawing && !MovedElsewhere();
+            Stop();
+        }
+
+        /// <summary>The body went with its grid: so does where the step started, and the drawing goes on.</summary>
+        public void AfterCarry(in GridShift shift)
+        {
+            if (!_carrying)
+            {
+                return;
+            }
+
+            (_carrying, _drawing) = (false, true);
+            for (int i = 0; i < _bones.Length; i++)
+            {
+                if (_bones[i] != null)
+                {
+                    _positions[i] = shift.Point(_positions[i]);
+                    _rotations[i] = shift.Rotation(_rotations[i]);
+                    _bones[i].transform.GetPositionAndRotation(out _shownPositions[i], out _shownRotations[i]);
                 }
             }
         }

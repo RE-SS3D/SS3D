@@ -138,8 +138,22 @@ namespace SS3D.Systems.Atmospherics.Pipes
         {
             base.OnStartClient();
             Initialize();
+            if (_powerConsumer != null)
+                _powerConsumer.OnPowerStatusUpdated += HandlePowerStatusUpdated;
+
             ApplyClientVisualState();
         }
+
+        public override void OnStopClient()
+        {
+            if (_powerConsumer != null)
+                _powerConsumer.OnPowerStatusUpdated -= HandlePowerStatusUpdated;
+
+            base.OnStopClient();
+        }
+
+        // The device's own state can arrive before its consumer's, and would then be drawn with the old power.
+        private void HandlePowerStatusUpdated(object _, PowerStatus __) => ApplyClientVisualState();
 
         protected override void OnDestroyed()
         {
@@ -179,7 +193,7 @@ namespace SS3D.Systems.Atmospherics.Pipes
         {
             ResolveConnectedNetwork();
 
-            if (!IsPowered())
+            if (!IsPowered() || IsBroken)
             {
                 SetAnimatorActive(false, force: true);
                 SetPortFlowing(false, force: true);
@@ -216,6 +230,9 @@ namespace SS3D.Systems.Atmospherics.Pipes
             float deltaTime);
 
         protected virtual bool ShouldAnimateWhileIdle() => true;
+
+        /// <summary>It gave out and does nothing until it is repaired (a vent's fan).</summary>
+        public virtual bool IsBroken => false;
 
         /// <summary>
         /// Drops the cached network so the next resolve looks again, for a device whose
@@ -295,13 +312,12 @@ namespace SS3D.Systems.Atmospherics.Pipes
             map = null;
             registry = null;
             if (_tileObject == null
-                || !SubSystems.TryGet(out TileSubSystem tileSubSystem)
                 || !SubSystems.TryGet(out AtmosSubSystem atmosSubSystem))
             {
                 return false;
             }
 
-            map = tileSubSystem.CurrentMap;
+            map = TileMaps.MapOf(_tileObject);
             registry = atmosSubSystem.PipeRegistry;
             return map != null && registry != null;
         }
@@ -351,12 +367,13 @@ namespace SS3D.Systems.Atmospherics.Pipes
         }
 #endif
 
-        private void RefreshAnimatorAuthorityState()
+        /// <summary>Server: shows a change to <see cref="IsBroken"/> without waiting for the next tick.</summary>
+        protected void RefreshAnimatorAuthorityState()
         {
             if (!IsServerInitialized)
                 return;
 
-            if (!IsPowered() || !_enabled.Value)
+            if (!IsPowered() || IsBroken || !_enabled.Value)
             {
                 SetAnimatorActive(false, force: true);
                 SetPortFlowing(false, force: true);
@@ -438,7 +455,7 @@ namespace SS3D.Systems.Atmospherics.Pipes
                 ApplyClientVisualState();
         }
 
-        private void ApplyClientVisualState()
+        protected void ApplyClientVisualState()
         {
             if (NetworkObject == null || !IsClientInitialized)
                 return;

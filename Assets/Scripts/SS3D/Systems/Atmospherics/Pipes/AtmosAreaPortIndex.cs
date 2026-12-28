@@ -20,6 +20,17 @@ namespace SS3D.Systems.Atmospherics.Pipes
 
         private bool _dirty = true;
 
+        /// <summary>
+        /// What an air alarm lists <paramref name="port"/> as, or null for a port no alarm drives. A chamber intake is one: it
+        /// belongs to its gas chamber, and both /tg/ and Paradise take a tank's device off its room's alarm.
+        /// </summary>
+        public static AtmosAreaPortKind? KindOf(AtmosPortControllerBase port) => port switch
+        {
+            VentController => AtmosAreaPortKind.Vent,
+            ScrubberController { IsAirIntake: false } => AtmosAreaPortKind.Scrubber,
+            _ => null,
+        };
+
         public void Invalidate() => _dirty = true;
 
         public void EnsureBuilt(AtmosPortRegistry registry, AreaSubSystem areaSubSystem)
@@ -82,13 +93,7 @@ namespace SS3D.Systems.Atmospherics.Pipes
                     return;
                 }
 
-                AtmosAreaPortKind? kind = controller switch
-                {
-                    VentController => AtmosAreaPortKind.Vent,
-                    ScrubberController => AtmosAreaPortKind.Scrubber,
-                    _ => null,
-                };
-
+                AtmosAreaPortKind? kind = KindOf(controller);
                 if (kind == null)
                 {
                     return;

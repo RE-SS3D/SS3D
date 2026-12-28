@@ -177,7 +177,7 @@ namespace SS3D.Systems.Npc
         /// <summary>Server: while a player holds it still, it turns to look that way.</summary>
         public void LookToward(Vector3 way) => _driveLook = Flat(way);
 
-        /// <summary>Server, every network tick.</summary>
+        /// <summary>Server, every network tick, or every few with a longer <paramref name="deltaTime"/> (an unwatched bot).</summary>
         public void Step(float now, float deltaTime, NpcNavigator navigator, bool stunned, bool dead)
         {
             Vector3 position = _body.position;
@@ -524,7 +524,7 @@ namespace SS3D.Systems.Npc
             _body.MoveRotation(Quaternion.Euler(0f, yaw, 0f));
         }
 
-        private static Vector2Int TileCoord(Vector3 world) => SS3D.Systems.Tile.TileCoord.At(world).Grid;
+        private static Vector2Int TileCoord(Vector3 world) => SS3D.Systems.Tile.TileCoord.At(world, SS3D.Systems.Tile.TileMapRegistry.StationId).Grid;
 
         private static Vector3 Flat(Vector3 v) => new(v.x, 0f, v.z);
     }

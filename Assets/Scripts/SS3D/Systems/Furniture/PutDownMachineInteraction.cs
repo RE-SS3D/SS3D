@@ -1,4 +1,3 @@
-using SS3D.Core;
 using SS3D.Data;
 using SS3D.Data.Generated;
 using SS3D.Interactions;
@@ -56,15 +55,14 @@ namespace SS3D.Systems.Furniture
         {
             cell = default;
             if (interactionEvent == null || !interactionEvent.HasPoint || interactionEvent.Source is not Hand hand || !hand.CanActNow()
-                || !CarryHands.TryGet(hand, out ICarriedLoad load) || !ReferenceEquals(load, _machine) || _machine.Carrier == null || !SubSystems.TryGet(out TileSubSystem tiles))
+                || !CarryHands.TryGet(hand, out ICarriedLoad load) || !ReferenceEquals(load, _machine) || _machine.Carrier == null)
             {
                 return false;
             }
 
-            Transform body = _machine.Carrier.transform;
-            return CarryRules.TryGetClickedCell(body.position, interactionEvent.Point, out cell)
-                && CarryRules.CanPutDown(tiles.CurrentMap, _machine.GetComponent<PlacedTileObject>(), body.position, cell,
-                    FreeTile.Facing(body.eulerAngles.y + 180f, out _));
+            TileMap map = _machine.MapUnderFeet;
+            return map != null && CarryRules.TryGetClickedCell(map.Frame.ToMap(_machine.Feet), map.Frame.ToMap(interactionEvent.Point), out cell)
+                && _machine.CanPutDown(map, cell);
         }
     }
 }

@@ -16,7 +16,7 @@ using UnityEngine.TestTools;
 
 namespace SS3D.Tests
 {
-    // Guards: a mug fills at a sink by its amount, pours that into a bucket, steps its amount on the key and by its Amount list, fills from a water tank, steps on the use key and drinks into the stomach from its menu; a sealed can opens on the use key, then drinks (liquid-transfer-foundation PR1); a falling drinking glass breaks into a puddle, one set down doesn't, and a falling beaker survives, and an empty syringe draws up from a beaker and injects its holder at once (PR2) · Not cheaper because: every verb runs through the server interaction pipeline with the held vessel as its source, the vessels' flags and steps come from their real prefabs, and breaking is a physics impact
+    // Guards: a mug fills at a sink by its amount, pours that into a bucket, steps its amount on the key and by its Amount list, fills from a water tank, steps on the use key and drinks into the stomach from its menu; a sealed can opens on the use key, then drinks (liquid-transfer-foundation PR1); a falling drinking glass breaks into a puddle, one set down doesn't, a thrown bottle keeps its drink until it lands, then breaks into its broken self that no longer pours or fills, and a falling beaker survives, and an empty syringe draws up from a beaker and injects its holder at once (PR2) · Not cheaper because: every verb runs through the server interaction pipeline with the held vessel as its source, the vessels' flags and steps come from their real prefabs, and breaking is a physics impact
     [Category(TestCategories.Scenarios)]
     public class LiquidTransferScenarios : ScenarioFixture
     {
@@ -191,6 +191,95 @@ namespace SS3D.Tests
             yield return Hold(1f);
             Assert.IsTrue(resting != null, "a glass set down stays whole");
             Assert.IsTrue(beaker != null, "a beaker is lab glass and takes the fall");
+        }
+
+        [UnityTest]
+        public IEnumerator ABottle_ThrownBreaksWhereItLands_AndStaysBroken()
+        {
+            ChangesRoom = true;
+            ItemSubSystem items = SubSystems.Get<ItemSubSystem>();
+            Item resting = items.SpawnItemAtRest(Items.OriginalFrenchWine, new Vector3(1f, 0f, -1f));
+            Item thrown = items.SpawnItem(Items.SpaceBeer, new Vector3(-1f, 1.4f, -1f), Quaternion.identity);
+            SubstanceContainer beer = thrown.GetComponent<SubstanceContainer>();
+            BreakableBottle bottle = thrown.GetComponent<BreakableBottle>();
+            yield return null;
+            Assert.AreEqual(330f, beer.CurrentVolumeMl, 0.5f, "it comes full");
+            Collider whole = thrown.transform.Find("Whole").GetComponent<Collider>();
+            Collider broken = thrown.transform.Find("Broken").GetComponent<Collider>();
+
+            // As CombatInteractionNetwork launches a throw, spin and all.
+            Assert.IsTrue(thrown.ServerLaunch(new Vector3(0f, 2.5f, 1.5f), new Vector3(6f, 0f, 0f), continuous: true));
+            foreach (IThrowReleaseHandler handler in thrown.GetComponents<IThrowReleaseHandler>())
+            {
+                handler.ServerOnThrown(null);
+            }
+
+            bool spun = false;
+            for (float waited = 0f; waited < 3f && !bottle.IsBroken; waited += Time.deltaTime)
+            {
+                spun |= Vector3.Angle(thrown.transform.up, Vector3.up) > 65f;
+                Assert.IsTrue(bottle.IsBroken || !beer.IsEmpty, "it spills nothing in the air");
+                yield return null;
+            }
+
+            Assert.IsTrue(bottle.IsBroken, "it breaks where it lands");
+            Assert.IsTrue(spun, "after turning over on the way");
+            Assert.IsTrue(beer.IsEmpty, "empty");
+            Assert.IsFalse(whole.gameObject.activeInHierarchy, "the whole bottle is gone");
+            Assert.IsTrue(broken.gameObject.activeInHierarchy && broken.enabled, "the broken one lies there");
+            StringAssert.Contains("broken", thrown.Name);
+            Vector3 at = thrown.transform.position;
+            yield return Hold(0.5f);
+            Assert.Greater(LitresAround(at), 0.2f, "its beer is on the floor");
+
+            Assert.IsTrue(thrown != null, "and it stays");
+            Assert.Greater(thrown.transform.position.y, -0.1f, "on the floor, not through it");
+            Assert.AreEqual(0f, beer.Add(MatterAccount.Admin, CoreReagents.Water, 50f), "it holds nothing any more");
+            EmptyHands(Body);
+            Assert.IsTrue(Hand.Container.AddItem(thrown), "it is picked up as any item");
+            yield return Hold(0.3f);
+            Assert.IsTrue(beer.Locked, "breaking locks it for good");
+
+            SubstanceContainer wine = resting.GetComponent<SubstanceContainer>();
+            Assert.IsFalse(resting.GetComponent<BreakableBottle>().IsBroken, "one set down stays whole");
+            Assert.AreEqual(750f, wine.CurrentVolumeMl, 0.5f, "and full");
+
+            // The broken one is empty as well, which alone stops a drink: so the lock is tried on the full one.
+            EmptyHands(Body);
+            Assert.IsTrue(Hand.Container.AddItem(resting));
+            yield return Hold(0.3f);
+            string refusal = Controller.RunInteractionForTesting(resting.gameObject, resting.transform.position, "DrinkInteraction", IntentType.Help);
+            Assert.IsNull(refusal, "the whole one is drunk from: " + refusal);
+            yield return WaitFor(() => wine.CurrentVolumeMl < 749f, "and a gulp of it goes down");
+            Assert.IsFalse(wine.IsEmpty, "with drink left in it");
+            PrivateFields.Set(wine, "_locked", true);
+            refusal = Controller.RunInteractionForTesting(resting.gameObject, resting.transform.position, "DrinkInteraction", IntentType.Help);
+            StringAssert.StartsWith("No viable", refusal ?? "it was drunk from", "once locked, a drink isn't offered at all");
+        }
+
+        [UnityTest]
+        public IEnumerator AHotDrink_StandsFull_AndSpillsWhenThrown([Values(Items.HotCocoa, Items.RobustCoffee)] string id)
+        {
+            ChangesRoom = true;
+            ItemSubSystem items = SubSystems.Get<ItemSubSystem>();
+            SubstanceContainer standing = items.SpawnItemAtRest(id, new Vector3(1f, 0f, -1f)).GetComponent<SubstanceContainer>();
+            Item thrown = items.SpawnItem(id, new Vector3(-1f, 1.4f, -1f), Quaternion.identity);
+            SubstanceContainer cup = thrown.GetComponent<SubstanceContainer>();
+            yield return null;
+            Assert.IsFalse(cup.IsEmpty, "it comes full");
+
+            Assert.IsTrue(thrown.ServerLaunch(new Vector3(0f, 2.5f, 1.5f), new Vector3(6f, 0f, 0f), continuous: true));
+            foreach (IThrowReleaseHandler handler in thrown.GetComponents<IThrowReleaseHandler>())
+            {
+                handler.ServerOnThrown(null);
+            }
+
+            yield return WaitFor(() => cup.IsEmpty, "it spills in the air or where it lands");
+            Vector3 at = thrown.transform.position;
+            yield return Hold(1f);
+            Assert.Greater(LitresAround(at) + LitresAround(thrown.transform.position), 0.1f, "its drink is on the floor");
+            Assert.IsTrue(thrown != null, "the cup is whole");
+            Assert.AreEqual(standing.CapacityMl, standing.CurrentVolumeMl, 0.5f, "one set down keeps its drink");
         }
 
         // The spill flies a little from the mouth, so it may come down on a neighbouring tile.

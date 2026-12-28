@@ -8,6 +8,7 @@ using SS3D.Systems.Entities;
 using SS3D.Systems.Rounds;
 using SS3D.Systems.Rounds.Events;
 using SS3D.Systems.Tile.MapEditor;
+using SS3D.Systems.Vision;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -15,9 +16,10 @@ namespace SS3D.Systems.Npc
 {
     /// <summary>
     /// Server: runs every NPC (npcs.md). Each thinks <see cref="ThinksPerSecond"/> times a second, in turns spread over the
-    /// ticks, and moves every network tick; one with no living person within <see cref="SleepRange"/> sleeps. Spawns and
-    /// clears them for the admin commands, and clears them all when the round stops. Plain and process-wide
-    /// (SystemsBootstrap); it syncs nothing itself, each NPC's own NetworkObject does.
+    /// ticks, and moves every network tick; one with no living person within <see cref="SleepRange"/> sleeps, or, if it
+    /// is a bot that works unwatched, takes a turn every <see cref="UnwatchedStride"/> ticks past <see cref="WatchedRange"/>. Spawns and clears them for the
+    /// admin commands, and clears them all when the round stops. Plain and process-wide (SystemsBootstrap); it syncs
+    /// nothing itself, each NPC's own NetworkObject does.
     /// </summary>
     [ProcessScoped("creature catalog service; NPCs are spawned network objects")]
     public sealed class NpcSubSystem : SubSystem
@@ -30,8 +32,23 @@ namespace SS3D.Systems.Npc
         /// </summary>
         public const int MaxLiving = 30;
 
+        /// <summary>
+        /// Living bots a server holds at once (<see cref="NpcProfile.CountsTowardBotCap"/>), apart from the hostiles' places
+        /// (bots.md §2). 63 left the server at 60 fps and 482 took it to 1.7 (stress test, 2026-12-27).
+        /// </summary>
+        public const int MaxLivingBots = 60;
+
+        /// <summary>A bot with nobody within <see cref="WatchedRange"/> thinks and moves this many times less often, as far as ever.</summary>
+        public const uint UnwatchedStride = 4;
+
         /// <summary>Metres: nobody this close, nothing to do (/tg/ AI sleeps off-screen, <c>_ai_controller.dm</c>).</summary>
         public const float SleepRange = 24f;
+
+        /// <summary>
+        /// Metres: nobody living this close, and a working bot takes fewer turns. As far as anyone sees: zoomed out, a wide
+        /// screen shows a bot well past <see cref="SleepRange"/>, where its longer steps would show as jumps.
+        /// </summary>
+        public const float WatchedRange = VisionSubSystem.ViewRange;
 
         /// <summary>The <see cref="SimulationClock"/> channel every NPC thinks and moves on (<c>SS3D.Clock.npc</c>).</summary>
         public const string ChannelName = "npc";
@@ -71,13 +88,15 @@ namespace SS3D.Systems.Npc
         public float Now => (_paused ? _pausedAt : Time.time) - _pausedSeconds;
 
         /// <summary>Living NPCs that count toward <see cref="MaxLiving"/>.</summary>
-        public static int CountLiving()
+        public static int CountLiving() => CountLiving(CountsTowardCap);
+
+        private static int CountLiving(System.Func<NpcProfile, bool> counts)
         {
             int living = 0;
             IReadOnlyList<NpcActor> all = SceneRegistry<NpcActor>.All;
             for (int i = 0; i < all.Count; i++)
             {
-                if (all[i] != null && !all[i].IsDead && CountsTowardCap(all[i].Profile))
+                if (all[i] != null && !all[i].IsDead && counts(all[i].Profile))
                 {
                     living++;
                 }
@@ -89,8 +108,36 @@ namespace SS3D.Systems.Npc
         /// <summary>Whether a creature of <paramref name="profile"/> counts toward <see cref="MaxLiving"/>.</summary>
         public static bool CountsTowardCap(NpcProfile profile) => profile != null && profile.CountsTowardCap;
 
-        /// <summary>Whether one more of <paramref name="profile"/> fits under the cap: always, for one that doesn't count.</summary>
-        public static bool HasRoomFor(NpcProfile profile) => !CountsTowardCap(profile) || CountLiving() < MaxLiving;
+        /// <summary>Whether a creature of <paramref name="profile"/> counts toward <see cref="MaxLivingBots"/>.</summary>
+        public static bool CountsTowardBotCap(NpcProfile profile) => profile != null && profile.CountsTowardBotCap;
+
+        /// <summary>Whether one more of <paramref name="profile"/> fits under its cap: always, for one that doesn't count.</summary>
+        public static bool HasRoomFor(NpcProfile profile) => HasRoomFor(profile, CountLiving(), CountLiving(CountsTowardBotCap));
+
+        /// <summary>As <see cref="HasRoomFor(NpcProfile)"/>, with this many hostiles and bots alive.</summary>
+        public static bool HasRoomFor(NpcProfile profile, int hostiles, int bots) =>
+            (!CountsTowardCap(profile) || hostiles < MaxLiving) && (!CountsTowardBotCap(profile) || bots < MaxLivingBots);
+
+        /// <summary>What fills the cap <paramref name="profile"/> counts toward, for a refusal: "60 living bots".</summary>
+        public static string DescribeCap(NpcProfile profile) =>
+            CountsTowardBotCap(profile) ? $"{MaxLivingBots} living bots" : $"{MaxLiving} living hostile NPCs";
+
+        /// <summary>How near a living person must be for an NPC to take every turn.</summary>
+        public static float NearRangeOf(bool staysAwake) => staysAwake ? WatchedRange : SleepRange;
+
+        /// <summary>
+        /// How many ticks apart an NPC's turns are: 1, each tick; 0, it sleeps. A corpse still settles and turns into its item,
+        /// and a player in one is never slowed.
+        /// </summary>
+        public static uint StrideOf(bool isDead, bool isDriven, bool staysAwake, bool anyoneNear)
+        {
+            if (isDead || isDriven || anyoneNear)
+            {
+                return 1;
+            }
+
+            return staysAwake ? UnwatchedStride : 0;
+        }
 
         protected override void OnStart()
         {
@@ -106,8 +153,8 @@ namespace SS3D.Systems.Npc
         }
 
         /// <summary>
-        /// Server: spawns <paramref name="prefab"/> facing <paramref name="rotation"/>. Null for a hostile past
-        /// <see cref="MaxLiving"/>.
+        /// Server: spawns <paramref name="prefab"/> facing <paramref name="rotation"/>. Null when its cap is full
+        /// (<see cref="HasRoomFor(NpcProfile)"/>).
         /// </summary>
         public NpcActor ServerSpawn(NpcActor prefab, Vector3 position, Quaternion rotation)
         {
@@ -219,18 +266,20 @@ namespace SS3D.Systems.Npc
                     continue;
                 }
 
-                bool awake = npc.IsDead || npc.StaysAwake || NpcPerception.AnyoneNear(npc.transform.position, SleepRange);
-                if (!awake)
+                uint stride = StrideOf(npc.IsDead, npc.IsDriven, npc.StaysAwake,
+                    NpcPerception.AnyoneNear(npc.transform.position, NearRangeOf(npc.StaysAwake)));
+                uint turn = _tick + (uint)i;
+                if (stride == 0 || turn % stride != 0)
                 {
                     continue;
                 }
 
-                if ((_tick + (uint)i) % ticksPerThink == 0)
+                if (turn % (ticksPerThink * stride) == 0)
                 {
-                    npc.ServerThink(now, thinkDelta, _navigator);
+                    npc.ServerThink(now, thinkDelta * stride, _navigator);
                 }
 
-                npc.ServerStep(now, tickDelta, _navigator);
+                npc.ServerStep(now, tickDelta * stride, _navigator);
             }
         }
 

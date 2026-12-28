@@ -7,7 +7,7 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands.IdAccessCommands
     /// <summary>Adds one access level to the crew record bound to the target's active ID card.</summary>
     public class AccessGrantCommand : Command
     {
-        private static readonly IReadOnlyList<CommandParameter> Params = new[] { P.Target(), P.Text("level") };
+        private static readonly IReadOnlyList<CommandParameter> Params = new[] { P.Target(), P.Text("level").Suggest(CommandValues.AccessLevels) };
 
         public override string Name => "accessgrant";
         public override CommandCategory Category => CommandCategory.Admin;

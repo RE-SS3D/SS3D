@@ -1,5 +1,4 @@
 using FishNet.Object.Synchronizing;
-using SS3D.Core;
 using SS3D.Systems.Tile.Connections.AdjacencyTypes;
 using UnityEngine;
 
@@ -72,7 +71,7 @@ namespace SS3D.Systems.Tile.Connections
         {
             Setup();
 
-            TileMap map = SubSystems.Get<TileSubSystem>().CurrentMap;
+            TileMap map = TileMaps.MapOf(PlacedObject);
             if (map == null)
                 return;
 
@@ -84,7 +83,7 @@ namespace SS3D.Systems.Tile.Connections
         {
             Setup();
 
-            TileMap map = SubSystems.Get<TileSubSystem>().CurrentMap;
+            TileMap map = TileMaps.MapOf(PlacedObject);
             if (map == null)
                 return false;
 

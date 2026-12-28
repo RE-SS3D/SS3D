@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using SS3D.Attributes;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 
 namespace SS3D.Systems.Combat
 {
@@ -35,21 +36,29 @@ namespace SS3D.Systems.Combat
         private static RenderTexture Target;
 
         /// <summary>
-        /// Looks along <paramref name="way"/> (into the surface) at what the collider hit at <paramref name="point"/> draws.
+        /// Looks along <paramref name="way"/> (into the surface) at what the collider hit at <paramref name="point"/> draws, or
+        /// <paramref name="on"/> when that is known (its colliders lag behind its drawing while it moves).
         /// <paramref name="done"/> gets whether something was found, where, and its normal.
         /// </summary>
-        public static void Find(Vector3 point, Vector3 normal, Vector3 way, Action<bool, Vector3, Vector3> done)
+        public static void Find(Vector3 point, Vector3 normal, Vector3 way, Transform on, Action<bool, Vector3, Vector3> done)
         {
+            RaycastHit hit = default;
             if (!SystemInfo.supportsAsyncGPUReadback || !Load()
-                || !Physics.Raycast(point + (normal * 0.05f), -normal, out RaycastHit hit, 0.15f, ~0, QueryTriggerInteraction.Ignore))
+                || (on == null && !Physics.Raycast(point + (normal * 0.05f), -normal, out hit, 0.15f, ~0, QueryTriggerInteraction.Ignore)))
             {
                 done(false, point, normal);
                 return;
             }
 
-            NetworkObject owner = hit.collider.GetComponentInParent<NetworkObject>();
-            (owner != null ? owner.transform : hit.collider.transform).GetComponentsInChildren(false, Renderers);
-            if (Renderers.Count > MaxRenderers)
+            Transform drawn = on;
+            if (drawn == null)
+            {
+                NetworkObject owner = hit.collider.GetComponentInParent<NetworkObject>();
+                drawn = owner != null ? owner.transform : hit.collider.transform;
+            }
+
+            drawn.GetComponentsInChildren(false, Renderers);
+            if (on == null && Renderers.Count > MaxRenderers)
             {
                 hit.collider.transform.GetComponentsInChildren(false, Renderers);
             }
@@ -65,7 +74,8 @@ namespace SS3D.Systems.Combat
             commands.SetGlobalVector(WayId, way);
             foreach (MeshRenderer renderer in Renderers)
             {
-                if (!renderer.enabled || renderer.forceRenderingOff || !renderer.TryGetComponent(out MeshFilter filter)
+                // An earlier hole's dent, standing on its decal, is not the surface.
+                if (!renderer.enabled || renderer.forceRenderingOff || renderer.GetComponentInParent<DecalProjector>() != null || !renderer.TryGetComponent(out MeshFilter filter)
                     || filter.sharedMesh == null)
                 {
                     continue;

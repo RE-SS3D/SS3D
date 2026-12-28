@@ -1,5 +1,6 @@
 using SS3D.Systems.Combat;
 using SS3D.Systems.Entities.Humanoid.Body;
+using SS3D.Systems.Health;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
@@ -22,6 +23,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private const float ThrowTargetDistance = 10f;
         private const float ThrowTargetHeight = 1.3f;
 
+        /// <summary>How far whoever is hugged may have gone by the time this peer hears of it, metres.</summary>
+        private const float TouchedRadius = 0.5f;
+
         private AnimationOrchestrator _orchestrator;
         private InteractionController _interactions;
         private CombatInteractionNetwork _combatNetwork;
@@ -30,6 +34,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private int _actionSequence;
         private float _actionWindup;
         private bool _hasActionTarget;
+        private bool _actionConnects;
         private Vector3 _actionTarget;
         /// <summary>The held item's clip for a drink or a can opening; null for every other action.</summary>
         private string _actionClip;
@@ -37,8 +42,17 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private int _shotSequence;
         private int _flinchSequence;
         private byte _flinchStrength;
+        private bool _flinchHolds;
         private byte _hitDirection;
         private int _waveSequence;
+        private int _touchSequence;
+        private HelpTouch _touch;
+        private bool _touchLeftHanded;
+        private bool _touchLeftFree;
+        private bool _touchRightFree;
+        /// <summary>The bone a hug or a pat goes to, followed while it plays: whoever it is may walk, or step in to hug back.</summary>
+        private Transform _touchedBone;
+        private ProceduralGameBody _touchedBody;
 
         private void SubscribeActions()
         {
@@ -95,7 +109,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             {
                 case AnimationTriggerId.AttackSwing:
                     Begin(ProceduralAction.Swing, (byte)(variant & 0x3), MeleeSwingAnimation.DequantizeWindup(windup),
-                        SwingTarget.TryFind(transform, _procedural, _ik, out Vector3 struck), struck);
+                        SwingTarget.TryFind(transform, _procedural, _ik, out Vector3 struck, out bool connects), struck);
+                    _actionConnects = connects;
                     break;
                 case AnimationTriggerId.Throw:
                     Begin(ProceduralAction.Throw, (byte)(variant & 0x3), 0f, false, default);
@@ -110,9 +125,19 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
                     break;
                 case AnimationTriggerId.Flinch:
+                    if (TouchCode.TryDecode(windup, out _touch, out _touchLeftHanded))
+                    {
+                        _touchSequence++;
+                        _touchLeftFree = IsFree(HandSide.Left);
+                        _touchRightFree = IsFree(HandSide.Right);
+                        _hitDirection = _state != null ? _state.HitDirection : HitDirectionCode.Unknown;
+                        break;
+                    }
+
                     // A stagger sends one at strength 3; the replicated state says whether the body staggers.
                     _flinchSequence++;
                     _flinchStrength = (byte)(variant & 0x3);
+                    _flinchHolds = windup == MeleeSwingAnimation.StruckFlinchCode;
                     _hitDirection = _state != null ? _state.HitDirection : HitDirectionCode.Unknown;
                     break;
                 case AnimationTriggerId.Emote:
@@ -127,16 +152,22 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         }
 
         /// <summary>
-        /// The last action started is done with the held item (a drink, a can opening), so the hands keep their grip points
-        /// while it has the arms (<see cref="HumanoidHoldPoses"/>).
+        /// The last action started is one of <see cref="HeldItemGestures"/> (a drink, a can opening, a hug), so the hands keep
+        /// their grip points while it has the arms (<see cref="HumanoidHoldPoses"/>).
         /// </summary>
-        internal bool PlaysItemAction => _action == ProceduralAction.Interact && ItemActionClips.Plays(_actionVariant);
+        internal bool KeepsGrips => _action == ProceduralAction.Interact && HeldItemGestures.TryGet(_actionVariant, out _);
 
         private void OnInteractionPlayed(int clip, Vector3 point)
         {
             // What is done with the held item turns toward nothing, and plays that item's own clip.
             bool item = ItemActionClips.Plays(clip);
             Begin(ProceduralAction.Interact, (byte)clip, 0f, !item, point);
+            if (InteractionAnimation.TouchesSomeone(clip))
+            {
+                _touchedBone = TouchedBone(clip, point);
+                _touchedBody = _touchedBone != null ? _touchedBone.GetComponentInParent<ProceduralGameBody>() : null;
+            }
+
             if (item)
             {
                 _actionClip = HeldItemClip(clip);
@@ -147,7 +178,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         {
             Hand hand = _hands != null ? _hands.SelectedHand : null;
             Item held = hand != null ? hand.ItemInHand : null;
-            return held != null && _procedural != null ? ItemActionClips.For(_procedural.ActionLibrary, clip, held.name) : null;
+            return held != null && _procedural != null ? ItemActionClips.For(_procedural.ActionLibrary, clip, held.gameObject) : null;
         }
 
         /// <summary>
@@ -179,14 +210,50 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
         private void OnShot() => _shotSequence++;
 
+        /// <summary>The chest or head of the person nearest to <paramref name="point"/>, where a hug or a pat was sent; null without one.</summary>
+        private Transform TouchedBone(int clip, Vector3 point)
+        {
+            Transform nearest = null;
+            float least = float.PositiveInfinity;
+            foreach (Collider other in Physics.OverlapSphere(point, TouchedRadius, LayerMask.GetMask("Characters", "BodyParts"), QueryTriggerInteraction.Collide))
+            {
+                HumanoidRigReferences rig = other.GetComponentInParent<HumanoidRigReferences>();
+                Transform bone = rig == null || rig.transform == transform ? null : clip == InteractionAnimation.PatHead ? rig.Head : rig.Chest;
+                if (bone != null && (bone.position - point).sqrMagnitude < least)
+                {
+                    least = (bone.position - point).sqrMagnitude;
+                    nearest = bone;
+                }
+            }
+
+            return nearest;
+        }
+
+        /// <summary>Where they are shown: a body on its feet as it was last posed, a ragdoll by its bone.</summary>
+        private Vector3 TouchedPoint()
+        {
+            return _touchedBody != null && _touchedBody.HidesAnimatorPose && _touchedBody._procedural.BodyState.Presentation == ProceduralPresentation.Standing
+                ? _touchedBody._procedural.ShownPoint(_actionVariant == InteractionAnimation.PatHead)
+                : _touchedBone.position;
+        }
+
+        private bool IsFree(HandSide side)
+        {
+            Hand hand = _hands != null ? _hands.PlayerHands.Find(candidate => candidate != null && candidate.Side == side) : null;
+            return hand != null && hand.IsEmpty();
+        }
+
         private void Begin(ProceduralAction action, byte variant, float windup, bool hasTarget, Vector3 target)
         {
             _action = action;
             _actionVariant = variant;
             _actionWindup = windup;
             _hasActionTarget = hasTarget;
+            _actionConnects = false;
             _actionTarget = target;
             _actionClip = null;
+            _touchedBone = null;
+            _touchedBody = null;
             _throwTargetsYaw = false;
             _actionSequence++;
         }
@@ -202,6 +269,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             state.ShotSequence = _shotSequence;
             state.FlinchSequence = _flinchSequence;
             state.FlinchStrength = _flinchStrength;
+            state.FlinchHolds = _flinchHolds;
+            state.TouchSequence = _touchSequence;
+            state.Touch = _touch;
+            state.TouchLeftHanded = _touchLeftHanded;
+            state.TouchLeftFree = _touchLeftFree;
+            state.TouchRightFree = _touchRightFree;
+            state.ActionConnects = _actionConnects;
             state.Staggered = snapshot.State == BodyState.Staggered;
             state.HasHitDirection = HitDirectionCode.TryGetPush(_hitDirection, transform.rotation, out state.HitDirection);
             state.Kneeling = snapshot.InteractKneel;
@@ -226,7 +300,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             else
             {
                 state.HasActionTarget = _hasActionTarget;
-                state.ActionTarget = _actionTarget;
+                state.ActionTarget = _touchedBone != null ? TouchedPoint() : _actionTarget;
             }
         }
     }

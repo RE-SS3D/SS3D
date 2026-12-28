@@ -31,6 +31,9 @@ namespace SS3D.Systems.Inventory.Items
         private int _nextToCheck;
         private float _checksDue;
 
+        /// <summary>The pictures of items whose icon follows their state.</summary>
+        internal ItemStateIcons StateIcons { get; } = new();
+
         /// <summary>Calls <see cref="Item.Work"/> on <paramref name="item"/> every frame until it is done.</summary>
         internal void StartWork(Item item)
         {

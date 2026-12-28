@@ -112,7 +112,7 @@ namespace SS3D.Systems.Cleaning
 
         public void AppendSections(IExaminable examinable, List<ExamineSection> sections) =>
             sections.Add(new ExamineSection(
-                ExamineText.Get(ExamineDeviceKeys.LightReplacer, ExamineDeviceKeys.LightReplacerFallback, _lights.Value,
+                ExamineText.GetAmount(ExamineDeviceKeys.LightReplacer, ExamineDeviceKeys.LightReplacerFallback, _lights.Value <= 0, _lights.Value,
                     _fragments.Value, LightReplacerRules.FragmentsPerLight), ExamineBand.Close));
 
         /// <summary>Server: puts a light in <paramref name="fixture"/> if it has none and there is one to give.</summary>
@@ -125,13 +125,13 @@ namespace SS3D.Systems.Cleaning
 
             if (fixture.IsIntact)
             {
-                Tell(ActionMessageKeys.LightAlreadyInstalled, actor);
+                Warn(ActionMessageKeys.LightAlreadyInstalled, actor);
                 return false;
             }
 
             if (_lights.Value <= 0)
             {
-                Tell(ActionMessageKeys.LightReplacerEmpty, actor);
+                Warn(ActionMessageKeys.LightReplacerEmpty, actor);
                 return false;
             }
 
@@ -148,7 +148,7 @@ namespace SS3D.Systems.Cleaning
                 AddFragment();
             }
 
-            Play(FitClip, Random.Range(0.92f, 1.08f));
+            Play(FitClip);
             return true;
         }
 
@@ -165,7 +165,7 @@ namespace SS3D.Systems.Cleaning
 
             if (_lights.Value >= LightReplacerRules.MaxLights)
             {
-                Tell(ActionMessageKeys.LightReplacerFull, actor);
+                Warn(ActionMessageKeys.LightReplacerFull, actor);
                 return false;
             }
 
@@ -189,7 +189,7 @@ namespace SS3D.Systems.Cleaning
 
             if (!took)
             {
-                Tell(ActionMessageKeys.LightReplacerNothing, actor);
+                Warn(ActionMessageKeys.LightReplacerNothing, actor);
                 return false;
             }
 
@@ -280,19 +280,19 @@ namespace SS3D.Systems.Cleaning
             }
         }
 
-        private void Tell(string key, NetworkObject actor)
+        private void Warn(string key, NetworkObject actor)
         {
             if (actor != null && SubSystems.TryGet(out ActionMessageSubSystem messages))
             {
-                messages.Narrate(key, null, actor, NetworkObject, ActionVisibility.TargetOnly);
+                messages.Warn(key, actor, item: NetworkObject);
             }
         }
 
-        private void Play(string clip, float pitch = 1f)
+        private void Play(string clip)
         {
             if (SubSystems.TryGet(out AudioSubSystem audio))
             {
-                audio.PlayAudioSource(AudioType.Sfx, clip, transform.position, NetworkObject, false, SoundVolume, pitch, 1f, 8f);
+                audio.PlayAudioSource(AudioType.Sfx, clip, transform.position, NetworkObject, false, SoundVolume, SoundPitch.Vary(), 1f, 8f);
             }
         }
 

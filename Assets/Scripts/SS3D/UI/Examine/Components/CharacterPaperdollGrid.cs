@@ -6,11 +6,9 @@ using UnityEngine.UIElements;
 namespace SS3D.UI.Examine.Components
 {
     /// <summary>
-    /// Shared equipment-slot grid for the character-examine paperdoll — one 3-column-per-row layout
+    /// Equipment-slot grid for the character-examine paperdoll — one 3-column-per-row layout
     /// (Head-SuitStorage / Eyes-Face-Ears / Suit-Shirt-Gloves / Back-Feet-Belt / IdCard and the two pockets, side by side
-    /// as on the HUD) plus a hand row,
-    /// reused at two sizes: the hover quick-look preview (<see cref="CharacterQuickLookView"/>, 40px)
-    /// and the full examine window (<see cref="CharacterExamineWindowView"/>, 64px).
+    /// as on the HUD) plus a hand row, in the search window (<see cref="CharacterExamineWindowView"/>).
     /// </summary>
     public sealed class CharacterPaperdollGrid : VisualElement
     {

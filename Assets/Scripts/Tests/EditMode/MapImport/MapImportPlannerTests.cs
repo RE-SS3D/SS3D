@@ -320,6 +320,170 @@ aaa
         }
 
         [Test]
+        public void Planner_Fixtures_FillTheCellAroundItsFurniture()
+        {
+            const string dmm = @"
+""aaa"" = (
+/obj/structure/table,
+/obj/item/wrench,
+/obj/item/crowbar,
+/obj/machinery/microwave{
+	dir = 1
+	},
+/obj/machinery/airalarm/directional/north,
+/obj/machinery/firealarm,
+/turf/open/floor/iron/white,
+/area/station/a)
+""aab"" = (
+/obj/structure/closet/emcloset,
+/obj/item/wrench,
+/obj/machinery/door/poddoor/shutters,
+/obj/effect/landmark/start/assistant,
+/turf/open/floor/iron,
+/area/station/a)
+
+(1,1,1) = {""
+aaa
+aab
+""}
+";
+            Ss13TypeMapper mapper = new Ss13TypeMapper(Ss13TypeMapYaml.ParseFile(TypeMapPath));
+            MapImportPlan plan = MapImportPlanner.Build(DmmParser.Parse(dmm), mapper);
+
+            MapImportCellPlan table = plan.Cells.Find(c => c.Placements.Any(p => p.SoName == "TableSteel"));
+            Assert.IsTrue(table.Placements.Any(p => p.SoName == "TileWhite"));
+            Assert.IsTrue(table.Placements.Find(p => p.SoName == "Microwave").CheckBuild);
+
+            MapImportPlacement alarm = table.Placements.Find(p => p.SoName == "AirAlarm");
+            Assert.AreEqual(table.WorldZ + 1, alarm.WorldZ);
+            Assert.AreEqual(Direction.South, alarm.Direction);
+            Assert.IsFalse(table.Placements.Any(p => p.SoName == "FireAlarm"), "a mount without a facing hangs on no wall");
+
+            Assert.AreEqual(3, plan.Items.Count);
+            Assert.AreNotEqual(plan.Items[0].Position, plan.Items[1].Position);
+
+            MapImportCellPlan locker = plan.Cells.Find(c => c.Placements.Any(p => p.SoName == "LockerOxygen"));
+            Assert.AreEqual(3, locker.Placements.Count, "a shutter is no airlock");
+            Assert.AreEqual("Assistant", plan.Spawns.Single().JobName);
+
+            // Left out on purpose or for want of a wall, but still work for the author.
+            Assert.AreEqual(1, plan.UnmappedCounts["/obj/machinery/door/poddoor/shutters"]);
+            Assert.AreEqual(1, plan.UnmappedCounts["/obj/machinery/firealarm"]);
+            Assert.IsFalse(plan.UnmappedCounts.ContainsKey("/obj/machinery/airalarm/directional/north"));
+        }
+
+        [Test]
+        public void Planner_WhatLosesItsPlace_IsInTheGapReport()
+        {
+            const string dmm = @"
+""aaa"" = (
+/obj/structure/chair,
+/obj/machinery/atmospherics/components/unary/vent_pump,
+/obj/machinery/light/directional/north,
+/obj/machinery/light/directional/south,
+/obj/effect/landmark/start/assistant,
+/obj/effect/landmark/start/janitor,
+/turf/open/floor/iron,
+/area/station/a)
+""aab"" = (
+/obj/structure/table,
+/obj/item/kirbyplants,
+/obj/structure/table/wood,
+/turf/open/floor/iron,
+/area/station/a)
+""aac"" = (
+/obj/item/wrench,
+/obj/machinery/door/firedoor,
+/obj/machinery/door/airlock/public,
+/obj/effect/landmark/start/assistant,
+/turf/closed/wall,
+/area/station/a)
+""aad"" = (
+/obj/item/crowbar,
+/turf/open/space/basic,
+/area/space)
+
+(1,1,1) = {""
+aaa
+aab
+aac
+aad
+""}
+";
+            Ss13TypeMapper mapper = new Ss13TypeMapper(Ss13TypeMapYaml.ParseFile(TypeMapPath));
+            MapImportPlan plan = MapImportPlanner.Build(DmmParser.Parse(dmm), mapper);
+
+            CollectionAssert.AreEquivalent(
+                new[]
+                {
+                    "/obj/structure/chair", "/obj/machinery/light/directional/south", "/obj/effect/landmark/start/janitor",
+                    "/obj/structure/table", "/obj/structure/table/wood", "/obj/item/wrench", "/obj/machinery/door/firedoor",
+                    "/obj/machinery/door/airlock/public", "/obj/effect/landmark/start/assistant", "/obj/item/crowbar",
+                },
+                plan.UnmappedCounts.Keys);
+            Assert.IsTrue(plan.UnmappedCounts.Values.All(count => count == 1), "each is listed once");
+            Assert.IsEmpty(plan.Items);
+            Assert.AreEqual("Assistant", plan.Spawns.Single().JobName, "the first of the two");
+        }
+
+        [TestCase("SecurityLocker", false)]
+        [TestCase("LockerOxygen", false)]
+        [TestCase("SupplyCrate", false)]
+        [TestCase("StationComputer", false)]
+        [TestCase("TableSteel", true)]
+        public void LooseItems_LieOnATable_ButNotInWhatFillsTheTile(string furniture, bool rests)
+        {
+            TileObjectSo so = Resources.LoadAll<TileObjectSo>(string.Empty).First(asset => asset.name == furniture);
+
+            Assert.AreEqual(rests, MapImportFixtures.TryRest(new[] { so }, out float height));
+            Assert.AreEqual(rests, height > 0f);
+            Assert.IsTrue(MapImportFixtures.TryRest(new TileObjectSo[0], out float floor));
+            Assert.AreEqual(0f, floor);
+        }
+
+        [Test]
+        public void ALooseItem_StartsAboveAChair_NotInsideIt()
+        {
+            GameObject chair = Object.Instantiate(UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(
+                "Assets/Content/WorldObjects/Furniture/Generic/Seats/Chairs/Office/OfficeChairGrey.prefab"), new Vector3(3f, 2f, 5f), Quaternion.identity);
+            try
+            {
+                float top = MapImportFixtures.SolidTopOf(chair);
+
+                // Its base is a solid box 0.33 m high, its back higher.
+                Assert.Greater(top, 0.33f);
+                Assert.Less(top, 1.5f, "measured from the floor it stands on");
+            }
+            finally
+            {
+                Object.DestroyImmediate(chair);
+            }
+        }
+
+        [TestCase("/obj/structure/rack")]
+        [TestCase("/obj/structure/table")]
+        [TestCase("/obj/structure/table/wood")]
+        public void WhatHoldsItemsInSs13_BecomesFurnitureWithATop(string atom)
+        {
+            Ss13TypeMapper mapper = new Ss13TypeMapper(Ss13TypeMapYaml.ParseFile(TypeMapPath));
+            Assert.IsTrue(mapper.TryMatch(atom, out Ss13TypeMatch match));
+            TileObjectSo so = Resources.LoadAll<TileObjectSo>(string.Empty).First(asset => asset.name == match.SoName);
+
+            Assert.IsTrue(MapImportFixtures.TryRest(new[] { so }, out float height));
+            Assert.Greater(height, 0f, $"items on {atom} would start inside {so.name}");
+        }
+
+        [Test]
+        public void Pick_IsTheSameForTheSameAtom()
+        {
+            DmmCell cell = new DmmCell { X = 12, Y = 7 };
+            string first = MapImportFixtures.Pick("A|B|C", cell, 3);
+            Assert.AreEqual(first, MapImportFixtures.Pick("A|B|C", cell, 3));
+            CollectionAssert.Contains(new[] { "A", "B", "C" }, first);
+            Assert.AreEqual("Wrench", MapImportFixtures.Pick("Wrench", cell, 3));
+        }
+
+        [Test]
         public void Planner_BBox_FiltersCells()
         {
             DmmMap map = DmmParser.ParseFile(FixturePath);

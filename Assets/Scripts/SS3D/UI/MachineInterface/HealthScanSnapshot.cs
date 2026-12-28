@@ -76,6 +76,9 @@ namespace SS3D.UI.MachineInterface
         /// <summary>A stasis bed holds the patient still: these readings aren't moving (health.md §6).</summary>
         public bool InStasis;
 
+        /// <summary>What the patient is hooked on, "nicotine, alcohol" (chemistry.md §8c); empty for nothing.</summary>
+        public string Addictions;
+
         /// <summary>The reagents in the blood by name, most first (chemistry.md §11); <see cref="BloodReagentMl"/> holds their mL.</summary>
         public string[] BloodReagentNames;
 

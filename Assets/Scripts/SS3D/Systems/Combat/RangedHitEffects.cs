@@ -36,6 +36,8 @@ namespace SS3D.Systems.Combat
             BodyZone zone,
             HitSide side = HitSide.Center)
         {
+            Ragdoll targetRagdoll = health.GetComponentInParent<Ragdoll>();
+            bool corpse = HitKnockback.IsCorpse(targetRagdoll);
             bool stunBlocked = profile.KnockdownSeconds > 0f && health.ServerZoneBlocksStun(zone);
             if (profile.BruteDamage > 0f || profile.BurnDamage > 0f)
             {
@@ -50,7 +52,6 @@ namespace SS3D.Systems.Combat
                     targetStamina.ServerDepleteStamina(Mathf.Min(drain, targetStamina.ServerCurrentStaminaAbsolute));
                 }
             }
-            Ragdoll targetRagdoll = health.GetComponentInParent<Ragdoll>();
             if (targetRagdoll == null)
             {
                 return;
@@ -64,6 +65,12 @@ namespace SS3D.Systems.Combat
                     // The prongs' jolt, as a baton's: locked stiff under yellow arcs, then a shiver (Ragdoll.ServerShock).
                     targetRagdoll.ServerShock(profile.KnockdownSeconds, StunBatonRules.ShockStiffSeconds, StunBatonRules.ShockJitterSeconds);
                 }
+            }
+
+            if (corpse)
+            {
+                HitKnockback.ServerApplyToCorpse(targetRagdoll, health.NotedHitFrom, health.NotedHitBone, HitPushShoveShare);
+                return;
             }
 
             HitKnockback.ServerApply(targetRagdoll, health.NotedHitFrom, HitPushShoveShare);

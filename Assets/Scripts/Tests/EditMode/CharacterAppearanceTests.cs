@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using NUnit.Framework;
 using SS3D.Systems.Entities.Character;
 using UnityEngine;
@@ -142,6 +143,89 @@ namespace EditorTests
                 Object.DestroyImmediate(body);
                 Object.DestroyImmediate(style);
                 Object.DestroyImmediate(hair);
+            }
+        }
+
+        [Test]
+        public void HairAndBeards_CanTakeTheFaceSliders()
+        {
+            const string folder = "Assets/Content/WorldObjects/Entities/Humanoids/Human/HumanHair/";
+            List<string> problems = new();
+            foreach (string guid in AssetDatabase.FindAssets("t:Prefab", new[] { folder + "Head", folder + "Face" }))
+            {
+                GameObject style = AssetDatabase.LoadAssetAtPath<GameObject>(AssetDatabase.GUIDToAssetPath(guid));
+                SkinnedMeshRenderer renderer = style.GetComponentInChildren<SkinnedMeshRenderer>(true);
+                Mesh mesh = renderer != null ? renderer.sharedMesh : null;
+                if (mesh == null)
+                {
+                    problems.Add(style.name + " has no skinned renderer with a mesh");
+                }
+                else if (mesh.bindposeCount > 0)
+                {
+                    problems.Add(style.name + "'s mesh is skinned: with no bones to hang from, it doesn't draw");
+                }
+                else if (style.name.StartsWith("HumanFaceHair") && mesh.GetBlendShapeIndex(HumanoidMorphApplier.JawWide) < 0)
+                {
+                    problems.Add(style.name + "'s mesh has no " + HumanoidMorphApplier.JawWide);
+                }
+            }
+
+            Assert.That(problems, Is.Empty);
+        }
+
+        [Test]
+        public void SpawnedBeard_FollowsTheJaw()
+        {
+            GameObject beard = AssetDatabase.LoadAssetAtPath<GameObject>(
+                "Assets/Content/WorldObjects/Entities/Humanoids/Human/HumanHair/Face/HumanFaceHairFull.prefab");
+            GameObject body = new("Body");
+            try
+            {
+                HumanoidStyleApplier.Apply(body, null, beard, Color.red, Color.blue);
+                HumanoidMorphApplier.Apply(body, 0f, 0f, 0f, 0f, jaw: 1f, height: 0.5f);
+
+                SkinnedMeshRenderer renderer = body.GetComponentInChildren<SkinnedMeshRenderer>();
+                Assert.That(renderer.GetBlendShapeWeight(renderer.sharedMesh.GetBlendShapeIndex(HumanoidMorphApplier.JawWide)),
+                    Is.EqualTo(100f));
+                Assert.That(renderer.GetBlendShapeWeight(renderer.sharedMesh.GetBlendShapeIndex(HumanoidMorphApplier.JawThin)),
+                    Is.EqualTo(0f));
+            }
+            finally
+            {
+                Object.DestroyImmediate(body);
+            }
+        }
+
+        [Test]
+        public void BeardPickedAfterTheJaw_FollowsItInThePreview()
+        {
+            GameObject human = AssetDatabase.LoadAssetAtPath<GameObject>(
+                "Assets/Content/WorldObjects/Entities/Humanoids/Human/Human.prefab");
+            GameObject beard = AssetDatabase.LoadAssetAtPath<GameObject>(
+                "Assets/Content/WorldObjects/Entities/Humanoids/Human/HumanHair/Face/HumanFaceHairFull.prefab");
+            GameObject host = new("Booth");
+            CharacterPreviewBooth booth = host.AddComponent<CharacterPreviewBooth>();
+            try
+            {
+                booth.Initialize(human);
+                booth.ApplyBodyMorphs(0f, 0f, 0f, 0f, jaw: 1f, height: 0.5f);
+                booth.ApplyStyle(null, beard, Color.red, Color.blue);
+
+                SkinnedMeshRenderer renderer = null;
+                foreach (SkinnedMeshRenderer candidate in booth.Dummy.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                {
+                    if (HumanoidStyleApplier.IsFacialStyle(candidate.transform)) renderer = candidate;
+                }
+
+                Assert.That(renderer, Is.Not.Null, "the beard is on the dummy");
+                Assert.That(renderer.GetBlendShapeWeight(renderer.sharedMesh.GetBlendShapeIndex(HumanoidMorphApplier.JawWide)),
+                    Is.EqualTo(100f));
+            }
+            finally
+            {
+                RenderTexture texture = booth.PreviewTexture;
+                Object.DestroyImmediate(host);
+                if (texture != null) Object.DestroyImmediate(texture);
             }
         }
 

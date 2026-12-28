@@ -19,7 +19,7 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands
         private static readonly IReadOnlyList<CommandParameter> Params = new[]
         {
             P.Target(),
-            P.Text("reagent"),
+            P.Text("reagent").Suggest(CommandValues.Reagents),
             P.Float("ml").Range(0, 1000),
             P.Choice("route", Drink, Inject).Default(Inject),
         };

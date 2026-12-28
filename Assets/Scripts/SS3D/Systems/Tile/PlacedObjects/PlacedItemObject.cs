@@ -38,7 +38,7 @@ namespace SS3D.Systems.Tile
         /// <paramref name="setup"/> right after the spawn, over the defaults <c>OnStartServer</c> set.
         /// </summary>
         public static PlacedItemObject Create(Vector3 worldPosition, Quaternion rotation, ItemObjectSo itemSo, GameObject existingItem,
-            IReadOnlyList<SavedSetupEntry> setup, Action<string> reportSkipped)
+            IReadOnlyList<SavedSetupEntry> setup, Action<string> reportSkipped, MapFrame frame = default)
         {
             GameObject placedGameObject;
             
@@ -57,7 +57,7 @@ namespace SS3D.Systems.Tile
 #endif
             }
 
-            SS3D.Systems.Inventory.Items.ItemUtility.SetWorldPose(placedGameObject.transform, worldPosition, rotation);
+            ItemUtility.SetWorldPose(placedGameObject.transform, frame.ToWorld(worldPosition), frame.ToWorld(rotation));
 
             PlacedItemObject placedObject = placedGameObject.GetComponent<PlacedItemObject>();
             if (placedObject == null)
@@ -75,12 +75,19 @@ namespace SS3D.Systems.Tile
                 {
                     InstanceFinder.ServerManager.Spawn(placedGameObject);
                 }
+
+                // Aboard at once, as an item dropped there. It spawns in the world first: that is where clients keep it as it goes aboard.
+                if (!frame.IsWorld && placedGameObject.TryGetComponent(out Item item) && placedGameObject.TryGetComponent(out Rigidbody body))
+                    GridCargo.ServerFollow(item, body);
             }
             else if (networkObject == null)
             {
                 Log.Warning(SubSystems.Get<TileSubSystem>(), "{placedObject} does not have a Network Component and will not be spawned",
                     Logs.Generic, placedObject.NameString);
             }
+
+            if (InstanceFinder.ServerManager == null)
+                frame.Adopt(placedGameObject.transform);
 
             if (setup != null && setup.Count > 0)
                 ObjectSetup.Restore(placedGameObject, setup, itemSo.NameString, reportSkipped);
@@ -127,7 +134,7 @@ namespace SS3D.Systems.Tile
         }
 
         /// <summary>
-        /// Updates the position and rotation of this placed item object.
+        /// Updates the position and rotation of this placed item object, in its map's coordinates.
         /// </summary>
         /// <param name="worldPosition"></param>
         /// <param name="rotation"></param>
@@ -135,7 +142,8 @@ namespace SS3D.Systems.Tile
         {
             _worldPosition = worldPosition;
             _rotation = rotation;
-            SS3D.Systems.Inventory.Items.ItemUtility.SetWorldPose(transform, worldPosition, rotation);
+            MapFrame frame = Owner != null ? Owner.Frame : default;
+            ItemUtility.SetWorldPose(transform, frame.ToWorld(worldPosition), frame.ToWorld(rotation));
         }
 
         /// <summary>

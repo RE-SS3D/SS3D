@@ -12,22 +12,7 @@ namespace EditorTests
         private const float Tolerance = 0.001f;
 
         [Test]
-        public void AreaScopedConsumer_UsesResolverChannelsInsteadOfCircuitWideOr()
-        {
-            TestApcChannelSource circuitApc = new TestApcChannelSource(ApcControlFlags.Lighting);
-            BasicPowerGenerator generator = CreateBasicGenerator(10f);
-            BasicPowerConsumer equipmentConsumer = CreateBasicConsumer(1f, PowerChannel.Equipment);
-
-            Circuit circuit = CreateCircuit(circuitApc, generator, equipmentConsumer);
-            circuit.SetConsumerChannelResolver(_ => ApcControlFlags.Equipment);
-
-            circuit.UpdateCircuitPower(TestTickSeconds);
-
-            Assert.AreEqual(PowerStatus.Powered, equipmentConsumer.PowerStatus);
-        }
-
-        [Test]
-        public void ConsumerWithoutAreaResolver_UsesCircuitWideChannelOr()
+        public void AConsumerNoRoomFeeds_UsesCircuitWideChannelOr()
         {
             TestApcChannelSource circuitApc = new TestApcChannelSource(ApcControlFlags.Lighting);
             BasicPowerGenerator generator = CreateBasicGenerator(10f);
@@ -41,23 +26,7 @@ namespace EditorTests
         }
 
         [Test]
-        public void UnrelatedCircuitApc_DoesNotOverrideAreaScopedResolver()
-        {
-            TestApcChannelSource lightingOnlyApc = new TestApcChannelSource(ApcControlFlags.Lighting);
-            TestApcChannelSource allChannelsApc = new TestApcChannelSource(ApcControlFlags.All);
-            BasicPowerGenerator generator = CreateBasicGenerator(10f);
-            BasicPowerConsumer equipmentConsumer = CreateBasicConsumer(1f, PowerChannel.Equipment);
-
-            Circuit circuit = CreateCircuit(lightingOnlyApc, allChannelsApc, generator, equipmentConsumer);
-            circuit.SetConsumerChannelResolver(_ => ApcControlFlags.Equipment);
-
-            circuit.UpdateCircuitPower(TestTickSeconds);
-
-            Assert.AreEqual(PowerStatus.Powered, equipmentConsumer.PowerStatus);
-        }
-
-        [Test]
-        public void GetStatsForConsumers_ScopesDemandToProvidedConsumers()
+        public void GetStats_CountsOnlyWhatTheCircuitFeedsItself()
         {
             TestApcChannelSource apc = new TestApcChannelSource(ApcControlFlags.All);
             BasicPowerConsumer lightingConsumer = CreateBasicConsumer(2f, PowerChannel.Lighting);
@@ -65,8 +34,9 @@ namespace EditorTests
 
             Circuit circuit = CreateCircuit(apc, lightingConsumer, equipmentConsumer);
 
-            CircuitStats scopedStats = circuit.GetStatsForConsumers(null, new[] { lightingConsumer });
             CircuitStats fullStats = circuit.GetStats(null);
+            circuit.SetCableDistributionFilter(consumer => consumer == lightingConsumer);
+            CircuitStats scopedStats = circuit.GetStats(null);
 
             Assert.AreEqual(2f, scopedStats.TotalDemandKw);
             Assert.AreEqual(2f, scopedStats.LightingLoadKw);

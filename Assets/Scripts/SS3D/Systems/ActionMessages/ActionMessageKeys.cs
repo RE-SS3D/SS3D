@@ -51,6 +51,10 @@ namespace SS3D.Systems.ActionMessages
         public const string PointAtThing = "action.point_at_thing";
         public const string PointAtNothing = "action.point_at_nothing";
         public const string PointAtSelf = "action.point_at_self";
+        public const string Hug = HelpTouchRules.HugLine;
+        public const string PatHead = HelpTouchRules.PatHeadLine;
+        public const string Shake = HelpTouchRules.ShakeLine;
+        public const string HelpedUp = HelpTouchRules.HelpedUpLine;
         public const string Pet = "action.pet";
         public const string PetNamed = "action.pet_named";
         public const string HitCreature = "action.hit_creature";
@@ -97,6 +101,7 @@ namespace SS3D.Systems.ActionMessages
         public const string DisposalBusy = "action.disposal_busy";
         public const string DisposalNotWelded = "action.disposal_not_welded";
         public const string AssemblyBoltFrameFirst = "action.assembly_bolt_frame_first";
+        public const string AssemblyTooManyBots = "action.assembly_too_many_bots";
         public const string WelderOff = "action.welder_off";
         public const string WelderNoFuel = "action.welder_no_fuel";
         public const string WelderRefuelled = "action.welder_refuelled";
@@ -169,6 +174,12 @@ namespace SS3D.Systems.ActionMessages
         public const string LightReplacerNothing = "action.light_replacer_nothing";
         public const string LightReplacerStatus = "action.light_replacer_status";
         public const string CartAlreadyHas = "action.cart_already_has";
+        public const string VehicleNoKey = "action.vehicle_no_key";
+        public const string VehicleHasKey = "action.vehicle_has_key";
+        public const string VehicleNoRoom = "action.vehicle_no_room";
+        public const string JanicartHasBag = "action.janicart_has_bag";
+        public const string JanicartHasUpgrade = "action.janicart_has_upgrade";
+        public const string JanicartCleansFace = "action.janicart_cleans_face";
         public const string SprayNotEnough = "action.spray_not_enough";
 
         public const string EatBite = "action.eat_bite";
@@ -230,12 +241,42 @@ namespace SS3D.Systems.ActionMessages
             { LightAlreadyInstalled, "There is already a working light there." },
             { LightReplacerEmpty, "Your light replacer is empty." },
             { CartAlreadyHas, "There is no room for another {2} on the cart." },
+            { VehicleNoKey, "The {2} has no key inserted!" },
+            { VehicleHasKey, "There is already a key in the {2}." },
+            { VehicleNoRoom, "There is no room to ride the {2} here." },
+            { JanicartHasBag, "There is already a trash bag hooked on the {2}." },
+            { JanicartHasUpgrade, "The {2} already has an upgrade. Take it out with a screwdriver first." },
+            { JanicartCleansFace, "The {2} cleans your face!" },
             { SprayNotEnough, "There isn't enough left in the bottle." },
             { LightReplacerFull, "Your light replacer is already full." },
             { LightReplacerNothing, "Your light replacer can use nothing in that." },
             { LightReplacerStatus, "Your light replacer holds {0}." },
             { MopIsDry, "Your mop is dry." },
             { IsEmpty, "The {2} is empty." },
+            { SmokingLines.Lit, "{0} lights the {2}." },
+            { SmokingLines.LitFor, "{0} lights the {2} for {1}." },
+            { SmokingLines.NoAir, "There isn't enough air here to light the {2}." },
+            { SmokingLines.PutOut, "{0} drops their smoke and treads on it." },
+            { SmokingLines.BurntOut, "The {2} has burnt out." },
+            { SmokingLines.BigCloud, "{0} blows out a big cloud of smoke." },
+            { SmokingLines.InFace, "{0} blows a cloud of smoke right in {1}'s face!" },
+            { SmokingLines.Coughs, "{0} coughs." },
+            { SmokingLines.PackEmpty, "The {2} is empty." },
+            { SmokingLines.Dipped, "You dip your smoke in the {2}. It soaks up {3}." },
+            { SmokingLines.DippedInPuddle, "You dip your smoke in the puddle. It soaks up {3}." },
+            { SmokingLines.GoesOff, "{0} lights a smoke, and it blows up!" },
+            { Addiction.CravesSmoke1, "You feel like having a smoke." },
+            { Addiction.CravesSmoke2, "You're getting jittery. You could really use a smoke." },
+            { Addiction.CravesSmoke3, "You can't take it! You need a smoke!" },
+            { Addiction.CravesDrink1, "You could do with a drink." },
+            { Addiction.CravesDrink2, "Your hands are shaking. You need a drink." },
+            { Addiction.CravesDrink3, "You can't stop shaking! You need a drink!" },
+            { Addiction.CravesOpioid1, "You ache all over." },
+            { Addiction.CravesOpioid2, "You ache, and you can't get warm." },
+            { Addiction.CravesOpioid3, "Everything hurts, and your stomach turns." },
+            { Addiction.OverSmoke, "You no longer feel you need a smoke." },
+            { Addiction.OverDrink, "You no longer feel you need a drink." },
+            { Addiction.OverOpioid, "The aches are gone." },
             { PourLines.PouredInto, "You pour {3} into the {2}." },
             { PourLines.FilledFrom, "You take {3} from the {2}." },
             { PourLines.Drank, "You drink {3} from the {2}." },
@@ -264,13 +305,17 @@ namespace SS3D.Systems.ActionMessages
             { PointAtThing, "{0} is pointing at the {1}." },
             { PointAtNothing, "{0} is pointing over there." },
             { PointAtSelf, "{0} is pointing at themselves." },
+            { Hug, "{0} gives {1} a hug." },
+            { PatHead, "{0} gives {1} a pat on the head." },
+            { Shake, "{0} tries to get {1} back up." },
+            { HelpedUp, "{0} helps {1} up." },
             { Pet, "{0} pets the {1}." },
             { PetNamed, "{0} pets {1}." },
             { HitCreature, "{0} hits the {1}." },
             { HitCreatureNamed, "{0} hits {1}." },
             { KickCreature, "{0} kicks the {1}." },
             { KickCreatureNamed, "{0} kicks {1}." },
-            { BotLocked, "The {0}'s controls are locked." },
+            { BotLocked, "The {2}'s controls are locked." },
             { DisposalInsert, "{0} puts the {2} into the {1}." },
             { DisposalEmptyBag, "{0} empties the {2} into the {1}." },
             { DisposalHandleDown, "{0} pulls the {1}'s handle." },
@@ -310,6 +355,7 @@ namespace SS3D.Systems.ActionMessages
             { DisposalBusy, "It won't open while it pumps, holds pressure or flushes." },
             { DisposalNotWelded, "It isn't welded in place yet." },
             { AssemblyBoltFrameFirst, "Bolt the frame down with a wrench before that board goes in." },
+            { AssemblyTooManyBots, "The station can't run any more bots." },
             { WelderOff, "The welder has to be on for that." },
             { WelderNoFuel, "The {2} is out of fuel." },
             { WelderRefuelled, "You refill the {2}." },
@@ -394,16 +440,29 @@ namespace SS3D.Systems.ActionMessages
             !hasTarget ? PointAtNothing : targetIsActor ? PointAtSelf : targetIsPerson ? PointAtPerson : PointAtThing;
 
         /// <summary>
-        /// Gesture lines (the point; the rest are plain action lines): body language told in the speech chip's own look, led
-        /// by the gesture's icon, with the actor's and the target's names drawn in <see cref="ActionNameColours"/>.
+        /// Gesture lines (the point; the rest are plain action lines): body language, which the action feed leads with the
+        /// gesture's own icon.
         /// </summary>
         public static bool IsGesture(string key) => key is PointAtPerson or PointAtThing or PointAtNothing or PointAtSelf;
 
         /// <summary>Lines where a target that is the viewer reads "you" instead of their name.</summary>
-        public static bool NamesViewerAsYou(string key) => key == PointAtPerson;
+        public static bool NamesViewerAsYou(string key) =>
+            key is PointAtPerson or Hug or PatHead or Shake or HelpedUp;
 
-        /// <summary>Lines aimed at the viewer that should outrank routine ones (action-messages.md §5).</summary>
-        public static bool IsHostile(string key) => key == TakeBlind || key == TakeOpen || key == PutOn || key == BatonStun;
+        /// <summary>
+        /// Lines the one they are about should not miss (action-messages.md §5): someone doing something hostile to them, or
+        /// an injury with nobody behind it, which is sent to them alone.
+        /// </summary>
+        public static bool IsHostile(string key) => key is TakeBlind or TakeOpen or PutOn or BatonStun or ShockFelt or CrushFelt;
+
+        /// <summary>
+        /// Lines an interaction narrates to say why it didn't work: they go to the one who tried as a warning
+        /// (<see cref="ActionMessageSubSystem.Warn"/>), so their templates may only name the item ({2}).
+        /// </summary>
+        public static bool IsRefusal(string key) =>
+            key is PourLines.IsFull or PourLines.IsEmpty or PourLines.IsSealed or PourLines.IsFrozen or PourLines.StomachFull
+                or PillLines.StomachFull or PillLines.NoRoom or InjectInteraction.BloodFull or TooFull
+                or SmokingLines.PackEmpty or OtherHandBusy;
 
         public static string EnglishFor(string key) => key != null && English.TryGetValue(key, out string text) ? text : null;
 

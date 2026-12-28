@@ -171,7 +171,7 @@ namespace SS3D.Systems.Cleaning
         {
             if (SubSystems.TryGet(out AudioSubSystem audio))
             {
-                audio.PlayAudioSource(AudioType.Sfx, SlipSound, at, source, false, 0.9f, Random.Range(0.92f, 1.12f), 1f, 14f);
+                audio.PlayAudioSource(AudioType.Sfx, SlipSound, at, source, false, 0.9f, SoundPitch.Vary(), 1f, 14f);
             }
         }
 
@@ -193,7 +193,7 @@ namespace SS3D.Systems.Cleaning
                 if (SubSystems.TryGet(out AudioSubSystem audio))
                 {
                     audio.PlayAudioSource(AudioType.Sfx, SquishSound, transform.position, NetworkObject, false,
-                        0.4f, Random.Range(1f, 1.2f), 1f, 12f);
+                        0.4f, 1.1f * SoundPitch.Vary(), 1f, 12f);
                 }
 
                 return;

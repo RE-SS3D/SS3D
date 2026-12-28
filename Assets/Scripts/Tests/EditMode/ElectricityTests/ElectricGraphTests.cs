@@ -87,6 +87,24 @@ namespace EditorTests
         }
 
         [Test]
+        public void TheSameTilesOnTwoMaps_ShareNoCircuit()
+        {
+            GameObject root = new("ShuttleRoot");
+            TileMap shuttle = TileMap.Create("shuttle", 4, new MapFrame(root.transform));
+            _instantiated.Add(root);
+            _instantiated.Add(shuttle.gameObject);
+
+            Place(_machine, 0, 0);
+            Place(_cable, 0, 0);
+            Place(_cable, 1, 0);
+            Place(_machine, 0, 0, map: shuttle);
+            Place(_cable, 0, 0, map: shuttle);
+            Place(_tabletop, 1, 0, map: shuttle);
+
+            Assert.AreEqual(2, Groups().Count);
+        }
+
+        [Test]
         public void RandomStations_GiveTheGroupsOfTheConnectorsAndTheCableWalk([NUnit.Framework.Range(1, 12)] int seed)
         {
             var random = new System.Random(seed);
@@ -162,16 +180,17 @@ namespace EditorTests
             return TileMapTestUtilities.CreateTileSo(layer, id, prefab, id);
         }
 
-        private void Place(TileObjectSo tile, int x, int y, Direction direction = Direction.North)
+        private void Place(TileObjectSo tile, int x, int y, Direction direction = Direction.North, TileMap map = null)
         {
+            map = map != null ? map : _map;
             Vector3 position = new(x, 0f, y);
             foreach (Vector2Int offset in tile.GetGridOffsetList(direction))
             {
-                if (_map.TryGetTileLocation(tile.layer, position + new Vector3(offset.x, 0f, offset.y), out ITileLocation there) && !there.IsFullyEmpty())
+                if (map.TryGetTileLocation(tile.layer, position + new Vector3(offset.x, 0f, offset.y), out ITileLocation there) && !there.IsFullyEmpty())
                     return;
             }
 
-            Assert.IsTrue(_map.PlaceTileObject(tile, position, direction, skipBuildCheck: true, replaceExisting: false, skipAdjacency: true, out GameObject placed));
+            Assert.IsTrue(map.PlaceTileObject(tile, position, direction, skipBuildCheck: true, replaceExisting: false, skipAdjacency: true, out GameObject placed));
             _instantiated.Add(placed);
             _devices.Add(placed.GetComponent<PlacedTileObject>());
         }

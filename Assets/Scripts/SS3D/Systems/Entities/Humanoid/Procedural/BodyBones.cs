@@ -1,3 +1,4 @@
+using SS3D.Systems.Shuttles;
 using UnityEngine;
 
 namespace SS3D.Systems.Entities.Humanoid.Procedural
@@ -60,6 +61,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             FinalHipsWorldPosition = rig.Hips.position;
             FinalHipsWorldRotation = rig.Hips.rotation;
             HasFinalPose = true;
+        }
+
+        /// <summary>The moving grid under the body took the pose it last showed along.</summary>
+        public void Carry(in GridShift shift)
+        {
+            FinalHipsWorldPosition = shift.Point(FinalHipsWorldPosition);
+            FinalHipsWorldRotation = shift.Rotation(FinalHipsWorldRotation);
         }
 
         /// <summary>Writes the last pose again, carried by <paramref name="root"/> as it is now.</summary>

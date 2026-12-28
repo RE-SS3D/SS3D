@@ -88,6 +88,15 @@ MonoBehaviour:
     VariantLabel: Glass
     SearchTags:
     - doors
+  - AssetName: Apple
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
   - AssetName: ArmorVestSecurity
     Mode: 2
     Subcategory: 302
@@ -450,6 +459,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - clothing
+  - AssetName: Baguette
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
   - AssetName: Banana
     Mode: 2
     Subcategory: 304
@@ -539,6 +557,33 @@ MonoBehaviour:
     SearchTags:
     - item
     - materials & parts
+  - AssetName: BoneloafBone
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
+  - AssetName: BoneloafCooked
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
+  - AssetName: BoneloafRaw
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
   - AssetName: Boombox
     Mode: 2
     Subcategory: 305
@@ -566,6 +611,24 @@ MonoBehaviour:
     SearchTags:
     - item
     - tools
+  - AssetName: BreadLoaf
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
+  - AssetName: BreadSlice
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
   - AssetName: BrutePatch
     Mode: 2
     Subcategory: 303
@@ -584,6 +647,24 @@ MonoBehaviour:
     SearchTags:
     - item
     - misc
+  - AssetName: BurgerPattyCooked
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
+  - AssetName: BurgerPattyRaw
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
   - AssetName: BurnPatch
     Mode: 2
     Subcategory: 303
@@ -619,6 +700,15 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - cables
+  - AssetName: CaffeLatte
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
   - AssetName: CanisterAir
     Mode: 0
     Subcategory: 105
@@ -668,6 +758,15 @@ MonoBehaviour:
     SearchTags:
     - machines
   - AssetName: CapCaptain
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
+  - AssetName: CapGarrisonRed
     Mode: 2
     Subcategory: 302
     Heading: 
@@ -754,6 +853,24 @@ MonoBehaviour:
     SearchTags:
     - item
     - devices
+  - AssetName: ChateauDeBatonPremiumCognac
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
+  - AssetName: ChefHat
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
   - AssetName: ChefPDA
     Mode: 2
     Subcategory: 305
@@ -828,6 +945,15 @@ MonoBehaviour:
     VariantLabel: Glass
     SearchTags:
     - doors
+  - AssetName: Cherry
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
   - AssetName: ChiefEngineerPDA
     Mode: 2
     Subcategory: 305
@@ -846,6 +972,78 @@ MonoBehaviour:
     SearchTags:
     - item
     - devices
+  - AssetName: Chips
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
+  - AssetName: ChocolateBar
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
+  - AssetName: ChocolateChipCookie
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
+  - AssetName: Cigar
+    Mode: 2
+    Subcategory: 303
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - medical
+  - AssetName: CigarButt
+    Mode: 2
+    Subcategory: 303
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - medical
+  - AssetName: Cigarette
+    Mode: 2
+    Subcategory: 303
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - medical
+  - AssetName: CigaretteButt
+    Mode: 2
+    Subcategory: 303
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - medical
+  - AssetName: CigarettePack
+    Mode: 2
+    Subcategory: 303
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - medical
   - AssetName: CircuitBoardBlender
     Mode: 2
     Subcategory: 301
@@ -1108,6 +1306,14 @@ MonoBehaviour:
     VariantLabel: Glass
     SearchTags:
     - doors
+  - AssetName: CommunicationsConsole
+    Mode: 0
+    Subcategory: 105
+    Heading: General
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - machines
   - AssetName: Crowbar
     Mode: 2
     Subcategory: 300
@@ -1336,6 +1542,33 @@ MonoBehaviour:
     SearchTags:
     - item
     - weapons
+  - AssetName: DoublebeardBeardedSpecialWine
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
+  - AssetName: DoughFlat
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
+  - AssetName: DoughRound
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
   - AssetName: DrinkingGlass
     Mode: 2
     Subcategory: 307
@@ -1354,6 +1587,33 @@ MonoBehaviour:
     SearchTags:
     - item
     - tools
+  - AssetName: DrumstickBone
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
+  - AssetName: DrumstickCooked
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
+  - AssetName: DrumstickRaw
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
   - AssetName: DualGridGlassPanelGrille
     Mode: 0
     Subcategory: 101
@@ -1450,6 +1710,33 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - walls & windows
+  - AssetName: DukePurpleTea
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
+  - AssetName: Egg
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
+  - AssetName: EggCarton
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
   - AssetName: ElectricalCable
     Mode: 2
     Subcategory: 301
@@ -1569,6 +1856,15 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - doors
+  - AssetName: FacewearClownMask
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
   - AssetName: FacewearGasMask
     Mode: 2
     Subcategory: 302
@@ -1815,6 +2111,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - materials & parts
+  - AssetName: FourNoRaisins
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
   - AssetName: FuelTank
     Mode: 0
     Subcategory: 105
@@ -1950,7 +2255,34 @@ MonoBehaviour:
     SearchTags:
     - item
     - materials & parts
+  - AssetName: Glasses
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
+  - AssetName: GlassesRound
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
   - AssetName: GlassesSecurityHud
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
+  - AssetName: GloveBlack
     Mode: 2
     Subcategory: 302
     Heading: 
@@ -1968,7 +2300,25 @@ MonoBehaviour:
     SearchTags:
     - item
     - clothing
+  - AssetName: GloveLatex
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
   - AssetName: GloveSyndicate
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
+  - AssetName: GloveYellow
     Mode: 2
     Subcategory: 302
     Heading: 
@@ -2218,6 +2568,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - medical
+  - AssetName: HelmetHardsuitOld
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
   - AssetName: HelmetSecurity
     Mode: 2
     Subcategory: 302
@@ -2236,6 +2595,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - materials & parts
+  - AssetName: HotCocoa
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
   - AssetName: IDCard
     Mode: 2
     Subcategory: 305
@@ -2263,6 +2631,41 @@ MonoBehaviour:
     SearchTags:
     - item
     - clothing
+  - AssetName: Janicart
+    Mode: 0
+    Subcategory: 104
+    Heading: General
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: JanicartBuffer
+    Mode: 2
+    Subcategory: 300
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - tools
+  - AssetName: JanicartKey
+    Mode: 2
+    Subcategory: 300
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - tools
+  - AssetName: JanicartVacuum
+    Mode: 2
+    Subcategory: 300
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - tools
   - AssetName: JanitorPDA
     Mode: 2
     Subcategory: 305
@@ -2288,7 +2691,25 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - furniture
+  - AssetName: JumpsuitAtmosTechAlt
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
   - AssetName: JumpsuitBotany
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
+  - AssetName: JumpsuitBotanyAlt
     Mode: 2
     Subcategory: 302
     Heading: 
@@ -2306,7 +2727,88 @@ MonoBehaviour:
     SearchTags:
     - item
     - clothing
+  - AssetName: JumpsuitCargoAlt
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
+  - AssetName: JumpsuitCentCom
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
+  - AssetName: JumpsuitChemist
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
+  - AssetName: JumpsuitClassicBrown
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
+  - AssetName: JumpsuitClassicRed
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
+  - AssetName: JumpsuitClown
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
+  - AssetName: JumpsuitCultistRobes
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
+  - AssetName: JumpsuitDressShirt
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
   - AssetName: JumpsuitEngineer
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
+  - AssetName: JumpsuitGenetics
     Mode: 2
     Subcategory: 302
     Heading: 
@@ -2324,7 +2826,43 @@ MonoBehaviour:
     SearchTags:
     - item
     - clothing
+  - AssetName: JumpsuitGreyAlt
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
+  - AssetName: JumpsuitHeadOfSecurity
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
+  - AssetName: JumpsuitHeadOfSecurityAlt
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
   - AssetName: JumpsuitJanitor
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
+  - AssetName: JumpsuitJanitorAlt
     Mode: 2
     Subcategory: 302
     Heading: 
@@ -2342,6 +2880,69 @@ MonoBehaviour:
     SearchTags:
     - item
     - clothing
+  - AssetName: JumpsuitMiner
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
+  - AssetName: JumpsuitOveralls
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
+  - AssetName: JumpsuitPrisoner
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
+  - AssetName: JumpsuitQuartermaster
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
+  - AssetName: JumpsuitQuartermasterOrange
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
+  - AssetName: JumpsuitSciencePurple
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
+  - AssetName: JumpsuitScienceYellow
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
   - AssetName: JumpsuitSecurity
     Mode: 2
     Subcategory: 302
@@ -2351,7 +2952,70 @@ MonoBehaviour:
     SearchTags:
     - item
     - clothing
+  - AssetName: JumpsuitSecurityAlt
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
+  - AssetName: JumpsuitSecurityRedAlt
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
+  - AssetName: JumpsuitSecurityUniform
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
   - AssetName: JumpsuitSyndicate
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
+  - AssetName: JumpsuitVirology
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
+  - AssetName: JumpsuitWarden
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
+  - AssetName: JumpsuitWhite
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
+  - AssetName: JumpsuitYellow
     Mode: 2
     Subcategory: 302
     Heading: 
@@ -2428,6 +3092,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - devices
+  - AssetName: Lemon
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
   - AssetName: LibrarianPDA
     Mode: 2
     Subcategory: 305
@@ -2533,6 +3206,15 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - wall mounts
+  - AssetName: Lime
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
   - AssetName: Locker
     Mode: 0
     Subcategory: 104
@@ -2951,6 +3633,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - weapons
+  - AssetName: MagmAle
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
   - AssetName: MaintenanceAirlock
     Mode: 0
     Subcategory: 102
@@ -3279,6 +3970,24 @@ MonoBehaviour:
     SearchTags:
     - item
     - weapons
+  - AssetName: Orange
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
+  - AssetName: OriginalFrenchWine
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
   - AssetName: OxygenTank
     Mode: 2
     Subcategory: 307
@@ -3623,6 +4332,24 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - subfloor
+  - AssetName: Popcorn
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
+  - AssetName: PopcornBucket
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
   - AssetName: PortableDefibrillator
     Mode: 2
     Subcategory: 303
@@ -4161,6 +4888,15 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - wall mounts
+  - AssetName: Potato
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
   - AssetName: PowerCell
     Mode: 2
     Subcategory: 301
@@ -4232,6 +4968,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - devices
+  - AssetName: Pumpkin
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
   - AssetName: PushBroom
     Mode: 2
     Subcategory: 300
@@ -4322,6 +5067,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - devices
+  - AssetName: RobertRobustsCoffeeLiqueur
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
   - AssetName: RobotArm
     Mode: 2
     Subcategory: 301
@@ -4340,6 +5094,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - devices
+  - AssetName: RobustCoffee
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
   - AssetName: SMES
     Mode: 0
     Subcategory: 105
@@ -4506,6 +5269,33 @@ MonoBehaviour:
     SearchTags:
     - item
     - weapons
+  - AssetName: ShoeBoots
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
+  - AssetName: ShoeBootsOrange
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
+  - AssetName: ShoeClown
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
   - AssetName: ShoeGaloshes
     Mode: 2
     Subcategory: 302
@@ -4525,6 +5315,15 @@ MonoBehaviour:
     - item
     - clothing
   - AssetName: ShoeJackboots
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
+  - AssetName: ShoeSneakersBlack
     Mode: 2
     Subcategory: 302
     Heading: 
@@ -4736,6 +5535,15 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - machines
+  - AssetName: SpaceBeer
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
   - AssetName: SpaceCleaner
     Mode: 2
     Subcategory: 300
@@ -4745,6 +5553,33 @@ MonoBehaviour:
     SearchTags:
     - item
     - tools
+  - AssetName: SpaceFries
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
+  - AssetName: SpaceFriesBucket
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
+  - AssetName: SpaceTwinkie
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
   - AssetName: Stamp
     Mode: 2
     Subcategory: 307
@@ -4888,6 +5723,42 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - machines
+  - AssetName: SteakCooked
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
+  - AssetName: SteakCookedBone
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
+  - AssetName: SteakRaw
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
+  - AssetName: SteakRawBone
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
   - AssetName: Stechkin
     Mode: 2
     Subcategory: 306
@@ -5132,6 +6003,24 @@ MonoBehaviour:
     SearchTags:
     - item
     - weapons
+  - AssetName: SyndicateCigarette
+    Mode: 2
+    Subcategory: 303
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - medical
+  - AssetName: SyndicateCigarettePack
+    Mode: 2
+    Subcategory: 303
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - medical
   - AssetName: SyndicateHardsuit
     Mode: 2
     Subcategory: 302
@@ -5250,6 +6139,15 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - furniture
+  - AssetName: TanguskaTripleDistilled
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
   - AssetName: Taser
     Mode: 2
     Subcategory: 306
@@ -5259,6 +6157,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - weapons
+  - AssetName: Tequilla
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
   - AssetName: TeslaCoil
     Mode: 0
     Subcategory: 105
@@ -5445,6 +6352,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - tools
+  - AssetName: Tortilla
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
   - AssetName: TrashBag
     Mode: 2
     Subcategory: 300
@@ -5481,6 +6397,22 @@ MonoBehaviour:
     SearchTags:
     - item
     - materials & parts
+  - AssetName: VendorBoozeOMat
+    Mode: 0
+    Subcategory: 105
+    Heading: Vendors
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - machines
+  - AssetName: VendorGetmore
+    Mode: 0
+    Subcategory: 105
+    Heading: Vendors
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - machines
   - AssetName: VendorHotDrinks
     Mode: 0
     Subcategory: 105
@@ -5685,3 +6617,12 @@ MonoBehaviour:
     SearchTags:
     - item
     - weapons
+  - AssetName: ZippoLighter
+    Mode: 2
+    Subcategory: 307
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - misc

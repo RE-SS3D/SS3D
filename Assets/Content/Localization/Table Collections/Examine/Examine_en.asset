@@ -1967,7 +1967,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 296089487001546752
-    m_Localized: 'Tank: {0}% full.'
+    m_Localized: 'Tank: <k=amount>{0}%</k> full.'
     m_Metadata:
       m_Items: []
   - m_Id: 296112289708535808
@@ -2146,11 +2146,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 298314483225567232
-    m_Localized: 'Tank: {0}% full, <k=warn>low</k>.'
+    m_Localized: 'Tank: <k=warn>{0}%</k> full, <k=warn>low</k>.'
     m_Metadata:
       m_Items: []
   - m_Id: 298314483246538752
-    m_Localized: Empty.
+    m_Localized: <k=warn>Empty</k>.
     m_Metadata:
       m_Items: []
   - m_Id: 298314483246538753
@@ -2178,23 +2178,23 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 298314483246538759
-    m_Localized: frosted / bitterly cold
+    m_Localized: <k=temp:frozen>frosted / bitterly cold</k>
     m_Metadata:
       m_Items: []
   - m_Id: 298314483246538760
-    m_Localized: cold
+    m_Localized: <k=temp:cold>cold</k>
     m_Metadata:
       m_Items: []
   - m_Id: 298314483246538761
-    m_Localized: cool
+    m_Localized: <k=temp:cool>cool</k>
     m_Metadata:
       m_Items: []
   - m_Id: 298314483246538762
-    m_Localized: warm
+    m_Localized: <k=temp:warm>warm</k>
     m_Metadata:
       m_Items: []
   - m_Id: 298314483246538763
-    m_Localized: hot
+    m_Localized: <k=temp:hot>hot</k>
     m_Metadata:
       m_Items: []
   - m_Id: 298314483246538764
@@ -2206,35 +2206,35 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 298314483246538766
-    m_Localized: clear
+    m_Localized: <k=colour:clear>clear</k>
     m_Metadata:
       m_Items: []
   - m_Id: 298314483246538767
-    m_Localized: murky
+    m_Localized: <k=colour:murky>murky</k>
     m_Metadata:
       m_Items: []
   - m_Id: 298314483246538768
-    m_Localized: reddish
+    m_Localized: <k=colour:red>reddish</k>
     m_Metadata:
       m_Items: []
   - m_Id: 298314483246538769
-    m_Localized: orange
+    m_Localized: <k=colour:orange>orange</k>
     m_Metadata:
       m_Items: []
   - m_Id: 298314483246538770
-    m_Localized: yellow
+    m_Localized: <k=colour:yellow>yellow</k>
     m_Metadata:
       m_Items: []
   - m_Id: 298314483246538771
-    m_Localized: green
+    m_Localized: <k=colour:green>green</k>
     m_Metadata:
       m_Items: []
   - m_Id: 298314483246538772
-    m_Localized: blue
+    m_Localized: <k=colour:blue>blue</k>
     m_Metadata:
       m_Items: []
   - m_Id: 298314483246538773
-    m_Localized: purple
+    m_Localized: <k=colour:purple>purple</k>
     m_Metadata:
       m_Items: []
   - m_Id: 298317283615547392
@@ -2242,27 +2242,27 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 298317283632324608
-    m_Localized: '{0} in the stack.'
+    m_Localized: <k=amount>{0}</k> in the stack.
     m_Metadata:
       m_Items: []
   - m_Id: 298317283632324609
-    m_Localized: tiny
+    m_Localized: <k=size:tiny>tiny</k>
     m_Metadata:
       m_Items: []
   - m_Id: 298317283632324610
-    m_Localized: small
+    m_Localized: <k=size:small>small</k>
     m_Metadata:
       m_Items: []
   - m_Id: 298317283632324611
-    m_Localized: normal
+    m_Localized: <k=size:normal>normal</k>
     m_Metadata:
       m_Items: []
   - m_Id: 298317283632324612
-    m_Localized: bulky
+    m_Localized: <k=size:bulky>bulky</k>
     m_Metadata:
       m_Items: []
   - m_Id: 298317283632324613
-    m_Localized: huge
+    m_Localized: <k=size:huge>huge</k>
     m_Metadata:
       m_Items: []
   - m_Id: 298317283632324614
@@ -2294,7 +2294,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 298320605248462850
-    m_Localized: 'Rounds: {0}.'
+    m_Localized: 'Rounds: <k=amount>{0}</k>.'
     m_Metadata:
       m_Items: []
   - m_Id: 298320605248462851
@@ -2302,7 +2302,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 298320605248462852
-    m_Localized: 'Charge: {0} shots.'
+    m_Localized: 'Charge: <k=amount>{0} shots</k>.'
     m_Metadata:
       m_Items: []
   - m_Id: 298320605248462853
@@ -2642,7 +2642,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 298715341041934336
-    m_Localized: 'Fuel: {0} pulses.'
+    m_Localized: 'Fuel: <k=amount>{0} pulses</k>.'
     m_Metadata:
       m_Items: []
   - m_Id: 299262768996130816
@@ -3664,11 +3664,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 308160536946909184
-    m_Localized: The gauge reads {0} kPa.
+    m_Localized: The gauge reads <k=amount>{0} kPa</k>.
     m_Metadata:
       m_Items: []
   - m_Id: 308160536963686400
-    m_Localized: Its valve is <k=warn>open</k>, releasing at {0} kPa.
+    m_Localized: Its valve is <k=warn>open</k>, releasing at <k=amount>{0} kPa</k>.
     m_Metadata:
       m_Items: []
   - m_Id: 308160536963686401
@@ -3688,11 +3688,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 309408409103204355
-    m_Localized: Its charge reads {0}%.
+    m_Localized: Its charge reads <k=amount>{0}%</k>.
     m_Metadata:
       m_Items: []
   - m_Id: 309408409103204356
-    m_Localized: 'Current charge: {0}%.'
+    m_Localized: 'Current charge: <k=amount>{0}%</k>.'
     m_Metadata:
       m_Items: []
   - m_Id: 309408409103204357
@@ -3994,8 +3994,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 309559228304171013
-    m_Localized: 'Its display reads: generation at {0}%, {1} stored, putting out
-      {2}.'
+    m_Localized: 'Its display reads: generation at <k=amount>{0}%</k>, <k=amount>{1}</k> stored, putting out <k=amount>{2}</k>.'
     m_Metadata:
       m_Items: []
   - m_Id: 309559228304171014
@@ -4841,7 +4840,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 310437062695264256
-    m_Localized: 'Shells: {0} live, {1} spent.'
+    m_Localized: 'Shells: <k=amount>{0} live</k>, {1} spent.'
     m_Metadata:
       m_Items: []
   - m_Id: 310437062737207296
@@ -4849,31 +4848,31 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 310961982036799488
-    m_Localized: It holds just a splash.
+    m_Localized: It holds just a <k=warn>splash</k>.
     m_Metadata:
       m_Items: []
   - m_Id: 310961982091325440
-    m_Localized: It's about a quarter full.
+    m_Localized: It's about <k=amount>a quarter</k> full.
     m_Metadata:
       m_Items: []
   - m_Id: 310961982091325441
-    m_Localized: It's about half full.
+    m_Localized: It's about <k=amount>half</k> full.
     m_Metadata:
       m_Items: []
   - m_Id: 310961982091325442
-    m_Localized: It's about three-quarters full.
+    m_Localized: It's about <k=amount>three-quarters</k> full.
     m_Metadata:
       m_Items: []
   - m_Id: 310961982091325443
-    m_Localized: It's nearly full.
+    m_Localized: It's <k=good>nearly full</k>.
     m_Metadata:
       m_Items: []
   - m_Id: 310961982091325444
-    m_Localized: It's full.
+    m_Localized: It's <k=good>full</k>.
     m_Metadata:
       m_Items: []
   - m_Id: 310961982091325445
-    m_Localized: Pours {0} at a time.
+    m_Localized: Pours <k=amount>{0}</k> at a time.
     m_Metadata:
       m_Items: []
   - m_Id: 310961982099714048
@@ -6221,7 +6220,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 313198849564704768
-    m_Localized: The {0}'s controls are locked.
+    m_Localized: The {2}'s controls are locked.
     m_Metadata:
       m_Items: []
   - m_Id: 313198849564704769
@@ -6305,11 +6304,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 313198849564704789
-    m_Localized: It has {0} lights remaining (plus {1}/{2} fragments).
+    m_Localized: It has <k=amount>{0} lights</k> remaining (plus {1}/{2} fragments).
     m_Metadata:
       m_Items: []
   - m_Id: 313198849564704790
-    m_Localized: Its fuse is set to {0} seconds.
+    m_Localized: Its fuse is set to <k=amount>{0} seconds</k>.
     m_Metadata:
       m_Items: []
   - m_Id: 313198849564704791
@@ -6325,7 +6324,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 313198849564704794
-    m_Localized: It is {0}% charged.
+    m_Localized: It is <k=amount>{0}%</k> charged.
     m_Metadata:
       m_Items: []
   - m_Id: 313198849564704795
@@ -7058,11 +7057,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 314118603391868929
-    m_Localized: 'Plasma sheets loaded: {0}.'
+    m_Localized: 'Plasma sheets loaded: <k=amount>{0}</k>.'
     m_Metadata:
       m_Items: []
   - m_Id: 314118603391868930
-    m_Localized: It's <k=good>running</k>, set to {0} kW.
+    m_Localized: It's <k=good>running</k>, set to <k=amount>{0} kW</k>.
     m_Metadata:
       m_Items: []
   - m_Id: 314118603391868931
@@ -7071,6 +7070,1028 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 314147437021470728
     m_Localized: It's <k=danger>overheating</k>.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314147437021474824
+    m_Localized: Janicart
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314147437021474825
+    m_Localized: A cart a Janitor can ride. Its motor makes no sound.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314147437021474826
+    m_Localized: Janicart Key
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314147437021474827
+    m_Localized: A key to a janicart, on a fob.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314147437021474828
+    m_Localized: Its key is in it. Whoever rides it can take the key out.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314147437021474829
+    m_Localized: It has <k=warn>no key</k> in it. Click it with its key to put it in.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314147437021474830
+    m_Localized: 'The {2} has no key inserted!'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314147437021474831
+    m_Localized: 'There is already a key in the {2}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314147437021474832
+    m_Localized: 'There is no room to ride the {2} here.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314147437021478928
+    m_Localized: Floor Buffer Upgrade
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314147437021478929
+    m_Localized: A floor buffer that fits under a janicart. It cleans every bit of floor the cart goes over.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314147437021478930
+    m_Localized: Vacuum Upgrade
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314147437021478931
+    m_Localized: A vacuum that fits under a janicart. It puts whatever lies on the floor in the trash bag on the cart.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314147437021478932
+    m_Localized: 'It has been upgraded with a {0}. A screwdriver takes it out.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314147437021478933
+    m_Localized: 'There is already a trash bag hooked on the {2}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314147437021478934
+    m_Localized: 'The {2} already has an upgrade. Take it out with a screwdriver first.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314147437021478935
+    m_Localized: 'The {2} cleans your face!'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314297109875961856
+    m_Localized: Caffe latte
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314297109909516288
+    m_Localized: Espresso under steamed milk, with a fern poured into the foam.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314297111377522688
+    m_Localized: Duke Purple tea
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314297111377522689
+    m_Localized: A proper mug of Duke Purple, with the bag left in. Sully it at your
+      peril.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314297112606453760
+    m_Localized: Hot cocoa
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314297112606453761
+    m_Localized: Dutch hot cocoa, made in Space South America. The marshmallows are
+      extra.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314297114732965888
+    m_Localized: Robust coffee
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314297114753937408
+    m_Localized: 'A tall cup of station roast, lidded. Careful: the beverage you''re
+      about to enjoy is extremely hot.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314317754680651776
+    m_Localized: Chateau de Baton premium cognac
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314317754714206208
+    m_Localized: A sweet and strongly alcoholic drink, made after numerous distillations
+      and years of maturing. Classy.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314317756937187328
+    m_Localized: Original French wine
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314317756937187329
+    m_Localized: A dark red with a blank label. The bottle insists it's the original.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314317758497468416
+    m_Localized: Doublebeard's bearded special wine
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314317758497468417
+    m_Localized: A faint aura of unease surrounds the bottle.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314317760024195072
+    m_Localized: Tequila
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314317760024195073
+    m_Localized: Made from premium petroleum distillates and other fine quality ingredients!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314317761546727424
+    m_Localized: Tunguska triple distilled
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314317761546727425
+    m_Localized: Aah, vodka. Prime choice of drink AND fuel across the galaxy.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314317763081842688
+    m_Localized: Robert Robust's coffee liqueur
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314317763081842689
+    m_Localized: A widely known coffee-flavoured liqueur. In production since 1936,
+      HONK.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314317764625346560
+    m_Localized: Magm-Ale
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314317764625346561
+    m_Localized: A true dwarf's drink of choice.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314317766173044736
+    m_Localized: Space beer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314317766173044737
+    m_Localized: Beer. In space.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314322874260697088
+    m_Localized: Booze-O-Mat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314322874294251520
+    m_Localized: A technological marvel, supposedly able to mix just the mixture
+      you'd like to drink the moment you ask for one.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314450019364548608
+    m_Localized: '{0} (broken)'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314450019402297344
+    m_Localized: A bottle with a sharp broken bottom.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314551290976870407
+    m_Localized: '{0} gives {1} a hug.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314551290976870408
+    m_Localized: '{0} gives {1} a pat on the head.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314551290976870409
+    m_Localized: '{0} tries to get {1} back up.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314551290976870410
+    m_Localized: '{0} helps {1} up.'
+  - m_Id: 314377254502211584
+    m_Localized: Cigar Butt
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377254552543232
+    m_Localized: The stub of a smoked cigar.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377258553909248
+    m_Localized: Cigarette Butt
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377258553909249
+    m_Localized: The stub of a smoked cigarette.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377261951295488
+    m_Localized: Cigar
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377261951295489
+    m_Localized: A brown roll of tobacco and... well, you're not quite sure. It takes
+      a long while to smoke.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377265151549440
+    m_Localized: Cigarette
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377265151549441
+    m_Localized: A roll of tobacco and nicotine.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377268389552128
+    m_Localized: Cigarette Pack
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377268389552129
+    m_Localized: The most popular brand of cigarettes on the station. It holds six.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377271631749120
+    m_Localized: Zippo Lighter
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377271631749121
+    m_Localized: The Zippo. It lights cigars, cigarettes and the occasional gas leak.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525135872
+    m_Localized: '{0} lights the {2}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525135873
+    m_Localized: '{0} lights the {2} for {1}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525135874
+    m_Localized: There isn't enough air here to light the {2}.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525135875
+    m_Localized: '{0} drops their smoke and treads on it.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525135876
+    m_Localized: The {2} has burnt out.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525135877
+    m_Localized: '{0} blows out a big cloud of smoke.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525135878
+    m_Localized: '{0} blows a cloud of smoke right in {1}''s face!'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525135879
+    m_Localized: '{0} coughs.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525135880
+    m_Localized: The {2} is empty.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525136001
+    m_Localized: You dip your smoke in the {2}. It soaks up {3}.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525136016
+    m_Localized: You dip your smoke in the puddle. It soaks up {3}.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525136002
+    m_Localized: '{0} lights a smoke, and it blows up!'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525136003
+    m_Localized: You feel like having a smoke.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525136004
+    m_Localized: You're getting jittery. You could really use a smoke.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525136005
+    m_Localized: You can't take it! You need a smoke!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525136006
+    m_Localized: You could do with a drink.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525136007
+    m_Localized: Your hands are shaking. You need a drink.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525136008
+    m_Localized: You can't stop shaking! You need a drink!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525136009
+    m_Localized: You ache all over.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525136010
+    m_Localized: You ache, and you can't get warm.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525136011
+    m_Localized: Everything hurts, and your stomach turns.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525136012
+    m_Localized: You no longer feel you need a smoke.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525136013
+    m_Localized: You no longer feel you need a drink.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525136014
+    m_Localized: The aches are gone.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525136015
+    m_Localized: An obscure brand of cigarettes.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525135881
+    m_Localized: It is lit.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525135882
+    m_Localized: It has gone out half smoked.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314377272525135883
+    m_Localized: 'Cigarettes left: <k=amount>{0}</k>.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590029086269440
+    m_Localized: Clown Suit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590029153378304
+    m_Localized: A striped shirt, red trousers and blue braces. Honk.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590035180593152
+    m_Localized: Cultist Robes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590035209953280
+    m_Localized: Heavy dark red robes with a leather belt. They smell faintly of
+      candle smoke.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590077949911040
+    m_Localized: Atmospheric Technician's Jumpsuit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590077949911041
+    m_Localized: A yellow jumpsuit with blue trim, worn by atmospheric technicians.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590084065206272
+    m_Localized: White Jumpsuit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590084086177792
+    m_Localized: A plain white jumpsuit. It won't stay that way.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590089052233728
+    m_Localized: Botanist's Jumpsuit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590089081593856
+    m_Localized: A bright green jumpsuit with blue trim. It hides grass stains well.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590094727127040
+    m_Localized: Cargo Technician's Uniform
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590094752292864
+    m_Localized: A brown vest over a grey shirt and trousers, worn by cargo technicians.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590099609296896
+    m_Localized: CentCom Officer's Uniform
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590099609296897
+    m_Localized: A green uniform with gold braid, worn by officers of Central Command.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590105628123136
+    m_Localized: Chemist's Jumpsuit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590105657483264
+    m_Localized: A white jumpsuit with orange shoulders, worn by chemists.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590111202353152
+    m_Localized: Rose Shirt and Trousers
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590111227518976
+    m_Localized: A rose-coloured shirt tucked into dark trousers.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590117095350272
+    m_Localized: Maroon Shirt and Khakis
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590117124710400
+    m_Localized: A maroon shirt tucked into khaki trousers.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590133830623232
+    m_Localized: Zipped Grey Jumpsuit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590133830623233
+    m_Localized: A grey jumpsuit that zips up the front.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590152939872256
+    m_Localized: Dress Shirt and Slacks
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590152939872257
+    m_Localized: A pale pink dress shirt with lavender slacks.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590167141785600
+    m_Localized: Geneticist's Jumpsuit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590167343112192
+    m_Localized: A white jumpsuit with blue shoulders, worn by geneticists.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590195960848384
+    m_Localized: Head of Security's Uniform
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590196036345856
+    m_Localized: A dark red uniform with gold epaulettes, worn by the Head of Security.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590226721873920
+    m_Localized: Head of Security's Short-Sleeved Uniform
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590226721873921
+    m_Localized: A dark red short-sleeved shirt with gold epaulettes and black trousers,
+      worn by the Head of Security.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590241053810688
+    m_Localized: Janitor's Purple-Sleeved Jumpsuit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590241053810689
+    m_Localized: A grey jumpsuit with purple sleeves and cuffs, worn by janitors.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590246904864768
+    m_Localized: Shaft Miner's Overalls
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590246904864769
+    m_Localized: Orange overalls over a purple shirt, worn by shaft miners.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590259621994496
+    m_Localized: Laborer's Overalls
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590259768795136
+    m_Localized: Orange overalls over a blue shirt, for getting the job done.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590276965441536
+    m_Localized: Prison Jumpsuit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590276965441537
+    m_Localized: A bright orange jumpsuit with short legs. It is hard to miss, which
+      is the point.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590298578690048
+    m_Localized: Quartermaster's Uniform
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590298914234368
+    m_Localized: A dark brown vest over a grey shirt and trousers, worn by the Quartermaster.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590324218470400
+    m_Localized: Quartermaster's Orange Uniform
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590324218470401
+    m_Localized: An orange-brown vest over a grey shirt and trousers, worn by the
+      Quartermaster.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590337103372288
+    m_Localized: Scientist's Yellow-Trimmed Jumpsuit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590337199841280
+    m_Localized: A white jumpsuit with yellow shoulders, worn by scientists.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590344904777728
+    m_Localized: Scientist's Jumpsuit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590344942526464
+    m_Localized: A white jumpsuit with purple shoulders, worn by scientists.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590352278364160
+    m_Localized: Security Officer's Black Jumpsuit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590352278364161
+    m_Localized: A black jumpsuit with red armbands, worn by security officers.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590358183944192
+    m_Localized: Security Officer's Red Jumpsuit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590358183944193
+    m_Localized: A red jumpsuit with black knee pads, worn by security officers.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590364626395136
+    m_Localized: Security Officer's Uniform
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590364626395137
+    m_Localized: A red short-sleeved shirt with gold shoulder tabs and black trousers,
+      worn by security officers.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590454497746944
+    m_Localized: Virologist's Jumpsuit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590454497746945
+    m_Localized: A white jumpsuit with green shoulders, worn by virologists.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590459694489600
+    m_Localized: Warden's Uniform
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590459694489601
+    m_Localized: A dark red uniform with grey epaulettes and a silver badge, worn
+      by the Warden.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590473615384576
+    m_Localized: Yellow Jumpsuit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590473653133312
+    m_Localized: A plain yellow jumpsuit.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590481219657728
+    m_Localized: Chef's Hat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590481219657729
+    m_Localized: A tall white hat, the mark of whoever runs the kitchen.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590497250287616
+    m_Localized: Red Garrison Cap
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590497283842048
+    m_Localized: A red garrison cap with a gold badge.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590508373581824
+    m_Localized: Old Hardsuit Helmet
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590508411330560
+    m_Localized: An olive hardsuit helmet whose suit is long gone. It no longer seals.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590522122510336
+    m_Localized: Clown Mask
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590522122510337
+    m_Localized: A white face with a red nose. A hose fitting at the back takes internals.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590535972102144
+    m_Localized: Glasses
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590535972102145
+    m_Localized: A pair of thick-rimmed glasses.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590560638803968
+    m_Localized: Round Glasses
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590560638803969
+    m_Localized: Small round glasses with pale blue lenses.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590581081841664
+    m_Localized: Budget Insulated Gloves
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590581086035968
+    m_Localized: Cheap yellow gloves that look just like the insulated kind. They
+      aren't.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590597393489920
+    m_Localized: Black Gloves
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590597393489921
+    m_Localized: A pair of black gloves.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590602422460416
+    m_Localized: Latex Gloves
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590602422460417
+    m_Localized: A pair of thin latex gloves.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590607652757504
+    m_Localized: Grey Boots
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590607677923328
+    m_Localized: A pair of plain grey boots.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590612312629248
+    m_Localized: Heavy Orange Boots
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590612312629249
+    m_Localized: A pair of chunky orange boots with glowing soles.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590617182216192
+    m_Localized: Black Sneakers
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590617198993408
+    m_Localized: A pair of black sneakers with white toes.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590621762396160
+    m_Localized: Clown Shoes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314590621762396161
+    m_Localized: Oversized red and yellow shoes, standard issue for clowns.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314617073465847808
+    m_Localized: Communications console
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314617073516179456
+    m_Localized: The bridge's line to CentCom. A Command ID calls the emergency
+      shuttle here, or recalls it while it is on its way.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615675280076800
+    m_Localized: Apple
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615675317825536
+    m_Localized: It's a little piece of Eden.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615677289148416
+    m_Localized: Cherry
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615677289148417
+    m_Localized: Great for toppings!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615679235305472
+    m_Localized: Lemon
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615679235305473
+    m_Localized: When life gives you lemons, make lemonade.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615681160491008
+    m_Localized: Lime
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615681160491009
+    m_Localized: It's so sour, your face will twist.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615682775298048
+    m_Localized: Orange
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615682775298049
+    m_Localized: It's a tangy fruit.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615684964724736
+    m_Localized: Pumpkin
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615684964724737
+    m_Localized: It's large and scary.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615687103819776
+    m_Localized: Baguette
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615687103819777
+    m_Localized: Bon appetit!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615689398104064
+    m_Localized: Bread Loaf
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615689398104065
+    m_Localized: Some plain old earthen bread.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615691377815552
+    m_Localized: Bread Slice
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615691377815553
+    m_Localized: A slice of home.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615693307195392
+    m_Localized: Dough
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615693311389696
+    m_Localized: A piece of dough.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615695278518272
+    m_Localized: Flat Dough
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615695278518273
+    m_Localized: A flattened dough.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615697207898112
+    m_Localized: Tortilla
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615697207898113
+    m_Localized: The base for all your burritos.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615699330215936
+    m_Localized: Chocolate Chip Cookie
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615699330215937
+    m_Localized: COOKIE!!!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615701486088192
+    m_Localized: Raw Boneloaf
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615701486088193
+    m_Localized: A thick cut of raw meat, still on the bone.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615703860064256
+    m_Localized: Boneloaf
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615703860064257
+    m_Localized: A thick cut of meat, cooked on the bone. Hold it by both ends.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615705852358656
+    m_Localized: Raw Drumstick
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615705852358657
+    m_Localized: A raw drumstick. Remember to wash your hands!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615707853041664
+    m_Localized: Drumstick
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615707853041665
+    m_Localized: A juicy drumstick, cooked to perfection.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615709790810112
+    m_Localized: Egg
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615709790810113
+    m_Localized: An egg!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615711569195008
+    m_Localized: Raw Patty
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615711569195009
+    m_Localized: I'm.....NOT REAAADDYY.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615713456631808
+    m_Localized: Patty
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615713456631809
+    m_Localized: The Nanotrasen patty is the patty for you and me!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615715406983168
+    m_Localized: Raw Steak
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615715406983169
+    m_Localized: A slab of raw meat.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615717357334528
+    m_Localized: Steak
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615717357334529
+    m_Localized: A piece of hot spicy meat.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615719269937152
+    m_Localized: 4no Raisins
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615719269937153
+    m_Localized: Best raisins in the universe. Not sure why.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615721199316992
+    m_Localized: Chips
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615721199316993
+    m_Localized: Commander Riker's What-The-Crisps.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615723132891136
+    m_Localized: Chocolate Bar
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615723132891137
+    m_Localized: Such, sweet, fattening food.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615725087436800
+    m_Localized: Popcorn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615725087436801
+    m_Localized: Now let's find some cinema.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615726723215360
+    m_Localized: Space Fries
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615726723215361
+    m_Localized: 'AKA: French Fries, Freedom Fries, etc.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615728384159744
+    m_Localized: Space Twinkie
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615728384159745
+    m_Localized: Guaranteed to survive longer than you will.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615730498088960
+    m_Localized: Potato
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615730498088961
+    m_Localized: Boil 'em! Mash 'em! Stick 'em in a stew!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615732989505536
+    m_Localized: Egg Carton
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314615732989505537
+    m_Localized: A carton for containing eggs.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314642466174578688
+    m_Localized: Getmore Chocolate Corp
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314642466212327424
+    m_Localized: A snack machine courtesy of the Getmore Chocolate Corporation, based
+      out of Mars.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314646641709068288
+    m_Localized: Raw Steak Bone
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314646641742622720
+    m_Localized: All that is left of a steak. There is nothing on it to eat.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314646644162736128
+    m_Localized: Steak Bone
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314646644162736129
+    m_Localized: All that is left of a steak. There is nothing on it to eat.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314649717295722496
+    m_Localized: Empty Popcorn Bucket
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314649717337665536
+    m_Localized: An empty popcorn bucket. The film must be over.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314649720009437184
+    m_Localized: Empty Fries Bucket
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314649720009437185
+    m_Localized: An empty bucket with a few grains of salt at the bottom.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314704498936688640
+    m_Localized: Boneloaf Bone
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314704498978631680
+    m_Localized: A long bone, with barely a scrap of meat left on it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314704501591683072
+    m_Localized: Drumstick Bone
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314704501591683073
+    m_Localized: A drumstick bone. There's no meat left on it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314972756889378816
+    m_Localized: It's <k=warn>overclocked</k>, which is wearing its fan out.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314972756935516160
+    m_Localized: Its fan is <k=warn>{0}% worn</k>. A screwdriver would put it right.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314972756935516161
+    m_Localized: Its fan is <k=danger>broken</k>. A screwdriver would put it right.
     m_Metadata:
       m_Items: []
   references:

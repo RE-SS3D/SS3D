@@ -227,8 +227,8 @@ namespace SS3D.Tests
             Item item = SpawnWelder(beside);
             Hand mine = SelectedHand();
             Hand theirs = other.GetComponentInChildren<Hands>().PlayerHands.First();
-            IInteraction toggle = item.GetComponent<WeldingTool>().CreateTargetInteractions(null).Single();
             InteractionEvent byMe = new(mine, item.GetComponent<WeldingTool>());
+            IInteraction toggle = item.GetComponent<WeldingTool>().CreateTargetInteractions(byMe).OfType<ToggleInteraction>().Single();
             yield return Hold(0.2f);
             Assert.IsTrue(toggle.CanInteract(byMe), "one lying in reach can be switched");
 
@@ -326,7 +326,7 @@ namespace SS3D.Tests
         private void Swing(Vector3 target)
         {
             CombatInteractionNetwork combat = Body.GetComponent<CombatInteractionNetwork>();
-            typeof(CombatInteractionNetwork).GetField("_meleeAimPoint", Private).SetValue(combat, target);
+            typeof(CombatInteractionNetwork).GetField("_meleeAimPoint", Private).SetValue(combat, SS3D.Systems.Shuttles.GridPoint.At(target));
             typeof(CombatInteractionNetwork).GetField("_hasMeleeAimRay", Private).SetValue(combat, true);
             object[] swing = { null, null };
             Assert.IsTrue((bool)typeof(CombatInteractionNetwork).GetMethod("TryCreateMeleeHitInteraction", Private)

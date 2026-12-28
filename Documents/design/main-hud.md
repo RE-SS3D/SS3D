@@ -32,8 +32,9 @@ Visual language matches the diagnostic interface and radial menu work already do
 | Zone | Contents | Always visible? |
 |---|---|---|
 | Top-right | Alert icon stack (§9) | Only active alerts |
+| Top-center | Station announcements (`comms.md` §8) and the action feed: what people around you just did, and why something you tried didn't work (`action-messages.md` §5) | Only while there are lines; the feed moves down while an announcement shows |
 | Center | Aim reticle + zone label (§6) | Only while a valid target is under the cursor |
-| Right edge, middle | Out-of-character column — OOC, LOOC, dead chat, admin (`comms.md` §7) | Empty when idle; lines appear and fade |
+| Right edge, middle | Chat column — OOC, LOOC, dead chat, admin, and the action lines' history (`comms.md` §7) | Empty when idle; lines appear and fade |
 | Bottom-left | Comms feed, in-character only — see `comms.md` | Collapsed strip, expands on activity |
 | Bottom-center | Hands + gear strip (§8) | Yes |
 | Just above the hands | The disk pinpointer's arrow and distance | Only while you hold or wear one (owner, 2026-11-30 and 2026-12-20) |
@@ -126,6 +127,8 @@ A plain click never starts a drag, on a body, furniture or an item; only Ctrl + 
 
 No hidden state changes what a click means: a click with cuffs in hand cuffs, a drag drags, and nothing escalates.
 
+**Harm doesn't turn or slow you** (owner, 2026-12-25; it replaces the choice of 2026-12-08, when Harm faced the cursor and slowed the walk). You face where you go at your everyday speed, and a click turns you to what you clicked for half a second (`combat.md` §2). An aimed gun and an armed throw still face the cursor.
+
 **Aiming a gun is a hold** (owner request 2026-12-04). With a gun wielded, holding the right mouse button switches to harm for as long as it's held, and letting go switches back to help; a quick right click still opens the interaction menu. It moves the same help/harm state the toggle does rather than adding a third. With harm already on, the hold only raises the gun, and letting go lowers it and keeps harm. The raised gun, the aim reticle and firing follow the hold itself: in harm, an unaimed gun is carried and a click swings it like any held item, and only an aimed one fires (owner, 2026-12-08; `combat.md` §3). SS13 has no equivalent, since its combat mode is only a toggle: this is a shooter's aim button on top of that toggle, for the moment a gun comes out.
 
 **Looking is the same hold without a gun** (owner request 2026-12-05). In help, with no gun wielded, holding the right mouse button turns your character's head toward the spot under the cursor, and the torso part of the way, until you let go. Everyone who can see you sees where you look. A quick right click is still only the interaction menu, which then waits for a left click. The menu is up during the hold too, and letting go on one of its verbs runs it, so a verb takes one press instead of two clicks; letting go anywhere else runs nothing (owner, 2026-12-25). The menu appears, lights a verb and goes at once, with no animation (owner, 2026-12-25). When the cursor goes far round to one side, the whole body turns after it, but only while you stand still with nothing else to face: walking, you face where you go, and kneeling or working on something, you stay turned to your work. Switching to harm or being knocked down ends the look. A lit flashlight in hand shines at the same spot (`rendering-lighting.md` §3). SS13 has no equivalent, since a sprite only faces one of four ways. In 3D, where someone is looking is something others can read at a glance (`vision.md` §3), so it should be theirs to choose without taking a step.
@@ -167,6 +170,8 @@ Top-right icon stack, 20 px from the top like the HUD's other edges (owner, 2026
 **Two severities.** An alert can be a **warning** (act soon — light bleeding, pressure dropping) or **critical** (act now — heavy bleeding, a stopped heart, vacuum). The colour says which, so the stack reads at a glance without opening anything. Hunger alone has an orange step between them, and a green one that is no danger and makes no sound: too full to eat (`hunger.md` §5).
 
 **A bite is the exception.** It is something that happened, not something still true: a red teeth chip pulses, fades out within a few seconds, and makes no alert sound (`npcs.md` §5). Hovering it says what bit you.
+
+**The emergency shuttle's countdown sits here too**, though it is the round's and not the body's: when it docks, when it leaves, when it reaches CentCom. Everyone in the round sees it, ghosts as well (`round-end.md` §3).
 
 ## 10. Comms
 

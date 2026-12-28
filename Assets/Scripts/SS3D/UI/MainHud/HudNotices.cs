@@ -1,41 +1,17 @@
 using SS3D.Core;
-using SS3D.Systems.ActionMessages;
+using SS3D.Systems.Comms;
 
 namespace SS3D.UI.MainHud
 {
-    /// <summary>
-    /// The HUD's notice line for what is said outside it: it follows the client's action warnings and the map editor's
-    /// refusals, and shows each as a notice.
-    /// </summary>
-    public sealed class HudNotices
+    /// <summary>What the HUD has to tell the player in words (the map editor's and the body's gear refusals): a line in the action feed.</summary>
+    internal static class HudNotices
     {
-        private ActionMessageSubSystem _actionMessages;
-        private MainHudView _view;
-
-        /// <summary>Asked every frame: the HUD outlives the session, and each session brings new action messages.</summary>
-        public void Follow(MainHudView view)
+        public static void Show(string message)
         {
-            _view = view;
-            if (_actionMessages != null || !SubSystems.TryGet(out ActionMessageSubSystem messages))
+            if (SubSystems.TryGet(out CommsFeedController feed))
             {
-                return;
+                feed.ShowNotice(message);
             }
-
-            _actionMessages = messages;
-            _actionMessages.ClientWarningReceived += Show;
         }
-
-        public void Unfollow()
-        {
-            if (_actionMessages == null)
-            {
-                return;
-            }
-
-            _actionMessages.ClientWarningReceived -= Show;
-            _actionMessages = null;
-        }
-
-        public void Show(string message) => _view?.ShowNotice(message);
     }
 }

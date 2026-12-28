@@ -38,6 +38,9 @@ namespace SS3D.Systems.StructuralDamage
         [SerializeField]
         private Renderer[] _emissiveRenderers;
         [SerializeField]
+        [Tooltip("Off for a device that swaps the materials of its own lamps and darkens them itself (the APC): the glow kept here belongs to the material a lamp started with.")]
+        private bool _darkensGlow = true;
+        [SerializeField]
         [Tooltip("Wired: breaking it throws sparks that can light plasma (Sparks).")]
         private bool _sparksOnBreak = true;
         [SerializeField]
@@ -299,6 +302,11 @@ namespace SS3D.Systems.StructuralDamage
 
         private void ApplyBrokenVisual()
         {
+            if (!_darkensGlow)
+            {
+                return;
+            }
+
             if (_emissiveSlots == null)
             {
                 _emissiveSlots = new EmissiveMaterialSlots();
@@ -352,7 +360,7 @@ namespace SS3D.Systems.StructuralDamage
             }
 
             audio.PlayAudioSource(AudioType.Sfx, clips[UnityEngine.Random.Range(0, clips.Length)], position, null, false,
-                volume, UnityEngine.Random.Range(0.92f, 1.08f), MinRange, MaxRange);
+                volume, SoundPitch.Vary(), MinRange, MaxRange);
         }
     }
 }

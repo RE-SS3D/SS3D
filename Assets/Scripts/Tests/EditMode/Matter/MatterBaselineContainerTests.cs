@@ -45,6 +45,8 @@ namespace SS3D.Tests.EditMode.Matter
             ("antitoxin", 18f, 18f, 600f, 273.15f, float.PositiveInfinity),
             // The janitor's spray bottle (2026-12-22): water, as far as physics goes.
             ("space_cleaner", 18f, 18f, 373.15f, 273.15f, float.PositiveInfinity),
+            // What cigarettes give off (2026-12-26): only ever a gas.
+            ("tobacco_smoke", 30f, 22.4f, 90f, 54f, float.PositiveInfinity),
         };
 
         private ReagentRegistry _registry;

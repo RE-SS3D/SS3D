@@ -249,6 +249,14 @@ namespace SS3D.Systems.Tile.MapEditor
                 _byAssetName[beacon.AssetName] = beacon;
             }
 
+            if (mapped.Add(MapEditorSpawnCatalog.DockKey))
+            {
+                MapEditorCatalogEntry dock = Virtual(MapEditorSpawnCatalog.DockKey, MapEditorSubcategory.SpawnPoints,
+                    "spawn", "evacuation", "shuttle", MapEditorSpawnCatalog.DockLabel);
+                _entries.Add(dock);
+                _byAssetName[dock.AssetName] = dock;
+            }
+
             foreach (string jobName in MapEditorSpawnCatalog.DefaultJobNames)
             {
                 string assetName = MapEditorSpawnCatalog.EncodeJob(jobName);
@@ -571,6 +579,7 @@ namespace SS3D.Systems.Tile.MapEditor
                 {
                     SpawnPointKind.Job => jobName,
                     SpawnPointKind.PatrolBeacon => MapEditorSpawnCatalog.BeaconLabel,
+                    SpawnPointKind.EvacDock => MapEditorSpawnCatalog.DockLabel,
                     _ => MapEditorSpawnCatalog.FormatAntagonist(category),
                 };
 

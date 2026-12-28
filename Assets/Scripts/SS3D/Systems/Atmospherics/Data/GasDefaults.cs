@@ -4,7 +4,8 @@ namespace SS3D.Systems.Atmospherics
 {
     /// <summary>
     /// Plain metadata for a gas: the core gases when atmos runs without a reagent registry (EditMode simulations), and
-    /// what the reagent generator writes onto the oxygen, nitrogen, carbon dioxide, plasma and water reagents' gas forms.
+    /// what the reagent generator writes onto the oxygen, nitrogen, carbon dioxide, plasma, water and tobacco smoke reagents' gas
+    /// forms.
     /// </summary>
     public readonly struct GasDefault
     {
@@ -62,6 +63,8 @@ namespace SS3D.Systems.Atmospherics
             // Water's gas form (Decision 74): /tg/'s water vapour, twice nitrogen's heat. It shows as a haze of its own, not in
             // the composition.
             new(4, "Water Vapour", 18f, 50.694052f, "H2O", new Color32(176, 196, 222, 255), condenses: true),
+            // What cigarettes give off (smoking.md §6a): as hard to warm as nitrogen, harmless, and a haze of its own as well.
+            new(5, "Tobacco Smoke", 30f, 25.347026f, "Smoke", new Color32(168, 162, 152, 255)),
         };
 
         public static int CoreGasCount => Core.Length;

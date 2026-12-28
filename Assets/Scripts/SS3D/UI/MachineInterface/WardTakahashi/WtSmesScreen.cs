@@ -5,54 +5,19 @@ using UnityEngine.UIElements;
 
 namespace SS3D.UI.MachineInterface.WardTakahashi
 {
-    /// <summary>
-    /// The SMES's screen as a Ward-Takahashi terminal: an old phosphor operating system, with its readings and
-    /// controls stacked as SS13 has them. It goes inside the usual device shell. What never
-    /// changes is dim; what the machine is doing now is large, near white and glows.
-    /// </summary>
+    /// <summary>The SMES's screen: its readings and controls stacked as SS13 has them.</summary>
     [UxmlElement]
-    public partial class WtSmesScreen : VisualElement
+    public partial class WtSmesScreen : WtTerminal
     {
-        private readonly Label _unit;
-        private readonly VisualElement _status;
-        private readonly VisualElement _statusIcon = WtParts.Icon("ok");
-        private readonly WtGlowText _statusText = new("wt-status__text");
-        private readonly Label _note;
         private readonly WtCellBank _cells = new();
         private readonly WtReading _charge = new("%");
         private readonly VisualElement _trend;
         private readonly VisualElement _trendIcon = WtParts.Icon("steady");
         private readonly WtGlowText _trendText = new("wt-charge__word");
-        private string _statusIconName = "ok";
         private string _trendIconName = "steady";
 
         public WtSmesScreen()
         {
-            AddToClassList("wt-screen");
-
-            VisualElement top = WtParts.Box("wt-top");
-            WtLogo logo = new();
-            logo.AddToClassList("wt-top__logo");
-            logo.AddToClassList(WtParts.LineClass);
-            _unit = WtParts.Text(string.Empty, "wt-top__unit", "wt-dim", WtParts.LineClass);
-            top.Add(logo);
-            top.Add(WtParts.Text("WARD-TAKAHASHI", "wt-top__brand", WtParts.TitleClass, WtParts.LineClass));
-            top.Add(WtParts.Text("PWR-OS 2.1", "wt-dim", WtParts.LineClass));
-            top.Add(_unit);
-            top.Add(WtParts.Box("wt-top__rule"));
-            Add(top);
-
-            _status = WtParts.Box("wt-status");
-            _statusIcon.AddToClassList(WtParts.LineClass);
-            Label cursor = WtParts.Text("_", "wt-status__cursor", WtParts.TitleClass);
-            _note = WtParts.Text(string.Empty, "wt-status__note", WtParts.LineClass);
-            _status.Add(_statusIcon);
-            _status.Add(WtParts.Text("STATUS", "wt-status__label", WtParts.LineClass));
-            _status.Add(_statusText);
-            _status.Add(cursor);
-            _status.Add(_note);
-            Add(_status);
-
             WtFrame bank = new("wt-frame--cells", "cells", "CELL BANK");
             VisualElement charge = WtParts.Box("wt-charge");
             _trend = WtParts.Box("wt-charge__trend", WtParts.LineClass);
@@ -66,36 +31,23 @@ namespace SS3D.UI.MachineInterface.WardTakahashi
             Add(bank);
 
             Add(Console);
-            WtBootScreen boot = new();
-            Add(boot);
-
-            WtTyping typing = new(this);
-            boot.Finished += () => typing.Play(this);
-            Console.Swapped += () => typing.Play(Console);
-            schedule.Execute(() => cursor.visible = !cursor.visible).Every(530);
+            StartUp("CELL BANK .......... OK", "POWER BUS .......... OK");
+            Console.Swapped += () => Type(Console);
         }
 
         public WtConsole Console { get; } = new();
 
         public void Show(SmesInterfaceViewModel model)
         {
-            StatusTone tone = SmesUnitBinderHelpers.GetStatusTone(model.State);
-            _unit.text = model.Subtitle.ToUpperInvariant();
-            _statusText.Text = model.State switch
+            ShowUnit(model.Subtitle);
+            string status = model.State switch
             {
                 SmesPowerState.Fault => "OFFLINE",
                 SmesPowerState.Overload => "OVERLOAD RISK",
                 SmesPowerState.Degraded => "ON RESERVE",
                 _ => "NOMINAL",
             };
-            _note.text = model.ConnectionStateText.ToUpperInvariant();
-            WtParts.ApplyTone(_status, tone);
-            WtParts.SetIcon(_statusIcon, ref _statusIconName, tone switch
-            {
-                StatusTone.Danger => "danger",
-                StatusTone.Warning => "warn",
-                _ => "ok",
-            });
+            ShowStatus(status, model.ConnectionStateText.ToUpperInvariant(), SmesUnitBinderHelpers.GetStatusTone(model.State));
 
             StatusTone chargeTone = SmesUnitBinderHelpers.GetChargeTone(model.ChargePct);
             _cells.Set(model.ChargePct, chargeTone, model.InputActive || model.OutputActive);

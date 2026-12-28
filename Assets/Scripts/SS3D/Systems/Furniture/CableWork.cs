@@ -37,8 +37,7 @@ namespace SS3D.Systems.Furniture
             new IInteraction[] { new CutInteraction(this), new ReadInteraction(this) };
 
         /// <summary>Uncovered: no floor tile, wall or door over it.</summary>
-        public bool IsOpen() => PipeCells.CellProblem(SubSystems.TryGet(out TileSubSystem tiles) ? tiles.CurrentMap : null,
-            Placed.WorldOrigin, Placed.Layer) == PipeFitProblem.None;
+        public bool IsOpen() => PipeCells.CellProblem(TileMaps.MapOf(Placed), Placed.WorldOrigin, Placed.Layer) == PipeFitProblem.None;
 
         /// <summary>Server: <paramref name="body"/> laid this length; joining a live run shocks them.</summary>
         public void ServerPlacedBy(Entity body) => ServerTouch(Placed, body);

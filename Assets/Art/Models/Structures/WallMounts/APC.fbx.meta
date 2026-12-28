@@ -12,8 +12,28 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
-      name: Palette05 Emission
-    second: {fileID: 2100000, guid: b35e5d5edbcc63442bf15e5482e4cfe4, type: 2}
+      name: Screen
+    second: {fileID: 2100000, guid: df3d2904abc840ad89b08c180a48b019, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: LockLight
+    second: {fileID: 2100000, guid: 901b8148afd81824a839e57a69460a99, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: StatusLightEquipment
+    second: {fileID: 2100000, guid: ebd2090bbf1540758ae99c45ffbc6997, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: StatusLightLighting
+    second: {fileID: 2100000, guid: ebd2090bbf1540758ae99c45ffbc6997, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: StatusLightEnvironment
+    second: {fileID: 2100000, guid: ebd2090bbf1540758ae99c45ffbc6997, type: 2}
   materials:
     materialImportMode: 1
     materialName: 0

@@ -22,10 +22,14 @@ namespace SS3D.Systems.IngameConsoleSystem
     /// </summary>
     public class CommandsController : NetworkActor
     {
-        [SerializeField] private ConsolePanelView _console;
-
         private readonly CommandResolver _resolver = new();
         private CommandRegistry _registry;
+
+        /// <summary>
+        /// A line this client runs, typed in its console or sent by a tool. True when the server answers it; false when the next
+        /// <see cref="AnswerShown"/>, before the call returns, is its answer. The server's come in the order the lines went.
+        /// </summary>
+        public event Action<string, bool> LineRun;
 
         /// <summary>Every answer this client shows in its console, local or from the server. Scenarios await it.</summary>
         public event Action<string> AnswerShown;
@@ -57,30 +61,33 @@ namespace SS3D.Systems.IngameConsoleSystem
                 return null;
             }
 
+            bool known = Registry.TryGet(name, out Command command);
+            bool online = known && command.Type != CommandType.Local && IsClientInitialized;
+            LineRun?.Invoke(commandLine, online);
+            if (online)
+            {
+                CmdProcessOnlineCommand(commandLine);
+                return null;
+            }
+
             ServerRoleTypes role = LocalRole();
             if (name == CommandRegistry.HelpCommandName)
             {
                 return Show(CommandResult.Success(Registry.HelpAnswer(args, role)));
             }
 
-            if (!Registry.TryGet(name, out Command command))
+            if (!known)
             {
                 return Show(CommandResult.Failure(Registry.UnknownCommandText(name, role)));
             }
 
-            if (command.Type == CommandType.Local)
-            {
-                CommandContext context = new(null, LocalPlayer.Ckey, role, LocalEntity(), commandLine);
-                return Show(Registry.Execute(command, args, context, _resolver, out _));
-            }
-
-            if (!IsClientInitialized)
+            if (command.Type != CommandType.Local)
             {
                 return Show(CommandResult.Error($"{name} needs a connection to a server"));
             }
 
-            CmdProcessOnlineCommand(commandLine);
-            return null;
+            CommandContext context = new(null, LocalPlayer.Ckey, role, LocalEntity(), commandLine);
+            return Show(Registry.Execute(command, args, context, _resolver, out _));
         }
 
         /// <summary>Check the caller's role, then run the command here or on the caller's client.</summary>
@@ -108,7 +115,7 @@ namespace SS3D.Systems.IngameConsoleSystem
 
             if (!CommandRegistry.CanRun(command, role))
             {
-                CommandAnswer(CommandResult.Error($"{name} needs {command.AccessLevel}; you are {role}").Message, conn);
+                CommandAnswer(CommandResult.Error(CommandRegistry.NeedsRoleText(command, role)).Message, conn);
                 return;
             }
 
@@ -194,8 +201,8 @@ namespace SS3D.Systems.IngameConsoleSystem
             return CallerEntity(LocalConnection);
         }
 
-        /// <summary>The local player's role for filtering help; User when there is no session yet.</summary>
-        private static ServerRoleTypes LocalRole()
+        /// <summary>The local player's role for filtering help and suggestions; User when there is no session yet.</summary>
+        public static ServerRoleTypes LocalRole()
         {
             if (!string.IsNullOrEmpty(LocalPlayer.Ckey)
                 && SubSystems.TryGet(out PermissionSubSystem permissions)
@@ -232,14 +239,6 @@ namespace SS3D.Systems.IngameConsoleSystem
             ShowAnswer(answer);
         }
 
-        private void ShowAnswer(string answer)
-        {
-            if (_console != null)
-            {
-                _console.AddText(answer);
-            }
-
-            AnswerShown?.Invoke(answer);
-        }
+        private void ShowAnswer(string answer) => AnswerShown?.Invoke(answer);
     }
 }

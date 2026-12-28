@@ -23,7 +23,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
         /// Serialized size of a whole chunk before run-length encoding (map id, chunk key, then the per-cell channels):
         /// the most a patch costs, and the unit the per-tick byte budget is counted in.
         /// </summary>
-        public const int WireBytes = 12 + CellCount * (2 + 2 + 4 + 2 + 1 + 1 + 1);
+        public const int WireBytes = 12 + CellCount * (2 + 2 + 4 + 2 + 2 + 1 + 1);
 
         public int MapId;
 
@@ -40,8 +40,8 @@ namespace SS3D.Systems.Atmospherics.Visualization
         public float[] Temperature;
         public Color32[] Composition;
 
-        /// <summary>Water vapour per cell; see <see cref="AtmosCellVisualEncoding.EncodeVapour(float)"/>.</summary>
-        public byte[] Vapour;
+        /// <summary>Water vapour and tobacco smoke per cell; see <see cref="AtmosCellVisualEncoding.EncodeHaze(AtmosSimulation, int, byte)"/>.</summary>
+        public ushort[] Haze;
 
         /// <summary>Packed 0..1 wind, 2 floats (x, z) per cell; see <see cref="AtmosCellVisualEncoding.PackFlow"/>.</summary>
         public float[] Flow;

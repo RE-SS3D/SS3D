@@ -153,6 +153,9 @@
         public const float OrganPerfusionBloodFloor = 0.25f;
         public const float CriticalOrganFunctionPercent = 30f;
 
+        /// <summary>What a hurt heart, lung or liver mends a tick, in % of its function: 3 a minute (/tg/ <c>STANDARD_ORGAN_HEALING</c>).</summary>
+        public const float OrganRecoveryPerTick = 0.05f;
+
         // Defibrillator (charge/battery deferred to Phase 7d).
         public const float DefibrillatorHeartRestorePercent = 60f;
         public const float DefibrillatorMisshockBurnDamage = 25f;

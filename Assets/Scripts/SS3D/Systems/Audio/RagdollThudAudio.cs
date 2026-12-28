@@ -203,7 +203,7 @@ namespace SS3D.Systems.Audio
 
             _voice ??= LocalVoice.Create("RagdollThud", transform, MinDistance, MaxDistance);
             float hardness = Mathf.InverseLerp(MinImpactSpeed, HardImpactSpeed, speed);
-            _voice.Source.pitch = Mathf.Lerp(SoftPitch, HardPitch, hardness) * Random.Range(0.96f, 1.04f);
+            _voice.Source.pitch = Mathf.Lerp(SoftPitch, HardPitch, hardness) * SoundPitch.Vary();
             _voice.Play(clip, point, Mathf.Lerp(MinVolume, MaxVolume, hardness));
         }
     }

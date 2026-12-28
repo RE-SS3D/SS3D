@@ -658,6 +658,16 @@
         ];
     });
 
+    // Only the frame: apc-wt.js fills the screen.
+    define('apc-wt', () => [
+        ['nominal', 'nominal', 'Play it: the switches work, and the readings follow.'],
+        ['charging', 'charging', 'The cell is under 30 %, so Auto has cut Equipment. On would keep it.'],
+        ['on-cell', 'on the cell', 'The room draws more than the grid gives; the cell covers the rest.'],
+        ['critical', 'cell nearly empty', 'No grid. Auto cuts Equipment under 30 % and Lighting under 15 %; Environment runs until the cell is empty.'],
+        ['breaker-off', 'main breaker off'], ['locked', 'locked', 'As in SS13, a locked APC still shows its readings; only the switches are dead.'],
+        ['reading', 'reading ID'], ['denied', 'denied'], ['boot', 'boot'],
+    ].map(([id, label, note]) => state(id, label, [640, 570], shell('apc-wt', 'APC-7 \u00b7 area power controller', { width: 580 }), { note })));
+
     // Only the frame: escape-shuttle.js fills the screen.
     define('escape-shuttle', () => [
         ['docked', 'docked'], ['authorizing', 'two IDs in', 'Play it: each Authorize is the next head\u2019s ID, and the third one launches the shuttle.'],
@@ -899,6 +909,8 @@
         // tone, icon. PM is an admin's message to one player; AHELP a player's to the admins (admin-tools.md §3).
         const TAG = { OOC: ['ooc', 'chat'], LOOC: ['looc', 'users'], DEAD: ['dead', 'ghost'], ADMIN: ['admin', 'badge'],
             AHELP: ['help', 'megaphone'], PM: ['help', 'send'], SERVER: ['system', 'info'] };
+        // What people did around you, on one quiet line: only in the open panel, live it's in the feed at the top (owner, 2026-12-27).
+        const act = words => row('n-ooc n-ooc--action', ic('hand'), txt('n-ooc__words', words));
         // The channel tag and who said it on one line, the words under them (owner, 2026-12-16).
         const line = (tagName, who, words, { extra = '', reply } = {}) => row(`n-ooc n-ooc--${TAG[tagName][0]} ${extra}`,
             col('n-grow', row('n-ooc__head', row('n-ooc__tag', ic(TAG[tagName][1]), cap('', tagName)), who && cap('n-ooc__who', who)),
@@ -913,8 +925,8 @@
         const options = ({ admin, off = [] } = {}) => row('n-ooccol__top', row('n-ooccol__hint', key('F5'), txt('', 'OOC')),
             row('n-ooccol__options',
                 chip('ooc', 'chat', 'OOC', off.includes('OOC')), chip('looc', 'users', 'LOOC', off.includes('LOOC')),
-                chip('dead', 'ghost', 'DEAD', off.includes('DEAD')), admin && chip('admin', 'badge', 'ADMIN', off.includes('ADMIN'))));
-        const tab = (open, float) => col('n-ooctab' + (open ? ' n-ooctab--open' : '') + (float ? ' n-ooctab--float' : ''), ic('chat'), cap('', 'OOC'));
+                chip('dead', 'ghost', 'DEAD', off.includes('DEAD')), admin && chip('admin', 'badge', 'ADMIN', off.includes('ADMIN')), chip('action', 'hand', 'ACTION', off.includes('ACTION'))));
+        const tab = (open, float) => col('n-ooctab' + (open ? ' n-ooctab--open' : '') + (float ? ' n-ooctab--float' : ''), ic('chat'), cap('', 'CHAT'));
         // The field at the open panel's foot: the channel (a menu of the ones the player can write in), then the text.
         const compose = () => row('n-ooccompose', row('n-oocchip n-ooccompose__channel n-ooc--ooc', ic('chat'), cap('', 'OOC'), ic('chevron')),
             box('n-ooccompose__field', txt('', 'Write in OOC')));
@@ -935,7 +947,7 @@
         const s = (id, label, content, note) => state(id, label, [700, 500], content, { world: 'world', at: [1220, 182], place: 'fill', note });
         const history = [
             line('SERVER', null, 'The round ends in 5 minutes.'), line('OOC', 'mira', 'anyone else lagging?'), line('LOOC', 'Ada Price (mira)', 'sorry, back now'),
-            line('OOC', 'henk', 'gg that last round'), line('OOC', 'nova', 'wrench the bolts first'),
+            line('OOC', 'henk', 'gg that last round'), act('Marcus Voss is pointing at the toolbox.'), line('OOC', 'nova', 'wrench the bolts first'),
         ];
         const dead = line('DEAD', 'pip', 'they’re about to blow the vault');
         const pm = (extra, reply = true) => line('PM', 'henk → marcus', 'Please stop bolting the bridge doors.', { extra, reply });
@@ -947,7 +959,7 @@
                 'Hovering the tab or any showing line opens the panel, just off the tab and flush with the screen’s edge: F5 (write in OOC) and the channel chips on top, the last 30 lines under them, faded ones too, and a field to write in at the foot with its channel (a menu, or Tab). Writing keeps the panel open; Enter sends. Its top edge drags to resize it; double-click it for full height. It stays open 0.3 s after the pointer leaves. Hidden here: dead chat. Server lines and an admin’s message to you are never hidden.'),
             s('pm', 'admin message', column({ lines: [pm('n-ooc--hold'), line('OOC', 'nova', 'wrench the bolts first')] }),
                 'An admin’s message to you plays the bwoink, sits on top and stays until ×. Clicking it opens compose on AHELP, to the admins.'),
-            s('kept', 'dismissed, in history', column({ open: true, lines: [history[0], history[1], pm('n-ooc--kept'), history[3], history[4]], opts: options({ off: ['DEAD'] }) }),
+            s('kept', 'dismissed, in history', column({ open: true, lines: [history[0], history[1], pm('n-ooc--kept'), history[3], history[5]], opts: options({ off: ['DEAD'] }) }),
                 'Once dismissed, the message stays in the panel’s history with a thin frame, and can still be answered.'),
             s('ahelp', 'admin: help request', column({ lines: [line('ADMIN', 'hal', 'I’ll take this one'),
                 line('AHELP', 'mira', 'someone bolted us into the bridge', { reply: true })] }),

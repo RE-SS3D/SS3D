@@ -35,6 +35,10 @@ namespace SS3D.Systems.Combat
             }
         }
 
+        /// <summary>The tracker on <paramref name="hand"/>, added the first time it is asked for.</summary>
+        public static MeleeRecoveryTracker On(Component hand) =>
+            hand.TryGetComponent(out MeleeRecoveryTracker tracker) ? tracker : hand.gameObject.AddComponent<MeleeRecoveryTracker>();
+
         /// <summary>
         /// Call from swing <c>Start</c> so rapid clicks cannot cancel/restart windup and skip the lockout.
         /// </summary>

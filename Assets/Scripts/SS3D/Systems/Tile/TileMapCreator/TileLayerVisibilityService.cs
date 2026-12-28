@@ -18,7 +18,7 @@ namespace SS3D.Systems.Tile.TileMapCreator
         private static readonly int XRayDimId = Shader.PropertyToID("_XRayDim");
 
         private static readonly Dictionary<TileLayerCategory, bool> GroupVisibility = new();
-        private static readonly Dictionary<Renderer, Material[]> OriginalMaterials = new();
+        private static readonly Dictionary<Renderer, List<Material>> OriginalMaterials = new();
 
         private static Material DimMaterial;
         private static bool _isActive;
@@ -80,6 +80,32 @@ namespace SS3D.Systems.Tile.TileMapCreator
                 return;
 
             ApplyToRenderers(placedItem.gameObject, IsGroupVisible(TileLayerCategory.Items));
+        }
+
+        /// <summary>A renderer's own materials, whether or not it is dimmed now.</summary>
+        public static void GetMaterials(Renderer renderer, List<Material> materials)
+        {
+            if (!OriginalMaterials.TryGetValue(renderer, out List<Material> originals))
+            {
+                renderer.GetSharedMaterials(materials);
+                return;
+            }
+
+            materials.Clear();
+            materials.AddRange(originals);
+        }
+
+        /// <summary>Gives a renderer other materials of its own, however many. A dimmed one stays dimmed and shows them once it is back.</summary>
+        public static void SetMaterials(Renderer renderer, List<Material> materials)
+        {
+            if (OriginalMaterials.TryGetValue(renderer, out List<Material> originals))
+            {
+                originals.Clear();
+                originals.AddRange(materials);
+                return;
+            }
+
+            renderer.SetSharedMaterials(materials);
         }
 
         private static void EnsureDefaultVisibility()
@@ -179,7 +205,7 @@ namespace SS3D.Systems.Tile.TileMapCreator
         private static void DimRenderer(Renderer renderer)
         {
             if (!OriginalMaterials.ContainsKey(renderer))
-                OriginalMaterials[renderer] = renderer.sharedMaterials;
+                OriginalMaterials[renderer] = new List<Material>(renderer.sharedMaterials);
 
             Material dimMaterial = GetDimMaterial();
             Material[] dimmed = new Material[renderer.sharedMaterials.Length];
@@ -191,19 +217,19 @@ namespace SS3D.Systems.Tile.TileMapCreator
 
         private static void RestoreRenderer(Renderer renderer)
         {
-            if (!OriginalMaterials.TryGetValue(renderer, out Material[] originals))
+            if (!OriginalMaterials.TryGetValue(renderer, out List<Material> originals))
                 return;
 
-            renderer.sharedMaterials = originals;
+            renderer.SetSharedMaterials(originals);
             OriginalMaterials.Remove(renderer);
         }
 
         private static void RestoreAll()
         {
-            foreach (KeyValuePair<Renderer, Material[]> pair in OriginalMaterials)
+            foreach (KeyValuePair<Renderer, List<Material>> pair in OriginalMaterials)
             {
                 if (pair.Key != null)
-                    pair.Key.sharedMaterials = pair.Value;
+                    pair.Key.SetSharedMaterials(pair.Value);
             }
 
             OriginalMaterials.Clear();

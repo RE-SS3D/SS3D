@@ -155,9 +155,9 @@ created by type. `TileSubSystem` reads `FloorDecalView.Instance` instead of scan
 
 **Blast radius: medium — trend: shrinking slowly**
 
-Still present at `259787487`: the console panel (`ConsolePanelView`,
-[ingame-console.md](systems/ingame-console.md)) and ScreenEffects debug canvas
+Still present at `259787487`: the ScreenEffects debug canvas
 (`ScreenEffectsDebugMenuView`, now opened through F1; [screen-effects.md](systems/screen-effects.md)).
+The console panel went 2026-12-26 ([ingame-console.md](systems/ingame-console.md)).
 The old TileMap Creator construction prefabs, prefab-collection entry and residual `Tile/UI/AssetSlot.cs`
 were purged (2026-12); `TileMapCreator/` still contains live Map Editor hologram and layer-visibility helpers. Do not treat that whole folder as obsolete UI.
 

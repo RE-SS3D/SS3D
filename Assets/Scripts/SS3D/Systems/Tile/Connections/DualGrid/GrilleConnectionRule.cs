@@ -26,13 +26,13 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
             if (self == null || map == null)
                 return false;
 
-            PlacedTileObject turf = map.GetNeighbourPlacedObjects(TileLayer.Turf, self.transform.position)[(int)direction];
+            PlacedTileObject turf = map.GetNeighbourPlacedObjects(TileLayer.Turf, TileFootprint.Position(map, self))[(int)direction];
             return turf != null && !ShuttleHullRules.KeepsApart(WallOver(self), turf) && _walls.IsConnected(self, turf);
         }
 
         /// <summary>What stands on Turf in <paramref name="grille"/>'s cell: the window over it, or null.</summary>
         private PlacedTileObject WallOver(PlacedTileObject grille) =>
-            grille != null && _map != null && _map.TryGetTileLocation(TileLayer.Turf, grille.transform.position, out ITileLocation turf)
+            grille != null && _map != null && _map.TryGetTileLocation(TileLayer.Turf, TileFootprint.Position(_map, grille), out ITileLocation turf)
                 && turf.TryGetPlacedObject(out PlacedTileObject standing)
                 ? standing
                 : null;

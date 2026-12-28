@@ -9,7 +9,7 @@ namespace SS3D.Systems.Examine
         public const string SizeFallback = "Size: {0}.";
 
         public const string Stack = "examine.item.stack";
-        public const string StackFallback = "{0} in the stack.";
+        public const string StackFallback = "<k=amount>{0}</k> in the stack.";
 
         public const string SizeTiny = "examine.item.size.tiny";
         public const string SizeSmall = "examine.item.size.small";
@@ -19,11 +19,11 @@ namespace SS3D.Systems.Examine
 
         public static (string Key, string English) SizeWord(SizeClass size) => size switch
         {
-            SizeClass.Tiny => (SizeTiny, "tiny"),
-            SizeClass.Small => (SizeSmall, "small"),
-            SizeClass.Bulky => (SizeBulky, "bulky"),
-            SizeClass.Huge => (SizeHuge, "huge"),
-            _ => (SizeNormal, "normal"),
+            SizeClass.Tiny => (SizeTiny, "<k=size:tiny>tiny</k>"),
+            SizeClass.Small => (SizeSmall, "<k=size:small>small</k>"),
+            SizeClass.Bulky => (SizeBulky, "<k=size:bulky>bulky</k>"),
+            SizeClass.Huge => (SizeHuge, "<k=size:huge>huge</k>"),
+            _ => (SizeNormal, "<k=size:normal>normal</k>"),
         };
 
         /// <summary>Every key with its English text, for the table seed.</summary>

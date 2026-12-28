@@ -3,6 +3,7 @@ using NUnit.Framework;
 using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Cleaning;
+using SS3D.Systems.Examine;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Liquids;
 using SS3D.Systems.Substances;
@@ -115,6 +116,21 @@ namespace SS3D.Tests.EditMode
             floor.transform.position = top - new Vector3(0f, 0.1f, 0f);
             _made.Add(floor);
             Physics.SyncTransforms();
+        }
+
+        /// <summary>Liquids named by sight are written in the colour they lie on the floor in (examine.md §3).</summary>
+        [TestCase("blood", "colour:red")]
+        [TestCase("urine", "colour:yellow")]
+        [TestCase("vomit", "colour:yellow")]
+        [TestCase("feces", "colour:brown")]
+        [TestCase("welding_fuel", "colour:orange")]
+        [TestCase("oil", null)]
+        public void ALiquidKnownBySight_IsNamedInItsFloorColour(string id, string tag)
+        {
+            ReagentDefinition reagent = Reagent(id);
+            Assert.IsTrue(reagent.Floor.IsKnownBySight);
+            Assert.AreEqual(tag, FloorLiquidExaminer.ColourTag(reagent.Floor.Deep(reagent.Color)));
+            Assert.IsTrue(tag == null || ExamineKeywordFormatter.IsKnownTag(tag));
         }
 
         private static ReagentDefinition Reagent(string id)

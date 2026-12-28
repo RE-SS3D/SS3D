@@ -9,23 +9,21 @@
  * Two codes, kept apart:
  *   WHO   the speaker's department (--ui-dept-*) colours the name and a 2 px edge under the chip. LocalSpeechBubbleChip
  *         sets a comms-subtitle--dept-* class from the job on the speaker's ID; with none the edge is the grey frame line.
- *   HOW   an icon and an outline: shout warn all round (bold, larger), whisper access blue, muffled faint, an action
- *         pink, radio info on the left, an announcement warn on top.
- * An action line names its actor inside the sentence; that name is its own label (.comms-subtitle__who) so it takes the
- * department's colour without rich text.
+ *   HOW   an icon and an outline: shout warn all round (bold, larger), whisper access blue, muffled faint, radio
+ *         info on the left, an announcement warn on top.
+ * Only speech is a chip: what characters do is in the action feed (../Feed/CommsFeed.uss).
  *
  * Text sizes are the old sizes at 0.85, the bible's size factor for Chakra Petch (the owner's pick):
- * line 21 -> 17.85, aged 18 -> 15.3, far 16 -> 13.6, shout 23 -> 19.55, whisper 16 -> 13.6, action 15 -> 12.75.
+ * line 21 -> 17.85, aged 18 -> 15.3, far 16 -> 13.6, shout 23 -> 19.55, whisper 16 -> 13.6.
  * The compose draft's sizes are also in LocalSpeechBubbleView.cs (DraftSpeakSize and kin): keep the two in step.
  */
 
 /* ── THE BUBBLE FACE ──────────────────────────────────────────────────────────────────────────────────────────────
-   The one place the face of a chip's line, an action line's name and the compose text is chosen: Chakra Petch (OFL,
+   The one place the face of a chip's line and the compose text is chosen: Chakra Petch (OFL,
    the owner's pick), the baked ChakraPetchRegularSDF.asset. A shout is the same face in SemiBold
    (ChakraPetchSemiBoldSDF.asset, set on the shout rules below; the C# no longer asks for a synthetic bold). To swap the
    face, change the url in the declaration below and in the shout rules. */
 .comms-subtitle__line,
-.comms-subtitle__who,
 .comms-draft__measure,
 .comms-draft__field,
 .comms-draft__field .unity-base-text-field__input,
@@ -36,12 +34,9 @@
 
 /* ── A chip ──────────────────────────────────────────────────────────────────────────────────────────────────────── */
 .comms-subtitle {
-    /* The action icon's pink is the bible's --ui-cat-sweet, which ui-tokens.uss does not carry yet. */
-    --ui-cat-sweet: rgb(240, 132, 196);
-    /* The edge and the two name colours: grey until a department class sets them. */
+    /* The edge's and the name's colours: grey until a department class sets them. */
     --dept-edge: var(--ui-line-frame);
     --dept-name: var(--ui-text-dim);
-    --dept-who: var(--ui-text);
     translate: -50% 0;
     /* A line that takes the place of the typing dots grows out of them (LocalSpeechBubbleChip). */
     transform-origin: 50% 100%;
@@ -58,16 +53,16 @@
     padding: 3px 9px 4px 9px;
 }
 
-.comms-subtitle--dept-command { --dept-edge: var(--ui-dept-command); --dept-name: var(--ui-dept-command); --dept-who: var(--ui-dept-command); }
-.comms-subtitle--dept-security { --dept-edge: var(--ui-dept-security); --dept-name: var(--ui-dept-security); --dept-who: var(--ui-dept-security); }
-.comms-subtitle--dept-engineering { --dept-edge: var(--ui-dept-engineering); --dept-name: var(--ui-dept-engineering); --dept-who: var(--ui-dept-engineering); }
-.comms-subtitle--dept-medical { --dept-edge: var(--ui-dept-medical); --dept-name: var(--ui-dept-medical); --dept-who: var(--ui-dept-medical); }
-.comms-subtitle--dept-science { --dept-edge: var(--ui-dept-science); --dept-name: var(--ui-dept-science); --dept-who: var(--ui-dept-science); }
-.comms-subtitle--dept-cargo { --dept-edge: var(--ui-dept-cargo); --dept-name: var(--ui-dept-cargo); --dept-who: var(--ui-dept-cargo); }
-.comms-subtitle--dept-service { --dept-edge: var(--ui-dept-service); --dept-name: var(--ui-dept-service); --dept-who: var(--ui-dept-service); }
-.comms-subtitle--dept-civilian { --dept-edge: var(--ui-dept-civilian); --dept-name: var(--ui-dept-civilian); --dept-who: var(--ui-dept-civilian); }
+.comms-subtitle--dept-command { --dept-edge: var(--ui-dept-command); --dept-name: var(--ui-dept-command); }
+.comms-subtitle--dept-security { --dept-edge: var(--ui-dept-security); --dept-name: var(--ui-dept-security); }
+.comms-subtitle--dept-engineering { --dept-edge: var(--ui-dept-engineering); --dept-name: var(--ui-dept-engineering); }
+.comms-subtitle--dept-medical { --dept-edge: var(--ui-dept-medical); --dept-name: var(--ui-dept-medical); }
+.comms-subtitle--dept-science { --dept-edge: var(--ui-dept-science); --dept-name: var(--ui-dept-science); }
+.comms-subtitle--dept-cargo { --dept-edge: var(--ui-dept-cargo); --dept-name: var(--ui-dept-cargo); }
+.comms-subtitle--dept-service { --dept-edge: var(--ui-dept-service); --dept-name: var(--ui-dept-service); }
+.comms-subtitle--dept-civilian { --dept-edge: var(--ui-dept-civilian); --dept-name: var(--ui-dept-civilian); }
 
-/* The name row (icon, name) and the line row (icon, action name, line): each centred. */
+/* The name row (icon, name) and the line row (icon, line): each centred. */
 .comms-subtitle__head,
 .comms-subtitle__row {
     flex-direction: row;
@@ -94,18 +89,6 @@
     -unity-text-align: middle-center;
     font-size: 17.85px;
     color: var(--ui-text);
-    -unity-font-style: normal;
-}
-
-/* The speaker's name inside an action line: the department's colour, upright where the line is italic. */
-.comms-subtitle__who {
-    display: none;
-    flex-shrink: 0;
-    margin: 0 4px 0 0;
-    padding: 0;
-    white-space: nowrap;
-    font-size: 17.85px;
-    color: var(--dept-who);
     -unity-font-style: normal;
 }
 
@@ -140,11 +123,6 @@
     -unity-background-image-tint-color: var(--ui-text-faint);
 }
 
-.comms-subtitle__icon--action {
-    background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Hand.png");
-    -unity-background-image-tint-color: var(--ui-cat-sweet);
-}
-
 .comms-subtitle__icon--radio {
     background-image: url("project://database/Assets/Art/Icons/External/lorc/aerial-signal.svg");
     -unity-background-image-tint-color: var(--ui-info);
@@ -158,17 +136,12 @@
     background-color: var(--ui-hud-well);
 }
 
-.comms-subtitle--aged .comms-subtitle__line,
-.comms-subtitle--aged .comms-subtitle__who {
-    font-size: 15.3px;
-}
-
 .comms-subtitle--aged .comms-subtitle__line {
+    font-size: 15.3px;
     color: var(--ui-text-dim);
 }
 
-.comms-subtitle--aged-far .comms-subtitle__line,
-.comms-subtitle--aged-far .comms-subtitle__who {
+.comms-subtitle--aged-far .comms-subtitle__line {
     font-size: 13.6px;
 }
 
@@ -183,12 +156,8 @@
     background-color: var(--ui-hud-well);
 }
 
-.comms-subtitle--whisper .comms-subtitle__line,
-.comms-subtitle--whisper .comms-subtitle__who {
-    font-size: 13.6px;
-}
-
 .comms-subtitle--whisper .comms-subtitle__line {
+    font-size: 13.6px;
     letter-spacing: 1px;
     color: var(--ui-text-dim);
     -unity-font-style: italic;
@@ -205,51 +174,18 @@
     font-size: 11.9px;
 }
 
-.comms-subtitle--shout .comms-subtitle__line,
-.comms-subtitle--shout .comms-subtitle__who {
-    font-size: 19.55px;
-}
-
 .comms-subtitle--shout .comms-subtitle__line {
+    font-size: 19.55px;
     -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/ChakraPetchSemiBoldSDF.asset");
     letter-spacing: 1px;
     color: var(--ui-text);
     -unity-font-style: normal;
 }
 
-.comms-subtitle--emote .comms-subtitle__line,
-.comms-subtitle--emote .comms-subtitle__who {
-    font-size: 15.3px;
-}
-
 .comms-subtitle--emote .comms-subtitle__line {
+    font-size: 15.3px;
     color: var(--ui-text-dim);
     -unity-font-style: italic;
-}
-
-/* Action line (action-messages.md §5): smaller, italic, quieter plate than speech so it never reads as someone talking. */
-.comms-subtitle--action {
-    background-color: var(--ui-hud-well);
-    border-radius: var(--ui-cell-radius);
-}
-
-.comms-subtitle--action .comms-subtitle__line,
-.comms-subtitle--action .comms-subtitle__who {
-    font-size: 12.75px;
-}
-
-.comms-subtitle--action .comms-subtitle__line {
-    color: var(--ui-text-dim);
-    -unity-font-style: italic;
-}
-
-/* Gesture line (the point): drawn as a speech chip, led by the gesture's own icon (LocalSpeechConfig.PointIcon, set on
-   the chip's icon in code, in the slot the other icons use). The point is a quiet gesture, not a line of speech: the
-   speech chip 30% smaller (owner, 2026-12-05). It is scaled, not re-sized, about its bottom centre, so the layout and
-   width maths stay the speech chip's and it rests where it did. */
-.comms-subtitle--gesture {
-    scale: 0.7;
-    transform-origin: 50% 100%;
 }
 
 /* Radio: an info edge on the left and none under. A channel's, not a person's: no department. */

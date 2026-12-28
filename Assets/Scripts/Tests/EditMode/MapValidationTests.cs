@@ -23,6 +23,19 @@ namespace EditorTests
         private static SpawnPointRecord Operative => SpawnPointRecord.ForAntagonist(
             AntagonistSpawnCategory.NuclearOperatives, Vector3.one, Direction.North);
 
+        private static SpawnPointRecord Dock => SpawnPointRecord.ForEvacDock(Vector3.back, Direction.South);
+
+        [Test]
+        public void AMapWithoutAnEvacDock_IsAWarningThatShowsTheMarker()
+        {
+            MapValidationReport report = MapValidator.Validate("Extended", new[] { "Assistant" }, new[] { Job("Assistant") }, false, false);
+            Assert.IsTrue(report.CanStart);
+            MapValidationIssue issue = report.Issues.Single();
+            Assert.AreEqual("evac-dock", issue.Id);
+            Assert.IsTrue(issue.IsWarning);
+            Assert.AreEqual(MapEditorSpawnCatalog.DockKey, issue.EntryKey);
+        }
+
         [Test]
         public void ExtendedRequiresEveryOfferedJobEvenWithNoReadyPlayers()
         {
@@ -70,7 +83,7 @@ namespace EditorTests
         {
             MapValidationReport report = MapValidator.Validate("Nuclear Emergency", new[] { "Assistant" },
                 new[] { Job("assistant"), SpawnPointRecord.ForAntagonist(AntagonistSpawnCategory.Traitor,
-                    Vector3.one, Direction.North) }, true, true);
+                    Vector3.one, Direction.North), Dock }, true, true);
             Assert.AreEqual(2, report.Errors.Count);
             Assert.AreEqual(1, report.Warnings.Count);
         }
@@ -79,7 +92,7 @@ namespace EditorTests
         public void UnknownJobWarningDoesNotBlockStart()
         {
             MapValidationReport report = MapValidator.Validate("Extended", new[] { "Assistant" },
-                new[] { Job("Assistant"), Job("RetiredJob") }, false, false);
+                new[] { Job("Assistant"), Job("RetiredJob"), Dock }, false, false);
             Assert.IsTrue(report.CanStart);
             Assert.IsTrue(report.HasIssues);
             StringAssert.Contains("RetiredJob", report.Warnings.Single());
@@ -101,7 +114,7 @@ namespace EditorTests
             Assert.IsFalse(MapValidator.Validate("Extended", new[] { "Assistant" },
                 Array.Empty<SpawnPointRecord>(), false, false).CanStart);
             MapValidationReport repaired = MapValidator.Validate("Extended", new[] { "Assistant" },
-                new[] { Job("Assistant") }, false, false);
+                new[] { Job("Assistant"), Dock }, false, false);
             Assert.IsTrue(repaired.CanStart);
             Assert.IsFalse(repaired.HasIssues);
         }
@@ -118,7 +131,7 @@ namespace EditorTests
         public void EditorChecklistsIncludeMetAndMissingRequirementsWithoutChangingPolicy()
         {
             MapValidationReport report = MapValidator.Validate("Nuclear Emergency", new[] { "Assistant", "Captain" },
-                new[] { Job("Assistant"), Operative }, false, true);
+                new[] { Job("Assistant"), Operative, Dock }, false, true);
             Assert.AreEqual(2, report.Errors.Count);
             Assert.AreEqual(2, report.Issues.Count);
             MapValidationIssue jobs = report.Issues.Single(issue => issue.Id == "job-spawns");
@@ -218,7 +231,7 @@ namespace EditorTests
                 Position = new Vector3(7, 0, 2), AreaId = 3 });
             power.Rooms.Add(new PowerProblemRoom { AreaId = 3, Name = "Bar", HasApc = true });
 
-            MapValidationReport report = MapValidator.Validate("Extended", new[] { "Assistant" }, new[] { Job("Assistant") }, false, false);
+            MapValidationReport report = MapValidator.Validate("Extended", new[] { "Assistant" }, new[] { Job("Assistant"), Dock }, false, false);
             Assert.IsFalse(report.HasIssues);
             MapValidator.AddSystemsIssues(report, AtmosProblemAnalyzer.Analyze(atmos).Concat(PowerProblemAnalyzer.Analyze(power)));
 
@@ -289,7 +302,7 @@ namespace EditorTests
         public void MapCheckFiltersIgnoresWarningsAndRestoresWithoutChangingServerPolicy()
         {
             MapValidationReport report = MapValidator.Validate("Extended", new[] { "Captain" },
-                new[] { Job("RetiredJob") }, false, false);
+                new[] { Job("RetiredJob"), Dock }, false, false);
             MapEditorViewModel model = new();
             model.SetValidation(report.Issues.ToArray(), "Extended");
             MapEditorView view = new(null, null, model, new MapEditorCatalog(), null);

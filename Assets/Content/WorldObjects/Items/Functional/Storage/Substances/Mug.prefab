@@ -200,6 +200,8 @@ GameObject:
   - component: {fileID: 6694333736667050183}
   - component: {fileID: 5689291652517299308}
   - component: {fileID: 1029154842469867898}
+  - component: {fileID: 5632654275084363623}
+  - component: {fileID: 4087749829797421379}
   m_Layer: 10
   m_Name: Mug
   m_TagString: Untagged
@@ -498,8 +500,50 @@ MonoBehaviour:
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Substances.LiquidSurface
   _container: {fileID: 6104096848888808967}
   _surface: {fileID: 194406544608263990}
+  _body: {fileID: 0}
+  _bodyRange: {x: -0.35, y: 0.35}
+  _levels: []
   _height: {x: -0.059718676, y: 0.062532164}
   _radius: {x: 0.052540507, y: 0.059545908}
+  _fillsFromMouthWhenInverted: 0
+--- !u!114 &5632654275084363623
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5261116577612792016}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 335e9aaf403a26845a8bb18166e34aca, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Inventory.Items.ItemHoldStyle
+  _style: 5
+  _drunkByHandle: 1
+--- !u!114 &4087749829797421379
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5261116577612792016}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 110cf92910213ca45b982e3bcef0dc3b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Cleaning.Spillable
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 7958861831329766982}
+  _networkObjectCache: {fileID: 0}
+  _mouth: {x: 0, y: 0.0778, z: 0}
+  _tipAngle: 65
+  _sloshSpeed: 2.5
+  _throwsOut: 0
+  _shatterSpeed: 0
+  _reach: 0.4
+  _kick: {x: 0.5, y: 0.9}
+  _knockSpeed: {x: 2, y: 3.5}
+  _bumpSlop: {x: 0.08, y: 0.25}
 --- !u!1 &8188033368034612119
 GameObject:
   m_ObjectHideFlags: 0

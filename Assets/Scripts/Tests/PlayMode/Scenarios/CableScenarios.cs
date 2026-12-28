@@ -63,7 +63,9 @@ namespace SS3D.Tests
             Assert.AreEqual(before - 1, coil.StackCount, "Laying one spends one");
             Assert.IsFalse(ragdoll.IsKnockedDown, "The gloves take the shock");
             yield return WaitFor(() => CablePower.TryRead(Power, Cable(Far), out CableReading joined) && joined.IsLive, "the far end is joined to the SMES");
-            StringAssert.StartsWith("Supply", Cable(Far).GetComponent<CableWork>().ServerRead());
+            string line = Cable(Far).GetComponent<CableWork>().ServerRead();
+            StringAssert.StartsWith("Supply", line);
+            StringAssert.DoesNotStartWith("Supply 0.0", line, "With no generator, the SMES is the supply");
 
             HoldNew(Items.Wirecutters);
             yield return Hold(0.3f);
@@ -208,7 +210,7 @@ namespace SS3D.Tests
         private static IEnumerator Lay(Vector3 cell)
         {
             typeof(ConstructionPlacementSubSystem).GetMethod("CmdRequestCellAction", BindingFlags.Instance | BindingFlags.NonPublic)
-                .Invoke(SubSystems.Get<ConstructionPlacementSubSystem>(), new object[] { (byte)ConstructionStep.LayCable, cell, null });
+                .Invoke(SubSystems.Get<ConstructionPlacementSubSystem>(), new object[] { (byte)ConstructionStep.LayCable, TileCoord.At(cell, TileMapRegistry.StationId), null });
             yield return null;
         }
 

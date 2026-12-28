@@ -278,6 +278,20 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             }
         }
 
+        /// <summary>The clip keys <paramref name="bone"/>'s turn, so a mirrored clip has turned it over already.</summary>
+        public bool Turns(Transform bone)
+        {
+            foreach (Arm arm in Arms)
+            {
+                if (Array.IndexOf(arm.Bones, bone) >= 0)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         /// <summary>Keeps the moved bones' turns as they are now (the stance), for blending against.</summary>
         public void KeepStance()
         {

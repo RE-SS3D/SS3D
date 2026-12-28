@@ -18,7 +18,7 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands
 
         private static readonly IReadOnlyList<CommandParameter> Params = new[]
         {
-            P.Text("liquid"),
+            P.Text("liquid").Suggest(CommandValues.Liquids),
             P.Float("litres").Range(0.01, 50).Default(1f),
         };
 

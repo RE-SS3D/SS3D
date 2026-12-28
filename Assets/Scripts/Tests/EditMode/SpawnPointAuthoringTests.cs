@@ -1,9 +1,11 @@
 using NUnit.Framework;
 using SS3D.Systems.Persistence;
+using SS3D.Systems.Roles;
 using SS3D.Systems.Tile;
 using SS3D.Systems.Tile.MapEditor;
 using SS3D.Systems.Tile.MapEditor.Commands;
 using SS3D.Systems.Tile.SpawnPoints;
+using SS3D.UI.Lobby;
 using UnityEngine;
 
 namespace EditorTests
@@ -80,6 +82,17 @@ namespace EditorTests
         }
 
         [Test]
+        public void EvacDock_SurvivesASave_AndTheEditorCommand()
+        {
+            SpawnPointRecord dock = SpawnPointRecord.ForEvacDock(new Vector3(-12f, 0f, 13f), Direction.North);
+            Assert.AreEqual(dock, JsonUtility.FromJson<SavedSpawnPointRecord>(JsonUtility.ToJson(SavedSpawnPointRecord.FromRecord(dock))).ToRecord());
+
+            string key = new PlaceSpawnPointCommand(dock, false, default).ToDto().AssetName;
+            Assert.AreEqual(dock, MapEditorSpawnCatalog.ToRecord(key, dock.Position, dock.Direction));
+            Assert.AreEqual("Evac Dock", MapEditorSpawnCatalog.DisplayName(key));
+        }
+
+        [Test]
         public void ASaveFromBeforeBeacons_LoadsWithNoBeaconFields()
         {
             // Schema 6: a crew spawn with no beaconName or nextBeacon keys at all.
@@ -125,10 +138,29 @@ namespace EditorTests
             {
                 UnityEngine.UIElements.VectorImage own = SS3D.Systems.Npc.NpcCatalog.Instance.IconFor(id);
                 ownIcons += own != null ? 1 : 0;
-                Assert.AreSame(own != null ? own : tabIcon, icons.GetSpawnIcon(MapEditorSpawnCatalog.EncodeCreature(id)), id);
+                Assert.AreSame(own != null ? own : tabIcon, icons.GetSpawnIcon(MapEditorSpawnCatalog.EncodeCreature(id)).vectorImage, id);
             }
 
             Assert.Greater(ownIcons, 0, "the recipes give the pets and rats their own glyphs");
+        }
+
+        [Test]
+        public void AJobRowShowsItsCharacterWindowSymbol_AndOperativesTheSyndicates()
+        {
+            MapEditorIconsSo icons = UnityEditor.AssetDatabase.LoadAssetAtPath<MapEditorIconsSo>(
+                "Assets/Content/Systems/UI/MapEditor/MapEditorIcons.asset");
+            LobbyAssetCatalog lobby = Resources.Load<LobbyAssetCatalog>(LobbyAssetPaths.ResourcesCatalogName);
+            foreach (string job in MapEditorSpawnCatalog.DefaultJobNames)
+            {
+                Assert.IsTrue(lobby.TryGetJobIcon(JobRoster.IconIdOf(job), out Sprite symbol), job);
+                Assert.IsNotNull(symbol, job);
+                Assert.AreSame(symbol, icons.GetSpawnIcon(MapEditorSpawnCatalog.EncodeJob(job)).sprite, job);
+            }
+
+            Sprite operatives = icons.GetSpawnIcon(
+                MapEditorSpawnCatalog.EncodeAntagonist(AntagonistSpawnCategory.NuclearOperatives)).sprite;
+            Assert.IsNotNull(operatives);
+            Assert.AreEqual(MapEditorIconsSo.Paths.SpawnNuclearOperatives, UnityEditor.AssetDatabase.GetAssetPath(operatives));
         }
 
         [Test]

@@ -20,7 +20,7 @@ MonoBehaviour:
   width: 1
   height: 1
   isLarge: 0
-  placementYOffset: 0.06
+  placementYOffset: 0.005
   freeRotation: 0
   structuralDamageEnabled: 1
   indestructible: 0
@@ -32,3 +32,4 @@ MonoBehaviour:
   impactMaterial: 0
   hasMechanism: 1
   footstepSurface: 0
+  sitsInFloor: 1

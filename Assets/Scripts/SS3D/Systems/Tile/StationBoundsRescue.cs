@@ -31,7 +31,7 @@ namespace SS3D.Systems.Tile
             }
 
             ITileQueryService query = tiles.QueryService;
-            TileCoord near = query.WorldToTile(position, tiles.CurrentMap.MapId);
+            TileCoord near = query.WorldToTile(position);
             float deck = query.TileToWorld(near).y;
             rescue = new Vector3(position.x, deck, position.z);
             if (!query.TryGetOccupancy(near, out TileOccupancy here) || !here.HasPlenum)
@@ -59,7 +59,7 @@ namespace SS3D.Systems.Tile
                 return false;
             }
 
-            return TryFindWalkableDeck(tiles.QueryService, tiles.QueryService.WorldToTile(position, tiles.CurrentMap.MapId),
+            return TryFindWalkableDeck(tiles.QueryService, tiles.QueryService.WorldToTile(position),
                 radius, out deck);
         }
 

@@ -67,7 +67,7 @@ namespace SS3D.Systems.Liquids
 
             float deep = Mathf.InverseLerp(WadeFrom, WadeDeep, level);
             return new FootstepAudio.UnderfootSound(Steps[Random.Range(0, Steps.Length)], Mathf.Lerp(PuddleVolume, WadeVolume, deep),
-                Mathf.Lerp(1f, WadePitch, deep) * Random.Range(0.92f, 1.08f), level >= WadeFrom);
+                Mathf.Lerp(1f, WadePitch, deep) * SoundPitch.Vary(), level >= WadeFrom);
         }
 
         internal static void Tick()

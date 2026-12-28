@@ -64,6 +64,12 @@ namespace EditorTests
                 Assert.That(AirlockDoorway.Contains(volume, new Vector3(0f, 0f, 0.25f)), Is.True, "A body's width past the panels");
                 Assert.That(AirlockDoorway.Contains(volume, new Vector3(0f, 0f, 0.6f)), Is.False, "A step in front of the door");
                 Assert.That(AirlockDoorway.Contains(volume, new Vector3(0.7f, 0f, 0f)), Is.False, "In the wall beside it");
+
+                // A janicart (cleaning.md §4a) facing the door from its south: its front corners are 0.37 m ahead of it.
+                Vector2 corners = new(0.24f, 0.37f);
+                Assert.That(AirlockDoorway.HasNoseIn(volume, new Vector3(0f, 0f, -0.45f), Quaternion.identity, corners), Is.True, "Its nose is where the leaves shut");
+                Assert.That(AirlockDoorway.HasNoseIn(volume, new Vector3(0f, 0f, -0.45f), Quaternion.Euler(0f, 180f, 0f), corners), Is.False, "Facing away");
+                Assert.That(AirlockDoorway.HasNoseIn(volume, new Vector3(0f, 0f, -0.6f), Quaternion.identity, corners), Is.False, "Stopped in front of it");
             }
             finally
             {

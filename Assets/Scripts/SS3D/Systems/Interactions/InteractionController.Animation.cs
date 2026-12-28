@@ -7,6 +7,7 @@ using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Furniture;
 using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Shuttles;
 using UnityEngine;
 namespace SS3D.Systems.Interactions
 {
@@ -48,16 +49,11 @@ namespace SS3D.Systems.Interactions
         {
             if (this.RefuseOffClient()) return false;
             int clip = ChooseInteractionClip(interaction, interactionEvent, out Vector3 targetPoint);
-            if (clip == InteractionAnimation.None && InteractionFacing.ActsOnHeldItem(interactionEvent))
-            {
-                targetPoint = transform.position;
-            }
-
-            return BeginOwnerHandAction(clip, targetPoint);
+            return BeginOwnerHandAction(clip, targetPoint, !InteractionFacing.ActsOnCarriedItem(interactionEvent));
         }
 
         /// <summary>Owner: <see cref="BeginOwnerInteraction"/> for a clip chosen by the caller (drop hotkey, inventory drag).</summary>
-        public bool BeginOwnerHandAction(int clip, Vector3 targetPoint)
+        public bool BeginOwnerHandAction(int clip, Vector3 targetPoint, bool turnsBody = true)
         {
             if (this.RefuseOffClient()) return false;
             float contact = InteractionAnimation.ContactSeconds(clip);
@@ -67,13 +63,17 @@ namespace SS3D.Systems.Interactions
             }
 
             // Every interaction turns the body toward what it acts on, with a clip or without one (Eiko's character
-            // controller port). Something in the body's own hands or on its own tile gives no direction to turn to.
+            // controller port). Something the body carries (turnsBody false) or on its own tile gives no direction to turn to.
             if (clip != InteractionAnimation.None)
             {
-                PlayInteractionLocally(clip, InteractionFacing.YawToward(transform, targetPoint), targetPoint);
+                PlayInteractionLocally(clip, InteractionFacing.YawToward(transform, turnsBody ? targetPoint : transform.position), targetPoint);
             }
 
-            InteractionFacing.HoldToward(this, targetPoint, contact);
+            if (turnsBody)
+            {
+                InteractionFacing.HoldToward(this, targetPoint, contact);
+            }
+
             return true;
         }
 
@@ -131,12 +131,11 @@ namespace SS3D.Systems.Interactions
         /// <paramref name="run"/> now (instant clip) or at the clip's contact frame. False when another hand action
         /// is still pending, so the caller rejects this one.
         /// </summary>
-        private bool ServerRunWithAnimation(IInteraction interaction, InteractionEvent interactionEvent, Action run)
+        private bool ServerRunWithAnimation(IInteraction interaction, InteractionEvent interactionEvent, Action run, IntentType? intent = null)
         {
             int clip = ChooseInteractionClip(interaction, interactionEvent, out Vector3 targetPoint);
-            return ServerRunHandAction(clip, targetPoint,
-                () => interaction.CanInteract(interactionEvent) && TryValidateGameplayGates(interaction, interactionEvent),
-                run);
+            return ServerRunHandAction(clip, targetPoint, new GroundedHit(interactionEvent, ShuttleGrid.GroundNear(interactionEvent.Point))
+                .Following(interactionEvent, () => interaction.CanInteract(interactionEvent) && TryValidateGameplayGates(interaction, interactionEvent, intent)), run);
         }
 
         /// <summary>

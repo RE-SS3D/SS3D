@@ -160,7 +160,7 @@ namespace SS3D.Tests
             {
                 var loose = new BlastLooseItems();
                 // As part of a stronger blast: one under 100 gathers nothing.
-                loose.Gather(Tiles.QueryService, Tiles.CurrentMap.MapId, C4Yield);
+                loose.Gather(C4Yield);
                 var forces = new Dictionary<TileCoord, float>();
                 for (int x = -1; x <= 1; x++)
                 {
