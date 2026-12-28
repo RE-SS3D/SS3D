@@ -32,6 +32,9 @@ namespace SS3D.Systems.Npc
         [Tooltip("It counts toward NpcSubSystem.MaxLiving. Hostiles do; pets and vermin are uncapped until measured.")]
         public bool CountsTowardCap = true;
 
+        [Tooltip("It counts toward NpcSubSystem.MaxLivingBots: a bot that works with nobody near.")]
+        public bool CountsTowardBotCap;
+
         [Tooltip("The Items entry its corpse turns into after the Death clip (a dead rat). None: the corpse stays, as a carp's.")]
         public ObjectAssetReference CorpseItem;
 
