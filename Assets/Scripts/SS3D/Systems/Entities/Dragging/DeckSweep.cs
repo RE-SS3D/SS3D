@@ -8,7 +8,8 @@ namespace SS3D.Systems.Entities.Dragging
     /// The box around a piece of furniture's solid colliders, cast along a move on the deck so the move stops 2 cm short
     /// of a wall, a window or a closed door leaf (<see cref="DragRules.SweptStep"/>). Bodies and items (other layers) and
     /// the furniture's own colliders don't stop it, and a box that starts overlapping something (a chair its sitter rolled
-    /// into a table) may move out of it or along it, never further in. A drag on a rope (<see cref="RopeDrag"/>) and a
+    /// into a table) may move out of it or along it, never further in. It passes over low fittings on the floor
+    /// (<see cref="PassesOver"/>). A drag on a rope (<see cref="RopeDrag"/>) and a
     /// shove's slide (<c>FurnitureShove</c>) move furniture through it.
     /// </summary>
     public sealed class DeckSweep
@@ -74,6 +75,14 @@ namespace SS3D.Systems.Entities.Dragging
         /// <summary>How far the box reaches from the pivot toward <paramref name="toward"/> on the deck (<see cref="DragRules.BoxReach"/>); 0 without one.</summary>
         public float Reach(Transform target, Vector3 toward) =>
             HasBox ? DragRules.BoxReach(_centreOffset, _extents, Quaternion.Inverse(Facing(target)) * toward) : 0f;
+
+        /// <summary>
+        /// Whether furniture on a deck at height <paramref name="deck"/> passes over <paramref name="thing"/>: fixed, and no
+        /// higher than a step (<see cref="DragRules.StepOverHeight"/>). A canister has to get onto its connector port. What can
+        /// be dragged itself is bumped into, however low a part of it is (the janitorial cart's base).
+        /// </summary>
+        public static bool PassesOver(Collider thing, float deck) =>
+            thing.bounds.max.y <= deck + DragRules.StepOverHeight && thing.GetComponentInParent<IDragTarget>() == null;
 
         /// <summary>Turns <paramref name="target"/> to <paramref name="facing"/>, off a wall it would swing into; it waits, and this is false, while there is no room.</summary>
         public bool Turn(Transform target, Quaternion facing)
@@ -207,7 +216,8 @@ namespace SS3D.Systems.Entities.Dragging
             for (int i = 0; i < count; i++)
             {
                 RaycastHit candidate = Hits[i];
-                if (candidate.collider == null || candidate.collider.transform.IsChildOf(target))
+                if (candidate.collider == null || candidate.collider.transform.IsChildOf(target)
+                    || PassesOver(candidate.collider, from.y))
                 {
                     continue;
                 }

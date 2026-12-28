@@ -177,6 +177,45 @@ namespace SS3D.Tests
         }
 
         [UnityTest]
+        public IEnumerator Canister_IsDraggedOntoAConnectorPort_AndFastens()
+        {
+            ChangesRoom = true;
+            TileMap map = Tiles.CurrentMap;
+            Assert.IsTrue(map.PlaceTileObject((TileObjectSo)Tiles.GetAsset("AtmosConnectorPort"), new Vector3(0f, 0f, -2f), Direction.North,
+                true, false, false, out GameObject port), "A connector port places in the room");
+            Assert.IsTrue(map.PlaceTileObject((TileObjectSo)Tiles.GetAsset("CanisterPlasma"), new Vector3(1f, 0f, -2f), Direction.North,
+                true, false, false, out GameObject canister), "A canister places beside it");
+            Draggable draggable = canister.GetComponent<Draggable>();
+            CanisterPortFastener fastener = canister.GetComponent<CanisterPortFastener>();
+            yield return Hold(0.3f);
+            Assert.IsFalse(fastener.TryFindPort(map, out _), "It starts off the port");
+
+            Teleport(Body, new Vector3(0f, Body.transform.position.y, -2f));
+            Face(canister.transform.position);
+            yield return Hold(0.2f);
+            Assert.IsNull(Run(canister, "DragInteraction"), "An empty hand drags it");
+            yield return WaitFor(() => draggable.Dragged, "the drag starts");
+            yield return WalkTo(new Vector3(-1f, 0f, -2f));
+            yield return WaitFor(() => fastener.TryFindPort(map, out _), "it is dragged onto the port", 3f);
+
+            Body.GetComponent<HumanoidLivingController>().CmdReleaseDrag();
+            yield return WaitFor(() => !draggable.Dragged, "the dragger lets go");
+            Assert.That(canister.transform.position.y, Is.GreaterThan(0.1f), "It stands on the port, not in it");
+            canister.transform.position = port.transform.position + new Vector3(0.2f, PortSeat.PlateHeight, 0.1f);
+            Assert.IsTrue(fastener.ServerSetFastened(map, true), "It fastens to the port it was dragged onto");
+            yield return null;
+            Assert.That(Planar(canister.transform.position - port.transform.position), Is.GreaterThan(0.1f), "It slides, it doesn't jump");
+            yield return Hold(1f);
+            Assert.That(Vector3.Distance(canister.transform.position, port.transform.position + (Vector3.up * PortSeat.PlateHeight)),
+                Is.LessThan(0.01f), "It ends on the port's middle");
+            Transform collar = canister.transform.Find("PortCollar");
+            Assert.IsTrue(collar.gameObject.activeSelf, "The collar round its foot shows it is fastened");
+            Assert.IsTrue(fastener.ServerSetFastened(map, false), "It lets go");
+            yield return Hold(0.6f);
+            Assert.IsFalse(collar.gameObject.activeSelf, "The collar is gone");
+        }
+
+        [UnityTest]
         public IEnumerator Wrench_FreesAVendor_AndBoltsItDownOnANewTile()
         {
             ChangesRoom = true;

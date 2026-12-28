@@ -78,7 +78,7 @@ namespace SS3D.Systems.Entities.Dragging
             for (int i = 0; i < count; i++)
             {
                 Transform thing = _near[i].transform;
-                if (thing.IsChildOf(target))
+                if (thing.IsChildOf(target) || DeckSweep.PassesOver(_near[i], position.y))
                 {
                     continue;
                 }
