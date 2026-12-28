@@ -163,7 +163,7 @@ namespace SS3D.Tests
             yield return Hold(0.3f);
             ragdoll.ServerKnockdown(CuffInteraction.Seconds + 2f);
             yield return WaitFor(() => restraint.IsOffItsFeet, "they go down", 2f);
-            Teleport(dummy, away);
+            yield return HoldOutOfReach(dummy, away, hand);
             yield return Hold(CuffInteraction.Seconds + 0.5f);
             Assert.IsFalse(restraint.IsCuffed, "Nobody is cuffed from across the room");
             Assert.AreEqual(cuffs, hand.ItemInHand, "and the pair stays in the hand");
@@ -177,9 +177,38 @@ namespace SS3D.Tests
             yield return Hold(0.3f);
             ragdoll.ServerKnockdown(UncuffInteraction.Seconds + 2f);
             yield return WaitFor(() => restraint.IsOffItsFeet, "they go down again", 2f);
-            Teleport(dummy, away);
+            yield return HoldOutOfReach(dummy, away, hand);
             yield return Hold(UncuffInteraction.Seconds + 0.5f);
             Assert.IsTrue(restraint.IsCuffed, "nor freed from there");
+        }
+
+        /// <summary>Keeps someone downed at <paramref name="position"/> past the step's next check: now and then the ragdoll slides back.</summary>
+        private static IEnumerator HoldOutOfReach(Entity body, Vector3 position, Hand hand)
+        {
+            for (float until = Time.time + 0.75f; Time.time < until;)
+            {
+                if (hand.CanInteract(body.gameObject))
+                    MoveDowned(body, position);
+
+                Assert.IsFalse(hand.CanInteract(body.gameObject), "They lie out of reach");
+                yield return null;
+            }
+        }
+
+        /// <summary>Moves a ragdoll whole: with only the root moved, its limbs' physics pulls the body back to where it fell.</summary>
+        private static void MoveDowned(Entity body, Vector3 position)
+        {
+            Vector3 offset = position - body.transform.position;
+            Rigidbody[] limbs = body.GetComponentsInChildren<Rigidbody>();
+            Vector3[] places = System.Array.ConvertAll(limbs, limb => limb.position + offset);
+            Teleport(body, position);
+            for (int i = 0; i < limbs.Length; i++)
+            {
+                limbs[i].position = places[i];
+                limbs[i].transform.position = places[i];
+            }
+
+            Physics.SyncTransforms();
         }
 
         private string Run(GameObject target, string genericName) =>
