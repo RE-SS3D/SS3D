@@ -50,6 +50,9 @@ public class Draggable : NetworkActor, IInteractionTarget, IGameObjectProvider, 
     /// <summary>Server: it has been let go of, or a shove or a hit has finished sliding it.</summary>
     public event System.Action ServerCameToRest;
 
+    /// <summary>Server: a drag, a shove or a hit has just moved it.</summary>
+    public event System.Action ServerMoved;
+
     public GameObject GetGameObject() => gameObject;
 
     public Vector3 FootprintPosition => transform.position;
@@ -237,6 +240,7 @@ public class Draggable : NetworkActor, IInteractionTarget, IGameObjectProvider, 
 
         int deck = tiles.Maps.TryGetUnder(transform.position, out TileMap map) ? map.MapId : TileMapRegistry.StationId;
         TileRelocation.HangUnder(transform, deck);
+        ServerMoved?.Invoke();
     }
 
     public void SetDrag(bool drag, Transform dragger)

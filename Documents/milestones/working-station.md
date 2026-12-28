@@ -1,7 +1,7 @@
 > Goal: The station is a machine the crew keeps alive: air, power, fire, liquids and structure react to each other, and everything that breaks can be repaired
 > Status: in-progress
 > Depends on: —
-> Current focus: W3 power — cable that can be laid and cut, broken APCs that can be repaired, generators that need fuel
+> Current focus: W3 power — broken APCs that can be repaired, generators that need fuel
 > Roadmap: A working station — Keep air, power, fire and structure in check, and take apart, rebuild or sabotage any of it
 > Pillars: 2, 5 — [vision.md](../design/vision.md) §2
 
@@ -17,7 +17,7 @@
 4. If nobody looks after the power supply, the station goes dark within a shift.
 5. A plasma fire is held by firelocks and put out, and a person on fire can put themselves out.
 
-Today step 3 fails: a destroyed hull tile takes its cables with it for the rest of the round, and a broken APC stays broken.
+Today step 3 fails: a broken APC stays broken.
 
 This goal belongs to no single job. Engineers do most of it, but a doctor mixing medicine, a janitor mopping a spill and an assistant hacking a door use the same simulation.
 
@@ -54,7 +54,7 @@ flowchart TD
 |----|------|--------|------|-------|-------------|
 | W1 | **Air and breaches** | shipped | U17, U18, C11, C12, ENG7, ATM2 | [atmospherics](../architecture/systems/atmospherics.md); [atmospherics.md](../design/atmospherics.md) | A hole in the hull vents the room and drags people with it; patch it and the air comes back |
 | W2 | **Gas network** | partial — left: new pipes for a cut line, portable pumps and scrubbers | ATM1, ATM3, ATM4, ATM5, ENG10 | [atmospherics](../architecture/systems/atmospherics.md); [pipe-wrenching](../plans/pipe-wrenching.plan.md) | Run pumps, valves, filters and canisters, and re-route the pipes (all but laying new pipe works) |
-| W3 | **Power and light** | partial — left: cable by hand, APC repair, a power console, a solar array on the default map | ENG1, ENG2, ENG3, ENG4, ENG5, ENG6, ENG9, ENG13, ENG16, ENG17 | [electricity](../architecture/systems/electricity.md); [engineering-tools](../plans/engineering-tools.plan.md); [power-tg-parity](../plans/power-tg-parity.plan.md) | Start the generators, keep rooms lit, swap power cells and bulbs; a cut cable darkens a department (cable can't be laid yet) |
+| W3 | **Power and light** | partial — left: APC repair, a power console, a solar array on the default map | ENG1, ENG2, ENG3, ENG4, ENG5, ENG6, ENG9, ENG13, ENG16, ENG17 | [electricity](../architecture/systems/electricity.md); [engineering-tools](../plans/engineering-tools.plan.md); [power-tg-parity](../plans/power-tg-parity.plan.md) | Start the generators, keep rooms lit, swap power cells and bulbs; a cut cable darkens a department until someone lays a new length |
 | W4 | **Supermatter engine** | shipped — on `Firststation`; the default map runs on generators | ENG18, CE2 | [supermatter](../architecture/systems/supermatter.md) | Start a supermatter engine and keep it from blowing up |
 | W5 | **Fire** | partial — left: stop, drop and roll | U25, U26, ATM6 | [combat-napalm](../architecture/systems/combat-napalm.md); [atmospherics](../architecture/systems/atmospherics.md) | Plasma burns, people catch fire, firelocks close and extinguishers put it out (rolling on the floor doesn't yet) |
 | W6 | **Building and repair** | partial — left: a list of everything you can build | ENG8, C14, AST6, AST10 | [construction](../architecture/systems/construction.md); [assembly](../architecture/systems/assembly.md); [crafting](../architecture/systems/crafting.md) | Build and take apart walls, floors, windows, furniture and machines, and craft from what you find |

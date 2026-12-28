@@ -504,6 +504,12 @@ namespace SS3D.Systems.Entities.Dragging
         /// <summary>Metres per second of pull per metre the hips lie off the tether.</summary>
         public const float RagdollPullGain = 8f;
 
+        /// <summary>
+        /// Furniture passes over what reaches no higher than this above the deck, m: a walker's step (the body's
+        /// <c>CharacterController.stepOffset</c>), so it goes where its dragger walked. Connector ports, pumps, valves, filters.
+        /// </summary>
+        public const float StepOverHeight = 0.3f;
+
         /// <summary>A swept furniture move stops this far short of what it hit.</summary>
         public const float SweepSkin = 0.02f;
 

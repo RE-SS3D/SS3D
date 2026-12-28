@@ -687,7 +687,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 252934895022239908
-    m_Localized: Cable used for high-voltage electrical purposes.
+    m_Localized: Cable used for high-voltage electrical purposes. Lay it on bare plating or a catwalk.
     m_Metadata:
       m_Items: []
   - m_Id: 252934895022239909
@@ -8130,6 +8130,10 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 314972756935516161
     m_Localized: Its fan is <k=danger>broken</k>. A screwdriver would put it right.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315307739264032768
+    m_Localized: It is fastened to a connector port. A wrench lets it go.
     m_Metadata:
       m_Items: []
   references:
