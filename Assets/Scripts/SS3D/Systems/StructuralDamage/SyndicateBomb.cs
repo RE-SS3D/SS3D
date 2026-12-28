@@ -356,7 +356,7 @@ namespace SS3D.Systems.StructuralDamage
             }
         }
 
-        private sealed class WrenchInteraction : DelayedInteraction, IInteraction, IToolInteraction, INarratedInteraction
+        private sealed class WrenchInteraction : DelayedInteraction, IInteraction, IToolInteraction, IHeldItemInteraction, INarratedInteraction
         {
             private readonly SyndicateBomb _bomb;
             public WrenchInteraction(SyndicateBomb bomb) { _bomb = bomb; Delay = WrenchSeconds; CheckInterval = 0.1f; }

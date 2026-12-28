@@ -236,7 +236,6 @@ namespace SS3D.Tests
             }
         }
 
-        /// <summary>Swaps the loadout shoes for magboots and switches them on.</summary>
         // Guards: what you hold previews what a click on the hovered floor, plating or girder builds, without taking the click; rods reinforce bare plating and a wrench gives them back · Not cheaper because: the pick is a render pass of the live camera and the steps run on a live host
         [UnityTest]
         public IEnumerator HeldMaterial_PreviewsWhatAClickBuilds_AndReinforcedFloorsComeUpAgain()
@@ -259,6 +258,15 @@ namespace SS3D.Tests
                 yield return PointUntilPreview(mouse, ConstructionStep.PlaceGirder);
                 Assert.IsTrue(placement.PreviewValid, "Ten sheets are enough for a girder");
                 Assert.IsFalse(placement.HasGhost || placement.TryHandlePrimaryClick(), "The click stays the floor's");
+
+                // On the tile you stand on your own body stops a girder, and the click builds the next thing, a machine frame.
+                Vector3 beside = Body.transform.position;
+                Teleport(Body, new Vector3(Epicenter.x, beside.y, Epicenter.z));
+                yield return Hold(0.5f);
+                yield return PointUntilPreview(mouse, ConstructionStep.BuildMachineFrame, 0.4f);
+                Assert.IsTrue(placement.PreviewValid, "The ghost is of what the click runs, not of the girder it can't");
+                Teleport(Body, beside);
+                yield return Hold(0.5f);
 
                 yield return Swap(hand, SteelRod);
                 Assert.IsTrue(Tiles.Construction.TryClearTile(Epicenter, TileLayer.Turf, Direction.North).Success);
@@ -297,21 +305,24 @@ namespace SS3D.Tests
             yield return Hold(0.3f);
         }
 
-        private static IEnumerator PointUntilPreview(Mouse mouse, ConstructionStep step)
+        /// <param name="nearer">Metres from the tile's middle toward the camera, to point past a body standing on it.</param>
+        private static IEnumerator PointUntilPreview(Mouse mouse, ConstructionStep step, float nearer = 0f)
         {
+            Vector3 toCamera = Vector3.ProjectOnPlane(Camera.main.transform.position - Epicenter, Vector3.up).normalized;
             ConstructionPlacementSubSystem placement = SubSystems.Get<ConstructionPlacementSubSystem>();
             float start = Time.time;
             while (placement.Previewed != ConstructionRecipes.Get(step))
             {
                 Assert.Less(Time.time - start, 5f, $"no preview of {step}; the cursor is on {SubSystems.Get<SelectionSubSystem>().GetCurrentSelectable()}");
                 // Every frame: in a batchmode editor another mouse becomes Mouse.current again, at (0, 0).
-                InputSystem.QueueStateEvent(mouse, new MouseState { position = Camera.main.WorldToScreenPoint(Epicenter) });
+                InputSystem.QueueStateEvent(mouse, new MouseState { position = Camera.main.WorldToScreenPoint(Epicenter + (toCamera * nearer)) });
                 InputSystem.Update();
                 mouse.MakeCurrent();
                 yield return null;
             }
         }
 
+        /// <summary>Swaps the loadout shoes for magboots and switches them on.</summary>
         private IEnumerator WearMagboots()
         {
             EvaGearController gear = Body.GetComponent<EvaGearController>();

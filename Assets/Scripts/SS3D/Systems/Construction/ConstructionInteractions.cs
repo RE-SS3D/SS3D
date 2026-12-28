@@ -1,9 +1,11 @@
 using System.Collections.Generic;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Interactions;
 using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Assembly;
+using SS3D.Systems.Interactions;
 using SS3D.Systems.Tile;
 using UnityEngine;
 
@@ -19,6 +21,7 @@ namespace SS3D.Systems.Construction
         // Main thread only; discovery and outline are not re-entrant.
         private static readonly List<string> NodesScratch = new(4);
         private static readonly List<AssemblyStepRule> StepsScratch = new(8);
+        [RoundScoped]
         private static readonly List<(string Node, AssemblyStepRule Step)> MatchesScratch = new(8);
 
         /// <summary>Discover: one target-bound <see cref="AssemblyStepInteraction"/> per matching tile step.</summary>
@@ -66,8 +69,24 @@ namespace SS3D.Systems.Construction
         }
 
         /// <summary>
-        /// The step a plain click with this material runs on <paramref name="placed"/>, when it puts something new down there
-        /// (a floor, a girder, its plate or pane): what the placement ghost shows. Null for tool work and when there is none.
+        /// The step the placement ghost shows: the one <paramref name="click"/>, the verb a plain click would run, builds with,
+        /// and then <paramref name="runs"/>. When the click builds nothing, only puts the material down or does nothing,
+        /// it is <paramref name="blocked"/> (<see cref="BuildStepOn"/>), to say why that can't be built. Null for no ghost.
+        /// </summary>
+        public static AssemblyStepRule PreviewStep(IInteraction click, AssemblyStepRule blocked, out bool runs)
+        {
+            runs = click is AssemblyStepInteraction clicked && PutsDown(clicked.Step);
+            if (runs)
+            {
+                return ((AssemblyStepInteraction)click).Step;
+            }
+
+            return click == null || HoverClickProbe.Classify(click) == HeldClick.Place ? blocked : null;
+        }
+
+        /// <summary>
+        /// The first step this material has on <paramref name="placed"/>, whether or not it can run now, when it puts something
+        /// new down there (a floor, a girder, its plate or pane). Null for tool work and when there is none.
         /// </summary>
         public static AssemblyStepRule BuildStepOn(ConstructionInput input, PlacedTileObject placed)
         {
@@ -81,8 +100,11 @@ namespace SS3D.Systems.Construction
                 }
             }
 
-            return best is { ConsumesMaterial: true, Outcome: AssemblyOutcomeKind.PlaceTile or AssemblyOutcomeKind.ReplaceTile } ? best : null;
+            return PutsDown(best) ? best : null;
         }
+
+        private static bool PutsDown(AssemblyStepRule step) =>
+            step is { ConsumesMaterial: true, Outcome: AssemblyOutcomeKind.PlaceTile or AssemblyOutcomeKind.ReplaceTile };
 
         /// <summary>The steps <paramref name="input"/> has on <paramref name="placed"/>, each with the node it leaves.</summary>
         private static void CollectSteps(ConstructionInput input, PlacedTileObject placed, List<(string Node, AssemblyStepRule Step)> into)
@@ -109,6 +131,14 @@ namespace SS3D.Systems.Construction
         {
             GameObject gameObject = target?.GetGameObject();
             return gameObject != null ? gameObject.GetComponentInParent<PlacedTileObject>() : null;
+        }
+
+        /// <summary>Scratch of the last query, so what it holds is no leak.</summary>
+        [SessionReset(StateScope.Round)]
+        private static int ForgetRound()
+        {
+            MatchesScratch.Clear();
+            return 0;
         }
     }
 }

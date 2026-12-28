@@ -30,6 +30,12 @@ namespace SS3D.Systems.Interactions
 
         public PlaceCursor Place { get; private set; }
 
+        /// <summary>The verb a plain click with the held item would run on <see cref="ClickHovered"/>, or null (<see cref="HoverClickProbe"/>).</summary>
+        public IInteraction ClickEntry => _clickProbe.Entry;
+
+        /// <summary>What <see cref="ClickEntry"/> was asked about: up to a frame behind the cursor, null when a click isn't a held item's.</summary>
+        public Selectable ClickHovered => _clickProbe.Hovered;
+
         /// <summary>
         /// The confirmation the cursor shows now, and how its icon is turned and pressed: the newest of the last one
         /// <see cref="Confirm"/> began and the body's last point click.

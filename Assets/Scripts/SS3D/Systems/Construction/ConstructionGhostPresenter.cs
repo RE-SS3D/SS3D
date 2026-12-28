@@ -19,10 +19,15 @@ namespace SS3D.Systems.Construction
     {
         private const float GhostLift = 0.02f;
 
+        /// <summary>How often a ghost that stays put is shaped again, seconds: a neighbour may have been built or torn down.</summary>
+        private const float ReshapeInterval = 0.25f;
+
         private ConstructionHologram _hologram;
         private object _hologramSource;
         private readonly List<ConstructionHologram> _shaped = new(1);
         private Vector3 _shapedAt;
+        private TileMap _joins;
+        private float _nextShape;
         private Label _ghostLabel;
 
         /// <param name="heading">Which way the tile's grid faces in the world (degrees): a shuttle's turns.</param>
@@ -83,9 +88,11 @@ namespace SS3D.Systems.Construction
                 return;
             }
 
-            if (_hologram == null || !Equals(_hologramSource, result))
+            // From the station onto a shuttle, where nothing joins, a new ghost drops the old one's joined shape.
+            if (_hologram == null || !Equals(_hologramSource, result) || _joins != joins)
             {
                 DestroyHologram();
+                _joins = joins;
                 GameObject prefab = Assets.Get<GameObject>(result.PrefabAsset);
                 if (prefab == null)
                 {
@@ -104,11 +111,12 @@ namespace SS3D.Systems.Construction
 
             _hologram.SetHeading(heading);
             _hologram.TargetPosition = grid;
-            if (joins != null && (_shaped.Count == 0 || _shapedAt != grid))
+            if (joins != null && (_shaped.Count == 0 || _shapedAt != grid || Time.time >= _nextShape))
             {
                 _shaped.Clear();
                 _shaped.Add(_hologram);
                 _shapedAt = grid;
+                _nextShape = Time.time + ReshapeInterval;
                 ConstructionGhostAdjacency.Apply(joins, result, _shaped);
             }
 

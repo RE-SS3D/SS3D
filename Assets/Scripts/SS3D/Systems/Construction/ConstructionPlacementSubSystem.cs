@@ -264,9 +264,24 @@ namespace SS3D.Systems.Construction
         private bool TryPreview(Hands hands, Item item, ConstructionInput input, TileSubSystem tiles, Camera camera)
         {
             Selectable hovered = SubSystems.TryGet(out SelectionSubSystem selection) ? selection.GetCurrentSelectable() : null;
-            PlacedTileObject placed = hovered != null ? hovered.GetComponentInParent<PlacedTileObject>() : null;
+            HoverCursorTracker cursor = InteractionController.Local.HoverCursor;
+            if (hovered == null || cursor.ClickHovered == null)
+            {
+                return false;
+            }
+
+            // The click is worked out after this, so a tile just pointed at has none yet: the last ghost stands a frame longer.
+            if (cursor.ClickHovered != hovered)
+            {
+                return Previewed != null;
+            }
+
+            PlacedTileObject placed = hovered.GetComponentInParent<PlacedTileObject>();
             TileMap map = placed != null ? TileMaps.MapOf(placed) : null;
-            AssemblyStepRule rule = map != null ? ConstructionInteractions.BuildStepOn(input, placed) : null;
+            bool runs = false;
+            AssemblyStepRule rule = map != null
+                ? ConstructionInteractions.PreviewStep(cursor.ClickEntry, ConstructionInteractions.BuildStepOn(input, placed), out runs)
+                : null;
             TileObjectSo result = rule != null ? ResolveResult(tiles, rule, item) : null;
             if (result == null)
             {
@@ -274,12 +289,15 @@ namespace SS3D.Systems.Construction
             }
 
             Vector3 grid = ConstructionApply.GridWorld(placed);
-            string failure = (rule.ActsOnCell ? ConstructionCellRules.Validate(map, rule, grid, result, checkStation: false, tiles.HasWreckage) : null)
-                ?? CheckHolder(rule, hands, item, map.Frame, grid);
+            // Near enough and nothing wrong with the tile leaves a wall, a window or a shut door in between.
+            string failure = runs
+                ? null
+                : (rule.ActsOnCell ? ConstructionCellRules.Validate(map, rule, grid, result, checkStation: false, tiles.HasWreckage) : null)
+                    ?? CheckHolder(rule, hands, item, map.Frame, grid) ?? "Something is in the way";
             _ghostRule = null;
             _ghostValid = false;
             Previewed = rule;
-            PreviewValid = failure == null;
+            PreviewValid = runs;
             float heading = map.Frame.Heading + TileHelper.GetRotationAngle(ConstructionApply.PlacedDirection(rule, placed, hands.SelectedHand));
             _ghost.Show(result, TileMaps.CentreOf(placed), heading, FormatGhostText(rule, item, failure), PreviewValid, camera, StationOnly(placed.MapId));
             return true;

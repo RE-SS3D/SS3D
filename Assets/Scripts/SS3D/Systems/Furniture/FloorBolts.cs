@@ -140,7 +140,7 @@ namespace SS3D.Systems.Furniture
 
         public void ApplyEditedSetup(object setup) => RestoreSetup(JsonUtility.ToJson(setup));
 
-        private sealed class WrenchInteraction : DelayedInteraction, IInteraction, IToolInteraction, INarratedInteraction
+        private sealed class WrenchInteraction : DelayedInteraction, IInteraction, IToolInteraction, IHeldItemInteraction, INarratedInteraction
         {
             private readonly FloorBolts _bolts;
             private bool _securing;
