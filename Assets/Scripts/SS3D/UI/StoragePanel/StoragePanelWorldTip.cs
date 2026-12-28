@@ -28,7 +28,7 @@ namespace SS3D.UI.StoragePanel
         /// The spot in <paramref name="root"/>'s space, or null when there is nothing to point at: the container is gone, behind
         /// the camera, or an item someone carries or has put away.
         /// </summary>
-        public Vector2? Find(VisualElement root)
+        public Vector2? Find(ScreenProjector screen, VisualElement root)
         {
             Camera camera = StoragePanelLayout.ResolveGameplayCamera();
             if (_target == null || camera == null || root.panel == null || (_item != null && _item.Container != null))
@@ -36,8 +36,9 @@ namespace SS3D.UI.StoragePanel
                 return null;
             }
 
-            Vector3 screen = camera.WorldToScreenPoint(_target.TransformPoint(_offset));
-            return screen.z > 0f ? root.WorldToLocal(InputInterface.ScreenToPanel(root.panel, new Vector2(screen.x, screen.y))) : null;
+            return screen.TryProject(camera, _target.TransformPoint(_offset), out Vector2 pixels)
+                ? root.WorldToLocal(InputInterface.ScreenToPanel(root.panel, pixels))
+                : null;
         }
 
         private static Vector3 TopOf(Transform target)

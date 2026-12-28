@@ -32,6 +32,7 @@ namespace SS3D.Systems.Inventory.Restraints
     {
         private const float SoundVolume = 0.5f;
         private const float SoundRange = 10f;
+        private const float ChestHeight = 1.2f;
 
         [SessionScoped]
         private static BodyRestraint LocalBody;
@@ -214,7 +215,8 @@ namespace SS3D.Systems.Inventory.Restraints
                 return false;
             }
 
-            Vector3 at = transform.position;
+            // Off the root, not a bone: the progress ring hangs here, and would sway with the struggling arms and chest.
+            Vector3 at = transform.position + (Vector3.up * ChestHeight);
             foreach (InteractionEntry entry in interactions.GetViableInteractionsFromTarget(gameObject, true, at, Vector3.up, out InteractionEvent own))
             {
                 if (entry.Interaction is StruggleInteraction)

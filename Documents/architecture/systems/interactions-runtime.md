@@ -82,7 +82,7 @@ The hands (open, closed, and the pointing hand of a point's confirmation) and th
 
 ### Progress and held poses
 
-`DelayedProgressRingSubSystem` (UI Toolkit, overlay layer) draws one ring per running delayed interaction or construction cell step, anchored to the target, with a cancel reason; it replaced the uGUI `LoadingBar`. While a delayed interaction whose clip is a held loop runs, the server holds it on the body (`SetServerHold`: `InteractionAnimation.Kneel` for floor work, defuse and CPR; `WallWork` for wall construction), see [entities](entities.md).
+`DelayedProgressRingSubSystem` (UI Toolkit, overlay layer) draws one ring per running delayed interaction or construction cell step, anchored to the target, with a cancel reason; it replaced the uGUI `LoadingBar`. It places them through `ScreenProjector`, so they don't shake on a walking body. While a delayed interaction whose clip is a held loop runs, the server holds it on the body (`SetServerHold`: `InteractionAnimation.Kneel` for floor work, defuse and CPR; `WallWork` for wall construction), see [entities](entities.md).
 
 ## Start here
 

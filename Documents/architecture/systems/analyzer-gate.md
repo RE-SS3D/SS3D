@@ -186,6 +186,16 @@ the cursor pick) says which grid with `[NotTileKeyed("…")]`, which is the only
 moved, so it has no suppressions and allows none. It misses a static object that holds such a dictionary, and cells
 packed into a number.
 
+#### SS3D0018
+
+UI hung on something in the world is placed through `ScreenProjector` (`Systems/Inputs/ScreenProjector.cs`). In SS3D runtime
+code, `Camera.WorldToScreenPoint`, `RectTransformUtility.WorldToScreenPoint` and `RuntimePanelUtils.CameraTransformWorldToPanel`
+are errors anywhere else. A body is drawn in PreLateUpdate and the camera moves in LateUpdate, so UI placed in `Update` is a step
+behind both and shakes while a body walks: the speech chips (#1660) and the progress ring (#2009) both did.
+`ScreenProjector.EachFrame(owner, place)` calls `place` after both, with the projector; it is a ref struct, so it can't be kept
+for another time. Three suppressions, for one-off reads that hang nothing on the world. It misses `WorldToViewportPoint` (used
+for culling and the character preview) and anything drawn in the world itself. `ScreenProjectorTests` (PlayMode) guards the timing.
+
 #### SS3D0014
 
 UI colours and font sizes come from the USS tokens ([TECH_DEBT §1.45](../TECH_DEBT.md#145-the-ui-has-no-single-design-system),

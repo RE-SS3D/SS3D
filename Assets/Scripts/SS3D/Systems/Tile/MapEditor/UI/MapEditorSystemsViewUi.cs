@@ -1,6 +1,10 @@
 using System;
 using System.Collections.Generic;
+using SS3D.Core;
+using SS3D.Systems.Area;
+using SS3D.Systems.Inputs;
 using SS3D.Systems.Tile.MapEditor.SystemsView;
+using SS3D.Systems.Tile.TileMapCreator;
 using UnityEngine;
 using UnityEngine.UIElements;
 #pragma warning disable SS3D0014 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt N1)
@@ -53,8 +57,16 @@ namespace SS3D.Systems.Tile.MapEditor.UI
             remove => _systemsTrace.CloseRequested -= value;
         }
 
-        /// <summary>Every frame while open: the trace panel and its world label follow the client's trace.</summary>
-        public void UpdateSystemsTrace(MapEditorSystemsViewClient client, Camera camera) => _systemsTrace.Update(client, _root, camera);
+        /// <summary>Every frame while open: what hangs on the world (room names, the trace and its label, the Select brackets).</summary>
+        public void PlaceWorldMarks(ScreenProjector screen, Camera camera, MapEditorAreaOverlay areas, MapEditorSystemsViewClient client, MapEditorSelectTool select)
+        {
+            if (_root == null) return;
+            AreaFloorVisualCache cache = SubSystems.TryGet(out AreaSubSystem rooms) ? rooms.FloorVisualCache : null;
+            SyncRoomPalette(cache);
+            _areaLabels.Update(screen, _root, areas.LabelPositions, cache, camera, _vm.IsLayerCategoryVisible(TileLayerCategory.Areas));
+            _systemsTrace.Update(screen, client, _root, camera);
+            select?.PlaceBrackets(screen);
+        }
 
         /// <summary>The view toggles: their own panel in the view tools.</summary>
         private void AddSystemsViewToggle(VisualElement region)

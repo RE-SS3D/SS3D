@@ -116,6 +116,12 @@ namespace SS3D.Systems.Construction
             base.OnStopServer();
         }
 
+        protected override void OnAwake()
+        {
+            base.OnAwake();
+            ScreenProjector.EachFrame(this, _ghost.PlaceLabel);
+        }
+
         public override void OnStartClient()
         {
             base.OnStartClient();

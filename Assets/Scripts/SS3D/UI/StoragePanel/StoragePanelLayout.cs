@@ -107,7 +107,7 @@ namespace SS3D.UI.StoragePanel
         /// Once a frame, after the camera has moved: the tether of a panel with no slot follows its container in the world. The
         /// panel itself stays put, so it doesn't swim with the camera while the player reads it.
         /// </summary>
-        public void TrackWorld(StoragePanelView view)
+        public void TrackWorld(ScreenProjector screen, StoragePanelView view)
         {
             if (view.Anchor != null || view.Container == null)
             {
@@ -115,7 +115,7 @@ namespace SS3D.UI.StoragePanel
             }
 
             view.WorldTip ??= new StoragePanelWorldTip(view.Container);
-            view.PointAtWorld(view.WorldTip.Find(_root));
+            view.PointAtWorld(view.WorldTip.Find(screen, _root));
         }
 
         private void Place(StoragePanelView view)
@@ -157,6 +157,7 @@ namespace SS3D.UI.StoragePanel
         /// Projects a world container's rendered bounds into <see cref="_root"/>'s local panel space so its panel can
         /// spawn centred above it. Returns false when no camera/panel is ready or the object is behind the camera.
         /// </summary>
+        [System.Diagnostics.CodeAnalysis.SuppressMessage("SS3D", "SS3D0018:Hang UI on the world through ScreenProjector", Justification = "Read once to place a panel that then stays put.")]
         private bool TryGetWorldRect(AttachedContainer container, out Rect rect)
         {
             rect = default;
