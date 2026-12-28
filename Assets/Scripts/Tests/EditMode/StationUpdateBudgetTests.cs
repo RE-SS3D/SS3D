@@ -34,6 +34,7 @@ namespace SS3D.Tests.EditMode
             ["LockerDoor"] = "on only while it swings",
             ["LockerContents"] = "on only while something in it moves",
             ["HeatExchangePipe"] = "on only while its glow changes",
+            ["CanisterLeakVfx"] = "on only while its vessel leaks, releases or bursts",
             ["VentController"] = "its fan turns most of the time",
             ["ScrubberController"] = "its fan turns most of the time",
 

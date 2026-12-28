@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using SS3D.Systems.Atmospherics.Canisters;
 using SS3D.Systems.Audio;
@@ -38,6 +39,8 @@ namespace SS3D.Systems.Atmospherics.Pipes
         private AmbientLoopSource _strainLoop;
         private AmbientLoopSource _leakLoop;
 
+        public event Action OnLeakChanged;
+
         public PipeFaultStage Stage => _fault.Stage;
 
         public bool IsRuptured => _fault.Stage == PipeFaultStage.Ruptured;
@@ -65,6 +68,7 @@ namespace SS3D.Systems.Atmospherics.Pipes
         {
             PipeFaultStage before = _fault.Stage;
             _fault = fault;
+            OnLeakChanged?.Invoke();
             if (before == fault.Stage)
                 return;
 
