@@ -51,11 +51,12 @@ namespace SS3D.Systems.Director
             _events = events;
             _random = new Random(seed);
             Settings = settings;
-            _rules = StorytellerRules.For(settings.Storyteller);
+            Teller = Drawn(settings.Storyteller);
+            _rules = StorytellerRules.For(Teller);
             Now = now;
             Wave = new DirectorWave(_rules, now);
             Journal = new DirectorJournal();
-            Journal.RoundBegan(now, seed, StorytellerText.NameOf(settings.Storyteller), Shadow);
+            Journal.RoundBegan(now, seed, TellerName, Shadow);
         }
 
         /// <summary>An event with something to announce has started on the station: what Central Command says.</summary>
@@ -68,6 +69,13 @@ namespace SS3D.Systems.Director
         public bool Paused { get; set; }
 
         public EventDirectorSettings Settings { get; private set; }
+
+        /// <summary>Who tells this round: the one set, or the one drawn when that is <see cref="Storyteller.Random"/>.</summary>
+        public Storyteller Teller { get; private set; }
+
+        /// <summary>For admins: "Ian", or "Ian (Random)" when drawn. Players are told only what is set.</summary>
+        public string TellerName => Settings.Storyteller == Storyteller.Random
+            ? $"{StorytellerText.NameOf(Teller)} ({StorytellerText.NameOf(Storyteller.Random)})" : StorytellerText.NameOf(Teller);
 
         public DirectorWave Wave { get; }
 
@@ -87,12 +95,21 @@ namespace SS3D.Systems.Director
 
         private bool Shadow => Settings.Mode != DirectorMode.On;
 
-        /// <summary>New server settings, from now on.</summary>
+        /// <summary>The storyteller itself, or for Random one of the others, each as likely.</summary>
+        private Storyteller Drawn(Storyteller storyteller) =>
+            storyteller == Storyteller.Random ? (Storyteller)_random.Next((int)Storyteller.Random) : storyteller;
+
+        /// <summary>New server settings, from now on. Random keeps the storyteller it drew, until the next round.</summary>
         public void Apply(in EventDirectorSettings settings)
         {
             bool wasShadow = Shadow;
+            if (settings.Storyteller != Settings.Storyteller)
+            {
+                Teller = Drawn(settings.Storyteller);
+            }
+
             Settings = settings;
-            _rules = StorytellerRules.For(settings.Storyteller);
+            _rules = StorytellerRules.For(Teller);
             Wave.Follow(_rules, Now);
             if (wasShadow == Shadow)
             {

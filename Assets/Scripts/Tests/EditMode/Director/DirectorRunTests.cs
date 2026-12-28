@@ -12,6 +12,27 @@ namespace EditorTests.Director
         private static readonly string[] Jobs = { "Engineer", "Doctor", "Security", "Janitor" };
 
         [Test]
+        public void Random_DrawsOneOfTheThree_AndKeepsItForTheRound()
+        {
+            EventDirectorSettings settings = EventDirectorSettings.Default;
+            settings.Storyteller = Storyteller.Random;
+            HashSet<Storyteller> drawn = new();
+            for (int seed = 0; seed < 60; seed++)
+            {
+                DirectorRun run = new(new IStationEvent[] { new FakeStationEvent("dust", StationEventSize.Small, "Engineer") }, settings, seed, 0f);
+                Storyteller first = run.Teller;
+                drawn.Add(first);
+                StringAssert.EndsWith("(Random)", run.TellerName);
+                EventDirectorSettings rarer = settings;
+                rarer.Frequency = EventFrequency.Rare;
+                run.Apply(rarer);
+                Assert.AreEqual(first, run.Teller, "another setting doesn't draw again");
+            }
+
+            CollectionAssert.AreEquivalent(new[] { Storyteller.CentralCommand, Storyteller.Ian, Storyteller.Honkmother }, drawn);
+        }
+
+        [Test]
         public void AShadowRound_HasWaves_AndEveryEventRunsItsCourse()
         {
             DirectorRun run = NewRun();

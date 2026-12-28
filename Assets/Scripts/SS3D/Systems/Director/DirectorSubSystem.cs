@@ -93,7 +93,7 @@ namespace SS3D.Systems.Director
 
             StringBuilder text = new();
             EventDirectorSettings settings = _run.Settings;
-            text.Append(StorytellerText.NameOf(settings.Storyteller)).Append(settings.Mode == DirectorMode.Shadow ? ", shadow mode" : string.Empty)
+            text.Append(_run.TellerName).Append(settings.Mode == DirectorMode.Shadow ? ", shadow mode" : string.Empty)
                 .Append(_run.Paused ? ", paused" : string.Empty)
                 .Append($". {DirectorJournal.Clock(_run.Now)} into the round, wave {_run.Wave.Number}, {_run.Wave.Phase} for ")
                 .Append(DirectorJournal.Clock(_run.Now - _run.Wave.Since)).Append(": ").AppendLine(_run.Wave.Why);

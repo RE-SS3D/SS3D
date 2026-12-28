@@ -20,6 +20,9 @@ namespace SS3D.Systems.Rounds
         CentralCommand,
         Ian,
         Honkmother,
+
+        /// <summary>One of the others, drawn anew each round; players are told only that it is random.</summary>
+        Random,
     }
 
     public enum EventFrequency : byte
@@ -129,6 +132,7 @@ namespace SS3D.Systems.Rounds
         {
             Storyteller.Ian => "Ian",
             Storyteller.Honkmother => "The Honkmother",
+            Storyteller.Random => "Random",
             _ => "Central Command",
         };
 
@@ -136,6 +140,7 @@ namespace SS3D.Systems.Rounds
         {
             Storyteller.Ian => "A quiet shift. Fewer events, longer rests and nothing large.",
             Storyteller.Honkmother => "Anything, at any time. No build-up and no rest, and it only lets up when the station is falling apart.",
+            Storyteller.Random => "One of the three, drawn anew each round. Players only see “Random”.",
             _ => "Trouble comes in waves that slowly grow, with time to recover in between. It holds back while the crew is losing.",
         };
 

@@ -2,7 +2,7 @@
 > Touches systems: rounds-lobby, npcs, electricity, atmospherics, gravity, structural-destruction, evacuation, chat-audio-screens, ingame-console
 > Status: in-progress
 
-**Progress:** Phase 1 (the director in shadow mode) is built. The seven events of Phase 2 are built and tested on Firststation; a hand check of each and a round with the director on are next. The Server Settings redraw (Phase 1b) is approved in the UI bible and not yet in the game.
+**Progress:** Phase 1 (the director in shadow mode) is built. The seven events of Phase 2 are built and tested on Firststation; a hand check of each and a round with the director on are next. The Server Settings redraw and the Random storyteller (Phase 1b) are in the game.
 
 # Event director (Dec 2026)
 
@@ -106,11 +106,11 @@ All to be tuned from shadow logs.
 
 ### Phase 1b: Server Settings, redrawn
 
-The owner found the form too long with the events in it (2026-12-28), and approved a redraw in the [UI bible](../plans/assets/ui-bible/index.html) (`#lobby/server settings` and the `server: …` states; its `server-settings` entry under To review lists every change). It goes in this PR as a commit of its own.
+The owner found the form too long with the events in it (2026-12-28), and approved a redraw in the [UI bible](../plans/assets/ui-bible/index.html) (`#lobby/server settings` and the `server: …` states). It goes in this PR as a commit of its own.
 
 - [x] Draw it: a round strip that stays on top, and Round, Events and Server sub-tabs in the player Settings' rows.
-- [ ] Port it: `LobbyServerSettingsView` keeps the strip and the sub-tabs, with a view per sub-tab. Element names stay, and hidden sub-tabs stay built, because `LobbyLifecyclePilot` looks elements up by name. Its steps that scroll the form, or expect disabled countdown buttons while waiting, change.
-- [ ] **Random**, a fourth storyteller (owner, 2026-12-28): a new `Storyteller` value, appended. The server draws one of the three at round start. Proposed, not yet confirmed by the owner: equal chances, Server Info says only "Random", and `director status` shows admins the one drawn.
+- [x] Port it: `LobbyServerSettingsView` keeps the strip and the sub-tabs, with a view per sub-tab (`LobbyRoundSettings`, `LobbyEventSettings`, `LobbyServerGeneralSettings`) on the player Settings' style sheet. Element names stay, and hidden sub-tabs stay built, because `LobbyLifecyclePilot` looks elements up by name. A typed number is kept within its limits. Two differences from the drawing: a row in a half-width column gives its name less room, so the control doesn't wrap, and the picked card's text is at full strength.
+- [x] **Random**, a fourth storyteller (owner, 2026-12-28): a new `Storyteller` value, appended. The server draws one of the three at round start (`DirectorRun.Teller`) and keeps it for the round, whatever else is changed; picking Random during a round draws then. Proposed, not yet confirmed by the owner: equal chances, Server Info says only "Random", and `director status` shows admins the one drawn.
 
 ### Phase 2: The seven events
 

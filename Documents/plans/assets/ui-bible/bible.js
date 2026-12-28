@@ -5615,29 +5615,6 @@
     // Text cells take `code` and [text](#link), as the gameplay cards' do.
     const PENDING = [
         {
-            id: 'server-settings', rev: '2026-12-28', area: 'lobby',
-            title: 'Server Settings: three sub-tabs instead of one long column',
-            asked: 'need to work on the server settings because it starts to look like an abomination from a UX perspective. are too many settings that are all expanded and in one big column effectively.',
-            changed: [
-                ['Layout', 'Everything in one 600 px column, scrolled', 'Round, Events and Server sub-tabs over the panel’s full width; the first two fit without scrolling'],
-                ['Round state and controls', 'A card and a section at the top of the scroll', 'One strip that stays put on every sub-tab, with only the buttons that do something now'],
-                ['Rows', 'Label over field, and tick boxes', 'The player Settings’ rows: name and note left, control right'],
-                ['Numbers', 'Six text fields with the unit in the label', 'Steppers you can also type in, with the unit beside the number'],
-                ['Settings that do nothing now', 'Always shown', 'Hidden: players needed and countdown without auto start, minimum operatives in Extended, everything about events when they are off'],
-                ['During a round', 'Fields greyed one by one, no reason given', 'One line says why; the locked rows dim'],
-                ['Storyteller', 'A dropdown with the picked one’s text', 'Four cards, so they can be compared before picking; the picked one fills with its own colour. New: Random, which draws one of the three each round'],
-                ['Events', 'A column of tick boxes', 'A grid, with how many are on'],
-            ],
-            look: [['Round', '#lobby/server settings'], ['Events', '#lobby/server: events'], ['Server', '#lobby/server: general'], ['During a round', '#lobby/server: in a round'], ['A map that can’t start', '#lobby/server: map can’t start']],
-            decide: [],
-            code: [
-                '`LobbyServerSettingsView` keeps the strip and the sub-tabs; each sub-tab becomes a view of its own (`LobbyEventSettings` already is). Element names stay: `LobbyLifecyclePilot` looks them up.',
-                'Hidden sub-tabs stay built, so a field being typed in and the pilot’s lookups survive a switch.',
-                'Random is a new `Storyteller` value, appended (the enum is sent and saved as a number). The server draws at round start and tells players only “Random”; the `director` command shows admins the one drawn.',
-                'Nothing else that is sent or saved changes.',
-            ],
-        },
-        {
             id: 'pda-os', rev: '2026-12-24', area: 'gameplay', surface: 'pda-os',
             title: 'PDA and computers: a home screen with apps',
             asked: 'Prototype an interface like this in the UI Bible, the background can be an image or a colored background with a logo scaled to fit the center (in this case, the NT logo). [John] reuse the effects I added for the SMES panel, it has extra things that arent jus the UI',
