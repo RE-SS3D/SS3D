@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
@@ -72,10 +73,7 @@ namespace SS3D.Tests
             Run(Cable(Gap), "CutInteraction");
             yield return WaitFor(() => Cable(Gap) == null, "the cutters take it out", CableWork.CutSeconds + 3f);
             Assert.IsFalse(ragdoll.IsKnockedDown, "The gloves take that shock too");
-            // Spawned ones only: drawing an item's icon makes a short-lived copy of its own.
-            Assert.AreEqual("1", string.Join(", ", Object.FindObjectsByType<Item>(FindObjectsSortMode.None)
-                .Where(item => item.IsSpawned && item.Asset != null && item.Asset.Id == Items.ElectricalCable)
-                .Select(item => item.StackCount.ToString())), "One length comes back");
+            Assert.AreEqual("1", string.Join(", ", Coils().Select(item => item.StackCount.ToString())), "One length comes back");
             yield return WaitFor(() => CablePower.TryRead(Power, Cable(Far), out CableReading cut) && !cut.IsLive, "the far end is dead again");
 
             CableWork last = Cable(Far).GetComponent<CableWork>();
@@ -122,6 +120,15 @@ namespace SS3D.Tests
             using System.IDisposable rendering = BatchModeCameraDriver.Render();
             VisualElement hud = SubSystems.TryGet(out UiShellSubSystem shell) && shell.TryGetLayer(UiLayer.Hud, out VisualElement layer) ? layer : null;
             StyleEnum<DisplayStyle> hudDisplay = hud != null ? hud.style.display : default;
+
+            // As MapEditorRoomPaintScenarios: the ghost reads the current mouse in the next frame's Update, and by then the
+            // machine's own mouse can be it again.
+            InputSettings.EditorInputBehaviorInPlayMode behaviour = InputSystem.settings.editorInputBehaviorInPlayMode;
+            InputSettings.BackgroundBehavior background = InputSystem.settings.backgroundBehavior;
+            InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            List<InputDevice> silenced = InputSystem.devices.Where(device => device is Mouse && device.enabled).ToList();
+            silenced.ForEach(device => InputSystem.DisableDevice(device));
             Mouse mouse = InputSystem.AddDevice<Mouse>("CableScenarioMouse");
             try
             {
@@ -142,6 +149,9 @@ namespace SS3D.Tests
                     hud.style.display = hudDisplay;
 
                 InputSystem.RemoveDevice(mouse);
+                silenced.ForEach(device => InputSystem.EnableDevice(device));
+                InputSystem.settings.editorInputBehaviorInPlayMode = behaviour;
+                InputSystem.settings.backgroundBehavior = background;
             }
         }
 
@@ -163,6 +173,12 @@ namespace SS3D.Tests
         private IEnumerator BuildRun()
         {
             ChangesRoom = true;
+            // An engineer spawns with insulated gloves on and a coil in the bag.
+            foreach (Item worn in GloveSlot().Items.ToList())
+                worn.Delete();
+            foreach (Item coil in Coils().ToList())
+                coil.Delete();
+
             Place("SMES", SmesCell);
             Place("Cables", SmesCell);
             Place("Cables", Covered);
@@ -180,14 +196,19 @@ namespace SS3D.Tests
             Physics.SyncTransforms();
         }
 
-        private void WearInsulatedGloves()
+        private AttachedContainer GloveSlot()
         {
             Assert.IsTrue(Body.TryGetHumanInventory(out HumanInventory inventory));
-            AttachedContainer slot = inventory.Containers.First(container => container.Type == ContainerType.GloveLeft);
-            foreach (Item worn in slot.Items.ToList())
-                worn.Delete();
+            return inventory.Containers.First(container => container.Type == ContainerType.GloveLeft);
+        }
 
-            Assert.IsTrue(slot.AddItem(SubSystems.Get<ItemSubSystem>().SpawnItem(Items.GloveInsulated, Body.transform.position, Quaternion.identity)));
+        /// <summary>Spawned ones only: drawing an item's icon makes a short-lived copy of its own.</summary>
+        private static IEnumerable<Item> Coils() => Object.FindObjectsByType<Item>(FindObjectsSortMode.None)
+            .Where(item => item.IsSpawned && item.Asset != null && item.Asset.Id == Items.ElectricalCable);
+
+        private void WearInsulatedGloves()
+        {
+            Assert.IsTrue(GloveSlot().AddItem(SubSystems.Get<ItemSubSystem>().SpawnItem(Items.GloveInsulated, Body.transform.position, Quaternion.identity)));
             Assert.IsTrue(Electrocution.IsInsulated(Body));
         }
 
