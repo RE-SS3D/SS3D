@@ -1,4 +1,6 @@
 #pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
+using SS3D.Systems.Selection;
+using SS3D.Systems.Tile;
 using SS3D.Utils;
 using UnityEngine;
 
@@ -8,7 +10,8 @@ namespace SS3D.Systems.Entities.Dragging
     /// The box around a piece of furniture's solid colliders, cast along a move on the deck so the move stops 2 cm short
     /// of a wall, a window or a closed door leaf (<see cref="DragRules.SweptStep"/>). Bodies and items (other layers) and
     /// the furniture's own colliders don't stop it, and a box that starts overlapping something (a chair its sitter rolled
-    /// into a table) may move out of it or along it, never further in. A drag on a rope (<see cref="RopeDrag"/>) and a
+    /// into a table) may move out of it or along it, never further in. It passes over low fittings on the floor
+    /// (<see cref="PassesOver"/>). A drag on a rope (<see cref="RopeDrag"/>) and a
     /// shove's slide (<c>FurnitureShove</c>) move furniture through it.
     /// </summary>
     public sealed class DeckSweep
@@ -74,6 +77,18 @@ namespace SS3D.Systems.Entities.Dragging
         /// <summary>How far the box reaches from the pivot toward <paramref name="toward"/> on the deck (<see cref="DragRules.BoxReach"/>); 0 without one.</summary>
         public float Reach(Transform target, Vector3 toward) =>
             HasBox ? DragRules.BoxReach(_centreOffset, _extents, Quaternion.Inverse(Facing(target)) * toward) : 0f;
+
+        /// <summary>
+        /// Whether furniture on a deck at height <paramref name="deck"/> passes over <paramref name="thing"/>: fixed, and no
+        /// higher than a step (<see cref="DragRules.StepOverHeight"/>). A canister has to get onto its connector port. What can
+        /// be moved itself is bumped into, however low it is: the janitorial cart's base, a cell charger put down on the floor.
+        /// </summary>
+        public static bool PassesOver(Collider thing, float deck) =>
+            thing.bounds.max.y <= deck + DragRules.StepOverHeight && thing.GetComponentInParent<IDragTarget>() == null
+            && thing.GetComponentInParent<IMovableTileObject>() == null;
+
+        /// <summary>The height of the deck <paramref name="target"/> is on, which one standing on a connector port is above.</summary>
+        internal static float DeckUnder(Transform target) => TileMaps.FrameHolding(target).ToWorld(Vector3.zero).y;
 
         /// <summary>Turns <paramref name="target"/> to <paramref name="facing"/>, off a wall it would swing into; it waits, and this is false, while there is no room.</summary>
         public bool Turn(Transform target, Quaternion facing)
@@ -203,11 +218,13 @@ namespace SS3D.Systems.Entities.Dragging
                 Mask, QueryTriggerInteraction.Ignore);
 
             bool hit = false;
+            float deck = count > 0 ? DeckUnder(target) : 0f;
             hitDistance = distance;
             for (int i = 0; i < count; i++)
             {
                 RaycastHit candidate = Hits[i];
-                if (candidate.collider == null || candidate.collider.transform.IsChildOf(target))
+                if (candidate.collider == null || candidate.collider.transform.IsChildOf(target)
+                    || PassesOver(candidate.collider, deck))
                 {
                     continue;
                 }

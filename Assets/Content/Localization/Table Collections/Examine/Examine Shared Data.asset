@@ -7891,6 +7891,10 @@ MonoBehaviour:
     m_Key: examine.construction.floor_reinforced
     m_Metadata:
       m_Items: []
+  - m_Id: 315307739264032768
+    m_Key: examine.canister.fastened
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

@@ -8099,6 +8099,10 @@ MonoBehaviour:
     m_Localized: Steel rods hold it down. A wrench would undo them.
     m_Metadata:
       m_Items: []
+  - m_Id: 315307739264032768
+    m_Localized: It is fastened to a connector port. A wrench lets it go.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []
