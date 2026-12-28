@@ -81,6 +81,7 @@ namespace SS3D.Systems.Entities.Humanoid
         private BodyTimeline _timeline;
 
         private Ragdoll _ragdoll;
+        private BodyRestraint _restraint;
         private HumanHealthController _health;
         private HumanoidBodyStateMachine _bodyState;
         private Transform _hips;
@@ -148,7 +149,7 @@ namespace SS3D.Systems.Entities.Humanoid
         /// Offers Drag (and Shove) on a body nobody drags and Drop on your own drag; someone else's drag offers
         /// nothing at all (Decision 26).
         /// </summary>
-        public IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent)
+        private IInteraction[] CreateDragInteractions(InteractionEvent interactionEvent)
         {
             Entity source = interactionEvent.Source?.GetActorComponent<Entity>();
             bool draggedBySource = Dragged && source != null && _draggerObject == source.NetworkObject;
@@ -162,6 +163,13 @@ namespace SS3D.Systems.Entities.Humanoid
             return Dragged
                 ? _dragInteractions
                 : _freeInteractions ??= new IInteraction[] { _dragInteractions[0], new ShoveInteraction(new BodyShove(this)) };
+        }
+
+        /// <summary>The body's only interaction target: its drag's verbs, and its handcuffs' whoever drags it.</summary>
+        public IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent)
+        {
+            IInteraction[] drag = CreateDragInteractions(interactionEvent);
+            return _restraint != null || TryGetComponent(out _restraint) ? _restraint.AddInteractions(drag) : drag;
         }
 
         public override void OnStartNetwork()

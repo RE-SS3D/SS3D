@@ -28,7 +28,7 @@ namespace SS3D.Systems.Inventory.Restraints
     /// arms behind its back (<see cref="HumanoidCuffedPose"/>). The cuffs are used up when they go on and come back as an item
     /// when they come off. The resist key (<see cref="InputSubSystem.Resist"/>) or the menu starts working them off.
     /// </summary>
-    public sealed class BodyRestraint : InteractionTargetNetworkBehaviour
+    public sealed class BodyRestraint : NetworkActor
     {
         private const float SoundVolume = 0.5f;
         private const float SoundRange = 10f;
@@ -86,13 +86,23 @@ namespace SS3D.Systems.Inventory.Restraints
 
         public bool CanBeCuffed => !IsCuffed && (_health == null || HasBothArms(_health.Snapshot));
 
-        public override IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent)
+        /// <summary>
+        /// <paramref name="others"/>, with taking the cuffs off and struggling free on a cuffed body. <see cref="BodyDraggable"/>
+        /// offers them: a body has one interaction target, as a hand's or a tool's verbs are offered once for each it finds.
+        /// </summary>
+        public IInteraction[] AddInteractions(IInteraction[] others)
         {
-            // Asked at the hover rate for every body: nothing to offer on the ones that wear none. New ones each time, as a timed
-            // step remembers where it began: a kept one refuses every later try once the prisoner has moved.
-            return IsCuffed
-                ? new IInteraction[] { new UncuffInteraction(this), new StruggleInteraction(this) }
-                : System.Array.Empty<IInteraction>();
+            if (!IsCuffed)
+            {
+                return others;
+            }
+
+            // New ones each time, as a timed step remembers where it began: a kept one refuses every later try once the prisoner has moved.
+            IInteraction[] all = new IInteraction[others.Length + 2];
+            others.CopyTo(all, 0);
+            all[others.Length] = new UncuffInteraction(this);
+            all[others.Length + 1] = new StruggleInteraction(this);
+            return all;
         }
 
         public override void OnStartServer()

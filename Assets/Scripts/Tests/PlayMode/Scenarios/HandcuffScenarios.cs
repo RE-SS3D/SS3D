@@ -47,7 +47,7 @@ namespace SS3D.Tests
                 .First(container => container.Type == ContainerType.Pocket && container.CanContainItem(cuffs));
             hand.Container.RemoveItem(cuffs);
             Assert.IsTrue(pocket.AddItem(cuffs));
-            InteractionEvent stowed = new(cuffs, restraint, dummy.transform.position, Vector3.up);
+            InteractionEvent stowed = new(cuffs, dummy.GetComponent<BodyDraggable>(), dummy.transform.position, Vector3.up);
             Assert.IsFalse(new CuffInteraction().CanInteract(stowed), "A pair in a pocket cuffs nobody");
             pocket.RemoveItem(cuffs);
             Assert.IsTrue(hand.Container.AddItem(cuffs));
@@ -73,6 +73,10 @@ namespace SS3D.Tests
             yield return WaitFor(() => !drag.Dragged, "the dragger lets go");
 
             InteractionController interactions = Body.GetComponent<InteractionController>();
+            string[] offered = InteractionDiscovery.GetViableInteractionsFromTarget(hand, dummy.gameObject, dummy.transform.position, IntentType.Help, out InteractionEvent looking)
+                .Select(entry => entry.Interaction.GetType().Name + entry.Interaction.GetName(looking)).ToArray();
+            CollectionAssert.AllItemsAreUnique(offered, "The menu lists each verb once");
+            CollectionAssert.DoesNotContain(offered, nameof(StruggleInteraction) + "Struggle free", "Only the prisoner struggles");
             Assert.IsNull(Run(dummy.gameObject, nameof(UncuffInteraction)), "The menu offers to take them off");
             yield return Hold(0.6f);
             interactions.CancelActiveDelayedInteraction();

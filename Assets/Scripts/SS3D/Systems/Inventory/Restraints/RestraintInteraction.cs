@@ -79,7 +79,8 @@ namespace SS3D.Systems.Inventory.Restraints
             return !InteractionExtensions.CharacterMoveCheck(_otherStart, _other.transform.position);
         }
 
-        protected static BodyRestraint Body(InteractionEvent interactionEvent) => interactionEvent.Target as BodyRestraint;
+        protected static BodyRestraint Body(InteractionEvent interactionEvent) =>
+            interactionEvent.Target is Component target && target != null && target.TryGetComponent(out BodyRestraint body) ? body : null;
 
         protected static bool IsOwn(InteractionEvent interactionEvent, BodyRestraint body)
         {

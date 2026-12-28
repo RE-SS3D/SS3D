@@ -13,12 +13,6 @@ namespace SS3D.Systems.Inventory.Restraints
         {
             foreach (IInteractionTarget target in targets)
             {
-                // Only once per body: its other components are targets too.
-                if (target is not BodyRestraint)
-                {
-                    continue;
-                }
-
                 CuffInteraction cuff = new();
                 if (cuff.CanInteract(context.WithTarget(target)))
                 {

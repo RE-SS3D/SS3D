@@ -104,8 +104,8 @@ namespace SS3D.Systems.Inputs
         /// <summary>Default key of <see cref="FallDown"/> (owner, 2026-12-23). J, asked for first, is Ability 1's.</summary>
         public const string FallDownKey = "<Keyboard>/k";
 
-        /// <summary>Default key of <see cref="Resist"/>, /tg/'s. The build menu's Toggle Menu is B too, but never live in Gameplay.</summary>
-        public const string ResistKey = "<Keyboard>/b";
+        /// <summary>Default key of <see cref="Resist"/>. /tg/'s is B, which opens the build menu here.</summary>
+        public const string ResistKey = "<Keyboard>/c";
 
         /// <summary>
         /// Middle click: points the selected hand at the spot under the cursor. Bound in code and live in the Gameplay
@@ -148,7 +148,7 @@ namespace SS3D.Systems.Inputs
         /// </summary>
         public InputAction FallDown => _fallDown;
 
-        /// <summary>B: works at what holds the body, its handcuffs (<c>BodyRestraint</c>). Bound in code, live in Gameplay only.</summary>
+        /// <summary>C: works at what holds the body, its handcuffs (<c>BodyRestraint</c>). Bound in code, live in Gameplay only.</summary>
         public InputAction Resist => _resist;
 
         /// <summary>

@@ -167,5 +167,14 @@ namespace EditorTests
                 Assert.IsNotNull(look.FindProperty(field).objectReferenceValue, $"BodyRestraint.{field}");
             }
         }
+
+        [Test]
+        public void HumanPrefab_HasOneInteractionTarget()
+        {
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(HumanPrefabPath);
+            Assert.AreEqual(1, prefab.GetComponents<SS3D.Interactions.Interfaces.IInteractionTarget>().Length,
+                "A hand's and a tool's verbs are offered once per target, so a second one doubles Search, Hug and every treatment. "
+                + "Offer the new verbs through BodyDraggable.CreateTargetInteractions, as BodyRestraint does.");
+        }
     }
 }
