@@ -52,6 +52,7 @@ namespace SS3D.Systems.Rounds
         private readonly SyncVar<bool> _antagonistOptInDefault = new();
         private readonly SyncVar<int> _publicPlayerCap = new(ServerSettings.Default.PlayerCap);
         private readonly SyncVar<int> _publicMinimumConnected = new(ServerSettings.Default.MinimumConnected);
+        private readonly SyncVar<string> _publicStoryteller = new("");
 
         /// <summary>
         /// Server: an admin save replaced the round configuration (previous, current). Name/MOTD and auto start
@@ -77,6 +78,8 @@ namespace SS3D.Systems.Rounds
         public string Motd => _motd.Value;
         /// <summary>The configured mode (Secret stays secret: it only resolves at round start).</summary>
         public string PublicMode => _publicMode.Value;
+        /// <summary>The station events' storyteller; empty while no events can happen (<see cref="EventDirectorSettings.PublicStoryteller"/>).</summary>
+        public string PublicStoryteller => _publicStoryteller.Value;
         public string ServerBuild => _serverBuild.Value;
         /// <summary>Public: whether an antagonist category a character never set counts as opted in (<see cref="ServerSettings.AntagonistOptInDefault"/>).</summary>
         public bool AntagonistOptInDefault => _antagonistOptInDefault.Value;
@@ -127,6 +130,7 @@ namespace SS3D.Systems.Rounds
             _settings.ServerName = ServerInfoText.SanitizeName(saved?.serverName);
             _settings.Motd = ServerInfoText.SanitizeMotd(saved?.motd);
             _settings.OocMuted = saved != null && saved.oocMuted;
+            _settings.EventDirector = saved?.EventDirector ?? EventDirectorSettings.Default;
             if (ScriptableSettings.GetOrFind<NetworkSettings>().NetworkType == NetworkType.DedicatedServer)
                 _settings = ServerSettings.ForDedicatedServer(_settings);
             if (SandboxProfile.RequestedOnCommandLine)
@@ -275,6 +279,12 @@ namespace SS3D.Systems.Rounds
                 SendServerSettings(sender, value.OocMuted ? "OOC is muted." : "OOC is on.");
                 return;
             }
+            if (field == ServerSetting.EventDirector)
+            {
+                ServerSetEventDirector(value.EventDirector);
+                SendServerSettings(sender, "Station events saved.");
+                return;
+            }
             // Merge only the edited field with current authoritative data, never an old UI snapshot.
             ServerSettings updated = _settings;
             switch (field)
@@ -291,6 +301,16 @@ namespace SS3D.Systems.Rounds
                 default: SendServerSettings(sender, "Unknown setting rejected."); return;
             }
             SaveServerSettings(updated, sender);
+        }
+
+        /// <summary>Server: new station event settings, in any round state; saved, and pushed to every admin.</summary>
+        public void ServerSetEventDirector(EventDirectorSettings eventDirector)
+        {
+            if (this.RefuseOnClient()) return;
+            _settings.EventDirector = eventDirector.Sanitized();
+            PublishPublicSettings();
+            _pushPending = true;
+            WriteServerInfo();
         }
 
         private void SaveServerSettings(ServerSettings settings, NetworkConnection sender)
@@ -331,7 +351,11 @@ namespace SS3D.Systems.Rounds
         private void WriteServerInfo()
         {
             bool saved = LocalStorage.SaveObject(PersistencePaths.ServerInfo,
-                new SavedServerInfo { serverName = _settings.ServerName, motd = _settings.Motd, oocMuted = _settings.OocMuted },
+                new SavedServerInfo
+                {
+                    serverName = _settings.ServerName, motd = _settings.Motd, oocMuted = _settings.OocMuted,
+                    hasEventDirector = true, eventDirector = _settings.EventDirector,
+                },
                 overwrite: true);
             if (!saved) Debug.LogWarning("[Rounds] Could not save server info; the change applies to this session only.");
         }
@@ -347,6 +371,7 @@ namespace SS3D.Systems.Rounds
             _publicMinimumConnected.Value = _settings.MinimumConnected;
             _serverName.Value = _settings.ServerName;
             _motd.Value = _settings.Motd;
+            _publicStoryteller.Value = _settings.EventDirector.PublicStoryteller;
         }
 
         /// <summary>Pushes the server rules other systems enforce outside the round subsystem.</summary>

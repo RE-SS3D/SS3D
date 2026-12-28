@@ -1,0 +1,96 @@
+using System;
+using System.Collections.Generic;
+using SS3D.Systems.Rounds;
+using SS3D.Systems.Tile;
+
+namespace SS3D.Systems.Director
+{
+    /// <summary>The part of the station an event hits. Two events never hit the same one at once.</summary>
+    public enum StationSystem
+    {
+        Power,
+        Pipes,
+        Hull,
+
+        /// <summary>What climbs out of them.</summary>
+        Vents,
+
+        /// <summary>What comes in from outside. Apart from <see cref="Vents"/>: a few rats mustn't keep a school of carp away.</summary>
+        Space,
+        Gravity,
+    }
+
+    /// <summary>What an event would hit: a real thing on this station, found when it was picked.</summary>
+    public sealed class EventPlan
+    {
+        public EventPlan(TileCoord tile, string where, string what)
+        {
+            Tile = tile;
+            Where = where;
+            What = what;
+        }
+
+        public TileCoord Tile { get; }
+
+        /// <summary>The room, for the log and admins.</summary>
+        public string Where { get; }
+
+        /// <summary>What it does there, in a few words.</summary>
+        public string What { get; }
+
+        public override string ToString() => $"{What}, {Where} {Tile}";
+    }
+
+    /// <summary>
+    /// One event the director can pick (event-director.md §5). A new event is a new class with a parameterless constructor:
+    /// <see cref="StationEvents.All"/> finds it by type. It keeps no state; what it hits is in its <see cref="EventPlan"/>.
+    /// </summary>
+    public interface IStationEvent
+    {
+        /// <summary>Unique: <c>carp-migration-large</c>.</summary>
+        string Id { get; }
+
+        /// <summary>Shared by an event's sizes: what the server settings switch off, and what the cap and the gap count.</summary>
+        string Family { get; }
+
+        string DisplayName { get; }
+
+        StationEventSize Size { get; }
+
+        /// <summary>It asks something of the crew instead of breaking something.</summary>
+        bool IsRequest { get; }
+
+        /// <summary>The job it is for. A medium or large event needs someone alive in it.</summary>
+        string MainJob { get; }
+
+        /// <summary>Every job it gives work to, <see cref="MainJob"/> included.</summary>
+        IReadOnlyList<string> Jobs { get; }
+
+        /// <summary>How often it is drawn against the others.</summary>
+        float Weight { get; }
+
+        int MaxPerRound { get; }
+
+        /// <summary>Seconds between two of its family.</summary>
+        float MinGap { get; }
+
+        int MinCrew { get; }
+
+        StationSystem Occupies { get; }
+
+        /// <summary>What Central Command says as it starts; null when the crew has to find it.</summary>
+        string Announcement { get; }
+
+        /// <summary>
+        /// False while only its description is built (2026-12_event-director.md, Phase 1): shadow mode can pick it, and nothing can
+        /// start it.
+        /// </summary>
+        bool CanAct { get; }
+
+        /// <summary>A cheap check whether this station has what it needs: null, or why not in words that don't change from second to second.</summary>
+        string WhyNot(in StationReading reading);
+
+        /// <summary>Looks for something to hit. False says why there is nothing.</summary>
+        bool TryPlan(in StationReading reading, Random random, out EventPlan plan, out string whyNot);
+    }
+}

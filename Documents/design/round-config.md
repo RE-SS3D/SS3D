@@ -30,7 +30,7 @@ A **Server Settings** screen, open to Administrators (`admin-tools.md` §2), hol
 - **Automatic evacuation** — the share of the crew left alive at which the emergency shuttle is called on its own, unrecallable (`round-end.md` §3); off is allowed. On by default, unlike /tg/ (`code/controllers/subsystem/shuttle.dm`, where the server's config has to ask for it): our crews are smaller, and without heads nobody else may be able to call.
 - **Respawn** — off by default; when on, a ghost may latejoin as a new character after a cooldown (`death-cloning-respawn.md` §6).
 - **Station events** — the storyteller, how often events come, how large they may be, and which are enabled (`event-director.md` §6).
-- **Server name and message of the day** — what players see about the server (`lobby.md` §2). Unlike the rest, these can be edited at any time, since they don't shape a round.
+- **Server name and message of the day** — what players see about the server (`lobby.md` §2). These and the station events can be edited at any time; the rest shape a round, so they wait until it is over.
 
 ## 3. Choosing the mode at round start
 

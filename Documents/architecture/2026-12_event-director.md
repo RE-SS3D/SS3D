@@ -1,8 +1,8 @@
 > Implements: Documents/design/event-director.md (all sections), Documents/design/round-config.md §2 (Station events)
 > Touches systems: rounds-lobby, npcs, electricity, atmospherics, gravity, structural-destruction, evacuation, chat-audio-screens, ingame-console
-> Status: planned
+> Status: in-progress
 
-**Progress:** Planned. Phase 1 (the director in shadow mode) is next.
+**Progress:** Phase 1 (the director in shadow mode) is built. Phase 2 (the seven events) is next.
 
 # Event director (Dec 2026)
 
@@ -45,7 +45,7 @@ A director that starts station events by how the round is going. It is built fir
 3. **The rules are plain C#, fed by one struct.** `StationSense` fills a `StationReading` each step. `Tension`, `DirectorWave`, `JobDemand` and `EventPicker` take readings, times and a seeded random, and touch no scene. All tuning numbers sit in one file, `DirectorTuning`.
 4. **Secrets can't leak, by what the reading holds.** `StationReading` has no field for an antagonist or the mode. "Crew" means whoever is on the public crew manifest, so a nuclear squad counts for nothing and a future traitor counts as the job they hold.
 5. **An event is one class, found by type** (as `InspectorKinds.All`): a new event is a new file and nothing edited. `IStationEvent` has two halves:
-   - *Describe:* id, size, main job, jobs served, weight, cap and gap, the system it occupies, its announcement, `CanRun` (a cheap check that says in words why not), and `TryPlan`, which picks a real target or says why there is none.
+   - *Describe:* id, size, main job, jobs served, weight, cap and gap, the system it occupies, its announcement, `WhyNot` (a cheap check that says in words why not), `CanAct` (false until Phase 2 builds the other half), and `TryPlan`, which picks a real target or says why there is none.
    - *Act:* `Start(plan)` and `IsOver(plan)`.
 6. **Phase 1 writes the *describe* half of all seven**, so shadow mode finds real targets on real maps. Phase 2 writes the *act* half.
 7. **Shadow mode pretends.** An event that never starts raises no tension, so a wave would never peak. In shadow, a picked event adds its nominal tension for its nominal length and occupies its system for that time. Those log lines are marked. Shadow mode can therefore tune picks, gaps, targets and who gets work; how hard a peak lands can only be tuned with events on.
@@ -84,13 +84,23 @@ All to be tuned from shadow logs.
 
 ### Phase 1: The director, in shadow mode
 
-- [ ] `Rounds/`: the enums, the settings fields, saving them, applying them at once, and the public storyteller name.
-- [ ] `Director/` rules with EditMode tests: `Tension`, `DirectorWave`, `Storyteller`, `JobDemand`, `EventPicker`, `DirectorTuning`.
-- [ ] `StationSense`, `DirectorSubSystem`, the event list, and the *describe* half of the seven events.
-- [ ] The log and the `director` command. `start` refuses until an event can act.
-- [ ] The lobby: a **Station events** section in Server Settings (director, storyteller with its explanation, how often, largest size, events), a **Storyteller** row in Server Info.
+- [x] `Rounds/`: the enums, the settings fields, saving them, applying them at once, and the public storyteller name.
+- [x] `Director/` rules with EditMode tests: `Tension`, `DirectorWave`, `Storyteller`, `JobDemand`, `EventPicker`, `DirectorTuning`.
+- [x] `StationSense`, `DirectorSubSystem`, the event list, and the *describe* half of the seven events.
+- [x] The log and the `director` command. `start` refuses until an event can act.
+- [x] The lobby: a **Station events** section in Server Settings (director, storyteller with its explanation, how often, largest size, events), a **Storyteller** row in Server Info.
 - [ ] The default stays shadow on the branch until Phase 2 works, then becomes on.
-- [ ] Run a full round on Firststation in shadow and read the log: every event finds a target there, or says why not.
+- [x] Run a full round on Firststation in shadow and read the log: every event finds a target there, or says why not.
+
+**Where the build differs from the lines above** (2026-12-28):
+
+- *Sizes are events of their own.* The larger carp school and the hostile rats are `carp-migration-large` and `vent-infestation-hostile`. They share a **family** with the smaller one: the cap, the gap and the switch in the server settings count per family.
+- *A build-up that tension ends gets no more events.* The station made that peak itself, so adding to it would be piling on.
+- *Holding starts at tension 80, 65 and 100* for the three storytellers, above the 60 and 45 that make a peak. When a hold runs out with the station still in trouble, only small events come until tension drops.
+- *Rats and carp are separate systems* (`Vents` and `Space`). As one system, the rats that nearly every build-up brings kept the large school away for good; the first simulated rounds showed it.
+- *The main engine is off limits.* No event picks a pipe or a breaker within 15 tiles of the crystal or in the gravity generator's room, and nothing lands within 8 tiles of the crystal, the nuke or the evac dock.
+- *An event that fails to find a target* rests for 2 minutes, and another is tried a second later.
+- *A department counts as unpowered* only through a room that has both an APC and a department, so Arrivals and the Treatment Room don't count.
 
 **Done when** a round's log reads like the design's worked example, with nothing on the station changed by it.
 

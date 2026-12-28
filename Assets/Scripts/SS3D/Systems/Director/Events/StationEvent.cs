@@ -1,0 +1,57 @@
+using System;
+using System.Collections.Generic;
+using SS3D.Systems.Rounds;
+
+namespace SS3D.Systems.Director.Events
+{
+    /// <summary>What most events have in common; the rest say what differs.</summary>
+    public abstract class StationEvent : IStationEvent
+    {
+        protected const string Engineer = "Engineer";
+        protected const string Doctor = "Doctor";
+        protected const string Janitor = "Janitor";
+        protected const string Security = "Security";
+        protected const string Captain = "Captain";
+
+        public abstract string Id { get; }
+
+        public virtual string Family => Id;
+
+        public abstract string DisplayName { get; }
+
+        public virtual StationEventSize Size => StationEventSize.Small;
+
+        public virtual bool IsRequest => false;
+
+        public string MainJob => Jobs[0];
+
+        /// <summary>The first is the <see cref="MainJob"/>.</summary>
+        public abstract IReadOnlyList<string> Jobs { get; }
+
+        public virtual float Weight => 10f;
+
+        public virtual int MaxPerRound => 3;
+
+        public virtual float MinGap => 480f;
+
+        public virtual int MinCrew => 1;
+
+        public abstract StationSystem Occupies { get; }
+
+        public virtual string Announcement => null;
+
+        // Phase 2 of 2026-12_event-director.md writes the half that acts, one event at a time.
+        public virtual bool CanAct => false;
+
+        public virtual string WhyNot(in StationReading reading) => null;
+
+        public abstract bool TryPlan(in StationReading reading, Random random, out EventPlan plan, out string whyNot);
+
+        protected static bool Refuse(string why, out EventPlan plan, out string whyNot)
+        {
+            plan = null;
+            whyNot = why;
+            return false;
+        }
+    }
+}

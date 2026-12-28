@@ -37,7 +37,7 @@ One row per gameplay domain that has, or should eventually have, a design doc. A
 | disposal | [disposal](../design/disposal.md) | [disposal-item-network](../archive/architecture/2026-07_disposal-item-network.md) — shipped; [disposal-unit](../plans/disposal-unit.plan.md), [disposal-parity](../plans/disposal-parity.plan.md) — in-progress | [disposal](systems/disposal.md) — partial |
 | economy | [economy](../design/economy.md) | none yet | [economy](systems/economy.md) — partial |
 | electricity | [electricity](../design/electricity.md) | [solar-generation](../archive/architecture/2026-07_solar-generation.md), [mi-area-electricity-debt](../archive/architecture/2026-07_mi-area-electricity-debt.md) — shipped; [engineering-tools](../plans/engineering-tools.plan.md), [power-cells](../plans/power-cells.plan.md), [meson-vision](../plans/meson-vision.plan.md) — in-progress; [power-tg-parity](../plans/power-tg-parity.plan.md) — planned; [supermatter engine plan](../archive/plans/supermatter-engine.plan.md) — shipped | [electricity](systems/electricity.md) — partial; [supermatter](systems/supermatter.md) — shipped |
-| event-director | [event-director](../design/event-director.md) | [event-director](2026-12_event-director.md) — planned | none yet |
+| event-director | [event-director](../design/event-director.md) | [event-director](2026-12_event-director.md) — in-progress | none yet |
 | examine | [examine](../design/examine.md) | [examine-and-action-feedback](2026-11_examine-and-action-feedback.md) — in-progress | [examine](systems/examine.md) — partial |
 | explosives-destruction | [explosives-destruction](../design/explosives-destruction.md) | [structural-destruction](2026-07_structural-destruction.md) — in-progress | [structural-destruction](systems/structural-destruction.md) — partial |
 | fov | [fov](../design/fov.md) | [fov-rework](../archive/architecture/2026-11_fov-rework.md) — shipped | [fov](systems/fov.md) — partial |
@@ -183,7 +183,7 @@ Only work that is in flight, planned, or kept as standing reference. Everything 
 | [2026-12_matter-model](2026-12_matter-model.md) | in-progress |
 | [2026-12_map-lifecycle](2026-12_map-lifecycle.md) | in-progress |
 | [2026-12_pda-and-apps](2026-12_pda-and-apps.md) | in-progress |
-| [2026-12_event-director](2026-12_event-director.md) | planned |
+| [2026-12_event-director](2026-12_event-director.md) | in-progress |
 | [2026-11_project-infrastructure](2026-11_project-infrastructure.md) | shipped (reference) |
 | [2026-11_autonomous-dev-loop](2026-11_autonomous-dev-loop.md) | in-progress |
 | [2026-11_independent-review](2026-11_independent-review.md) | in-progress |

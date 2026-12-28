@@ -23,6 +23,7 @@ namespace SS3D.UI.Lobby
         private readonly Dictionary<ServerSetting, (string Value, float Expires)> _pendingServerText = new();
         private readonly HashSet<VisualElement> _editingFields = new();
         private readonly VisualElement _form;
+        private readonly LobbyEventSettings _events;
         private VisualElement _card;
         /// <summary>The card's tone as last painted; null before the first. A change flashes the card.</summary>
         private LobbyTone? _toneShown;
@@ -51,6 +52,12 @@ namespace SS3D.UI.Lobby
             _form = LobbyUi.Box("lobby-admin");
             _form.name = "server-settings-form";
             scroll.Add(_form);
+            _events = new LobbyEventSettings();
+            _events.Changed += value =>
+            {
+                _settings.EventDirector = value;
+                Save(ServerSetting.EventDirector);
+            };
             Build();
             Refresh();
         }
@@ -146,7 +153,7 @@ namespace SS3D.UI.Lobby
                 v => _settings.AutoEvacuationPercent = v);
             _form.Add(numbers);
 
-            // Only rules with a consumer in the game (lobby.md §8): Random Events, Friendly Fire and Respawn come back
+            // Only rules with a consumer in the game (lobby.md §8): Friendly Fire and Respawn come back
             // when their systems exist.
             _form.Add(LobbyUi.SectionHead("Round rules", "adjustments", "lobby-admin__section-head"));
             Toggle late = Rule("Allow Late Join", "server-late-join", "");
@@ -160,6 +167,7 @@ namespace SS3D.UI.Lobby
                 "Stop global OOC for everyone but admins, in any round state. LOOC, dead chat and admin chat still work.");
             oocMuted.RegisterValueChangedCallback(e => { _settings.OocMuted = e.newValue; Save(ServerSetting.OocMuted); });
             _form.Add(oocMuted);
+            _form.Add(_events.Root);
 
             Label status = LobbyUi.Text("", "lobby-admin__status");
             status.name = "server-settings-status";
@@ -389,6 +397,7 @@ namespace SS3D.UI.Lobby
             Toggle oocMuted = _form.Q<Toggle>("server-ooc-muted");
             oocMuted.SetValueWithoutNotify(_settings.OocMuted);
             oocMuted.SetEnabled(_hasSettings);
+            _events.Show(_settings.EventDirector, _hasSettings);
             foreach ((string name, string value) in new (string, string)[] { ("server-name", _settings.ServerName), ("server-motd", _settings.Motd) })
             {
                 TextField text = _form.Q<TextField>(name);

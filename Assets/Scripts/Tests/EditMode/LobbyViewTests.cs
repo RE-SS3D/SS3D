@@ -56,6 +56,35 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
+        public void TheStoryteller_IsShownOnlyWhenThereIsOne()
+        {
+            _view.SetServerInfo("Server", "", "Secret", "Ian", "", null);
+            Label storyteller = _view.Root.Q<Label>("server-info-storyteller");
+            Assert.AreEqual("Ian", storyteller.text);
+            Assert.AreEqual(DisplayStyle.Flex, storyteller.parent.style.display.value);
+            _view.SetServerInfo("Server", "", "Secret", "", "", null);
+            Assert.AreEqual(DisplayStyle.None, storyteller.parent.style.display.value);
+        }
+
+        [Test]
+        public void StationEvents_ShowTheSettings_AndCloseWhatOffLeavesUnused()
+        {
+            LobbyEventSettings view = new();
+            _layer.Add(view.Root);
+            EventDirectorSettings settings = EventDirectorSettings.Default.With("space-dust", enabled: false);
+            view.Show(settings, true);
+            Assert.IsFalse(view.Root.Q<Toggle>("server-event-space-dust").value);
+            Assert.IsTrue(view.Root.Q<Toggle>("server-event-carp-migration").value);
+            Assert.AreEqual(StorytellerText.Explain(Storyteller.CentralCommand), view.Root.Q<Label>("server-events-storyteller-text").text);
+
+            settings.Mode = DirectorMode.Off;
+            view.Show(settings, true);
+            Assert.IsTrue(view.Root.Q("server-events-mode").enabledSelf);
+            Assert.IsFalse(view.Root.Q("server-events-storyteller").enabledSelf, "nothing to tune while it is off");
+            view.Root.RemoveFromHierarchy();
+        }
+
+        [Test]
         public void PlayersTab_MountsItsListOnlyWhenOpened_AndPaintsASnapshot()
         {
             Assert.IsNull(_view.Root.Q("players"), "The list is not in the panel until its tab opens");

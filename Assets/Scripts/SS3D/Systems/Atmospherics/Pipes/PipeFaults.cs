@@ -108,6 +108,19 @@ namespace SS3D.Systems.Atmospherics.Pipes
             return true;
         }
 
+        /// <summary>Adds every sound pipe that can rupture, on the tiles <paramref name="on"/> accepts, to <paramref name="pipes"/>.</summary>
+        public void CollectIntact(Func<TileCoord, bool> on, List<GasPipeSegmentKey> pipes)
+        {
+            foreach (GasPipeNetworkRecord line in _pipes.Registry.NetworkRecords)
+            {
+                foreach (GasPipeSegmentKey key in line.Segments)
+                {
+                    if (on(key.Coord) && CanRupture(key, out _) && Find(key) is not { Ruptured: true })
+                        pipes.Add(key);
+                }
+            }
+        }
+
         /// <summary>Closes a ruptured pipe; it is as good as new. False when it isn't ruptured.</summary>
         public bool Repair(TileCoord coord, TileLayer layer)
         {

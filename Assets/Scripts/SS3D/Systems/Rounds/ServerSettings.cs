@@ -60,6 +60,11 @@ namespace SS3D.Systems.Rounds
         /// and admin chat are unaffected. Saved with the server info, so it outlasts a restart.
         /// </summary>
         public bool OocMuted;
+        /// <summary>
+        /// The station events (round-config.md §2): a server rule too, applied at once in any round state and saved with
+        /// the server info.
+        /// </summary>
+        public EventDirectorSettings EventDirector;
 
         public const int DefaultCountdownSeconds = 120;
         public const int DefaultAutoEvacuationPercent = 20;
@@ -70,6 +75,7 @@ namespace SS3D.Systems.Rounds
             CountdownSeconds = DefaultCountdownSeconds, MinimumOperatives = 1, AutoEvacuationPercent = DefaultAutoEvacuationPercent,
             ServerName = ServerInfoText.DefaultName, Motd = ServerInfoText.DefaultMotd,
             RespawnCooldownSeconds = 30, MapPersistence = true, MinimumReadyForNukeOps = NukeOpsProfile.MinimumReadyPlayers,
+            EventDirector = EventDirectorSettings.Default,
         };
 
         /// <summary>A dedicated server runs rounds on its own (round-end.md §6, Q16); a listen host starts them by hand.</summary>
@@ -103,6 +109,7 @@ namespace SS3D.Systems.Rounds
             result.MinimumReadyForNukeOps = current.MinimumReadyForNukeOps;
             result.AntagonistOptInDefault = current.AntagonistOptInDefault;
             result.OocMuted = current.OocMuted;
+            result.EventDirector = current.EventDirector;
             return result;
         }
     }
@@ -110,7 +117,7 @@ namespace SS3D.Systems.Rounds
     /// <summary><see cref="Unplayable"/>: the map loaded but fails the round-start check (creative-mode §8).</summary>
     public enum StationLoadState { NotLoaded, Loading, Initializing, Ready, Failed, Unplayable }
 
-    public enum ServerSetting { Map, Mode, PlayerCap, RoundLengthMinutes, AllowLateJoin, ServerName, Motd, MinimumConnected, AutoStart, MinimumOperatives, CountdownSeconds, OocMuted, AutoEvacuationPercent }
+    public enum ServerSetting { Map, Mode, PlayerCap, RoundLengthMinutes, AllowLateJoin, ServerName, Motd, MinimumConnected, AutoStart, MinimumOperatives, CountdownSeconds, OocMuted, AutoEvacuationPercent, EventDirector }
 
     /// <summary>
     /// <see cref="EditMapAnyway"/> starts a round on a map that failed the round-start check, so it can be fixed in the

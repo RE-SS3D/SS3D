@@ -85,6 +85,20 @@ namespace EditorTests.Atmospherics
         }
 
         [Test]
+        public void CollectIntact_ListsPipesThatCanTear_OnTheTilesAsked()
+        {
+            PipeFaults faults = BuildLine(4, deviceAt: 2);
+            var pipes = new List<GasPipeSegmentKey>();
+            faults.CollectIntact(_ => true, pipes);
+            CollectionAssert.AreEquivalent(new[] { 1, 3, 4 }, pipes.Select(pipe => pipe.Coord.Grid.x), "a device can't tear");
+
+            Assert.IsTrue(faults.Rupture(pipes.First(pipe => pipe.Coord.Grid.x == 3)));
+            pipes.Clear();
+            faults.CollectIntact(tile => tile.Grid.x > 1, pipes);
+            CollectionAssert.AreEquivalent(new[] { 4 }, pipes.Select(pipe => pipe.Coord.Grid.x));
+        }
+
+        [Test]
         public void PressureGone_TheStrainDrains_AndIsForgotten()
         {
             PipeFaults faults = BuildLine(4);

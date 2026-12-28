@@ -1,5 +1,6 @@
 using NUnit.Framework;
 using SS3D.Systems.Rounds;
+using UnityEngine;
 
 namespace EditorTests
 {
@@ -44,6 +45,49 @@ namespace EditorTests
             Assert.AreEqual("Firststation", ServerSettingsService.DefaultStation(maps, "firststation"), "matches regardless of case");
             Assert.AreEqual("classic-ministation", ServerSettingsService.DefaultStation(maps, "nowhere", "classic-ministation"));
             Assert.AreEqual("classic-ministation", ServerSettingsService.DefaultStation(maps, null, "classic-ministation"));
+        }
+
+        [Test]
+        public void EventSettings_SurviveAWholeFormSave_AndTheSavedFile()
+        {
+            ServerSettings current = ServerSettings.Default;
+            current.EventDirector.Storyteller = Storyteller.Ian;
+            current.EventDirector = current.EventDirector.With("space-dust", enabled: false);
+            Assert.AreEqual(Storyteller.Ian, ServerSettings.Default.WithRulesOf(current).EventDirector.Storyteller);
+
+            SavedServerInfo saved = new() { hasEventDirector = true, eventDirector = current.EventDirector };
+            EventDirectorSettings loaded = JsonUtility.FromJson<SavedServerInfo>(JsonUtility.ToJson(saved)).EventDirector;
+            Assert.AreEqual(Storyteller.Ian, loaded.Storyteller);
+            Assert.IsTrue(loaded.IsDisabled("space-dust"));
+            Assert.IsFalse(loaded.With("space-dust", enabled: true).IsDisabled("space-dust"));
+
+            EventDirectorSettings old = JsonUtility.FromJson<SavedServerInfo>("{\"serverName\":\"Old\"}").EventDirector;
+            Assert.AreEqual(EventDirectorSettings.Default.Mode, old.Mode, "a file from before the director keeps the defaults");
+            Assert.AreEqual(StationEventSize.Large, old.LargestSize);
+        }
+
+        [Test]
+        public void EventSettings_FromAClient_AreMadeSane()
+        {
+            EventDirectorSettings wild = new()
+            {
+                Mode = (DirectorMode)99, Storyteller = (Storyteller)99, Frequency = (EventFrequency)99, LargestSize = (StationEventSize)99,
+                Disabled = new[] { "a", "a", "", null, new string('x', 500) },
+            };
+            EventDirectorSettings sane = wild.Sanitized();
+            Assert.AreEqual(EventDirectorSettings.Default.Mode, sane.Mode);
+            Assert.AreEqual(EventFrequency.Normal, sane.Frequency);
+            Assert.AreEqual(new[] { "a" }, sane.Disabled);
+        }
+
+        [Test]
+        public void PlayersSeeTheStoryteller_OnlyWhileEventsCanHappen()
+        {
+            EventDirectorSettings settings = EventDirectorSettings.Default;
+            settings.Mode = DirectorMode.Shadow;
+            Assert.IsEmpty(settings.PublicStoryteller);
+            settings.Mode = DirectorMode.On;
+            Assert.AreEqual("Central Command", settings.PublicStoryteller);
         }
     }
 }
