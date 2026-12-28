@@ -190,6 +190,16 @@ namespace FishNet.Managing.Timing
         [SerializeField]
         private byte _maximumFrameTicks = 3;
         /// <summary>
+        /// SS3D patch: most ticks a server runs in a frame while it is falling behind; 0 for no limit. One long frame is still
+        /// caught up in full, but when the frame before it needed more than this too, the rest are dropped: otherwise the
+        /// catch-up makes the next frame longer still (311 ticks in one 12.6 s frame, 2026-12-27). Clients aren't limited by it.
+        /// </summary>
+        public byte ServerCatchUpLimit { get; set; }
+        /// <summary>
+        /// SS3D patch: ticks the last frame needed, before any were dropped (see <see cref="ServerCatchUpLimit"/>).
+        /// </summary>
+        private int _lastFrameTicksNeeded;
+        /// <summary>
         /// </summary>
         [Tooltip("How many times per second the server will simulate. This does not limit server frame rate.")]
         [Range(1, 240)]
@@ -718,10 +728,12 @@ namespace FishNet.Managing.Timing
             //Ticks this frame will run, and the time left over after them.
             double elapsed = _elapsedTickTime + frameDelta;
             int ticks = (int)Math.Floor(elapsed / timePerSimulation);
-            if (_allowTickDropping && ticks > _maximumFrameTicks)
+            // SS3D patch: the server's catch-up limit too.
+            int allowedTicks = GetAllowedFrameTicks(ticks);
+            if (ticks > allowedTicks)
             {
-                ticks = _maximumFrameTicks;
-                elapsed = timePerSimulation * _maximumFrameTicks;
+                ticks = allowedTicks;
+                elapsed = timePerSimulation * allowedTicks;
             }
 
             _normalizedDeltaLag += ticks * timePerSimulation;
@@ -750,6 +762,21 @@ namespace FishNet.Managing.Timing
         }
 
         /// <summary>
+        /// SS3D patch: how many of the ticks this frame needs it may run, by tick dropping and <see cref="ServerCatchUpLimit"/>.
+        /// </summary>
+        private int GetAllowedFrameTicks(int needed)
+        {
+            int allowed = _allowTickDropping ? Math.Min(needed, _maximumFrameTicks) : needed;
+            return NetworkManager.IsServerStarted ? LimitCatchUp(allowed, _lastFrameTicksNeeded, ServerCatchUpLimit) : allowed;
+        }
+
+        /// <summary>
+        /// SS3D patch: ticks to run of <paramref name="needed"/>, when the frame before needed <paramref name="neededBefore"/>.
+        /// </summary>
+        public static int LimitCatchUp(int needed, int neededBefore, int limit) =>
+            limit > 0 && neededBefore > limit ? Math.Min(needed, limit) : needed;
+
+        /// <summary>
         /// Increases the tick based on simulation rate.
         /// </summary>
         private void IncreaseTick()
@@ -774,12 +801,12 @@ namespace FishNet.Managing.Timing
             if (ticksCount > 1)
                 _lastMultipleTicksTime = Time.unscaledTime;
 
-            if (_allowTickDropping)
-            {
-                // If ticks require dropping. Set exactly to maximum ticks.
-                if (ticksCount > _maximumFrameTicks)
-                    _elapsedTickTime = timePerSimulation * (double)_maximumFrameTicks;
-            }
+            // If ticks require dropping. Set exactly to maximum ticks.
+            // SS3D patch: the server's catch-up limit too.
+            int allowedTicks = GetAllowedFrameTicks(ticksCount);
+            if (ticksCount > allowedTicks)
+                _elapsedTickTime = timePerSimulation * (double)allowedTicks;
+            _lastFrameTicksNeeded = ticksCount;
 
             bool variableTiming = _timingType == TimingType.Variable;
             bool frameTicked = FrameTicked;

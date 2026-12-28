@@ -31,7 +31,9 @@ namespace SS3D.Systems.Electricity
         private static readonly ProfilerMarker LightsPerformanceMarker = new("SS3D.Electricity.Lights");
         private static readonly ProfilerMarker OnTickPerformanceMarker = new("SS3D.Electricity.OnTick");
 
-        public event Action WhenReady;
+        private readonly ReadyListeners _awaitingReady = new();
+
+        public event Action WhenReady { add => _awaitingReady.Add(value); remove => _awaitingReady.Remove(value); }
 
         /// <summary>
         /// Called each time the electricity system updates, on the server and on every client (each runs the
@@ -46,21 +48,17 @@ namespace SS3D.Systems.Electricity
 
         private bool _graphIsDirty;
         private bool _apcConsumerIndexDirty = true;
-        private List<Circuit> _circuits;
+        private List<Circuit> _circuits = new();
         private readonly Dictionary<IElectricDevice, Circuit> _circuitByDevice = new();
         private readonly LightFixtureTicker _lightFixtures = new();
         private readonly List<IPowerConsumer> _registeredConsumers = new();
         private readonly List<IElectricDevice> _registeredDevices = new();
-        private readonly Dictionary<IApcChannelSource, List<IPowerConsumer>> _consumersByApc = new();
-        private readonly Dictionary<IPowerConsumer, IApcChannelSource> _apcByConsumer = new();
-        private readonly HashSet<IPowerConsumer> _areaScopedConsumers = new();
+        private readonly HashSet<IElectricDevice> _registeredSet = new();
+        private readonly PowerLoads _loads = new();
+        private Func<IPowerConsumer, bool> _cableFed;
         private readonly Dictionary<IApcChannelSource, float> _lastApcGridInputKw = new();
         private readonly Dictionary<IApcChannelSource, float> _lastApcGridAvailableKw = new();
-        private readonly List<IPowerConsumer> _areaActiveConsumersScratch = new();
-        private readonly List<IPowerConsumer> _areaPoweredConsumersScratch = new();
-        private readonly HashSet<IPowerConsumer> _areaPoweredSetScratch = new();
         private readonly List<PlacedTileObject> _liveDeviceTiles = new();
-        private readonly UnmeteredRooms _unmetered = new();
         private ElectricGraph _electricityGraph;
         private CancellationTokenSource _readinessCts;
 
@@ -177,7 +175,7 @@ namespace SS3D.Systems.Electricity
             }
 
             IsReady = true;
-            WhenReady?.Invoke();
+            _awaitingReady.CallAndLetGo();
 
             if (SubSystems.TryGet(out WorldReadinessSubSystem readiness))
             {
@@ -219,10 +217,7 @@ namespace SS3D.Systems.Electricity
             }
 
             EnsureApcConsumerIndex();
-            IReadOnlyList<IPowerConsumer> areaConsumers = GetIndexedConsumersForApc(apc);
-            AreaApcPowerDistribution.FillActiveConsumers(areaConsumers, apc.Channels, _areaActiveConsumersScratch);
-            float gridInputKw = GetApcGridInputKw(apc);
-            stats = AreaApcPowerDistribution.BuildApcStats(gridInputKw, apcCell, _areaActiveConsumersScratch);
+            stats = AreaApcPowerDistribution.BuildApcStats(GetApcGridInputKw(apc), apcCell, _loads.OfApc(apc), apc.Channels);
             if (_lastApcGridAvailableKw.TryGetValue(apc, out float gridAvailableKw))
             {
                 stats.GridAvailableKw = gridAvailableKw;
@@ -242,12 +237,11 @@ namespace SS3D.Systems.Electricity
         public void ClearRegisteredDevices()
         {
             _registeredDevices.Clear();
+            _registeredSet.Clear();
             _registeredConsumers.Clear();
             _lastApcGridInputKw.Clear();
             _lastApcGridAvailableKw.Clear();
-            _consumersByApc.Clear();
-            _apcByConsumer.Clear();
-            _areaScopedConsumers.Clear();
+            _loads.Clear();
             _circuits.Clear();
             _circuitByDevice.Clear();
             _electricityGraph?.Clear();
@@ -313,6 +307,7 @@ namespace SS3D.Systems.Electricity
                     _graphIsDirty = false;
                 }
 
+                EnsureApcConsumerIndex();
                 foreach (Circuit circuit in _circuits)
                 {
                     circuit.UpdateCableDistributionOnly(_tickRate);
@@ -334,8 +329,7 @@ namespace SS3D.Systems.Electricity
                 if (!SubSystems.TryGet(out AreaSubSystem areaSubSystem))
                     return;
 
-                EnsureApcConsumerIndex();
-                _unmetered.Tick(_tickRate);
+                _loads.TickUnmetered(_tickRate);
 
                 // Indexed: foreach over the IReadOnlyList boxes its enumerator every tick.
                 IReadOnlyList<AreaRecord> areas = areaSubSystem.GetAllAreas();
@@ -350,29 +344,22 @@ namespace SS3D.Systems.Electricity
                         continue;
                     }
 
-                    IReadOnlyList<IPowerConsumer> areaConsumers = GetIndexedConsumersForApc(apc);
-                    float gridAvailableKw = GetAvailableGridSupplyForApc(apcDevice);
+                    Circuit circuit = TryGetCircuitForDevice(apcDevice);
+                    float gridAvailableKw = circuit?.GetAvailableGridSupplyForArea(_tickRate) ?? 0f;
                     if (apc is IApcLoadShedder shedder)
                     {
                         shedder.ServerShedForCellCharge();
                     }
 
-                    AreaApcPowerDistribution.FillActiveConsumers(areaConsumers, apc.Channels, _areaActiveConsumersScratch);
-                    float demandKw = AreaApcPowerDistribution.SumPowerNeeded(_areaActiveConsumersScratch);
-                    float gridDrawKw = Math.Min(demandKw, gridAvailableKw);
+                    PowerLoad load = _loads.OfApc(apc);
+                    ApcControlFlags channels = apc.Channels;
+                    float gridDrawKw = Math.Min(load.DemandKw(channels), gridAvailableKw);
                     _lastApcGridAvailableKw[apc] = gridAvailableKw;
                     _lastApcGridInputKw[apc] = gridDrawKw;
-                    TryGetCircuitForDevice(apcDevice)?.DrawGridPowerForArea(gridDrawKw, _tickRate);
-                    AreaApcPowerDistribution.PowerAreaConsumers(
-                        apc,
-                        apcStorage,
-                        gridDrawKw,
-                        areaConsumers,
-                        _areaActiveConsumersScratch,
-                        _tickRate,
-                        _areaPoweredConsumersScratch,
-                        _areaPoweredSetScratch);
+                    circuit?.DrawGridPowerForArea(gridDrawKw, _tickRate);
+                    AreaApcPowerDistribution.PowerRoom(apcStorage, gridDrawKw, load, channels, _tickRate);
                 }
+
                 ApcCellRefill.Run(this, areas, _tickRate);
             }
         }
@@ -392,39 +379,19 @@ namespace SS3D.Systems.Electricity
         private void RebuildApcConsumerIndex()
         {
             if (this.RefuseOnClient()) return;
-            foreach (KeyValuePair<IApcChannelSource, List<IPowerConsumer>> entry in _consumersByApc)
-            {
-                entry.Value.Clear();
-            }
-
-            _apcByConsumer.Clear();
-            _areaScopedConsumers.Clear();
-
             if (!SubSystems.TryGet(out AreaSubSystem areaSubSystem))
-                return;
-
-            _unmetered.BeginRebuild();
-            foreach (IPowerConsumer consumer in _registeredConsumers)
             {
-                if (consumer is not IElectricDevice device
-                    || _unmetered.TryTake(areaSubSystem, device, consumer, _areaScopedConsumers)
-                    || !areaSubSystem.TryGetEffectiveApcForDevice(device, out IApcChannelSource apc))
-                {
-                    continue;
-                }
-
-                if (!_consumersByApc.TryGetValue(apc, out List<IPowerConsumer> list))
-                {
-                    list = new List<IPowerConsumer>();
-                    _consumersByApc[apc] = list;
-                }
-
-                list.Add(consumer);
-                _apcByConsumer[consumer] = apc;
-                _areaScopedConsumers.Add(consumer);
+                _loads.Clear();
+            }
+            else
+            {
+                _loads.Rebuild(_registeredConsumers, areaSubSystem);
             }
 
-            _unmetered.EndRebuild();
+            foreach (Circuit circuit in _circuits)
+            {
+                circuit.ResortConsumers();
+            }
         }
 
         /// <summary>
@@ -433,13 +400,13 @@ namespace SS3D.Systems.Electricity
         internal bool IsIndexedAreaScopedConsumer(IPowerConsumer consumer)
         {
             EnsureApcConsumerIndex();
-            return consumer != null && _areaScopedConsumers.Contains(consumer);
+            return consumer != null && _loads.IsRoomFed(consumer);
         }
 
         internal bool TryGetIndexedApcForConsumer(IPowerConsumer consumer, out IApcChannelSource apc)
         {
             EnsureApcConsumerIndex();
-            if (consumer != null && _apcByConsumer.TryGetValue(consumer, out apc))
+            if (consumer != null && _loads.TryGetApc(consumer, out apc))
             {
                 return true;
             }
@@ -448,15 +415,11 @@ namespace SS3D.Systems.Electricity
             return false;
         }
 
-        private IReadOnlyList<IPowerConsumer> GetIndexedConsumersForApc(IApcChannelSource apc)
-        {
-            if (_consumersByApc.TryGetValue(apc, out List<IPowerConsumer> list))
-            {
-                return list;
-            }
-
-            return Array.Empty<IPowerConsumer>();
-        }
+        /// <summary>
+        /// Server: this consumer's <see cref="IPowerConsumer.PowerNeeded"/> changed. The tick works from sums, so a draw
+        /// that changes without this call is never seen.
+        /// </summary>
+        public void NotifyDrawChanged(IPowerConsumer consumer) => _loads.DrawChanged(consumer);
 
         private float GetApcGridInputKw(IApcChannelSource apc)
         {
@@ -504,14 +467,11 @@ namespace SS3D.Systems.Electricity
                 return;
             }
 
-            if (!_registeredDevices.Contains(device))
+            if (_registeredSet.Add(device))
             {
                 _registeredDevices.Add(device);
-            }
-
-            if (device is IPowerConsumer consumer && !_registeredConsumers.Contains(consumer))
-            {
-                _registeredConsumers.Add(consumer);
+                if (device is IPowerConsumer consumer)
+                    _registeredConsumers.Add(consumer);
             }
 
             _graphIsDirty = true;
@@ -531,18 +491,18 @@ namespace SS3D.Systems.Electricity
                 return;
             }
 
-            _registeredDevices.Remove(device);
-
-            if (device is IPowerConsumer consumer)
+            if (_registeredSet.Remove(device))
             {
-                _registeredConsumers.Remove(consumer);
+                _registeredDevices.Remove(device);
+                if (device is IPowerConsumer consumer)
+                    _registeredConsumers.Remove(consumer);
             }
 
             if (device is IApcChannelSource apc)
             {
                 _lastApcGridInputKw.Remove(apc);
                 _lastApcGridAvailableKw.Remove(apc);
-                _consumersByApc.Remove(apc);
+                _loads.Forget(apc);
             }
 
             _graphIsDirty = true;
@@ -573,6 +533,7 @@ namespace SS3D.Systems.Electricity
                     || IsOrphanedAfterMapClear(tileObject))
                 {
                     _registeredDevices.RemoveAt(i);
+                    _registeredSet.Remove(device);
                     if (device is IPowerConsumer consumer)
                         _registeredConsumers.Remove(consumer);
                     continue;
@@ -685,29 +646,11 @@ namespace SS3D.Systems.Electricity
                     _circuitByDevice[device] = circuit;
                 }
 
-                circuit.SetConsumerChannelResolver(consumer => ResolveEnabledChannelsForConsumer(circuit, consumer));
-                circuit.SetCableDistributionFilter(consumer => !IsIndexedAreaScopedConsumer(consumer));
+                circuit.SetCableDistributionFilter(_cableFed ??= consumer => !IsIndexedAreaScopedConsumer(consumer), _loads);
                 _circuits.Add(circuit);
             }
 
             BumpSystemsViewTopology();
-        }
-
-        private ApcControlFlags ResolveEnabledChannelsForConsumer(Circuit circuit, IPowerConsumer consumer)
-        {
-            if (TryGetIndexedApcForConsumer(consumer, out IApcChannelSource indexedApc))
-            {
-                return indexedApc.Channels;
-            }
-
-            if (consumer is IElectricDevice device
-                && SubSystems.TryGet(out AreaSubSystem areaSubSystem)
-                && areaSubSystem.TryGetEffectiveApcForDevice(device, out IApcChannelSource areaApc))
-            {
-                return areaApc.Channels;
-            }
-
-            return circuit.GetCircuitWideEnabledChannels();
         }
     }
 }

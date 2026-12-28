@@ -198,7 +198,8 @@ namespace SS3D.Systems.Tile.MapImport
 
         public void ResetUnmapped() => _unmapped.Clear();
 
-        private void RecordUnmapped(string path)
+        /// <summary>Puts a path in the gap report: nothing here stands for it, or it was left out.</summary>
+        public void RecordUnmapped(string path)
         {
             _unmapped.TryGetValue(path, out int count);
             _unmapped[path] = count + 1;

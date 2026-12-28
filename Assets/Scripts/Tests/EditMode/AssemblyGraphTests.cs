@@ -274,6 +274,26 @@ namespace EditorTests
         }
 
         [Test]
+        public void ABuildWithNoRoomForTheThing_SaysSoBeforeItStarts()
+        {
+            const string thing = "AssemblyGraphTests.Thing";
+            bool room = false;
+            AssemblySpawns.Register(thing, (_, _) => room, () => room ? null : ActionMessageKeys.AssemblyTooManyBots);
+            AssemblyStepRule build = new()
+            {
+                FromNode = AssemblyNodes.Bucket,
+                Requirement = AssemblyRequirementKind.Nearby,
+                Outcome = AssemblyOutcomeKind.BecomeThing,
+                ResultAssetName = thing,
+            };
+            FakeHost bucket = new() { Node = AssemblyNodes.Bucket };
+
+            Assert.AreEqual(ActionMessageKeys.AssemblyTooManyBots, AssemblyEngine.BlockedWarning(bucket, build, AssemblyInputInfo.Empty));
+            room = true;
+            Assert.IsNull(AssemblyEngine.BlockedWarning(bucket, build, AssemblyInputInfo.Empty));
+        }
+
+        [Test]
         public void NoStepStillNeedsAHalfBuiltCleanbot()
         {
             CollectionAssert.DoesNotContain(
@@ -313,7 +333,7 @@ namespace EditorTests
             HashSet<string> reachable = new(StringComparer.Ordinal)
             {
                 AssemblyNodes.HullHole,
-                AssemblyNodes.BarePlating,
+                AssemblyNodes.BarePlating, AssemblyNodes.OpenUnderfloor,
                 AssemblyNodes.ClearFloor,
                 AssemblyNodes.FloorTurf,
                 AssemblyNodes.Wreckage,

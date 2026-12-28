@@ -47,6 +47,19 @@ namespace SS3D.Tests.EditMode
             Assert.AreEqual(200f, middle.YawRate, 1e-2f);
         }
 
+        /// <summary>A jump to hyperspace shows no hull on the way, and gives nothing aboard its speed.</summary>
+        [Test]
+        public void Between_AJump_IsAtOneEndOrTheOther_AtRest()
+        {
+            GridFrame here = new(Vector3.zero, 90f);
+            GridFrame there = new(new Vector3(270f, 0f, 0f), 90f);
+            GridFrame before = GridFrame.Between(here, there, 0.9f, 0.1f);
+            GridFrame after = GridFrame.Between(here, there, 1.5f, 0.1f);
+            AssertNear(here.Position, before.Position);
+            AssertNear(there.Position, after.Position);
+            Assert.IsFalse(before.Moves || after.Moves);
+        }
+
         [Test]
         public void VelocityAt_IsHowFarTheSpotMoves()
         {

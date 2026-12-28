@@ -22,5 +22,25 @@ namespace EditorTests
             Assert.AreEqual(StatusTone.Warning, model.ExternalTone);
             Assert.AreNotEqual("Pressure equalized.", model.StatusSubline);
         }
+
+        [TestCase(false, "Pressure equalized.")]
+        [TestCase(true, "Pressure equalized. The fan still wears.")]
+        public void VentAtItsTarget_SaysWhenItsFanWearsForNothing(bool overclocked, string expected)
+        {
+            VentInterfaceViewModel model = VentInterfaceSnapshotMapper.ToViewModel(new VentInterfaceSnapshot
+            {
+                Scenario = (byte)VentScenario.Idle,
+                PowerOk = true,
+                Powered = true,
+                Connected = true,
+                ChecksRoom = true,
+                TargetPressureKpa = 101,
+                RoomPressureKpa = 101f,
+                LinePressureKpa = 258f,
+                Overclocked = overclocked,
+            });
+
+            Assert.AreEqual(expected, model.StatusSubline);
+        }
     }
 }

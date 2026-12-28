@@ -3,6 +3,7 @@ using SS3D.Systems.Tile;
 using SS3D.Systems.Tile.Connections;
 using SS3D.Systems.Tile.Connections.AdjacencyTypes;
 using SS3D.Tests;
+using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
 using UnityEngine;
@@ -218,6 +219,69 @@ namespace EditorTests
             DirectionalAdjacencyConnector eastConnector = east.GetComponent<DirectionalAdjacencyConnector>();
             Assert.AreEqual(AdjacencyShape.URight, GetCurrentShape(westConnector));
             Assert.AreEqual(AdjacencyShape.ULeft, GetCurrentShape(eastConnector));
+        }
+
+        /// <summary>A station load gives the queue a slice of each frame, so what is left has to wait for the next one.</summary>
+        [Test]
+        public void AdjacencyEngine_OutOfTime_KeepsTheRestOfTheQueue()
+        {
+            TileMap map = TileMap.Create("AdjacencySliceTest");
+            instantiated.Add(map.gameObject);
+            PlacedTileObject west = CreateDirectionalTileWithConnector(new Vector2Int(4, 5), Direction.North);
+            PlacedTileObject east = CreateDirectionalTileWithConnector(new Vector2Int(5, 5), Direction.North);
+            RegisterOnMap(map, west, TileLayer.FurnitureBase, new Vector3(4, 0, 5));
+            RegisterOnMap(map, east, TileLayer.FurnitureBase, new Vector3(5, 0, 5));
+            map.AdjacencyEngine.QueueUpdate(west);
+            map.AdjacencyEngine.QueueUpdate(east);
+
+            Assert.IsTrue(map.AdjacencyEngine.ProcessFor(0f), "no time, all of it is left");
+            Assert.IsFalse(map.AdjacencyEngine.ProcessFor(float.MaxValue));
+            Assert.AreEqual(AdjacencyShape.URight, GetCurrentShape(west.GetComponent<DirectionalAdjacencyConnector>()));
+            Assert.AreEqual(AdjacencyShape.ULeft, GetCurrentShape(east.GetComponent<DirectionalAdjacencyConnector>()));
+        }
+
+        /// <summary>A disposal bin works the whole queue off to see its pipe redrawn, which would undo a load's slices.</summary>
+        [Test]
+        public void RefreshAll_KeepsToItsSlices_PastATileThatWorksTheQueueOff()
+        {
+            TileMap map = TileMap.Create("AdjacencyRefreshSliceTest");
+            instantiated.Add(map.gameObject);
+            PlacedTileObject west = CreateDirectionalTileWithConnector(new Vector2Int(4, 5), Direction.North);
+            PlacedTileObject east = CreateDirectionalTileWithConnector(new Vector2Int(5, 5), Direction.North);
+            PlacedTileObject bin = CreateDirectionalTile(new Vector2Int(8, 5), Direction.North);
+            WorksTheQueueOff connector = bin.gameObject.AddComponent<WorksTheQueueOff>();
+            connector.Engine = map.AdjacencyEngine;
+            SetPrivateField(bin, "_connector", connector);
+            RegisterOnMap(map, west, TileLayer.FurnitureBase, new Vector3(4, 0, 5));
+            RegisterOnMap(map, east, TileLayer.FurnitureBase, new Vector3(5, 0, 5));
+            RegisterOnMap(map, bin, TileLayer.FurnitureBase, new Vector3(8, 0, 5));
+
+            IEnumerator refresh = map.AdjacencyEngine.RefreshAll(0f);
+            Assert.IsTrue(refresh.MoveNext());
+            Assert.IsTrue(connector.Asked, "the bin had its turn");
+            Assert.IsTrue(map.AdjacencyEngine.ProcessFor(0f), "and the others still wait for theirs");
+
+            map.AdjacencyEngine.ProcessQueue();
+            Assert.AreEqual(AdjacencyShape.URight, GetCurrentShape(west.GetComponent<DirectionalAdjacencyConnector>()));
+            Assert.AreEqual(AdjacencyShape.ULeft, GetCurrentShape(east.GetComponent<DirectionalAdjacencyConnector>()));
+        }
+
+        private sealed class WorksTheQueueOff : MonoBehaviour, IAdjacencyConnector
+        {
+            public AdjacencyEngine Engine;
+            public bool Asked;
+
+            public void UpdateAllConnections()
+            {
+                Asked = true;
+                Engine.ProcessQueue();
+            }
+
+            public bool UpdateSingleConnection(Direction dir, PlacedTileObject neighbourObject, bool updateNeighbour) => false;
+
+            public bool IsConnected(PlacedTileObject neighbourObject) => false;
+
+            public List<PlacedTileObject> GetNeighbours() => new();
         }
 
         private static AdjacencyShape GetCurrentShape(DirectionalAdjacencyConnector connector)

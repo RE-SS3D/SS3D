@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using NUnit.Framework;
 using SS3D.Core;
 using SS3D.Systems.Admin.Inspector;
@@ -10,6 +11,7 @@ using SS3D.Systems.Comms;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Health;
+using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Npc;
@@ -135,6 +137,9 @@ namespace SS3D.Tests
             yield return null;
             Assert.IsFalse(person.TryGetComponent(out CombatDummyBootstrap _), "A taken person is no frozen dummy any more");
             Assert.IsTrue(person.GetComponent<HumanoidLivingController>().enabled, "They can walk");
+            FieldInfo input = typeof(InteractionController).GetField("_gameplayHandle", BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.IsNotNull(input.GetValue(person.GetComponent<InteractionController>()), "The new body hears the player's clicks");
+            Assert.IsNull(input.GetValue(Body.GetComponent<InteractionController>()), "and the body left behind doesn't, on a host too");
 
             yield return Console.Expect($"control #{Body.ObjectId}", "you control");
             yield return WaitForControl(Body);

@@ -29,6 +29,14 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _started = true;
         }
 
+        /// <summary>The moving grid under the body turned it by <paramref name="degrees"/>: every segment turns with it.</summary>
+        public void Carry(float degrees)
+        {
+            _spine.World += degrees;
+            _chest.World += degrees;
+            _head.World += degrees;
+        }
+
         /// <summary>
         /// Advances one frame toward <paramref name="lead"/> degrees ahead of <paramref name="rootYaw"/> (where the body
         /// means to face, from its facing).

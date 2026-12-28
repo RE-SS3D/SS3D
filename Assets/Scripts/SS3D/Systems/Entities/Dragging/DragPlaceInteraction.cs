@@ -26,7 +26,7 @@ namespace SS3D.Systems.Entities.Dragging
     public sealed class DragPlaceInteraction : IInteraction, IPlaceInteraction
     {
         /// <summary>A tile is taken when a wall, a door leaf or furniture stands in its middle between these heights above the floor, m ...</summary>
-        private const float TakenFrom = 0.3f;
+        private const float TakenFrom = DragRules.StepOverHeight;
 
         private const float TakenTo = 1.2f;
 

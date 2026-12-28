@@ -11,6 +11,15 @@ namespace SS3D.Systems.Atmospherics.Pipes
         /// </summary>
         public const int VentMaxPressureKpa = 5066;
 
+        /// <summary>
+        /// What overclocking wears off a vent's fan each second (percent): /tg/'s <c>fan_damage_rate</c>, half a point of a
+        /// hundred every half second, so a fan lasts a minute and forty seconds.
+        /// </summary>
+        public const float VentOverclockWearPerSecond = 1f;
+
+        /// <summary>Seconds a screwdriver takes over a broken fan (/tg/).</summary>
+        public const float VentFanRepairSeconds = 10f;
+
         /// <summary>One step of a vent's pressure settings (kPa), as in /tg/'s vent panel; a typed number can be any.</summary>
         public const int VentStepKpa = 10;
 

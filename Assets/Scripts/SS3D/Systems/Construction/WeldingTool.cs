@@ -97,7 +97,7 @@ namespace SS3D.Systems.Construction
 
             if (IsSwitchedOn)
             {
-                Narrate(ActionMessageKeys.WelderRefuelledLit, actor, ActionVisibility.Public);
+                Narrate(ActionMessageKeys.WelderRefuelledLit, actor);
                 BreakableDevice casing = tank.GetComponentInParent<BreakableDevice>();
                 if (casing != null)
                 {
@@ -125,7 +125,11 @@ namespace SS3D.Systems.Construction
             }
 
             _fuelMl.Value += gained;
-            Narrate(ActionMessageKeys.WelderRefuelled, actor, ActionVisibility.TargetOnly);
+            if (SubSystems.TryGet(out ActionMessageSubSystem messages))
+            {
+                messages.TellActor(ActionMessageKeys.WelderRefuelled, actor, item: NetworkObject);
+            }
+
             if (SubSystems.TryGet(out AudioSubSystem audio))
             {
                 audio.PlayAudioSource(AudioType.Sfx, RefillSoundId, transform.position, NetworkObject, false, 0.5f, SoundPitch.Vary(), 1f, 12f);
@@ -174,11 +178,11 @@ namespace SS3D.Systems.Construction
             }
         }
 
-        private void Narrate(string key, NetworkObject actor, ActionVisibility visibility)
+        private void Narrate(string key, NetworkObject actor)
         {
             if (actor != null && SubSystems.TryGet(out ActionMessageSubSystem messages))
             {
-                messages.Narrate(key, actor, null, NetworkObject, visibility);
+                messages.Narrate(key, actor, null, NetworkObject, ActionVisibility.Public);
             }
         }
 

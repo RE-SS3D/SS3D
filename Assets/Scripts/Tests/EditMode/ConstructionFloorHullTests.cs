@@ -75,6 +75,28 @@ namespace EditorTests
         }
 
         [Test]
+        public void Cable_GoesOnOpenPlatingAndCatwalks_OnceATile()
+        {
+            TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_objects);
+            AssemblyStepRule lay = Rule(ConstructionStep.LayCable);
+            TileObjectSo cable = TileMapTestUtilities.CreateTileSo(TileLayer.Wire, "TestCable");
+            Vector3 catwalk = new(1, 0, 0);
+            Vector3 floored = new(2, 0, 0);
+            TileMapTestUtilities.PlacePlenum(context, Vector3.zero);
+            TileMapTestUtilities.PlacePlenum(context, floored);
+            Assert.True(context.Map.PlaceTileObject(TileMapTestUtilities.CreateTileSo(TileLayer.Plenum, "Catwalk"), catwalk, Direction.North, true, false, false, out _));
+            PlaceFloor(context, floored);
+
+            Assert.IsNull(ConstructionCellRules.Validate(context.Map, lay, Vector3.zero, cable, checkStation: true));
+            Assert.IsNull(ConstructionCellRules.Validate(context.Map, lay, catwalk, cable, checkStation: true), "A catwalk in space too");
+            Assert.False(ConstructionCellRules.Matches(context.Map, lay, floored), "Not through a floor tile");
+            Assert.False(ConstructionCellRules.Matches(context.Map, lay, new Vector3(3, 0, 0)), "Not over a hole");
+
+            Assert.True(context.Map.PlaceTileObject(cable, Vector3.zero, Direction.North, true, false, false, out _));
+            Assert.AreEqual(ConstructionCellRules.CableThere, ConstructionCellRules.Validate(context.Map, lay, Vector3.zero, cable, checkStation: true));
+        }
+
+        [Test]
         public void FloorTile_GoesOnBarePlatingOnly()
         {
             TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_objects);

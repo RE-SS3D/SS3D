@@ -39,11 +39,13 @@ The muffled tier is worth keeping deliberately even though it's the more complex
 
 **Speaker attribution is free.** The bubble originates at the speaker and sits near their nameplate, so there's no "Name: message" prefix to parse the way a scrolling log needs — position and the character model already answer "who's talking" the way they would in person.
 
-**The chip reads the speaker the way their ID does.** The speaker's name on the chip and the chip's edge take the colour of the department on the ID they present: a card in the ID slot, bare or in a worn PDA, or a card in a hand (`examine.md` §5). An action line names its actor by that ID's name. A speaker with no card shows no colour and is named by their look. Because it is the presented ID, a stolen or forged card carries through here as it does on examine. /tg/'s runechat colours a speaker by their name instead; department colour is the 3D addition, so a crowd reads as "who is who" at a glance (`vision.md` §3).
+**The chip reads the speaker the way their ID does.** The speaker's name on the chip and the chip's edge take the colour of the department on the ID they present: a card in the ID slot, bare or in a worn PDA, or a card in a hand (`examine.md` §5). A speaker with no card shows no colour and is named by their look. Because it is the presented ID, a stolen or forged card carries through here as it does on examine. /tg/'s runechat colours a speaker by their name instead; department colour is the 3D addition, so a crowd reads as "who is who" at a glance (`vision.md` §3).
 
 ## 4. Crowd handling
 
 Bubbles are capped per viewer, prioritized by proximity — the nearest handful of speakers get bubbles, everyone beyond that compresses into a small "+4 more talking nearby" chip. Same restraint the alerts stack already uses: show what's actionable, compress the rest instead of enumerating everything. A packed bar or a security debrief with a dozen people talking at once needs this from day one, not as a later fix. Shouts get priority in this cap — see §8.
+
+**Only speech and emotes are bubbles.** What people do — pouring, pointing, taking — is told in the action feed at the top of the screen (`action-messages.md` §5) and takes no place in this cap (owner, 2026-12-27).
 
 ## 5. Composing a message
 
@@ -111,13 +113,15 @@ Every headset is in the game. Most of these jobs aren't yet; each takes its head
 
 ## 7. Non-diegetic channels
 
-OOC, LOOC, dead chat, and admin messages get **their own column on the right edge of the screen**, apart from everything in-character: OOC isn't happening in-character at all. One addition (owner, 2026-12-14): a dead chat line also floats as a bubble over the ghost who said it, for the ghosts around it. Ghosts are seen only by ghosts, so the living never see these bubbles, and the line still lands in the column. Where a line appears tells you whether it's happening in the world, before you read a word: the bottom-left feed (§6, §9), subtitles and action lines (`action-messages.md`) are in-character; the right edge never is. Typography alone, in one shared feed, was the earlier answer — space is the stronger signal, and it keeps the in-character history clean for investigation.
+OOC, LOOC, dead chat, and admin messages get **their own column on the right edge of the screen**, apart from everything in-character: OOC isn't happening in-character at all. One addition (owner, 2026-12-14): a dead chat line also floats as a bubble over the ghost who said it, for the ghosts around it. Ghosts are seen only by ghosts, so the living never see these bubbles, and the line still lands in the column. Where a line appears tells you whether it's happening in the world, before you read a word: the bottom-left feed (§6, §9), subtitles and the action feed at the top (`action-messages.md` §5) are in-character; a line that appears on the right edge never is. Typography alone, in one shared feed, was the earlier answer — space is the stronger signal, and it keeps the in-character history clean for investigation.
+
+**The open column also keeps the action lines** (`action-messages.md` §6), in their own colour and smaller than the talk, as SS13's one chat panel held everything (owner, 2026-12-27). They only join the history there, the newest few of them and fewer in a short panel, so the talk keeps its room: live, they show in the action feed, also when the column is set to always show. The tab reads CHAT for that reason.
 
 **The column is quiet when idle.** A new line appears, then fades after a few seconds; with nothing new, the column is empty — minimal chrome, per `main-hud.md` §1 rule 3. A key or hovering the column brings back recent lines to read. A player setting keeps it always visible instead, for those who want it.
 
 **Every line carries its channel.** A short tag and colour per channel (OOC, LOOC, DEAD, ADMIN), so four channels in one column stay distinct. In the lobby's Chat tab, where OOC is the default, OOC lines go untagged and the other channels keep their tag and a coloured edge. OOC and admin lines show the sender's **account name**, never their character, so OOC can't casually tie a player to who they're playing. LOOC shows both — "Marcus Voss (henk)" — since it's about the people around you.
 
-**Admin messages can't be missed.** A message from an admin to you persists in the column until you dismiss it, with its own sound. Server and system notices (a round restarting, a bug-report confirmation) sit in the same column in neutral grey.
+**Admin messages can't be missed.** A message from an admin to you persists in the column until you dismiss it, with its own sound. In the open column older lines make way for it, talk included. Server and system notices (a round restarting, a bug-report confirmation) sit in the same column in neutral grey.
 
 Each channel can be **filtered** out of the column, with the buttons on the open column, by a player who'd rather not see it. The same channels also live in the **Chat tab** of the lobby and the Escape menu, for longer reading.
 
@@ -162,7 +166,7 @@ Nothing here assumes audio exists. If voice chat gets added later, it runs as an
 | Dead chat | `observer.md` §4 |
 | Out-of-character column placement | `main-hud.md` §4 |
 | OOC mute | `round-config.md` §2 |
-| Action lines in the feed and history | `action-messages.md` §5–§6 |
+| Action lines on screen and in the chat window | `action-messages.md` §5–§6 |
 | Announcements | `antagonist-content.md` §6, `round-end.md` |
 | History | The feed's scrollback |
 

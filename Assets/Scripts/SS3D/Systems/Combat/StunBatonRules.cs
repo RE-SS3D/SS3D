@@ -25,6 +25,12 @@ namespace SS3D.Systems.Combat
         public const float CooldownSeconds = 2.5f;
 
         /// <summary>
+        /// /tg/ security baton <c>knockdown_time = 5 SECONDS</c> (owner, 2026-12-28): long enough to put handcuffs on, which takes
+        /// four. /tg/'s victim falls 2 s after the hit; ours at once.
+        /// </summary>
+        public const float KnockdownSeconds = 5f;
+
+        /// <summary>
         /// How long a stunned body locks up stiff, spasming under the arcs, before it goes limp (<c>Ragdoll.ServerShock</c>).
         /// /tg/'s baton has no stiff phase; this is the visible jolt of the hit.
         /// </summary>

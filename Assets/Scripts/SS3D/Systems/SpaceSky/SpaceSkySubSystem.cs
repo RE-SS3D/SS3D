@@ -66,6 +66,18 @@ namespace SS3D.Systems.SpaceSky
             return _look.Description;
         }
 
+        /// <summary>
+        /// Shows hyperspace outside instead of the round's sky, on this client: 0 not at all, 1 altogether.
+        /// <paramref name="heading"/> is the way the shuttle flies.
+        /// </summary>
+        public void ShowHyperspace(float amount, Vector3 heading)
+        {
+            if (_material != null)
+            {
+                SpaceSkyMaterial.SetHyperspace(_material, amount, heading);
+            }
+        }
+
         protected override void OnAwake()
         {
             base.OnAwake();

@@ -13,6 +13,7 @@ namespace SS3D.Systems.Construction
         FloorTile = 2,
         WoodPlank = 3,
         SteelRod = 4,
+        Cable = 5,
     }
 
     /// <summary>
@@ -35,6 +36,7 @@ namespace SS3D.Systems.Construction
                 ConstructionMaterialKind.FloorTile => ConstructionInput.FloorTile,
                 ConstructionMaterialKind.WoodPlank => ConstructionInput.WoodPlank,
                 ConstructionMaterialKind.SteelRod => ConstructionInput.SteelRod,
+                ConstructionMaterialKind.Cable => ConstructionInput.Cable,
                 _ => ConstructionInput.SteelSheet,
             };
 

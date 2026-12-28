@@ -27,7 +27,7 @@ namespace SS3D.UI.MainHud
             _evaGear = evaGear;
             if (_evaGear != null)
             {
-                _evaGear.OwnerNotice += HandleOwnerNotice;
+                _evaGear.OwnerNotice += HudNotices.Show;
             }
         }
 
@@ -35,12 +35,10 @@ namespace SS3D.UI.MainHud
         {
             if (_evaGear != null)
             {
-                _evaGear.OwnerNotice -= HandleOwnerNotice;
+                _evaGear.OwnerNotice -= HudNotices.Show;
                 _evaGear = null;
             }
         }
-
-        private void HandleOwnerNotice(string message) => _view?.ShowNotice(message);
 
         private void ToggleInternals()
         {

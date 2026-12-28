@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using SS3D.Systems.Health;
+using SS3D.Systems.Inventory.Restraints;
 using SS3D.Systems.Substances;
 
 namespace SS3D.Systems.ActionMessages
@@ -101,6 +102,7 @@ namespace SS3D.Systems.ActionMessages
         public const string DisposalBusy = "action.disposal_busy";
         public const string DisposalNotWelded = "action.disposal_not_welded";
         public const string AssemblyBoltFrameFirst = "action.assembly_bolt_frame_first";
+        public const string AssemblyTooManyBots = "action.assembly_too_many_bots";
         public const string WelderOff = "action.welder_off";
         public const string WelderNoFuel = "action.welder_no_fuel";
         public const string WelderRefuelled = "action.welder_refuelled";
@@ -122,6 +124,8 @@ namespace SS3D.Systems.ActionMessages
         public const string PipeThrown = "action.pipe_thrown";
         public const string PipeBurst = "action.pipe_burst";
         public const string PipeWrenchDown = "action.pipe_wrench_down";
+        public const string CableCut = "action.cable_cut";
+        public const string CableRead = "action.cable_read";
         public const string PipeNoPlating = "action.pipe_no_plating";
         public const string PipeInWall = "action.pipe_in_wall";
         public const string PipeFloorInTheWay = "action.pipe_floor_in_the_way";
@@ -312,7 +316,7 @@ namespace SS3D.Systems.ActionMessages
             { HitCreatureNamed, "{0} hits {1}." },
             { KickCreature, "{0} kicks the {1}." },
             { KickCreatureNamed, "{0} kicks {1}." },
-            { BotLocked, "The {0}'s controls are locked." },
+            { BotLocked, "The {2}'s controls are locked." },
             { DisposalInsert, "{0} puts the {2} into the {1}." },
             { DisposalEmptyBag, "{0} empties the {2} into the {1}." },
             { DisposalHandleDown, "{0} pulls the {1}'s handle." },
@@ -352,6 +356,7 @@ namespace SS3D.Systems.ActionMessages
             { DisposalBusy, "It won't open while it pumps, holds pressure or flushes." },
             { DisposalNotWelded, "It isn't welded in place yet." },
             { AssemblyBoltFrameFirst, "Bolt the frame down with a wrench before that board goes in." },
+            { AssemblyTooManyBots, "The station can't run any more bots." },
             { WelderOff, "The welder has to be on for that." },
             { WelderNoFuel, "The {2} is out of fuel." },
             { WelderRefuelled, "You refill the {2}." },
@@ -373,6 +378,8 @@ namespace SS3D.Systems.ActionMessages
             { PipeThrown, "The escaping gas throws you off your feet!" },
             { PipeBurst, "The pipe bursts open in your hands!" },
             { PipeWrenchDown, "{0} starts wrenching the {1} down." },
+            { CableCut, "{0} starts cutting the {1}." },
+            { CableRead, "{0}" },
             { PipeNoPlating, "There's no plating here to fasten the pipe to." },
             { PipeInWall, "A pipe can't go in a wall or under a door." },
             { PipeFloorInTheWay, "Pry the floor tile up first." },
@@ -414,6 +421,13 @@ namespace SS3D.Systems.ActionMessages
             { BatonNoCell, "The {2} has no power cell." },
             { BatonNoCharge, "The {2} is out of charge." },
             { BatonCharging, "The {2} is still charging." },
+            // Handcuffs (main-hud.md §7, /tg/ handcuffs.dm and carbon.dm).
+            { CuffInteraction.Trying, "{0} is trying to put handcuffs on {1}!" },
+            { CuffInteraction.Done, "{0} handcuffs {1}." },
+            { UncuffInteraction.Trying, "{0} is trying to take the handcuffs off {1}!" },
+            { UncuffInteraction.Done, "{0} takes the handcuffs off {1}." },
+            { StruggleInteraction.Trying, "{0} attempts to remove the handcuffs!" },
+            { StruggleInteraction.Done, "{0} manages to remove the handcuffs!" },
         };
 
         /// <summary>A creature petted (npcs.md §8, /tg/ <c>pet_bonus</c>): Ian by name, a corgi with "the".</summary>
@@ -434,17 +448,31 @@ namespace SS3D.Systems.ActionMessages
             !hasTarget ? PointAtNothing : targetIsActor ? PointAtSelf : targetIsPerson ? PointAtPerson : PointAtThing;
 
         /// <summary>
-        /// Gesture lines (the point; the rest are plain action lines): body language told in the speech chip's own look, led
-        /// by the gesture's icon, with the actor's and the target's names drawn in <see cref="ActionNameColours"/>.
+        /// Gesture lines (the point; the rest are plain action lines): body language, which the action feed leads with the
+        /// gesture's own icon.
         /// </summary>
         public static bool IsGesture(string key) => key is PointAtPerson or PointAtThing or PointAtNothing or PointAtSelf;
 
         /// <summary>Lines where a target that is the viewer reads "you" instead of their name.</summary>
         public static bool NamesViewerAsYou(string key) =>
-            key is PointAtPerson or Hug or PatHead or Shake or HelpedUp;
+            key is PointAtPerson or Hug or PatHead or Shake or HelpedUp
+                or CuffInteraction.Trying or CuffInteraction.Done or UncuffInteraction.Trying or UncuffInteraction.Done;
 
-        /// <summary>Lines aimed at the viewer that should outrank routine ones (action-messages.md §5).</summary>
-        public static bool IsHostile(string key) => key == TakeBlind || key == TakeOpen || key == PutOn || key == BatonStun;
+        /// <summary>
+        /// Lines the one they are about should not miss (action-messages.md §5): someone doing something hostile to them, or
+        /// an injury with nobody behind it, which is sent to them alone.
+        /// </summary>
+        public static bool IsHostile(string key) =>
+            key is TakeBlind or TakeOpen or PutOn or BatonStun or ShockFelt or CrushFelt or CuffInteraction.Trying or CuffInteraction.Done;
+
+        /// <summary>
+        /// Lines an interaction narrates to say why it didn't work: they go to the one who tried as a warning
+        /// (<see cref="ActionMessageSubSystem.Warn"/>), so their templates may only name the item ({2}).
+        /// </summary>
+        public static bool IsRefusal(string key) =>
+            key is PourLines.IsFull or PourLines.IsEmpty or PourLines.IsSealed or PourLines.IsFrozen or PourLines.StomachFull
+                or PillLines.StomachFull or PillLines.NoRoom or InjectInteraction.BloodFull or TooFull
+                or SmokingLines.PackEmpty or OtherHandBusy;
 
         public static string EnglishFor(string key) => key != null && English.TryGetValue(key, out string text) ? text : null;
 

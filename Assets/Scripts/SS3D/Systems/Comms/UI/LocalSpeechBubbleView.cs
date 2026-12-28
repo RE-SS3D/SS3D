@@ -72,6 +72,7 @@ namespace SS3D.Systems.Comms.UI
         private SpeechMode _draftMode = SpeechMode.Speak;
         private string _draftIconKind;
         private bool _draftShown;
+        private bool _focusWhenShown;
         private bool _draftOoc;
         private bool _retainDraftFocus;
         private float _draftAnchorLeft;
@@ -147,11 +148,7 @@ namespace SS3D.Systems.Comms.UI
         /// <summary>
         /// Positions and fills a pooled subtitle. Screen coords are bottom-left origin.
         /// <paramref name="stackAge"/> is 0 for the newest line, 1+ for older stacked lines.
-        /// <paramref name="speakerDepartment"/> colours the name and the edge under the chip (none keeps the grey);
-        /// <paramref name="actorName"/> is the name an action line opens with, which takes the same colour.
-        /// <paramref name="gesture"/> is an action line that is body language (the point): it wears the speech chip's look
-        /// rather than the quiet italic action look, and leads with <paramref name="gestureIcon"/> when there is one. It is
-        /// drawn 30% smaller (<c>comms-subtitle--gesture</c>: a scale about the bottom centre, so the layout maths hold).
+        /// <paramref name="speakerDepartment"/> colours the name and the edge under the chip (none keeps the grey).
         /// <paramref name="popped"/> is how far a line that took the place of the typing dots has popped in, 0 to 1.
         /// </summary>
         public void ShowBubble(
@@ -165,13 +162,10 @@ namespace SS3D.Systems.Comms.UI
             float opacity,
             int stackAge,
             Department speakerDepartment = Department.None,
-            string actorName = null,
-            bool gesture = false,
-            VectorImage gestureIcon = null,
             float popped = 1f)
         {
             GetOrCreateChip(poolIndex).Show(
-                left, bottom, speakerName, displayText, mode, tier, opacity, stackAge, speakerDepartment, actorName, gesture, gestureIcon, popped);
+                left, bottom, speakerName, displayText, mode, tier, opacity, stackAge, speakerDepartment, popped);
         }
 
         public void HideBubblesFrom(int fromIndex)
@@ -236,6 +230,11 @@ namespace SS3D.Systems.Comms.UI
 
             bool justOpened = !_draftShown;
             _draftShown = true;
+            if (_focusWhenShown)
+            {
+                FocusDraft();
+            }
+
             _draftChip.style.display = DisplayStyle.Flex;
             _draftAnchorLeft = left;
             _draftAnchorBottom = bottom;
@@ -289,6 +288,7 @@ namespace SS3D.Systems.Comms.UI
 
             _retainDraftFocus = false;
             _draftShown = false;
+            _focusWhenShown = false;
             _draftChip.style.display = DisplayStyle.None;
             if (_draftField != null)
             {
@@ -306,9 +306,16 @@ namespace SS3D.Systems.Comms.UI
             _retainDraftFocus = retain;
         }
 
+        /// <summary>Focuses the compose box, once it is placed on screen if it has only just been opened.</summary>
         public void FocusDraft()
         {
             if (_draftField == null)
+            {
+                return;
+            }
+
+            _focusWhenShown = !_draftShown;
+            if (_focusWhenShown)
             {
                 return;
             }

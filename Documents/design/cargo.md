@@ -61,7 +61,7 @@ Every order ships in a supply crate. As in /tg/station, a crate blocks movement 
 
 Reuses the shuttle framework wholesale (`shuttles.md`) — this doc doesn't touch movement, docking, or collision. It's a new roster entry alongside the sketches already in that doc's §10, which now points back here (a companion edit there, the same way rendering/lighting flagged its own companion edit to Area).
 
-**Default behavior:** docked at cargo bay. A **call button at the console** sends it on a round trip to the off-station trade dock and back — a short, real transit time, not an instant swap. This is deliberately smaller than the evac shuttle's call/timer/point-of-no-return shape (`shuttles.md` §9) — a supply run, not an evacuation decision — so it's just autopilot-out, dock, autopilot-back.
+**Default behavior:** docked at cargo bay. A **call button at the console** sends it on a round trip to the off-station trade dock and back — a short, real transit time, not an instant swap. This is deliberately smaller than the emergency shuttle's call/timer/point-of-no-return shape (`shuttles.md` §9) — a supply run, not an evacuation decision — so it's just autopilot-out, dock, autopilot-back.
 
 **On departure:** any queued, approved orders load as crates automatically. Whatever is staged on the export pad (§7) loads as outbound cargo; the shuttle replaces the first pass's send button.
 

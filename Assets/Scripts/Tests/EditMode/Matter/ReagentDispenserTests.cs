@@ -81,7 +81,7 @@ namespace SS3D.Tests.EditMode.Matter
             Assert.AreEqual(10f, beaker.GetVolume(water), 0.01f);
             Assert.AreEqual(census, _substances.Ledger.Census(water), 1e-4d, "the supply account books what the beaker gained");
             Assert.AreEqual(100_000f - 10f * 100f, dispenser.ChargeJoules, 0.5f, "100 J a mL");
-            Assert.IsFalse(PowerOf(dispenser).isIdle, "short of full, it draws to refill");
+            Assert.IsFalse(PowerOf(dispenser).IsIdle, "short of full, it draws to refill");
         }
 
         [Test]
@@ -129,11 +129,11 @@ namespace SS3D.Tests.EditMode.Matter
 
             dispenser.ServerRecharge(10f);
             Assert.AreEqual(3000f, dispenser.ChargeJoules, 0.01f, "300 W for 10 s");
-            Assert.IsFalse(PowerOf(dispenser).isIdle);
+            Assert.IsFalse(PowerOf(dispenser).IsIdle);
 
             dispenser.ServerRecharge(1000f);
             Assert.AreEqual(100_000f, dispenser.ChargeJoules, 0.01f);
-            Assert.IsTrue(PowerOf(dispenser).isIdle, "full, it draws only its idle load");
+            Assert.IsTrue(PowerOf(dispenser).IsIdle, "full, it draws only its idle load");
         }
 
         [Test]

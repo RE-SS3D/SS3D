@@ -370,7 +370,7 @@ namespace SS3D.Systems.Cleaning
                 NetworkObject user = BodyOf(hands);
                 if (user != null && SubSystems.TryGet(out ActionMessageSubSystem messages))
                 {
-                    messages.Narrate(ActionMessageKeys.OtherHandBusy, null, user, NetworkObject, ActionVisibility.TargetOnly);
+                    messages.Warn(ActionMessageKeys.OtherHandBusy, user);
                 }
 
                 return false;

@@ -129,6 +129,22 @@ namespace EditorTests.Atmospherics
         }
 
         [Test]
+        public void AChamberIntake_SiphonsByDefault_AndNoAirAlarmDrivesIt()
+        {
+            ScrubberController intake = CreateScrubberAt(new Vector2Int(2, 2));
+            SetPrivateField(intake, "_isAirIntake", true);
+            Assert.IsNull(AtmosAreaPortIndex.KindOf(intake), "it belongs to its chamber, not to the room's alarm");
+            Assert.AreEqual(AtmosAreaPortKind.Scrubber, AtmosAreaPortIndex.KindOf(CreateScrubberAt(new Vector2Int(3, 3))));
+
+            intake.ServerApplyNormalSettings();
+            Assert.IsTrue(intake.Siphons);
+            Assert.IsNull(intake.CaptureSetup(), "siphoning is what an intake does unless told otherwise");
+
+            intake.ServerSetSiphons(false);
+            StringAssert.Contains("\"siphons\":false", intake.CaptureSetup());
+        }
+
+        [Test]
         public void TobaccoSmoke_GoesSlowlyWithTheCo2Filter_AndWholeOnceItIsATrace()
         {
             TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_instantiated);

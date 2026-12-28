@@ -11,6 +11,7 @@ using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Inventory.Items.Generic;
+using SS3D.Systems.Inventory.Restraints;
 
 namespace SS3D.Systems.Health
 {
@@ -82,7 +83,7 @@ namespace SS3D.Systems.Health
         public event Action<string> OwnerNotice;
 
         /// <summary>Whether this body can work its switches. <see cref="HealthSnapshot.IsConscious"/> stays true in critical, so it cannot answer this.</summary>
-        public bool CanSwitch => _health != null && _health.Snapshot.CanUseArms;
+        public bool CanSwitch => _health != null && _health.Snapshot.CanUseArms && !BodyRestraint.Holds(this);
 
         public bool InternalsAvailable => _internalsAvailable.Value;
 

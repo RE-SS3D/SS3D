@@ -6,7 +6,7 @@ namespace SS3D.Systems.Networking
 {
     /// <summary>
     /// Server: the moving grids a player's client has the parts of. One answer per grid, from how far the body is from its
-    /// hull, so a client gets all of a grid or none of it. The grid's root isn't asked about: every client has it, for the
+    /// hull or from where that is about to appear, so a client gets all of a grid or none of it. The grid's root isn't asked about: every client has it, for the
     /// items and bodies aboard are placed relative to it.
     /// </summary>
     public sealed class NearGrids
@@ -38,7 +38,7 @@ namespace SS3D.Systems.Networking
             for (int i = 0; i < grids.Count; i++)
             {
                 bool already = _near.Contains(grids[i]);
-                if (!IsNear(grids[i].DistanceFromDeck(position), already))
+                if (!IsNear(grids[i].ServerDistanceFromWay(position), already))
                 {
                     _near.Remove(grids[i]);
                 }

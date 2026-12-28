@@ -154,8 +154,8 @@ namespace SS3D.Systems.Npc
                 if (!_warnedFull)
                 {
                     _warnedFull = true;
-                    Log.Warning(_npcs, "No room for the creature at {cell}: {max} hostiles are alive already; further markers stay empty this round",
-                        Logs.ServerOnly, cell, NpcSubSystem.MaxLiving);
+                    Log.Warning(_npcs, "No room for the creature at {cell}: there are {cap} already; further markers stay empty this round",
+                        Logs.ServerOnly, cell, NpcSubSystem.DescribeCap(prefab.Profile));
                 }
 
                 return;

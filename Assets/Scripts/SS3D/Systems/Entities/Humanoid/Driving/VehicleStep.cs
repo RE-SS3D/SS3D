@@ -115,7 +115,7 @@ namespace SS3D.Systems.Entities.Humanoid.Driving
 
         /// <summary>
         /// Without gravity nobody drives: it goes on at the speed it left the floor with, its rider on it, as far as both have
-        /// room.
+        /// room, at the deck's height (<see cref="ZeroGravityRules.SettleToDeck"/>).
         /// </summary>
         private static void Drift(IVehicle vehicle, CharacterController controller, in GridFrame frame, ref BodyMoveState move, float yaw, float deltaTime)
         {
@@ -128,6 +128,7 @@ namespace SS3D.Systems.Entities.Humanoid.Driving
             Vector3 motion = move.CoastVelocity * deltaTime;
             Vector3 room = WithRoom(vehicle.Room, frame, controller.transform.position, yaw, motion);
             move.CoastVelocity = ZeroGravityRules.CoastAfterBlock(move.CoastVelocity, motion, Slide(controller, vehicle.Profile.Radius, room, false, deltaTime));
+            Slide(controller, vehicle.Profile.Radius, Vector3.up * ZeroGravityRules.SettleToDeck(controller.transform.position.y, deltaTime), false, deltaTime);
         }
 
         /// <summary><paramref name="velocity"/> held back by whoever stands in the way of the vehicle or of its rider.</summary>

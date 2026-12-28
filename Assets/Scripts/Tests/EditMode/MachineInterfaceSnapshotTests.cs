@@ -279,6 +279,9 @@ namespace EditorTests
                         TargetKpa = 101f,
                         ChecksLine = true,
                         LineMinimumKpa = 150,
+                        Overclocked = true,
+                        FanWearPercent = 40,
+                        FanBroken = true,
                     },
                     new()
                     {

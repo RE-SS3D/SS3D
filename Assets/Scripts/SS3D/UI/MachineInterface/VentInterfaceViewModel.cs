@@ -61,6 +61,12 @@ namespace SS3D.UI.MachineInterface
 
         public int LineMinimumKpa { get; set; }
 
+        public bool Overclocked { get; set; }
+
+        public int FanWearPercent { get; set; }
+
+        public bool FanBroken { get; set; }
+
         public static VentInterfaceViewModel CreateIdle()
         {
             return new VentInterfaceViewModel

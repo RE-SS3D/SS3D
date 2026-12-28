@@ -57,7 +57,7 @@ namespace SS3D.Systems.Furniture.Medical.Editor
                 SerializedObject powerSo = new(power);
                 powerSo.FindProperty("_powerConsumptionIdle").floatValue = IdleKw;
                 powerSo.FindProperty("_powerConsumptionInUse").floatValue = StasisKw;
-                powerSo.FindProperty("isIdle").boolValue = true;
+                powerSo.FindProperty("_isIdle").boolValue = true;
                 powerSo.ApplyModifiedPropertiesWithoutUndo();
 
                 if (!root.TryGetComponent(out StasisBed bed))

@@ -687,7 +687,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 252934895022239908
-    m_Localized: Cable used for high-voltage electrical purposes.
+    m_Localized: Cable used for high-voltage electrical purposes. Lay it on bare plating or a catwalk.
     m_Metadata:
       m_Items: []
   - m_Id: 252934895022239909
@@ -6220,7 +6220,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 313198849564704768
-    m_Localized: The {0}'s controls are locked.
+    m_Localized: The {2}'s controls are locked.
     m_Metadata:
       m_Items: []
   - m_Id: 313198849564704769
@@ -6457,6 +6457,44 @@ MonoBehaviour:
   - m_Id: 314127505839857664
     m_Localized: A handheld scanner that reads the gas in a room, a canister, a tank
       or a pipe.
+  - m_Id: 313971890568011776
+    m_Localized: Handcuffs
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313971890584788992
+    m_Localized: Use this to keep prisoners in line.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313977261995040768
+    m_Localized: '{0} is trying to put handcuffs on {1}!'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313977261995040769
+    m_Localized: '{0} handcuffs {1}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313977261995040770
+    m_Localized: '{0} is trying to take the handcuffs off {1}!'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313977261995040771
+    m_Localized: '{0} takes the handcuffs off {1}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313977261995040772
+    m_Localized: '{0} attempts to remove the handcuffs!'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313977261995040773
+    m_Localized: '{0} manages to remove the handcuffs!'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313977261995040775
+    m_Localized: Is handcuffed.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313977261995040776
+    m_Localized: You are handcuffed.
     m_Metadata:
       m_Items: []
   - m_Id: 313846520627593216
@@ -7776,6 +7814,15 @@ MonoBehaviour:
     m_Localized: Oversized red and yellow shoes, standard issue for clowns.
     m_Metadata:
       m_Items: []
+  - m_Id: 314617073465847808
+    m_Localized: Communications console
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314617073516179456
+    m_Localized: The bridge's line to CentCom. A Command ID calls the emergency
+      shuttle here, or recalls it while it is on its way.
+    m_Metadata:
+      m_Items: []
   - m_Id: 314615675280076800
     m_Localized: Apple
     m_Metadata:
@@ -8071,6 +8118,22 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 314704501591683073
     m_Localized: A drumstick bone. There's no meat left on it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314972756889378816
+    m_Localized: It's <k=warn>overclocked</k>, which is wearing its fan out.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314972756935516160
+    m_Localized: Its fan is <k=warn>{0}% worn</k>. A screwdriver would put it right.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314972756935516161
+    m_Localized: Its fan is <k=danger>broken</k>. A screwdriver would put it right.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315307739264032768
+    m_Localized: It is fastened to a connector port. A wrench lets it go.
     m_Metadata:
       m_Items: []
   references:

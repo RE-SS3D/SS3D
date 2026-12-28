@@ -2,7 +2,7 @@
 > Touches systems: examine, interactions-runtime, interactions-framework, chat-audio-screens, inventory, localization, main-hud
 > Status: in-progress
 
-**Progress:** Phases 1–4 built, except organ condition, lock state and restrained lines. Phase 5 has the pipeline, chips, ranker tiers and both first consumers; sound lines and the Actions history are open. Phase 6: many interactions narrate now; failure reasons are open. Decided in the 2026-11 examine grill. Serves [bodies-and-senses.md](../milestones/bodies-and-senses.md) B7. Visual brief for Claude Design: [examine-feedback-visual-brief.md](../plans/examine-feedback-visual-brief.md). Tests follow the [testing philosophy](2026-11_testing-philosophy.md).
+**Progress:** Phases 1–4 built, except organ condition, lock state and restrained lines. Phase 5 has the pipeline, the action feed, the history in the chat window and both first consumers; sound lines are open. Phase 6: many interactions narrate now; failure reasons are open. Decided in the 2026-11 examine grill. Serves [bodies-and-senses.md](../milestones/bodies-and-senses.md) B7. Visual brief for Claude Design: [examine-feedback-visual-brief.md](../plans/examine-feedback-visual-brief.md). Tests follow the [testing philosophy](2026-11_testing-philosophy.md).
 
 # Examine and action feedback (Nov 2026)
 
@@ -36,7 +36,7 @@ Bring shipped examine up to the revised design, then build action messages on to
 10. **Identity formatting on the client.** Each client formats the actor and target with the examine identity resolver, extracted from `CharacterExamineContentBuilder` into one shared utility (ID name, otherwise a short look), so a disguise reads the same in examine and in action lines.
 11. **Failure reasons are opt-in.** An optional `IExplainsFailure` lets an interaction return a localized reason when the chosen interaction is refused or fails at `Start`; the runtime shows it as a self-only line. Start with hands full, no free hand, and it won't budge. Rejected: changing `CanInteract` to `out reason` across every interaction.
 12. **Examine cue is the pipeline's first consumer.** When a hold begins on another character, the client sends a rate-limited `ServerRpc` (one per target per few seconds). The server re-checks distance against `ActionMessageConfig.CueRange` and narrates TargetOnly "[examiner] looks you over". Hover never sends it.
-13. **One chip controller, one cap.** Action chips are a style on the existing speech chip controller, not a second controller. `CrowdCapRanker` gains priority tiers above proximity: speech and shouts → hostile actions → actions on the viewer → routine. Action chips are smaller, italic and fade faster (exact look from the visual brief). History: action lines go to the comms feed scrollback under an Actions filter, on by default; never backfilled.
+13. **One chip controller, one cap.** Action chips are a style on the existing speech chip controller, not a second controller. `CrowdCapRanker` gains priority tiers above proximity: speech and shouts → hostile actions → actions on the viewer → routine. Action chips are smaller, italic and fade faster (exact look from the visual brief). History: action lines go to the comms feed scrollback under an Actions filter, on by default; never backfilled. **Replaced 2026-12-27** (owner): action lines left the chips and the cap for a stack of their own at the top centre of the screen, and the history is in the chat window (`action-messages.md` §5–§6).
 
 ## Phases
 
@@ -75,9 +75,9 @@ Each phase is one PR off `develop`, run through `update-system-docs` before merg
 
 - [x] `ActionMessageSubSystem` on the `NetworkSystemsHub` (`ActionMessageHubRecipe` appends it; the full hub rebuild would drop the hub's serialized settings, see Deviations): `Narrate`, recipient split per Decision 9, client formatting per Decision 10.
 - [x] `INarratedInteraction`, emitted by the interaction runtime after server `Start` through `InteractionNarration.ServerNarrated`; the interaction decides whether anything happened.
-- [x] Action chip style (interim, until the visual brief) and ranker priority tiers on `LocalSpeechBubbleController`.
+- [x] Action feed at the top centre, moving down under the announcement banner (2026-12-27; before that, action chips and ranker tiers on `LocalSpeechBubbleController`).
 - [ ] Sound lines placed by direction: no consumer yet, and the screen-edge look waits on the brief.
-- [ ] Actions filter in the comms feed scrollback: the feed has no scrollback yet (`comms.md` §9 unbuilt).
+- [x] Action lines in the chat window, with an Action filter on the chat column (2026-12-27).
 - [x] Examine cue (Decision 12) and the blind-take warning as the first two consumers.
 
 ### Phase 6 — Narration and failure reasons

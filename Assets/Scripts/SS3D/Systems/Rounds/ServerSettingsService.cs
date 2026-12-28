@@ -287,6 +287,7 @@ namespace SS3D.Systems.Rounds
                 case ServerSetting.MinimumConnected: updated.MinimumConnected = value.MinimumConnected; break;
                 case ServerSetting.CountdownSeconds: updated.CountdownSeconds = value.CountdownSeconds; break;
                 case ServerSetting.MinimumOperatives: updated.MinimumOperatives = value.MinimumOperatives; break;
+                case ServerSetting.AutoEvacuationPercent: updated.AutoEvacuationPercent = value.AutoEvacuationPercent; break;
                 default: SendServerSettings(sender, "Unknown setting rejected."); return;
             }
             SaveServerSettings(updated, sender);

@@ -24,7 +24,6 @@ namespace SS3D.UI.MainHud
         private const float AnimDuration = 0.22f;
         private const float ShowScaleFrom = 0.92f;
         private const float ShowTranslateYFrom = 20f;
-        private const long NoticeDurationMs = 3500;
 
         public event Action IntentToggleRequested;
 
@@ -59,9 +58,8 @@ namespace SS3D.UI.MainHud
         private readonly AlertIconSet _alertIcons;
 
         private VisualElement _root;
-        private Label _notice;
-        private IVisualElementScheduledItem _noticeHide;
         private AlertIconStack _alertStack;
+        private VisualElement _bodilessAlerts;
         private EquipmentGrid _equipmentGrid;
         private HandsGearStrip _handsGearStrip;
         private PinpointerChip _pinpointerChip;
@@ -100,16 +98,14 @@ namespace SS3D.UI.MainHud
             BuildTree();
             overlayRoot.Add(_root);
             SetVisibleImmediate(false);
-            BuildNotice(overlayRoot);
+            BuildBodilessAlerts(overlayRoot);
         }
 
         public void Detach()
         {
             KillVisibilitySequence();
-            _noticeHide?.Pause();
-            _noticeHide = null;
-            _notice?.RemoveFromHierarchy();
-            _notice = null;
+            _bodilessAlerts?.RemoveFromHierarchy();
+            _bodilessAlerts = null;
             _root?.RemoveFromHierarchy();
             _root = null;
             ReleaseGameCursor();
@@ -137,6 +133,7 @@ namespace SS3D.UI.MainHud
             }
 
             _visible = visible;
+            ShowBodilessAlerts(!visible);
             if (visible)
             {
                 PlayShow();
@@ -147,41 +144,31 @@ namespace SS3D.UI.MainHud
             }
         }
 
-        /// <summary>
-        /// Brief top-centre line for a refusal the player should hear about (e.g. the map editor
-        /// denied). Lives beside the HUD root, not inside it, so it shows while the HUD chrome is
-        /// hidden (ghosts, modal panels).
-        /// </summary>
-        public void ShowNotice(string message)
+        /// <summary>What everyone in the round is told, body or not: it stands in for the alert stack while the HUD is hidden.</summary>
+        private void BuildBodilessAlerts(VisualElement overlayRoot)
         {
-            if (_notice == null || string.IsNullOrEmpty(message))
-            {
-                return;
-            }
-
-            _notice.text = message;
-            _notice.AddToClassList("main-hud-notice--visible");
-            _noticeHide?.Pause();
-            _noticeHide = _notice.schedule
-                .Execute(() => _notice?.RemoveFromClassList("main-hud-notice--visible"))
-                .StartingIn(NoticeDurationMs);
-        }
-
-        private void BuildNotice(VisualElement overlayRoot)
-        {
-            _notice = new Label();
-            _notice.AddToClassList("main-hud-notice");
-            _notice.AddToClassList("font-body");
-            _notice.pickingMode = PickingMode.Ignore;
+            _bodilessAlerts = new VisualElement { pickingMode = PickingMode.Ignore };
+            _bodilessAlerts.AddToClassList("main-hud__zone");
+            _bodilessAlerts.AddToClassList("main-hud__zone--alerts");
             foreach (StyleSheet styleSheet in _styleSheets)
             {
                 if (styleSheet != null)
                 {
-                    _notice.styleSheets.Add(styleSheet);
+                    _bodilessAlerts.styleSheets.Add(styleSheet);
                 }
             }
 
-            overlayRoot.Add(_notice);
+            _bodilessAlerts.Add(new EvacChip());
+            overlayRoot.Add(_bodilessAlerts);
+            ShowBodilessAlerts(!_visible);
+        }
+
+        private void ShowBodilessAlerts(bool shown)
+        {
+            if (_bodilessAlerts != null)
+            {
+                _bodilessAlerts.style.display = shown ? DisplayStyle.Flex : DisplayStyle.None;
+            }
         }
 
         public void SetAlertState(AlertStackState state)
@@ -375,6 +362,7 @@ namespace SS3D.UI.MainHud
         {
             KillVisibilitySequence();
             _visible = visible;
+            ShowBodilessAlerts(!visible);
             if (_root == null)
             {
                 return;

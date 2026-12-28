@@ -6,9 +6,8 @@ using UnityEngine;
 namespace SS3D.Systems.Comms
 {
     /// <summary>
-    /// Ranks currently-active speakers and action lines for a viewer and splits them into the
-    /// cap-sized "shown" set and the compressed overflow, per comms.md §4: by priority tier
-    /// (action-messages.md §5), then proximity. Shouts outranking speech (comms.md §8) is still
+    /// Ranks currently-active speakers for a viewer and splits them into the cap-sized "shown" set
+    /// and the compressed overflow, per comms.md §4: by proximity. Shouts outranking speech (comms.md §8) is still
     /// a later slice; see the TODO below.
     /// </summary>
     public class CrowdCapRanker
@@ -25,16 +24,7 @@ namespace SS3D.Systems.Comms
             }
         }
 
-        /// <summary>
-        /// Lower tier ranks first (action-messages.md §5): speech and shouts, then hostile actions,
-        /// then actions done to the viewer, then routine ones. Proximity breaks ties.
-        /// </summary>
-        public const int SpeechTier = 0;
-        public const int HostileActionTier = 1;
-        public const int ActionOnViewerTier = 2;
-        public const int RoutineActionTier = 3;
-
-        /// <summary>Orders by tier, then distance, and splits off what exceeds the cap.</summary>
+        /// <summary>Orders by tier (lower first), then distance, and splits off what exceeds the cap.</summary>
         public static List<T> RankByTier<T>(IEnumerable<T> items, System.Func<T, int> tier, System.Func<T, float> sqrDistance,
             int maxVisible, out int overflowCount)
         {
@@ -44,7 +34,7 @@ namespace SS3D.Systems.Comms
             return shown;
         }
 
-        public Result Rank(Entity viewer, IReadOnlyCollection<Entity> activeSpeakers, int maxVisible, System.Func<Entity, int> tier = null)
+        public Result Rank(Entity viewer, IReadOnlyCollection<Entity> activeSpeakers, int maxVisible)
         {
             if (viewer == null || activeSpeakers == null || activeSpeakers.Count == 0)
             {
@@ -57,7 +47,7 @@ namespace SS3D.Systems.Comms
             // proximity ordering here (comms.md §8) once SpeechMode.Shout is actually emitted.
             List<Entity> shown = RankByTier(
                 activeSpeakers,
-                tier ?? (_ => SpeechTier),
+                _ => 0,
                 speaker => SqrDistanceTo(speaker, viewerPosition),
                 maxVisible,
                 out int overflowCount);

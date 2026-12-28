@@ -838,13 +838,13 @@ namespace SS3D.UI.Lobby
         /// Supplies the last outcome as this viewer sees it; null hides the tab. <paramref name="select"/> switches to
         /// it (once per round, chosen by the host), except from Server Settings or Chat.
         /// </summary>
-        public void SetLastRound(RoundSummaryModel model, StyleSheet style, bool select)
+        public void SetLastRound(RoundSummaryModel model, StyleSheet style, Func<string, Department> departmentOf, bool select)
         {
             if (_lastRound == null) return;
             bool changed = !ReferenceEquals(_lastRound.Model?.Outcome, model?.Outcome);
             // Never pull an admin out of the settings form or a player out of a chat line; the tab still appears.
             select &= _activeTab is not (TabServerSettings or TabChat);
-            _lastRound.Set(model, style);
+            _lastRound.Set(model, style, departmentOf);
             if (!changed && !select) return;
             if (select && model != null)
             {

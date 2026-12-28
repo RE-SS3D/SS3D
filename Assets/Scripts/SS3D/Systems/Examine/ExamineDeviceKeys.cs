@@ -55,6 +55,13 @@ namespace SS3D.Systems.Examine
         public const string CellNone = "examine.device.cell_none";
         public const string CellNoneFallback = "It has <k=warn>no power cell</k>.";
 
+        public const string VentOverclocked = "examine.device.vent_overclocked";
+        public const string VentOverclockedFallback = "It's <k=warn>overclocked</k>, which is wearing its fan out.";
+        public const string VentFanWorn = "examine.device.vent_fan_worn";
+        public const string VentFanWornFallback = "Its fan is <k=warn>{0}% worn</k>. A screwdriver would put it right.";
+        public const string VentFanBroken = "examine.device.vent_fan_broken";
+        public const string VentFanBrokenFallback = "Its fan is <k=danger>broken</k>. A screwdriver would put it right.";
+
         public static readonly (string Key, string English)[] All =
         {
             (Powered, PoweredFallback), (Unpowered, UnpoweredFallback),
@@ -71,6 +78,7 @@ namespace SS3D.Systems.Examine
             (SpraySpray, SpraySprayFallback), (SprayStream, SprayStreamFallback),
             (CardIn, CardInFallback), (CardNone, CardNoneFallback),
             (PenIn, PenInFallback), (CellNone, CellNoneFallback),
+            (VentOverclocked, VentOverclockedFallback), (VentFanWorn, VentFanWornFallback), (VentFanBroken, VentFanBrokenFallback),
         };
 
         /// <summary>The power line for a device with a power consumer.</summary>

@@ -1,4 +1,6 @@
 #pragma warning disable SS3D0015 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
+using SS3D.Attributes;
+using SS3D.Core;
 using SS3D.Systems.Area;
 using System.Collections.Generic;
 
@@ -21,36 +23,59 @@ namespace SS3D.Systems.Electricity
             1f,
         };
 
-        // kW each area's cell has taken this tick, so the stages together stay within its charge rate. Server main thread only.
-        private static readonly List<float> TakenKw = new();
+        // The cells with room left this tick. Server main thread only.
+        [RoundScoped]
+        private static readonly List<Refill> Refills = new();
 
         public static void Run(ElectricitySubSystem electricity, IReadOnlyList<AreaRecord> areas, float tickSeconds)
         {
-            TakenKw.Clear();
+            Refills.Clear();
             for (int i = 0; i < areas.Count; i++)
             {
-                TakenKw.Add(0f);
+                if (areas[i].Apc is IPowerStorage cell
+                    && areas[i].Apc is IElectricDevice apcDevice
+                    && ElectricitySubSystem.TryGetLiveTileObject(apcDevice, out _)
+                    && cell.StoredEnergyKwh < cell.MaxCapacityKwh
+                    && electricity.TryGetCircuitForDevice(apcDevice) is { } circuit)
+                {
+                    Refills.Add(new Refill { Cell = cell, Circuit = circuit });
+                }
             }
 
             for (int stage = 0; stage < Stages.Length; stage++)
             {
-                for (int i = 0; i < areas.Count; i++)
+                for (int i = 0; i < Refills.Count; i++)
                 {
-                    if (areas[i].Apc is not IPowerStorage cell
-                        || areas[i].Apc is not IElectricDevice apcDevice
-                        || !ElectricitySubSystem.TryGetLiveTileObject(apcDevice, out _))
-                    {
-                        continue;
-                    }
-
-                    TakenKw[i] += AreaApcPowerDistribution.RefillCell(
-                        cell,
-                        electricity.TryGetCircuitForDevice(apcDevice),
+                    Refill refill = Refills[i];
+                    refill.TakenKw += AreaApcPowerDistribution.RefillCell(
+                        refill.Cell,
+                        refill.Circuit,
                         tickSeconds,
                         Stages[stage],
-                        cell.MaxChargeRateKw - TakenKw[i]);
+                        refill.Cell.MaxChargeRateKw - refill.TakenKw);
+                    Refills[i] = refill;
                 }
             }
+
+            // They hold the round's APCs and circuits, which must not outlive it.
+            Refills.Clear();
+        }
+
+        [SessionReset(StateScope.Round)]
+        private static int ForgetRound()
+        {
+            int held = Refills.Count;
+            Refills.Clear();
+            return held;
+        }
+
+        private struct Refill
+        {
+            public IPowerStorage Cell;
+            public Circuit Circuit;
+
+            // kW taken this tick, so the stages together stay within the cell's charge rate.
+            public float TakenKw;
         }
     }
 }

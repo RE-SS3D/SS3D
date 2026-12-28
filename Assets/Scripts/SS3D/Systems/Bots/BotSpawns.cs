@@ -1,4 +1,5 @@
 using SS3D.Core;
+using SS3D.Systems.ActionMessages;
 using SS3D.Systems.Assembly;
 using SS3D.Systems.Npc;
 using UnityEngine;
@@ -15,7 +16,14 @@ namespace SS3D.Systems.Bots
 #if UNITY_EDITOR
         [UnityEditor.InitializeOnLoadMethod]
 #endif
-        public static void Register() => AssemblySpawns.Register(AssemblyNames.Cleanbot, SpawnCleanbot);
+        public static void Register() => AssemblySpawns.Register(AssemblyNames.Cleanbot, SpawnCleanbot, CleanbotRefusal);
+
+        private static string CleanbotRefusal()
+        {
+            NpcCatalog catalog = NpcCatalog.Instance;
+            bool full = catalog != null && catalog.TryGet(CleanbotId, out NpcActor prefab) && !NpcSubSystem.HasRoomFor(prefab.Profile);
+            return full ? ActionMessageKeys.AssemblyTooManyBots : null;
+        }
 
         private static bool SpawnCleanbot(Vector3 position, float yawDegrees)
         {

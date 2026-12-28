@@ -26,6 +26,15 @@ namespace SS3D.Systems.Electricity
         [RoundScoped]
         private static readonly List<IPowerConsumer> FundedScratch = new();
 
+        [RoundScoped]
+        private static readonly List<IPowerConsumer> ActiveScratch = new();
+
+        [RoundScoped]
+        private static readonly List<IPowerConsumer> PoweredScratch = new();
+
+        [RoundScoped]
+        private static readonly HashSet<IPowerConsumer> PoweredSetScratch = new();
+
         public static bool IsAreaScopedConsumer(IPowerConsumer consumer)
         {
             if (SubSystems.TryGet(out ElectricitySubSystem electricity))
@@ -99,41 +108,12 @@ namespace SS3D.Systems.Electricity
         public static bool IsChannelEnabled(PowerChannel channel, ApcControlFlags enabledChannels) =>
             PowerGate.IsChannelEnabled(channel, enabledChannels);
 
-        public static CircuitStats BuildApcStats(
-            float gridSupplyKw,
-            IPowerStorage apcCell,
-            IReadOnlyList<IPowerConsumer> activeAreaConsumers)
+        /// <summary>The panel's reading of a room: what its channels in <paramref name="channels"/> draw, and what feeds them.</summary>
+        public static CircuitStats BuildApcStats(float gridSupplyKw, IPowerStorage apcCell, PowerLoad load, ApcControlFlags channels)
         {
-            // One pass: this runs for every area every tick. A grid-only machine (a cell charger) never leans on the cell, so
-            // the panel's grid and battery readings count the regular loads alone; the load totals still show it.
-            float demandKw = 0f;
-            float regularDemandKw = 0f;
-            float lightingKw = 0f;
-            float equipmentKw = 0f;
-            float environmentKw = 0f;
-            for (int i = 0; i < activeAreaConsumers.Count; i++)
-            {
-                IPowerConsumer consumer = activeAreaConsumers[i];
-                float neededKw = consumer.PowerNeeded;
-                demandKw += neededKw;
-                if (consumer is not IGridOnlyConsumer)
-                {
-                    regularDemandKw += neededKw;
-                }
-
-                switch (consumer.Channel)
-                {
-                    case PowerChannel.Lighting:
-                        lightingKw += neededKw;
-                        break;
-                    case PowerChannel.Equipment:
-                        equipmentKw += neededKw;
-                        break;
-                    case PowerChannel.Environment:
-                        environmentKw += neededKw;
-                        break;
-                }
-            }
+            // A grid-only machine (a cell charger) never leans on the cell, so the panel's grid and battery readings count the
+            // regular loads alone; the load totals still show it.
+            float regularDemandKw = load.RegularDemandKw(channels);
 
             bool cellMissing = apcCell == null || apcCell.MaxCapacityKwh <= 0f;
             float batteryCharge = cellMissing ? 0f : apcCell.StoredEnergyKwh / apcCell.MaxCapacityKwh;
@@ -141,105 +121,106 @@ namespace SS3D.Systems.Electricity
             return new CircuitStats
             {
                 TotalSupplyKw = gridSupplyKw,
-                TotalDemandKw = demandKw,
+                TotalDemandKw = load.DemandKw(channels),
                 ApcBatteryCharge = batteryCharge,
                 ApcCellMissing = cellMissing,
-                LightingLoadKw = lightingKw,
-                EquipmentLoadKw = equipmentKw,
-                EnvironmentLoadKw = environmentKw,
+                LightingLoadKw = load.DemandKw(channels & ApcControlFlags.Lighting),
+                EquipmentLoadKw = load.DemandKw(channels & ApcControlFlags.Equipment),
+                EnvironmentLoadKw = load.DemandKw(channels & ApcControlFlags.Environment),
                 GridMeetsLoad = gridSupplyKw >= regularDemandKw,
                 BatteryDraining = gridSupplyKw < regularDemandKw && apcCell is { StoredEnergyKwh: > 0f, IsOn: true },
             };
         }
 
-        public static void PowerAreaConsumers(
-            IApcChannelSource apc,
-            IPowerStorage apcCell,
-            float gridSupplyKw,
-            IReadOnlyList<IPowerConsumer> areaConsumers,
-            IReadOnlyList<IPowerConsumer> activeAreaConsumers,
-            float tickSeconds = ElectricityUnits.DefaultTickSeconds)
-        {
-            PowerAreaConsumers(
-                apc,
-                apcCell,
-                gridSupplyKw,
-                areaConsumers,
-                activeAreaConsumers,
-                tickSeconds,
-                poweredScratch: null,
-                poweredSetScratch: null);
-        }
-
         /// <summary>
-        /// Hot-path variant. Pass reusable <paramref name="poweredScratch"/> /
-        /// <paramref name="poweredSetScratch"/> to avoid per-tick List/HashSet allocs.
+        /// One tick of a room's power. Regular consumers draw on grid supply plus the APC cell. Grid-only consumers
+        /// (<see cref="IGridOnlyConsumer"/>) are funded afterwards from the grid supply the regular ones left, and never cause a
+        /// cell draw. Grid supply nobody used goes into the cell.
         /// </summary>
         /// <remarks>
-        /// Regular consumers draw on grid supply plus the APC cell. Grid-only consumers (<see cref="IGridOnlyConsumer"/>) are
-        /// funded afterwards from the grid supply the regular ones left, and never cause a cell draw. Grid supply nobody
-        /// used goes into the cell.
+        /// Almost always there is enough for everything, and then this only compares sums. Who goes without is worked out
+        /// machine by machine, each tick a shortage lasts.
         /// </remarks>
-        public static void PowerAreaConsumers(
-            IApcChannelSource apc,
+        public static void PowerRoom(
             IPowerStorage apcCell,
             float gridSupplyKw,
-            IReadOnlyList<IPowerConsumer> areaConsumers,
-            IReadOnlyList<IPowerConsumer> activeAreaConsumers,
-            float tickSeconds,
-            List<IPowerConsumer> poweredScratch,
-            HashSet<IPowerConsumer> poweredSetScratch)
+            PowerLoad load,
+            ApcControlFlags channels,
+            float tickSeconds = ElectricityUnits.DefaultTickSeconds)
         {
-            float cellDeliverableKw = apcCell is { IsOn: true } ? apcCell.MaxDeliverableKw(tickSeconds) : 0f;
-            float totalBudgetKw = gridSupplyKw + cellDeliverableKw;
+            float budgetKw = gridSupplyKw + (apcCell is { IsOn: true } ? apcCell.MaxDeliverableKw(tickSeconds) : 0f);
+            if (budgetKw <= 0f || channels == ApcControlFlags.None)
+            {
+                load.PowerChannels(ApcControlFlags.None);
+                SettleCell(apcCell, gridSupplyKw, tickSeconds);
+                return;
+            }
 
-            List<IPowerConsumer> poweredConsumers = poweredScratch ?? new List<IPowerConsumer>();
-            bool hasGridOnly = SplitGridOnly(activeAreaConsumers, RegularScratch, GridOnlyScratch);
-            IReadOnlyList<IPowerConsumer> regular = hasGridOnly ? RegularScratch : activeAreaConsumers;
-            PowerConsumerAllocation.AllocateUnderBudget(regular, totalBudgetKw, poweredConsumers);
+            float regularKw = load.RegularDemandKw(channels);
+            float demandKw = load.DemandKw(channels);
+            bool hasGridOnly = demandKw > regularKw;
+            if (regularKw <= budgetKw && hasGridOnly && gridSupplyKw <= regularKw)
+            {
+                // A charger in a room with no grid power to spare: as steady a state as having enough.
+                load.PowerChannels(channels, gridOnly: false);
+                SettleCell(apcCell, gridSupplyKw - regularKw, tickSeconds);
+                return;
+            }
 
-            float poweredDemandKw = SumPowerNeeded(poweredConsumers);
-            float gridLeftoverKw = gridSupplyKw - poweredDemandKw;
-            float cellRefillKw = 0f;
+            if (regularKw > budgetKw || (hasGridOnly && demandKw > gridSupplyKw))
+            {
+                PowerInShortage(apcCell, gridSupplyKw, budgetKw, load, channels, tickSeconds);
+                return;
+            }
 
-            if (gridLeftoverKw < 0f && apcCell != null)
+            load.PowerChannels(channels);
+            load.FundGridOnly(channels, tickSeconds);
+            SettleCell(apcCell, gridSupplyKw - demandKw, tickSeconds);
+        }
+
+        private static void PowerInShortage(
+            IPowerStorage apcCell,
+            float gridSupplyKw,
+            float budgetKw,
+            PowerLoad load,
+            ApcControlFlags channels,
+            float tickSeconds)
+        {
+            FillActiveConsumers(load.Consumers, channels, ActiveScratch);
+            bool hasGridOnly = SplitGridOnly(ActiveScratch, RegularScratch, GridOnlyScratch);
+            PowerConsumerAllocation.AllocateUnderBudget(hasGridOnly ? RegularScratch : ActiveScratch, budgetKw, PoweredScratch);
+
+            float gridLeftoverKw = gridSupplyKw - SumPowerNeeded(PoweredScratch);
+            if (hasGridOnly && gridLeftoverKw > 0f)
+            {
+                gridLeftoverKw = Math.Max(0f, gridLeftoverKw - FundGridOnly(GridOnlyScratch, gridLeftoverKw, tickSeconds, PoweredScratch));
+            }
+
+            SettleCell(apcCell, gridLeftoverKw, tickSeconds);
+            PoweredSetScratch.Clear();
+            for (int i = 0; i < PoweredScratch.Count; i++)
+            {
+                PoweredSetScratch.Add(PoweredScratch[i]);
+            }
+
+            load.PowerOnly(PoweredSetScratch);
+        }
+
+        /// <summary>The cell takes the grid supply nobody used, or pays what the grid fell short (below zero).</summary>
+        private static void SettleCell(IPowerStorage apcCell, float gridLeftoverKw, float tickSeconds)
+        {
+            if (apcCell == null)
+            {
+                return;
+            }
+
+            if (gridLeftoverKw < 0f)
             {
                 apcCell.RemovePowerKw(-gridLeftoverKw, tickSeconds);
             }
             else if (gridLeftoverKw > 0f)
             {
-                cellRefillKw = gridLeftoverKw;
-                if (hasGridOnly)
-                {
-                    cellRefillKw -= FundGridOnly(GridOnlyScratch, gridLeftoverKw, tickSeconds, poweredConsumers);
-                }
-            }
-
-            if (cellRefillKw > 0f && apcCell != null)
-            {
-                apcCell.AddPowerKw(cellRefillKw, tickSeconds);
-            }
-
-            // Assign final status once per consumer. Setting Inactive then Powered every tick
-            // flickers SyncVar OnChange (e.g. airlock close timers never fire — fixed thrice).
-            HashSet<IPowerConsumer> poweredSet = poweredSetScratch ?? new HashSet<IPowerConsumer>();
-            poweredSet.Clear();
-            for (int i = 0; i < poweredConsumers.Count; i++)
-            {
-                poweredSet.Add(poweredConsumers[i]);
-            }
-
-            for (int i = 0; i < areaConsumers.Count; i++)
-            {
-                IPowerConsumer consumer = areaConsumers[i];
-                PowerStatus target = poweredSet.Contains(consumer)
-                    ? PowerStatus.Powered
-                    : PowerStatus.Inactive;
-                if (consumer.PowerStatus != target)
-                {
-                    consumer.PowerStatus = target;
-                    PowerStateVersion.Bump();
-                }
+                apcCell.AddPowerKw(gridLeftoverKw, tickSeconds);
             }
         }
 
@@ -348,6 +329,9 @@ namespace SS3D.Systems.Electricity
             RegularScratch.Clear();
             GridOnlyScratch.Clear();
             FundedScratch.Clear();
+            ActiveScratch.Clear();
+            PoweredScratch.Clear();
+            PoweredSetScratch.Clear();
             return 0;
         }
     }

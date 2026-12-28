@@ -1,4 +1,5 @@
 using NUnit.Framework;
+using SS3D.Core;
 using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Humanoid.Body;
@@ -362,6 +363,57 @@ namespace EditorTests
 
             Vector3 frozen = ZeroGravityRules.JetpackStep(new Vector3(1f, 0f, 0f), new Vector3(1f, 0f, 0f), 0f, ZeroGravityRules.JetpackThrust, Tick);
             Assert.That(frozen, Is.EqualTo(new Vector3(1f, 0f, 0f)), "no top speed to thrust to, no change");
+        }
+
+        [TestCase(0.3f)]
+        [TestCase(2f)]
+        [TestCase(-0.4f)]
+        public void SettleToDeck_BringsAFloatBackToTheDecksHeight_AndHoldsItThere(float offDeck)
+        {
+            float height = StationBounds.DeckHeight + offDeck;
+            float first = ZeroGravityRules.SettleToDeck(height, Tick);
+            Assert.AreEqual(-Mathf.Sign(offDeck) * ZeroGravityRules.SettleSpeed * Tick, first, 1e-4f, "It eases back, it doesn't snap");
+            for (float time = 0f; time < 1f; time += Tick)
+            {
+                height += ZeroGravityRules.SettleToDeck(height, Tick);
+            }
+
+            Assert.AreEqual(StationBounds.DeckHeight, height, 1e-4f, "Within a second it is back");
+            Assert.AreEqual(0f, ZeroGravityRules.SettleToDeck(StationBounds.DeckHeight, Tick), "and stays");
+        }
+
+        // Knocked up off the deck, as hard as it gets on foot; lifted by a shove; thrown down; and lifted while it tumbles.
+        [TestCase(0.3f, 3f, 0f)]
+        [TestCase(1.3f, 0.5f, 0f)]
+        [TestCase(1f, -3f, 0f)]
+        [TestCase(1.3f, 0.5f, 6f)]
+        public void RagdollSink_KeepsAWeightlessRagdollBetweenTheDeckAndTheWallTops_OverOpenSpace(float height, float speed, float tumble)
+        {
+            const float HipsOffCentre = 0.2f;
+            float lowest = float.MaxValue;
+            float highest = float.MinValue;
+            float hips = height;
+            for (float time = 0f; time < 15f; time += Tick)
+            {
+                speed += ZeroGravityRules.RagdollSink(hips, speed, false, Tick);
+                height += speed * Tick;
+                hips = height + (HipsOffCentre * Mathf.Sin(tumble * time));
+                lowest = Mathf.Min(lowest, hips);
+                highest = Mathf.Max(highest, hips);
+            }
+
+            Assert.Less(highest, StationBounds.LowWallTop, "Every wall still stops it");
+            Assert.Greater(lowest, StationBounds.DeckHeight, "With no floor there it still stays above the deck's height");
+            Assert.AreEqual(0f, speed, 0.05f, "It comes to rest there and doesn't bob");
+            Assert.Less(hips, ZeroGravityRules.RagdollFloatHeight, "low down");
+        }
+
+        [Test]
+        public void RagdollSink_LeavesALowRagdollToTheFloor_AndToRise()
+        {
+            Assert.AreEqual(0f, ZeroGravityRules.RagdollSink(0.2f, -2f, true, Tick), "Over the deck the floor stops it");
+            Assert.Greater(ZeroGravityRules.RagdollSink(0.2f, -2f, false, Tick), 0f, "Over open space nothing else does");
+            Assert.AreEqual(0f, ZeroGravityRules.RagdollSink(0.5f, 1f, false, Tick), "Low down it rises as it likes");
         }
 
         [TestCase(true, false, true)]

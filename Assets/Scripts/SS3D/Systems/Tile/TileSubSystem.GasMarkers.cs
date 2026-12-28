@@ -29,9 +29,12 @@ namespace SS3D.Systems.Tile
 
         private void SyncGasMarkersToClients() => RpcSyncGasMarkers(_gasMarkers.Records.ToArray());
 
-        // Of the spawn markers only patrol beacons go out, for a remote editor: the rest would give antagonists away. Apart
+        // Of the spawn markers only patrol beacons and evac docks go out, for a remote editor: the rest would give antagonists away. Apart
         // from the gas markers, so a spawn-marker edit doesn't resend those.
-        private void SyncBeaconsToClients() => RpcSyncBeacons(_spawnPoints.Records.Where(PatrolBeaconRoute.IsBeacon).ToArray());
+        private void SyncBeaconsToClients() => RpcSyncBeacons(_spawnPoints.Records.Where(IsSentToClients).ToArray());
+
+        private static bool IsSentToClients(SpawnPointRecord record) =>
+            record.Kind is SpawnPointKind.PatrolBeacon or SpawnPointKind.EvacDock;
 
         [ObserversRpc(BufferLast = true)]
         private void RpcSyncGasMarkers(GasMarkerRecord[] records)

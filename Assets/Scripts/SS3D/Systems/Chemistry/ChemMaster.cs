@@ -120,7 +120,7 @@ namespace SS3D.Systems.Chemistry
             Made = 0;
             _elapsed = 0f;
             _pills = null;
-            Power.isIdle = false;
+            Power.IsIdle = false;
             return true;
         }
 
@@ -130,7 +130,7 @@ namespace SS3D.Systems.Chemistry
             {
                 Planned = 0;
                 _pills = null;
-                Power.isIdle = true;
+                Power.IsIdle = true;
             }
         }
 
