@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using System.Linq;
+using SS3D.Core;
 using SS3D.Systems.Engineering;
 using SS3D.Systems.Furniture;
 using SS3D.Systems.Tile;
@@ -8,12 +10,13 @@ namespace SS3D.Systems.Evacuation
 {
     /// <summary>
     /// Server: the shuttle's one door. Bolted in flight and open to the crew at the dock. At departure it shuts whatever its
-    /// power, and whoever stands in it goes inside, unharmed (<c>round-end.md</c> §3). A destroyed one does nothing.
+    /// power and whatever is in it, and who or what stands there goes inside, unharmed (<c>round-end.md</c> §3). A destroyed one does nothing.
     /// </summary>
     internal sealed class EvacHatch
     {
-        /// <summary>How deep inside the people from the doorway are put (tiles).</summary>
-        private const int DeepestTile = 3;
+        /// <summary>How far inside what was in the doorway is put (tiles), and over how many tiles the people are spread.</summary>
+        private const int DeepestTile = 6;
+        private const int MostTiles = 3;
 
         private readonly EvacShuttleParts _parts;
         private readonly LooseThings _things = new();
@@ -53,26 +56,22 @@ namespace SS3D.Systems.Evacuation
 
             ClearDoorway();
             wiring.ServerSetBolted(false);
-            if (door.IsPowered)
-                door.ServerCloseFromInteraction();
-            else
-                door.ServerPryWithoutPower();
-
+            door.ServerCloseFromInteraction(regardless: true);
             if (!door.IsOpen)
                 wiring.ServerSetBolted(true);
         }
 
-        /// <summary>Everyone and everything on the hatch's tile, or half on it, goes one to three tiles inside.</summary>
+        /// <summary>Everyone and everything on the hatch's tile, or half on it, goes to the nearest floor inside.</summary>
         private void ClearDoorway()
         {
             Vector2Int inward = -TileHelper.CoordinateDifferenceInFrontFacingDirection(_parts.Hatch.Outward);
+            TileCoord first = _parts.Hatch.Tile.Offset(inward);
+            MoveFurniture(first);
+
             _inside.Clear();
-            for (int i = 1; i <= DeepestTile; i++)
-            {
-                TileCoord cell = _parts.Hatch.Tile.Offset(inward * i);
-                if (_parts.IsWalkable(cell))
-                    _inside.Add(_parts.Grid.Shown.PointToWorld(cell.Centre));
-            }
+            HashSet<TileCoord> taken = LooseThings.FurnitureOn(_parts.Map);
+            foreach (TileCoord cell in ReachableFloor.From(_parts.Tiles.QueryService, first, DeepestTile).OrderBy(taken.Contains).Take(MostTiles))
+                _inside.Add(_parts.Grid.Shown.PointToWorld(cell.Centre));
 
             if (_inside.Count == 0)
                 return;
@@ -84,6 +83,24 @@ namespace SS3D.Systems.Evacuation
             if (_things.Count > 0)
                 Physics.SyncTransforms();
         }
+
+        /// <summary>Loose furniture that fits nowhere inside stays, and the door shuts on it.</summary>
+        private void MoveFurniture(TileCoord first)
+        {
+            foreach (Draggable loose in SceneRegistry<Draggable>.All.Where(IsLooseInDoorway).ToList())
+            {
+                PlacedTileObject placed = loose.GetComponent<PlacedTileObject>();
+                HashSet<TileCoord> taken = LooseThings.FurnitureOn(_parts.Map);
+                foreach (TileCoord cell in ReachableFloor.From(_parts.Tiles.QueryService, first, DeepestTile))
+                {
+                    if (!taken.Contains(cell) && TileRelocation.CanStandOn(_parts.Map, placed, cell.Grid) && LooseThings.TryPutFurniture(_parts.Map, placed, loose, cell.Grid))
+                        break;
+                }
+            }
+        }
+
+        private bool IsLooseInDoorway(Draggable loose) => loose != null && !loose.IsLocked && IsInDoorway(loose.transform.position)
+            && loose.TryGetComponent(out PlacedTileObject placed) && !placed.IsLifted;
 
         /// <summary>Half a metre past the tile on either side, which is more than the leaves and a body are deep.</summary>
         private bool IsInDoorway(Vector3 world)

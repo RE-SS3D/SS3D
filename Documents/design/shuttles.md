@@ -124,7 +124,7 @@ The emergency shuttle is a shuttle instance on a scripted route between a statio
 | 5 | Transit | Hyperspace; nobody can steer or board it. It drops out just before CentCom |
 | 6 | Arrival at CentCom | The round ends (`round-end.md` §2) |
 
-**Going into hyperspace and out of it** (owner, 2026-12-27) shakes the view of everyone aboard and throws whoever isn't in a seat off their feet, as in SS14 (`ShuttleSystem.FasterThanLight.cs`). Outside, the stars give way to hyperspace rushing past. The engines burn in their cones: low in flight, building up as they charge, in full in hyperspace.
+**Going into hyperspace and out of it** (owner, 2026-12-27) shakes the view of everyone aboard and throws whoever isn't in a seat off their feet for 5 seconds, as in SS14 (`ShuttleSystem.FasterThanLight.cs`). Outside, the stars give way to hyperspace rushing past. The engines burn in their cones: low in flight, building up as they charge, in full in hyperspace.
 
 **Later pass — a hijacked evac run.** With manual flight in, an antagonist can reach the open helm mid-transit, take control, and ram the station: a real collision applies structural force to the shuttle's and station's walls (§6), the struck section decompresses, and crew there take impact damage and a knockdown. Autopilot resumes once they're removed from the helm.
 

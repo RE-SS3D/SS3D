@@ -1,5 +1,6 @@
 using SS3D.Core;
 using SS3D.Systems.Evacuation;
+using SS3D.Systems.Rounds;
 using UnityEngine.UIElements;
 
 namespace SS3D.UI.MainHud.Components
@@ -57,9 +58,11 @@ namespace SS3D.UI.MainHud.Components
             _ => string.Empty,
         };
 
+        /// <summary>The countdown stands still once something else ends the round, so it goes.</summary>
         private void Refresh()
         {
-            if (SubSystems.TryGet(out EvacuationSubSystem evacuation) && evacuation.IsClientInitialized)
+            if (SubSystems.TryGet(out EvacuationSubSystem evacuation) && evacuation.IsClientInitialized
+                && SubSystems.TryGet(out RoundSubSystem rounds) && rounds.CurrentRoundState == RoundState.Ongoing)
                 Show(evacuation.Phase, evacuation.SecondsLeft);
             else
                 Show(EvacPhase.Idle, 0);

@@ -32,10 +32,6 @@ namespace SS3D.Systems.Evacuation
         /// <summary>Where it stands when docked.</summary>
         public GridFrame Place { get; }
 
-        /// <summary>Open floor a person can stand on: no wall, door or solid furniture.</summary>
-        public bool IsWalkable(TileCoord cell) => Tiles.QueryService.TryGetOccupancy(cell, out TileOccupancy there)
-            && there.HasPlenum && !there.HasWall && !there.IsDoor && !there.BlocksWalker;
-
         /// <summary>Whether <paramref name="world"/> is on a tile it covers when docked.</summary>
         public bool IsInPlace(Vector3 world) => TileMapRegistry.HasFloor(Map, Place.PointToLocal(world));
     }

@@ -47,6 +47,9 @@ namespace SS3D.Systems.Evacuation
         private float _clearWait;
         private int _settling;
         private bool _hatchFreed;
+
+        /// <summary>It stands at its place against an airlock whose floor is gone, which it can't dock at.</summary>
+        private bool _standing;
         private bool _leaving;
         private float _leftSeconds;
         private int _joltWait;
@@ -62,6 +65,7 @@ namespace SS3D.Systems.Evacuation
             _outward = new Vector3(outward.x, 0f, outward.y);
             GridFrame standOff = new(parts.Place.Position + (_outward * EvacShuttleRoute.StandOff), parts.Place.Yaw);
             _dockSeconds = GridDocking.SecondsToDock(standOff, parts.Place);
+            parts.Grid.ServerBoundFor = parts.Place;
         }
 
         public ShuttleGrid Grid => _parts.Grid;
@@ -81,7 +85,8 @@ namespace SS3D.Systems.Evacuation
             float untilDocking = secondsLeft - _dockSeconds;
             if (untilDocking <= 0f)
             {
-                Hold(tickSeconds);
+                // It can be there a moment early, and is still recalled then: nobody boards yet.
+                Hold(tickSeconds, boarding: false);
                 return;
             }
 
@@ -95,14 +100,16 @@ namespace SS3D.Systems.Evacuation
             Jolt();
         }
 
-        /// <summary>At the dock, or getting there: whatever undoes it, it docks again.</summary>
-        public void Hold(float tickSeconds)
+        /// <summary>At the dock, or getting there: whatever undoes it, it docks again. The hatch opens once it is <paramref name="boarding"/>.</summary>
+        public void Hold(float tickSeconds, bool boarding = true)
         {
             if (PeerGuard.RefuseOnClient(this)) return;
-            if (Grid.ServerDockPhase == DockPhase.Docked)
+            if (_standing || Grid.ServerDockPhase == DockPhase.Docked)
             {
-                Arrive();
-                return;
+                _speed = 0f;
+                SetDrive(ShuttleDriveState.Off);
+                if (boarding)
+                    OpenUp();
             }
 
             if (Grid.ServerDockPhase != DockPhase.Free || !Built)
@@ -126,6 +133,7 @@ namespace SS3D.Systems.Evacuation
             {
                 _leaving = true;
                 AtDock = false;
+                Grid.ServerBoundFor = null;
                 if (Grid.ServerDockPhase != DockPhase.Free)
                 {
                     GridFrame now = Grid.Shown;
@@ -164,6 +172,9 @@ namespace SS3D.Systems.Evacuation
             Vector3 at = outermost.TryGetComponent(out BodyDraggable body) ? body.FootprintPosition : outermost.transform.position;
             return Grid.HasDeckUnder(at);
         }
+
+        /// <summary>Departure: shuts the hatch and takes in who stands in it, so ask <see cref="IsAboard"/> after it.</summary>
+        public void ShutHatch() => _hatch.HoldShut();
 
         public void Remove()
         {
@@ -224,10 +235,10 @@ namespace SS3D.Systems.Evacuation
                     break;
                 case DockRefusal.NoPort:
                     // Somebody blew up the airlock's floor. It stands there all the same.
-                    Put(0f);
-                    _speed = 0f;
+                    _standing = true;
+                    _distance = 0f;
+                    Grid.ServerSetFrame(At(0f), _parts.Place.Yaw);
                     _wait = RetrySeconds;
-                    Arrive();
                     break;
                 default:
                     _wait = RetrySeconds;
@@ -235,15 +246,13 @@ namespace SS3D.Systems.Evacuation
             }
         }
 
-        private void Arrive()
+        private void OpenUp()
         {
             if (_hatchFreed)
                 return;
 
             _hatchFreed = true;
             AtDock = true;
-            SetDrive(ShuttleDriveState.Off);
-            _speed = 0f;
 
             // Whoever walked in under it while it was drawn in.
             _clearing.Clear();

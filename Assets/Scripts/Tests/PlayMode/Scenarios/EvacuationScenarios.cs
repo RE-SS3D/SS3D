@@ -10,7 +10,9 @@ using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Evacuation;
+using SS3D.Systems.Inventory.Items.Generic;
 using SS3D.Systems.Furniture;
+using SS3D.Systems.IdAccess;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Rounds;
@@ -18,6 +20,7 @@ using SS3D.Systems.Shuttles;
 using SS3D.Systems.Tile;
 using SS3D.Systems.Tile.SpawnPoints;
 using SS3D.Systems.Atmospherics.Pipes;
+using SS3D.UI.MachineInterface;
 using UnityEngine;
 using UnityEngine.TestTools;
 
@@ -26,7 +29,9 @@ namespace SS3D.Tests
     /// <summary>An evacuation from the call to CentCom, with the shipped shuttle at an airlock in the test room's west wall.</summary>
     // Guards: a called shuttle clears a wall, a body and loose furniture from its dock and docks when the countdown ends, its hatch
     // opens for ordinary crew onto ordinary air, it leaves with a breach, charges and jumps, which throws whoever stands, whoever stood in the hatch is taken along and whoever
-    // stayed isn't, and its arrival ends the round with the seated player escaped · Not cheaper because: it needs a flying grid,
+    // stayed isn't, and its arrival ends the round with the seated player escaped; a locker in the hatch doesn't hold it open, and
+    // whoever it takes in from the airlock is a passenger; without a dock floor nobody boards before the countdown ends; the
+    // console refuses whoever has no Command ID or is out of reach · Not cheaper because: it needs a flying grid,
     // live atmos, doors and spawned bodies
     [Category(TestCategories.Scenarios)]
     [Category(TestCategories.Evacuation)]
@@ -57,9 +62,7 @@ namespace SS3D.Tests
             EntityInvincibility.SetServerBody(Body.NetworkObject, true);
             Assert.AreEqual(EvacRefusal.NoDock, Evacuation.ServerCallRefusal(early: true), "The test room has no dock of its own");
 
-            station.ClearTileObject(DockTile, TileLayer.Turf, Direction.North);
-            AirLockOpener airlock = Place(station, "ExternalAirlock", DockTile, Direction.East).GetComponent<AirLockOpener>();
-            Assert.IsTrue(Tiles.SpawnPoints.TryPlace(SpawnPointRecord.ForEvacDock(DockTile, Direction.West)));
+            AirLockOpener airlock = MakeDock(station);
 
             // In its way: a wall somebody built there, a locker and a person.
             Vector3 walled = DockTile + new Vector3(-4f, 0f, 2f);
@@ -97,8 +100,7 @@ namespace SS3D.Tests
             LockerHoldsItsGear();
 
             // Boarding, as any of the crew.
-            AirLockOpener hatch = Object.FindObjectsByType<AirLockOpener>(FindObjectsSortMode.None)
-                .Single(door => door.GetComponent<PlacedTileObject>().MapId == Grid.Id);
+            AirLockOpener hatch = Hatch();
             Teleport(Body, DockTile + new Vector3(1f, Body.transform.position.y, 0f));
             Assert.IsTrue(airlock.TryServerOpenFromInteraction(Body.GetComponentInChildren<HumanInventory>()), "The host clicks the station's airlock");
             yield return Hold(1f); // Its leaves slide clear.
@@ -163,6 +165,120 @@ namespace SS3D.Tests
             Assert.AreEqual(EscapeFate.Escaped, rounds.LastOutcome.Players.Single(player => player.Ckey == ServerHelpers.LocalCkey).Fate);
             Assert.AreEqual(RoundWinner.None, rounds.LastOutcome.Winner, "Nobody wins an Extended round");
         }
+
+        [UnityTest]
+        public IEnumerator ALockerInTheHatch_GoesInside_AndSoDoesWhoeverStandsBeforeIt()
+        {
+            ChangesRoom = true;
+            Assert.IsTrue(Tiles.TryGetMap(TileMapRegistry.StationId, out TileMap station));
+            EntityInvincibility.SetServerBody(Body.NetworkObject, true);
+            AirLockOpener airlock = MakeDock(station);
+            GameObject locker = Place(station, "Locker", DockTile + new Vector3(3f, 0f, 0f), Direction.North);
+            yield return Console.Expect("evac call", "Shuttle called");
+            yield return Hold(2f);
+            yield return Console.Expect("evac dock", "docks now");
+            yield return WaitFor(() => Evacuation.ServerAtDock, "the shuttle docks", 14f);
+
+            AirLockOpener hatch = Hatch();
+            Teleport(Body, DockTile + new Vector3(1f, Body.transform.position.y, 0f));
+            Assert.IsTrue(airlock.TryServerOpenFromInteraction(Body.GetComponentInChildren<HumanInventory>()));
+            yield return Hold(1f);
+            Vector3 onTheSill = DockTile + new Vector3(-0.2f, Body.transform.position.y, 0f);
+            Teleport(Body, onTheSill);
+            yield return WaitFor(() => hatch.IsOpen, "the hatch opens for the host in front of it");
+            locker.transform.position = Shown(3, 13, locker.transform.position.y);
+            yield return Console.Expect("evac launch", "leaves now");
+            yield return WaitFor(() => Evacuation.SecondsLeft <= 1, "it is about to leave", 12f);
+            Assert.IsTrue(hatch.IsOpen, "The locker holds the hatch open");
+            Assert.IsFalse(Grid.HasDeckUnder(onTheSill), "The host stands on the station's side");
+            yield return WaitFor(() =>
+            {
+                // The locker nudges whoever stands against it.
+                if (Evacuation.Phase == EvacPhase.Docked)
+                    Teleport(Body, onTheSill);
+                return Evacuation.Phase == EvacPhase.InTransit;
+            }, "it leaves", 5f);
+            yield return WaitFor(() => !hatch.IsOpen && hatch.IsBolted, "the hatch shuts and bolts", 0.5f);
+            Assert.IsTrue(Evacuation.ServerIsPassenger(ServerHelpers.LocalCkey), "The host is a passenger, not left behind");
+            yield return WaitFor(() => Grid.Shown.PointToLocal(Body.transform.position).z < 12.6f, "and is seen going inside", 1f);
+            yield return Hold(0.5f);
+            Assert.IsTrue(Grid.HasDeckUnder(Body.transform.position), "The host stays aboard");
+            Assert.Less(Grid.Shown.PointToLocal(Body.transform.position).y, 1f, "and wasn't put into the locker, which throws them onto its roof");
+            Assert.Less(Grid.Shown.PointToLocal(locker.transform.position).z, 12.6f, "The locker is inside");
+            Assert.AreEqual(Grid.Id, locker.GetComponent<PlacedTileObject>().MapId, "and goes along");
+        }
+
+        [UnityTest]
+        public IEnumerator WithoutADockFloor_NobodyBoardsBeforeTheCountdownEnds()
+        {
+            ChangesRoom = true;
+            Assert.IsTrue(Tiles.TryGetMap(TileMapRegistry.StationId, out TileMap station));
+            EntityInvincibility.SetServerBody(Body.NetworkObject, true);
+            MakeDock(station);
+            yield return Console.Expect("evac call", "Shuttle called");
+            yield return Hold(2f);
+            station.ClearTileObject(DockTile, TileLayer.Turf, Direction.East);
+            station.ClearTileObject(DockTile, TileLayer.Plenum, Direction.North);
+            AirLockOpener hatch = Hatch();
+            yield return Console.Expect("evac dock", "docks now");
+            yield return WaitFor(() => Drive.State == ShuttleDriveState.Off, "it stands at its place", 12f);
+            Assert.AreEqual(EvacPhase.Called, Evacuation.Phase, "before the countdown ends");
+            Assert.IsTrue(hatch.IsBolted && !Evacuation.ServerAtDock, "Nobody boards while it can be recalled");
+
+            yield return WaitFor(() => Evacuation.ServerAtDock, "it takes people aboard", 8f);
+            Assert.AreEqual(EvacPhase.Docked, Evacuation.Phase);
+            Assert.IsFalse(hatch.IsBolted);
+            int relit = 0;
+            Drive.Changed += (_, _) => relit++;
+            yield return Hold(2.5f);
+            Assert.AreEqual(0, relit, "Its engines stay off while it tries to dock again");
+        }
+
+        [UnityTest]
+        public IEnumerator TheConsole_AsksForACommandId_AndAHandInReach()
+        {
+            ChangesRoom = true;
+            Assert.IsTrue(Tiles.TryGetMap(TileMapRegistry.StationId, out TileMap station));
+            MakeDock(station);
+            Vector3 stands = DockTile + new Vector3(3f, 0f, 0f);
+            CommsConsoleController console = Place(station, "CommunicationsConsole", stands, Direction.North).GetComponent<CommsConsoleController>();
+            yield return WaitFor(() => console.IsPowered, "the console has power");
+            HumanInventory inventory = Body.GetComponent<HumanInventory>();
+            Vector3 near = stands + new Vector3(0f, Body.transform.position.y, -1f);
+            Teleport(Body, near);
+            yield return CarryAnId(inventory, AccessMask.None);
+            Assert.AreEqual(CommsConsoleController.NeedsCommand, console.ServerAsk(true, Body.Owner));
+
+            yield return CarryAnId(inventory, AccessMask.FromLevels(AccessLevel.Command));
+            Assert.AreEqual(EvacText.Refusal(EvacRefusal.TooEarly), console.ServerAsk(true, Body.Owner), "A Command ID may ask");
+            Teleport(Body, near + new Vector3(4f, 0f, 0f));
+            yield return Hold(0.2f);
+            Assert.AreEqual(CommsConsoleController.OutOfReach, console.ServerAsk(true, Body.Owner), "but not from across the room");
+        }
+
+        private IEnumerator CarryAnId(HumanInventory inventory, AccessMask access)
+        {
+            while (AccessCredentialResolver.TryResolveBoundRecord(inventory, out _, out IDCard old))
+                old.Delete();
+
+            yield return null;
+            yield return Console.Expect("spawn IDCard hand", "spawned in hand");
+            IDCard card = inventory.Hands.SelectedHand.ItemInHand.GetComponent<IDCard>();
+            IdAccessSubSystem idAccess = SubSystems.Get<IdAccessSubSystem>();
+            idAccess.BindIdCard(card, idAccess.CreateCrewRecord("Scenario", "Captain", Department.Command, access).Id);
+        }
+
+        /// <summary>An airlock in the west wall, with the evac dock's marker in it.</summary>
+        private static AirLockOpener MakeDock(TileMap station)
+        {
+            station.ClearTileObject(DockTile, TileLayer.Turf, Direction.North);
+            AirLockOpener airlock = Place(station, "ExternalAirlock", DockTile, Direction.East).GetComponent<AirLockOpener>();
+            Assert.IsTrue(Tiles.SpawnPoints.TryPlace(SpawnPointRecord.ForEvacDock(DockTile, Direction.West)));
+            return airlock;
+        }
+
+        private static AirLockOpener Hatch() => Object.FindObjectsByType<AirLockOpener>(FindObjectsSortMode.None)
+            .Single(door => door.GetComponent<PlacedTileObject>().MapId == Grid.Id);
 
         /// <summary>The host's own source for it, which flies along with the shuttle.</summary>
         private static void EnginesPlayed(string clip) =>

@@ -33,7 +33,7 @@ Spawn Points authoring (**Scripts → Spawn Points**):
 
 Creatures (**Scripts → Creatures**): `spawn:creature:{id}` entries, stored as spawn points (`SpawnPointKind.Creature`) with the same commands, pins and save chunk, so Delete in either sub-tab clears both. [npcs](npcs.md) `NpcMapMarkers` spawns them. A fallback that wants any crew marker must use `SpawnPointRegistry.TryGetAnyCrewSpawn`, never `Records[0]`.
 
-Evac dock (**Scripts → Spawn Points**, [evacuation](evacuation.md)): one marker with a direction, stored as a spawn point (`SpawnPointKind.EvacDock`). The hull's outline shows where the shuttle will stand; Validate Map warns when there is none or it has no room.
+Evac dock (**Scripts → Spawn Points**, [evacuation](evacuation.md)): one marker with a direction, stored as a spawn point (`SpawnPointKind.EvacDock`). The hull's outline shows where the shuttle will stand; Validate Map warns when there is none, or when something is built on the one tile in front of it. The rest of the hull's room only the outline shows.
 
 Patrol beacons (**Scripts → Patrol**, [bots](bots.md)): the `spawn:beacon` entry, stored as spawn points (`SpawnPointKind.PatrolBeacon` with a name and a next name), so they share pins, save chunk and one marker a tile.
 

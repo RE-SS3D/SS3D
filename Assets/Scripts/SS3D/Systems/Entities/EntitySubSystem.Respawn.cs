@@ -53,8 +53,17 @@ namespace SS3D.Systems.Entities
             _previousCorpseByPlayer[player.Ckey] = corpse;
             _respawnCooldown.RecordDeath(player.Ckey, Now);
             ServerSettings settings = Settings;
-            if (settings.RespawnEnabled && player.Owner != null && player.Owner.IsActive)
+            bool arrivalsClosed = SubSystems.Get<RoundSubSystem>().Holds.ArrivalsClosed;
+            if (settings.RespawnEnabled && !arrivalsClosed && player.Owner != null && player.Owner.IsActive)
                 TargetRespawnOffered(player.Owner, settings.RespawnCooldownSeconds);
+        }
+
+        /// <summary>Server: nobody respawns any more this round, so no ghost keeps the button.</summary>
+        public void ServerWithdrawRespawns()
+        {
+            if (this.RefuseOnClient()) return;
+            foreach (NetworkConnection conn in Observers)
+                TargetRespawnWithdrawn(conn);
         }
 
         [AuthorityCheck(AuthorityKind.ServerDerived)]
@@ -78,7 +87,9 @@ namespace SS3D.Systems.Entities
             if (refusal != null)
             {
                 Log.Information(this, "Respawn refused for {ckey}: {reason}", Logs.ServerOnly, player?.Ckey, refusal);
-                if (conn != null && conn.IsActive)
+                if (conn != null && conn.IsActive && round.Holds.ArrivalsClosed)
+                    TargetRespawnWithdrawn(conn);
+                else if (conn != null && conn.IsActive)
                     TargetRespawnRefused(conn, secondsLeft);
                 return false;
             }

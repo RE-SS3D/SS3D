@@ -61,6 +61,9 @@ namespace SS3D.Systems.Evacuation
         /// <summary>Server: the crew can walk aboard.</summary>
         public bool ServerAtDock => _shuttle is { AtDock: true };
 
+        /// <summary>Server: whether <paramref name="ckey"/> was alive and aboard when the shuttle left.</summary>
+        public bool ServerIsPassenger(string ckey) => _roster.Contains(ckey);
+
         public override void OnStartServer()
         {
             base.OnStartServer();
@@ -205,6 +208,8 @@ namespace SS3D.Systems.Evacuation
                     break;
                 case EvacPhase.InTransit:
                     rounds.Holds.ArrivalsClosed = true;
+                    SubSystems.GetOrNull<EntitySubSystem>()?.ServerWithdrawRespawns();
+                    _shuttle?.ShutHatch();
                     _roster.Lock(CollectPassengers());
                     Announce(EvacText.Departed);
                     break;

@@ -115,7 +115,7 @@ namespace SS3D.Systems.Evacuation
         {
             EvacRefusal refusal = RecallRefusal();
             if (refusal == EvacRefusal.None)
-                Enter(EvacPhase.Returning, _flown);
+                Enter(EvacPhase.Returning, Math.Max(_flown, EvacTimes.ShortestReturn));
             return refusal;
         }
 

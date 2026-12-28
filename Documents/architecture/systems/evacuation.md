@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/Systems/Evacuation/, Assets/Scripts/SS3D/UI/MachineInterface/CommsConsole*.cs, Assets/Scripts/SS3D/UI/MainHud/Components/EvacChip.cs
 > Entry points: EvacuationSubSystem, EvacStateMachine, EvacShuttle, CommsConsoleController
 > Status: shipped
-> Verified: 7b78b2dfa — 2026-12-27
+> Verified: 114320836 — 2026-12-28
 
 # Evacuation
 
@@ -23,8 +23,8 @@ The crew's way to end a round ([round-end.md](../../design/round-end.md) §3): a
 - `Systems/Evacuation/EvacStateMachine.cs`, `EvacAutoCallRule.cs`, `EscapeRoster.cs`, `EvacTimes.cs` — pure rules and durations
 - `Systems/Evacuation/EvacShuttle.cs`, `EvacShuttleRoute.cs` — the flight. In: hyperspace (270 m out, at rest), out of it 8 s before the dock takes over, 25 m in front, slowing to a 1.5 m standoff, then `GridDocking`. Out: backs off 4.5 m in 6 s, charges for 5.5 s, jumps, and comes out 6 s before CentCom. Both set the `ShuttleDrive`, and a jump with people aboard calls `HyperspaceJolt`
 - `Systems/Evacuation/EvacShuttleBuilder.cs` — lays the template on the shuttle's own map over some frames, out of sight
-- `Systems/Evacuation/EvacDockClearing.cs`, `LooseThings.cs` — empties the place it docks at; people and items are moved out, builds removed
-- `Systems/Evacuation/EvacHatch.cs` — shuts and bolts the hatch in any power state, and moves whoever stands in it inside
+- `Systems/Evacuation/EvacDockClearing.cs`, `LooseThings.cs` — empties the place it docks at; people and items are moved to floor they could have walked to (`ReachableFloor.cs`), builds removed
+- `Systems/Evacuation/EvacHatch.cs` — shuts and bolts the hatch in any power state, whatever is in it, and moves who and what stands in it inside
 - `UI/MachineInterface/CommsConsoleController.cs` — the console page ([machine-interface](machine-interface.md)); checks who asks, the subsystem checks the rules
 - `UI/MainHud/Components/EvacChip.cs` — the countdown, for everyone in the round, with or without a body
 - `Systems/IngameConsoleSystem/Commands/EvacCommand.cs` — `evac call|recall|dock|launch|status`; an admin's call also works in the first minutes
@@ -33,7 +33,7 @@ The crew's way to end a round ([round-end.md](../../design/round-end.md) §3): a
 ## Extension points
 
 - **Another shuttle layout:** edit the official template `Builds/Game/Data/Templates/Evacuation.json`: one door cell with the dock's direction, floor under every cell, no decals or paint. `EvacuationLayoutTests` says what is missing.
-- **A station that can be evacuated:** place the **Evac Dock** marker (Scripts → Spawn Points) in the airlock, pointing out to space (`SpawnPointKind.EvacDock`, the first one counts), and a `CommunicationsConsole`. Validate Map warns when there is no dock or the hull has no room.
+- **A station that can be evacuated:** place the **Evac Dock** marker (Scripts → Spawn Points) in the airlock, pointing out to space (`SpawnPointKind.EvacDock`, the first one counts), and a `CommunicationsConsole`. Validate Map warns when there is no dock, or something is built on the tile right in front of it; check the rest of the hull's room by the outline.
 - **Something that reads who escaped** (an objective): `RoundOutcomePlayer.Fate`, or `IEvacuationResult.Fates` while the round ends.
 - **Another thing on the console:** add it to `CommsConsoleSnapshot` and its serializer.
 - **Testing one:** `evac call`, `evac dock`, `evac launch` cut each wait to 8 s.
@@ -43,6 +43,9 @@ The crew's way to end a round ([round-end.md](../../design/round-end.md) §3): a
 - **A skipped countdown makes the shuttle jump.** `evac dock` leaves it 8 s of a 40 s run. Only an admin sees this.
 - **After a jump, wait `SettlingTicks` before docking.** The grid's speed is the jump's for a tick, and docking takes it over: the hull shot past its dock.
 - **The dock is cleared before the hull is within 20 m.** Once the deck is under somebody they are its passenger and can't be put out of its way.
+- **Shut the hatch before locking the roster.** It takes in people from half a metre outside, who would travel along as "left behind".
+- **Clients near the dock get the hull's parts during the countdown** (`ShuttleGrid.ServerBoundFor`). Sent once it is out of hyperspace, its 224 parts took 0.75 s on a local client, and the hull came together in plain view.
+- **It can stand at the dock before the countdown ends,** and is still recalled then, so the hatch opens on the phase and not on docking.
 - **A dock with no floor never docks:** `DockFit` answers `NoPort` for good. The shuttle stands at its place anyway and `ServerAtDock` is true, so ask that and not the grid's dock phase.
 - **A hull on a chunk's edge held its air through a breach:** a cell with no chunk beside it is walled off there. `LaySpaceAround` makes the chunks before the first tile stands ([atmospherics](atmospherics.md)).
 - **The shuttle's template isn't in the player.** A release has it in `Data/Maps/Official/Templates` (`manifest.py package`); a build made straight from the Editor has no such folder and reads `Data/Templates` (`PersistencePaths.OfficialTemplates`). A server with neither refuses every call with `EvacRefusal.NoShuttle`.
@@ -50,8 +53,8 @@ The crew's way to end a round ([round-end.md](../../design/round-end.md) §3): a
 
 ## Tests
 
-- EditMode: `EvacuationRulesTests` (state machine, automatic call, roster, timer), `EvacShuttleRouteTests`, `EvacuationLayoutTests` (the shipped shuttle, and dock and console on both stations), `CommsConsoleTests`, `NukeOpsRulesTests`.
-- PlayMode: `scenarios:Evacuation`: one whole evacuation in the test room, with things in the dock, a breach, somebody in the hatch and somebody left behind.
+- EditMode: `EvacuationRulesTests` (state machine, automatic call, roster, timer, the disk's outcome in Nuke Ops), `EvacShuttleRouteTests`, `EvacuationLayoutTests` (the shipped shuttle, and dock and console on both stations), `CommsConsoleTests`, `ReachableFloorTests`.
+- PlayMode: `scenarios:Evacuation`: one whole evacuation in the test room, with things in the dock, a breach, somebody in the hatch and somebody left behind; a locker in the hatch with somebody just outside it; a dock without a floor; who the console refuses.
 
 ## Depends on / Used by
 

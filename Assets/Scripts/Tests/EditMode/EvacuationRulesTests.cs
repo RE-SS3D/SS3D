@@ -100,6 +100,21 @@ namespace EditorTests
         }
 
         [Test]
+        public void AShuttleRecalledRightAfterAnAdminsSkip_StillHasTimeToJumpAway()
+        {
+            EvacStateMachine evac = new();
+            evac.Call(Late, true);
+            evac.Tick(1f);
+            Assert.AreEqual(EvacRefusal.None, evac.Recall());
+
+            const float outOfHyperspace = EvacShuttleRoute.ApproachSeconds;
+            float distance = EvacShuttleRoute.DistanceBefore(outOfHyperspace);
+            float speed = EvacShuttleRoute.SpeedBefore(outOfHyperspace);
+            Assert.AreEqual(ShuttleDriveState.Hyperspace, EvacShuttleRoute.DriveAfter(evac.SecondsLeft - 1f, distance, speed, float.PositiveInfinity),
+                "Even from its fastest");
+        }
+
+        [Test]
         public void ADockedShuttle_IsNotRecalled()
         {
             EvacStateMachine evac = new();

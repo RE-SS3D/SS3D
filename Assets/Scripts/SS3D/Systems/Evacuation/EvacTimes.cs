@@ -12,6 +12,9 @@ namespace SS3D.Systems.Evacuation
         /// <summary>From leaving the dock until CentCom.</summary>
         public const float Transit = 60f;
 
+        /// <summary>The least a recalled shuttle takes to fly back: from right in front of the dock it still has to back off and jump.</summary>
+        public const float ShortestReturn = 25f;
+
         /// <summary>A round younger than this takes no call, except the automatic one.</summary>
         public const float EarliestCall = 600f;
 

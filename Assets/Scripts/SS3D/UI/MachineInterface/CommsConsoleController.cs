@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using FishNet.Connection;
 using FishNet.Object;
 using SS3D.Core;
@@ -12,11 +13,16 @@ namespace SS3D.UI.MachineInterface
 {
     /// <summary>
     /// The communications console on the bridge (round-end.md §3): anyone reads where the evacuation stands, and a Command
-    /// ID calls or recalls the shuttle. <see cref="EvacuationSubSystem"/> owns the rules; this checks who asks.
+    /// ID calls or recalls the shuttle. <see cref="EvacuationSubSystem"/> owns the rules; this checks who asks. It closes when
+    /// its viewer can no longer work it.
     /// </summary>
     public sealed class CommsConsoleController : MachineInterfaceBehaviour
     {
         public const string NeedsCommand = "Command access is needed for that";
+
+        public const string OutOfReach = "You can't reach the console";
+
+        private readonly List<NetworkConnection> _viewerScratch = new();
 
         [SerializeField]
         private string _modelLabel = "NT-COM · communications";
@@ -59,12 +65,14 @@ namespace SS3D.UI.MachineInterface
             }
         }
 
-        /// <summary>Server: calls the shuttle, or recalls it, for whoever is at the console; false when refused.</summary>
-        public bool ServerAsk(bool call, NetworkConnection actor)
+        /// <summary>Server: calls the shuttle, or recalls it, for whoever is at the console; says why not, or nothing when it is done.</summary>
+        public string ServerAsk(bool call, NetworkConnection actor)
         {
-            if (this.RefuseOnClient()) return false;
+            if (this.RefuseOnClient()) return null;
+            if (!ViewerBypassesLocks(actor) && !CanOperate(actor))
+                return OutOfReach;
             if (!IsPowered || !SubSystems.TryGet(out EvacuationSubSystem evacuation))
-                return false;
+                return EvacText.Refusal(EvacRefusal.NoRound);
 
             string refusal = NeedsCommand;
             if (MayCommand(actor))
@@ -77,11 +85,19 @@ namespace SS3D.UI.MachineInterface
 
             ConsoleAudio.ServerPlay(taken ? ConsoleAudio.SynthYes : ConsoleAudio.BuzzSigh, transform.position);
             RefreshAllViewers();
-            return taken;
+            return refusal;
         }
 
         protected override void OnInterfaceTick()
         {
+            _viewerScratch.Clear();
+            _viewerScratch.AddRange(Viewers);
+            foreach (NetworkConnection conn in _viewerScratch)
+            {
+                if (!IsGhostViewer(conn) && !CanOperate(conn))
+                    ServerCloseForViewer(conn);
+            }
+
             // The countdown moves once a second and the panel ticks five times: send only what changed.
             (EvacPhase, int, EvacRefusal, EvacRefusal, bool) now = Read();
             if (now == _sent)
@@ -127,6 +143,8 @@ namespace SS3D.UI.MachineInterface
                 RefusalText = _refusalText,
             };
         }
+
+        private bool CanOperate(NetworkConnection conn) => MachineInterfaceOperatorResolver.TryResolveOperator(conn, gameObject, out _);
 
         private bool MayCommand(NetworkConnection actor)
         {

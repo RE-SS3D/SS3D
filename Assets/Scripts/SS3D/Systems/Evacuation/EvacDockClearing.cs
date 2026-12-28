@@ -27,12 +27,12 @@ namespace SS3D.Systems.Evacuation
         private readonly List<Vector3> _deck = new();
 
         /// <summary>The first tile inside the station's airlock.</summary>
-        private readonly Vector2Int _inside;
+        private readonly TileCoord _inside;
 
         public EvacDockClearing(EvacShuttleParts parts)
         {
             _parts = parts;
-            _inside = parts.Dock.Tile.Grid - TileHelper.CoordinateDifferenceInFrontFacingDirection(parts.Dock.Outward);
+            _inside = parts.Dock.Tile.Offset(-TileHelper.CoordinateDifferenceInFrontFacingDirection(parts.Dock.Outward));
         }
 
         public void Clear()
@@ -43,7 +43,7 @@ namespace SS3D.Systems.Evacuation
 
             ClearBuilt(station);
             MoveFurniture(station);
-            MoveThings();
+            MoveThings(station);
         }
 
         private void ClearBuilt(TileMap station)
@@ -107,34 +107,31 @@ namespace SS3D.Systems.Evacuation
                 return true;
             }
 
-            if (!TryFindCell(cell => TileRelocation.CanStandOn(station, placed, cell), out Vector2Int free))
+            HashSet<TileCoord> taken = LooseThings.FurnitureOn(station);
+            if (!TryFindCell(cell => !taken.Contains(new TileCoord(TileMapRegistry.StationId, cell)) && TileRelocation.CanStandOn(station, placed, cell), out Vector2Int free))
                 return false;
 
-            loose.ServerSetDrag(false, null);
-            loose.ServerStopSlide();
-            if (placed.TryGetComponent(out ISeat seat) && seat.Sitter != null)
-                seat.ServerRelease();
-            return TileRelocation.TryMove(station, placed, free);
+            return LooseThings.TryPutFurniture(station, placed, loose, free);
         }
 
-        private void MoveThings()
+        private void MoveThings(TileMap station)
         {
             _things.Collect(IsInTheWay);
             if (_things.Count == 0)
                 return;
 
             _deck.Clear();
-            foreach (Vector2Int cell in Around(_inside))
+            HashSet<TileCoord> taken = LooseThings.FurnitureOn(station);
+            foreach (TileCoord tile in ReachableFloor.From(_parts.Tiles.QueryService, _inside, SearchRadius))
             {
-                TileCoord tile = new(TileMapRegistry.StationId, cell);
-                if (!_parts.IsInPlace(tile.Centre) && _parts.IsWalkable(tile))
+                if (!_parts.IsInPlace(tile.Centre) && !taken.Contains(tile))
                     _deck.Add(_parts.Tiles.QueryService.TileToWorld(tile));
                 if (_deck.Count >= _things.Count)
                     break;
             }
 
             if (_deck.Count == 0)
-                _deck.Add(new Vector3(_inside.x, 0f, _inside.y));
+                _deck.Add(_inside.Centre);
 
             for (int i = 0; i < _things.Count; i++)
                 _things.Put(i, LooseThings.Spread(_deck[i % _deck.Count], i / _deck.Count));
@@ -168,35 +165,23 @@ namespace SS3D.Systems.Evacuation
         /// <summary>The airlock's own tile touches the hatch, and whoever waits there is in nobody's way.</summary>
         private bool IsStationDoorway(Vector3 world) => TileCoord.At(world, TileMapRegistry.StationId) == _parts.Dock.Tile;
 
-        private bool TryFindCell(Func<Vector2Int, bool> isGood, out Vector2Int found)
+        /// <summary>A tile for furniture, which can't share one: inside the airlock, or behind the doors there once that is full.</summary>
+        private bool TryFindCell(Func<Vector2Int, bool> isGood, out Vector2Int found) =>
+            TryFindCell(isGood, null, out found) || TryFindCell(isGood, door => door != _parts.Dock.Tile, out found);
+
+        private bool TryFindCell(Func<Vector2Int, bool> isGood, Predicate<TileCoord> opensDoor, out Vector2Int found)
         {
-            foreach (Vector2Int cell in Around(_inside))
+            foreach (TileCoord tile in ReachableFloor.From(_parts.Tiles.QueryService, _inside, SearchRadius, opensDoor))
             {
-                if (!_parts.IsInPlace(new Vector3(cell.x, 0f, cell.y)) && isGood(cell))
+                if (!_parts.IsInPlace(tile.Centre) && isGood(tile.Grid))
                 {
-                    found = cell;
+                    found = tile.Grid;
                     return true;
                 }
             }
 
             found = default;
             return false;
-        }
-
-        /// <summary>The cells around <paramref name="centre"/>, ring by ring.</summary>
-        private static IEnumerable<Vector2Int> Around(Vector2Int centre)
-        {
-            for (int radius = 0; radius <= SearchRadius; radius++)
-            {
-                for (int x = -radius; x <= radius; x++)
-                {
-                    for (int y = -radius; y <= radius; y++)
-                    {
-                        if (Mathf.Max(Mathf.Abs(x), Mathf.Abs(y)) == radius)
-                            yield return centre + new Vector2Int(x, y);
-                    }
-                }
-            }
         }
     }
 }

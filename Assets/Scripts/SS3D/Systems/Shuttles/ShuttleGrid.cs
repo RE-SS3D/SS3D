@@ -134,6 +134,19 @@ namespace SS3D.Systems.Shuttles
         /// <summary>How far <paramref name="world"/> is from the rectangle around the deck, in the plane; 0 over it (metres).</summary>
         public float DistanceFromDeck(Vector3 world) => Hull.DistanceTo(Shown.PointToLocal(world));
 
+        /// <summary>
+        /// Server: where it will appear out of hyperspace, so clients near there get its parts beforehand. Sent only once it is
+        /// there, the hull would come together in plain view.
+        /// </summary>
+        public GridFrame? ServerBoundFor { get; set; }
+
+        /// <summary>Server: how far <paramref name="world"/> is from the deck, here or where it is bound for, whichever is nearer (metres).</summary>
+        public float ServerDistanceFromWay(Vector3 world)
+        {
+            float here = DistanceFromDeck(world);
+            return ServerBoundFor is { } there ? Mathf.Min(here, Hull.DistanceTo(there.PointToLocal(world))) : here;
+        }
+
         /// <summary>Server: takes the grid out of the game, its tiles before the root they hang under.</summary>
         public void ServerDespawn()
         {

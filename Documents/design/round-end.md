@@ -81,7 +81,8 @@ made it aboard. The flow follows SS13's: the shuttle has to come to the station 
 anyone away.
 
 **Calling the shuttle is a physical interaction, not a menu command.** The call is made at the
-**communications console** on the bridge, and the console checks for **Command** access
+**communications console** on the bridge (on a map without one, in the room that serves as its command post: Security on
+Classic MiniStation), and the console checks for **Command** access
 (`id-access.md` §4–6) before it takes a call or a recall. Leaving the station is a command
 decision: the Captain makes it, or a head of department while there's no Captain, or whoever has
 taken a Command card off a body. A crew without a head still has a way out, by breaking into the
@@ -106,7 +107,8 @@ entry, and as a station announcement (`comms.md` §8). **Recall** is available f
 at the same console behind the same Command access, plus an admin at any time (§2), unless the
 call was automatic. When it ends, the shuttle
 arrives and docks at the station's evac dock. A recalled shuttle takes as long to fly back as it had
-already flown, and no new call is taken until it is back (/tg/ `shuttle.dm`).
+already flown, and no new call is taken until it is back (/tg/ `shuttle.dm`). It takes at least long enough to back off and jump
+away, even when it was already in front of the dock.
 
 **The dock is kept clear.** Whoever or whatever is loose in the shuttle's space when it arrives is pushed
 out of the way unharmed, and anything built there is removed; the arrival is never held up. In /tg/ the
@@ -122,7 +124,8 @@ wait for an armed nuclear device or for someone holding the hatch.
 - The doors close and the shuttle undocks and leaves along its route (`shuttles.md` §9).
 - **Whoever is physically aboard at that instant is locked in as the escape roster, for good.** A
   player not aboard at this instant has missed it, full stop, no grace period. Nobody joins the
-  roster later. Standing in the hatch counts as aboard. Someone locked in a closet aboard is aboard;
+  roster later. Standing in the hatch counts as aboard: the closing door takes in
+  whoever is in it, and whatever stands there with them. Someone locked in a closet aboard is aboard;
   a ghost never is.
 - **Nobody new arrives on the station.** Late joining and respawning close until the next round.
 

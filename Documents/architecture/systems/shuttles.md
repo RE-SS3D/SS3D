@@ -37,7 +37,7 @@ A shuttle is a moving grid ([shuttles.md](../../design/shuttles.md) §2): one ne
 - `Systems/Entities/Humanoid/GridRider.cs` / `BodyGridFrame.cs` — bodies ([body-network](body-network.md))
 - `Systems/Inventory/Items/GridCargo.cs` — loose items
 - `Systems/Tile/TileMapRegistry.cs`, `MapFrame.cs`, `TileMaps.cs`, `MapPoint.cs`, `TileSeams.cs`, `TileChart.cs` — maps, their places, and what draws them ([tile](tile.md))
-- `Systems/Networking/NearGrids.cs` — a client gets all of a hull (within 72 m, kept to 96 m) or none; the root is there for everyone
+- `Systems/Networking/NearGrids.cs` — a client gets all of a hull (within 72 m, kept to 96 m, of where it is or where it is about to jump to) or none; the root is there for everyone
 - `Systems/Shuttles/Editor/ShuttlePlatformRecipe.cs` — the bare test platform (`ShuttlePlatform` prefab)
 
 ## Extension points

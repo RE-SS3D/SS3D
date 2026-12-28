@@ -402,9 +402,9 @@ namespace SS3D.Systems.Furniture
 
         /// <summary>
         /// Closes the door and keeps it closed for everyone currently in the doorway (and
-        /// <paramref name="closer"/>), until they step out of the volume.
+        /// <paramref name="closer"/>), until they step out of the volume. <paramref name="regardless"/>: at once, without power too, whatever is in the doorway; nothing is crushed.
         /// </summary>
-        public void ServerCloseFromInteraction(HumanInventory closer = null)
+        public void ServerCloseFromInteraction(HumanInventory closer = null, bool regardless = false)
         {
             if (this.RefuseOnClient()) return;
             if (IsBolted)
@@ -422,7 +422,7 @@ namespace SS3D.Systems.Furniture
                 _closeHeldOccupants.Add(closer);
             }
 
-            SetOpen(false);
+            SetOpen(false, regardless, regardless);
         }
 
         /// <summary>
@@ -698,9 +698,9 @@ namespace SS3D.Systems.Furniture
 
         /// <summary>
         /// Moves the door. With no power its motors can't move it either way (/tg/), unless a crowbar forces it
-        /// (<paramref name="ignorePower"/>).
+        /// (<paramref name="ignorePower"/>). <paramref name="ignoreDoorway"/>: it shuts whatever is in the way.
         /// </summary>
-        private void SetOpen(bool open, bool ignorePower = false)
+        private void SetOpen(bool open, bool ignorePower = false, bool ignoreDoorway = false)
         {
             if (this.RefuseOnClient()) return;
             if (!IsPowered && !ignorePower)
@@ -717,7 +717,7 @@ namespace SS3D.Systems.Furniture
             {
                 CancelBlockedClose();
             }
-            else if (_isOpen.Value && !TryCloseThroughDoorway())
+            else if (_isOpen.Value && !ignoreDoorway && !TryCloseThroughDoorway())
             {
                 // With safeties on, a body or furniture in the doorway holds the door (/tg/ safe): the panels' colliders
                 // used to push a body sideways into the wall beside the door. Wait until the doorway is clear instead.
