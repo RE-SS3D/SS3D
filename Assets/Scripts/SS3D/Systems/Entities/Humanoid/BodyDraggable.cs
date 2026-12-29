@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using FishNet.Object;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Interactions;
@@ -108,6 +109,9 @@ namespace SS3D.Systems.Entities.Humanoid
 
         /// <summary>Server: a placing under way (<see cref="ServerPlace"/>), which the body goes to instead of the tether.</summary>
         private readonly DragPlacing _placing = new();
+
+        /// <summary>Server: the body was thrown, and is still on its way.</summary>
+        private BodyThrow _flight;
 
         // Owner.
         private float _lastBreakFreeRequestAt = float.NegativeInfinity;
@@ -254,6 +258,11 @@ namespace SS3D.Systems.Entities.Humanoid
             if (previous != dragger)
             {
                 DragRegistry.OnDraggerChanged(this, previous, dragger);
+            }
+
+            if (IsServerInitialized)
+            {
+                Grab.ServerApplyStage();
             }
 
             GripChanged?.Invoke();
@@ -422,6 +431,11 @@ namespace SS3D.Systems.Entities.Humanoid
                 _smoothing?.Stop();
             }
 
+            if (_flight != null && !_flight.ServerTick())
+            {
+                _flight = null;
+            }
+
             bool pulling = IsPulledHere() && _ragdoll.IsKnockedDown;
             if (pulling && _hips != null)
             {
@@ -579,6 +593,24 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>A dragged body that can't walk against the rope: Downed, held, or cuffed (/tg/ "You're restrained! You can't move!").</summary>
         public static bool HoldsStill(Component body, Ragdoll ragdoll) => (ragdoll != null && ragdoll.IsDowned) || BodyGrab.HandsBound(body);
 
+        /// <summary>Owner of a holder: throws whoever this body holds (<see cref="BodyThrow"/>).</summary>
+        [AuthorityCheck(AuthorityKind.Revalidated, "BodyThrow.MayThrow; GrabRules.ThrowAt clamps the aim")]
+        [ServerRpc]
+        internal void CmdThrowHeld(GridPoint aim)
+        {
+            if (RpcInput.IsFinite(aim))
+            {
+                BodyThrow.ServerAsked(this, aim);
+            }
+        }
+
+        internal void ServerFly(BodyThrow flight)
+        {
+            if (this.RefuseOnClient()) return;
+            _flight?.ServerEnd();
+            _flight = flight;
+        }
+
         [ServerRpc]
         private void CmdBreakFree() => ServerRequestBreakFree();
 
@@ -618,6 +650,8 @@ namespace SS3D.Systems.Entities.Humanoid
                 ServerEnd(reason);
                 return;
             }
+
+            Grab.ServerWatch();
 
             // A ragdoll is pulled no closer than a few centimetres, so that counts as there.
             _placing.Tick(body, seconds, DragPlaceRules.NothingToDoDistance);

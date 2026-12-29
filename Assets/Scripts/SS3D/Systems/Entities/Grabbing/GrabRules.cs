@@ -53,6 +53,19 @@ namespace SS3D.Systems.Entities.Grabbing
         /// <summary>How fast a held person is swung round to the holder's front, degrees a second.</summary>
         public const float SwingRate = 360f;
 
+        /// <summary>A thrown person goes this far, m, and a metre more out of a choke (combat.md §5).</summary>
+        public const float HoldThrowRange = 3f;
+        public const float ChokeThrowRange = 4f;
+
+        /// <summary>However near the click, they leave the holder's arms at least this far, m.</summary>
+        public const float LeastThrow = 1f;
+
+        /// <summary>They, and whoever they hit, are down this long, seconds.</summary>
+        public const float ThrownSeconds = 2f;
+
+        /// <summary>What a wall in their way does to them.</summary>
+        public const float WallBrute = 5f;
+
         /// <summary>
         /// What a Ctrl + click on the person you drag tightens the grip to: a drag to a hold in either intent, a hold to a choke
         /// in harm only. False when it does nothing.
@@ -87,6 +100,26 @@ namespace SS3D.Systems.Entities.Grabbing
             GrabStage.Choke => ChokePace,
             _ => 1f,
         };
+
+        /// <summary>How far they can be thrown out of a grip; a plain drag throws nobody.</summary>
+        public static float ThrowRange(GrabStage stage) => stage switch
+        {
+            GrabStage.Hold => HoldThrowRange,
+            GrabStage.Choke => ChokeThrowRange,
+            _ => 0f,
+        };
+
+        /// <summary>Where a throw at <paramref name="aim"/> goes: the way along the deck, and how far in m, no further than the grip allows.</summary>
+        public static float ThrowAt(Vector3 thrower, Vector3 forward, Vector3 aim, GrabStage stage, out Vector3 way)
+        {
+            Vector3 toward = aim - thrower;
+            toward.y = 0f;
+            way = Flat(toward, Flat(forward, Vector3.forward));
+            return Mathf.Clamp(toward.magnitude, LeastThrow, ThrowRange(stage));
+        }
+
+        /// <summary>The speed along the deck that carries a limp body <paramref name="distance"/> m from where it is held, slide included (measured).</summary>
+        public static float ThrowSpeed(float distance) => 0.5f + (1.9f * distance);
 
         public static bool IsExhausted(float staminaShare) => staminaShare < ExhaustedBelow;
 

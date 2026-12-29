@@ -730,7 +730,7 @@ namespace SS3D.Systems.Health
         {
             if (this.RefuseOnClient()) return;
             OrganSimulation.TickOrganFunction(_pools, _organs, _modifiers.Exists(modifier => modifier.HoldsCritical), OrganSimulation.MendsIn(_snapshot.Value.State));
-            _pools = HealthSimulation.TickPools(_pools, _zones, _organs, atmosphereO2, toxinIntake, HealthSimulation.IsToxinRecoveryStopped(_modifiers));
+            _pools = HealthSimulation.TickPools(_pools, _zones, _organs, HealthSimulation.IsBreathStopped(_modifiers) ? 0f : atmosphereO2, toxinIntake, HealthSimulation.IsToxinRecoveryStopped(_modifiers));
 
             if (_modifiers.Count > 0)
             {
@@ -754,7 +754,7 @@ namespace SS3D.Systems.Health
             PublishSnapshot();
             if (MayVocalize())
             {
-                _vocalAudio.Tick(Transform.position, _snapshot.Value);
+                _vocalAudio.Tick(Transform.position, _snapshot.Value, HealthSimulation.IsBreathStopped(_modifiers));
             }
 
             if (_snapshot.Value.State == HealthState.Dead)
@@ -783,17 +783,15 @@ namespace SS3D.Systems.Health
             }
 
             // Invincibility stops the harm, not the reading: its owner still sees what the air is doing.
+            _environment = ApplyInternals(ApplyWornSeal(SampleEnvironmentAtBody()));
             if (EntityInvincibility.IsInvincible(this))
             {
-                _environment = ApplyInternals(ApplyWornSeal(SampleEnvironmentAtBody()));
                 TickHealth(atmosphereO2: 1f, toxinIntake: HealthConstants.BaseToxinIntake);
                 return;
             }
 
-            _environment = ApplyInternals(ApplyWornSeal(SampleEnvironmentAtBody()));
             ApplyEnvironmentalExposure(_environment);
             ApplyBreathExchange(_environment);
-
             PlasmaBreath.Inhale(_environment, Transform.position, LungFunction01(), _evaGear != null ? _evaGear.ServerBreathingTank() : null, this);
             TickHealth(_environment.AtmosphereBreathability);
         }
@@ -836,7 +834,7 @@ namespace SS3D.Systems.Health
 
         private float LungFunction01()
         {
-            return HealthSimulation.StoredLungFunction01(_organs);
+            return HealthSimulation.IsBreathStopped(_modifiers) ? 0f : HealthSimulation.StoredLungFunction01(_organs);
         }
 
         private SealedGearItemExtension FindWornSeal(ContainerType slot)

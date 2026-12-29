@@ -113,7 +113,7 @@ namespace SS3D.UI.MainHud
                 AtmosAlertStackMapper.Compute(snapshot.Environment),
                 _hunger != null ? _hunger.Stage : HungerStage.NotHungry,
                 _hunger != null && _hunger.IsFull,
-                BodyGrab.IsHeld(_draggable)));
+                BodyGrab.StageOn(_draggable)));
 
         /// <summary>
         /// Single funnel for every stack shown. Fires the personal alert cue (audio.md §6) when a hazard newly appears (an

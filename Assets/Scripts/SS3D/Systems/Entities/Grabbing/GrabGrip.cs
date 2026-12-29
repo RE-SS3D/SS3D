@@ -11,7 +11,7 @@ namespace SS3D.Systems.Entities.Grabbing
         /// <summary>Held against the holder's chest: they can't walk off, and their hands do nothing.</summary>
         Hold = 1,
 
-        /// <summary>Held by the neck. Its effect is a later slice of the plan, so nothing tightens to it yet.</summary>
+        /// <summary>Held by the neck: they can't breathe (<c>ChokeModifier</c>).</summary>
         Choke = 2,
     }
 
@@ -45,8 +45,11 @@ namespace SS3D.Systems.Entities.Grabbing
         public static GrabGrip Unpack(byte packed) => new((HandSide)(packed & 1), (GrabStage)((packed >> StageShift) & StageMask),
             (packed & StrugglingBit) != 0);
 
-        /// <summary>The same hand with another stage. A struggle was against the old grip, so it doesn't carry over.</summary>
-        public GrabGrip At(GrabStage stage) => new(Hand, stage);
+        /// <summary>
+        /// The same hand with another stage. A struggle goes on against the new grip, or easing a choke and closing it again
+        /// would undo one; a plain drag leaves nothing to struggle against.
+        /// </summary>
+        public GrabGrip At(GrabStage stage) => new(Hand, stage, Struggling && stage != GrabStage.Drag);
 
         public GrabGrip With(bool struggling) => new(Hand, Stage, struggling);
     }

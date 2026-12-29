@@ -17,6 +17,10 @@ namespace SS3D.Systems.Health
         public const float AmbientVocalMinSeconds = 6f;
         public const float AmbientVocalMaxSeconds = 12f;
 
+        /// <summary>Someone being choked gasps this often.</summary>
+        private const float ChokedMinSeconds = 2.5f;
+        private const float ChokedMaxSeconds = 4.5f;
+
         /// <summary>Stand-in groan: the gasp clip pitched down until real groan clips are sourced.</summary>
         public const float GroanPitch = 0.72f;
 
@@ -31,6 +35,7 @@ namespace SS3D.Systems.Health
 
         private HealthState _previousState = HealthState.Healthy;
         private bool _previousVacuum;
+        private bool _previousChoked;
         private float _nextScreamTime;
         private float _nextAmbientVocalTime;
 
@@ -137,16 +142,24 @@ namespace SS3D.Systems.Health
             _previousVacuum = vacuum;
         }
 
-        /// <summary>1 Hz: a Downed body groans and a Critical one gasps on a slow random timer.</summary>
-        public void Tick(Vector3 position, HealthSnapshot snapshot)
+        /// <summary>1 Hz: a Downed body groans and a Critical one gasps on a slow random timer, and a choked one at once and often.</summary>
+        public void Tick(Vector3 position, HealthSnapshot snapshot, bool choked = false)
         {
-            AmbientVocal vocal = AmbientVocalFor(snapshot);
+            if (choked && !_previousChoked)
+            {
+                _nextAmbientVocalTime = Time.time;
+            }
+
+            _previousChoked = choked;
+            AmbientVocal vocal = choked ? AmbientVocal.Gasp : AmbientVocalFor(snapshot);
             if (vocal == AmbientVocal.None || Time.time < _nextAmbientVocalTime)
             {
                 return;
             }
 
-            _nextAmbientVocalTime = Time.time + Random.Range(AmbientVocalMinSeconds, AmbientVocalMaxSeconds);
+            _nextAmbientVocalTime = Time.time + (choked
+                ? Random.Range(ChokedMinSeconds, ChokedMaxSeconds)
+                : Random.Range(AmbientVocalMinSeconds, AmbientVocalMaxSeconds));
             if (vocal == AmbientVocal.Groan)
             {
                 Play(position, HealthAudioTrackIds.MaleGasp, 0.55f, GroanPitch * SoundPitch.VaryVoice());

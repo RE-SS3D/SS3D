@@ -1,5 +1,6 @@
 using System;
 using SS3D.Systems.Entities;
+using SS3D.Systems.Entities.Grabbing;
 using SS3D.Systems.Health;
 using SS3D.Systems.Hunger;
 using SS3D.Systems.Inventory.Restraints;
@@ -22,7 +23,7 @@ namespace SS3D.UI.MainHud
             AtmosAlertStackMapper.AtmosAlertSignals atmos,
             HungerStage hunger,
             bool isFull,
-            bool isHeld = false)
+            GrabStage grip = GrabStage.Drag)
         {
             return new AlertStackState
             {
@@ -41,7 +42,8 @@ namespace SS3D.UI.MainHud
                 Invincible = EntityInvincibility.LocalPlayerInvincible ? AlertSeverity.Warning : AlertSeverity.None,
                 TankLow = ToAlertSeverity(atmos.TankLow),
                 Shock = ToAlertSeverity(health.Shock),
-                Held = isHeld ? AlertSeverity.Warning : AlertSeverity.None,
+                Held = grip == GrabStage.Hold ? AlertSeverity.Warning : AlertSeverity.None,
+                Choked = grip == GrabStage.Choke ? AlertSeverity.Critical : AlertSeverity.None,
                 Restrained = BodyRestraint.IsLocalPlayerCuffed ? AlertSeverity.Warning : AlertSeverity.None,
                 Hunger = isFull ? AlertSeverity.Good : ToAlertSeverity(hunger),
                 Radiation = BodyRadiation.LocalPlayerIrradiated ? AlertSeverity.Warning : AlertSeverity.None,

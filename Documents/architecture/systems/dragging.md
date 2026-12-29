@@ -20,13 +20,15 @@ Pulling a body or a piece of furniture on a rope (catalog U7). **Anyone** can be
 
 **Turning after the pull.** The server turns a body once the dragger comes too far round (`DragRules.PullTurnSpeed`): a standing body keeps them within `PullTurnAngle` of its front (not while its player aims in a combat stance), a Downed one within `DownedPullAngle` of its head, a ragdoll within `LimpPullAngle` of its held end. A dragged lying body does not crawl, and its lying loop holds still (`ProceduralBodyState.Dragged`).
 
-**The hold** (catalog U34, [main-hud.md](../../design/main-hud.md) §7; `Systems/Entities/Grabbing/`). A second Ctrl + click on the person you drag tightens the drag. `GrabStage` is Drag, Hold or Choke; nothing tightens to Choke until its slice of [the plan](../../plans/grab.plan.md).
+**The hold** (catalog U34, [main-hud.md](../../design/main-hud.md) §7; `Systems/Entities/Grabbing/`). A second Ctrl + click on the person you drag tightens the drag. A third, in harm, tightens the hold to a choke (3 s). `GrabStage` is Drag, Hold or Choke. Still to come: the table slam ([the plan](../../plans/grab.plan.md)).
 
 - **State:** `GrabGrip` (hand, stage, struggling) is the detail byte of the drag event on `BodyTimeline`, sent again with the same dragger when it changes. There is no component, SyncVar or RPC of its own, and ending the drag ends the hold, so every end rule applies as it is.
 - **Server:** `BodyGrab`, a plain class `BodyDraggable` owns. `ServerTighten`, `ServerLoosen` (a shove on the holder, `BodyShove`), `ServerSetStruggling`. The verbs are timed interactions the held body offers: `TightenGrabInteraction` to its dragger, `ResistGrabInteraction` to itself.
 - **What it does to the held one:** `BodyGrab.HandsBound` (cuffed or held) is what the hand check, a machine's screen, worn gear switches, walking off and starting a drag ask. Their step ignores their keys and their facing.
 - **Where they stand:** upright, `GrabRules.HoldPoint` swings them round to before the holder, 60° away from the holding arm (straight ahead, the arm would go through them), facing as the holder does; `BodySoftContact` lets the pair stand closer than two others. On the floor they still trail, lifted by the chest (`DragLimbLift` for a ragdoll, `HoldPose.RaiseChest` for a posed one).
-- **Resist (C):** `ResistInput` sends it to the cuffs first, else to the hold.
+- **Resist (C):** `ResistInput` sends it to the cuffs first, else to the hold. A struggle goes on when the grip changes, retimed to the new stage (`DelayedInteraction.Delay` can be set while it runs). **Known gap:** the owner's progress ring keeps the length it started with.
+- **The choke:** `BodyGrab.ServerApplyStage` puts a `ChokeModifier` on the body's health and takes it off again ([health](health.md)). `ServerWatch` eases it to a hold as soon as the holder isn't in harm.
+- **Throwing them:** in harm, throw mode's click with an empty hand (`CombatInteractionNetwork.Throw.cs`, [combat](combat.md)) goes to `BodyThrow`. The server ends the drag, knocks them down and launches the ragdoll (`Ragdoll.ServerApplyBlast`) from where they are held to the spot aimed at, no further than `GrabRules.ThrowRange`. It then watches the flight each physics step (`BodyDraggable.ServerFly`): the first person near their way goes down too, a wall costs them `WallBrute`. Magnetic boots keep their wearer where they are; they only fall.
 
 **Design rules:** [health.md](../../design/health.md) §4 (who can be dragged, breaking free, the busy hand) and [main-hud.md](../../design/main-hud.md) §7 (starting a drag). The end rules' distances and angles live only here and in `DragRules`.
 
@@ -46,7 +48,7 @@ Pulling a body or a piece of furniture on a rope (catalog U7). **Anyone** can be
 - `Assets/Scripts/SS3D/Systems/Entities/Humanoid/BodyDraggable.cs`: body drag (server tick, tether routing, controller stepping, bone pull, break-free); also offers the shove entry while nobody drags the body (`BodyShove`)
 - `Assets/Scripts/SS3D/Systems/Entities/Humanoid/Body/HumanoidDragHold.cs`: the grip's pose on both bodies, over the animation (order 22); a dragged item's grip too, with `DragObjectGrip.cs` for where its meshes are
 - `Assets/Scripts/SS3D/Systems/Entities/Humanoid/DragLimbLift.cs`, `HumanoidLimbs.cs`: the ragdoll's held limb, or its chest in a hold, run by `BodyDraggable` on the server
-- `Assets/Scripts/SS3D/Systems/Entities/Grabbing/`: the hold. `GrabRules.cs` (pure: stages, times, paces, where the held one stands; EditMode `GrabRulesTests`), `GrabGrip.cs` (the byte), `BodyGrab.cs` (server changes and the questions others ask), the two verbs
+- `Assets/Scripts/SS3D/Systems/Entities/Grabbing/`: the hold. `GrabRules.cs` (pure: stages, times, paces, where the held one stands; EditMode `GrabRulesTests`), `GrabGrip.cs` (the byte), `BodyGrab.cs` (server changes and the questions others ask), the two verbs, `BodyThrow.cs` (the throw and its flight). PlayMode `DragScenarios`
 - `Assets/Scripts/SS3D/Systems/Entities/Humanoid/Body/HoldPose.cs`: the hold's look, laid by `HumanoidDragHold` over its own grip (`GripFigure.cs` keeps the bones it turns)
 - `Assets/Scripts/SS3D/Systems/Furniture/Draggable.cs`: furniture drag (empty hand, the shared start cone, swept move, the same end rules without break-free); while not dragged and not bolted it offers the shove and ticks its slide (`FurnitureShove`), and a drag stops the slide. A holed canister's jet slides it the same way (`ServerSetJet`, refreshed each atmos tick; along a wall it scrapes by)
 - `Assets/Scripts/SS3D/Systems/Furniture/DragTileFollower.cs`: on a tile object nobody bolts (the supply crate), moves its tile registration to where it is let go or stops sliding, without moving it.
@@ -66,6 +68,10 @@ Pulling a body or a piece of furniture on a rope (catalog U7). **Anyone** can be
 
 ## Pitfalls
 
+- **Someone thrown out of a hold starts inside the thrower's arms.** Their bones caught on the thrower's capsule and limbs and went half as far, off to a side. `BodyThrow` makes the two ignore each other's colliders until they are apart.
+- **A ragdoll's hips move unevenly from one physics step to the next.** One short step read as having landed and ended the flight in mid-air. `BodyThrow` takes the speed over 0.15 s.
+- **`InteractionController.HasActiveDelayedInteraction` stays true after an instant interaction too,** such as starting a drag. Used alone to ask whether a grip was still tightening, it refused every hold. `BodyGrab.TakeAsk` pairs it with the time the first click took.
+- **`GrabRules.ThrowSpeed` is measured, not worked out:** friction and the fall take their share. Change the ragdoll's mass, damping or friction and `SomeoneThrown_LandsWhereAimed_AndFloorsWhoeverTheyHit` says by how much it is off.
 - **Whoever a body holds stands within a shove's reach of it.** `BodyShove` read them as the wall behind the holder and knocked the holder down, which ended the drag instead of loosening it. `IsBlocked` leaves them out; other casts from a holder's body must too.
 - **The Human avatar maps no Chest.** `GetBoneTransform(HumanBodyBones.Chest)` is null; the bone the shoulders hang on is the neck's parent (`HoldPose.ChestOf`).
 - **A grip change doesn't fire `DragRegistry.Changed`.** That event is for who drags whom. What depends on the stage or the struggle listens to `BodyDraggable.GripChanged`.

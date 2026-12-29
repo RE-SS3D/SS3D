@@ -79,6 +79,9 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>From the drag's grip, 0, to the hold's, 1.</summary>
         private SecondOrderFloat _tighten;
         private float _holdWeight;
+        /// <summary>From the hold's grip, 0, to the choke's, 1.</summary>
+        private SecondOrderFloat _squeeze;
+        private float _chokeWeight;
         private Vector3 _handPoint;
         private Vector3 _handVelocity;
         private bool _hasHandPoint;
@@ -101,7 +104,7 @@ namespace SS3D.Systems.Entities.Humanoid
             _ragdoll = GetComponent<Ragdoll>();
             _reach = GetComponent<HumanoidReachIk>();
             _raise.Reset(0f);
-            _tighten.Reset(0f);
+            ForgetHold();
         }
 
         private void LateUpdate()
@@ -145,6 +148,8 @@ namespace SS3D.Systems.Entities.Humanoid
 
             bool tight = body != null && body.Grab.Stage != GrabStage.Drag;
             _holdWeight = Mathf.Clamp01(_tighten.Update(tight ? 1f : 0f, Time.deltaTime, Ease));
+            bool choking = body != null && body.Grab.Stage == GrabStage.Choke;
+            _chokeWeight = Mathf.Clamp01(_squeeze.Update(choking ? 1f : 0f, Time.deltaTime, Ease));
             Pose(Time.deltaTime);
         }
 
@@ -182,6 +187,8 @@ namespace SS3D.Systems.Entities.Humanoid
         {
             _tighten.Reset(0f);
             _holdWeight = 0f;
+            _squeeze.Reset(0f);
+            _chokeWeight = 0f;
         }
 
         private void ForgetCarried()
@@ -249,7 +256,7 @@ namespace SS3D.Systems.Entities.Humanoid
             if (_holdWeight > 0.001f)
             {
                 bool cuffed = _heldRestraint != null && _heldRestraint.IsCuffed;
-                HoldPose.Upright(_figure, _held, _lunge, _side, _weight * _holdWeight, _target.Grab.IsStruggling, cuffed);
+                HoldPose.Upright(_figure, _held, _lunge, _side, _weight * _holdWeight, _chokeWeight, _target.Grab.IsStruggling, cuffed);
             }
         }
 
@@ -288,7 +295,7 @@ namespace SS3D.Systems.Entities.Humanoid
             if (limp)
             {
                 // Physics has these bones: hands off.
-                return Vector3.Lerp(limbs.End(_heldLimb).position, _held.Chest.position, _holdWeight);
+                return Vector3.Lerp(limbs.End(_heldLimb).position, HeldBy(), _holdWeight);
             }
 
             _held.Begin();
@@ -299,7 +306,7 @@ namespace SS3D.Systems.Entities.Humanoid
                 if (lying)
                 {
                     HoldPose.RaiseChest(_held, _weight * _holdWeight, _target.Grab.IsStruggling);
-                    elbow = Vector3.Lerp(elbow, _held.Chest.position, _holdWeight);
+                    elbow = Vector3.Lerp(elbow, HeldBy(), _holdWeight);
                 }
 
                 _held.End();
@@ -351,8 +358,11 @@ namespace SS3D.Systems.Entities.Humanoid
 
             _held.End();
             Vector3 taken = total > 0f ? ends / total : limbs.End(_heldLimb).position;
-            return lying ? Vector3.Lerp(taken, _held.Chest.position, _holdWeight) : taken;
+            return lying ? Vector3.Lerp(taken, HeldBy(), _holdWeight) : taken;
         }
+
+        /// <summary>What the hand has of a held body on the floor: its chest, or its neck in a choke.</summary>
+        private Vector3 HeldBy() => Vector3.Lerp(_held.Chest.position, _held.Head.position, _chokeWeight);
 
         private void PoseDragger(Vector3 held, Vector3 grip, bool lying, float weight)
         {

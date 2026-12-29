@@ -13,12 +13,11 @@ namespace SS3D.Systems.Entities.Grabbing
     /// </summary>
     public sealed class ResistGrabInteraction : GrabInteraction
     {
+        private readonly bool _exhausted;
         private float _paidUntil;
 
         public ResistGrabInteraction(BodyDraggable body)
-            : base(body, GrabRules.ResistSeconds(body.Grab.Stage, IsExhausted(body)))
-        {
-        }
+            : base(body, GrabRules.ResistSeconds(body.Grab.Stage, IsExhausted(body))) => _exhausted = IsExhausted(body);
 
         public override bool CancelOnDamage => false;
 
@@ -56,6 +55,12 @@ namespace SS3D.Systems.Entities.Grabbing
             }
 
             _paidUntil = Time.time;
+            if (Body != null)
+            {
+                // The grip may have closed or eased since they began: the time they have put in counts against the one there is now.
+                Delay = GrabRules.ResistSeconds(Body.Grab.Stage, _exhausted);
+            }
+
             return base.Update(interactionEvent, reference);
         }
 

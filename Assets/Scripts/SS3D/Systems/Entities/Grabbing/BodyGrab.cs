@@ -19,14 +19,17 @@ namespace SS3D.Systems.Entities.Grabbing
     /// </summary>
     public sealed class BodyGrab
     {
-        /// <summary>The tightest grip there is an effect for: the choke comes with its own slice of the plan.</summary>
-        private const GrabStage Tightest = GrabStage.Hold;
-
         /// <summary>A second Ctrl + click waits this long for the server to answer the first, seconds: refused, it would clear the first one's ring.</summary>
         private const float AskAgainSeconds = GrabRules.HoldSeconds + 0.25f;
 
+        /// <summary>... and this long while the first is still running: a choke takes longer than a hold.</summary>
+        private const float RunningSeconds = GrabRules.ChokeSeconds + 0.25f;
+
         private readonly BodyDraggable _body;
-        private float _askedUntil;
+        private float _askedAt = float.NegativeInfinity;
+
+        /// <summary>Server: what the choke does to this body, while there is one.</summary>
+        private ChokeModifier _choke;
 
         public BodyGrab(BodyDraggable body) => _body = body;
 
@@ -48,8 +51,12 @@ namespace SS3D.Systems.Entities.Grabbing
             && (!_body.TryGetComponent(out Ragdoll ragdoll) || !ragdoll.IsKnockedDown);
 
         /// <summary>Whether <paramref name="body"/>, a component on a body's root, is held: past a plain drag.</summary>
-        public static bool IsHeld(Component body) => body != null && body.TryGetComponent(out BodyDraggable draggable)
-            && draggable.Grab.Stage != GrabStage.Drag;
+        public static bool IsHeld(Component body) => StageOn(body) != GrabStage.Drag;
+
+        /// <summary>How tightly <paramref name="body"/>, a component on a body's root, is held; <see cref="GrabStage.Drag"/> when it isn't.</summary>
+        public static GrabStage StageOn(Component body) => body != null && body.TryGetComponent(out BodyDraggable draggable)
+            ? draggable.Grab.Stage
+            : GrabStage.Drag;
 
         /// <summary>Whether that body's hands do nothing because someone holds it or it is cuffed.</summary>
         public static bool HandsBound(Component body) => BodyRestraint.Holds(body) || IsHeld(body);
@@ -113,19 +120,22 @@ namespace SS3D.Systems.Entities.Grabbing
         /// </summary>
         internal bool MayTighten(Component holder, out GrabStage next)
         {
-            bool harm = holder.TryGetComponent(out InteractionController interactions) && interactions.CurrentIntent == IntentType.Harm;
-            return GrabRules.TryTighten(Stage, harm, out next) && next <= Tightest;
+            return GrabRules.TryTighten(Stage, MeansHarm(holder), out next);
         }
 
-        /// <summary>Owner of the holder: may its click ask the server to tighten now? False while an earlier one is unanswered.</summary>
-        internal bool TakeAsk()
+        internal static bool MeansHarm(Component holder) =>
+            holder.TryGetComponent(out InteractionController interactions) && interactions.CurrentIntent == IntentType.Harm;
+
+        /// <summary>Owner of the holder: may its click ask the server to tighten now? False while an earlier one is unanswered or running.</summary>
+        /// <param name="active">The holder's last interaction has not ended. Not enough alone: an instant one, as a drag is, stays active too.</param>
+        internal bool TakeAsk(bool active)
         {
-            if (Time.time < _askedUntil)
+            if (Time.time < _askedAt + (active && Stage == GrabStage.Hold ? RunningSeconds : AskAgainSeconds))
             {
                 return false;
             }
 
-            _askedUntil = Time.time + AskAgainSeconds;
+            _askedAt = Time.time;
             return true;
         }
 
@@ -143,6 +153,40 @@ namespace SS3D.Systems.Entities.Grabbing
             }
 
             _body.ServerSetGrip(_body.Grip.At(stage));
+            HealthVocalAudio.PlayHelpUp(_body.BodyPosition); // /tg/'s thudswoosh, a grab's sound too
+        }
+
+        /// <summary>Server: the dragger or the grip changed, so the choke's effect begins or ends with it.</summary>
+        internal void ServerApplyStage()
+        {
+            bool choked = Stage == GrabStage.Choke;
+            if (choked == (_choke != null) || !_body.TryGetComponent(out HumanHealthController health))
+            {
+                return;
+            }
+
+            if (choked)
+            {
+                _choke = new ChokeModifier(health);
+                health.RegisterModifier(_choke);
+            }
+            else
+            {
+                health.UnregisterModifier(_choke);
+                _choke = null;
+            }
+        }
+
+        /// <summary>Server, while the body is dragged: a choke is meant, so a holder who goes back to help eases it to a hold.</summary>
+        internal void ServerWatch()
+        {
+            if (Stage != GrabStage.Choke || MeansHarm(_body.DraggerObject))
+            {
+                return;
+            }
+
+            InteractionNarration.Raise(new InteractionNarration(GrabLines.Eased, GrabLines.Public, _body.DraggerObject, _body.NetworkObject, null));
+            _body.ServerSetGrip(_body.Grip.At(GrabStage.Hold));
         }
 
         /// <summary>Server: the grip slips to a plain drag, and with it any tightening under way.</summary>
@@ -172,7 +216,7 @@ namespace SS3D.Systems.Entities.Grabbing
             }
         }
 
-        private static bool TryGetHeld(NetworkObject holder, out BodyDraggable held)
+        internal static bool TryGetHeld(NetworkObject holder, out BodyDraggable held)
         {
             held = DragRegistry.TryGetTarget(holder, out object target) ? target as BodyDraggable : null;
             return held != null;

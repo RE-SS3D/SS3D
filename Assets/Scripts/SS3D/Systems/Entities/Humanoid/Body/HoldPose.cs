@@ -18,6 +18,15 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>... and this far over it, clear of the held one's own arm and still under the throat.</summary>
         private const float HandRise = 0.04f;
 
+        /// <summary>Choking, the hand goes to the throat instead: this far in front of the head bone, which sits at the mouth, m, to the arm's side and under it.</summary>
+        private const float ThroatForward = 0.09f;
+        private const float ThroatSideways = 0.06f;
+        private const float ThroatDrop = 0.12f;
+
+        /// <summary>... the holder leans further in, and the held one's head is forced back, degrees.</summary>
+        private const float ChokeLean = 6f;
+        private const float ChokeHeadBack = 22f;
+
         /// <summary>The holder's holding shoulder comes forward this far, degrees, and they lean into it.</summary>
         private const float HolderTwist = 18f;
         private const float HolderLean = 6f;
@@ -72,9 +81,9 @@ namespace SS3D.Systems.Entities.Humanoid
         }
 
         /// <summary>
-        /// Both bodies on their feet, over the poses <see cref="HumanoidDragHold"/> has just laid (so neither figure begins again).
+        /// Both bodies on their feet, <paramref name="choke"/> of the way from a hold to a choke, over the poses <see cref="HumanoidDragHold"/> has just laid (so neither figure begins again).
         /// </summary>
-        public static void Upright(GripFigure holder, GripFigure held, ReachLunge lunge, HandSide hand, float weight, bool struggling, bool cuffed)
+        public static void Upright(GripFigure holder, GripFigure held, ReachLunge lunge, HandSide hand, float weight, float choke, bool struggling, bool cuffed)
         {
             float side = hand == HandSide.Left ? -1f : 1f;
             int limb = hand == HandSide.Left ? 0 : 1;
@@ -83,6 +92,7 @@ namespace SS3D.Systems.Entities.Humanoid
             held.Spine.rotation = Quaternion.AngleAxis(-HeldLean * weight, heldRoot.right)
                 * Quaternion.AngleAxis(swing * StruggleTurn * weight, Vector3.up)
                 * Quaternion.AngleAxis(swing * StruggleTilt * weight, heldRoot.forward) * held.Spine.rotation;
+            held.Head.rotation = Quaternion.AngleAxis(-ChokeHeadBack * choke * weight, heldRoot.right) * held.Head.rotation;
 
             Transform root = holder.Root;
             Transform upper = holder.Limbs.Upper(limb);
@@ -90,14 +100,17 @@ namespace SS3D.Systems.Entities.Humanoid
             Transform end = holder.Limbs.End(limb);
             lunge.RememberFeet();
             holder.Spine.rotation = Quaternion.AngleAxis(-side * HolderTwist * weight, Vector3.up)
-                * Quaternion.AngleAxis(HolderLean * weight, root.right) * holder.Spine.rotation;
+                * Quaternion.AngleAxis((HolderLean + (ChokeLean * choke)) * weight, root.right) * holder.Spine.rotation;
             holder.Head.rotation = Quaternion.AngleAxis(side * HolderTwist * weight, Vector3.up) * holder.Head.rotation;
 
             Vector3 across = held.Chest.position + (heldRoot.forward * HandForward) + (root.right * (side * HandSideways))
                 + (Vector3.up * HandRise);
+            Vector3 throat = held.Head.position + (heldRoot.forward * ThroatForward) + (root.right * (side * ThroatSideways))
+                - (Vector3.up * ThroatDrop);
+            across = Vector3.Lerp(across, throat, choke);
             lunge.Apply(root, upper, lower, end, across, 0f, weight);
             // Over their arm: the elbow well out, a little up.
-            Vector3 elbow = (root.right * side) + (Vector3.up * 0.4f);
+            Vector3 elbow = (root.right * side) + (Vector3.up * Mathf.Lerp(0.4f, 0.9f, choke));
             HumanoidReachIk.TwoBone(upper, lower, end, Vector3.Lerp(end.position, across, weight), elbow);
             holder.End();
 

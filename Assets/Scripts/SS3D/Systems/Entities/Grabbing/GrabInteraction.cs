@@ -9,7 +9,12 @@ namespace SS3D.Systems.Entities.Grabbing
     public static class GrabLines
     {
         public const string Held = "action.grab_hold";
+        public const string Tightening = "action.grab_tighten";
+        public const string Choked = "action.grab_choke";
+        public const string Eased = "action.grab_ease";
         public const string Loosened = "action.grab_loosened";
+        public const string Thrown = "action.grab_throw";
+        public const string Crashed = "action.grab_crash";
         public const string Struggling = "action.grab_resist";
         public const string BrokeFree = "action.grab_escape";
 

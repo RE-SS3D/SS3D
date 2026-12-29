@@ -433,6 +433,11 @@ namespace SS3D.Systems.ActionMessages
             { StruggleInteraction.Done, "{0} manages to remove the handcuffs!" },
             // The hold (main-hud.md §7, /tg/ living_defense.dm and living.dm).
             { GrabLines.Held, "{0} grabs hold of {1}!" },
+            { GrabLines.Tightening, "{0} starts to tighten their grip on {1}!" },
+            { GrabLines.Choked, "{0} is strangling {1}!" },
+            { GrabLines.Eased, "{0} lets {1} breathe." },
+            { GrabLines.Thrown, "{0} throws {1}!" },
+            { GrabLines.Crashed, "{0} crashes into {1}!" },
             { GrabLines.Loosened, "{0} loses their hold on {1}!" },
             { GrabLines.Struggling, "{0} struggles against {1}'s grip!" },
             { GrabLines.BrokeFree, "{0} breaks free of {1}'s grip!" },
@@ -465,7 +470,8 @@ namespace SS3D.Systems.ActionMessages
         public static bool NamesViewerAsYou(string key) =>
             key is PointAtPerson or Hug or PatHead or Shake or HelpedUp
                 or CuffInteraction.Trying or CuffInteraction.Done or UncuffInteraction.Trying or UncuffInteraction.Done
-                or GrabLines.Held or GrabLines.Loosened;
+                or GrabLines.Held or GrabLines.Tightening or GrabLines.Choked or GrabLines.Eased or GrabLines.Loosened
+                or GrabLines.Thrown or GrabLines.Crashed;
 
         /// <summary>
         /// Lines the one they are about should not miss (action-messages.md §5): someone doing something hostile to them, or
@@ -473,7 +479,7 @@ namespace SS3D.Systems.ActionMessages
         /// </summary>
         public static bool IsHostile(string key) =>
             key is TakeBlind or TakeOpen or PutOn or BatonStun or ShockFelt or CrushFelt or CuffInteraction.Trying or CuffInteraction.Done
-                or GrabLines.Held;
+                or GrabLines.Held or GrabLines.Tightening or GrabLines.Choked or GrabLines.Thrown or GrabLines.Crashed;
 
         /// <summary>
         /// Lines an interaction narrates to say why it didn't work: they go to the one who tried as a warning

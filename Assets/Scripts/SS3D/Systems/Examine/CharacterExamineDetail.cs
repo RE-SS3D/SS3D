@@ -27,6 +27,10 @@ namespace SS3D.Systems.Examine
         public const string HeldFallback = "Someone has hold of them.";
         public const string HeldSelfKey = "examine.self.held";
         public const string HeldSelfFallback = "Someone has hold of you.";
+        public const string ChokedKey = "examine.character.choked";
+        public const string ChokedFallback = "Is being strangled!";
+        public const string ChokedSelfKey = "examine.self.choked";
+        public const string ChokedSelfFallback = "You are being strangled!";
 
         /// <summary>English seed for the Examine table.</summary>
         public static readonly (string Key, string English)[] TableEntries =
@@ -38,6 +42,8 @@ namespace SS3D.Systems.Examine
             (CuffedSelfKey, CuffedSelfFallback),
             (HeldKey, HeldFallback),
             (HeldSelfKey, HeldSelfFallback),
+            (ChokedKey, ChokedFallback),
+            (ChokedSelfKey, ChokedSelfFallback),
         };
 
         public static string Build(ExamineContent content, HumanInventory inventory, bool isSelf, bool withinCloseRange)
@@ -57,7 +63,13 @@ namespace SS3D.Systems.Examine
                     : ExamineText.Get(CuffedKey, CuffedFallback)));
             }
 
-            if (BodyGrab.IsHeld(inventory))
+            if (BodyGrab.StageOn(inventory) == GrabStage.Choke)
+            {
+                sections.Add(new ExamineSection(isSelf
+                    ? ExamineText.Get(ChokedSelfKey, ChokedSelfFallback)
+                    : ExamineText.Get(ChokedKey, ChokedFallback)));
+            }
+            else if (BodyGrab.IsHeld(inventory))
             {
                 sections.Add(new ExamineSection(isSelf
                     ? ExamineText.Get(HeldSelfKey, HeldSelfFallback)

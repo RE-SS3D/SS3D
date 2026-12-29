@@ -62,8 +62,9 @@ namespace SS3D.Systems.Interactions
                     cursor.Confirm(CursorConfirm.Release);
                     return true;
                 case DragClick.Tighten:
-                    // Nothing tighter to offer: the click does nothing, so a hasty one never lets go of them.
-                    if (findEntry(typeof(TightenGrabInteraction), out entry, out interactionEvent) && person.Grab.TakeAsk())
+                    // Nothing tighter to offer, or it is tightening already: the click does nothing, so a hasty one never lets go of them.
+                    if (findEntry(typeof(TightenGrabInteraction), out entry, out interactionEvent)
+                        && person.Grab.TakeAsk(controller is InteractionController { HasActiveDelayedInteraction: true }))
                     {
                         runEntry(entry, interactionEvent);
                     }

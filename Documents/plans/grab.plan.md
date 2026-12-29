@@ -16,13 +16,13 @@ todos:
     status: in_progress
   - id: choke
     content: "blind: ChokeModifier (IHealthEffectModifier), eases to a hold when the holder leaves harm, choke sounds"
-    status: pending
+    status: completed
   - id: feedback
     content: "blind: narration lines, Held and Choked alerts, cursor hand on a held person, examine line, resist key's Controls hint, gamemode event log"
     status: completed
   - id: throw
     content: "blind: throwing the held person from throw mode (BodyThrow), knocking down whoever they hit, wall damage"
-    status: pending
+    status: completed
   - id: table-slam
     content: "rig: spike a ragdoll landing on and getting up from a table; then SlamOnTableInteraction, damage and glass breaking"
     status: pending
@@ -36,7 +36,7 @@ todos:
 
 # Grab
 
-> Status: in-progress — slices 1–3 are built; the choke waits for the owner's hand test
+> Status: in-progress — slices 1–5 are built and wait for the owner's hand test; the table slam is left
 
 Implements [main-hud.md](../design/main-hud.md) §7 (the stages and how they end), [combat.md](../design/combat.md) §5 (thrown and slammed people) and [health.md](../design/health.md) §2 (choked). Catalog row U34 in slice B3 of [bodies-and-senses](../milestones/bodies-and-senses.md). Code map: [dragging](../architecture/systems/dragging.md).
 
@@ -152,8 +152,10 @@ Laying someone gently on a table or bed, climbing tables, pushing someone into a
 
 ## Implementation notes
 
-- **Poses** (`hold-pose`) are built for the drag and the hold, and wait for the owner's hand test; the choke's pose comes with the choke. `BodyGrab.Tightest` stops the ladder at the hold until then.
+- **Poses** (`hold-pose`) are built for the drag, the hold and the choke, and wait for the owner's hand test. The owner chose not to hold the choke back for it (2026-12-29).
 - **Stamina:** resting recovers 0.8 a second, exactly what a struggle costs, so struggling was free. `StaminaController.ServerStrain` pauses recovery, as a sprint does.
-- **Feedback:** the Choked alert comes with the choke. No gamemode event log line: that log covers throws, nukes and bombs, not hands.
+- **Feedback:** no gamemode event log line: that log covers throws, nukes and bombs, not hands.
 - **Held chip:** seen on screen in a filmed round. It sets its icon when shown, as the interaction icons load after the HUD is built.
+- **Choke:** the modifier stops the breath (`StopsBreath`) instead of adding enough debt to cancel it, so tanks and plasma stop too. A struggle against the hold goes on as it tightens, and takes the choke's time.
+- **Throw:** they fly from where they are held to the spot aimed at, and pass through the thrower on the way out. Magnetic boots keep their wearer from flying. The wall's brute is a hit like any other, so armour takes it: a security jumpsuit absorbs all five. An invincible body can be thrown, but neither the choke nor the wall hurts it.
 - **Not checked yet:** a remote client and a late joiner (`remote-check`).

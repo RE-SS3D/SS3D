@@ -47,8 +47,11 @@ namespace EditorTests
         }
 
         [Test]
-        public void AnotherStageEndsTheStruggleAgainstTheOldOne()
+        public void AStruggleGoesOnAgainstATighterOrLooserGrip_AndEndsWithTheHold()
         {
+            GrabGrip hold = new(HandSide.Left, GrabStage.Hold, struggling: true);
+            Assert.IsTrue(hold.At(GrabStage.Choke).Struggling);
+            Assert.IsTrue(hold.At(GrabStage.Choke).At(GrabStage.Hold).Struggling, "Easing off and closing again undoes nothing");
             GrabGrip loosened = new GrabGrip(HandSide.Left, GrabStage.Hold, struggling: true).At(GrabStage.Drag);
             Assert.AreEqual(HandSide.Left, loosened.Hand);
             Assert.IsFalse(loosened.Struggling);
@@ -124,12 +127,40 @@ namespace EditorTests
         [Test]
         public void EveryLineOfAHoldHasItsText()
         {
-            foreach (string line in new[] { GrabLines.Held, GrabLines.Loosened, GrabLines.Struggling, GrabLines.BrokeFree })
+            foreach (string line in new[]
+            {
+                GrabLines.Held, GrabLines.Tightening, GrabLines.Choked, GrabLines.Eased, GrabLines.Thrown, GrabLines.Crashed,
+                GrabLines.Loosened, GrabLines.Struggling, GrabLines.BrokeFree,
+            })
             {
                 StringAssert.Contains("{1}", ActionMessageKeys.EnglishFor(line), line);
             }
 
-            Assert.IsTrue(ActionMessageKeys.IsHostile(GrabLines.Held), "The one held shouldn't miss it");
+            foreach (string line in new[] { GrabLines.Held, GrabLines.Tightening, GrabLines.Choked, GrabLines.Thrown })
+            {
+                Assert.IsTrue(ActionMessageKeys.IsHostile(line), $"The one held shouldn't miss {line}");
+            }
+        }
+
+        [TestCase(GrabStage.Hold, 2f, 2f)]
+        [TestCase(GrabStage.Hold, 9f, 3f)]
+        [TestCase(GrabStage.Choke, 9f, 4f)]
+        [TestCase(GrabStage.Choke, 0.2f, 1f)]
+        public void AThrowGoesWhereItIsAimed_NoFurtherThanTheGripAllows(GrabStage stage, float aimed, float expected)
+        {
+            Vector3 thrower = new(1f, 0f, 2f);
+            float distance = GrabRules.ThrowAt(thrower, Vector3.forward, thrower + new Vector3(aimed, 1.4f, 0f), stage, out Vector3 way);
+            Assert.AreEqual(expected, distance, 0.001f);
+            Assert.Less(Vector3.Angle(way, Vector3.right), 0.01f, "Along the deck, whatever the click's height");
+            Assert.Greater(GrabRules.ThrowSpeed(distance), 0f);
+        }
+
+        [Test]
+        public void AClickOnYourOwnFeetThrowsThemTheWayYouFace()
+        {
+            GrabRules.ThrowAt(Vector3.one, Vector3.left, Vector3.one, GrabStage.Hold, out Vector3 way);
+            Assert.Less(Vector3.Angle(way, Vector3.left), 0.01f);
+            Assert.AreEqual(0f, GrabRules.ThrowRange(GrabStage.Drag), "A plain drag throws nobody");
         }
     }
 }

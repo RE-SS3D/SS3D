@@ -44,13 +44,19 @@ namespace SS3D.Systems.Entities.Grabbing
         public override bool Start(InteractionEvent interactionEvent, InteractionReference reference)
         {
             _looseningsAtStart = Body.Grab.Loosenings;
+            if (_next == GrabStage.Choke)
+            {
+                // Three seconds of warning, for them and for whoever could shove the holder off.
+                Tell(GrabLines.Tightening, Body.DraggerObject, Body.NetworkObject);
+            }
+
             return base.Start(interactionEvent, reference);
         }
 
         protected override void StartDelayed(InteractionEvent interactionEvent, InteractionReference reference)
         {
             Body.Grab.ServerTighten(_next);
-            Tell(GrabLines.Held, Body.DraggerObject, Body.NetworkObject);
+            Tell(_next == GrabStage.Choke ? GrabLines.Choked : GrabLines.Held, Body.DraggerObject, Body.NetworkObject);
         }
     }
 }

@@ -39,6 +39,7 @@ namespace SS3D.UI.MainHud.Components
         TankLow,
         Shock,
         Held,
+        Choked,
     }
 
     /// <summary>
@@ -83,6 +84,7 @@ namespace SS3D.UI.MainHud.Components
         public AlertSeverity TankLow;
         public AlertSeverity Shock;
         public AlertSeverity Held;
+        public AlertSeverity Choked;
 
         public AlertSeverity this[AlertHazard hazard] => hazard switch
         {
@@ -105,6 +107,7 @@ namespace SS3D.UI.MainHud.Components
             AlertHazard.TankLow => TankLow,
             AlertHazard.Shock => Shock,
             AlertHazard.Held => Held,
+            AlertHazard.Choked => Choked,
             _ => AlertSeverity.None,
         };
     }
@@ -138,6 +141,7 @@ namespace SS3D.UI.MainHud.Components
             (AlertHazard.TankLow, "Tank Low"),
             (AlertHazard.Shock, "Shock"),
             (AlertHazard.Held, "Held"),
+            (AlertHazard.Choked, "Choked"),
         };
 
         private readonly AlertChip[] _chips;
@@ -221,7 +225,7 @@ namespace SS3D.UI.MainHud.Components
 
                 // A chosen state, not a passing hazard: say where it came from without a hover.
                 // And someone held has a way out, which the label names.
-                EnableInClassList("alert-chip--labelled", hazard is AlertHazard.Invincible or AlertHazard.Held);
+                EnableInClassList("alert-chip--labelled", hazard is AlertHazard.Invincible or AlertHazard.Held or AlertHazard.Choked);
 
                 Add(_box);
                 Add(chipLabel);
@@ -243,13 +247,14 @@ namespace SS3D.UI.MainHud.Components
                 EnableInClassList("alert-chip--critical", severity == AlertSeverity.Critical);
                 EnableInClassList("alert-chip--serious", severity == AlertSeverity.Serious);
                 EnableInClassList("alert-chip--good", severity == AlertSeverity.Good);
-                if (Hazard == AlertHazard.Held)
+                bool gripped = Hazard is AlertHazard.Held or AlertHazard.Choked;
+                if (gripped)
                 {
                     // The interaction's own icon, whose database loads after the HUD is built, so not from the constructor.
                     _glyph.style.backgroundImage = new StyleBackground(InteractionIconLookup.Grab);
                 }
 
-                _label.text = severity == AlertSeverity.Good ? "Full" : Hazard == AlertHazard.Held ? HeldLabel() : _name;
+                _label.text = severity == AlertSeverity.Good ? "Full" : gripped ? HeldLabel() : _name;
 
                 if (severity == AlertSeverity.Critical)
                 {

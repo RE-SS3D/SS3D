@@ -68,6 +68,7 @@ namespace SS3D.UI.MainHud.Commands
                 case AlertHazard.TankLow: state.TankLow = severity; break;
                 case AlertHazard.Shock: state.Shock = severity; break;
                 case AlertHazard.Held: state.Held = severity; break;
+                case AlertHazard.Choked: state.Choked = severity; break;
             }
         }
     }
