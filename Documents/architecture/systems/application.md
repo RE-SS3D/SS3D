@@ -33,7 +33,7 @@ App bootstrap and startup initialization. `ApplicationInitializerSubSystem` is D
 - **Boot storm if offline reloads Boot after Online.** Session owner arms Empty — see [networking-session](networking-session.md).
 - **PlayMode tests start in the Test Runner's `InitTestScene<guid>`.** `SystemsBootstrap` must not cold-start there: `SceneSubSystem` would load Intro over the runner's scene and no test starts. The bootstrap waits for the first other scene (the tests load Boot themselves). The MCP test runner enters Play Mode without a domain reload, so the handler is cleared on `SubsystemRegistration`.
 - **Listener order:** anything that subscribes to ApplicationPreInitializing / ApplicationInitializing must exist before ApplicationInitializer.OnStart — bootstrap creates ApplicationInitializer last in the AfterSceneLoad batch.
-- **Only the Quickplay button and recordings run Quickplay:** the Play button and scripts that call `EditorApplication.EnterPlaymode` don't raise its flag, so they play the normal boot. `RecordingRun` (the `record-validation` skill) raises it itself, with `-map=` and `-port=` on the Editor's command line.
+- **Only the Quickplay button runs Quickplay:** the Play button and scripts that call `EditorApplication.EnterPlaymode` don't raise its flag, so they play the normal boot.
 
 ## Tests
 
