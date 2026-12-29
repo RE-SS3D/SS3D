@@ -82,28 +82,12 @@ namespace SS3D.Tests.Recording
         protected void Say(string text, bool replay = false) =>
             _beats.Add(new Beat { at = (float)_recorder.Seconds, text = text, replay = replay });
 
-        protected static IEnumerator Hold(float seconds)
-        {
-            float start = Time.time;
-            while (Time.time - start < seconds)
-            {
-                yield return null;
-            }
-        }
+        /// <summary>Waits <paramref name="seconds"/> of game time.</summary>
+        protected static IEnumerator Hold(float seconds) => TestHelpers.Hold(seconds);
 
-        protected static IEnumerator WaitFor(Func<bool> condition, string what, float timeout = 5f)
-        {
-            float start = Time.time;
-            while (!condition())
-            {
-                if (Time.time - start > timeout)
-                {
-                    throw new TimeoutException($"Not within {timeout} s: {what}");
-                }
-
-                yield return null;
-            }
-        }
+        /// <summary>Waits until <paramref name="condition"/> holds; the scenario fails after <paramref name="timeout"/> seconds.</summary>
+        protected static IEnumerator WaitFor(Func<bool> condition, string what, float timeout = 5f) =>
+            TestHelpers.WaitFor(condition, what, timeout);
 
         /// <summary>Selects Harm or Help, as the intent key does.</summary>
         protected IEnumerator SetIntent(IntentType intent)
