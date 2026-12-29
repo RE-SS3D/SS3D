@@ -12,7 +12,8 @@ contributor gets the same set.
 | `tdd` | upstream | SS3D seams (pure logic, SubSystems, PlayMode); C# examples |
 | `spec-review` | upstream `code-review` | Renamed (built-in `/code-review` exists); AGENTS.md + composition rules as standards; plans/efforts/design §§ as spec |
 | `resolving-merge-conflicts`, `handoff`, `wait-what`, `to-questionnaire` | upstream | Paths/terms only |
-| `wizard`, `writing-for-agents` | upstream | None |
+| `wizard` | upstream | None |
+| `writing-for-agents` | upstream | No-op words become completion criteria, not stronger words |
 
 Deliberately left out: `domain-modeling`, `grill-with-docs`, `setup-matt-pocock-skills`,
 `improve-codebase-architecture`, `research` (parallel CONTEXT.md/ADR doc system);
