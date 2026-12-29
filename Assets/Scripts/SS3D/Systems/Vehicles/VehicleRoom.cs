@@ -1,4 +1,5 @@
 using SS3D.Core;
+using SS3D.Systems.Entities.Dragging;
 using SS3D.Systems.Entities.Humanoid.Driving;
 using UnityEngine;
 
@@ -43,10 +44,11 @@ namespace SS3D.Systems.Vehicles
         public bool Clear(Vector3 position, float yaw) =>
             Count(position, yaw, Vector3.zero, CornerBottom, RiderTop, _vehicle.Profile.Radius - Slack) == 0 && Blocked(position, yaw) == 0;
 
-        /// <summary>Whether <paramref name="hit"/> stands where it is: not part of the vehicle, and not furniture someone can move.</summary>
+        /// <summary>Whether <paramref name="hit"/> stands where it is: not part of the vehicle, not a belt it drives up onto, and not furniture
+        /// someone can move.</summary>
         internal static bool IsFixed(Collider hit, Transform vehicle)
         {
-            if (hit == null || hit.transform.IsChildOf(vehicle))
+            if (hit == null || hit.transform.IsChildOf(vehicle) || DeckSteps.IsStep(hit))
             {
                 return false;
             }

@@ -65,7 +65,7 @@ Power circuit simulation, APC channel gating, SMES storage, and tile-linked elec
 - `Assets/Scripts/SS3D/Systems/Electricity/PowerGate.cs` — `IsPowered` / `IsChannelOpen` / `IsEffectivelyPowered`
 - `Assets/Scripts/SS3D/Systems/Electricity/PowerConsumerAllocation.cs` — channel-priority consumer budgeting
 - `Assets/Scripts/SS3D/Systems/Electricity/ElectricitySubSystem.cs` — subsystem entry point; `IWorldReady`; awaits `AreasFlooded` then notifies `ElectricityReady`; per-APC consumer index; `_circuitByDevice` O(1) lookup
-- `Assets/Scripts/SS3D/Systems/Electricity/PowerLoad.cs` / `PowerLoads.cs`: the kept sums and statuses of one APC's or circuit's consumers, and which consumer is in which
+- `Assets/Scripts/SS3D/Systems/Electricity/PowerLoad.cs` / `PowerLoads.cs`: the kept sums and statuses of one APC's or circuit's consumers, and which consumer is in which; a `MachinePowerConsumer.PrefersCable` one (a belt in wire mode) goes to the circuit while a cable lies on its tile
 - `Assets/Scripts/SS3D/Systems/Electricity/ElectricGraph.cs`: which placed objects are electrically joined; the subsystem rebuilds it and makes a circuit of each group
 - `Assets/Scripts/SS3D/Systems/Electricity/AreaApcPowerDistribution.cs` — area APC powers local consumers without per-device cables
 - `Assets/Scripts/SS3D/Systems/Electricity/ApcStatusDeriver.cs` — APC power/battery state derivation

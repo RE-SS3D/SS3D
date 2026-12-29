@@ -159,6 +159,7 @@ GameObject:
   - component: {fileID: 3379094397588441500}
   - component: {fileID: -5460843414446967242}
   - component: {fileID: 4771182035806941622}
+  - component: {fileID: 712812524431165}
   m_Layer: 10
   m_Name: SecurityIDCard
   m_TagString: Untagged
@@ -447,3 +448,20 @@ Transform:
   m_Children: []
   m_Father: {fileID: 7149383022180600066}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &712812524431165
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5261116577612792016}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 372ccc9f2924b2447ab8628f25bc0453, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D::SS3D.Systems.Inventory.Items.ItemMaterials
+  _amounts:
+    Steel: 0.2
+    Glass: 0.1
+    Plasma: 0
+    Wood: 0

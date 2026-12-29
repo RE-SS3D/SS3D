@@ -40,6 +40,9 @@ namespace SS3D.Systems.Furniture
         [Tooltip("The seat rolls (an office chair): the sitter's move keys move it, the chair following the body, instead of spinning in place.")]
         [SerializeField] private bool _rolls;
 
+        /// <summary>Its sitter took it up on a belt (<see cref="IDeckStep"/>), and it isn't back down off it yet.</summary>
+        private bool _raised;
+
         [Tooltip("The part that swivels on the base (an office chair's seat), with the sit point on it: it turns with the sitter at once, "
             + "the base after it at Base Turn Rate. The whole seat turns as one when unset.")]
         [SerializeField] private Transform _swivel;
@@ -194,6 +197,12 @@ namespace SS3D.Systems.Furniture
         /// <summary>Server: <paramref name="body"/> starts sitting down here.</summary>
         public void ServerOccupy(NetworkObject body)
         {
+            // Still sliding, from a shove or off a belt, it would leave its sitter behind while they sit down.
+            if (TryGetComponent(out Draggable draggable))
+            {
+                draggable.ServerStopSlide();
+            }
+
             _occupant.Value = body;
             _phase.Value = SeatPhase.SittingDown;
         }
@@ -350,6 +359,12 @@ namespace SS3D.Systems.Furniture
             FollowSitter();
             if (IsServerInitialized)
             {
+                // Got out of on its way down off a belt.
+                if (_raised && _phase.Value != SeatPhase.Seated)
+                {
+                    DeckSteps.Settle(Turns, ref _raised, Time.deltaTime);
+                }
+
                 Bump.Step(Time.deltaTime);
             }
         }
@@ -424,6 +439,7 @@ namespace SS3D.Systems.Furniture
             {
                 Vector3 offset = body.position - SitTransform.position;
                 turns.position += new Vector3(offset.x, 0f, offset.z);
+                DeckSteps.Settle(turns, ref _raised, Time.deltaTime, body.position.y);
                 if (TryGetComponent(out Draggable draggable))
                 {
                     draggable.ServerFollowDeck();

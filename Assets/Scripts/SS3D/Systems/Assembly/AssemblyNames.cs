@@ -73,6 +73,12 @@ namespace SS3D.Systems.Assembly
         public const string Locker = "Locker";
         public const string DinnerBooth = "DinnerBooth";
 
+        // Trash room machines and glass
+        public const string ConveyorBelt = "ConveyorBelt";
+        public const string ConveyorLever = "ConveyorLever";
+        public const string DoorButton = "DoorButton";
+        public const string GlassPane = GlassPaneRules.AssetName;
+
         // Tools, parts and materials
         public const string WelderItem = "Welder";
         public const string CrowbarItem = "Crowbar";

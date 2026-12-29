@@ -687,7 +687,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 252934895022239908
-    m_Localized: Cable used for high-voltage electrical purposes.
+    m_Localized: Cable used for high-voltage electrical purposes. Lay it on bare plating or a catwalk.
     m_Metadata:
       m_Items: []
   - m_Id: 252934895022239909
@@ -2111,7 +2111,8 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 297583453879377920
-    m_Localized: Bare hull plating. Floor tiles would cover it.
+    m_Localized: Bare hull plating. Floor tiles would cover it, or steel rods for
+      a reinforced floor.
     m_Metadata:
       m_Items: []
   - m_Id: 297583453879377921
@@ -6457,6 +6458,44 @@ MonoBehaviour:
   - m_Id: 314127505839857664
     m_Localized: A handheld scanner that reads the gas in a room, a canister, a tank
       or a pipe.
+  - m_Id: 313971890568011776
+    m_Localized: Handcuffs
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313971890584788992
+    m_Localized: Use this to keep prisoners in line.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313977261995040768
+    m_Localized: '{0} is trying to put handcuffs on {1}!'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313977261995040769
+    m_Localized: '{0} handcuffs {1}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313977261995040770
+    m_Localized: '{0} is trying to take the handcuffs off {1}!'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313977261995040771
+    m_Localized: '{0} takes the handcuffs off {1}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313977261995040772
+    m_Localized: '{0} attempts to remove the handcuffs!'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313977261995040773
+    m_Localized: '{0} manages to remove the handcuffs!'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313977261995040775
+    m_Localized: Is handcuffed.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313977261995040776
+    m_Localized: You are handcuffed.
     m_Metadata:
       m_Items: []
   - m_Id: 313846520627593216
@@ -7776,6 +7815,15 @@ MonoBehaviour:
     m_Localized: Oversized red and yellow shoes, standard issue for clowns.
     m_Metadata:
       m_Items: []
+  - m_Id: 314617073465847808
+    m_Localized: Communications console
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314617073516179456
+    m_Localized: The bridge's line to CentCom. A Command ID calls the emergency
+      shuttle here, or recalls it while it is on its way.
+    m_Metadata:
+      m_Items: []
   - m_Id: 314615675280076800
     m_Localized: Apple
     m_Metadata:
@@ -8083,6 +8131,87 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 314972756935516161
     m_Localized: Its fan is <k=danger>broken</k>. A screwdriver would put it right.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315292676755005440
+    m_Localized: Steel rods hold it down. A wrench would undo them.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315307739264032768
+    m_Localized: It is fastened to a connector port. A wrench lets it go.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315074769154048000
+    m_Localized: Conveyor Belt
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315074769246322688
+    m_Localized: A conveyor belt. A lever with the same link number runs it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315074774686334976
+    m_Localized: Conveyor Switch
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315074774686334977
+    m_Localized: A lever that runs the conveyor belts it's linked to.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315074779207794688
+    m_Localized: Recycler
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315074779207794689
+    m_Localized: A large crushing machine that grinds trash into sheets, at a loss.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315074783980912640
+    m_Localized: Stacking Machine
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315074783980912641
+    m_Localized: A machine that automatically stacks acquired materials.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315074788594647040
+    m_Localized: Mass Driver
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315074788594647041
+    m_Localized: The finest in spring-loaded piston toy technology, now on a space
+      station near you.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315074795347476480
+    m_Localized: Blast Door
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315074795347476481
+    m_Localized: A heavy duty blast door that opens mechanically.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315074801420828672
+    m_Localized: Door Button
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315074801420828673
+    m_Localized: A remote control switch. It works what it's linked to.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315074828021104640
+    m_Localized: Stacking Machine Console
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315074828021104641
+    m_Localized: Controls a stacking machine. Lets out whatever it still holds.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315074832316071936
+    m_Localized: Mass Driver Controller
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315074832316071937
+    m_Localized: Opens the blast doors, sets off the mass driver and shuts them again.
     m_Metadata:
       m_Items: []
   references:

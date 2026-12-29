@@ -1,0 +1,47 @@
+/* The window: what is this console's own in the shared frame (Components/DiegeticDeviceShell.uss). */
+.diegetic-device-shell.diegetic-device-shell--machine-panel {
+    width: 460px;
+}
+
+.diegetic-device-shell--machine-panel .diegetic-device-shell__model-group {
+    background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Adjustments.png");
+}
+
+#identity {
+    margin-bottom: 14px;
+}
+
+.machine-panel-status {
+    font-size: var(--ui-type-state);
+    margin-bottom: 8px;
+    padding: 0;
+    background-color: transparent;
+}
+
+.machine-panel-row {
+    flex-direction: row;
+    align-items: center;
+    min-height: 34px;
+    border-bottom-width: 1px;
+    border-color: var(--ss3d-border-subtle);
+}
+
+.machine-panel-row__label {
+    width: 34%;
+    font-size: var(--ui-type-body);
+    color: var(--ss3d-text-secondary);
+}
+
+.machine-panel-row__value {
+    flex-grow: 1;
+    font-size: var(--ui-type-state);
+}
+
+.machine-panel-row__buttons {
+    flex-direction: row;
+}
+
+.machine-panel-row__button {
+    margin-left: 6px;
+    min-width: 34px;
+}

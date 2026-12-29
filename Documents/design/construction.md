@@ -25,12 +25,12 @@ Four decisions fall out of that:
 | **Welder** | Repairs damaged walls, windows and plating; seals a plated wall; cuts a finished wall's seams and a bare girder apart |
 | **Crowbar** | Pries floor tiles up; pulls a cut plate off a girder; lifts a window pane out |
 | **Steel sheets** | Hull plating, girders, wall plates, frames, chairs, lockers |
-| **Steel rods** | Steel table frames (crafted from steel sheets or welded back into sheets) |
+| **Steel rods** | Reinforced floors, steel table frames (crafted from steel sheets or welded back into sheets) |
 | **Glass sheets** | Window panes, glass tabletops |
 | **Floor tiles** | The walkable surface over plating (including red carpet tiles, pried up from a red carpet, for poker tables) |
-| **Wrench** | Secures furniture to the floor and frees it; takes pipes out of their line and fits them back (`atmospherics.md` §8) |
+| **Wrench** | Takes a reinforced floor up; secures furniture to the floor and frees it; takes pipes out of their line and fits them back (`atmospherics.md` §8) |
 
-Sheets and tiles are real, countable stacks (`inventory-storage.md` §5). Walls, floors and windows have no screwdriver or rod step; machine frames use a screwdriver and wirecutters (§9a).
+Sheets and tiles are real, countable stacks (`inventory-storage.md` §5). Walls and windows have no screwdriver, rod or wrench step, and the only floor that has one is the reinforced floor (§4); machine frames use a screwdriver and wirecutters (§9a).
 
 **The welder works only while lit** (/tg/'s `tool_use_check`, `weldingtool.dm`). Using it in hand switches it on or off, with the igniter's click. Lit, it burns a small blue-white flame at the nozzle, like a jetpack thruster's, and throws a little light, so everyone nearby can see it is on. Off, it still offers its work, and choosing it says the welder has to be on. That covers every welding job: building and repair, pipes, disposal parts, a door's weld and mending a bot. Switching it off partway cancels the job. A welder put away stays lit with its flame hidden. A lit welder is also a worse thing to be hit with (`combat.md` §2).
 
@@ -50,7 +50,7 @@ Sheets and tiles are real, countable stacks (`inventory-storage.md` §5). Walls,
 
 Everything in this doc is one action: **use the item in your active hand on a target in the world.** Sheets on a hull hole, a welder on a cracked wall, a crowbar on a floor tile. Hand crafting uses the same action on items (`crafting.md` §2).
 
-**A placement ghost shows where plating will go.** A hull hole has nothing in it to point at, so with steel sheets in your active hand the hovered hole shows a ghost of the plating: green where it can go, red with a short reason where it can't, and what it will use against what you hold ("2 / 14 steel sheets"). Nothing else needs a ghost, because there is always something to point at: floor tiles go on the bare plating, a girder or a frame on the floor, plates on the girder.
+**A placement ghost shows what a click will build** (owner, 2026-12-28). With a building material in your active hand, the tile or girder you point at shows the finished piece as a ghost: green where it can go, red with a short reason where it can't, and what it will use against what you hold ("2 / 14 steel sheets"). It covers every step that puts something new down: plating in a hull hole, a cable on open plating, a catwalk or a lattice, the very floor tile you hold on bare plating, a reinforced floor, a girder or a table frame on a floor, the top on a table frame, and the plated girder or the window a girder becomes. The ghost is of what a plain click does, and red only when the click can build nothing there; other choices stay in the radial menu. Repairing, prying and cutting show none, because they put nothing down.
 
 **You build within your hand's reach:** 1.5 m from your arm's shoulder to the tile's near edge, the reach of every hand verb (`inventory-storage.md` §9; owner, 2026-12-05). That covers the tile you stand on and its eight neighbours, and the next tile along a line when you stand toward it. In SS13 you build on a turf next to you, the same one-tile adjacency as any click (`code/_onclick/click.dm`).
 
@@ -69,9 +69,14 @@ A floor has two layers, as `explosives-destruction.md` §3 defines: the floor ti
 | Hull hole (no plating) | Steel sheets on the hole, one placement | Plating; the tile is airtight again at once |
 | Damaged or Cracked plating | Welder | Plating back to Intact |
 | Bare plating | Floor tiles | A walkable floor; cosmetic, you can already walk on plating |
+| Bare plating, catwalk or lattice | Cable coil | A length of cable on that tile, joined to its neighbours (`electricity.md` §3) |
 | Floor tile, on purpose | Crowbar | The tile comes up into your hands; the plating, pipes and cables underneath are exposed |
+| Bare plating | 2 steel rods, 3 s | A reinforced floor |
+| Reinforced floor, on purpose | Wrench, 3 s | The two rods come back, or none from a cracked one; the plating underneath is exposed |
 
 The floor is built from the bottom up and every layer shows. Prying a tile never vents a room; only a missing plating layer does.
+
+**Rods hold a reinforced floor down** (owner, 2026-12-28), as around the supermatter. It is /tg/'s reinforced floor (`code/game/turfs/open/floor/reinforced_floor.dm`): the same wrench, rods and times. A crowbar does nothing to it there without a word; here it tells you a wrench is what you need. The plating-coloured floor tile, which /tg/ doesn't have, is an ordinary floor tile and pries up like one.
 
 **Paint goes with the tile.** A floor's tile paint (`creative-mode.md` §2, Tile Paints) belongs to the tile it is on: prying the tile up, breaking it or building a wall on it takes the paint, and a tile laid there later starts bare. This is /tg/'s rule for turf decals, which go when the floor turf is replaced by plating (`/datum/element/decal` detaches when its turf is destroyed, and `ChangeTurf` destroys it). A door built over a floor keeps the floor, and its paint, under it.
 
@@ -112,7 +117,7 @@ A window blocks movement and air and lets light and sight through. Plain glass o
 
 **A broken dual-grid window leaves its frame** (owner, 2026-12-05; on the dual-grid walls, which every map uses since 2026-12-24). Its glass and its frame take damage separately, by where a hit lands (`explosives-destruction.md` §3). When the glass breaks, the empty frame stays: it still blocks movement, but air passes, so the room vents through it. This is SS13's broken window that leaves its grille behind. Glass sheets on a plain frame glaze it again, the girder's step at the girder's cost. A reinforced frame can't be glazed, since nothing builds a reinforced window; it is cut away instead (§9). On classic maps a window still breaks whole.
 
-**A glass pane is a thin window on one side of a tile** (owner, 2026-12-24: "a glass panel that sits in an empty tile, in any of 4 directions"), like /tg/'s directional window. The tile stays open floor: people stand on it, furniture and machines fit beside the glass, and it takes up to four panes, one a side. A pane stops people, creatures, reach, shots, liquid and air on its own side only, and sight passes. It never shares a tile with a wall, window or airlock; a firelock on open floor may have panes beside it. Hits crack it, and a cracked pane lets air through; the next stage shatters it and leaves a glass shard. **Crew can only smash one for now:** panes come with the map, and nobody can build, unscrew or move them in a round (§14).
+**A glass pane is a thin window on one side of a tile** (owner, 2026-12-24: "a glass panel that sits in an empty tile, in any of 4 directions"), like /tg/'s directional window. The tile stays open floor: people stand on it, furniture and machines fit beside the glass, and it takes up to four panes, one a side. A pane stops people, creatures, reach, shots, liquid and air on its own side only, and sight passes. It never shares a tile with a wall, window or airlock; a firelock on open floor may have panes beside it. Hits crack it, and a cracked pane lets air through; the next stage shatters it and leaves a glass shard. One glass sheet used on open floor puts a pane up on the side of the tile that was clicked, in two seconds; a crowbar lifts it out again and hands the sheet back, nothing if it was cracked. Moving one is taking it out and putting it up elsewhere.
 
 ## 8. Salvage
 
@@ -122,7 +127,7 @@ Destroyed structures drop real salvage you can pick up (`explosives-destruction.
 - **Devastating blasts** (at least 1.5 times the wall's full integrity) obliterate the girder too and vaporize epicenter salvage; moderate blasts on other structures stay bounded to a single primary salvage item (up to 24 salvage spawns per blast wave) and strip floor tiles to bare plating without dropping loose floor tiles.
 - **Non-blast destruction** of girders, window frames, doors, firelocks, grilles, furniture, and machines drops degraded salvage (half clean dismantling yield rounded down, minimum 1; glass sheets shatter into shards; violent machine destruction loses circuit boards and delicate stock parts).
 
-Materials are finite: a loadout's stacks plus a stocked engineering closet. Salvage is the only other source, so an operative breach feeds the crew's repairs, and "do we fix the vault wall or the corridor floor first?" is a real choice.
+Materials are finite: a loadout's stacks plus a stocked engineering closet. Salvage is one other source, and the recycler (`disposal.md`, "The trash room"), which gives back half of the steel and glass in what is thrown away, the other; so an operative breach feeds the crew's repairs, and "do we fix the vault wall or the corridor floor first?" is a real choice.
 
 ## 9. Repair and deconstruction
 
@@ -139,6 +144,7 @@ Materials are finite: a loadout's stacks plus a stocked engineering closet. Salv
 | Window | Crowbar: lift the pane out | Girder | glass sheets |
 | Girder | Welder: cut it apart | Open | steel sheets |
 | Empty window frame (dual-grid) | Welder: cut it apart | Open | steel sheets |
+| Glass pane | Crowbar: lift it out | Open | its glass sheet |
 
 Deconstruction takes clearly longer than building, and it makes no debris. Anyone can do it, operatives included: quietly cutting through a side wall instead of blowing it is fair play.
 
@@ -358,9 +364,9 @@ A paper engineering quick reference in the engineering closet is a possible late
 - **The bluespace RPED**, and better parts' effects on the machines that have no gameplay for them yet (§9a)
 - **New deck into space**: lattice, catwalks, plating beyond the station's existing floor, hull extensions
 - **Reinforced walls and windows**: building or deconstructing them (repairing them is in)
-- **Glass panes**: building, unscrewing and moving them, as /tg/ does with its directional windows (§7)
+- **Glass panes**: unscrewing one and pushing it about loose, as /tg/ does with its directional windows (§7), and repairing a cracked one
 - **Grilles**
-- **Screwdriver, rod and wrench steps** in walls, floors and windows (the wrench secures furniture, §2)
+- **Screwdriver, rod and wrench steps** in walls, windows and ordinary floors (reinforced floors have theirs, §4)
 - **A build menu, blueprints or multi-tile templates**, and RCD-style instant building
 - **The PDA construction guide**, until the PDA exists
 - **Area changes from construction**, by the 2026-10 review (`area.md` §3)

@@ -73,6 +73,12 @@ namespace SS3D.Systems.Furniture
 
             if (bolted)
             {
+                // A belt it was carried by lets go of it.
+                if (TryGetComponent(out Draggable draggable))
+                {
+                    draggable.ServerStopSlide();
+                }
+
                 TileRelocation.TryMove(map, GetComponent<PlacedTileObject>(), TileRelocation.CellAt(map, transform.position));
             }
 
@@ -140,7 +146,7 @@ namespace SS3D.Systems.Furniture
 
         public void ApplyEditedSetup(object setup) => RestoreSetup(JsonUtility.ToJson(setup));
 
-        private sealed class WrenchInteraction : DelayedInteraction, IInteraction, IToolInteraction, INarratedInteraction
+        private sealed class WrenchInteraction : DelayedInteraction, IInteraction, IToolInteraction, IHeldItemInteraction, INarratedInteraction
         {
             private readonly FloorBolts _bolts;
             private bool _securing;

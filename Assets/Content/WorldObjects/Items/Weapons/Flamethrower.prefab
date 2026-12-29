@@ -22,6 +22,7 @@ GameObject:
   - component: {fileID: 6650059342531976628}
   - component: {fileID: 5157653675660614642}
   - component: {fileID: 5409426071419066721}
+  - component: {fileID: 3603008092991859}
   m_Layer: 10
   m_Name: Flamethrower
   m_TagString: Untagged
@@ -460,3 +461,20 @@ Transform:
   m_Children: []
   m_Father: {fileID: 5758855948537007504}
   m_LocalEulerAnglesHint: {x: 90, y: 0, z: 0}
+--- !u!114 &3603008092991859
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4945023127613724458}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 372ccc9f2924b2447ab8628f25bc0453, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D::SS3D.Systems.Inventory.Items.ItemMaterials
+  _amounts:
+    Steel: 1.05
+    Glass: 0.07
+    Plasma: 0
+    Wood: 0

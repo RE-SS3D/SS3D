@@ -1,4 +1,5 @@
 using SS3D.Core;
+using SS3D.Systems.Entities.Dragging;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Navigation;
 using SS3D.Utils;
@@ -177,7 +178,7 @@ namespace SS3D.Systems.Npc
         /// <summary>Server: while a player holds it still, it turns to look that way.</summary>
         public void LookToward(Vector3 way) => _driveLook = Flat(way);
 
-        /// <summary>Server, every network tick.</summary>
+        /// <summary>Server, every network tick, or every few with a longer <paramref name="deltaTime"/> (an unwatched bot).</summary>
         public void Step(float now, float deltaTime, NpcNavigator navigator, bool stunned, bool dead)
         {
             Vector3 position = _body.position;
@@ -223,8 +224,8 @@ namespace SS3D.Systems.Npc
             next = NpcClearance.Keep(next, _body.rotation * Vector3.forward, _profile.BodyRadius, TrimSpeed * deltaTime,
                 isOpen, _isSealed, position);
 
-            // A walker stays on the floor, at y = 0 (Pitfall: floors at other heights need the floor's height read).
-            float hover = IsWalker ? 0f : (_lowHover ? _profile.LowHoverHeight : _profile.HoverHeight) - (stunned ? StunDrop : 0f);
+            // A walker stays on the floor (Pitfall: floors at other heights need the floor's height read).
+            float hover = IsWalker ? FloorAt(position) : (_lowHover ? _profile.LowHoverHeight : _profile.HoverHeight) - (stunned ? StunDrop : 0f);
             next.y = Mathf.MoveTowards(position.y, hover, HeightSpeed * deltaTime);
             Velocity = (next - position) / Mathf.Max(deltaTime, 0.0001f);
             _body.MovePosition(next);
@@ -479,6 +480,9 @@ namespace SS3D.Systems.Npc
             _stuckSince = now;
         }
 
+        /// <summary>The top of a conveyor belt or the like it is on, or the deck, at y = 0.</summary>
+        private static float FloorAt(Vector3 position) => DeckSteps.TryGetTop(position, out float top) ? top : 0f;
+
         private void StepCorpse(float deltaTime, NpcNavigator navigator)
         {
             // Under gravity it sinks to the floor; in space it stays where it died (npcs.md §2).
@@ -490,7 +494,7 @@ namespace SS3D.Systems.Npc
                 return;
             }
 
-            float floor = IsWalker ? 0f : _profile.CorpseHeight;
+            float floor = FloorAt(position) + (IsWalker ? 0f : _profile.CorpseHeight);
             if (position.y > floor)
             {
                 transform.position = new Vector3(position.x, Mathf.MoveTowards(position.y, floor, 3f * deltaTime), position.z);

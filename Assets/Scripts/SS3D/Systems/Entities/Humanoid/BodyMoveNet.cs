@@ -41,6 +41,9 @@ namespace SS3D.Systems.Entities.Humanoid
     /// </summary>
     public struct BodyMoveReplicate : IReplicateData
     {
+        /// <summary>The oldest <see cref="SeenTick"/> the server believes, in ticks back: half a second.</summary>
+        public const uint MaxTicksBack = 16;
+
         /// <summary>Where the body means to go, planar world, in gait units (walk 0.3, run 1.0).</summary>
         public Vector3 Intent;
 
@@ -65,6 +68,14 @@ namespace SS3D.Systems.Entities.Humanoid
         private uint _tick;
 
         public readonly bool Has(BodyMoveFlags flag) => (Flags & flag) != 0;
+
+        /// <summary>
+        /// Server: a <see cref="SeenTick"/> it believes at <paramref name="tick"/>. An owner can only have seen the past: a later
+        /// claim would let it through leaves still shut here. An old one would let it stand still on a running belt or put off
+        /// its hunger's slowdown, so it counts for at most <see cref="MaxTicksBack"/>.
+        /// </summary>
+        public static uint BoundSeenTick(uint claimed, uint tick) =>
+            Math.Min(tick > MaxTicksBack ? Math.Max(claimed, tick - MaxTicksBack) : claimed, tick);
 
         public void Dispose()
         {

@@ -420,7 +420,7 @@ MonoBehaviour:
   _maxStackSize: 1
   _initialStackCount: 1
   _startingTraits: []
-  _rigidbody: {fileID: 0}
+  _rigidbody: {fileID: 5778822071302560601}
   AttachmentPoint: {fileID: 0}
   AttachmentPointAlt: {fileID: 0}
   _restRotation: {x: 0, y: 0, z: 0}

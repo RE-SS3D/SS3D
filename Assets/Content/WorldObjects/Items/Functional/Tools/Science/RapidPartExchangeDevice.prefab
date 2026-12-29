@@ -51,6 +51,7 @@ GameObject:
   - component: {fileID: 2170474066869462632}
   - component: {fileID: 6272873069922648629}
   - component: {fileID: 4316719762924443532}
+  - component: {fileID: 581732752193028}
   m_Layer: 10
   m_Name: RapidPartExchangeDevice
   m_TagString: Untagged
@@ -554,3 +555,20 @@ MonoBehaviour:
   _startFilter: {fileID: 11400000, guid: f8a5a39ad3aa31c478bbc57c9af2f5a1, type: 2}
   _maxSizeClass: 1
   _maxWeight: 50
+--- !u!114 &581732752193028
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2402587210622244651}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 372ccc9f2924b2447ab8628f25bc0453, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D::SS3D.Systems.Inventory.Items.ItemMaterials
+  _amounts:
+    Steel: 5
+    Glass: 2.5
+    Plasma: 0
+    Wood: 0

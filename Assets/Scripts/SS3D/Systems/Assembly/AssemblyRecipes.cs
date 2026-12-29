@@ -143,7 +143,7 @@ namespace SS3D.Systems.Assembly
                 ResultAssetName = AssemblyNames.AssemblyFrame,
                 Layer = TileLayer.FurnitureBase,
                 Priority = 34,
-                FacesBuilder = true,
+                Facing = AssemblyFacing.TowardBuilder,
                 CategoryPath = AssemblyRadialCategories.BuildMachines,
             },
             new AssemblyStepRule
@@ -417,10 +417,12 @@ namespace SS3D.Systems.Assembly
 
         private static AssemblyStepRule[] BuildAllSteps()
         {
-            List<AssemblyStepRule> all = new(CoreSteps.Length + AssemblyFurnitureRecipes.Steps.Count + AssemblyCraftingRecipes.Steps.Count);
+            List<AssemblyStepRule> all = new(CoreSteps.Length + AssemblyFurnitureRecipes.Steps.Count + AssemblyCraftingRecipes.Steps.Count
+                + AssemblyFixtureRecipes.Steps.Count);
             all.AddRange(CoreSteps);
             all.AddRange(AssemblyFurnitureRecipes.Steps);
             all.AddRange(AssemblyCraftingRecipes.Steps);
+            all.AddRange(AssemblyFixtureRecipes.Steps);
             return all.ToArray();
         }
 

@@ -20,6 +20,7 @@ GameObject:
   - component: {fileID: 5933309638403087119}
   - component: {fileID: 1970998814711030603}
   - component: {fileID: 374045820498955954}
+  - component: {fileID: 1291917125101603965}
   m_Layer: 0
   m_Name: GlassPane
   m_TagString: Untagged
@@ -288,3 +289,17 @@ MonoBehaviour:
   - {fileID: 1744328088973759511, guid: ea327e3465ece3a4ba42d926ade6b78e, type: 3}
   - {fileID: -5905175784966038559, guid: ea327e3465ece3a4ba42d926ade6b78e, type: 3}
   _filter: {fileID: 5423264426121296638}
+--- !u!114 &1291917125101603965
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3591147544166670882}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8f1d673039f1ad344aa6f1b55f884931, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Assembly.FurnitureAssembly
+  _nodeOverride: 
+  _checkSurfaceClutter: 0

@@ -1,6 +1,7 @@
 using SS3D.Core;
 using SS3D.Data.Persistence;
 using SS3D.Systems.Assembly;
+using SS3D.Systems.Construction.Posters;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.StructuralDamage;
@@ -64,8 +65,12 @@ namespace SS3D.Systems.Construction
             return true;
         }
 
-        /// <summary>Applies a tile step on <paramref name="target"/>. Re-checks the target first.</summary>
-        public static bool TryApplyObject(AssemblyStepRule rule, PlacedTileObject target, Item item, Hand hand)
+        /// <summary>
+        /// Applies a tile step on <paramref name="target"/>. Re-checks the target first. <paramref name="facing"/> is which way
+        /// a placed result is turned.
+        /// </summary>
+        public static bool TryApplyObject(AssemblyStepRule rule, PlacedTileObject target, Item item, Hand hand,
+            Direction facing = Direction.North)
         {
             if (rule == null || target == null || !ConstructionObjectRules.Matches(rule, target)
                 || !SubSystems.TryGet(out TileSubSystem tiles) || tiles.Construction == null)
@@ -77,12 +82,11 @@ namespace SS3D.Systems.Construction
             IConstructionService construction = tiles.Construction.On(target.MapId);
 
             // "Construct girder" on a floor tile, "Build machine frame", "Clear wreckage" on plating: the outcome lands on the cell.
-            if (rule.ActsOnCell)
+            if (rule.ActsOnCell || rule.FromNode == AssemblyNodes.WallFace)
             {
                 string resultName = ResultNameFor(rule, item, tiles);
                 TileObjectSo result = string.IsNullOrEmpty(resultName) ? null : tiles.GetAsset(resultName) as TileObjectSo;
-                Direction direction = rule.FacesBuilder ? FacingBuilder(target, hand) : Direction.North;
-                return TryApplyCell(rule, new TileCoord(target.MapId, target.WorldOrigin), result, item, hand, direction);
+                return TryApplyCell(rule, new TileCoord(target.MapId, target.WorldOrigin), result, item, hand, facing);
             }
 
             bool cracked = target.IntegrityStage == StructuralIntegrityStage.Cracked;
@@ -246,18 +250,45 @@ namespace SS3D.Systems.Construction
             return toBuilder.z >= 0f ? Direction.North : Direction.South;
         }
 
-        /// <summary>The way toward the builder on <paramref name="target"/>'s own map.</summary>
-        private static Direction FacingBuilder(PlacedTileObject target, Hand hand)
+        /// <summary>
+        /// Which way <paramref name="rule"/> turns what it places on <paramref name="target"/>'s tile, on that tile's own map.
+        /// False when it can't be placed from there: a wall face the builder doesn't stand straight in front of.
+        /// </summary>
+        /// <param name="body">The builder's body; null for none.</param>
+        /// <param name="clicked">Where they clicked, in the world; null when that isn't known.</param>
+        public static bool TryResolveFacing(AssemblyStepRule rule, PlacedTileObject target, Transform body, Vector3? clicked,
+            out Direction facing)
         {
-            if (hand == null)
+            facing = Direction.North;
+            if (rule == null || target == null || rule.Facing == AssemblyFacing.North)
             {
-                return Direction.North;
+                return true;
             }
 
-            Hands hands = hand.GetComponentInParent<Hands>();
-            Transform body = hands != null ? hands.transform : hand.transform;
+            if (body == null)
+            {
+                return rule.Facing != AssemblyFacing.WallFace;
+            }
+
             MapFrame frame = TileMaps.FrameOf(target.MapId);
-            return FacingTowards(GridWorld(target), frame.ToMap(body.position), frame.DirectionToMap(body.forward));
+            Vector3 cell = GridWorld(target);
+            if (rule.Facing == AssemblyFacing.WallFace)
+            {
+                return PosterHangRules.TryFaceFor(target.WorldOrigin,
+                    TileRelocation.CellAt(TileMaps.MapOf(target), body.position), out facing);
+            }
+
+            if (rule.Facing == AssemblyFacing.ClickedSide && clicked.HasValue)
+            {
+                facing = SideNearest(cell, frame.ToMap(clicked.Value));
+                return true;
+            }
+
+            facing = FacingTowards(cell, frame.ToMap(body.position), frame.DirectionToMap(body.forward));
+            return true;
         }
+
+        /// <summary>The side of <paramref name="cell"/> that <paramref name="point"/> lies nearest.</summary>
+        public static Direction SideNearest(Vector3 cell, Vector3 point) => FacingTowards(cell, point, Vector3.back);
     }
 }

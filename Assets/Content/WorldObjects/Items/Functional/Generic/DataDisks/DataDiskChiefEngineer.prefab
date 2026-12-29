@@ -160,6 +160,7 @@ GameObject:
   - component: {fileID: -4555762578122410573}
   - component: {fileID: 7999235250926200434}
   - component: {fileID: 315483328510355548}
+  - component: {fileID: 2404792401355568}
   m_Layer: 10
   m_Name: DataDiskChiefEngineer
   m_TagString: Untagged
@@ -402,3 +403,20 @@ MonoBehaviour:
   _apps:
   - {fileID: 11400000, guid: f1223598eb52e8f6abb18db18697ef61, type: 2}
   - {fileID: 11400000, guid: a048f8a3fe07fe34b9e4cfe7ab148f59, type: 2}
+--- !u!114 &2404792401355568
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6891363543938182813}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 372ccc9f2924b2447ab8628f25bc0453, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D::SS3D.Systems.Inventory.Items.ItemMaterials
+  _amounts:
+    Steel: 0
+    Glass: 1
+    Plasma: 0
+    Wood: 0

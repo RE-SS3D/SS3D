@@ -145,6 +145,7 @@ GameObject:
   - component: {fileID: 4881975467478782012}
   - component: {fileID: 6488005111285135837}
   - component: {fileID: 8563336957815982929}
+  - component: {fileID: 746939168810791}
   m_Layer: 10
   m_Name: SecurityPistol
   m_TagString: Untagged
@@ -915,3 +916,20 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!114 &746939168810791
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4945023127613724458}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 372ccc9f2924b2447ab8628f25bc0453, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D::SS3D.Systems.Inventory.Items.ItemMaterials
+  _amounts:
+    Steel: 1
+    Glass: 0
+    Plasma: 0
+    Wood: 0

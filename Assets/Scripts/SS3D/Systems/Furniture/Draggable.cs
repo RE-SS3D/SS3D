@@ -21,6 +21,7 @@ using SS3D.Systems.Selection;
 using SS3D.Systems.Tile;
 using UnityEngine;
 using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Inventory.Restraints;
 
 /// <summary>
 /// Put this script on things that can be dragged by a player, such as unbolted furnitures.
@@ -48,6 +49,9 @@ public class Draggable : NetworkActor, IInteractionTarget, IGameObjectProvider, 
 
     /// <summary>Server: it has been let go of, or a shove or a hit has finished sliding it.</summary>
     public event System.Action ServerCameToRest;
+
+    /// <summary>Server: a drag, a shove or a hit has just moved it.</summary>
+    public event System.Action ServerMoved;
 
     public GameObject GetGameObject() => gameObject;
 
@@ -140,6 +144,10 @@ public class Draggable : NetworkActor, IInteractionTarget, IGameObjectProvider, 
     }
 
     private FurnitureShove _shove;
+
+    /// <summary>Server: it stands on a low step (<see cref="IDeckStep"/>), or hasn't come back down off one yet.</summary>
+    private bool _raised;
+
     private ShoveInteraction _shoveInteraction;
 
     /// <summary>The shove's slide (server), built at first use.</summary>
@@ -162,6 +170,16 @@ public class Draggable : NetworkActor, IInteractionTarget, IGameObjectProvider, 
         return true;
     }
 
+    /// <summary>Server: a mass driver throws it (<see cref="FurnitureShove.ServerFling"/>); false while it is dragged or bolted down.</summary>
+    public bool ServerFling(Vector3 velocity, float decayRate)
+    {
+        if (!IsServerInitialized || Dragged || IsLocked)
+            return false;
+
+        Shove.ServerFling(velocity, decayRate);
+        return true;
+    }
+
     /// <summary>
     /// Server: gas jetting from its holes slides it at <paramref name="velocity"/> until the next call or half a second passes;
     /// ignored while it is dragged or fastened.
@@ -172,11 +190,21 @@ public class Draggable : NetworkActor, IInteractionTarget, IGameObjectProvider, 
             Shove.ServerSetJet(velocity);
     }
 
+    /// <summary>Server: a belt carries it along (<see cref="FurnitureShove.ServerCarryAlong"/>); ignored like a jet, and with somebody in it, whom the belt carries.</summary>
+    public void ServerCarryAlong(Vector3 velocity, float seconds, float grip, bool wayIsClear = false)
+    {
+        if (NetworkObject != null && IsServerInitialized && !Dragged && !IsLocked && !IsOccupied)
+            Shove.ServerCarryAlong(velocity, seconds, grip, wayIsClear);
+    }
+
     /// <summary>Server: ends a slide where it is.</summary>
     public void ServerStopSlide() => _shove?.Stop();
 
     /// <summary>True when a sibling <see cref="IDragLock"/> forbids starting a drag.</summary>
     public bool IsLocked => TryGetComponent(out IDragLock dragLock) && dragLock.DragLocked;
+
+    /// <summary>Someone sits in it, or is getting in or out: it goes where they go, and stands as high.</summary>
+    private bool IsOccupied => TryGetComponent(out ISeat seat) && seat.Phase != SeatPhase.Empty;
 
     protected override void OnStart()
     {
@@ -200,6 +228,8 @@ public class Draggable : NetworkActor, IInteractionTarget, IGameObjectProvider, 
 
         bool sliding = ServerSliding;
         _shove?.Tick(Time.deltaTime);
+        if ((sliding || _raised) && !IsOccupied)
+            DeckSteps.Settle(transform, ref _raised, Time.deltaTime);
         if (sliding)
             ServerFollowDeck();
 
@@ -219,9 +249,13 @@ public class Draggable : NetworkActor, IInteractionTarget, IGameObjectProvider, 
             return;
 
         if (_rope.Advance(transform, _dragger, Time.deltaTime) != DragEndReason.None)
+        {
             ApplyDrag(false, null);
-        else
-            ServerFollowDeck();
+            return;
+        }
+
+        DeckSteps.Settle(transform, ref _raised, Time.deltaTime);
+        ServerFollowDeck();
     }
 
     /// <summary>
@@ -236,6 +270,7 @@ public class Draggable : NetworkActor, IInteractionTarget, IGameObjectProvider, 
 
         int deck = tiles.Maps.TryGetUnder(transform.position, out TileMap map) ? map.MapId : TileMapRegistry.StationId;
         TileRelocation.HangUnder(transform, deck);
+        ServerMoved?.Invoke();
     }
 
     public void SetDrag(bool drag, Transform dragger)
@@ -258,6 +293,10 @@ public class Draggable : NetworkActor, IInteractionTarget, IGameObjectProvider, 
     private void CmdSetDrag(bool drag, NetworkConnection conn = null)
     {
         if (!SubSystems.TryGet(out EntitySubSystem entities) || !entities.TryGetOwnedEntity(conn, out Entity entity))
+            return;
+
+        // It takes a hand to start; letting go takes none.
+        if (drag && BodyRestraint.Holds(entity))
             return;
 
         if (!MayChangeDrag(drag, entity.transform, Dragged ? _dragger : null, transform.position))

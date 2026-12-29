@@ -52,6 +52,7 @@ GameObject:
   - component: {fileID: 5335949732459743624}
   - component: {fileID: 7073519862865429754}
   - component: {fileID: 2294426417010077955}
+  - component: {fileID: 2973229793662629}
   m_Layer: 10
   m_Name: GlassesSecurityHud
   m_TagString: Untagged
@@ -390,3 +391,20 @@ MonoBehaviour:
   _componentIndexCache: 255
   _addedNetworkObject: {fileID: 3546473533537016869}
   _networkObjectCache: {fileID: 0}
+--- !u!114 &2973229793662629
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2667451333340596270}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 372ccc9f2924b2447ab8628f25bc0453, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D::SS3D.Systems.Inventory.Items.ItemMaterials
+  _amounts:
+    Steel: 0.5
+    Glass: 0.5
+    Plasma: 0
+    Wood: 0

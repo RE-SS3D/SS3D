@@ -51,6 +51,7 @@ GameObject:
   - component: {fileID: 4607950705738403704}
   - component: {fileID: 7012976402852123071}
   - component: {fileID: 5842944514868150240}
+  - component: {fileID: 179010874031018}
   m_Layer: 10
   m_Name: StampRD
   m_TagString: Untagged
@@ -371,3 +372,20 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.22432137, y: 0.18690664, z: 0.12099177}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &179010874031018
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5161561551087789900}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 372ccc9f2924b2447ab8628f25bc0453, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D::SS3D.Systems.Inventory.Items.ItemMaterials
+  _amounts:
+    Steel: 0.06
+    Glass: 0
+    Plasma: 0
+    Wood: 0

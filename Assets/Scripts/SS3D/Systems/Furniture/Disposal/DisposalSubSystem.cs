@@ -12,6 +12,7 @@ using SS3D.Systems.ActionMessages;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Furniture;
+using SS3D.Systems.Furniture.TrashRoom;
 using SS3D.Systems.Health;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.ScreenEffects;
@@ -47,6 +48,9 @@ namespace SS3D.Systems.Furniture.Disposal
 
         private const float UnitThrow = 3f;
 
+        /// <summary>One item after another onto a conveyor belt, where they pass through each other.</summary>
+        private const float LaySeconds = 0.12f;
+
         private DisposalPipeObserver _observer;
         private CancellationTokenSource _readinessCts;
 
@@ -78,6 +82,9 @@ namespace SS3D.Systems.Furniture.Disposal
 
         private readonly Dictionary<int, float> _clangedAt = new();
         private readonly List<int> _ended = new();
+
+        /// <summary>Server: the trash room's launches.</summary>
+        internal LaunchSequences Launches { get; } = new();
 
         public event Action WhenReady;
 
@@ -118,6 +125,7 @@ namespace SS3D.Systems.Furniture.Disposal
             _activeCapsules.Clear();
             _stoppedCapsules.Clear();
             _struggleEnds.Clear();
+            Launches.Clear();
         }
 
         private async UniTaskVoid InitializeWhenMapReady()
@@ -179,6 +187,7 @@ namespace SS3D.Systems.Furniture.Disposal
             TickCapsules(Time.deltaTime);
             TickStruggles();
             DropGoneRiders();
+            Launches.Tick();
         }
 
         private void LateUpdate()
@@ -480,10 +489,11 @@ namespace SS3D.Systems.Furniture.Disposal
 
         /// <summary>
         /// Server: what left the pipes is thrown <paramref name="tiles"/> from <paramref name="origin"/> along
-        /// <paramref name="way"/>, and the flush's air comes with it.
+        /// <paramref name="way"/>, and the flush's air comes with it. With <paramref name="beltsOf"/>, a map, items are laid on a
+        /// conveyor belt at the origin instead, if one is there.
         /// </summary>
         public void ServerLetOut(IReadOnlyList<Item> items, IReadOnlyList<GameObject> riders, DisposalAir air,
-            Vector3 origin, Vector3 way, float tiles, IReadOnlyList<FurnitureParcel> freight = null)
+            Vector3 origin, Vector3 way, float tiles, IReadOnlyList<FurnitureParcel> freight = null, int? beltsOf = null)
         {
             foreach (FurnitureParcel furniture in freight ?? System.Array.Empty<FurnitureParcel>())
             {
@@ -492,7 +502,8 @@ namespace SS3D.Systems.Furniture.Disposal
                     furniture.ServerLetOut(origin + (way * 0.15f), way, tiles - 1f);
             }
 
-            SpitOut(items, item => DisposalEffects.Toss(item, origin, way, tiles));
+            SpitOut(items, item => beltsOf.HasValue && BeltRide.ServerLay(item, origin, beltsOf.Value)
+                ? LaySeconds : DisposalEffects.Toss(item, origin, way, tiles));
 
             foreach (GameObject rider in riders)
             {

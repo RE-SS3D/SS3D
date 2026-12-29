@@ -233,6 +233,12 @@ namespace SS3D.UI.MachineInterface
         private StyleSheet _wirePanelTemplateStyle;
 
         [SerializeField]
+        private VisualTreeAsset _machinePanelTemplate;
+
+        [SerializeField]
+        private StyleSheet _machinePanelTemplateStyle;
+
+        [SerializeField]
         private VisualTreeAsset _supermatterMonitorTemplate;
 
         [SerializeField]
@@ -316,6 +322,8 @@ namespace SS3D.UI.MachineInterface
                 CargoConsoleComponentStyles = _cargoConsoleComponentStyles,
                 WirePanelTemplate = _wirePanelTemplate,
                 WirePanelTemplateStyle = _wirePanelTemplateStyle,
+                MachinePanelTemplate = _machinePanelTemplate,
+                MachinePanelTemplateStyle = _machinePanelTemplateStyle,
                 SupermatterMonitorTemplate = _supermatterMonitorTemplate,
                 SupermatterMonitorTemplateStyle = _supermatterMonitorTemplateStyle,
             };
@@ -416,6 +424,8 @@ namespace SS3D.UI.MachineInterface
             StyleSheet[] cargoConsoleComponentStyles,
             VisualTreeAsset wirePanelTemplate,
             StyleSheet wirePanelTemplateStyle,
+            VisualTreeAsset machinePanelTemplate,
+            StyleSheet machinePanelTemplateStyle,
             VisualTreeAsset supermatterMonitorTemplate,
             StyleSheet supermatterMonitorTemplateStyle,
             VisualTreeAsset reagentDispenserTemplate,
@@ -492,6 +502,8 @@ namespace SS3D.UI.MachineInterface
             _cargoConsoleComponentStyles = cargoConsoleComponentStyles;
             _wirePanelTemplate = wirePanelTemplate;
             _wirePanelTemplateStyle = wirePanelTemplateStyle;
+            _machinePanelTemplate = machinePanelTemplate;
+            _machinePanelTemplateStyle = machinePanelTemplateStyle;
             _supermatterMonitorTemplate = supermatterMonitorTemplate;
             _supermatterMonitorTemplateStyle = supermatterMonitorTemplateStyle;
             _reagentDispenserTemplate = reagentDispenserTemplate;

@@ -57,5 +57,8 @@ namespace SS3D.UI.MachineInterface
 
         /// <summary>The wires behind a machine's maintenance hatch (airlocks, vending machines).</summary>
         public const string WirePanel = "engineering.wire-panel";
+
+        /// <summary>A console that is a list with buttons (Systems/Furniture/TrashRoom IMachinePanel).</summary>
+        public const string MachinePanel = "machine.panel";
     }
 }

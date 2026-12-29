@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using SS3D.Systems.Health;
+using SS3D.Systems.Inventory.Restraints;
 using SS3D.Systems.Substances;
 
 namespace SS3D.Systems.ActionMessages
@@ -70,6 +71,14 @@ namespace SS3D.Systems.ActionMessages
         public const string DisposalPumpOff = "action.disposal_pump_off";
         public const string DisposalEject = "action.disposal_eject";
         public const string DisposalOutletAdjusted = "action.disposal_outlet_adjusted";
+        public const string MachineLinkSaved = "action.machine_link_saved";
+        public const string MachineLinkSet = "action.machine_link_set";
+        public const string MachineLinkEmpty = "action.machine_link_empty";
+        public const string ConveyorUnderSelf = "action.conveyor_under_self";
+        public const string ConveyorOnBelt = "action.conveyor_on_belt";
+        public const string ConveyorNoBelts = "action.conveyor_no_belts";
+        public const string ConveyorNoFloor = "action.conveyor_no_floor";
+        public const string ConveyorWire = "action.conveyor_wire";
         public const string DisposalWrapped = "action.disposal_wrapped";
         public const string DisposalUnwrapped = "action.disposal_unwrapped";
         public const string DisposalWrapBolted = "action.disposal_wrap_bolted";
@@ -101,7 +110,9 @@ namespace SS3D.Systems.ActionMessages
         public const string DisposalBusy = "action.disposal_busy";
         public const string DisposalNotWelded = "action.disposal_not_welded";
         public const string AssemblyBoltFrameFirst = "action.assembly_bolt_frame_first";
+        public const string AssemblyTooManyBots = "action.assembly_too_many_bots";
         public const string WelderOff = "action.welder_off";
+        public const string FloorNeedsWrench = "action.floor_needs_wrench";
         public const string WelderNoFuel = "action.welder_no_fuel";
         public const string WelderRefuelled = "action.welder_refuelled";
         public const string WelderRefuelledLit = "action.welder_refuelled_lit";
@@ -109,6 +120,7 @@ namespace SS3D.Systems.ActionMessages
         public const string AssemblyPartsInstalled = "action.assembly_parts_installed";
         public const string AssemblyPartsListed = "action.assembly_parts_listed";
         public const string AssemblyNoBetterParts = "action.assembly_no_better_parts";
+        public const string AssemblyAlsoNeeds = "action.assembly_also_needs";
         public const string AssemblyNoPartsToInstall = "action.assembly_no_parts_to_install";
         public const string DisposalStuck = "action.disposal_stuck";
         public const string DisposalFilterAdded = "action.disposal_filter_added";
@@ -122,6 +134,8 @@ namespace SS3D.Systems.ActionMessages
         public const string PipeThrown = "action.pipe_thrown";
         public const string PipeBurst = "action.pipe_burst";
         public const string PipeWrenchDown = "action.pipe_wrench_down";
+        public const string CableCut = "action.cable_cut";
+        public const string CableRead = "action.cable_read";
         public const string PipeNoPlating = "action.pipe_no_plating";
         public const string PipeInWall = "action.pipe_in_wall";
         public const string PipeFloorInTheWay = "action.pipe_floor_in_the_way";
@@ -321,6 +335,15 @@ namespace SS3D.Systems.ActionMessages
             { DisposalPumpOff, "{0} switches the {1}'s pump off." },
             { DisposalEject, "{0} ejects what is in the {1}." },
             { DisposalOutletAdjusted, "You adjust the ejection force on the {1}." },
+            // The multitool tying a stacking console to its machine, and laying belts (disposal.md "The trash room").
+            { MachineLinkSaved, "You save the {1}'s link in the multitool." },
+            { MachineLinkSet, "You link the {1} to the saved console." },
+            { MachineLinkEmpty, "Use the multitool on a stacking console first." },
+            { ConveyorUnderSelf, "You can't place a conveyor belt under yourself!" },
+            { ConveyorOnBelt, "You can't place a conveyor belt on top of another conveyor belt." },
+            { ConveyorNoBelts, "The lever did not detect any unlinked conveyor belts in range." },
+            { ConveyorNoFloor, "There's no clear floor ahead for a conveyor belt." },
+            { ConveyorWire, "You set the belt's wire mode {0}." },
             { DisposalWrapped, "{0} wraps a {1}." },
             { DisposalUnwrapped, "{0} unwraps a parcel." },
             { DisposalWrapBolted, "Unbolt it from the floor first." },
@@ -352,13 +375,16 @@ namespace SS3D.Systems.ActionMessages
             { DisposalBusy, "It won't open while it pumps, holds pressure or flushes." },
             { DisposalNotWelded, "It isn't welded in place yet." },
             { AssemblyBoltFrameFirst, "Bolt the frame down with a wrench before that board goes in." },
+            { AssemblyTooManyBots, "The station can't run any more bots." },
             { WelderOff, "The welder has to be on for that." },
+            { FloorNeedsWrench, "Rods hold this floor down. A wrench would undo them." },
             { WelderNoFuel, "The {2} is out of fuel." },
             { WelderRefuelled, "You refill the {2}." },
             { WelderRefuelledLit, "{0} catastrophically fails at refilling the {2}!" },
             { AssemblyPartsReplaced, "The RPED swaps in {0} better parts." },
             { AssemblyPartsInstalled, "The RPED installs {0} parts." },
             { AssemblyPartsListed, "It contains {0}. Open its panel to swap parts." },
+            { AssemblyAlsoNeeds, "You also need {0} to hand." },
             { AssemblyNoBetterParts, "The RPED holds nothing better for it." },
             { AssemblyNoPartsToInstall, "The RPED holds none of the parts it still needs." },
             { DisposalStuck, "You can't let go of the {2}." },
@@ -373,6 +399,8 @@ namespace SS3D.Systems.ActionMessages
             { PipeThrown, "The escaping gas throws you off your feet!" },
             { PipeBurst, "The pipe bursts open in your hands!" },
             { PipeWrenchDown, "{0} starts wrenching the {1} down." },
+            { CableCut, "{0} starts cutting the {1}." },
+            { CableRead, "{0}" },
             { PipeNoPlating, "There's no plating here to fasten the pipe to." },
             { PipeInWall, "A pipe can't go in a wall or under a door." },
             { PipeFloorInTheWay, "Pry the floor tile up first." },
@@ -414,6 +442,13 @@ namespace SS3D.Systems.ActionMessages
             { BatonNoCell, "The {2} has no power cell." },
             { BatonNoCharge, "The {2} is out of charge." },
             { BatonCharging, "The {2} is still charging." },
+            // Handcuffs (main-hud.md §7, /tg/ handcuffs.dm and carbon.dm).
+            { CuffInteraction.Trying, "{0} is trying to put handcuffs on {1}!" },
+            { CuffInteraction.Done, "{0} handcuffs {1}." },
+            { UncuffInteraction.Trying, "{0} is trying to take the handcuffs off {1}!" },
+            { UncuffInteraction.Done, "{0} takes the handcuffs off {1}." },
+            { StruggleInteraction.Trying, "{0} attempts to remove the handcuffs!" },
+            { StruggleInteraction.Done, "{0} manages to remove the handcuffs!" },
         };
 
         /// <summary>A creature petted (npcs.md §8, /tg/ <c>pet_bonus</c>): Ian by name, a corgi with "the".</summary>
@@ -441,13 +476,15 @@ namespace SS3D.Systems.ActionMessages
 
         /// <summary>Lines where a target that is the viewer reads "you" instead of their name.</summary>
         public static bool NamesViewerAsYou(string key) =>
-            key is PointAtPerson or Hug or PatHead or Shake or HelpedUp;
+            key is PointAtPerson or Hug or PatHead or Shake or HelpedUp
+                or CuffInteraction.Trying or CuffInteraction.Done or UncuffInteraction.Trying or UncuffInteraction.Done;
 
         /// <summary>
         /// Lines the one they are about should not miss (action-messages.md §5): someone doing something hostile to them, or
         /// an injury with nobody behind it, which is sent to them alone.
         /// </summary>
-        public static bool IsHostile(string key) => key is TakeBlind or TakeOpen or PutOn or BatonStun or ShockFelt or CrushFelt;
+        public static bool IsHostile(string key) =>
+            key is TakeBlind or TakeOpen or PutOn or BatonStun or ShockFelt or CrushFelt or CuffInteraction.Trying or CuffInteraction.Done;
 
         /// <summary>
         /// Lines an interaction narrates to say why it didn't work: they go to the one who tried as a warning

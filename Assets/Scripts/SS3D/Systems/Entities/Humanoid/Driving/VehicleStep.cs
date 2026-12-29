@@ -69,6 +69,23 @@ namespace SS3D.Systems.Entities.Humanoid.Driving
             Leave(root, ref move);
         }
 
+        /// <summary>
+        /// Moves <paramref name="root"/> by <paramref name="motion"/>, what a belt under it gives it, as far as the vehicle it
+        /// rides has room. False, and nothing moves, for a body that rides none.
+        /// </summary>
+        public static bool TryCarry(Transform root, CharacterController controller, Vector3 motion, bool falls, ref BodyMoveState move, float deltaTime)
+        {
+            if (!SeatRegistry.TryGetVehicle(root.gameObject, out IVehicle vehicle))
+            {
+                return false;
+            }
+
+            GridFrame frame = root.TryGetComponent(out GridRider grid) ? grid.Frame : default;
+            Slide(controller, vehicle.Profile.Radius, WithRoom(vehicle.Room, frame, root.position, root.eulerAngles.y, motion), falls, deltaTime);
+            Leave(root, ref move);
+            return true;
+        }
+
         /// <summary><paramref name="spec"/> in liquid that leaves a body <paramref name="share"/> of its speed: a vehicle keeps as much of its own.</summary>
         internal static DriveSpec Slowed(DriveSpec spec, float share)
         {
@@ -174,11 +191,11 @@ namespace SS3D.Systems.Entities.Humanoid.Driving
 
         /// <summary>
         /// One controller move at the vehicle's width, and how far it got. It comes down first when it <paramref name="falls"/>,
-        /// or a vent it climbed would leave its rider in the air behind it.
+        /// or a vent it climbed, or a belt that carried it off its end, would leave its rider in the air.
         /// </summary>
         private static Vector3 Slide(CharacterController controller, float radius, Vector3 motion, bool falls, float deltaTime)
         {
-            if (controller == null || motion == Vector3.zero)
+            if (controller == null || (motion == Vector3.zero && !falls))
             {
                 return Vector3.zero;
             }

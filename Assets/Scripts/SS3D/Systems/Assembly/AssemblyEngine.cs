@@ -209,6 +209,11 @@ namespace SS3D.Systems.Assembly
                 return ActionMessageKeys.WelderOff;
             }
 
+            if (host is ITileAssemblyHost tile && CanRun(host, step, input, out _) && tile.RefusalOf(step) is string refusal)
+            {
+                return refusal;
+            }
+
             if (host == null || step == null || step.Requirement != AssemblyRequirementKind.CircuitBoard || host.Anchored
                 || !string.Equals(host.Node, step.FromNode, StringComparison.Ordinal) || input.Count < 1)
             {

@@ -9,6 +9,9 @@ namespace SS3D.Systems.Assembly
         public const string ClearFloor = "ClearFloor";
         public const string FloorTurf = "FloorTurf";
         public const string Wreckage = "Wreckage";
+
+        /// <summary>A finished wall of any kind, beside the node of its own name.</summary>
+        public const string WallFace = "WallFace";
         public const string DamagedPlenum = "DamagedPlenum";
         public const string DamagedStructure = "DamagedStructure";
         public const string SteelGirder = AssemblyNames.Girder;
@@ -38,6 +41,10 @@ namespace SS3D.Systems.Assembly
         public const string OfficeChairGrey = AssemblyNames.OfficeChairGrey;
         public const string Locker = AssemblyNames.Locker;
         public const string DinnerBooth = AssemblyNames.DinnerBooth;
+        public const string ConveyorBelt = AssemblyNames.ConveyorBelt;
+        public const string ConveyorLever = AssemblyNames.ConveyorLever;
+        public const string DoorButton = AssemblyNames.DoorButton;
+        public const string GlassPane = AssemblyNames.GlassPane;
 
         // Item hosts (node matches the item's own catalog name).
         public const string SteelSheet = AssemblyNames.SteelSheet;

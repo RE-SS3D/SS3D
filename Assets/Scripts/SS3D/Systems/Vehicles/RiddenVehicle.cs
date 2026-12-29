@@ -5,6 +5,7 @@ using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
+using SS3D.Systems.Entities.Dragging;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Entities.Humanoid.Driving;
 using SS3D.Systems.Entities.Shoving;
@@ -54,6 +55,9 @@ namespace SS3D.Systems.Vehicles
         private Collider[] _solids;
         private int[] _solidLayers;
         private IVehicleRoom _room;
+
+        /// <summary>It is up on a belt or the like (<see cref="IDeckStep"/>), or not back down off it yet.</summary>
+        private bool _raised;
         private IInteraction[] _interactions;
 
         public VehicleProfile Profile => _profile;
@@ -252,11 +256,18 @@ namespace SS3D.Systems.Vehicles
         {
             if (_sitter == null || _phase.Value != SeatPhase.Seated)
             {
+                // Got off on its way down off a belt.
+                if (_raised && IsServerInitialized)
+                {
+                    DeckSteps.Settle(transform, ref _raised, Time.deltaTime);
+                }
+
                 return;
             }
 
             Transform body = _sitter.transform;
             transform.SetPositionAndRotation(new Vector3(body.position.x, transform.position.y, body.position.z), Quaternion.Euler(0f, body.eulerAngles.y, 0f));
+            DeckSteps.Settle(transform, ref _raised, Time.deltaTime, body.position.y);
             if (TryGetComponent(out Draggable draggable))
             {
                 draggable.ServerFollowDeck();
