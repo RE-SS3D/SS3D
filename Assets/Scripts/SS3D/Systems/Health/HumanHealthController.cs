@@ -1,7 +1,6 @@
 using FishNet.Connection;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
-using System.Linq;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Interactions.Interfaces;
@@ -45,9 +44,11 @@ namespace SS3D.Systems.Health
         private Ragdoll _ragdoll;
         private HumanoidCombatController _combatController;
         private HumanoidBodyStateMachine _bodyState;
-        private HumanInventory _inventory;
+        private WornGear _wornGear;
+        private WornGear Worn => _wornGear ??= new WornGear(gameObject);
         private EvaGearController _evaGear;
         private bool _deathTriggered;
+        private readonly CorpseRuin _ruin = new();
         private HealthBodyPresentation _presentation;
         private Collider _chestZoneCollider;
         private bool _chestZoneColliderResolved;
@@ -144,7 +145,6 @@ namespace SS3D.Systems.Health
             base.OnStart();
             InitializeDefaults();
             _entity = GetComponent<Entity>();
-            _inventory = GetComponent<HumanInventory>();
             _evaGear = GetComponent<EvaGearController>();
             _woundVfx = GetComponent<WoundVfx>();
             if (_woundVfx == null)
@@ -333,21 +333,43 @@ namespace SS3D.Systems.Health
             }
 
             _notedHit.NoteZone(zone);
+            float preArmor = brute + burn;
+            (WoundSeverity before, float landedBrute, float landedBurn) = LandHit(zone, brute, burn, side, bruteType);
+            ReactToHit(zone, before, preArmor, landedBrute, landedBurn);
+            CorpseRuin.TryBurst(this, _deathTriggered, _zones);
+        }
+
+        /// <summary>Server: one zone's hit through its armor into its wounds, pain and organs. The body's reaction is <see cref="ReactToHit"/>.</summary>
+        private (WoundSeverity Before, float Brute, float Burn) LandHit(BodyZone zone, float brute, float burn, HitSide side,
+            BruteType bruteType, float share = 1f, float? sealBrute = null, bool publish = true)
+        {
+            if (this.RefuseOnClient()) return default;
+            int index = (int)zone;
             float incomingBrute = brute;
             float incomingBurn = burn;
-            (brute, burn) = ApplyArmorAbsorption(zone, brute, burn, bruteType);
+            (brute, burn) = WornArmor.ServerAbsorb(Worn, zone, brute, burn, bruteType, share, sealBrute);
 
             ZoneDamageState state = _zones[index];
             WoundSeverity before = HealthSimulation.ApplyZoneHit(ref state, zone, brute, burn, bruteType);
             _zones[index] = state;
+            _ruin.AddHeat(burn, _zones);
             _shock = ShockSimulation.AddPain(_shock, _modifiers, ShockSimulation.HitPain(
                 zone, brute, burn, incomingBrute - brute, incomingBurn - burn, before, state.Severity));
             OrganSimulation.ApplyZoneDamageToOrgans(zone, brute, burn, _organs, side);
 
-            PublishSnapshot((zone, before, state));
+            if (publish)
+            {
+                PublishSnapshot((zone, before, state));
+            }
 
+            return (before, brute, burn);
+        }
+
+        /// <summary>Server: what everyone sees and hears of a hit that landed, and what it does to the victim's stance.</summary>
+        private void ReactToHit(BodyZone zone, WoundSeverity before, float preArmor, float brute, float burn)
+        {
+            if (this.RefuseOnClient()) return;
             // Only a heavy hit cancels what the victim is doing; an ordinary one only flinches (combat.md §5).
-            float preArmor = incomingBrute + incomingBurn;
             if (HitReaction.IsStagger(preArmor))
             {
                 ServerDamaged?.Invoke();
@@ -431,68 +453,54 @@ namespace SS3D.Systems.Health
         }
 
         /// <summary>
-        /// Runs incoming damage through every worn armor piece covering this zone before it reaches
-        /// the limb model (Documents/design/armor.md §2). Pieces are layered outermost first — each
-        /// one's absorption reduces the running remainder before the next piece sees it. The hit also
-        /// wears the seal of the outermost sealed piece covering the zone (armor.md §3).
+        /// One blast (explosives-destruction.md §5): enough force past the bomb armor bursts the body; otherwise every zone
+        /// takes its share, and the body reacts once, to the whole of it.
         /// </summary>
-        private (float Brute, float Burn) ApplyArmorAbsorption(BodyZone zone, float brute, float burn, BruteType bruteType)
+        public void ServerApplyBlast(float force)
         {
-            if (this.RefuseOnClient()) return (brute, burn);
-            if (_inventory == null)
+            if (this.RefuseOnClient()) return;
+            if (EntityInvincibility.IsInvincible(this))
             {
-                return (brute, burn);
+                return;
             }
 
-            SealedGearItemExtension outermostSeal = null;
-
-            foreach (AttachedContainer container in _inventory.Containers
-                .Where(worn => worn.Type.IsWornSlot())
-                .OrderBy(worn => ArmorSimulation.LayerRank(worn.Type)))
+            Span<float> passed = stackalloc float[HealthConstants.ZoneCount];
+            for (int i = 0; i < passed.Length; i++)
             {
-                foreach (Item item in container.Items)
+                passed[i] = WornArmor.BlastPassed(Worn, (BodyZone)i);
+            }
+
+            if (BlastInjury.Bursts(BlastInjury.ForceThrough(force, passed)) && HumanGibbing.TryServerGib(this, out _))
+            {
+                return;
+            }
+
+            WoundSeverity chestBefore = _zones[(int)BodyZone.Chest].Severity;
+            float landed = 0f;
+            for (int i = 0; i < passed.Length; i++)
+            {
+                if (!_zones[i].IsSevered)
                 {
-                    if (!item.TryGetComponent(out ArmorItemExtension armor) || !armor.Profile.CoveredZones.Contains(zone))
-                    {
-                        continue;
-                    }
-
-                    if (outermostSeal == null && item.TryGetComponent(out outermostSeal))
-                    {
-                        outermostSeal.ServerTakeHit(brute, burn, bruteType);
-                    }
-
-                    (brute, burn) = armor.ServerAbsorb(brute, burn);
+                    // The suit's seal feels the blast once and whole, at the chest. Only an arm's hit drops what its hand holds.
+                    float share = BlastInjury.Share((BodyZone)i);
+                    landed += LandHit((BodyZone)i, force * share * passed[i], 0f, HitSide.Center, BruteType.Blunt, share,
+                        sealBrute: i == (int)BodyZone.Chest ? force : 0f,
+                        publish: (BodyZone)i is BodyZone.LeftArm or BodyZone.RightArm).Brute;
                 }
             }
 
-            return (brute, burn);
+            PublishSnapshot();
+
+            _notedHit.NoteZone(BodyZone.Chest);
+            ReactToHit(BodyZone.Chest, chestBefore, force, landed, 0f);
+            CorpseRuin.TryBurst(this, _deathTriggered, _zones);
         }
 
         /// <summary>Whether an intact worn piece with <see cref="ArmorProfile.BlocksStun"/> covers this zone.</summary>
         public bool ServerZoneBlocksStun(BodyZone zone)
         {
             if (this.RefuseOnClient()) return false;
-            if (_inventory == null)
-            {
-                return false;
-            }
-
-            foreach (AttachedContainer container in _inventory.Containers.Where(worn => worn.Type.IsWornSlot()))
-            {
-                foreach (Item item in container.Items)
-                {
-                    if (item.TryGetComponent(out ArmorItemExtension armor)
-                        && armor.Profile.BlocksStun
-                        && armor.Integrity > 0f
-                        && armor.Profile.CoveredZones.Contains(zone))
-                    {
-                        return true;
-                    }
-                }
-            }
-
-            return false;
+            return WornArmor.BlocksStun(Worn, zone);
         }
 
         public void ApplyTreatment(BodyZone zone, float bruteHeal = 0f, float burnHeal = 0f, bool stopBleeding = false, bool applySplint = false)
@@ -664,7 +672,7 @@ namespace SS3D.Systems.Health
                 return false;
             }
 
-            if (!HealthSimulation.IsSeverableZone(zone))
+            if (!HealthSimulation.IsSeverableZone(zone) || HumanGibbing.HasBurst(NetworkObject)) // its limbs already flew
             {
                 return false;
             }
@@ -765,12 +773,48 @@ namespace SS3D.Systems.Health
 
         private void HandleHealthTick()
         {
-            if (!IsServerInitialized || _deathTriggered || StowRegistry.IsInStasis(gameObject)) // stasis bed, health.md §6
+            if (!IsServerInitialized || StowRegistry.IsInStasis(gameObject)) // stasis bed, health.md §6
             {
                 return;
             }
 
+            if (_deathTriggered)
+            {
+                TickCorpse();
+                return;
+            }
+
             TickHealthFromEnvironment();
+        }
+
+        /// <summary>Server: a dead body only burns, in a fire or hot air, and is ash in the end (<see cref="CorpseRuin"/>).</summary>
+        private void TickCorpse()
+        {
+            if (this.RefuseOnClient()) return;
+            if (HealthEnvironmentSettings.AtmosphericDamageDisabled || EntityInvincibility.IsInvincible(this)
+                || HumanGibbing.HasBurst(NetworkObject) || _ruin.TryBurnToAsh(this, _zones))
+            {
+                return;
+            }
+
+            float heat = HealthEnvironmentExposure.HeatBurnDamage(WornSeal.Apply(Worn, SampleEnvironmentAtBody()));
+            if (heat > 0f)
+            {
+                BurnEveryZone(heat, heat);
+                PublishSnapshot();
+            }
+        }
+
+        private void BurnEveryZone(float burn, float heat)
+        {
+            for (int zone = 0; zone < _zones.Length; zone++)
+            {
+                if (!_zones[zone].IsSevered)
+                {
+                    ApplyEnvironmentalZoneBurn((BodyZone)zone, burn);
+                    _ruin.AddHeat(heat, _zones);
+                }
+            }
         }
 
         private void TickHealthFromEnvironment()
@@ -783,7 +827,7 @@ namespace SS3D.Systems.Health
             }
 
             // Invincibility stops the harm, not the reading: its owner still sees what the air is doing.
-            _environment = ApplyInternals(ApplyWornSeal(SampleEnvironmentAtBody()));
+            _environment = ApplyInternals(WornSeal.Apply(Worn, SampleEnvironmentAtBody()));
             if (EntityInvincibility.IsInvincible(this))
             {
                 TickHealth(atmosphereO2: 1f, toxinIntake: HealthConstants.BaseToxinIntake);
@@ -794,26 +838,6 @@ namespace SS3D.Systems.Health
             ApplyBreathExchange(_environment);
             PlasmaBreath.Inhale(_environment, Transform.position, LungFunction01(), _evaGear != null ? _evaGear.ServerBreathingTank() : null, this);
             TickHealth(_environment.AtmosphereBreathability);
-        }
-
-        /// <summary>
-        /// Suit and helmet seal together; a missing or breached piece breaks the whole seal, and a
-        /// breached pair keeps most of its cold protection (armor.md §3).
-        /// </summary>
-        private HealthEnvironmentState ApplyWornSeal(HealthEnvironmentState env)
-        {
-            SealedGearItemExtension suit = FindWornSeal(ContainerType.ExoSuit);
-            SealedGearItemExtension helmet = FindWornSeal(ContainerType.Head);
-
-            env.IsBreached = (suit != null && suit.IsBreached) || (helmet != null && helmet.IsBreached);
-            if (suit != null && helmet != null)
-            {
-                env.IsSealed = !env.IsBreached;
-                env.HeatProtection = env.IsSealed ? Mathf.Min(suit.HeatProtection, helmet.HeatProtection) : 0f;
-                env.ColdProtection = env.IsSealed ? 0f : Mathf.Min(suit.BreachedColdProtection, helmet.BreachedColdProtection);
-            }
-
-            return env;
         }
 
         /// <summary>
@@ -835,28 +859,6 @@ namespace SS3D.Systems.Health
         private float LungFunction01()
         {
             return HealthSimulation.IsBreathStopped(_modifiers) ? 0f : HealthSimulation.StoredLungFunction01(_organs);
-        }
-
-        private SealedGearItemExtension FindWornSeal(ContainerType slot)
-        {
-            if (_inventory == null)
-            {
-                return null;
-            }
-
-            // TryGetTypeContainer, not Containers: that copies the list, and this runs for every body every tick.
-            for (int i = 0; _inventory.TryGetTypeContainer(slot, i, out AttachedContainer container); i++)
-            {
-                foreach (Item item in container.Items)
-                {
-                    if (item.TryGetComponent(out SealedGearItemExtension seal))
-                    {
-                        return seal;
-                    }
-                }
-            }
-
-            return null;
         }
 
         private HealthEnvironmentState SampleEnvironmentAtBody()
@@ -925,10 +927,7 @@ namespace SS3D.Systems.Health
                 env.ColdProtection);
             if (burn > 0f)
             {
-                for (int zone = 0; zone < _zones.Length; zone++)
-                {
-                    ApplyEnvironmentalZoneBurn((BodyZone)zone, burn);
-                }
+                BurnEveryZone(burn, HealthEnvironmentExposure.HeatBurnDamage(env));
             }
 
             // Pressure extremes: lung barotrauma — not chest burn.

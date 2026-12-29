@@ -257,6 +257,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                 so.FindProperty("_profile.MaxIntegrity").floatValue = type == ClothType.Head ? 80f : 160f;
                 so.FindProperty("_profile.CoveredZones").intValue = (int)(type == ClothType.Head ? BodyZoneMask.Head : ArmorProfile.SecurityJumpsuit.CoveredZones);
                 so.FindProperty("_profile.BlocksStun").boolValue = true;
+                so.FindProperty("_profile.BombArmor").floatValue = 0.35f;
                 so.ApplyModifiedPropertiesWithoutUndo();
                 if (root.GetComponent<SealedGearItemExtension>() == null) root.AddComponent<SealedGearItemExtension>();
                 if (type == ClothType.ExoSuit && integratedHelmet != null) WireIntegratedHelmet(root, integratedHelmet);

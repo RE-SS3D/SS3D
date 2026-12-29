@@ -130,6 +130,7 @@ MonoBehaviour:
     MaxIntegrity: 80
     CoveredZones: 126
     BlocksStun: 0
+    BombArmor: 0
 --- !u!114 &8962699864590013468 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 2527334834019670621, guid: 236b51ddc6f9aa94ca92579082370c06, type: 3}
