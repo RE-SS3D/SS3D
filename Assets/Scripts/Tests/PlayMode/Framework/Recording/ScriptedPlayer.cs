@@ -102,25 +102,8 @@ namespace SS3D.Tests.Recording
                 return _keys;
             }
 
-            Key[] way = KeysFor(Move);
+            Key[] way = WalkLineFinder.KeysFor(Move);
             return Run ? way.Append(Key.Space).ToArray() : way;
-        }
-
-        /// <summary>The one or two movement keys that go nearest <paramref name="way"/> as the camera stands now.</summary>
-        private static Key[] KeysFor(Vector3 way)
-        {
-            float angle = Mathf.DeltaAngle(WalkLineFinder.KeyYaw(), Quaternion.LookRotation(way).eulerAngles.y);
-            return ((Mathf.RoundToInt(angle / 45f) + 8) % 8) switch
-            {
-                0 => new[] { Key.W },
-                1 => new[] { Key.W, Key.D },
-                2 => new[] { Key.D },
-                3 => new[] { Key.S, Key.D },
-                4 => new[] { Key.S },
-                5 => new[] { Key.S, Key.A },
-                6 => new[] { Key.A },
-                _ => new[] { Key.W, Key.A },
-            };
         }
     }
 }

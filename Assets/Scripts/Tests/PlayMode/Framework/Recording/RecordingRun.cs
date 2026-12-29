@@ -6,6 +6,7 @@ using System.IO;
 using System.Linq;
 using FishNet;
 using SS3D.Application;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Rounds;
@@ -20,6 +21,7 @@ namespace SS3D.Tests.Recording
     /// player's body, plays the recording and quits. <c>Tools/recording/record.py</c> launches that editor with
     /// <c>-executeMethod</c> <see cref="Start"/>, the map as <c>-map=</c>, and the variables below.
     /// </summary>
+    [ProcessScoped("the Editor films one recording and quits")]
     public sealed class RecordingRun : MonoBehaviour
     {
         /// <summary>The <see cref="Recording"/> class to play. Only record.py sets it, so any other Play Mode is left alone.</summary>
@@ -44,7 +46,7 @@ namespace SS3D.Tests.Recording
             if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable(RecordingVariable)) && MultiplayerPlayModePlayer.IsQuickplay)
             {
                 GameObject host = new("Recording run");
-                DontDestroyOnLoad(host);
+                SessionScope.KeepAcrossScenes(host, typeof(RecordingRun));
                 host.AddComponent<RecordingRun>().StartCoroutine(nameof(Play));
             }
         }
