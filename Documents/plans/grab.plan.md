@@ -4,22 +4,22 @@ overview: "Tighten a drag into a hold and a choke (catalog U34): a second Ctrl +
 todos:
   - id: stage-rules
     content: "blind: GrabStage and pure GrabRules (next stage, times, pace, what ends or loosens a grip, struggle time), the stage packed into the drag event's detail byte, EditMode GrabRulesTests"
-    status: pending
+    status: completed
   - id: hold
     content: "blind: BodyGrab beside BodyShove, TightenGrabInteraction (0.5 s, 3 s), DragClickInput and DragRules.ClassifyClick, held hands do nothing, no walking off, paces, a shove on the holder loosens"
-    status: pending
+    status: completed
   - id: resist
     content: "blind: ResistGrabInteraction on the resist key; one ResistInput that routes C to the hold or the cuffs; stamina cost"
-    status: pending
+    status: completed
   - id: hold-pose
     content: "rig: hold and choke poses for standing, Downed and limp bodies in the drag grip's layer; struggle sway; owner hand test before the choke"
-    status: pending
+    status: in_progress
   - id: choke
     content: "blind: ChokeModifier (IHealthEffectModifier), eases to a hold when the holder leaves harm, choke sounds"
     status: pending
   - id: feedback
     content: "blind: narration lines, Held and Choked alerts, cursor hand on a held person, examine line, resist key's Controls hint, gamemode event log"
-    status: pending
+    status: completed
   - id: throw
     content: "blind: throwing the held person from throw mode (BodyThrow), knocking down whoever they hit, wall damage"
     status: pending
@@ -36,7 +36,7 @@ todos:
 
 # Grab
 
-> Status: planned
+> Status: in-progress — slices 1–3 are built; the choke waits for the owner's hand test
 
 Implements [main-hud.md](../design/main-hud.md) §7 (the stages and how they end), [combat.md](../design/combat.md) §5 (thrown and slammed people) and [health.md](../design/health.md) §2 (choked). Catalog row U34 in slice B3 of [bodies-and-senses](../milestones/bodies-and-senses.md). Code map: [dragging](../architecture/systems/dragging.md).
 
@@ -101,7 +101,7 @@ C ─ ResistInput ─┬─ ResistGrabInteraction (held, not cuffed)
 Each leaves the game playable. 1–3 are one PR, or two if the poses run long; 4, then 5, then 6 follow.
 
 1. **Hold and resist** (`stage-rules`, `hold`, `resist`). `TightenGrabInteraction` is a `DelayedInteraction` offered by the dragged body to its own dragger. It works whichever hand is selected (`IHandsFreeInteraction`) and in both intents (`IAnyIntentInteraction`); the server checks the harm gate from `InteractionController.CurrentIntent` when it starts and again when it completes. `BodyDraggable.MayBreakFree`'s caller and `OwnerHoldsStill` treat a held body as they do a cuffed one.
-2. **Poses** (`hold-pose`). In `HumanoidDragHold`'s layer, from the replicated stage: the held body stands in front of the holder, back to their chest, one arm across it; the choke raises that forearm to the neck. Rest distance shortens from 0.65 m, so the two capsules must stop colliding while held. A limp body is led by the chest instead of a wrist (`DragLimbLift` takes the bone). **Owner hand test here**, before anything else is built on it.
+2. **Poses** (`hold-pose`). In `HumanoidDragHold`'s layer, from the replicated stage: the held body stands before the holder and to the side away from the holding arm, facing the same way, the arm across their chest (built; straight ahead, the short arm passed through them); the choke raises that forearm to the neck. Upright they stand 0.4 m apart, so the two capsules must stop colliding while held; on the floor the rope keeps its 0.65 m. A limp body is led by the chest instead of a wrist (`DragLimbLift` takes the bone). **Owner hand test here**, before anything else is built on it.
 3. **Feedback** (`feedback`), in the same PR as the hold: a stage nobody can see would be the hidden state §7 rules out. Public lines for starting to tighten, holding, choking, struggling and breaking free. Two `AlertHazard` entries. Search the icon index before adding icons.
 4. **Choke** (`choke`). `ChokeModifier` registers with `HumanHealthController.RegisterModifier` when the choke lands and unregisters when it ends. It adds enough debt to cancel that tick's breathing as well as the 0.024. Nothing for an invincible body or one in stasis.
 5. **Throw** (`throw`). `BodyThrow`, called from the throw click when the active hand is empty, the body holds someone and the intent is harm. The server checks the stage and clamps the aim point as it does for items, ends the drag, then `Ragdoll.ServerKnockdownAtLeast` and `ServerApplyBlast`. A sweep along the flight finds the first person or wall.
@@ -149,3 +149,11 @@ Run `Testing/ui/validate.sh --steps compile,editmode,scenarios:Drag`, and `visua
 ## Not in this plan
 
 Laying someone gently on a table or bed, climbing tables, pushing someone into a locker, the fireman's carry, and martial arts. Stop, drop and roll also belongs on C, and `ResistInput` leaves room for it (U25).
+
+## Implementation notes
+
+- **Poses** (`hold-pose`) are built for the drag and the hold, and wait for the owner's hand test; the choke's pose comes with the choke. `BodyGrab.Tightest` stops the ladder at the hold until then.
+- **Stamina:** resting recovers 0.8 a second, exactly what a struggle costs, so struggling was free. `StaminaController.ServerStrain` pauses recovery, as a sprint does.
+- **Feedback:** the Choked alert comes with the choke. No gamemode event log line: that log covers throws, nukes and bombs, not hands.
+- **Held chip:** seen on screen in a filmed round. It sets its icon when shown, as the interaction icons load after the HUD is built.
+- **Not checked yet:** a remote client and a late joiner (`remote-check`).

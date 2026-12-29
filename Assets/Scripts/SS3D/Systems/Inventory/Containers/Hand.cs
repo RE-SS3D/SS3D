@@ -15,6 +15,7 @@ using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Entities.Dragging;
+using SS3D.Systems.Entities.Grabbing;
 using System.Collections.Generic;
 
 namespace SS3D.Systems.Inventory.Containers
@@ -81,7 +82,7 @@ namespace SS3D.Systems.Inventory.Containers
                     _restraint = GetComponentInParent<BodyRestraint>();
                 }
 
-                if (_restraint != null && _restraint.IsCuffed)
+                if (_restraint != null && BodyGrab.HandsBound(_restraint))
                 {
                     return false;
                 }

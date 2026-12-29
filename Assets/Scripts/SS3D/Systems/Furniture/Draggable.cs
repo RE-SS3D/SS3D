@@ -12,6 +12,7 @@ using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Dragging;
+using SS3D.Systems.Entities.Grabbing;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Entities.Shoving;
@@ -21,7 +22,6 @@ using SS3D.Systems.Selection;
 using SS3D.Systems.Tile;
 using UnityEngine;
 using SS3D.Systems.Inventory.Containers;
-using SS3D.Systems.Inventory.Restraints;
 
 /// <summary>
 /// Put this script on things that can be dragged by a player, such as unbolted furnitures.
@@ -266,7 +266,7 @@ public class Draggable : NetworkActor, IInteractionTarget, IGameObjectProvider, 
             return;
 
         // It takes a hand to start; letting go takes none.
-        if (drag && BodyRestraint.Holds(entity))
+        if (drag && BodyGrab.HandsBound(entity))
             return;
 
         if (!MayChangeDrag(drag, entity.transform, Dragged ? _dragger : null, transform.position))

@@ -7,9 +7,9 @@ using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Systems.Abilities;
+using SS3D.Systems.Entities.Grabbing;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
-using SS3D.Systems.Inventory.Restraints;
 using UnityEngine.InputSystem;
 
 namespace SS3D.Systems.Health
@@ -33,7 +33,7 @@ namespace SS3D.Systems.Health
         private bool _wasOwner;
 
         /// <summary>Whether this body can work a carried item's switch: /tg/ item actions need usable hands (<c>item_action.dm</c> check_flags).</summary>
-        public bool CanSwitch => _health != null && _health.Snapshot.CanUseArms && !BodyRestraint.Holds(this);
+        public bool CanSwitch => _health != null && _health.Snapshot.CanUseArms && !BodyGrab.HandsBound(this);
 
         protected override void OnAwake()
         {

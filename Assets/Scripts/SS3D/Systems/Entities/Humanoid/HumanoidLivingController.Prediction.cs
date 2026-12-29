@@ -516,17 +516,17 @@ namespace SS3D.Systems.Entities.Humanoid
                 BodyGround.Step(_characterController, transform, deltaTime);
             }
 
-            bool facesAim = input.Has(BodyMoveFlags.FacesAim);
+            bool held = Grabbing.BodyGrab.IsHeld(this), facesAim = !held && input.Has(BodyMoveFlags.FacesAim); // the holder turns them
             bool running = RunsWith(input.Has(BodyMoveFlags.Run));
             bool rolls = SeatRegistry.IsRolling(gameObject);
             Vector3 intent = Vector3.ClampMagnitude(new Vector3(input.Intent.x, 0f, input.Intent.z),
                 running ? RunAnimatorValue : WalkAnimatorValue);
             BodyMoveInput step = new()
             {
-                Intent = intent,
+                Intent = held ? Vector3.zero : intent,
                 // A rolling seat goes where the keys point and spins round on its own (SeatSpinYaw), so the way doesn't follow the facing.
                 TurnsWithHeading = !facesAim && !input.Has(BodyMoveFlags.FacesSwing) && !IsDragging && !rolls,
-                Facing = input.Facing,
+                Facing = held ? BodyFacing.Keep : input.Facing,
                 FacingYaw = input.FacingYaw,
                 Crawls = _healthController != null && _healthController.Snapshot.State == HealthState.Downed,
             };

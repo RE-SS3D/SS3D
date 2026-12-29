@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using SS3D.Systems.Entities.Grabbing;
 using SS3D.Systems.Health;
 using SS3D.Systems.Inventory.Restraints;
 using SS3D.Systems.Substances;
@@ -430,6 +431,11 @@ namespace SS3D.Systems.ActionMessages
             { UncuffInteraction.Done, "{0} takes the handcuffs off {1}." },
             { StruggleInteraction.Trying, "{0} attempts to remove the handcuffs!" },
             { StruggleInteraction.Done, "{0} manages to remove the handcuffs!" },
+            // The hold (main-hud.md §7, /tg/ living_defense.dm and living.dm).
+            { GrabLines.Held, "{0} grabs hold of {1}!" },
+            { GrabLines.Loosened, "{0} loses their hold on {1}!" },
+            { GrabLines.Struggling, "{0} struggles against {1}'s grip!" },
+            { GrabLines.BrokeFree, "{0} breaks free of {1}'s grip!" },
         };
 
         /// <summary>A creature petted (npcs.md §8, /tg/ <c>pet_bonus</c>): Ian by name, a corgi with "the".</summary>
@@ -458,14 +464,16 @@ namespace SS3D.Systems.ActionMessages
         /// <summary>Lines where a target that is the viewer reads "you" instead of their name.</summary>
         public static bool NamesViewerAsYou(string key) =>
             key is PointAtPerson or Hug or PatHead or Shake or HelpedUp
-                or CuffInteraction.Trying or CuffInteraction.Done or UncuffInteraction.Trying or UncuffInteraction.Done;
+                or CuffInteraction.Trying or CuffInteraction.Done or UncuffInteraction.Trying or UncuffInteraction.Done
+                or GrabLines.Held or GrabLines.Loosened;
 
         /// <summary>
         /// Lines the one they are about should not miss (action-messages.md §5): someone doing something hostile to them, or
         /// an injury with nobody behind it, which is sent to them alone.
         /// </summary>
         public static bool IsHostile(string key) =>
-            key is TakeBlind or TakeOpen or PutOn or BatonStun or ShockFelt or CrushFelt or CuffInteraction.Trying or CuffInteraction.Done;
+            key is TakeBlind or TakeOpen or PutOn or BatonStun or ShockFelt or CrushFelt or CuffInteraction.Trying or CuffInteraction.Done
+                or GrabLines.Held;
 
         /// <summary>
         /// Lines an interaction narrates to say why it didn't work: they go to the one who tried as a warning

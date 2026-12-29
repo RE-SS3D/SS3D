@@ -58,6 +58,8 @@ namespace EditorTests
         [TestCase(true, TestName = "Ctrl + click while dragging lets go, with the cursor on something draggable")]
         public void TheModifierWhileDraggingLetsGo(bool offered)
         {
+            Assert.That(DragRules.ClassifyClick(true, true, offered, onDraggedPerson: true), Is.EqualTo(DragClick.Tighten),
+                "On the person you drag it takes a tighter grip (main-hud.md §7)");
             Assert.That(DragRules.ClassifyClick(true, true, offered), Is.EqualTo(DragClick.Release),
                 "one drag per body, so a second grab is a let-go first");
         }

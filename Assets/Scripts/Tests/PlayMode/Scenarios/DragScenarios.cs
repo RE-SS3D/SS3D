@@ -6,13 +6,17 @@ using SS3D.Systems.Atmospherics.Canisters;
 using SS3D.Systems.Combat;
 using SS3D.Systems.Electricity;
 using SS3D.Systems.Entities;
+using SS3D.Systems.Entities.Grabbing;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Humanoid.Body;
+using SS3D.Systems.Entities.Shoving;
 using SS3D.Systems.Furniture;
 using SS3D.Systems.Health;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Inventory.Restraints;
+using SS3D.Systems.Stamina;
 using SS3D.Systems.Tile;
 using SS3D.Interactions;
 using UnityEngine;
@@ -23,7 +27,7 @@ namespace SS3D.Tests
     // Guards: dragging on a rope (Documents/archive/plans/drag-and-zero-g.plan.md, M15): a standing body nobody drives (SSD) trails
     // on its controller and walks out of it when its player moves, a Downed body trails and holds still with the hand
     // reserved and can't break free, a corpse slides whole, a locker trails and slides round a wall in its way without snagging, a loose item trails and goes back to physics when let go, and a dragged corpse holds an
-    // airlock open · Not cheaper because: the interaction's server path, the movers on the body's physics authority, the
+    // airlock open; a hold keeps someone before the holder until it is shoved loose or struggled out of (main-hud.md §7) · Not cheaper because: the interaction's server path, the movers on the body's physics authority, the
     // furniture sweep against tile colliders and the airlock's doorway check only meet on spawned, networked objects
     [Category(TestCategories.Scenarios)]
     [Category(TestCategories.Drag)]
@@ -108,6 +112,107 @@ namespace SS3D.Tests
             drag.ServerRequestBreakFree();
             yield return WaitFor(() => !drag.Dragged, "a standing body that moves breaks free");
             Assert.IsFalse(Body.GetComponent<HumanoidLivingController>().IsDragging, "The dragger's hand is free");
+        }
+
+        [UnityTest]
+        public IEnumerator AHold_KeepsSomeoneInFront_TheirHandsUseless_UntilAShoveLoosensIt()
+        {
+            Entity dummy = SpawnDummy(new Vector3(0f, Body.transform.position.y, -2f));
+            yield return Hold(0.5f);
+            BodyDraggable drag = dummy.GetComponent<BodyDraggable>();
+            Hand theirs = dummy.GetComponent<Hands>().SelectedHand;
+            StandBeside(drag, 1f);
+            yield return Hold(0.2f);
+            Assert.IsNotNull(Run(dummy.gameObject, nameof(TightenGrabInteraction)), "Nobody is held before they are dragged");
+            Assert.IsNull(Run(dummy.gameObject, "DragInteraction"));
+            yield return WaitFor(() => drag.Dragged, "the drag starts");
+            Assert.IsTrue(theirs.CanUseHand, "Someone dragged still has their hands");
+
+            Assert.IsNull(Run(dummy.gameObject, nameof(TightenGrabInteraction)), "In help, a second click holds");
+            Assert.AreEqual(GrabStage.Drag, drag.Grab.Stage, "It takes a moment");
+            yield return WaitFor(() => drag.Grab.Stage == GrabStage.Hold, "the hold");
+            Assert.IsFalse(theirs.CanUseHand, "Held hands do nothing");
+            Assert.IsNotNull(Run(dummy.gameObject, nameof(TightenGrabInteraction)), "In help there is nothing tighter");
+            Assert.AreEqual(GrabRules.HoldPace, BodyGrab.PaceOf(Body.NetworkObject), "The holder walks slower");
+
+            yield return Hold(1f);
+            AssertInFront(drag, "They stand before the holder");
+            yield return WalkTo(new Vector3(0f, 0f, 0f));
+            Body.transform.rotation = Quaternion.LookRotation(Vector3.right, Vector3.up);
+            yield return Hold(1f);
+            AssertInFront(drag, "and are swung round as the holder turns");
+            drag.ServerRequestBreakFree();
+            yield return Hold(0.3f);
+            Assert.IsTrue(drag.Dragged, "Nobody walks out of a hold");
+
+            new BodyShove(Body.GetComponent<BodyDraggable>()).ServerShove(dummy.transform, Vector3.back);
+            yield return Hold(0.1f);
+            Assert.IsTrue(drag.Dragged, "A shove on the holder leaves the drag");
+            Assert.AreEqual(GrabStage.Drag, drag.Grab.Stage, "and no more");
+            Assert.IsTrue(theirs.CanUseHand);
+            drag.ServerRequestBreakFree();
+            yield return WaitFor(() => !drag.Dragged, "they walk out of it");
+        }
+
+        [UnityTest]
+        public IEnumerator SomeoneHeld_StrugglesFree_AndItCostsThem()
+        {
+            // The dummy holds the player, whose own body the resist key is about.
+            Entity dummy = SpawnDummy(Body.transform.position + (Vector3.back * 0.9f));
+            yield return Hold(0.5f);
+            BodyDraggable drag = Body.GetComponent<BodyDraggable>();
+            BodyRestraint resist = Body.GetComponent<BodyRestraint>();
+            StaminaController stamina = Body.GetComponent<StaminaController>();
+            Assert.IsFalse(resist.RequestResist(), "Nothing to get out of");
+            drag.ServerSetDrag(true, dummy.transform);
+            yield return WaitFor(() => drag.Dragged, "the dummy drags the player");
+            Assert.IsFalse(resist.RequestResist(), "A plain drag is walked out of");
+
+            drag.Grab.ServerTighten(GrabStage.Hold);
+            yield return Hold(0.5f);
+            float before = stamina.CurrentStamina;
+            Assert.IsTrue(resist.RequestResist());
+            Assert.IsFalse(resist.RequestResist(), "A second press waits for the first");
+            yield return WaitFor(() => drag.Grab.IsStruggling, "everyone sees them struggle");
+            Body.GetComponent<InteractionController>().CancelActiveDelayedInteraction();
+            yield return WaitFor(() => !drag.Grab.IsStruggling, "the Cancel key stops it");
+            Assert.AreEqual(GrabStage.Hold, drag.Grab.Stage);
+
+            Assert.IsTrue(resist.RequestResist());
+            yield return Hold(GrabRules.ResistHoldSeconds - 0.7f);
+            Assert.AreEqual(GrabStage.Hold, drag.Grab.Stage, "It takes its time");
+            yield return WaitFor(() => !drag.Dragged, "they break free", 2f);
+            Assert.Less(stamina.CurrentStamina, before - 0.1f, "It took breath");
+            Assert.IsTrue(Body.GetComponent<Hands>().SelectedHand.CanUseHand);
+        }
+
+        [UnityTest]
+        public IEnumerator ACorpseHeld_IsLiftedByTheChest_AndStaysWhole()
+        {
+            Entity dummy = SpawnDummy(new Vector3(0f, Body.transform.position.y, -2f));
+            yield return Hold(2f); // killing a body the frame it spawns throws (entities Pitfalls)
+            dummy.GetComponent<Human>().Kill();
+            Ragdoll ragdoll = dummy.GetComponent<Ragdoll>();
+            yield return WaitFor(() => ragdoll.Presentation == BodyPresentationState.Dead, "the dummy dies");
+            yield return Hold(1.5f);
+            BodyDraggable drag = dummy.GetComponent<BodyDraggable>();
+            StandBeside(drag, 0.8f);
+            yield return Hold(0.2f);
+            Assert.IsNull(Run(dummy.gameObject, "DragInteraction"));
+            yield return WaitFor(() => drag.Dragged, "the drag starts");
+            Assert.IsNull(Run(dummy.gameObject, nameof(TightenGrabInteraction)), "A limp body can be held");
+            yield return WaitFor(() => drag.Grab.Stage == GrabStage.Hold, "the hold");
+
+            Vector3 start = drag.BodyPosition;
+            yield return WalkTo(Body.transform.position + Away(drag) * 1.6f);
+            yield return Hold(1.5f);
+            Assert.That(Planar(drag.BodyPosition - start), Is.GreaterThan(0.8f), "It comes along");
+            Transform chest = dummy.GetComponent<Animator>().GetBoneTransform(HumanBodyBones.Neck).parent;
+            Assert.That(chest.position.y - Body.transform.position.y, Is.GreaterThan(0.35f), "Its chest is off the floor");
+            float spread = dummy.GetComponentsInChildren<RagdollPart>().Max(part => Vector3.Distance(part.transform.position, drag.Hips.position));
+            Assert.That(spread, Is.LessThan(1.2f), "No bone is stretched away from the hips");
+            Body.GetComponent<HumanoidLivingController>().CmdReleaseDrag();
+            yield return WaitFor(() => !drag.Dragged, "Drop lets go at any stage");
         }
 
         [UnityTest]
@@ -369,6 +474,15 @@ namespace SS3D.Tests
             Vector3 at = target.BodyPosition + Away(target) * distance;
             Teleport(Body, new Vector3(at.x, Body.transform.position.y, at.z));
             Face(target.BodyPosition);
+        }
+
+        /// <summary>Held on their feet: close before the host, away from the holding arm, facing as it does.</summary>
+        private void AssertInFront(BodyDraggable held, string what)
+        {
+            float round = held.Grip.Hand == HandSide.Left ? GrabRules.HoldAngle : -GrabRules.HoldAngle;
+            Vector3 before = Body.transform.position + (Quaternion.AngleAxis(round, Vector3.up) * Body.transform.forward * GrabRules.HoldDistance);
+            Assert.That(Planar(held.transform.position - before), Is.LessThan(0.15f), what);
+            Assert.That(Vector3.Angle(held.transform.forward, Body.transform.forward), Is.LessThan(15f), "facing as they do");
         }
 
         private void Face(Vector3 point)
