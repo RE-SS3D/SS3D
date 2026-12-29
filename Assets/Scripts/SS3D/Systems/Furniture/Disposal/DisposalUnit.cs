@@ -48,6 +48,9 @@ namespace SS3D.Systems.Furniture.Disposal
         /// <summary>/tg/ <c>use_tool(src, user, 20)</c> to cut a unit off its floorweld.</summary>
         public const float SliceSeconds = 2f;
 
+        /// <summary>How often what keeps coming near holds a chute's doors open, seconds.</summary>
+        private const float DoorsAgainSeconds = 0.3f;
+
         /// <summary>How far in front of the unit's middle things and bodies come out, m.</summary>
         private const float ExitDistance = 0.8f;
 
@@ -62,6 +65,8 @@ namespace SS3D.Systems.Furniture.Disposal
         private readonly SyncVar<byte> _state = new();
         private readonly SyncVar<byte> _pressure = new();
         private readonly DisposalUnitRules _rules = new();
+        private readonly DisposalDoors _doors = DisposalDoors.OfChute();
+        private float _doorsAgainAt;
         private readonly List<GameObject> _riders = new();
 
         /// <summary>Server: what a chute holds that fits no container, loose disposal pieces pushed into it.</summary>
@@ -601,11 +606,23 @@ namespace SS3D.Systems.Furniture.Disposal
             return true;
         }
 
+        /// <summary>Server: a chute's doors open for what goes in or is about to, and shut again by themselves.</summary>
+        public void ServerOpenDoors()
+        {
+            if (_chute && Time.time >= _doorsAgainAt && _doors.TryOpen(out float from))
+            {
+                _doorsAgainAt = Time.time + DoorsAgainSeconds;
+                Bin.PlayChuteDoors(from);
+            }
+        }
+
         /// <summary>Something went in, silently (/tg/): a chute sends it on at once.</summary>
         private void TookIn()
         {
             if (_chute)
             {
+                _doorsAgainAt = 0f;
+                ServerOpenDoors();
                 _rules.FlushNow();
             }
 

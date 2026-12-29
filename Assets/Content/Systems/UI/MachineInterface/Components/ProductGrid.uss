@@ -2,9 +2,9 @@
     flex-direction: column;
 }
 
-/* Pulls the cards' outer margins back to the section's padding. */
+/* Rows are always full (ProductGrid adds empty places), so the space left over is the gaps. */
 .product-grid__items {
     flex-direction: row;
     flex-wrap: wrap;
-    margin: 0 -0.85% -6px -0.85%;
+    justify-content: space-between;
 }

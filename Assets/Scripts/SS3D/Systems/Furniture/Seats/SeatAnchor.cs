@@ -40,6 +40,9 @@ namespace SS3D.Systems.Furniture
         [Tooltip("The seat rolls (an office chair): the sitter's move keys move it, the chair following the body, instead of spinning in place.")]
         [SerializeField] private bool _rolls;
 
+        /// <summary>Its sitter took it up on a belt (<see cref="IDeckStep"/>), and it isn't back down off it yet.</summary>
+        private bool _raised;
+
         [Tooltip("The part that swivels on the base (an office chair's seat), with the sit point on it: it turns with the sitter at once, "
             + "the base after it at Base Turn Rate. The whole seat turns as one when unset.")]
         [SerializeField] private Transform _swivel;
@@ -53,8 +56,11 @@ namespace SS3D.Systems.Furniture
         [Tooltip("Shown only while someone sits here: a shuttle seat's belt across them. None on most seats.")]
         [SerializeField] private GameObject _belt;
 
-        private readonly SyncVar<NetworkObject> _occupant = new();
-        private readonly SyncVar<SeatPhase> _phase = new();
+        /// <summary>FishNet takes a rate of exactly 0 for "none given" and uses 0.1 s.</summary>
+        private const float EveryTick = 0.001f;
+
+        private readonly SyncVar<NetworkObject> _occupant = new(new SyncTypeSettings(EveryTick));
+        private readonly SyncVar<SeatPhase> _phase = new(new SyncTypeSettings(EveryTick));
 
         /// <summary>
         /// Where the sitter left the seat (position and yaw of <see cref="Turns"/> on the map it hangs under), once a sitter has moved it: a seat
@@ -194,6 +200,12 @@ namespace SS3D.Systems.Furniture
         /// <summary>Server: <paramref name="body"/> starts sitting down here.</summary>
         public void ServerOccupy(NetworkObject body)
         {
+            // Still sliding, from a shove or off a belt, it would leave its sitter behind while they sit down.
+            if (TryGetComponent(out Draggable draggable))
+            {
+                draggable.ServerStopSlide();
+            }
+
             _occupant.Value = body;
             _phase.Value = SeatPhase.SittingDown;
         }
@@ -350,6 +362,12 @@ namespace SS3D.Systems.Furniture
             FollowSitter();
             if (IsServerInitialized)
             {
+                // Sitting down or getting up while dropping off a belt, or a fixed chair whose belt went away.
+                if (DeckSteps.IsRaised(Turns, _raised) && _phase.Value != SeatPhase.Empty && (_phase.Value != SeatPhase.Seated || (!_rolls && !SitterDragged())))
+                {
+                    DeckSteps.SettleShared(Turns, ref _raised, Time.deltaTime);
+                }
+
                 Bump.Step(Time.deltaTime);
             }
         }
@@ -424,6 +442,7 @@ namespace SS3D.Systems.Furniture
             {
                 Vector3 offset = body.position - SitTransform.position;
                 turns.position += new Vector3(offset.x, 0f, offset.z);
+                DeckSteps.SettleShared(turns, ref _raised, Time.deltaTime, body.position.y);
                 if (TryGetComponent(out Draggable draggable))
                 {
                     draggable.ServerFollowDeck();

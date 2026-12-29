@@ -96,7 +96,7 @@ Infrastructure and gameplay maps, including the ones with no design doc (interac
 | [crafting](systems/crafting.md) | stub | No system of its own; hand recipes live in [assembly](systems/assembly.md) |
 | [data-codegen](systems/data-codegen.md) | partial | Asset databases, generated refs, Addressables |
 | [cargo](systems/cargo.md) | partial | Supply ordering console, Cargo budget ledger, approval gating, supply crates, cargo pad |
-| [disposal](systems/disposal.md) | partial | Disposal units, delivery chutes, pipes and their building, outlets and parcels |
+| [disposal](systems/disposal.md) | partial | Disposal units, delivery chutes, pipes and their building, outlets, parcels, and the trash room (conveyors, recycler, stacker, mass driver) |
 | [economy](systems/economy.md) | partial | Accounts, department budgets, salaries, vendor prices |
 | [dragging](systems/dragging.md) | partial | Dragging anyone or furniture on a rope, breaking free, reserved hand, the grip on a dragged body; furniture has no drag pose |
 | [electricity](systems/electricity.md) | partial | kWh grid, APCs, SMES, solar |

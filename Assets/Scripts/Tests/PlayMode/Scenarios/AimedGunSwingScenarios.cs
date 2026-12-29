@@ -8,6 +8,7 @@ using SS3D.Systems.Combat;
 using SS3D.Systems.Combat.Interactions;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Humanoid.Body;
+using SS3D.Systems.Entities.Humanoid.Procedural;
 using SS3D.Systems.Health;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Containers;
@@ -102,6 +103,82 @@ namespace SS3D.Tests
             controller.RequestToggleIntent();
         }
 
+        // Guards: the body deciding at the click what it struck, so whoever stepped into reach in the windup took the damage while the body played a miss, and the reverse (SwingContact) · Not cheaper because: the server's hit and the body's look each judge the reach for themselves, against a spawned person
+        [UnityTest]
+        public IEnumerator ASwing_AtSomeoneChangingReachInTheWindup_LooksLikeWhatTheServerDid([Values] bool stepsIn)
+        {
+            EmptyHands(Body);
+            InteractionController controller = Body.GetComponent<InteractionController>();
+            if (controller.CurrentIntent != IntentType.Harm)
+            {
+                controller.RequestToggleIntent();
+            }
+
+            Vector3 way = OpenWay();
+            Vector3 within = Body.transform.position + (way * 0.9f);
+            Vector3 beyond = Body.transform.position + (way * 2.6f);
+            Entity dummy = SubSystems.Get<EntitySubSystem>().ServerSpawnCombatDummy(stepsIn ? beyond : within, Quaternion.LookRotation(-way));
+            HumanHealthController health = dummy.GetComponentInChildren<HumanHealthController>();
+            yield return Hold(0.5f);
+
+            InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            _mouse = InputSystem.AddDevice<Mouse>("AimedGunSwingScenarioMouse");
+            ProceduralHumanoidAnimator body = Body.GetComponent<ProceduralHumanoidAnimator>();
+            // A player's cursor is on them before the click; in the click's own frame the aim is still where it was.
+            for (float start = Time.time; Time.time - start < 0.3f;)
+            {
+                PointAt(Camera.main, dummy.transform.position + (Vector3.up * 1.2f));
+                yield return null;
+            }
+
+            bool stepped = false;
+            float kick = 0f;
+            yield return Swing(() =>
+            {
+                if (!stepped && body.IsSwinging)
+                {
+                    stepped = true;
+                    Assert.AreEqual(0f, Brute(health), "the swing is still in its windup");
+                    dummy.transform.position = stepsIn ? within : beyond;
+                    Physics.SyncTransforms();
+                }
+
+                kick = Mathf.Max(kick, KickOf(body));
+                return dummy.transform.position + (Vector3.up * 1.2f);
+            }, asClicked: true);
+
+            Assert.IsTrue(stepped, "The body never swung");
+            Assert.AreEqual(stepsIn, Brute(health) > 0f, "the server lands it by who is in reach at the contact");
+            Assert.AreEqual(stepsIn, kick > 0.1f, $"the body kicks back only from a blow that landed (kick {kick:F2})");
+            controller.RequestToggleIntent();
+        }
+
+        /// <summary>A way with nothing within a swing's reach, or the blow lands on that once nobody stands in front of it.</summary>
+        private Vector3 OpenWay()
+        {
+            Vector3 chest = Body.transform.position + (Vector3.up * 1.2f);
+            for (int turn = 0; turn < 8; turn++)
+            {
+                Vector3 way = Quaternion.Euler(0f, turn * 45f, 0f) * Body.transform.forward;
+                RaycastHit[] hits = Physics.SphereCastAll(chest, 0.2f, way, 3.5f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+                if (Array.TrueForAll(hits, hit => hit.transform.IsChildOf(Body.transform)))
+                {
+                    return way;
+                }
+            }
+
+            Assert.Fail("The test map has no open way around the body");
+            return default;
+        }
+
+        /// <summary>How far a landed blow has thrown the torso back (<c>BlowLayers.Kick</c>, internal to the game).</summary>
+        private static float KickOf(ProceduralHumanoidAnimator body)
+        {
+            object blows = typeof(ProceduralHumanoidAnimator).GetProperty("Blows", Private).GetValue(body);
+            return (float)blows.GetType().GetProperty("Kick").GetValue(blows);
+        }
+
         private IEnumerator SetStance(HumanoidCombatMode stance)
         {
             HumanoidBodyStateMachine body = Body.GetComponent<HumanoidBodyStateMachine>();
@@ -111,15 +188,24 @@ namespace SS3D.Tests
 
         /// <summary>
         /// The server's swing RPC with the cursor on <paramref name="target"/>, until the swing has landed: the owner's client keeps
-        /// sending where its cursor aims while the swing runs, and the hit resolves along that.
+        /// sending where its cursor aims while the swing runs, and the hit resolves along that. <paramref name="asClicked"/>: through
+        /// the owner's own click, which also plays it on their body.
         /// </summary>
-        private IEnumerator Swing(Func<Vector3> target)
+        private IEnumerator Swing(Func<Vector3> target, bool asClicked = false)
         {
             Camera camera = Camera.main;
             Assert.IsNotNull(camera, "The host has a player camera");
             CombatInteractionNetwork combat = Body.GetComponent<CombatInteractionNetwork>();
             PointAt(camera, target());
-            typeof(CombatInteractionNetwork).GetMethod("CmdRunMeleeSwing", Private).Invoke(combat, new object[] { SelfHit.None });
+            if (asClicked)
+            {
+                Assert.IsTrue(combat.TryRunMeleeSwingPrimary(), "the click starts a swing");
+            }
+            else
+            {
+                typeof(CombatInteractionNetwork).GetMethod("CmdRunMeleeSwing", Private).Invoke(combat, new object[] { SelfHit.None });
+            }
+
             for (float start = Time.time; Time.time - start < SwingSeconds;)
             {
                 PointAt(camera, target());

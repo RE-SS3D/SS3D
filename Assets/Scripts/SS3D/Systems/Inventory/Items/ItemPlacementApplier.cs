@@ -249,10 +249,15 @@ namespace SS3D.Systems.Inventory.Items
             // A body's scene still reads as valid there, so IsSceneInstance isn't enough.
             // So does a holder being despawned: a host deletes a cabinet's extinguisher, then the cabinet, and its client
             // only stops the extinguisher once Unity is already destroying it with the cabinet (a map clear, 2026-12-17).
-            if (from != null && from.Presenter != null && item.gameObject.scene.isLoaded
-                && (from.NetworkObject == null || !from.NetworkObject.IsDestroying))
+            if (from != null && item.gameObject.scene.isLoaded && (from.NetworkObject == null || !from.NetworkObject.IsDestroying))
             {
-                from.Presenter.Release(item, null);
+                if (from.Presenter != null)
+                {
+                    from.Presenter.Release(item, null);
+                }
+
+                // An item deleted in a hand (eaten, used up) leaves it as a dropped one does: the arms went on holding a weapon.
+                from.ProcessItemDetached(item);
             }
         }
 

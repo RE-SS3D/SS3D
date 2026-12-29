@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using SS3D.Data.AssetDatabases;
+using SS3D.Systems.Electricity;
 using SS3D.Systems.Examine;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Tile;
@@ -125,15 +126,37 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             }
 
             foreach (Collider collider in root.GetComponents<Collider>()) UnityEngine.Object.DestroyImmediate(collider);
-            if (!root.TryGetComponent(out MeshFilter filter)) filter = root.AddComponent<MeshFilter>();
-            filter.sharedMesh = mesh;
-            if (!root.TryGetComponent(out MeshRenderer renderer)) renderer = root.AddComponent<MeshRenderer>();
-            renderer.sharedMaterials = materials;
+            MeshRenderer renderer = SetMesh(root, mesh, materials);
             renderer.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
             renderer.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
             BoxCollider box = root.AddComponent<BoxCollider>();
             box.center = mesh.bounds.center;
             box.size = mesh.bounds.size;
+        }
+
+        /// <summary>Draws <paramref name="mesh"/> on <paramref name="target"/> itself, which need not have a renderer yet.</summary>
+        public static MeshRenderer SetMesh(GameObject target, Mesh mesh, Material[] materials)
+        {
+            if (!target.TryGetComponent(out MeshFilter filter)) filter = target.AddComponent<MeshFilter>();
+            if (!target.TryGetComponent(out MeshRenderer renderer)) renderer = target.AddComponent<MeshRenderer>();
+            filter.sharedMesh = mesh;
+            renderer.sharedMaterials = materials;
+            return renderer;
+        }
+
+        /// <summary>
+        /// Has the root's <see cref="ConsumerPowerVisual"/> darken <paramref name="renderer"/> when <paramref name="consumer"/> has no
+        /// power, and no lights: the template's own went with its children.
+        /// </summary>
+        public static void WirePowerVisual(GameObject root, BasicPowerConsumer consumer, Renderer renderer)
+        {
+            SerializedObject visual = new(root.GetComponent<ConsumerPowerVisual>());
+            visual.FindProperty("_consumerBehaviour").objectReferenceValue = consumer;
+            SerializedProperty renderers = visual.FindProperty("_renderers");
+            renderers.arraySize = 1;
+            renderers.GetArrayElementAtIndex(0).objectReferenceValue = renderer;
+            visual.FindProperty("_lights").arraySize = 0;
+            visual.ApplyModifiedPropertiesWithoutUndo();
         }
 
         /// <summary>A child that draws its own mesh, placed at <paramref name="localPosition"/> (e.g. a magazine).</summary>
@@ -148,10 +171,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
 
             child.localPosition = localPosition;
             child.localRotation = Quaternion.identity;
-            if (!child.TryGetComponent(out MeshFilter filter)) filter = child.gameObject.AddComponent<MeshFilter>();
-            filter.sharedMesh = mesh;
-            if (!child.TryGetComponent(out MeshRenderer renderer)) renderer = child.gameObject.AddComponent<MeshRenderer>();
-            renderer.sharedMaterials = materials;
+            MeshRenderer renderer = SetMesh(child.gameObject, mesh, materials);
             renderer.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
             renderer.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
             return child;

@@ -7,6 +7,7 @@ using SS3D.Core.Behaviours;
 using SS3D.Interactions;
 using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
+using SS3D.Systems.ActionMessages;
 using SS3D.Systems.Assembly;
 using SS3D.Systems.Combat;
 using SS3D.Systems.Entities;
@@ -297,16 +298,20 @@ namespace SS3D.Systems.Construction
             }
 
             Vector3 grid = ConstructionApply.GridWorld(placed);
+            Direction facing = ConstructionApply.PlacedDirection(rule, placed, hands.transform, TileHelper.GetPointedPosition(false, camera));
+            string refusal = ConstructionObjectRules.PlacementRuleOf(result)?.RefusalOn(placed, hands.transform);
+            runs &= refusal == null;
             // Near enough and nothing wrong with the tile leaves a wall, a window or a shut door in between.
             string failure = runs
                 ? null
-                : (rule.ActsOnCell ? ConstructionCellRules.Validate(map, rule, grid, result, checkStation: false, tiles.HasWreckage) : null)
+                : ActionMessageKeys.EnglishFor(refusal)
+                    ?? (rule.ActsOnCell ? ConstructionCellRules.Validate(map, rule, grid, result, checkStation: false, tiles.HasWreckage, facing) : null)
                     ?? CheckHolder(rule, hands, item, map.Frame, grid) ?? "Something is in the way";
             _ghostRule = null;
             _ghostValid = false;
             Previewed = rule;
             PreviewValid = runs;
-            float heading = map.Frame.Heading + TileHelper.GetRotationAngle(ConstructionApply.PlacedDirection(rule, placed, hands.SelectedHand));
+            float heading = map.Frame.Heading + TileHelper.GetRotationAngle(facing);
             _ghost.Show(result, TileMaps.CentreOf(placed), heading, FormatGhostText(rule, item, failure), PreviewValid, camera, StationOnly(placed.MapId));
             return true;
         }

@@ -1,4 +1,5 @@
 using SS3D.Systems.Area;
+using SS3D.Systems.Tile;
 using System.Collections.Generic;
 
 namespace SS3D.Systems.Electricity
@@ -63,6 +64,11 @@ namespace SS3D.Systems.Electricity
             for (int i = 0; i < consumers.Count; i++)
             {
                 IPowerConsumer consumer = consumers[i];
+                if (IsOnCable(consumer))
+                {
+                    continue;
+                }
+
                 if (_unmetered.TryTake(areas, consumer, consumer, _roomFed)
                     || !areas.TryGetEffectiveApcForDevice(consumer, out IApcChannelSource apc))
                 {
@@ -83,5 +89,9 @@ namespace SS3D.Systems.Electricity
 
             _unmetered.EndRebuild();
         }
+
+        private static bool IsOnCable(IPowerConsumer consumer) =>
+            consumer is MachinePowerConsumer { PrefersCable: true } machine && machine.TileObject is PlacedTileObject tile
+            && ElectricCableConnectivity.HasCable(TileMaps.MapOf(tile), tile.WorldOrigin);
     }
 }

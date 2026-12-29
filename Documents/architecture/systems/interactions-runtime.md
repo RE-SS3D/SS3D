@@ -133,6 +133,8 @@ The hands (open, closed, and the pointing hand of a point's confirmation) and th
 
 ## Pitfalls
 
+- **An object sent in an RPC can arrive null, and a command that throws kicks its sender:** with a high ping the object may despawn while the message is on its way (food after its last bite). Check it for null first and refuse; FishNet disconnects a client whose command throws. The Editor doesn't kick its own host, so a test sees only the logged exception. Hit 2026-12-29 (`CmdRunInventoryInteraction`, a banana).
+
 - **A clicked point goes to the server as a `GridPoint`** ([shuttles](shuttles.md)): the peers draw a moving deck at different ticks, so a plain `Vector3` lands metres off. A step under way compares places with `GroundedPoint`, or the deck carrying the player along cancels it.
 - **A refused step still filled its ring:** the click puts the ring up (`InteractionOptimisticFeedback`), and a `Start` that returned false dropped the interaction without telling the client. `InteractionSource` now sends `DelayedCancelReason.Refused`. Check what would stop a step in `Start`, not only when it completes. Hit 2026-12-17.
 

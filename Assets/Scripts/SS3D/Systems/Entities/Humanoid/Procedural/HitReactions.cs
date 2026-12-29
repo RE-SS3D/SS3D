@@ -201,7 +201,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             return dt - held;
         }
 
-        private static void Spin(Transform bone, float degrees)
+        /// <summary>Turns <paramref name="bone"/> about the vertical: positive throws the right shoulder back.</summary>
+        internal static void Spin(Transform bone, float degrees)
         {
             if (bone != null)
             {
@@ -218,7 +219,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         }
 
         /// <summary>Tips <paramref name="bone"/> over toward <paramref name="tip"/> (root space, its length the angle in degrees).</summary>
-        private static void TipBone(Transform root, Transform bone, Vector3 tip)
+        internal static void TipBone(Transform root, Transform bone, Vector3 tip)
         {
             float angle = tip.magnitude;
             if (bone == null || angle < 0.0001f)

@@ -5,6 +5,7 @@ using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
+using SS3D.Systems.Entities.Dragging;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Entities.Humanoid.Driving;
 using SS3D.Systems.Entities.Shoving;
@@ -47,13 +48,19 @@ namespace SS3D.Systems.Vehicles
         [Tooltip("Its bars, which the rider's hands go with. None, and the hands stay where the pose has them.")]
         private VehicleSteering _steering;
 
-        private readonly SyncVar<NetworkObject> _occupant = new();
-        private readonly SyncVar<SeatPhase> _phase = new();
+        /// <summary>FishNet takes a rate of exactly 0 for "none given" and uses 0.1 s.</summary>
+        private const float EveryTick = 0.001f;
+
+        private readonly SyncVar<NetworkObject> _occupant = new(new SyncTypeSettings(EveryTick));
+        private readonly SyncVar<SeatPhase> _phase = new(new SyncTypeSettings(EveryTick));
 
         private GameObject _sitter;
         private Collider[] _solids;
         private int[] _solidLayers;
         private IVehicleRoom _room;
+
+        /// <summary>It is up on a belt or the like (<see cref="IDeckStep"/>), or not back down off it yet.</summary>
+        private bool _raised;
         private IInteraction[] _interactions;
 
         public VehicleProfile Profile => _profile;
@@ -252,11 +259,18 @@ namespace SS3D.Systems.Vehicles
         {
             if (_sitter == null || _phase.Value != SeatPhase.Seated)
             {
+                // Getting on or off while dropping off a belt (empty vehicles settle in Draggable).
+                if (DeckSteps.IsRaised(this, _raised) && _phase.Value != SeatPhase.Empty && IsServerInitialized)
+                {
+                    DeckSteps.SettleShared(transform, ref _raised, Time.deltaTime);
+                }
+
                 return;
             }
 
             Transform body = _sitter.transform;
             transform.SetPositionAndRotation(new Vector3(body.position.x, transform.position.y, body.position.z), Quaternion.Euler(0f, body.eulerAngles.y, 0f));
+            DeckSteps.SettleShared(transform, ref _raised, Time.deltaTime, body.position.y);
             if (TryGetComponent(out Draggable draggable))
             {
                 draggable.ServerFollowDeck();

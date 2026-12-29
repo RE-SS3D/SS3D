@@ -81,14 +81,25 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>The playing (or last) action is a punch, which puts the fist on what it strikes (<see cref="StrikePull"/>).</summary>
         internal bool IsPunch => _playback.IsPunch;
 
+        /// <summary>Goes up as each swing that struck something lets go of its contact (<see cref="StrikeKickback"/>).</summary>
+        internal int Landings => _playback.Landings;
+
+        /// <summary>What the playing (or last) swing met at its contact; nothing before it.</summary>
+        internal SwingContact Contact => _playback.Contact;
+
+        /// <summary>How much of its take's arc the playing (or last) action makes: a light swing makes part of it.</summary>
+        internal float Amplitude => _playback.Amplitude;
+
         /// <summary>How the playing (or last) punch differs from the take.</summary>
         internal PunchVariation Punch => _playback.Punch;
 
         /// <summary>
-        /// The time in the take the pose shows: the clock, eased before a punch's strike by its variation (not while held, so the
+        /// The time in the take the pose shows: the clock, eased before a punch's strike by its variation and drawn back early (not while held, so the
         /// viewer's timeline shows the take as keyed).
         /// </summary>
-        internal float PoseTime => _action != null && float.IsNaN(HeldTime) ? Punch.Warp(Clock, _action.Mark) : Clock;
+        internal float PoseTime => _action != null && float.IsNaN(HeldTime)
+            ? ActionClock.PunchTime(Punch.Warp(Clock, _action.Mark), _action.Mark, _playback.PunchDrawShare)
+            : Clock;
 
         /// <summary>
         /// The viewer's timeline: the playing action, or held loop, holds at this time (seconds at natural speed) and stays until

@@ -1,43 +1,43 @@
 {
-  "generated_at": "2026-12-28T23:39:10.680356+00:00",
+  "generated_at": "2026-12-29T21:49:20.341543+00:00",
   "purpose": "Agent reference for locating SS3D art assets and determining import status.",
   "sources": {
     "in_game": {
       "root": "Assets/Art",
-      "file_count": 6226
+      "file_count": 6246
     },
     "ss3d_art": {
       "repo": "https://github.com/RE-SS3D/SS3D-Art",
       "branch": "main",
-      "file_count": 2605
+      "file_count": 2603
     }
   },
   "summary": {
-    "in_game_files": 6226,
-    "ss3d_art_files": 2605,
-    "unique_assets": 8372,
-    "imported": 459,
-    "in_game_only": 5777,
-    "ss3d_art_only": 2136,
-    "available_for_import": 1920,
-    "artwork_only": 216
+    "in_game_files": 6246,
+    "ss3d_art_files": 2603,
+    "unique_assets": 8389,
+    "imported": 460,
+    "in_game_only": 5786,
+    "ss3d_art_only": 2143,
+    "available_for_import": 1926,
+    "artwork_only": 217
   },
   "categories": [
     {
       "path": "Animations",
       "in_game": 195,
       "ss3d_art": 32,
-      "imported": 3,
+      "imported": 0,
       "in_game_only": 195,
-      "ss3d_art_only": 29
+      "ss3d_art_only": 32
     },
     {
       "path": "Artwork",
       "in_game": 0,
       "ss3d_art": 217,
-      "imported": 1,
+      "imported": 0,
       "in_game_only": 0,
-      "ss3d_art_only": 216
+      "ss3d_art_only": 217
     },
     {
       "path": "Font",
@@ -73,27 +73,27 @@
     },
     {
       "path": "Models",
-      "in_game": 320,
-      "ss3d_art": 756,
-      "imported": 178,
-      "in_game_only": 142,
-      "ss3d_art_only": 578
+      "in_game": 334,
+      "ss3d_art": 764,
+      "imported": 189,
+      "in_game_only": 145,
+      "ss3d_art_only": 575
     },
     {
       "path": "Sound",
-      "in_game": 479,
+      "in_game": 481,
       "ss3d_art": 266,
       "imported": 95,
-      "in_game_only": 384,
+      "in_game_only": 386,
       "ss3d_art_only": 171
     },
     {
       "path": "Textures",
-      "in_game": 232,
+      "in_game": 236,
       "ss3d_art": 590,
-      "imported": 159,
-      "in_game_only": 79,
-      "ss3d_art_only": 431
+      "imported": 153,
+      "in_game_only": 83,
+      "ss3d_art_only": 437
     },
     {
       "path": "Videos",
@@ -165,9 +165,9 @@
       "path": "Animations/Characters/Humanoid/Locomotion",
       "in_game": 0,
       "ss3d_art": 5,
-      "imported": 3,
+      "imported": 0,
       "in_game_only": 0,
-      "ss3d_art_only": 2
+      "ss3d_art_only": 5
     },
     {
       "path": "Animations/Characters/Humanoid/Misc",
@@ -309,9 +309,9 @@
       "path": "Artwork/Banners/BorderedBanners",
       "in_game": 0,
       "ss3d_art": 13,
-      "imported": 1,
+      "imported": 0,
       "in_game_only": 0,
-      "ss3d_art_only": 12
+      "ss3d_art_only": 13
     },
     {
       "path": "Artwork/Banners/ClassicBanners",
@@ -1571,18 +1571,18 @@
     },
     {
       "path": "Models/Furniture/Machines/Supply",
-      "in_game": 1,
-      "ss3d_art": 4,
-      "imported": 1,
+      "in_game": 7,
+      "ss3d_art": 8,
+      "imported": 7,
       "in_game_only": 0,
-      "ss3d_art_only": 3
+      "ss3d_art_only": 1
     },
     {
       "path": "Models/Furniture/Machines/Vendors",
-      "in_game": 1,
+      "in_game": 2,
       "ss3d_art": 2,
       "imported": 1,
-      "in_game_only": 0,
+      "in_game_only": 1,
       "ss3d_art_only": 1
     },
     {
@@ -1923,11 +1923,11 @@
     },
     {
       "path": "Models/Items/Functional/Storage/Objects",
-      "in_game": 7,
-      "ss3d_art": 7,
+      "in_game": 10,
+      "ss3d_art": 8,
       "imported": 2,
-      "in_game_only": 5,
-      "ss3d_art_only": 5
+      "in_game_only": 8,
+      "ss3d_art_only": 6
     },
     {
       "path": "Models/Items/Functional/Storage/Substances",
@@ -2171,11 +2171,11 @@
     },
     {
       "path": "Models/Structures/Doors",
-      "in_game": 7,
-      "ss3d_art": 9,
-      "imported": 3,
+      "in_game": 8,
+      "ss3d_art": 11,
+      "imported": 4,
       "in_game_only": 4,
-      "ss3d_art_only": 6
+      "ss3d_art_only": 7
     },
     {
       "path": "Models/Structures/Floors",
@@ -2211,11 +2211,11 @@
     },
     {
       "path": "Models/Structures/WallMounts",
-      "in_game": 11,
+      "in_game": 14,
       "ss3d_art": 25,
-      "imported": 7,
+      "imported": 10,
       "in_game_only": 4,
-      "ss3d_art_only": 18
+      "ss3d_art_only": 15
     },
     {
       "path": "Models/Structures/WallMounts/Signs",
@@ -2236,9 +2236,9 @@
     {
       "path": "Models/Structures/Walls",
       "in_game": 6,
-      "ss3d_art": 6,
-      "imported": 2,
-      "in_game_only": 4,
+      "ss3d_art": 7,
+      "imported": 3,
+      "in_game_only": 3,
       "ss3d_art_only": 4
     },
     {
@@ -2499,10 +2499,10 @@
     },
     {
       "path": "Sound/Furniture/Machines/TG",
-      "in_game": 16,
+      "in_game": 18,
       "ss3d_art": 0,
       "imported": 0,
-      "in_game_only": 16,
+      "in_game_only": 18,
       "ss3d_art_only": 0
     },
     {
@@ -3106,6 +3106,14 @@
       "ss3d_art_only": 6
     },
     {
+      "path": "Textures/Furniture/Machines/Botany",
+      "in_game": 3,
+      "ss3d_art": 0,
+      "imported": 0,
+      "in_game_only": 3,
+      "ss3d_art_only": 0
+    },
+    {
       "path": "Textures/Furniture/Machines/Computers",
       "in_game": 1,
       "ss3d_art": 7,
@@ -3128,6 +3136,14 @@
       "imported": 0,
       "in_game_only": 0,
       "ss3d_art_only": 1
+    },
+    {
+      "path": "Textures/Furniture/Machines/Vendors",
+      "in_game": 1,
+      "ss3d_art": 0,
+      "imported": 0,
+      "in_game_only": 1,
+      "ss3d_art_only": 0
     },
     {
       "path": "Textures/Items/Clothing/Non Sets/Socks",
@@ -3549,9 +3565,9 @@
       "path": "Textures/World/VFX/Tracks/Footprints",
       "in_game": 0,
       "ss3d_art": 6,
-      "imported": 6,
+      "imported": 0,
       "in_game_only": 0,
-      "ss3d_art_only": 0
+      "ss3d_art_only": 6
     },
     {
       "path": "Textures/World/VFX/Tracks/Vehicle",
@@ -3579,18 +3595,18 @@
     }
   ],
   "extensions": {
-    "svg": 4260,
-    "png": 2271,
-    "blend": 583,
-    "fbx": 531,
-    "ogg": 415,
+    "svg": 4266,
+    "png": 2269,
+    "blend": 579,
+    "fbx": 542,
+    "ogg": 417,
     "wav": 207,
     "ttf": 31,
     "mp3": 28,
-    "ma": 13,
+    "ma": 16,
     "mp4": 12,
     "webm": 7,
-    "jpg": 5,
+    "jpg": 6,
     "gif": 3,
     "otf": 3,
     "psd": 3
@@ -4125,15 +4141,15 @@
       "status": "ss3d_art_only"
     },
     {
-      "name": "HumanCrawlProneSetDef.fbx",
+      "name": "HumanCrawlProneSetDef.ma",
       "stem": "humancrawlpronesetdef",
-      "extension": "fbx",
+      "extension": "ma",
       "category": "Animations/Characters/Humanoid/Locomotion",
       "in_game_path": null,
       "ss3d_art_path": "Assets/Animations/Characters/Humanoid/Locomotion/HumanCrawlProneSetDef.ma",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Animations/Characters/Humanoid/Locomotion/HumanCrawlProneSetDef.ma",
       "import_target_path": "Assets/Art/Animations/Characters/Humanoid/Locomotion/HumanCrawlProneSetDef.fbx",
-      "status": "imported"
+      "status": "ss3d_art_only"
     },
     {
       "name": "HumanCrouchSet.ma",
@@ -4158,26 +4174,26 @@
       "status": "ss3d_art_only"
     },
     {
-      "name": "HumanRunningSetDef.fbx",
+      "name": "HumanRunningSetDef.ma",
       "stem": "humanrunningsetdef",
-      "extension": "fbx",
+      "extension": "ma",
       "category": "Animations/Characters/Humanoid/Locomotion",
       "in_game_path": null,
       "ss3d_art_path": "Assets/Animations/Characters/Humanoid/Locomotion/HumanRunningSetDef.ma",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Animations/Characters/Humanoid/Locomotion/HumanRunningSetDef.ma",
       "import_target_path": "Assets/Art/Animations/Characters/Humanoid/Locomotion/HumanRunningSetDef.fbx",
-      "status": "imported"
+      "status": "ss3d_art_only"
     },
     {
-      "name": "HumanWalkingSetDef.fbx",
+      "name": "HumanWalkingSetDef.ma",
       "stem": "humanwalkingsetdef",
-      "extension": "fbx",
+      "extension": "ma",
       "category": "Animations/Characters/Humanoid/Locomotion",
       "in_game_path": null,
       "ss3d_art_path": "Assets/Animations/Characters/Humanoid/Locomotion/HumanWalkingSetDef.ma",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Animations/Characters/Humanoid/Locomotion/HumanWalkingSetDef.ma",
       "import_target_path": "Assets/Art/Animations/Characters/Humanoid/Locomotion/HumanWalkingSetDef.fbx",
-      "status": "imported"
+      "status": "ss3d_art_only"
     },
     {
       "name": "HumanBreathingDef.fbx",
@@ -6105,15 +6121,15 @@
       "status": "ss3d_art_only"
     },
     {
-      "name": "Border.blend",
+      "name": "Border.png",
       "stem": "border",
-      "extension": "blend",
+      "extension": "png",
       "category": "Artwork/Banners/BorderedBanners",
       "in_game_path": null,
       "ss3d_art_path": "Artwork/Banners/BorderedBanners/Border.png",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Artwork/Banners/BorderedBanners/Border.png",
       "import_target_path": null,
-      "status": "imported"
+      "status": "ss3d_art_only"
     },
     {
       "name": "SS3DBanner1.png",
@@ -74360,15 +74376,26 @@
       "status": "ss3d_art_only"
     },
     {
-      "name": "Conveyors.blend",
+      "name": "Conveyors.fbx",
       "stem": "conveyors",
-      "extension": "blend",
+      "extension": "fbx",
       "category": "Models/Furniture/Machines/Supply",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Furniture/Machines/Supply/Conveyors.fbx",
       "ss3d_art_path": "Assets/Models/Furniture/Machines/Supply/Conveyors.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Machines/Supply/Conveyors.blend",
       "import_target_path": "Assets/Art/Models/Furniture/Machines/Supply/Conveyors.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
+    },
+    {
+      "name": "DeliveryChute.fbx",
+      "stem": "deliverychute",
+      "extension": "fbx",
+      "category": "Models/Furniture/Machines/Supply",
+      "in_game_path": "Assets/Art/Models/Furniture/Machines/Supply/DeliveryChute.fbx",
+      "ss3d_art_path": "Assets/Models/Furniture/Machines/Supply/DeliveryChute.blend",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Machines/Supply/DeliveryChute.blend",
+      "import_target_path": "Assets/Art/Models/Furniture/Machines/Supply/DeliveryChute.fbx",
+      "status": "imported"
     },
     {
       "name": "DisposalMachines.fbx",
@@ -74379,6 +74406,28 @@
       "ss3d_art_path": "Assets/Models/Furniture/Machines/Supply/DisposalMachines.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Machines/Supply/DisposalMachines.blend",
       "import_target_path": "Assets/Art/Models/Furniture/Machines/Supply/DisposalMachines.fbx",
+      "status": "imported"
+    },
+    {
+      "name": "DisposalPipeDispenser.fbx",
+      "stem": "disposalpipedispenser",
+      "extension": "fbx",
+      "category": "Models/Furniture/Machines/Supply",
+      "in_game_path": "Assets/Art/Models/Furniture/Machines/Supply/DisposalPipeDispenser.fbx",
+      "ss3d_art_path": "Assets/Models/Furniture/Machines/Supply/DisposalPipeDispenser.blend",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Machines/Supply/DisposalPipeDispenser.blend",
+      "import_target_path": "Assets/Art/Models/Furniture/Machines/Supply/DisposalPipeDispenser.fbx",
+      "status": "imported"
+    },
+    {
+      "name": "MassDriver.fbx",
+      "stem": "massdriver",
+      "extension": "fbx",
+      "category": "Models/Furniture/Machines/Supply",
+      "in_game_path": "Assets/Art/Models/Furniture/Machines/Supply/MassDriver.fbx",
+      "ss3d_art_path": "Assets/Models/Furniture/Machines/Supply/MassDriver.blend",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Machines/Supply/MassDriver.blend",
+      "import_target_path": "Assets/Art/Models/Furniture/Machines/Supply/MassDriver.fbx",
       "status": "imported"
     },
     {
@@ -74393,15 +74442,37 @@
       "status": "ss3d_art_only"
     },
     {
-      "name": "Recycler.blend",
+      "name": "Recycler.fbx",
       "stem": "recycler",
-      "extension": "blend",
+      "extension": "fbx",
       "category": "Models/Furniture/Machines/Supply",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Furniture/Machines/Supply/Recycler.fbx",
       "ss3d_art_path": "Assets/Models/Furniture/Machines/Supply/Recycler.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Machines/Supply/Recycler.blend",
       "import_target_path": "Assets/Art/Models/Furniture/Machines/Supply/Recycler.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
+    },
+    {
+      "name": "StackingMachine.fbx",
+      "stem": "stackingmachine",
+      "extension": "fbx",
+      "category": "Models/Furniture/Machines/Supply",
+      "in_game_path": "Assets/Art/Models/Furniture/Machines/Supply/StackingMachine.fbx",
+      "ss3d_art_path": "Assets/Models/Furniture/Machines/Supply/StackingMachine.blend",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Machines/Supply/StackingMachine.blend",
+      "import_target_path": "Assets/Art/Models/Furniture/Machines/Supply/StackingMachine.fbx",
+      "status": "imported"
+    },
+    {
+      "name": "HotDrinks.fbx",
+      "stem": "hotdrinks",
+      "extension": "fbx",
+      "category": "Models/Furniture/Machines/Vendors",
+      "in_game_path": "Assets/Art/Models/Furniture/Machines/Vendors/HotDrinks.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
     },
     {
       "name": "VendingMachines.fbx",
@@ -77297,11 +77368,55 @@
       "status": "imported"
     },
     {
-      "name": "ParcelTag.fbx",
-      "stem": "parceltag",
+      "name": "Packages.blend",
+      "stem": "packages",
+      "extension": "blend",
+      "category": "Models/Items/Functional/Storage/Objects",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Models/Items/Functional/Storage/Objects/Packages.blend",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Storage/Objects/Packages.blend",
+      "import_target_path": "Assets/Art/Models/Items/Functional/Storage/Objects/Packages.fbx",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "Parcel.fbx",
+      "stem": "parcel",
       "extension": "fbx",
       "category": "Models/Items/Functional/Storage/Objects",
-      "in_game_path": "Assets/Art/Models/Items/Functional/Storage/Objects/ParcelTag.fbx",
+      "in_game_path": "Assets/Art/Models/Items/Functional/Storage/Objects/Parcel.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "ParcelBulky.fbx",
+      "stem": "parcelbulky",
+      "extension": "fbx",
+      "category": "Models/Items/Functional/Storage/Objects",
+      "in_game_path": "Assets/Art/Models/Items/Functional/Storage/Objects/ParcelBulky.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "ParcelHuge.fbx",
+      "stem": "parcelhuge",
+      "extension": "fbx",
+      "category": "Models/Items/Functional/Storage/Objects",
+      "in_game_path": "Assets/Art/Models/Items/Functional/Storage/Objects/ParcelHuge.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "ParcelSmall.fbx",
+      "stem": "parcelsmall",
+      "extension": "fbx",
+      "category": "Models/Items/Functional/Storage/Objects",
+      "in_game_path": "Assets/Art/Models/Items/Functional/Storage/Objects/ParcelSmall.fbx",
       "ss3d_art_path": null,
       "github_url": null,
       "import_target_path": null,
@@ -80146,6 +80261,28 @@
       "status": "imported"
     },
     {
+      "name": "Airlocks.blend",
+      "stem": "airlocks",
+      "extension": "blend",
+      "category": "Models/Structures/Doors",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Models/Structures/Doors/Airlocks.blend",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Structures/Doors/Airlocks.blend",
+      "import_target_path": "Assets/Art/Models/Structures/Doors/Airlocks.fbx",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "BlastDoor.fbx",
+      "stem": "blastdoor",
+      "extension": "fbx",
+      "category": "Models/Structures/Doors",
+      "in_game_path": "Assets/Art/Models/Structures/Doors/BlastDoor.fbx",
+      "ss3d_art_path": "Assets/Models/Structures/Doors/BlastDoor.blend",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Structures/Doors/BlastDoor.blend",
+      "import_target_path": "Assets/Art/Models/Structures/Doors/BlastDoor.fbx",
+      "status": "imported"
+    },
+    {
       "name": "CentcomAirlock.blend",
       "stem": "centcomairlock",
       "extension": "blend",
@@ -80575,15 +80712,15 @@
       "status": "imported"
     },
     {
-      "name": "AirlockSensor.blend",
+      "name": "AirlockSensor.fbx",
       "stem": "airlocksensor",
-      "extension": "blend",
+      "extension": "fbx",
       "category": "Models/Structures/WallMounts",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Structures/WallMounts/AirlockSensor.fbx",
       "ss3d_art_path": "Assets/Models/Structures/WallMounts/AirlockSensor.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Structures/WallMounts/AirlockSensor.blend",
       "import_target_path": "Assets/Art/Models/Structures/WallMounts/AirlockSensor.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
       "name": "APC.fbx",
@@ -80773,15 +80910,15 @@
       "status": "in_game_only"
     },
     {
-      "name": "RequestConsole.blend",
+      "name": "RequestConsole.fbx",
       "stem": "requestconsole",
-      "extension": "blend",
+      "extension": "fbx",
       "category": "Models/Structures/WallMounts",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Structures/WallMounts/RequestConsole.fbx",
       "ss3d_art_path": "Assets/Models/Structures/WallMounts/RequestConsole.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Structures/WallMounts/RequestConsole.blend",
       "import_target_path": "Assets/Art/Models/Structures/WallMounts/RequestConsole.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
       "name": "SecurityCamera.blend",
@@ -80850,15 +80987,15 @@
       "status": "ss3d_art_only"
     },
     {
-      "name": "WallButton.blend",
+      "name": "WallButton.fbx",
       "stem": "wallbutton",
-      "extension": "blend",
+      "extension": "fbx",
       "category": "Models/Structures/WallMounts",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Structures/WallMounts/WallButton.fbx",
       "ss3d_art_path": "Assets/Models/Structures/WallMounts/WallButton.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Structures/WallMounts/WallButton.blend",
       "import_target_path": "Assets/Art/Models/Structures/WallMounts/WallButton.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
       "name": "WallSafe.blend",
@@ -80954,10 +81091,10 @@
       "extension": "fbx",
       "category": "Models/Structures/Walls",
       "in_game_path": "Assets/Art/Models/Structures/Walls/DualGridWalls.fbx",
-      "ss3d_art_path": null,
-      "github_url": null,
-      "import_target_path": null,
-      "status": "in_game_only"
+      "ss3d_art_path": "Assets/Models/Structures/Walls/DualGridWalls.blend",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Structures/Walls/DualGridWalls.blend",
+      "import_target_path": "Assets/Art/Models/Structures/Walls/DualGridWalls.fbx",
+      "status": "imported"
     },
     {
       "name": "GirdersOld.blend",
@@ -83523,6 +83660,17 @@
       "status": "ss3d_art_only"
     },
     {
+      "name": "BlastDoor.ogg",
+      "stem": "blastdoor",
+      "extension": "ogg",
+      "category": "Sound/Furniture/Machines/TG",
+      "in_game_path": "Assets/Art/Sound/Furniture/Machines/TG/BlastDoor.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
       "name": "BuzzSigh.ogg",
       "stem": "buzzsigh",
       "extension": "ogg",
@@ -83561,6 +83709,17 @@
       "extension": "ogg",
       "category": "Sound/Furniture/Machines/TG",
       "in_game_path": "Assets/Art/Sound/Furniture/Machines/TG/Ding.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "LeverStart.ogg",
+      "stem": "leverstart",
+      "extension": "ogg",
+      "category": "Sound/Furniture/Machines/TG",
+      "in_game_path": "Assets/Art/Sound/Furniture/Machines/TG/LeverStart.ogg",
       "ss3d_art_path": null,
       "github_url": null,
       "import_target_path": null,
@@ -88605,6 +88764,39 @@
       "status": "ss3d_art_only"
     },
     {
+      "name": "BiogeneratorScreen.png",
+      "stem": "biogeneratorscreen",
+      "extension": "png",
+      "category": "Textures/Furniture/Machines/Botany",
+      "in_game_path": "Assets/Art/Textures/Furniture/Machines/Botany/BiogeneratorScreen.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "BiogeneratorScreenSmall.png",
+      "stem": "biogeneratorscreensmall",
+      "extension": "png",
+      "category": "Textures/Furniture/Machines/Botany",
+      "in_game_path": "Assets/Art/Textures/Furniture/Machines/Botany/BiogeneratorScreenSmall.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "SeedExtractorScreen.png",
+      "stem": "seedextractorscreen",
+      "extension": "png",
+      "category": "Textures/Furniture/Machines/Botany",
+      "in_game_path": "Assets/Art/Textures/Furniture/Machines/Botany/SeedExtractorScreen.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
       "name": "ConsoleCloning.mp4",
       "stem": "consolecloning",
       "extension": "mp4",
@@ -88713,6 +88905,17 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Furniture/Machines/Generic/Arcade/InsertCoin.png",
       "import_target_path": "Assets/Art/Textures/Furniture/Machines/Generic/Arcade/InsertCoin.png",
       "status": "ss3d_art_only"
+    },
+    {
+      "name": "HotDrinksAd.jpg",
+      "stem": "hotdrinksad",
+      "extension": "jpg",
+      "category": "Textures/Furniture/Machines/Vendors",
+      "in_game_path": "Assets/Art/Textures/Furniture/Machines/Vendors/HotDrinksAd.jpg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
     },
     {
       "name": "SockCommie.png",
@@ -95502,70 +95705,70 @@
       "status": "in_game_only"
     },
     {
-      "name": "FootprintAlien.png",
+      "name": "FootprintAlien.svg",
       "stem": "footprintalien",
-      "extension": "png",
+      "extension": "svg",
       "category": "Textures/World/VFX/Tracks/Footprints",
       "in_game_path": null,
       "ss3d_art_path": "Assets/Textures/World/VFX/Tracks/Footprints/FootprintAlien.svg",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/World/VFX/Tracks/Footprints/FootprintAlien.svg",
       "import_target_path": "Assets/Art/Textures/World/VFX/Tracks/Footprints/FootprintAlien.svg",
-      "status": "imported"
+      "status": "ss3d_art_only"
     },
     {
-      "name": "FootprintBean.png",
+      "name": "FootprintBean.svg",
       "stem": "footprintbean",
-      "extension": "png",
+      "extension": "svg",
       "category": "Textures/World/VFX/Tracks/Footprints",
       "in_game_path": null,
       "ss3d_art_path": "Assets/Textures/World/VFX/Tracks/Footprints/FootprintBean.svg",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/World/VFX/Tracks/Footprints/FootprintBean.svg",
       "import_target_path": "Assets/Art/Textures/World/VFX/Tracks/Footprints/FootprintBean.svg",
-      "status": "imported"
+      "status": "ss3d_art_only"
     },
     {
-      "name": "FootprintBoot.png",
+      "name": "FootprintBoot.svg",
       "stem": "footprintboot",
-      "extension": "png",
+      "extension": "svg",
       "category": "Textures/World/VFX/Tracks/Footprints",
       "in_game_path": null,
       "ss3d_art_path": "Assets/Textures/World/VFX/Tracks/Footprints/FootprintBoot.svg",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/World/VFX/Tracks/Footprints/FootprintBoot.svg",
       "import_target_path": "Assets/Art/Textures/World/VFX/Tracks/Footprints/FootprintBoot.svg",
-      "status": "imported"
+      "status": "ss3d_art_only"
     },
     {
-      "name": "FootprintHuman.png",
+      "name": "FootprintHuman.svg",
       "stem": "footprinthuman",
-      "extension": "png",
+      "extension": "svg",
       "category": "Textures/World/VFX/Tracks/Footprints",
       "in_game_path": null,
       "ss3d_art_path": "Assets/Textures/World/VFX/Tracks/Footprints/FootprintHuman.svg",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/World/VFX/Tracks/Footprints/FootprintHuman.svg",
       "import_target_path": "Assets/Art/Textures/World/VFX/Tracks/Footprints/FootprintHuman.svg",
-      "status": "imported"
+      "status": "ss3d_art_only"
     },
     {
-      "name": "FootprintHuman2.png",
+      "name": "FootprintHuman2.svg",
       "stem": "footprinthuman2",
-      "extension": "png",
+      "extension": "svg",
       "category": "Textures/World/VFX/Tracks/Footprints",
       "in_game_path": null,
       "ss3d_art_path": "Assets/Textures/World/VFX/Tracks/Footprints/FootprintHuman2.svg",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/World/VFX/Tracks/Footprints/FootprintHuman2.svg",
       "import_target_path": "Assets/Art/Textures/World/VFX/Tracks/Footprints/FootprintHuman2.svg",
-      "status": "imported"
+      "status": "ss3d_art_only"
     },
     {
-      "name": "FootprintShoe.png",
+      "name": "FootprintShoe.svg",
       "stem": "footprintshoe",
-      "extension": "png",
+      "extension": "svg",
       "category": "Textures/World/VFX/Tracks/Footprints",
       "in_game_path": null,
       "ss3d_art_path": "Assets/Textures/World/VFX/Tracks/Footprints/FootprintShoe.svg",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/World/VFX/Tracks/Footprints/FootprintShoe.svg",
       "import_target_path": "Assets/Art/Textures/World/VFX/Tracks/Footprints/FootprintShoe.svg",
-      "status": "imported"
+      "status": "ss3d_art_only"
     },
     {
       "name": "TireMarks.png",

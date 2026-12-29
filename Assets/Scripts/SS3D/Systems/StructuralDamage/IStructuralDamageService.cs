@@ -1,4 +1,5 @@
 using SS3D.Systems.Tile;
+using UnityEngine;
 
 namespace SS3D.Systems.StructuralDamage
 {
@@ -21,10 +22,11 @@ namespace SS3D.Systems.StructuralDamage
         /// <summary>
         /// Damage to one piece of <paramref name="coord"/>, the one a hit landed on (<see cref="StructuralHitResolver.TryResolve"/>).
         /// A glazed window's glass breaking leaves its empty frame (<see cref="WindowFrameIntegrity"/>); its frame
-        /// breaking clears the tile.
+        /// breaking clears the tile. A machine still standing shows the hit (<see cref="HitWobble"/>, <see cref="MachineGlass"/>).
         /// </summary>
+        /// <param name="along">The way the hit was travelling (world); zero when it came from all round, as a blast does.</param>
         bool TryApplyStructuralDamage(StructuralHitTarget target, TileCoord coord, float force, StructuralDamageSource source,
-            StructuralDamageKind kind = StructuralDamageKind.Blunt);
+            StructuralDamageKind kind = StructuralDamageKind.Blunt, Vector3 along = default);
 
         /// <summary>
         /// Opens a blast: until <see cref="EndBlast"/> the hits may share what one blast reads many times (dragged

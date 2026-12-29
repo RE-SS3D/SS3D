@@ -372,6 +372,7 @@ GameObject:
   - component: {fileID: 6954863941470117704}
   - component: {fileID: -594752012234974818}
   - component: {fileID: 7531306677315985464}
+  - component: {fileID: 224518528553572}
   m_Layer: 10
   m_Name: ToolboxBlue
   m_TagString: Untagged
@@ -689,3 +690,20 @@ Transform:
   m_Children: []
   m_Father: {fileID: 8833760637642068360}
   m_LocalEulerAnglesHint: {x: -20, y: 90, z: 0}
+--- !u!114 &224518528553572
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5533951594911835035}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 372ccc9f2924b2447ab8628f25bc0453, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D::SS3D.Systems.Inventory.Items.ItemMaterials
+  _amounts:
+    Steel: 0.5
+    Glass: 0
+    Plasma: 0
+    Wood: 0

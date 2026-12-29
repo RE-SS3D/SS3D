@@ -124,10 +124,22 @@ namespace SS3D.Systems.Furniture.Disposal
                 item.ApplyRestScale();
             }
 
-            if (_noteAnchor != null && TryGetComponent(out MeshFilter paper))
+            if (!TryGetComponent(out MeshFilter paper))
             {
-                float fit = ParcelShape.NoteScale(Vector3.Scale(paper.sharedMesh.bounds.size, shape));
+                return;
+            }
+
+            // What is stuck on it keeps its own size.
+            Bounds model = paper.sharedMesh.bounds;
+            if (_noteAnchor != null)
+            {
+                float fit = ParcelShape.NoteScale(Vector3.Scale(model.size, shape));
                 _noteAnchor.localScale = new Vector3(fit / shape.x, fit / shape.y, fit / shape.z);
+            }
+
+            if (_label != null && _label.TryGetComponent(out MeshFilter sticker))
+            {
+                ParcelShape.PlaceSticker(sticker.transform, sticker.sharedMesh.bounds, model, shape);
             }
         }
 

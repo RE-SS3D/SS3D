@@ -72,6 +72,14 @@ namespace SS3D.Systems.ActionMessages
         public const string DisposalPumpOff = "action.disposal_pump_off";
         public const string DisposalEject = "action.disposal_eject";
         public const string DisposalOutletAdjusted = "action.disposal_outlet_adjusted";
+        public const string MachineLinkSaved = "action.machine_link_saved";
+        public const string MachineLinkSet = "action.machine_link_set";
+        public const string MachineLinkEmpty = "action.machine_link_empty";
+        public const string ConveyorUnderSelf = "action.conveyor_under_self";
+        public const string ConveyorOnBelt = "action.conveyor_on_belt";
+        public const string ConveyorNoBelts = "action.conveyor_no_belts";
+        public const string ConveyorNoFloor = "action.conveyor_no_floor";
+        public const string ConveyorWire = "action.conveyor_wire";
         public const string DisposalWrapped = "action.disposal_wrapped";
         public const string DisposalUnwrapped = "action.disposal_unwrapped";
         public const string DisposalWrapBolted = "action.disposal_wrap_bolted";
@@ -113,6 +121,7 @@ namespace SS3D.Systems.ActionMessages
         public const string AssemblyPartsInstalled = "action.assembly_parts_installed";
         public const string AssemblyPartsListed = "action.assembly_parts_listed";
         public const string AssemblyNoBetterParts = "action.assembly_no_better_parts";
+        public const string AssemblyAlsoNeeds = "action.assembly_also_needs";
         public const string AssemblyNoPartsToInstall = "action.assembly_no_parts_to_install";
         public const string DisposalStuck = "action.disposal_stuck";
         public const string DisposalFilterAdded = "action.disposal_filter_added";
@@ -327,6 +336,15 @@ namespace SS3D.Systems.ActionMessages
             { DisposalPumpOff, "{0} switches the {1}'s pump off." },
             { DisposalEject, "{0} ejects what is in the {1}." },
             { DisposalOutletAdjusted, "You adjust the ejection force on the {1}." },
+            // The multitool tying a stacking console to its machine, and laying belts (disposal.md "The trash room").
+            { MachineLinkSaved, "You save the {1}'s link in the multitool." },
+            { MachineLinkSet, "You link the {1} to the saved console." },
+            { MachineLinkEmpty, "Use the multitool on a stacking console first." },
+            { ConveyorUnderSelf, "You can't place a conveyor belt under yourself!" },
+            { ConveyorOnBelt, "You can't place a conveyor belt on top of another conveyor belt." },
+            { ConveyorNoBelts, "The lever did not detect any unlinked conveyor belts in range." },
+            { ConveyorNoFloor, "There's no clear floor ahead for a conveyor belt." },
+            { ConveyorWire, "You set the belt's wire mode {0}." },
             { DisposalWrapped, "{0} wraps a {1}." },
             { DisposalUnwrapped, "{0} unwraps a parcel." },
             { DisposalWrapBolted, "Unbolt it from the floor first." },
@@ -367,6 +385,7 @@ namespace SS3D.Systems.ActionMessages
             { AssemblyPartsReplaced, "The RPED swaps in {0} better parts." },
             { AssemblyPartsInstalled, "The RPED installs {0} parts." },
             { AssemblyPartsListed, "It contains {0}. Open its panel to swap parts." },
+            { AssemblyAlsoNeeds, "You also need {0} to hand." },
             { AssemblyNoBetterParts, "The RPED holds nothing better for it." },
             { AssemblyNoPartsToInstall, "The RPED holds none of the parts it still needs." },
             { DisposalStuck, "You can't let go of the {2}." },

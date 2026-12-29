@@ -1,5 +1,7 @@
 using SS3D.Core;
+using SS3D.Systems.Entities.Dragging;
 using SS3D.Systems.Entities.Humanoid.Driving;
+using SS3D.Systems.Tile;
 using UnityEngine;
 
 namespace SS3D.Systems.Entities.Humanoid.Body
@@ -45,7 +47,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
 
             _seat = seat;
             _phaseTimer = 0f;
-            _floorY = root.position.y;
+            _floorY = DeckSteps.TryGetTop(root.position, out float _) ? TileMaps.CentreOf(TileMaps.TileUnder(root.position)).y : root.position.y;
             seat.ServerOccupy(_body.NetworkObject);
             BodyMover.ServerTeleport(_body.gameObject, OnFloor(seat.RootPosition), seat.Facing);
             return true;
@@ -174,7 +176,8 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             }
         }
 
-        private Vector3 OnFloor(Vector3 point) => new(point.x, _floorY, point.z);
+        /// <summary>Or on the belt there, whatever it stood on before.</summary>
+        private Vector3 OnFloor(Vector3 point) => new(point.x, DeckSteps.TryGetTop(point, out float top) ? top : _floorY, point.z);
 
         /// <summary>The first spot round the seat with room to stand, not counting the seat itself or this body; the seat's spot when none.</summary>
         private Vector3 FindExit(Vector3 spot)

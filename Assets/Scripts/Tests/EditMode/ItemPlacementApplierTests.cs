@@ -121,6 +121,22 @@ namespace EditorTests
             Assert.IsTrue(mask.IsShown);
         }
 
+        // Guards: a crowbar deleted in the hand left the body holding a weapon, so its next punch played the overhead chop.
+        [Test]
+        public void AnItemDeletedInAHand_IsReportedAsGone()
+        {
+            AttachedContainer hand = CreateContainer("Hand", attachItems: true, hideItems: false);
+            Item crowbar = CreateItem(out _, out _);
+            Holds(crowbar, hand);
+            List<Item> gone = new();
+            hand.OnItemDetached += (_, item) => gone.Add(item);
+
+            ItemPlacementApplier.Forget(crowbar);
+            ItemPlacementApplier.Forget(crowbar);
+
+            Assert.AreEqual(new List<Item> { crowbar }, gone);
+        }
+
         // Guards: an item in someone's hand, whose colliders are off, can be pointed at by name, and one inside a bag
         // can't, even when the bag itself is in a hand (the server names only what is in plain view).
         [Test]

@@ -42,7 +42,7 @@ Visual language matches the diagnostic interface and radial menu work already do
 | Right edge, lower | Vitals column — health, body, internals (§5), under the out-of-character column | Yes |
 | Bottom-right | Intent module — one square showing help or harm, docked on the right edge (§7) | Yes |
 
-Nothing else is persistent. **A machine's screen replaces the HUD while it's open.** Using an APC, an air alarm or a vending machine puts its diegetic screen at the center and hides this layout until you step away — there's nothing else you should be doing with your hands at that moment, and two layers of UI would just compete.
+Nothing else is persistent. **A machine's screen replaces the HUD while it's open.** Using an APC, an air alarm or a vending machine puts its diegetic screen at the center and hides this layout until you step away — there's nothing else you should be doing with your hands at that moment, and two layers of UI would just compete. The station stays visible around the screen, not darkened, and the screen can be dragged aside by its header (owner, 2026-12-28).
 
 ## 5. Vitals column — health, body, internals
 

@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-29T11:47:41.680987+00:00",
+  "generated_at": "2026-12-29T21:49:20.341543+00:00",
   "purpose": "Game-ready SS3D-Art assets not yet imported into Assets/Art/.",
-  "count": 1920,
+  "count": 1926,
   "assets": [
     {
       "name": "HumanAnimRig.ma",
@@ -193,6 +193,15 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_Zippo_UpLightCigarette.fbx"
     },
     {
+      "name": "HumanCrawlProneSetDef.ma",
+      "stem": "humancrawlpronesetdef",
+      "extension": "ma",
+      "category": "Animations/Characters/Humanoid/Locomotion",
+      "ss3d_art_path": "Assets/Animations/Characters/Humanoid/Locomotion/HumanCrawlProneSetDef.ma",
+      "import_target_path": "Assets/Art/Animations/Characters/Humanoid/Locomotion/HumanCrawlProneSetDef.fbx",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Animations/Characters/Humanoid/Locomotion/HumanCrawlProneSetDef.ma"
+    },
+    {
       "name": "HumanCrouchSet.ma",
       "stem": "humancrouchset",
       "extension": "ma",
@@ -209,6 +218,24 @@
       "ss3d_art_path": "Assets/Animations/Characters/Humanoid/Locomotion/HumanCrouchSetDef.fbx",
       "import_target_path": "Assets/Art/Animations/Characters/Humanoid/Locomotion/HumanCrouchSetDef.fbx",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Animations/Characters/Humanoid/Locomotion/HumanCrouchSetDef.fbx"
+    },
+    {
+      "name": "HumanRunningSetDef.ma",
+      "stem": "humanrunningsetdef",
+      "extension": "ma",
+      "category": "Animations/Characters/Humanoid/Locomotion",
+      "ss3d_art_path": "Assets/Animations/Characters/Humanoid/Locomotion/HumanRunningSetDef.ma",
+      "import_target_path": "Assets/Art/Animations/Characters/Humanoid/Locomotion/HumanRunningSetDef.fbx",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Animations/Characters/Humanoid/Locomotion/HumanRunningSetDef.ma"
+    },
+    {
+      "name": "HumanWalkingSetDef.ma",
+      "stem": "humanwalkingsetdef",
+      "extension": "ma",
+      "category": "Animations/Characters/Humanoid/Locomotion",
+      "ss3d_art_path": "Assets/Animations/Characters/Humanoid/Locomotion/HumanWalkingSetDef.ma",
+      "import_target_path": "Assets/Art/Animations/Characters/Humanoid/Locomotion/HumanWalkingSetDef.fbx",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Animations/Characters/Humanoid/Locomotion/HumanWalkingSetDef.ma"
     },
     {
       "name": "HumanBreathingDef.fbx",
@@ -8185,15 +8212,6 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Machines/Security/Turrets/FloorTurret.blend"
     },
     {
-      "name": "Conveyors.blend",
-      "stem": "conveyors",
-      "extension": "blend",
-      "category": "Models/Furniture/Machines/Supply",
-      "ss3d_art_path": "Assets/Models/Furniture/Machines/Supply/Conveyors.blend",
-      "import_target_path": "Assets/Art/Models/Furniture/Machines/Supply/Conveyors.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Machines/Supply/Conveyors.blend"
-    },
-    {
       "name": "OreRedemptionMachine.blend",
       "stem": "oreredemptionmachine",
       "extension": "blend",
@@ -8201,15 +8219,6 @@
       "ss3d_art_path": "Assets/Models/Furniture/Machines/Supply/OreRedemptionMachine.blend",
       "import_target_path": "Assets/Art/Models/Furniture/Machines/Supply/OreRedemptionMachine.fbx",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Machines/Supply/OreRedemptionMachine.blend"
-    },
-    {
-      "name": "Recycler.blend",
-      "stem": "recycler",
-      "extension": "blend",
-      "category": "Models/Furniture/Machines/Supply",
-      "ss3d_art_path": "Assets/Models/Furniture/Machines/Supply/Recycler.blend",
-      "import_target_path": "Assets/Art/Models/Furniture/Machines/Supply/Recycler.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Machines/Supply/Recycler.blend"
     },
     {
       "name": "VodaMachine.blend",
@@ -9677,6 +9686,15 @@
       "ss3d_art_path": "Assets/Models/Items/Functional/Storage/Objects/LeatherPouch.blend",
       "import_target_path": "Assets/Art/Models/Items/Functional/Storage/Objects/LeatherPouch.fbx",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Storage/Objects/LeatherPouch.blend"
+    },
+    {
+      "name": "Packages.blend",
+      "stem": "packages",
+      "extension": "blend",
+      "category": "Models/Items/Functional/Storage/Objects",
+      "ss3d_art_path": "Assets/Models/Items/Functional/Storage/Objects/Packages.blend",
+      "import_target_path": "Assets/Art/Models/Items/Functional/Storage/Objects/Packages.fbx",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Storage/Objects/Packages.blend"
     },
     {
       "name": "Beakers.blend",
@@ -11443,6 +11461,15 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Weapons/Throwing/Shuriken.blend"
     },
     {
+      "name": "Airlocks.blend",
+      "stem": "airlocks",
+      "extension": "blend",
+      "category": "Models/Structures/Doors",
+      "ss3d_art_path": "Assets/Models/Structures/Doors/Airlocks.blend",
+      "import_target_path": "Assets/Art/Models/Structures/Doors/Airlocks.fbx",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Structures/Doors/Airlocks.blend"
+    },
+    {
       "name": "CentcomAirlock.blend",
       "stem": "centcomairlock",
       "extension": "blend",
@@ -11596,15 +11623,6 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Structures/Pipes/TransitTubes.blend"
     },
     {
-      "name": "AirlockSensor.blend",
-      "stem": "airlocksensor",
-      "extension": "blend",
-      "category": "Models/Structures/WallMounts",
-      "ss3d_art_path": "Assets/Models/Structures/WallMounts/AirlockSensor.blend",
-      "import_target_path": "Assets/Art/Models/Structures/WallMounts/AirlockSensor.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Structures/WallMounts/AirlockSensor.blend"
-    },
-    {
       "name": "DefibrillatorCabinet.blend",
       "stem": "defibrillatorcabinet",
       "extension": "blend",
@@ -11668,15 +11686,6 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Structures/WallMounts/PeppersprayDispenser.blend"
     },
     {
-      "name": "RequestConsole.blend",
-      "stem": "requestconsole",
-      "extension": "blend",
-      "category": "Models/Structures/WallMounts",
-      "ss3d_art_path": "Assets/Models/Structures/WallMounts/RequestConsole.blend",
-      "import_target_path": "Assets/Art/Models/Structures/WallMounts/RequestConsole.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Structures/WallMounts/RequestConsole.blend"
-    },
-    {
       "name": "SecurityCamera.blend",
       "stem": "securitycamera",
       "extension": "blend",
@@ -11729,15 +11738,6 @@
       "ss3d_art_path": "Assets/Models/Structures/WallMounts/Urinal.blend",
       "import_target_path": "Assets/Art/Models/Structures/WallMounts/Urinal.fbx",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Structures/WallMounts/Urinal.blend"
-    },
-    {
-      "name": "WallButton.blend",
-      "stem": "wallbutton",
-      "extension": "blend",
-      "category": "Models/Structures/WallMounts",
-      "ss3d_art_path": "Assets/Models/Structures/WallMounts/WallButton.blend",
-      "import_target_path": "Assets/Art/Models/Structures/WallMounts/WallButton.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Structures/WallMounts/WallButton.blend"
     },
     {
       "name": "WallSafe.blend",
@@ -17246,6 +17246,60 @@
       "ss3d_art_path": "Assets/Textures/World/VFX/Splatters/BloodSplatter1.png",
       "import_target_path": "Assets/Art/Textures/World/VFX/Splatters/BloodSplatter1.png",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/World/VFX/Splatters/BloodSplatter1.png"
+    },
+    {
+      "name": "FootprintAlien.svg",
+      "stem": "footprintalien",
+      "extension": "svg",
+      "category": "Textures/World/VFX/Tracks/Footprints",
+      "ss3d_art_path": "Assets/Textures/World/VFX/Tracks/Footprints/FootprintAlien.svg",
+      "import_target_path": "Assets/Art/Textures/World/VFX/Tracks/Footprints/FootprintAlien.svg",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/World/VFX/Tracks/Footprints/FootprintAlien.svg"
+    },
+    {
+      "name": "FootprintBean.svg",
+      "stem": "footprintbean",
+      "extension": "svg",
+      "category": "Textures/World/VFX/Tracks/Footprints",
+      "ss3d_art_path": "Assets/Textures/World/VFX/Tracks/Footprints/FootprintBean.svg",
+      "import_target_path": "Assets/Art/Textures/World/VFX/Tracks/Footprints/FootprintBean.svg",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/World/VFX/Tracks/Footprints/FootprintBean.svg"
+    },
+    {
+      "name": "FootprintBoot.svg",
+      "stem": "footprintboot",
+      "extension": "svg",
+      "category": "Textures/World/VFX/Tracks/Footprints",
+      "ss3d_art_path": "Assets/Textures/World/VFX/Tracks/Footprints/FootprintBoot.svg",
+      "import_target_path": "Assets/Art/Textures/World/VFX/Tracks/Footprints/FootprintBoot.svg",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/World/VFX/Tracks/Footprints/FootprintBoot.svg"
+    },
+    {
+      "name": "FootprintHuman.svg",
+      "stem": "footprinthuman",
+      "extension": "svg",
+      "category": "Textures/World/VFX/Tracks/Footprints",
+      "ss3d_art_path": "Assets/Textures/World/VFX/Tracks/Footprints/FootprintHuman.svg",
+      "import_target_path": "Assets/Art/Textures/World/VFX/Tracks/Footprints/FootprintHuman.svg",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/World/VFX/Tracks/Footprints/FootprintHuman.svg"
+    },
+    {
+      "name": "FootprintHuman2.svg",
+      "stem": "footprinthuman2",
+      "extension": "svg",
+      "category": "Textures/World/VFX/Tracks/Footprints",
+      "ss3d_art_path": "Assets/Textures/World/VFX/Tracks/Footprints/FootprintHuman2.svg",
+      "import_target_path": "Assets/Art/Textures/World/VFX/Tracks/Footprints/FootprintHuman2.svg",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/World/VFX/Tracks/Footprints/FootprintHuman2.svg"
+    },
+    {
+      "name": "FootprintShoe.svg",
+      "stem": "footprintshoe",
+      "extension": "svg",
+      "category": "Textures/World/VFX/Tracks/Footprints",
+      "ss3d_art_path": "Assets/Textures/World/VFX/Tracks/Footprints/FootprintShoe.svg",
+      "import_target_path": "Assets/Art/Textures/World/VFX/Tracks/Footprints/FootprintShoe.svg",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/World/VFX/Tracks/Footprints/FootprintShoe.svg"
     },
     {
       "name": "TireMarks.png",
