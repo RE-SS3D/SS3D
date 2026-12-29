@@ -129,6 +129,10 @@ namespace SS3D.Systems.Health
             return isSealed ? exposed * (1f - Mathf.Clamp01(heatProtection)) : exposed;
         }
 
+        /// <summary>The part of <see cref="EnvironmentalBurnDamage"/> that is heat and fire, without the cold's.</summary>
+        public static float HeatBurnDamage(HealthEnvironmentState env) => EnvironmentalBurnDamage(
+            Mathf.Max(env.TemperatureKelvin, HealthConstants.ColdDamageTemperatureKelvin), env.BurnIntensity, env.IsSealed, env.HeatProtection);
+
         /// <summary>
         /// Lung function drain from vacuum / low / high pressure (barotrauma).
         /// Station pressure returns 0. Applied equally to left and right lung. A seal stops it.

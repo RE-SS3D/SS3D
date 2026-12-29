@@ -76,7 +76,7 @@ namespace SS3D.Tests.EditMode.Matter
             "Smoking/Smokable.cs", "Smoking/SmokeAirCheck.cs",
             // What a plant drinks and feeds on.
             "Botany/PlantTray.cs",
-            // The supermatter: the crystal's waste, and the body it turns to ash.
+            // The supermatter: the crystal's waste, and the body it, or a fire, turns to ash.
             "Supermatter/SupermatterTurfExchange.cs", "Health/Gib/HumanDusting.cs",
         };
 
