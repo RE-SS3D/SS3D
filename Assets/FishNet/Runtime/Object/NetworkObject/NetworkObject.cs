@@ -1242,6 +1242,9 @@ namespace FishNet.Object
             if (prevOwner == null)
                 prevOwner = NetworkManager.EmptyConnection;
 
+            // SS3D patch: read before RemoveObject picks another first object.
+            bool prevOwnerLostFirstObject = prevOwner.FirstObject == this;
+
             SetOwner(newOwner);
             /* Only modify objects if asServer or not
              * host. When host, server would
@@ -1285,8 +1288,15 @@ namespace FishNet.Object
 
                 writer.Store();
 
+                /* SS3D patch: only losing its first object, the body it looks out from, changes what else the previous
+                 * owner sees. Asking every object again for a dropped item took the server 30 ms on Firststation. */
                 if (prevOwner.IsActive)
-                    ServerManager.Objects.RebuildObservers(prevOwner);
+                {
+                    if (prevOwnerLostFirstObject)
+                        ServerManager.Objects.RebuildObservers(prevOwner);
+                    else
+                        ServerManager.Objects.RebuildObservers(this, prevOwner, false);
+                }
             }
 
             if (recursive)
