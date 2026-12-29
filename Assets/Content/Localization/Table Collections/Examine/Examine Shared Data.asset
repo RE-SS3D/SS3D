@@ -8005,6 +8005,26 @@ MonoBehaviour:
     m_Key: structures.wall_mounts.launch_console.desc
     m_Metadata:
       m_Items: []
+  - m_Id: 315751909048713216
+    m_Key: action.climb_start
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315751909048713217
+    m_Key: action.climbed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315751909048713218
+    m_Key: action.climb_knocked_off
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315751909048713219
+    m_Key: action.climb_no_room
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315751909048713220
+    m_Key: action.shatters_under
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

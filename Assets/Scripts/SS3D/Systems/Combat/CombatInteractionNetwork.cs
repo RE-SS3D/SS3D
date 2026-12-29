@@ -259,7 +259,7 @@ namespace SS3D.Systems.Combat
                 return;
             }
 
-            Ray aimRay = SeatedAim.ShotRay(gameObject, ServerEyePosition(), _hasMeleeAimRay, _meleeAimPoint);
+            Ray aimRay = SeatedAim.ShotRay(gameObject, ClimbRules.ShotOrigin(ServerEyePosition()), _hasMeleeAimRay, _meleeAimPoint);
 
             // Aiming two guns: the second fires right after this one (DualWieldRules never pairs a flamethrower).
             RangedWeaponItemExtension offGun = null;

@@ -8214,6 +8214,26 @@ MonoBehaviour:
     m_Localized: Opens the blast doors, sets off the mass driver and shuts them again.
     m_Metadata:
       m_Items: []
+  - m_Id: 315751909048713216
+    m_Localized: '{0} starts climbing onto the {1}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315751909048713217
+    m_Localized: '{0} climbs onto the {1}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315751909048713218
+    m_Localized: '{0} knocks {1} off the {2}!'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315751909048713219
+    m_Localized: There's no room to stand up there.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315751909048713220
+    m_Localized: The {1} shatters under {0}!
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

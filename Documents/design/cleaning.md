@@ -77,6 +77,7 @@ Two kinds of mess, cleaned two ways:
 
 - **You fall.** A slip is a short knockdown (`combat.md` §5): you drop to the floor the same way a Downed body does (`health.md` §4), lie there a couple of seconds, and get up. It isn't Downed: no shock, no crawling, nothing a medic needs to fix.
 - **Walking is always safe.** Cross a wet floor at a walk and nothing happens. **Space lube and ice are the exceptions**, as in /tg/: they slip a walker too, and lube always sends them flying. Only shuffling onto them is safe.
+- **Feet off the floor don't touch it.** On a table (`main-hud.md` §7) you don't slip on, wade through or step in what lies on the floor below, as on /tg/'s tables.
 - **You don't slip twice on one tile** until you've left it, so a body that gets up in a spill can walk out of it.
 - **Everyone sees and hears it**: the slip sound, and "*Name* slips on the wet floor!" (`action-messages.md`).
 - **Galoshes slip only on space lube and ice**, as in /tg/ (`TRAIT_NO_SLIP_WATER`, which only slips marked `GALOSHES_DONT_HELP` beat: `code/modules/mob/living/carbon/human/human_movement.dm`). Worn in the shoes slot (`inventory-storage.md` §3), they hold at any speed on water, cleaner foam and a banana peel. They're the Janitor's shoes.

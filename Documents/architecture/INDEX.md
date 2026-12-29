@@ -105,7 +105,7 @@ Infrastructure and gameplay maps, including the ones with no design doc (interac
 | [admin-inspector](systems/admin-inspector.md) | partial | Ctrl+Shift+click panel to see and edit any character, container, door, tile, item or other spawned thing: server-described snapshots, All fields by reflection, the round's admin log with undo; also the `inspect` command |
 | [action-messages](systems/action-messages.md) | partial | Narrated action lines: server recipient split, top-centre feed and chat window, examine cue |
 | [examine](systems/examine.md) | partial | Hover/detailed examine, Search paperdoll |
-| [furniture](systems/furniture.md) | partial | Airlocks, lockers, seats, vendors, jukebox; material-specific table, locker, machine and airlock damage |
+| [furniture](systems/furniture.md) | partial | Airlocks, lockers, seats, climbable tables, vendors, jukebox; material-specific table, locker, machine and airlock damage |
 | [gamemodes-roles-traits](systems/gamemodes-roles-traits.md) | partial | Gamemodes, objectives, jobs, traits |
 | [health](systems/health.md) | partial | Body parts, damage, vitals, collapse; child maps [health-anatomy-map](systems/health-anatomy-map.md) and [health-gib](systems/health-gib.md) (gibbing: organ and limb items, server blood pools, client splats and rope guts) |
 | [hunger](systems/hunger.md) | partial | Hunger on the health tick, the slower walk, food eaten in bites with crumbs and sounds, the HUD alert |

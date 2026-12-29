@@ -51,7 +51,7 @@ namespace SS3D.Systems.Entities.Shoving
             // Read before the grip slips: whoever they held stands right in front of them, and is no wall to be knocked down against.
             GameObject held = BodyGrab.PartnerOf(_body);
             BodyGrab.ServerLoosenGripOf(_body);
-            if (ServerKnockOutOfSeat(_body.gameObject, shover))
+            if (ServerKnockOutOfSeat(_body.gameObject, shover) || ServerKnockOffClimb(_body.gameObject, shover))
             {
                 return;
             }
@@ -104,6 +104,23 @@ namespace SS3D.Systems.Entities.Shoving
                 return false;
             }
 
+            ragdoll.ServerKnockdownAtLeast(ShoveRules.KnockdownSeconds, shover.position);
+            return true;
+        }
+
+        /// <summary>
+        /// Server: a shove on someone halfway up furniture always floors them (/tg/ <c>climbable.dm</c> <c>attack_hand</c>). False
+        /// when <paramref name="climber"/> isn't climbing; one already standing on top is shoved like anyone.
+        /// </summary>
+        private static bool ServerKnockOffClimb(GameObject climber, Transform shover)
+        {
+            if (!ClimbRegistry.TryGetTopOf(climber, out IClimbTop top) || top.Phase != ClimbPhase.Climbing
+                || !climber.TryGetComponent(out Ragdoll ragdoll))
+            {
+                return false;
+            }
+
+            top.ServerKnockedOff(shover);
             ragdoll.ServerKnockdownAtLeast(ShoveRules.KnockdownSeconds, shover.position);
             return true;
         }

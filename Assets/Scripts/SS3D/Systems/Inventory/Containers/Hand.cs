@@ -91,7 +91,7 @@ namespace SS3D.Systems.Inventory.Containers
 
                 HumanHealthController health = GetComponentInParent<HumanHealthController>();
                 Ragdoll ragdoll = GetComponentInParent<Ragdoll>();
-                if (ragdoll != null && StowRegistry.IsUnderCover(ragdoll.gameObject))
+                if (ragdoll != null && (StowRegistry.IsUnderCover(ragdoll.gameObject) || ClimbRegistry.IsRecovering(ragdoll.gameObject)))
                 {
                     return false;
                 }

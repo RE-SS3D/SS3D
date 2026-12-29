@@ -423,7 +423,7 @@ namespace SS3D.Systems.Combat
                 heading = transform.forward;
             }
 
-            Vector3 origin = ThrowRelease.Clear(transform, DefaultLayerMask, feet, ThrowRules.ReleasePoint(feet, heading, hand.Side == HandSide.Left, underhand));
+            Vector3 origin = ThrowRelease.Clear(transform, DefaultLayerMask, feet, ClimbRules.ThrowRelease(ThrowRules.ReleasePoint(feet, heading, hand.Side == HandSide.Left, underhand), ThrowRules.ReleaseHeight));
             float thrownWeight = ThrowRules.ThrownWeight(item);
             hand.PlaceHeldItemOutOfHand(origin, ItemPlacement.WorldRotation(item, ItemPlacement.YawOf(heading)), NetworkObject);
             ServerPushFloatingThrower(heading, thrownWeight);
