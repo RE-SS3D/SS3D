@@ -18,6 +18,9 @@ namespace SS3D.Systems.Botany
         /// <summary>Weeds and pests it adds a step (negative kills them), rolled from 1 to this.</summary>
         public int Weeds;
         public int Pests;
+
+        /// <summary>It changes the tray, whether or not anything grows there.</summary>
+        public readonly bool WorksOnTray => Toxicity != 0f || Weeds != 0 || Pests != 0;
     }
 
     /// <summary>The reagents that do something in a tray, by registry index. Everything else only feeds.</summary>

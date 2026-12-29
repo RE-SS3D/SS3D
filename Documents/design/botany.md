@@ -23,7 +23,7 @@ Every **20 seconds** the tray takes one step. A living plant ages by one, and:
 | Condition | What it does each step |
 |---|---|
 | Water | Drinks 1–6. At 10 or less it loses 0–1 health, and at 0 up to 2 more. Mushrooms don't mind being dry |
-| Nutriment | Uses 1 in all. With none left it loses 1–3 health |
+| Nutriment | Uses 1 in all. With none left it loses 1–3 health. Without a living plant the tray keeps its fertiliser; a killer or a poison goes on working and is used up |
 | Watered and fed | Gains 1–2 health, up to its endurance |
 | Dark | Loses 2 health; mushrooms are unharmed |
 | Toxicity 40 / 80 | Loses 1 / 3 health; toxicity falls by 2 / 3 |
@@ -134,7 +134,7 @@ Every seed has nine numbers: **potency** (0–100), **yield** (0–10), **matura
 
 ## 6. Trait genes and grafting
 
-A trait gene does one thing and is inherited by every seed.
+A trait gene does one thing and is inherited by every seed. Those marked † can't be obtained yet: no crop starts with one, and none is gained or grafted.
 
 | Gene | Effect |
 |---|---|
@@ -144,12 +144,12 @@ A trait gene does one thing and is inherited by every seed.
 | Densified chemicals | Produce holds twice as much; yield can't pass 5 |
 | Liquid contents | Produce bursts where it lands when thrown, spilling what it holds |
 | Hypodermic prickles | Thrown at someone, produce injects them |
-| Prosophobic inclination | Never turns into a mutation |
-| Symbiotic resilience | Its numbers never drift |
+| Prosophobic inclination † | Never turns into a mutation |
+| Symbiotic resilience † | Its numbers never drift |
 | Conserved genetics | Neighbours don't change its instability |
 | Toxin resistance | Toxicity doesn't hurt it |
-| Carnivory | Eats pests and heals from them |
-| Weed adaptation | Weeds don't hurt it, and it doesn't need feeding |
+| Carnivory † | Eats pests and heals from them |
+| Weed adaptation † | Weeds don't hurt it, and it doesn't need feeding |
 | Fungal vitality | Does without water and light |
 | Invasive spreading | Now and then seeds an empty tray beside it |
 | Soil lover | In a hydroponics tray, seven tenths of the yield and less potent; in dirt, all of it |
@@ -183,6 +183,7 @@ Service department, 3 jobs, /tg/'s total. Starts with the hydroponics jumpsuit, 
 | The biogenerator grinds by itself | One press less |
 | The seed extractor always stores its seeds; /tg/ drops them on the floor unless you right-click | Loose packets are hard to pick up in 3D, and the panel is where you compare them |
 | Planting, harvesting, weeding, grafting and shearing take 1–2 seconds; in /tg/ only digging out takes time (owner, 2026-12-29) | At this camera an instant change reads as a glitch, and a moment's work shows others what you are doing |
+| Only a living plant uses up fertiliser; in /tg/ an empty tray does too | The first dose is there for a newcomer's first plant, however late they come to it |
 | Trays start with 20 nutriment, not 10 (owner, 2026-12-29) | A first plant starved before a newcomer knew to feed it |
 | A graft can be planted in any empty tray; in /tg/ only in vermaculite, a special soil | We have no vermaculite, and a cutting that nothing takes looks broken (owner, 2026-12-29) |
 | A plant bag holds 40, not 100 | The storage panel shows every slot |

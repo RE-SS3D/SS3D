@@ -8748,6 +8748,10 @@ MonoBehaviour:
     m_Localized: It is <k=warn>full of tiny worms</k>.
     m_Metadata:
       m_Items: []
+  - m_Id: 315418056065261576
+    m_Localized: It is <k=warn>toxic</k>.
+    m_Metadata:
+      m_Items: []
   - m_Id: 315418056073650176
     m_Localized: '{0} takes a bite of the {2}.'
     m_Metadata:

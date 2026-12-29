@@ -48,6 +48,18 @@
                         </ui:VisualElement>
                     </ui:VisualElement>
                 </ui:VisualElement>
+
+                <ui:VisualElement class="panel-section" name="mutations-section">
+                    <ui:VisualElement class="panel-section__clip">
+                        <ui:VisualElement class="panel-section__header">
+                            <ui:VisualElement class="dispenser-icon botany-icon--plant" />
+                            <ui:Label class="panel-section__header-title" text="Can turn into" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="panel-section__content">
+                            <ui:VisualElement name="mutation-rows" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                </ui:VisualElement>
             </ui:VisualElement>
 
             <ui:VisualElement class="dispenser-side">

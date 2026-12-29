@@ -8499,6 +8499,10 @@ MonoBehaviour:
     m_Key: examine.botany.pests
     m_Metadata:
       m_Items: []
+  - m_Id: 315418056065261576
+    m_Key: examine.botany.toxic
+    m_Metadata:
+      m_Items: []
   - m_Id: 315418056073650176
     m_Key: action.eat_bite
     m_Metadata:

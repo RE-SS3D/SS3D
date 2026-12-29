@@ -44,8 +44,9 @@ namespace SS3D.Systems.Botany
                 }
             }
 
-            React(tray, contents, chemistry, random);
-            if (tray.Nutriment > 0f)
+            // Without a living plant nothing eats: only what works on the tray itself, a killer or a poison, is used up.
+            bool worked = React(tray, contents, chemistry, random);
+            if (tray.Nutriment > 0f && (tray.Alive || worked))
             {
                 use.NutrimentMl = Mathf.Min(1f, tray.Nutriment);
             }
@@ -69,14 +70,15 @@ namespace SS3D.Systems.Botany
             return use;
         }
 
-        // The fertilisers and poisons in it, each while there is at least a mL.
-        private static void React(TrayState tray, IReadOnlyList<MixtureEntry> contents, TrayChemistry chemistry, Random random)
+        // The fertilisers and poisons in it, each while there is at least a mL. True when one worked on the tray itself.
+        private static bool React(TrayState tray, IReadOnlyList<MixtureEntry> contents, TrayChemistry chemistry, Random random)
         {
             if (contents == null || chemistry == null)
             {
-                return;
+                return false;
             }
 
+            bool worked = false;
             float health = 0f;
             for (int i = 0; i < contents.Count; i++)
             {
@@ -87,6 +89,7 @@ namespace SS3D.Systems.Botany
                 }
 
                 TrayReagentEffect effect = chemistry.EffectOf(contents[i].Reagent);
+                worked |= effect.WorksOnTray;
                 tray.AddWeeds(Some(effect.Weeds, random));
                 tray.AddPests(Some(effect.Pests, random));
                 tray.AddToxicity(Whole(effect.Toxicity * ml));
@@ -104,6 +107,8 @@ namespace SS3D.Systems.Botany
             {
                 tray.Hurt(-health);
             }
+
+            return worked;
         }
 
         private static void Live(TrayState tray, bool lit, ref TrayUse use, IReadOnlyList<SeedGenome> neighbours, IPlantSpecies species,
@@ -182,7 +187,7 @@ namespace SS3D.Systems.Botany
 
         private static float Poisoned(TrayState tray)
         {
-            if (tray.Toxicity < 40f)
+            if (!tray.Toxic)
             {
                 return 0f;
             }

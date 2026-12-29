@@ -2,7 +2,7 @@ using System.Collections.Generic;
 
 namespace SS3D.UI.MachineInterface
 {
-    /// <summary>A plant analyzer's screen: how the plant does, its numbers, its genes, its reagents and its tray.</summary>
+    /// <summary>A plant analyzer's screen: how the plant does, its numbers, its genes, what it can turn into, its reagents and its tray.</summary>
     public sealed class PlantAnalyzerInterfaceViewModel : IMachineInterfaceViewModel
     {
         public string Title => "Plant Analyzer";
@@ -22,6 +22,9 @@ namespace SS3D.UI.MachineInterface
         public List<(string Name, string Value)> Numbers { get; } = new();
 
         public List<string> Genes { get; } = new();
+
+        /// <summary>The crops it can mutate into.</summary>
+        public List<string> Mutations { get; } = new();
 
         public DispenserReagentRow[] Reagents { get; set; } = System.Array.Empty<DispenserReagentRow>();
 

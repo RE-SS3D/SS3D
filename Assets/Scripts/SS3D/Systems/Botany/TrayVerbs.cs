@@ -32,6 +32,10 @@ namespace SS3D.Systems.Botany
 
         public static bool HoldsTool(InteractionEvent interactionEvent, BotanyToolKind kind) =>
             HeldVessel.TryGetHeld(interactionEvent, out BotanyTool tool) && tool.Kind == kind;
+
+        /// <summary>A graft cut from a plant: one placed from the map editor has no genes, and nothing takes it.</summary>
+        public static bool HoldsGraft(InteractionEvent interactionEvent) =>
+            HeldVessel.TryGetHeld(interactionEvent, out PlantGraft graft) && !graft.Genome.IsNone;
     }
 
     /// <summary>A verb on a tray.</summary>
@@ -84,7 +88,7 @@ namespace SS3D.Systems.Botany
         public override Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.ContainerStore;
 
         protected override bool Applies(InteractionEvent interactionEvent) =>
-            !Tray.View.HasPlant && (HeldVessel.TryGetHeld(interactionEvent, out SeedPacket _) || HeldVessel.TryGetHeld(interactionEvent, out PlantGraft _));
+            !Tray.View.HasPlant && (HeldVessel.TryGetHeld(interactionEvent, out SeedPacket _) || TrayVerbs.HoldsGraft(interactionEvent));
 
         protected override void Do(InteractionEvent interactionEvent)
         {
@@ -211,7 +215,7 @@ namespace SS3D.Systems.Botany
         public override Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Crafting;
 
         protected override bool Applies(InteractionEvent interactionEvent) =>
-            Tray.View.Alive && HeldVessel.TryGetHeld(interactionEvent, out PlantGraft _);
+            Tray.View.Alive && TrayVerbs.HoldsGraft(interactionEvent);
 
         protected override void Do(InteractionEvent interactionEvent)
         {

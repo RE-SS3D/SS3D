@@ -207,6 +207,19 @@ namespace SS3D.Tests.EditMode
             Assert.That(seeds.IsTray, Is.False);
         }
 
+        [Test]
+        public void TheAnalyzer_ListsWhatAPlantCanTurnInto()
+        {
+            PlantCatalog catalog = PlantCatalog.Instance;
+            ushort glowshroom = catalog.IdOf(catalog.Species.Single(crop => crop.name == "Glowshroom"));
+            var snapshot = new PlantAnalyzerInterfaceSnapshot { Kind = PlantAnalyzerSubjectKind.Seeds, Live = true, Genome = catalog.NewSeed(glowshroom) };
+            string[] into = catalog.MutationsOf(glowshroom).Select(PlantTray.NameOf).ToArray();
+            Assert.That(into, Has.Length.EqualTo(2));
+            Assert.That(PlantAnalyzerInterfaceSnapshotMapper.ToViewModel(snapshot).Mutations, Is.EqualTo(into));
+            snapshot.Genome.Traits |= PlantTrait.ProsophobicInclination;
+            Assert.That(PlantAnalyzerInterfaceSnapshotMapper.ToViewModel(snapshot).Mutations, Is.Empty, "it never turns into anything");
+        }
+
         /// <summary>A vendor shows a lost item as "Unknown", with nothing logged.</summary>
         [Test]
         public void TheSeedVendor_SellsAWayToGrowEverythingItCan_ForService()

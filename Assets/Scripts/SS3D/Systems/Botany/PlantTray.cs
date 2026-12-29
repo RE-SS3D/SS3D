@@ -35,6 +35,7 @@ namespace SS3D.Systems.Botany
         public byte Nutriment;
         public byte Weeds;
         public byte Pests;
+        public bool Toxic;
         public bool SturdyEnoughToShear;
 
         public readonly bool HasPlant => Species != 0;
@@ -164,6 +165,11 @@ namespace SS3D.Systems.Botany
             if (view.Pests >= 5)
             {
                 Say(sections, ExamineBotanyKeys.Pests, ExamineBotanyKeys.PestsFallback);
+            }
+
+            if (view.Toxic)
+            {
+                Say(sections, ExamineBotanyKeys.Toxic, ExamineBotanyKeys.ToxicFallback);
             }
         }
 
@@ -499,6 +505,7 @@ namespace SS3D.Systems.Botany
                 Nutriment = (byte)Mathf.CeilToInt(_state.Nutriment),
                 Weeds = (byte)_state.Weeds,
                 Pests = (byte)_state.Pests,
+                Toxic = _state.Toxic,
                 SturdyEnoughToShear = _state.Health > GenomeRules.ShearHealth,
             };
         }

@@ -23,6 +23,8 @@ namespace SS3D.Systems.Examine
         public const string WeedsFallback = "It is <k=warn>full of weeds</k>.";
         public const string Pests = "examine.botany.pests";
         public const string PestsFallback = "It is <k=warn>full of tiny worms</k>.";
+        public const string Toxic = "examine.botany.toxic";
+        public const string ToxicFallback = "It is <k=warn>toxic</k>.";
 
         public static IEnumerable<(string Key, string English)> All
         {
@@ -37,6 +39,7 @@ namespace SS3D.Systems.Examine
                 yield return (Nutriment, NutrimentFallback);
                 yield return (Weeds, WeedsFallback);
                 yield return (Pests, PestsFallback);
+                yield return (Toxic, ToxicFallback);
             }
         }
     }

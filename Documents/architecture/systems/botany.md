@@ -27,7 +27,7 @@ Crops in hydroponics trays, and the genes they pass on ([botany.md](../../design
 - `PlantSpecies.cs`, `PlantCatalog.cs` (`Assets/Resources/PlantCatalog.asset`): one asset a crop in `Assets/Content/Data/Botany/`; a species' network id is its place in the catalog plus one, so only ever append
 - `TrayChemistry.cs`: what each reagent does in a tray, resolved once per registry
 - `PlantTray.cs`: the server adapter, the synced `TrayView`, and the lights; `TrayGreenery.cs`: the plant and the weeds; `TrayVerbs.cs`: everything a hand does at it, on `TrayWorkVerb` (takes a moment) or `BotanyVerb` (at once)
-- `SeedPacket.cs`, `Produce.cs`, `PlantGraft.cs`: the items (`IGenomeCarrier`); `PlantBag.cs`; `PlantGlow.cs`: the light a glowing gene gives
+- `SeedPacket.cs`, `Produce.cs`, `PlantGraft.cs`: the items (`IGenomeCarrier`); `PlantBag.cs`; `PlantGlow.cs`: the light a glowing gene gives, `ItemGlow.cs`: off while its item is stored
 - `SeedExtractor.cs`, `SeedStore.cs` (its piles, pure; kept on the server as genomes, not items), `Biogenerator.cs` (a [chemistry](chemistry.md) `VesselMachine`), `BiogeneratorRules.cs`
 - Panels: `UI/MachineInterface/BiogeneratorInterfaceController.cs`, `SeedExtractorInterfaceController.cs`, `PlantAnalyzerInterfaceController.cs`, opened on a target by `PlantScanInteraction`
 
@@ -43,6 +43,8 @@ Crops in hydroponics trays, and the genes they pass on ([botany.md](../../design
 - **`HydroponicsTray.fbx` has wrong mesh bounds:** they reach 0.3 m under the model, but its vertices start at 0. Place things by the vertices. The model, the lenses and the plants all share the tray's origin, on the floor.
 - **Nothing here may use `ActionMessages`:** it adds a folder cycle (`SystemsFolderCycleTests`). Lines go through `BotanyLines` and `INarratedInteraction`. So does anything that uses it, `Furniture` included, which is why `PlantBag` is no subclass of `GatherBag`.
 - **A vendor row takes the map item, not the item reference:** `VendingMachineController` products are `ItemObjectSo` from `Data/TileMap/Resources/Items`. An `ObjectAssetReference` of the same name leaves the row empty with no error, and the vendor sells "Unknown".
+- **Item size and glow go through `Item`:** picking an item up or putting it down gives it back its rest scale, so `Produce` sets that (`SetRestScale`), not the transform's. Storing an item hides its renderers and leaves its lights on, so `ItemGlow` puts produce's out.
+- **A graft placed from the map editor has no genes:** only `ServerSet` gives it some, and the tray's verbs are offered only for one that has them.
 - **Growing trays aren't saved:** a map save keeps the tray, not the plant or its liquids' changes (design §10).
 - **A tray without power is a dark one:** its plant loses health, so a test tray needs the room's APC or it dies.
 

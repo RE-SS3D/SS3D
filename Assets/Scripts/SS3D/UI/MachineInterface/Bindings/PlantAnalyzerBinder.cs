@@ -5,7 +5,7 @@ using UnityEngine.UIElements;
 
 namespace SS3D.UI.MachineInterface.Bindings
 {
-    /// <summary>The plant analyzer's screen: a verdict and four lists of rows, in the dispensers' look. It has no controls.</summary>
+    /// <summary>The plant analyzer's screen: a verdict and five lists of rows, in the dispensers' look. It has no controls.</summary>
     public sealed class PlantAnalyzerBinder : IMachineInterfaceBinder
     {
 #pragma warning disable CS0067 // A readout has no controls; the interface asks for these events.
@@ -57,11 +57,8 @@ namespace SS3D.UI.MachineInterface.Bindings
             Fill("numbers-section", "number-rows", model.HasPlant, model.Numbers);
             Fill("tray-section", "tray-rows", model.IsTray, model.Tray);
 
-            VisualElement genes = Section("genes-section", "gene-rows", model.HasPlant);
-            foreach (string gene in model.Genes)
-            {
-                genes?.Add(Row(gene, string.Empty));
-            }
+            Fill("genes-section", "gene-rows", model.HasPlant, model.Genes);
+            Fill("mutations-section", "mutation-rows", model.HasPlant, model.Mutations);
 
             VisualElement reagents = Section("reagents-section", "reagent-rows", model.HasPlant);
             foreach (DispenserReagentRow reagent in model.Reagents)
@@ -71,7 +68,6 @@ namespace SS3D.UI.MachineInterface.Bindings
                 reagents?.Add(row);
             }
 
-            None(genes, model.Genes.Count);
             None(reagents, model.Reagents.Length);
         }
 
@@ -107,6 +103,17 @@ namespace SS3D.UI.MachineInterface.Bindings
             {
                 list?.Add(Row(name, value));
             }
+        }
+
+        private void Fill(string section, string rows, bool shown, IReadOnlyList<string> names)
+        {
+            VisualElement list = Section(section, rows, shown);
+            foreach (string name in names)
+            {
+                list?.Add(Row(name, string.Empty));
+            }
+
+            None(list, names.Count);
         }
 
         // Nothing in it is clickable and it refreshes twice a second, so its rows are made anew.

@@ -1,3 +1,4 @@
+using SS3D.Systems.Inventory.Items;
 using UnityEngine;
 
 namespace SS3D.Systems.Botany
@@ -7,8 +8,8 @@ namespace SS3D.Systems.Botany
     {
         private const string LightName = "Glow";
 
-        /// <summary>Lights <paramref name="parent"/> as <paramref name="traits"/> say, or puts its light out.</summary>
-        public static void Show(Transform parent, PlantTrait traits, int potency, Vector3 at)
+        /// <summary>Lights <paramref name="parent"/> as <paramref name="traits"/> say, or puts its light out. An <paramref name="item"/>'s is dark while it is stored out of sight.</summary>
+        public static void Show(Transform parent, PlantTrait traits, int potency, Vector3 at, Item item = null)
         {
             Transform existing = parent.Find(LightName);
             if ((traits & PlantTraits.Glows) == 0)
@@ -25,6 +26,10 @@ namespace SS3D.Systems.Botany
             {
                 existing = new GameObject(LightName, typeof(Light)).transform;
                 existing.SetParent(parent, false);
+                if (item != null)
+                {
+                    existing.gameObject.AddComponent<ItemGlow>().Follow(item);
+                }
             }
 
             existing.gameObject.SetActive(true);

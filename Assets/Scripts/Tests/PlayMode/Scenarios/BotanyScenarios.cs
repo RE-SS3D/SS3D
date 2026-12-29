@@ -87,8 +87,22 @@ namespace SS3D.Tests
             Assert.IsFalse(tray.View.HasPlant, "wheat bears once");
             Assert.That(picked.Select(piece => piece.Genome.Species), Is.All.EqualTo(wheat));
 
-            yield return StandAt(extractor);
+            Produce glowing = picked[2];
+            SeedGenome bright = glowing.Genome;
+            bright.Potency = 100;
+            bright.Traits |= PlantTrait.GreenGlow;
+            glowing.ServerSet(bright);
+            yield return Hold(0.2f);
+            Assert.IsFalse(glowing.GetComponentInChildren<Light>().enabled, "it doesn't shine out of the bag");
             PutDown(bag);
+            Hand.Pickup(glowing.GetComponent<Item>());
+            yield return WaitFor(() => glowing.GetComponentInChildren<Light>().enabled, "in the hand it shines");
+            PutDown(glowing);
+            yield return Hold(0.2f);
+            Assert.AreEqual(GenomeRules.ProduceScale(100), glowing.transform.lossyScale.x, 0.01f, "it is as big as before it was picked up");
+            Assert.IsTrue(bag.Contents.AddItem(glowing.GetComponent<Item>()));
+
+            yield return StandAt(extractor);
             Hand.Pickup(picked[0].GetComponent<Item>());
             yield return Run(extractor, "ExtractSeedsVerb");
             yield return WaitFor(() => extractor.Store.Count > 0 && Hand.IsEmpty(), "it keeps the seeds");

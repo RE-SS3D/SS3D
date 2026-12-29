@@ -33,6 +33,8 @@ namespace SS3D.UI.MachineInterface
                 {
                     model.Genes.Add(PlantTraits.NameOf(gene));
                 }
+
+                AddMutations(model, genome);
             }
 
             if (tray)
@@ -71,7 +73,7 @@ namespace SS3D.UI.MachineInterface
                 : (lights & TrayLights.Hungry) != 0 ? "Wants nutriment"
                 : snapshot.Pests >= 5f ? "Pests"
                 : snapshot.Weeds >= 5f ? "Weeds"
-                : snapshot.Toxicity >= 40f ? "Toxic"
+                : state.Toxic ? "Toxic"
                 : string.Empty;
             if ((lights & TrayLights.Unhealthy) != 0)
             {
@@ -101,6 +103,20 @@ namespace SS3D.UI.MachineInterface
             model.Numbers.Add(("Next harvests", genome.Has(PlantTrait.PerennialGrowth) ? "every " + Minutes(genome.Production) : "none"));
             model.Numbers.Add(("Lifespan", Minutes(genome.Lifespan)));
             model.Numbers.Add(("Weeds", genome.WeedRate + " at " + genome.WeedChance + "%"));
+        }
+
+        // What GenomeRules.TryMutateSpecies can turn it into. Every peer has the catalog, so only the crop's id is sent.
+        private static void AddMutations(PlantAnalyzerInterfaceViewModel model, in SeedGenome genome)
+        {
+            if (PlantCatalog.Instance == null || genome.Has(PlantTrait.ProsophobicInclination))
+            {
+                return;
+            }
+
+            foreach (ushort into in PlantCatalog.Instance.MutationsOf(genome.Species))
+            {
+                model.Mutations.Add(PlantTray.NameOf(into));
+            }
         }
 
         private static void AddTray(PlantAnalyzerInterfaceViewModel model, in PlantAnalyzerInterfaceSnapshot snapshot)

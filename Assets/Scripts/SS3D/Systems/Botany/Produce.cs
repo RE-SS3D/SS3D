@@ -1,3 +1,4 @@
+using System.Collections;
 using FishNet.Object.Synchronizing;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
@@ -25,6 +26,7 @@ namespace SS3D.Systems.Botany
         private readonly SyncVar<SeedGenome> _genome = new();
 
         private SubstanceContainer _contents;
+        private Item _item;
         private bool _thrown;
 
         bool IThrowReleaseHandler.UsesGrenadeThrow => false;
@@ -34,6 +36,8 @@ namespace SS3D.Systems.Botany
         public SeedGenome Genome => _genome.Value;
 
         public SubstanceContainer Contents => _contents != null ? _contents : _contents = GetComponent<SubstanceContainer>();
+
+        private Item Item => _item != null ? _item : _item = GetComponent<Item>();
 
         protected override void OnAwake()
         {
@@ -76,15 +80,19 @@ namespace SS3D.Systems.Botany
             IIngestor stomach = eater.GetComponentInChildren<IIngestor>();
             if (stomach != null && bitesLeft > 0)
             {
-                stomach.ServerIngestFrom(Contents, Contents.CurrentVolumeMl / bitesLeft);
+                stomach.ServerIngestFrom(Contents, Contents.CurrentVolumeMl / bitesLeft, silent: true);
             }
         }
 
-        void IThrowReleaseHandler.ServerOnThrown(string throwerCkey) => _thrown = true;
+        void IThrowReleaseHandler.ServerOnThrown(string throwerCkey)
+        {
+            _thrown = true;
+            StartCoroutine(Fly());
+        }
 
         private void OnCollisionEnter(Collision collision)
         {
-            if (!_thrown || !IsServerInitialized || GetComponent<Item>().Container != null)
+            if (!_thrown || !IsServerInitialized || Item.Container != null)
             {
                 return;
             }
@@ -103,6 +111,20 @@ namespace SS3D.Systems.Botany
             }
         }
 
+        // Caught, it is no longer thrown: dropped later, it lies as any produce does.
+        private IEnumerator Fly()
+        {
+            while (_thrown)
+            {
+                if (Item.Container != null)
+                {
+                    _thrown = false;
+                }
+
+                yield return null;
+            }
+        }
+
         // Spills what it holds where it is, and is gone.
         private void Burst()
         {
@@ -113,7 +135,7 @@ namespace SS3D.Systems.Botany
             }
 
             CleaningSounds.ServerPlay(CleaningSounds.Slosh, transform.position, null, 0.5f, 1.2f);
-            ItemLifecycle.ServerDelete(GetComponent<Item>());
+            ItemLifecycle.ServerDelete(Item);
         }
 
         private void Fill(in SeedGenome genome)
@@ -135,8 +157,10 @@ namespace SS3D.Systems.Botany
 
         private void HandleGenomeChanged(SeedGenome old, SeedGenome now, bool asServer)
         {
-            transform.localScale = Vector3.one * GenomeRules.ProduceScale(now.Potency);
-            PlantGlow.Show(transform, now.Traits, now.Potency, Vector3.zero);
+            // Being picked up or put down returns an item to its own scale, so its size has to become that.
+            Item.SetRestScale(Vector3.one * GenomeRules.ProduceScale(now.Potency));
+            Item.ApplyRestScale();
+            PlantGlow.Show(transform, now.Traits, now.Potency, Vector3.zero, Item);
         }
     }
 }

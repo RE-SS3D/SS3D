@@ -14,6 +14,9 @@ namespace SS3D.Systems.Botany
         public const float MaxPests = 10f;
         public const float MaxToxicity = 100f;
 
+        /// <summary>From here on what is in it poisons the plant, and the alert light is on.</summary>
+        public const float ToxicFrom = 40f;
+
         /// <summary>What grows in it, or none.</summary>
         public SeedGenome Plant;
 
@@ -38,6 +41,8 @@ namespace SS3D.Systems.Botany
         public bool HasPlant => !Plant.IsNone;
 
         public bool Alive => HasPlant && !Dead;
+
+        public bool Toxic => Toxicity >= ToxicFrom;
 
         /// <summary>Puts a new plant in: young, and as healthy as it gets.</summary>
         public void Sow(SeedGenome seed)
@@ -122,7 +127,7 @@ namespace SS3D.Systems.Botany
                 lights |= TrayLights.Hungry;
             }
 
-            if (Weeds >= 5f || Pests >= 5f || Toxicity >= 40f)
+            if (Weeds >= 5f || Pests >= 5f || Toxic)
             {
                 lights |= TrayLights.Alert;
             }

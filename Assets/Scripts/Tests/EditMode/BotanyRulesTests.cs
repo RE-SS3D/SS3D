@@ -44,6 +44,13 @@ namespace SS3D.Tests.EditMode
             return tray;
         }
 
+        private static TrayChemistry Chemistry()
+        {
+            var registry = AssetDatabase.LoadAssetAtPath<ReagentRegistry>("Assets/Content/Systems/Substances/CoreReagentRegistry.asset");
+            registry.Initialize();
+            return new TrayChemistry(registry);
+        }
+
         private void Step(TrayState tray, Random random, bool lit = true) =>
             GrowthRules.Step(tray, lit, Nothing, null, Alone, _crops, random);
 
@@ -84,20 +91,59 @@ namespace SS3D.Tests.EditMode
         [Test]
         public void DarknessKillsWheatAndNotAMushroom()
         {
-            foreach (ushort species in new[] { Wheat, Mushroom })
+            // Watered and fed throughout, so only the light differs.
+            foreach ((ushort species, bool lit, bool lives) in new[] { (Wheat, false, false), (Wheat, true, true), (Mushroom, false, true) })
             {
                 TrayState tray = Planted(species);
                 tray.Plant.Lifespan = 100;
                 var random = new Random(3);
-                for (int i = 0; i < 60 && tray.Alive; i++)
+                for (int i = 0; i < 90 && tray.Alive; i++)
                 {
-                    tray.Water = 5f;
+                    tray.Water = 100f;
                     tray.Nutriment = 20f;
-                    Step(tray, random, false);
+                    Step(tray, random, lit);
                 }
 
-                Assert.AreEqual(species == Mushroom, tray.Alive);
+                Assert.AreEqual(lives, tray.Alive, $"species {species}, lit {lit}");
             }
+        }
+
+        [Test]
+        public void AnEmptyTrayKeepsItsFertiliser_AndAPlantEatsIt()
+        {
+            TrayChemistry chemistry = Chemistry();
+            var tray = new TrayState { Water = 100f, Nutriment = 20f };
+            MixtureEntry[] starter = { new(chemistry.Starter, 20f) };
+            var random = new Random(12);
+            for (int i = 0; i < 10; i++)
+            {
+                TrayUse idle = GrowthRules.Step(tray, true, starter, chemistry, Alone, _crops, random);
+                Assert.AreEqual(0f, idle.NutrimentMl);
+            }
+
+            Assert.AreEqual(20f, tray.Nutriment);
+            tray.Sow(_crops.NewSeed(Wheat));
+            int potency = tray.Plant.Potency;
+            TrayUse use = GrowthRules.Step(tray, true, starter, chemistry, Alone, _crops, random);
+            Assert.AreEqual(1f, use.NutrimentMl);
+            Assert.Greater(tray.Plant.Potency, potency, "and it is a fertiliser");
+        }
+
+        [Test]
+        public void AKillerWorksInAnEmptyTray_AndIsUsedUp()
+        {
+            TrayChemistry chemistry = Chemistry();
+            var tray = new TrayState { Water = 100f, Nutriment = 20f, Pests = 8f };
+            MixtureEntry[] killer = { new(chemistry.Registry.IndexOf("pest_killer"), 20f) };
+            var random = new Random(13);
+            for (int i = 0; i < 2; i++)
+            {
+                Assert.AreEqual(1f, GrowthRules.Step(tray, true, killer, chemistry, Alone, _crops, random).NutrimentMl);
+            }
+
+            Assert.Less(tray.Pests, 8f);
+            Assert.IsTrue(tray.Toxic);
+            Assert.AreEqual(TrayLights.Alert, tray.Lights());
         }
 
         [Test]
@@ -274,7 +320,7 @@ namespace SS3D.Tests.EditMode
         [Test]
         public void EveryReagentInTheTrayTableExists()
         {
-            var registry = AssetDatabase.LoadAssetAtPath<ReagentRegistry>("Assets/Content/Systems/Substances/CoreReagentRegistry.asset");
+            ReagentRegistry registry = Chemistry().Registry;
             foreach (string id in TrayChemistry.AuthoredIds)
             {
                 Assert.AreNotEqual(ReagentRegistry.None, registry.IndexOf(id), id);
