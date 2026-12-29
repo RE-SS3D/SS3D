@@ -446,7 +446,7 @@ This is the November P8.1 and P8.5, pulled forward because they cut compile time
 
 - **G1 — `SS3D.Automation`.** `Systems/Testing` (5.7k lines, 11 `*Automation.cs` families) moves to an asmdef compiled under `SS3D_AUTOMATION`. The rest is as November P8.1 and its Decision 15.
 - **G2 — UI views out of Systems.** The 44 UI Toolkit files in `SS3D.Systems` (15.3k lines, up from 26) move to `SS3D.UI.*` feature assemblies (November P8.5).
-- **G3 — The Procedural Animation Viewer leaves the player build** (added 2026-12-20). `Procedural/Viewer` (104 files, 29.6k lines, 5.4k under `#if UNITY_EDITOR`) moves to an editor or dev assembly, and its rule copies (limp threshold, capabilities, one-handed holds) call the real functions (TECH_DEBT §1.24).
+- **G3 — The Procedural Animation Viewer leaves the player build** (added 2026-12-20). `Procedural/Viewer` (104 files, 29.6k lines, 5.4k under `#if UNITY_EDITOR`) moves to an editor or dev assembly, and its rule copies (limp threshold, capabilities, one-handed holds) call the real functions (TECH_DEBT §1.24). *Done 2026-12-29:* `SS3D.ProceduralViewer`, constrained to `UNITY_EDITOR`.
 - **Tests:** as November Phase 8, including its Pitfalls list for moved types.
 
 ### Phase H — Replicate only what a client may see

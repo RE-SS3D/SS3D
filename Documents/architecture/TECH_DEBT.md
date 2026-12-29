@@ -494,11 +494,9 @@ reference Systems:
 `using SS3D.Systems.X` lines point both ways and fails if the count rises. Its cap is 50, and the count is exactly 50
 (2026-12-04); counting fully qualified references too gives 55 (§1.36, A3).
 
-**Procedural Animation Viewer (2026-12-20):** `Systems/Entities/Humanoid/Procedural/Viewer` is 104 files, 29.6k lines, and only
-5.4k of them sit under `#if UNITY_EDITOR`, so the clip and hold editors ship in every player. It also re-derives game rules
-"as the game does" (the limp threshold, `ViewerInjuries.cs:17-18`; run, stagger and Downed capabilities,
-`ProceduralAnimationViewer.cs:288-293`; one-handed gun holds, `:392`), so clips get tuned against copies that can drift.
-Move it to an editor or dev assembly and have it call the real rule functions (G3).
+**Procedural Animation Viewer (2026-12-20) — resolved 2026-12-29:** it is the `SS3D.ProceduralViewer` assembly, which only
+exists in the Editor, and calls the game's own rules (`LimpRule`, `BodyCapabilities`, `ThrowTwist`, `UpperBodyLayerWeight`,
+`LocomotionTuning`) instead of copies ([entities](systems/entities.md)).
 
 That removes ~25k lines from the recompile set (L). Scheduled: automation and UI views in [contributor-scale debt](2026-12_contributor-scale-debt.md) Phase G
 (the November P8.1, P8.5); the device controllers in C2 (P7.8); the Map Editor, console and bug reports stay deferred
