@@ -1,4 +1,5 @@
 using Coimbra;
+using SS3D.Systems.Combat;
 using SS3D.Systems.Combat.Interactions;
 using SS3D.Systems.Entities.Data;
 using SS3D.Systems.Entities.Humanoid.Body;
@@ -58,6 +59,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private Quaternion _muzzleInItemRotation;
         /// <summary>The held gun's body kick multiple (<see cref="ShotEffects.BodyKick"/>); 1 for anything else.</summary>
         private float _shotKickScale = 1f;
+        /// <summary>How hard a swing of what the hand holds kicks back (<see cref="StrikeKickback.HeftOf"/>).</summary>
+        private float _strikeHeft = StrikeKickback.HeftOf(MeleeWeaponProfile.Fists);
         private Transform _heldParent;
         private Vector3 _heldLocalPosition;
         private Quaternion _heldLocalRotation;
@@ -96,6 +99,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             Transform gunMuzzle = placed && _placedMuzzle != null ? _placedMuzzle : (_gameMuzzle != null ? _gameMuzzle : _muzzle);
             state.Muzzle = ranged ? gunMuzzle : null;
             state.ShotKickScale = _shotKickScale;
+            state.StrikeHeft = _strikeHeft;
             state.DualOffset = dual ? _handPoses.DualOffset : Vector3.zero;
             state.PrimaryGrip = placed ? _primaryGrip : null;
             state.SecondaryGrip = secondary ? _secondaryGrip : null;
@@ -166,6 +170,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             }
 
             _handPoses.Adopt(itemObject, _gripLeft, _gripPose);
+            _strikeHeft = StrikeKickback.HeftOf(itemObject.TryGetComponent(out MeleeWeaponItemExtension melee)
+                ? melee.Profile
+                : MeleeWeaponProfile.ImprovisedFor(itemObject.transform));
             // Anything held as a gun, a gun or a tool aimed like one, is aimed from its muzzle.
             if (itemObject.TryGetComponent(out RangedItemExtension weapon))
             {
@@ -232,6 +239,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _gripPose = null;
             _hipPose = null;
             _shotKickScale = 1f;
+            _strikeHeft = StrikeKickback.HeftOf(MeleeWeaponProfile.Fists);
             _hasThrowGrip = false;
             _hasThrowUnderGrip = false;
             _hasPointGrip = false;
