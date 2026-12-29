@@ -47,13 +47,15 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
     [Serializable]
     public sealed class GetUpSettings
     {
-        [Tooltip("From the belly: the arms push the chest up, the knees come under, the leading foot steps up, the body stands.")]
+        [Tooltip("From the belly, after the hand-keyed Prone_GetUp take: the hips rise over the knees with the chest low, the leading "
+            + "foot steps up under the body, it stands.")]
         public GetUpTrunkKey[] FromBelly =
         {
-            new(0.38f, 0.13f, 0f, 86f, 70f, 42f),
-            new(0.92f, 0.37f, 0.04f, 70f, 62f, 28f, 0f, -3f),
-            new(1.38f, 0.47f, 0.42f, 42f, 50f, 18f, -6f, -4f),
-            new(1.8f, 0.66f, 0.8f, 24f, 34f, 10f, -3f, -1f),
+            new(0.48f, 0.245f, 0f, 96f, 108f, 33f),
+            new(0.92f, 0.385f, 0.04f, 95f, 114f, 37f, -3f, -1f),
+            new(1.18f, 0.4f, 0.2f, 76f, 106f, 40f, -10f, -6f),
+            new(1.4f, 0.42f, 0.45f, 56f, 82f, 40f, -14f, -5f),
+            new(1.8f, 0.62f, 0.82f, 24f, 41f, 22f, -8f, -1f),
         };
 
         [Tooltip("From the back: the body sits up on one hand, draws its feet in, rocks forward over them and stands.")]

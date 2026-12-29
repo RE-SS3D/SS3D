@@ -1,7 +1,9 @@
+using System.Linq;
 using NUnit.Framework;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Entities.Humanoid.Procedural;
 using UnityEditor;
+using UnityEditor.Animations;
 using UnityEngine;
 
 namespace EditorTests
@@ -10,6 +12,7 @@ namespace EditorTests
     public class ProceduralDownedTests
     {
         private const string ActionsPath = "Assets/Content/WorldObjects/Entities/Humanoids/Human/HumanActions.asset";
+        private const string ControllerPath = "Assets/Content/WorldObjects/Entities/Humanoids/Human/HumanCharacterAnimator.controller";
         private const float CrawlSpeed = 0.375f;
         private const float TurnRadius = 0.4f;
 
@@ -264,9 +267,108 @@ namespace EditorTests
                 Assert.AreEqual(ActionBodyPart.Loop, action.Part);
             }
 
-            // The Crawl tree's crawl: Zombie Crawl (5.13 s) at the time scale that makes it 0.375 m/s (1.68).
+            // The hand-keyed prone crawl (1.33 s) at the pace that makes it 0.375 m/s: its two hands pull the body 0.52 m a cycle.
             library.TryGet(FloorTimeline.DownedCrawlActionName, out HumanoidAction crawl);
-            Assert.That(crawl.Length, Is.EqualTo(3.06f).Within(0.05f));
+            Assert.That(crawl.Length, Is.EqualTo(1.38f).Within(0.02f));
+        }
+
+        [Test]
+        public void TheAnimatorsLyingState_PlaysTheTakesTheLoopsAreBakedFrom_SoTheRagdollLaysTheRootWhereTheBodyShows()
+        {
+            AnimatorController controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(ControllerPath);
+            BlendTree tree = controller.layers[DownedAnimation.Layer].stateMachine.states
+                .Select(child => child.state).Single(state => state.name == DownedAnimation.CrawlState).motion as BlendTree;
+            Assert.IsNotNull(tree);
+            string[] clips = tree.children.Select(child => child.motion.name).ToArray();
+            Assert.AreEqual(new[] { DownedAnimation.Still.ClipName, DownedAnimation.Crawl.ClipName }, clips);
+            Assert.IsTrue(tree.children.All(child => child.motion.isLooping), "A lying clip stops at its end.");
+            HumanoidActionLibrary library = AssetDatabase.LoadAssetAtPath<HumanoidActionLibrary>(ActionsPath);
+            library.TryGet(FloorTimeline.DownedCrawlActionName, out HumanoidAction crawl);
+            Assert.That(tree.children[1].motion.averageDuration / tree.children[1].timeScale, Is.EqualTo(crawl.Length).Within(0.02f),
+                "The Animator crawls at another pace than the body shown.");
+        }
+
+        [Test]
+        public void Crawling_KeepsTheArmsOnTheFloor_AndAPlantedHandWhereItIs()
+        {
+            // Setting off arms first, under a chest still down, put a hand 6 cm through the floor.
+            const float SetsOff = 1f;
+            const float Planted = 0.058f;
+            float lowest = float.MaxValue;
+            float drift = 0f;
+            float[] from = { float.NaN, float.NaN };
+            float[] to = { float.NaN, float.NaN };
+            using ProceduralBodyProbe probe = new();
+            probe.Run(new ProceduralBodyProbe.Script
+            {
+                Seconds = 6f,
+                PresentationAt = _ => ProceduralPresentation.Downed,
+                Observe = (time, body) =>
+                {
+                    TwoBoneChain[] arms = { body.Rig.ArmLeft, body.Rig.ArmRight };
+                    for (int side = 0; side < 2; side++)
+                    {
+                        Vector3 hand = arms[side].End.position;
+                        lowest = Mathf.Min(lowest, Mathf.Min(hand.y, arms[side].Lower.position.y));
+                        if (time < SetsOff + 1f || hand.y > Planted)
+                        {
+                            from[side] = to[side] = float.NaN;
+                            continue;
+                        }
+
+                        from[side] = float.IsNaN(from[side]) ? hand.z : Mathf.Min(from[side], hand.z);
+                        to[side] = float.IsNaN(to[side]) ? hand.z : Mathf.Max(to[side], hand.z);
+                        drift = Mathf.Max(drift, to[side] - from[side]);
+                    }
+                },
+            }, replay: time => (Vector3.forward * (Mathf.Max(0f, time - SetsOff) * CrawlSpeed), 0f, true,
+                time > SetsOff ? Vector3.forward * CrawlSpeed : Vector3.zero));
+
+            Assert.That(lowest, Is.GreaterThan(0.04f), "A hand or an elbow went through the floor.");
+            Assert.That(drift, Is.InRange(0.001f, 0.04f), "A planted hand slid along the floor.");
+        }
+
+        [Test]
+        public void AimingAPistolAfterCrawling_ReachesOutAndPointsAtTheAim()
+        {
+            const float CrawlsFor = 1.6f;
+            Vector3 target = new(0.05f, 0.5f, 5f);
+            Transform muzzle = null;
+            float reach = 0f;
+            float error = 180f;
+            using ProceduralBodyProbe probe = new();
+            probe.Run(new ProceduralBodyProbe.Script
+            {
+                Seconds = 3.5f,
+                PresentationAt = _ => ProceduralPresentation.Downed,
+                Configure = body =>
+                {
+                    muzzle = new GameObject("Muzzle") { hideFlags = HideFlags.DontSave }.transform;
+                    Transform hand = body.Rig.ArmRight.End;
+                    Vector3 fingers = hand.rotation * body.Rig.HandAxesRight.Finger;
+                    muzzle.SetPositionAndRotation(hand.position + (fingers * 0.2f), Quaternion.LookRotation(fingers));
+                    muzzle.SetParent(hand, true);
+                },
+                CombatAt = time => time < 2f ? default : new ProceduralCombatState
+                {
+                    Mode = HumanoidCombatMode.Ranged,
+                    PistolHold = true,
+                    ArmHold = ArmHoldPose.Default,
+                    Muzzle = muzzle,
+                    HasAimPoint = true,
+                    AimPoint = target,
+                },
+                Observe = (_, body) =>
+                {
+                    TwoBoneChain arm = body.Rig.ArmRight;
+                    reach = Vector3.Distance(arm.Upper.position, arm.End.position) / arm.Length;
+                    error = Vector3.Angle(muzzle.forward, target - muzzle.position);
+                },
+            }, replay: time => (Vector3.forward * (Mathf.Min(time, CrawlsFor) * CrawlSpeed), 0f, true,
+                time < CrawlsFor ? Vector3.forward * CrawlSpeed : Vector3.zero));
+
+            Assert.That(error, Is.LessThan(2f), "Degrees between the muzzle and the aim point.");
+            Assert.That(reach, Is.GreaterThan(0.65f), "The arm did not reach out from under the chest.");
         }
     }
 }
