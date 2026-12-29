@@ -9,7 +9,9 @@
 
 Crops in hydroponics trays, and the genes they pass on ([botany.md](../../design/botany.md)). The server steps each tray every 20 s with plain rules that know nothing of Unity objects; peers get one small struct per tray and draw from it. Every seed packet, piece of produce and graft carries a `SeedGenome`. Built: 28 species, tending, harvest, drift, mutation, cross-pollination, trait genes, grafting, the seed extractor, the biogenerator, the plant analyzer, the MegaSeed vendor, the Botanist and hydroponics on Firststation. Not built: what the design's §10 leaves out.
 
-**A tray's liquids are its own vessel's** (`SubstanceContainer`), so what a plant drinks goes through the matter ledger. Water is the water; every other reagent in there counts as nutriment, up to 20 mL.
+**A tray's liquids are its own vessel's** (`SubstanceContainer`), so what a plant drinks goes through the matter ledger. Water is the water; every other reagent in there counts as nutriment, up to 20 mL. `BasinLiquid` ([liquids](liquids.md)) draws it in the tray.
+
+**A lamp is always there.** Each lens is its own mesh over an open socket, so `PlantTray` swaps its material (`PaletteEmission`, `PaletteLampOff`) and never hides it.
 
 ## Start here
 
@@ -32,6 +34,7 @@ Crops in hydroponics trays, and the genes they pass on ([botany.md](../../design
 
 ## Pitfalls
 
+- **`HydroponicsTray.fbx` has wrong mesh bounds:** they reach 0.3 m under the model, but its vertices start at 0. Place things by the vertices. The model, the lenses and the plants all share the tray's origin, on the floor.
 - **Nothing here may use `ActionMessages`:** it adds a folder cycle (`SystemsFolderCycleTests`). Lines go through `BotanyLines` and `INarratedInteraction`.
 - **A vendor row takes the map item, not the item reference:** `VendingMachineController` products are `ItemObjectSo` from `Data/TileMap/Resources/Items`. An `ObjectAssetReference` of the same name leaves the row empty with no error, and the vendor sells "Unknown".
 - **Growing trays aren't saved:** a map save keeps the tray, not the plant or its liquids' changes (design §10).
@@ -39,7 +42,7 @@ Crops in hydroponics trays, and the genes they pass on ([botany.md](../../design
 
 ## Tests
 
-- EditMode: `BotanyRulesTests` (every growth and genetics rule), `BotanyContentTests` (each species' looks, produce, packet and reagents), `BotanyMachineTests` (extractor, biogenerator, panels' snapshots, vendor).
+- EditMode: `BotanyRulesTests` (every growth and genetics rule), `BotanyContentTests` (each species' looks, produce, packet and reagents), `BotanyMachineTests` (extractor, biogenerator, panels' snapshots, vendor, the tray's foot, lenses and water).
 - PlayMode `BotanyScenarios` (`scenarios:Botany`): water, feed, plant, grow, harvest, extract and grind by hand on the real prefabs.
 
 ## Depends on / Used by

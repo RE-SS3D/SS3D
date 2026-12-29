@@ -77,6 +77,7 @@ Each floor tile near liquid has its own mesh of 11 × 11 cells (`FloorLiquidCell
 - `FloorLiquidJobs.cs`: `FloorLiquidMeshJob` (mounds to a tile's surface mesh), `FloorLiquidCells` (grid constants), `FloorLiquidBlob`
 - `FloorLiquidGround.cs`: ground sampling; `TryFloorUnder` and `Sample` (floor only, `IsFloor`), `IsLoose(collider)` (any rigidbody under an `Item`, a body part's bones included) and `RaycastSolid`, which the gib's drops and splats use to land on anything solid but loose items
 - `FloorLiquidCatalog.cs` + `Assets/Resources/FloorLiquidCatalog.asset`: materials (pools, balls, marks, drops), film, flow, thickness, depth, reach, easing
+- `BasinLiquid.cs`: liquid standing in a fixed open basin (the hydroponics tray), a flat mesh in the pools' own vertex format drawn with `BasinLiquid.mat` (`SS3D/Station Liquid`, tuned for a small basin). It shades it as at most 0.12 m deep, since the shader fades ripples and caustics out of deeper liquid, and counts what is dissolved at a fifth of its ink. It runs no frame while the level stands still
 - `LiquidDrops.cs`: liquid flying through the air (`Splash`, `Throw`), and where it comes down (`Land`)
 - `LiquidStream.cs`: a stream drawn as one arc (a pee, or a continuous tank puncture / open-tap stream via `SetFlow`)
 - `PlacedTank.cs`: the tank a click landed on, while it holds a given reagent; what refills at one asks it (`FireExtinguisher`, `WeldingTool`)

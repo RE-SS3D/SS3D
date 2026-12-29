@@ -3,7 +3,9 @@ using System.Linq;
 using NUnit.Framework;
 using SS3D.Systems.Botany;
 using SS3D.Systems.IdAccess;
+using SS3D.Systems.Liquids;
 using SS3D.Systems.Roles;
+using SS3D.Systems.Substances;
 using SS3D.UI.MachineInterface;
 using UnityEditor;
 using UnityEngine;
@@ -28,6 +30,28 @@ namespace SS3D.Tests.EditMode
         [TestCase(10f, 0f, 9f, 0.1f, 0f)]
         public void APour_IsWhatFits_AndIsPaidInFull(float wanted, float room, float biomass, float cost, float poured) =>
             Assert.That(BiogeneratorRules.PourMl(wanted, room, biomass, cost), Is.EqualTo(poured));
+
+        [Test]
+        public void ATray_StandsOnTheFloor_WithEveryLensInItsSocket_AndWaterInItsBasin()
+        {
+            var tray = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Content/WorldObjects/Furniture/Machines/Botany/HydroponicsTray.prefab");
+            Transform model = tray.transform.Find("Model");
+            // The vertices: the imported mesh's own bounds reach 0.3 m under it.
+            float foot = model.GetComponent<MeshFilter>().sharedMesh.vertices.Min(vertex => vertex.y) + model.localPosition.y;
+            Assert.That(foot, Is.EqualTo(0f).Within(0.01f), "its foot");
+
+            var data = new SerializedObject(tray.GetComponent<PlantTray>());
+            foreach (string lamp in new[] { "_thirstyLight", "_hungryLight", "_unhealthyLight", "_alertLight", "_readyLight" })
+            {
+                var lens = (Renderer)data.FindProperty(lamp).objectReferenceValue;
+                Assert.That(lens != null && lens.gameObject.activeSelf, Is.True, lamp + " shows when it's off");
+                Assert.That(lens.sharedMaterial, Is.SameAs(data.FindProperty("_lampOff").objectReferenceValue), lamp);
+            }
+
+            Assert.That(data.FindProperty("_lampLit").objectReferenceValue, Is.Not.Null);
+            var water = new SerializedObject(tray.GetComponentInChildren<BasinLiquid>());
+            Assert.That(water.FindProperty("_container").objectReferenceValue, Is.SameAs(tray.GetComponent<SubstanceContainer>()));
+        }
 
         [Test]
         public void TheBiogeneratorsPanel_LightsOnlyWhatItCanPayFor()

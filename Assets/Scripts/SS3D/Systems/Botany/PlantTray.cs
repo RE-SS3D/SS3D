@@ -66,11 +66,13 @@ namespace SS3D.Systems.Botany
         [SerializeField] private MeshFilter _plant;
 
         [Header("Lights")]
-        [SerializeField] private GameObject _thirstyLight;
-        [SerializeField] private GameObject _hungryLight;
-        [SerializeField] private GameObject _unhealthyLight;
-        [SerializeField] private GameObject _alertLight;
-        [SerializeField] private GameObject _readyLight;
+        [SerializeField] private Renderer _thirstyLight;
+        [SerializeField] private Renderer _hungryLight;
+        [SerializeField] private Renderer _unhealthyLight;
+        [SerializeField] private Renderer _alertLight;
+        [SerializeField] private Renderer _readyLight;
+        [SerializeField] private Material _lampLit;
+        [SerializeField] private Material _lampOff;
 
         private readonly SyncVar<TrayView> _view = new();
         private readonly TrayState _state = new();
@@ -519,11 +521,12 @@ namespace SS3D.Systems.Botany
             PlantGlow.Show(_plant.transform, view.Alive ? view.Traits : PlantTrait.None, view.Potency, Vector3.up * 0.7f);
         }
 
-        private static void Light(GameObject light, TrayLights lights, TrayLights which)
+        // Each lamp's lens is a mesh of its own over an open socket, so it stays there when it's off.
+        private void Light(Renderer lamp, TrayLights lights, TrayLights which)
         {
-            if (light != null)
+            if (lamp != null)
             {
-                light.SetActive((lights & which) != 0);
+                lamp.sharedMaterial = (lights & which) != 0 ? _lampLit : _lampOff;
             }
         }
     }
