@@ -3,6 +3,7 @@ using SS3D.Localization.Fluent;
 using SS3D.Logging;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using UnityEngine;
 
@@ -19,26 +20,23 @@ namespace SS3D.Localization
         public static event Action LocaleChanged;
 
         private static readonly Dictionary<string, FluentBundle> Bundles = new();
-        private static bool Initialized;
         private static string CurrentLocale = DefaultLocale;
 
         public static string Locale => CurrentLocale;
 
         public static void EnsureInitialized()
         {
-            if (Initialized)
+            if (Bundles.Count > 0)
             {
                 return;
             }
 
-            Initialized = true;
             CurrentLocale = DetectLocale();
             LoadBundles();
         }
 
         public static void ResetForTests()
         {
-            Initialized = false;
             CurrentLocale = DefaultLocale;
             Bundles.Clear();
             LocaleChanged = null;
@@ -46,8 +44,9 @@ namespace SS3D.Localization
 
         public static void Reload()
         {
+            bool initialized = Bundles.Count > 0;
             Bundles.Clear();
-            if (Initialized)
+            if (initialized)
             {
                 LoadBundles();
             }
@@ -302,13 +301,8 @@ namespace SS3D.Localization
                 }
             }
 
-            return NormalizeLocale(Application.systemLanguage switch
-            {
-                SystemLanguage.French => "fr",
-                SystemLanguage.Portuguese => "pt-BR",
-                SystemLanguage.Russian => "ru-RU",
-                _ => DefaultLocale,
-            });
+            string osLocale = CultureInfo.CurrentUICulture.Name;
+            return NormalizeLocale(string.IsNullOrEmpty(osLocale) ? DefaultLocale : osLocale);
         }
 
         private static string NormalizeLocale(string localeCode)

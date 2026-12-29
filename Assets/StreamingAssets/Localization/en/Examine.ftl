@@ -1522,7 +1522,7 @@ examine-cargo-crate_locked = <k=danger>Locked</k>: opens for { $arg0 } access.
 
 examine-cargo-crate_open = <k=good>Open</k>.
 
-examine-cargo-crate_order = Ordered by { $arg1 } (order
+examine-cargo-crate_order = Ordered by { $arg1 } (order #{ $arg0 }).
 
 examine-cargo-crate_manifest = It contains { $arg0 }.
 

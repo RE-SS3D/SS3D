@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/Localization/
 > Entry points: LocalizedTextService
 > Status: partial
-> Verified: 2026-12-29
+> Verified: 462f14bed — 2026-12-29
 
 # Localization
 
@@ -9,7 +9,7 @@
 
 Static `LocalizedTextService` (own `SS3D.Localization` asmdef) backed by [Project Fluent](https://firefox-source-docs.mozilla.org/l10n/fluent/index.html). Strings live in `.ftl` files under `Assets/StreamingAssets/Localization/<locale>/`; the service parses English (`en`) at startup and the selected locale when present. Lookups accept named Fluent variables via `Get(key, ("name", value))` or legacy positional arguments via `GetFormattedString` (`arg0`, `arg1`, ...). Fluent identifiers cannot contain dots, so keys such as `items.tools.wrench.name` are normalized to `items-tools-wrench-name` transparently. A key missing from the selected locale falls back to the English bundle; a key missing from English too returns `[MISSING: key]` plus a warning in Editor/development builds, and the caller's fallback (or the key) in release. Locale selection follows `-language=<code>`, then the OS language, then English; `SetLocale` changes it and raises `LocaleChanged`.
 
-The engine (`Assets/Scripts/SS3D/Localization/Fluent/`) is pure C# and supports Fluent patterns, select expressions (plural categories for en/fr/pt/ru, string and boolean variants), variables, number formatting (`NUMBER`), message/term references, attributes, and escapes. `ExamineData` stores Fluent key strings (`NameKey`, `DescriptionKey`). Only consumer is the [examine](examine.md) feedback strings (resolver, ID-card and structural-integrity examinables, character health builder, examine overlay). Editor export/import lives under `SS3D/Localization/Examine/`; content setup recipes seed the English Examine source through `FluentSource`.
+The engine (`Assets/Scripts/SS3D/Localization/Fluent/`) is hand-written, pure C# and dependency-free so it runs in Unity without adding a package or native assembly; it supports Fluent patterns, select expressions (plural categories for en/fr/pt/ru, string and boolean variants), variables, number formatting (`NUMBER`), message/term references, attributes, and escapes. Only English ships: the old French, Portuguese and Russian tables were empty and removed; a translation is added by dropping a `.ftl` into `Assets/StreamingAssets/Localization/<locale>/`. `ExamineData` stores Fluent key strings (`NameKey`, `DescriptionKey`). Only consumer is the [examine](examine.md) feedback strings (resolver, ID-card and structural-integrity examinables, character health builder, examine overlay). Editor export/import lives under `SS3D/Localization/Examine/`; content setup recipes seed the English Examine source through `FluentSource`.
 
 ## Start here
 

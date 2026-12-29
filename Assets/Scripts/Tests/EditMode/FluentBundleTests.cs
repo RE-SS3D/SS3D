@@ -35,6 +35,9 @@ start-button =
     .tooltip = Begin a new adventure
 
 score = Score: { NUMBER($points) }
+
+plain-number = Value: { $value }
+grouped-number = Value: { NUMBER($value) }
 ";
 
         [Test]
@@ -93,6 +96,15 @@ coins =
             FluentBundle bundle = CreateBundle();
 
             Assert.AreEqual("Score: 12,345", Format(bundle, "score", ("points", 12345)));
+        }
+
+        [Test]
+        public void NumbersGroupOnlyInsideNumberFunction()
+        {
+            FluentBundle bundle = CreateBundle();
+
+            Assert.AreEqual("Value: 4560", Format(bundle, "plain-number", ("value", 4560)));
+            Assert.AreEqual("Value: 4,560", Format(bundle, "grouped-number", ("value", 4560)));
         }
 
         private static FluentBundle CreateBundle()

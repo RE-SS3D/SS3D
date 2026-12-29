@@ -277,7 +277,7 @@ namespace SS3D.Localization.Fluent
                 case null:
                     return string.Empty;
                 case FluentNumber number:
-                    return FluentNumberFormatter.Format(number.Value, Locale, number.Options);
+                    return FluentNumberFormatter.Format(number.Value, Locale, number.Options ?? new FluentNumberOptions { UseGrouping = false });
                 case bool boolean:
                     return boolean ? "true" : "false";
                 case string text:

@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/Systems/Examine/, Assets/Scripts/SS3D/UI/Examine/, Assets/Scripts/SS3D/Localization/
 > Entry points: ExamineSubSystem, ExamineOverlaySubSystem, ExamineContentResolver, ExamineKeywordFormatter, PresentedIdentity, CharacterExamineHealthBuilder, SearchInteraction, TakeFromCharacterInteraction
 > Status: partial
-> Verified: 2026-12-29
+> Verified: 462f14bed — 2026-12-29
 
 # Examine
 
