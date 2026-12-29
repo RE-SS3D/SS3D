@@ -179,26 +179,8 @@ namespace SS3D.Systems.StructuralDamage
                 NotifyTileStateChanged(coord);
             }
 
-            ShakeMachine(placed, previous, stage, along, blow, source);
+            MachineShake.ServerShow(placed, previous, stage, along, blow, source);
             return true;
-        }
-
-        /// <summary>What a machine that still stands shows of a hit besides its dents: it rocks, and its window breaks.</summary>
-        private static void ShakeMachine(PlacedTileObject placed, StructuralIntegrityStage before,
-            StructuralIntegrityStage after, Vector3 along, float force, StructuralDamageSource source)
-        {
-            if (placed.TryGetComponent(out HitWobble wobble) && wobble.NetworkObject != null && wobble.IsSpawned)
-                wobble.ServerHit(along, force);
-
-            if (!placed.TryGetComponent(out MachineGlass glass) || !glass.IsBrokenAt(after))
-                return;
-
-            glass.ServerNotifyHitOpen();
-            if (!glass.IsBrokenAt(before) && SS3D.Core.SubSystems.TryGet(out TileSubSystem tiles) && tiles.IsServerInitialized)
-            {
-                tiles.ServerNotifyStructuralImpact(glass.BurstPoint, Vector3.zero, StructuralMaterial.Glass,
-                    StructuralImpactCues.Break(source));
-            }
         }
 
         /// <summary>A glazed window's frame: steel on its own pool. When it goes, the whole window goes with it.</summary>

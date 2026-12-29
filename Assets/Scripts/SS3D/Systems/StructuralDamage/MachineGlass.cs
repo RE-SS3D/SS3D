@@ -7,7 +7,7 @@ namespace SS3D.Systems.StructuralDamage
     /// <summary>
     /// A machine's window: whole until the machine has taken enough damage, then only what is left of it in the frame.
     /// It follows the machine's replicated integrity stage (<see cref="StructuralIntegrityPresenter"/>), so a late joiner
-    /// sees it broken too and nothing more is sent. <see cref="StructuralDamageService"/> throws the glass out as it goes.
+    /// sees it broken too and nothing more is sent. <see cref="MachineShake"/> throws the glass out as it goes.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class MachineGlass : MonoBehaviour
