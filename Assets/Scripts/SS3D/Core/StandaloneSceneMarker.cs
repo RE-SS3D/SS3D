@@ -12,9 +12,13 @@ namespace SS3D.Core
     public sealed class StandaloneSceneMarker : MonoBehaviour
     {
         /// <summary>
-        /// The scene that is loaded is a standalone tool, so nothing of the game may start in it. Looks through the scene: for the
-        /// one question each host asks when it starts, not for every frame.
+        /// The scene that is loaded is a standalone tool, so nothing of the game may start in it. Known from <c>OnEnable</c> on,
+        /// which comes before any <c>RuntimeInitializeLoadType.AfterSceneLoad</c> method.
         /// </summary>
-        public static bool IsLoaded => FindAnyObjectByType<StandaloneSceneMarker>() != null;
+        public static bool IsLoaded => SceneRegistry<StandaloneSceneMarker>.Count > 0;
+
+        private void OnEnable() => SceneRegistry<StandaloneSceneMarker>.Register(this);
+
+        private void OnDisable() => SceneRegistry<StandaloneSceneMarker>.Unregister(this);
     }
 }

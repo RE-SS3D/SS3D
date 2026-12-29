@@ -27,7 +27,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             return count;
         }
 
-        /// <summary>What is not saved, in words (<c>2 item holds, 1 action clips</c>), or null when everything is.</summary>
+        /// <summary>What is not saved, in words (<c>item holds: 2, action clips: 1</c>), or null when everything is.</summary>
         internal string Unsaved()
         {
             List<string> unsaved = new();

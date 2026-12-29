@@ -1,5 +1,6 @@
 using System;
 using UnityEditor;
+using UnityEngine;
 
 namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 {
@@ -11,10 +12,14 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
     internal sealed class ViewerExitGuard : IDisposable
     {
         private const string DialogTitle = "Procedural Animation Viewer";
+        private const int FramesToExit = 2;
 
         private readonly ViewerDocuments _documents;
-        /// <summary>The question was answered: the exit under way does not ask again.</summary>
-        private bool _answered;
+        /// <summary>
+        /// When the question was last answered: the exit it was about, which comes within a frame or two, does not ask again. A quit
+        /// that something else then calls off (an unsaved scene) leaves the viewer running, and the next exit asks as before.
+        /// </summary>
+        private int _answeredFrame = -FramesToExit - 1;
 
         internal ViewerExitGuard(ViewerDocuments documents)
         {
@@ -53,7 +58,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 return false;
             }
 
-            _answered = true;
+            _answeredFrame = Time.frameCount;
             return true;
         }
 
@@ -64,12 +69,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 _documents.SaveAll();
             }
 
-            _answered = true;
+            _answeredFrame = Time.frameCount;
         }
 
         private bool Asks(out string unsaved)
         {
-            unsaved = _answered || UnityEngine.Application.isBatchMode ? null : _documents.Unsaved();
+            unsaved = Time.frameCount - _answeredFrame <= FramesToExit || Application.isBatchMode ? null : _documents.Unsaved();
             return unsaved != null;
         }
     }
