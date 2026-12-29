@@ -23,7 +23,10 @@ namespace SS3D.Systems.Health
         public const string AshItemId = Items.AshPile;
 
         /// <summary>Server: dusts the body <paramref name="health"/> belongs to; <paramref name="refusal"/> says why not.</summary>
-        public static bool TryServerDust(HumanHealthController health, out string refusal)
+        /// <param name="taken">Where what the body held goes, on the books.</param>
+        /// <param name="keepCarried">What it carried falls loose instead of being destroyed.</param>
+        public static bool TryServerDust(HumanHealthController health, out string refusal,
+            MatterAccount taken = MatterAccount.Supermatter, bool keepCarried = false)
         {
             if (health == null || !health.IsServerInitialized)
             {
@@ -49,12 +52,16 @@ namespace SS3D.Systems.Health
             }
 
             Vector3 position = health.transform.position;
-            int destroyed = DestroyCarried(health.gameObject);
+            int destroyed = 0;
+            if (keepCarried)
+                HumanGibbing.ReleaseCarried(health.gameObject);
+            else
+                destroyed = DestroyCarried(health.gameObject);
             LeaveAsh(position);
 
             // What the body held is gone with it, on the books (2026-12_matter-model.md, Decision 63).
             if (body.TryGetComponent(out BodyReagents reagents))
-                reagents.ServerRelease(MatterAccount.Supermatter);
+                reagents.ServerRelease(taken);
 
             Log.Information(health, "Dusted {Body} at {Position}, {Destroyed} carried item(s) destroyed", Logs.ServerOnly,
                 health.name, position, destroyed);
