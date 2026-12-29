@@ -479,16 +479,14 @@ namespace SS3D.Systems.Health
             float landed = 0f;
             for (int i = 0; i < passed.Length; i++)
             {
-                if (_zones[i].IsSevered)
+                if (!_zones[i].IsSevered)
                 {
-                    continue;
+                    // The suit's seal feels the blast once and whole, at the chest. Only an arm's hit drops what its hand holds.
+                    float share = BlastInjury.Share((BodyZone)i);
+                    landed += LandHit((BodyZone)i, force * share * passed[i], 0f, HitSide.Center, BruteType.Blunt, share,
+                        sealBrute: i == (int)BodyZone.Chest ? force : 0f,
+                        publish: (BodyZone)i is BodyZone.LeftArm or BodyZone.RightArm).Brute;
                 }
-
-                // The suit's seal feels the blast once and whole, at the chest. Only an arm's hit drops what its hand holds.
-                float share = BlastInjury.Share((BodyZone)i);
-                landed += LandHit((BodyZone)i, force * share * passed[i], 0f, HitSide.Center, BruteType.Blunt, share,
-                    sealBrute: i == (int)BodyZone.Chest ? force : 0f,
-                    publish: (BodyZone)i is BodyZone.LeftArm or BodyZone.RightArm).Brute;
             }
 
             PublishSnapshot();
