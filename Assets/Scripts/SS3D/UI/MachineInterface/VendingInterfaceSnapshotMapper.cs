@@ -61,10 +61,9 @@ namespace SS3D.UI.MachineInterface
                 VendingTrayItemSnapshot trayItem = GetTrayItem(snapshot, i);
                 model.TrayItems.Add(new VendingTrayItemViewData
                 {
-                    TrayIndex = i,
+                    Id = trayItem.Id,
                     Name = trayItem.Name,
                     ItemId = trayItem.ItemId,
-                    Locked = locked,
                 });
             }
 

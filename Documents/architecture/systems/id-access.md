@@ -30,7 +30,7 @@ Server-side crew identity rail and shared access checks per `Documents/design/id
 
 **Machine UI gate:** subclass `AccessGatedMachineInterfaceBehaviour`, set `ReadIdControlId` and `RequiredAccess`; sync `AccessGranted`, `AccessScanning`, `AccessDenied` in snapshots.
 
-**Per-viewer gate:** `VendingMachineController` keeps its own read for each viewer and checks again at each vend and take, instead of the shared scan session.
+**Per-viewer gate:** `VendingMachineController` keeps its own read for each viewer and checks again at each vend (not at a take from the tray), instead of the shared scan session.
 
 **Department colour:** only the UI has one, the `--ui-dept-*` tokens in `Assets/Content/Systems/UI/Tokens/ui-tokens.uss`. Nothing in the world is coloured by department: map editor floor paint is named by colour (2026-12-20, owner; `TilePaintColors`, [tile](tile.md) Floor paint).
 

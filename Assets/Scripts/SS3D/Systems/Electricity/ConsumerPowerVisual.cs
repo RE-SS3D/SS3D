@@ -33,12 +33,16 @@ namespace SS3D.Systems.Electricity
         private Renderer[] _renderers;
         [SerializeField]
         private PanelIndicatorSlot[] _panelIndicators;
+        [SerializeField]
+        [Tooltip("Lights it gives off while it has power, such as a screen's glow.")]
+        private Light[] _lights = Array.Empty<Light>();
 
         private IPowerConsumer _consumer;
         private EmissiveMaterialSlots _emissiveSlots;
         private bool _waitingForElectricityReady;
         private bool _hasAppliedPowered;
         private bool _lastShownPowered;
+        private bool _isCutOut;
 
         private MaterialPropertyBlock _panelPropertyBlock;
 
@@ -205,6 +209,18 @@ namespace SS3D.Systems.Electricity
             _waitingForElectricityReady = false;
         }
 
+        /// <summary>Shows it dark although it has power, for a flicker; without power it is dark anyway.</summary>
+        public void SetCutOut(bool isCutOut)
+        {
+            if (_isCutOut == isCutOut)
+            {
+                return;
+            }
+
+            _isCutOut = isCutOut;
+            RefreshVisuals();
+        }
+
         public void RefreshVisuals()
         {
             bool powered = ShouldShowPowered();
@@ -226,13 +242,18 @@ namespace SS3D.Systems.Electricity
                 SetEmissiveState(false);
                 SetPanelIndicators(false);
             }
+
+            foreach (Light glow in _lights)
+            {
+                glow.enabled = powered;
+            }
         }
 
         private bool ShouldShowPowered()
         {
             // Prefer simulation PowerStatus: area ticks already apply channel gating before
             // assigning Powered/Inactive. Avoids per-tick APC lookups on hundreds of airlocks.
-            return PowerGate.IsPowered(_consumer, NullConsumerPolicy.Deny);
+            return !_isCutOut && PowerGate.IsPowered(_consumer, NullConsumerPolicy.Deny);
         }
 
         private void SetEmissiveState(bool powered)

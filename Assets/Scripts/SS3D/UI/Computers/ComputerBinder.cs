@@ -2,7 +2,6 @@ using System;
 using SS3D.Systems.Computers;
 using SS3D.UI.MachineInterface;
 using SS3D.UI.MachineInterface.Components;
-using SS3D.UI.Shell;
 using UnityEngine.UIElements;
 
 namespace SS3D.UI.Computers
@@ -29,8 +28,6 @@ namespace SS3D.UI.Computers
         {
             _shell = root.Q<DiegeticDeviceShell>();
             _shell.CloseClicked += Close;
-            _shell.Q(className: "diegetic-device-shell__chassis-header")
-                .AddManipulator(new PanelDragManipulator(root, _ => true));
             _lamp.AddToClassList("pda-lamp-led");
             _shell.AddToHeader(_lamp);
             Screen = _shell.ScreenContent.Q<ComputerScreen>();

@@ -4156,6 +4156,7 @@
             calls: [
                 'A locked card shows its stock count where the drawing says “ID”.',
                 'Every good takes the trade orange: the colour per product on this page is sample data.',
+                'Changed in the game after this drawing (owner, 2026-12-28): 80 px goods with price and stock in one line, names always on one line, a tray and log that keep their full height, a wider window, and no darkened world behind any device window.',
                 'The shell’s redrawn parts are styled under this panel only; the shared shell isn’t ported.'] },
         { id: 'id-console', group: 'Control and shared parts', name: 'ID console', layer: MI_DOC, status: 'redrawn', notes: 'Shipped bug: its sections draw empty.',
             files: { uxml: MI + 'Templates/IdConsoleInterface.uxml', uss: MI + 'Templates/IdConsoleInterface.uss', view: 'UI/MachineInterface/Bindings/IdConsoleBinder.cs' },

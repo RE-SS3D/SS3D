@@ -2,6 +2,7 @@ using NUnit.Framework;
 using SS3D.Systems.StructuralDamage;
 using SS3D.Systems.Tile;
 using System.Collections.Generic;
+using UnityEditor;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
@@ -256,6 +257,31 @@ namespace EditorTests
             Assert.IsTrue(forces.TryGetValue(context.Query.WorldToTile(new Vector3(x, 0, z)), out float force),
                 $"The blast reaches ({x}, {z})");
             return force;
+        }
+
+        // Guards: a blast broke a vendor's glass, but nothing behind it heard of the hit (review of RE-SS3D/SS3D#2060)
+        [TestCase(5f, StructuralIntegrityStage.Intact, 0)]
+        [TestCase(14f, StructuralIntegrityStage.Damaged, 1)]
+        [TestCase(300f, StructuralIntegrityStage.Destroyed, 0)]
+        public void ABlastAMachineSurvives_ShakesWhatStandsBehindItsGlass(float yield, StructuralIntegrityStage expected, int shaken)
+        {
+            TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_instantiated);
+            PlaceFloor(context, 0, 0);
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Content/WorldObjects/Furniture/Machines/Vendors/VendorGetmore.prefab");
+            TileObjectSo so = TileMapTestUtilities.CreateTileSo(TileLayer.FurnitureBase, "VendorGetmore", prefab, "EditModeTest_Getmore");
+            so.structuralDamageEnabled = true;
+            so.structuralMaxIntegrity = 32f;
+            Assert.IsTrue(context.Map.PlaceTileObject(so, Vector3.zero, Direction.North, true, false, false, out GameObject vendor));
+            _instantiated.Add(vendor);
+            int hits = 0;
+            vendor.GetComponent<MachineGlass>().ServerHitOpen += () => hits++;
+
+            StructuralDamageService structural = new(context.Query, context.Construction);
+            TileCoord tile = context.Query.WorldToTile(Vector3.zero);
+            new BlastResolutionService(context.Query, structural).Resolve(tile, yield, falloff: 400f);
+            bool stands = structural.TryGetIntegrity(tile, out StructuralIntegrityStage stage, out _, out _);
+            Assert.AreEqual(expected, stands ? stage : StructuralIntegrityStage.Destroyed);
+            Assert.AreEqual(shaken, hits);
         }
 
         private static void PlaceFloor(TileMapTestUtilities.MapContext context, int x, int z)

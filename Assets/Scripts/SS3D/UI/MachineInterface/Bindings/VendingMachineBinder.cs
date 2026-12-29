@@ -53,8 +53,8 @@ namespace SS3D.UI.MachineInterface.Bindings
 
             if (_dispenseTray != null)
             {
-                _dispenseTray.TakeRequested += index =>
-                    ActionControlChanged?.Invoke(MachineInterfaceControlIds.Vending.TakeTrayItem, index);
+                _dispenseTray.TakeRequested += id =>
+                    ActionControlChanged?.Invoke(MachineInterfaceControlIds.Vending.TakeTrayItem, id);
             }
 
             if (_idReader != null)
@@ -75,6 +75,7 @@ namespace SS3D.UI.MachineInterface.Bindings
             {
                 _shell.ModelLabel = ModelName(model.ModelLabel);
                 _shell.PowerOk = model.PowerOk;
+                _shell.EnableInClassList("vending-interface--no-power", !model.PowerOk);
             }
 
             if (_connectionRow != null)
@@ -140,16 +141,17 @@ namespace SS3D.UI.MachineInterface.Bindings
             {
                 VendingIdState.Scanning => ("Reading ID…", model.AccessNeeded, "Reading…"),
                 VendingIdState.Granted => ("Unlocked", "ID accepted", "Lock"),
-                VendingIdState.NoCard => ("No ID card", "Wear it or hold it, then read again", "Read ID"),
+                VendingIdState.NoCard => ("No ID card", "Wear it or hold it", "Read ID"),
                 VendingIdState.Denied => ("Access denied", model.AccessNeeded, "Read ID"),
                 VendingIdState.CheckOff => ("Unlocked", "The ID check is off", "Read ID"),
                 _ => ("Locked", model.AccessNeeded, "Read ID"),
             };
 
-            // Once the ID is read the row says what it can spend.
+            // Once the ID is read, what it can spend is the headline.
             if (model.Unlocked)
             {
-                sub = model.Balance == VendingInterfaceSnapshot.NoBalance ? "No bank account" : $"Balance: {model.Balance} cr";
+                bool hasAccount = model.Balance != VendingInterfaceSnapshot.NoBalance;
+                (status, sub) = hasAccount ? ($"{model.Balance} cr", status) : (status, "No bank account");
             }
 
             _idReader.StatusText = status;
