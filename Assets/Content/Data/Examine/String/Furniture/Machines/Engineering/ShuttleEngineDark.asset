@@ -13,24 +13,8 @@ MonoBehaviour:
   m_Name: ShuttleEngineDark
   m_EditorClassIdentifier: 
   Type: 0
-  Name:
-    m_TableReference:
-      m_TableCollectionName: Examine
-    m_TableEntryReference:
-      m_KeyId: 0
-      m_Key: furniture.machines.engineering.shuttle_engine_dark.name
-    m_FallbackState: 0
-    m_WaitForCompletion: 0
-    m_LocalVariables: []
-  Description:
-    m_TableReference:
-      m_TableCollectionName: Examine
-    m_TableEntryReference:
-      m_KeyId: 0
-      m_Key: furniture.machines.engineering.shuttle_engine_dark.desc
-    m_FallbackState: 0
-    m_WaitForCompletion: 0
-    m_LocalVariables: []
+  NameKey: furniture.machines.engineering.shuttle_engine_dark.name
+  DescriptionKey: furniture.machines.engineering.shuttle_engine_dark.desc
   DetailedImageSize: {x: 260, y: 175}
   references:
     version: 2

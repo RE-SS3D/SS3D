@@ -13,24 +13,8 @@ MonoBehaviour:
   m_Name: HighPowerMicroLaser
   m_EditorClassIdentifier: 
   Type: 0
-  Name:
-    m_TableReference:
-      m_TableCollectionName: Examine
-    m_TableEntryReference:
-      m_KeyId: 0
-      m_Key: items.parts.machine_parts.high_power_micro_laser.name
-    m_FallbackState: 0
-    m_WaitForCompletion: 0
-    m_LocalVariables: []
-  Description:
-    m_TableReference:
-      m_TableCollectionName: Examine
-    m_TableEntryReference:
-      m_KeyId: 0
-      m_Key: items.parts.machine_parts.high_power_micro_laser.desc
-    m_FallbackState: 0
-    m_WaitForCompletion: 0
-    m_LocalVariables: []
+  NameKey: items.parts.machine_parts.high_power_micro_laser.name
+  DescriptionKey: items.parts.machine_parts.high_power_micro_laser.desc
   DetailedImageSize: {x: 260, y: 175}
   references:
     version: 2

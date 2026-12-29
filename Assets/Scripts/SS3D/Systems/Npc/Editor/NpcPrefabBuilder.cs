@@ -10,12 +10,10 @@ using System;
 using System.Collections.Generic;
 using UnityEditor;
 using UnityEditor.Animations;
-using UnityEditor.Localization;
 using UnityEngine;
-using UnityEngine.Localization;
-using UnityEngine.Localization.Tables;
 using UnityEngine.UIElements;
 using Object = UnityEngine.Object;
+using SS3D.Localization;
 
 namespace SS3D.Systems.Npc.Editor
 {
@@ -90,7 +88,6 @@ namespace SS3D.Systems.Npc.Editor
     {
         public const string CatalogPath = "Assets/Resources/NpcCatalog.asset";
         public const string ExamineFolder = "Assets/Content/Data/Examine/String/Entities/Fauna";
-        private const string ExamineTable = "Examine";
         private const string HeartPath = "Assets/Art/Icons/Heroicons/Solid/Heart.png";
 
         /// <summary>Builds the prefab and registers it. Returns the saved prefab's actor.</summary>
@@ -326,14 +323,8 @@ namespace SS3D.Systems.Npc.Editor
         {
             string nameKey = $"entities.fauna.{spec.ExamineKey}.name";
             string descKey = $"entities.fauna.{spec.ExamineKey}.desc";
-            StringTableCollection collection = LocalizationEditorSettings.GetStringTableCollection(ExamineTable);
-            if (collection != null && collection.GetTable(new LocaleIdentifier("en")) is StringTable english)
-            {
-                Upsert(english, nameKey, spec.ExamineName);
-                Upsert(english, descKey, spec.ExamineDescription);
-                EditorUtility.SetDirty(english);
-                EditorUtility.SetDirty(collection.SharedData);
-            }
+            FluentSource.UpsertEnglish(nameKey, spec.ExamineName);
+            FluentSource.UpsertEnglish(descKey, spec.ExamineDescription);
 
             ExamineData data = AssetDatabase.LoadAssetAtPath<ExamineData>(spec.ExaminePath);
             if (data == null)
@@ -342,22 +333,10 @@ namespace SS3D.Systems.Npc.Editor
                 AssetDatabase.CreateAsset(data, spec.ExaminePath);
             }
 
-            data.Name = new LocalizedString(ExamineTable, nameKey);
-            data.Description = new LocalizedString(ExamineTable, descKey);
+            data.NameKey = nameKey;
+            data.DescriptionKey = descKey;
             EditorUtility.SetDirty(data);
             return data;
-        }
-
-        private static void Upsert(StringTable table, string key, string value)
-        {
-            StringTableEntry entry = table.GetEntry(key);
-            if (entry == null)
-            {
-                table.AddEntry(key, value);
-                return;
-            }
-
-            entry.Value = value;
         }
 
         /// <summary>The glyph at <paramref name="path"/>; null for none.</summary>

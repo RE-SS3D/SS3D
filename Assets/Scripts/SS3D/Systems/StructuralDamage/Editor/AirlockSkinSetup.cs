@@ -8,11 +8,9 @@ using SS3D.Systems.IdAccess;
 using SS3D.Systems.Tile;
 using UnityEditor;
 using UnityEditor.AddressableAssets;
-using UnityEditor.Localization;
 using UnityEngine;
-using UnityEngine.Localization;
-using UnityEngine.Localization.Tables;
 using DB = UnityEditor.AssetDatabase;
+using SS3D.Localization;
 
 namespace SS3D.Systems.StructuralDamage.Editor
 {
@@ -338,19 +336,15 @@ namespace SS3D.Systems.StructuralDamage.Editor
                 description += wide ? " Its windows let you see through." : " Its window lets you see through.";
 
             string key = "structures.doors." + Snake(assetName);
-            StringTableCollection collection = LocalizationEditorSettings.GetStringTableCollection("Examine");
-            StringTable table = (StringTable)collection.GetTable(new LocaleIdentifier("en"));
-            if (table.GetEntry(key + ".name") is { } nameEntry) nameEntry.Value = title; else table.AddEntry(key + ".name", title);
-            if (table.GetEntry(key + ".desc") is { } descEntry) descEntry.Value = description; else table.AddEntry(key + ".desc", description);
-            EditorUtility.SetDirty(table);
-            EditorUtility.SetDirty(table.SharedData);
+            FluentSource.UpsertEnglish(key + ".name", title);
+            FluentSource.UpsertEnglish(key + ".desc", description);
 
             ExamineData baseData = DB.LoadAssetAtPath<ExamineData>(ExamineFolder + "CivilianAirlock.asset");
             ExamineData data = Ensure<ExamineData>(ExamineFolder + assetName + ".asset");
             EditorUtility.CopySerialized(baseData, data);
             data.name = assetName;
-            data.Name = new LocalizedString("Examine", key + ".name");
-            data.Description = new LocalizedString("Examine", key + ".desc");
+            data.NameKey = key + ".name";
+            data.DescriptionKey = key + ".desc";
             EditorUtility.SetDirty(data);
             return data;
         }

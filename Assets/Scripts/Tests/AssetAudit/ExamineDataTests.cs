@@ -1,10 +1,10 @@
-﻿using NUnit.Framework;
+using NUnit.Framework;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
 using UnityEditor;
-using UnityEngine.Localization.Tables;
+using SS3D.Localization;
 using SS3D.Systems.Examine;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Selection;
@@ -15,29 +15,24 @@ namespace AssetAudit
     public class ExamineDataTests
     {
         private const string ExamineDataSearchTerm = "t:ExamineData";
-        private const string ExamineSharedDataPath =
-            "Assets/Content/Localization/Table Collections/Examine/Examine Shared Data.asset";
-        private const string ExamineTableFolder = "Assets/Content/Localization/Table Collections/Examine";
-        private const string ExamineEnglishTablePath =
-            "Assets/Content/Localization/Table Collections/Examine/Examine_en.asset";
+        private const string FluentLocaleFolder = "Assets/StreamingAssets/Localization";
 
         #region Tests
 
         [Test, TestCaseSource(nameof(AllExamineData))]
         public void EveryExamineDataHasValidLocalizedStrings(ExamineData examineData)
         {
-            Assert.IsFalse(examineData.Name.IsEmpty, $"ExamineData '{examineData.name}' is missing a localized name reference.\n");
-            Assert.IsFalse(examineData.Description.IsEmpty, $"ExamineData '{examineData.name}' is missing a localized description reference.\n");
+            Assert.IsFalse(string.IsNullOrEmpty(examineData.NameKey), $"ExamineData '{examineData.name}' is missing a name key.\n");
+            Assert.IsFalse(string.IsNullOrEmpty(examineData.DescriptionKey), $"ExamineData '{examineData.name}' is missing a description key.\n");
         }
 
         [Test, TestCaseSource(nameof(AllExamineData))]
         public void EveryExamineKeyExistsInTable(ExamineData examineData)
         {
-            SharedTableData sharedData = GetExamineSharedData();
             StringBuilder errors = new();
 
-            ValidateKeyExists(sharedData, examineData, examineData.Name.TableEntryReference.Key, errors);
-            ValidateKeyExists(sharedData, examineData, examineData.Description.TableEntryReference.Key, errors);
+            ValidateKeyExists(examineData, examineData.NameKey, errors);
+            ValidateKeyExists(examineData, examineData.DescriptionKey, errors);
 
             Assert.IsTrue(errors.Length == 0, errors.ToString());
         }
@@ -45,11 +40,10 @@ namespace AssetAudit
         [Test, TestCaseSource(nameof(AllExamineData))]
         public void EveryExamineEnglishValueIsNonEmpty(ExamineData examineData)
         {
-            StringTable englishTable = GetExamineEnglishTable();
             StringBuilder errors = new();
 
-            ValidateEnglishValue(englishTable, examineData, examineData.Name.TableEntryReference.Key, errors);
-            ValidateEnglishValue(englishTable, examineData, examineData.Description.TableEntryReference.Key, errors);
+            ValidateEnglishValue(examineData, examineData.NameKey, errors);
+            ValidateEnglishValue(examineData, examineData.DescriptionKey, errors);
 
             Assert.IsTrue(errors.Length == 0, errors.ToString());
         }
@@ -62,16 +56,15 @@ namespace AssetAudit
         [Test]
         public void EveryExamineDataShowsItsOwnText()
         {
-            SharedTableData sharedData = GetExamineSharedData();
             StringBuilder errors = new();
             Dictionary<(string Name, string Description), string> firstPaths = new();
             foreach (ExamineData examineData in AllExamineData())
             {
                 string path = AssetDatabase.GetAssetPath(examineData);
-                string name = examineData.Name.TableEntryReference.Key;
-                string description = examineData.Description.TableEntryReference.Key;
-                ValidateOwnKey(sharedData, path, name, ExamineCanonicalKeyGenerator.GetAssetPathKey(path) + ExamineCanonicalKeyGenerator.NameSuffix, errors);
-                ValidateOwnKey(sharedData, path, description, ExamineCanonicalKeyGenerator.GetDescriptionKey(path), errors);
+                string name = examineData.NameKey;
+                string description = examineData.DescriptionKey;
+                ValidateOwnKey(path, name, ExamineCanonicalKeyGenerator.GetAssetPathKey(path) + ExamineCanonicalKeyGenerator.NameSuffix, errors);
+                ValidateOwnKey(path, description, ExamineCanonicalKeyGenerator.GetDescriptionKey(path), errors);
 
                 if (!firstPaths.TryAdd((name, description), path)
                     && Path.GetDirectoryName(firstPaths[(name, description)]) != Path.GetDirectoryName(path))
@@ -87,7 +80,6 @@ namespace AssetAudit
         [Test]
         public void EverySubstanceLineIsInTheEnglishTable()
         {
-            StringTable english = GetExamineEnglishTable();
             string[] keys = typeof(ExamineSubstanceKeys).GetFields()
                 .Where(field => field.IsLiteral && !field.Name.EndsWith("Fallback"))
                 .Select(field => (string)field.GetRawConstantValue()).ToArray();
@@ -95,7 +87,7 @@ namespace AssetAudit
             CollectionAssert.AreEquivalent(keys, ExamineSubstanceKeys.All.Select(line => line.Key), "ExamineSubstanceKeys.All");
             foreach ((string key, string text) in ExamineSubstanceKeys.All)
             {
-                Assert.AreEqual(text, english.GetEntry(key)?.Value, key);
+                Assert.AreEqual(text, LocalizedTextService.GetEnglishString(key), key);
             }
         }
 
@@ -183,33 +175,40 @@ namespace AssetAudit
         public void EveryExamineKeywordTagIsKnownAndClosed()
         {
             StringBuilder errors = new();
-            string[] guids = AssetDatabase.FindAssets("t:StringTable", new[] { ExamineTableFolder });
-            Assert.IsNotEmpty(guids, $"No string tables under {ExamineTableFolder}.");
-            foreach (string guid in guids)
+            string[] files = Directory.GetFiles(FluentLocaleFolder, "*.ftl", SearchOption.AllDirectories);
+            Assert.IsNotEmpty(files, $"No .ftl files under {FluentLocaleFolder}.");
+            foreach (string file in files)
             {
-                StringTable table = AssetDatabase.LoadAssetAtPath<StringTable>(AssetDatabase.GUIDToAssetPath(guid));
-                foreach (StringTableEntry entry in table.Values)
+                string fileName = Path.GetFileName(file);
+                foreach (string line in File.ReadAllLines(file))
                 {
-                    string value = entry.Value;
-                    if (string.IsNullOrEmpty(value))
+                    if (string.IsNullOrWhiteSpace(line) || line.TrimStart().StartsWith("#", System.StringComparison.Ordinal))
                     {
                         continue;
                     }
 
+                    int separator = line.IndexOf(" = ", System.StringComparison.Ordinal);
+                    if (separator < 0)
+                    {
+                        continue;
+                    }
+
+                    string key = line.Substring(0, separator);
+                    string value = line.Substring(separator + 3);
                     int opened = 0;
                     foreach (string tag in ExamineKeywordFormatter.EnumerateTags(value))
                     {
                         opened++;
                         if (!ExamineKeywordFormatter.IsKnownTag(tag))
                         {
-                            errors.Append($"-> {table.name} '{entry.Key}': unknown keyword tag '{tag}'.\n");
+                            errors.Append($"-> {fileName} '{key}': unknown keyword tag '{tag}'.\n");
                         }
                     }
 
                     int closed = CountOccurrences(value, "</k>");
                     if (opened != closed)
                     {
-                        errors.Append($"-> {table.name} '{entry.Key}': {opened} keyword tags opened, {closed} closed.\n");
+                        errors.Append($"-> {fileName} '{key}': {opened} keyword tags opened, {closed} closed.\n");
                     }
                 }
             }
@@ -239,25 +238,15 @@ namespace AssetAudit
             return AssetAuditUtilities.GetAssets<ExamineData>(ExamineDataSearchTerm);
         }
 
-        private static SharedTableData GetExamineSharedData()
+        private static void ValidateOwnKey(string path, string key, string ownKey, StringBuilder errors)
         {
-            return AssetDatabase.LoadAssetAtPath<SharedTableData>(ExamineSharedDataPath);
-        }
-
-        private static StringTable GetExamineEnglishTable()
-        {
-            return AssetDatabase.LoadAssetAtPath<StringTable>(ExamineEnglishTablePath);
-        }
-
-        private static void ValidateOwnKey(SharedTableData sharedData, string path, string key, string ownKey, StringBuilder errors)
-        {
-            if (key != ownKey && sharedData.GetEntry(ownKey) != null)
+            if (key != ownKey && LocalizedTextService.GetEnglishString(ownKey) != null)
             {
                 errors.Append($"-> {path} shows '{key}', but its own text is '{ownKey}'.\n");
             }
         }
 
-        private static void ValidateKeyExists(SharedTableData sharedData, ExamineData examineData, string key, StringBuilder errors)
+        private static void ValidateKeyExists(ExamineData examineData, string key, StringBuilder errors)
         {
             if (string.IsNullOrEmpty(key))
             {
@@ -265,21 +254,20 @@ namespace AssetAudit
                 return;
             }
 
-            if (sharedData.GetEntry(key) == null)
+            if (!LocalizedTextService.HasKey(key))
             {
                 errors.Append($"-> ExamineData '{examineData.name}' references missing key '{key}'.\n");
             }
         }
 
-        private static void ValidateEnglishValue(StringTable englishTable, ExamineData examineData, string key, StringBuilder errors)
+        private static void ValidateEnglishValue(ExamineData examineData, string key, StringBuilder errors)
         {
             if (string.IsNullOrEmpty(key))
             {
                 return;
             }
 
-            StringTableEntry entry = englishTable.GetEntry(key);
-            if (entry == null || string.IsNullOrWhiteSpace(entry.Value))
+            if (string.IsNullOrWhiteSpace(LocalizedTextService.GetEnglishString(key)))
             {
                 errors.Append($"-> ExamineData '{examineData.name}' has empty English text for key '{key}'.\n");
             }

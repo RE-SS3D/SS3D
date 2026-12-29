@@ -40,7 +40,7 @@ namespace SS3D.Systems.Examine
             GameObject prefab = RolledPoster.PrefabOfKind(kind);
             IExaminable examinable = prefab != null ? prefab.GetComponent<IExaminable>() : null;
             ExamineData data = examinable != null ? examinable.GetData() : null;
-            title = data != null ? LocalizedTextService.GetString(data.Name) : string.Empty;
+            title = data != null ? LocalizedTextService.GetString(data.NameKey) : string.Empty;
             if (!string.IsNullOrEmpty(title))
             {
                 KindTitles[kind] = title;

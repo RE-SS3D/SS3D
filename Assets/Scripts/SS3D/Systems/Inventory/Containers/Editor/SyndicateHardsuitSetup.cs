@@ -11,7 +11,6 @@ using SS3D.Systems.Roles;
 using UnityEditor;
 using UnityEditor.AddressableAssets;
 using UnityEngine;
-using UnityEngine.Localization;
 using DB = UnityEditor.AssetDatabase;
 
 namespace SS3D.Systems.Inventory.Containers.Editor
@@ -371,8 +370,8 @@ namespace SS3D.Systems.Inventory.Containers.Editor
         internal static void WireExamine(GameObject root, string name, string key)
         {
             var data = EnsureAsset<ExamineData>("Assets/Content/Data/Examine/String/Items/Clothing/" + name + ".asset");
-            data.Name = new LocalizedString("Examine", "items.clothing." + key + ".name");
-            data.Description = new LocalizedString("Examine", "items.clothing." + key + ".desc");
+            data.NameKey = "items.clothing." + key + ".name";
+            data.DescriptionKey = "items.clothing." + key + ".desc";
             EditorUtility.SetDirty(data);
             var examine = new SerializedObject(root.GetComponent<SimpleExaminable>());
             examine.FindProperty("key").objectReferenceValue = data;
