@@ -43,7 +43,7 @@ namespace SS3D.Systems.Tile.MapEditor.UI
         }
 
         /// <summary>Every frame while the editor is open: redraws the panel on a trace change and moves the label with the camera.</summary>
-        public void Update(MapEditorSystemsViewClient client, VisualElement root, Camera camera)
+        public void Update(ScreenProjector screen, MapEditorSystemsViewClient client, VisualElement root, Camera camera)
         {
             if (_panel == null || client == null)
                 return;
@@ -55,7 +55,7 @@ namespace SS3D.Systems.Tile.MapEditor.UI
                 RenderLabel(client, root);
             }
 
-            PlaceLabel(client, root, camera);
+            PlaceLabel(screen, client, root, camera);
         }
 
         /// <summary>
@@ -232,18 +232,15 @@ namespace SS3D.Systems.Tile.MapEditor.UI
             }
         }
 
-        private void PlaceLabel(MapEditorSystemsViewClient client, VisualElement root, Camera camera)
+        private void PlaceLabel(ScreenProjector projector, MapEditorSystemsViewClient client, VisualElement root, Camera camera)
         {
             if (_labelsLayer == null)
                 return;
 
-            bool shown = client.IsTracing && camera != null && root?.panel != null;
-            Vector3 screen = Vector3.zero;
-            if (shown)
-            {
-                screen = camera.WorldToScreenPoint(new Vector3(client.TraceOrigin.x, LabelLift, client.TraceOrigin.y));
-                shown = screen.z > 0 && camera.pixelRect.Contains((Vector2)screen);
-            }
+            Vector2 screen = default;
+            bool shown = client.IsTracing && root?.panel != null
+                && projector.TryProject(camera, new Vector3(client.TraceOrigin.x, LabelLift, client.TraceOrigin.y), out screen)
+                && camera.pixelRect.Contains(screen);
 
             _label.style.display = shown ? DisplayStyle.Flex : DisplayStyle.None;
             if (!shown)

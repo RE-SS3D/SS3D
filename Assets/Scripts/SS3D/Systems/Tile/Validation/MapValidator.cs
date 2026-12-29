@@ -59,6 +59,11 @@ namespace SS3D.Systems.Tile.Validation
                 report.AddIssue("mode", false, "Game Modes", "Unsupported game mode",
                     "Unsupported game mode. Select Extended, Secret or Nuclear Emergency.");
 
+            if (spawns.All(spawn => spawn.Kind != SpawnPointKind.EvacDock))
+                report.AddIssue("evac-dock", true, "Evacuation", "No evac dock",
+                    $"No evac dock, so nobody can call the emergency shuttle. Place one on an airlock at the hull, facing out, under {SpawnPointsPath}.",
+                    entryKey: MapEditorSpawnCatalog.DockKey);
+
             foreach (string job in spawns.Where(spawn => spawn.Kind == SpawnPointKind.Job)
                 .Select(spawn => spawn.JobName).Distinct(StringComparer.Ordinal)
                 .OrderBy(job => job, StringComparer.Ordinal))

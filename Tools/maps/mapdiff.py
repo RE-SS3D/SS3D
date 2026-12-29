@@ -186,6 +186,8 @@ def label(key, record):
     if key[0] == "area":
         return f"{record.get('displayName', '')}".strip() or "(unnamed)"
     if key[0] == "spawn":
+        if record.get("kind") == 4:
+            return "evac dock"
         return record.get("beaconName") or record.get("jobName") or f"kind {record.get('kind')}"
     return name or json.dumps(record, sort_keys=True)[:60]
 

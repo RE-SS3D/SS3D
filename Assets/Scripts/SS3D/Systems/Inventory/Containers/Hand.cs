@@ -1,6 +1,7 @@
 ﻿using UnityEngine;
 using SS3D.Systems.Combat;
 using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Inventory.Restraints;
 using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Interactions;
@@ -55,6 +56,9 @@ namespace SS3D.Systems.Inventory.Containers
         /// </summary>
         [SerializeField] private Transform _interactionOrigin;
 
+        /// <summary>The body's cuffs, found on first use; a creature has none.</summary>
+        private BodyRestraint _restraint;
+
         /// <summary>This arm's shoulder joint, found on first use from the humanoid rig (see <see cref="ReachOrigin"/>).</summary>
         private Transform _shoulder;
 
@@ -72,6 +76,16 @@ namespace SS3D.Systems.Inventory.Containers
         {
             get
             {
+                if (_restraint == null)
+                {
+                    _restraint = GetComponentInParent<BodyRestraint>();
+                }
+
+                if (_restraint != null && _restraint.IsCuffed)
+                {
+                    return false;
+                }
+
                 HumanHealthController health = GetComponentInParent<HumanHealthController>();
                 Ragdoll ragdoll = GetComponentInParent<Ragdoll>();
                 if (ragdoll != null && StowRegistry.IsUnderCover(ragdoll.gameObject))

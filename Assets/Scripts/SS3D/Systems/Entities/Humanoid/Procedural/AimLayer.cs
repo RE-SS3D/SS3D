@@ -1,4 +1,5 @@
 using SS3D.Systems.Entities.Humanoid.Body;
+using SS3D.Systems.Shuttles;
 using UnityEngine;
 
 namespace SS3D.Systems.Entities.Humanoid.Procedural
@@ -101,6 +102,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 _gun = default;
             }
         }
+
+        /// <summary>The moving grid under the body took it along, and what it aims at with it.</summary>
+        public void Carry(in GridShift shift) => _smoothedAimPoint = shift.Point(_smoothedAimPoint);
 
         /// <summary>
         /// Turns the spine and chest toward the aim, as the game corrects the Animator: the error is measured on this

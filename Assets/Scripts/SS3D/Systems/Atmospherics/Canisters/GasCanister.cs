@@ -119,6 +119,8 @@ namespace SS3D.Systems.Atmospherics.Canisters
         /// <summary>Server: the casing burst.</summary>
         public event Action OnServerBurst;
 
+        public event Action OnLeakChanged;
+
         public bool IsValveOpen => _valveOpen.Value;
 
         public float ReleasePressureKpa => _releaseKpa.Value;
@@ -175,6 +177,15 @@ namespace SS3D.Systems.Atmospherics.Canisters
             }
         }
 
+        protected override void OnAwake()
+        {
+            base.OnAwake();
+            _valveFlow.OnChange += (_, _, _) => OnLeakChanged?.Invoke();
+            _leakFlow.OnChange += (_, _, _) => OnLeakChanged?.Invoke();
+            _burst.OnChange += (_, _, _) => OnLeakChanged?.Invoke();
+            _holes.OnChange += (_, _, _, _, _) => OnLeakChanged?.Invoke();
+        }
+
         public override void OnStartServer()
         {
             base.OnStartServer();
@@ -210,6 +221,7 @@ namespace SS3D.Systems.Atmospherics.Canisters
             _pressureKpa.OnChange += HandlePressureChanged;
             _strain.OnChange += HandleStrainChanged;
             RefreshLamps();
+            OnLeakChanged?.Invoke();
         }
 
         public override void OnStopClient()

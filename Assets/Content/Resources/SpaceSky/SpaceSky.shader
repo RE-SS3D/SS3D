@@ -43,6 +43,7 @@ Shader "SS3D/Space Sky"
 
         _MoonDir ("Moon: direction xyz, angular radius (0 = none)", Vector) = (0, -1, 0, 0)
         _MoonColor ("Moon colour", Vector) = (0.45, 0.43, 0.42, 0)
+        _Hyperspace ("Hyperspace: heading xyz, how much (0-1)", Vector) = (0, 0, 1, 0)
     }
 
     SubShader
@@ -100,6 +101,7 @@ Shader "SS3D/Space Sky"
                 float4 _RingColor;
                 float4 _MoonDir;
                 float4 _MoonColor;
+                float4 _Hyperspace;
             CBUFFER_END
 
             struct Attributes
@@ -533,10 +535,59 @@ Shader "SS3D/Space Sky"
                 return colour;
             }
 
+            // ---- Hyperspace: streaks of light rushing astern round a shuttle, over a drifting blue haze ----
+
+            // One layer of streaks. They lie on a tube round the way the shuttle flies: "turn" (0-1) goes round it and
+            // "along" down its length, so they run straight and meet at the points far ahead and behind.
+            float3 SpaceSky_Streaks(float turn, float along, float lanes, float spacing, float speed, float share, float seed)
+            {
+                float across = turn * lanes;
+                float lane = floor(across);
+                float3 own = SpaceSky_Hash33(float3(lane, seed, 7.0));
+                float down = (along + _Time.y * speed * (0.7 + 0.6 * own.x)) / spacing + own.y * 31.0;
+                float3 one = SpaceSky_Hash33(float3(lane, floor(down), seed + 3.0));
+
+                // Bright at its head, which leads astern, and fading out behind.
+                float at = frac(down);
+                float length = lerp(0.35, 0.9, one.y);
+                float body = smoothstep(0.0, 0.04, at) * saturate(1.0 - at / length);
+                float width = lerp(0.12, 0.3, one.z);
+                float thin = smoothstep(width, 0.0, abs(frac(across) - 0.5));
+                float3 tint = lerp(float3(0.25, 0.55, 1.0), float3(0.85, 0.95, 1.0), one.z);
+                return tint * (step(one.x, share) * body * thin);
+            }
+
+            float3 SpaceSky_DrawHyperspace(float3 dir)
+            {
+                float3 ahead = _Hyperspace.xyz;
+                float2 round = float2(dot(dir, float3(ahead.z, 0.0, -ahead.x)), dir.y);
+                float radius = max(length(round), 1e-3);
+                float turn = atan2(round.y, round.x) / TWO_PI + 0.5;
+                float along = dot(dir, ahead) / radius;
+
+                float3 hazeAt = float3(round / radius * 2.2, along * 0.7 + _Time.y * 2.4);
+                float haze = SpaceSky_Fbm2(hazeAt + _SkySeed);
+                float3 colour = lerp(float3(0.004, 0.012, 0.05), float3(0.02, 0.11, 0.32), smoothstep(0.35, 0.75, haze));
+
+                colour += SpaceSky_Streaks(turn, along, 90.0, 3.2, 5.0, 0.35, 1.0) * 0.25;
+                colour += SpaceSky_Streaks(turn, along, 53.0, 4.0, 9.0, 0.35, 2.0) * 0.55;
+                colour += SpaceSky_Streaks(turn, along, 29.0, 5.5, 15.0, 0.25, 3.0) * 0.9;
+
+                // Everything runs together far ahead and behind.
+                float far = smoothstep(2.0, 7.0, abs(along));
+                return lerp(colour, float3(0.10, 0.28, 0.62), far);
+            }
+
             half4 Frag(Varyings input) : SV_Target
             {
                 float3 dir = normalize(input.direction);
                 float pixelAngle = max(length(fwidth(dir)), 1e-5);
+
+                UNITY_BRANCH
+                if (_Hyperspace.w >= 1.0)
+                {
+                    return half4(SpaceSky_DrawHyperspace(dir), 1.0);
+                }
 
                 float starDim;
                 float band;
@@ -563,7 +614,16 @@ Shader "SS3D/Space Sky"
                     colour = SpaceSky_DrawMoon(colour, dir, pixelAngle);
                 }
 
-                return half4(colour * _SkyExposure, 1.0);
+                colour *= _SkyExposure;
+                UNITY_BRANCH
+                if (_Hyperspace.w > 0.0)
+                {
+                    // A flash halfway hides the change.
+                    colour = lerp(colour, SpaceSky_DrawHyperspace(dir), _Hyperspace.w);
+                    colour += float3(0.5, 0.75, 1.0) * (4.0 * _Hyperspace.w * (1.0 - _Hyperspace.w));
+                }
+
+                return half4(colour, 1.0);
             }
             ENDHLSL
         }

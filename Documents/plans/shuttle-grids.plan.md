@@ -54,7 +54,7 @@ isProject: false
 
 ## Implements
 
-- The foundation under slice **R5 Evacuation** ([round-story.md](../milestones/round-story.md)): [shuttles.md](../design/shuttles.md) §1 First pass, §2 and §3. The evacuation itself is [evacuation-shuttle.plan.md](evacuation-shuttle.plan.md).
+- The foundation under slice **R5 Evacuation** ([round-story.md](../milestones/round-story.md)): [shuttles.md](../design/shuttles.md) §1 First pass, §2 and §3. The evacuation itself is [evacuation-shuttle.plan.md](../archive/plans/evacuation-shuttle.plan.md).
 - Takes over the core of the archived [multi-map plan](../archive/plans/shuttle_system_design_a3dd2e04.plan.md): a `TileMap` per shuttle with a frame. Drops its quarter-turn steps and its docked-only first phase.
 
 **Not here:** the helm and thrusters (next plan), collisions (after the helm), crew-built shuttles, shore power, several floors.

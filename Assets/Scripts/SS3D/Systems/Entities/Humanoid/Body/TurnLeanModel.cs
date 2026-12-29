@@ -1,3 +1,4 @@
+using SS3D.Systems.Shuttles;
 using UnityEngine;
 
 namespace SS3D.Systems.Entities.Humanoid
@@ -73,6 +74,15 @@ namespace SS3D.Systems.Entities.Humanoid
 
         /// <summary>Settles to upright at once (lying down, ragdolled), keeping the movement history.</summary>
         public void Settle() => Pitch = Roll = _pitchVelocity = _rollVelocity = 0f;
+
+        /// <summary>The moving grid under the body took it along: it leans into its own moves only.</summary>
+        public void Carry(in GridShift shift)
+        {
+            _lastPosition = shift.Point(_lastPosition);
+            _velocity = shift.Direction(_velocity);
+            _accel = shift.Direction(_accel);
+            _lastHeading += shift.Degrees;
+        }
 
         /// <summary>One frame: the body is at <paramref name="position"/> facing <paramref name="forward"/>.</summary>
         public void Step(Vector3 position, Vector3 forward, float dt)

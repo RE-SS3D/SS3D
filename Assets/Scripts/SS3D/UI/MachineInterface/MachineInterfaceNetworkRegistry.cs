@@ -88,6 +88,9 @@ namespace SS3D.UI.MachineInterface
             Register<SupermatterMonitorSnapshot>(
                 snapshot => snapshot.InterfaceId,
                 SupermatterMonitorSnapshotMapper.ToViewModel);
+            Register<CommsConsoleSnapshot>(
+                snapshot => snapshot.InterfaceId,
+                CommsConsoleSnapshotMapper.ToViewModel);
         }
 
         public static void DispatchOpen<TSnapshot>(

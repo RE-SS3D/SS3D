@@ -101,6 +101,26 @@ namespace SS3D.Systems.Electricity
         /// <summary>Something here takes power: a consumer, an SMES or an APC. A producer alone is on no grid.</summary>
         public bool HasLoadOrStorage => _consumers.Count > 0 || _storages.Count > 0 || _apcChannelSources.Count > 0;
 
+        public IReadOnlyList<IApcChannelSource> ApcChannelSources => _apcChannelSources;
+
+        /// <summary>The SMES units here: what they hold, and what they can put out: nothing when off, empty or with their output turned down to 0. An APC's cell feeds its own room only.</summary>
+        public void ReadStorage(float tickSeconds, out float storedKwh, out float capacityKwh, out float outputKw)
+        {
+            storedKwh = 0f;
+            capacityKwh = 0f;
+            outputKw = 0f;
+            foreach (IPowerStorage storage in _storages)
+            {
+                if (IsApcCellStorage(storage))
+                    continue;
+
+                storedKwh += storage.StoredEnergyKwh;
+                capacityKwh += storage.MaxCapacityKwh;
+                if (storage.IsOn)
+                    outputKw += Math.Max(0f, Math.Min(storage.MaxDeliverableKw(tickSeconds), storage.MaxDischargeRateKw));
+            }
+        }
+
         public float GetProducerSupplyKw() => _producers.Sum(producer => producer.PowerProduction);
 
         public CircuitStats GetStats(IPowerStorage apcCell)

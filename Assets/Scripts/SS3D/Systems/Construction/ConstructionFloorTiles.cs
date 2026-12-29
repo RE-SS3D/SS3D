@@ -60,6 +60,7 @@ namespace SS3D.Systems.Construction
             ("TileWood", "FloorTileWood", "Wooden floor tile", true),
             ("FancyCarpetRed", "FloorTileCarpet", "Red carpet tile", true),
             ("TileCarpetGrimy", "FloorTileCarpetGrimy", "Grimy carpet tile", true),
+            ("TilePlating", "FloorTilePlating", "Plating floor tile", false),
             ("TileLight", "FloorTileLight", "Light floor tile", false),
             ("TileShuttleBlack", "FloorTileShuttleBlack", "Black shuttle floor tile", false),
             ("TileShuttleBlue", "FloorTileShuttleBlue", "Blue shuttle floor tile", false),
@@ -76,8 +77,7 @@ namespace SS3D.Systems.Construction
         {
             ("TileDirt1", "Natural ground, not a laid tile"),
             ("TileGrass", "Natural ground, not a laid tile"),
-            ("TileReinforced", "Reinforced floors need rods and a wrench (construction.md §14, out of scope)"),
-            ("TilePlating", "Plating-look turf; the hull plating itself is the Plenum layer"),
+            (AssemblyNames.ReinforcedFloor, "Rods hold it down: a wrench takes it up (ConstructionStep.TakeUpReinforcedFloor)"),
         };
 
         /// <summary>The floor a tile item lays; the grey floor for an unknown item.</summary>

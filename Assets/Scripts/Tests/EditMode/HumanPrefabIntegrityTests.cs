@@ -150,5 +150,31 @@ namespace EditorTests
             CollectionAssert.Contains(prefab.GetComponent<FishNet.Object.NetworkObject>().NetworkBehaviours, action,
                 "The root NetworkObject must list FallDownAction (FallDownActionPrefabSetup).");
         }
+
+        [Test]
+        public void HumanPrefab_CanBeHandcuffed_AndItsNetworkObjectListsTheRestraint()
+        {
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(HumanPrefabPath);
+            Assert.IsNotNull(prefab, $"Could not load prefab at {HumanPrefabPath}");
+
+            Assert.IsTrue(prefab.TryGetComponent(out SS3D.Systems.Inventory.Restraints.BodyRestraint restraint),
+                "Human.prefab must have BodyRestraint on its root (Run All Human Prefab Recipes).");
+            CollectionAssert.Contains(prefab.GetComponent<FishNet.Object.NetworkObject>().NetworkBehaviours, restraint,
+                "The root NetworkObject must list BodyRestraint (BodyRestraintPrefabSetup).");
+            SerializedObject look = new(restraint);
+            foreach (string field in new[] { "_leftCuff", "_rightCuff", "_cuffMaterial" })
+            {
+                Assert.IsNotNull(look.FindProperty(field).objectReferenceValue, $"BodyRestraint.{field}");
+            }
+        }
+
+        [Test]
+        public void HumanPrefab_HasOneInteractionTarget()
+        {
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(HumanPrefabPath);
+            Assert.AreEqual(1, prefab.GetComponents<SS3D.Interactions.Interfaces.IInteractionTarget>().Length,
+                "A hand's and a tool's verbs are offered once per target, so a second one doubles Search, Hug and every treatment. "
+                + "Offer the new verbs through BodyDraggable.CreateTargetInteractions, as BodyRestraint does.");
+        }
     }
 }

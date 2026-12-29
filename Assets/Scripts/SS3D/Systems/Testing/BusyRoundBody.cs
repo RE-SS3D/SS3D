@@ -119,6 +119,7 @@ namespace SS3D.Systems.Testing
         }
 
         /// <summary>Fires the held rifle in bursts at whatever stands at <paramref name="target"/>, reloading as it runs dry.</summary>
+        [System.Diagnostics.CodeAnalysis.SuppressMessage("SS3D", "SS3D0018:Hang UI on the world through ScreenProjector", Justification = "Aims a test mouse; places no UI.")]
         public IEnumerator Shoot(Vector3 target, float seconds, Func<bool> stop)
         {
             if (!TryGetOwn(out Entity own))

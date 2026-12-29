@@ -20,7 +20,7 @@ namespace SS3D.Systems.Comms
         /// player's UI scale, so on a high-dpi screen, or with the UI scale off 100 %, raw pixels put the chips far from
         /// the head, often off the screen.
         /// </remarks>
-        internal static bool TryGetHostPoint(Camera camera, Entity entity, VisualElement host, out Vector2 point)
+        internal static bool TryGetHostPoint(ScreenProjector projector, Camera camera, Entity entity, VisualElement host, out Vector2 point)
         {
             point = default;
             if (camera == null || entity == null || entity.ViewPoint == null || host?.panel == null)
@@ -28,8 +28,8 @@ namespace SS3D.Systems.Comms
                 return false;
             }
 
-            Vector3 screen = camera.WorldToScreenPoint(entity.ViewPoint.transform.position + (Vector3.up * WorldHeightOffset));
-            if (screen.z <= 0f || screen.x < 0f || screen.x > Screen.width || screen.y < 0f || screen.y > Screen.height)
+            Vector3 above = entity.ViewPoint.transform.position + (Vector3.up * WorldHeightOffset);
+            if (!projector.TryProject(camera, above, out Vector2 screen) || screen.x < 0f || screen.x > Screen.width || screen.y < 0f || screen.y > Screen.height)
             {
                 return false;
             }

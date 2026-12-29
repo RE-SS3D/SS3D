@@ -44,6 +44,13 @@ namespace SS3D.Networking
         /// </summary>
         public const byte ServerInputQueueCap = 5;
 
+        /// <summary>
+        /// The most network ticks an overloaded server runs in one frame (0.33 s of them, as Unity's physics allows itself).
+        /// Past it the game slows down, instead of each frame's catch-up making the next one longer. A lone hitch, as at round
+        /// start, is still caught up in full. Server only: a client that dropped ticks snapped its own player back.
+        /// </summary>
+        public const byte ServerCatchUpTicks = 10;
+
         public NetworkType NetworkType;
 
         public string ServerAddress;
@@ -123,6 +130,7 @@ namespace SS3D.Networking
             networkManager.TransportManager.Transport.SetTimeout(SocketTimeoutSeconds, true);
             networkManager.TransportManager.Transport.SetTimeout(SocketTimeoutSeconds, false);
             InstanceFinder.PredictionManager.SetMaximumServerReplicates(ServerInputQueueCap);
+            networkManager.TimeManager.ServerCatchUpLimit = ServerCatchUpTicks;
 
             ClientConnectionRecovery.EnsureOn(networkManager);
             SimulatedLag.EnsureOn(networkManager);

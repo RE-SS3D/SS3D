@@ -41,7 +41,8 @@ namespace SS3D.Systems.Selection
 
         /// <summary>
         /// Anything not placed on the tile map: items, characters and other free objects; and the
-        /// tile objects that can leave their tile (<see cref="IMovableTileObject"/>: dragged furniture).
+        /// tile objects that can leave their tile (<see cref="IMovableTileObject"/>: dragged furniture) or whose whole map
+        /// moves (<see cref="IMapRoot"/>: a shuttle's walls, wall mounts and floors).
         /// Other tile objects make up nearly every source and stay put, so the pick index never polls them.
         /// </summary>
         public bool CanMove => _canMove;
@@ -52,7 +53,8 @@ namespace SS3D.Systems.Selection
         /// </summary>
         public static bool IsMovable(Component source) =>
             source.GetComponentInParent<IFreeObject>(true) != null
-            || source.GetComponentInParent<PlacedTileObject>(true) == null || source.GetComponentInParent<IMovableTileObject>(true) != null;
+            || source.GetComponentInParent<PlacedTileObject>(true) == null || source.GetComponentInParent<IMovableTileObject>(true) != null
+            || source.GetComponentInParent<IMapRoot>(true) != null;
 
         protected override void OnStart()
         {

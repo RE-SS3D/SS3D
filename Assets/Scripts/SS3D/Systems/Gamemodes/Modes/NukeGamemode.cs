@@ -34,7 +34,7 @@ namespace SS3D.Systems.GameModes.Modes
 
         /// <summary>Timer and admin ends get the §6 winner from the disk (Decisions 8, 18).</summary>
         public override RoundEndRequest ResolveEnd(RoundEndRequest request) =>
-            NukeOpsRules.Resolve(request, NukeOpsWorld.Read());
+            NukeOpsRules.Resolve(request, NukeOpsWorld.Read(request.Evacuation));
 
         /// <summary>Crew win once every operative is out (Decisions 16, 17).</summary>
         public override bool TryGetEndCondition(out RoundEndRequest request) =>

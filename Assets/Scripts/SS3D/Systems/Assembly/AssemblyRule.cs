@@ -201,6 +201,12 @@ namespace SS3D.Systems.Assembly
         /// <summary>A Cracked target yields no return item (e.g. a broken floor tile).</summary>
         public bool NoReturnWhenCracked { get; init; }
 
+        /// <summary>
+        /// Set on a step that never runs: it is offered to say what the target needs instead (an <c>ActionMessageKeys</c>
+        /// key), as a crowbar on a reinforced floor.
+        /// </summary>
+        public string Refusal { get; init; }
+
         public AssemblyOutcomeKind Outcome { get; init; }
 
         public string NextNode { get; init; }

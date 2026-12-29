@@ -1,13 +1,17 @@
 using System;
+using System.Collections.Generic;
+using UnityEngine;
 
 namespace SS3D.Systems.Rounds
 {
-    /// <summary>What ended the round (<c>round-end.md</c> §2). Evacuation joins when shuttles exist.</summary>
+    /// <summary>What ended the round (<c>round-end.md</c> §2).</summary>
     public enum RoundEndTrigger
     {
         GamemodeCondition = 0,
         Timer = 1,
         Admin = 2,
+        /// <summary>The emergency shuttle reached CentCom (<c>round-end.md</c> §3).</summary>
+        Evacuation = 3,
     }
 
     /// <summary>Who won (<c>antagonist-content.md</c> §6). Extended, admin ends and timeouts without a rule are <see cref="None"/>.</summary>
@@ -25,6 +29,24 @@ namespace SS3D.Systems.Rounds
         Met = 1,
     }
 
+    /// <summary>What an evacuation came to for one player (<c>round-end.md</c> §5); <see cref="None"/> after any other end.</summary>
+    public enum EscapeFate : byte
+    {
+        None = 0,
+
+        /// <summary>On the shuttle when it left, and alive aboard when it arrived.</summary>
+        Escaped = 1,
+
+        /// <summary>On the shuttle when it left, but dead or off it when it arrived.</summary>
+        LostAboard = 2,
+
+        /// <summary>Alive when the shuttle left without them.</summary>
+        LeftBehind = 3,
+
+        /// <summary>Dead already when the shuttle left.</summary>
+        Died = 4,
+    }
+
     /// <summary>One player who took a body this round, as they stood when the trigger fired.</summary>
     [Serializable]
     public struct RoundOutcomePlayer
@@ -35,6 +57,7 @@ namespace SS3D.Systems.Rounds
         public bool Alive;
         /// <summary>Listed under the antagonist roster instead of the crew.</summary>
         public bool Antagonist;
+        public EscapeFate Fate;
     }
 
     /// <summary>A team objective and its result, read when the round ended.</summary>
@@ -71,6 +94,16 @@ namespace SS3D.Systems.Rounds
         public bool ServerRestarts;
     }
 
+    /// <summary>What the shuttle brought to CentCom, read at the instant it arrives.</summary>
+    public interface IEvacuationResult
+    {
+        /// <summary>Everyone's fate, by ckey.</summary>
+        IReadOnlyDictionary<string, EscapeFate> Fates { get; }
+
+        /// <summary>Whether <paramref name="thing"/>, or whatever holds it, is aboard.</summary>
+        bool IsAboard(Component thing);
+    }
+
     /// <summary>What a trigger asks for; <see cref="RoundSubSystem.RequestRoundEnd"/> turns it into a <see cref="RoundOutcome"/>.</summary>
     public readonly struct RoundEndRequest
     {
@@ -79,19 +112,27 @@ namespace SS3D.Systems.Rounds
         public readonly bool StationDestroyed;
         /// <summary>A gamemode's own wording; null uses <see cref="RoundOutcomeText.DefaultReason"/>.</summary>
         public readonly string Reason;
+        /// <summary>Only for <see cref="RoundEndTrigger.Evacuation"/>.</summary>
+        public readonly IEvacuationResult Evacuation;
 
         public RoundEndRequest(RoundEndTrigger trigger, RoundWinner winner = RoundWinner.None,
-            bool stationDestroyed = false, string reason = null)
+            bool stationDestroyed = false, string reason = null, IEvacuationResult evacuation = null)
         {
             Trigger = trigger;
             Winner = winner;
             StationDestroyed = stationDestroyed;
             Reason = reason;
+            Evacuation = evacuation;
         }
 
         public static RoundEndRequest Timer => new(RoundEndTrigger.Timer);
 
         public static RoundEndRequest Admin => new(RoundEndTrigger.Admin);
+
+        public static RoundEndRequest Evacuated(IEvacuationResult result) => new(RoundEndTrigger.Evacuation, evacuation: result);
+
+        /// <summary>The same end with the gamemode's <paramref name="winner"/> and wording.</summary>
+        public RoundEndRequest WonBy(RoundWinner winner, string reason) => new(Trigger, winner, StationDestroyed, reason, Evacuation);
 
         /// <summary>The device detonated: its countdown ran out (<c>Nuke.Detonate</c>).</summary>
         public static RoundEndRequest Detonation =>
@@ -105,6 +146,7 @@ namespace SS3D.Systems.Rounds
         {
             RoundEndTrigger.Timer => "Time ran out.",
             RoundEndTrigger.Admin => "Ended by an admin.",
+            RoundEndTrigger.Evacuation => "The emergency shuttle reached CentCom.",
             _ => "The round's end condition was met.",
         };
 
@@ -128,5 +170,18 @@ namespace SS3D.Systems.Rounds
 
         /// <summary>Alive out of the roster: "3 / 5".</summary>
         public static string AliveCount(int alive, int total) => $"{alive} / {total}";
+
+        /// <summary>"3 / 5 escaped".</summary>
+        public static string EscapedCount(int escaped, int total) => $"{escaped} / {total} escaped";
+
+        /// <summary>A roster row's status and the viewer's own fate; without an evacuation, whether they lived.</summary>
+        public static string Fate(EscapeFate fate, bool alive) => fate switch
+        {
+            EscapeFate.Escaped => "Escaped",
+            EscapeFate.LostAboard => "Lost aboard",
+            EscapeFate.LeftBehind => "Left behind",
+            EscapeFate.Died => "Died",
+            _ => alive ? "Alive" : "Dead",
+        };
     }
 }

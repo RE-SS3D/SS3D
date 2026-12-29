@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using SS3D.Systems.Entities.Humanoid.Body;
+using SS3D.Systems.Shuttles;
 using UnityEngine;
 
 namespace SS3D.Systems.Entities.Humanoid.Procedural
@@ -54,6 +55,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
         /// <summary>Fades out an action another one replaces without blending in from it.</summary>
         internal ActionHandOver HandOver { get; } = new();
+
+        /// <summary>The moving grid under the body took it along.</summary>
+        internal void Carry(in GridShift shift) => _writer.Carry(shift);
 
         /// <summary>The playing action, or null.</summary>
         internal PreparedAction Current => _action;

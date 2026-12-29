@@ -6,7 +6,9 @@ using SS3D.Systems.Furniture;
 using SS3D.Systems.Health;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Inventory.Items.Generic;
+using SS3D.Systems.Inventory.Restraints;
 using SS3D.Systems.Roles;
+using SS3D.Systems.Rounds;
 using UnityEngine;
 
 namespace SS3D.Systems.Gamemodes
@@ -18,7 +20,8 @@ namespace SS3D.Systems.Gamemodes
     /// </summary>
     public static class NukeOpsWorld
     {
-        public static NukeOpsSnapshot Read()
+        /// <param name="evacuation">The evacuation that ended the round, if one did.</param>
+        public static NukeOpsSnapshot Read(IEvacuationResult evacuation = null)
         {
             if (PeerGuard.RefuseOnClient(typeof(NukeOpsWorld))) return default;
             if (!SubSystems.TryGet(out RoleSubSystem roles) || !SubSystems.TryGet(out EntitySubSystem entities))
@@ -40,12 +43,12 @@ namespace SS3D.Systems.Gamemodes
                 }
 
                 bool dead = IsDead(entity);
-                squad.Add(new OperativeBody(player.Ckey, hasBody: true, dead, connected));
+                squad.Add(new OperativeBody(player.Ckey, hasBody: true, dead, connected, BodyRestraint.Holds(entity)));
                 if (!dead)
                     livingOperatives[entity] = player.Ckey;
             }
 
-            return new NukeOpsSnapshot(squad, FindDiskCarrier(livingOperatives), DiskInDevice());
+            return new NukeOpsSnapshot(squad, FindDiskCarrier(livingOperatives), DiskInDevice(), DiskAboard(evacuation));
         }
 
         /// <summary>The body the player is in, or null.</summary>
@@ -76,7 +79,21 @@ namespace SS3D.Systems.Gamemodes
             return false;
         }
 
-                /// <summary>The ckey of the living operative holding any disk, else null.</summary>
+        private static bool DiskAboard(IEvacuationResult evacuation)
+        {
+            if (evacuation == null)
+                return false;
+
+            foreach (NukeCard disk in SceneRegistry<NukeCard>.All)
+            {
+                if (disk != null && evacuation.IsAboard(disk))
+                    return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>The ckey of the living operative holding any disk, else null.</summary>
         private static string FindDiskCarrier(Dictionary<Entity, string> livingOperatives)
         {
             if (livingOperatives.Count == 0)

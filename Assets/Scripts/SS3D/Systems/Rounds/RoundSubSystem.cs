@@ -183,11 +183,8 @@ namespace SS3D.Systems.Rounds
             await readiness.WaitUntilAsync(WorldReadyPhase.WorldReady, cancellationToken);
         }
 
-        /// <summary>
-        /// Server: the round's clock stands still, so the round neither ages nor runs out (an admin's map editor pause holds
-        /// it, owner 2026-12-02; set every server frame by the editor's systems view hub).
-        /// </summary>
-        public bool ClockHeld { get; set; }
+        /// <summary>Server: what others hold of this round: its clock, its time limit, its arrivals.</summary>
+        public RoundHolds Holds { get; } = new();
 
         /// <summary>
         /// Process the round tick until the round ends
@@ -214,7 +211,7 @@ namespace SS3D.Systems.Rounds
             cancellationToken.ThrowIfCancellationRequested();
 
             RoundSeconds = 0;
-            ClockHeld = false;
+            Holds.Release();
             RoundState = RoundState.Ongoing;
             Log.Information(this, "Round {roundId} started", Logs.ServerOnly, _roundId.Value);
             if (SubSystems.TryGet(out CommsSubSystem comms)) comms.PostOocSystem(OocChannel.Ooc, "The round has started.");
@@ -223,10 +220,13 @@ namespace SS3D.Systems.Rounds
             while (IsOngoing)
             {
                 await UniTask.Delay(second, cancellationToken: TickCancellationToken.Token);
-                if (ClockHeld)
+                if (Holds.ClockHeld)
                     continue;
 
                 RoundSeconds++;
+                if (Holds.TimeLimitHeld)
+                    continue;
+
                 int secondsLeft = Settings.RoundLengthMinutes * 60 - RoundSeconds;
                 if (secondsLeft <= 0)
                 {

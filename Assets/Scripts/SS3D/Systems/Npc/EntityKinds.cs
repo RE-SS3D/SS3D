@@ -92,7 +92,7 @@ namespace SS3D.Systems.Npc
             }
             else if (!NpcSubSystem.HasRoomFor(prefab.Profile))
             {
-                refusal = $"there are already {NpcSubSystem.MaxLiving} living hostile NPCs; clearnpcs removes them";
+                refusal = $"there are already {NpcSubSystem.DescribeCap(prefab.Profile)}; clearnpcs removes them";
                 return null;
             }
             else

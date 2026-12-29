@@ -9,6 +9,7 @@ using SS3D.Systems.Audio;
 using SS3D.Systems.Comms;
 using SS3D.Systems.IdAccess;
 using SS3D.Systems.Entities;
+using SS3D.Systems.Evacuation;
 using SS3D.Systems.PlayerControl;
 using SS3D.Systems.Session;
 using SS3D.Systems.Roles;
@@ -354,6 +355,7 @@ namespace SS3D.UI.Lobby
                 Ready = local != null && ready != null && ready.IsReady(local),
                 Spawned = spawned,
                 LateJoinAllowed = serverSettings == null || serverSettings.AllowLateJoin,
+                ShuttleLeft = SubSystems.TryGet(out EvacuationSubSystem evacuation) && evacuation.HasDeparted,
                 // Observing is immediate (lobby effort Decision 9): no late-join gate, only a loaded station and no body yet.
                 CanObserve = local != null && !spawned && rounds != null
                     && ObserveRules.StationLoaded(rounds.CurrentRoundState, rounds.CurrentStationLoadState),

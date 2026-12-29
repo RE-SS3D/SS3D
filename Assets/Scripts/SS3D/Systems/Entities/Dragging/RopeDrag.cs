@@ -252,8 +252,7 @@ namespace SS3D.Systems.Entities.Dragging
             return DragRules.EvaluateEnd(new DragEndInputs
             {
                 DraggerGone = draggerGone,
-                DraggerCanAct = draggerGone || !dragger.TryGetComponent(out Ragdoll body)
-                    || body.Presentation == BodyPresentationState.Locomotion,
+                DraggerCanAct = draggerGone || DragRules.CanDraggerAct(dragger),
                 // An item on its short rope lets go once it lags the tether; furniture, once it is far from the dragger.
                 Snagged = _onPhysics
                     ? DragRules.TickBreak(ref _breakOverSeconds, apart.magnitude, seconds,

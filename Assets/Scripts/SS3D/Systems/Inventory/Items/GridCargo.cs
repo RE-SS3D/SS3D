@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using FishNet.Component.Transforming;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using SS3D.Systems.Shuttles;
@@ -16,6 +17,12 @@ namespace SS3D.Systems.Inventory.Items
     [RequireComponent(typeof(ShuttleGrid))]
     public sealed class GridCargo : NetworkBehaviour, IGridPassenger
     {
+        /// <summary>
+        /// How long after an item changes decks its pose is sent once more (seconds): well past the 0.1 s the list may wait to go
+        /// out, and one resend of it.
+        /// </summary>
+        private const float PoseAgainSeconds = 0.5f;
+
         /// <summary>The object ids of the items aboard.</summary>
         private readonly SyncList<int> _aboard = new();
 
@@ -67,6 +74,13 @@ namespace SS3D.Systems.Inventory.Items
             if (!body.isKinematic)
             {
                 body.linearVelocity += change;
+            }
+
+            // Its pose is against the new deck at once, but the list goes out later: a client that had the pose first took it for
+            // one in the old place, and an item lying still is never sent again to put that right.
+            if (item.TryGetComponent(out NetworkTransform sync) && sync.IsServerInitialized)
+            {
+                sync.ForceSend(sync.TimeManager.TimeToTicks(PoseAgainSeconds));
             }
         }
 

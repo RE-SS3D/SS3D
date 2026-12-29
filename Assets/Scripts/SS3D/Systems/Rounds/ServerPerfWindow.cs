@@ -7,7 +7,8 @@ namespace SS3D.Systems.Rounds
     /// One window of server frame times and network ticks, summarised for the per-minute <c>ServerPerf</c> line.
     /// Pure, so EditMode tests can feed it frames. A server slower than its tick rate shows up two ways: FishNet runs
     /// the missing ticks back to back in one frame (multi-tick frames: clients get updates in bursts, i.e. stutter), and
-    /// past three per frame it drops them (tick deficit: the simulation runs slow). 2026-12-05 playtest: ~27 fps against
+    /// once frame after frame needs more than <c>NetworkSessionSubSystem.ServerCatchUpTicks</c> it drops the rest (tick
+    /// deficit: the simulation runs slow). 2026-12-05 playtest: ~27 fps against
     /// a 30 Hz tick.
     /// </summary>
     public sealed class ServerPerfWindow
@@ -96,7 +97,7 @@ namespace SS3D.Systems.Rounds
             public int Hitches;
             public int Ticks;
 
-            /// <summary>Ticks the window should have run at the tick rate but did not (FishNet drops past 3 a frame).</summary>
+            /// <summary>Ticks the window should have run at the tick rate but did not (dropped by an overloaded server).</summary>
             public int TickDeficit;
 
             /// <summary>Frames that ran two or more ticks back to back: clients got those updates in a burst.</summary>

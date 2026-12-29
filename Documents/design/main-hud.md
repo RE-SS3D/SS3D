@@ -106,6 +106,8 @@ A plain click never starts a drag, on a body, furniture or an item; only Ctrl + 
 
 **Furniture you drag comes the way you walked** (owner request 2026-12-23). Round a corner it follows your path instead of being pulled straight into the wall, and a long piece on wheels, such as the janitorial cart, curves round after you and keeps its ends out of walls and doors. An end may still brush a corner for a moment, and in a corner too tight for its length it squeezes through with its ends in the walls, so it doesn't jam there. SS13 needs no such rule: a pulled thing there steps onto the tile you left.
 
+**Furniture passes over low fittings** (owner request 2026-12-28, for canisters and their ports). Dragged or shoved, furniture of any kind goes over a fixed thing no higher than a body steps over (0.3 m): a connector port, a pump, a valve, a low filter or mixer. On /tg/ these aren't dense either. Anything taller, and anything that can itself be moved, still stops it. Only a canister on a connector port stands on top (`atmospherics.md` §6); other furniture over a fitting stands on the floor with the fitting inside it.
+
 **Shove is F, in help or harm** (owner request 2026-12-12). /tg/station folded its disarm intent into the shove, a right click in combat mode; here F always shoves, so a shove never waits on the toggle (owner, 2026-12-12). The hand pushes open, not as a fist. F shoves whatever is under the cursor within arm's reach, and costs the same short recovery as a swing (`combat.md` §2), which keeps it from being spammed. The toggle moved from F to 2 to make room, and holding the shove on a key rather than a chorded click keeps the mouse free for aiming. What a shove does follows /tg/'s `disarm`:
 
 - **A person** is pushed about a tile away. Pushed into a wall, a closed door, a locker or another person within that tile, they fall instead, for about two seconds (`combat.md` §5). Someone already on the floor is pushed along and drops what is in their active hand. You can't shove from the floor, someone seated, or someone being dragged.
@@ -121,8 +123,8 @@ A plain click never starts a drag, on a body, furniture or an item; only Ctrl + 
   - **No hands.** They can't hold, use, pick up or fire anything, and what they held when cuffed drops. They can still walk, talk and use the radio.
   - **Everyone can see it.** The cuffs are drawn on their wrists, holding the hands together behind the back, so a prisoner reads as one from across the room. Their examine reads "is handcuffed" (`examine.md` §5).
   - **Others take from them easily** (`inventory-storage.md` §9).
-  - **They can break free over time.** Struggling against the cuffs means standing still for a long stretch, about a minute for handcuffs and half that for cable restraints, and moving cancels it. Everyone nearby sees them working at it, so a guard has time to notice. Breaking free removes the cuffs; cable restraints snap and are gone.
-  - **Anyone can uncuff them** with a few seconds' work, the same as taking any other worn item.
+  - **They can break free over time.** Struggling against the cuffs means standing still for a long stretch, about a minute for handcuffs and half that for cable restraints, and moving cancels it. The resist key (C; /tg/'s B opens the build menu here) starts it, and so does "Struggle free" on your own body's menu. Everyone nearby sees them working at it, so a guard has time to notice. Breaking free removes the cuffs; cable restraints snap and are gone.
+  - **Anyone can uncuff them** with a few seconds' work, the same as taking any other worn item. It is on the prisoner's right-click menu, not a plain click, which searches them.
   - The **Restrained** alert (§9) shows for as long as they're cuffed.
 
 No hidden state changes what a click means: a click with cuffs in hand cuffs, a drag drags, and nothing escalates.
@@ -170,6 +172,8 @@ Top-right icon stack, 20 px from the top like the HUD's other edges (owner, 2026
 **Two severities.** An alert can be a **warning** (act soon — light bleeding, pressure dropping) or **critical** (act now — heavy bleeding, a stopped heart, vacuum). The colour says which, so the stack reads at a glance without opening anything. Hunger alone has an orange step between them, and a green one that is no danger and makes no sound: too full to eat (`hunger.md` §5).
 
 **A bite is the exception.** It is something that happened, not something still true: a red teeth chip pulses, fades out within a few seconds, and makes no alert sound (`npcs.md` §5). Hovering it says what bit you.
+
+**The emergency shuttle's countdown sits here too**, though it is the round's and not the body's: when it docks, when it leaves, when it reaches CentCom. Everyone in the round sees it, ghosts as well (`round-end.md` §3).
 
 ## 10. Comms
 

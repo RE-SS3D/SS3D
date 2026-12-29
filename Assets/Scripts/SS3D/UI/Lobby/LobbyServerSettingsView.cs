@@ -142,6 +142,8 @@ namespace SS3D.UI.Lobby
             AddNumber(numbers, "Minimum Connected", "server-minimum-connected", ServerSetting.MinimumConnected, v => _settings.MinimumConnected = v);
             AddNumber(numbers, "Countdown (s)", "server-countdown", ServerSetting.CountdownSeconds, v => _settings.CountdownSeconds = v);
             AddNumber(numbers, "Minimum Operatives", "server-minimum-operatives", ServerSetting.MinimumOperatives, v => _settings.MinimumOperatives = v);
+            AddNumber(numbers, "Auto Evacuation (% alive, 0 = off)", "server-auto-evacuation", ServerSetting.AutoEvacuationPercent,
+                v => _settings.AutoEvacuationPercent = v);
             _form.Add(numbers);
 
             // Only rules with a consumer in the game (lobby.md §8): Random Events, Friendly Fire and Respawn come back
@@ -379,6 +381,7 @@ namespace SS3D.UI.Lobby
             SetNumber("server-minimum-connected", _settings.MinimumConnected, idle);
             SetNumber("server-countdown", _settings.CountdownSeconds, idle);
             SetNumber("server-minimum-operatives", _settings.MinimumOperatives, idle);
+            SetNumber("server-auto-evacuation", _settings.AutoEvacuationPercent, idle);
 
             Toggle autoStart = _form.Q<Toggle>("server-auto-start");
             autoStart.SetValueWithoutNotify(_settings.AutoStart);

@@ -371,6 +371,9 @@ namespace SS3D.Systems.Screens
             return _cameraDistance;
         }
 
+        /// <summary>What the camera follows, or null.</summary>
+        public GameObject Target => _target;
+
         /// <summary>
         /// Update the target the camera is meant to follow. The view glides over from the last one if it is still there.
         /// </summary>

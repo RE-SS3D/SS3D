@@ -18,6 +18,8 @@ The shader draws per pixel from the view direction: warped fbm nebula and band, 
 
 Tuning (star size, brightness and flicker depth, speed and share, body weights, depression range, radii, chances, palettes, light strengths, spill) is `SpaceSkyTuning` on the `SpaceSkySettings` asset (`Assets/Settings/SpaceSkySettings.asset`, **Project Settings › SS3D › Rendering › Space Sky**, preloaded). Editing it re-rolls the sky and rebuilds the field live.
 
+**Hyperspace.** `ShowHyperspace(amount, heading)` blends the sky into a tunnel of streaks running astern, with a flash halfway; `ShuttleDriveView` ([shuttles](shuttles.md)) calls it for a player aboard a shuttle in hyperspace. At 1 the round's sky isn't computed at all. The light on the station stays the round's.
+
 Not built: the lobby and other scenes keep Unity's default skybox; no performance capture of the sky shader yet (it only runs on sky pixels).
 
 ## Start here

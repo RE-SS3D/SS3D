@@ -98,6 +98,9 @@ namespace SS3D.UI.MachineInterface
         public StyleSheet MachinePanelTemplateStyle { get; init; }
         public VisualTreeAsset SupermatterMonitorTemplate { get; init; }
         public StyleSheet SupermatterMonitorTemplateStyle { get; init; }
+
+        public VisualTreeAsset CommsConsoleTemplate { get; init; }
+        public StyleSheet CommsConsoleTemplateStyle { get; init; }
     }
 
     /// <summary>
@@ -415,6 +418,18 @@ namespace SS3D.UI.MachineInterface
                     TemplateStyle = assets.SupermatterMonitorTemplateStyle,
                     ShellKind = MachineInterfaceShellKind.DiegeticDevice,
                     CreateBinder = root => new SupermatterMonitorBinder(root),
+                });
+            }
+
+            if (assets.CommsConsoleTemplate != null)
+            {
+                MachineInterfaceRegistry.RegisterUi(new MachineInterfaceUiRegistration
+                {
+                    InterfaceId = MachineInterfaceIds.CommsConsole,
+                    Template = assets.CommsConsoleTemplate,
+                    TemplateStyle = assets.CommsConsoleTemplateStyle,
+                    ShellKind = MachineInterfaceShellKind.DiegeticDevice,
+                    CreateBinder = root => new CommsConsoleBinder(root),
                 });
             }
         }

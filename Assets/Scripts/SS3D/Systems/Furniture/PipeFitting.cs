@@ -78,7 +78,7 @@ namespace SS3D.Systems.Furniture
         }
 
         /// <remarks>Redeclares <see cref="IInteraction"/> so <see cref="Priority"/> reaches interface dispatch.</remarks>
-        private sealed class FitInteraction : DelayedInteraction, IInteraction, IToolInteraction, INarratedInteraction
+        private sealed class FitInteraction : DelayedInteraction, IInteraction, IToolInteraction, IHeldItemInteraction, INarratedInteraction
         {
             private readonly PipeFitting _fitting;
 

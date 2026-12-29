@@ -101,6 +101,12 @@ namespace SS3D.Systems.Furniture.Disposal
             _facing.Value = (byte)facing;
         }
 
+        protected override void OnAwake()
+        {
+            base.OnAwake();
+            ScreenProjector.EachFrame(this, _ghost.PlaceLabel);
+        }
+
         private void Update()
         {
             if (_aimed)

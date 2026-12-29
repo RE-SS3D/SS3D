@@ -146,6 +146,9 @@ namespace SS3D.Editor
             VisualTreeAsset supermatterMonitorTemplate = LoadRequired<VisualTreeAsset>(MachineUiAssetPaths.SupermatterMonitorTemplate, missing);
             StyleSheet supermatterMonitorStyle = LoadRequired<StyleSheet>(MachineUiAssetPaths.SupermatterMonitorTemplateStyle, missing);
 
+            VisualTreeAsset commsConsoleTemplate = LoadRequired<VisualTreeAsset>(MachineUiAssetPaths.CommsConsoleTemplate, missing);
+            StyleSheet commsConsoleStyle = LoadRequired<StyleSheet>(MachineUiAssetPaths.CommsConsoleTemplateStyle, missing);
+
             if (missing.Count > 0)
             {
                 error = "Machine UI asset catalog rebuild failed. Missing assets:\n- "
@@ -231,6 +234,8 @@ namespace SS3D.Editor
                 machinePanelStyle,
                 supermatterMonitorTemplate,
                 supermatterMonitorStyle,
+                commsConsoleTemplate,
+                commsConsoleStyle,
                 dispenserTemplate,
                 dispenserStyle,
                 dispenserComponents,

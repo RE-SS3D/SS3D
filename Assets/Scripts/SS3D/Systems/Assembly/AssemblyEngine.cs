@@ -18,7 +18,7 @@ namespace SS3D.Systems.Assembly
         public static bool CanRun(IAssemblyHost host, AssemblyStepRule step, AssemblyInputInfo input, out int spendCount)
         {
             spendCount = 0;
-            if (host == null || step == null)
+            if (host == null || step == null || step.Refusal != null)
             {
                 return false;
             }
@@ -203,13 +203,25 @@ namespace SS3D.Systems.Assembly
         /// </summary>
         public static string BlockedWarning(IAssemblyHost host, AssemblyStepRule step, AssemblyInputInfo input)
         {
+            if (step is { Refusal: not null })
+            {
+                return host != null && string.Equals(host.Node, step.FromNode, StringComparison.Ordinal)
+                    && MatchRequirement(host, step, input, out _) ? step.Refusal : null;
+            }
+
             // A welder that is off offers what it could do lit, to say it has to be on.
             if (input.SwitchedOff && CanRun(host, step, input.SwitchedOn(), out _))
             {
                 return ActionMessageKeys.WelderOff;
             }
 
-            if (host is ITileAssemblyHost tile && CanRun(host, step, input, out _) && tile.RefusalOf(step) is string refusal)
+            if (host is ITileAssemblyHost tile && CanRun(host, step, input, out _) && tile.RefusalOf(step) is { } tileRefusal)
+            {
+                return tileRefusal;
+            }
+
+            // Said before the work starts, so nobody spends the time on a thing that can't be made, such as a bot past the cap (bots.md §2).
+            if (step is { Outcome: AssemblyOutcomeKind.BecomeThing } && AssemblySpawns.Refusal(step.ResultAssetName) is { } refusal)
             {
                 return refusal;
             }

@@ -199,6 +199,7 @@ namespace SS3D.Tests.EditMode
                 MapValidator.ScrubberEntry, MapValidator.VentEntry, MapValidator.ApcEntry,
                 MapEditorSpawnCatalog.EncodeJob("Assistant"),
                 MapEditorSpawnCatalog.EncodeAntagonist(AntagonistSpawnCategory.NuclearOperatives),
+                MapEditorSpawnCatalog.DockKey,
             };
 
             foreach (string key in keys)

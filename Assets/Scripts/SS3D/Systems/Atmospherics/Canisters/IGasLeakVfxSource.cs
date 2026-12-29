@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -9,6 +10,9 @@ namespace SS3D.Systems.Atmospherics.Canisters
     /// </summary>
     public interface IGasLeakVfxSource
     {
+        /// <summary>A flow, a hole or the burst changed: <see cref="CanisterLeakVfx"/> sleeps until this.</summary>
+        event Action OnLeakChanged;
+
         /// <summary>Dominant gas id (<see cref="AtmosConstants"/>), or <see cref="GasCanister.NoGas"/>.</summary>
         byte Gas { get; }
 

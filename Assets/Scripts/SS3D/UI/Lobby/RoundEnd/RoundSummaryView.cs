@@ -104,17 +104,19 @@ namespace SS3D.UI.Lobby
         /// <summary>The viewer's fate in its colour, led by a heart or a skull on the overlay.</summary>
         public static VisualElement Fate(RoundSummaryModel model, Look look)
         {
-            VisualElement fate = Box("round-end__fate", model.Fate switch
-            {
-                RoundSummaryModel.FateKind.Alive => "round-end__alive",
-                RoundSummaryModel.FateKind.Dead => "round-end__dead",
-                _ => "round-end__neutral",
-            });
-            if (look == Look.Overlay && model.Fate != RoundSummaryModel.FateKind.NotPlayed)
+            VisualElement fate = Box("round-end__fate", FateClass(model.Fate));
+            if (look == Look.Overlay && model.Fate is (RoundSummaryModel.FateKind.Alive or RoundSummaryModel.FateKind.Dead))
                 fate.Add(Icon(model.Fate == RoundSummaryModel.FateKind.Alive ? "heart" : "skull"));
             fate.Add(look == Look.Overlay ? Text(model.FateText) : Caps(model.FateText));
             return fate;
         }
+
+        private static string FateClass(RoundSummaryModel.FateKind fate) => fate switch
+        {
+            RoundSummaryModel.FateKind.Alive => "round-end__alive",
+            RoundSummaryModel.FateKind.Dead => "round-end__dead",
+            _ => "round-end__neutral",
+        };
 
         private static VisualElement BuildResult(RoundSummaryModel model, Look look)
         {
@@ -252,8 +254,9 @@ namespace SS3D.UI.Lobby
             if (!antagonist)
                 element.Add(Text(row.Job, "round-end__row-job", "round-end__ellipsis"));
 
-            VisualElement status = Box("round-end__row-status", row.Alive ? "round-end__alive" : "round-end__dead");
-            status.Add(look == Look.Overlay ? Icon(row.Alive ? "heart" : "skull") : Caps(row.Alive ? "Alive" : "Dead"));
+            // An evacuation has more ends than a heart and a skull can tell apart.
+            VisualElement status = Box("round-end__row-status", FateClass(row.Kind));
+            status.Add(look == Look.Overlay && row.Fate == EscapeFate.None ? Icon(row.Alive ? "heart" : "skull") : Caps(row.Status));
             element.Add(status);
             return element;
         }

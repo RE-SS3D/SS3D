@@ -5,6 +5,7 @@ using SS3D.Systems.Inputs;
 using SS3D.Systems.Tile;
 using SS3D.Systems.Tile.TileMapCreator;
 using SS3D.UI.Shell;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -18,14 +19,24 @@ namespace SS3D.Systems.Construction
     {
         private const float GhostLift = 0.02f;
 
+        /// <summary>How often a ghost that stays put is shaped again, seconds: a neighbour may have been built or torn down.</summary>
+        private const float ReshapeInterval = 0.25f;
+
         private ConstructionHologram _hologram;
         private object _hologramSource;
+        private readonly List<ConstructionHologram> _shaped = new(1);
+        private Vector3 _shapedAt;
+        private TileMap _joins;
+        private float _nextShape;
         private Label _ghostLabel;
+        private Vector3 _labelAt;
+        private Camera _labelCamera;
 
         /// <param name="heading">Which way the tile's grid faces in the world (degrees): a shuttle's turns.</param>
-        public void Show(TileObjectSo result, Vector3 grid, float heading, string text, bool valid, Camera camera)
+        /// <param name="joins">The map whose walls and cables the ghost joins (<see cref="ConstructionGhostAdjacency"/>); null shows it alone.</param>
+        public void Show(TileObjectSo result, Vector3 grid, float heading, string text, bool valid, Camera camera, TileMap joins)
         {
-            ShowHologram(result, grid, heading, valid);
+            ShowHologram(result, grid, heading, valid, joins);
             ShowLabel(grid, text, valid, camera);
         }
 
@@ -65,13 +76,14 @@ namespace SS3D.Systems.Construction
         public void Hide()
         {
             DestroyHologram();
+            _labelCamera = null;
             if (_ghostLabel != null)
             {
                 _ghostLabel.style.display = DisplayStyle.None;
             }
         }
 
-        private void ShowHologram(TileObjectSo result, Vector3 grid, float heading, bool valid)
+        private void ShowHologram(TileObjectSo result, Vector3 grid, float heading, bool valid, TileMap joins)
         {
             if (result == null)
             {
@@ -79,9 +91,11 @@ namespace SS3D.Systems.Construction
                 return;
             }
 
-            if (_hologram == null || !Equals(_hologramSource, result))
+            // From the station onto a shuttle, where nothing joins, a new ghost drops the old one's joined shape.
+            if (_hologram == null || !Equals(_hologramSource, result) || _joins != joins)
             {
                 DestroyHologram();
+                _joins = joins;
                 GameObject prefab = Assets.Get<GameObject>(result.PrefabAsset);
                 if (prefab == null)
                 {
@@ -100,6 +114,15 @@ namespace SS3D.Systems.Construction
 
             _hologram.SetHeading(heading);
             _hologram.TargetPosition = grid;
+            if (joins != null && (_shaped.Count == 0 || _shapedAt != grid || Time.time >= _nextShape))
+            {
+                _shaped.Clear();
+                _shaped.Add(_hologram);
+                _shapedAt = grid;
+                _nextShape = Time.time + ReshapeInterval;
+                ConstructionGhostAdjacency.Apply(joins, result, _shaped);
+            }
+
             _hologram.ChangeHologramColor(valid ? ConstructionMode.Valid : ConstructionMode.Invalid);
             _hologram.UpdateRotationAndPosition();
         }
@@ -111,17 +134,28 @@ namespace SS3D.Systems.Construction
                 return;
             }
 
+            _labelAt = grid + Vector3.up * 0.6f;
+            _labelCamera = string.IsNullOrEmpty(text) ? null : camera;
+            _ghostLabel.text = text;
+            _ghostLabel.style.color = valid ? new Color(0.75f, 1f, 0.75f) : new Color(1f, 0.6f, 0.55f);
+        }
+
+        /// <summary>Hangs the text over the ghost: the owner passes it to <see cref="ScreenProjector.EachFrame"/>.</summary>
+        public void PlaceLabel(ScreenProjector screen)
+        {
+            if (_ghostLabel == null)
+            {
+                return;
+            }
+
             IPanel panel = _ghostLabel.panel;
-            Vector3 screen = camera != null ? camera.WorldToScreenPoint(grid + Vector3.up * 0.6f) : Vector3.back;
-            if (panel == null || screen.z <= 0f || string.IsNullOrEmpty(text))
+            if (panel == null || !screen.TryProject(_labelCamera, _labelAt, out Vector2 pixels))
             {
                 _ghostLabel.style.display = DisplayStyle.None;
                 return;
             }
 
-            Vector2 point = InputInterface.ScreenToPanel(panel, new Vector2(screen.x, screen.y));
-            _ghostLabel.text = text;
-            _ghostLabel.style.color = valid ? new Color(0.75f, 1f, 0.75f) : new Color(1f, 0.6f, 0.55f);
+            Vector2 point = InputInterface.ScreenToPanel(panel, pixels);
             _ghostLabel.style.left = point.x - 150f;
             _ghostLabel.style.top = point.y - 24f;
             _ghostLabel.style.display = DisplayStyle.Flex;
@@ -158,6 +192,7 @@ namespace SS3D.Systems.Construction
 
             _hologram = null;
             _hologramSource = null;
+            _shaped.Clear();
         }
     }
 }

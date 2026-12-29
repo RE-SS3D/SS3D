@@ -47,6 +47,12 @@ namespace SS3D.Systems.Interactions
         /// <summary>What a click on the hovered spot would do with the held item.</summary>
         public HeldClick Click { get; private set; }
 
+        /// <summary>The verb that click would run, null for none; it goes with <see cref="Hovered"/>.</summary>
+        public IInteraction Entry { get; private set; }
+
+        /// <summary>What <see cref="Entry"/> was last asked about; null while no click on the world is asked about.</summary>
+        public Selectable Hovered => _evaluated ? _selectable : null;
+
         /// <summary>
         /// The cursor's reading of <paramref name="defaultEntry"/>, the verb a click would run: a drop, or placing what the
         /// body drags, places; a tool verb is tool work, a use verb operates; anything else (or none) has no icon.
@@ -90,7 +96,8 @@ namespace SS3D.Systems.Interactions
             _source = source;
             _evaluated = true;
             _nextEvalTime = now + EvalIntervalSeconds;
-            Click = Classify(DefaultEntry(source, hovered, camera, intent));
+            Entry = DefaultEntry(source, hovered, camera, intent);
+            Click = Classify(Entry);
         }
 
         public void Clear()
@@ -98,6 +105,7 @@ namespace SS3D.Systems.Interactions
             _selectable = null;
             _source = null;
             _evaluated = false;
+            Entry = null;
             Click = HeldClick.None;
         }
 

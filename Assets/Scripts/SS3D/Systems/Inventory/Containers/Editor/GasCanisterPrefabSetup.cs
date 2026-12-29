@@ -6,6 +6,7 @@ using SS3D.Systems.Atmospherics.Pipes;
 using SS3D.Systems.Audio;
 using SS3D.Systems.Combat;
 using SS3D.Systems.Examine;
+using SS3D.Systems.Furniture;
 using SS3D.Systems.Inventory.Containers.Editor;
 using SS3D.Systems.StructuralDamage;
 using SS3D.Systems.Tile;
@@ -42,6 +43,7 @@ namespace SS3D.Systems.Atmospherics.Editor
         private const string SoundFolder = "Assets/Art/Sound/World/Atmospherics/SS14/";
         private const string StrainSoundFolder = "Assets/Art/Sound/World/Atmospherics/TG/";
         private const string NozzleName = "ValveNozzle";
+        private const string CollarName = "PortCollar";
 
         /// <summary>/tg/: a canister bursts on about the twelfth rifle round (owner call, 2026-12-08).</summary>
         public const int RifleRoundsToBurst = 12;
@@ -228,7 +230,8 @@ namespace SS3D.Systems.Atmospherics.Editor
                 {
                     FurnitureDragPrefabSetup.Apply(root);
                     // A wrench fastens it to a connector port under it (atmospherics.md §6).
-                    root.AddComponent<SS3D.Systems.Furniture.CanisterPortFastener>();
+                    root.AddComponent<CanisterPortFastener>();
+                    AddPortCollar(root);
                 }
 
                 var placed = new SerializedObject(root.GetComponent<PlacedTileObject>());
@@ -242,6 +245,35 @@ namespace SS3D.Systems.Atmospherics.Editor
             }
 
             return path;
+        }
+
+        /// <summary>The artist's <c>Port</c> collar round the foot, hidden until <see cref="CanisterPortFastener"/> raises it.</summary>
+        public static void AddPortCollar(GameObject root)
+        {
+            Transform old = root.transform.Find(CollarName);
+            if (old != null)
+                Object.DestroyImmediate(old.gameObject);
+
+            var collar = new GameObject(CollarName, typeof(MeshFilter), typeof(MeshRenderer));
+            collar.transform.SetParent(root.transform, false);
+            collar.layer = root.layer;
+            foreach (Object part in DB.LoadAllAssetsAtPath(CanisterModel))
+            {
+                if (part is Mesh mesh && mesh.name == "Port")
+                    collar.GetComponent<MeshFilter>().sharedMesh = mesh;
+            }
+
+            var body = root.GetComponent<MeshRenderer>();
+            var renderer = collar.GetComponent<MeshRenderer>();
+            renderer.sharedMaterial = DB.LoadAssetAtPath<Material>(PaletteMaterial);
+            renderer.renderingLayerMask = body.renderingLayerMask;
+            renderer.lightProbeUsage = body.lightProbeUsage;
+            renderer.reflectionProbeUsage = body.reflectionProbeUsage;
+            collar.SetActive(false);
+
+            var fastener = new SerializedObject(root.GetComponent<CanisterPortFastener>());
+            fastener.FindProperty("_collar").objectReferenceValue = collar.transform;
+            fastener.ApplyModifiedPropertiesWithoutUndo();
         }
 
         /// <summary>

@@ -9,6 +9,9 @@ namespace SS3D.Systems.Shuttles
     /// </summary>
     public readonly struct GridFrame
     {
+        /// <summary>Faster than this between two poses is a jump (m/s): it is at the one, then at the other, and never moved.</summary>
+        public const float JumpSpeed = 60f;
+
         public readonly Vector3 Position;
 
         /// <summary>Heading, degrees.</summary>
@@ -67,6 +70,12 @@ namespace SS3D.Systems.Shuttles
         /// </summary>
         public static GridFrame Between(in GridFrame from, in GridFrame to, float t, float seconds)
         {
+            if ((to.Position - from.Position).magnitude > JumpSpeed * seconds)
+            {
+                GridFrame there = t < 1f ? from : to;
+                return new GridFrame(there.Position, there.Yaw);
+            }
+
             float turn = Mathf.DeltaAngle(from.Yaw, to.Yaw);
             float rate = seconds > 0f ? 1f / seconds : 0f;
             return new GridFrame(Vector3.LerpUnclamped(from.Position, to.Position, t), from.Yaw + (turn * t),
@@ -84,10 +93,14 @@ namespace SS3D.Systems.Shuttles
         {
             _from = from.Position;
             _to = to.Position;
-            Turn = Quaternion.Euler(0f, Mathf.DeltaAngle(from.Yaw, to.Yaw), 0f);
+            Degrees = Mathf.DeltaAngle(from.Yaw, to.Yaw);
+            Turn = Quaternion.Euler(0f, Degrees, 0f);
         }
 
         public Quaternion Turn { get; }
+
+        /// <summary>The turn about the vertical: what a heading kept in the world changes by.</summary>
+        public float Degrees { get; }
 
         public Vector3 Point(Vector3 world) => _to + (Turn * (world - _from));
 

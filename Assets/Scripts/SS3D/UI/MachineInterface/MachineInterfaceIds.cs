@@ -55,6 +55,8 @@ namespace SS3D.UI.MachineInterface
 
         public const string SupermatterMonitor = "power.supermatter-monitor";
 
+        public const string CommsConsole = "command.comms-console";
+
         /// <summary>The wires behind a machine's maintenance hatch (airlocks, vending machines).</summary>
         public const string WirePanel = "engineering.wire-panel";
 

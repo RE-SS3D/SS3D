@@ -42,7 +42,6 @@ namespace SS3D.UI.StoragePanel
     /// layer while a machine UI is up (does not close panels — they return when MI closes).
     /// </para>
     /// </summary>
-    [DefaultExecutionOrder(60)] // Its LateUpdate reads the camera, which CameraFollow (50) has moved by then.
     [RequireComponent(typeof(UIDocument))]
     public sealed class StoragePanelHost : SubSystem, ISessionScoped
     {
@@ -104,6 +103,7 @@ namespace SS3D.UI.StoragePanel
             BuildRoot();
             InputInterface.RegisterDocument(_document);
             SessionScope.Register(this);
+            ScreenProjector.EachFrame(this, TrackWorld);
         }
 
         protected override void OnStart()
@@ -131,11 +131,11 @@ namespace SS3D.UI.StoragePanel
             }
         }
 
-        private void LateUpdate()
+        private void TrackWorld(ScreenProjector screen)
         {
             foreach (StoragePanelView panel in _openPanels.Values)
             {
-                _layout.TrackWorld(panel);
+                _layout.TrackWorld(screen, panel);
             }
         }
 
