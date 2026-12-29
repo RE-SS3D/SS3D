@@ -438,6 +438,7 @@ namespace SS3D.Systems.ActionMessages
             { GrabLines.Eased, "{0} lets {1} breathe." },
             { GrabLines.Thrown, "{0} throws {1}!" },
             { GrabLines.Crashed, "{0} crashes into {1}!" },
+            { GrabLines.Slammed, "{0} slams {1} onto a table!" },
             { GrabLines.Loosened, "{0} loses their hold on {1}!" },
             { GrabLines.Struggling, "{0} struggles against {1}'s grip!" },
             { GrabLines.BrokeFree, "{0} breaks free of {1}'s grip!" },
@@ -471,7 +472,7 @@ namespace SS3D.Systems.ActionMessages
             key is PointAtPerson or Hug or PatHead or Shake or HelpedUp
                 or CuffInteraction.Trying or CuffInteraction.Done or UncuffInteraction.Trying or UncuffInteraction.Done
                 or GrabLines.Held or GrabLines.Tightening or GrabLines.Choked or GrabLines.Eased or GrabLines.Loosened
-                or GrabLines.Thrown or GrabLines.Crashed;
+                or GrabLines.Thrown or GrabLines.Crashed or GrabLines.Slammed;
 
         /// <summary>
         /// Lines the one they are about should not miss (action-messages.md §5): someone doing something hostile to them, or
@@ -479,7 +480,7 @@ namespace SS3D.Systems.ActionMessages
         /// </summary>
         public static bool IsHostile(string key) =>
             key is TakeBlind or TakeOpen or PutOn or BatonStun or ShockFelt or CrushFelt or CuffInteraction.Trying or CuffInteraction.Done
-                or GrabLines.Held or GrabLines.Tightening or GrabLines.Choked or GrabLines.Thrown or GrabLines.Crashed;
+                or GrabLines.Held or GrabLines.Tightening or GrabLines.Choked or GrabLines.Thrown or GrabLines.Crashed or GrabLines.Slammed;
 
         /// <summary>
         /// Lines an interaction narrates to say why it didn't work: they go to the one who tried as a warning

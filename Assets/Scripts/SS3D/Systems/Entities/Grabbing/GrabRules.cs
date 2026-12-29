@@ -67,6 +67,16 @@ namespace SS3D.Systems.Entities.Grabbing
         public const float WallBrute = 5f;
 
         /// <summary>
+        /// Slammed on a table (combat.md §5, /tg/ <c>tablepush</c> and, out of a choke, <c>tablelimbsmash</c>): down this long,
+        /// seconds, brute to the chest, or to the head out of a choke, and stamina of the 10 a rested body has.
+        /// </summary>
+        public const float SlammedSeconds = 3f;
+        public const float SlamBrute = 10f;
+        public const float SlamHeadBrute = 30f;
+        public const float SlamStamina = 4f;
+        public const float SlamChokedStamina = 6f;
+
+        /// <summary>
         /// What a Ctrl + click on the person you drag tightens the grip to: a drag to a hold in either intent, a hold to a choke
         /// in harm only. False when it does nothing.
         /// </summary>

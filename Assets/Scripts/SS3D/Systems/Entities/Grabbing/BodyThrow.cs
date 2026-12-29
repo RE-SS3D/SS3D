@@ -20,7 +20,7 @@ namespace SS3D.Systems.Entities.Grabbing
     /// that flight, on the server: the first person in the way goes down too, and a wall hurts.
     /// <see cref="BodyDraggable"/> has the thrower's request and ticks the thrown one's flight.
     /// </summary>
-    public sealed class BodyThrow
+    public sealed class BodyThrow : IBodyFlight
     {
         /// <summary>
         /// The two pass through each other until they are this far apart, m, or this long, seconds: they start in the thrower's
@@ -55,8 +55,7 @@ namespace SS3D.Systems.Entities.Grabbing
         private readonly RaycastHit[] _hits = new RaycastHit[16];
         private readonly int _solid = LayerMask.GetMask("Default", "Walls");
         private readonly float _startedAt = Time.time;
-        private readonly Collider[] _bodyColliders;
-        private readonly Collider[] _throwerColliders;
+        private readonly BodyPass _pastThrower;
         private Vector3 _last;
         private Vector3 _paceFrom;
         private float _paceAt;
@@ -68,9 +67,7 @@ namespace SS3D.Systems.Entities.Grabbing
             _thrower = thrower;
             _way = way;
             _last = _paceFrom = body.BodyPosition;
-            _bodyColliders = body.GetComponentsInChildren<Collider>();
-            _throwerColliders = thrower.GetComponentsInChildren<Collider>();
-            PassThroughThrower(true);
+            _pastThrower = new BodyPass(body, thrower);
         }
 
         /// <summary>Whether <paramref name="thrower"/> holds someone it could throw now: on the owner for the aim, on the server for the throw.</summary>
@@ -143,7 +140,7 @@ namespace SS3D.Systems.Entities.Grabbing
         }
 
         /// <summary>Server, every physics step. False once they have landed or hit something, and are clear of the thrower.</summary>
-        internal bool ServerTick()
+        public bool ServerTick()
         {
             _landed = _landed || !Flies();
             Vector3 apart = _thrower != null ? _body.BodyPosition - _thrower.transform.position : _way * ApartDistance;
@@ -157,7 +154,7 @@ namespace SS3D.Systems.Entities.Grabbing
             return false;
         }
 
-        internal void ServerEnd() => PassThroughThrower(false);
+        public void ServerEnd() => _pastThrower.End();
 
         private bool Flies()
         {
@@ -178,20 +175,6 @@ namespace SS3D.Systems.Entities.Grabbing
             }
 
             return flown <= MostSeconds && !HitsSomeone(now) && !HitsWall(from, Mathf.Max(0f, Vector3.Dot(now - from, _way)));
-        }
-
-        private void PassThroughThrower(bool pass)
-        {
-            foreach (Collider bone in _bodyColliders)
-            {
-                foreach (Collider theirs in _throwerColliders)
-                {
-                    if (bone != null && theirs != null)
-                    {
-                        Physics.IgnoreCollision(bone, theirs, pass);
-                    }
-                }
-            }
         }
 
         private bool HitsSomeone(Vector3 now)

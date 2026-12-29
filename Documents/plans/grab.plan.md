@@ -25,7 +25,7 @@ todos:
     status: completed
   - id: table-slam
     content: "rig: spike a ragdoll landing on and getting up from a table; then SlamOnTableInteraction, damage and glass breaking"
-    status: pending
+    status: completed
   - id: remote-check
     content: "rig: a remote client watches a hold, a struggle, a choke and a throw; GrabScenarios (PlayMode) only for what EditMode can't reach"
     status: pending
@@ -36,7 +36,7 @@ todos:
 
 # Grab
 
-> Status: in-progress — slices 1–5 are built and wait for the owner's hand test; the table slam is left
+> Status: in-progress — all six slices are built; the owner's hand test and the check with a second client are left
 
 Implements [main-hud.md](../design/main-hud.md) §7 (the stages and how they end), [combat.md](../design/combat.md) §5 (thrown and slammed people) and [health.md](../design/health.md) §2 (choked). Catalog row U34 in slice B3 of [bodies-and-senses](../milestones/bodies-and-senses.md). Code map: [dragging](../architecture/systems/dragging.md).
 
@@ -81,7 +81,7 @@ C ─ ResistInput ─┬─ ResistGrabInteraction (held, not cuffed)
 | Exhausted | twice as long | failed tries cost 7–13 stamina |
 | Choke's oxygen debt | 0.024 per 1 s tick, so Critical (0.75) from healthy in about 31 s | passes out at 50 oxygen loss, 3 a breath |
 | Throw | 3 m, 4 m from a choke; 2 s down | thrown harder from a neck grab |
-| Table slam | 3 s down, 10 brute; from a choke 30 to the aimed zone | same |
+| Table slam | 3 s down, 10 brute; from a choke 30 to the head | same, to the aimed limb |
 
 **What a Ctrl + click does while you drag a person** (`ClassifyClick` gains the target, stage and intent):
 
@@ -158,4 +158,5 @@ Laying someone gently on a table or bed, climbing tables, pushing someone into a
 - **Held chip:** seen on screen in a filmed round. It sets its icon when shown, as the interaction icons load after the HUD is built.
 - **Choke:** the modifier stops the breath (`StopsBreath`) instead of adding enough debt to cancel it, so tanks and plasma stop too. A struggle against the hold goes on as it tightens, and takes the choke's time.
 - **Throw:** they fly from where they are held to the spot aimed at, and pass through the thrower on the way out. Magnetic boots keep their wearer from flying. The wall's brute is a hit like any other, so armour takes it: a security jumpsuit absorbs all five. An invincible body can be thrown, but neither the choke nor the wall hurts it.
+- **Table slam:** the spike's answer: a ragdoll settles on a table and gets up standing on top of it, so nothing slides off. Out of a choke the head takes it, as the click is on the table and aims at no zone. A machine on the table refuses the slam.
 - **Not checked yet:** a remote client and a late joiner (`remote-check`).

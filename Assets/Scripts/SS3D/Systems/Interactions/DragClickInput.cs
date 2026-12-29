@@ -1,6 +1,7 @@
 using System;
 using SS3D.Core;
 using SS3D.Interactions;
+using SS3D.Systems.Combat.Interactions;
 using SS3D.Systems.Entities.Dragging;
 using SS3D.Systems.Entities.Grabbing;
 using SS3D.Systems.Entities.Humanoid;
@@ -56,7 +57,7 @@ namespace SS3D.Systems.Interactions
             switch (DragRules.ClassifyClick(modifierHeld, dragging, offered, person != null && IsUnderCursor(person)))
             {
                 case DragClick.NotADragClick:
-                    return false;
+                    return !modifierHeld && dragging && TrySlam(body, cursor, findEntry, runEntry);
                 case DragClick.Release:
                     body.CmdReleaseDrag();
                     cursor.Confirm(CursorConfirm.Release);
@@ -76,6 +77,19 @@ namespace SS3D.Systems.Interactions
                 default:
                     return true;
             }
+        }
+
+        /// <summary>A plain click on a table by someone who holds a person, in harm: it slams them on it instead of swinging.</summary>
+        private static bool TrySlam(HumanoidLivingController body, HoverCursorTracker cursor, EntryFinder findEntry, Func<InteractionEntry, InteractionEvent, bool> runEntry)
+        {
+            if (!BodyGrab.MeansHarm(body) || BodyGrab.StageHeldBy(body.NetworkObject) == GrabStage.Drag
+                || !findEntry(typeof(SlamOnTableInteraction), out InteractionEntry entry, out InteractionEvent interactionEvent))
+            {
+                return false;
+            }
+
+            cursor.Confirm(CursorConfirm.Place);
+            return runEntry(entry, interactionEvent);
         }
 
         private static bool IsUnderCursor(BodyDraggable person)

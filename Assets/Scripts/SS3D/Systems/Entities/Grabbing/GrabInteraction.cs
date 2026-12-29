@@ -15,6 +15,7 @@ namespace SS3D.Systems.Entities.Grabbing
         public const string Loosened = "action.grab_loosened";
         public const string Thrown = "action.grab_throw";
         public const string Crashed = "action.grab_crash";
+        public const string Slammed = "action.grab_slam";
         public const string Struggling = "action.grab_resist";
         public const string BrokeFree = "action.grab_escape";
 

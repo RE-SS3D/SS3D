@@ -1,4 +1,5 @@
 ﻿using UnityEngine;
+using SS3D.Systems.Combat.Interactions;
 using SS3D.Systems.Combat;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Inventory.Restraints;
@@ -65,6 +66,7 @@ namespace SS3D.Systems.Inventory.Containers
 
         /// <summary>The empty hand's Place, built once: the click's discovery asks for it on every hover probe.</summary>
         private DragPlaceInteraction _placeDragged;
+        private SlamOnTableInteraction _slamHeld;
 
         /// <summary>
         /// the hands script controlling this hand.
@@ -225,6 +227,11 @@ namespace SS3D.Systems.Inventory.Containers
             if (DragPlaceInteraction.IsOfferedBy(this))
             {
                 entries.Add(InteractionEntry.SourceOnly(_placeDragged ??= new DragPlaceInteraction()));
+            }
+
+            if (SlamOnTableInteraction.IsOfferedBy(this))
+            {
+                entries.Add(InteractionEntry.SourceOnly(_slamHeld ??= new SlamOnTableInteraction()));
             }
 
             if (CarryHands.TryGet(this, out ICarriedLoad load))

@@ -110,8 +110,8 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>Server: a placing under way (<see cref="ServerPlace"/>), which the body goes to instead of the tether.</summary>
         private readonly DragPlacing _placing = new();
 
-        /// <summary>Server: the body was thrown, and is still on its way.</summary>
-        private BodyThrow _flight;
+        /// <summary>Server: the body was thrown or slammed on a table, and is still on its way.</summary>
+        private IBodyFlight _flight;
 
         // Owner.
         private float _lastBreakFreeRequestAt = float.NegativeInfinity;
@@ -604,7 +604,7 @@ namespace SS3D.Systems.Entities.Humanoid
             }
         }
 
-        internal void ServerFly(BodyThrow flight)
+        internal void ServerFly(IBodyFlight flight)
         {
             if (this.RefuseOnClient()) return;
             _flight?.ServerEnd();

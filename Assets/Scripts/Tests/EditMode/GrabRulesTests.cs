@@ -130,13 +130,13 @@ namespace EditorTests
             foreach (string line in new[]
             {
                 GrabLines.Held, GrabLines.Tightening, GrabLines.Choked, GrabLines.Eased, GrabLines.Thrown, GrabLines.Crashed,
-                GrabLines.Loosened, GrabLines.Struggling, GrabLines.BrokeFree,
+                GrabLines.Loosened, GrabLines.Struggling, GrabLines.BrokeFree, GrabLines.Slammed,
             })
             {
                 StringAssert.Contains("{1}", ActionMessageKeys.EnglishFor(line), line);
             }
 
-            foreach (string line in new[] { GrabLines.Held, GrabLines.Tightening, GrabLines.Choked, GrabLines.Thrown })
+            foreach (string line in new[] { GrabLines.Held, GrabLines.Tightening, GrabLines.Choked, GrabLines.Thrown, GrabLines.Slammed })
             {
                 Assert.IsTrue(ActionMessageKeys.IsHostile(line), $"The one held shouldn't miss {line}");
             }

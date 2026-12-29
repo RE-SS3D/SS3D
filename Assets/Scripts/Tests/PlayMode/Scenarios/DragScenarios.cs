@@ -3,7 +3,9 @@ using System.Linq;
 using NUnit.Framework;
 using SS3D.Core;
 using SS3D.Systems.Atmospherics.Canisters;
+using SS3D.Systems.Assembly;
 using SS3D.Systems.Combat;
+using SS3D.Systems.Combat.Interactions;
 using SS3D.Systems.Electricity;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Grabbing;
@@ -35,6 +37,8 @@ namespace SS3D.Tests
     {
         private static readonly BodyZone[] CenterMass = { BodyZone.Chest, BodyZone.Groin };
         private const string WrenchAsset = "772da386eb7b01745913050fee544c32";
+
+        private static readonly Vector3 TableStand = new(0f, 0f, -1f);
 
         private static TileSubSystem Tiles => SubSystems.Get<TileSubSystem>();
 
@@ -265,6 +269,58 @@ namespace SS3D.Tests
             yield return Hold(1f);
             Assert.AreEqual(GrabRules.WallBrute, health.Snapshot.WorstZoneBrute, 0.01f, "once");
             Assert.Less(drag.BodyPosition.x, 2.6f, "and stops them");
+        }
+
+        [UnityTest]
+        public IEnumerator SomeoneSlammedOnATable_LiesOnIt_IsHurt_AndGetsUpOnTopOfIt()
+        {
+            ChangesRoom = true;
+            PlacedTileObject table = PlaceTable(AssemblyNames.TableSteel);
+            Vector3 top = table.transform.position + (Vector3.up * table.tileObjectSO.surfaceHeight);
+            Entity dummy = SpawnDummy(TableStand + (Vector3.right * 0.4f));
+            yield return Undress(dummy);
+            BodyDraggable drag = dummy.GetComponent<BodyDraggable>();
+            Ragdoll ragdoll = dummy.GetComponent<Ragdoll>();
+            HumanHealthController health = dummy.GetComponent<HumanHealthController>();
+            StaminaController stamina = dummy.GetComponent<StaminaController>();
+            yield return TakeHoldOf(drag, GrabStage.Hold);
+            Assert.IsNotNull(Slam(table, top, IntentType.Help), "Nobody is slammed in help");
+            Assert.IsNull(Slam(table, top, IntentType.Harm));
+            yield return WaitFor(() => !drag.Dragged, "they leave the holder's arms", 1f);
+            Assert.IsTrue(ragdoll.IsKnockedDown);
+            yield return WaitFor(() => health.Snapshot.WorstZoneBrute > 0f, "the table hurts", 1.5f);
+            Assert.AreEqual(GrabRules.SlamBrute, health.Snapshot.WorstZoneBrute, 0.01f);
+            Assert.Less(stamina.CurrentStamina, 0.7f, "and winds them");
+            yield return Hold(2f);
+            Assert.That(drag.BodyPosition.y, Is.InRange(top.y, top.y + 0.4f), "They lie on it");
+            Assert.Less(Planar(drag.BodyPosition - top), 0.6f);
+            yield return WaitFor(() => ragdoll.Presentation == BodyPresentationState.Locomotion && !ragdoll.IsGettingUp, "they get up again", 6f);
+            yield return Hold(1f);
+            Vector3 up = dummy.transform.position - top;
+            Assert.Less(Mathf.Abs(up.y), 0.1f, "They stand on top of it");
+            Assert.Less(Planar(up), 0.6f);
+        }
+
+        [UnityTest]
+        public IEnumerator SomeoneSlammedOutOfAChoke_HitsTheirHead_AndBreaksAGlassTable()
+        {
+            ChangesRoom = true;
+            PlacedTileObject table = PlaceTable(AssemblyNames.TableGlass);
+            Vector3 top = table.transform.position + (Vector3.up * table.tileObjectSO.surfaceHeight);
+            Entity dummy = SpawnDummy(TableStand + (Vector3.right * 0.4f));
+            yield return Undress(dummy);
+            BodyDraggable drag = dummy.GetComponent<BodyDraggable>();
+            HumanHealthController health = dummy.GetComponent<HumanHealthController>();
+            yield return TakeHoldOf(drag, GrabStage.Hold);
+            Body.GetComponent<InteractionController>().RequestToggleIntent();
+            yield return Hold(0.2f);
+            drag.Grab.ServerTighten(GrabStage.Choke);
+            Assert.IsNull(Slam(table, top, IntentType.Harm));
+            yield return WaitFor(() => health.Snapshot.WorstZoneBrute > 0f, "the table hurts", 2.5f);
+            Assert.AreEqual(GrabRules.SlamHeadBrute, health.Snapshot.WorstZoneBrute, 0.01f);
+            yield return WaitFor(() => table == null, "the glass gives way", 1f);
+            yield return Hold(1f);
+            Assert.Less(drag.BodyPosition.y, 0.5f, "and they fall through");
         }
 
         [UnityTest]
@@ -588,6 +644,19 @@ namespace SS3D.Tests
             Teleport(Body, new Vector3(at.x, Body.transform.position.y, at.z));
             Face(target.BodyPosition);
         }
+
+        /// <summary>A table in the middle of the room, with the host next to it, facing it.</summary>
+        private PlacedTileObject PlaceTable(string asset)
+        {
+            PlaceResult placed = Tiles.Construction.TryPlaceTile((TileObjectSo)Tiles.GetAsset(asset), TableStand + Vector3.right, Direction.North, replaceExisting: false);
+            Assert.IsTrue(placed.Success, $"{asset} is placed");
+            Teleport(Body, new Vector3(TableStand.x, Body.transform.position.y, TableStand.z));
+            Body.transform.rotation = Quaternion.LookRotation(Vector3.right, Vector3.up);
+            return placed.Instance.GetComponent<PlacedTileObject>();
+        }
+
+        private string Slam(PlacedTileObject table, Vector3 at, IntentType intent) =>
+            Body.GetComponent<InteractionController>().RunInteractionForTesting(table.gameObject, at, nameof(SlamOnTableInteraction), intent);
 
         /// <summary>The host drags them and tightens it, without the clicks.</summary>
         private IEnumerator TakeHoldOf(BodyDraggable target, GrabStage stage)
