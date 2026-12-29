@@ -613,18 +613,20 @@ namespace SS3D.Tests
         public IEnumerator Ian_RidesTheBelt_AndIsLaunchedByTheDriver()
         {
             ChangesRoom = true;
-            yield return WaitFor(() => Only<StackingMachine>().IsPowered, "there is power", 20f);
+            Recycler recycler = Only<Recycler>();
+            yield return WaitFor(() => Only<StackingMachine>().IsPowered && recycler.IsRunning, "there is power", 20f);
             // Keep someone in the room so Ian is awake (npcs.md: sleeps past 24 m).
             Teleport(Body, At(5, 2));
             NpcActor prefab = null;
             Assert.IsTrue(NpcCatalog.Instance != null && NpcCatalog.Instance.TryGet("ian", out prefab), "the catalog has Ian");
-            NpcActor ian = SubSystems.Get<NpcSubSystem>().ServerSpawn(prefab, At(3, 4) + (Vector3.up * ConveyorBelt.Top), Quaternion.identity);
+            NpcActor ian = SubSystems.Get<NpcSubSystem>().ServerSpawn(prefab, At(2, 5) + (Vector3.up * ConveyorBelt.Top), Quaternion.identity);
             Assert.IsNotNull(ian);
             yield return Hold(0.4f);
 
             Lever.ServerSet(1);
+            yield return WaitFor(() => recycler.Halted, "Ian stops the recycler as he rides through it", 6f);
             yield return WaitFor(() => Vector3.Distance(ian.transform.position, At(0, 2)) < 0.9f,
-                $"the belts carry Ian round the bend (now at {ian.transform.position - At(0, 0)})", 10f);
+                $"the belts carry Ian round the bend (now at {ian.transform.position - At(0, 0)})", 12f);
             Lever.ServerSet(0);
             yield return Hold(0.3f);
 

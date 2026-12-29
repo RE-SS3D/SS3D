@@ -163,8 +163,8 @@ public class Draggable : NetworkActor, IInteractionTarget, IGameObjectProvider, 
     public void SettleDeck(float seconds, float heldAt = float.NegativeInfinity) =>
         DeckSteps.Settle(transform, ref _raised, seconds, heldAt);
 
-    /// <summary>Creatures settle in <c>NpcMover</c> and draggable items ride in <c>BeltRide</c>; only plain furniture settles here.</summary>
-    private bool SettlesOnDeckStep => !TryGetComponent(out Item _) && !TryGetComponent(out ICreatureHealth _);
+    /// <summary>Living creatures settle in <c>NpcMover</c> and draggable items ride in <c>BeltRide</c>; plain furniture and corpses settle here.</summary>
+    private bool SettlesOnDeckStep => !TryGetComponent(out Item _) && (!TryGetComponent(out ICreatureHealth health) || health.IsDead);
 
     /// <summary>Server: a belt or the like appeared under resting furniture; settle whatever stands over it.</summary>
     public static void ServerWakeOver(IDeckStep step)
@@ -185,6 +185,9 @@ public class Draggable : NetworkActor, IInteractionTarget, IGameObjectProvider, 
 
     /// <summary>Server: the furniture is sliding from a shove or a hit.</summary>
     public bool ServerSliding => _shove != null && _shove.IsSliding;
+
+    /// <summary>Server: passing through other loose furniture to clear a wedge on a conveyor.</summary>
+    internal bool ServerPassingLoose => _shove != null && _shove.IsPassingLoose;
 
     /// <summary>
     /// Server: slides the furniture with <paramref name="velocity"/> from a hit (a chair bumped by another,

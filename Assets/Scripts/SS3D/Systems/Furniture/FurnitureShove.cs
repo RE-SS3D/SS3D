@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using SS3D.Core;
 using SS3D.Systems.Entities.Dragging;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Humanoid.Body;
@@ -53,6 +55,9 @@ namespace SS3D.Systems.Furniture
         public Transform Root => _draggable != null ? _draggable.transform : null;
 
         public bool IsSliding => _velocity != Vector3.zero || _glide != Vector3.zero || _jet != Vector3.zero;
+
+        /// <summary>Server: passing through other loose furniture to clear a wedge (not a throw).</summary>
+        public bool IsPassingLoose => Time.time < _throughUntil;
 
         /// <summary>Unbolted furniture on no one's rope; an occupied seat goes out from under its sitter, who falls.</summary>
         public bool CanBeShovedBy(Transform shover) =>
@@ -174,11 +179,30 @@ namespace SS3D.Systems.Furniture
             }
 
             _heldFor += since;
-            if (_heldFor >= WedgedSeconds)
+            if (_heldFor >= WedgedSeconds && !AnotherPassingNear(_draggable))
             {
                 _heldFor = 0f;
                 _throughUntil = Time.time + ThroughSeconds;
             }
+        }
+
+        // One crate at a time slips through a wedge: if two got PassesLoose together, they would slide side by side
+        // into the same spot and arrive at the end of the line overlapping.
+        private static bool AnotherPassingNear(Draggable self)
+        {
+            Vector3 at = self.FootprintPosition;
+            IReadOnlyList<Draggable> all = SceneRegistry<Draggable>.All;
+            for (int i = 0; i < all.Count; i++)
+            {
+                Draggable other = all[i];
+                if (other != null && other != self && other.ServerPassingLoose
+                    && (other.FootprintPosition - at).sqrMagnitude < 4f)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private void SetJet(Vector3 velocity, float seconds, float grip)

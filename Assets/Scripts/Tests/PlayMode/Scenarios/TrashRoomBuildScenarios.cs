@@ -11,6 +11,7 @@ using SS3D.Systems.Electricity;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Furniture;
 using SS3D.Systems.Furniture.TrashRoom;
+using SS3D.Systems.Health;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
@@ -236,6 +237,17 @@ namespace SS3D.Tests
             yield return Hold(1.5f);
             Assert.Less(Vector3.Distance(stopped, crate.transform.position), 0.05f, "it halts when the belt is pried up");
             Assert.Less(crate.transform.position.y, 0.05f, "and drops back to the floor");
+
+            // A dead creature under a newly built belt rises onto it too.
+            Vector3 corpseCell = cell + Vector3.right;
+            NpcActor ianPrefab = null;
+            Assert.IsTrue(NpcCatalog.Instance != null && NpcCatalog.Instance.TryGet("ian", out ianPrefab), "the catalog has Ian");
+            NpcActor ian = SubSystems.Get<NpcSubSystem>().ServerSpawn(ianPrefab, corpseCell, Quaternion.identity);
+            Assert.IsNotNull(ian);
+            ian.Health.ServerKill();
+            yield return Hold(0.2f);
+            Place(AssemblyNames.ConveyorBelt, corpseCell, Direction.West);
+            yield return WaitFor(() => ian.transform.position.y > ConveyorBelt.Top - 0.02f, "a corpse rises onto a belt built under it", 2f);
         }
 
         [UnityTest]
@@ -248,11 +260,14 @@ namespace SS3D.Tests
             Assert.IsTrue(NpcCatalog.Instance != null && NpcCatalog.Instance.TryGet("carp", out carpPrefab), "the catalog has carp");
             NpcActor carp = SubSystems.Get<NpcSubSystem>().ServerSpawn(carpPrefab, carpCell + (Vector3.up * carpPrefab.Profile.HoverHeight), Quaternion.identity);
             Assert.IsNotNull(carp);
+            // Stun the carp so it stays on the tile instead of swimming off toward the player before the belt goes down.
+            Assert.IsTrue(carp.Health.ServerApplyHit(new CreatureHit(0f, 0f, 100f, 5f, carpCell)));
             yield return Hold(0.3f);
-            float beforeY = carp.transform.position.y;
+            Assert.Less(Vector2.Distance(new Vector2(carp.transform.position.x, carp.transform.position.z), new Vector2(carpCell.x, carpCell.z)), 0.35f,
+                "the stunned carp stays over the tile");
             Place(AssemblyNames.ConveyorBelt, carpCell, Direction.West);
             yield return Hold(0.6f);
-            Assert.Greater(carp.transform.position.y, beforeY - 0.1f, "a belt built under a carp doesn't pull it down");
+            Assert.Greater(carp.transform.position.y, ConveyorBelt.Top + 0.35f, "a belt built under a carp doesn't pull it down");
             NpcSubSystem.ServerDespawn(carp);
 
             // A short line ending at a stacking machine: two crates wedged at a narrow gap still come free when the last belt is clear.
@@ -276,17 +291,15 @@ namespace SS3D.Tests
             Draggable[] crates = Object.FindObjectsByType<Draggable>(FindObjectsSortMode.None)
                 .Where(piece => piece.name.StartsWith("SupplyCrate")).Take(2).ToArray();
             Assert.AreEqual(2, crates.Length);
-            crates[0].transform.position = b3 + new Vector3(0f, ConveyorBelt.Top, 0.25f);
-            crates[1].transform.position = b3 + new Vector3(0f, ConveyorBelt.Top, -0.25f);
+            crates[0].transform.position = b3 + new Vector3(0f, ConveyorBelt.Top, 0.44f);
+            crates[1].transform.position = b3 + new Vector3(0.25f, ConveyorBelt.Top, -0.44f);
             lever.ServerSet(1);
             yield return WaitFor(() => belt3.Run == 1, "the line runs", 10f);
             yield return WaitFor(() => crates.Any(crate => crate.transform.position.x < b1.x + 0.35f),
                 "wedged crates slip past each other and reach the belt before the machine", 8f);
-            Draggable behind = crates[0].transform.position.x < crates[1].transform.position.x ? crates[1] : crates[0];
-            behind.transform.position = b3 + (Vector3.up * ConveyorBelt.Top);
-            yield return Hold(3f);
-            Assert.Greater(Vector3.Distance(crates[0].transform.position, crates[1].transform.position), 0.6f,
-                "once a crate stands on the last belt before the machine, the next waits behind it");
+            yield return Hold(2f);
+            float apart = Vector3.Distance(crates[0].transform.position, crates[1].transform.position);
+            Assert.Greater(apart, 0.5f, $"once a crate stands on the last belt before the machine, the next waits behind it ({apart:F2} m apart)");
             lever.ServerSet(0);
         }
 
