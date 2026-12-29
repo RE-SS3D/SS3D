@@ -59,21 +59,21 @@
 }
 
 .seed-extractor-interface .seed-pile__name {
-    font-size: 12px;
+    font-size: var(--ui-type-body);
     color: var(--ui-text);
     margin: 0;
     padding: 0;
 }
 
 .seed-extractor-interface .seed-pile__numbers {
-    font-size: 10px;
+    font-size: var(--ui-type-note);
     color: var(--ui-text-dim);
     margin: 0;
     padding: 0;
 }
 
 .seed-extractor-interface .seed-pile__count {
-    font-size: 13px;
+    font-size: var(--ui-type-state);
     color: var(--ui-text);
     margin: 0 10px 0 8px;
     padding: 0;
