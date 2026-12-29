@@ -227,13 +227,70 @@ MonoBehaviour:
     HitPauseSeconds: 0.05
     HitPauseLeadSeconds: 0.04
     PunchBlendOutSeconds: 0.18
-    SwingBlendOutSeconds: 0.1
+    SwingBlendOutSeconds: 0.16
     MaxStrikePull: 0.5
     StrikePullRecoverySeconds: 0.4
     SwingTargetReach: 1.2
     MaxPunchLean: 50
     MaxPunchCrouch: 0.6
     PunchVariety: 1
+    StrikeKickback: 1
+    StrikePunchHeft: 1.3
+    StrikeArmSpring:
+      Frequency: 3
+      Damping: 0.35
+      Response: 0
+    StrikeArmBack: 0.11
+    StrikeWristDegrees: 20
+    StrikeBodySpring:
+      Frequency: 2.3
+      Damping: 0.24
+      Response: 0
+    StrikeTorsoDegrees: 10
+    StrikeSpinDegrees: 14
+    StrikeHipShove: 0.06
+    StrikeHipDip: 0.045
+    StrikeTrail: 1.2
+    StrikeTrailSpring:
+      Frequency: 1.8
+      Damping: 0.25
+      Response: 0
+    StrikeOnBodyShare: 0.6
+    StrikeOnItemShare: 0.4
+    SwingWeight: 1
+    SwingWeightSpring:
+      Frequency: 4.5
+      Damping: 0.6
+      Response: 1
+    SwingSpinDegrees: 13
+    SwingLeanDegrees: 6
+    SwingHipShift: 0.045
+    SwingCoil: 0.35
+    PunchCoil: 0.6
+    PunchWindupSpring:
+      Frequency: 9
+      Damping: 0.7
+      Response: 1
+    PunchDrawBack: 0.14
+    PunchDrawShare: 0.33
+    SwingMissCarry: 0.5
+    SwingMissSeconds: 0.35
+    SwingSettle: 1
+    SwingSettleSpring:
+      Frequency: 4
+      Damping: 0.5
+      Response: 1.4
+    SwingSettleMax: 0.18
+    SwingSettleSeconds: 0.4
+    LeanMaxBrakeDegrees: 3.5
+    LeanPitchDamping: 0.55
+    LeanBankDamping: 0.6
+    ArmCarryPerSpeed: 7
+    ArmCarryMax: 28
+    ArmCarrySpring:
+      Frequency: 1.8
+      Damping: 0.5
+      Response: 0
     ThrowMaxTwist: 70
     ThrowTwistSpineShare: 0.4
     ThrowTwistBlendRate: 8
@@ -401,6 +458,7 @@ MonoBehaviour:
     SeatHandAlongThigh: 0.65
     SeatHandAboveThigh: 0.07
     SeatHandOut: 0.04
+    SeatHandlesTorsoShare: 0.3
     SeatTransitionLean: 28
     SeatFlopLeanPerAccel: 6
     SeatFlopMaxLean: 25

@@ -191,6 +191,33 @@ namespace EditorTests
             }
         }
 
+        /// <summary>
+        /// Guards: a person's zones are triggers, so a blow at one was taken for a blow at nothing, with no hold and no kick; and the
+        /// capsule around them stopped the fist short of the body.
+        /// </summary>
+        [Test]
+        public void SwingTarget_StrikesAPersonOnTheBody()
+        {
+            GameObject body = new("Swinger");
+            _human = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(HumanPath));
+            try
+            {
+                _human.transform.SetPositionAndRotation(new Vector3(0f, 0f, 0.95f), Quaternion.Euler(0f, 180f, 0f));
+                Physics.SyncTransforms();
+                Vector3 head = new(0f, 1.6f, 0f);
+                Vector3 chest = new(0f, 1.25f, 0.95f);
+
+                Assert.IsTrue(SwingTarget.TryFind(body.transform, head, chest, 1.2f, out Vector3 target, out StruckKind struck));
+                Assert.AreEqual(StruckKind.Body, struck);
+                Assert.That(Array.Exists(_human.GetComponentsInChildren<Collider>(),
+                    zone => zone.isTrigger && Vector3.Distance(zone.ClosestPoint(target), target) < 0.01f), "The blow stopped short of the body.");
+            }
+            finally
+            {
+                Object.DestroyImmediate(body);
+            }
+        }
+
         [TestCase(0.15f, 0f, 0.55f, TestName = "Punch_PutsTheFistOnTheFloor")]
         [TestCase(0.1f, 1.25f, 0.6f, TestName = "Punch_PutsTheFistOnAChestInFront")]
         public void Punch_PutsTheFistOnWhatItStrikes(float x, float y, float z)
@@ -215,6 +242,56 @@ namespace EditorTests
             }
 
             Assert.That(nearest, Is.LessThan(0.04f), "The fist never reached what it struck.");
+        }
+
+        [Test]
+        public void PunchTime_CocksTheFistEarly_AndLandsOnTheStrike()
+        {
+            const float strike = 0.25f;
+            Assert.AreEqual(0f, ActionClock.PunchTime(0f, strike, 0.33f), 1e-6f);
+            Assert.AreEqual(strike * ActionClock.PunchCocked, ActionClock.PunchTime(strike * 0.33f, strike, 0.33f), 1e-5f, "The fist was not cocked in time.");
+            Assert.AreEqual(strike, ActionClock.PunchTime(strike, strike, 0.33f), 1e-6f, "The strike moved off the server's hit.");
+            Assert.AreEqual(0.4f, ActionClock.PunchTime(0.4f, strike, 0.33f), 1e-6f, "The follow-through was retimed.");
+            Assert.AreEqual(0.1f, ActionClock.PunchTime(0.1f, strike, 0f), 1e-6f, "A swing that is no punch was retimed.");
+        }
+
+        /// <summary>The fist draws back, then is seen to go in: it once crossed 0.6 m in the frame before the strike.</summary>
+        [Test]
+        public void Punch_DrawsBack_ThenDrivesInOverSeveralFrames()
+        {
+            Vector3 target = new(0.1f, 1.3f, 0.7f);
+            using ProceduralBodyProbe probe = new();
+            for (int punch = 1; punch <= Punches; punch++)
+            {
+                byte sequence = (byte)punch;
+                float rest = 0f;
+                float back = 0f;
+                float largest = 0f;
+                Vector3 last = default;
+                probe.Run(new ProceduralBodyProbe.Script
+                {
+                    Name = "PunchDraw",
+                    Seconds = PunchAt + FistWindup + 0.05f,
+                    CombatAt = time => Punching(time, true, target, sequence),
+                    Observe = (time, body) =>
+                    {
+                        Vector3 fist = Knuckle(body.Rig);
+                        if (time < PunchAt - 0.01f)
+                        {
+                            rest = fist.z;
+                        }
+                        else
+                        {
+                            back = Mathf.Max(back, rest - fist.z);
+                            largest = Mathf.Max(largest, Vector3.Distance(fist, last));
+                        }
+
+                        last = fist;
+                    },
+                });
+                Assert.That(back, Is.GreaterThan(0.08f), $"Punch {punch} never drew its fist back.");
+                Assert.That(largest, Is.LessThan(0.55f), $"Punch {punch} crossed to its target in one frame.");
+            }
         }
 
         /// <summary>

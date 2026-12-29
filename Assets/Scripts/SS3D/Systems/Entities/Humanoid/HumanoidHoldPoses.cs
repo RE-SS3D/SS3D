@@ -219,9 +219,15 @@ namespace SS3D.Systems.Entities.Humanoid
                 }
             }
 
-            if (posed && overProcedural)
+            if (overProcedural)
             {
-                _procedural.RecordPose();
+                // The holds are absolute poses, so an arm still coming back from a swing settles over them.
+                _procedural.SettlesAfterHolds = true;
+                posed |= _procedural.SettleArms();
+                if (posed)
+                {
+                    _procedural.RecordPose();
+                }
             }
 
             ProceduralProfiling.HoldPoses.End();

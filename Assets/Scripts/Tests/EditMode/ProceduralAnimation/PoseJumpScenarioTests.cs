@@ -74,6 +74,20 @@ namespace EditorTests
                 Aiming(true, (Quaternion.Euler(0f, 90f * time, 0f) * Vector3.forward * 4f) + (Vector3.up * 1.3f)));
             yield return Standing("PunchInReach", 4f, time => Acting(time, ProceduralAction.Swing, 0, Ahead));
             yield return Standing("PunchOutOfReach", 4f, time => Acting(time, ProceduralAction.Swing, 0, new Vector3(0.1f, 1.3f, 0.8f)));
+            // Heavier than any weapon there is, on a wall: the kick back up the arm is quick, never a snap.
+            yield return Standing("PunchOnWall", 4f, time => Landing(time, ArmHoldPose.Default, Ahead));
+            yield return Standing("ChopOnWall", 4f, time => Landing(time, ArmHoldPose.Weapon, Ahead));
+            yield return Standing("PunchAtNothing", 4f, time => Missing(time, ArmHoldPose.Default));
+            yield return Standing("ChopAtNothing", 4f, time => Missing(time, ArmHoldPose.Weapon));
+            Script stops = Standing("RunAndStop", 6f, _ => default);
+            stops.Run = true;
+            stops.Input = time => time % 1.5f < 0.9f ? Vector2.up : Vector2.zero;
+            yield return stops;
+            Script chops = Walking("ChopOnWallWalking", false, null);
+            Vector3 walked = default;
+            chops.Roots = position => walked = position;
+            chops.CombatAt = time => Landing(time, ArmHoldPose.Weapon, walked + Ahead);
+            yield return chops;
             yield return Standing("Pickup", 4f, time => Acting(time, ProceduralAction.Interact, InteractionAnimation.Reach, new Vector3(0.2f, 1.1f, 0.45f)));
             yield return Standing("Shove", 4f, time => Acting(time, ProceduralAction.Interact, InteractionAnimation.Shove, Ahead));
             yield return Standing("FloorPickup", 5f, time =>
@@ -159,6 +173,26 @@ namespace EditorTests
             state.ActionWindup = action == ProceduralAction.Swing ? MeleeWeaponProfile.Fists.WindupSeconds : 0f;
             state.HasActionTarget = true;
             state.ActionTarget = target;
+            return state;
+        }
+
+        /// <summary>A heavy swing a second and a half that lands on something solid.</summary>
+        private static ProceduralCombatState Landing(float time, ArmHoldPose hold, Vector3 target)
+        {
+            ProceduralCombatState state = Acting(time, ProceduralAction.Swing, 0, target);
+            state.ArmHold = hold;
+            state.ActionWindup = hold == ArmHoldPose.Default ? MeleeWeaponProfile.Fists.WindupSeconds : MeleeWeaponProfile.Crowbar.WindupSeconds;
+            state.ActionStruck = StruckKind.Solid;
+            state.StrikeHeft = 1.5f;
+            return state;
+        }
+
+        /// <summary>The same swing at the air.</summary>
+        private static ProceduralCombatState Missing(float time, ArmHoldPose hold)
+        {
+            ProceduralCombatState state = Landing(time, hold, Ahead);
+            state.ActionStruck = StruckKind.Nothing;
+            state.HasActionTarget = false;
             return state;
         }
 

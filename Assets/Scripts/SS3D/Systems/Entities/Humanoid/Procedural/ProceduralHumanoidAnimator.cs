@@ -50,6 +50,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private readonly ThrowTwistLayer _throwTwist = new();
         private readonly Recoil _recoil = new();
         private readonly HitReactions _reactions = new();
+        private readonly StrikeKickback _kickback = new();
+        private readonly SwingWeight _swingWeight = new();
+        private readonly ArmSettle _armSettle = new();
+        /// <summary>The time the pose just made took, until the arms have settled over it.</summary>
+        private float _toSettle;
         private readonly FloorLayer _floor = new();
         private readonly SeatLayer _seat = new();
         private readonly FloatPose _float = new();
@@ -289,6 +294,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             StepGait(dt);
             PoseBody(dt);
             PoseOverBody(dt);
+            _toSettle = dt;
+            if (!SettlesAfterHolds)
+            {
+                SettleArms();
+            }
+
             _frame.Bones.Record(Rig);
             OnPosed?.Invoke();
 
@@ -356,6 +367,17 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
         /// <summary>Takes what was posed over this frame's pose (the hold poses) into the pose shown again between full ones.</summary>
         public void RecordPose() => _frame.Bones.Record(Rig);
+
+        /// <summary>
+        /// Lets an arm that comes back from a swing settle (<see cref="ArmSettle"/>), over everything that poses it: once for each
+        /// pose, and never over a ragdoll's bones. True when it moved an arm; the caller then records the pose.
+        /// </summary>
+        public bool SettleArms()
+        {
+            float dt = _toSettle;
+            _toSettle = 0f;
+            return dt > 0f && _armSettle.Apply(_frame, _actions, dt);
+        }
 
         /// <summary>
         /// The other hand reaches the held item's second grip again: for after the arm that holds the item was turned once the
@@ -496,6 +518,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             bool onFloor = _floor.Timeline.Phase != ProceduralFloorPhase.None;
             _limp.UpdateWave(_frame, _actions, onFloor);
             _actions.Update(_frame, onFloor, dt);
+            _kickback.Update(_frame, _actions, TargetPullOff, dt);
+            _swingWeight.Update(_frame, _actions, TargetPullOff, dt);
         }
 
         /// <summary>Writes the pose the body starts from: the stance, the upper-body action and the hurting overlay.</summary>
@@ -562,6 +586,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             float pelvisYaw = _pelvis.Place(_frame, _stances, _limp, _legs, dt);
             _actions.Throw.ShiftPelvis(_frame);
             _reactions.ShiftPelvis(_frame);
+            _kickback.ShiftPelvis(_frame);
+            _swingWeight.ShiftPelvis(_frame);
             _torso.Track(_frame, dt);
             // A throw, or its ready, aims the torso itself, as an aim does (Harm without a gun too): no turn toward the walk then.
             _torso.UpdateTurnLead(_frame, Mathf.Max(Mathf.Max(_stances.CombatBlend, _aim.Blend), _actions.Throw.Weight), dt);
@@ -589,6 +615,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             bool seated = _seat.Active;
             _aim.Apply(_frame, _stances.PistolCaptured, _actions.Ownership, Mathf.Max(_actions.SwingAimAside, _actions.Throw.Weight), dt);
             _throwTwist.Apply(_frame, _actions, dt);
+            _swingWeight.Apply(_frame);
             _actions.Throw.Apply(_frame);
             if (!TargetPullOff)
             {
@@ -605,6 +632,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _look.TurnHead(_frame);
             _actions.ApplyHead(_frame);
             _recoil.Apply(_frame, dt);
+            _kickback.Apply(_frame);
             _seat.HoldHandles(_frame);
             // Seated, a hit tips the body after the seat has eased it (owner, 2026-12-15: a hit sitter showed nothing).
             if (!seated)

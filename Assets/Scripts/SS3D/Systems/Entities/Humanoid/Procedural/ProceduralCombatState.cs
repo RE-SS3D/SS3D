@@ -82,8 +82,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// toward it, an interaction turns the torso toward it and puts the hand on it at contact.
         /// </summary>
         public bool HasActionTarget;
-        /// <summary>A swing strikes something at <see cref="ActionTarget"/>, not the floor or the air: it holds at its contact.</summary>
-        public bool ActionConnects;
+        /// <summary>
+        /// What a swing strikes at <see cref="ActionTarget"/>. Anything but the floor or the air holds it at its contact and kicks
+        /// back up its arm (<see cref="StrikeKickback"/>).
+        /// </summary>
+        public StruckKind ActionStruck;
+        /// <summary>How hard what the body swings kicks back, as a multiple (<see cref="StrikeKickback.HeftOf"/>). 0 (unset) reads as 1.</summary>
+        public float StrikeHeft;
         /// <summary>
         /// World point the action reaches for: the aimed zone of a swing, where a throw lands, the item or surface an
         /// interaction touches. The game's bridge fills what it knows (<c>ProceduralGameBody.Actions</c>).

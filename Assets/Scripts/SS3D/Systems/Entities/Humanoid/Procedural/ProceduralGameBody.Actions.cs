@@ -34,7 +34,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private int _actionSequence;
         private float _actionWindup;
         private bool _hasActionTarget;
-        private bool _actionConnects;
+        private StruckKind _actionStruck;
         private Vector3 _actionTarget;
         /// <summary>The held item's clip for a drink or a can opening; null for every other action.</summary>
         private string _actionClip;
@@ -109,8 +109,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             {
                 case AnimationTriggerId.AttackSwing:
                     Begin(ProceduralAction.Swing, (byte)(variant & 0x3), MeleeSwingAnimation.DequantizeWindup(windup),
-                        SwingTarget.TryFind(transform, _procedural, _ik, out Vector3 struck, out bool connects), struck);
-                    _actionConnects = connects;
+                        SwingTarget.TryFind(transform, _procedural, _ik, out Vector3 point, out StruckKind struck), point);
+                    _actionStruck = struck;
                     break;
                 case AnimationTriggerId.Throw:
                     Begin(ProceduralAction.Throw, (byte)(variant & 0x3), 0f, false, default);
@@ -249,7 +249,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _actionVariant = variant;
             _actionWindup = windup;
             _hasActionTarget = hasTarget;
-            _actionConnects = false;
+            _actionStruck = StruckKind.Nothing;
             _actionTarget = target;
             _actionClip = null;
             _touchedBone = null;
@@ -275,7 +275,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             state.TouchLeftHanded = _touchLeftHanded;
             state.TouchLeftFree = _touchLeftFree;
             state.TouchRightFree = _touchRightFree;
-            state.ActionConnects = _actionConnects;
+            state.ActionStruck = _actionStruck;
             state.Staggered = snapshot.State == BodyState.Staggered;
             state.HasHitDirection = HitDirectionCode.TryGetPush(_hitDirection, transform.rotation, out state.HitDirection);
             state.Kneeling = snapshot.InteractKneel;
