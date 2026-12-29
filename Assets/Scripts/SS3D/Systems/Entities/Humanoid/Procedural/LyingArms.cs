@@ -52,7 +52,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             // The elbow's height round the circle, as the sine of its angle over the level.
             float now = Mathf.Asin(Mathf.Clamp(Vector3.Dot(bend.normalized, up / rise), -1f, 1f));
             float wanted = Mathf.Asin(Mathf.Clamp((floor - centre.y) / (bend.magnitude * rise), -1f, 1f));
-            float side = Vector3.Dot(bend, Vector3.Cross(up, along)) < 0f ? 1f : -1f;
+            float side = Vector3.Dot(bend, Vector3.Cross(up, along)) < 0f ? -1f : 1f;
             arm.Upper.rotation = Quaternion.AngleAxis((wanted - now) * Mathf.Rad2Deg * side, along) * arm.Upper.rotation;
         }
     }

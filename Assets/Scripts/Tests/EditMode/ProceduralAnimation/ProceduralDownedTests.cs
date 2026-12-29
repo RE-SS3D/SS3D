@@ -329,6 +329,66 @@ namespace EditorTests
         }
 
         [Test]
+        public void AnElbowUnderTheFloor_IsLiftedOntoIt_WhicheverSideItBendsTo([Values(true, false)] bool left, [Values(1f, -1f)] float side)
+        {
+            const float Clearance = 0.05f;
+            const float Under = 0.03f;
+            const float ArmHeight = 0.1f;
+            bool checkedArm = false;
+            using ProceduralBodyProbe probe = new();
+            probe.Run(new ProceduralBodyProbe.Script
+            {
+                Seconds = 1f / 60f,
+                Observe = (_, body) =>
+                {
+                    TwoBoneChain arm = left ? body.Rig.ArmLeft : body.Rig.ArmRight;
+                    float floor = body.Rig.Root.position.y;
+                    Vector3 shoulder = new(arm.Upper.position.x, floor + ArmHeight, arm.Upper.position.z);
+                    Vector3 wrist = shoulder + (Vector3.forward * (arm.Length * 0.8f));
+                    arm.Upper.position = shoulder;
+
+                    // Level first, for how far the elbow stands off the arm's line; then dipped until it is under the floor's clearance.
+                    arm.Solve(wrist, Vector3.right * side);
+                    float bend = Mathf.Abs(arm.Lower.position.x - shoulder.x);
+                    float dip = Mathf.Asin((ArmHeight - Clearance + Under) / bend);
+                    arm.Solve(wrist, new Vector3(Mathf.Cos(dip) * side, -Mathf.Sin(dip), 0f));
+                    Assert.That(arm.Lower.position.y - floor, Is.EqualTo(Clearance - Under).Within(0.001f), "The arm was not set up.");
+
+                    LyingArms.KeepAboveFloor(body.Rig, Clearance, Clearance);
+                    Assert.That(arm.Lower.position.y - floor, Is.EqualTo(Clearance).Within(0.001f), "The elbow's height over the floor.");
+                    Assert.That((arm.Lower.position.x - shoulder.x) * side, Is.GreaterThan(0f), "The elbow changed sides.");
+                    Assert.That(Vector3.Distance(arm.End.position, wrist), Is.LessThan(0.001f), "The wrist moved.");
+                    checkedArm = true;
+                },
+            });
+
+            Assert.IsTrue(checkedArm);
+        }
+
+        [Test]
+        public void TurningWhereItLies_KeepsTheElbowsClearOfTheFloor([Values(1f, -1f)] float way)
+        {
+            // Setting off into a turn dips an elbow 7 mm under its clearance for a tenth of a second.
+            const float SetsOff = 1f;
+            float lowest = float.MaxValue;
+            using ProceduralBodyProbe probe = new();
+            probe.Run(new ProceduralBodyProbe.Script
+            {
+                Seconds = 3f,
+                PresentationAt = _ => ProceduralPresentation.Downed,
+                Observe = (time, body) =>
+                {
+                    if (time > SetsOff)
+                    {
+                        lowest = Mathf.Min(lowest, Mathf.Min(body.Rig.ArmLeft.Lower.position.y, body.Rig.ArmRight.Lower.position.y));
+                    }
+                },
+            }, replay: time => (Vector3.zero, Mathf.Max(0f, time - SetsOff) * 90f * way, true, Vector3.zero));
+
+            Assert.That(lowest, Is.GreaterThan(0.049f), "An elbow sank toward the floor.");
+        }
+
+        [Test]
         public void AimingAPistolAfterCrawling_ReachesOutAndPointsAtTheAim()
         {
             const float CrawlsFor = 1.6f;
