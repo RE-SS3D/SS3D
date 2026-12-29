@@ -67,7 +67,7 @@ MeshRenderer:
   m_RendererPriority: 0
   m_Materials:
   - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
-  - {fileID: 2100000, guid: b35e5d5edbcc63442bf15e5482e4cfe4, type: 2}
+  - {fileID: 2100000, guid: 03f4e330d9379000ba19ba982e859c05, type: 2}
   - {fileID: 2100000, guid: 74425a37eae99c946a92da0339e05c48, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
@@ -111,6 +111,8 @@ GameObject:
   - component: {fileID: 6926144518407376102}
   - component: {fileID: 1408656084376617162}
   - component: {fileID: 6914712205437152745}
+  - component: {fileID: 9087159728849086666}
+  - component: {fileID: 513800018570746269}
   m_Layer: 0
   m_Name: SeedExtractor
   m_TagString: Untagged
@@ -342,6 +344,38 @@ MonoBehaviour:
   _componentIndexCache: 3
   _addedNetworkObject: {fileID: 6421321388902000205}
   _networkObjectCache: {fileID: 6421321388902000205}
+--- !u!114 &9087159728849086666
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2314780735993174911}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1cbcbebeeccf7b0f8846d23ea7c8b42e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.UI.MachineInterface::SS3D.UI.MachineInterface.SeedExtractorInterfaceController
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 6421321388902000205}
+  _networkObjectCache: {fileID: 0}
+--- !u!114 &513800018570746269
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2314780735993174911}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4f8c2a1b9e3d7c5486f0a2b1d4e6c908, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Electricity.ConsumerPowerVisual
+  _consumerBehaviour: {fileID: 6926144518407376102}
+  _renderers:
+  - {fileID: 4235069605965762746}
+  - {fileID: 2646229949107647212}
+  _panelIndicators: []
 --- !u!1 &3218500168833298269
 GameObject:
   m_ObjectHideFlags: 0

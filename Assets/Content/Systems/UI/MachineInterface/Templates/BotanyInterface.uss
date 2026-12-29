@@ -1,5 +1,5 @@
 /*
- * The biogenerator's and the plant analyzer's own parts (Documents/design/botany.md section 7). They wear the reagent
+ * The biogenerator's, the seed extractor's and the plant analyzer's own parts (Documents/design/botany.md section 7). They wear the reagent
  * dispenser's sheet (.dispenser-interface); only what it has no part for is here.
  */
 .botany-interface .diegetic-device-shell__model-group,
@@ -33,4 +33,48 @@
 
 .dispenser-interface .dispenser-tile:disabled {
     opacity: 0.35;
+}
+
+/* ── The seed extractor: a row a pile ── */
+.dispenser-interface.seed-extractor-interface.diegetic-device-shell {
+    width: 460px;
+}
+
+.seed-extractor-interface .seed-scroll {
+    max-height: 340px;
+    flex-shrink: 0;
+    margin-bottom: 8px;
+}
+
+.dispenser-interface.seed-extractor-interface .dispenser-tile {
+    width: 100%;
+    height: auto;
+    min-height: 40px;
+}
+
+.seed-extractor-interface .seed-pile__words {
+    flex-grow: 1;
+    flex-shrink: 1;
+    margin-left: 8px;
+}
+
+.seed-extractor-interface .seed-pile__name {
+    font-size: 12px;
+    color: var(--ui-text);
+    margin: 0;
+    padding: 0;
+}
+
+.seed-extractor-interface .seed-pile__numbers {
+    font-size: 10px;
+    color: var(--ui-text-dim);
+    margin: 0;
+    padding: 0;
+}
+
+.seed-extractor-interface .seed-pile__count {
+    font-size: 13px;
+    color: var(--ui-text);
+    margin: 0 10px 0 8px;
+    padding: 0;
 }

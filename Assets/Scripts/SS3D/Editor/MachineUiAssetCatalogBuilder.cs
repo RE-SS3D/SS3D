@@ -107,6 +107,7 @@ namespace SS3D.Editor
             StyleSheet dispenserStyle = LoadRequired<StyleSheet>(MachineUiAssetPaths.ReagentDispenserTemplateStyle, missing);
             StyleSheet[] dispenserComponents = LoadStyleSheets(MachineUiAssetPaths.ReagentDispenserComponentStyles, missing);
             VisualTreeAsset biogeneratorTemplate = LoadRequired<VisualTreeAsset>(MachineUiAssetPaths.BiogeneratorTemplate, missing);
+            VisualTreeAsset seedExtractorTemplate = LoadRequired<VisualTreeAsset>(MachineUiAssetPaths.SeedExtractorTemplate, missing);
             VisualTreeAsset plantAnalyzerTemplate = LoadRequired<VisualTreeAsset>(MachineUiAssetPaths.PlantAnalyzerTemplate, missing);
             StyleSheet botanyStyle = LoadRequired<StyleSheet>(MachineUiAssetPaths.BotanyTemplateStyle, missing);
             VisualTreeAsset heaterTemplate = LoadRequired<VisualTreeAsset>(MachineUiAssetPaths.ChemicalHeaterTemplate, missing);
@@ -239,6 +240,7 @@ namespace SS3D.Editor
                 dispenserStyle,
                 dispenserComponents,
                 biogeneratorTemplate,
+                seedExtractorTemplate,
                 plantAnalyzerTemplate,
                 botanyStyle,
                 heaterTemplate,

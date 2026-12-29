@@ -8635,6 +8635,10 @@ MonoBehaviour:
     m_Key: furniture.machines.vendors.vendor_mega_seed.desc
     m_Metadata:
       m_Items: []
+  - m_Id: 315616811385331712
+    m_Key: action.botany_seeds_stored
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

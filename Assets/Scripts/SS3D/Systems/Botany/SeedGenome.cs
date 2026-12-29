@@ -45,6 +45,34 @@ namespace SS3D.Systems.Botany
 
         public readonly bool Has(PlantTrait trait) => (Traits & trait) != 0;
 
+        /// <summary>Whether a seed with <paramref name="other"/> is the same seed, down to each number and gene.</summary>
+        public readonly bool SameAs(in SeedGenome other)
+        {
+            if (Species != other.Species || Potency != other.Potency || Yield != other.Yield || Maturation != other.Maturation
+                || Production != other.Production || Lifespan != other.Lifespan || Endurance != other.Endurance
+                || !Mathf.Approximately(Instability, other.Instability) || WeedRate != other.WeedRate
+                || WeedChance != other.WeedChance || Traits != other.Traits)
+            {
+                return false;
+            }
+
+            int count = Reagents?.Length ?? 0;
+            if (count != (other.Reagents?.Length ?? 0))
+            {
+                return false;
+            }
+
+            for (int i = 0; i < count; i++)
+            {
+                if (Reagents[i].Reagent != other.Reagents[i].Reagent || !Mathf.Approximately(Reagents[i].Rate, other.Reagents[i].Rate))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
         /// <summary>The steps before it first bears: it matures, then takes a production time.</summary>
         public readonly int FirstHarvestAge => Maturation + Production;
 

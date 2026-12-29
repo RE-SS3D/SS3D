@@ -176,6 +176,9 @@ namespace SS3D.UI.MachineInterface
         private VisualTreeAsset _biogeneratorTemplate;
 
         [SerializeField]
+        private VisualTreeAsset _seedExtractorTemplate;
+
+        [SerializeField]
         private VisualTreeAsset _plantAnalyzerTemplate;
 
         [SerializeField]
@@ -312,6 +315,7 @@ namespace SS3D.UI.MachineInterface
                 ReagentDispenserTemplateStyle = _reagentDispenserTemplateStyle,
                 ReagentDispenserComponentStyles = _reagentDispenserComponentStyles,
                 BiogeneratorTemplate = _biogeneratorTemplate,
+                SeedExtractorTemplate = _seedExtractorTemplate,
                 PlantAnalyzerTemplate = _plantAnalyzerTemplate,
                 BotanyTemplateStyle = _botanyTemplateStyle,
                 ChemicalHeaterTemplate = _chemicalHeaterTemplate,
@@ -444,6 +448,7 @@ namespace SS3D.UI.MachineInterface
             StyleSheet reagentDispenserTemplateStyle,
             StyleSheet[] reagentDispenserComponentStyles,
             VisualTreeAsset biogeneratorTemplate,
+            VisualTreeAsset seedExtractorTemplate,
             VisualTreeAsset plantAnalyzerTemplate,
             StyleSheet botanyTemplateStyle,
             VisualTreeAsset chemicalHeaterTemplate,
@@ -525,6 +530,7 @@ namespace SS3D.UI.MachineInterface
             _reagentDispenserTemplateStyle = reagentDispenserTemplateStyle;
             _reagentDispenserComponentStyles = reagentDispenserComponentStyles;
             _biogeneratorTemplate = biogeneratorTemplate;
+            _seedExtractorTemplate = seedExtractorTemplate;
             _plantAnalyzerTemplate = plantAnalyzerTemplate;
             _botanyTemplateStyle = botanyTemplateStyle;
             _chemicalHeaterTemplate = chemicalHeaterTemplate;

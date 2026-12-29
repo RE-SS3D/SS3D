@@ -54,6 +54,69 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
+        public void ATraysWeeds_ShowMoreAsTheyGrow([Values("HydroponicsTray", "DirtMound")] string prefab)
+        {
+            var tray = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Content/WorldObjects/Furniture/Machines/Botany/" + prefab + ".prefab");
+            var data = new SerializedObject(tray.GetComponent<PlantTray>());
+            Assert.That(data.FindProperty("_weeds").objectReferenceValue, Is.Not.Null);
+            SerializedProperty looks = data.FindProperty("_weedLooks");
+            int[] sizes = Enumerable.Range(0, looks.arraySize)
+                .Select(i => ((Mesh)looks.GetArrayElementAtIndex(i).objectReferenceValue).vertexCount).ToArray();
+            Assert.That(sizes, Has.Length.EqualTo(5).And.Ordered.And.Unique);
+        }
+
+        [Test]
+        public void TheExtractorsMonitor_PlaysItsLoop_OverTheWholeGlass()
+        {
+            var extractor = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Content/WorldObjects/Furniture/Machines/Botany/SeedExtractor.prefab");
+            Transform model = extractor.transform.Find("Model");
+            Assert.That(model.GetComponent<MeshRenderer>().sharedMaterials[1].shader.name, Is.EqualTo("SS3D/Station Screen"));
+            Mesh mesh = model.GetComponent<MeshFilter>().sharedMesh;
+            Vector2[] uv = mesh.uv;
+            float[] across = mesh.GetTriangles(1).Select(vertex => uv[vertex].x).ToArray();
+            Assert.That(across.Max() - across.Min(), Is.EqualTo(1f).Within(0.01f), "the picture spans the glass");
+        }
+
+        [Test]
+        public void ASeedStore_PilesTheSameSeeds_AndGivesOutWhatWasPressed()
+        {
+            SeedGenome shop = PlantCatalog.Instance.NewSeed(1);
+            SeedGenome bred = shop;
+            bred.Potency += 5;
+            var store = new SeedStore();
+            Assert.That(store.Add(shop, 3), Is.EqualTo(3));
+            Assert.That(store.Add(bred, 1), Is.EqualTo(1));
+            Assert.That(store.Add(PlantCatalog.Instance.NewSeed(1), 2), Is.EqualTo(2));
+            Assert.That(store.Piles.Select(pile => pile.Count), Is.EqualTo(new[] { 5, 1 }));
+
+            int first = store.Piles[0].Id;
+            int second = store.Piles[1].Id;
+            Assert.That(store.TryTake(second, out SeedGenome taken), Is.True);
+            Assert.That(taken.Potency, Is.EqualTo(bred.Potency));
+            Assert.That(store.TryTake(second, out _), Is.False, "that pile is gone, and its number with it");
+            store.Add(bred, 1);
+            Assert.That(store.Piles[1].Id, Is.Not.EqualTo(second).And.Not.EqualTo(first));
+            Assert.That(store.Add(shop, SeedStore.Capacity), Is.EqualTo(SeedStore.Capacity - 6), "only what fits");
+            Assert.That(store.Add(shop, 1), Is.Zero);
+        }
+
+        [Test]
+        public void TheExtractorsPanel_ListsItsPiles_MostPotentFirst()
+        {
+            SeedGenome weak = PlantCatalog.Instance.NewSeed(1);
+            SeedGenome strong = weak;
+            strong.Potency += 20;
+            SeedExtractorInterfaceViewModel model = SeedExtractorInterfaceSnapshotMapper.ToViewModel(new SeedExtractorInterfaceSnapshot
+            {
+                Piles = new[] { new SeedPile { Id = 1, Genome = weak, Count = 2 }, new SeedPile { Id = 2, Genome = strong, Count = 1 } },
+                Stored = 3,
+            });
+            Assert.That(model.Rows.Select(row => row.Id), Is.EqualTo(new[] { 2, 1 }));
+            Assert.That(model.StatusHeadline, Is.EqualTo("3 packets"));
+            Assert.That(SeedExtractorInterfaceSnapshotMapper.ToViewModel(default).StatusHeadline, Is.EqualTo("Empty"));
+        }
+
+        [Test]
         public void TheBiogeneratorsPanel_LightsOnlyWhatItCanPayFor()
         {
             var snapshot = new BiogeneratorInterfaceSnapshot

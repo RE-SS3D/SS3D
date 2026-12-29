@@ -65,6 +65,12 @@ namespace SS3D.Systems.Botany
         [Tooltip("Where the plant stands.")]
         [SerializeField] private MeshFilter _plant;
 
+        [Tooltip("Where its weeds show.")]
+        [SerializeField] private MeshFilter _weeds;
+
+        [Tooltip("From a few weeds to a tray full, in even steps.")]
+        [SerializeField] private Mesh[] _weedLooks = System.Array.Empty<Mesh>();
+
         [Header("Lights")]
         [SerializeField] private Renderer _thirstyLight;
         [SerializeField] private Renderer _hungryLight;
@@ -505,6 +511,12 @@ namespace SS3D.Systems.Botany
             Light(_unhealthyLight, view.Lights, TrayLights.Unhealthy);
             Light(_alertLight, view.Lights, TrayLights.Alert);
             Light(_readyLight, view.Lights, TrayLights.Ready);
+            if (_weeds != null)
+            {
+                int step = Mathf.CeilToInt(view.Weeds * _weedLooks.Length / TrayState.MaxWeeds);
+                _weeds.sharedMesh = step > 0 ? _weedLooks[step - 1] : null;
+            }
+
             if (_plant == null)
             {
                 return;

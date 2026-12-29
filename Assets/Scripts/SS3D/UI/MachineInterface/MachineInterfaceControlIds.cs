@@ -97,6 +97,12 @@ namespace SS3D.UI.MachineInterface
             public const byte TakeOut = 2;
         }
 
+        public static class SeedExtractor
+        {
+            /// <summary>Take a packet from the pile with this number.</summary>
+            public const byte Take = 0;
+        }
+
         public static class ChemMaster
         {
             /// <summary>Switch the reagent with this registry index in or out.</summary>

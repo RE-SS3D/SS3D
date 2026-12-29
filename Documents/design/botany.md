@@ -31,6 +31,8 @@ Every **20 seconds** the tray takes one step. A living plant ages by one, and:
 | Weeds 5 | Yield falls by 1–2, never below 3 this way |
 | Older than its lifespan | Loses 1–5 health |
 
+**Weeds show**: they come up as tufts at the edge of the tray from the first one, and ten of them crowd it. The alert light comes on at 5.
+
 Weeds and pests arrive on their own: weeds by the plant's own weed chance and rate, pests one step in twenty. Weeds that fill a tray (10) can take it over with a wild mushroom when nothing grows there. At 0 health the plant dies and stays as a dead plant until someone clears it.
 
 **The lamp needs power.** A tray's own lamp is its daylight, so an unpowered tray is dark. A **dirt mound** has no lamp, no lights and needs no power: slower to read, impossible to cut off.
@@ -156,7 +158,7 @@ Weed adaptation and fungal vitality are plant types: a plant has one at most, an
 ## 7. Machines
 
 - **Seed vendor (MegaSeed)**: every crop in §4 except the mutations, with the tools and fertilisers, so one vendor does the work of /tg/'s MegaSeed and NutriMax. Cheap for anyone in Service. Reishi and glowshroom are on its contraband shelf.
-- **Seed extractor**: turns one produce into 1–4 packets of its seeds.
+- **Seed extractor**: turns one produce into 1–4 packets of its seeds and keeps them, up to 1,000. Its panel lists them in piles of the very same genes, with their potency, yield and instability; a press puts one packet in a free hand. A packet used on it goes back in. Its monitor plays a loop of its work.
 - **Biogenerator**: takes up to 20 produce, grinds their nutriment into biomass by itself, and makes the three fertilisers and two killers into a vessel.
 
 ## 8. The Botanist
@@ -172,6 +174,8 @@ Service department, 3 jobs, /tg/'s total. Starts with the hydroponics jumpsuit, 
 | Red beet is the only beet mutation, and bluespace fruit, rainbow weed and electrical genes don't exist | No art, or nothing in SS3D for the gene to act on |
 | Gene shears offer each gene as its own action | No dialog needed |
 | The biogenerator grinds by itself | One press less |
+| The seed extractor always stores its seeds; /tg/ drops them on the floor unless you right-click | Loose packets are hard to pick up in 3D, and the panel is where you compare them |
+| Weeds can be seen from the first one; /tg/ shows only the light at 5 | A crop is often done before the light would come on |
 
 ## 10. Out of scope for this pass
 

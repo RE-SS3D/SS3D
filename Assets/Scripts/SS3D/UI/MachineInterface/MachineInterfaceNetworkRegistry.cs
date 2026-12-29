@@ -61,6 +61,9 @@ namespace SS3D.UI.MachineInterface
             Register<PlantAnalyzerInterfaceSnapshot>(
                 snapshot => snapshot.InterfaceId,
                 PlantAnalyzerInterfaceSnapshotMapper.ToViewModel);
+            Register<SeedExtractorInterfaceSnapshot>(
+                snapshot => snapshot.InterfaceId,
+                SeedExtractorInterfaceSnapshotMapper.ToViewModel);
             Register<BiogeneratorInterfaceSnapshot>(
                 snapshot => snapshot.InterfaceId,
                 BiogeneratorInterfaceSnapshotMapper.ToViewModel);

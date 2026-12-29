@@ -8841,7 +8841,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 315418056077844491
-    m_Localized: '{0} feeds produce into the {1}.'
+    m_Localized: '{0} feeds produce into the {1}, which keeps its seeds.'
     m_Metadata:
       m_Items: []
   - m_Id: 315418056077844492
@@ -8884,6 +8884,10 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 315421205849153537
     m_Localized: When you need seeds fast! It also stocks what makes them grow.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315616811385331712
+    m_Localized: '{0} puts seeds in the {1}.'
     m_Metadata:
       m_Items: []
   references:

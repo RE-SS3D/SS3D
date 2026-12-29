@@ -145,10 +145,77 @@ window.GpScreens = (() => {
     const APC_BOX = [-0.1628, 1.3655, 0.103, 1.5283];
     const APC_CORNERS = [[-0.146, 1.5283], [0.089, 1.5283], [0.102, 1.515], [0.102, 1.379], [0.089, 1.3655], [-0.146, 1.3655], [-0.159, 1.379], [-0.159, 1.515]];
 
+    // The seed extractor's: an ear of wheat drops into the hopper, its seeds fall out below and a packet fills with them.
+    const EAR = [[0, -44], [-15, -26], [15, -26], [-17, -6], [17, -6], [-15, 14], [15, 14]];
+    function seeds(ctx, f, live) {
+        const panel = (colour, ...at) => { ctx.fillStyle = live ? '#000' : colour; ctx.fillRect(...at); };
+        const grain = (x, y, w, h, colour) => {
+            ctx.fillStyle = colour;
+            ctx.beginPath();
+            ctx.ellipse(x, y, w, h, 0, 0, Math.PI * 2);
+            ctx.fill();
+        };
+        ctx.translate(0, 28);
+        panel('#58c451', -640, -500, 1920, 1500);
+        panel('#2f8f3a', 384, -500, 1280, 1500);
+        panel('#1f6b2b', 376, -500, 16, 1500);
+        word(ctx, [2, 5, 0, 7], 48, 48, 8, '#f0ffe6');
+
+        // The hopper: the ear falls in during the first half of the loop.
+        panel('#0f3d1a', 48, 108, 284, 278);
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(48, 108, 284, 132);
+        ctx.clip();
+        if (f < 8) {
+            ctx.translate(190, 124 + f * 20);
+            ctx.fillStyle = '#d99a2b';
+            ctx.fillRect(-4, -20, 8, 84);
+            EAR.forEach(([x, y]) => grain(x, y, 11, 16, '#ffd75a'));
+        }
+        ctx.restore();
+        shape(ctx, live ? '#000' : '#8fa398', [[86, 206], [294, 206], [226, 276], [154, 276]]);
+        shape(ctx, live ? '#000' : '#5c7065', [[154, 276], [226, 276], [226, 296], [154, 296]]);
+        // Its lamp is on while it works.
+        ctx.fillStyle = f >= 6 && f < 14 && f % 2 === 0 ? '#ffe96b' : live ? '#000' : '#4b5c52';
+        ctx.fillRect(178, 228, 24, 18);
+
+        // The seeds, one after another.
+        for (let i = 0; i < 4; i++) {
+            const at = f - 7 - i * 2;
+            if (at >= 0 && at < 3) grain(172 + (i % 3) * 18, 312 + at * 26, 8, 11, '#ffd75a');
+        }
+
+        // The packets: three put by, and the one being filled.
+        word(ctx, [6, 3, 1], 424, 48, 8, '#f0ffe6');
+        for (let i = 0; i < 4; i++) {
+            const x = 418 + (i % 2) * 92;
+            const y = 112 + (i >> 1) * 142;
+            const filling = i === 3;
+            if (filling && f < 2) { panel('#1f6b2b', x, y, 76, 124); continue; }
+            ctx.fillStyle = '#fff3cf';
+            ctx.fillRect(x, y, 76, 124);
+            ctx.fillStyle = '#d8433c';
+            ctx.fillRect(x, y, 76, 24);
+            const full = filling ? Math.max(0, Math.min(4, (f - 7) >> 1)) : 4;
+            for (let n = 0; n < full; n++) grain(x + 24 + (n % 2) * 28, y + 98 - (n >> 1) * 34, 9, 13, '#c98718');
+        }
+
+        // How far the loop is, and a lamp that blinks each half second.
+        for (let i = 0; i < 4; i++) {
+            if (i > f >> 2) panel('#2f8f3a', 48 + i * 73, 412, 56, 18);
+            else { ctx.fillStyle = '#ffe14d'; ctx.fillRect(48 + i * 73, 412, 56, 18); }
+        }
+        if (f % 8 < 4) { ctx.fillStyle = '#ff6a5e'; ctx.fillRect(418, 412, 40, 18); } else panel('#8f3a43', 418, 412, 40, 18);
+        panel('#1f6b2b', 476, 412, 110, 18);
+    }
+
     const SCREENS = {
         // The monitor's corners on the picture of the computer, px: front-on, 600 px to the metre (504 × 864).
         'escape-shuttle': { draw: shuttle, frames: 16, fps: 8, canvas: [640, 520], cell: 256, title: 'On the computer', scale: 600, origin: [-0.42, 1.42], picture: 'renders/gameplay/shuttle-computer.png', size: [504, 864], box: [-0.2565, 0.9113, 0.2565, 1.3246],
             corners: [[-0.195, 1.3246], [0.195, 1.3246], [0.238, 1.308], [0.2565, 1.267], [0.2565, 0.969], [0.238, 0.928], [0.195, 0.9113], [-0.195, 0.9113], [-0.238, 0.928], [-0.2565, 0.969], [-0.2565, 1.267], [-0.238, 1.308]] },
+        // No page of its own yet: save its sheet with GpScreens.sheet('seed-extractor').
+        'seed-extractor': { draw: seeds, frames: 16, fps: 8, canvas: [640, 500], cell: 256, title: 'On the seed extractor' },
         'apc-full': apcLoop('full', 'On the wall: the cell is full'),
         'apc-charging': apcLoop('charging', 'On the wall: the cell is charging'),
         'apc-idle': apcLoop('idle', 'On the wall: the cell isn’t charging'),

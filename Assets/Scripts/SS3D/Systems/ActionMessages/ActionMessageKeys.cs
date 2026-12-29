@@ -443,7 +443,8 @@ namespace SS3D.Systems.ActionMessages
             { BotanyLines.GraftCut, "{0} cuts a graft from the plant in the {1}." },
             { BotanyLines.GraftJoined, "{0} grafts a cutting onto the plant in the {1}." },
             { BotanyLines.GeneCut, "{0} trims a gene from the plant in the {1}." },
-            { BotanyLines.SeedsMade, "{0} feeds produce into the {1}." },
+            { BotanyLines.SeedsMade, "{0} feeds produce into the {1}, which keeps its seeds." },
+            { BotanyLines.SeedsStored, "{0} puts seeds in the {1}." },
             { BotanyLines.HopperFull, "The {2} is full." },
             { BotanyLines.Loaded, "{0} puts produce in the {1}." },
         };

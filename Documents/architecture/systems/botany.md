@@ -13,6 +13,10 @@ Crops in hydroponics trays, and the genes they pass on ([botany.md](../../design
 
 **A lamp is always there.** Each lens is its own mesh over an open socket, so `PlantTray` swaps its material (`PaletteEmission`, `PaletteLampOff`) and never hides it.
 
+**Weeds are five meshes,** from two tufts to ten, in `TrayWeeds.asset`; `PlantTray` swaps them like the plant's own looks.
+
+**The extractor's monitor** is slot 1 of its model with `SeedExtractorScreen.mat` ([rendering](rendering.md), `StationScreen.shader`). The loop is drawn in the UI bible (`gameplay/console-screens.js`, `seed-extractor`).
+
 ## Start here
 
 - `TrayState.cs`: the server's record of one tray (age, health, weeds, pests, toxicity) and its lights
@@ -22,8 +26,8 @@ Crops in hydroponics trays, and the genes they pass on ([botany.md](../../design
 - `TrayChemistry.cs`: what each reagent does in a tray, resolved once per registry
 - `PlantTray.cs`: the server adapter, the synced `TrayView`, the looks and the lights; `TrayVerbs.cs`: everything a hand does at it, on `BotanyVerb`
 - `SeedPacket.cs`, `Produce.cs`, `PlantGraft.cs`: the items (`IGenomeCarrier`); `PlantGlow.cs`: the light a glowing gene gives
-- `SeedExtractor.cs`, `Biogenerator.cs` (a [chemistry](chemistry.md) `VesselMachine`), `BiogeneratorRules.cs`
-- Panels: `UI/MachineInterface/BiogeneratorInterfaceController.cs`, `PlantAnalyzerInterfaceController.cs`, opened on a target by `PlantScanInteraction`
+- `SeedExtractor.cs`, `SeedStore.cs` (its piles, pure; kept on the server as genomes, not items), `Biogenerator.cs` (a [chemistry](chemistry.md) `VesselMachine`), `BiogeneratorRules.cs`
+- Panels: `UI/MachineInterface/BiogeneratorInterfaceController.cs`, `SeedExtractorInterfaceController.cs`, `PlantAnalyzerInterfaceController.cs`, opened on a target by `PlantScanInteraction`
 
 ## Extension points
 
@@ -40,6 +44,9 @@ Crops in hydroponics trays, and the genes they pass on ([botany.md](../../design
 - **Growing trays aren't saved:** a map save keeps the tray, not the plant or its liquids' changes (design §10).
 - **A tray without power is a dark one:** its plant loses health, so a test tray needs the room's APC or it dies.
 
+- **Seeds in an extractor go with it:** they are not saved with a map, and a destroyed machine doesn't drop them.
+- **The art's monitors have no texture coordinates:** `SeedProcessorV2.blend` puts the whole glass on one palette cell, so a fresh export needs its emission faces unwrapped flat from the front, or the screen is one colour.
+
 ## Tests
 
 - EditMode: `BotanyRulesTests` (every growth and genetics rule), `BotanyContentTests` (each species' looks, produce, packet and reagents), `BotanyMachineTests` (extractor, biogenerator, panels' snapshots, vendor, the tray's foot, lenses and water).
@@ -48,7 +55,7 @@ Crops in hydroponics trays, and the genes they pass on ([botany.md](../../design
 ## Depends on / Used by
 
 - **Depends on:** [substances](substances.md) (vessels, ledger, registry), [chemistry](chemistry.md) (`VesselMachine`), [inventory](inventory.md) (items, hands), [electricity](electricity.md) (`PowerGate`), [interactions-framework](interactions-framework.md), [hunger](hunger.md) (`IBiteListener`: eating produce feeds its reagents)
-- **Used by:** [machine-interface](machine-interface.md) (two panels), the Botanist ([gamemodes-roles-traits](gamemodes-roles-traits.md))
+- **Used by:** [machine-interface](machine-interface.md) (three panels), the Botanist ([gamemodes-roles-traits](gamemodes-roles-traits.md))
 
 ## Related docs
 

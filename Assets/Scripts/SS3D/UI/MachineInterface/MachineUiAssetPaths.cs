@@ -150,10 +150,13 @@ namespace SS3D.UI.MachineInterface
         public const string BiogeneratorTemplate =
             "Assets/Content/Systems/UI/MachineInterface/Templates/BiogeneratorInterface.uxml";
 
+        public const string SeedExtractorTemplate =
+            "Assets/Content/Systems/UI/MachineInterface/Templates/SeedExtractorInterface.uxml";
+
         public const string PlantAnalyzerTemplate =
             "Assets/Content/Systems/UI/MachineInterface/Templates/PlantAnalyzerInterface.uxml";
 
-        /// <summary>Both botany screens': what they put over the dispensers' sheet.</summary>
+        /// <summary>The botany screens': what they put over the dispensers' sheet.</summary>
         public const string BotanyTemplateStyle =
             "Assets/Content/Systems/UI/MachineInterface/Templates/BotanyInterface.uss";
 

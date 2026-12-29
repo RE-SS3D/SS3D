@@ -23,6 +23,7 @@ namespace SS3D.Systems.Botany
         public const string GraftJoined = "action.botany_graft_joined";
         public const string GeneCut = "action.botany_gene_cut";
         public const string SeedsMade = "action.botany_seeds_made";
+        public const string SeedsStored = "action.botany_seeds_stored";
         public const string HopperFull = "action.botany_hopper_full";
         public const string Loaded = "action.botany_loaded";
 

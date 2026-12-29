@@ -45,6 +45,9 @@ namespace SS3D.UI.MachineInterface
         /// <summary>The biogenerator (Systems/Botany Biogenerator).</summary>
         public const string Biogenerator = "botany.biogenerator";
 
+        /// <summary>The seed extractor (Systems/Botany SeedExtractor).</summary>
+        public const string SeedExtractor = "botany.seed-extractor";
+
         /// <summary>The handheld plant analyzer.</summary>
         public const string PlantAnalyzer = "botany.plant-analyzer";
 

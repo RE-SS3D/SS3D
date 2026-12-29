@@ -17,7 +17,7 @@ using UnityEngine.TestTools;
 
 namespace SS3D.Tests
 {
-    // Guards: a tray is watered, fed and planted by hand, grows its crop and is picked; one piece goes through the seed extractor into a packet with the plant's own genes, the rest through the biogenerator into fertiliser · Not cheaper because: every verb runs through the server interaction pipeline with the held item as its source, on the real prefabs and the room's APC, and the harvest is spawned items
+    // Guards: a tray is watered, fed and planted by hand, grows its crop and is picked; one piece goes through the seed extractor, whose panel hands out a packet with the plant's own genes, the rest through the biogenerator into fertiliser · Not cheaper because: every verb runs through the server interaction pipeline with the held item as its source, on the real prefabs and the room's APC, and the harvest is spawned items
     [Category(TestCategories.Scenarios)]
     [Category(TestCategories.Botany)]
     public class BotanyScenarios : ScenarioFixture
@@ -76,10 +76,19 @@ namespace SS3D.Tests
             yield return StandAt(extractor);
             Hold(picked[0].GetComponent<Item>());
             yield return Run(extractor, "ExtractSeedsVerb");
-            SeedPacket[] packets = null;
-            yield return WaitFor(() => (packets = Object.FindObjectsByType<SeedPacket>(FindObjectsSortMode.None)).Length > 0, "packets come out");
-            Assert.AreEqual(wheat, packets[0].Genome.Species);
-            Assert.That(packets[0].Genome.Potency, Is.EqualTo(grown.Potency).Within(10), "bred from the plant, not the shop's");
+            yield return WaitFor(() => extractor.Store.Count > 0 && Hand.IsEmpty(), "it keeps the seeds");
+            yield return Run(extractor, "OpenMachineInterfaceInteraction");
+            yield return Hold(0.3f);
+            int kept = extractor.Store.Count;
+            extractor.GetComponent<SeedExtractorInterfaceController>()
+                .CmdSetActionControl(MachineInterfaceControlIds.SeedExtractor.Take, extractor.Store.Piles[0].Id);
+            SeedPacket packet = null;
+            yield return WaitFor(() => Hand.ItemInHand != null && Hand.ItemInHand.TryGetComponent(out packet), "a press puts a packet in the hand");
+            Assert.AreEqual(kept - 1, extractor.Store.Count);
+            Assert.AreEqual(wheat, packet.Genome.Species);
+            Assert.That(packet.Genome.Potency, Is.EqualTo(grown.Potency).Within(10), "bred from the plant, not the shop's");
+            yield return Run(extractor, "StoreSeedsVerb");
+            yield return WaitFor(() => extractor.Store.Count == kept && Hand.IsEmpty(), "and it goes back in");
 
             yield return StandAt(generator);
             Hold(picked[1].GetComponent<Item>());
