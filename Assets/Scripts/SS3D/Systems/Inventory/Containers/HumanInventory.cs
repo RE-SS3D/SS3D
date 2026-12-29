@@ -368,7 +368,8 @@ namespace SS3D.Systems.Inventory.Containers
             if (Hands == null || Hands.SelectedHand == null || !Hands.SelectedHand.CanUseHand)
                 return;
 
-            Item item = gameObject.GetComponent<Item>();
+            // Null when the item was used up while the click was on its way; an exception here would kick the player.
+            Item item = gameObject != null ? gameObject.GetComponent<Item>() : null;
             if (item == null)
             {
                 return;
