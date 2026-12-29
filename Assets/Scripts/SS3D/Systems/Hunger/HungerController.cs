@@ -38,8 +38,7 @@ namespace SS3D.Systems.Hunger
         /// <see cref="SpeedFactor"/> for one movement step, by the stage at the latest server tick its owner had seen, so the
         /// owner, its replays and the server step at the same pace while a stage changes (<see cref="HungerPace"/>).
         /// </summary>
-        public float SpeedFactorAt(uint seenTick) =>
-            FactorOf(_pace.Value.StageAt(IsServerInitialized ? HungerPace.BoundSeenTick(seenTick, TimeManager.Tick) : seenTick));
+        public float SpeedFactorAt(uint seenTick) => FactorOf(_pace.Value.StageAt(seenTick));
 
         /// <summary>Server: the hunger itself, <see cref="HungerState.Full"/> to <see cref="HungerState.Max"/>.</summary>
         public int ServerValue => _state.Value;

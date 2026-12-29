@@ -1181,6 +1181,7 @@ GameObject:
   - component: {fileID: 3065600715364136503}
   - component: {fileID: 1711607012168321612}
   - component: {fileID: 5703614563686345729}
+  - component: {fileID: 4019805023412430667}
   m_Layer: 10
   m_Name: HumanHead
   m_TagString: Untagged
@@ -1799,3 +1800,15 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 7769968773620805975, guid: 30794a01d5f4c174a9d20b2c632f2dca, type: 3}
   m_PrefabInstance: {fileID: 7850488231015040912}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &4019805023412430667
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8006468508714419156}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fa34d3b64bad64d47b91ed55cb2d1476, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Inventory.Items.MayHoldMind

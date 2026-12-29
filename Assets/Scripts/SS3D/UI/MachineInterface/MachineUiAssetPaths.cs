@@ -243,6 +243,12 @@ namespace SS3D.UI.MachineInterface
         public const string WirePanelTemplateStyle =
             "Assets/Content/Systems/UI/MachineInterface/Templates/WirePanelInterface.uss";
 
+        public const string MachinePanelTemplate =
+            "Assets/Content/Systems/UI/MachineInterface/Templates/MachinePanelInterface.uxml";
+
+        public const string MachinePanelTemplateStyle =
+            "Assets/Content/Systems/UI/MachineInterface/Templates/MachinePanelInterface.uss";
+
         public const string SupermatterMonitorTemplate =
             "Assets/Content/Systems/UI/MachineInterface/Templates/SupermatterMonitorInterface.uxml";
 

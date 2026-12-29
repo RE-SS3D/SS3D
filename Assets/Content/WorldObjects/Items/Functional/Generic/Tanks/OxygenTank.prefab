@@ -25,6 +25,7 @@ GameObject:
   - component: {fileID: 5161780932267044582}
   - component: {fileID: 7616402830492241455}
   - component: {fileID: 905523054431965505}
+  - component: {fileID: 2488345623014481}
   m_Layer: 10
   m_Name: OxygenTank
   m_TagString: Untagged
@@ -446,3 +447,20 @@ Transform:
   m_Children: []
   m_Father: {fileID: 6104867219766065872}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2488345623014481
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7125681683583715523}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 372ccc9f2924b2447ab8628f25bc0453, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D::SS3D.Systems.Inventory.Items.ItemMaterials
+  _amounts:
+    Steel: 1
+    Glass: 0
+    Plasma: 0
+    Wood: 0

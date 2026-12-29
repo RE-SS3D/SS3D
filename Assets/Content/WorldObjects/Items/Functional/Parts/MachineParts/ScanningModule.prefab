@@ -48,6 +48,7 @@ GameObject:
   - component: {fileID: -4296955913176570747}
   - component: {fileID: 9076513829867815717}
   - component: {fileID: 38528131878067993}
+  - component: {fileID: 2758941052798335}
   m_Layer: 10
   m_Name: ScanningModule
   m_TagString: Untagged
@@ -405,3 +406,20 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.108957686, y: 0.10895791, z: 0.17848127}
   m_Center: {x: -0.00011897087, y: -0.000034172088, z: -0.034789152}
+--- !u!114 &2758941052798335
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2402587210622244651}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 372ccc9f2924b2447ab8628f25bc0453, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D::SS3D.Systems.Inventory.Items.ItemMaterials
+  _amounts:
+    Steel: 0.1
+    Glass: 0.05
+    Plasma: 0
+    Wood: 0

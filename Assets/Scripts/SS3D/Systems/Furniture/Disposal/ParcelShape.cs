@@ -24,9 +24,52 @@ namespace SS3D.Systems.Furniture.Disposal
         /// <summary>The most of a parcel's top its note covers, so there is still parcel to click.</summary>
         private const float NoteShare = 0.6f;
 
+        /// <summary>A tag's sticker, m: one size on every parcel, down to these shares of a side it has no room on.</summary>
+        private const float StickerWidth = 0.2f;
+
+        private const float StickerLengthShare = 0.42f;
+
+        private const float StickerHeightShare = 0.7f;
+
+        /// <summary>How far in from the side's edges the sticker sits: a share of the side, no more than so many m.</summary>
+        private const float StickerInset = 0.07f;
+
+        private const float StickerInsetMost = 0.045f;
+
+        private const float StickerDrop = 0.15f;
+
+        private const float StickerDropMost = 0.06f;
+
+        /// <summary>How far the sticker stands off the cardboard, m.</summary>
+        private const float StickerRise = 0.0015f;
+
         /// <summary>How big the note on a parcel of this size is drawn: a whole sheet on a big one, less on a small one.</summary>
         public static float NoteScale(Vector3 parcel) =>
             Mathf.Min(1f, NoteShare * parcel.x / SheetLength, NoteShare * parcel.z / SheetWidth);
+
+        /// <summary>
+        /// Puts a tag's sticker near the top corner of a parcel's long side at its own size, whatever the parcel is
+        /// stretched to.
+        /// </summary>
+        /// <param name="sticker">A child of the parcel's paper, so stretched with it.</param>
+        /// <param name="look">The sticker's mesh, on the side and by the corner the art has it.</param>
+        /// <param name="paper">The parcel's mesh.</param>
+        /// <param name="shape">The scale the paper is drawn at.</param>
+        public static void PlaceSticker(Transform sticker, Bounds look, Bounds paper, Vector3 shape)
+        {
+            Vector3 parcel = Vector3.Scale(paper.size, shape);
+            float scale = Mathf.Min(StickerWidth, StickerLengthShare * parcel.x,
+                StickerHeightShare * parcel.y * look.size.x / look.size.y) / look.size.x;
+            Vector3 half = look.size * (scale * 0.5f);
+            Vector3 middle = new(
+                Mathf.Sign(look.center.x - paper.center.x)
+                    * ((parcel.x * 0.5f) - Mathf.Min(StickerInset * parcel.x, StickerInsetMost) - half.x),
+                (parcel.y * 0.5f) - Mathf.Min(StickerDrop * parcel.y, StickerDropMost) - half.y,
+                Mathf.Sign(look.center.z - paper.center.z) * ((parcel.z * 0.5f) + StickerRise + half.z));
+            Vector3 unstretched = new(1f / shape.x, 1f / shape.y, 1f / shape.z);
+            sticker.localScale = unstretched * scale;
+            sticker.localPosition = paper.center + Vector3.Scale(middle - (look.center * scale), unstretched);
+        }
 
         /// <summary>A size's sides, longest first.</summary>
         public static Vector3 Sorted(Vector3 size)

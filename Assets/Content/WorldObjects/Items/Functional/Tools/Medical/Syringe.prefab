@@ -53,6 +53,7 @@ GameObject:
   - component: {fileID: 5502439744354140804}
   - component: {fileID: 3013182919631193874}
   - component: {fileID: 4012278366867042809}
+  - component: {fileID: 3874978768901439}
   m_Layer: 10
   m_Name: Syringe
   m_TagString: Untagged
@@ -404,3 +405,20 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5ce1e734929bb99f4b1d0918c548d6ca, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Substances.Syringe
+--- !u!114 &3874978768901439
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5261116577612792016}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 372ccc9f2924b2447ab8628f25bc0453, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D::SS3D.Systems.Inventory.Items.ItemMaterials
+  _amounts:
+    Steel: 0.01
+    Glass: 0.02
+    Plasma: 0
+    Wood: 0

@@ -8141,6 +8141,79 @@ MonoBehaviour:
     m_Localized: It is fastened to a connector port. A wrench lets it go.
     m_Metadata:
       m_Items: []
+  - m_Id: 315074769154048000
+    m_Localized: Conveyor Belt
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315074769246322688
+    m_Localized: A conveyor belt. A lever with the same link number runs it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315074774686334976
+    m_Localized: Conveyor Switch
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315074774686334977
+    m_Localized: A lever that runs the conveyor belts it's linked to.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315074779207794688
+    m_Localized: Recycler
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315074779207794689
+    m_Localized: A large crushing machine that grinds trash into sheets, at a loss.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315074783980912640
+    m_Localized: Stacking Machine
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315074783980912641
+    m_Localized: A machine that automatically stacks acquired materials.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315074788594647040
+    m_Localized: Mass Driver
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315074788594647041
+    m_Localized: The finest in spring-loaded piston toy technology, now on a space
+      station near you.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315074795347476480
+    m_Localized: Blast Door
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315074795347476481
+    m_Localized: A heavy duty blast door that opens mechanically.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315074801420828672
+    m_Localized: Door Button
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315074801420828673
+    m_Localized: A remote control switch. It works what it's linked to.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315074828021104640
+    m_Localized: Stacking Machine Console
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315074828021104641
+    m_Localized: Controls a stacking machine. Lets out whatever it still holds.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315074832316071936
+    m_Localized: Mass Driver Controller
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315074832316071937
+    m_Localized: Opens the blast doors, sets off the mass driver and shuts them again.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

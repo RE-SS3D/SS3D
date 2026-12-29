@@ -48,6 +48,7 @@ GameObject:
   - component: {fileID: -4296955913176570747}
   - component: {fileID: 9076513829867815717}
   - component: {fileID: 6148695689340008022}
+  - component: {fileID: 2866570114684552}
   m_Layer: 10
   m_Name: AdvancedMatterBin
   m_TagString: Untagged
@@ -404,3 +405,20 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.20553829, y: 0.16681796, z: 0.2055383}
   m_Center: {x: 0.00000011920929, y: -0.0000000037252903, z: -0.0000005289912}
+--- !u!114 &2866570114684552
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2402587210622244651}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 372ccc9f2924b2447ab8628f25bc0453, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D::SS3D.Systems.Inventory.Items.ItemMaterials
+  _amounts:
+    Steel: 0.15
+    Glass: 0
+    Plasma: 0
+    Wood: 0

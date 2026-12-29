@@ -70,9 +70,10 @@ namespace SS3D.Systems.Construction
         /// Why the matched rule cannot run here, or null when it can. Materials and reach are checked by the
         /// caller, which knows the held stack and the body.
         /// </summary>
+        /// <param name="facing">Which way the result is turned; panes stand on that side of the tile.</param>
         /// <param name="checkStation">Server only: area ids do not replicate, so clients skip the station check.</param>
         public static string Validate(TileMap map, AssemblyStepRule rule, Vector3 gridPosition, TileObjectSo result,
-            bool checkStation, Func<TileCoord, TileLayer, bool> hasWreckage = null)
+            bool checkStation, Func<TileCoord, TileLayer, bool> hasWreckage = null, Direction facing = Direction.North)
         {
             if (!Matches(map, rule, gridPosition, hasWreckage))
             {
@@ -107,7 +108,7 @@ namespace SS3D.Systems.Construction
                 return CableThere;
             }
 
-            BuildFailReason[] failures = map.EvaluateBuild(result, gridPosition, Direction.North, ReplacesExisting(map, rule, gridPosition));
+            BuildFailReason[] failures = map.EvaluateBuild(result, gridPosition, facing, ReplacesExisting(map, rule, gridPosition));
             return failures.Length > 0 ? BuildFailMessages.FormatPrimary(failures) : null;
         }
 

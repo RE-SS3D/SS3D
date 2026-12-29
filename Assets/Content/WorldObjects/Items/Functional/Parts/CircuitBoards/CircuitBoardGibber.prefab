@@ -48,6 +48,7 @@ GameObject:
   - component: {fileID: -4296955913176570747}
   - component: {fileID: 9076513829867815717}
   - component: {fileID: 3586910990204620473}
+  - component: {fileID: 574192591572614}
   m_Layer: 10
   m_Name: CircuitBoardGibber
   m_TagString: Untagged
@@ -399,3 +400,20 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.30120033, y: 0.062016655, z: 0.21675226}
   m_Center: {x: -0.022434786, y: -0.00006571971, z: 0.025576081}
+--- !u!114 &574192591572614
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2402587210622244651}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 372ccc9f2924b2447ab8628f25bc0453, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D::SS3D.Systems.Inventory.Items.ItemMaterials
+  _amounts:
+    Steel: 0
+    Glass: 0.5
+    Plasma: 0
+    Wood: 0

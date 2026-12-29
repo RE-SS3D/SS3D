@@ -1,0 +1,12 @@
+# Client side of mppm:conveyor, at 75 ms each way: stands still on the trash room's belts while the host works their lever.
+wait_timeout 120
+wait_connected
+wait_round Ongoing
+wait_seconds 1
+ready
+embark
+assert_embarked
+walking_latency 75
+ride_conveyor
+wait_seconds 3
+disconnect

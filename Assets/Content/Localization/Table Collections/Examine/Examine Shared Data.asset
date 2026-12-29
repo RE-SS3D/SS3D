@@ -7933,6 +7933,78 @@ MonoBehaviour:
     m_Key: examine.canister.fastened
     m_Metadata:
       m_Items: []
+  - m_Id: 315074769154048000
+    m_Key: furniture.machines.supply.conveyor_belt.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315074769246322688
+    m_Key: furniture.machines.supply.conveyor_belt.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315074774686334976
+    m_Key: furniture.machines.supply.conveyor_lever.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315074774686334977
+    m_Key: furniture.machines.supply.conveyor_lever.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315074779207794688
+    m_Key: furniture.machines.supply.recycler.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315074779207794689
+    m_Key: furniture.machines.supply.recycler.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315074783980912640
+    m_Key: furniture.machines.supply.stacking_machine.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315074783980912641
+    m_Key: furniture.machines.supply.stacking_machine.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315074788594647040
+    m_Key: furniture.machines.supply.mass_driver.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315074788594647041
+    m_Key: furniture.machines.supply.mass_driver.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315074795347476480
+    m_Key: structures.doors.blast_door.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315074795347476481
+    m_Key: structures.doors.blast_door.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315074801420828672
+    m_Key: structures.wall_mounts.door_button.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315074801420828673
+    m_Key: structures.wall_mounts.door_button.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315074828021104640
+    m_Key: structures.wall_mounts.stacking_console.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315074828021104641
+    m_Key: structures.wall_mounts.stacking_console.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315074832316071936
+    m_Key: structures.wall_mounts.launch_console.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315074832316071937
+    m_Key: structures.wall_mounts.launch_console.desc
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

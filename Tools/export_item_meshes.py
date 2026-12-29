@@ -62,8 +62,11 @@ ITEMS = {
     'BananaPeel': ('Items/Consumable/Food/General/Fruit/BananaOld', 'BananaPeelOld', [], []),
     'FireExtinguisher': ('Structures/WallMounts/FireExtinguisherCabinet', 'FireExtinguisher', [], []),
     'SurvivalBox': ('Items/Functional/Storage/Objects/CardboardBoxes', 'CardboardBox', [], []),
-    # A parcel's tag label, kept with its box so it sits where the art put it, and the shreds a torn-open one leaves.
-    'ParcelTag': ('Items/Functional/Storage/Objects/CardboardBoxes', 'CardboardBox', ['CardboardBoxBarCode'], []),
+    # A parcel per size, one sticker for them all (the game keeps it one size), and the shreds a torn-open one leaves.
+    'ParcelSmall': ('Items/Functional/Storage/Objects/Packages', 'ParcelSmall', [], []),
+    'Parcel': ('Items/Functional/Storage/Objects/Packages', 'Parcel', ['ParcelLabel'], []),
+    'ParcelBulky': ('Items/Functional/Storage/Objects/Packages', 'ParcelBulky', [], []),
+    'ParcelHuge': ('Items/Functional/Storage/Objects/Packages', 'ParcelHuge', [], []),
     'WrappingShreds1': ('Items/Functional/Storage/Objects/CardboardBoxes', 'CardboardBoxTorn1', [], []),
     'WrappingShreds2': ('Items/Functional/Storage/Objects/CardboardBoxes', 'CardboardBoxTorn2', [], []),
     'WrappingShreds3': ('Items/Functional/Storage/Objects/CardboardBoxes', 'CardboardBoxTorn3', [], []),

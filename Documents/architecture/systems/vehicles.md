@@ -9,7 +9,7 @@
 
 Things a player rides and drives. The janicart ([cleaning.md](../../design/cleaning.md) §4a) is the first and only one: it goes, steers, reverses, brakes, needs its key and passes airlocks. Its trash bag hook, floor buffer and vacuum are `Janicart`'s, in [cleaning](cleaning.md). It has no motor sound. No map has one; it, its key and its upgrades come from the B menu.
 
-**A vehicle is a seat.** `RiddenVehicle` implements `IVehicle`, an `ISeat`, so getting on and off, a knockdown and a pull all run through `BodySeating` as for a chair ([furniture](furniture.md)). It answers no to `Rolls`, `Spins` and `ComesAlong`, so sprays, glide and chair bumps leave it alone.
+**A vehicle is a seat.** `RiddenVehicle` implements `IVehicle`, an `ISeat`, so getting on and off, a knockdown and a pull all run through `BodySeating` as for a chair ([furniture](furniture.md)). It answers no to `Rolls`, `Spins` and `ComesAlong`, so sprays, glide and chair bumps leave it alone. A conveyor belt moves it through its rider's step (`VehicleStep.TryCarry`), as far as the vehicle has room. Ridden, every peer puts it on what it stands on, a conveyor belt or the floor (`DeckSteps.Settle`), and `VehicleRoom` doesn't count a belt as in the way.
 
 **The body does the moving.** While someone rides, their root is the vehicle's centre and they are drawn on the footplates behind it (`RiderOffset`). The predicted body step hands over to `VehicleStep.Take`, on owner, server and replays; `BodyMoveState.Drive` (speed, reverse latch, the way it lines up along) goes back in the reconcile. The vehicle follows the drawn body in `LateUpdate` on every peer, and stays where it was left.
 

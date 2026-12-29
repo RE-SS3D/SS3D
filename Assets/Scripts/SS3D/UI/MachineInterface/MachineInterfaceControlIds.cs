@@ -111,6 +111,12 @@ namespace SS3D.UI.MachineInterface
             public const byte Destination = 0;
         }
 
+        public static class Panel
+        {
+            /// <summary>Press the button with this number (Systems/Furniture/TrashRoom PanelButton).</summary>
+            public const byte Press = 0;
+        }
+
         public static class Uplink
         {
             /// <summary>Buy the listing at this catalog index. One click, no confirmation.</summary>

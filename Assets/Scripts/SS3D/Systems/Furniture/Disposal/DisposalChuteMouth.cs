@@ -1,4 +1,5 @@
 using SS3D.Attributes;
+using SS3D.Systems.Furniture.TrashRoom;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Inventory.Items;
 using System.Collections.Generic;
@@ -123,8 +124,19 @@ namespace SS3D.Systems.Furniture.Disposal
                 _now.Add(thing, ahead);
                 // A crate's middle can't come as near as a body's; how far its front face has got is what counts.
                 float nearest = furniture != null ? ahead - HalfDepth(Hits[i].bounds, front) : ahead;
-                if (nearest > Reach || !_last.TryGetValue(thing, out float before) || before - ahead <= MovedIn)
+                if (!_last.TryGetValue(thing, out float before) || (before - ahead <= MovedIn && !IsPressed(item)))
                 {
+                    continue;
+                }
+
+                if (nearest > Reach)
+                {
+                    // On its way in: the doors are open by the time it is here. A chute at its flush keeps them shut.
+                    if (!_unit.Flushing)
+                    {
+                        _unit.ServerOpenDoors();
+                    }
+
                     continue;
                 }
 
@@ -147,6 +159,9 @@ namespace SS3D.Systems.Furniture.Disposal
 
             (_last, _now) = (_now, _last);
         }
+
+        /// <summary>A belt holds it against the chute, which was busy as it came.</summary>
+        private static bool IsPressed(Item item) => item != null && item.TryGetComponent(out BeltRide ride) && ride.Pressing;
 
         private static float HalfDepth(Bounds bounds, Vector3 front) =>
             (Mathf.Abs(front.x) * bounds.extents.x) + (Mathf.Abs(front.z) * bounds.extents.z);
