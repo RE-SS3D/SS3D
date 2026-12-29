@@ -24,8 +24,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2283926212237889908}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalRotation: {x: 0.09049162, y: 0.04168942, z: -0.98875874, w: 0.11148748}
+  m_LocalPosition: {x: -0.04098, y: -0.00266, z: -0.00077}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -50,6 +50,7 @@ GameObject:
   - component: {fileID: -7296570193560198535}
   - component: {fileID: 5899918685671948082}
   - component: {fileID: 3810207529441406918}
+  - component: {fileID: 8430929439134716562}
   m_Layer: 10
   m_Name: SeedsMeatwheat
   m_TagString: Untagged
@@ -358,3 +359,17 @@ MonoBehaviour:
   _addedNetworkObject: {fileID: 1602098408367427586}
   _networkObjectCache: {fileID: 1602098408367427586}
   _species: {fileID: 11400000, guid: 3ae1f13c3d09f4a929b05113114c4450, type: 2}
+--- !u!114 &8430929439134716562
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2402587210622244651}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 335e9aaf403a26845a8bb18166e34aca, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Inventory.Items.ItemHoldStyle
+  _style: 5
+  _drunkByHandle: 0
