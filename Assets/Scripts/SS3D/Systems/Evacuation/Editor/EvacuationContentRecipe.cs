@@ -87,9 +87,7 @@ namespace SS3D.Systems.Evacuation.Editor
             {
                 root.name = ConsoleName;
                 CargoRecipeKit.StripTo(root, KeptComponents);
-                root.GetComponent<MeshFilter>().sharedMesh = mesh;
-                MeshRenderer renderer = root.GetComponent<MeshRenderer>();
-                renderer.sharedMaterials = materials;
+                MeshRenderer renderer = CargoRecipeKit.SetMesh(root, mesh, materials);
 
                 // Without a collider the interaction point never resolves and the range check passes from anywhere
                 // (machine-interface map, Pitfalls).

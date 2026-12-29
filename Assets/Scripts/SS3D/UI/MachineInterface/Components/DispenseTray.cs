@@ -6,18 +6,18 @@ using UnityEngine.UIElements;
 namespace SS3D.UI.MachineInterface.Components
 {
     /// <summary>
-    /// What a vending machine has dispensed and not yet handed out, each with a Take button. It always has room for a full
-    /// tray, so the window keeps its size as things come and go.
+    /// What a vending machine has sold and nobody has taken yet, inside it or on the floor, each a tile its icon fills: click it to
+    /// take it. It always has room for a full tray, so the window keeps its size as things come and go.
     /// </summary>
     [UxmlElement]
     public partial class DispenseTray : VisualElement
     {
-        private const int IconSize = 32;
+        /// <summary>What a tile leaves over its name (DispenseTray.uss).</summary>
+        private const int IconSize = 76;
 
         public event Action<int> TakeRequested;
 
         private readonly VisualElement _items;
-        private readonly Label _empty;
         private readonly List<(int TrayIndex, string Name)> _lastSignature = new();
         private bool _hasRendered;
 
@@ -30,14 +30,11 @@ namespace SS3D.UI.MachineInterface.Components
 
             VisualElement icon = new();
             icon.AddToClassList("dispense-tray__icon");
-            Label title = new("Tray");
+            Label title = new("Ready to take");
             title.AddToClassList("dispense-tray__title");
-            _empty = new Label("Empty");
-            _empty.AddToClassList("dispense-tray__empty");
 
             header.Add(icon);
             header.Add(title);
-            header.Add(_empty);
 
             _items = new VisualElement();
             _items.AddToClassList("dispense-tray__items");
@@ -49,8 +46,8 @@ namespace SS3D.UI.MachineInterface.Components
         public void SetTrayItems(IReadOnlyList<VendingTrayItemViewData> items)
         {
             // The network layer refreshes this snapshot on every electricity tick (5x/sec), far more often
-            // than the tray actually changes. Rebuilding every row from scratch on each refresh replaces the
-            // clicked "Take" button mid-gesture, dropping the click. Skip the rebuild when nothing changed.
+            // than the tray actually changes. Rebuilding every tile from scratch on each refresh replaces the
+            // clicked tile mid-gesture, dropping the click. Skip the rebuild when nothing changed.
             if (_hasRendered && !HasChanged(items))
             {
                 return;
@@ -62,35 +59,39 @@ namespace SS3D.UI.MachineInterface.Components
             _items.Clear();
 
             int count = items?.Count ?? 0;
-            _empty.style.display = count == 0 ? DisplayStyle.Flex : DisplayStyle.None;
 
             for (int i = 0; i < count; i++)
             {
                 VendingTrayItemViewData item = items[i];
-                VisualElement row = new();
-                row.AddToClassList("dispense-tray__row");
+                VisualElement tile = new();
+                tile.AddToClassList("dispense-tray__item");
 
                 InventorySlot slot = new() { Unknown = true, Size = IconSize };
                 MachineItemIcons.Apply(slot, item.ItemId);
                 OneLineLabel name = new() { Text = item.Name };
                 name.AddToClassList("dispense-tray__item-name");
 
-                SteelButton takeButton = new() { Text = "Take" };
-                takeButton.AddToClassList("dispense-tray__take");
-                int trayIndex = item.TrayIndex;
-                takeButton.Clicked += () => TakeRequested?.Invoke(trayIndex);
+                VisualElement hand = new();
+                hand.AddToClassList("dispense-tray__hand");
 
-                row.Add(slot);
-                row.Add(name);
-                row.Add(takeButton);
-                _items.Add(row);
+                int trayIndex = item.TrayIndex;
+                tile.RegisterCallback<ClickEvent>(evt =>
+                {
+                    TakeRequested?.Invoke(trayIndex);
+                    evt.StopPropagation();
+                });
+
+                tile.Add(slot);
+                tile.Add(name);
+                tile.Add(hand);
+                _items.Add(tile);
             }
 
             for (int i = count; i < VendingInterfaceSnapshot.MaxTrayItems; i++)
             {
                 VisualElement free = new();
-                free.AddToClassList("dispense-tray__row");
-                free.AddToClassList("dispense-tray__row--free");
+                free.AddToClassList("dispense-tray__item");
+                free.AddToClassList("dispense-tray__item--free");
                 _items.Add(free);
             }
         }

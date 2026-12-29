@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using SS3D.Systems.Economy;
@@ -239,6 +240,52 @@ namespace SS3D.Tests.EditMode
             }
         }
 
+        // Guards: four snacks on the floor kept a push broom, which waits inside, from being sold (review of RE-SS3D/SS3D#2060)
+        [Test]
+        public void GoodsOnTheFloorGiveUpTheirPlaceOnTheTray_GoodsInsideDoNot()
+        {
+            VendingTray tray = new(null, null);
+            for (int i = 0; i < VendingInterfaceSnapshot.MaxTrayItems; i++)
+            {
+                tray.AddThrown(i, $"Snack {i}", null);
+            }
+
+            Assert.IsFalse(tray.IsFull, "Nothing waits inside yet");
+            tray.Add(9, "Push broom");
+            Assert.That(Names(tray), Is.EqualTo(new[] { "Snack 1", "Snack 2", "Snack 3", "Push broom" }), "The one that has lain there longest goes");
+
+            for (int i = 1; i < VendingInterfaceSnapshot.MaxTrayItems; i++)
+            {
+                Assert.IsFalse(tray.IsFull);
+                tray.Add(9, "Push broom");
+            }
+
+            Assert.IsTrue(tray.IsFull, "Every place holds one that waits inside");
+            tray.AddThrown(0, "Snack", null);
+            Assert.That(Names(tray), Has.Length.EqualTo(VendingInterfaceSnapshot.MaxTrayItems).And.All.EqualTo("Push broom"));
+        }
+
+        // Guards: goods picked up and set down again were still the tray's to hand over (review of RE-SS3D/SS3D#2060)
+        [Test]
+        public void AnItemRemembersThatItWasHeld()
+        {
+            GameObject snack = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(AssetDatabase.GUIDToAssetPath(
+                Load("VendorGetmore").GetComponent<VendingMachineController>().ProductAt(0).PrefabAsset.Id)));
+            try
+            {
+                Item item = snack.GetComponent<Item>();
+                item.SetHolder(ItemHolder.None);
+                Assert.IsFalse(item.HasBeenHeld, "Fresh out of the machine");
+                item.SetHolder(ItemHolder.Transit);
+                item.SetHolder(ItemHolder.None);
+                Assert.IsTrue(item.HasBeenHeld, "Let go again");
+            }
+            finally
+            {
+                Object.DestroyImmediate(snack);
+            }
+        }
+
         // Guards: the window grew and jumped as the tray filled (owner, 2026-12-28)
         [Test]
         public void TheTrayKeepsItsPlaces_EmptyOrNot()
@@ -247,10 +294,59 @@ namespace SS3D.Tests.EditMode
             foreach (int count in new[] { 0, 1, VendingInterfaceSnapshot.MaxTrayItems })
             {
                 tray.SetTrayItems(Enumerable.Range(0, count).Select(i => new VendingTrayItemViewData { TrayIndex = i, Name = $"Item {i}" }).ToList());
-                Assert.That(tray.Query(className: "dispense-tray__row").ToList(), Has.Count.EqualTo(VendingInterfaceSnapshot.MaxTrayItems), $"{count} in it");
-                Assert.That(tray.Query<SteelButton>().ToList(), Has.Count.EqualTo(count), "a Take button each");
+                Assert.That(tray.Query(className: "dispense-tray__item").ToList(), Has.Count.EqualTo(VendingInterfaceSnapshot.MaxTrayItems), $"{count} in it");
+                Assert.That(tray.Query(className: "dispense-tray__item--free").ToList(), Has.Count.EqualTo(VendingInterfaceSnapshot.MaxTrayItems - count), "free places");
             }
         }
+
+        // Guards: Take was a small button beside the thing; the thing itself is what you click (owner, 2026-12-29)
+        [Test]
+        public void ClickingAThingInTheWindow_TakesOrBuysIt()
+        {
+            DispenseTray tray = new();
+            tray.SetTrayItems(new[] { 4, 7 }.Select(i => new VendingTrayItemViewData { TrayIndex = i, Name = $"Item {i}" }).ToList());
+            ProductGrid grid = new();
+            grid.SetProducts(new[] { true, false }.Select((sells, i) => new VendingProductViewData { Index = i, Name = $"Item {i}", Stock = 1, CanSelect = sells }).ToList(), -1);
+            List<string> asked = new();
+            tray.TakeRequested += index => asked.Add($"take {index}");
+            grid.ProductSelected += index => asked.Add($"buy {index}");
+
+            EditorWindow window = ScriptableObject.CreateInstance<EditorWindow>();
+            try
+            {
+                window.Show();
+                window.rootVisualElement.Add(tray);
+                window.rootVisualElement.Add(grid);
+
+                // On the icon inside each tile, where a player clicks.
+                foreach (InventorySlot slot in window.rootVisualElement.Query<InventorySlot>().ToList())
+                {
+                    using ClickEvent click = ClickEvent.GetPooled();
+                    click.target = slot;
+                    slot.SendEvent(click);
+                }
+            }
+            finally
+            {
+                window.Close();
+            }
+
+            Assert.That(asked, Is.EqualTo(new[] { "take 4", "take 7", "buy 0" }), "the last one isn't for sale");
+        }
+
+        [Test]
+        public void TheGoodsStandInWholeRows()
+        {
+            ProductGrid grid = new();
+            for (int count = 1; count <= 14; count++)
+            {
+                grid.SetProducts(Enumerable.Range(0, count).Select(i => new VendingProductViewData { Index = i, Name = $"Item {i}" }).ToList(), -1);
+                Assert.That(grid.Query<ProductCard>().ToList(), Has.Count.EqualTo(count));
+                Assert.That(grid.Query(className: "product-card").ToList().Count % ProductGrid.Columns, Is.Zero, $"{count} for sale");
+            }
+        }
+
+        private static string[] Names(VendingTray tray) => Enumerable.Range(0, tray.Count).Select(tray.NameAt).ToArray();
 
         private static GameObject Load(string name) => AssetDatabase.LoadAssetAtPath<GameObject>(Folder + name + ".prefab");
     }

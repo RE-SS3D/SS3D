@@ -3,8 +3,7 @@
 .dispense-tray {
     flex-direction: column;
     flex-shrink: 0;
-    padding: 6px 10px;
-    margin-bottom: 8px;
+    padding: 0 7px 7px 7px;
     background-color: var(--ui-editor-search);
     border-radius: var(--ui-cell-radius);
 }
@@ -12,7 +11,14 @@
 .dispense-tray__header {
     flex-direction: row;
     align-items: center;
-    min-height: 16px;
+    justify-content: center;
+    height: 22px;
+    margin: 0 -7px;
+    background-color: var(--ui-section-faint);
+    border-top-width: 3px;
+    border-top-color: var(--ui-section);
+    border-top-left-radius: var(--ui-cell-radius);
+    border-top-right-radius: var(--ui-cell-radius);
 }
 
 .dispense-tray__icon {
@@ -27,83 +33,93 @@
 .dispense-tray__title {
     font-size: 9px;
     color: var(--ui-text-faint);
-    margin: 0 8px 0 0;
-    padding: 0;
-}
-
-.dispense-tray__empty {
-    font-size: 9px;
-    color: var(--ui-text-faint);
     margin: 0;
     padding: 0;
 }
 
+/* Four places in a row (VendingInterfaceSnapshot.MaxTrayItems). Free ones keep their room and show nothing. */
 .dispense-tray__items {
     flex-direction: row;
-    flex-wrap: wrap;
-    margin: 0 -0.5%;
+    margin: 7px -5px 0 -5px;
 }
 
-.dispense-tray__row {
-    flex-direction: row;
+/* A thing to take: the whole tile is the button. */
+.dispense-tray__item {
+    flex-grow: 1;
+    flex-basis: 0;
+    height: 98px;
+    margin: 0 5px;
     align-items: center;
-    width: 49%;
-    height: 38px;
-    padding: 0 6px 0 4px;
-    margin: 4px 0.5% 0 0.5%;
-    background-color: rgba(255, 255, 255, 0.008);
+    background-color: var(--ui-section-faint);
+    border-width: var(--ui-hairline);
+    border-color: transparent;
     border-radius: var(--ui-cell-radius);
 }
 
-.dispense-tray__row--free {
-    opacity: 0.4;
+.dispense-tray__item:hover {
+    background-color: var(--ui-ok-soft);
+    border-color: var(--ui-ok);
 }
 
-.dispense-tray__row .inventory-slot__well {
-    background-color: rgba(0, 0, 0, 0);
-    border-width: 0;
+.dispense-tray__item:active {
+    background-color: var(--ui-menu-field);
 }
 
-.dispense-tray__row .inventory-slot__line-shadow {
+.dispense-tray__item--free,
+.dispense-tray__item--free:hover,
+.dispense-tray__item--free:active {
+    background-color: transparent;
+    border-color: transparent;
+}
+
+/* The same lit niche over a plate as a compartment in the case (ProductCard.uss). */
+.dispense-tray__item .inventory-slot {
+    align-self: stretch;
+    background-color: var(--ui-section-faint);
+    border-top-left-radius: 3.5px;
+    border-top-right-radius: 3.5px;
+}
+
+.dispense-tray__item .inventory-slot__label-host {
     display: none;
 }
 
-.dispense-tray__row .inventory-slot__icon {
+.dispense-tray__item .inventory-slot__well {
+    background-color: transparent;
+    border-width: 0;
+}
+
+.dispense-tray__item .inventory-slot__line-shadow {
+    display: none;
+}
+
+.dispense-tray__item .inventory-slot__icon {
     width: 100%;
     height: 100%;
 }
 
 .dispense-tray__item-name {
-    flex-grow: 1;
-    flex-shrink: 1;
-    flex-basis: 0;
-    margin: 0 4px;
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 18px;
+    padding: 0 4px;
     font-size: var(--ui-type-label);
     color: var(--ui-text);
 }
 
-.dispense-tray__row .dispense-tray__take .steel-button__control {
-    min-height: 24px;
-    margin: 0;
-    padding: 0 8px 0 24px;
-    font-size: 10px;
-    letter-spacing: 0;
-    color: var(--ui-text);
-    background-color: rgba(255, 255, 255, 0.014);
-    border-width: 0;
-    border-radius: var(--ui-cell-radius);
+.dispense-tray__item-name .one-line-label__text {
+    align-self: center;
+}
+
+.dispense-tray__hand {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    width: 14px;
+    height: 14px;
     background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Hand.png");
-    background-size: 12px 12px;
-    background-position-x: left 7px;
-    background-position-y: center;
-    background-repeat: no-repeat;
-    -unity-background-image-tint-color: var(--ui-text);
-}
-
-.dispense-tray__row .dispense-tray__take .steel-button__control:hover {
-    background-color: rgba(255, 255, 255, 0.035);
-}
-
-.dispense-tray__row .dispense-tray__take .steel-button__control:active {
-    background-color: rgba(255, 255, 255, 0.06);
+    -unity-background-scale-mode: scale-to-fit;
+    -unity-background-image-tint-color: var(--ui-ok);
 }

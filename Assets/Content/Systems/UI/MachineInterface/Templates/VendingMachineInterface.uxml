@@ -30,27 +30,32 @@
         <ss3d:DeviceIdentityBlock name="identity"
             title="VENDOMAT"
             subtitle="Crew Mess — Sundries Dispenser" />
-        <ui:VisualElement name="id-reader-section" class="panel-section vending-id">
-            <ui:VisualElement class="panel-section__clip">
-                <ui:VisualElement class="panel-section__content">
-                    <ss3d:AtmosIdReaderRow name="id-reader" />
-                </ui:VisualElement>
+        <!-- The machine's front: the glass case, the control panel beside it, and the slot under both. -->
+        <ui:VisualElement class="vending-front">
+            <ui:VisualElement class="vending-case">
+                <ui:VisualElement class="vending-case__lamp" />
+                <ui:ScrollView name="product-scroll" class="diegetic-device-shell__scroll vending-items__scroll" mode="Vertical" horizontal-scroller-visibility="Hidden">
+                    <ss3d:ProductGrid name="product-grid" />
+                </ui:ScrollView>
             </ui:VisualElement>
-        </ui:VisualElement>
-        <ui:VisualElement name="products-section" class="panel-section vending-items">
-            <ui:VisualElement class="panel-section__clip">
-                <ui:VisualElement class="panel-section__header vending-items__header">
-                    <ui:VisualElement class="vending-items__icon" />
-                    <ui:Label class="panel-section__header-title" text="Items" />
+            <ui:VisualElement class="vending-panel">
+                <ui:VisualElement name="id-reader-section" class="panel-section vending-id">
+                    <ui:VisualElement class="panel-section__clip">
+                        <ui:VisualElement class="panel-section__content">
+                            <ss3d:AtmosIdReaderRow name="id-reader" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
                 </ui:VisualElement>
-                <ui:VisualElement class="panel-section__content">
-                    <ui:ScrollView name="product-scroll" class="diegetic-device-shell__scroll vending-items__scroll" mode="Vertical" horizontal-scroller-visibility="Hidden">
-                        <ss3d:ProductGrid name="product-grid" />
-                    </ui:ScrollView>
+                <ss3d:ActionLog name="action-log" keeps-room="true" />
+                <ui:VisualElement class="vending-panel__grille">
+                    <ui:VisualElement class="vending-panel__slit" />
+                    <ui:VisualElement class="vending-panel__slit" />
+                    <ui:VisualElement class="vending-panel__slit" />
+                    <ui:VisualElement class="vending-panel__slit" />
+                    <ui:VisualElement class="vending-panel__slit" />
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
         <ss3d:DispenseTray name="dispense-tray" />
-        <ss3d:ActionLog name="action-log" keeps-room="true" />
     </ss3d:DiegeticDeviceShell>
 </ui:UXML>

@@ -281,7 +281,7 @@ namespace SS3D.Tests
             }
         }
 
-        // Guards: what Getmore sells is thrown onto the floor before it and stays on its tray, so Take still hands over that same item, and one picked up off the floor leaves the tray (economy.md §5) · Not cheaper because: it crosses the purchase, a spawned item's physics, the taker's hand and the server's list
+        // Guards: what Getmore sells is thrown onto the floor before it and stays on its tray, so Take still hands over that same item, and one somebody has picked up is off the tray for good, also when it is set down by the slot again with the screen shut (economy.md §5) · Not cheaper because: it crosses the purchase, a spawned item's physics, the taker's hand and the server's list
         [UnityTest]
         public IEnumerator Getmore_ThrowsOutWhatIsBought_AndTakeHandsItOver()
         {
@@ -307,11 +307,27 @@ namespace SS3D.Tests
             Assert.Less(thrown[0].transform.position.z, cell.z - 0.3f, "It lies before the machine");
             Assert.AreEqual(1, vendor.TrayCount, "and can still be taken from the tray");
 
+            yield return Press(vendor, MachineInterfaceControlIds.Vending.SelectProduct, 0);
+            yield return WaitFor(() => vendor.TrayCount == 2, "it vends another", 3f);
             EmptyHands(Body);
             yield return Press(vendor, MachineInterfaceControlIds.Vending.TakeTrayItem);
-            yield return WaitFor(() => vendor.TrayCount == 0, "Take hands it over", 3f);
-            Assert.AreEqual(1, Sold().Length, "It is the same item, not a second one");
-            Assert.AreSame(thrown[0], Body.GetComponent<HumanInventory>().Hands.SelectedHand.ItemInHand);
+            yield return WaitFor(() => vendor.TrayCount == 1, "Take hands the first one over", 3f);
+            Hand hand = Body.GetComponent<HumanInventory>().Hands.SelectedHand;
+            Assert.AreEqual(2, Sold().Length, "It is the same item, not one more");
+            Assert.AreSame(thrown[0], hand.ItemInHand);
+
+            Item second = Sold().Single(item => item != thrown[0]);
+            vendor.RequestClose();
+            EmptyHands(Body);
+            yield return Hold(0.3f);
+            hand.Pickup(second);
+            Assert.AreSame(second, hand.ItemInHand, "Picked up off the floor, with the screen shut");
+            yield return Hold(0.3f);
+            hand.Container.Dump();
+            yield return Hold(0.5f);
+            Assert.IsTrue(second.Holder.Kind == HolderKind.None && Vector3.Distance(second.transform.position, cell) < 2f, "It lies by the slot again");
+            yield return Open(vendor);
+            Assert.AreEqual(0, vendor.TrayCount, "but it is off the tray: somebody has had it");
         }
 
         // Guards: the hit that breaks Getmore's window, a blast included, and each one after it make one or two goods fall out before the machine and take them out of stock; the rest stay for sale (furniture.md) · Not cheaper because: it crosses the tile's integrity, the replicated stage, the placed prefab's window and shelves, spawned items and their physics

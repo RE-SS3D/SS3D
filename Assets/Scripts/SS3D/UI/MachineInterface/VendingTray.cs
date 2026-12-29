@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using FishNet.Connection;
 using SS3D.Core;
 using SS3D.Interactions;
@@ -10,6 +11,8 @@ using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using UnityEngine;
 
+[assembly: InternalsVisibleTo("SS3D.Tests.EditMode")]
+
 namespace SS3D.UI.MachineInterface
 {
     /// <summary>How a press on Take ended (<see cref="VendingTray.Take"/>).</summary>
@@ -20,15 +23,15 @@ namespace SS3D.UI.MachineInterface
         /// <summary>The taker has no free hand for it, or a wall is in the way.</summary>
         NoFreeHand,
 
-        /// <summary>Somebody else picked it up first, or it is too far off.</summary>
+        /// <summary>Somebody else has had it, or it is too far off.</summary>
         Gone,
     }
 
     /// <summary>
     /// Server: what a vending machine has sold and nobody has taken yet, as its screen lists it. The goods wait inside until
-    /// someone takes them, or, at a machine that throws them out, already lie before it: those leave the list once somebody has
-    /// picked them up or they are too far off. Whoever reaches the machine can take anything on the list, on purpose also
-    /// goods that rolled out of arm's reach.
+    /// someone takes them, or, at a machine that throws them out, already lie before it: those leave the list for good once
+    /// somebody has picked them up, wherever they are put down after, or they are too far off. Whoever reaches the machine can
+    /// take anything on the list, on purpose also goods that rolled out of arm's reach.
     /// </summary>
     internal sealed class VendingTray
     {
@@ -67,36 +70,36 @@ namespace SS3D.UI.MachineInterface
 
         public int Count => _entries.Count;
 
-        public bool IsFull => _entries.Count >= VendingInterfaceSnapshot.MaxTrayItems;
+        /// <summary>Every place holds goods that wait inside, so there is no room for more. Those on the floor give up theirs.</summary>
+        public bool IsFull => _entries.Count >= VendingInterfaceSnapshot.MaxTrayItems && !_entries.Exists(entry => entry.IsThrown);
 
         public string NameAt(int index) => _entries[index].Name;
 
         public int ProductAt(int index) => _entries[index].ProductIndex;
 
         /// <summary>One unit waits inside the machine.</summary>
-        public void Add(int productIndex, string name) => _entries.Add(new Entry(productIndex, name, false, null));
+        public void Add(int productIndex, string name)
+        {
+            MakeRoom();
+            _entries.Add(new Entry(productIndex, name, false, null));
+        }
 
         /// <summary>
-        /// One unit lies before the machine as <paramref name="item"/>. The oldest that does goes off a full list, or this one if the
-        /// rest wait inside: it can still be picked up.
+        /// One unit lies before the machine as <paramref name="item"/>. It isn't listed if the tray is full of goods that wait inside:
+        /// it can still be picked up.
         /// </summary>
         public void AddThrown(int productIndex, string name, Item item)
         {
             if (IsFull)
             {
-                int oldest = _entries.FindIndex(entry => entry.IsThrown);
-                if (oldest < 0)
-                {
-                    return;
-                }
-
-                _entries.RemoveAt(oldest);
+                return;
             }
 
+            MakeRoom();
             _entries.Add(new Entry(productIndex, name, true, item));
         }
 
-        /// <summary>Takes the thrown goods off the list that are gone, held by someone or too far away.</summary>
+        /// <summary>Takes the thrown goods off the list that are gone, have been held or are too far away.</summary>
         public void DropTaken() => _entries.RemoveAll(entry => entry.IsThrown && !IsLyingNear(entry.Item));
 
         /// <summary>
@@ -124,6 +127,15 @@ namespace SS3D.UI.MachineInterface
             return result;
         }
 
+        /// <summary>The goods that have lain on the floor the longest go off a list with no place left: they can still be picked up.</summary>
+        private void MakeRoom()
+        {
+            if (_entries.Count >= VendingInterfaceSnapshot.MaxTrayItems && !IsFull)
+            {
+                _entries.RemoveAt(_entries.FindIndex(entry => entry.IsThrown));
+            }
+        }
+
         private bool TryPickUp(Item item, NetworkConnection taker)
         {
             if (!TryFreeHand(taker, item, item.transform.position, out Hand hand))
@@ -138,7 +150,7 @@ namespace SS3D.UI.MachineInterface
         }
 
         private bool IsLyingNear(Item item) =>
-            item != null && item.IsSpawned && item.Holder.Kind == HolderKind.None
+            item != null && item.IsSpawned && !item.HasBeenHeld
             && Vector3.Distance(item.transform.position, _slot.position) <= ListedWithin;
 
         /// <summary>

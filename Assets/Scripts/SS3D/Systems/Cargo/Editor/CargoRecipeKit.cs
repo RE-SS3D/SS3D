@@ -130,6 +130,19 @@ namespace SS3D.Systems.Cargo.Editor
             }
         }
 
+        /// <summary>
+        /// Draws <paramref name="mesh"/> on <paramref name="root"/> itself. The template may draw its own on a child, which
+        /// <see cref="StripTo"/> dropped, so its root need not have a renderer.
+        /// </summary>
+        public static MeshRenderer SetMesh(GameObject root, Mesh mesh, Material[] materials)
+        {
+            if (!root.TryGetComponent(out MeshFilter filter)) filter = root.AddComponent<MeshFilter>();
+            if (!root.TryGetComponent(out MeshRenderer renderer)) renderer = root.AddComponent<MeshRenderer>();
+            filter.sharedMesh = mesh;
+            renderer.sharedMaterials = materials;
+            return renderer;
+        }
+
         /// <summary>A URP Lit material with a flat colour and optional emission, created once and updated on reruns.</summary>
         public static Material FlatMaterial(string path, Color color, Color? emission)
         {

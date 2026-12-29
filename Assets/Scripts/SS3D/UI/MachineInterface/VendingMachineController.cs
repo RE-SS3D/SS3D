@@ -589,7 +589,7 @@ namespace SS3D.UI.MachineInterface
 
             if (Tray.IsFull && !ThrowsOut(productIndex))
             {
-                PushLog("Dispense tray full — take items before vending more");
+                PushLog("No room for it: take something first");
                 RefreshAllViewers();
                 return false;
             }
@@ -671,7 +671,8 @@ namespace SS3D.UI.MachineInterface
             VendingMachineProductStock productStock = _productsToDispense[productIndex];
             _powerConsumer.UseMachineOnce();
             string productName = DisplayName(productStock);
-            if (ThrowsOut(productIndex))
+            bool isThrown = ThrowsOut(productIndex);
+            if (isThrown)
             {
                 Item item = SpawnFromStock(productIndex, _dispensingTransform.position, ThrowHeight);
                 if (item != null)
@@ -687,7 +688,7 @@ namespace SS3D.UI.MachineInterface
             }
 
             PlayVendSound();
-            PushLog($"{productName} dispensed to tray");
+            PushLog(isThrown ? $"{productName} on the floor" : $"{productName} ready to take");
             RefreshAllViewers();
         }
 
@@ -702,7 +703,7 @@ namespace SS3D.UI.MachineInterface
             TrayTake result = Tray.Take(trayIndex, taker);
             PushLog(result switch
             {
-                TrayTake.Taken => $"{productName} taken from tray",
+                TrayTake.Taken => $"{productName} taken",
                 TrayTake.Gone => $"{productName} is no longer there",
                 _ => $"No free hand in reach of {productName}",
             });

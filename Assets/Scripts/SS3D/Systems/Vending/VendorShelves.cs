@@ -8,7 +8,6 @@ using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.StructuralDamage;
 using SS3D.Systems.Tile;
 using UnityEngine;
-using UnityEngine.Rendering;
 using Random = UnityEngine.Random;
 
 namespace SS3D.Systems.Vending
@@ -171,9 +170,9 @@ namespace SS3D.Systems.Vending
             count = shelf.Most > 0 ? Mathf.Min(count, shelf.Most) : count;
             if (goods.Count < count && TryGetProduct(shelf.Product, out Item product))
             {
-                while (goods.Count < count)
+                while (goods.Count < count && TryStand(shelf, product, goods.Count, out ShelfGood good))
                 {
-                    goods.Add(Stand(shelf, product, goods.Count));
+                    goods.Add(good);
                 }
             }
 
@@ -274,72 +273,32 @@ namespace SS3D.Systems.Vending
 
         /// <summary>
         /// One copy of <paramref name="product"/>, the <paramref name="index"/>th of its row, its underside on the shelf or its top
-        /// at the rail.
+        /// at the rail. False if it has nothing to show.
         /// </summary>
-        private static ShelfGood Stand(Row row, Item product, int index)
+        private static bool TryStand(Row row, Item product, int index, out ShelfGood good)
         {
-            GameObject copy = new(product.name) { layer = row.Place.gameObject.layer };
-            copy.transform.SetParent(row.Place, false);
-            copy.transform.localRotation = Quaternion.Euler(row.Turn);
-            copy.transform.localScale = Vector3.one * row.Size;
-
-            Matrix4x4 toItem = product.transform.worldToLocalMatrix;
-            Matrix4x4 toShelf = Matrix4x4.TRS(Vector3.zero, copy.transform.localRotation, copy.transform.localScale);
-            Bounds bounds = default;
-            bool any = false;
-            foreach (MeshRenderer source in product.GetComponentsInChildren<MeshRenderer>())
+            Transform copy = ItemMeshCopy.Make(product, row.Place, true);
+            if (copy == null)
             {
-                if (!source.enabled || !source.TryGetComponent(out MeshFilter filter) || filter.sharedMesh == null)
-                {
-                    continue;
-                }
-
-                Matrix4x4 pose = toItem * source.transform.localToWorldMatrix;
-                Draw(copy.transform, source, filter.sharedMesh, pose);
-                Bounds part = GeometryUtility.CalculateBounds(Corners(filter.sharedMesh.bounds), toShelf * pose);
-                if (any)
-                {
-                    bounds.Encapsulate(part);
-                }
-                else
-                {
-                    bounds = part;
-                    any = true;
-                }
+                good = null;
+                return false;
             }
 
+            foreach (MeshRenderer renderer in copy.GetComponentsInChildren<MeshRenderer>())
+            {
+                // The machine is what is clicked and outlined, not its goods.
+                renderer.renderingLayerMask |= SelectionRenderingLayers.ExcludeFromSelectionPick;
+            }
+
+            copy.localRotation = Quaternion.Euler(row.Turn);
+            copy.localScale = Vector3.one * row.Size;
+            Bounds bounds = ItemMeshCopy.BoundsOf(copy, Matrix4x4.TRS(Vector3.zero, copy.localRotation, copy.localScale));
             int across = Mathf.Max(1, row.Across);
             Vector3 spot = new(((index % across) - ((across - 1) * 0.5f)) * row.Spacing.x, 0f, -(index / across) * row.Spacing.y);
             float held = row.Hangs ? bounds.max.y : bounds.min.y;
-            copy.transform.localPosition = spot - new Vector3(bounds.center.x, held, bounds.center.z);
-            return new ShelfGood(copy, spot, bounds.extents.x, row.Hangs, index + (row.Product * 7));
-        }
-
-        private static void Draw(Transform copy, MeshRenderer source, Mesh mesh, Matrix4x4 pose)
-        {
-            GameObject part = new(source.name) { layer = copy.gameObject.layer };
-            part.transform.SetParent(copy, false);
-            part.transform.SetLocalPositionAndRotation(pose.GetPosition(), pose.rotation);
-            part.transform.localScale = pose.lossyScale;
-            part.AddComponent<MeshFilter>().sharedMesh = mesh;
-            MeshRenderer renderer = part.AddComponent<MeshRenderer>();
-            renderer.sharedMaterials = source.sharedMaterials;
-            renderer.shadowCastingMode = ShadowCastingMode.Off;
-
-            // The machine is what is clicked and outlined, not its goods.
-            renderer.renderingLayerMask |= SelectionRenderingLayers.ExcludeFromSelectionPick;
-        }
-
-        private static Vector3[] Corners(Bounds bounds)
-        {
-            Vector3[] corners = new Vector3[8];
-            for (int i = 0; i < corners.Length; i++)
-            {
-                Vector3 side = new((i & 1) == 0 ? -1f : 1f, (i & 2) == 0 ? -1f : 1f, (i & 4) == 0 ? -1f : 1f);
-                corners[i] = bounds.center + Vector3.Scale(bounds.extents, side);
-            }
-
-            return corners;
+            copy.localPosition = spot - new Vector3(bounds.center.x, held, bounds.center.z);
+            good = new ShelfGood(copy.gameObject, spot, bounds.extents.x, row.Hangs, index + (row.Product * 7));
+            return true;
         }
     }
 }

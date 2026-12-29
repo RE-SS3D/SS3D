@@ -4,18 +4,21 @@ using UnityEngine.UIElements;
 
 namespace SS3D.UI.MachineInterface.Components
 {
-    /// <summary>One thing a vending machine sells: its icon, name, price and remaining stock. Click to vend it.</summary>
+    /// <summary>
+    /// One thing a vending machine sells, in its own compartment: a lit niche its icon fills, and a plate at its foot with the
+    /// name, the price and how many are left. Click to vend it.
+    /// </summary>
     [UxmlElement]
     public partial class ProductCard : VisualElement
     {
         private const int VendPulseIntervalMs = 450;
 
-        private const int IconSize = 80;
+        /// <summary>The niche's height (ProductCard.uss).</summary>
+        private const int IconSize = 120;
 
         public event Action<int> Clicked;
 
         private readonly InventorySlot _slot;
-        private readonly VisualElement _lockBadge;
         private readonly VisualElement _vendOverlay;
         private readonly VisualElement _vendDot;
         private readonly OneLineLabel _nameLabel;
@@ -29,19 +32,7 @@ namespace SS3D.UI.MachineInterface.Components
         {
             AddToClassList("product-card");
 
-            VisualElement slotWrap = new();
-            slotWrap.AddToClassList("product-card__slot-wrap");
-
             _slot = new InventorySlot { Unknown = true, Size = IconSize };
-            slotWrap.Add(_slot);
-
-            _lockBadge = new VisualElement();
-            _lockBadge.AddToClassList("product-card__lock-badge");
-            VisualElement lockGlyph = new();
-            lockGlyph.AddToClassList("product-card__lock-glyph");
-            _lockBadge.Add(lockGlyph);
-            _lockBadge.style.display = DisplayStyle.None;
-            slotWrap.Add(_lockBadge);
 
             _vendOverlay = new VisualElement();
             _vendOverlay.AddToClassList("product-card__vend-overlay");
@@ -49,25 +40,33 @@ namespace SS3D.UI.MachineInterface.Components
             _vendDot.AddToClassList("product-card__vend-dot");
             _vendOverlay.Add(_vendDot);
             _vendOverlay.style.display = DisplayStyle.None;
-            slotWrap.Add(_vendOverlay);
 
             _nameLabel = new OneLineLabel();
             _nameLabel.AddToClassList("product-card__name");
 
-            VisualElement footer = new();
-            footer.AddToClassList("product-card__footer");
-
             _priceLabel = new Label();
             _priceLabel.AddToClassList("product-card__price");
-            footer.Add(_priceLabel);
 
             _qtyLabel = new Label();
             _qtyLabel.AddToClassList("product-card__qty");
-            footer.Add(_qtyLabel);
 
-            Add(slotWrap);
-            Add(_nameLabel);
-            Add(footer);
+            VisualElement labels = new();
+            labels.AddToClassList("product-card__labels");
+            labels.Add(_priceLabel);
+            labels.Add(_qtyLabel);
+
+            VisualElement plate = new();
+            plate.AddToClassList("product-card__plate");
+            plate.Add(_nameLabel);
+            plate.Add(labels);
+
+            VisualElement niche = new();
+            niche.AddToClassList("product-card__niche");
+            niche.Add(_slot);
+
+            Add(niche);
+            Add(plate);
+            Add(_vendOverlay);
 
             RegisterCallback<ClickEvent>(OnClick);
             RegisterCallback<DetachFromPanelEvent>(_ => StopVendPulse());
@@ -78,7 +77,7 @@ namespace SS3D.UI.MachineInterface.Components
             _productIndex = product.Index;
             _nameLabel.Text = product.Name;
             _qtyLabel.text = $"×{product.Stock}";
-            _priceLabel.text = product.Price > 0 ? $"{product.Price} cr" : "Free";
+            _priceLabel.text = product.Stock <= 0 ? "Sold out" : product.Price > 0 ? $"{product.Price} cr" : "Free";
             EnableInClassList("product-card--premium", product.Tier == VendorTier.Premium);
             EnableInClassList("product-card--contraband", product.Tier == VendorTier.Contraband);
             EnableInClassList("product-card--unaffordable", !product.Affordable);
@@ -86,10 +85,8 @@ namespace SS3D.UI.MachineInterface.Components
 
             EnableInClassList("product-card--disabled", !product.CanSelect);
             EnableInClassList("product-card--vending", vending);
-            EnableInClassList("product-card--locked", product.Locked);
             EnableInClassList("product-card--out-of-stock", product.Stock <= 0);
 
-            _lockBadge.style.display = product.Locked ? DisplayStyle.Flex : DisplayStyle.None;
             _vendOverlay.style.display = vending ? DisplayStyle.Flex : DisplayStyle.None;
 
             if (vending)
