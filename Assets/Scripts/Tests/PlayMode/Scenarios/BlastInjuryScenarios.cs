@@ -15,7 +15,7 @@ using UnityEngine.TestTools;
 
 namespace SS3D.Tests
 {
-    // Guards: one C4 bursts the person beside it, spares the one in a Syndicate hardsuit just as close but holes the suit, and hurts every zone of one two tiles off; godmode keeps a body whole (explosives-destruction §5, armor §2) · Not cheaper because: crosses the blast's crew pass, worn containers, item SyncVars and the gib's spawns on a live host
+    // Guards: one C4 bursts the person beside it, spares the one in a Syndicate hardsuit just as close but holes the suit, and hurts every zone of one two tiles off; godmode keeps a body whole and a missing arm takes no damage (explosives-destruction §5, armor §2) · Not cheaper because: crosses the blast's crew pass, worn containers, item SyncVars and the gib's spawns on a live host
     [Category(TestCategories.Scenarios)]
     [Category(TestCategories.Explosives)]
     public class BlastInjuryScenarios : ScenarioFixture
@@ -46,6 +46,8 @@ namespace SS3D.Tests
             Assert.IsFalse(HumanGibbing.HasBurst(suited.NetworkObject), "The hardsuit saves the one as close");
             Assert.AreNotEqual(HealthState.Dead, suited.Snapshot.State);
             Assert.Greater(suited.DebugDetail.GetZone(BodyZone.Chest).Brute, 0f, "who is still hurt");
+            float hurt = Enum.GetValues(typeof(BodyZone)).Cast<BodyZone>().Sum(zone => suited.DebugDetail.GetZone(zone).Brute);
+            Assert.Greater(hurt, 60f, "badly: the suit's flat absorption counts once over the body, not in full for each zone");
             Assert.IsTrue(suit.GetComponent<SealedGearItemExtension>().IsBreached, "and whose suit is holed");
             Assert.IsFalse(HumanGibbing.HasBurst(far.NetworkObject), "Force 90 doesn't burst anyone");
             foreach (BodyZone zone in Enum.GetValues(typeof(BodyZone)))
@@ -67,6 +69,21 @@ namespace SS3D.Tests
 
             Assert.IsFalse(HumanGibbing.HasBurst(dummy.NetworkObject));
             Assert.AreEqual(0f, dummy.DebugDetail.GetZone(BodyZone.Chest).Brute);
+        }
+
+        [UnityTest]
+        public IEnumerator ABlast_LeavesAMissingArmAlone()
+        {
+            ChangesRoom = true;
+            HumanHealthController dummy = Dummy(Epicenter);
+            yield return Hold(0.3f);
+            Assert.IsTrue(dummy.TrySeverZone(BodyZone.LeftArm, force: true));
+            float stump = dummy.DebugDetail.GetZone(BodyZone.LeftArm).Brute;
+
+            dummy.ServerApplyBlast(90f);
+
+            Assert.AreEqual(stump, dummy.DebugDetail.GetZone(BodyZone.LeftArm).Brute, "The arm that is gone takes nothing");
+            Assert.Greater(dummy.DebugDetail.GetZone(BodyZone.RightArm).Brute, 0f, "The other one does");
         }
 
         private static HumanHealthController Dummy(Vector3 at) =>

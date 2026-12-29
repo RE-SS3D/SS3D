@@ -44,7 +44,8 @@ namespace SS3D.Systems.Health
         private Ragdoll _ragdoll;
         private HumanoidCombatController _combatController;
         private HumanoidBodyStateMachine _bodyState;
-        private HumanInventory _inventory;
+        private WornGear _wornGear;
+        private WornGear Worn => _wornGear ??= new WornGear(gameObject);
         private EvaGearController _evaGear;
         private bool _deathTriggered;
         private readonly CorpseRuin _ruin = new();
@@ -144,7 +145,6 @@ namespace SS3D.Systems.Health
             base.OnStart();
             InitializeDefaults();
             _entity = GetComponent<Entity>();
-            _inventory = GetComponent<HumanInventory>();
             _evaGear = GetComponent<EvaGearController>();
             _woundVfx = GetComponent<WoundVfx>();
             if (_woundVfx == null)
@@ -307,7 +307,7 @@ namespace SS3D.Systems.Health
             if (this.RefuseOnClient()) return;
             ApplyDamage(zone, packet.Brute, packet.Burn, packet.Side, packet.BruteType);
 
-            if (packet.CanSever && !HumanGibbing.HasBurst(NetworkObject))
+            if (packet.CanSever)
             {
                 TrySeverZone(zone);
             }
@@ -341,13 +341,13 @@ namespace SS3D.Systems.Health
 
         /// <summary>Server: one zone's hit through its armor into its wounds, pain and organs. The body's reaction is <see cref="ReactToHit"/>.</summary>
         private (WoundSeverity Before, float Brute, float Burn) LandHit(BodyZone zone, float brute, float burn, HitSide side,
-            BruteType bruteType, float? sealBrute = null)
+            BruteType bruteType, float share = 1f, float? sealBrute = null, bool publish = true)
         {
             if (this.RefuseOnClient()) return default;
             int index = (int)zone;
             float incomingBrute = brute;
             float incomingBurn = burn;
-            (brute, burn) = WornArmor.ServerAbsorb(_inventory, zone, brute, burn, bruteType, sealBrute);
+            (brute, burn) = WornArmor.ServerAbsorb(Worn, zone, brute, burn, bruteType, share, sealBrute);
 
             ZoneDamageState state = _zones[index];
             WoundSeverity before = HealthSimulation.ApplyZoneHit(ref state, zone, brute, burn, bruteType);
@@ -357,7 +357,11 @@ namespace SS3D.Systems.Health
                 zone, brute, burn, incomingBrute - brute, incomingBurn - burn, before, state.Severity));
             OrganSimulation.ApplyZoneDamageToOrgans(zone, brute, burn, _organs, side);
 
-            PublishSnapshot((zone, before, state));
+            if (publish)
+            {
+                PublishSnapshot((zone, before, state));
+            }
+
             return (before, brute, burn);
         }
 
@@ -463,7 +467,7 @@ namespace SS3D.Systems.Health
             Span<float> passed = stackalloc float[HealthConstants.ZoneCount];
             for (int i = 0; i < passed.Length; i++)
             {
-                passed[i] = WornArmor.BlastPassed(_inventory, (BodyZone)i);
+                passed[i] = WornArmor.BlastPassed(Worn, (BodyZone)i);
             }
 
             if (BlastInjury.Bursts(BlastInjury.ForceThrough(force, passed)) && HumanGibbing.TryServerGib(this, out _))
@@ -475,10 +479,19 @@ namespace SS3D.Systems.Health
             float landed = 0f;
             for (int i = 0; i < passed.Length; i++)
             {
-                // The suit's seal feels the blast once and whole, at the chest.
-                landed += LandHit((BodyZone)i, force * BlastInjury.Share((BodyZone)i) * passed[i], 0f, HitSide.Center,
-                    BruteType.Blunt, sealBrute: i == (int)BodyZone.Chest ? force : 0f).Brute;
+                if (_zones[i].IsSevered)
+                {
+                    continue;
+                }
+
+                // The suit's seal feels the blast once and whole, at the chest. Only an arm's hit drops what its hand holds.
+                float share = BlastInjury.Share((BodyZone)i);
+                landed += LandHit((BodyZone)i, force * share * passed[i], 0f, HitSide.Center, BruteType.Blunt, share,
+                    sealBrute: i == (int)BodyZone.Chest ? force : 0f,
+                    publish: (BodyZone)i is BodyZone.LeftArm or BodyZone.RightArm).Brute;
             }
+
+            PublishSnapshot();
 
             _notedHit.NoteZone(BodyZone.Chest);
             ReactToHit(BodyZone.Chest, chestBefore, force, landed, 0f);
@@ -489,7 +502,7 @@ namespace SS3D.Systems.Health
         public bool ServerZoneBlocksStun(BodyZone zone)
         {
             if (this.RefuseOnClient()) return false;
-            return WornArmor.BlocksStun(_inventory, zone);
+            return WornArmor.BlocksStun(Worn, zone);
         }
 
         public void ApplyTreatment(BodyZone zone, float bruteHeal = 0f, float burnHeal = 0f, bool stopBleeding = false, bool applySplint = false)
@@ -661,7 +674,7 @@ namespace SS3D.Systems.Health
                 return false;
             }
 
-            if (!HealthSimulation.IsSeverableZone(zone))
+            if (!HealthSimulation.IsSeverableZone(zone) || HumanGibbing.HasBurst(NetworkObject)) // its limbs already flew
             {
                 return false;
             }
@@ -786,7 +799,7 @@ namespace SS3D.Systems.Health
                 return;
             }
 
-            float heat = HealthEnvironmentExposure.HeatBurnDamage(WornSeal.Apply(_inventory, SampleEnvironmentAtBody()));
+            float heat = HealthEnvironmentExposure.HeatBurnDamage(WornSeal.Apply(Worn, SampleEnvironmentAtBody()));
             if (heat > 0f)
             {
                 BurnEveryZone(heat, heat);
@@ -818,12 +831,12 @@ namespace SS3D.Systems.Health
             // Invincibility stops the harm, not the reading: its owner still sees what the air is doing.
             if (EntityInvincibility.IsInvincible(this))
             {
-                _environment = ApplyInternals(WornSeal.Apply(_inventory, SampleEnvironmentAtBody()));
+                _environment = ApplyInternals(WornSeal.Apply(Worn, SampleEnvironmentAtBody()));
                 TickHealth(atmosphereO2: 1f, toxinIntake: HealthConstants.BaseToxinIntake);
                 return;
             }
 
-            _environment = ApplyInternals(WornSeal.Apply(_inventory, SampleEnvironmentAtBody()));
+            _environment = ApplyInternals(WornSeal.Apply(Worn, SampleEnvironmentAtBody()));
             ApplyEnvironmentalExposure(_environment);
             ApplyBreathExchange(_environment);
 

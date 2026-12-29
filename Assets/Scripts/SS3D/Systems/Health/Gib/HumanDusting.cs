@@ -7,6 +7,7 @@ using SS3D.Logging;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Inventory.Restraints;
 using SS3D.Systems.Substances;
 using UnityEngine;
 
@@ -52,7 +53,12 @@ namespace SS3D.Systems.Health
             Vector3 position = health.transform.position;
             int destroyed = 0;
             if (burnt)
+            {
+                // Worn cuffs are no item until they come off.
+                if (body.TryGetComponent(out BodyRestraint restraint))
+                    restraint.ServerRelease();
                 HumanGibbing.ReleaseCarried(health.gameObject);
+            }
             else
                 destroyed = DestroyCarried(health.gameObject);
             LeaveAsh(position);
