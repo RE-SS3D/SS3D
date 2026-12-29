@@ -1,5 +1,4 @@
 using SS3D.Systems.Entities;
-using SS3D.Systems.Substances;
 using UnityEngine;
 
 namespace SS3D.Systems.Health
@@ -37,7 +36,7 @@ namespace SS3D.Systems.Health
         /// </summary>
         public bool TryBurnToAsh(HumanHealthController body, ZoneDamageState[] zones) =>
             Mathf.Min(Heat, Burn(zones)) >= AshHeat && !EntityInvincibility.IsInvincible(body)
-            && HumanDusting.TryServerDust(body, out _, MatterAccount.Fire, keepCarried: true);
+            && HumanDusting.TryServerDust(body, out _, burnt: true);
 
         public static float Blunt(ZoneDamageState[] zones)
         {
