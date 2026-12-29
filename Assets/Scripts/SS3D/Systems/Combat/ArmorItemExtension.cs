@@ -31,11 +31,15 @@ namespace SS3D.Systems.Combat
         /// Absorbs one hit against this piece, depleting integrity by the amount actually absorbed.
         /// Returns the damage that gets through to the limb.
         /// </summary>
-        public (float RemainingBrute, float RemainingBurn) ServerAbsorb(float incomingBrute, float incomingBurn)
+        /// <param name="share">The share of its flat absorption that counts, for one zone's part of a hit on the whole body.</param>
+        public (float RemainingBrute, float RemainingBurn) ServerAbsorb(float incomingBrute, float incomingBurn, float share = 1f)
         {
             if (this.RefuseOnClient()) return (incomingBrute, incomingBurn);
+            ArmorProfile profile = _profile;
+            profile.BruteAbsorption *= share;
+            profile.BurnAbsorption *= share;
             (float remainingBrute, float remainingBurn, float integrityLoss) =
-                ArmorSimulation.ResolveAbsorption(_profile, _integrity.Value, incomingBrute, incomingBurn);
+                ArmorSimulation.ResolveAbsorption(profile, _integrity.Value, incomingBrute, incomingBurn);
 
             _integrity.Value -= integrityLoss;
             return (remainingBrute, remainingBurn);
