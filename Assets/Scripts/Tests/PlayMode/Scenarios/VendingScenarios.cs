@@ -314,7 +314,7 @@ namespace SS3D.Tests
             Assert.AreSame(thrown[0], Body.GetComponent<HumanInventory>().Hands.SelectedHand.ItemInHand);
         }
 
-        // Guards: the hit that breaks Getmore's window and each one after it make one or two goods fall out before the machine and take them out of stock; the rest stay for sale (furniture.md) · Not cheaper because: it crosses the tile's integrity, the replicated stage, the placed prefab's window and shelves, spawned items and their physics
+        // Guards: the hit that breaks Getmore's window, a blast included, and each one after it make one or two goods fall out before the machine and take them out of stock; the rest stay for sale (furniture.md) · Not cheaper because: it crosses the tile's integrity, the replicated stage, the placed prefab's window and shelves, spawned items and their physics
         [UnityTest]
         public IEnumerator Getmore_LosesGoodsThroughItsBrokenWindow_HitByHit()
         {
@@ -356,6 +356,16 @@ namespace SS3D.Tests
                 Assert.Less(from.z, -0.3f, $"{item.name} is before the machine, not in it");
                 Assert.Less(new Vector2(from.x, from.z).magnitude, 2.5f, $"{item.name} stays near the machine");
             }
+
+            // A blast too weak to reach the next tile, and to wreck the machine on its own.
+            VendingMachineController blasted = PlaceVendor("VendorGetmore", out _);
+            yield return Hold(0.5f);
+            stocked = StockIn(blasted);
+            coord = Tiles.QueryService.WorldToTile(blasted.transform.position);
+            damage.ResolveBlast(coord, 14f, 14f);
+            Assert.IsTrue(damage.TryGetIntegrity(coord, out stage, out _, out _), "It survives the blast");
+            Assert.AreEqual(StructuralIntegrityStage.Damaged, stage);
+            Assert.That(stocked - StockIn(blasted), Is.InRange(1, 2), "A blast that breaks the glass drops one or two as well");
         }
 
         private static int StockIn(VendingMachineController vendor) => Enumerable.Range(0, vendor.ProductCount).Sum(vendor.StockOf);

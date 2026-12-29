@@ -5,6 +5,7 @@ using SS3D.Systems.Electricity;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.StructuralDamage;
 using SS3D.Systems.Tile;
+using SS3D.Systems.Vending;
 using SS3D.UI.MachineInterface;
 using SS3D.UI.MachineInterface.Components;
 using UnityEditor;
@@ -196,6 +197,46 @@ namespace SS3D.Tests.EditMode
             string path = Enumerable.Range(0, controller.ProductCount)
                 .Select(i => AssetDatabase.GUIDToAssetPath(controller.ProductAt(i).PrefabAsset.Id)).Single(at => at.EndsWith($"/{good}.prefab"));
             Assert.That(DispenseSpot.CanFling(AssetDatabase.LoadAssetAtPath<GameObject>(path).GetComponent<Item>()), Is.EqualTo(isThrown));
+        }
+
+        // Guards: a broom, which stands behind the JaniDrobe's middle, was knocked out of its back, or into its hull (review of RE-SS3D/SS3D#2060)
+        [TestCaseSource(nameof(WithShelves))]
+        public void WhatIsKnockedOut_StartsBeforeTheMachine_ClearOfIt(string name)
+        {
+            GameObject vendor = Object.Instantiate(Load(name), new Vector3(3f, 0f, 5f), Quaternion.Euler(0f, 90f, 0f));
+            GameObject good = null;
+            try
+            {
+                Physics.SyncTransforms();
+                VendingMachineController controller = vendor.GetComponent<VendingMachineController>();
+                Collider[] hull = vendor.GetComponentsInChildren<Collider>().Where(solid => !solid.isTrigger).ToArray();
+                using SerializedObject shelves = new(vendor.GetComponent<VendorShelves>());
+                SerializedProperty rows = shelves.FindProperty("_rows");
+                for (int i = 0; i < rows.arraySize; i++)
+                {
+                    SerializedProperty row = rows.GetArrayElementAtIndex(i);
+                    int product = row.FindPropertyRelative("Product").intValue;
+                    Transform place = (Transform)row.FindPropertyRelative("Place").objectReferenceValue;
+                    Pose start = controller.StartOutside(product, place.position);
+                    Assert.That(Vector3.Dot(start.position - vendor.transform.position, vendor.transform.forward),
+                        Is.GreaterThan(hull.Max(solid => solid.bounds.max.x) - vendor.transform.position.x), place.name);
+
+                    string path = AssetDatabase.GUIDToAssetPath(controller.ProductAt(product).PrefabAsset.Id);
+                    good = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(path), start.position, start.rotation);
+                    foreach (Collider part in good.GetComponentsInChildren<Collider>().Where(part => !part.isTrigger))
+                    {
+                        Assert.IsFalse(hull.Any(solid => Physics.ComputePenetration(part, part.transform.position, part.transform.rotation,
+                            solid, solid.transform.position, solid.transform.rotation, out _, out _)), $"{good.name} starts in the machine");
+                    }
+
+                    Object.DestroyImmediate(good);
+                }
+            }
+            finally
+            {
+                Object.DestroyImmediate(good);
+                Object.DestroyImmediate(vendor);
+            }
         }
 
         // Guards: the window grew and jumped as the tray filled (owner, 2026-12-28)

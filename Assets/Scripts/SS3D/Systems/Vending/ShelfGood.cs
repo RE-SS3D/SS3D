@@ -1,7 +1,7 @@
 using SS3D.Systems.StructuralDamage;
 using UnityEngine;
 
-namespace SS3D.UI.MachineInterface
+namespace SS3D.Systems.Vending
 {
     /// <summary>
     /// One of the goods on show in a vending machine (<see cref="VendorShelves"/>). When the machine is hit it is thrown about on

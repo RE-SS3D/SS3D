@@ -27,15 +27,33 @@ namespace SS3D.Systems.Inventory.Items
             ground + new Vector3(-size.center.x, 0.01f - size.min.y, -size.center.z);
 
         /// <summary>
-        /// Where <paramref name="prefab"/> starts when it is flung out of the slot: touching neither machine nor floor, whichever way
-        /// up it is, and at least <paramref name="height"/> over the floor.
+        /// Where <paramref name="prefab"/> starts when it is flung <paramref name="outward"/> from <paramref name="from"/>, the slot
+        /// or its place in the machine: touching neither machine nor floor, turned as <see cref="FlungTurn"/> has it, and at least
+        /// <paramref name="height"/> over the floor.
         /// </summary>
-        public static Vector3 Flung(Item prefab, Transform machine, Vector3 slot, float height = FlingHeight)
+        /// <param name="outward">The way the slot faces (<see cref="Outward"/>). Goods can stand behind the machine's middle.</param>
+        public static Vector3 Flung(Item prefab, Transform machine, Vector3 from, Vector3 outward, float height = FlingHeight)
         {
-            float reach = Mathf.Min(Reach(prefab), FlingHeight);
-            Vector3 start = BeforeFront(machine, slot, Outward(machine, slot), reach + Gap);
-            start.y = Mathf.Max(slot.y, machine.position.y + Mathf.Max(height, reach));
+            float reach = Reach(prefab);
+            Vector3 start = BeforeFront(machine, from, outward, Mathf.Min(reach, FlingHeight) + Gap);
+            start.y = Mathf.Max(from.y, machine.position.y + Mathf.Max(height, reach));
             return start;
+        }
+
+        /// <summary>
+        /// How <paramref name="prefab"/> is turned as it is flung out: any way up, but one too long for that
+        /// (<see cref="CanFling"/>) stands on its end, so that it fits between the machine and a wall across from it.
+        /// </summary>
+        public static Quaternion FlungTurn(Item prefab)
+        {
+            if (CanFling(prefab))
+            {
+                return Random.rotation;
+            }
+
+            Vector3 size = SizeOf(prefab, Quaternion.identity).size;
+            Vector3 length = size.x > size.y && size.x > size.z ? Vector3.right : size.y > size.z ? Vector3.up : Vector3.forward;
+            return Quaternion.Euler(0f, Random.Range(0f, 360f), 0f) * Quaternion.FromToRotation(length, Vector3.up);
         }
 
         /// <summary>
@@ -55,8 +73,8 @@ namespace SS3D.Systems.Inventory.Items
             return size.center.magnitude + size.extents.magnitude;
         }
 
-        /// <summary>The slot moved out until <paramref name="distance"/> clear of the machine's front.</summary>
-        private static Vector3 BeforeFront(Transform machine, Vector3 slot, Vector3 outward, float distance)
+        /// <summary><paramref name="from"/> moved out until <paramref name="distance"/> clear of the machine's front.</summary>
+        private static Vector3 BeforeFront(Transform machine, Vector3 from, Vector3 outward, float distance)
         {
             float front = 0f;
             foreach (Collider solid in machine.GetComponentsInChildren<Collider>().Where(solid => !solid.isTrigger))
@@ -66,8 +84,8 @@ namespace SS3D.Systems.Inventory.Items
                 front = Mathf.Max(front, Vector3.Dot(bounds.center - machine.position, outward) + reach);
             }
 
-            float now = Vector3.Dot(slot - machine.position, outward);
-            return slot + (outward * Mathf.Max(0f, front + distance - now));
+            float now = Vector3.Dot(from - machine.position, outward);
+            return from + (outward * Mathf.Max(0f, front + distance - now));
         }
 
         /// <summary>The space the prefab's model takes about its pivot, turned <paramref name="rotation"/>.</summary>

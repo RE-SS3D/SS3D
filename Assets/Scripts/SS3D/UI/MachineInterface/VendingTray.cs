@@ -12,10 +12,23 @@ using UnityEngine;
 
 namespace SS3D.UI.MachineInterface
 {
+    /// <summary>How a press on Take ended (<see cref="VendingTray.Take"/>).</summary>
+    internal enum TrayTake
+    {
+        Taken,
+
+        /// <summary>The taker has no free hand for it, or a wall is in the way.</summary>
+        NoFreeHand,
+
+        /// <summary>Somebody else picked it up first, or it is too far off.</summary>
+        Gone,
+    }
+
     /// <summary>
     /// Server: what a vending machine has sold and nobody has taken yet, as its screen lists it. The goods wait inside until
     /// someone takes them, or, at a machine that throws them out, already lie before it: those leave the list once somebody has
-    /// picked them up or they are too far off.
+    /// picked them up or they are too far off. Whoever reaches the machine can take anything on the list, on purpose also
+    /// goods that rolled out of arm's reach.
     /// </summary>
     internal sealed class VendingTray
     {
@@ -87,31 +100,33 @@ namespace SS3D.UI.MachineInterface
         public void DropTaken() => _entries.RemoveAll(entry => entry.IsThrown && !IsLyingNear(entry.Item));
 
         /// <summary>
-        /// Hands an entry to <paramref name="taker"/>. Without a free hand in reach, goods inside the machine are stood before
-        /// it, and thrown ones stay where they lie: then this is false.
+        /// Hands an entry to <paramref name="taker"/> and takes it off the list. Without a free hand, goods inside the machine are
+        /// stood before it, and thrown ones stay where they lie and on the list.
         /// </summary>
-        public bool TryTake(int index, NetworkConnection taker)
+        public TrayTake Take(int index, NetworkConnection taker)
         {
             Entry entry = _entries[index];
-            if (entry.IsThrown)
-            {
-                if (!TryPickUp(entry.Item, taker))
-                {
-                    return false;
-                }
-            }
-            else
+            TrayTake result = TrayTake.Taken;
+            if (!entry.IsThrown)
             {
                 HandOut(_vendor.ProductAt(entry.ProductIndex).PrefabAsset.Id, taker);
             }
+            else if (!IsLyingNear(entry.Item))
+            {
+                result = TrayTake.Gone;
+            }
+            else if (!TryPickUp(entry.Item, taker))
+            {
+                return TrayTake.NoFreeHand;
+            }
 
             _entries.RemoveAt(index);
-            return true;
+            return result;
         }
 
         private bool TryPickUp(Item item, NetworkConnection taker)
         {
-            if (!IsLyingNear(item) || !TryFreeHand(taker, item, item.transform.position, out Hand hand))
+            if (!TryFreeHand(taker, item, item.transform.position, out Hand hand))
             {
                 return false;
             }
@@ -126,7 +141,10 @@ namespace SS3D.UI.MachineInterface
             item != null && item.IsSpawned && item.Holder.Kind == HolderKind.None
             && Vector3.Distance(item.transform.position, _slot.position) <= ListedWithin;
 
-        /// <summary>The hand of the taker's that takes <paramref name="item"/>, if the selected one is empty and reaches <paramref name="at"/>.</summary>
+        /// <summary>
+        /// The hand of the taker's that takes <paramref name="item"/>, if the selected one is empty and reaches the machine or
+        /// <paramref name="at"/>, with no wall between.
+        /// </summary>
         private bool TryFreeHand(NetworkConnection taker, Item item, Vector3 at, out Hand target)
         {
             target = null;

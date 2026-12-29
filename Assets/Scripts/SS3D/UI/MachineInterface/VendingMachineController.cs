@@ -14,6 +14,7 @@ using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Selection;
 using SS3D.Systems.Tile;
+using SS3D.Systems.Vending;
 using System.Collections;
 using System.Collections.Generic;
 using SS3D.Systems.Electricity;
@@ -36,7 +37,7 @@ namespace SS3D.UI.MachineInterface
     /// </summary>
     [RequireComponent(typeof(Selectable))]
     [RequireComponent(typeof(MachinePowerConsumer))]
-    public sealed class VendingMachineController : MachineInterfaceBehaviour, IAmbientLoopState, IWiredVendor
+    public sealed class VendingMachineController : MachineInterfaceBehaviour, IAmbientLoopState, IWiredVendor, IVendorStock
     {
         private const float IdScanDelaySeconds = 0.9f;
 
@@ -123,15 +124,15 @@ namespace SS3D.UI.MachineInterface
 
         public AccessMask RequiredAccess => new(_requiredAccessBits);
 
-        /// <summary>Server: one product's stock went down (its number).</summary>
+        /// <inheritdoc />
         public event System.Action<int> ServerStockChanged;
 
         public int ProductCount => _productsToDispense.Length;
 
-        /// <summary>What it sells, on every peer; null for a product that has none set.</summary>
+        /// <inheritdoc />
         public ItemObjectSo ProductAt(int productIndex) => _productsToDispense[productIndex].Product;
 
-        /// <summary>Server: units of one product still in the machine (not counting the tray).</summary>
+        /// <inheritdoc />
         public int StockOf(int productIndex) => _productsToDispense[productIndex].Stock;
 
         /// <summary>Server: items vended and waiting to be taken.</summary>
@@ -216,10 +217,7 @@ namespace SS3D.UI.MachineInterface
             return true;
         }
 
-        /// <summary>
-        /// Server: one unit of a product tumbles out of the machine's front from <paramref name="from"/>, where it stood.
-        /// False when none is left but the one somebody has just paid for.
-        /// </summary>
+        /// <inheritdoc />
         public bool ServerSpill(int productIndex, Vector3 from)
         {
             if (this.RefuseOnClient()) return false;
@@ -528,10 +526,13 @@ namespace SS3D.UI.MachineInterface
                 && inventory.Hands.SelectedHand.CanInteract(gameObject);
         }
 
+        /// <summary>The way the slot faces, and all goods leave.</summary>
+        private Vector3 Outward => DispenseSpot.Outward(transform, _dispensingTransform.position);
+
         /// <summary>Server: sends goods tumbling out of the machine's front, straying a little to the side.</summary>
         private void Launch(Item item, float speed, float lift)
         {
-            Vector3 outward = DispenseSpot.Outward(transform, _dispensingTransform.position);
+            Vector3 outward = Outward;
             Vector3 aside = Vector3.Cross(Vector3.up, outward) * Random.Range(-SpillAside, SpillAside);
             item.ServerLaunch((outward * speed) + aside + (Vector3.up * lift), Random.insideUnitSphere * SpillTumble);
         }
@@ -550,21 +551,29 @@ namespace SS3D.UI.MachineInterface
             _throwsOut && CommandResolver.TryResolveItemAsset(ItemId(_productsToDispense[productIndex]), out Item prefab, out _)
             && DispenseSpot.CanFling(prefab);
 
-        /// <summary>
-        /// Server: takes one unit out of stock and spawns it loose, clear of the machine before <paramref name="slot"/> and at least
-        /// <paramref name="height"/> over the floor.
-        /// </summary>
-        private Item SpawnFromStock(int productIndex, Vector3 slot, float height = DispenseSpot.FlingHeight)
+        /// <summary>Server: one unit of a product leaves the stock. Everything that takes one goes through here.</summary>
+        private void TakeFromStock(int productIndex)
         {
-            VendingMachineProductStock stock = _productsToDispense[productIndex];
-            stock.Stock--;
+            _productsToDispense[productIndex].Stock--;
             ServerStockChanged?.Invoke(productIndex);
-            string assetId = stock.Product.PrefabAsset.Id;
-            Vector3 start = CommandResolver.TryResolveItemAsset(assetId, out Item prefab, out _)
-                ? DispenseSpot.Flung(prefab, transform, slot, height)
-                : slot;
-            return SubSystems.Get<ItemSubSystem>().SpawnItem(assetId, start, Random.rotation);
         }
+
+        /// <summary>Server: takes one unit out of stock and spawns it loose before the machine (<see cref="StartOutside"/>).</summary>
+        private Item SpawnFromStock(int productIndex, Vector3 from, float height = DispenseSpot.FlingHeight)
+        {
+            TakeFromStock(productIndex);
+            Pose start = StartOutside(productIndex, from, height);
+            return SubSystems.Get<ItemSubSystem>().SpawnItem(ItemId(_productsToDispense[productIndex]), start.position, start.rotation);
+        }
+
+        /// <summary>
+        /// Where a product that leaves from <paramref name="from"/>, the slot or its shelf, starts, and how it is turned: clear of
+        /// the machine's front and at least <paramref name="height"/> over the floor.
+        /// </summary>
+        public Pose StartOutside(int productIndex, Vector3 from, float height = DispenseSpot.FlingHeight) =>
+            CommandResolver.TryResolveItemAsset(ItemId(_productsToDispense[productIndex]), out Item prefab, out _)
+                ? new Pose(DispenseSpot.Flung(prefab, transform, from, Outward, height), DispenseSpot.FlungTurn(prefab))
+                : new Pose(from, Random.rotation);
 
         private bool TryVendToTray(int productIndex, NetworkConnection buyer)
         {
@@ -673,8 +682,7 @@ namespace SS3D.UI.MachineInterface
             }
             else
             {
-                productStock.Stock--;
-                ServerStockChanged?.Invoke(productIndex);
+                TakeFromStock(productIndex);
                 Tray.Add(productIndex, productName);
             }
 
@@ -691,10 +699,15 @@ namespace SS3D.UI.MachineInterface
             }
 
             string productName = Tray.NameAt(trayIndex);
-            bool taken = Tray.TryTake(trayIndex, taker);
-            PushLog(taken ? $"{productName} taken from tray" : $"No free hand in reach of {productName}");
+            TrayTake result = Tray.Take(trayIndex, taker);
+            PushLog(result switch
+            {
+                TrayTake.Taken => $"{productName} taken from tray",
+                TrayTake.Gone => $"{productName} is no longer there",
+                _ => $"No free hand in reach of {productName}",
+            });
             RefreshAllViewers();
-            return taken;
+            return result == TrayTake.Taken;
         }
 
         /// <summary>The item's own name, spaced out where only the prefab's is set ("SodaCanCola" → "Soda Can Cola").</summary>

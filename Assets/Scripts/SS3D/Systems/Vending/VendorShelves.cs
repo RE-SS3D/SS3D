@@ -11,7 +11,7 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using Random = UnityEngine.Random;
 
-namespace SS3D.UI.MachineInterface
+namespace SS3D.Systems.Vending
 {
     /// <summary>
     /// The goods behind a vending machine's glass: copies of the real products' meshes on its shelves, as many as it has left. A
@@ -19,10 +19,9 @@ namespace SS3D.UI.MachineInterface
     /// They are only a look, with no colliders and nothing to pick up; what is in stock stays the server's, which sends how
     /// many of each are left. The front ones stay longest, as if the row moved up. Once the glass is broken
     /// (<see cref="MachineGlass"/>), every hit makes a few of the real goods fall out; the rest stay for sale. They rattle on
-    /// their shelves whenever the machine rocks (<see cref="HitWobble"/>).
+    /// their shelves whenever the machine rocks (<see cref="HitWobble"/>). The machine beside it is the <see cref="IVendorStock"/>.
     /// </summary>
     [DisallowMultipleComponent]
-    [RequireComponent(typeof(VendingMachineController))]
     public sealed class VendorShelves : NetworkBehaviour
     {
         [Serializable]
@@ -87,7 +86,7 @@ namespace SS3D.UI.MachineInterface
 
         private readonly Dictionary<int, List<ShelfGood>> _goods = new();
 
-        private VendingMachineController _vendor;
+        private IVendorStock _vendor;
 
         private MachineGlass _glass;
 
@@ -98,7 +97,7 @@ namespace SS3D.UI.MachineInterface
         private float _blow;
 
         /// <summary>Looked up on first use: the map spawns placed machines before their Awake has run.</summary>
-        private VendingMachineController Vendor => _vendor != null ? _vendor : _vendor = GetComponent<VendingMachineController>();
+        private IVendorStock Vendor => _vendor ??= GetComponent<IVendorStock>();
 
         public int RowCount => _rows.Length;
 
