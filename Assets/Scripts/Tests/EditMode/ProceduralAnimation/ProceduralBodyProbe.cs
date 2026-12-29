@@ -63,6 +63,8 @@ namespace EditorTests
             public Action<Vector3> Roots;
             /// <summary>When the body floats; null keeps it on the deck.</summary>
             public Func<float, bool> FloatsAt;
+            /// <summary>What the game shows the body doing over the run; null stands it.</summary>
+            public Func<float, ProceduralPresentation> PresentationAt;
             /// <summary>It floats on a jetpack.</summary>
             public bool Hovers;
             /// <summary>Looks at the body after each frame's tick.</summary>
@@ -346,7 +348,7 @@ namespace EditorTests
                 body.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
                 body.BodyState = new ProceduralBodyState
                 {
-                    Presentation = ProceduralPresentation.Standing,
+                    Presentation = script.PresentationAt != null ? script.PresentationAt(time) : ProceduralPresentation.Standing,
                     HasIntent = hasIntent,
                     IntendedVelocity = intent,
                     Floating = script.FloatsAt != null && script.FloatsAt(time),
