@@ -13,7 +13,9 @@ namespace SS3D.Tests.EditMode
 {
     /// <summary>
     /// What a station holds dozens of has no Update that runs while nothing happens to it. Unity calls every one of them each
-    /// frame, and on Firststation the idle ones together cost as much as a crowd's bodies.
+    /// frame, and on Firststation the idle ones together cost as much as a crowd's bodies. This reads the map and prefabs only;
+    /// <c>StationAtRestScenarios</c> counts what really runs once the station has settled, its lockers' contents and event
+    /// subscriptions included.
     /// </summary>
     public sealed class StationUpdateBudgetTests
     {
@@ -37,10 +39,7 @@ namespace SS3D.Tests.EditMode
             ["CanisterLeakVfx"] = "on only while its vessel leaks, releases or bursts",
             ["VentController"] = "its fan turns most of the time",
             ["ScrubberController"] = "its fan turns most of the time",
-
-            // These do run while nothing happens: next in line.
-            ["SeatAnchor"] = "follows its sitter; still runs with nobody in it",
-            ["LockerSpill"] = "server: watches for the locker falling over; still runs while it stands",
+            ["LockerSpill"] = "on only while it is dragged or something falls out of it",
         };
 
         [Test]
@@ -52,7 +51,7 @@ namespace SS3D.Tests.EditMode
             {
                 foreach (MonoBehaviour behaviour in prefab.GetComponentsInChildren<MonoBehaviour>(true))
                 {
-                    if (behaviour == null || !(behaviour.GetType().Namespace ?? string.Empty).StartsWith("SS3D", StringComparison.Ordinal) || !RunsEachFrame(behaviour.GetType()))
+                    if (behaviour == null || !behaviour.GetType().Assembly.GetName().Name.StartsWith("SS3D", StringComparison.Ordinal) || !RunsEachFrame(behaviour.GetType()))
                         continue;
 
                     perType.TryGetValue(behaviour.GetType(), out int count);

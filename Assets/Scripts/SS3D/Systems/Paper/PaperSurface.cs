@@ -1,3 +1,4 @@
+using SS3D.Core.Behaviours;
 using UnityEngine;
 
 namespace SS3D.Systems.Paper
@@ -50,6 +51,8 @@ namespace SS3D.Systems.Paper
             {
                 _dirty[i] = true;
             }
+
+            DedicatedServer.TurnOff(this);
         }
 
         private void OnEnable()
