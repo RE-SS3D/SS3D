@@ -24,6 +24,8 @@ namespace SS3D.Systems.Botany
         public const string GeneCut = "action.botany_gene_cut";
         public const string SeedsMade = "action.botany_seeds_made";
         public const string SeedsStored = "action.botany_seeds_stored";
+        public const string BagEmptied = "action.botany_bag_emptied";
+        public const string BagNothing = "action.botany_bag_nothing";
         public const string HopperFull = "action.botany_hopper_full";
         public const string Loaded = "action.botany_loaded";
 

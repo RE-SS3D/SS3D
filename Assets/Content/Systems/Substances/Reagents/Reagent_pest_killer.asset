@@ -15,7 +15,7 @@ MonoBehaviour:
   _id: pest_killer
   _displayName: Pest Killer
   _category: 1
-  _color: {r: 0.29411766, g: 0, b: 0.29411766, a: 0.6}
+  _color: {r: 0.627451, g: 0.22745098, b: 0.10980392, a: 0.6}
   _molarMass: 18
   _millilitersPerMole: 18
   _boilingPointKelvin: 373.15

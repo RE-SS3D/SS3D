@@ -3,6 +3,8 @@ using System.Linq;
 using NUnit.Framework;
 using SS3D.Systems.Botany;
 using SS3D.Systems.IdAccess;
+using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Liquids;
 using SS3D.Systems.Roles;
 using SS3D.Systems.Substances;
@@ -15,6 +17,8 @@ namespace SS3D.Tests.EditMode
     /// <summary>Botany's machines and job (botany.md §7–§8): the biogenerator's sums, what the two screens say, what is sold and who works there.</summary>
     public sealed class BotanyMachineTests
     {
+        private const string Machines = "Assets/Content/WorldObjects/Furniture/Machines/Botany/";
+
         [Test]
         public void AGrind_TakesFivePieces_AndGivesTheirNutriment()
         {
@@ -54,27 +58,59 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
-        public void ATraysWeeds_ShowMoreAsTheyGrow([Values("HydroponicsTray", "DirtMound")] string prefab)
+        public void ATraysWeeds_AreTenTufts_EachInItsOwnPlace([Values("HydroponicsTray", "DirtMound")] string prefab)
         {
-            var tray = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Content/WorldObjects/Furniture/Machines/Botany/" + prefab + ".prefab");
-            var data = new SerializedObject(tray.GetComponent<PlantTray>());
-            Assert.That(data.FindProperty("_weeds").objectReferenceValue, Is.Not.Null);
-            SerializedProperty looks = data.FindProperty("_weedLooks");
-            int[] sizes = Enumerable.Range(0, looks.arraySize)
-                .Select(i => ((Mesh)looks.GetArrayElementAtIndex(i).objectReferenceValue).vertexCount).ToArray();
-            Assert.That(sizes, Has.Length.EqualTo(5).And.Ordered.And.Unique);
+            var tray = AssetDatabase.LoadAssetAtPath<GameObject>(Machines + prefab + ".prefab");
+            using SerializedObject greenery = new(tray.GetComponent<TrayGreenery>());
+            Assert.That(greenery.FindProperty("_plant").objectReferenceValue, Is.Not.Null);
+            Assert.That(greenery.FindProperty("_bits").objectReferenceValue, Is.Not.Null);
+            SerializedProperty tufts = greenery.FindProperty("_tufts");
+            Vector3[] places = Enumerable.Range(0, tufts.arraySize)
+                .Select(i => ((MeshFilter)tufts.GetArrayElementAtIndex(i).objectReferenceValue).sharedMesh.bounds.center).ToArray();
+            Assert.That(places, Has.Length.EqualTo(10).And.Unique);
+        }
+
+        [TestCase("SeedExtractor", 1)]
+        [TestCase("Biogenerator", 2)]
+        [TestCase("Biogenerator", 3)]
+        public void AMachinesMonitor_PlaysItsLoop_OverTheWholeGlass(string machine, int slot)
+        {
+            Transform model = AssetDatabase.LoadAssetAtPath<GameObject>(Machines + machine + ".prefab").transform.Find("Model");
+            Assert.That(model.GetComponent<MeshRenderer>().sharedMaterials[slot].shader.name, Is.EqualTo("SS3D/Station Screen"));
+            Mesh mesh = model.GetComponent<MeshFilter>().sharedMesh;
+            Vector2[] uv = mesh.uv;
+            float[] across = mesh.GetTriangles(slot).Select(vertex => uv[vertex].x).ToArray();
+            Assert.That(across.Max() - across.Min(), Is.EqualTo(1f).Within(0.01f), "the picture spans the glass");
         }
 
         [Test]
-        public void TheExtractorsMonitor_PlaysItsLoop_OverTheWholeGlass()
+        public void EveryFertiliserAndKiller_HasALabelOfItsOwnColour()
         {
-            var extractor = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Content/WorldObjects/Furniture/Machines/Botany/SeedExtractor.prefab");
-            Transform model = extractor.transform.Find("Model");
-            Assert.That(model.GetComponent<MeshRenderer>().sharedMaterials[1].shader.name, Is.EqualTo("SS3D/Station Screen"));
-            Mesh mesh = model.GetComponent<MeshFilter>().sharedMesh;
-            Vector2[] uv = mesh.uv;
-            float[] across = mesh.GetTriangles(1).Select(vertex => uv[vertex].x).ToArray();
-            Assert.That(across.Max() - across.Min(), Is.EqualTo(1f).Within(0.01f), "the picture spans the glass");
+            string[] bottles = { "BottleEZNutriment", "BottleLeft4Zed", "BottleRobustHarvest", "BottleWeedKiller", "BottlePestKiller" };
+            Vector2[] labels = bottles.Select(bottle =>
+            {
+                Mesh mesh = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Content/WorldObjects/Items/Functional/Storage/Substances/" + bottle + ".prefab")
+                    .GetComponent<MeshFilter>().sharedMesh;
+                return mesh.uv[mesh.GetTriangles(1).Last()];
+            }).ToArray();
+            Assert.That(labels, Is.Unique);
+        }
+
+        [Test]
+        public void APlantBag_TakesWhatComesFromPlants_AndNothingElse()
+        {
+            const string functional = "Assets/Content/WorldObjects/Items/Functional/";
+            var bag = AssetDatabase.LoadAssetAtPath<GameObject>(functional + "Tools/Botany/PlantBag.prefab");
+            var filter = bag.GetComponent<IGatherFilter>();
+            AttachedContainer contents = bag.GetComponent<PlantBag>().Contents;
+            Assert.That(contents.GetComponent<PlantBagContents>(), Is.Not.Null, "nor by hand");
+            Assert.That(filter.Takes(AssetDatabase.LoadAssetAtPath<GameObject>(functional + "Tools/Botany/Cultivator.prefab").GetComponent<Item>()), Is.False);
+            Item[] fromPlants = AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/Content/WorldObjects/Items" })
+                .Select(guid => AssetDatabase.LoadAssetAtPath<GameObject>(AssetDatabase.GUIDToAssetPath(guid)))
+                .Where(prefab => prefab.TryGetComponent(out Produce _) || prefab.TryGetComponent(out SeedPacket _))
+                .Select(prefab => prefab.GetComponent<Item>()).ToArray();
+            Assert.That(fromPlants, Is.Not.Empty);
+            Assert.That(fromPlants.Where(item => !filter.Takes(item) || item.SizeClass > contents.MaxSizeClass).Select(item => item.name), Is.Empty);
         }
 
         [Test]
@@ -187,7 +223,7 @@ namespace SS3D.Tests.EditMode
             Assert.That(sold, Is.SupersetOf(new[]
             {
                 "SeedsWheat", "SeedsPotato", "SeedsCarrot", "SeedsCannabis", "BottleEZNutriment", "BottleWeedKiller", "BottlePestKiller",
-                "Cultivator", "Spade", "Secateurs", "PlantAnalyzer", "GeneShears",
+                "Cultivator", "Spade", "Secateurs", "PlantAnalyzer", "GeneShears", "PlantBag",
             }));
         }
 

@@ -126,29 +126,42 @@ namespace SS3D.Systems.Botany
         // Over the panel, as putting a vessel in is.
         public override int Priority => 61;
 
-        public override string GetName(InteractionEvent interactionEvent) => "Load";
+        public override string GetName(InteractionEvent interactionEvent) =>
+            HeldVessel.TryGetHeld(interactionEvent, out PlantBag _) ? "Load from bag" : "Load";
 
         public override Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.ContainerStore;
 
         protected override bool Applies(InteractionEvent interactionEvent) =>
-            HeldVessel.TryGetHeld(interactionEvent, out Produce _);
+            HeldVessel.TryGetHeld(interactionEvent, out Produce _) || HeldVessel.TryGetHeld(interactionEvent, out PlantBag _);
 
         protected override void Do(InteractionEvent interactionEvent)
         {
             PlantCatalog catalog = PlantCatalog.Instance;
-            if (!HeldVessel.TryGetHeld(interactionEvent, out Produce produce) || catalog == null || catalog.Chemistry == null)
+            if (catalog == null || catalog.Chemistry == null)
             {
                 return;
             }
 
-            if (!_generator.ServerLoad(produce.Contents.GetVolume(catalog.Chemistry.Nutriment)))
+            // As much of a bag as the hopper has room for; /tg/ does the same.
+            List<Produce> pieces = HeldVessel.TryGetHeld(interactionEvent, out PlantBag bag) ? bag.Held<Produce>() : new List<Produce>();
+            if (HeldVessel.TryGetHeld(interactionEvent, out Produce held))
             {
-                Say(BotanyLines.HopperFull, true);
-                return;
+                pieces.Add(held);
             }
 
-            Say(BotanyLines.Loaded);
-            ItemLifecycle.ServerDelete(produce.GetComponent<Item>());
+            int loaded = 0;
+            foreach (Produce produce in pieces)
+            {
+                if (!_generator.ServerLoad(produce.Contents.GetVolume(catalog.Chemistry.Nutriment)))
+                {
+                    break;
+                }
+
+                loaded++;
+                ItemLifecycle.ServerDelete(produce.GetComponent<Item>());
+            }
+
+            Say(loaded > 0 ? BotanyLines.Loaded : pieces.Count > 0 ? BotanyLines.HopperFull : BotanyLines.BagNothing, loaded == 0);
         }
     }
 }

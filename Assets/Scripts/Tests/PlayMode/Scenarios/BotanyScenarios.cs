@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using SS3D.Core;
@@ -56,6 +57,18 @@ namespace SS3D.Tests
             ushort wheat = seeds.Genome.Species;
             yield return Run(tray, "PlantVerb");
             yield return WaitFor(() => tray.View.Species == wheat && Hand.IsEmpty(), "the seeds go in the tray");
+            // Wheat drifts as it grows: a steady one bears enough for all that follows.
+            tray.State.Plant.Instability = 0f;
+            TrayGreenery greenery = tray.GetComponent<TrayGreenery>();
+            Assert.Less(greenery.PlantScale, 1f, "it sprouts");
+            yield return WaitFor(() => greenery.PlantScale >= 1f && !greenery.enabled, "and then stands still");
+
+            tray.State.Weeds = 5f;
+            tray.ServerStep();
+            yield return WaitFor(() => greenery.TuftsShown >= 5, "weeds come up");
+            Take(Items.Cultivator);
+            yield return Run(tray, "WeedVerb");
+            yield return WaitFor(() => tray.View.Weeds == 0 && greenery.TuftsShown == 0, "and a cultivator clears them");
 
             int steps = 0;
             while (!tray.View.Ready && steps++ < 60)
@@ -67,14 +80,16 @@ namespace SS3D.Tests
 
             Assert.IsTrue(tray.View.Ready, "it is ripe");
             SeedGenome grown = tray.State.Plant;
+            PlantBag bag = Take(Items.PlantBag).GetComponent<PlantBag>();
             yield return Run(tray, "HarvestVerb");
-            Produce[] picked = null;
-            yield return WaitFor(() => (picked = Object.FindObjectsByType<Produce>(FindObjectsSortMode.None)).Length > 1, "a harvest");
+            List<Produce> picked = null;
+            yield return WaitFor(() => (picked = bag.Held<Produce>()).Count > 2, "a harvest, into the bag in the hand");
             Assert.IsFalse(tray.View.HasPlant, "wheat bears once");
             Assert.That(picked.Select(piece => piece.Genome.Species), Is.All.EqualTo(wheat));
 
             yield return StandAt(extractor);
-            Hold(picked[0].GetComponent<Item>());
+            PutDown(bag);
+            Hand.Pickup(picked[0].GetComponent<Item>());
             yield return Run(extractor, "ExtractSeedsVerb");
             yield return WaitFor(() => extractor.Store.Count > 0 && Hand.IsEmpty(), "it keeps the seeds");
             yield return Run(extractor, "OpenMachineInterfaceInteraction");
@@ -91,9 +106,12 @@ namespace SS3D.Tests
             yield return WaitFor(() => extractor.Store.Count == kept && Hand.IsEmpty(), "and it goes back in");
 
             yield return StandAt(generator);
-            Hold(picked[1].GetComponent<Item>());
+            Hand.Pickup(picked[1].GetComponent<Item>());
             yield return Run(generator, "LoadProduceVerb");
             yield return WaitFor(() => generator.Biomass > 0f, "it grinds the wheat");
+            Hold(bag.GetComponent<Item>());
+            yield return Run(generator, "LoadProduceVerb");
+            yield return WaitFor(() => bag.Contents.Empty, "the rest goes in straight from the bag");
             SubstanceContainer beaker = Take(Items.Beaker).GetComponentInChildren<SubstanceContainer>();
             yield return Run(generator, "PutVesselInInteraction");
             yield return WaitFor(() => generator.Vessel == beaker, "the beaker goes in");
@@ -132,6 +150,9 @@ namespace SS3D.Tests
             Assert.IsTrue(Hand.Container.AddItem(item), item.name + " goes in the hand");
             return item;
         }
+
+        private static void PutDown(Component held) =>
+            ItemLifecycle.ServerReleaseInPlace(held.GetComponent<Item>(), ignoreConditions: true);
 
         private IEnumerator Run(Component target, string interaction)
         {

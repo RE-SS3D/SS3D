@@ -16,7 +16,7 @@ Formalizes growing plants: the tray and what its plant needs, the crops, what is
 
 ## 2. The tray
 
-A tray holds one plant, up to **100** water, **20** nutriment (fertiliser or anything else poured in), and keeps count of weeds (0–10), pests (0–10) and toxicity (0–100). Trays placed on a map start full of water, with 10 units of E-Z Nutrient.
+A tray holds one plant, up to **100** water, **20** nutriment (fertiliser or anything else poured in), and keeps count of weeds (0–10), pests (0–10) and toxicity (0–100). Trays placed on a map start full: 100 water and 20 units of E-Z Nutrient, which feeds a plant for six to seven minutes.
 
 Every **20 seconds** the tray takes one step. A living plant ages by one, and:
 
@@ -33,6 +33,8 @@ Every **20 seconds** the tray takes one step. A living plant ages by one, and:
 
 **Weeds show**: they come up as tufts at the edge of the tray from the first one, and ten of them crowd it. The alert light comes on at 5.
 
+**Growing is something you see.** A plant sprouts, each new look starts at the height of the last and grows on over a few seconds, and what is pulled or picked sinks away with a few leaves flying. Weeds come up and go tuft by tuft. What was in the tray before you came near just stands there.
+
 Weeds and pests arrive on their own: weeds by the plant's own weed chance and rate, pests one step in twenty. Weeds that fill a tray (10) can take it over with a wild mushroom when nothing grows there. At 0 health the plant dies and stays as a dead plant until someone clears it.
 
 **The lamp needs power.** A tray's own lamp is its daylight, so an unpowered tray is dark. A **dirt mound** has no lamp, no lights and needs no power: slower to read, impossible to cut off.
@@ -45,10 +47,13 @@ Weeds and pests arrive on their own: weeds by the plant's own weed chance and ra
 2. It grows through four looks until its **maturation** age, and carries its first produce **production** steps later.
 3. **Harvest** by hand. It gives its **yield** in produce. A plant with perennial growth keeps standing and bears again after another production time; any other is used up.
 
+**Handling a plant takes a moment, using a machine doesn't.** Planting and harvesting take 1 second, clearing weeds, grafting and gene shears 2, digging a plant out 5. Stepping away or getting hurt stops it. Pouring, composting and loading a machine are instant.
+
 | Tool | Use |
 |---|---|
 | Any open vessel | Pours into the tray: water tops up the water, anything else goes to the nutriment. Fresh water dilutes toxicity |
 | Cultivator | Clears all weeds |
+| Plant bag | Harvests a tray straight into it (§7) |
 | Spade | Digs the plant out, 5 seconds |
 | Secateurs | Cut a graft (§6) |
 | Gene shears | Cut a trait gene out (§6) |
@@ -69,7 +74,7 @@ Weeds and pests arrive on their own: weeds by the plant's own weed chance and ra
 | Sugar | Feeds weeds and pests |
 | Toxins, acids, fuels | Toxicity and lost health |
 
-A new tray's first dose is already a fertiliser, so a crop grows with nothing but water for its first ten steps.
+A new tray's first dose is already a fertiliser, so a crop grows with nothing but water for its first twenty steps. What is in the water tints it.
 
 ## 4. Crops
 
@@ -159,11 +164,13 @@ Weed adaptation and fungal vitality are plant types: a plant has one at most, an
 
 - **Seed vendor (MegaSeed)**: every crop in §4 except the mutations, with the tools and fertilisers, so one vendor does the work of /tg/'s MegaSeed and NutriMax. Cheap for anyone in Service. Reishi and glowshroom are on its contraband shelf.
 - **Seed extractor**: turns one produce into 1–4 packets of its seeds and keeps them, up to 1,000. Its panel lists them in piles of the very same genes, with their potency, yield and instability; a press puts one packet in a free hand. A packet used on it goes back in. Its monitor plays a loop of its work.
-- **Biogenerator**: takes up to 20 produce, grinds their nutriment into biomass by itself, and makes the three fertilisers and two killers into a vessel.
+- **Biogenerator**: takes up to 20 produce, grinds their nutriment into biomass by itself, and makes the three fertilisers and two killers into a vessel, which stands under its needle. Its two screens play loops of its work.
+- **Plant bag**: holds 40 pieces of produce, packets and grafts, and nothing else. A click gathers what lies on a tile. Used on a ripe plant it takes the harvest; used on the extractor or the biogenerator it empties what they take into them.
+- **Bottles** of fertiliser and killer have a label and a cap in their own colour.
 
 ## 8. The Botanist
 
-Service department, 3 jobs, /tg/'s total. Starts with the hydroponics jumpsuit, a service headset, a PDA and a plant analyzer in the backpack, and has Service access. /tg/'s apron and leather gloves have no art yet. The room has trays, the three machines, a water source and the tools, so the first harvest needs nobody else.
+Service department, 3 jobs, /tg/'s total. Starts with the hydroponics jumpsuit, a service headset, a PDA, and a plant analyzer and a plant bag in the backpack, and has Service access. /tg/'s apron and leather gloves have no art yet. The room has trays, the three machines, a water source and the tools, so the first harvest needs nobody else.
 
 ## 9. Where this departs from SS13
 
@@ -175,12 +182,16 @@ Service department, 3 jobs, /tg/'s total. Starts with the hydroponics jumpsuit, 
 | Gene shears offer each gene as its own action | No dialog needed |
 | The biogenerator grinds by itself | One press less |
 | The seed extractor always stores its seeds; /tg/ drops them on the floor unless you right-click | Loose packets are hard to pick up in 3D, and the panel is where you compare them |
+| Planting, harvesting, weeding, grafting and shearing take 1–2 seconds; in /tg/ only digging out takes time (owner, 2026-12-29) | At this camera an instant change reads as a glitch, and a moment's work shows others what you are doing |
+| Trays start with 20 nutriment, not 10 (owner, 2026-12-29) | A first plant starved before a newcomer knew to feed it |
+| A plant bag holds 40, not 100 | The storage panel shows every slot |
+| Pest killer is rust red, not the purple of weed killer | Two bottles and two waters that look alike get mixed up |
 | Weeds can be seen from the first one; /tg/ shows only the light at 5 | A crop is often done before the light would come on |
 
 ## 10. Out of scope for this pass
 
 - Bees, replica pods, killer tomatoes and walking mushrooms
 - Cooking, grinding and brewing produce
-- Plant bags and automatic irrigation
+- Automatic irrigation and the portable seed extractor
 - The DNA manipulator, which /tg/ has retired too
 - Trays that are saved while something grows in them

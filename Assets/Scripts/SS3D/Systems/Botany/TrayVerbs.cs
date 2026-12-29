@@ -1,9 +1,8 @@
 using System.Collections.Generic;
-using FishNet.Object;
 using SS3D.Core;
 using SS3D.Interactions;
-using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
+using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Substances;
 using UnityEngine;
@@ -43,10 +42,10 @@ namespace SS3D.Systems.Botany
         protected PlantTray Tray { get; }
     }
 
-    /// <summary>Picks a ripe plant, or clears a dead one, by hand.</summary>
-    internal sealed class HarvestVerb : TrayVerb
+    /// <summary>Picks a ripe plant, or clears a dead one, by hand. With a plant bag in the hand the crop goes in there.</summary>
+    internal sealed class HarvestVerb : TrayWorkVerb
     {
-        public HarvestVerb(PlantTray tray) : base(tray)
+        public HarvestVerb(PlantTray tray) : base(tray, 1f)
         {
         }
 
@@ -55,7 +54,8 @@ namespace SS3D.Systems.Botany
         public override Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Take;
 
         protected override bool Applies(InteractionEvent interactionEvent) =>
-            (Tray.View.Dead || Tray.View.Ready) && !HeldVessel.TryGetHeld(interactionEvent, out Item _);
+            (Tray.View.Dead || Tray.View.Ready)
+            && (HeldVessel.TryGetHeld(interactionEvent, out PlantBag _) || !HeldVessel.TryGetHeld(interactionEvent, out Item _));
 
         protected override void Do(InteractionEvent interactionEvent)
         {
@@ -66,14 +66,15 @@ namespace SS3D.Systems.Botany
                 return;
             }
 
-            int picked = Tray.ServerHarvest(FeetOf(interactionEvent, Tray));
+            AttachedContainer into = HeldVessel.TryGetHeld(interactionEvent, out PlantBag bag) ? bag.Contents : null;
+            int picked = Tray.ServerHarvest(BotanyVerb.FeetOf(interactionEvent, Tray), into);
             Say(picked > 0 ? BotanyLines.Harvested : BotanyLines.HarvestedNothing, picked == 0);
         }
     }
 
-    internal sealed class PlantVerb : TrayVerb, IHeldItemInteraction
+    internal sealed class PlantVerb : TrayWorkVerb, IHeldItemInteraction
     {
-        public PlantVerb(PlantTray tray) : base(tray)
+        public PlantVerb(PlantTray tray) : base(tray, 1f)
         {
         }
 
@@ -127,9 +128,9 @@ namespace SS3D.Systems.Botany
         }
     }
 
-    internal sealed class WeedVerb : TrayVerb, IHeldItemInteraction, IToolInteraction
+    internal sealed class WeedVerb : TrayWorkVerb, IHeldItemInteraction, IToolInteraction
     {
-        public WeedVerb(PlantTray tray) : base(tray)
+        public WeedVerb(PlantTray tray) : base(tray, 2f)
         {
         }
 
@@ -148,51 +149,30 @@ namespace SS3D.Systems.Botany
     }
 
     /// <summary>Digs the plant out, dead or alive.</summary>
-    internal sealed class DigOutVerb : DelayedInteraction, IInteraction, IHeldItemInteraction, IToolInteraction, INarratedInteraction
+    internal sealed class DigOutVerb : TrayWorkVerb, IHeldItemInteraction, IToolInteraction
     {
-        private const float Seconds = 5f;
-
-        private readonly PlantTray _tray;
-        private bool _done;
-
-        public DigOutVerb(PlantTray tray)
+        // /tg/: 5 SECONDS.
+        public DigOutVerb(PlantTray tray) : base(tray, 5f)
         {
-            _tray = tray;
-            Delay = Seconds;
-            CheckInterval = 0.1f;
         }
-
-        public int Priority => 40;
 
         public override string GetName(InteractionEvent interactionEvent) => "Dig out plant";
 
         public override Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Discard;
 
-        public override bool CanInteract(InteractionEvent interactionEvent) =>
-            _tray != null && _tray.View.HasPlant && TrayVerbs.HoldsTool(interactionEvent, BotanyToolKind.Spade)
-            && InteractionExtensions.RangeCheck(interactionEvent);
+        protected override bool Applies(InteractionEvent interactionEvent) =>
+            Tray.View.HasPlant && TrayVerbs.HoldsTool(interactionEvent, BotanyToolKind.Spade);
 
-        public override void Cancel(InteractionEvent interactionEvent, InteractionReference reference)
+        protected override void Do(InteractionEvent interactionEvent)
         {
-        }
-
-        public bool TryGetNarration(InteractionEvent interactionEvent, out InteractionNarration narration)
-        {
-            narration = _done ? BotanyLines.ToAll(interactionEvent, BotanyLines.DugOut, _tray.NetworkObject) : default;
-            return _done;
-        }
-
-        protected override void StartDelayed(InteractionEvent interactionEvent, InteractionReference reference)
-        {
-            _tray.ServerUproot();
-            _done = true;
-            InteractionNarration.TryRaise(this, interactionEvent);
+            Tray.ServerUproot();
+            Say(BotanyLines.DugOut);
         }
     }
 
-    internal sealed class CutGraftVerb : TrayVerb, IHeldItemInteraction, IToolInteraction
+    internal sealed class CutGraftVerb : TrayWorkVerb, IHeldItemInteraction, IToolInteraction
     {
-        public CutGraftVerb(PlantTray tray) : base(tray)
+        public CutGraftVerb(PlantTray tray) : base(tray, 2f)
         {
         }
 
@@ -208,15 +188,15 @@ namespace SS3D.Systems.Botany
             SeedGenome cut = Tray.ServerCutGraft();
             if (!cut.IsNone && SubSystems.TryGet(out ItemSubSystem items))
             {
-                PlantTray.ServerSpawn(items, PlantCatalog.Instance.Graft.Id, FeetOf(interactionEvent, Tray) + (Vector3.up * 0.2f), cut);
+                PlantTray.ServerSpawn(items, PlantCatalog.Instance.Graft.Id, BotanyVerb.FeetOf(interactionEvent, Tray) + (Vector3.up * 0.2f), cut);
                 Say(BotanyLines.GraftCut);
             }
         }
     }
 
-    internal sealed class JoinGraftVerb : TrayVerb, IHeldItemInteraction
+    internal sealed class JoinGraftVerb : TrayWorkVerb, IHeldItemInteraction
     {
-        public JoinGraftVerb(PlantTray tray) : base(tray)
+        public JoinGraftVerb(PlantTray tray) : base(tray, 2f)
         {
         }
 
@@ -267,11 +247,11 @@ namespace SS3D.Systems.Botany
     }
 
     /// <summary>Cuts one trait gene out; the menu has one of these for each it can cut.</summary>
-    internal sealed class ShearVerb : TrayVerb, IHeldItemInteraction, IMenuOnlyInteraction
+    internal sealed class ShearVerb : TrayWorkVerb, IHeldItemInteraction, IMenuOnlyInteraction
     {
         private readonly PlantTrait _gene;
 
-        public ShearVerb(PlantTray tray, PlantTrait gene) : base(tray) => _gene = gene;
+        public ShearVerb(PlantTray tray, PlantTrait gene) : base(tray, 2f) => _gene = gene;
 
         public override InteractionId Id => InteractionId.Of(GetType(), _gene.ToString());
 

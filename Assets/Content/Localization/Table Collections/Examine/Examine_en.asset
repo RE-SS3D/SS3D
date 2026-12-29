@@ -8890,6 +8890,23 @@ MonoBehaviour:
     m_Localized: '{0} puts seeds in the {1}.'
     m_Metadata:
       m_Items: []
+  - m_Id: 315628780125396992
+    m_Localized: Plant bag
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315628780154757120
+    m_Localized: A bag for produce, seeds and grafts. Harvest a tray with it in hand
+      and the crop goes straight in.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315632901272346624
+    m_Localized: '{0} empties a bag into the {1}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315632901293318144
+    m_Localized: There's nothing in the bag for the {2}.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

@@ -145,6 +145,67 @@ window.GpScreens = (() => {
     const APC_BOX = [-0.1628, 1.3655, 0.103, 1.5283];
     const APC_CORNERS = [[-0.146, 1.5283], [0.089, 1.5283], [0.102, 1.515], [0.102, 1.379], [0.089, 1.3655], [-0.146, 1.3655], [-0.159, 1.379], [-0.159, 1.515]];
 
+    // The biogenerator: produce drops in, the vat bubbles, and drops of fertiliser fill a bottle.
+    function biogenerator(ctx, f, live) {
+        const panel = (colour, ...at) => { ctx.fillStyle = live ? '#000' : colour; ctx.fillRect(...at); };
+        const dot = (x, y, r, colour) => { ctx.fillStyle = colour; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); };
+        panel('#1d5a6b', -640, -500, 1920, 1500);
+        panel('#164554', -640, 430, 1920, 1000);
+        word(ctx, [6, 1, 3], 48, 40, 9, '#e6fff4');
+        word(ctx, [7, 0], 452, 40, 9, '#e6fff4');
+
+        // A leaf or a fruit falls into the vat every half loop.
+        const fall = f % 8;
+        if (fall < 4) {
+            if (f < 8) { dot(168, 108 + fall * 34, 20, '#ff7a4d'); ctx.fillStyle = '#7ce05a'; ctx.fillRect(164, 78 + fall * 34, 8, 14); }
+            else shape(ctx, '#7ce05a', [[168, 78 + fall * 34], [192, 108 + fall * 34], [168, 138 + fall * 34], [144, 108 + fall * 34]]);
+        }
+
+        // The vat: what is in it rises a little as each piece lands, and bubbles.
+        panel('#0c2f3a', 64, 222, 208, 190);
+        const top = 292 - (fall >= 4 ? 14 : 0) + (f % 2) * 4;
+        ctx.fillStyle = '#58c451';
+        ctx.fillRect(74, top, 188, 402 - top);
+        for (let i = 0; i < 5; i++) dot(98 + ((i * 67) % 150), 388 - ((f * 12 + i * 41) % 84), 5 + (i % 3) * 3, '#c9ff8f');
+        panel('#7fa9b3', 54, 212, 228, 14);
+
+        // The pipe across, with what runs through it.
+        panel('#7fa9b3', 282, 336, 122, 28);
+        for (let i = 0; i < 4; i++) { ctx.fillStyle = (i + f) % 4 < 2 ? '#c9ff8f' : '#58c451'; ctx.fillRect(284 + i * 30, 343, 30, 14); }
+        panel('#7fa9b3', 404, 200, 28, 164);
+        panel('#7fa9b3', 404, 186, 108, 28);
+
+        // The drop, and the bottle it fills over the loop.
+        const drop = f % 4;
+        dot(498, 226 + drop * 16, 9, '#ffe14d');
+        panel('#0c2f3a', 448, 286, 100, 126);
+        panel('#0c2f3a', 474, 262, 48, 26);
+        const full = 12 + (f >> 2) * 26;
+        ctx.fillStyle = '#ffe14d';
+        ctx.fillRect(456, 404 - full, 84, full);
+        ctx.fillStyle = '#e6fff4';
+        for (let i = 0; i < 4; i++) ctx.fillRect(520, 320 + i * 22, 20, 5);
+    }
+
+    // Its narrow screen: how much biomass it has, and three lamps.
+    function biomass(ctx, f, live) {
+        const panel = (colour, ...at) => { ctx.fillStyle = live ? '#000' : colour; ctx.fillRect(...at); };
+        panel('#1d5a6b', -400, -640, 1200, 1920);
+        word(ctx, [2, 6, 4], 74, 44, 17, '#e6fff4');
+        panel('#0c2f3a', 74, 166, 160, 330);
+        const lit = [3, 3, 4, 4, 5, 5, 6, 5][f % 8];
+        for (let i = 0; i < 7; i++) {
+            ctx.fillStyle = i < lit ? (i > 4 ? '#ffe14d' : '#7ce05a') : live ? '#000' : '#164554';
+            ctx.fillRect(86, 450 - i * 45, 136, 34);
+        }
+        for (let i = 0; i < 3; i++) {
+            const on = (f >> 1) % 4 === i;
+            ctx.fillStyle = on ? ['#ff7a4d', '#ffe14d', '#7ce05a'][i] : live ? '#000' : '#164554';
+            ctx.fillRect(268, 176 + i * 110, 64, 88);
+        }
+        for (let i = 0; i < 5; i++) if (i <= f % 8) { ctx.fillStyle = '#e6fff4'; ctx.fillRect(74 + i * 54, 540, 40, 24); }
+    }
+
     // The seed extractor's: an ear of wheat drops into the hopper, its seeds fall out below and a packet fills with them.
     const EAR = [[0, -44], [-15, -26], [15, -26], [-17, -6], [17, -6], [-15, 14], [15, 14]];
     function seeds(ctx, f, live) {
@@ -216,6 +277,9 @@ window.GpScreens = (() => {
             corners: [[-0.195, 1.3246], [0.195, 1.3246], [0.238, 1.308], [0.2565, 1.267], [0.2565, 0.969], [0.238, 0.928], [0.195, 0.9113], [-0.195, 0.9113], [-0.238, 0.928], [-0.2565, 0.969], [-0.2565, 1.267], [-0.238, 1.308]] },
         // No page of its own yet: save its sheet with GpScreens.sheet('seed-extractor').
         'seed-extractor': { draw: seeds, frames: 16, fps: 8, canvas: [640, 500], cell: 256, title: 'On the seed extractor' },
+        // Two screens side by side on one machine, each with its sheet.
+        'biogenerator': { draw: biogenerator, frames: 16, fps: 8, canvas: [600, 500], cell: 256, title: 'On the biogenerator' },
+        'biogenerator-biomass': { draw: biomass, frames: 16, fps: 8, canvas: [400, 640], cell: 256, title: 'On the biogenerator: the narrow one' },
         'apc-full': apcLoop('full', 'On the wall: the cell is full'),
         'apc-charging': apcLoop('charging', 'On the wall: the cell is charging'),
         'apc-idle': apcLoop('idle', 'On the wall: the cell isn’t charging'),

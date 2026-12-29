@@ -399,8 +399,8 @@ MonoBehaviour:
   _body: {fileID: 0}
   _bodyRange: {x: -0.35, y: 0.35}
   _levels: []
-  _height: {x: -0.0495, y: 0.024200004}
-  _radius: {x: 0.023198215, y: 0.026420187}
+  _height: {x: -0.065, y: 0.0312}
+  _radius: {x: 0.0299, y: 0.0338}
   _fillsFromMouthWhenInverted: 0
 --- !u!33 &8690804874089528105
 MeshFilter:
@@ -409,7 +409,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 5261116577612792016}
-  m_Mesh: {fileID: 4300000, guid: 6cd4140f83542830abc6271b68859fba, type: 2}
+  m_Mesh: {fileID: 4300000, guid: 76a2a298ad6845248bb2bd41520ccc94, type: 2}
 --- !u!23 &5578558951047540044
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -493,7 +493,7 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.06443948, y: 0.11, z: 0.06443949}
+  m_Size: {x: 0.083771326, y: 0.14299999, z: 0.08377133}
   m_Center: {x: 0, y: 0, z: 0}
 --- !u!114 &7810430105674597960
 MonoBehaviour:

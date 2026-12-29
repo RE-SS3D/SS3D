@@ -27,7 +27,7 @@ namespace SS3D.Systems.Liquids
 
         // What is dissolved in the liquid there is most of tints it, as this share of the ink it is on a floor: a splash of dark
         // fertiliser would turn a whole tray of water nearly black.
-        private const float DissolvedInk = 0.2f;
+        private const float DissolvedInk = 0.8f;
 
         [SerializeField] private SubstanceContainer _container;
 

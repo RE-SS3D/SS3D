@@ -31,6 +31,7 @@ MonoBehaviour:
     Items:
     - {fileID: 11400000, guid: a25f42ae1a4499542a585a7b2ebfbed9, type: 2}
     - {fileID: 11400000, guid: 12fa17178f6711cedb34b50d511cbcb8, type: 2}
+    - {fileID: 11400000, guid: 8fbdc202786e918eb9e8f973d0682e13, type: 2}
   FirstHolderContents: []
   HandLeftContents: []
   HandRightContents: []

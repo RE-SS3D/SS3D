@@ -60,6 +60,8 @@ namespace SS3D.Tests.EditMode
         [TestCase("Items/Functional/Parts/PowerCells/PowerCell.asset", MapEditorSubcategory.MaterialsAndParts)]
         [TestCase("Items/Functional/Devices/PDA.asset", MapEditorSubcategory.Devices)]
         [TestCase("Items/Weapons/M4.asset", MapEditorSubcategory.Weapons)]
+        [TestCase("Items/Functional/Botany/Seeds/SeedsWheat.asset", MapEditorSubcategory.Botany)]
+        [TestCase("Items/Functional/Storage/Substances/Beaker.asset", MapEditorSubcategory.Containers)]
         [TestCase("Items/Cosmetic/BikeHorn.asset", MapEditorSubcategory.Misc)]
         [TestCase("Items/Functional/Generic/Tanks/OxygenTank.asset", MapEditorSubcategory.Misc)]
         [TestCase("Items/Functional/Generic/SecurityToolkit.asset", MapEditorSubcategory.Misc)]
@@ -391,7 +393,7 @@ namespace SS3D.Tests.EditMode
                 Labels(MapEditorMode.Upper));
             CollectionAssert.AreEqual(new[] { "Subfloor", "Cables", "Gas Pipes", "Disposal Pipes" }, Labels(MapEditorMode.Lower));
             CollectionAssert.AreEqual(
-                new[] { "Tools", "Materials & Parts", "Clothing", "Medical", "Food & Drink", "Devices", "Weapons", "Misc" },
+                new[] { "Tools", "Materials & Parts", "Clothing", "Medical", "Food & Drink", "Devices", "Weapons", "Botany", "Containers", "Misc" },
                 Labels(MapEditorMode.Items));
             CollectionAssert.AreEqual(new[] { "Liquids", "Gases", "Starting Air" }, Labels(MapEditorMode.Substances));
             CollectionAssert.AreEqual(new[] { "Spawn Points", "Rooms", "Creatures", "Patrol" }, Labels(MapEditorMode.Scripting));

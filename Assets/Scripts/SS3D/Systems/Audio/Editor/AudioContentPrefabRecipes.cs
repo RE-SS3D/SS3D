@@ -168,6 +168,7 @@ namespace SS3D.Systems.Audio.Editor
             { "EpinephrineMedipen", ItemCollisionMaterial.Plastic },
             { "SurvivalBox", ItemCollisionMaterial.Plastic },
             { "TrashBag", ItemCollisionMaterial.Plastic },
+            { "PlantBag", ItemCollisionMaterial.Plastic },
             { "IDCard", ItemCollisionMaterial.Plastic },
             { "Medkit", ItemCollisionMaterial.Plastic },
             { "NuclearAuthenticationDisk", ItemCollisionMaterial.Plastic },

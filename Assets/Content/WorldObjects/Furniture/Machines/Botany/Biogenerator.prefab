@@ -68,7 +68,8 @@ MeshRenderer:
   m_Materials:
   - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
   - {fileID: 2100000, guid: 74425a37eae99c946a92da0339e05c48, type: 2}
-  - {fileID: 2100000, guid: b35e5d5edbcc63442bf15e5482e4cfe4, type: 2}
+  - {fileID: 2100000, guid: 938f08b199694a58b5c1dfc0d8051e4c, type: 2}
+  - {fileID: 2100000, guid: 21cea18a4c3742e9a3addf016ccbd95b, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -118,7 +119,7 @@ Transform:
   m_GameObject: {fileID: 1310917581751871940}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.25, y: 0.31, z: 0.1}
+  m_LocalPosition: {x: -0.243, y: 0.817, z: -0.135}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -183,6 +184,7 @@ GameObject:
   - component: {fileID: 8669075241841446407}
   - component: {fileID: 8972987993508446504}
   - component: {fileID: 817826969771119057}
+  - component: {fileID: 655824707903529665}
   m_Layer: 0
   m_Name: Biogenerator
   m_TagString: Untagged
@@ -432,3 +434,19 @@ MonoBehaviour:
   _componentIndexCache: 4
   _addedNetworkObject: {fileID: 6421321388902000205}
   _networkObjectCache: {fileID: 6421321388902000205}
+--- !u!114 &655824707903529665
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2314780735993174911}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4f8c2a1b9e3d7c5486f0a2b1d4e6c908, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Electricity.ConsumerPowerVisual
+  _consumerBehaviour: {fileID: 6926144518407376102}
+  _renderers:
+  - {fileID: 4212251557455765049}
+  _panelIndicators: []

@@ -3005,6 +3005,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a8e1586aee8b5e4929db7c9c9a4dbba2
+    m_Address: PlantBag
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: a8e2d7fb4bb956339611ce3de7729f89
     m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterMind.prefab
     m_ReadOnly: 0

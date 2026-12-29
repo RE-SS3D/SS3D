@@ -445,6 +445,8 @@ namespace SS3D.Systems.ActionMessages
             { BotanyLines.GeneCut, "{0} trims a gene from the plant in the {1}." },
             { BotanyLines.SeedsMade, "{0} feeds produce into the {1}, which keeps its seeds." },
             { BotanyLines.SeedsStored, "{0} puts seeds in the {1}." },
+            { BotanyLines.BagEmptied, "{0} empties a bag into the {1}." },
+            { BotanyLines.BagNothing, "There's nothing in the bag for the {2}." },
             { BotanyLines.HopperFull, "The {2} is full." },
             { BotanyLines.Loaded, "{0} puts produce in the {1}." },
         };

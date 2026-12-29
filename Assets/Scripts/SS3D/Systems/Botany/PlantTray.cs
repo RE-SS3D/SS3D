@@ -9,6 +9,7 @@ using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Electricity;
 using SS3D.Systems.Examine;
+using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Substances;
 using UnityEngine;
@@ -62,14 +63,7 @@ namespace SS3D.Systems.Botany
         [Tooltip("A dirt mound: soil, with no lamp, no lights and no need for power.")]
         [SerializeField] private bool _soil;
 
-        [Tooltip("Where the plant stands.")]
-        [SerializeField] private MeshFilter _plant;
-
-        [Tooltip("Where its weeds show.")]
-        [SerializeField] private MeshFilter _weeds;
-
-        [Tooltip("From a few weeds to a tray full, in even steps.")]
-        [SerializeField] private Mesh[] _weedLooks = System.Array.Empty<Mesh>();
+        [SerializeField] private TrayGreenery _greenery;
 
         [Header("Lights")]
         [SerializeField] private Renderer _thirstyLight;
@@ -209,8 +203,11 @@ namespace SS3D.Systems.Botany
             return true;
         }
 
-        /// <summary>Server: picks what it bears and puts it down at <paramref name="at"/>. Returns how many pieces.</summary>
-        public int ServerHarvest(Vector3 at)
+        /// <summary>
+        /// Server: picks what it bears into <paramref name="into"/> while that has room, and puts the rest down at
+        /// <paramref name="at"/>. Returns how many pieces.
+        /// </summary>
+        public int ServerHarvest(Vector3 at, AttachedContainer into = null)
         {
             if (this.RefuseOnClient()) return 0;
             if (!_state.Harvestable || !SubSystems.TryGet(out ItemSubSystem items))
@@ -224,7 +221,11 @@ namespace SS3D.Systems.Botany
             {
                 float angle = i * Mathf.PI * 2f / picked.Count;
                 Vector3 beside = at + new Vector3(Mathf.Cos(angle) * 0.35f, 0.2f, Mathf.Sin(angle) * 0.35f);
-                ServerSpawn(items, catalog.Get(picked[i].Species).Produce.Id, beside, picked[i]);
+                Item piece = ServerSpawn(items, catalog.Get(picked[i].Species).Produce.Id, beside, picked[i]);
+                if (into != null && piece != null && into.CanContainItem(piece))
+                {
+                    into.AddItem(piece);
+                }
             }
 
             _state.Harvested();
@@ -511,13 +512,7 @@ namespace SS3D.Systems.Botany
             Light(_unhealthyLight, view.Lights, TrayLights.Unhealthy);
             Light(_alertLight, view.Lights, TrayLights.Alert);
             Light(_readyLight, view.Lights, TrayLights.Ready);
-            if (_weeds != null)
-            {
-                int step = Mathf.CeilToInt(view.Weeds * _weedLooks.Length / TrayState.MaxWeeds);
-                _weeds.sharedMesh = step > 0 ? _weedLooks[step - 1] : null;
-            }
-
-            if (_plant == null)
+            if (_greenery == null)
             {
                 return;
             }
@@ -528,9 +523,8 @@ namespace SS3D.Systems.Botany
                 : view.Ready ? crop.Ripe
                 : view.Stage < crop.Stages.Count ? crop.Stages[view.Stage]
                 : default;
-            _plant.sharedMesh = look.Mesh;
-            _plant.GetComponent<MeshRenderer>().sharedMaterials = look.Materials ?? System.Array.Empty<Material>();
-            PlantGlow.Show(_plant.transform, view.Alive ? view.Traits : PlantTrait.None, view.Potency, Vector3.up * 0.7f);
+            _greenery.Show(look, view.Weeds / TrayState.MaxWeeds);
+            PlantGlow.Show(_greenery.Plant, view.Alive ? view.Traits : PlantTrait.None, view.Potency, Vector3.up * 0.7f);
         }
 
         // Each lamp's lens is a mesh of its own over an open socket, so it stays there when it's off.

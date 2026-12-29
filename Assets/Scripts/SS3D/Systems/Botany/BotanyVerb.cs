@@ -59,7 +59,7 @@ namespace SS3D.Systems.Botany
         }
 
         /// <summary>Where what it makes goes: at the feet of who did it.</summary>
-        protected static Vector3 FeetOf(InteractionEvent interactionEvent, Component on)
+        internal static Vector3 FeetOf(InteractionEvent interactionEvent, Component on)
         {
             NetworkObject actor = InteractionNarration.ActorOf(interactionEvent);
             return actor != null ? actor.transform.position : on.transform.position + on.transform.forward;

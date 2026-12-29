@@ -8639,6 +8639,22 @@ MonoBehaviour:
     m_Key: action.botany_seeds_stored
     m_Metadata:
       m_Items: []
+  - m_Id: 315628780125396992
+    m_Key: items.tools.plant_bag.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315628780154757120
+    m_Key: items.tools.plant_bag.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315632901272346624
+    m_Key: action.botany_bag_emptied
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315632901293318144
+    m_Key: action.botany_bag_nothing
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

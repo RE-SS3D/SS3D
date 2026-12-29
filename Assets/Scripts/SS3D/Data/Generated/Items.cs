@@ -557,6 +557,7 @@ namespace SS3D.Data.Generated
         public const string PipeItemSurfaceYellow = "a6c5da2d5b29d8ab89eb243a55bd4246";
         public const string PipeItemWaste = "b2aadd84f8e5ab8a6b4ff0d05ed3324e";
         public const string PlantAnalyzer = "30bbe32be024686c6a48cba4d7403171";
+        public const string PlantBag = "a8e1586aee8b5e4929db7c9c9a4dbba2";
         public const string PlantEarth = "41d7af24659a0d3439668aeb4c46d9bc";
         public const string PlantExotic = "8ae2f499d25bfcd41bf26b735c852ab1";
         public const string PlantGraft = "974d2a479a13f0ec189e1f3b0dcb07ac";

@@ -36,7 +36,7 @@ namespace SS3D.Systems.Botany
         }
 
         public override IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent) =>
-            new IInteraction[] { new ExtractSeedsVerb(this), new StoreSeedsVerb(this) };
+            new IInteraction[] { new ExtractSeedsVerb(this), new StoreSeedsVerb(this), new EmptyBagVerb(this) };
 
         /// <summary>Server: extracts the seeds of a piece of produce with <paramref name="genome"/> into its store. Returns how many packets.</summary>
         public int ServerExtract(SeedGenome genome)
@@ -140,6 +140,56 @@ namespace SS3D.Systems.Botany
 
             Say(BotanyLines.SeedsStored);
             ItemLifecycle.ServerDelete(seeds.GetComponent<Item>());
+        }
+    }
+
+    /// <summary>A plant bag's worth: its seeds go in, and its produce is made into seeds, until the machine is full.</summary>
+    internal sealed class EmptyBagVerb : BotanyVerb, IHeldItemInteraction
+    {
+        private readonly SeedExtractor _extractor;
+
+        public EmptyBagVerb(SeedExtractor extractor) : base(extractor) => _extractor = extractor;
+
+        public override int Priority => 61;
+
+        public override string GetName(InteractionEvent interactionEvent) => "Empty bag into it";
+
+        public override Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.ContainerStore;
+
+        protected override bool Applies(InteractionEvent interactionEvent) =>
+            _extractor.IsPowered && HeldVessel.TryGetHeld(interactionEvent, out PlantBag _);
+
+        protected override void Do(InteractionEvent interactionEvent)
+        {
+            if (!HeldVessel.TryGetHeld(interactionEvent, out PlantBag bag))
+            {
+                return;
+            }
+
+            bool any = false;
+            bool full = false;
+            foreach (SeedPacket seeds in bag.Held<SeedPacket>())
+            {
+                full |= !Take(_extractor.ServerStore(seeds.Genome), seeds, ref any);
+            }
+
+            foreach (Produce produce in bag.Held<Produce>())
+            {
+                full |= !Take(_extractor.ServerExtract(produce.Genome) > 0, produce, ref any);
+            }
+
+            Say(any ? BotanyLines.BagEmptied : full ? BotanyLines.HopperFull : BotanyLines.BagNothing, !any);
+        }
+
+        private static bool Take(bool taken, Component from, ref bool any)
+        {
+            if (taken)
+            {
+                any = true;
+                ItemLifecycle.ServerDelete(from.GetComponent<Item>());
+            }
+
+            return taken;
         }
     }
 }
