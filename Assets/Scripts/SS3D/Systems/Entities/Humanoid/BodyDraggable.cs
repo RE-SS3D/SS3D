@@ -609,6 +609,7 @@ namespace SS3D.Systems.Entities.Humanoid
             if (this.RefuseOnClient()) return;
             _flight?.ServerEnd();
             _flight = flight;
+            flight.ServerBegin();
         }
 
         [ServerRpc]

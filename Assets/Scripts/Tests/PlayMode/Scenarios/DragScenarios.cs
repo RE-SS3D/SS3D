@@ -1,5 +1,7 @@
 using System.Collections;
 using System.Linq;
+using System.Reflection;
+using FishNet.Object.Synchronizing;
 using NUnit.Framework;
 using SS3D.Core;
 using SS3D.Systems.Atmospherics.Canisters;
@@ -186,7 +188,7 @@ namespace SS3D.Tests
         }
 
         [UnityTest]
-        public IEnumerator SomeoneChoked_KeepsStrugglingAsTheGripCloses_ButHasLongerToGo()
+        public IEnumerator SomeoneChoked_KeepsStrugglingAsTheGripCloses_ButHasLongerToGo_UntilItEases()
         {
             Entity dummy = SpawnDummy(Body.transform.position + (Vector3.back * 0.9f));
             yield return Hold(0.5f);
@@ -197,13 +199,17 @@ namespace SS3D.Tests
             yield return Hold(0.3f);
             Assert.IsTrue(Body.GetComponent<BodyRestraint>().RequestResist());
             yield return WaitFor(() => drag.Grab.IsStruggling, "the struggle");
+            float began = Time.time;
             yield return Hold(1f);
-            // The dummy never means harm, so its choke eases at once; the struggle outlasts both changes.
+            SetIntent(dummy, IntentType.Harm);
             drag.Grab.ServerTighten(GrabStage.Choke);
             Assert.IsTrue(drag.Grab.IsStruggling, "They keep at it");
-            yield return WaitFor(() => drag.Grab.Stage == GrabStage.Hold, "it eases");
-            Assert.IsTrue(drag.Grab.IsStruggling);
-            yield return WaitFor(() => !drag.Dragged, "they are free on the hold's time", GrabRules.ResistHoldSeconds);
+            yield return Hold(began + GrabRules.ResistHoldSeconds + 1f - Time.time);
+            Assert.AreEqual(GrabStage.Choke, drag.Grab.Stage, "Past the hold's time they are still held");
+            Assert.IsTrue(drag.Grab.IsStruggling, "and still at it");
+
+            SetIntent(dummy, IntentType.Help);
+            yield return WaitFor(() => !drag.Dragged, "eased to a hold, the time they have put in is enough", 1f);
         }
 
         [UnityTest]
@@ -269,6 +275,65 @@ namespace SS3D.Tests
             yield return Hold(1f);
             Assert.AreEqual(GrabRules.WallBrute, health.Snapshot.WorstZoneBrute, 0.01f, "once");
             Assert.Less(drag.BodyPosition.x, 2.6f, "and stops them");
+        }
+
+        [UnityTest]
+        public IEnumerator SomeoneThrownAtGlass_IsHurtByIt_AndWhoeverStandsBehindItIsNot()
+        {
+            ChangesRoom = true;
+            // The thin pane, on the tile's edge: a window keeps people half a tile off its glass.
+            Assert.IsTrue(Tiles.Construction.TryPlaceTile((TileObjectSo)Tiles.GetAsset(GlassPaneRules.AssetName), new Vector3(1f, 0f, -1f),
+                Direction.East, replaceExisting: false).Success, "the pane is placed");
+            float glass = 1f + GlassPaneRules.EdgeOffset;
+
+            // Right at the glass: from further off the flight meets it before the bystander is within reach.
+            Vector3 stand = new(glass - 0.65f, Body.transform.position.y, -1f);
+            Teleport(Body, stand);
+            Body.transform.rotation = Quaternion.LookRotation(Vector3.right, Vector3.up);
+            Entity dummy = SpawnDummy(stand + (Vector3.back * 0.8f));
+            Ragdoll bystander = SpawnDummy(new Vector3(glass + 0.35f, stand.y, -1f)).GetComponent<Ragdoll>();
+            yield return Undress(dummy);
+            HumanHealthController health = dummy.GetComponent<HumanHealthController>();
+            yield return TakeHoldOf(dummy.GetComponent<BodyDraggable>(), GrabStage.Hold);
+            Body.GetComponent<InteractionController>().RequestToggleIntent();
+            yield return Hold(0.5f);
+            Assert.IsTrue(BodyThrow.OwnerThrow(Body.GetComponent<BodyDraggable>(), stand + (Vector3.right * 3f)));
+            float until = Time.time + 2f;
+            while (Time.time < until)
+            {
+                Assert.IsFalse(bystander.IsKnockedDown, "Nobody is knocked down through glass");
+                yield return null;
+            }
+
+            Assert.AreEqual(GrabRules.WallBrute, health.Snapshot.WorstZoneBrute, 0.01f, "The glass hurts");
+        }
+
+        [UnityTest]
+        public IEnumerator SomeoneThrownAgainAtOnce_StillPassesTheThrower()
+        {
+            BodyDraggable own = Body.GetComponent<BodyDraggable>();
+            Vector3 stand = new(1.7f, Body.transform.position.y, -1f);
+            Teleport(Body, stand);
+            Body.transform.rotation = Quaternion.LookRotation(Vector3.right, Vector3.up);
+            Entity dummy = SpawnDummy(stand + (Vector3.left * 0.8f));
+            yield return Hold(1f);
+            BodyDraggable drag = dummy.GetComponent<BodyDraggable>();
+            yield return TakeHoldOf(drag, GrabStage.Hold);
+            Body.GetComponent<InteractionController>().RequestToggleIntent();
+            yield return Hold(0.5f);
+            // The wall beside them stops the first throw in the thrower's reach, so its flight is not over yet.
+            Assert.IsTrue(BodyThrow.OwnerThrow(own, stand + (Vector3.right * 1.5f)));
+            yield return WaitFor(() => !drag.Dragged, "the first throw", 1f);
+            float first = Time.time;
+            yield return Hold(0.2f);
+            Assert.IsTrue(PassesThrough(dummy), "The first passes the thrower");
+            yield return TakeHoldOf(drag, GrabStage.Hold);
+            yield return WaitFor(() => BodyThrow.OwnerThrow(own, stand + (Vector3.left * 3f)), "the hand is free again", 1f);
+            yield return WaitFor(() => !drag.Dragged, "the second throw", 1f);
+            Assert.Less(Time.time - first, 1.9f, "Soon enough after the first");
+            Assert.IsTrue(PassesThrough(dummy), "The second does too");
+            yield return Hold(2.5f);
+            Assert.IsFalse(PassesThrough(dummy), "and then they are solid to each other again");
         }
 
         [UnityTest]
@@ -657,6 +722,22 @@ namespace SS3D.Tests
 
         private string Slam(PlacedTileObject table, Vector3 at, IntentType intent) =>
             Body.GetComponent<InteractionController>().RunInteractionForTesting(table.gameObject, at, nameof(SlamOnTableInteraction), intent);
+
+        /// <summary>Whether the host's colliders ignore the dummy's.</summary>
+        private bool PassesThrough(Entity dummy)
+        {
+            Collider host = Body.GetComponent<CharacterController>();
+            Collider hips = dummy.GetComponent<Animator>().GetBoneTransform(HumanBodyBones.Hips).GetComponent<Collider>();
+            return Physics.GetIgnoreCollision(host, hips);
+        }
+
+        /// <summary>Nobody plays a dummy, so nothing else changes its intent. FishNet makes the field public.</summary>
+        private static void SetIntent(Entity dummy, IntentType intent)
+        {
+            FieldInfo field = typeof(InteractionController).GetField("_currentIntent", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+            Assert.IsNotNull(field, "the synced intent");
+            ((SyncVar<IntentType>)field.GetValue(dummy.GetComponent<InteractionController>())).Value = intent;
+        }
 
         /// <summary>The host drags them and tightens it, without the clicks.</summary>
         private IEnumerator TakeHoldOf(BodyDraggable target, GrabStage stage)

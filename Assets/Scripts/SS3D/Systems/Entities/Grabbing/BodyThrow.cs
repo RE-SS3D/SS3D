@@ -154,6 +154,8 @@ namespace SS3D.Systems.Entities.Grabbing
             return false;
         }
 
+        public void ServerBegin() => _pastThrower.Begin();
+
         public void ServerEnd() => _pastThrower.End();
 
         private bool Flies()
@@ -190,7 +192,8 @@ namespace SS3D.Systems.Entities.Grabbing
                 apart.y = 0f;
                 float ahead = Vector3.Dot(apart, _way);
                 if (ahead < 0f || ahead > PersonReach || (apart - (_way * ahead)).sqrMagnitude > PersonWidth * PersonWidth
-                    || !other.TryGetComponent(out Ragdoll ragdoll) || ragdoll.Presentation != BodyPresentationState.Locomotion)
+                    || !other.TryGetComponent(out Ragdoll ragdoll) || ragdoll.Presentation != BodyPresentationState.Locomotion
+                    || IsWallBetween(now, apart, other.transform))
                 {
                     continue;
                 }
@@ -203,15 +206,32 @@ namespace SS3D.Systems.Entities.Grabbing
             return false;
         }
 
+        /// <summary>Someone close behind a thin pane is within reach before the pane is. At the height of the thrown one's hips.</summary>
+        private bool IsWallBetween(Vector3 now, Vector3 apart, Transform other)
+        {
+            int count = Physics.RaycastNonAlloc(now, apart.normalized, _hits, apart.magnitude, _solid, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+            {
+                if (IsWall(_hits[i]) && !_hits[i].transform.IsChildOf(other))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>Not the floor, nor a loose item, nor what the cast starts inside, nor the two of them.</summary>
+        private bool IsWall(RaycastHit hit) =>
+            hit.collider != null && hit.distance > 0f && hit.normal.y <= 0.5f && (hit.rigidbody == null || hit.rigidbody.isKinematic)
+            && !hit.transform.IsChildOf(_body.transform) && (_thrower == null || !hit.transform.IsChildOf(_thrower.transform));
+
         private bool HitsWall(Vector3 from, float along)
         {
             int count = Physics.SphereCastNonAlloc(from, WallRadius, _way, _hits, along + WallReach, _solid, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
             {
-                RaycastHit hit = _hits[i];
-                // Not the floor, nor a loose item, nor what the cast starts inside.
-                if (hit.collider == null || hit.distance <= 0f || hit.normal.y > 0.5f || (hit.rigidbody != null && !hit.rigidbody.isKinematic)
-                    || hit.transform.IsChildOf(_body.transform) || (_thrower != null && hit.transform.IsChildOf(_thrower.transform)))
+                if (!IsWall(_hits[i]))
                 {
                     continue;
                 }

@@ -79,6 +79,12 @@ namespace SS3D.Systems.Combat
             held.ServerFly(new TableSlam(held, holder, table, stage));
         }
 
+        public void ServerBegin()
+        {
+            _pastHolder.Begin();
+            _pastTable.Begin();
+        }
+
         public bool ServerTick()
         {
             _flown += Time.fixedDeltaTime;

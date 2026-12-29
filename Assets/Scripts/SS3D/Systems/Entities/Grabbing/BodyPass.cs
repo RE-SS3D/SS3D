@@ -15,8 +15,9 @@ namespace SS3D.Systems.Entities.Grabbing
         {
             _one = one.GetComponentsInChildren<Collider>();
             _other = other.GetComponentsInChildren<Collider>();
-            Set(true);
         }
+
+        public void Begin() => Set(true);
 
         public void End() => Set(false);
 
