@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using SS3D.Core;
+using SS3D.Systems.Entities.Grabbing;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Entities.Humanoid.Driving;
 using SS3D.Systems.Health;
@@ -50,6 +51,7 @@ namespace SS3D.Systems.Entities.Humanoid
         public static Vector3 PushOn(HumanoidLivingController self, Vector3 position, float contact)
         {
             Vector3 push = Vector3.zero;
+            GameObject held = BodyGrab.PartnerOf(self);
             foreach (HumanoidLivingController other in Bodies)
             {
                 if (other != self && other != null && other.StandsForContact)
@@ -63,7 +65,8 @@ namespace SS3D.Systems.Entities.Humanoid
                         at += other.transform.rotation * vehicle.RiderOffset;
                     }
 
-                    push += Push(position, at, contact, selfFirst);
+                    // Two in a hold stand chest to back.
+                    push += Push(position, at, other.gameObject == held ? GrabRules.HoldContact : contact, selfFirst);
                 }
             }
 

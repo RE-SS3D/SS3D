@@ -25,7 +25,7 @@ namespace SS3D.Systems.Interactions
     /// <summary>
     /// The pure half of <see cref="HoverHandProbe"/>. The hand always says what the next click does, so it follows
     /// the same split as <c>InteractionController.HandleRunPrimary</c>: with Ctrl held the click is a drag click
-    /// (it starts a drag, lets go of the one you hold, or does nothing), without it the click is a plain interaction.
+    /// (it starts a drag, tightens or lets go of the one you hold, or does nothing), without it the click is a plain interaction.
     /// </summary>
     public static class HoverHandRules
     {
@@ -34,11 +34,13 @@ namespace SS3D.Systems.Interactions
         /// <param name="canGrab">A pick-up is viable on the hovered object.</param>
         /// <param name="canDrag">Starting a drag is viable on the hovered object.</param>
         /// <param name="canUse">A plain click would open a panel on the hovered object (it is the click's default entry).</param>
-        public static HoverHand Resolve(bool dragModifierHeld, bool dragging, bool canGrab, bool canDrag, bool canUse = false)
+        /// <param name="canTighten">A tighter grip is viable on the hovered person, whom the body drags.</param>
+        public static HoverHand Resolve(bool dragModifierHeld, bool dragging, bool canGrab, bool canDrag, bool canUse = false,
+            bool canTighten = false)
         {
             if (dragModifierHeld)
             {
-                return !dragging && canDrag ? HoverHand.Closed : HoverHand.None;
+                return (dragging ? canTighten : canDrag) ? HoverHand.Closed : HoverHand.None;
             }
 
             if (canGrab)

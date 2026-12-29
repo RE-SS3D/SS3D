@@ -2,8 +2,8 @@ using FishNet.Connection;
 using FishNet.Object;
 using FishNet.Serializing;
 using SS3D.Core.Behaviours;
+using SS3D.Systems.Entities.Grabbing;
 using SS3D.Systems.Entities.Humanoid.Body;
-using SS3D.Systems.Inventory.Containers;
 
 namespace SS3D.Systems.Entities.Humanoid
 {
@@ -17,7 +17,7 @@ namespace SS3D.Systems.Entities.Humanoid
     /// <list type="bullet">
     /// <item><description>A one-shot with its hit direction (<see cref="HumanoidBodyStateMachine.ApplyOneShot"/>, S2a).</description></item>
     /// <item><description>The presentation with its knockdown push (<see cref="Ragdoll.ApplyPresentationEvent"/>, S2b).</description></item>
-    /// <item><description>A drag's start, with the dragger and its hand, and its end (<see cref="BodyDraggable.ApplyDragEvent"/>, S2b).</description></item>
+    /// <item><description>A drag's start, with the dragger and its grip (<see cref="GrabGrip"/>), each change of the grip, and its end (<see cref="BodyDraggable.ApplyDragEvent"/>, S2b).</description></item>
     /// <item><description>The packed body state, the injury weights and the procedural flag (<see cref="HumanoidBodyStateMachine"/>, S2c).</description></item>
     /// </list>
     /// A late joiner gets none of the past events, only the current state of each with its spawn (<see cref="EventsOnSpawn"/>),
@@ -70,10 +70,10 @@ namespace SS3D.Systems.Entities.Humanoid
         /// Server: <paramref name="dragger"/> starts dragging the body with <paramref name="hand"/>, or with null, the drag ends.
         /// Applied here too.
         /// </summary>
-        public void ServerDrag(NetworkObject dragger, HandSide hand)
+        public void ServerDrag(NetworkObject dragger, GrabGrip grip)
         {
             if (this.RefuseOnClient()) return;
-            ServerEvent(EventKind.Drag, dragger != null ? (uint)dragger.ObjectId : NoDragger, (byte)hand);
+            ServerEvent(EventKind.Drag, dragger != null ? (uint)dragger.ObjectId : NoDragger, grip.Packed);
         }
 
         /// <summary>Server: the packed body state became <paramref name="packed"/>; the state machine has applied it here.</summary>
@@ -171,7 +171,7 @@ namespace SS3D.Systems.Entities.Humanoid
 
             if (_draggable != null && _draggable.Dragged)
             {
-                BodySpawnCopy.WriteEvent(writer, (byte)EventKind.Drag, (uint)_draggable.DraggerObject.ObjectId, (byte)_draggable.DraggerHand);
+                BodySpawnCopy.WriteEvent(writer, (byte)EventKind.Drag, (uint)_draggable.DraggerObject.ObjectId, _draggable.Grip.Packed);
             }
         }
 
@@ -208,7 +208,7 @@ namespace SS3D.Systems.Entities.Humanoid
                     _ragdoll.ApplyPresentationEvent((BodyPresentationState)code, detail, snap);
                     break;
                 case EventKind.Drag:
-                    _draggable?.ApplyDragEvent(code == NoDragger ? BodyDraggable.NoDragger : (int)code, (HandSide)detail);
+                    _draggable?.ApplyDragEvent(code == NoDragger ? BodyDraggable.NoDragger : (int)code, GrabGrip.Unpack(detail));
                     break;
                 case EventKind.BodyState:
                     _body.ApplyBodyStateEvent(code);

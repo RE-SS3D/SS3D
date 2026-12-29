@@ -20,6 +20,7 @@ namespace SS3D.Interactions
         public static Sprite Examine => Get(InteractionIcons.Examine);
         public static Sprite Expand => Get(InteractionIcons.Expand);
         public static Sprite Fill => Get(InteractionIcons.Fill);
+        public static Sprite Grab => Get(InteractionIcons.Grab);
         public static Sprite Honk => Get(InteractionIcons.Honk);
         public static Sprite MachineInterface => Get(InteractionIcons.Power);
         public static Sprite Music => Get(InteractionIcons.Honk);

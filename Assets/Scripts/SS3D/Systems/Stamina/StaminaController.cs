@@ -41,7 +41,7 @@ namespace SS3D.Systems.Stamina
         private readonly StillnessTracker _stillness = new();
         private float _pendingOxyDebt;
 
-        /// <summary>Server: seconds since the last sprint drain; regen waits <see cref="SprintExertion.RegenDelayAfterSprint"/>.</summary>
+        /// <summary>Server: seconds since the last sprint or strain; regen waits <see cref="SprintExertion.RegenDelayAfterSprint"/>.</summary>
         private float _secondsSinceSprintDrain = float.MaxValue;
 
         /// <summary>Owner on a client: its exertion stepped since the server's last reconcile.</summary>
@@ -140,6 +140,17 @@ namespace SS3D.Systems.Stamina
             _stamina.ConsumeStamina(amountToDeplete);
             ApplyOverdrawOxyDebt();
             PublishState();
+        }
+
+        /// <summary>
+        /// Server: a moment of straining, as in struggling out of a hold. No breath comes back meanwhile, as in a sprint, and it
+        /// goes no further than empty: past that a body goes short of oxygen.
+        /// </summary>
+        public void ServerStrain(float amount)
+        {
+            if (this.RefuseOnClient()) return;
+            _secondsSinceSprintDrain = 0f;
+            ServerDepleteStamina(Mathf.Min(amount, ServerCurrentStaminaAbsolute));
         }
 
         /// <summary>

@@ -5,18 +5,14 @@ using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Data.Generated;
-using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Audio;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Health;
-using SS3D.Systems.Inputs;
-using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using UnityEngine;
-using UnityEngine.InputSystem;
 using AudioType = SS3D.Systems.Audio.AudioType;
 using ItemIds = SS3D.Data.Generated.Items;
 
@@ -26,16 +22,12 @@ namespace SS3D.Systems.Inventory.Restraints
     /// Whether a body wears handcuffs (main-hud.md §7, /tg/ <c>handcuffs.dm</c>). The server decides and every peer reads it:
     /// a cuffed body's hands do nothing (<see cref="Hand.CanUseHand"/>), it can't walk out of a drag, and it is drawn with its
     /// arms behind its back (<see cref="HumanoidCuffedPose"/>). The cuffs are used up when they go on and come back as an item
-    /// when they come off. The resist key (<see cref="InputSubSystem.Resist"/>) or the menu starts working them off.
+    /// when they come off. The resist key (<see cref="ResistInput"/>) or the menu starts working them off.
     /// </summary>
     public sealed class BodyRestraint : NetworkActor
     {
         private const float SoundVolume = 0.5f;
         private const float SoundRange = 10f;
-        private const float ChestHeight = 1.2f;
-
-        /// <summary>How long a struggle asked for keeps the key quiet when the server refuses it, which nothing here is told, seconds.</summary>
-        private const float RequestSeconds = 2f;
 
         [SessionScoped]
         private static BodyRestraint LocalBody;
@@ -56,8 +48,7 @@ namespace SS3D.Systems.Inventory.Restraints
 
         private HumanHealthController _health;
         private Ragdoll _ragdoll;
-        private InputAction _key;
-        private float _requestedUntil;
+        private ResistInput _resist;
 
         /// <summary>The local player's cuffs went on or came off, or the local player took or left a body (the HUD's alert listens).</summary>
         [SessionScoped]
@@ -207,38 +198,18 @@ namespace SS3D.Systems.Inventory.Restraints
             _struggling.Value = struggling && IsCuffed;
         }
 
-        /// <summary>
-        /// Owner: starts working at the cuffs, by the request the menu's "Struggle free" sends, so the Cancel key and the
-        /// server's checks treat both alike. False when there is nothing to start, or while the last request is unanswered: the
-        /// server would refuse the second, and that refusal clears the first one's ring and what Cancel stops.
-        /// </summary>
+        /// <summary>Owner: starts working at the cuffs. False when there is nothing to start, or the last request is unanswered.</summary>
         public bool RequestStruggle()
         {
             if (this.RefuseOffClient()) return false;
-            if (!IsOwner || Time.unscaledTime < _requestedUntil || !TryGetComponent(out InteractionController interactions))
-            {
-                return false;
-            }
+            return IsOwner && (_resist ??= new ResistInput(this)).Request<StruggleInteraction>();
+        }
 
-            // Off the root, not a bone: the progress ring hangs here, and would sway with the struggling arms and chest.
-            Vector3 at = transform.position + (Vector3.up * ChestHeight);
-            foreach (InteractionEntry entry in interactions.GetViableInteractionsFromTarget(gameObject, true, at, Vector3.up, out InteractionEvent own))
-            {
-                if (entry.Interaction is StruggleInteraction)
-                {
-                    own.Target = entry.Target;
-                    if (!interactions.BeginOwnerInteraction(entry.Interaction, own))
-                    {
-                        return false;
-                    }
-
-                    _requestedUntil = Time.unscaledTime + RequestSeconds;
-                    interactions.SendRunInteraction(NetworkObject, at, entry);
-                    return true;
-                }
-            }
-
-            return false;
+        /// <summary>Owner: what the resist key does, whichever has the body: its cuffs or someone's hold.</summary>
+        public bool RequestResist()
+        {
+            if (this.RefuseOffClient()) return false;
+            return IsOwner && (_resist ??= new ResistInput(this)).Request();
         }
 
         protected override void OnAwake()
@@ -295,7 +266,7 @@ namespace SS3D.Systems.Inventory.Restraints
         }
 
         /// <summary>The server answered: from here <see cref="IsStruggling"/> refuses a second go.</summary>
-        private void HandleStrugglingChanged(bool previous, bool next, bool asServer) => _requestedUntil = 0f;
+        private void HandleStrugglingChanged(bool previous, bool next, bool asServer) => _resist?.Answered();
 
         /// <summary>The player's own body, or no longer it: its key and what the HUD reads.</summary>
         private void FollowOwner()
@@ -307,35 +278,20 @@ namespace SS3D.Systems.Inventory.Restraints
             }
 
             LocalBody = this;
-            if (_key == null && SubSystems.TryGet(out InputSubSystem input) && input != null)
-            {
-                _key = input.Resist;
-                _key.performed += HandleKey;
-            }
+            _resist ??= new ResistInput(this);
+            _resist.Listen();
 
             LocalChanged?.Invoke();
         }
 
         private void Forget()
         {
-            if (_key != null)
-            {
-                _key.performed -= HandleKey;
-                _key = null;
-            }
+            _resist?.StopListening();
 
             if (LocalBody == this)
             {
                 LocalBody = null;
                 LocalChanged?.Invoke();
-            }
-        }
-
-        private void HandleKey(InputAction.CallbackContext context)
-        {
-            if (IsOwner && IsCuffed && !InputInterface.IsCapturingText)
-            {
-                RequestStruggle();
             }
         }
     }
