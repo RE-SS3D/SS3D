@@ -1,4 +1,3 @@
-using SS3D.Attributes;
 using UnityEngine;
 
 namespace SS3D.Core
@@ -12,22 +11,10 @@ namespace SS3D.Core
     [DisallowMultipleComponent]
     public sealed class StandaloneSceneMarker : MonoBehaviour
     {
-        [ProcessScoped("the marker of the scene that is loaded; it goes with its scene")]
-        private static StandaloneSceneMarker Loaded;
-
         /// <summary>
-        /// The scene that is loaded is a standalone tool, so nothing of the game may start in it. Set in <c>Awake</c>, before
-        /// any <c>RuntimeInitializeLoadType.AfterSceneLoad</c> method runs.
+        /// The scene that is loaded is a standalone tool, so nothing of the game may start in it. Looks through the scene: for the
+        /// one question each host asks when it starts, not for every frame.
         /// </summary>
-        public static bool IsLoaded => Loaded != null;
-
-        private void Awake() => Loaded = this;
-
-        [SessionReset(StateScope.Domain)]
-        private static int ResetStatics()
-        {
-            Loaded = null;
-            return 0;
-        }
+        public static bool IsLoaded => FindAnyObjectByType<StandaloneSceneMarker>() != null;
     }
 }
