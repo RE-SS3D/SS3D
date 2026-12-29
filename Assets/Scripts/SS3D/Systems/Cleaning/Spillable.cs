@@ -5,6 +5,7 @@ using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Inventory.Interactions;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Liquids;
 using SS3D.Systems.Substances;
@@ -23,7 +24,7 @@ namespace SS3D.Systems.Cleaning
     /// Nothing spills from it while it is sealed (<see cref="SubstanceContainer.IsOpen"/>): a can's tab opens it.
     /// </summary>
     [RequireComponent(typeof(Item), typeof(SubstanceContainer))]
-    public sealed class Spillable : NetworkBehaviour, IThrowReleaseHandler, IInteractionSourceExtension
+    public sealed class Spillable : NetworkBehaviour, IThrowReleaseHandler, IInteractionSourceExtension, IPutDownByClick
     {
         // Seconds between two spills, so one knock that touches twice spills once.
         private const float Settle = 0.3f;
@@ -87,6 +88,9 @@ namespace SS3D.Systems.Cleaning
         private bool _holderDown;
 
         bool IThrowReleaseHandler.UsesGrenadeThrow => false;
+
+        // A bucket, a water jug or a soda can, full or empty (owner, 2026-12-29: a click on the floor emptied it instead).
+        bool IPutDownByClick.PutDownByClick => _throwsOut;
 
         private void Awake()
         {
