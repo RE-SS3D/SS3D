@@ -268,13 +268,18 @@ namespace SS3D.Systems.Interactions
             IntentType intent,
             out InteractionEvent interactionEvent)
         {
+            interactionEvent = null;
             if (source == null)
             {
-                interactionEvent = null;
                 return new List<InteractionEntry>();
             }
 
             List<IInteractionTarget> targets = GetTargetsFromGameObject(source, targetGameObject);
+            if (targets.Count == 0)
+            {
+                return new List<InteractionEntry>();
+            }
+
             interactionEvent = hasPoint
                 ? new InteractionEvent(source, targets[0], point, normal)
                 : new InteractionEvent(source, targets[0]);

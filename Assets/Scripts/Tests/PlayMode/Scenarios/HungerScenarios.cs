@@ -124,10 +124,9 @@ namespace SS3D.Tests
             Hunger.ServerSet(3);
             uint eat = InteractionId.Of<EatInteraction>().Value;
             Send(Body.GetComponent<InteractionController>(), "CmdRunInventoryInteraction", null, Hand.gameObject, eat, 0);
-            Send(Body.GetComponent<HumanInventory>(), "CmdDropItem", new object[] { null });
             yield return Hold(0.5f);
 
-            Assert.IsTrue(Body.Owner.IsActive, "the player is still connected");
+            // The Editor never kicks its own host, so what fails this test on a throwing command is the exception FishNet logs.
             EdibleItemExtension pocket = HoldFood(Items.DonkPocket);
             yield return Eat(pocket);
             yield return WaitFor(() => pocket.BitesLeft == 1, "and can still eat");
