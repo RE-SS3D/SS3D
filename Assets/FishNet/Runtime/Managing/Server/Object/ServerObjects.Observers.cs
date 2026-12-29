@@ -160,6 +160,8 @@ namespace FishNet.Managing.Server
 
         /// <summary>
         /// Gets all NetworkConnections which are authenticated.
+        /// SS3D patch: and have loaded the start scenes. A body that spawned while a client was still loading Game reached it
+        /// before the scene's subsystems, and broke in Awake. ServerManager sends everything once the scenes are loaded.
         /// </summary>
         /// <returns></returns>
         private List<NetworkConnection> RetrieveAuthenticatedConnections()
@@ -167,7 +169,7 @@ namespace FishNet.Managing.Server
             List<NetworkConnection> cache = CollectionCaches<NetworkConnection>.RetrieveList();
             foreach (NetworkConnection item in NetworkManager.ServerManager.Clients.Values)
             {
-                if (item.IsAuthenticated)
+                if (item.IsAuthenticated && item.LoadedStartScenes(true))
                     cache.Add(item);
             }
 
