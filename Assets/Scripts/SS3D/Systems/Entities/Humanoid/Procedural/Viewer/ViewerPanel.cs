@@ -117,7 +117,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             GUI.DragWindow(new Rect(0f, 0f, 10000f, 20f));
         }
 
-        /// <summary>The animation tests: program, stance, aim, actions, key poses, item positioning, view, time and the readout.</summary>
+        /// <summary>The animation tests: program, stance, aim, actions, key poses, the held item, view, time and the readout.</summary>
         private void DrawAnimationSections()
         {
             ViewerGui.Section("Program");
@@ -146,7 +146,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
             if (_viewer.Stance == ViewerStance.Peaceful)
             {
-                GUILayout.Label("Aim drives a combat stance; Peaceful ignores it.", ViewerGui.SmallLabel());
+                _viewer.LooksAtAim = GUILayout.Toggle(_viewer.LooksAtAim, "Look at it (Peaceful: the look button is held)");
             }
 
             ViewerGui.Section("Actions");
@@ -156,8 +156,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             DrawPosePicker();
             _viewer.StanceCapture.DrawSection();
 
-            ViewerGui.Section("Item positioning");
-            _viewer.ItemPositioning.DrawSection();
+            ViewerGui.Section("Held item");
+            _viewer.HeldPlacement.DrawSection();
 
             ViewerGui.Section("View");
             GUILayout.BeginHorizontal();

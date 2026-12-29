@@ -191,7 +191,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         internal bool Save(out string error)
         {
             error = null;
-#if UNITY_EDITOR
             if (string.IsNullOrEmpty(_assetPath))
             {
                 error = "the hold guide has no file in the project";
@@ -233,10 +232,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
             Version++;
             return true;
-#else
-            error = "saving needs the Editor";
-            return false;
-#endif
         }
 
         private HoldGuide.Pose Saved(HoldStyle style) => _saved.TryGetValue(style, out HoldGuide.Pose pose) ? pose : null;

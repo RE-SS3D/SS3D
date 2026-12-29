@@ -9,7 +9,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
     /// undo step when it changed the clip, the editor's view (<see cref="ViewerClipEditor.View"/>) kept with it. SAVE writes the
     /// changed clips into the action library, REVERT goes back to the saved one, and the viewer closing drops what was never saved.
     /// </summary>
-    internal sealed class ViewerClipEdits
+    internal sealed class ViewerClipEdits : IViewerDocument
     {
         private readonly ViewerClipEditor _editor;
         private readonly Dictionary<string, ViewerClipDocument> _documents = new();
@@ -97,20 +97,34 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         internal bool Dirty => Document != null && Document.Dirty;
 
         /// <summary>Some action's clip differs from its saved one (SAVE writes them all).</summary>
-        internal bool AnyDirty
-        {
-            get
-            {
-                foreach (ViewerClipDocument document in _documents.Values)
-                {
-                    if (document.Dirty)
-                    {
-                        return true;
-                    }
-                }
+        internal bool AnyDirty => DirtyCount() > 0;
 
-                return false;
+        public string Title => "action clips";
+
+        /// <summary>How many actions' clips differ from their saved ones.</summary>
+        public int DirtyCount()
+        {
+            int count = 0;
+            foreach (ViewerClipDocument document in _documents.Values)
+            {
+                count += document.Dirty ? 1 : 0;
             }
+
+            return count;
+        }
+
+        private List<string> Unsaved()
+        {
+            List<string> names = new();
+            foreach (ViewerClipDocument document in _documents.Values)
+            {
+                if (document.Dirty)
+                {
+                    names.Add(document.Name);
+                }
+            }
+
+            return names;
         }
 
         internal bool CanUndo => Document != null && Document.History.CanUndo;
@@ -204,32 +218,41 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
         internal void Redo() => Step(false);
 
-        /// <summary>Writes every action's changed clip into the action library and saves it.</summary>
+        /// <summary>SAVE and Ctrl+S: every action's changed clip, and what was saved in the panel's status.</summary>
         internal void Save()
         {
-            if (Open)
-            {
-                return;
-            }
-
-            List<string> saved = new();
-            foreach (ViewerClipDocument document in _documents.Values)
-            {
-                if (document.Dirty)
-                {
-                    document.Save();
-                    saved.Add(document.Name);
-                }
-            }
-
-            if (saved.Count == 0)
+            List<string> unsaved = Unsaved();
+            if (unsaved.Count == 0)
             {
                 _editor.Bench.Say("Nothing to save.", ViewerStatusKind.Info);
                 return;
             }
 
+            // An edit still open (a drag held) is not a clip to save yet.
+            if (!Open && SaveAll())
+            {
+                _editor.Bench.Say($"Saved {string.Join(", ", unsaved)}.", ViewerStatusKind.Ok);
+            }
+        }
+
+        /// <summary>Writes every action's changed clip into the action library and saves it; an edit still open is finished first.</summary>
+        public bool SaveAll()
+        {
+            while (Open)
+            {
+                End();
+            }
+
+            foreach (ViewerClipDocument document in _documents.Values)
+            {
+                if (document.Dirty)
+                {
+                    document.Save();
+                }
+            }
+
             _editor.Bench.Viewer.ClipCapture.SaveActionLibrary();
-            _editor.Bench.Say($"Saved {string.Join(", ", saved)}.", ViewerStatusKind.Ok);
+            return true;
         }
 
         /// <summary>The selected action's clip back as last saved: one undo step.</summary>
@@ -247,23 +270,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             _editor.Bench.Say("Back to the saved clip (Ctrl+Z brings the edits back).", ViewerStatusKind.Info);
         }
 
-        /// <summary>The viewer closes: the body plays the saved clips again, and edits never saved are dropped, named in the console.</summary>
-        internal void Shutdown()
+        /// <summary>The viewer closes: the library, which outlives Play mode, plays its saved clips again.</summary>
+        public void Close()
         {
-            List<string> unsaved = new();
-            foreach (ViewerClipDocument document in _documents.Values)
-            {
-                if (document.Dirty)
-                {
-                    unsaved.Add(document.Name);
-                }
-            }
-
-            if (unsaved.Count > 0)
-            {
-                UnityEngine.Debug.LogWarning($"[ProceduralAnimationViewer] Action clip edits not saved, dropped: {string.Join(", ", unsaved)}.");
-            }
-
             if (_library != null)
             {
                 _library.EndPreviews();

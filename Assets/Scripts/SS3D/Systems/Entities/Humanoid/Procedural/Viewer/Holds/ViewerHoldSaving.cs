@@ -8,7 +8,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
     /// there into the asset (its combat grips are the copy's own, already changed). A hold style's preset goes into the hold
     /// guide file. Ctrl+S and the panel's SAVE save what the open tab edits; SAVE ALL saves everything unsaved.
     /// </summary>
-    internal sealed class ViewerHoldSaving
+    internal sealed class ViewerHoldSaving : IViewerDocument
     {
         private readonly ViewerHoldSetup _setup;
         private readonly ProceduralAnimationViewer _viewer;
@@ -18,6 +18,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             _setup = setup;
             _viewer = setup.Viewer;
         }
+
+        public string Title => "item holds";
 
         /// <summary>Something the open tab edits is unsaved (the panel's SAVE lights up).</summary>
         internal bool CurrentDirty => _setup.Target.Tab switch
@@ -62,7 +64,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// <summary>Writes one item's grips and hold style into its prefab, and its other holds into the held item poses asset.</summary>
         internal bool Save(ViewerHoldEdit edit)
         {
-#if UNITY_EDITOR
             bool prefab = edit.PrefabDirty;
             bool library = edit.OwnGripsDirty || edit.CombatDirty || edit.HandPosesDirty || edit.DualDirty || edit.PastedAll;
             if (!prefab && !library)
@@ -99,13 +100,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 ? $"Saved {edit.Name}. FishNet may also have rewritten its PrefabId: commit that too."
                 : $"Saved {edit.Name}'s grips into the held item poses asset.", ViewerStatusKind.Ok);
             return true;
-#else
-            _setup.Say("Saving needs the Editor.", ViewerStatusKind.Error);
-            return false;
-#endif
         }
 
-#if UNITY_EDITOR
         /// <summary>
         /// Writes the item's throw and point grips and its hand poses into the viewer's working copy of the held item poses (its
         /// combat grips are the copy's own, already changed), then that item's entries into the asset, and saves it.
@@ -158,7 +154,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             // The working copy now has all of this item's holds; only this item's go into the asset.
             return _viewer.PoseStore.SaveItem(edit.Prefab, out error);
         }
-#endif
 
         /// <summary>Writes the item's own hand pose in the hold shown into the held item poses asset; its other unsaved edits stay unsaved.</summary>
         internal bool SaveSituationPose()
@@ -219,38 +214,27 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             return true;
         }
 
-        /// <summary>Saves every item with unsaved edits, and the hand pose when it has some.</summary>
-        internal void SaveAll()
+        /// <summary>Saves every item with unsaved edits, and the hand poses when they have some.</summary>
+        public bool SaveAll()
         {
-            int saved = 0;
             foreach (ViewerHoldEdit edit in _setup.Edits)
             {
-                if (edit.Dirty)
+                if (edit.Dirty && !Save(edit))
                 {
-                    if (!Save(edit))
-                    {
-                        return;
-                    }
-
-                    saved++;
+                    return false;
                 }
             }
 
-            if (_setup.Bench.HandPoses.AnyDirty)
-            {
-                if (!SavePose())
-                {
-                    return;
-                }
+            return !_setup.Bench.HandPoses.AnyDirty || SavePose();
+        }
 
-                saved++;
-            }
-
-            _setup.Say($"Saved {saved} {(saved == 1 ? "change" : "changes")}.", ViewerStatusKind.Ok);
+        /// <summary>The edits are the viewer's own copies: nothing the game reads has them until they are saved.</summary>
+        public void Close()
+        {
         }
 
         /// <summary>How many items have edits that are not saved yet, and the hand pose when it has some.</summary>
-        internal int DirtyCount()
+        public int DirtyCount()
         {
             int count = _setup.Bench.HandPoses.AnyDirty ? 1 : 0;
             foreach (ViewerHoldEdit edit in _setup.Edits)

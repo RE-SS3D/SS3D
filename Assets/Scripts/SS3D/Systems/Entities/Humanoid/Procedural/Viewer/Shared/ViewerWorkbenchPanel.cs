@@ -19,9 +19,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         private const string StylePath = "Assets/Content/Systems/UI/ItemHolds/ItemHolds.uss";
         private const string PanelSettingsPath = "Assets/Content/Systems/UI/Interactions/RadialInteractionMenu/HudOverlayPanelSettings.asset";
 
-        /// <summary>The viewer's modes in the order the switch shows them.</summary>
-        private static readonly ViewerMode[] SwitchModes = { ViewerMode.Animation, ViewerMode.ItemHolds, ViewerMode.Actions, ViewerMode.Objects };
-
         private readonly ViewerWorkbench _bench;
         private readonly ViewerWidgets _ui = new();
         private readonly List<Action> _refreshers;
@@ -240,7 +237,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             _root = _document.rootVisualElement;
             _root.AddToClassList("ih-root");
             _root.pickingMode = PickingMode.Ignore;
-#if UNITY_EDITOR
             StyleSheet sheet = UnityEditor.AssetDatabase.LoadAssetAtPath<StyleSheet>(StylePath);
             if (sheet != null)
             {
@@ -250,7 +246,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             {
                 UnityEngine.Debug.LogError($"[ViewerWorkbenchPanel] {StylePath} is missing: the panel draws unstyled.");
             }
-#endif
             // A fixed grid, so no plate can run over another: the tools on top; the browser, the view and the inspector across
             // the middle; the situation bar, the timeline and the hint docked at the bottom. Only the plates take the pointer.
             VisualElement top = Region(_root, "ih-top");
@@ -279,14 +274,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         private static PanelSettings MakePanelSettings()
         {
             PanelSettings settings = null;
-#if UNITY_EDITOR
             PanelSettings shared = UnityEditor.AssetDatabase.LoadAssetAtPath<PanelSettings>(PanelSettingsPath);
             if (shared != null)
             {
                 // A copy with the shell's theme, so the text draws, scaled to the Game view instead of to the screen's dpi.
                 settings = UnityEngine.Object.Instantiate(shared);
             }
-#endif
             if (settings == null)
             {
                 settings = ScriptableObject.CreateInstance<PanelSettings>();
@@ -327,17 +320,27 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             }
         }
 
-        /// <summary>TESTS, ITEMS, ACTIONS and OBJECTS, always in the same place whichever mode shows.</summary>
+        /// <summary>TESTS and a segment per mode, always in the same place whichever shows.</summary>
         private void BuildModes(VisualElement top)
         {
-            VisualElement plate = El(top, "ih-plate", "ih-modes");
-            Group(plate, "MODE", column => _ui.Segmented(column, new[] { "TESTS", "ITEMS", "ACTIONS", "OBJECTS" }, () => Array.IndexOf(SwitchModes, _bench.Mode), index =>
+            List<ViewerMode> modes = new() { ViewerMode.Animation };
+            List<string> labels = new() { "TESTS" };
+            List<string> hues = new() { null };
+            foreach (ViewerEditMode mode in _bench.Modes)
             {
-                if (SwitchModes[index] != _bench.Mode)
+                modes.Add(mode.Kind);
+                labels.Add(mode.Label);
+                hues.Add(mode.Hue);
+            }
+
+            VisualElement plate = El(top, "ih-plate", "ih-modes");
+            Group(plate, "MODE", column => _ui.Segmented(column, labels.ToArray(), () => modes.IndexOf(_bench.Mode), index =>
+            {
+                if (modes[index] != _bench.Mode)
                 {
-                    _bench.SetMode(SwitchModes[index]);
+                    _bench.SetMode(modes[index]);
                 }
-            }, new[] { null, null, "ih-hue-actions", "ih-hue-objects" }, "ih-seg--modes"));
+            }, hues.ToArray(), "ih-seg--modes"));
         }
 
         private void BuildHint(VisualElement root)

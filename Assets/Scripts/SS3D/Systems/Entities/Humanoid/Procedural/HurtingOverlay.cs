@@ -22,8 +22,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         internal float Weight => _overlayWeight;
 
         /// <summary>
-        /// The hurting overlay's target weight, as <c>AnimationOrchestrator.ApplyInjuries</c> weights its Additive layer: a quarter
-        /// of the worse arm's injury when a leg is past 0.65 and worse, else 0.15 to 0.55 by the worse arm, else none.
+        /// The hurting overlay's target weight, and the Additive layer's on the Animator body: a quarter of the worse arm's injury when
+        /// a leg is past 0.65 and worse (the stumble idle already reads on the base), else 0.15 to 0.55 by the worse arm, else none.
         /// </summary>
         public static float TargetWeight(float injuredLeg, float injuredArm)
         {

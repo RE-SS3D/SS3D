@@ -155,8 +155,7 @@ namespace EditorTests
         {
             GameObject prefab = Spawn(poseId);
             Field<List<ViewerSeatEdit.Seat>>(_seats, "_seats").Add(new ViewerSeatEdit.Seat(prefab, new TestSeat(prefab.transform, poseId)));
-            Field<Dictionary<string, ViewerSeatPose>>(_seats, "_drafts")[poseId] =
-                new ViewerSeatPose(new[] { "spine" }, new[] { Quaternion.identity }, Vector3.zero, Quaternion.identity);
+            _seats.Drafts.Put(poseId, new ViewerSeatPose(new[] { "spine" }, new[] { Quaternion.identity }, Vector3.zero, Quaternion.identity));
         }
 
         private static T Field<T>(object owner, string name) =>

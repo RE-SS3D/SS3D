@@ -1,0 +1,77 @@
+using System;
+using System.Collections.Generic;
+
+namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
+{
+    /// <summary>Everything the viewer edits that has to be saved, whatever mode edits it.</summary>
+    internal sealed class ViewerDocuments
+    {
+        private readonly IViewerDocument[] _all;
+        private readonly Action<string, ViewerStatusKind> _say;
+
+        internal ViewerDocuments(Action<string, ViewerStatusKind> say, params IViewerDocument[] all)
+        {
+            _say = say;
+            _all = all;
+        }
+
+        /// <summary>How many edits are not saved yet, over every kind.</summary>
+        internal int DirtyCount()
+        {
+            int count = 0;
+            foreach (IViewerDocument document in _all)
+            {
+                count += document.DirtyCount();
+            }
+
+            return count;
+        }
+
+        /// <summary>What is not saved, in words (<c>2 item holds, 1 action clips</c>), or null when everything is.</summary>
+        internal string Unsaved()
+        {
+            List<string> unsaved = new();
+            foreach (IViewerDocument document in _all)
+            {
+                int count = document.DirtyCount();
+                if (count > 0)
+                {
+                    unsaved.Add($"{document.Title}: {count}");
+                }
+            }
+
+            return unsaved.Count > 0 ? string.Join(", ", unsaved) : null;
+        }
+
+        /// <summary>Saves every unsaved edit; stops at the first that cannot be saved, whose reason the status keeps.</summary>
+        internal bool SaveAll()
+        {
+            int count = DirtyCount();
+            foreach (IViewerDocument document in _all)
+            {
+                if (document.DirtyCount() > 0 && !document.SaveAll())
+                {
+                    return false;
+                }
+            }
+
+            _say(count == 0 ? "Nothing to save." : $"Saved {count} {(count == 1 ? "change" : "changes")}.", count == 0 ? ViewerStatusKind.Info : ViewerStatusKind.Ok);
+            return true;
+        }
+
+        /// <summary>The viewer goes: what is not saved is dropped, and the console says what that was.</summary>
+        internal void Close()
+        {
+            string unsaved = Unsaved();
+            if (unsaved != null)
+            {
+                UnityEngine.Debug.LogWarning($"[ProceduralAnimationViewer] Not saved, dropped: {unsaved}.");
+            }
+
+            foreach (IViewerDocument document in _all)
+            {
+                document.Close();
+            }
+        }
+    }
+}

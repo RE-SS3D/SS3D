@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Entities.Humanoid.Procedural;
 using SS3D.Systems.Entities.Humanoid.Procedural.Viewer;
@@ -314,7 +315,12 @@ namespace EditorTests
             script.Configure?.Invoke(body);
             configure?.Invoke(body);
             float dt = 1f / framesPerSecond;
-            ViewerLocomotionDriver driver = new() { Position = Vector3.zero, Yaw = 0f };
+            ViewerLocomotionDriver driver = new()
+            {
+                Position = Vector3.zero,
+                Yaw = 0f,
+                Tuning = AssetDatabase.LoadAssetAtPath<GameObject>(HumanPath).GetComponentInChildren<HumanoidController>(true).Tuning,
+            };
             driver.ResetProgram();
             Recording recording = new() { Script = script, DeltaTime = dt };
             Quaternion headOffset = Quaternion.identity;

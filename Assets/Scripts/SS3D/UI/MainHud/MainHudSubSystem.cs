@@ -67,17 +67,12 @@ namespace SS3D.UI.MainHud
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Bootstrap()
         {
-            if (StandaloneSceneMarker.IsLoaded)
-            {
-                return;
-            }
-
             // Dedicated-server player builds have no local UI, and they have no shader for UI Toolkit's
             // filter: blur(): styling the HUD there threw at boot and failed every multiplayer smoke run.
 #if UNITY_SERVER
             return;
 #endif
-            if (SubSystems.TryGet(out MainHudSubSystem _))
+            if (StandaloneSceneMarker.IsLoaded || SubSystems.TryGet(out MainHudSubSystem _))
             {
                 return;
             }

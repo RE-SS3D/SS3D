@@ -15,7 +15,7 @@ namespace EditorTests
     /// </summary>
     public sealed class StandaloneSceneHostTests
     {
-        private const string MarkerCheck = "if (" + nameof(StandaloneSceneMarker) + "." + nameof(StandaloneSceneMarker.IsLoaded) + ")";
+        private const string MarkerCheck = "if (" + nameof(StandaloneSceneMarker) + "." + nameof(StandaloneSceneMarker.IsLoaded);
 
         /// <summary>An <c>AfterSceneLoad</c> method: its attribute, its signature and its body, up to the brace at a member's indent.</summary>
         private static readonly Regex SelfStart = new(
@@ -46,7 +46,7 @@ namespace EditorTests
             }
 
             Assert.Greater(hosts, 10, "the search still finds the hosts");
-            Assert.IsEmpty(unguarded.OrderBy(name => name), $"these start in a standalone tool scene; begin them with '{MarkerCheck} return;'");
+            Assert.IsEmpty(unguarded.OrderBy(name => name), $"these start in a standalone tool scene; begin them with '{MarkerCheck}) return;'");
         }
     }
 }

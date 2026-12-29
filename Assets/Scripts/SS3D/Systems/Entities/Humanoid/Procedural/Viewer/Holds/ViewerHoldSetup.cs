@@ -25,7 +25,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
     /// (<see cref="ViewerHoldClipboard"/>). What every mode shares is the workbench's (<see cref="ViewerWorkbench"/>).
     /// </para>
     /// </summary>
-    public sealed class ViewerHoldSetup : ViewerEditMode, IViewerUndoable
+    public sealed class ViewerHoldSetup : ViewerEditMode, IViewerUndoable, IViewerItemPicker
     {
         private readonly ProceduralAnimationViewer _viewer;
         private readonly Dictionary<GameObject, ViewerHoldEdit> _edits = new();
@@ -67,10 +67,14 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// <summary>The item being set up, or null.</summary>
         public ViewerHoldEdit Edit => _edit;
 
+        GameObject IViewerItemPicker.PickedItem => _edit?.Prefab;
+
         /// <summary>The hold the arms are posed in: the item's own, else the table's, else by size.</summary>
         public HoldStyle Style => _style;
 
         internal override ViewerMode Kind => ViewerMode.ItemHolds;
+
+        internal override string Label => "ITEMS";
 
         internal override string Hint => !Target.Editing
             ? "NOTHING TO DRAG IN THIS STATE: THE NOTE ON THE RIGHT SAYS WHY  ·  CTRL+Z UNDOES  ·  PAUSE FREEZES TIME  ·  H HIDES THE PANELS"
@@ -227,13 +231,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// <summary>The item a hand holds on screen: the hand's copy while carrying, else the one the combat stance holds (in the weapon hand).</summary>
         internal Transform ItemRootOf(ViewerHoldHand hand)
         {
-            return Stage.Carrying ? hand.ItemRoot : hand.Left == Target.WeaponLeft ? _viewer.ItemPositioning.HeldItemRoot : null;
+            return Stage.Carrying ? hand.ItemRoot : hand.Left == Target.WeaponLeft ? _viewer.HeldPlacement.HeldItemRoot : null;
         }
 
         private ViewerHoldFacts ReadFacts()
         {
             ViewerLoadout loadout = _viewer.Loadout;
-            ViewerItemPositioning positioning = _viewer.ItemPositioning;
+            ViewerHeldPlacement positioning = _viewer.HeldPlacement;
             HeldItemPose combat = _edit?.CombatPose;
             bool hasEdit = _edit != null;
             return new ViewerHoldFacts
@@ -267,19 +271,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// <summary>Picks the next (or, with -1, the previous) item among those that match the search, wrapping at the ends.</summary>
         internal void Step(int direction)
         {
-            IReadOnlyList<ViewerItemCatalog.Entry> shown = Bench.Catalog.Shown;
-            if (shown.Count == 0)
-            {
-                return;
-            }
-
-            int current = _edit != null ? Bench.Catalog.IndexOfShown(_edit.Prefab) : -1;
-            int next = current < 0 ? 0 : (current + direction + shown.Count) % shown.Count;
-            Select(shown[next].Prefab);
+            Select(Bench.Catalog.Next(_edit?.Prefab, direction));
         }
 
         /// <summary>Puts <paramref name="prefab"/> in both hands, with the edits it already has here.</summary>
-        internal void Select(GameObject prefab)
+        public void Select(GameObject prefab)
         {
             if (prefab == null)
             {
@@ -293,6 +289,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             }
 
             _edit = edit;
+            Bench.Catalog.LastPicked = prefab;
             PicksChanged();
             RefreshStyle();
             BuildCopies();
@@ -349,7 +346,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         public bool Save(ViewerHoldEdit edit) => Saving.Save(edit);
 
         /// <summary>The item has edits that are not saved.</summary>
-        internal bool IsDirty(GameObject prefab) => _edits.TryGetValue(prefab, out ViewerHoldEdit edit) && edit.Dirty;
+        public bool IsDirty(GameObject prefab) => _edits.TryGetValue(prefab, out ViewerHoldEdit edit) && edit.Dirty;
 
         /// <summary>How many items are held in <paramref name="style"/> (counting an edited item by its edited hold).</summary>
         internal int ItemsUsing(HoldStyle style)
@@ -386,7 +383,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         internal void TouchCombat(HeldItemPose pose)
         {
             pose.CapturedFromAnimation = true;
-            _viewer.ItemPositioning.Apply();
+            _viewer.HeldPlacement.Apply();
             WakeBody();
         }
 
@@ -482,7 +479,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                     continue;
                 }
 
-                sum += ViewerItemPositioning.ItemCentre(root);
+                sum += ViewerItemOutline.Centre(root);
                 count++;
             }
 
@@ -495,7 +492,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// <summary>Keeps the item's combat entry (the poses copy's, which the stance reads live) with its edit, and its first look as the baseline.</summary>
         private void SyncCombatPose()
         {
-            ViewerItemPositioning positioning = _viewer.ItemPositioning;
+            ViewerHeldPlacement positioning = _viewer.HeldPlacement;
             if (_edit == null || positioning.HeldPose == null || positioning.HeldItemPrefab != _edit.Prefab)
             {
                 return;
@@ -605,7 +602,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         // Entering and leaving ----------------------------------------------------------------------------------------------
 
         /// <summary>The point gesture goes by this mode: its wrist turn, and the hand that shows the item keeps its grip while the arm points.</summary>
-        internal void HookPoint(HumanoidPointGesture point)
+        internal override void BodyReady(HumanoidPointGesture point)
         {
             // A point's wrist turn goes on inside the gesture, after it has turned the arm.
             point.ArmTurned += Posing.PointArmTurned;
@@ -618,9 +615,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         {
             TargetChanged();
             Stage.Enter();
-            if (_edit == null && Bench.Catalog.Shown.Count > 0)
+            GameObject wanted = Bench.Catalog.LastPicked ?? _edit?.Prefab ?? Bench.Catalog.Next(null, 0);
+            if (wanted != null && wanted != _edit?.Prefab)
             {
-                Select(Bench.Catalog.Shown[0].Prefab);
+                Select(wanted);
             }
             else
             {

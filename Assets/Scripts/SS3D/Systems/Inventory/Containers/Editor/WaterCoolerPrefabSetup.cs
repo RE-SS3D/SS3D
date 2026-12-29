@@ -86,7 +86,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             {
                 root.name = JugName;
                 SerializedObject saved = new(root.GetComponent<Item>());
-                // The Item Pose Editor's poses stay on a rerun.
+                // The poses set in the animation viewer stay on a rerun.
                 Vector3 rest = existed ? saved.FindProperty("_restRotation").vector3Value : Vector3.zero;
                 bool upright = !existed || saved.FindProperty("_restsUpright").boolValue;
                 Vector3? icon = existed && saved.FindProperty("_overrideIconRotation").boolValue

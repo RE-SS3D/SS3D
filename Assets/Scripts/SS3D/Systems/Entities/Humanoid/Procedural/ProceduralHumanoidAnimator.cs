@@ -183,6 +183,17 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             && !_seat.Moving && !_float.Moving;
 
         /// <summary>
+        /// Everything a body takes from the game's settings asset: the tunables, the pose and action libraries, and what its feet stand
+        /// on. The game's bodies and the viewer's are both set up here, so what is tuned in the viewer is what a round shows.
+        /// </summary>
+        public void SetUp(ProceduralAnimationSettings settings)
+        {
+            UseSettings(settings.Gait, settings.Body);
+            Configure(settings.KeyPoses, settings.Actions);
+            GroundMask = ProceduralGameBody.GroundMask;
+        }
+
+        /// <summary>
         /// Takes these tunables (a body built at runtime shares the game's, so edits show on every body). Call before the body
         /// first poses.
         /// </summary>

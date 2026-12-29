@@ -48,12 +48,7 @@ namespace SS3D.UI.StoragePanel
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Bootstrap()
         {
-            if (StandaloneSceneMarker.IsLoaded)
-            {
-                return;
-            }
-
-            if (SubSystems.TryGet(out StoragePanelHost _))
+            if (StandaloneSceneMarker.IsLoaded || SubSystems.TryGet(out StoragePanelHost _))
             {
                 return;
             }

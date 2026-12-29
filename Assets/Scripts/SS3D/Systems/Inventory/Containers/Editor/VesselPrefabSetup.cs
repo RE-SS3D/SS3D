@@ -18,7 +18,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
     /// and cocktail shaker, from SS3D-Art through Tools/export_item_meshes.py. Each starts as a copy of the mug, the open container
     /// there already was, and gets its mesh, name, examine text, hold and registration here. How it pours (capacity, steps, drink,
     /// the liquid's surface) is <c>SubstancesContentPrefabSetup</c>'s, which runs after this. A rebuild keeps the poses and grips
-    /// set in the Item Pose Editor. Runs from <see cref="InventoryContentPrefabRecipes"/>, before the size/weight recipe.
+    /// set in the animation viewer. Runs from <see cref="InventoryContentPrefabRecipes"/>, before the size/weight recipe.
     /// </summary>
     public static class VesselPrefabSetup
     {
@@ -136,7 +136,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             {
                 root.name = name;
                 SerializedObject saved = new(root.GetComponent<Item>());
-                // The Item Pose Editor's rest pose stays: a dropper lies on its side (owner, 2026-12-19).
+                // The rest pose set in the animation viewer stays: a dropper lies on its side (owner, 2026-12-19).
                 Vector3 rest = existed ? saved.FindProperty("_restRotation").vector3Value : Vector3.zero;
                 bool upright = !existed || saved.FindProperty("_restsUpright").boolValue;
                 Vector3? icon = existed && saved.FindProperty("_overrideIconRotation").boolValue

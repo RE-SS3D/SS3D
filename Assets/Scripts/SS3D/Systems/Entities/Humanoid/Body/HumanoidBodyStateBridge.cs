@@ -17,7 +17,6 @@ namespace SS3D.Systems.Entities.Humanoid
     [RequireComponent(typeof(HumanoidBodyStateMachine))]
     public class HumanoidBodyStateBridge : MonoBehaviour
     {
-        private const float LimpThreshold = 0.3f;
         private const float WaveEmoteLegThreshold = 0.75f;
         private const float WaveEmoteCooldownSeconds = 48f;
 
@@ -293,17 +292,7 @@ namespace SS3D.Systems.Entities.Humanoid
             // High shock stumbles on the same blend (health.md §7 onlooker table).
             float stumble = _healthController != null ? ShockSimulation.StumbleIntensity(_healthController.Snapshot.Shock) : 0f;
 
-            LimpSide side = LimpSide.None;
-            if (leftDamage > LimpThreshold && leftDamage > rightDamage)
-            {
-                side = LimpSide.Left;
-            }
-            else if (rightDamage > LimpThreshold)
-            {
-                side = LimpSide.Right;
-            }
-
-            _bodyStateMachine.SetLimpSide(side);
+            _bodyStateMachine.SetLimpSide(LimpRule.SideOf(leftDamage, rightDamage));
             _bodyStateMachine.SetInjuredLeg(Mathf.Max(maxLeg, stumble));
             TickRareHurtEmote(maxLeg);
         }

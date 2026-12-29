@@ -118,6 +118,10 @@ namespace SS3D.Systems.Entities.Humanoid
         #endregion
 
         #region Properties
+        /// <summary>What this body moves and turns with (the animation viewer drives its bodies by the Human prefab's).</summary>
+        public LocomotionTuning Tuning => new(_movementSpeed, _peacefulRunSpeedFactor, _combatWalkSpeedFactor, _combatRunSpeedFactor, _facingTurnRate,
+            _combatRotationLerpMultiplier, _turnVelocityScale, _movementFeel);
+
         public virtual float WalkAnimatorValue => DefaultWalkAnimatorValue;
         public virtual float RunAnimatorValue => DefaultRunAnimatorValue;
         public virtual bool IsRunning => _isRunning || RunKeyHeld;

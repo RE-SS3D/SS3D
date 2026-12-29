@@ -92,10 +92,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _gameAnimator.WriteDefaultValues();
             _procedural = gameObject.AddComponent<ProceduralHumanoidAnimator>();
             _procedural.RunOverAnimator();
-            _procedural.UseSettings(_settings.Gait, _settings.Body);
-            _procedural.Configure(_settings.KeyPoses, _settings.Actions);
+            _procedural.SetUp(_settings);
             _procedural.DebugDraw = false;
-            _procedural.GroundMask = GroundMask;
             GridRider.Of(gameObject, _procedural.Carry);
             _held = new GameBodyHeldItem(gameObject, _procedural, _hands, _settings);
             _offHand = new GameBodyOffHandGun(_procedural, _hands, _settings);

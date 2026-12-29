@@ -7,7 +7,7 @@ using UnityEngine.UIElements;
 namespace EditorTests
 {
     /// <summary>
-    /// The viewer's workbench (<see cref="ViewerWorkbench"/>): Holds, Actions and Seats are equal modes, each with its own plates and
+    /// The viewer's workbench (<see cref="ViewerWorkbench"/>): Holds, Actions, Seats and Floor are equal modes, each with its own plates and
     /// its own undo.
     /// </summary>
     public class ViewerWorkbenchTests
@@ -35,7 +35,7 @@ namespace EditorTests
                 Assert.IsFalse(mode.Active);
             }
 
-            CollectionAssert.AreEquivalent(new[] { ViewerMode.ItemHolds, ViewerMode.Actions, ViewerMode.Objects }, kinds);
+            CollectionAssert.AreEquivalent(new[] { ViewerMode.ItemHolds, ViewerMode.Actions, ViewerMode.Objects, ViewerMode.Floor }, kinds);
             Assert.AreEqual(ViewerMode.Animation, _bench.Mode);
         }
 

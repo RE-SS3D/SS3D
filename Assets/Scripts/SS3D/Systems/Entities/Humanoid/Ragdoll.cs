@@ -36,7 +36,7 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>How many seconds are left before the ragdoll expires</summary>
         private float _knockdownTimer; 
         /// <summary>How far above its lowest point AlignToHips() stands the body, so it doesn't stick in the floor.</summary>
-        private const float AlignmentYDelta = 0.0051f;
+        internal const float AlignmentYDelta = 0.0051f;
         /// <summary>The root follows the hips once they are this far from it (metres); closer, it stays put so the ragdoll can sleep.</summary>
         private const float RootFollowEpsilon = 0.001f;
         private enum RagdollState

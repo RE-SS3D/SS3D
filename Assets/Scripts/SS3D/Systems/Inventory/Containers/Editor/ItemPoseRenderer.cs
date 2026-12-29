@@ -11,8 +11,8 @@ namespace SS3D.Systems.Inventory.Containers.Editor
     /// <summary>
     /// Renders one Item prefab in the contexts its orientation matters in: the inventory icon (the real
     /// <see cref="Item.GenerateIcon"/>), held in a hand of <c>Human.prefab</c> in its reference pose (the
-    /// real <see cref="ContainerItemDisplay.PlaceAtDisplay"/>), and lying on a floor at its rest pose. Shared by
-    /// <see cref="ItemPoseContactSheet"/> and <see cref="ItemPoseEditorWindow"/>.
+    /// real <see cref="ContainerItemDisplay.PlaceAtDisplay"/>), and lying on a floor at its rest pose. Drawn on
+    /// <see cref="ItemPoseContactSheet"/>.
     /// Documents/architecture/systems/inventory.md.
     /// </summary>
     public static class ItemPoseRenderer
