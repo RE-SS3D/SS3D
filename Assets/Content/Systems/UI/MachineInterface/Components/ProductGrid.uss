@@ -2,9 +2,10 @@
     flex-direction: column;
 }
 
-/* Pulls the cards' outer margins back to the section's padding. */
+/* Pulls the cards' side margins back to the section's padding; the one under the last row stays, or a list that fits would
+   scroll by it. */
 .product-grid__items {
     flex-direction: row;
     flex-wrap: wrap;
-    margin: 0 -0.85% -6px -0.85%;
+    margin: 0 -0.85%;
 }

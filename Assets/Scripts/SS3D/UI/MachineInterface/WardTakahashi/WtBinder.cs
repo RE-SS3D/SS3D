@@ -1,6 +1,5 @@
 using System;
 using SS3D.UI.MachineInterface.Components;
-using SS3D.UI.Shell;
 using UnityEngine.UIElements;
 
 namespace SS3D.UI.MachineInterface.WardTakahashi
@@ -32,10 +31,6 @@ namespace SS3D.UI.MachineInterface.WardTakahashi
             }
 
             _shell.CloseClicked += HandleCloseRequested;
-
-            // The whole panel moves, not the shell: the host's open and close animation moves that.
-            _shell.Q(className: "diegetic-device-shell__chassis-header")
-                .AddManipulator(new PanelDragManipulator(root, _ => true));
             if (_connectionRow != null)
             {
                 _shell.AddToHeader(_connectionRow);

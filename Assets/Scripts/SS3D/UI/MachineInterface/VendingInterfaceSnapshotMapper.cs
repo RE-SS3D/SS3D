@@ -64,7 +64,6 @@ namespace SS3D.UI.MachineInterface
                     TrayIndex = i,
                     Name = trayItem.Name,
                     ItemId = trayItem.ItemId,
-                    Locked = locked,
                 });
             }
 

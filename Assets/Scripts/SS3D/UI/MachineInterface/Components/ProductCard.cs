@@ -10,13 +10,15 @@ namespace SS3D.UI.MachineInterface.Components
     {
         private const int VendPulseIntervalMs = 450;
 
+        private const int IconSize = 80;
+
         public event Action<int> Clicked;
 
         private readonly InventorySlot _slot;
         private readonly VisualElement _lockBadge;
         private readonly VisualElement _vendOverlay;
         private readonly VisualElement _vendDot;
-        private readonly Label _nameLabel;
+        private readonly OneLineLabel _nameLabel;
         private readonly Label _qtyLabel;
         private readonly Label _priceLabel;
         private int _productIndex = -1;
@@ -30,7 +32,7 @@ namespace SS3D.UI.MachineInterface.Components
             VisualElement slotWrap = new();
             slotWrap.AddToClassList("product-card__slot-wrap");
 
-            _slot = new InventorySlot { Unknown = true, Size = 48 };
+            _slot = new InventorySlot { Unknown = true, Size = IconSize };
             slotWrap.Add(_slot);
 
             _lockBadge = new VisualElement();
@@ -49,19 +51,23 @@ namespace SS3D.UI.MachineInterface.Components
             _vendOverlay.style.display = DisplayStyle.None;
             slotWrap.Add(_vendOverlay);
 
-            _nameLabel = new Label();
+            _nameLabel = new OneLineLabel();
             _nameLabel.AddToClassList("product-card__name");
 
-            _qtyLabel = new Label();
-            _qtyLabel.AddToClassList("product-card__qty");
+            VisualElement footer = new();
+            footer.AddToClassList("product-card__footer");
 
             _priceLabel = new Label();
             _priceLabel.AddToClassList("product-card__price");
+            footer.Add(_priceLabel);
+
+            _qtyLabel = new Label();
+            _qtyLabel.AddToClassList("product-card__qty");
+            footer.Add(_qtyLabel);
 
             Add(slotWrap);
             Add(_nameLabel);
-            Add(_priceLabel);
-            Add(_qtyLabel);
+            Add(footer);
 
             RegisterCallback<ClickEvent>(OnClick);
             RegisterCallback<DetachFromPanelEvent>(_ => StopVendPulse());
@@ -70,7 +76,7 @@ namespace SS3D.UI.MachineInterface.Components
         public void SetProduct(VendingProductViewData product, bool vending)
         {
             _productIndex = product.Index;
-            _nameLabel.text = product.Name;
+            _nameLabel.Text = product.Name;
             _qtyLabel.text = $"×{product.Stock}";
             _priceLabel.text = product.Price > 0 ? $"{product.Price} cr" : "Free";
             EnableInClassList("product-card--premium", product.Tier == VendorTier.Premium);

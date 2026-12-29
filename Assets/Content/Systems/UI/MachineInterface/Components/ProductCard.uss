@@ -4,7 +4,7 @@
 .product-card {
     width: 31.6%;
     margin: 0 0.85% 6px 0.85%;
-    padding: 8px 6px 5px 6px;
+    padding: 8px 8px 6px 8px;
     align-items: center;
     flex-shrink: 0;
     background-color: var(--ui-menu-field);
@@ -24,8 +24,8 @@
 }
 
 .product-card__slot-wrap {
-    width: 48px;
-    height: 48px;
+    width: 80px;
+    height: 80px;
 }
 
 .product-card .inventory-slot__well {
@@ -39,33 +39,47 @@
 }
 
 .product-card .inventory-slot__icon {
-    width: 84%;
-    height: 84%;
+    width: 92%;
+    height: 92%;
 }
 
+/* The name's line; OneLineLabel sets a long name smaller until it fits in this. */
 .product-card__name {
-    font-size: 10.5px;
+    align-self: stretch;
+    height: 16px;
+    margin: 5px -4px 0 -4px;
+    font-size: var(--ui-type-body);
     color: var(--ui-text);
-    margin: 4px 0 0 0;
-    padding: 0;
-    -unity-text-align: middle-center;
-    white-space: normal;
 }
 
-.product-card__qty {
-    font-size: 10px;
-    color: var(--ui-text-dim);
-    margin: 0;
-    padding: 0;
-    -unity-text-align: middle-center;
+.product-card__name .one-line-label__text {
+    align-self: center;
+}
+
+/* What it costs on the left, how many are left on the right. */
+.product-card__footer {
+    width: 100%;
+    height: 20px;
+    margin-top: 3px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
 }
 
 .product-card__price {
-    font-size: var(--ui-type-label);
+    font-size: var(--ui-type-state);
     color: var(--ui-text);
     margin: 0;
     padding: 0;
-    -unity-text-align: middle-center;
+    -unity-text-align: middle-left;
+}
+
+.product-card__qty {
+    font-size: var(--ui-type-state);
+    color: var(--ui-text);
+    margin: 0;
+    padding: 0;
+    -unity-text-align: middle-right;
 }
 
 .product-card--premium .product-card__price {
@@ -100,12 +114,12 @@
     position: absolute;
     right: -6px;
     bottom: -4px;
-    width: 18px;
-    height: 18px;
+    width: 20px;
+    height: 20px;
     align-items: center;
     justify-content: center;
     background-color: var(--ui-float);
-    border-radius: 9px;
+    border-radius: 10px;
 }
 
 .product-card__lock-glyph {
@@ -133,8 +147,8 @@
 }
 
 .product-card__vend-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 4px;
+    width: 10px;
+    height: 10px;
+    border-radius: 5px;
     background-color: var(--ui-info);
 }

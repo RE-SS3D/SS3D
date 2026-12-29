@@ -172,7 +172,6 @@ namespace EditorTests
 
             Assert.AreEqual(!unlocked, model.Products[0].Locked);
             Assert.AreEqual(unlocked, model.Products[0].CanSelect);
-            Assert.AreEqual(!unlocked, model.TrayItems[0].Locked);
         }
 
         [Test]

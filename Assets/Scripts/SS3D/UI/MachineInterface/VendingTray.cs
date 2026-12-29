@@ -1,0 +1,171 @@
+using System.Collections.Generic;
+using FishNet.Connection;
+using SS3D.Core;
+using SS3D.Interactions;
+using SS3D.Interactions.Extensions;
+using SS3D.Systems.Assembly;
+using SS3D.Systems.Combat;
+using SS3D.Systems.IngameConsoleSystem;
+using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Inventory.Items;
+using UnityEngine;
+
+namespace SS3D.UI.MachineInterface
+{
+    /// <summary>
+    /// Server: what a vending machine has sold and nobody has taken yet, as its screen lists it. The goods wait inside until
+    /// someone takes them, or, at a machine that throws them out, already lie before it: those leave the list once somebody has
+    /// picked them up or they are too far off.
+    /// </summary>
+    internal sealed class VendingTray
+    {
+        /// <summary>Thrown goods farther from the slot than this are off the list, metres.</summary>
+        private const float ListedWithin = 3f;
+
+        private readonly struct Entry
+        {
+            public Entry(int productIndex, string name, bool isThrown, Item item)
+            {
+                ProductIndex = productIndex;
+                Name = name;
+                IsThrown = isThrown;
+                Item = item;
+            }
+
+            public int ProductIndex { get; }
+
+            public string Name { get; }
+
+            /// <summary>It is out of the machine already, as <see cref="Item"/>.</summary>
+            public bool IsThrown { get; }
+
+            public Item Item { get; }
+        }
+
+        private readonly List<Entry> _entries = new();
+        private readonly VendingMachineController _vendor;
+        private readonly Transform _slot;
+
+        public VendingTray(VendingMachineController vendor, Transform slot)
+        {
+            _vendor = vendor;
+            _slot = slot;
+        }
+
+        public int Count => _entries.Count;
+
+        public bool IsFull => _entries.Count >= VendingInterfaceSnapshot.MaxTrayItems;
+
+        public string NameAt(int index) => _entries[index].Name;
+
+        public int ProductAt(int index) => _entries[index].ProductIndex;
+
+        /// <summary>One unit waits inside the machine.</summary>
+        public void Add(int productIndex, string name) => _entries.Add(new Entry(productIndex, name, false, null));
+
+        /// <summary>
+        /// One unit lies before the machine as <paramref name="item"/>. The oldest that does goes off a full list, or this one if the
+        /// rest wait inside: it can still be picked up.
+        /// </summary>
+        public void AddThrown(int productIndex, string name, Item item)
+        {
+            if (IsFull)
+            {
+                int oldest = _entries.FindIndex(entry => entry.IsThrown);
+                if (oldest < 0)
+                {
+                    return;
+                }
+
+                _entries.RemoveAt(oldest);
+            }
+
+            _entries.Add(new Entry(productIndex, name, true, item));
+        }
+
+        /// <summary>Takes the thrown goods off the list that are gone, held by someone or too far away.</summary>
+        public void DropTaken() => _entries.RemoveAll(entry => entry.IsThrown && !IsLyingNear(entry.Item));
+
+        /// <summary>
+        /// Hands an entry to <paramref name="taker"/>. Without a free hand in reach, goods inside the machine are stood before
+        /// it, and thrown ones stay where they lie: then this is false.
+        /// </summary>
+        public bool TryTake(int index, NetworkConnection taker)
+        {
+            Entry entry = _entries[index];
+            if (entry.IsThrown)
+            {
+                if (!TryPickUp(entry.Item, taker))
+                {
+                    return false;
+                }
+            }
+            else
+            {
+                HandOut(_vendor.ProductAt(entry.ProductIndex).PrefabAsset.Id, taker);
+            }
+
+            _entries.RemoveAt(index);
+            return true;
+        }
+
+        private bool TryPickUp(Item item, NetworkConnection taker)
+        {
+            if (!IsLyingNear(item) || !TryFreeHand(taker, item, item.transform.position, out Hand hand))
+            {
+                return false;
+            }
+
+            hand.Pickup(item);
+
+            // It may have joined a stack the taker holds, and be gone.
+            return !IsLyingNear(item);
+        }
+
+        private bool IsLyingNear(Item item) =>
+            item != null && item.IsSpawned && item.Holder.Kind == HolderKind.None
+            && Vector3.Distance(item.transform.position, _slot.position) <= ListedWithin;
+
+        /// <summary>The hand of the taker's that takes <paramref name="item"/>, if the selected one is empty and reaches <paramref name="at"/>.</summary>
+        private bool TryFreeHand(NetworkConnection taker, Item item, Vector3 at, out Hand target)
+        {
+            target = null;
+            if (!MachineInterfaceOperatorResolver.TryResolveInventory(taker, out HumanInventory inventory) || inventory.Hands == null)
+            {
+                return false;
+            }
+
+            Hand hand = inventory.Hands.SelectedHand;
+            return hand != null
+                && hand.IsEmpty()
+                && InteractionExtensions.RangeCheck(new InteractionEvent(hand, _vendor, at, Vector3.up))
+                && TwoHandedWeaponRules.TryResolveHandForItem(inventory.Hands, item, hand, out target);
+        }
+
+        private void HandOut(string assetId, NetworkConnection taker)
+        {
+            ItemSubSystem items = SubSystems.Get<ItemSubSystem>();
+            bool isKnown = CommandResolver.TryResolveItemAsset(assetId, out Item prefab, out _);
+            if (isKnown && TryFreeHand(taker, prefab, _slot.position, out Hand hand)
+                && items.SpawnItemInContainer(prefab.GameObject, hand.Container) != null)
+            {
+                return;
+            }
+
+            // Hands full or out of reach: it is stood before the slot, clear of what is there, so an open cup or bottle keeps its drink.
+            float yaw = _slot.eulerAngles.y;
+            items.SpawnItemAtRest(assetId, isKnown ? StandingSpot(prefab, yaw) : _slot.position, yaw);
+        }
+
+        /// <summary>The first free spot on the floor before the machine or beside it, or the slot when all of it is walled in.</summary>
+        private Vector3 StandingSpot(Item prefab, float yaw)
+        {
+            Transform machine = _vendor.transform;
+            Vector3 slot = _slot.position;
+            Bounds size = DispenseSpot.AtRest(prefab, yaw);
+            Vector3 front = machine.position + DispenseSpot.Outward(machine, slot);
+            AssemblyDropSpots spots = AssemblyDropSpots.ForGoods(machine, front, DispenseSpot.HalfWidth(size));
+            return spots.TryNext(out Vector3 ground) ? DispenseSpot.StandOn(ground, size) : slot;
+        }
+    }
+}

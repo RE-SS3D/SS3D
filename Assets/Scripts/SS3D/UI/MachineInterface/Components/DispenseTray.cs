@@ -5,17 +5,20 @@ using UnityEngine.UIElements;
 
 namespace SS3D.UI.MachineInterface.Components
 {
-    /// <summary>What a vending machine has dispensed and not yet handed out, each with a Take button.</summary>
+    /// <summary>
+    /// What a vending machine has dispensed and not yet handed out, each with a Take button. It always has room for a full
+    /// tray, so the window keeps its size as things come and go.
+    /// </summary>
     [UxmlElement]
     public partial class DispenseTray : VisualElement
     {
-        private const int IconSize = 28;
+        private const int IconSize = 32;
 
         public event Action<int> TakeRequested;
 
         private readonly VisualElement _items;
         private readonly Label _empty;
-        private readonly List<(int TrayIndex, string Name, bool Locked)> _lastSignature = new();
+        private readonly List<(int TrayIndex, string Name)> _lastSignature = new();
         private bool _hasRendered;
 
         public DispenseTray()
@@ -69,12 +72,11 @@ namespace SS3D.UI.MachineInterface.Components
 
                 InventorySlot slot = new() { Unknown = true, Size = IconSize };
                 MachineItemIcons.Apply(slot, item.ItemId);
-                Label name = new(item.Name);
+                OneLineLabel name = new() { Text = item.Name };
                 name.AddToClassList("dispense-tray__item-name");
 
                 SteelButton takeButton = new() { Text = "Take" };
                 takeButton.AddToClassList("dispense-tray__take");
-                takeButton.Disabled = item.Locked;
                 int trayIndex = item.TrayIndex;
                 takeButton.Clicked += () => TakeRequested?.Invoke(trayIndex);
 
@@ -82,6 +84,14 @@ namespace SS3D.UI.MachineInterface.Components
                 row.Add(name);
                 row.Add(takeButton);
                 _items.Add(row);
+            }
+
+            for (int i = count; i < VendingInterfaceSnapshot.MaxTrayItems; i++)
+            {
+                VisualElement free = new();
+                free.AddToClassList("dispense-tray__row");
+                free.AddToClassList("dispense-tray__row--free");
+                _items.Add(free);
             }
         }
 
@@ -96,9 +106,9 @@ namespace SS3D.UI.MachineInterface.Components
             for (int i = 0; i < count; i++)
             {
                 VendingTrayItemViewData item = items[i];
-                (int TrayIndex, string Name, bool Locked) previous = _lastSignature[i];
+                (int TrayIndex, string Name) previous = _lastSignature[i];
 
-                if (previous.TrayIndex != item.TrayIndex || previous.Name != item.Name || previous.Locked != item.Locked)
+                if (previous.TrayIndex != item.TrayIndex || previous.Name != item.Name)
                 {
                     return true;
                 }
@@ -119,7 +129,7 @@ namespace SS3D.UI.MachineInterface.Components
             for (int i = 0; i < items.Count; i++)
             {
                 VendingTrayItemViewData item = items[i];
-                _lastSignature.Add((item.TrayIndex, item.Name, item.Locked));
+                _lastSignature.Add((item.TrayIndex, item.Name));
             }
         }
     }

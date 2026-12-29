@@ -20,7 +20,7 @@
 
 /* ── The window: what is this device's own in the shared frame (Components/DiegeticDeviceShell.uss) ── */
 .vending-interface.diegetic-device-shell {
-    width: 500px;
+    width: 620px;
 }
 
 .vending-interface .diegetic-device-shell__model-group {
@@ -221,7 +221,17 @@
 }
 
 .vending-interface .vending-items .panel-section__content {
-    padding: 8px 10px;
+    padding: 8px 10px 2px 10px;
+}
+
+/* Three rows and a piece of the fourth: a long list scrolls in here, so the tray under it is always in sight. The bar's look
+   is the frame's (its scroll class on this one too). */
+.vending-interface .vending-items__scroll {
+    max-height: 490px;
+}
+
+.vending-interface .vending-items__scroll .unity-scroll-view__content-container {
+    flex-shrink: 0;
 }
 
 /* ── Action log ── */
@@ -247,6 +257,12 @@
 }
 
 .vending-interface .action-log__entry {
+    height: 13px;
+    margin: 0;
+    padding: 0;
     font-size: 9px;
     color: var(--ui-text-dim);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }

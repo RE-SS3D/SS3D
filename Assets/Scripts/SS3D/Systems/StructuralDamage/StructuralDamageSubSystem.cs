@@ -141,7 +141,28 @@ namespace SS3D.Systems.StructuralDamage
                     mechanism);
             }
 
+            if (after != StructuralIntegrityStage.Destroyed)
+                ShakeMachine(placed, before, after, along, force);
+
             return true;
+        }
+
+        /// <summary>What a machine that still stands shows of a hit besides its dents: it rocks, and its window breaks.</summary>
+        private static void ShakeMachine(PlacedTileObject placed, StructuralIntegrityStage before,
+            StructuralIntegrityStage after, Vector3 along, float force)
+        {
+            if (placed.TryGetComponent(out HitWobble wobble) && wobble.IsSpawned)
+                wobble.ServerHit(along, force);
+
+            if (!placed.TryGetComponent(out MachineGlass glass) || !glass.IsBrokenAt(after))
+                return;
+
+            glass.ServerNotifyHitOpen();
+            if (!glass.IsBrokenAt(before) && SubSystems.TryGet(out TileSubSystem tiles) && tiles.IsServerInitialized)
+            {
+                tiles.ServerNotifyStructuralImpact(glass.BurstPoint, Vector3.zero, StructuralMaterial.Glass,
+                    StructuralImpactCue.Break);
+            }
         }
 
         public bool TryGetIntegrity(TileCoord coord, out StructuralIntegrityStage stage, out float remaining, out float max)

@@ -13,8 +13,8 @@ namespace SS3D.Systems.Inventory.Items
         private const float MinHalfWidth = 0.03f;
         private const float MaxHalfWidth = 0.4f;
 
-        // How high a flung item starts at least: over the floor whichever way up it is.
-        private const float FlingHeight = 0.6f;
+        /// <summary>How high a flung item starts at least, over the floor whichever way up it is, metres.</summary>
+        public const float FlingHeight = 0.6f;
 
         /// <summary>The space <paramref name="prefab"/> takes about its pivot, at rest and turned <paramref name="yawDegrees"/>.</summary>
         public static Bounds AtRest(Item prefab, float yawDegrees) => SizeOf(prefab, ItemPlacement.WorldRotation(prefab, yawDegrees));
@@ -26,19 +26,34 @@ namespace SS3D.Systems.Inventory.Items
         public static Vector3 StandOn(Vector3 ground, Bounds size) =>
             ground + new Vector3(-size.center.x, 0.01f - size.min.y, -size.center.z);
 
-        /// <summary>Where <paramref name="prefab"/> starts when it is flung out of the slot: touching neither machine nor floor, whichever way up it is.</summary>
-        public static Vector3 Flung(Item prefab, Transform machine, Vector3 slot)
+        /// <summary>
+        /// Where <paramref name="prefab"/> starts when it is flung out of the slot: touching neither machine nor floor, whichever way
+        /// up it is, and at least <paramref name="height"/> over the floor.
+        /// </summary>
+        public static Vector3 Flung(Item prefab, Transform machine, Vector3 slot, float height = FlingHeight)
         {
-            Bounds size = SizeOf(prefab, Quaternion.identity);
-            float reach = Mathf.Min(size.center.magnitude + size.extents.magnitude, FlingHeight);
+            float reach = Mathf.Min(Reach(prefab), FlingHeight);
             Vector3 start = BeforeFront(machine, slot, Outward(machine, slot), reach + Gap);
-            start.y = Mathf.Max(slot.y, machine.position.y + FlingHeight);
+            start.y = Mathf.Max(slot.y, machine.position.y + Mathf.Max(height, reach));
             return start;
         }
+
+        /// <summary>
+        /// Whether <paramref name="prefab"/> can be flung out of a slot whichever way up it is. Something longer, such as a broom,
+        /// would start in the machine or in a wall across from it.
+        /// </summary>
+        public static bool CanFling(Item prefab) => Reach(prefab) <= FlingHeight;
 
         /// <summary>The way the machine's slot faces.</summary>
         public static Vector3 Outward(Transform machine, Vector3 slot) =>
             machine.InverseTransformPoint(slot).z < 0f ? -machine.forward : machine.forward;
+
+        /// <summary>How far the prefab's model reaches from its pivot, whichever way it is turned.</summary>
+        private static float Reach(Item prefab)
+        {
+            Bounds size = SizeOf(prefab, Quaternion.identity);
+            return size.center.magnitude + size.extents.magnitude;
+        }
 
         /// <summary>The slot moved out until <paramref name="distance"/> clear of the machine's front.</summary>
         private static Vector3 BeforeFront(Transform machine, Vector3 slot, Vector3 outward, float distance)

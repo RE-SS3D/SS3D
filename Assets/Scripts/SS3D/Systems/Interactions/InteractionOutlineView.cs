@@ -409,8 +409,10 @@ namespace SS3D.Systems.Interactions
 
         private void TryAddMeshOutline(MeshRenderer source)
         {
+            // What can't be picked isn't outlined: the goods behind a vending machine's glass.
             MeshFilter meshFilter = source.GetComponent<MeshFilter>();
-            if (meshFilter == null || meshFilter.sharedMesh == null)
+            if (meshFilter == null || meshFilter.sharedMesh == null
+                || (source.renderingLayerMask & SelectionRenderingLayers.ExcludeFromSelectionPick) != 0)
             {
                 return;
             }
