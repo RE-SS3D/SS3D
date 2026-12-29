@@ -1,4 +1,5 @@
 using System.Linq;
+using SS3D.Utils;
 using UnityEngine;
 
 namespace SS3D.Systems.Inventory.Items
@@ -66,12 +67,27 @@ namespace SS3D.Systems.Inventory.Items
         public static Vector3 Outward(Transform machine, Vector3 slot) =>
             machine.InverseTransformPoint(slot).z < 0f ? -machine.forward : machine.forward;
 
-        /// <summary>How far the prefab's model reaches from its pivot, whichever way it is turned.</summary>
+        /// <summary>
+        /// How far the prefab reaches from its pivot, whichever way it is turned: its model, or its colliders, which can stick out of
+        /// that (a flashlight's do, by 8 cm).
+        /// </summary>
         private static float Reach(Item prefab)
         {
-            Bounds size = SizeOf(prefab, Quaternion.identity);
-            return size.center.magnitude + size.extents.magnitude;
+            Matrix4x4 toItem = ToItem(prefab, Quaternion.identity);
+            Bounds? solid = null;
+            foreach (Collider collider in prefab.GetComponentsInChildren<Collider>().Where(collider => !collider.isTrigger))
+            {
+                if (collider.TryGetLocalBounds(out Bounds local))
+                {
+                    Grow(ref solid, local, toItem * collider.transform.localToWorldMatrix);
+                }
+            }
+
+            float model = Radius(SizeOf(prefab, Quaternion.identity));
+            return solid.HasValue ? Mathf.Max(model, Radius(solid.Value)) : model;
         }
+
+        private static float Radius(Bounds space) => space.center.magnitude + space.extents.magnitude;
 
         /// <summary><paramref name="from"/> moved out until <paramref name="distance"/> clear of the machine's front.</summary>
         private static Vector3 BeforeFront(Transform machine, Vector3 from, Vector3 outward, float distance)
@@ -91,23 +107,30 @@ namespace SS3D.Systems.Inventory.Items
         /// <summary>The space the prefab's model takes about its pivot, turned <paramref name="rotation"/>.</summary>
         private static Bounds SizeOf(Item prefab, Quaternion rotation)
         {
-            Matrix4x4 turned = Matrix4x4.Rotate(rotation) * Matrix4x4.Scale(prefab.transform.localScale) * prefab.transform.worldToLocalMatrix;
+            Matrix4x4 toItem = ToItem(prefab, rotation);
             Bounds? size = null;
             foreach (Renderer drawn in prefab.GetComponentsInChildren<Renderer>())
             {
-                Matrix4x4 toItem = turned * drawn.transform.localToWorldMatrix;
-                Bounds local = drawn.localBounds;
-                for (int i = 0; i < 8; i++)
-                {
-                    Vector3 corner = new((i & 1) == 0 ? -1f : 1f, (i & 2) == 0 ? -1f : 1f, (i & 4) == 0 ? -1f : 1f);
-                    Vector3 point = toItem.MultiplyPoint3x4(local.center + Vector3.Scale(local.extents, corner));
-                    Bounds grown = size ?? new Bounds(point, Vector3.zero);
-                    grown.Encapsulate(point);
-                    size = grown;
-                }
+                Grow(ref size, drawn.localBounds, toItem * drawn.transform.localToWorldMatrix);
             }
 
             return size ?? new Bounds(Vector3.zero, Vector3.one * 0.1f);
+        }
+
+        /// <summary>From where the prefab's parts are to about its pivot, at its size and turned <paramref name="rotation"/>.</summary>
+        private static Matrix4x4 ToItem(Item prefab, Quaternion rotation) =>
+            Matrix4x4.Rotate(rotation) * Matrix4x4.Scale(prefab.transform.localScale) * prefab.transform.worldToLocalMatrix;
+
+        private static void Grow(ref Bounds? size, Bounds part, Matrix4x4 toItem)
+        {
+            for (int i = 0; i < 8; i++)
+            {
+                Vector3 corner = new((i & 1) == 0 ? -1f : 1f, (i & 2) == 0 ? -1f : 1f, (i & 4) == 0 ? -1f : 1f);
+                Vector3 point = toItem.MultiplyPoint3x4(part.center + Vector3.Scale(part.extents, corner));
+                Bounds grown = size ?? new Bounds(point, Vector3.zero);
+                grown.Encapsulate(point);
+                size = grown;
+            }
         }
     }
 }

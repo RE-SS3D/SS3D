@@ -53,8 +53,8 @@ namespace SS3D.UI.MachineInterface.Bindings
 
             if (_dispenseTray != null)
             {
-                _dispenseTray.TakeRequested += index =>
-                    ActionControlChanged?.Invoke(MachineInterfaceControlIds.Vending.TakeTrayItem, index);
+                _dispenseTray.TakeRequested += id =>
+                    ActionControlChanged?.Invoke(MachineInterfaceControlIds.Vending.TakeTrayItem, id);
             }
 
             if (_idReader != null)

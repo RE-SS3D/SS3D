@@ -138,6 +138,9 @@ namespace SS3D.UI.MachineInterface
         /// <summary>Server: items vended and waiting to be taken.</summary>
         public int TrayCount => Tray.Count;
 
+        /// <summary>Server: the id that takes what is <paramref name="index"/>th on the list now.</summary>
+        public int TrayIdAt(int index) => Tray.IdAt(index);
+
         bool IWiredMachine.WiringPowered => IsPowered();
 
         /// <summary>Looked up on first use: the map spawns placed machines before their Awake has run.</summary>
@@ -692,9 +695,9 @@ namespace SS3D.UI.MachineInterface
             RefreshAllViewers();
         }
 
-        private bool TryTakeFromTray(int trayIndex, NetworkConnection taker)
+        private bool TryTakeFromTray(int id, NetworkConnection taker)
         {
-            if (!IsPowered() || trayIndex < 0 || trayIndex >= Tray.Count)
+            if (!IsPowered() || !Tray.TryFind(id, out int trayIndex))
             {
                 return false;
             }
@@ -790,6 +793,7 @@ namespace SS3D.UI.MachineInterface
             {
                 SetTrayItem(ref snapshot, i, new VendingTrayItemSnapshot
                 {
+                    Id = Tray.IdAt(i),
                     Name = Tray.NameAt(i),
                     ItemId = ItemId(_productsToDispense[Tray.ProductAt(i)]),
                 });

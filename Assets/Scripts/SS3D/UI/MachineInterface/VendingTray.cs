@@ -20,7 +20,7 @@ namespace SS3D.UI.MachineInterface
     {
         Taken,
 
-        /// <summary>The taker has no free hand for it, or a wall is in the way.</summary>
+        /// <summary>The taker has no free hand for it, or a wall, window or closed door is in the way.</summary>
         NoFreeHand,
 
         /// <summary>Somebody else has had it, or it is too far off.</summary>
@@ -31,7 +31,7 @@ namespace SS3D.UI.MachineInterface
     /// Server: what a vending machine has sold and nobody has taken yet, as its screen lists it. The goods wait inside until
     /// someone takes them, or, at a machine that throws them out, already lie before it: those leave the list for good once
     /// somebody has picked them up, wherever they are put down after, or they are too far off. Whoever reaches the machine can
-    /// take anything on the list, on purpose also goods that rolled out of arm's reach.
+    /// take anything on the list, on purpose also goods that rolled out of arm's reach, but not past a wall, window or closed door.
     /// </summary>
     internal sealed class VendingTray
     {
@@ -40,13 +40,17 @@ namespace SS3D.UI.MachineInterface
 
         private readonly struct Entry
         {
-            public Entry(int productIndex, string name, bool isThrown, Item item)
+            public Entry(int id, int productIndex, string name, bool isThrown, Item item)
             {
+                Id = id;
                 ProductIndex = productIndex;
                 Name = name;
                 IsThrown = isThrown;
                 Item = item;
             }
+
+            /// <summary>Its own for good: its place on the list shifts as others come and go.</summary>
+            public int Id { get; }
 
             public int ProductIndex { get; }
 
@@ -62,6 +66,8 @@ namespace SS3D.UI.MachineInterface
         private readonly VendingMachineController _vendor;
         private readonly Transform _slot;
 
+        private int _lastId;
+
         public VendingTray(VendingMachineController vendor, Transform slot)
         {
             _vendor = vendor;
@@ -73,15 +79,24 @@ namespace SS3D.UI.MachineInterface
         /// <summary>Every place holds goods that wait inside, so there is no room for more. Those on the floor give up theirs.</summary>
         public bool IsFull => _entries.Count >= VendingInterfaceSnapshot.MaxTrayItems && !_entries.Exists(entry => entry.IsThrown);
 
+        public int IdAt(int index) => _entries[index].Id;
+
         public string NameAt(int index) => _entries[index].Name;
 
         public int ProductAt(int index) => _entries[index].ProductIndex;
+
+        /// <summary>Where the entry with this id is now. False once it is off the list.</summary>
+        public bool TryFind(int id, out int index)
+        {
+            index = _entries.FindIndex(entry => entry.Id == id);
+            return index >= 0;
+        }
 
         /// <summary>One unit waits inside the machine.</summary>
         public void Add(int productIndex, string name)
         {
             MakeRoom();
-            _entries.Add(new Entry(productIndex, name, false, null));
+            _entries.Add(new Entry(++_lastId, productIndex, name, false, null));
         }
 
         /// <summary>
@@ -96,7 +111,7 @@ namespace SS3D.UI.MachineInterface
             }
 
             MakeRoom();
-            _entries.Add(new Entry(productIndex, name, true, item));
+            _entries.Add(new Entry(++_lastId, productIndex, name, true, item));
         }
 
         /// <summary>Takes the thrown goods off the list that are gone, have been held or are too far away.</summary>
@@ -138,7 +153,7 @@ namespace SS3D.UI.MachineInterface
 
         private bool TryPickUp(Item item, NetworkConnection taker)
         {
-            if (!TryFreeHand(taker, item, item.transform.position, out Hand hand))
+            if (!TryFreeHand(taker, item, item.transform.position, out Hand hand) || !IsOpenBetween(hand, item))
             {
                 return false;
             }
@@ -148,6 +163,13 @@ namespace SS3D.UI.MachineInterface
             // It may have joined a stack the taker holds, and be gone.
             return !IsLyingNear(item);
         }
+
+        /// <summary>
+        /// Whether no wall, window or closed door stands between <paramref name="hand"/> and <paramref name="item"/>, however far off
+        /// that lies. A hand's own range check stops asking past arm's reach.
+        /// </summary>
+        internal static bool IsOpenBetween(Hand hand, Item item) => RangeLimit.InReach(hand.ReachOrigin, hand,
+            from => InteractionExtensions.IsReachUnobstructed(from, item.transform.position, item));
 
         private bool IsLyingNear(Item item) =>
             item != null && item.IsSpawned && !item.HasBeenHeld

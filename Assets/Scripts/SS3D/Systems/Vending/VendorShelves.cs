@@ -100,10 +100,6 @@ namespace SS3D.Systems.Vending
 
         public int RowCount => _rows.Length;
 
-        /// <summary>How many of <paramref name="row"/> are on show.</summary>
-        public int ShownIn(int row) =>
-            _goods.TryGetValue(row, out List<ShelfGood> goods) ? goods.FindAll(good => good.Copy.activeSelf).Count : 0;
-
         public override void OnStartServer()
         {
             base.OnStartServer();

@@ -100,7 +100,7 @@ namespace SS3D.Tests
 
             // It lies before the machine, so taking it needs a free hand.
             EmptyHands(Body);
-            yield return Press(vendor, MachineInterfaceControlIds.Vending.TakeTrayItem);
+            yield return Press(vendor, MachineInterfaceControlIds.Vending.TakeTrayItem, vendor.TrayIdAt(0));
             yield return WaitFor(() => vendor.TrayCount == 0, "what is bought is anyone's to take, whatever their ID", 3f);
             Assert.AreEqual(balance - FirstProductPrice, account.Balance, "Taking it costs nothing more");
 
@@ -139,7 +139,7 @@ namespace SS3D.Tests
 
             // It lies before the machine, so taking it needs a free hand.
             EmptyHands(Body);
-            yield return Press(vendor, MachineInterfaceControlIds.Vending.TakeTrayItem);
+            yield return Press(vendor, MachineInterfaceControlIds.Vending.TakeTrayItem, vendor.TrayIdAt(0));
             yield return WaitFor(() => vendor.TrayCount == 0, "the belt is handed over", 3f);
             Assert.AreEqual(balance - staffPrice, account.Balance, "Taking it costs nothing more");
         }
@@ -160,7 +160,7 @@ namespace SS3D.Tests
             yield return ReadId(vendor, VendingIdState.Granted);
             yield return Press(vendor, MachineInterfaceControlIds.Vending.SelectProduct, cognac);
             yield return WaitFor(() => vendor.TrayCount == 1, "the bottle vends to the tray", 3f);
-            yield return Press(vendor, MachineInterfaceControlIds.Vending.TakeTrayItem);
+            yield return Press(vendor, MachineInterfaceControlIds.Vending.TakeTrayItem, vendor.TrayIdAt(0));
             yield return WaitFor(() => vendor.TrayCount == 0, "the bottle is handed over", 3f);
             yield return Hold(1.5f);
 
@@ -195,7 +195,7 @@ namespace SS3D.Tests
 
             for (int i = 0; i < bought; i++)
             {
-                yield return Press(vendor, MachineInterfaceControlIds.Vending.TakeTrayItem);
+                yield return Press(vendor, MachineInterfaceControlIds.Vending.TakeTrayItem, vendor.TrayIdAt(0));
             }
 
             yield return Hold(1.5f);
@@ -240,7 +240,7 @@ namespace SS3D.Tests
 
             for (int i = 0; i < brooms; i++)
             {
-                yield return Press(vendor, MachineInterfaceControlIds.Vending.TakeTrayItem);
+                yield return Press(vendor, MachineInterfaceControlIds.Vending.TakeTrayItem, vendor.TrayIdAt(0));
             }
 
             yield return Hold(1f);
@@ -281,12 +281,12 @@ namespace SS3D.Tests
             }
         }
 
-        // Guards: what Getmore sells is thrown onto the floor before it and stays on its tray, so Take still hands over that same item, and one somebody has picked up is off the tray for good, also when it is set down by the slot again with the screen shut (economy.md §5) · Not cheaper because: it crosses the purchase, a spawned item's physics, the taker's hand and the server's list
+        // Guards: what Getmore sells is thrown onto the floor before it and stays on its tray, so Take still hands over that same item, from beyond arm's reach but not past a wall, and a second click on it takes nothing else, and one somebody has picked up is off the tray for good, also when it is set down by the slot again with the screen shut (economy.md §5) · Not cheaper because: it crosses the purchase, a spawned item's physics, the taker's hand and the server's list
         [UnityTest]
         public IEnumerator Getmore_ThrowsOutWhatIsBought_AndTakeHandsItOver()
         {
             ChangesRoom = true;
-            VendingMachineController vendor = PlaceVendor("VendorGetmore", out Vector3 cell);
+            VendingMachineController vendor = PlaceVendor("VendorGetmore", out Vector3 cell, ClearColumn);
             yield return WaitFor(() => ((SS3D.Systems.Engineering.IWiredMachine)vendor).WiringPowered, "the area's APC powers the vendor", 10f);
             yield return HoldServiceId();
             HashSet<Item> before = new(Object.FindObjectsByType<Item>(FindObjectsSortMode.None));
@@ -310,13 +310,29 @@ namespace SS3D.Tests
             yield return Press(vendor, MachineInterfaceControlIds.Vending.SelectProduct, 0);
             yield return WaitFor(() => vendor.TrayCount == 2, "it vends another", 3f);
             EmptyHands(Body);
-            yield return Press(vendor, MachineInterfaceControlIds.Vending.TakeTrayItem);
+            int first = vendor.TrayIdAt(0);
+
+            // The first one rolls out of arm's reach, and a wall goes up between it and the buyer.
+            Item second = Sold().Single(item => item != thrown[0]);
+            Lay(second, new Vector3(cell.x + 0.4f, 0.15f, cell.z - 0.75f));
+            Lay(thrown[0], new Vector3(cell.x, 0.15f, cell.z - 3f));
+            Vector3 between = new(cell.x, 0f, cell.z - 2f);
+            TileObjectSo wall = (TileObjectSo)Tiles.GetAsset("SteelWall");
+            Assert.IsTrue(Tiles.CurrentMap.PlaceTileObject(wall, between, Direction.North, true, true, false, out _));
+            yield return Hold(0.3f);
+            yield return Press(vendor, MachineInterfaceControlIds.Vending.TakeTrayItem, first);
+            Assert.AreEqual(2, vendor.TrayCount, "Not past the wall");
+            Assert.IsTrue(Tiles.Construction.TryClearTile(between, wall.layer, Direction.North).Success);
+            yield return Hold(0.3f);
+            yield return Press(vendor, MachineInterfaceControlIds.Vending.TakeTrayItem, first);
             yield return WaitFor(() => vendor.TrayCount == 1, "Take hands the first one over", 3f);
             Hand hand = Body.GetComponent<HumanInventory>().Hands.SelectedHand;
             Assert.AreEqual(2, Sold().Length, "It is the same item, not one more");
             Assert.AreSame(thrown[0], hand.ItemInHand);
 
-            Item second = Sold().Single(item => item != thrown[0]);
+            EmptyHands(Body);
+            yield return Press(vendor, MachineInterfaceControlIds.Vending.TakeTrayItem, first);
+            Assert.AreEqual(1, vendor.TrayCount, "The first one is gone, and a click on it doesn't take the second");
             vendor.RequestClose();
             EmptyHands(Body);
             yield return Hold(0.3f);
@@ -382,6 +398,13 @@ namespace SS3D.Tests
             Assert.IsTrue(damage.TryGetIntegrity(coord, out stage, out _, out _), "It survives the blast");
             Assert.AreEqual(StructuralIntegrityStage.Damaged, stage);
             Assert.That(stocked - StockIn(blasted), Is.InRange(1, 2), "A blast that breaks the glass drops one or two as well");
+        }
+
+        private static void Lay(Item item, Vector3 at)
+        {
+            Rigidbody body = item.GetComponent<Rigidbody>();
+            body.linearVelocity = Vector3.zero;
+            body.position = item.transform.position = at;
         }
 
         private static int StockIn(VendingMachineController vendor) => Enumerable.Range(0, vendor.ProductCount).Sum(vendor.StockOf);

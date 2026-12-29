@@ -99,6 +99,16 @@
     -unity-text-align: middle-left;
 }
 
+/* The dearer goods nobody gets a staff discount on. */
+.product-card--premium,
+.product-card--premium:hover {
+    border-bottom-color: var(--ui-cat-power);
+}
+
+.product-card--premium .product-card__price {
+    color: var(--ui-cat-power);
+}
+
 .product-card--unaffordable .product-card__price {
     color: var(--ui-danger);
 }

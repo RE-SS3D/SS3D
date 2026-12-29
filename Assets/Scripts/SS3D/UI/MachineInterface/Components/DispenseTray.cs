@@ -15,10 +15,11 @@ namespace SS3D.UI.MachineInterface.Components
         /// <summary>What a tile leaves over its name (DispenseTray.uss).</summary>
         private const int IconSize = 76;
 
+        /// <summary>The id of what was clicked.</summary>
         public event Action<int> TakeRequested;
 
         private readonly VisualElement _items;
-        private readonly List<(int TrayIndex, string Name)> _lastSignature = new();
+        private readonly List<(int Id, string Name)> _lastSignature = new();
         private bool _hasRendered;
 
         public DispenseTray()
@@ -74,10 +75,10 @@ namespace SS3D.UI.MachineInterface.Components
                 VisualElement hand = new();
                 hand.AddToClassList("dispense-tray__hand");
 
-                int trayIndex = item.TrayIndex;
+                int id = item.Id;
                 tile.RegisterCallback<ClickEvent>(evt =>
                 {
-                    TakeRequested?.Invoke(trayIndex);
+                    TakeRequested?.Invoke(id);
                     evt.StopPropagation();
                 });
 
@@ -107,9 +108,9 @@ namespace SS3D.UI.MachineInterface.Components
             for (int i = 0; i < count; i++)
             {
                 VendingTrayItemViewData item = items[i];
-                (int TrayIndex, string Name) previous = _lastSignature[i];
+                (int Id, string Name) previous = _lastSignature[i];
 
-                if (previous.TrayIndex != item.TrayIndex || previous.Name != item.Name)
+                if (previous.Id != item.Id || previous.Name != item.Name)
                 {
                     return true;
                 }
@@ -130,7 +131,7 @@ namespace SS3D.UI.MachineInterface.Components
             for (int i = 0; i < items.Count; i++)
             {
                 VendingTrayItemViewData item = items[i];
-                _lastSignature.Add((item.TrayIndex, item.Name));
+                _lastSignature.Add((item.Id, item.Name));
             }
         }
     }

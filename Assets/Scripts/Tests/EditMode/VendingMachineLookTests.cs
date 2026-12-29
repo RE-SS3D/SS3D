@@ -1,8 +1,10 @@
 using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
+using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Economy;
 using SS3D.Systems.Electricity;
+using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.StructuralDamage;
 using SS3D.Systems.Tile;
@@ -159,6 +161,36 @@ namespace SS3D.Tests.EditMode
         }
 
         [TestCaseSource(nameof(WithShelves))]
+        public void TheShelvesShowWhatIsLeft_UpToTheirRoom(string name)
+        {
+            GameObject vendor = Object.Instantiate(Load(name));
+            try
+            {
+                VendorShelves shelves = vendor.GetComponent<VendorShelves>();
+                using SerializedObject serialized = new(shelves);
+                SerializedProperty rows = serialized.FindProperty("_rows");
+                int[] room = Enumerable.Range(0, shelves.RowCount)
+                    .Select(row => rows.GetArrayElementAtIndex(row).FindPropertyRelative("Most").intValue)
+                    .Select(most => most > 0 ? most : int.MaxValue).ToArray();
+                foreach (int left in new[] { 5, 1, 0, 2 })
+                {
+                    for (int row = 0; row < room.Length; row++)
+                    {
+                        shelves.Show(row, left);
+                    }
+
+                    int shown = vendor.transform.Find("Body/Shelves").Cast<Transform>()
+                        .Sum(place => place.Cast<Transform>().Count(good => good.gameObject.activeSelf));
+                    Assert.That(shown, Is.EqualTo(room.Sum(most => Mathf.Min(most, left))), $"{left} of each left");
+                }
+            }
+            finally
+            {
+                Object.DestroyImmediate(vendor);
+            }
+        }
+
+        [TestCaseSource(nameof(WithShelves))]
         public void EveryGoodItSellsHasOneShelf_ButContraband(string name)
         {
             GameObject vendor = Load(name);
@@ -200,14 +232,17 @@ namespace SS3D.Tests.EditMode
             Assert.That(DispenseSpot.CanFling(AssetDatabase.LoadAssetAtPath<GameObject>(path).GetComponent<Item>()), Is.EqualTo(isThrown));
         }
 
-        // Guards: a broom, which stands behind the JaniDrobe's middle, was knocked out of its back, or into its hull (review of RE-SS3D/SS3D#2060)
+        // Guards: a broom, which stands behind the JaniDrobe's middle, was knocked out of its back, or into its hull (review of RE-SS3D/SS3D#2060);
+        // one flashlight in 15, whose collider is bigger than its model, started in the hull
         [TestCaseSource(nameof(WithShelves))]
         public void WhatIsKnockedOut_StartsBeforeTheMachine_ClearOfIt(string name)
         {
             GameObject vendor = Object.Instantiate(Load(name), new Vector3(3f, 0f, 5f), Quaternion.Euler(0f, 90f, 0f));
             GameObject good = null;
+            Random.State luck = Random.state;
             try
             {
+                Random.InitState(1);
                 Physics.SyncTransforms();
                 VendingMachineController controller = vendor.GetComponent<VendingMachineController>();
                 Collider[] hull = vendor.GetComponentsInChildren<Collider>().Where(solid => !solid.isTrigger).ToArray();
@@ -218,16 +253,19 @@ namespace SS3D.Tests.EditMode
                     SerializedProperty row = rows.GetArrayElementAtIndex(i);
                     int product = row.FindPropertyRelative("Product").intValue;
                     Transform place = (Transform)row.FindPropertyRelative("Place").objectReferenceValue;
-                    Pose start = controller.StartOutside(product, place.position);
-                    Assert.That(Vector3.Dot(start.position - vendor.transform.position, vendor.transform.forward),
-                        Is.GreaterThan(hull.Max(solid => solid.bounds.max.x) - vendor.transform.position.x), place.name);
-
                     string path = AssetDatabase.GUIDToAssetPath(controller.ProductAt(product).PrefabAsset.Id);
-                    good = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(path), start.position, start.rotation);
-                    foreach (Collider part in good.GetComponentsInChildren<Collider>().Where(part => !part.isTrigger))
+                    good = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(path));
+                    Collider[] parts = good.GetComponentsInChildren<Collider>().Where(part => !part.isTrigger).ToArray();
+
+                    // It is turned at random, so often enough to meet the way up that reaches farthest.
+                    for (int turn = 0; turn < 100; turn++)
                     {
-                        Assert.IsFalse(hull.Any(solid => Physics.ComputePenetration(part, part.transform.position, part.transform.rotation,
-                            solid, solid.transform.position, solid.transform.rotation, out _, out _)), $"{good.name} starts in the machine");
+                        Pose start = controller.StartOutside(product, place.position);
+                        Assert.That(Vector3.Dot(start.position - vendor.transform.position, vendor.transform.forward),
+                            Is.GreaterThan(hull.Max(solid => solid.bounds.max.x) - vendor.transform.position.x), place.name);
+                        good.transform.SetPositionAndRotation(start.position, start.rotation);
+                        Assert.IsFalse(parts.Any(part => hull.Any(solid => Physics.ComputePenetration(part, part.transform.position, part.transform.rotation,
+                            solid, solid.transform.position, solid.transform.rotation, out _, out _))), $"{good.name} starts in the machine");
                     }
 
                     Object.DestroyImmediate(good);
@@ -235,6 +273,7 @@ namespace SS3D.Tests.EditMode
             }
             finally
             {
+                Random.state = luck;
                 Object.DestroyImmediate(good);
                 Object.DestroyImmediate(vendor);
             }
@@ -265,6 +304,70 @@ namespace SS3D.Tests.EditMode
             Assert.That(Names(tray), Has.Length.EqualTo(VendingInterfaceSnapshot.MaxTrayItems).And.All.EqualTo("Push broom"));
         }
 
+        // Guards: a wall stopped Take for goods within arm's reach, but not for those that had rolled farther (owner, 2026-12-29)
+        [TestCase(1f)]
+        [TestCase(2.5f)]
+        public void AWallStopsTake_HoweverFarTheGoodsLie(float distance)
+        {
+            GameObject taker = new("Hand");
+            GameObject snack = new("Snack");
+            GameObject wall = new("Wall");
+            try
+            {
+                taker.transform.position = new Vector3(20f, 1.3f, 20f);
+                Hand hand = taker.AddComponent<Hand>();
+                using (SerializedObject serialized = new(hand))
+                {
+                    serialized.FindProperty("_interactionOrigin").objectReferenceValue = taker.transform;
+                    serialized.ApplyModifiedPropertiesWithoutUndo();
+                }
+
+                snack.transform.position = new Vector3(20f + distance, 0.05f, 20f);
+                Item item = snack.AddComponent<Item>();
+                wall.transform.position = new Vector3(20f + (distance * 0.5f), 1f, 20f);
+                wall.AddComponent<BoxCollider>().size = new Vector3(0.2f, 2f, 1f);
+                Door door = wall.AddComponent<Door>();
+                Physics.SyncTransforms();
+
+                Assert.IsFalse(VendingTray.IsOpenBetween(hand, item), "Shut, or a wall");
+                door.BlocksReach = false;
+                Assert.IsTrue(VendingTray.IsOpenBetween(hand, item), "Open again");
+            }
+            finally
+            {
+                Object.DestroyImmediate(taker);
+                Object.DestroyImmediate(snack);
+                Object.DestroyImmediate(wall);
+            }
+        }
+
+        // Guards: a click sent a place on the list, so it took whatever had moved there meanwhile (review of RE-SS3D/SS3D#2060)
+        [Test]
+        public void AClickOnTheTray_NamesTheThing_NotItsPlace()
+        {
+            VendingTray tray = new(null, null);
+            for (int i = 0; i < VendingInterfaceSnapshot.MaxTrayItems; i++)
+            {
+                tray.AddThrown(i, $"Snack {i}", null);
+            }
+
+            int first = tray.IdAt(0);
+            int second = tray.IdAt(1);
+            tray.Add(9, "Push broom");
+            Assert.IsFalse(tray.TryFind(first, out _), "It gave up its place, so nothing answers for it");
+            Assert.IsTrue(tray.TryFind(second, out int index));
+            Assert.That((index, tray.NameAt(index)), Is.EqualTo((0, "Snack 1")), "Still the one that was clicked, one place up");
+
+            MachineOptimisticControlRegistry.EnsureRegistered();
+            Assert.IsTrue(MachineOptimisticControlRegistry.TryGet(typeof(VendingInterfaceViewModel), out IMachineOptimisticControlHandler client));
+            VendingInterfaceViewModel screen = new()
+            {
+                TrayItems = new[] { 4, 7 }.Select(id => new VendingTrayItemViewData { Id = id }).ToList(),
+            };
+            client.ApplyAction(screen, MachineInterfaceControlIds.Vending.TakeTrayItem, 7, default);
+            Assert.That(screen.TrayItems.Select(item => item.Id), Is.EqualTo(new[] { 4 }), "The clicker's own screen drops the same one");
+        }
+
         // Guards: goods picked up and set down again were still the tray's to hand over (review of RE-SS3D/SS3D#2060)
         [Test]
         public void AnItemRemembersThatItWasHeld()
@@ -293,7 +396,7 @@ namespace SS3D.Tests.EditMode
             DispenseTray tray = new();
             foreach (int count in new[] { 0, 1, VendingInterfaceSnapshot.MaxTrayItems })
             {
-                tray.SetTrayItems(Enumerable.Range(0, count).Select(i => new VendingTrayItemViewData { TrayIndex = i, Name = $"Item {i}" }).ToList());
+                tray.SetTrayItems(Enumerable.Range(0, count).Select(i => new VendingTrayItemViewData { Id = i, Name = $"Item {i}" }).ToList());
                 Assert.That(tray.Query(className: "dispense-tray__item").ToList(), Has.Count.EqualTo(VendingInterfaceSnapshot.MaxTrayItems), $"{count} in it");
                 Assert.That(tray.Query(className: "dispense-tray__item--free").ToList(), Has.Count.EqualTo(VendingInterfaceSnapshot.MaxTrayItems - count), "free places");
             }
@@ -304,11 +407,11 @@ namespace SS3D.Tests.EditMode
         public void ClickingAThingInTheWindow_TakesOrBuysIt()
         {
             DispenseTray tray = new();
-            tray.SetTrayItems(new[] { 4, 7 }.Select(i => new VendingTrayItemViewData { TrayIndex = i, Name = $"Item {i}" }).ToList());
+            tray.SetTrayItems(new[] { 4, 7 }.Select(i => new VendingTrayItemViewData { Id = i, Name = $"Item {i}" }).ToList());
             ProductGrid grid = new();
             grid.SetProducts(new[] { true, false }.Select((sells, i) => new VendingProductViewData { Index = i, Name = $"Item {i}", Stock = 1, CanSelect = sells }).ToList(), -1);
             List<string> asked = new();
-            tray.TakeRequested += index => asked.Add($"take {index}");
+            tray.TakeRequested += id => asked.Add($"take {id}");
             grid.ProductSelected += index => asked.Add($"buy {index}");
 
             EditorWindow window = ScriptableObject.CreateInstance<EditorWindow>();
@@ -344,6 +447,11 @@ namespace SS3D.Tests.EditMode
                 Assert.That(grid.Query<ProductCard>().ToList(), Has.Count.EqualTo(count));
                 Assert.That(grid.Query(className: "product-card").ToList().Count % ProductGrid.Columns, Is.Zero, $"{count} for sale");
             }
+        }
+
+        private sealed class Door : MonoBehaviour, IReachBlocker
+        {
+            public bool BlocksReach { get; set; } = true;
         }
 
         private static string[] Names(VendingTray tray) => Enumerable.Range(0, tray.Count).Select(tray.NameAt).ToArray();
