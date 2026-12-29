@@ -16,7 +16,7 @@ namespace SS3D.Systems.Npc
     /// Moves a kinematic body, which the NetworkTransform sends to clients.
     /// </summary>
     [RequireComponent(typeof(Rigidbody))]
-    public sealed class NpcMover : MonoBehaviour, IFlingTarget
+    public sealed class NpcMover : MonoBehaviour, IFlingTarget, IDeckRestHeight
     {
         /// <summary>Re-path when the goal has moved this far (tiles) from where the path ends.</summary>
         private const int GoalDriftTiles = 2;
@@ -561,6 +561,9 @@ namespace SS3D.Systems.Npc
             _stuckSince = now;
         }
 
+        /// <inheritdoc />
+        public float DeckRestHeight => IsWalker || _profile == null ? 0f : _profile.CorpseHeight;
+
         /// <summary>The top of a conveyor belt or the like it is on, or the deck, at y = 0.</summary>
         private static float FloorAt(Vector3 position) => DeckSteps.TryGetTop(position, out float top) ? top : 0f;
 
@@ -575,7 +578,7 @@ namespace SS3D.Systems.Npc
                 return;
             }
 
-            float floor = FloorAt(position) + (IsWalker ? 0f : _profile.CorpseHeight);
+            float floor = FloorAt(position) + DeckRestHeight;
             if (position.y > floor)
             {
                 transform.position = new Vector3(position.x, Mathf.MoveTowards(position.y, floor, 3f * deltaTime), position.z);

@@ -36,6 +36,15 @@ namespace SS3D.Systems.Entities.Dragging
         void SettleDeck(float seconds, float heldAt = float.NegativeInfinity);
     }
 
+    /// <summary>
+    /// Optional height above the deck or step at which a piece rests (a carp corpse's <c>CorpseHeight</c>, so its fin stays
+    /// out of the floor). Kept here so Dragging never depends on Npc.
+    /// </summary>
+    public interface IDeckRestHeight
+    {
+        float DeckRestHeight { get; }
+    }
+
     /// <summary>Where furniture stands as it is dragged, shoved or carried over an <see cref="IDeckStep"/>.</summary>
     public static class DeckSteps
     {
@@ -67,16 +76,21 @@ namespace SS3D.Systems.Entities.Dragging
         public static void Settle(Transform target, ref bool raised, float seconds, float heldAt = float.NegativeInfinity)
         {
             Vector3 position = target.position;
+            float rest = target.TryGetComponent(out IDeckRestHeight offset) ? offset.DeckRestHeight : 0f;
             bool over = TryGetTop(position, out float height);
             bool held = false;
-            if (!over)
+            if (over)
+            {
+                height += rest;
+            }
+            else
             {
                 if (!raised)
                 {
                     return;
                 }
 
-                float deck = TileMaps.CentreOf(TileMaps.TileUnder(position)).y;
+                float deck = TileMaps.CentreOf(TileMaps.TileUnder(position)).y + rest;
                 held = heldAt > deck + HeldFrom;
                 height = held ? Mathf.Min(heldAt, position.y) : deck;
             }

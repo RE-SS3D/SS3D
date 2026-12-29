@@ -265,9 +265,21 @@ namespace SS3D.Tests
             yield return Hold(0.3f);
             Assert.Less(Vector2.Distance(new Vector2(carp.transform.position.x, carp.transform.position.z), new Vector2(carpCell.x, carpCell.z)), 0.35f,
                 "the stunned carp stays over the tile");
-            Place(AssemblyNames.ConveyorBelt, carpCell, Direction.West);
+            GameObject carpBelt = Place(AssemblyNames.ConveyorBelt, carpCell, Direction.West);
             yield return Hold(0.6f);
             Assert.Greater(carp.transform.position.y, ConveyorBelt.Top + 0.35f, "a belt built under a carp doesn't pull it down");
+
+            // Once dead, a belt built under the carp raises it above CorpseHeight, and prying the belt up settles it back to CorpseHeight (not 0).
+            carpBelt.GetComponent<NetworkObject>().Despawn();
+            carp.Health.ServerKill();
+            float restHeight = carpPrefab.Profile.CorpseHeight;
+            yield return WaitFor(() => Mathf.Abs(carp.transform.position.y - restHeight) < 0.03f, "the dead carp rests at CorpseHeight", 2f);
+            carpBelt = Place(AssemblyNames.ConveyorBelt, carpCell, Direction.West);
+            yield return WaitFor(() => carp.transform.position.y > ConveyorBelt.Top + restHeight - 0.03f,
+                "a belt built under a dead carp raises it to belt top plus CorpseHeight", 2f);
+            carpBelt.GetComponent<NetworkObject>().Despawn();
+            yield return Hold(0.5f);
+            Assert.AreEqual(restHeight, carp.transform.position.y, 0.03f, "prying the belt up leaves the dead carp at CorpseHeight, not sunk into the floor");
             NpcSubSystem.ServerDespawn(carp);
 
             // A short line ending at a stacking machine: two crates wedged at a narrow gap still come free when the last belt is clear.
