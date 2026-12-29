@@ -1,7 +1,11 @@
 #pragma warning disable SS3D0014 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt N1)
 using DG.Tweening;
+using SS3D.Core;
+using SS3D.Interactions;
+using SS3D.Systems.Inputs;
 using SS3D.UI.MainHud;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 
 namespace SS3D.UI.MainHud.Components
@@ -34,6 +38,8 @@ namespace SS3D.UI.MainHud.Components
         Invincible,
         TankLow,
         Shock,
+        Held,
+        Choked,
     }
 
     /// <summary>
@@ -77,6 +83,8 @@ namespace SS3D.UI.MainHud.Components
         public AlertSeverity Invincible;
         public AlertSeverity TankLow;
         public AlertSeverity Shock;
+        public AlertSeverity Held;
+        public AlertSeverity Choked;
 
         public AlertSeverity this[AlertHazard hazard] => hazard switch
         {
@@ -98,6 +106,8 @@ namespace SS3D.UI.MainHud.Components
             AlertHazard.Invincible => Invincible,
             AlertHazard.TankLow => TankLow,
             AlertHazard.Shock => Shock,
+            AlertHazard.Held => Held,
+            AlertHazard.Choked => Choked,
             _ => AlertSeverity.None,
         };
     }
@@ -130,6 +140,8 @@ namespace SS3D.UI.MainHud.Components
             (AlertHazard.Invincible, "Invincible - Editor"),
             (AlertHazard.TankLow, "Tank Low"),
             (AlertHazard.Shock, "Shock"),
+            (AlertHazard.Held, "Held"),
+            (AlertHazard.Choked, "Choked"),
         };
 
         private readonly AlertChip[] _chips;
@@ -212,7 +224,8 @@ namespace SS3D.UI.MainHud.Components
                 chipLabel.pickingMode = PickingMode.Ignore;
 
                 // A chosen state, not a passing hazard: say where it came from without a hover.
-                EnableInClassList("alert-chip--labelled", hazard == AlertHazard.Invincible);
+                // And someone held has a way out, which the label names.
+                EnableInClassList("alert-chip--labelled", hazard is AlertHazard.Invincible or AlertHazard.Held or AlertHazard.Choked);
 
                 Add(_box);
                 Add(chipLabel);
@@ -234,7 +247,14 @@ namespace SS3D.UI.MainHud.Components
                 EnableInClassList("alert-chip--critical", severity == AlertSeverity.Critical);
                 EnableInClassList("alert-chip--serious", severity == AlertSeverity.Serious);
                 EnableInClassList("alert-chip--good", severity == AlertSeverity.Good);
-                _label.text = severity == AlertSeverity.Good ? "Full" : _name;
+                bool gripped = Hazard is AlertHazard.Held or AlertHazard.Choked;
+                if (gripped)
+                {
+                    // The interaction's own icon, whose database loads after the HUD is built, so not from the constructor.
+                    _glyph.style.backgroundImage = new StyleBackground(InteractionIconLookup.Grab);
+                }
+
+                _label.text = severity == AlertSeverity.Good ? "Full" : gripped ? HeldLabel() : _name;
 
                 if (severity == AlertSeverity.Critical)
                 {
@@ -245,6 +265,11 @@ namespace SS3D.UI.MainHud.Components
                     StopBorderPulse();
                 }
             }
+
+            /// <summary>"Held - C to resist", by the key it is bound to now.</summary>
+            private string HeldLabel() => SubSystems.TryGet(out InputSubSystem input) && input != null
+                ? $"{_name} - {input.Resist.GetBindingDisplayString()} to resist"
+                : _name;
 
             // Pulses the box's rounded border color, and hunger's icon with it (owner, 2026-12-24). UITK has no CSS keyframe equivalent, so DOTween
             // drives it the same way MainHudView drives show/hide.

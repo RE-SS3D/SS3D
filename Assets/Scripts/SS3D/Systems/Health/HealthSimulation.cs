@@ -122,6 +122,20 @@ namespace SS3D.Systems.Health
             return false;
         }
 
+        /// <summary>Whether any of <paramref name="modifiers"/> stops the breath this tick.</summary>
+        public static bool IsBreathStopped(List<IHealthEffectModifier> modifiers)
+        {
+            for (int i = 0; i < modifiers.Count; i++)
+            {
+                if (modifiers[i].StopsBreath)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         public static SystemicPools TickPools(
             SystemicPools pools,
             IReadOnlyList<ZoneDamageState> zones,

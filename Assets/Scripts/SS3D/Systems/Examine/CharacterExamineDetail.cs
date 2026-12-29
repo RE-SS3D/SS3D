@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using SS3D.Systems.Entities.Grabbing;
 using SS3D.Systems.Health;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Restraints;
@@ -22,6 +23,14 @@ namespace SS3D.Systems.Examine
         public const string CuffedFallback = "Is handcuffed.";
         public const string CuffedSelfKey = "examine.self.handcuffed";
         public const string CuffedSelfFallback = "You are handcuffed.";
+        public const string HeldKey = "examine.character.held";
+        public const string HeldFallback = "Someone has hold of them.";
+        public const string HeldSelfKey = "examine.self.held";
+        public const string HeldSelfFallback = "Someone has hold of you.";
+        public const string ChokedKey = "examine.character.choked";
+        public const string ChokedFallback = "Is being strangled!";
+        public const string ChokedSelfKey = "examine.self.choked";
+        public const string ChokedSelfFallback = "You are being strangled!";
 
         /// <summary>English seed for the Examine table.</summary>
         public static readonly (string Key, string English)[] TableEntries =
@@ -31,6 +40,10 @@ namespace SS3D.Systems.Examine
             (PresentingNothingKey, PresentingNothingFallback),
             (CuffedKey, CuffedFallback),
             (CuffedSelfKey, CuffedSelfFallback),
+            (HeldKey, HeldFallback),
+            (HeldSelfKey, HeldSelfFallback),
+            (ChokedKey, ChokedFallback),
+            (ChokedSelfKey, ChokedSelfFallback),
         };
 
         public static string Build(ExamineContent content, HumanInventory inventory, bool isSelf, bool withinCloseRange)
@@ -48,6 +61,19 @@ namespace SS3D.Systems.Examine
                 sections.Add(new ExamineSection(isSelf
                     ? ExamineText.Get(CuffedSelfKey, CuffedSelfFallback)
                     : ExamineText.Get(CuffedKey, CuffedFallback)));
+            }
+
+            if (BodyGrab.StageOn(inventory) == GrabStage.Choke)
+            {
+                sections.Add(new ExamineSection(isSelf
+                    ? ExamineText.Get(ChokedSelfKey, ChokedSelfFallback)
+                    : ExamineText.Get(ChokedKey, ChokedFallback)));
+            }
+            else if (BodyGrab.IsHeld(inventory))
+            {
+                sections.Add(new ExamineSection(isSelf
+                    ? ExamineText.Get(HeldSelfKey, HeldSelfFallback)
+                    : ExamineText.Get(HeldKey, HeldFallback)));
             }
 
             if (isSelf)

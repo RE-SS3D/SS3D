@@ -1,5 +1,5 @@
 using SS3D.Systems.Entities.Dragging;
-using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Entities.Grabbing;
 using UnityEngine;
 
 namespace SS3D.Systems.Entities.Humanoid
@@ -8,7 +8,7 @@ namespace SS3D.Systems.Entities.Humanoid
     /// Holds a dragged ragdoll's nearest wrist or ankle up where the dragger's hand takes it (<see cref="DragRules.GripPoint"/>),
     /// so a limp body is seen to be held; the rest of it follows on the floor. A damped pull on the limb's two bones, which carry
     /// no weight while held, so the joints stay together. It also says how fast the body must slide to keep that limb in reach (with the dragger, and after the
-    /// grip), and turn to keep that end toward them. <see cref="BodyDraggable"/> runs it on the body's physics authority; the
+    /// grip), and turn to keep that end toward them. Held (<see cref="GrabStage.Hold"/>), it is lifted by the chest instead. <see cref="BodyDraggable"/> runs it on the body's physics authority; the
     /// bone positions reach the other peers.
     /// </summary>
     internal sealed class DragLimbLift
@@ -38,11 +38,16 @@ namespace SS3D.Systems.Entities.Humanoid
         /// </summary>
         private const float GripSpeed = 1.5f;
 
+        /// <summary>The chest's number after the limbs', for a body held under the arms.</summary>
+        private const int Chest = HumanoidLimbs.Count;
+
         private readonly HumanoidLimbs _limbs;
         private readonly Transform _hips;
         private readonly Transform _head;
         private readonly Rigidbody[] _upper = new Rigidbody[HumanoidLimbs.Count];
         private readonly Rigidbody[] _lower = new Rigidbody[HumanoidLimbs.Count];
+        private readonly Rigidbody _chestBody;
+        private readonly Rigidbody _headBody;
         private readonly float[] _distances = new float[HumanoidLimbs.Count];
         private int _limb = -1;
         private readonly DraggerPace _pace = new();
@@ -58,6 +63,9 @@ namespace SS3D.Systems.Entities.Humanoid
             {
                 _hips = animator.GetBoneTransform(HumanBodyBones.Hips);
                 _head = animator.GetBoneTransform(HumanBodyBones.Head);
+                _headBody = _head != null ? _head.GetComponent<Rigidbody>() : null;
+                Transform chest = HoldPose.ChestOf(animator);
+                _chestBody = chest != null ? chest.GetComponentInParent<Rigidbody>() : null;
             }
 
             for (int i = 0; _limbs != null && i < HumanoidLimbs.Count; i++)
@@ -87,7 +95,7 @@ namespace SS3D.Systems.Entities.Humanoid
         /// should slide at, and <paramref name="turn"/> the yaw speed, degrees per second, that brings the held end round toward
         /// the dragger. False when there is nothing to hold.
         /// </summary>
-        public bool Pull(Transform dragger, Vector3 body, HandSide hand, float rope, float seconds, float strength,
+        public bool Pull(Transform dragger, Vector3 body, GrabGrip grab, float rope, float seconds, float strength,
             out Vector3 follow, out float turn)
         {
             follow = default;
@@ -101,7 +109,9 @@ namespace SS3D.Systems.Entities.Humanoid
                 ? Vector3.Lerp(_draggerAt + (_pace.Velocity * seconds), dragger.position, seconds / PlaceSmoothSeconds)
                 : dragger.position;
 
-            Vector3 offset = DragRules.GripPoint(dragger.position, dragger.right, body, hand, lying: true) - dragger.position;
+            bool byChest = grab.Stage != GrabStage.Drag && _chestBody != null;
+            Vector3 offset = (byChest ? HoldPose.LyingGrip(dragger.position, body)
+                : DragRules.GripPoint(dragger.position, dragger.right, body, grab.Hand, lying: true)) - dragger.position;
             _gripOffset = _limb >= 0 ? Vector3.MoveTowards(_gripOffset, offset, GripSpeed * seconds) : offset;
             Vector3 grip = _draggerAt + _gripOffset;
             for (int i = 0; i < HumanoidLimbs.Count; i++)
@@ -109,14 +119,14 @@ namespace SS3D.Systems.Entities.Humanoid
                 _distances[i] = (_limbs.End(i).position - grip).magnitude;
             }
 
-            _limb = DragRules.ChooseLimb(_distances, HumanoidLimbs.Count, _limb);
-            Rigidbody lower = _lower[_limb];
+            _limb = byChest ? Chest : DragRules.ChooseLimb(_distances, HumanoidLimbs.Count, _limb);
+            Rigidbody lower = byChest ? _chestBody : _lower[_limb];
             if (lower == null || lower.isKinematic)
             {
                 return false;
             }
 
-            Vector3 end = _limbs.End(_limb).position;
+            Vector3 end = byChest ? _chestBody.worldCenterOfMass : _limbs.End(_limb).position;
             Vector3 toDragger = dragger.position - _hips.position;
             toDragger.y = 0f;
             float apart = toDragger.magnitude;
@@ -132,7 +142,7 @@ namespace SS3D.Systems.Entities.Humanoid
 
             // Held by a hand, the head end leads; by an ankle, the feet.
             Vector3 trunk = _head.position - _hips.position;
-            turn = DragRules.PullTurnSpeed(HumanoidLimbs.IsLeg(_limb) ? -trunk : trunk, toDragger, DragRules.LimpPullAngle,
+            turn = DragRules.PullTurnSpeed(!byChest && HumanoidLimbs.IsLeg(_limb) ? -trunk : trunk, toDragger, DragRules.LimpPullAngle,
                 DragRules.LimpTurnRate);
 
             // The limb's spring may place it, but not shove the body away from the dragger. Damped against the speed the body
@@ -140,7 +150,7 @@ namespace SS3D.Systems.Entities.Humanoid
             Vector3 spring = (grip - end) * (Frequency * Frequency);
             spring -= toward * Mathf.Min(0f, Vector3.Dot(spring, toward));
             Vector3 pull = Vector3.ClampMagnitude(spring - ((lower.linearVelocity - follow) * (2f * Frequency)), MaxAcceleration);
-            Hold(_upper[_limb], pull, strength);
+            Hold(byChest ? _headBody : _upper[_limb], pull, strength);
             Hold(lower, pull, strength);
             return true;
         }
