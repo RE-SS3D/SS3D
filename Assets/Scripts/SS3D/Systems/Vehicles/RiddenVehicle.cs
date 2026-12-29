@@ -48,8 +48,11 @@ namespace SS3D.Systems.Vehicles
         [Tooltip("Its bars, which the rider's hands go with. None, and the hands stay where the pose has them.")]
         private VehicleSteering _steering;
 
-        private readonly SyncVar<NetworkObject> _occupant = new();
-        private readonly SyncVar<SeatPhase> _phase = new();
+        /// <summary>FishNet takes a rate of exactly 0 for "none given" and uses 0.1 s.</summary>
+        private const float EveryTick = 0.001f;
+
+        private readonly SyncVar<NetworkObject> _occupant = new(new SyncTypeSettings(EveryTick));
+        private readonly SyncVar<SeatPhase> _phase = new(new SyncTypeSettings(EveryTick));
 
         private GameObject _sitter;
         private Collider[] _solids;
@@ -256,10 +259,10 @@ namespace SS3D.Systems.Vehicles
         {
             if (_sitter == null || _phase.Value != SeatPhase.Seated)
             {
-                // Got off on its way down off a belt.
-                if (_raised && IsServerInitialized)
+                // Getting on or off while dropping off a belt (empty vehicles settle in Draggable).
+                if (IsRaised && _phase.Value != SeatPhase.Empty && IsServerInitialized)
                 {
-                    DeckSteps.Settle(transform, ref _raised, Time.deltaTime);
+                    SettleDeck(Time.deltaTime);
                 }
 
                 return;
@@ -267,10 +270,24 @@ namespace SS3D.Systems.Vehicles
 
             Transform body = _sitter.transform;
             transform.SetPositionAndRotation(new Vector3(body.position.x, transform.position.y, body.position.z), Quaternion.Euler(0f, body.eulerAngles.y, 0f));
-            DeckSteps.Settle(transform, ref _raised, Time.deltaTime, body.position.y);
+            SettleDeck(Time.deltaTime, body.position.y);
             if (TryGetComponent(out Draggable draggable))
             {
                 draggable.ServerFollowDeck();
+            }
+        }
+
+        private bool IsRaised => TryGetComponent(out Draggable draggable) ? draggable.Raised : _raised;
+
+        private void SettleDeck(float seconds, float heldAt = float.NegativeInfinity)
+        {
+            if (TryGetComponent(out Draggable draggable))
+            {
+                draggable.SettleDeck(seconds, heldAt);
+            }
+            else
+            {
+                DeckSteps.Settle(transform, ref _raised, seconds, heldAt);
             }
         }
 

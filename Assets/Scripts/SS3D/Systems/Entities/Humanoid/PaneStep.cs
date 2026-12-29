@@ -20,7 +20,8 @@ namespace SS3D.Systems.Entities.Humanoid
             TileCoord here = TileMaps.TileUnder(from);
             TileCoord next = TileMaps.TileUnder(to);
             if (here.MapId != next.MapId || here.Grid == next.Grid || !SubSystems.TryGet(out TileSubSystem tiles)
-                || IsOpen(tiles.QueryService, here.MapId, here.Grid, next.Grid))
+                || TileCrossing.IsOpen(here.Grid, next.Grid, _ => false,
+                    (a, b) => TileCrossing.IsSealed(tiles.QueryService, here.MapId, a, b)))
             {
                 return;
             }
@@ -29,20 +30,6 @@ namespace SS3D.Systems.Entities.Humanoid
             Vector3 back = Vector3.MoveTowards(from, new Vector3(centre.x, from.y, centre.z), Back);
             BodyMover.Place(root, new Vector3(back.x, to.y, back.z), root.rotation);
             move.Position = root.position;
-        }
-
-        /// <summary>Straight on through one side, or round either corner to a tile diagonally off, as <see cref="TileCrossing.IsOpen"/>.</summary>
-        private static bool IsOpen(ITileQueryService query, int map, Vector2Int from, Vector2Int to)
-        {
-            if (from.x == to.x || from.y == to.y)
-            {
-                return !TileCrossing.IsSealed(query, map, from, to);
-            }
-
-            Vector2Int across = new(to.x, from.y);
-            Vector2Int along = new(from.x, to.y);
-            return (!TileCrossing.IsSealed(query, map, from, across) && !TileCrossing.IsSealed(query, map, across, to))
-                || (!TileCrossing.IsSealed(query, map, from, along) && !TileCrossing.IsSealed(query, map, along, to));
         }
     }
 }

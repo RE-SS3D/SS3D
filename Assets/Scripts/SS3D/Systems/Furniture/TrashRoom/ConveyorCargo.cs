@@ -88,10 +88,10 @@ namespace SS3D.Systems.Furniture.TrashRoom
         }
 
         /// <summary>
-        /// The belt stopped: furniture on it stops too, or on a slow one it would go on for its whole run-on. Looked for again,
-        /// as one may have come over from the next belt since the last look.
+        /// The belt stopped or was pried up: furniture on it stops too, or on a slow one it would go on for its whole run-on.
+        /// Looked for again, as one may have come over from the next belt since the last look.
         /// </summary>
-        private void Halt(ConveyorBelt belt)
+        public void Halt(ConveyorBelt belt)
         {
             int count = Find(belt);
             for (int i = 0; i < count; i++)

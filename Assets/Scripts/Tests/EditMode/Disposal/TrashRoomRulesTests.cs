@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using SS3D.Systems.Furniture.TrashRoom;
 using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Tile;
 using UnityEngine;
 
 namespace EditorTests.Disposal
@@ -98,6 +99,16 @@ namespace EditorTests.Disposal
             Assert.AreEqual(-ConveyorRules.Turn(ConveyorBend.FromLeft, 1), ConveyorRules.Turn(ConveyorBend.FromRight, 1), 0.001f);
             Assert.AreEqual(-ConveyorRules.Turn(ConveyorBend.FromRight, 1), ConveyorRules.Turn(ConveyorBend.FromRight, -1), 0.001f);
         }
+
+        [TestCase(Direction.North, ConveyorBend.Straight, false, Direction.North)]
+        [TestCase(Direction.North, ConveyorBend.Straight, true, Direction.South)]
+        [TestCase(Direction.North, ConveyorBend.FromLeft, false, Direction.North)]
+        [TestCase(Direction.North, ConveyorBend.FromLeft, true, Direction.West)]
+        [TestCase(Direction.North, ConveyorBend.FromRight, true, Direction.East)]
+        [TestCase(Direction.East, ConveyorBend.FromLeft, true, Direction.North)]
+        [TestCase(Direction.East, ConveyorBend.FromRight, true, Direction.South)]
+        public void AReversedBend_SendsOutTheSideItIsFedFrom(Direction faces, ConveyorBend bend, bool inverted, Direction expected) =>
+            Assert.AreEqual(expected, ConveyorRules.Forwards(faces, bend, inverted));
 
         [Test]
         public void TwoSheetsInMakeOneSheetOut()

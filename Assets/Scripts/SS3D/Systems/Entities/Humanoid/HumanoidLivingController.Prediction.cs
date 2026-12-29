@@ -32,6 +32,8 @@ namespace SS3D.Systems.Entities.Humanoid
 
         private bool _carried; // this step put a stowed body where its holder is, or a belt took one getting up along
         private float _roseCarriedAt = float.NegativeInfinity; // when a belt last took it along getting up: the server's is further on by what it lagged
+        private SeatPhase _seenSeatPhase; // owner: seat phase on the last tick; a change on a running belt lags behind the server
+        private float _seatChangedAt = float.NegativeInfinity;
         private bool _spendsGear; // this step is the server's own, not a replay: it may spend gear
         /// <summary>Where the last step, its own or a replay, left the root: anything else moved it since.</summary>
         private Vector3 _steppedPosition;
@@ -132,6 +134,8 @@ namespace SS3D.Systems.Entities.Humanoid
             _serverPushes.Reset();
             _serverStepped = false;
             HeldDownByServer = false;
+            _seenSeatPhase = SeatPhase.Empty;
+            _seatChangedAt = float.NegativeInfinity;
             _rootSmoother.Stop(transform);
             RememberStepped();
         }
@@ -186,9 +190,16 @@ namespace SS3D.Systems.Entities.Humanoid
             BodyMoveReplicate input = default;
             if (IsOwner)
             {
+                SeatPhase phase = SeatRegistry.TryGetSeatOf(gameObject, out ISeat seat) ? seat.Phase : SeatPhase.Empty;
+                if (phase != _seenSeatPhase || (phase != SeatPhase.Empty && phase != SeatPhase.Seated))
+                {
+                    _seenSeatPhase = phase;
+                    _seatChangedAt = Time.time;
+                }
+
                 input = OwnerMoveInput();
                 BodyGridFrame.ToGrid(ref input, _rider);
-                if (Time.time - Mathf.Max(_rider.ChangedAt, _roseCarriedAt) < 1f) _rootSmoother.Absorb(transform);
+                if (Time.time - Mathf.Max(_rider.ChangedAt, Mathf.Max(_roseCarriedAt, _seatChangedAt)) < 1f) _rootSmoother.Absorb(transform);
             }
 
             Move(input);
@@ -321,22 +332,25 @@ namespace SS3D.Systems.Entities.Humanoid
             }
 
             bool server = !IsOwner;
+            uint doorSeenTick = input.SeenTick;
             if (server)
             {
                 input = _serverInputs.Take(input, state.ContainsCreated(), (float)TimeManager.TickDelta);
+                // An older seen tick only holds a door shut longer, so doors cap from above only: a laggy player stays in step with their own client.
+                doorSeenTick = System.Math.Min(input.SeenTick, TimeManager.Tick);
                 input.SeenTick = BodyMoveReplicate.BoundSeenTick(input.SeenTick, TimeManager.Tick);
             }
 
             BodyGridFrame.ToWorld(ref input);
             float deltaTime = (float)TimeManager.TickDelta;
-            _carried = StowedStep.Take(transform, BodyRagdoll, ref _move) || (!state.ContainsReplayed() && BodyCarriers.TakeRising(BodyRagdoll, _characterController, IsServerInitialized && IsOwner ? TimeManager.Tick : input.SeenTick, deltaTime)); // before start: being carried isn't walking
+            _carried = StowedStep.Take(transform, BodyRagdoll, ref _move) || (!state.ContainsReplayed() && BodyCarriers.TakeRising(BodyRagdoll, _characterController, IsServerInitialized && IsOwner ? TimeManager.Tick : input.SeenTick, deltaTime, ref _move)); // before start: being carried isn't walking
             if (BodyRagdoll == null || !BodyRagdoll.IsRagdollPhase) BodyGridFrame.Follow(_rider, ref _move, transform.position, deltaTime); // a ragdoll's bones change grids themselves
             Vector3 start = transform.position;
             float sprint = 0f;
             bool sideEffects = IsOwner && !state.ContainsReplayed();
             _spendsGear = IsServerInitialized && !state.ContainsReplayed();
             _stepHungerFactor = _hunger != null ? _hunger.SpeedFactorAt(IsServerInitialized && IsOwner ? TimeManager.Tick : input.SeenTick) : 1f;
-            if (!(IsServerInitialized && IsOwner)) BodyStepHolds.Begin(start, input.SeenTick); // the host's own body sees what the server sees
+            if (!(IsServerInitialized && IsOwner)) BodyStepHolds.Begin(start, doorSeenTick); // the host's own body sees what the server sees
             if (enabled && !RootIsRagdolls)
             {
                 TakePushes(input, state.ContainsReplayed(), deltaTime);

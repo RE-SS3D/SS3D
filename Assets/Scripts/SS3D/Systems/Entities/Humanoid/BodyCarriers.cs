@@ -20,7 +20,7 @@ namespace SS3D.Systems.Entities.Humanoid
     /// What carries bodies, for the movement step. A remote owner predicts its body ahead of the server but sees the belts as
     /// they were, so the server's step and the owner's replays all ask how the belt ran at the input's
     /// <see cref="BodyMoveReplicate.SeenTick"/> (as <see cref="BodyStepHolds"/> does for doors) and agree. Carriers register
-    /// while they run.
+    /// while enabled.
     /// </summary>
     public static class BodyCarriers
     {
@@ -53,8 +53,21 @@ namespace SS3D.Systems.Entities.Humanoid
         /// Takes a body that is getting up along, and to the carrier's middle: its walk is off until it stands. False for any
         /// other, and one that nothing carries.
         /// </summary>
-        internal static bool TakeRising(Ragdoll ragdoll, CharacterController controller, uint seenTick, float deltaTime) =>
-            ragdoll != null && ragdoll.IsGettingUp
-            && BodyMover.Slide(controller, MoveAt(ragdoll.transform.position, seenTick, deltaTime, centred: true)) != Vector3.zero;
+        internal static bool TakeRising(Ragdoll ragdoll, CharacterController controller, uint seenTick, float deltaTime, ref BodyMoveState move)
+        {
+            if (ragdoll == null || !ragdoll.IsGettingUp)
+            {
+                return false;
+            }
+
+            Vector3 from = ragdoll.transform.position;
+            if (BodyMover.Slide(controller, MoveAt(from, seenTick, deltaTime, centred: true)) == Vector3.zero)
+            {
+                return false;
+            }
+
+            PaneStep.Hold(ragdoll.transform, from, ref move);
+            return true;
+        }
     }
 }

@@ -1,3 +1,4 @@
+using SS3D.Systems.Tile;
 using UnityEngine;
 
 namespace SS3D.Systems.Furniture.TrashRoom
@@ -108,5 +109,21 @@ namespace SS3D.Systems.Furniture.TrashRoom
         /// <summary>How fast a thing turns with a bend, radians a second clockwise from above; 0 on a straight belt.</summary>
         public static float Turn(ConveyorBend bend, float run) =>
             bend == ConveyorBend.Straight ? 0f : (bend == ConveyorBend.FromRight ? 1f : -1f) * run * Speed / Half;
+
+        /// <summary>The way a belt facing <paramref name="faces"/> sends things, reversed or not (/tg/ <c>forwards</c>).</summary>
+        public static Direction Forwards(Direction faces, ConveyorBend bend, bool inverted)
+        {
+            if (!inverted)
+            {
+                return faces;
+            }
+
+            return bend switch
+            {
+                ConveyorBend.FromLeft => TileHelper.GetPreviousCardinalDir(faces),
+                ConveyorBend.FromRight => TileHelper.GetNextCardinalDir(faces),
+                _ => TileHelper.GetOpposite(faces),
+            };
+        }
     }
 }

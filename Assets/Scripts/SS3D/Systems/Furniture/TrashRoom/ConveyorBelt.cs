@@ -15,7 +15,9 @@ using SS3D.Systems.Entities.Dragging;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Examine;
+using SS3D.Systems.Health;
 using SS3D.Systems.Interactions;
+using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Tile;
 using UnityEngine;
 
@@ -75,14 +77,7 @@ namespace SS3D.Systems.Furniture.TrashRoom
         internal float Drive => _run.Value.Now;
 
         /// <summary>The way it sends things, reversed or not, on its own map (/tg/ <c>forwards</c>).</summary>
-        internal Direction Forwards
-        {
-            get
-            {
-                Direction faces = GetComponent<PlacedTileObject>().Direction;
-                return _inverted.Value ? TileHelper.GetOpposite(faces) : faces;
-            }
-        }
+        internal Direction Forwards => ConveyorRules.Forwards(GetComponent<PlacedTileObject>().Direction, Shape.Bend, _inverted.Value);
 
         string IPersistentSetup.SetupKey => "conveyor";
 
@@ -116,6 +111,7 @@ namespace SS3D.Systems.Furniture.TrashRoom
             ServerTakeCable();
             // Both next step: a map lays its tiles one by one, and this one may not be on it yet.
             _shapeStale = _neighboursStale = true;
+            Draggable.ServerWakeOver(this);
             if (_power != null)
             {
                 _power.OnPowerStatusUpdated += HandlePower;
@@ -124,6 +120,11 @@ namespace SS3D.Systems.Furniture.TrashRoom
 
         public override void OnStopServer()
         {
+            if (Drive != 0f)
+            {
+                _cargo.Halt(this);
+            }
+
             if (_power != null)
             {
                 _power.OnPowerStatusUpdated -= HandlePower;
@@ -358,7 +359,10 @@ namespace SS3D.Systems.Furniture.TrashRoom
         private bool TryGetBelt(Vector3 side, out ConveyorBelt belt) =>
             TryGetAt(transform.TransformPoint(side), TileMaps.TileOf(transform).MapId, out belt) && belt != this;
 
-        /// <summary>Whether nothing down the line is to be waited for: no shut door, no belt that stands still, no crate still on the mass driver at its end.</summary>
+        /// <summary>
+        /// Whether nothing down the line is to be waited for: no shut door, no glass pane, no belt that stands still, and no
+        /// crate already waiting on the mass driver or past the open end of the line.
+        /// </summary>
         internal bool IsWayClear()
         {
             int map = TileMaps.TileOf(transform).MapId;
@@ -368,7 +372,9 @@ namespace SS3D.Systems.Furniture.TrashRoom
             {
                 // Each by its own running: a screwdriver turns one round among the others.
                 Vector3 ahead = belt.transform.TransformPoint(belt.Drive < 0f ? belt.InSide : Vector3.forward);
-                if (IsShut(TileAt(belt.transform.position, map), TileAt(ahead, map))
+                TileCoord here = TileAt(belt.transform.position, map);
+                TileCoord aheadTile = TileAt(ahead, map);
+                if (IsShut(here, aheadTile) || IsPaned(here, aheadTile)
                     || (TryGetAt(ahead, map, out MassDriver driver) && driver.HoldsFurniture))
                 {
                     return false;
@@ -378,6 +384,12 @@ namespace SS3D.Systems.Furniture.TrashRoom
                 if (!TryGetAt(ahead, map, out ConveyorBelt next))
                 {
                     TryGetAt((ahead * 2f) - belt.transform.position, map, out next);
+                }
+
+                // At an open end of the line, a crate or machine already standing on the tile past it is to be waited for.
+                if (next == null && (IsMachine(here, aheadTile) || HasFurnitureAt(aheadTile, map)))
+                {
+                    return false;
                 }
 
                 // One that stands still, or sends things back here: they come no further.
@@ -391,6 +403,23 @@ namespace SS3D.Systems.Furniture.TrashRoom
             }
 
             return true;
+        }
+
+        /// <summary>Whether loose or bolted furniture stands on <paramref name="tile"/> (a crate stopped past an open end).</summary>
+        private static bool HasFurnitureAt(TileCoord tile, int map)
+        {
+            IReadOnlyList<Draggable> all = SceneRegistry<Draggable>.All;
+            for (int i = 0; i < all.Count; i++)
+            {
+                Draggable piece = all[i];
+                if (piece != null && !piece.TryGetComponent(out Item _) && !piece.TryGetComponent(out ICreatureHealth _)
+                    && TileAt(piece.FootprintPosition, map).Equals(tile))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         /// <summary>The side it is fed from, where it lets out running backwards.</summary>

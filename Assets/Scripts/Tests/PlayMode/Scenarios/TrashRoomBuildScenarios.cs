@@ -203,6 +203,40 @@ namespace SS3D.Tests
             Assert.AreEqual(sheets + 1, Count("SteelSheet"), "its sheet comes back");
         }
 
+        [UnityTest]
+        public IEnumerator ABeltUnderACrate_RaisesIt_AndPryingUpASlowBelt_HaltsIt()
+        {
+            ChangesRoom = true;
+            Vector3 cell = Corner + Vector3.right;
+            Vector3 post = Corner + new Vector3(1f, 0f, 1f);
+            Draggable crate = Object.FindObjectsByType<Draggable>(FindObjectsSortMode.None).First(piece => piece.name.StartsWith("SupplyCrate"));
+            crate.transform.position = cell;
+            yield return Hold(0.3f);
+
+            ConveyorBelt belt = Place(AssemblyNames.ConveyorBelt, cell, Direction.West).GetComponent<ConveyorBelt>();
+            yield return WaitFor(() => crate.transform.position.y > ConveyorBelt.Top - 0.02f, "the resting crate climbs up onto the new belt", 2f);
+
+            ConveyorLever lever = Place(AssemblyNames.ConveyorLever, post, Direction.South).GetComponent<ConveyorLever>();
+            foreach (IPersistentSetup link in new[] { lever.GetComponent<MachineLink>(), belt.GetComponent<MachineLink>() })
+            {
+                link.RestoreSetup("{\"id\":905}");
+            }
+
+            // Very slow belt (10 s a tile): without Halt on pry-up the crate would creep on for half a metre.
+            ((IMachinePanel)lever).ServerPanelAction(95);
+            lever.ServerSet(1);
+            yield return WaitFor(() => belt.Run == 1, "the slow belt runs", 10f);
+            Vector3 start = crate.transform.position;
+            yield return WaitFor(() => Vector3.Distance(start, crate.transform.position) > 0.03f, "the crate begins to move", 5f);
+
+            belt.GetComponent<NetworkObject>().Despawn();
+            yield return Hold(0.2f);
+            Vector3 stopped = crate.transform.position;
+            yield return Hold(1.5f);
+            Assert.Less(Vector3.Distance(stopped, crate.transform.position), 0.05f, "it halts when the belt is pried up");
+            Assert.Less(crate.transform.position.y, 0.05f, "and drops back to the floor");
+        }
+
         /// <summary>A crate and an item go along at the lever's speed, however slow, and the crate stops when the belt does.</summary>
         private IEnumerator CarriesAt(float secondsPerTile, ConveyorBelt belt, ConveyorLever lever)
         {

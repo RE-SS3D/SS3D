@@ -67,6 +67,13 @@ public class Draggable : NetworkActor, IInteractionTarget, IGameObjectProvider, 
         SceneRegistry<Draggable>.Register(this);
     }
 
+    public override void OnStartServer()
+    {
+        base.OnStartServer();
+        if (DeckSteps.TryGetTop(FootprintPosition, out _))
+            _raised = true;
+    }
+
     /// <summary>Client: each pose the server sends says what it is relative to, so a piece pushed aboard changes both at once.</summary>
     public override void OnStartClient()
     {
@@ -145,8 +152,26 @@ public class Draggable : NetworkActor, IInteractionTarget, IGameObjectProvider, 
 
     private FurnitureShove _shove;
 
-    /// <summary>Server: it stands on a low step (<see cref="IDeckStep"/>), or hasn't come back down off one yet.</summary>
+    /// <summary>Server: it stands on a low step (<see cref="IDeckStep"/>), or hasn't come back down off one yet. Shared with any seat or vehicle on this object.</summary>
     private bool _raised;
+
+    public bool Raised => _raised;
+
+    /// <summary>Moves this piece toward the <see cref="IDeckStep"/> under it, or back down to the deck, sharing <see cref="Raised"/>.</summary>
+    public void SettleDeck(float seconds, float heldAt = float.NegativeInfinity) =>
+        DeckSteps.Settle(transform, ref _raised, seconds, heldAt);
+
+    /// <summary>Server: a belt or the like appeared under resting furniture; settle whatever stands over it.</summary>
+    public static void ServerWakeOver(IDeckStep step)
+    {
+        IReadOnlyList<Draggable> all = SceneRegistry<Draggable>.All;
+        for (int i = 0; i < all.Count; i++)
+        {
+            Draggable piece = all[i];
+            if (piece != null && piece.IsServerInitialized && step.TryGetTop(piece.FootprintPosition, out _))
+                piece._raised = true;
+        }
+    }
 
     private ShoveInteraction _shoveInteraction;
 

@@ -56,8 +56,11 @@ namespace SS3D.Systems.Furniture
         [Tooltip("Shown only while someone sits here: a shuttle seat's belt across them. None on most seats.")]
         [SerializeField] private GameObject _belt;
 
-        private readonly SyncVar<NetworkObject> _occupant = new();
-        private readonly SyncVar<SeatPhase> _phase = new();
+        /// <summary>FishNet takes a rate of exactly 0 for "none given" and uses 0.1 s.</summary>
+        private const float EveryTick = 0.001f;
+
+        private readonly SyncVar<NetworkObject> _occupant = new(new SyncTypeSettings(EveryTick));
+        private readonly SyncVar<SeatPhase> _phase = new(new SyncTypeSettings(EveryTick));
 
         /// <summary>
         /// Where the sitter left the seat (position and yaw of <see cref="Turns"/> on the map it hangs under), once a sitter has moved it: a seat
@@ -359,13 +362,27 @@ namespace SS3D.Systems.Furniture
             FollowSitter();
             if (IsServerInitialized)
             {
-                // Got out of on its way down off a belt.
-                if (_raised && _phase.Value != SeatPhase.Seated)
+                // Sitting down or getting up while dropping off a belt, or a fixed chair whose belt went away.
+                if (IsRaised && _phase.Value != SeatPhase.Empty && (_phase.Value != SeatPhase.Seated || (!_rolls && !SitterDragged())))
                 {
-                    DeckSteps.Settle(Turns, ref _raised, Time.deltaTime);
+                    SettleDeck(Turns, Time.deltaTime);
                 }
 
                 Bump.Step(Time.deltaTime);
+            }
+        }
+
+        private bool IsRaised => Turns.TryGetComponent(out Draggable draggable) ? draggable.Raised : _raised;
+
+        private void SettleDeck(Transform turns, float seconds, float heldAt = float.NegativeInfinity)
+        {
+            if (turns.TryGetComponent(out Draggable draggable))
+            {
+                draggable.SettleDeck(seconds, heldAt);
+            }
+            else
+            {
+                DeckSteps.Settle(turns, ref _raised, seconds, heldAt);
             }
         }
 
@@ -439,7 +456,7 @@ namespace SS3D.Systems.Furniture
             {
                 Vector3 offset = body.position - SitTransform.position;
                 turns.position += new Vector3(offset.x, 0f, offset.z);
-                DeckSteps.Settle(turns, ref _raised, Time.deltaTime, body.position.y);
+                SettleDeck(turns, Time.deltaTime, body.position.y);
                 if (TryGetComponent(out Draggable draggable))
                 {
                     draggable.ServerFollowDeck();

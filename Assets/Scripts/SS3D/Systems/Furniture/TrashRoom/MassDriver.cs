@@ -6,6 +6,7 @@ using SS3D.Systems.Electricity;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Dragging;
 using SS3D.Systems.Entities.Humanoid;
+using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Furniture.Disposal;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Tile;
@@ -83,6 +84,12 @@ namespace SS3D.Systems.Furniture.TrashRoom
 
         private void OnDisable() => SceneRegistry<IDeckStep>.Unregister(this);
 
+        public override void OnStartServer()
+        {
+            base.OnStartServer();
+            Draggable.ServerWakeOver(this);
+        }
+
         public bool TryGetTop(Vector3 position, out float height)
         {
             height = transform.position.y + Top;
@@ -133,26 +140,74 @@ namespace SS3D.Systems.Furniture.TrashRoom
                 }
             }
 
+            List<Draggable> vehicles = null;
             foreach (Entity person in _spot.Bodies)
             {
+                // A ridden vehicle is drag-locked until the blast knocks its rider off; remember it so it flies too.
+                ISeat seat = SeatRegistry.TryGetSeatOf(person.gameObject, out ISeat ridden) ? ridden : null;
+                if (seat != null && seat.Turns.TryGetComponent(out Draggable seatPiece) && !Contains(_spot.Furniture, seatPiece))
+                {
+                    vehicles ??= new List<Draggable>();
+                    if (!vehicles.Contains(seatPiece))
+                    {
+                        vehicles.Add(seatPiece);
+                    }
+                }
+
                 if (person.GetComponentInChildren<Ragdoll>() is Ragdoll ragdoll && ragdoll != null)
                 {
                     ragdoll.ServerApplyBlast(way * speed, knockdown: true);
+                }
+
+                if (seat != null && seat.Sitter == person.gameObject)
+                {
+                    seat.ServerRelease();
                 }
             }
 
             foreach (Draggable piece in _spot.Furniture)
             {
-                if (piece.ServerFling(way * (speed * Random.Range(1f - Spread, 1f + Spread)), FurnitureDecay))
+                FlingFurniture(piece, way, speed);
+            }
+
+            if (vehicles != null)
+            {
+                foreach (Draggable vehicle in vehicles)
                 {
-                    // Onto the driver's own line, or its corner catches the blast door's frame. After the throw, which measures it.
-                    piece.transform.position -= OffLine(piece.FootprintPosition);
+                    FlingFurniture(vehicle, way, speed);
                 }
+            }
+
+            foreach (IFlingTarget creature in _spot.Flingables)
+            {
+                creature.ServerFling(way * (speed * Random.Range(1f - Spread, 1f + Spread)), FurnitureDecay);
             }
 
             DisposalEffects.Play(DisposalAudioTrackIds.Clang, transform.position);
             RpcFired();
             return true;
+        }
+
+        private void FlingFurniture(Draggable piece, Vector3 way, float speed)
+        {
+            if (piece.ServerFling(way * (speed * Random.Range(1f - Spread, 1f + Spread)), FurnitureDecay))
+            {
+                // Onto the driver's own line, or its corner catches the blast door's frame. After the throw, which measures it.
+                piece.transform.position -= OffLine(piece.FootprintPosition);
+            }
+        }
+
+        private static bool Contains(IReadOnlyList<Draggable> list, Draggable target)
+        {
+            for (int i = 0; i < list.Count; i++)
+            {
+                if (list[i] == target)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         /// <summary>

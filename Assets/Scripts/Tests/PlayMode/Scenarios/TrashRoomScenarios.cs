@@ -18,8 +18,10 @@ using SS3D.Systems.Health;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Npc;
 using SS3D.Systems.StructuralDamage;
 using SS3D.Systems.Tile;
+using SS3D.Systems.Vehicles;
 using SS3D.UI.MachineInterface;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -576,6 +578,116 @@ namespace SS3D.Tests
 
             Assert.Less(furthest, pane, "they stay on this side of the glass");
             Assert.Less(Vector3.Distance(Body.transform.position, At(2, 4)), 0.7f, "and the belts take them on");
+        }
+
+        [UnityTest]
+        public IEnumerator ALocker_PushesNobodyGettingUpOutThroughTheGlass()
+        {
+            ChangesRoom = true;
+            yield return WaitFor(() => Only<StackingMachine>().IsPowered, "there is power", 20f);
+            Only<Recycler>().ServerSwitch(false);
+            Draggable locker = Object.FindObjectsByType<Draggable>(FindObjectsSortMode.None)
+                .Where(piece => piece.name.StartsWith("Locker")).OrderBy(piece => Vector3.Distance(piece.transform.position, At(5, 0))).First();
+            Vector3 behind = At(3, 5) + new Vector3(-0.35f, ConveyorBelt.Top, 0f);
+            locker.transform.position = behind;
+            Teleport(Body, At(4, 5) + new Vector3(-0.15f, ConveyorBelt.Top, 0f));
+            yield return Hold(0.2f);
+            Ragdoll ragdoll = Body.GetComponentInChildren<Ragdoll>();
+            ragdoll.ServerKnockdown(0.6f);
+            yield return WaitFor(() => ragdoll.IsGettingUp, "they start to get up", 8f);
+            Lever.ServerSet(1);
+            float pane = At(4, 5).x + 0.5f;
+            float furthest = float.NegativeInfinity;
+            for (float end = Time.time + 3f; Time.time < end && ragdoll.IsGettingUp;)
+            {
+                furthest = Mathf.Max(furthest, Body.transform.position.x);
+                yield return null;
+            }
+
+            Assert.Less(furthest, pane, "they stay on this side of the glass while getting up");
+            Lever.ServerSet(0);
+        }
+
+        [UnityTest]
+        public IEnumerator Ian_RidesTheBelt_AndIsLaunchedByTheDriver()
+        {
+            ChangesRoom = true;
+            yield return WaitFor(() => Only<StackingMachine>().IsPowered, "there is power", 20f);
+            // Keep someone in the room so Ian is awake (npcs.md: sleeps past 24 m).
+            Teleport(Body, At(5, 2));
+            NpcActor prefab = null;
+            Assert.IsTrue(NpcCatalog.Instance != null && NpcCatalog.Instance.TryGet("ian", out prefab), "the catalog has Ian");
+            NpcActor ian = SubSystems.Get<NpcSubSystem>().ServerSpawn(prefab, At(3, 4) + (Vector3.up * ConveyorBelt.Top), Quaternion.identity);
+            Assert.IsNotNull(ian);
+            yield return Hold(0.4f);
+
+            Lever.ServerSet(1);
+            yield return WaitFor(() => Vector3.Distance(ian.transform.position, At(0, 2)) < 0.9f,
+                $"the belts carry Ian round the bend (now at {ian.transform.position - At(0, 0)})", 10f);
+            Lever.ServerSet(0);
+            yield return Hold(0.3f);
+
+            ian.GetComponent<Rigidbody>().MovePosition(At(0, 0) + (Vector3.up * ConveyorBelt.Top));
+            ian.transform.position = At(0, 0) + (Vector3.up * ConveyorBelt.Top);
+            Physics.SyncTransforms();
+            yield return Hold(0.3f);
+            Press(Only<LaunchConsole>(), "Launch");
+            yield return WaitFor(() => ian.transform.position.x < At(-3, 0).x, $"Ian flies out into space, not at {ian.transform.position - At(0, 0)}", 8f);
+        }
+
+        [UnityTest]
+        public IEnumerator ARiddenJanicart_IsLaunchedWithItsRider()
+        {
+            ChangesRoom = true;
+            yield return WaitFor(() => Only<StackingMachine>().IsPowered, "there is power", 20f);
+            TileSubSystem tiles = SubSystems.Get<TileSubSystem>();
+            Vector3 hall = new(8f, 0f, -6f);
+            PlaceResult placed = tiles.Construction.TryPlaceTile((TileObjectSo)tiles.GetAsset("Janicart"), hall, Direction.West, replaceExisting: false);
+            Assert.IsTrue(placed.Success, "a janicart spawns");
+            RiddenVehicle cart = placed.Instance.GetComponent<RiddenVehicle>();
+            Vector3 plate = At(0, 0) + (Vector3.up * ConveyorBelt.Top);
+            cart.transform.position = plate;
+            Teleport(Body, plate + (Vector3.right * 0.4f));
+            yield return Hold(0.3f);
+
+            Body.GetComponent<HumanoidBodyStateMachine>().ServerTrySit(cart);
+            yield return WaitFor(() => cart.Phase == SeatPhase.Seated, "the rider is on the cart", 5f);
+            Press(Only<LaunchConsole>(), "Launch");
+            Transform hips = Body.GetComponentInChildren<Animator>().GetBoneTransform(HumanBodyBones.Hips);
+            yield return WaitFor(() => hips.position.x < At(-2, 0).x && cart.transform.position.x < At(-2, 0).x,
+                $"both fly out, not rider at {hips.position - At(0, 0)} and cart at {cart.transform.position - At(0, 0)}", 8f);
+        }
+
+        [UnityTest]
+        public IEnumerator TwoCrates_WaitAtAnOpenBeltEnd_InsteadOfMerging()
+        {
+            ChangesRoom = true;
+            yield return WaitFor(() => Only<StackingMachine>().IsPowered, "there is power", 20f);
+            TileSubSystem tiles = SubSystems.Get<TileSubSystem>();
+            Vector3 firstBelt = new(9f, 0f, -6f);
+            Vector3 secondBelt = new(8f, 0f, -6f);
+            Vector3 leverTile = new(9f, 0f, -5f);
+            ConveyorBelt a = tiles.Construction.TryPlaceTile((TileObjectSo)tiles.GetAsset(AssemblyNames.ConveyorBelt), firstBelt, Direction.West, replaceExisting: false).Instance.GetComponent<ConveyorBelt>();
+            ConveyorBelt b = tiles.Construction.TryPlaceTile((TileObjectSo)tiles.GetAsset(AssemblyNames.ConveyorBelt), secondBelt, Direction.West, replaceExisting: false).Instance.GetComponent<ConveyorBelt>();
+            ConveyorLever lever = tiles.Construction.TryPlaceTile((TileObjectSo)tiles.GetAsset(AssemblyNames.ConveyorLever), leverTile, Direction.South, replaceExisting: false).Instance.GetComponent<ConveyorLever>();
+            foreach (Component linked in new Component[] { a, b, lever })
+            {
+                ((IPersistentSetup)linked.GetComponent<MachineLink>()).RestoreSetup("{\"id\":910}");
+            }
+
+            Draggable[] crates = Object.FindObjectsByType<Draggable>(FindObjectsSortMode.None)
+                .Where(piece => piece.name.StartsWith("SupplyCrate")).Take(2).ToArray();
+            Assert.AreEqual(2, crates.Length, "two supply crates in the test hall");
+            crates[0].transform.position = secondBelt + (Vector3.up * ConveyorBelt.Top);
+            crates[1].transform.position = firstBelt + (Vector3.up * ConveyorBelt.Top);
+            yield return Hold(0.3f);
+
+            lever.ServerSet(1);
+            yield return WaitFor(() => crates[0].transform.position.x < secondBelt.x - 0.55f, "the first crate rolls off the end", 5f);
+            yield return Hold(2.5f);
+            float apart = Vector3.Distance(crates[0].transform.position, crates[1].transform.position);
+            Assert.Greater(apart, 0.6f, $"the second crate waits behind the first instead of sliding into it ({apart:F2} m apart)");
+            lever.ServerSet(0);
         }
 
         [UnityTest]

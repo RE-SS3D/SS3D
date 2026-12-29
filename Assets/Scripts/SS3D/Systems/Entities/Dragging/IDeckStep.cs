@@ -15,6 +15,19 @@ namespace SS3D.Systems.Entities.Dragging
         bool TryGetTop(Vector3 position, out float height);
     }
 
+    /// <summary>
+    /// Something a mass driver throws besides items, people and loose furniture: a living creature (<c>NpcMover</c>). Kept
+    /// here so Furniture never depends on Npc.
+    /// </summary>
+    public interface IFlingTarget
+    {
+        /// <summary>
+        /// Server: throws it at planar <paramref name="velocity"/>, slowing over a floor at <paramref name="decayRate"/> a
+        /// second; false when another mover owns it (a dead creature's <c>Draggable</c>).
+        /// </summary>
+        bool ServerFling(Vector3 velocity, float decayRate);
+    }
+
     /// <summary>Where furniture stands as it is dragged, shoved or carried over an <see cref="IDeckStep"/>.</summary>
     public static class DeckSteps
     {

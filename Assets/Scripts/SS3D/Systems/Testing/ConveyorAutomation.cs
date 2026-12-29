@@ -9,6 +9,8 @@ using FishNet.Managing.Predicting;
 using SS3D.Core;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Humanoid;
+using SS3D.Systems.Entities.Humanoid.Body;
+using SS3D.Systems.Furniture;
 using SS3D.Systems.Furniture.TrashRoom;
 using SS3D.Systems.Tile;
 using UnityEngine;
@@ -36,6 +38,9 @@ namespace SS3D.Systems.Testing
 
         /// <summary>The fastest it may be drawn going once it stands again, m/s: the belt under it does half a metre a second.</summary>
         private const float MaxDrawnSpeed = 2f;
+
+        /// <summary>The fastest it may be drawn going after sitting down or getting up on a full-speed belt (2 m/s plus the fade).</summary>
+        private const float MaxSeatDrawnSpeed = 5f;
 
         /// <summary>For that the belts take two seconds a tile: this many tenths more than their fastest.</summary>
         private const int KnockedSlower = 15;
@@ -69,14 +74,20 @@ namespace SS3D.Systems.Testing
             float worst = 0f;
             float caughtUp = 0f;
             float drawnSpeed = 0f;
+            float seatDrawnSpeed = 0f;
             bool rose = false;
+            bool seating = false;
             Ragdoll ragdoll = own.GetComponentInChildren<Ragdoll>();
             Vector3 before = own.transform.position;
             void Pre(uint clientTick, uint serverTick) => before = own.transform.position;
             void Post(uint clientTick, uint serverTick)
             {
                 float moved = Vector3.Distance(before, own.transform.position);
-                if (rose && caughtUp <= 0f)
+                if (seating)
+                {
+                    // Seat phase transitions on a running belt fade in like a get-up; judged by seatDrawnSpeed below.
+                }
+                else if (rose && caughtUp <= 0f)
                 {
                     // It got up as late as this client sees things, and the belt ran on: the first one brings it level.
                     caughtUp = moved;
@@ -108,6 +119,33 @@ namespace SS3D.Systems.Testing
                     drawn = own.transform.position;
                 }
 
+                // Sitting down and getting up on a running belt: once seated and once standing again, any lag is faded in.
+                seating = true;
+                yield return Wait(() => SeatRegistry.TryGetSeatOf(own.gameObject, out ISeat seat) && seat.Phase == SeatPhase.Seated, timeoutSeconds, "it to sit here");
+                yield return new WaitForEndOfFrame();
+                drawn = own.transform.position;
+                for (float seatedAt = Time.time; Time.time - seatedAt < 0.7f;)
+                {
+                    yield return new WaitForEndOfFrame();
+                    if (!SeatRegistry.TryGetSeatOf(own.gameObject, out ISeat seat) || seat.Phase != SeatPhase.Seated)
+                    {
+                        break;
+                    }
+
+                    seatDrawnSpeed = Mathf.Max(seatDrawnSpeed, Vector3.Distance(drawn, own.transform.position) / Time.deltaTime);
+                    drawn = own.transform.position;
+                }
+
+                yield return Wait(() => !SeatRegistry.TryGetSeatOf(own.gameObject, out ISeat _), timeoutSeconds, "it to leave the seat here");
+                yield return new WaitForEndOfFrame();
+                drawn = own.transform.position;
+                for (float leftAt = Time.time; Time.time - leftAt < 0.7f;)
+                {
+                    yield return new WaitForEndOfFrame();
+                    seatDrawnSpeed = Mathf.Max(seatDrawnSpeed, Vector3.Distance(drawn, own.transform.position) / Time.deltaTime);
+                    drawn = own.transform.position;
+                }
+
                 yield return Wait(() => File.Exists(PathOf("done")), timeoutSeconds, "the ride to end");
             }
             finally
@@ -116,7 +154,7 @@ namespace SS3D.Systems.Testing
                 prediction.OnPostReconcile -= Post;
             }
 
-            Write("ridden", FormattableString.Invariant($"{worst},{own.transform.position.x},{own.transform.position.z},{caughtUp},{drawnSpeed}"));
+            Write("ridden", FormattableString.Invariant($"{worst},{own.transform.position.x},{own.transform.position.z},{caughtUp},{drawnSpeed},{seatDrawnSpeed}"));
         }
 
         private static IEnumerator Check(float timeoutSeconds)
@@ -162,6 +200,25 @@ namespace SS3D.Systems.Testing
             float rose = Vector3.Distance(lay, remote.transform.position);
             yield return new WaitForSeconds(0.6f);
             lever.ServerSet(0);
+            yield return new WaitForSeconds(1.2f);
+
+            // Sit down on an office chair and get up again while the belt runs at full speed.
+            TileSubSystem tiles = SubSystems.Get<TileSubSystem>();
+            GameObject chairObj = tiles.Construction.TryPlaceTile((TileObjectSo)tiles.GetAsset("OfficeChair"), new Vector3(8f, 0f, -6f), Direction.West, replaceExisting: false).Instance;
+            SeatAnchor chair = chairObj.GetComponent<SeatAnchor>();
+            chair.transform.position = start;
+            BodyMover.ServerTeleport(remote.gameObject, start + (Vector3.right * 0.4f), Quaternion.identity);
+            yield return new WaitForSeconds(0.8f);
+            ((IMachinePanel)lever).ServerPanelAction(-KnockedSlower);
+            lever.ServerSet(1);
+            HumanoidBodyStateMachine bodyState = remote.GetComponent<HumanoidBodyStateMachine>();
+            bodyState.ServerTrySit(chair);
+            yield return Wait(() => chair.Phase == SeatPhase.Seated, timeoutSeconds, "it to sit down");
+            yield return new WaitForSeconds(0.9f);
+            bodyState.ServerTryStand();
+            yield return Wait(() => chair.Phase == SeatPhase.Empty, timeoutSeconds, "it to get up from the chair");
+            yield return new WaitForSeconds(0.9f);
+            lever.ServerSet(0);
             yield return new WaitForSeconds(1.5f);
 
             Write("done", "");
@@ -169,9 +226,9 @@ namespace SS3D.Systems.Testing
             List<float> there = File.ReadAllText(PathOf("ridden")).Split(',').Select(number => float.Parse(number, CultureInfo.InvariantCulture)).ToList();
             Vector3 here = remote.transform.position;
             float apart = Vector2.Distance(new Vector2(there[1], there[2]), new Vector2(here.x, here.z));
-            string measured = FormattableString.Invariant($"ridden {ridden:F2} m, worst correction {there[0]:F3} m, {apart:F3} m apart in the end, {rose:F2} m on while it got up, then {there[3]:F3} m to catch up, drawn at {there[4]:F2} m/s at most");
+            string measured = FormattableString.Invariant($"ridden {ridden:F2} m, worst correction {there[0]:F3} m, {apart:F3} m apart in the end, {rose:F2} m on while it got up, then {there[3]:F3} m to catch up, drawn at {there[4]:F2} m/s (seat {there[5]:F2} m/s) at most");
             Debug.Log($"[conveyor] a client on the belts: {measured}");
-            if (ridden < LeastRidden || rose < LeastRisen || there[4] > MaxDrawnSpeed || there[0] > MaxCorrection || apart > MaxApart)
+            if (ridden < LeastRidden || rose < LeastRisen || there[4] > MaxDrawnSpeed || there[5] > MaxSeatDrawnSpeed || there[0] > MaxCorrection || apart > MaxApart)
                 throw new InvalidOperationException($"check_conveyor: {measured}");
         }
 
