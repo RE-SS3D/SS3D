@@ -530,7 +530,7 @@ namespace SS3D.Systems.StructuralDamage
                 foreach (HumanHealthController health in bodies)
                 {
                     if (health != null && !HumanGibbing.HasBurst(health.NetworkObject))
-                        health.ApplyDamage(BodyZone.Chest, force, 0f);
+                        health.ServerApplyBlast(force);
                 }
             }
 
@@ -583,7 +583,7 @@ namespace SS3D.Systems.StructuralDamage
                 return;
             }
 
-            health.ApplyDamage(BodyZone.Chest, force, 0f);
+            health.ServerApplyBlast(force);
         }
     }
 }

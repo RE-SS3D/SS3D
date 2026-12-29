@@ -14,6 +14,7 @@ Gibbing bursts a human body into its parts ([health.md](../../design/health.md) 
 
 Admins gib from the console (`gib <target>`), the admin inspector or the MMB entity menu's **Gib** entry; all call
 `Entity.TryServerGib` ([entities](entities.md)), which for a person is `HumanGibbing`.
+A blast gibs through `HumanHealthController.ServerApplyBlast` when enough force gets past bomb armor ([explosives](structural-destruction-explosives.md)).
 
 **A creature bursts with the same look, scaled** (`CreatureGibbing`, [npcs](npcs.md)): no limbs, organs or carried
 items, but a `GibBroadcast` whose `Share` is its collider box over a person's (0.45 m³). `GibRemains.Spread` (its square

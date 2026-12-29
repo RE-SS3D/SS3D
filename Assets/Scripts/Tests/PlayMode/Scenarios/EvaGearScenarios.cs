@@ -22,7 +22,7 @@ using UnityEngine.TestTools;
 
 namespace SS3D.Tests
 {
-    // Guards: each kind of hit wears a worn hardsuit's seal by its own share until it punctures, the intact suit keeps body blood from showing, the torn suit still holds off most of the cold, and the holder sees it on the alert stack and on examine (armor §3, §6; ApplyArmorAbsorption, ApplyWornSeal, WoundVfx, AtmosAlertStackMapper, SealedGearItemExtension) · Not cheaper because: crosses console damage, worn containers, the item SyncVar and the health snapshot in one host
+    // Guards: each kind of hit wears a worn hardsuit's seal by its own share until it punctures, the intact suit keeps body blood from showing, the torn suit still holds off most of the cold, and the holder sees it on the alert stack and on examine (armor §3, §6; WornArmor, ApplyWornSeal, WoundVfx, AtmosAlertStackMapper, SealedGearItemExtension) · Not cheaper because: crosses console damage, worn containers, the item SyncVar and the health snapshot in one host
     [Category(TestCategories.Scenarios)]
     [Category(TestCategories.EvaGear)]
     public class EvaGearScenarios : ScenarioFixture
