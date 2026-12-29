@@ -72,6 +72,7 @@ namespace SS3D.Systems.Botany
         }
     }
 
+    /// <summary>Plants the held seeds, or a graft, which grows into the plant it was cut from (botany.md §6).</summary>
     internal sealed class PlantVerb : TrayWorkVerb, IHeldItemInteraction
     {
         public PlantVerb(PlantTray tray) : base(tray, 1f)
@@ -83,7 +84,7 @@ namespace SS3D.Systems.Botany
         public override Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.ContainerStore;
 
         protected override bool Applies(InteractionEvent interactionEvent) =>
-            !Tray.View.HasPlant && HeldVessel.TryGetHeld(interactionEvent, out SeedPacket _);
+            !Tray.View.HasPlant && (HeldVessel.TryGetHeld(interactionEvent, out SeedPacket _) || HeldVessel.TryGetHeld(interactionEvent, out PlantGraft _));
 
         protected override void Do(InteractionEvent interactionEvent)
         {
@@ -91,6 +92,11 @@ namespace SS3D.Systems.Botany
             {
                 Say(BotanyLines.Planted);
                 ItemLifecycle.ServerDelete(seeds.GetComponent<Item>());
+            }
+            else if (HeldVessel.TryGetHeld(interactionEvent, out PlantGraft graft) && Tray.ServerPlant(graft.Genome))
+            {
+                Say(BotanyLines.GraftPlanted);
+                ItemLifecycle.ServerDelete(graft.GetComponent<Item>());
             }
         }
     }

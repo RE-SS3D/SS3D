@@ -1,3 +1,4 @@
+using System.Linq;
 using NUnit.Framework;
 using SS3D.Systems.Cleaning;
 using SS3D.Systems.Combat;
@@ -7,6 +8,8 @@ using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Interactions;
+using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Liquids;
 using SS3D.Systems.Substances;
 using UnityEditor;
 using UnityEngine;
@@ -72,12 +75,18 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
-        public void Bucket_IsPutDownByAClick_AndThrownOutOnlyFromTheMenu()
+        public void AnOpenVessel_IsPutDownByAClick_AndEmptiedOnlyFromTheMenu(
+            [Values("Bucket", "WaterJug", "Beaker", "BeakerLarge", "BottleEZNutriment", "Mug", "DrinkingGlass", "SodaCanGeneric", "RobustCoffee")]
+            string vessel)
         {
-            GameObject bucket = Load(Items + "Functional/Storage/Substances/Bucket.prefab");
+            string path = AssetDatabase.FindAssets(vessel + " t:Prefab", new[] { Items.TrimEnd('/') }).Select(AssetDatabase.GUIDToAssetPath)
+                .Single(found => found.EndsWith("/" + vessel + ".prefab"));
+            GameObject prefab = Load(path);
 
-            Assert.That(bucket.TryGetComponent(out IPutDownByClick held) && held.PutDownByClick, Is.True, "a click on the floor sets it down");
+            Assert.That(prefab.TryGetComponent(out Item _) && prefab.TryGetComponent(out IPutDownByClick held) && held.PutDownByClick, Is.True,
+                "a click on the floor sets it down");
             Assert.That(new ThrowOutInteraction(), Is.InstanceOf<IMenuOnlyInteraction>(), "and never empties it");
+            Assert.That(new PourOutInteraction(), Is.InstanceOf<IMenuOnlyInteraction>());
         }
 
         [Test]

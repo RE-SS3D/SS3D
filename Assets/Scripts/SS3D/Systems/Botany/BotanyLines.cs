@@ -12,6 +12,7 @@ namespace SS3D.Systems.Botany
     public static class BotanyLines
     {
         public const string Planted = "action.botany_planted";
+        public const string GraftPlanted = "action.botany_graft_planted";
         public const string Harvested = "action.botany_harvested";
         public const string HarvestedNothing = "action.botany_harvested_nothing";
         public const string ClearedDead = "action.botany_cleared_dead";

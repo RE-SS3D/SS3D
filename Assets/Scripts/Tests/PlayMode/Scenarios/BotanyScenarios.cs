@@ -18,7 +18,7 @@ using UnityEngine.TestTools;
 
 namespace SS3D.Tests
 {
-    // Guards: a tray is watered, fed and planted by hand, grows its crop and is picked; one piece goes through the seed extractor, whose panel hands out a packet with the plant's own genes, the rest through the biogenerator into fertiliser · Not cheaper because: every verb runs through the server interaction pipeline with the held item as its source, on the real prefabs and the room's APC, and the harvest is spawned items
+    // Guards: a tray is watered, fed and planted by hand, grows its crop and is picked; one piece goes through the seed extractor, whose panel hands out a packet with the plant's own genes, the rest through the biogenerator into fertiliser; a graft is cut, planted in an empty tray and joined to a growing plant · Not cheaper because: every verb runs through the server interaction pipeline with the held item as its source, on the real prefabs and the room's APC, and the harvest is spawned items
     [Category(TestCategories.Scenarios)]
     [Category(TestCategories.Botany)]
     public class BotanyScenarios : ScenarioFixture
@@ -119,6 +119,46 @@ namespace SS3D.Tests
             yield return Hold(0.3f);
             generator.GetComponent<BiogeneratorInterfaceController>().CmdSetActionControl(MachineInterfaceControlIds.Biogenerator.Pour, 0);
             yield return WaitFor(() => beaker.GetVolume(generator.ReagentOf(0)) > 0f, "and fertiliser comes out");
+        }
+
+        [UnityTest]
+        public IEnumerator AGraft_GrowsInAnEmptyTray_AndJoinsAGrowingPlant()
+        {
+            ChangesRoom = true;
+            PlantTray mother = Place<PlantTray>("HydroponicsTray", TrayCell);
+            PlantTray other = Place<PlantTray>("HydroponicsTray", GeneratorCell);
+            yield return WaitFor(() => mother.Lit && other.Lit, "the room's APC powers both");
+            SeedGenome cannabis = default;
+            SeedPacket seeds = Take(Items.SeedsCannabis).GetComponent<SeedPacket>();
+            yield return WaitFor(() => !(cannabis = seeds.Genome).IsNone, "a new packet has its crop's genes");
+            cannabis.Instability = 0;
+            Assert.IsTrue(mother.ServerPlant(cannabis));
+            for (int step = 0; step < 60 && !mother.View.Ready; step++)
+            {
+                mother.Vessel.Add(MatterAccount.Supply, CoreReagents.Water, TrayState.MaxWater - mother.View.Water);
+                mother.ServerStep();
+            }
+
+            Assert.IsTrue(mother.View.Ready, "it is ripe");
+            yield return StandAt(mother);
+            Take(Items.Secateurs);
+            yield return Run(mother, "CutGraftVerb");
+            PlantGraft graft = null;
+            yield return WaitFor(() => (graft = Object.FindFirstObjectByType<PlantGraft>()) != null, "secateurs cut a graft");
+            EmptyHands(Body);
+            Hold(graft.GetComponent<Item>());
+
+            yield return StandAt(other);
+            yield return Run(other, "PlantVerb");
+            yield return WaitFor(() => other.View.Species == cannabis.Species && Hand.IsEmpty(), "the graft grows in an empty tray");
+
+            other.ServerUproot();
+            SeedPacket wheat = Take(Items.SeedsWheat).GetComponent<SeedPacket>();
+            yield return WaitFor(() => other.ServerPlant(wheat.Genome), "wheat goes in instead");
+            Assert.IsFalse(other.State.Plant.Has(PlantTrait.PerennialGrowth), "wheat bears once");
+            Take(Items.PlantGraft).GetComponent<PlantGraft>().ServerSet(cannabis);
+            yield return Run(other, "JoinGraftVerb");
+            yield return WaitFor(() => other.State.Plant.Has(PlantTrait.PerennialGrowth) && Hand.IsEmpty(), "and passes its gene to a growing plant");
         }
 
         private static T Place<T>(string tile, Vector3 cell)

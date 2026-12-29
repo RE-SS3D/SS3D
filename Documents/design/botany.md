@@ -43,7 +43,7 @@ Weeds and pests arrive on their own: weeds by the plant's own weed chance and ra
 
 ## 3. Growing and tending
 
-1. **Plant** a seed packet in an empty tray. The packet is used up.
+1. **Plant** a seed packet, or a graft (§6), in an empty tray. It is used up.
 2. It grows through four looks until its **maturation** age, and carries its first produce **production** steps later.
 3. **Harvest** by hand. It gives its **yield** in produce. A plant with perennial growth keeps standing and bears again after another production time; any other is used up.
 
@@ -158,7 +158,7 @@ Weed adaptation and fungal vitality are plant types: a plant has one at most, an
 
 **Gene shears** cut one chosen gene out of a growing plant. It needs more than 15 health and costs 15.
 
-**Grafting.** Secateurs take one graft from each plant that is ready to harvest, for 5 health. Applied to another growing plant, the graft passes on its crop's own graft gene (perennial growth for most) and two thirds of the way to its donor's lifespan, endurance, production, weed numbers and yield, wherever the donor's are better. The graft is used up. A graft of a crop whose gene the plant already has still passes on the numbers.
+**Grafting.** Secateurs take one graft from each plant that is ready to harvest, for 5 health. Applied to another growing plant, the graft passes on its crop's own graft gene (perennial growth for most) and two thirds of the way to its donor's lifespan, endurance, production, weed numbers and yield, wherever the donor's are better. The graft is used up. A graft of a crop whose gene the plant already has still passes on the numbers. Planted in an empty tray or mound instead, a graft grows into a copy of the plant it was cut from, from the start.
 
 ## 7. Machines
 
@@ -184,6 +184,7 @@ Service department, 3 jobs, /tg/'s total. Starts with the hydroponics jumpsuit, 
 | The seed extractor always stores its seeds; /tg/ drops them on the floor unless you right-click | Loose packets are hard to pick up in 3D, and the panel is where you compare them |
 | Planting, harvesting, weeding, grafting and shearing take 1–2 seconds; in /tg/ only digging out takes time (owner, 2026-12-29) | At this camera an instant change reads as a glitch, and a moment's work shows others what you are doing |
 | Trays start with 20 nutriment, not 10 (owner, 2026-12-29) | A first plant starved before a newcomer knew to feed it |
+| A graft can be planted in any empty tray; in /tg/ only in vermaculite, a special soil | We have no vermaculite, and a cutting that nothing takes looks broken (owner, 2026-12-29) |
 | A plant bag holds 40, not 100 | The storage panel shows every slot |
 | Pest killer is rust red, not the purple of weed killer | Two bottles and two waters that look alike get mixed up |
 | Weeds can be seen from the first one; /tg/ shows only the light at 5 | A crop is often done before the light would come on |

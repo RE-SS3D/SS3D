@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace SS3D.Systems.Botany
 {
-    /// <summary>A cutting of a plant (botany.md §6), for joining to another. It is named after its crop.</summary>
+    /// <summary>A cutting of a plant (botany.md §6), for joining to another or planting in an empty tray. It is named after its crop.</summary>
     [RequireComponent(typeof(Item))]
     public sealed class PlantGraft : NetworkActor, IGenomeCarrier
     {

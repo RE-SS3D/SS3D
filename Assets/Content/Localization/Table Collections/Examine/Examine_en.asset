@@ -8651,8 +8651,8 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 315417702409936897
-    m_Localized: A carefully cut graft off of a freshly grown plant. It can be grafted
-      onto a plant in order to share unique plant traits onto a plant.
+    m_Localized: A carefully cut graft off of a freshly grown plant. Plant it
+      in an empty tray, or graft it onto a growing plant to pass on its traits.
     m_Metadata:
       m_Items: []
   - m_Id: 315417713411596288
@@ -8905,6 +8905,10 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 315632901293318144
     m_Localized: There's nothing in the bag for the {2}.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315632901293318145
+    m_Localized: '{0} plants a cutting in the {1}.'
     m_Metadata:
       m_Items: []
   references:

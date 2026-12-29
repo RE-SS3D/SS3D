@@ -54,7 +54,7 @@ namespace SS3D.Systems.Inventory.Interactions
         /// <summary>
         /// The drop for a click at the point of <paramref name="interactionEvent"/>: a plain click puts the item down on a table
         /// or anything else raised, but on the floor it is only in the menu (owner, 2026-12-25: a stray click dropped what was
-        /// held). A bucket is the exception (<see cref="IPutDownByClick"/>): it is set down on the floor all the time. The drop
+        /// held). An open vessel is the exception (<see cref="IPutDownByClick"/>): cups and buckets are set down on the floor all the time. The drop
         /// key and dragging the item out of its slot still put anything anywhere.
         /// </summary>
         public static DropInteraction For(InteractionEvent interactionEvent)

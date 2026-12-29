@@ -8655,6 +8655,10 @@ MonoBehaviour:
     m_Key: action.botany_bag_nothing
     m_Metadata:
       m_Items: []
+  - m_Id: 315632901293318145
+    m_Key: action.botany_graft_planted
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:
