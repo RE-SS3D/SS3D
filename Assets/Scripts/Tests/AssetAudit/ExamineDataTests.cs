@@ -85,9 +85,16 @@ namespace AssetAudit
                 .Select(field => (string)field.GetRawConstantValue()).ToArray();
 
             CollectionAssert.AreEquivalent(keys, ExamineSubstanceKeys.All.Select(line => line.Key), "ExamineSubstanceKeys.All");
+            object[] arguments = { "A", "B", "C", "D" };
             foreach ((string key, string text) in ExamineSubstanceKeys.All)
             {
-                Assert.AreEqual(text, LocalizedTextService.GetEnglishString(key), key);
+                string expected = text;
+                for (int i = 0; i < arguments.Length; i++)
+                {
+                    expected = expected.Replace("{" + i + "}", arguments[i].ToString());
+                }
+
+                Assert.AreEqual(expected, LocalizedTextService.GetEnglishString(key, arguments), key);
             }
         }
 
