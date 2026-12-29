@@ -28,6 +28,14 @@ namespace SS3D.Systems.Entities.Dragging
         bool ServerFling(Vector3 velocity, float decayRate);
     }
 
+    /// <summary>Shared deck-step raised state on a movable piece (<c>Draggable</c>), reused by any seat or vehicle on it.</summary>
+    public interface IDeckRaised
+    {
+        bool Raised { get; }
+
+        void SettleDeck(float seconds, float heldAt = float.NegativeInfinity);
+    }
+
     /// <summary>Where furniture stands as it is dragged, shoved or carried over an <see cref="IDeckStep"/>.</summary>
     public static class DeckSteps
     {
@@ -78,6 +86,23 @@ namespace SS3D.Systems.Entities.Dragging
             if (next != position.y)
             {
                 target.position = new Vector3(position.x, next, position.z);
+            }
+        }
+
+        /// <summary>Whether <paramref name="target"/> stands on a step or is still coming down, sharing <see cref="IDeckRaised"/> when present.</summary>
+        public static bool IsRaised(Component target, bool fallback) =>
+            target.TryGetComponent(out IDeckRaised shared) ? shared.Raised : fallback;
+
+        /// <summary>Settles <paramref name="target"/> using its shared <see cref="IDeckRaised"/> when present, else <paramref name="fallback"/>.</summary>
+        public static void SettleShared(Transform target, ref bool fallback, float seconds, float heldAt = float.NegativeInfinity)
+        {
+            if (target.TryGetComponent(out IDeckRaised shared))
+            {
+                shared.SettleDeck(seconds, heldAt);
+            }
+            else
+            {
+                Settle(target, ref fallback, seconds, heldAt);
             }
         }
 

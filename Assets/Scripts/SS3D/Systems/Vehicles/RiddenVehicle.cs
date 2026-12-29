@@ -260,9 +260,9 @@ namespace SS3D.Systems.Vehicles
             if (_sitter == null || _phase.Value != SeatPhase.Seated)
             {
                 // Getting on or off while dropping off a belt (empty vehicles settle in Draggable).
-                if (IsRaised && _phase.Value != SeatPhase.Empty && IsServerInitialized)
+                if (DeckSteps.IsRaised(this, _raised) && _phase.Value != SeatPhase.Empty && IsServerInitialized)
                 {
-                    SettleDeck(Time.deltaTime);
+                    DeckSteps.SettleShared(transform, ref _raised, Time.deltaTime);
                 }
 
                 return;
@@ -270,24 +270,10 @@ namespace SS3D.Systems.Vehicles
 
             Transform body = _sitter.transform;
             transform.SetPositionAndRotation(new Vector3(body.position.x, transform.position.y, body.position.z), Quaternion.Euler(0f, body.eulerAngles.y, 0f));
-            SettleDeck(Time.deltaTime, body.position.y);
+            DeckSteps.SettleShared(transform, ref _raised, Time.deltaTime, body.position.y);
             if (TryGetComponent(out Draggable draggable))
             {
                 draggable.ServerFollowDeck();
-            }
-        }
-
-        private bool IsRaised => TryGetComponent(out Draggable draggable) ? draggable.Raised : _raised;
-
-        private void SettleDeck(float seconds, float heldAt = float.NegativeInfinity)
-        {
-            if (TryGetComponent(out Draggable draggable))
-            {
-                draggable.SettleDeck(seconds, heldAt);
-            }
-            else
-            {
-                DeckSteps.Settle(transform, ref _raised, seconds, heldAt);
             }
         }
 

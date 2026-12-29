@@ -16,7 +16,9 @@ using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Entities.Shoving;
 using SS3D.Systems.Furniture;
+using SS3D.Systems.Health;
 using SS3D.Systems.Inventory.Interactions;
+using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Selection;
 using SS3D.Systems.Tile;
 using UnityEngine;
@@ -27,7 +29,7 @@ using SS3D.Systems.Inventory.Restraints;
 /// Put this script on things that can be dragged by a player, such as unbolted furnitures.
 /// </summary>
 [RequireComponent(typeof(Selectable))]
-public class Draggable : NetworkActor, IInteractionTarget, IGameObjectProvider, IDragTarget, IDragPlaceable, IMovableTileObject
+public class Draggable : NetworkActor, IInteractionTarget, IGameObjectProvider, IDragTarget, IDragPlaceable, IMovableTileObject, IDeckRaised
 {
     [SerializeField]
     private Transform _dragger;
@@ -70,7 +72,7 @@ public class Draggable : NetworkActor, IInteractionTarget, IGameObjectProvider, 
     public override void OnStartServer()
     {
         base.OnStartServer();
-        if (DeckSteps.TryGetTop(FootprintPosition, out _))
+        if (SettlesOnDeckStep && DeckSteps.TryGetTop(FootprintPosition, out _))
             _raised = true;
     }
 
@@ -161,6 +163,9 @@ public class Draggable : NetworkActor, IInteractionTarget, IGameObjectProvider, 
     public void SettleDeck(float seconds, float heldAt = float.NegativeInfinity) =>
         DeckSteps.Settle(transform, ref _raised, seconds, heldAt);
 
+    /// <summary>Creatures settle in <c>NpcMover</c> and draggable items ride in <c>BeltRide</c>; only plain furniture settles here.</summary>
+    private bool SettlesOnDeckStep => !TryGetComponent(out Item _) && !TryGetComponent(out ICreatureHealth _);
+
     /// <summary>Server: a belt or the like appeared under resting furniture; settle whatever stands over it.</summary>
     public static void ServerWakeOver(IDeckStep step)
     {
@@ -168,7 +173,7 @@ public class Draggable : NetworkActor, IInteractionTarget, IGameObjectProvider, 
         for (int i = 0; i < all.Count; i++)
         {
             Draggable piece = all[i];
-            if (piece != null && piece.IsServerInitialized && step.TryGetTop(piece.FootprintPosition, out _))
+            if (piece != null && piece.IsServerInitialized && piece.SettlesOnDeckStep && step.TryGetTop(piece.FootprintPosition, out _))
                 piece._raised = true;
         }
     }

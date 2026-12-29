@@ -31,9 +31,7 @@ namespace SS3D.Systems.Entities.Humanoid
         private GridRider _rider;
 
         private bool _carried; // this step put a stowed body where its holder is, or a belt took one getting up along
-        private float _roseCarriedAt = float.NegativeInfinity; // when a belt last took it along getting up: the server's is further on by what it lagged
-        private SeatPhase _seenSeatPhase; // owner: seat phase on the last tick; a change on a running belt lags behind the server
-        private float _seatChangedAt = float.NegativeInfinity;
+        private BodyCarriers.CarryFade _carryFade;
         private bool _spendsGear; // this step is the server's own, not a replay: it may spend gear
         /// <summary>Where the last step, its own or a replay, left the root: anything else moved it since.</summary>
         private Vector3 _steppedPosition;
@@ -134,8 +132,7 @@ namespace SS3D.Systems.Entities.Humanoid
             _serverPushes.Reset();
             _serverStepped = false;
             HeldDownByServer = false;
-            _seenSeatPhase = SeatPhase.Empty;
-            _seatChangedAt = float.NegativeInfinity;
+            _carryFade.Reset();
             _rootSmoother.Stop(transform);
             RememberStepped();
         }
@@ -190,20 +187,13 @@ namespace SS3D.Systems.Entities.Humanoid
             BodyMoveReplicate input = default;
             if (IsOwner)
             {
-                SeatPhase phase = SeatRegistry.TryGetSeatOf(gameObject, out ISeat seat) ? seat.Phase : SeatPhase.Empty;
-                if (phase != _seenSeatPhase || (phase != SeatPhase.Empty && phase != SeatPhase.Seated))
-                {
-                    _seenSeatPhase = phase;
-                    _seatChangedAt = Time.time;
-                }
-
                 input = OwnerMoveInput();
                 BodyGridFrame.ToGrid(ref input, _rider);
-                if (Time.time - Mathf.Max(_rider.ChangedAt, Mathf.Max(_roseCarriedAt, _seatChangedAt)) < 1f) _rootSmoother.Absorb(transform);
+                _carryFade.AbsorbIfNeeded(gameObject, _rootSmoother, _rider.ChangedAt);
             }
 
             Move(input);
-            if (_carried && BodyRagdoll != null && BodyRagdoll.IsGettingUp) _roseCarriedAt = Time.time;
+            if (_carried && BodyRagdoll != null && BodyRagdoll.IsGettingUp) _carryFade.NoteRose();
             if (StepMovesRoot || _carried) _rootSmoother.EndStep(transform);
             else _rootSmoother.Stop(transform);
         }
@@ -336,8 +326,7 @@ namespace SS3D.Systems.Entities.Humanoid
             if (server)
             {
                 input = _serverInputs.Take(input, state.ContainsCreated(), (float)TimeManager.TickDelta);
-                // An older seen tick only holds a door shut longer, so doors cap from above only: a laggy player stays in step with their own client.
-                doorSeenTick = System.Math.Min(input.SeenTick, TimeManager.Tick);
+                doorSeenTick = System.Math.Min(input.SeenTick, TimeManager.Tick); // doors cap from above only: an older tick only holds them shut longer
                 input.SeenTick = BodyMoveReplicate.BoundSeenTick(input.SeenTick, TimeManager.Tick);
             }
 

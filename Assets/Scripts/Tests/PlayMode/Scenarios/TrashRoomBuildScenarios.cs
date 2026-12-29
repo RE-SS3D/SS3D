@@ -14,6 +14,7 @@ using SS3D.Systems.Furniture.TrashRoom;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Npc;
 using SS3D.Systems.Tile;
 using SS3D.UI.MachineInterface.Components;
 using UnityEngine;
@@ -235,6 +236,58 @@ namespace SS3D.Tests
             yield return Hold(1.5f);
             Assert.Less(Vector3.Distance(stopped, crate.transform.position), 0.05f, "it halts when the belt is pried up");
             Assert.Less(crate.transform.position.y, 0.05f, "and drops back to the floor");
+        }
+
+        [UnityTest]
+        public IEnumerator ABeltUnderACarp_LeavesItHovering_AndWedgedCrates_PassBeforeAMachine()
+        {
+            ChangesRoom = true;
+            Vector3 carpCell = Corner + new Vector3(3f, 0f, 1f);
+            yield return StandAt(Corner + (Vector3.forward * 2f), Vector3.right);
+            NpcActor carpPrefab = null;
+            Assert.IsTrue(NpcCatalog.Instance != null && NpcCatalog.Instance.TryGet("carp", out carpPrefab), "the catalog has carp");
+            NpcActor carp = SubSystems.Get<NpcSubSystem>().ServerSpawn(carpPrefab, carpCell + (Vector3.up * carpPrefab.Profile.HoverHeight), Quaternion.identity);
+            Assert.IsNotNull(carp);
+            yield return Hold(0.3f);
+            float beforeY = carp.transform.position.y;
+            Place(AssemblyNames.ConveyorBelt, carpCell, Direction.West);
+            yield return Hold(0.6f);
+            Assert.Greater(carp.transform.position.y, beforeY - 0.1f, "a belt built under a carp doesn't pull it down");
+            NpcSubSystem.ServerDespawn(carp);
+
+            // A short line ending at a stacking machine: two crates wedged at a narrow gap still come free when the last belt is clear.
+            Vector3 machineCell = Corner;
+            Vector3 b1 = Corner + new Vector3(1f, 0f, 0f);
+            Vector3 b2 = Corner + new Vector3(2f, 0f, 0f);
+            Vector3 b3 = Corner + new Vector3(3f, 0f, 0f);
+            Vector3 post = Corner + new Vector3(1f, 0f, 1f);
+            Place("StackingMachine", machineCell, Direction.North);
+            Place(AssemblyNames.GlassPane, b2, Direction.North);
+            Place(AssemblyNames.GlassPane, b2, Direction.South);
+            ConveyorBelt belt1 = Place(AssemblyNames.ConveyorBelt, b1, Direction.West).GetComponent<ConveyorBelt>();
+            ConveyorBelt belt2 = Place(AssemblyNames.ConveyorBelt, b2, Direction.West).GetComponent<ConveyorBelt>();
+            ConveyorBelt belt3 = Place(AssemblyNames.ConveyorBelt, b3, Direction.West).GetComponent<ConveyorBelt>();
+            ConveyorLever lever = Place(AssemblyNames.ConveyorLever, post, Direction.South).GetComponent<ConveyorLever>();
+            foreach (Component linked in new Component[] { lever, belt1, belt2, belt3 })
+            {
+                ((IPersistentSetup)linked.GetComponent<MachineLink>()).RestoreSetup("{\"id\":906}");
+            }
+
+            Draggable[] crates = Object.FindObjectsByType<Draggable>(FindObjectsSortMode.None)
+                .Where(piece => piece.name.StartsWith("SupplyCrate")).Take(2).ToArray();
+            Assert.AreEqual(2, crates.Length);
+            crates[0].transform.position = b3 + new Vector3(0f, ConveyorBelt.Top, 0.25f);
+            crates[1].transform.position = b3 + new Vector3(0f, ConveyorBelt.Top, -0.25f);
+            lever.ServerSet(1);
+            yield return WaitFor(() => belt3.Run == 1, "the line runs", 10f);
+            yield return WaitFor(() => crates.Any(crate => crate.transform.position.x < b1.x + 0.35f),
+                "wedged crates slip past each other and reach the belt before the machine", 8f);
+            Draggable behind = crates[0].transform.position.x < crates[1].transform.position.x ? crates[1] : crates[0];
+            behind.transform.position = b3 + (Vector3.up * ConveyorBelt.Top);
+            yield return Hold(3f);
+            Assert.Greater(Vector3.Distance(crates[0].transform.position, crates[1].transform.position), 0.6f,
+                "once a crate stands on the last belt before the machine, the next waits behind it");
+            lever.ServerSet(0);
         }
 
         /// <summary>A crate and an item go along at the lever's speed, however slow, and the crate stops when the belt does.</summary>

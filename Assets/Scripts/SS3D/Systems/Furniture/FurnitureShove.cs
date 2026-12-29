@@ -150,7 +150,7 @@ namespace SS3D.Systems.Furniture
             }
 
             _sweep.OnRails = true;
-            _sweep.PassesLoose |= Time.time < _throughUntil;
+            _sweep.PassesLoose |= wayIsClear && Time.time < _throughUntil;
         }
 
         private void NoteHeld(Vector3 velocity, bool wayIsClear)
@@ -160,7 +160,14 @@ namespace SS3D.Systems.Furniture
             float went = (at - _carriedFrom).magnitude;
             _carriedAt = Time.time;
             _carriedFrom = at;
-            if (!wayIsClear || since > JetSeconds || went > velocity.magnitude * since * 0.3f)
+            if (!wayIsClear)
+            {
+                _heldFor = 0f;
+                _throughUntil = 0f;
+                return;
+            }
+
+            if (since > JetSeconds || went > velocity.magnitude * since * 0.3f)
             {
                 _heldFor = 0f;
                 return;

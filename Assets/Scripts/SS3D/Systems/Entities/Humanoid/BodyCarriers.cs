@@ -69,5 +69,39 @@ namespace SS3D.Systems.Entities.Humanoid
             PaneStep.Hold(ragdoll.transform, from, ref move);
             return true;
         }
+
+        /// <summary>
+        /// Owner: tracks when the body's seat phase changes or transitions on a running belt, and fades non-teleport reconcile
+        /// jumps via <see cref="BodyRootSmoother.Absorb"/> alongside grid changes and ragdoll get-ups.
+        /// </summary>
+        internal struct CarryFade
+        {
+            private SeatPhase _seenPhase;
+            private float _seatChangedAt;
+            private float _roseCarriedAt;
+
+            public void Reset()
+            {
+                _seenPhase = SeatPhase.Empty;
+                _seatChangedAt = _roseCarriedAt = float.NegativeInfinity;
+            }
+
+            public void NoteRose() => _roseCarriedAt = Time.time;
+
+            public void AbsorbIfNeeded(GameObject body, BodyRootSmoother smoother, float gridChangedAt)
+            {
+                SeatPhase phase = SeatRegistry.TryGetSeatOf(body, out ISeat seat) ? seat.Phase : SeatPhase.Empty;
+                if (phase != _seenPhase || (phase != SeatPhase.Empty && phase != SeatPhase.Seated))
+                {
+                    _seenPhase = phase;
+                    _seatChangedAt = Time.time;
+                }
+
+                if (Time.time - Mathf.Max(gridChangedAt, Mathf.Max(_roseCarriedAt, _seatChangedAt)) < 1f)
+                {
+                    smoother.Absorb(body.transform);
+                }
+            }
+        }
     }
 }

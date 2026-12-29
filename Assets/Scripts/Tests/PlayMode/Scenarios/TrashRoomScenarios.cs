@@ -313,7 +313,8 @@ namespace SS3D.Tests
             ChangesRoom = true;
             Recycler recycler = Only<Recycler>();
             yield return WaitFor(() => recycler.IsRunning, "the recycler has power", 20f);
-            Item bag = AssemblyItemSpawner.SpawnDropped("ToolboxBlue", 1, At(2, 5) + (Vector3.up * 0.4f), 0f, isLogged: false, snapToSurface: false);
+            // Two tiles before the recycler: on At(2, 5) the toolbox spawns inside the mouth before the brain is added.
+            Item bag = AssemblyItemSpawner.SpawnDropped("ToolboxBlue", 1, At(1, 5) + (Vector3.up * 0.4f), 0f, isLogged: false, snapToSurface: false);
             Item brain = SubSystems.Get<ItemSubSystem>().SpawnItemAtRest(Items.HumanBrain, At(6, 5), 0f);
             yield return null;
             Assert.IsTrue(bag.GetComponentInChildren<AttachedContainer>(true).AddItem(brain), "the brain goes in the box");

@@ -363,26 +363,12 @@ namespace SS3D.Systems.Furniture
             if (IsServerInitialized)
             {
                 // Sitting down or getting up while dropping off a belt, or a fixed chair whose belt went away.
-                if (IsRaised && _phase.Value != SeatPhase.Empty && (_phase.Value != SeatPhase.Seated || (!_rolls && !SitterDragged())))
+                if (DeckSteps.IsRaised(Turns, _raised) && _phase.Value != SeatPhase.Empty && (_phase.Value != SeatPhase.Seated || (!_rolls && !SitterDragged())))
                 {
-                    SettleDeck(Turns, Time.deltaTime);
+                    DeckSteps.SettleShared(Turns, ref _raised, Time.deltaTime);
                 }
 
                 Bump.Step(Time.deltaTime);
-            }
-        }
-
-        private bool IsRaised => Turns.TryGetComponent(out Draggable draggable) ? draggable.Raised : _raised;
-
-        private void SettleDeck(Transform turns, float seconds, float heldAt = float.NegativeInfinity)
-        {
-            if (turns.TryGetComponent(out Draggable draggable))
-            {
-                draggable.SettleDeck(seconds, heldAt);
-            }
-            else
-            {
-                DeckSteps.Settle(turns, ref _raised, seconds, heldAt);
             }
         }
 
@@ -456,7 +442,7 @@ namespace SS3D.Systems.Furniture
             {
                 Vector3 offset = body.position - SitTransform.position;
                 turns.position += new Vector3(offset.x, 0f, offset.z);
-                SettleDeck(turns, Time.deltaTime, body.position.y);
+                DeckSteps.SettleShared(turns, ref _raised, Time.deltaTime, body.position.y);
                 if (TryGetComponent(out Draggable draggable))
                 {
                     draggable.ServerFollowDeck();

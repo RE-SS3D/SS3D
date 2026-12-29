@@ -386,8 +386,8 @@ namespace SS3D.Systems.Furniture.TrashRoom
                     TryGetAt((ahead * 2f) - belt.transform.position, map, out next);
                 }
 
-                // At an open end of the line, a crate or machine already standing on the tile past it is to be waited for.
-                if (next == null && (IsMachine(here, aheadTile) || HasFurnitureAt(aheadTile, map)))
+                // At an open end of the line, wait if a crate stands past it, or stands on the last belt up against a machine.
+                if (next == null && (HasFurnitureAt(aheadTile, map) || (IsMachine(here, aheadTile) && HasFurnitureAt(here, map))))
                 {
                     return false;
                 }

@@ -6,6 +6,7 @@ using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Electricity;
 using SS3D.Systems.Entities;
+using SS3D.Systems.Entities.Dragging;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Examine;
 using SS3D.Systems.Furniture.Disposal;
@@ -167,7 +168,7 @@ namespace SS3D.Systems.Furniture.TrashRoom
             }
         }
 
-        /// <summary>Somebody in the mouth, or a brain that may be somebody, loose or in a bag. True when it stopped for them.</summary>
+        /// <summary>Somebody or a living creature in the mouth, or a brain that may be somebody, loose or in a bag. True when it stopped for them.</summary>
         private bool ServerFeedsOnBody()
         {
             bool mind = false;
@@ -176,7 +177,7 @@ namespace SS3D.Systems.Furniture.TrashRoom
                 mind |= item.TryGetComponent(out MayHoldMind _);
             }
 
-            if (!mind && _spot.Bodies.Count == 0)
+            if (!mind && _spot.Bodies.Count == 0 && _spot.Flingables.Count == 0)
             {
                 return false;
             }
@@ -189,12 +190,21 @@ namespace SS3D.Systems.Furniture.TrashRoom
                 return true;
             }
 
-            if (_spot.Bodies.Count > 0 && Time.time >= _crushAgainAt)
+            if ((_spot.Bodies.Count > 0 || _spot.Flingables.Count > 0) && Time.time >= _crushAgainAt)
             {
                 _crushAgainAt = Time.time + CrushAgainSeconds;
                 foreach (Entity body in _spot.Bodies)
                 {
                     Crush(body);
+                }
+
+                foreach (IFlingTarget creature in _spot.Flingables)
+                {
+                    if (creature is Component component && component.TryGetComponent(out ICreatureHealth health))
+                    {
+                        DisposalEffects.Play(MachineSounds.Splat, transform.position);
+                        health.ServerApplyHit(new CreatureHit(RecyclerRules.CrushBrute, 0f, 0f, 0f, _mouth.transform.position));
+                    }
                 }
             }
 
