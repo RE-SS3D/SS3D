@@ -38,6 +38,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             return moved;
         }
 
+        public void Forget()
+        {
+            _left = default;
+            _right = default;
+        }
+
         /// <summary>One hand on its spring, in the chest's frame: turning and walking don't stir it.</summary>
         private struct Arm
         {

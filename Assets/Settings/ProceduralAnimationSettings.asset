@@ -230,7 +230,6 @@ MonoBehaviour:
     SwingBlendOutSeconds: 0.16
     MaxStrikePull: 0.5
     StrikePullRecoverySeconds: 0.4
-    SwingTargetReach: 1.2
     MaxPunchLean: 50
     MaxPunchCrouch: 0.6
     PunchVariety: 1

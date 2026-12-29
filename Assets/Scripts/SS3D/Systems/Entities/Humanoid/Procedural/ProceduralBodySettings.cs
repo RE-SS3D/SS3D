@@ -326,9 +326,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         public float MaxStrikePull = 0.25f;
         [Tooltip("Seconds of the follow-through over which the strike pull eases off after contact.")]
         public float StrikePullRecoverySeconds = 0.4f;
-        [Tooltip("A swing strikes what the aim ray from the head meets (the floor, a wall, a body) when it is within this many "
-            + "metres of the body across the floor; further, the swing plays toward the aim as captured (SwingTarget).")]
-        public float SwingTargetReach = 1.1f;
         [Tooltip("A punch puts the fist on what it strikes, the take as its path (the owner, 2026-12-08: \"if I punch the ground I "
             + "want that fist touching the ground\"): the torso bows forward from the spine for what the arm cannot reach, by at most "
             + "this many degrees, and the legs bend for the rest.")]

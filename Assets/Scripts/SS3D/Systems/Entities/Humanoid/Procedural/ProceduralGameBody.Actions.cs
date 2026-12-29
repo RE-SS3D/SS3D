@@ -109,7 +109,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             {
                 case AnimationTriggerId.AttackSwing:
                     Begin(ProceduralAction.Swing, (byte)(variant & 0x3), MeleeSwingAnimation.DequantizeWindup(windup),
-                        SwingTarget.TryFind(transform, _procedural, _ik, out Vector3 point, out StruckKind struck), point);
+                        SwingTarget.TryFind(transform, SwingingHand(), _procedural, _ik, out Vector3 point, out StruckKind struck), point);
                     _actionStruck = struck;
                     break;
                 case AnimationTriggerId.Throw:
@@ -236,6 +236,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 ? _touchedBody._procedural.ShownPoint(_actionVariant == InteractionAnimation.PatHead)
                 : _touchedBone.position;
         }
+
+        private Hand SwingingHand() =>
+            TwoHandedWeaponRules.FindHand(_hands, _state != null && _state.Snapshot.MirrorUpperBody ? HandSide.Left : HandSide.Right);
 
         private bool IsFree(HandSide side)
         {

@@ -61,20 +61,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// </summary>
         internal bool TargetPullOff { get; set; }
 
-        /// <summary>
-        /// How far a blow moves the hips this frame, world: toward its target (<see cref="StrikePull"/>, <see cref="SwingWeight"/>), and
-        /// back from it once it landed (<see cref="StrikeKickback"/>).
-        /// </summary>
-        public Vector3 StrikeHipShift => _actions.Strike.Lunge + _swingWeight.HipShift + _kickback.HipShift;
+        /// <summary>How far a blow moves the hips this frame, world: toward its target, and back from it once it landed.</summary>
+        public Vector3 StrikeHipShift => _actions.Strike.Lunge + _blows.HipShift;
 
-        /// <summary>How far a landed blow has thrown the torso back, as a share of a plain weapon's peak on a wall.</summary>
-        public float StrikeKick => _kickback.Value;
-
-        /// <summary>How far the body's weight is into its swing: 1 for a plain blow, more when it carries past, below 0 drawn back.</summary>
-        public float SwingDrive => _swingWeight.Value;
-
-        /// <summary>Whatever lays the hold poses over this body settles its arms after them (<see cref="SettleArms"/>).</summary>
-        internal bool SettlesAfterHolds { get; set; }
+        internal BlowLayers Blows => _blows;
 
         /// <summary>The windup's playback rate of the playing (or last) action.</summary>
         public float ActionWindupRate => _actions.WindupRate;

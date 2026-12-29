@@ -137,6 +137,18 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             }
         }
 
+        /// <summary>Still at once; blows that already landed stay counted, or the last one would kick again.</summary>
+        public void Forget()
+        {
+            _armLeft = default;
+            _armRight = default;
+            _body = default;
+            _spin = default;
+            _trail = default;
+            _lag = Vector3.zero;
+            HipShift = Vector3.zero;
+        }
+
         private bool AtRest => _armLeft.AtRest && _armRight.AtRest && _body.AtRest && Mathf.Abs(_spin.Value) < 0.0001f && _lag.sqrMagnitude < 1e-8f;
 
         private void Kick(ProceduralFrame frame, ActionPlayer actions)

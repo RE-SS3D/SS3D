@@ -1,4 +1,5 @@
 using NUnit.Framework;
+using SS3D.Interactions;
 using SS3D.Systems.Combat;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Entities.Humanoid.Procedural;
@@ -14,6 +15,9 @@ namespace EditorTests
     {
         private const float SwingAt = 0.5f;
         private static readonly Vector3 Chest = new(0.1f, 1.25f, 0.6f);
+
+        /// <summary>The hand's reach from a standing body's shoulder (<c>Hand</c>).</summary>
+        private static readonly SwingReach Reach = new(new Vector3(0.2f, 1.4f, 0f), new RangeLimit(1.5f, 2f));
 
         [TestCase(ArmHoldPose.Default)]
         [TestCase(ArmHoldPose.Weapon)]
@@ -81,7 +85,7 @@ namespace EditorTests
                 Name = "Kickback",
                 Seconds = 3f,
                 CombatAt = time => Swinging(time, ArmHoldPose.Weapon, StruckKind.Solid, 1f, false),
-                Observe = (_, body) => kick.Add(body.StrikeKick),
+                Observe = (_, body) => kick.Add(body.Blows.Kick),
             });
 
             System.Collections.Generic.List<float> swings = new();
@@ -109,12 +113,12 @@ namespace EditorTests
                 Vector3 head = new(0f, 1.6f, 0f);
                 block.transform.position = new Vector3(0f, 1.2f, 1.2f);
                 Physics.SyncTransforms();
-                Assert.IsTrue(SwingTarget.TryFind(body.transform, head, new Vector3(0f, 1.3f, 0.7f), 1.1f, out _, out StruckKind wall));
+                Assert.IsTrue(SwingTarget.TryFind(body.transform, head, new Vector3(0f, 1.3f, 0.7f), Reach, out _, out StruckKind wall));
                 Assert.AreEqual(StruckKind.Solid, wall);
 
                 block.transform.position = new Vector3(0f, -0.5f, 0.8f);
                 Physics.SyncTransforms();
-                Assert.IsTrue(SwingTarget.TryFind(body.transform, head, new Vector3(0f, 0f, 0.8f), 1.1f, out _, out StruckKind floor));
+                Assert.IsTrue(SwingTarget.TryFind(body.transform, head, new Vector3(0f, 0f, 0.8f), Reach, out _, out StruckKind floor));
                 Assert.AreEqual(StruckKind.Nothing, floor);
             }
             finally
@@ -138,7 +142,7 @@ namespace EditorTests
                     body.BodySettings.StrikePunchHeft = punchHeft;
                 },
                 CombatAt = time => Swinging(time, hold, struck, heft, false),
-                Observe = (_, body) => peak = Mathf.Max(peak, body.StrikeKick),
+                Observe = (_, body) => peak = Mathf.Max(peak, body.Blows.Kick),
             });
             return peak;
         }

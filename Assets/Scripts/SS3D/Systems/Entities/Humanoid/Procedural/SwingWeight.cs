@@ -83,6 +83,18 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             HitReactions.Spin(rig.Chest, spin * (1f - body.FlinchSpineShare));
         }
 
+        /// <summary>Back over the feet at once, the swing let go.</summary>
+        public void Forget()
+        {
+            _lean = default;
+            _spin = default;
+            _leaning = Vector3.zero;
+            _spinning = 0f;
+            _driving = false;
+            _struck = false;
+            HipShift = Vector3.zero;
+        }
+
         /// <summary>Where the weight goes over a windup, <paramref name="share"/> of it gone: back by <paramref name="coil"/>, then all the way in.</summary>
         internal static float Windup(float share, float coil) => share < CoilShare
             ? -coil * ProceduralMath.SmoothStep(0f, CoilShare, share)

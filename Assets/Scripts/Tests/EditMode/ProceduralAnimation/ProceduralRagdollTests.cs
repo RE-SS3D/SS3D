@@ -1,5 +1,6 @@
 using System.Reflection;
 using NUnit.Framework;
+using SS3D.Systems.Combat;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Entities.Humanoid.Procedural;
 using UnityEditor;
@@ -114,6 +115,41 @@ namespace EditorTests
                 Assert.That(Vector3.Distance(rig.LegLeft.Upper.localPosition, _thighRest + (Vector3.up * 0.02f)), Is.LessThan(1e-5f),
                     $"Frame {i}: the joint's stretch was put back to rest under the ragdoll.");
             }
+        }
+
+        /// <summary>Guards: the hips' shift of a blow stayed set under the ragdoll, and the camera went on leaving it out.</summary>
+        [Test]
+        public void Ragdolled_RightAfterABlowLands_NothingIsLeftOfTheBlow()
+        {
+            ProceduralHumanoidAnimator body = CreateBody();
+            // As in the game, where a ragdoll's bones are only read.
+            body.RunOverAnimator();
+            body.Combat = new ProceduralCombatState
+            {
+                FollowsAim = true,
+                Action = ProceduralAction.Swing,
+                ActionSequence = 1,
+                ActionWindup = MeleeWeaponProfile.Fists.WindupSeconds,
+                HasActionTarget = true,
+                ActionTarget = new Vector3(0.1f, 1.25f, 0.6f),
+                ActionStruck = StruckKind.Solid,
+            };
+            for (int i = 0; i < 120 && body.Blows.Kick < 0.5f; i++)
+            {
+                Step(body, ProceduralPresentation.Standing, 1);
+            }
+
+            Assert.That(body.Blows.Kick, Is.GreaterThanOrEqualTo(0.5f), "The blow never kicked.");
+            Assert.That(body.Blows.HipShift.magnitude, Is.GreaterThan(0.001f), "The blow never moved the hips.");
+
+            PoseRagdoll(body.Rig, body.transform, 0);
+            Step(body, ProceduralPresentation.Collapsed, 1);
+            Assert.AreEqual(ProceduralFloorPhase.Ragdolled, body.FloorPhase);
+            Assert.AreEqual(Vector3.zero, body.Blows.HipShift, "The camera still leaves out a shift that is gone.");
+            Assert.Zero(body.Blows.Kick);
+
+            Step(body, ProceduralPresentation.Standing, 1);
+            Assert.Zero(body.Blows.Kick, "The blow kicked again as the body got up.");
         }
 
         [Test]

@@ -62,7 +62,7 @@ namespace EditorTests
         private static float[] Drives(bool lands)
         {
             List<float> drives = new();
-            Run(null, lands, body => drives.Add(body.SwingDrive));
+            Run(null, lands, body => drives.Add(body.Blows.Drive));
             return drives.ToArray();
         }
 

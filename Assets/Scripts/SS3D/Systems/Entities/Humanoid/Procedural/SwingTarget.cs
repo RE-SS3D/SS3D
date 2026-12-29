@@ -1,5 +1,6 @@
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Health;
+using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Tile;
 using SS3D.Utils;
@@ -9,9 +10,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 {
     /// <summary>
     /// What a swing strikes (the owner, 2026-12-08: "if I punch the ground I want that fist touching the ground"): the first
-    /// thing the aim ray from the head meets (the floor, a wall, a body), past the body's own colliders and what it rides, when it is within
-    /// <see cref="ProceduralBodySettings.SwingTargetReach"/> of the body across the floor. The owner aims at the cursor's point
-    /// and every other peer along the synced aim, so each sees the swing strike the same spot, near enough.
+    /// thing the aim ray from the head meets (the floor, a wall, a body), past the body's own colliders and what it rides, when the
+    /// swinging hand reaches it (<see cref="SwingReach"/>). The owner aims at the cursor's point and every other peer along the
+    /// synced aim, so each sees the swing strike the same spot, near enough.
     /// </summary>
     public static class SwingTarget
     {
@@ -25,30 +26,26 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private const float CursorSlack = 0.06f;
 
         /// <summary>
-        /// Where a swing by <paramref name="body"/> strikes, from its head along its combat aim; false with no aim.
-        /// <paramref name="struck"/>: what it strikes, nothing for the floor.
+        /// Where a swing by <paramref name="body"/> with <paramref name="hand"/> strikes, from its head along its combat aim; false
+        /// with no aim. <paramref name="struck"/>: what it strikes, nothing for the floor.
         /// </summary>
-        public static bool TryFind(Transform body, ProceduralHumanoidAnimator procedural, HumanoidIkController ik, out Vector3 target,
-            out StruckKind struck)
+        public static bool TryFind(Transform body, Hand hand, ProceduralHumanoidAnimator procedural, HumanoidIkController ik,
+            out Vector3 target, out StruckKind struck)
         {
             target = default;
             struck = StruckKind.Nothing;
-            return ik != null && procedural != null && procedural.Rig != null && ik.TryGetCombatAimPoint(out Vector3 aim)
-                && TryFind(body, procedural.Rig.Head.position, aim, procedural.BodySettings.SwingTargetReach, out target,
-                    out struck, SeatRegistry.VehicleOf(body.gameObject));
+            return hand != null && ik != null && procedural != null && procedural.Rig != null && ik.TryGetCombatAimPoint(out Vector3 aim)
+                && TryFind(body, procedural.Rig.Head.position, aim, SwingReach.Of(hand), out target, out struck,
+                    SeatRegistry.VehicleOf(body.gameObject));
         }
 
         /// <summary>
         /// Where a swing by <paramref name="body"/> strikes, aimed from <paramref name="head"/> at <paramref name="aim"/>; false
-        /// when nothing is within <paramref name="reach"/> of it across the floor, and the swing plays toward the aim as captured.
+        /// when nothing is within <paramref name="reach"/>, and the swing plays toward the aim as captured.
         /// </summary>
-        public static bool TryFind(Transform body, Vector3 head, Vector3 aim, float reach, out Vector3 target) =>
-            TryFind(body, head, aim, reach, out target, out _);
-
-        /// <inheritdoc cref="TryFind(Transform, Vector3, Vector3, float, out Vector3)"/>
         /// <param name="struck">What it strikes, nothing for the floor.</param>
         /// <param name="ridden">What the body rides, which it swings over; null when it rides nothing.</param>
-        public static bool TryFind(Transform body, Vector3 head, Vector3 aim, float reach, out Vector3 target, out StruckKind struck,
+        public static bool TryFind(Transform body, Vector3 head, Vector3 aim, SwingReach reach, out Vector3 target, out StruckKind struck,
             Transform ridden = null)
         {
             target = default;
@@ -62,61 +59,81 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
             bool hits = LineOfSight.TryGetFirstHitIgnoring(head, toAim, RayLength, Physics.DefaultRaycastLayers, body, out RaycastHit hit,
                 QueryTriggerInteraction.Ignore, ridden);
-            if (TryFindLiving(body, new Ray(head, toAim.normalized), aim, hits, hit, out target))
+            bool covered;
+            if (TryFindLiving(body, new Ray(head, toAim.normalized), hits, hit, out target, out Collider zone))
             {
-                struck = Reaches(body.position, target, reach) ? StruckKind.Body : StruckKind.Nothing;
+                covered = reach.Covers(zone);
+                struck = StruckKind.Body;
+            }
+            else if (IsOnSomeone(body, aim, reach, hits && hit.distance < aimDistance - CursorSlack ? hit.collider : null))
+            {
+                covered = true;
+                target = aim;
+                struck = StruckKind.Body;
             }
             else if (hits)
             {
                 target = hit.point;
-                struck = Reaches(body.position, target, reach) ? KindOf(hit) : StruckKind.Nothing;
+                struck = KindOf(hit);
+                // The floor is struck where the aim meets it: its nearest point is under the feet.
+                covered = struck == StruckKind.Nothing ? reach.Covers(target) : reach.Covers(hit.collider);
             }
             else
             {
                 // Nothing in the way: the cursor's own point when it is that close (on a collider the ray does not see).
-                if (aimDistance > RayLength)
-                {
-                    return false;
-                }
-
                 target = aim;
+                covered = aimDistance <= RayLength && reach.Covers(aim);
             }
 
-            return Reaches(body.position, target, reach);
+            struck = covered ? struck : StruckKind.Nothing;
+            return covered;
         }
 
         /// <summary>
         /// Someone the blow lands on, by the body zones the server's blow is judged by (<see cref="ZoneTargetResolver"/>): they are
-        /// triggers, which the ray for everything else passes by, and lie inside the capsule it stops on, short of the body. The
-        /// cursor on someone's side counts too: from the head the ray only grazes it, and a step or a breath takes it past.
+        /// triggers, which the ray for everything else passes by, and lie inside the capsule it stops on, short of the body.
         /// </summary>
-        private static bool TryFindLiving(Transform body, Ray aim, Vector3 cursor, bool hits, RaycastHit hit, out Vector3 point)
+        private static bool TryFindLiving(Transform body, Ray aim, bool hits, RaycastHit hit, out Vector3 point, out Collider zone)
         {
             point = default;
+            zone = null;
             if (!ZoneTargetResolver.TryResolveLivingTarget(aim, body.GetComponentInParent<HumanHealthController>(), RayLength, out LivingTarget living))
             {
-                point = cursor;
-                return IsOnSomeone(body, cursor);
+                return false;
             }
 
             point = living.HitPoint;
+            zone = living.Collider;
             Transform root = living.Human != null ? living.Human.transform : living.Creature.Root;
             return !hits || hit.collider.transform.IsChildOf(root) || Vector3.Distance(aim.origin, point) < hit.distance;
         }
 
-        private static bool IsOnSomeone(Transform body, Vector3 point)
+        /// <summary>
+        /// The cursor is on the side of someone within reach: from the head the ray only grazes them, and a step or a breath takes it
+        /// past. Not when <paramref name="nearer"/>, what the ray meets before the cursor, is anything but them: a wall in between
+        /// takes the blow.
+        /// </summary>
+        private static bool IsOnSomeone(Transform body, Vector3 cursor, SwingReach reach, Collider nearer)
         {
             int mask = LayerMask.GetMask("Characters", HealthLayers.BodyPartsLayerName);
-            foreach (Collider touched in Physics.OverlapSphere(point, CursorSlack, mask, QueryTriggerInteraction.Collide))
+            foreach (Collider touched in Physics.OverlapSphere(cursor, CursorSlack, mask, QueryTriggerInteraction.Collide))
             {
-                if (!touched.transform.IsChildOf(body)
-                    && (touched.GetComponentInParent<HumanHealthController>() != null || touched.GetComponentInParent<ICreatureHealth>() is { IsDead: false }))
+                if (!touched.transform.IsChildOf(body) && TryGetLivingRoot(touched, out Transform root)
+                    && (nearer == null || nearer.transform.IsChildOf(root)) && reach.Covers(touched))
                 {
                     return true;
                 }
             }
 
             return false;
+        }
+
+        private static bool TryGetLivingRoot(Collider touched, out Transform root)
+        {
+            HumanHealthController human = touched.GetComponentInParent<HumanHealthController>();
+            ICreatureHealth creature = human == null ? touched.GetComponentInParent<ICreatureHealth>() : null;
+            root = human != null ? human.transform : creature is { IsDead: false } ? creature.Root : null;
+            return root != null;
         }
 
         private static StruckKind KindOf(RaycastHit hit)
@@ -145,14 +162,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
             PlacedTileObject placed = hit.collider.GetComponentInParent<PlacedTileObject>();
             return placed == null || placed.Layer is TileLayer.Turf or TileLayer.Plenum;
-        }
-
-        /// <summary>Whether <paramref name="point"/> is within <paramref name="reach"/> of a body standing at <paramref name="feet"/>, across the floor.</summary>
-        public static bool Reaches(Vector3 feet, Vector3 point, float reach)
-        {
-            Vector3 across = point - feet;
-            across.y = 0f;
-            return across.sqrMagnitude <= reach * reach;
         }
     }
 }
