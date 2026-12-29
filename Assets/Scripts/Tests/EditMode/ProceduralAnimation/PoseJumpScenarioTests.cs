@@ -173,6 +173,7 @@ namespace EditorTests
             state.ActionWindup = action == ProceduralAction.Swing ? MeleeWeaponProfile.Fists.WindupSeconds : 0f;
             state.HasActionTarget = true;
             state.ActionTarget = target;
+            state.Contact = new SwingContact(target, StruckKind.Nothing);
             return state;
         }
 
@@ -182,7 +183,7 @@ namespace EditorTests
             ProceduralCombatState state = Acting(time, ProceduralAction.Swing, 0, target);
             state.ArmHold = hold;
             state.ActionWindup = hold == ArmHoldPose.Default ? MeleeWeaponProfile.Fists.WindupSeconds : MeleeWeaponProfile.Crowbar.WindupSeconds;
-            state.ActionStruck = StruckKind.Solid;
+            state.Contact = new SwingContact(target, StruckKind.Solid);
             state.StrikeHeft = 1.5f;
             return state;
         }
@@ -191,7 +192,7 @@ namespace EditorTests
         private static ProceduralCombatState Missing(float time, ArmHoldPose hold)
         {
             ProceduralCombatState state = Landing(time, hold, Ahead);
-            state.ActionStruck = StruckKind.Nothing;
+            state.Contact = default;
             state.HasActionTarget = false;
             return state;
         }

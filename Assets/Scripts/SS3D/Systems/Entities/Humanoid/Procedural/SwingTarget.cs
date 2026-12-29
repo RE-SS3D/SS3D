@@ -25,19 +25,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>The cursor this near someone's body is on them, metres.</summary>
         private const float CursorSlack = 0.06f;
 
-        /// <summary>
-        /// Where a swing by <paramref name="body"/> with <paramref name="hand"/> strikes, from its head along its combat aim; false
-        /// with no aim. <paramref name="struck"/>: what it strikes, nothing for the floor.
-        /// </summary>
-        public static bool TryFind(Transform body, Hand hand, ProceduralHumanoidAnimator procedural, HumanoidIkController ik,
-            out Vector3 target, out StruckKind struck)
-        {
-            target = default;
-            struck = StruckKind.Nothing;
-            return hand != null && ik != null && procedural != null && procedural.Rig != null && ik.TryGetCombatAimPoint(out Vector3 aim)
-                && TryFind(body, procedural.Rig.Head.position, aim, SwingReach.Of(hand), out target, out struck,
-                    SeatRegistry.VehicleOf(body.gameObject));
-        }
+        /// <summary>What a swing by <paramref name="body"/> with <paramref name="hand"/> meets now, from its head along its combat aim.</summary>
+        public static SwingContact Find(Transform body, Hand hand, ProceduralHumanoidAnimator procedural, HumanoidIkController ik) =>
+            hand != null && ik != null && procedural != null && procedural.Rig != null && ik.TryGetCombatAimPoint(out Vector3 aim)
+                && TryFind(body, procedural.Rig.Head.position, aim, SwingReach.Of(hand), out Vector3 target, out StruckKind struck,
+                    SeatRegistry.VehicleOf(body.gameObject))
+                ? new SwingContact(target, struck)
+                : default;
 
         /// <summary>
         /// Where a swing by <paramref name="body"/> strikes, aimed from <paramref name="head"/> at <paramref name="aim"/>; false

@@ -30,6 +30,31 @@ namespace EditorTests
             Assert.That(Mathf.Abs(misses[^1]), Is.LessThan(0.01f), "The body never came back from a miss.");
         }
 
+        /// <summary>Guards: the click decided, so whoever stepped out of reach in the windup was kicked back from, and whoever stepped in was missed.</summary>
+        [Test]
+        public void Contact_DecidesHowTheSwingEnds_NotTheClick([Values] bool stepsIn)
+        {
+            float kick = 0f;
+            float drive = 0f;
+            float turnsAt = SwingAt + 0.1f;
+            Run(null, !stepsIn, time => time >= turnsAt == stepsIn, body =>
+            {
+                kick = Mathf.Max(kick, body.Blows.Kick);
+                drive = Mathf.Max(drive, body.Blows.Drive);
+            });
+            float missed = Drives(false).Max();
+            if (stepsIn)
+            {
+                Assert.That(kick, Is.GreaterThan(0.5f), "A blow that lands on whoever stepped in does not kick back.");
+                Assert.That(drive, Is.LessThan(missed - 0.15f), "The body carried on past whoever it struck.");
+            }
+            else
+            {
+                Assert.That(kick, Is.Zero, "A blow at whoever stepped out of reach kicked back.");
+                Assert.That(drive, Is.EqualTo(missed).Within(0.05f), "The body stopped short of a miss.");
+            }
+        }
+
         /// <summary>The blow still lands where it was aimed: the settling arm is exact up to its contact.</summary>
         [Test]
         public void Settle_LeavesTheBlowAlone_ThenTrailsTheArm_AndIsGone()
@@ -73,7 +98,13 @@ namespace EditorTests
             return hands.ToArray();
         }
 
-        private static void Run(Action<ProceduralHumanoidAnimator> configure, bool lands, Action<ProceduralHumanoidAnimator> observe)
+        private static void Run(Action<ProceduralHumanoidAnimator> configure, bool lands, Action<ProceduralHumanoidAnimator> observe) =>
+            Run(configure, lands, _ => lands, observe);
+
+        /// <param name="aimed">The click found something, so the arm has a target.</param>
+        /// <param name="meets">Whether the swing would meet it, by the time.</param>
+        private static void Run(Action<ProceduralHumanoidAnimator> configure, bool aimed, Func<float, bool> meets,
+            Action<ProceduralHumanoidAnimator> observe)
         {
             using ProceduralBodyProbe probe = new();
             probe.Run(new ProceduralBodyProbe.Script
@@ -91,9 +122,9 @@ namespace EditorTests
                     Action = ProceduralAction.Swing,
                     ActionSequence = time >= SwingAt ? 1 : 0,
                     ActionWindup = 0.15f,
-                    HasActionTarget = lands,
+                    HasActionTarget = aimed,
                     ActionTarget = Chest,
-                    ActionStruck = lands ? StruckKind.Solid : StruckKind.Nothing,
+                    Contact = meets(time) ? new SwingContact(Chest, StruckKind.Solid) : default,
                 },
                 Observe = (_, body) => observe(body),
             });

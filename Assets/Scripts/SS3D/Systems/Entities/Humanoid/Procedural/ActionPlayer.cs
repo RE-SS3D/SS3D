@@ -84,6 +84,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>Goes up as each swing that struck something lets go of its contact (<see cref="StrikeKickback"/>).</summary>
         internal int Landings => _playback.Landings;
 
+        /// <summary>What the playing (or last) swing met at its contact; nothing before it.</summary>
+        internal SwingContact Contact => _playback.Contact;
+
         /// <summary>How much of its take's arc the playing (or last) action makes: a light swing makes part of it.</summary>
         internal float Amplitude => _playback.Amplitude;
 

@@ -83,10 +83,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// </summary>
         public bool HasActionTarget;
         /// <summary>
-        /// What a swing strikes at <see cref="ActionTarget"/>. Anything but the floor or the air holds it at its contact and kicks
-        /// back up its arm (<see cref="StrikeKickback"/>).
+        /// What the swing would meet now; the frame it comes to its contact in decides. Anything but the floor or the air holds it there
+        /// and kicks back up its arm (<see cref="StrikeKickback"/>), and the air lets the body carry on past (<see cref="SwingWeight"/>).
         /// </summary>
-        public StruckKind ActionStruck;
+        public SwingContact Contact;
         /// <summary>How hard what the body swings kicks back, as a multiple (<see cref="StrikeKickback.HeftOf"/>). 0 (unset) reads as 1.</summary>
         public float StrikeHeft;
         /// <summary>

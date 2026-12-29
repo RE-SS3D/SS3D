@@ -132,7 +132,7 @@ namespace EditorTests
                 ActionWindup = MeleeWeaponProfile.Fists.WindupSeconds,
                 HasActionTarget = true,
                 ActionTarget = new Vector3(0.1f, 1.25f, 0.6f),
-                ActionStruck = StruckKind.Solid,
+                Contact = new SwingContact(new Vector3(0.1f, 1.25f, 0.6f), StruckKind.Solid),
             };
             for (int i = 0; i < 120 && body.Blows.Kick < 0.5f; i++)
             {

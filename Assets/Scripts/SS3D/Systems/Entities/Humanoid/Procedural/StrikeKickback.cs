@@ -157,8 +157,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             ProceduralCombatState combat = frame.Combat;
             float heft = Recoil.KickScale(combat.StrikeHeft);
             heft = actions.IsPunch ? Mathf.Max(heft, body.StrikePunchHeft) : heft;
-            float strength = body.StrikeKickback * ShareOf(combat.ActionStruck, body) * heft * actions.Amplitude;
-            if (strength <= 0f || !combat.HasActionTarget || actions.Current == null)
+            float strength = body.StrikeKickback * ShareOf(actions.Contact.Struck, body) * heft * actions.Amplitude;
+            if (strength <= 0f || actions.Current == null)
             {
                 return;
             }
@@ -166,7 +166,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _punched = actions.IsPunch;
             bool left = actions.Current.Mirrored;
             TwoBoneChain arm = left ? frame.Rig.ArmLeft : frame.Rig.ArmRight;
-            Vector3 back = Quaternion.Inverse(frame.Root.rotation) * (arm.Upper.position - combat.ActionTarget);
+            Vector3 back = Quaternion.Inverse(frame.Root.rotation) * (arm.Upper.position - actions.Contact.Point);
             back = back.sqrMagnitude > 1e-6f ? back.normalized : Vector3.back;
             Vector3 bounce = actions.IsPunch ? back : (back + (Vector3.up * ChopLift)).normalized;
 

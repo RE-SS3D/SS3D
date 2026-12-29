@@ -20,8 +20,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         // A reach blends in longer, eased.
         private bool _reaches;
         private bool _swings;
-        // The swing strikes something, so it holds at its contact, and what is left of that hold.
-        private bool _pauses;
+        // The swing has its contact ahead; there it holds if it strikes something, and what is left of that hold.
+        private bool _contactAhead;
         private float _pauseLeft;
         /// <summary>A swing is at its contact and has not let go of it yet (<see cref="Landings"/>).</summary>
         private bool _landing;
@@ -71,6 +71,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>Goes up as each swing that struck something lets go of its contact, its hold there over.</summary>
         public int Landings { get; private set; }
 
+        /// <summary>What the playing (or last) swing met at its contact; nothing before it.</summary>
+        public SwingContact Contact { get; private set; }
+
         /// <summary>The action has blended out.</summary>
         public bool IsOver => _blendOutLeft <= 0f;
 
@@ -88,7 +91,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _passedMark = false;
             bool swing = kind == ProceduralAction.Swing;
             _swings = swing;
-            _pauses = swing && prepared.HasMark && frame.Combat.ActionStruck != StruckKind.Nothing;
+            _contactAhead = swing && prepared.HasMark;
+            Contact = default;
             _pauseLeft = 0f;
             _landing = false;
             // A swing moves only the arm that swings it (the owner, 2026-12-08: "make it so it moves the arm it is using only").
@@ -133,11 +137,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             float held = Mathf.Min(dt, _pauseLeft);
             _pauseLeft -= held;
             float time = ActionClock.Advance(Time, (dt - held) * speed, action.Mark, WindupRate, _followRate);
-            if (_pauses && time >= action.Mark)
+            if (_contactAhead && time >= action.Mark)
             {
-                _pauses = false;
-                _pauseLeft = ActionClock.PauseAtStrike(ref time, action.Mark, _followRate * speed, body.HitPauseSeconds);
-                _landing = true;
+                _contactAhead = false;
+                Contact = frame.Combat.Contact;
+                _landing = Contact.Struck != StruckKind.Nothing;
+                _pauseLeft = _landing ? ActionClock.PauseAtStrike(ref time, action.Mark, _followRate * speed, body.HitPauseSeconds) : 0f;
             }
 
             if (_landing && _pauseLeft <= 0f)

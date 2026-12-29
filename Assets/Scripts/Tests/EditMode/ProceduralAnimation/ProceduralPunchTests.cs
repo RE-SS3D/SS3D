@@ -440,6 +440,7 @@ namespace EditorTests
             ActionWindup = FistWindup,
             HasActionTarget = hasTarget,
             ActionTarget = target,
+            Contact = hasTarget ? new SwingContact(target, StruckKind.Nothing) : default,
         };
 
         /// <summary>The knuckle a fist strikes with (StrikePull's).</summary>

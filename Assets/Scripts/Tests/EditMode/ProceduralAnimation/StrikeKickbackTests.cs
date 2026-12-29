@@ -179,7 +179,7 @@ namespace EditorTests
             ActionWindup = 0.15f,
             HasActionTarget = true,
             ActionTarget = Chest,
-            ActionStruck = struck,
+            Contact = new SwingContact(Chest, struck),
             StrikeHeft = heft,
         };
 

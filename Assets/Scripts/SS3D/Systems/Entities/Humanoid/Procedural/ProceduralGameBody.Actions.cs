@@ -26,6 +26,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>How far whoever is hugged may have gone by the time this peer hears of it, metres.</summary>
         private const float TouchedRadius = 0.5f;
 
+        /// <summary>
+        /// Seconds before its contact a swing is last asked what it meets: once the server has landed it, what it broke or killed is
+        /// gone, and it would read as a miss.
+        /// </summary>
+        private const float ContactMargin = 0.02f;
+
         private AnimationOrchestrator _orchestrator;
         private InteractionController _interactions;
         private CombatInteractionNetwork _combatNetwork;
@@ -34,7 +40,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private int _actionSequence;
         private float _actionWindup;
         private bool _hasActionTarget;
-        private StruckKind _actionStruck;
+        private SwingContact _contact;
+        /// <summary>Until when the swing's contact is asked anew (<see cref="Time.time"/>).</summary>
+        private float _contactAsksUntil;
         private Vector3 _actionTarget;
         /// <summary>The held item's clip for a drink or a can opening; null for every other action.</summary>
         private string _actionClip;
@@ -108,9 +116,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             switch (trigger)
             {
                 case AnimationTriggerId.AttackSwing:
-                    Begin(ProceduralAction.Swing, (byte)(variant & 0x3), MeleeSwingAnimation.DequantizeWindup(windup),
-                        SwingTarget.TryFind(transform, SwingingHand(), _procedural, _ik, out Vector3 point, out StruckKind struck), point);
-                    _actionStruck = struck;
+                    float seconds = MeleeSwingAnimation.DequantizeWindup(windup);
+                    SwingContact atClick = SwingTarget.Find(transform, SwingingHand(), _procedural, _ik);
+                    Begin(ProceduralAction.Swing, (byte)(variant & 0x3), seconds, atClick.Meets, atClick.Point);
+                    _contact = atClick;
+                    _contactAsksUntil = Time.time + seconds - ContactMargin;
                     break;
                 case AnimationTriggerId.Throw:
                     Begin(ProceduralAction.Throw, (byte)(variant & 0x3), 0f, false, default);
@@ -252,7 +262,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _actionVariant = variant;
             _actionWindup = windup;
             _hasActionTarget = hasTarget;
-            _actionStruck = StruckKind.Nothing;
+            _contact = default;
+            _contactAsksUntil = float.NegativeInfinity;
             _actionTarget = target;
             _actionClip = null;
             _touchedBone = null;
@@ -278,7 +289,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             state.TouchLeftHanded = _touchLeftHanded;
             state.TouchLeftFree = _touchLeftFree;
             state.TouchRightFree = _touchRightFree;
-            state.ActionStruck = _actionStruck;
+            if (Time.time < _contactAsksUntil)
+            {
+                _contact = SwingTarget.Find(transform, SwingingHand(), _procedural, _ik);
+            }
+
+            state.Contact = _contact;
             state.Staggered = snapshot.State == BodyState.Staggered;
             state.HasHitDirection = HitDirectionCode.TryGetPush(_hitDirection, transform.rotation, out state.HitDirection);
             state.Kneeling = snapshot.InteractKneel;

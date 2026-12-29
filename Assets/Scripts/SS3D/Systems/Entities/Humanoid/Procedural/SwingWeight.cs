@@ -122,7 +122,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 return 0f;
             }
 
-            _struck = true;
+            if (!_struck)
+            {
+                // Only the contact tells: whoever was in reach at the click may have left it.
+                _struck = true;
+                _missed = !actions.Contact.Meets;
+            }
+
             // At its contact the blow leans on what it struck.
             _since += swinging && actions.Clock <= action.Mark ? 0f : dt;
             float seconds = _missed ? body.SwingMissSeconds : LandedSeconds;
@@ -130,11 +136,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             return (_missed ? 1f + body.SwingMissCarry : 1f) * (1f - ProceduralMath.SmoothStep(0f, seconds, _since));
         }
 
-        /// <summary>Which way the blow goes, over the floor, how hard, and whether it meets anything (the floor counts).</summary>
+        /// <summary>Which way the blow goes, over the floor, and how hard.</summary>
         private void Aim(ProceduralFrame frame, ActionPlayer actions)
         {
             ProceduralCombatState combat = frame.Combat;
-            _missed = !combat.HasActionTarget;
             _side = actions.Current.Mirrored ? -1f : 1f;
             _strength = frame.Body.SwingWeight * Mathf.Min(MaxHeft, Recoil.KickScale(combat.StrikeHeft)) * actions.Amplitude;
             Vector3 toward = combat.HasActionTarget ? combat.ActionTarget - frame.Root.position
