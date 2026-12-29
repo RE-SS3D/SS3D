@@ -139,12 +139,21 @@ namespace SS3D.Systems.Interactions
             return targets;
         }
 
+        /// <summary>
+        /// The targets on an object the source can use. None on an object that is gone: an RPC's target arrives null when
+        /// it despawned while the message was on its way.
+        /// </summary>
         public static void CollectTargetsInto(
             IInteractionSource source,
             GameObject targetGameObject,
             List<IInteractionTarget> targets)
         {
             targets.Clear();
+            if (targetGameObject == null)
+            {
+                return;
+            }
+
             bool covered = targetGameObject.TryGetComponent(out IObjectCover cover) && cover.Covering;
 
             // List overload avoids allocating a new array each GetComponents call.

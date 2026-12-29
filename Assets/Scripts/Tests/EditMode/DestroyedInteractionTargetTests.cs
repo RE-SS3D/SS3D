@@ -59,6 +59,16 @@ namespace EditorTests
         }
 
         [Test]
+        public void GetTargets_OfADestroyedObject_AreNone()
+        {
+            GameObject gameObject = new("gone");
+            gameObject.AddComponent<BareTarget>();
+            Object.DestroyImmediate(gameObject);
+
+            Assert.IsEmpty(InteractionDiscovery.GetTargetsFromGameObject(null, gameObject));
+        }
+
+        [Test]
         public void GetComponentInParent_LiveRootTarget_ReturnsNullWithoutThrowing()
         {
             GameObject gameObject = new("root");

@@ -21,6 +21,8 @@ namespace SS3D.Systems.Interactions
     /// </summary>
     internal static class InteractionRefusalLog
     {
+        public const string TargetGone = "the item no longer exists on the server";
+
         public const string InvalidInventorySource = "source is not this body, part of it, or the item in its selected hand";
 
         public static void Write(
