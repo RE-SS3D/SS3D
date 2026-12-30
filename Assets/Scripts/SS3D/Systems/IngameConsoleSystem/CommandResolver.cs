@@ -212,7 +212,7 @@ namespace SS3D.Systems.IngameConsoleSystem
                 return true;
             }
 
-            TileObjectSo furniture = Furniture().FirstOrDefault(tile => string.Equals(tile.NameString, token, StringComparison.OrdinalIgnoreCase));
+            TileObjectSo furniture = Furniture().FirstOrDefault(tile => IsNamed(tile, token));
             if (furniture != null)
             {
                 item = new CommandItem(token, furniture);
@@ -221,7 +221,9 @@ namespace SS3D.Systems.IngameConsoleSystem
             }
 
             item = null;
-            error = $"no item or furniture named '{token}', and {NoSuchBody(token)}";
+            error = TileAssets().Any(tile => IsNamed(tile, token))
+                ? $"'{token}' is built into the station: place it from the map editor"
+                : $"no item or furniture named '{token}', and {NoSuchBody(token)}";
             return false;
         }
 
@@ -230,10 +232,18 @@ namespace SS3D.Systems.IngameConsoleSystem
         /// editor's own measure (<see cref="MapEditorPlacementRules.AllowsFreeRotation"/>), not what joins a run or a pipe.
         /// </summary>
         public static IEnumerable<TileObjectSo> Furniture() =>
+            TileAssets().Where(tile => tile.PrefabAsset != null && MapEditorPlacementRules.AllowsFreeRotation(tile));
+
+        /// <summary>Whether <see cref="TryResolveItem"/> takes <paramref name="token"/> for furniture: an item of that name goes first.</summary>
+        public static bool IsFurniture(string token) =>
+            Furniture().Any(tile => IsNamed(tile, token)) && !TryResolveItemAsset(token, out Item _, out string _);
+
+        private static IEnumerable<TileObjectSo> TileAssets() =>
             SubSystems.TryGet(out TileSubSystem tiles) && tiles.Loader != null && tiles.Loader.Assets != null
                 ? tiles.Loader.Assets.OfType<TileObjectSo>()
-                    .Where(tile => tile.PrefabAsset != null && MapEditorPlacementRules.AllowsFreeRotation(tile))
                 : Enumerable.Empty<TileObjectSo>();
+
+        private static bool IsNamed(TileObjectSo tile, string token) => string.Equals(tile.NameString, token, StringComparison.OrdinalIgnoreCase);
 
         /// <summary>
         /// Resolve by asset id (Items.* constants), else by prefab name, else by item name, case-insensitively. The prefab

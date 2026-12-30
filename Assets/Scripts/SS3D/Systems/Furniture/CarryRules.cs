@@ -96,6 +96,50 @@ namespace SS3D.Systems.Furniture
             return found;
         }
 
+        /// <summary>
+        /// A free tile right beside a body for a new <paramref name="tile"/>: the one it faces, else the nearest round from
+        /// there. Never one behind a wall or a pane, nor a doorway.
+        /// </summary>
+        public static bool TryFindBeside(TileMap map, TileObjectSo tile, Vector3 feet, Vector3 forward, Direction facing, out Vector2Int cell)
+        {
+            cell = default;
+            if (map == null)
+            {
+                return false;
+            }
+
+            Vector2Int own = DragPlaceRules.TileOf(feet);
+            Vector2 ahead = new(forward.x, forward.z);
+            List<Vector2Int> beside = new();
+            for (int x = -1; x <= 1; x++)
+            {
+                for (int z = -1; z <= 1; z++)
+                {
+                    if (x != 0 || z != 0)
+                    {
+                        beside.Add(new Vector2Int(x, z));
+                    }
+                }
+            }
+
+            beside.Sort((a, b) => Vector2.Angle(ahead, a).CompareTo(Vector2.Angle(ahead, b)));
+            foreach (Vector2Int offset in beside)
+            {
+                cell = own + offset;
+                if (CanReach(map, feet, cell) && !IsDoorway(map, cell) && FreeTile.IsFree(map, tile, World(cell), facing))
+                {
+                    return true;
+                }
+            }
+
+            cell = default;
+            return false;
+        }
+
+        private static bool IsDoorway(TileMap map, Vector2Int cell) =>
+            map.TryGetTileLocation(TileLayer.Turf, World(cell), out ITileLocation location)
+            && location.TryGetPlacedObject(out PlacedTileObject turf) && turf != null && turf.GenericType == TileObjectGenericType.Door;
+
         private static Vector3 World(Vector2Int cell) => new(cell.x, 0f, cell.y);
 
         private static float Distance(Vector2Int cell, Vector3 feet) => (new Vector2(feet.x, feet.z) - cell).sqrMagnitude;

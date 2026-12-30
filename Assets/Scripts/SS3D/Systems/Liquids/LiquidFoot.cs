@@ -20,37 +20,44 @@ namespace SS3D.Systems.Liquids
 
         /// <summary>
         /// The point liquid that hit <paramref name="point"/> lies at. On a wall top or a sill there is no way the face looks, so
-        /// it comes back the way it flew (<paramref name="velocity"/>). Where no floor is near, <paramref name="point"/> itself.
+        /// it comes back the way it flew (<paramref name="velocity"/>), as it does in a corner, where square to one wall lies the other. Where no floor is near, <paramref name="point"/> itself.
         /// </summary>
         public static Vector3 Of(Vector3 point, Vector3 normal, Vector3 velocity, Func<Vector3, bool> hasFloor)
         {
             Vector3 off = new(normal.x, 0f, normal.z);
             bool wall = off.magnitude > Steep;
-            if (!wall)
+            if (!wall && hasFloor(point))
             {
-                if (hasFloor(point))
-                {
-                    return point;
-                }
+                return point;
+            }
 
-                off = new Vector3(-velocity.x, 0f, -velocity.z);
-                if (off.sqrMagnitude < 1e-4f)
+            return (wall && TryAlong(point, off, OffTheWall, hasFloor, out Vector3 foot))
+                || TryAlong(point, -velocity, Step, hasFloor, out foot)
+                    ? foot
+                    : point;
+        }
+
+        // The first floor on the flat line from `point` along `way`.
+        private static bool TryAlong(Vector3 point, Vector3 way, float from, Func<Vector3, bool> hasFloor, out Vector3 foot)
+        {
+            foot = point;
+            way.y = 0f;
+            if (way.sqrMagnitude < 1e-4f)
+            {
+                return false;
+            }
+
+            way.Normalize();
+            for (float away = from; away <= Farthest; away += Step)
+            {
+                foot = point + (way * away);
+                if (hasFloor(foot))
                 {
-                    return point;
+                    return true;
                 }
             }
 
-            off.Normalize();
-            for (float away = wall ? OffTheWall : Step; away <= Farthest; away += Step)
-            {
-                Vector3 at = point + (off * away);
-                if (hasFloor(at))
-                {
-                    return at;
-                }
-            }
-
-            return point;
+            return false;
         }
     }
 }

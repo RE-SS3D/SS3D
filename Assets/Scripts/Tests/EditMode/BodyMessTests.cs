@@ -137,6 +137,16 @@ namespace SS3D.Tests.EditMode
             Assert.That(lies.x, Is.InRange(1.4f, 1.5f));
         }
 
+        // The wall met faces -x, and all along that line stands the corner's other wall.
+        [Test]
+        public void LiquidInACorner_ComesBackTheWayItFlew()
+        {
+            Vector3 lies = LiquidFoot.Of(new Vector3(1.84f, 1f, 1.7f), Vector3.left, new Vector3(4f, 0f, 4f), at => at.x < 1.5f && at.z < 1.5f);
+
+            Assert.That(lies.x, Is.InRange(1.4f, 1.5f));
+            Assert.That(lies.z, Is.LessThan(1.5f));
+        }
+
         [Test]
         public void LiquidThatLandsOnFloor_OrFarFromAny_StaysWhereItLanded()
         {

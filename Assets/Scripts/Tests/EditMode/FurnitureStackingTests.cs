@@ -206,6 +206,40 @@ namespace SS3D.Tests.EditMode
             Assert.AreEqual(new Vector2Int(18, 20), cell, "the nearer free tile is behind the wall");
         }
 
+        // Guards: the console's janicart, spawned facing a wall, stood in the room behind it (review of RE-SS3D/SS3D#2089)
+        [Test]
+        public void NewFurniture_StandsBesideTheBody_NeverBehindTheWallItFaces()
+        {
+            Vector3 right = Cell + Vector3.right;
+            TileMapTestUtilities.PlacePlenum(_context, right);
+            Assert.AreEqual(new Vector2Int(21, 20), Beside(), "the tile it faces");
+
+            TileMapTestUtilities.PlaceAirtightWall(_context, right);
+            TileMapTestUtilities.PlacePlenum(_context, right + Vector3.right);
+            TileMapTestUtilities.PlacePlenum(_context, right + Vector3.forward);
+            TileMapTestUtilities.PlaceAirtightWall(_context, Cell + Vector3.forward);
+            Assert.IsNull(Beside(), "beyond the wall, or round a corner nobody could step, is no place");
+
+            TileMapTestUtilities.PlacePlenum(_context, Cell + Vector3.left);
+            Assert.AreEqual(new Vector2Int(19, 20), Beside(), "behind it, on this side");
+        }
+
+        [Test]
+        public void NewFurniture_NeverStandsInADoorway()
+        {
+            Vector3 right = Cell + Vector3.right;
+            TileMapTestUtilities.PlacePlenum(_context, right);
+            TileMapTestUtilities.PlacePlenum(_context, Cell + Vector3.left);
+            TileObjectSo door = TileMapTestUtilities.CreateTileSo(TileLayer.Turf, "TestDoor");
+            door.genericType = TileObjectGenericType.Door;
+            Assert.IsTrue(_context.Map.PlaceTileObject(door, right, Direction.North, true, false, true, out _));
+
+            Assert.AreEqual(new Vector2Int(19, 20), Beside());
+        }
+
+        private Vector2Int? Beside() =>
+            CarryRules.TryFindBeside(_context.Map, _locker, Cell, Vector3.right, Direction.East, out Vector2Int cell) ? cell : null;
+
         [Test]
         public void PutDown_RefusesADiagonalBetweenTwoWalls([Values] bool bothWalls)
         {

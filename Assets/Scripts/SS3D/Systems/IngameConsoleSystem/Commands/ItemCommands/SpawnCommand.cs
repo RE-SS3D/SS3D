@@ -5,6 +5,7 @@ using SS3D.Core;
 using SS3D.Permissions;
 using SS3D.Systems.Combat;
 using SS3D.Systems.Entities;
+using SS3D.Systems.Furniture;
 using SS3D.Systems.Npc;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
@@ -15,7 +16,7 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands.ItemCommands
 {
     /// <summary>
     /// Spawns an item at the caller's feet or into their selected hand, which scenarios use to arm a body; people, creatures
-    /// and bots in front of them (<see cref="EntityKinds"/>); or furniture on the free tile in front of them, as a janicart is no item.
+    /// and bots in front of them (<see cref="EntityKinds"/>); or furniture on a free tile beside them, as a janicart is no item.
     /// </summary>
     public class SpawnCommand : Command
     {
@@ -28,7 +29,7 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands.ItemCommands
         private static readonly IReadOnlyList<CommandParameter> Params = new[]
         {
             P.Item(What),
-            P.Text(Where).Default(Feet).Suggest((_, before) => IsBody(before) ? Array.Empty<CommandValue>() : Places),
+            P.Text(Where).Default(Feet).Suggest((_, before) => TakesPlace(before) ? Places : Array.Empty<CommandValue>()),
         };
 
         private static readonly IReadOnlyList<CommandValue> Places = new CommandValue[]
@@ -108,10 +109,11 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands.ItemCommands
             return CommandResult.Success($"item {item.Prefab.Name} spawned at {position}");
         }
 
-        /// <summary>Bodies take a count there, not a place.</summary>
-        private static bool IsBody(IReadOnlyList<string> before) => before.Count > 0 && EntityKinds.TryFind(before[0], out string _);
+        /// <summary>An item does. Bodies take a count there, and furniture nothing.</summary>
+        private static bool TakesPlace(IReadOnlyList<string> before) =>
+            before.Count == 0 || (!EntityKinds.TryFind(before[0], out string _) && !CommandResolver.IsFurniture(before[0]));
 
-        /// <summary>Stands <paramref name="tile"/> on the free tile nearest the one in front of <paramref name="caller"/>, on the grid they are on.</summary>
+        /// <summary>Stands <paramref name="tile"/> on the tile <paramref name="caller"/> faces, or a free one beside them, on the grid they are on.</summary>
         private static CommandResult StandFurniture(Entity caller, TileObjectSo tile)
         {
             TileMap map = TileMaps.MapWithId(TileMaps.TileUnder(caller.transform.position).MapId);
@@ -120,15 +122,16 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands.ItemCommands
                 return CommandResult.Error("no map is loaded");
             }
 
-            Vector3 ahead = map.Frame.ToMap(caller.transform.position + caller.transform.forward);
+            Vector3 feet = map.Frame.ToMap(caller.transform.position);
+            Vector3 ahead = map.Frame.ToMap(caller.transform.position + caller.transform.forward) - feet;
             Direction facing = FreeTile.Facing(map.Frame.HeadingToMap(caller.transform.eulerAngles.y), out float _);
-            if (!FreeTile.TryFindNear(map, tile, ahead, facing, out Vector3 cell)
-                || !SubSystems.Get<TileSubSystem>().Construction.On(map.MapId).TryPlaceTile(tile, cell, facing, replaceExisting: false).Success)
+            if (!CarryRules.TryFindBeside(map, tile, feet, ahead, facing, out Vector2Int beside)
+                || !SubSystems.Get<TileSubSystem>().Construction.On(map.MapId).TryPlaceTile(tile, new Vector3(beside.x, 0f, beside.y), facing, replaceExisting: false).Success)
             {
-                return CommandResult.Error($"no free tile near you for {tile.NameString}");
+                return CommandResult.Error($"no free tile beside you for {tile.NameString}");
             }
 
-            return CommandResult.Success($"{tile.NameString} stands at {map.Frame.ToWorld(cell)}");
+            return CommandResult.Success($"{tile.NameString} stands at {map.Frame.ToWorld(new Vector3(beside.x, 0f, beside.y))}");
         }
 
         /// <summary>Spawns bodies on open tiles in front of <paramref name="caller"/>, turned to face them.</summary>
