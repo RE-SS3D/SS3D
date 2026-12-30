@@ -174,6 +174,8 @@ namespace SS3D.Systems.ActionMessages
         public const string PosterNotAWall = "action.poster_not_a_wall";
         public const string PosterNoRoom = "action.poster_no_room";
         public const string BatonStun = "action.baton_stun";
+        public const string FireRoll = "action.fire_roll";
+        public const string FireRolledOut = "action.fire_rolled_out";
         public const string BatonNoCell = "action.baton_no_cell";
         public const string BatonNoCharge = "action.baton_no_charge";
         public const string BatonCharging = "action.baton_charging";
@@ -461,6 +463,9 @@ namespace SS3D.Systems.ActionMessages
             { GrabLines.Loosened, "{0} loses their hold on {1}!" },
             { GrabLines.Struggling, "{0} struggles against {1}'s grip!" },
             { GrabLines.BrokeFree, "{0} breaks free of {1}'s grip!" },
+            // Stop, drop and roll (combat.md §3, /tg/ stop_drop_roll.dm).
+            { FireRoll, "{0} rolls on the floor, trying to put themselves out!" },
+            { FireRolledOut, "{0} puts themselves out!" },
         };
 
         /// <summary>A creature petted (npcs.md §8, /tg/ <c>pet_bonus</c>): Ian by name, a corgi with "the".</summary>

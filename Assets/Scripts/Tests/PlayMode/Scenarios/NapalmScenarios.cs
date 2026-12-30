@@ -5,7 +5,9 @@ using SS3D.Core;
 using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Combat;
 using SS3D.Systems.Entities;
+using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Health;
+using SS3D.Systems.Inventory.Restraints;
 using SS3D.Systems.Liquids;
 using SS3D.Systems.Substances;
 using UnityEngine;
@@ -13,7 +15,7 @@ using UnityEngine.TestTools;
 
 namespace SS3D.Tests
 {
-    // Guards: deposited fuel hurts a real body and reaches the observer after firing stops, then expires.
+    // Guards: deposited fuel hurts a real body and reaches the observer after firing stops, then expires; and the resist key rolls a body's fire out.
     // Not cheaper because: the world-owned clock, health authority and buffered observer RPC need a spawned hub.
     [Category(TestCategories.Scenarios)]
     [Category("Napalm")]
@@ -51,6 +53,44 @@ namespace SS3D.Tests
                     Assert.IsTrue(view.HasScorch, "Surface scorches are URP decals.");
                     Assert.AreEqual(1f, view.ScorchReveal, 0.001f, "The char is complete once the flames are out.");
                 }
+            }
+            finally { napalm.ClearFuel(); }
+        }
+
+        [UnityTest]
+        public IEnumerator ResistKey_WhileBurning_DropsAndRollsItOut_ThenGetsUp()
+        {
+            NapalmSubSystem napalm = SubSystems.Get<NapalmSubSystem>();
+            HumanHealthController health = Body.GetComponent<HumanHealthController>();
+            Ragdoll ragdoll = Body.GetComponent<Ragdoll>();
+            BodyRestraint resist = Body.GetComponent<BodyRestraint>();
+            EntityInvincibility.ClearServer(InstanceFinder.ClientManager.Connection.ClientId);
+            EntityInvincibility.LocalPlayerInvincible = false;
+            Vector3 stood = Body.transform.position;
+            try
+            {
+                Assert.IsFalse(resist.RequestResist(), "Nothing to put out");
+                napalm.IgniteNearest(health, stood + (Vector3.up * 1.2f));
+                yield return WaitFor(() => NapalmSubSystem.IsAlight(health.NetworkObject), "the player's own game knows they burn", 1f);
+                float began = Time.time;
+                Assert.IsTrue(resist.RequestResist());
+                yield return WaitFor(() => ragdoll.IsKnockedDown, "they drop", 1f);
+                Transform hips = Body.GetComponent<Animator>().GetBoneTransform(HumanBodyBones.Hips);
+                float turned = 0f;
+                Quaternion last = hips.rotation;
+                while (NapalmSubSystem.IsAlight(health.NetworkObject) && Time.time - began < NapalmPatchSet.BurnSeconds)
+                {
+                    yield return null;
+                    turned += Quaternion.Angle(last, hips.rotation);
+                    last = hips.rotation;
+                }
+
+                float took = Time.time - began;
+                Debug.Log($"[NapalmScenarios] rolled the fire out in {took:F2}s, the hips turned {turned:F0} degrees, "
+                    + $"{Vector3.Distance(stood, Body.transform.position):F2} m from where they stood");
+                Assert.Less(took, 3.5f, "Rolling puts it out well before it burns out by itself");
+                Assert.Greater(turned, 360f, "They roll rather than lie there");
+                yield return WaitFor(() => !ragdoll.IsKnockedDown && !ragdoll.IsGettingUp, "they get up by themselves", 6f);
             }
             finally { napalm.ClearFuel(); }
         }

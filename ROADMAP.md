@@ -15,7 +15,7 @@ runs side by side, and regular public playtests try out whatever is new.
 
 | Goal | What you'll be able to do | Progress |
 |------|---------------------------|----------|
-| [A working station](#a-working-station) | Keep air, power, fire and structure in check, and take apart, rebuild or sabotage any of it | 5 of 12 done, 7 partial |
+| [A working station](#a-working-station) | Keep air, power, fire and structure in check, and take apart, rebuild or sabotage any of it | 6 of 12 done, 6 partial |
 | [Bodies and senses](#bodies-and-senses) | Move, fight, carry and get hurt as a physical body, and know only what you can see and hear | 3 of 10 done, 7 partial |
 | [Crew life](#crew-life) | Hold a job other people rely on, get paid, eat, drink, trade and keep the place running | 2 of 11 done, 9 partial |
 | [The story of a round](#the-story-of-a-round) | Traitors and operatives, arrests, disasters, and an evacuation that ends it | 3 of 9 done, 4 partial |
@@ -36,7 +36,7 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 | 🟡 | **Gas network** | Run pumps, valves, filters and canisters, and re-route the pipes (all but laying new pipe works) | ✅✅🟡🟡🟡 |
 | 🟡 | **Power and light** | Start the generators, keep rooms lit, swap power cells and bulbs; a cut cable darkens a department until someone lays a new length | ✅✅✅✅✅✅✅🟡⬜⬜ |
 | ✅ | **Supermatter engine** | Start a supermatter engine and keep it from blowing up | ✅✅ |
-| 🟡 | **Fire** | Plasma burns, people catch fire, firelocks close and extinguishers put it out (rolling on the floor doesn't yet) | ✅✅🟡 |
+| ✅ | **Fire** | Plasma burns, people catch fire, firelocks close, and an extinguisher or a roll on the floor puts it out | ✅✅✅ |
 | 🟡 | **Building and repair** | Build and take apart walls, floors, windows, furniture and machines, and craft from what you find | ✅✅✅🟡 |
 | ✅ | **Seeing the works** | See pipes and cables under the floor, and walls through walls | ✅✅ |
 | ✅ | **Doors and hacking** | Open doors with your ID, pry them when the power is out, or open the panel and cut wires | ✅✅✅✅ |
@@ -72,7 +72,7 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 | ✅ | Power and light | Pry an APC's cover, swap its power cell, and refill a drained cell in a cell charger |
 | ✅ | Supermatter engine | Start the supermatter: fill the loop with nitrogen, set its pump, filter and freezer, switch on the emitters |
 | ✅ | Supermatter engine | Start and keep a main engine running (the station's long-term power) |
-| 🟡 | Fire | Catch fire; stop, drop and roll |
+| ✅ | Fire | Catch fire; stop, drop and roll |
 | ✅ | Fire | Fire extinguisher |
 | ✅ | Fire | Contain a plasma fire: firelocks seal the room, then siphon or extinguish |
 | ✅ | Building and repair | Rebuild walls, windows and floors from sheets and tiles |

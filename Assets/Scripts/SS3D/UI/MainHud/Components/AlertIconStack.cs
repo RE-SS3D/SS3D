@@ -40,6 +40,9 @@ namespace SS3D.UI.MainHud.Components
         Shock,
         Held,
         Choked,
+
+        /// <summary>The body itself burns, wherever it goes; <see cref="Fire"/> is the air around it.</summary>
+        Alight,
     }
 
     /// <summary>
@@ -85,6 +88,7 @@ namespace SS3D.UI.MainHud.Components
         public AlertSeverity Shock;
         public AlertSeverity Held;
         public AlertSeverity Choked;
+        public AlertSeverity Alight;
 
         public AlertSeverity this[AlertHazard hazard] => hazard switch
         {
@@ -108,6 +112,7 @@ namespace SS3D.UI.MainHud.Components
             AlertHazard.Shock => Shock,
             AlertHazard.Held => Held,
             AlertHazard.Choked => Choked,
+            AlertHazard.Alight => Alight,
             _ => AlertSeverity.None,
         };
     }
@@ -142,6 +147,7 @@ namespace SS3D.UI.MainHud.Components
             (AlertHazard.Shock, "Shock"),
             (AlertHazard.Held, "Held"),
             (AlertHazard.Choked, "Choked"),
+            (AlertHazard.Alight, "On fire"),
         };
 
         private readonly AlertChip[] _chips;
@@ -224,8 +230,8 @@ namespace SS3D.UI.MainHud.Components
                 chipLabel.pickingMode = PickingMode.Ignore;
 
                 // A chosen state, not a passing hazard: say where it came from without a hover.
-                // And someone held has a way out, which the label names.
-                EnableInClassList("alert-chip--labelled", hazard is AlertHazard.Invincible or AlertHazard.Held or AlertHazard.Choked);
+                // And someone held or on fire has a way out, which the label names.
+                EnableInClassList("alert-chip--labelled", hazard is AlertHazard.Invincible or AlertHazard.Held or AlertHazard.Choked or AlertHazard.Alight);
 
                 Add(_box);
                 Add(chipLabel);
@@ -254,7 +260,7 @@ namespace SS3D.UI.MainHud.Components
                     _glyph.style.backgroundImage = new StyleBackground(InteractionIconLookup.Grab);
                 }
 
-                _label.text = severity == AlertSeverity.Good ? "Full" : gripped ? HeldLabel() : _name;
+                _label.text = severity == AlertSeverity.Good ? "Full" : gripped ? KeyLabel("resist") : Hazard == AlertHazard.Alight ? KeyLabel("roll") : _name;
 
                 if (severity == AlertSeverity.Critical)
                 {
@@ -266,9 +272,9 @@ namespace SS3D.UI.MainHud.Components
                 }
             }
 
-            /// <summary>"Held - C to resist", by the key it is bound to now.</summary>
-            private string HeldLabel() => SubSystems.TryGet(out InputSubSystem input) && input != null
-                ? $"{_name} - {input.Resist.GetBindingDisplayString()} to resist"
+            /// <summary>"Held - C to resist", "On fire - C to roll", by the key it is bound to now.</summary>
+            private string KeyLabel(string does) => SubSystems.TryGet(out InputSubSystem input) && input != null
+                ? $"{_name} - {input.Resist.GetBindingDisplayString()} to {does}"
                 : _name;
 
             // Pulses the box's rounded border color, and hunger's icon with it (owner, 2026-12-24). UITK has no CSS keyframe equivalent, so DOTween

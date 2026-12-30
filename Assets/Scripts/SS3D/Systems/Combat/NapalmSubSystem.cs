@@ -18,6 +18,9 @@ namespace SS3D.Systems.Combat
         private readonly List<HumanHealthController> _bodies = new();
         private readonly List<ZoneTargetCollider> _limbs = new();
         private readonly List<BurningBody> _burning = new();
+
+        /// <summary>Every peer: the bodies on fire by object id, and when their fire goes out by itself (<see cref="Time.time"/>).</summary>
+        private readonly Dictionary<int, float> _alight = new();
         private bool _dirty;
         private int _nextBodyId;
         private static SimulationChannel Channel => SimulationClock.GetOrCreate("napalm", TickSeconds, true);
@@ -34,6 +37,14 @@ namespace SS3D.Systems.Combat
             public float Remaining;
             public float DamageCredit;
         }
+
+        /// <summary>Every peer: a body caught fire, or one went out.</summary>
+        public event System.Action BurningChanged;
+
+        /// <summary>Any peer: whether <paramref name="body"/> is on fire, as far as this peer has heard.</summary>
+        public static bool IsAlight(NetworkObject body) =>
+            body != null && SubSystems.TryGet(out NapalmSubSystem napalm) && napalm != null
+            && napalm._alight.TryGetValue(body.ObjectId, out float until) && until > Time.time;
 
         public override void OnStartServer()
         {
@@ -53,6 +64,8 @@ namespace SS3D.Systems.Combat
         public override void OnStopClient()
         {
             NapalmSurfaceVfx.Clear();
+            _alight.Clear();
+            BurningChanged?.Invoke();
             base.OnStopClient();
         }
 
@@ -215,7 +228,8 @@ namespace SS3D.Systems.Combat
                     else burning.Health.ApplyDamage(burning.Zone, 0f, NapalmPatchSet.BurnPerSecond);
                     burning.DamageCredit -= 1f;
                 }
-                burning.Remaining -= TickSeconds;
+                bool rolling = burning.Health != null && burning.Health.TryGetComponent(out FireRoll roll) && roll.IsRolling;
+                burning.Remaining -= rolling ? TickSeconds * FireRollRules.BurnsOutTimes : TickSeconds;
                 if (burning.Remaining <= 0f) { _burning.RemoveAt(i); _dirty = true; }
             }
             // Clients count fuel down locally; only starts, refreshes, expiries and surface moves are sent.
@@ -273,6 +287,16 @@ namespace SS3D.Systems.Combat
         }
 
         [ObserversRpc(BufferLast = true, RunLocally = true)]
-        private void ObserversSyncPatches(NapalmPatchSnapshot[] patches) => NapalmSurfaceVfx.Sync(patches);
+        private void ObserversSyncPatches(NapalmPatchSnapshot[] patches)
+        {
+            NapalmSurfaceVfx.Sync(patches);
+            _alight.Clear();
+            foreach (NapalmPatchSnapshot patch in patches)
+            {
+                if (patch.IsBody) _alight[patch.BodyObjectId] = Time.time + patch.Remaining;
+            }
+
+            BurningChanged?.Invoke();
+        }
     }
 }

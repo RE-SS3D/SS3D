@@ -114,6 +114,14 @@ namespace EditorTests
         }
 
         [Test]
+        public void TheResistKeyRollsAFireOutBeforeAnything_AndLeavesASeatLast()
+        {
+            Assert.AreEqual(ResistWay.Fire, ResistInput.WayOut(cuffed: true, held: false, canRoll: true, seated: true));
+            Assert.AreEqual(ResistWay.Cuffs, ResistInput.WayOut(cuffed: true, held: false, seated: true));
+            Assert.AreEqual(ResistWay.Seat, ResistInput.WayOut(cuffed: false, held: false, seated: true));
+        }
+
+        [Test]
         public void TheVerbsTakeNoFreeHand_AndAreNeverAPlainClick()
         {
             foreach (System.Type verb in new[] { typeof(TightenGrabInteraction), typeof(ResistGrabInteraction) })

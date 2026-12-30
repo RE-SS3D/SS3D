@@ -421,6 +421,23 @@ namespace SS3D.Tests
         }
 
         [UnityTest]
+        public IEnumerator ResistKey_GetsUpFromAChair()
+        {
+            TileSubSystem tiles = SubSystems.Get<TileSubSystem>();
+            Vector3 spot = Body.transform.position + (Vector3.right * 0.8f);
+            GameObject placed = tiles.Construction.TryPlaceTile((TileObjectSo)tiles.GetAsset("OfficeChair"), spot, Direction.West, replaceExisting: false).Instance;
+            SeatAnchor chair = placed.GetComponent<SeatAnchor>();
+            chair.transform.position = new Vector3(spot.x, chair.transform.position.y, spot.z);
+            yield return Hold(0.3f);
+            Body.GetComponent<HumanoidBodyStateMachine>().ServerTrySit(chair);
+            yield return WaitFor(() => chair.Phase == SeatPhase.Seated, "they sit down");
+
+            Assert.IsTrue(Body.GetComponent<BodyRestraint>().RequestResist());
+            yield return WaitFor(() => chair.Phase == SeatPhase.Empty, "they get up");
+            Assert.AreEqual(BodyState.Locomotion, Body.GetComponent<HumanoidBodyStateMachine>().Snapshot.State);
+        }
+
+        [UnityTest]
         public IEnumerator ACorpseHeld_IsLiftedByTheChest_AndStaysWhole()
         {
             Entity dummy = SpawnDummy(new Vector3(0f, Body.transform.position.y, -2f));

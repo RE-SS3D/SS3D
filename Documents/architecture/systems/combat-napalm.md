@@ -24,7 +24,8 @@ No atmos ignition, body-to-body contagion, automatic burning-object spread, remo
 - `NapalmSpray.cs` — server fan, deduplicated direct hits, real surface contacts; called from `CombatInteractionNetwork.Napalm.cs`
 - `NapalmSprayRules.cs` — fan dimensions, limb-volume contact and shared cover checks
 - `NapalmPatchSet.cs` — bounded burning/cold surface state, collider anchors and extended snapshot payload
-- `NapalmSubSystem.cs` — surface contact, body fuel timers, coalesced damage and buffered snapshots
+- `NapalmSubSystem.cs` — surface contact, body fuel timers, coalesced damage and buffered snapshots; `IsAlight(body)` answers on every peer from the last snapshot, and `BurningChanged` tells the HUD's On fire alert
+- `FireRoll.cs`, `FireRollRules.cs`, `FireRollInteraction.cs` — stop, drop and roll: a server component added on first use holds the body down and turns the ragdoll's bones about its length each physics step; the body's fire timer runs `BurnsOutTimes` as fast meanwhile. Clients see it in the ragdoll's pose, with no message of its own. Offered by `BodyDraggable`, sent by `ResistInput`
 - `FlamethrowerVfx.cs`, `NapalmSurfaceVfx.cs`, `Assets/Resources/Combat/FlameVolume.shader` — continuous spray and surface flames; scorch decals in `NapalmSurfaceVfx`. The jet starts at the prefab's `Muzzle` marker, on the nozzle's tip (`FlamethrowerPrefabSetup.NozzleTip`), and runs after every pose script. Its flames are full from birth and a narrow core fills the first metre: at 12 m/s a flame that fades in shows a third of a metre out, and the fire hangs in the air
 - `Assets/Scripts/SS3D/Rendering/URP/FlameParticleStyle.cs` — shared setup for fire particles (napalm, flamethrower, blasts, and the sparks and smoke of burning liquid and gas); how they are drawn is in [rendering](rendering.md), "Fire". Heat haze is a particle mode that refracts `_CameraOpaqueTexture`; its material queue sits below the fire because the opaque copy holds no transparents, so haze drawn later would erase flames behind it.
 - `Editor/FlamethrowerPrefabSetup.cs`, `Editor/NapalmHubRecipe.cs` — weapon recipe and appended hub behaviour; both under the combat aggregator
@@ -47,7 +48,7 @@ No atmos ignition, body-to-body contagion, automatic burning-object spread, remo
 ## Tests
 
 - `NapalmTests` (EditMode): merge/refresh/expiry into cold scorch, moving/removed surfaces, independent burning/scorch bounds, limb contact, cover, fan geometry and FishNet hub registration.
-- `NapalmScenarios` (focused PlayMode category `Napalm`): real host contact damage, moving away while coated, body-attached presentation, burn expiry and a fully revealed scorch decal.
+- `NapalmScenarios` (focused PlayMode category `Napalm`): real host contact damage, moving away while coated, body-attached presentation, burn expiry and a fully revealed scorch decal; the resist key rolls a burning body's fire out.
 - Validate with `Testing/ui/validate.sh --steps compile,editmode,scenarios:Napalm`; then run `--steps visual` separately after Test Runner scene restoration. Inspect a fan/surface-fire capture in addition to the general UI pilot.
 - Separate-client observation and join-in-progress acceptance remain manual checks.
 

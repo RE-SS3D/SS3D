@@ -1,8 +1,11 @@
 using SS3D.Core;
 using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
+using SS3D.Systems.Combat;
 using SS3D.Systems.Entities.Grabbing;
 using SS3D.Systems.Entities.Humanoid;
+using SS3D.Systems.Entities.Humanoid.Body;
+using SS3D.Systems.Health;
 using SS3D.Systems.Inputs;
 using SS3D.Systems.Interactions;
 using UnityEngine;
@@ -16,12 +19,14 @@ namespace SS3D.Systems.Inventory.Restraints
         Nothing,
         Cuffs,
         Hold,
+        Fire,
+        Seat,
     }
 
     /// <summary>
-    /// The resist key (<see cref="InputSubSystem.Resist"/>) of the player's own body: it works at the cuffs or gets out of
-    /// someone's hold, by the request the menu's "Struggle free" sends, so the Cancel key and the server's checks treat both
-    /// alike. <see cref="BodyRestraint"/> has one while a player owns the body.
+    /// The resist key (<see cref="InputSubSystem.Resist"/>) of the player's own body: it rolls out a fire, works at the cuffs or
+    /// gets out of someone's hold, by the request the menu's own verb sends, so the Cancel key and the server's checks treat
+    /// both alike; and it gets up from a seat. <see cref="BodyRestraint"/> has one while a player owns the body.
     /// </summary>
     internal sealed class ResistInput
     {
@@ -37,8 +42,12 @@ namespace SS3D.Systems.Inventory.Restraints
 
         public ResistInput(BodyRestraint body) => _body = body;
 
-        /// <summary>Cuffs come first: nobody cuffed can get out of a hold (/tg/ <c>execute_resist</c>).</summary>
-        public static ResistWay WayOut(bool cuffed, bool held) => cuffed ? ResistWay.Cuffs : held ? ResistWay.Hold : ResistWay.Nothing;
+        /// <summary>
+        /// A fire comes first, which <paramref name="canRoll"/> says can be rolled out now: cuffs wait, it doesn't (/tg/
+        /// <c>execute_resist</c>). Then cuffs, as nobody cuffed can get out of a hold. A seat is last: the run key leaves it too.
+        /// </summary>
+        public static ResistWay WayOut(bool cuffed, bool held, bool canRoll = false, bool seated = false) =>
+            canRoll ? ResistWay.Fire : cuffed ? ResistWay.Cuffs : held ? ResistWay.Hold : seated ? ResistWay.Seat : ResistWay.Nothing;
 
         public void Listen()
         {
@@ -73,12 +82,16 @@ namespace SS3D.Systems.Inventory.Restraints
         /// <summary>The server answered: from here the struggle itself refuses a second go.</summary>
         public void Answered() => _requestedUntil = 0f;
 
-        public bool Request() => WayOut(_body.IsCuffed, BodyGrab.IsHeld(_body)) switch
+        public bool Request() => WayOut(_body.IsCuffed, BodyGrab.IsHeld(_body), FireRoll.MayRoll(_body.GetComponent<HumanHealthController>()), IsSeated) switch
         {
+            ResistWay.Fire => Request<FireRollInteraction>(),
             ResistWay.Cuffs => Request<StruggleInteraction>(),
             ResistWay.Hold => Request<ResistGrabInteraction>(),
+            ResistWay.Seat => GetUp(),
             _ => false,
         };
+
+        private bool IsSeated => _body.TryGetComponent(out HumanoidBodyStateMachine body) && body.Snapshot.State == BodyState.Seated;
 
         /// <summary>
         /// Starts the <typeparamref name="T"/> the body offers itself. False when there is none, or while the last request is
@@ -111,6 +124,12 @@ namespace SS3D.Systems.Inventory.Restraints
             }
 
             return false;
+        }
+
+        private bool GetUp()
+        {
+            _body.GetComponent<HumanoidBodyStateMachine>().RequestStand();
+            return true;
         }
 
         private void HandleKey(InputAction.CallbackContext context)
